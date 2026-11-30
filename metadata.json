@@ -1,0 +1,6 @@
+{
+  "name": "缺氧 ONI U60 全版本殖民地规划与数值计算器",
+  "description": "面向《缺氧》U60 最新版本及全 DLC（眼冒金星、寒霜、仿生、史前、水生）的殖民地物质循环计算器、动植物养殖配比、模块化生产线与相变速查工具。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

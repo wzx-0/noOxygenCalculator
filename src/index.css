@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-oni-bg: #14181F;
+  --color-oni-surface: #1E242E;
+  --color-oni-surface-hover: #252C38;
+  --color-oni-border: #2C3545;
+  --color-oni-oxygen: #00D2FF;
+  --color-oni-heat: #FF4B4B;
+  --color-oni-bio: #00E676;
+  --color-oni-power: #FFD600;
+  --color-oni-rad: #B2FF59;
+}
+
+@layer base {
+  html {
+    background-color: #14181F;
+    color: #E6EDF5;
+    font-family: var(--font-sans);
+    letter-spacing: 0.01em;
+  }
+
+  /* Custom slim dark scrollbars for engineering tables */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #14181F;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2C3545;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3E4A5F;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

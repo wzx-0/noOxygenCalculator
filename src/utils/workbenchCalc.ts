@@ -1,0 +1,1011 @@
+import { BUILDING_MAP } from '../data/buildings';
+import { CRITTER_MAP } from '../data/critters';
+import {
+  GEYSER_MAP,
+  calculateGeyserMetrics,
+  createDefaultGeyserInstance,
+} from '../data/geysers';
+import { MATERIAL_MAP } from '../data/materials';
+import { WIKI_PLANT_MAP } from '../data/wikiGraph';
+import {
+  BuildingEntry,
+  DlcId,
+  GeyserInstance,
+  ModuleDomain,
+  ProductionModuleTemplate,
+  UserCustomModule,
+  WorkbenchEntry,
+} from '../types/oni';
+import {
+  computeCritterMetabolismMult,
+  computeEggsPerCycle,
+  getSupportMultiplier,
+} from './calculations';
+
+export interface WorkbenchFlowRow {
+  materialId: string;
+  produced: number;
+  consumed: number;
+  net: number;
+  internalUsed: number;
+}
+
+export interface BuildingPowerDutyDetail {
+  instanceId: string;
+  buildingId: string;
+  isLogistics: boolean;
+  autoDutyActive: boolean;
+  effectiveDutyPct: number;
+  flowSuggestedDutyPct: number | null;
+  dutyRangePct: [number, number];
+  overloaded: boolean;
+  minPowerW: number;
+  avgPowerW: number;
+  peakPowerW: number;
+  isGenerator: boolean;
+}
+
+export interface LogisticsChannelEstimate {
+  id: 'gas_pump' | 'liquid_pump' | 'conveyor_loader' | 'auto_sweeper';
+  label: string;
+  medium: 'gas' | 'liquid' | 'solid';
+  flowKgPerCycle: number;
+  topMaterials: Array<{ materialId: string; amountPerCycle: number }>;
+  recommendedBuildingId: string;
+  recommendedCount: number;
+  installedCount: number;
+  installedCapacityKgPerCycle: number;
+  /** Duty cycle % if running on installedCount (or recommendedCount if not yet installed) */
+  estimatedDutyPct: number;
+  dutyRangePct: [number, number];
+  /** Average and peak wattage for this channel (installed if installed > 0, else recommended) */
+  avgPowerW: number;
+  peakPowerW: number;
+  /** Extra wattage needed if missing or underpowered */
+  missingCount: number;
+  missingAvgPowerW: number;
+  missingPeakPowerW: number;
+  status: 'not_needed' | 'ok' | 'missing' | 'underpowered';
+  tip: string;
+}
+
+export interface WireTierRecommendation {
+  label: string;
+  maxW: number;
+  color: string;
+  needTransformerHint: boolean;
+}
+
+export interface LogisticsSummary {
+  gasFlowKgPerCycle: number;
+  liquidFlowKgPerCycle: number;
+  solidInputKgPerCycle: number;
+  solidOutputKgPerCycle: number;
+  solidTotalKgPerCycle: number;
+  channels: LogisticsChannelEstimate[];
+  missingExtraAvgW: number;
+  missingExtraPeakW: number;
+  totalWithRecAvgConsumedW: number;
+  totalWithRecPeakConsumedW: number;
+  hasMissingOrUnderpowered: boolean;
+}
+
+export interface WorkbenchAnalysis {
+  netInputs: WorkbenchFlowRow[];
+  netOutputs: WorkbenchFlowRow[];
+  internalFlows: WorkbenchFlowRow[];
+  allRows: WorkbenchFlowRow[];
+  powerProducedW: number;
+  powerProducedPeakW: number;
+  powerConsumedW: number;
+  powerConsumedMinW: number;
+  powerConsumedPeakW: number;
+  netPowerW: number;
+  netHeatKdtu: number;
+  potentialTurbineW: number;
+  smartStorageCount: number;
+  bom: Array<{ materialId: string; amountKg: number }>;
+  requiredDlcs: DlcId[];
+  buildingDetails: Record<string, BuildingPowerDutyDetail>;
+  wireTier: WireTierRecommendation;
+  logistics: LogisticsSummary;
+}
+
+const DOMAIN_DEFAULT_PREFIX: Record<ModuleDomain, string> = {
+  industrial: '新建工业模块',
+  ranching: '新建养殖模块',
+  farming: '新建种植模块',
+  hybrid: '新建混合养种模块',
+};
+
+export function createBlankCustomModule(
+  domain: ModuleDomain = 'industrial',
+  customName?: string,
+): UserCustomModule {
+  return {
+    id: `umod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    name: customName || DOMAIN_DEFAULT_PREFIX[domain],
+    domain,
+    notes: '',
+    updatedAt: new Date().toISOString(),
+    buildings: [],
+    critters: [],
+    plants: [],
+    geysers: [],
+    extraBom: [],
+  };
+}
+
+export function createCustomModuleFromTemplate(
+  tpl: ProductionModuleTemplate,
+  nameSuffix = '',
+): UserCustomModule {
+  const ts = Date.now();
+  return {
+    id: `umod-${ts}-${Math.random().toString(36).slice(2, 6)}`,
+    name: `${tpl.name}${nameSuffix}`,
+    domain: tpl.domain,
+    notes: `${tpl.description}\n${tpl.ratioAdvice.map((r) => `• ${r}`).join('\n')}`,
+    updatedAt: new Date().toISOString(),
+    buildings: tpl.buildings.map((b, idx) => ({
+      instanceId: `ub-${ts}-${idx}-${b.buildingId}`,
+      buildingId: b.buildingId,
+      count: b.count,
+      uptimePercent: b.uptimePercent,
+      supportEnabled: Boolean(b.supportEnabled),
+      supportStacks: b.supportStacks || 1,
+    })),
+    critters: (tpl.critters || []).map((c, idx) => ({
+      uid: `uc-${ts}-${idx}-${c.critterId}`,
+      critterId: c.critterId,
+      dietId: c.dietId,
+      count: c.count,
+      tameHappy: c.tameHappy ?? true,
+      aquaticGroomed: c.aquaticGroomed ?? true,
+    })),
+    plants: (tpl.plants || []).map((p, idx) => ({
+      uid: `up-${ts}-${idx}-${p.plantId}`,
+      plantId: p.plantId,
+      count: p.count,
+      wild: Boolean(p.wild),
+    })),
+    geysers: (tpl.defaultGeysers || []).map((g) => {
+      const inst = createDefaultGeyserInstance(g.geyserId, g.label, g.geotunerCount || 0);
+      return { ...inst, count: Math.max(1, g.count) };
+    }),
+    extraBom: tpl.extraBom.map((e) => ({ ...e })),
+  };
+}
+
+export function duplicateCustomModule(mod: UserCustomModule): UserCustomModule {
+  const ts = Date.now();
+  return {
+    ...mod,
+    id: `umod-${ts}-${Math.random().toString(36).slice(2, 6)}`,
+    name: `${mod.name} (副本)`,
+    updatedAt: new Date().toISOString(),
+    buildings: mod.buildings.map((b, i) => ({ ...b, instanceId: `ub-${ts}-${i}` })),
+    critters: mod.critters.map((c, i) => ({ ...c, uid: `uc-${ts}-${i}` })),
+    plants: mod.plants.map((p, i) => ({ ...p, uid: `up-${ts}-${i}` })),
+    geysers: mod.geysers.map((g, i) => ({ ...g, instanceId: `ug-${ts}-${i}` })),
+    extraBom: mod.extraBom.map((e) => ({ ...e })),
+  };
+}
+
+function getWireTier(peakLoadW: number, avgLoadW: number): WireTierRecommendation {
+  const needTransformerHint = peakLoadW > 2000 && avgLoadW < 1800;
+  if (peakLoadW <= 1000) {
+    return {
+      label: '普通电线 (1 kW)',
+      maxW: 1000,
+      color: '#00E676',
+      needTransformerHint: false,
+    };
+  }
+  if (peakLoadW <= 2000) {
+    return {
+      label: '导线 (2 kW)',
+      maxW: 2000,
+      color: '#00D2FF',
+      needTransformerHint: false,
+    };
+  }
+  if (peakLoadW <= 20000) {
+    return {
+      label: '高负荷电线 (20 kW)',
+      maxW: 20000,
+      color: '#FFD600',
+      needTransformerHint,
+    };
+  }
+  return {
+    label: '高负荷导线 (50 kW)',
+    maxW: 50000,
+    color: '#FF4B4B',
+    needTransformerHint,
+  };
+}
+
+function makeDutyRange(pct: number, zeroPower: boolean): [number, number] {
+  if (zeroPower) {
+    const r = Math.round(pct);
+    return [r, r];
+  }
+  if (pct <= 0.1) return [0, 0];
+  const low = Math.max(1, Math.round(pct * 0.78));
+  const high = Math.min(100, Math.round(Math.max(pct * 1.22, pct + 6)));
+  return [Math.min(low, high), high];
+}
+
+export function computeCustomModuleAnalysis(
+  mod: UserCustomModule,
+  pipeWireFactor = 1.0,
+): WorkbenchAnalysis {
+  const flows = new Map<string, { prod: number; cons: number }>();
+  const bomMap = new Map<string, number>();
+  const dlcs = new Set<DlcId>(['base']);
+
+  let powerProducedW = 0;
+  let powerProducedPeakW = 0;
+  let powerConsumedW = 0;
+  let powerConsumedMinW = 0;
+  let powerConsumedPeakW = 0;
+  let baseHeatKdtu = 0;
+  let potentialTurbineW = 0;
+  let smartStorageCount = 0;
+
+  let hasSteamTurbine = false;
+  let solidHandlingBuildings = 0;
+  let totalCritters = 0;
+  let totalPlants = 0;
+
+  const addCons = (matId: string, amt: number) => {
+    if (amt <= 0) return;
+    const cur = flows.get(matId) || { prod: 0, cons: 0 };
+    cur.cons += amt;
+    flows.set(matId, cur);
+  };
+
+  const addProd = (matId: string, amt: number) => {
+    if (amt <= 0) return;
+    const cur = flows.get(matId) || { prod: 0, cons: 0 };
+    cur.prod += amt;
+    flows.set(matId, cur);
+  };
+
+  for (const ex of mod.extraBom) {
+    bomMap.set(ex.materialId, (bomMap.get(ex.materialId) || 0) + ex.amountKg * pipeWireFactor);
+  }
+
+  // PASS 1: Non-logistics buildings, critters, plants, geysers (establishes material flows & base heat)
+  for (const entry of mod.buildings) {
+    const r = BUILDING_MAP[entry.buildingId];
+    if (!r || entry.count <= 0) continue;
+    dlcs.add(r.dlc);
+    if (r.id === 'smart_storage_bin') smartStorageCount += entry.count;
+    if (r.id === 'steam_turbine' || r.id === 'steam_condenser_cycle') hasSteamTurbine = true;
+
+    const ceilCount = Math.ceil(entry.count);
+    for (const c of r.construction) {
+      bomMap.set(c.materialId, (bomMap.get(c.materialId) || 0) + c.amountKg * ceilCount);
+    }
+
+    if (r.logisticsSpec) continue; // handled in Pass 2 after flows are known
+
+    const uptime = Math.max(0, Math.min(100, entry.uptimePercent)) / 100;
+    const mult = getSupportMultiplier(entry);
+    const activeScale = entry.count * uptime;
+    const flowScale = entry.count * uptime * mult;
+
+    let touchesSolid = false;
+    for (const inp of r.inputs) {
+      addCons(inp.materialId, inp.amountPerCycle * flowScale);
+      if (MATERIAL_MAP[inp.materialId]?.state === 'solid') touchesSolid = true;
+    }
+    for (const out of r.outputs) {
+      addProd(out.materialId, out.amountPerCycle * flowScale);
+      if (MATERIAL_MAP[out.materialId]?.state === 'solid') touchesSolid = true;
+    }
+    if (touchesSolid) solidHandlingBuildings += entry.count;
+
+    baseHeatKdtu += r.heatKdtu * activeScale;
+  }
+
+  // Critters
+  for (const c of mod.critters) {
+    const spec = CRITTER_MAP[c.critterId];
+    if (!spec || c.count <= 0) continue;
+    dlcs.add(spec.dlc);
+    totalCritters += c.count;
+    const diet = spec.diets.find((d) => d.id === c.dietId) || spec.diets[0];
+    if (!diet) continue;
+
+    const metaMult = computeCritterMetabolismMult(spec.isAquatic, c.tameHappy, c.aquaticGroomed);
+    const scale = c.count * metaMult;
+
+    if (diet.input) {
+      addCons(diet.input.materialId, diet.input.amountPerCycle * scale);
+    }
+    for (const out of diet.outputs) {
+      addProd(out.materialId, out.amountPerCycle * scale);
+    }
+    if (spec.shearingOutputs) {
+      for (const sh of spec.shearingOutputs) {
+        addProd(sh.materialId, sh.amountPerCycle * scale);
+      }
+    }
+    const eggs = computeEggsPerCycle(spec, c.tameHappy, c.aquaticGroomed) * c.count;
+    if (eggs > 0 && spec.meatKgPerDeath > 0) {
+      const meatMat =
+        spec.meatType === 'pacu_fillet'
+          ? 'pacu_fillet'
+          : spec.meatType === 'tough_meat'
+            ? 'tough_meat'
+            : 'meat';
+      addProd(meatMat, eggs * spec.meatKgPerDeath);
+    }
+    if (eggs > 0 && spec.eggShellKgPerEgg > 0) {
+      addProd('egg_shell', eggs * spec.eggShellKgPerEgg);
+    }
+  }
+
+  // Plants
+  for (const p of mod.plants) {
+    const spec = WIKI_PLANT_MAP[p.plantId];
+    if (!spec || p.count <= 0) continue;
+    dlcs.add(spec.dlc);
+    totalPlants += p.count;
+    const outScale = p.wild ? 0.25 : 1.0;
+    if (!p.wild) {
+      for (const inp of spec.inputs) addCons(inp.materialId, inp.amountPerCycle * p.count);
+    }
+    for (const out of spec.outputs) addProd(out.materialId, out.amountPerCycle * p.count * outScale);
+  }
+
+  // Geysers / Volcanoes (including Geotuners)
+  let geotunerPowerW = 0;
+  for (const g of mod.geysers) {
+    const m = calculateGeyserMetrics(g);
+    if (!m) continue;
+    dlcs.add(m.spec.dlc);
+    addProd(m.spec.outputMaterialId, m.overallKgPerCycle);
+    if (m.geotunerCount > 0) {
+      addCons(m.geotunerMaterialId, m.geotunerConsumedKgPerCycle);
+      geotunerPowerW += m.geotunerPowerW;
+    }
+    baseHeatKdtu += m.extractableHeatKdtu;
+    potentialTurbineW += m.estimatedTurbineW;
+  }
+
+  // Compute medium transport workloads from material flows
+  let gasFlowKgPerCycle = 0;
+  let liquidFlowKgPerCycle = 0;
+  let solidInputKgPerCycle = 0;
+  let solidOutputKgPerCycle = 0;
+  const gasItems: Array<{ materialId: string; amountPerCycle: number }> = [];
+  const liquidItems: Array<{ materialId: string; amountPerCycle: number }> = [];
+  const solidItems: Array<{ materialId: string; amountPerCycle: number }> = [];
+
+  for (const [matId, v] of flows.entries()) {
+    const mat = MATERIAL_MAP[matId];
+    if (!mat) continue;
+    if (mat.unitType && mat.unitType !== 'mass') continue;
+
+    if (mat.state === 'gas') {
+      // Steam directly inhaled by steam turbines does not need a gas pump
+      if (matId === 'steam' && hasSteamTurbine) continue;
+      const moveAmt = Math.max(v.prod, v.cons);
+      if (moveAmt > 0.01) {
+        gasFlowKgPerCycle += moveAmt;
+        gasItems.push({ materialId: matId, amountPerCycle: moveAmt });
+      }
+    } else if (mat.state === 'liquid') {
+      const moveAmt = Math.max(v.prod, v.cons);
+      if (moveAmt > 0.01) {
+        liquidFlowKgPerCycle += moveAmt;
+        liquidItems.push({ materialId: matId, amountPerCycle: moveAmt });
+      }
+    } else if (mat.state === 'solid') {
+      solidInputKgPerCycle += v.cons;
+      solidOutputKgPerCycle += v.prod;
+      const moveAmt = v.prod + v.cons;
+      if (moveAmt > 0.01) {
+        solidItems.push({ materialId: matId, amountPerCycle: moveAmt });
+      }
+    }
+  }
+  gasItems.sort((a, b) => b.amountPerCycle - a.amountPerCycle);
+  liquidItems.sort((a, b) => b.amountPerCycle - a.amountPerCycle);
+  solidItems.sort((a, b) => b.amountPerCycle - a.amountPerCycle);
+
+  const solidTotalKgPerCycle = solidInputKgPerCycle + solidOutputKgPerCycle;
+
+  // Tally installed logistics capacities across the module
+  let installedGasPumpCap = 0;
+  let installedGasPumpCount = 0;
+  let installedGasPumpPeakW = 0;
+  let installedLiquidPumpCap = 0;
+  let installedLiquidPumpCount = 0;
+  let installedLiquidPumpPeakW = 0;
+  let installedLoaderCap = 0;
+  let installedLoaderCount = 0;
+  let installedLoaderPeakW = 0;
+  let installedSweeperCount = 0;
+  let installedSweeperPeakW = 0;
+
+  for (const entry of mod.buildings) {
+    const r = BUILDING_MAP[entry.buildingId];
+    if (!r || !r.logisticsSpec || entry.count <= 0) continue;
+    const spec = r.logisticsSpec;
+    const cap = (spec.maxThroughputKgPerCycle || 0) * entry.count;
+    const peakW = Math.max(0, r.powerW) * entry.count;
+    if (spec.medium === 'gas' && spec.role === 'pump') {
+      installedGasPumpCap += cap;
+      installedGasPumpCount += entry.count;
+      installedGasPumpPeakW += peakW;
+    } else if (spec.medium === 'liquid' && spec.role === 'pump') {
+      installedLiquidPumpCap += cap;
+      installedLiquidPumpCount += entry.count;
+      installedLiquidPumpPeakW += peakW;
+    } else if (spec.medium === 'solid' && spec.role === 'loader') {
+      installedLoaderCap += cap;
+      installedLoaderCount += entry.count;
+      installedLoaderPeakW += peakW;
+    } else if (spec.medium === 'solid' && spec.role === 'sweeper') {
+      installedSweeperCount += entry.count;
+      installedSweeperPeakW += peakW;
+    }
+  }
+
+  // Estimate Auto-Sweeper sweep trips per cycle (grabbing batch ~180kg avg + critter drops + plant harvests)
+  const estimatedSweeperTrips =
+    (solidTotalKgPerCycle > 0 ? Math.max(1, solidTotalKgPerCycle / 180) : 0) +
+    totalCritters * 1.8 +
+    totalPlants * 0.4;
+  const totalSweeperActiveSeconds = estimatedSweeperTrips * 2.8;
+
+  // PASS 2: Compute per-building duty cycle, power envelope (min/avg/peak), and heat
+  const buildingDetails: Record<string, BuildingPowerDutyDetail> = {};
+  let logisticsHeatKdtu = 0;
+
+  for (const entry of mod.buildings) {
+    const r = BUILDING_MAP[entry.buildingId];
+    if (!r || entry.count <= 0) continue;
+
+    const isGenerator = r.powerW < 0;
+    const peakW = Math.abs(r.powerW) * entry.count;
+    const spec = r.logisticsSpec;
+
+    let flowSuggestedDutyPct: number | null = null;
+    let overloaded = false;
+
+    if (spec) {
+      if (spec.medium === 'gas' && spec.role === 'pump') {
+        flowSuggestedDutyPct =
+          installedGasPumpCap > 0 ? (gasFlowKgPerCycle / installedGasPumpCap) * 100 : 0;
+        overloaded = flowSuggestedDutyPct > 100.5;
+      } else if (spec.medium === 'gas' && (spec.role === 'filter' || spec.role === 'shutoff')) {
+        const cap = (spec.maxThroughputKgPerCycle || 600) * entry.count;
+        flowSuggestedDutyPct = cap > 0 ? (gasFlowKgPerCycle / cap) * 100 : 0;
+        overloaded = flowSuggestedDutyPct > 100.5;
+      } else if (spec.medium === 'liquid' && spec.role === 'pump') {
+        flowSuggestedDutyPct =
+          installedLiquidPumpCap > 0 ? (liquidFlowKgPerCycle / installedLiquidPumpCap) * 100 : 0;
+        overloaded = flowSuggestedDutyPct > 100.5;
+      } else if (spec.medium === 'liquid' && (spec.role === 'filter' || spec.role === 'shutoff')) {
+        const cap = (spec.maxThroughputKgPerCycle || 6000) * entry.count;
+        flowSuggestedDutyPct = cap > 0 ? (liquidFlowKgPerCycle / cap) * 100 : 0;
+        overloaded = flowSuggestedDutyPct > 100.5;
+      } else if (spec.medium === 'solid' && spec.role === 'loader') {
+        flowSuggestedDutyPct =
+          installedLoaderCap > 0 ? (solidTotalKgPerCycle / installedLoaderCap) * 100 : 0;
+        overloaded = flowSuggestedDutyPct > 100.5;
+      } else if (spec.medium === 'solid' && (spec.role === 'filter' || spec.role === 'shutoff')) {
+        const cap = (spec.maxThroughputKgPerCycle || 12000) * entry.count;
+        flowSuggestedDutyPct = cap > 0 ? (solidTotalKgPerCycle / cap) * 100 : 0;
+        overloaded = flowSuggestedDutyPct > 100.5;
+      } else if (spec.medium === 'solid' && spec.role === 'sweeper') {
+        const rawPct =
+          installedSweeperCount > 0
+            ? (totalSweeperActiveSeconds / 600) * 100 / installedSweeperCount
+            : 0;
+        flowSuggestedDutyPct =
+          estimatedSweeperTrips > 0 ? Math.min(85, Math.max(4, rawPct)) : 0;
+      } else if (spec.medium === 'thermal' && spec.role === 'cooling') {
+        const heatCapPerUnit = r.id === 'thermo_aquatuner' ? 585.06 : 33.6;
+        if (baseHeatKdtu > 0) {
+          flowSuggestedDutyPct = (baseHeatKdtu / (heatCapPerUnit * entry.count)) * 100;
+          overloaded = flowSuggestedDutyPct > 100.5;
+        } else {
+          flowSuggestedDutyPct = Math.round(r.defaultUptime * 100);
+        }
+      }
+    }
+
+    const autoDutyActive = Boolean(spec && entry.autoDutyFromFlow && flowSuggestedDutyPct !== null);
+    const effectiveDutyPct = autoDutyActive
+      ? Math.min(100, Math.max(0, flowSuggestedDutyPct!))
+      : Math.min(100, Math.max(0, entry.uptimePercent));
+
+    const dutyRangePct: [number, number] = spec
+      ? makeDutyRange(effectiveDutyPct, r.powerW === 0)
+      : effectiveDutyPct >= 95
+        ? [Math.round(effectiveDutyPct), Math.round(effectiveDutyPct)]
+        : makeDutyRange(effectiveDutyPct, r.powerW === 0);
+
+    const avgW = peakW * (effectiveDutyPct / 100);
+    const minW = spec || effectiveDutyPct < 95 ? 0 : peakW;
+
+    if (isGenerator) {
+      powerProducedW += avgW;
+      powerProducedPeakW += peakW;
+    } else {
+      powerConsumedW += avgW;
+      powerConsumedMinW += minW;
+      powerConsumedPeakW += peakW;
+    }
+
+    if (spec) {
+      logisticsHeatKdtu += r.heatKdtu * entry.count * (effectiveDutyPct / 100);
+    }
+
+    buildingDetails[entry.instanceId] = {
+      instanceId: entry.instanceId,
+      buildingId: entry.buildingId,
+      isLogistics: Boolean(spec),
+      autoDutyActive,
+      effectiveDutyPct,
+      flowSuggestedDutyPct,
+      dutyRangePct,
+      overloaded,
+      minPowerW: minW,
+      avgPowerW: avgW,
+      peakPowerW: peakW,
+      isGenerator,
+    };
+  }
+
+  // Add geotuner power (geotuners run steadily while tuned)
+  if (geotunerPowerW > 0) {
+    powerConsumedW += geotunerPowerW;
+    powerConsumedMinW += geotunerPowerW;
+    powerConsumedPeakW += geotunerPowerW;
+  }
+
+  const netHeatKdtu = baseHeatKdtu + logisticsHeatKdtu;
+
+  // PASS 3: Build 4-Channel Logistics Estimates & Recommendations
+  const channels: LogisticsChannelEstimate[] = [];
+
+  // 3A. Gas Pumping Channel
+  {
+    const needed = gasFlowKgPerCycle > 0.1;
+    const useMini = gasFlowKgPerCycle <= 30;
+    const recId = useMini ? 'mini_gas_pump' : 'gas_pump';
+    const recSpec = BUILDING_MAP[recId];
+    const recCap = recSpec.logisticsSpec?.maxThroughputKgPerCycle || 300;
+    const recCount = needed ? Math.max(1, Math.ceil(gasFlowKgPerCycle / recCap)) : 0;
+
+    let status: LogisticsChannelEstimate['status'] = 'not_needed';
+    let missingCount = 0;
+    if (needed) {
+      if (installedGasPumpCount === 0) {
+        status = 'missing';
+        missingCount = recCount;
+      } else if (installedGasPumpCap < gasFlowKgPerCycle - 0.5) {
+        status = 'underpowered';
+        const deficit = gasFlowKgPerCycle - installedGasPumpCap;
+        missingCount = Math.max(1, Math.ceil(deficit / recCap));
+      } else {
+        status = 'ok';
+      }
+    }
+
+    const effectiveCap =
+      installedGasPumpCount > 0 ? installedGasPumpCap : recCount * recCap;
+    const rawDuty = needed && effectiveCap > 0 ? (gasFlowKgPerCycle / effectiveCap) * 100 : 0;
+    const clampedDuty = Math.min(100, rawDuty);
+    const peakW =
+      installedGasPumpCount > 0 ? installedGasPumpPeakW : recCount * recSpec.powerW;
+    const avgW = peakW * (clampedDuty / 100);
+
+    let missingAvgPowerW = 0;
+    let missingPeakPowerW = 0;
+    if (missingCount > 0) {
+      const totalAfterCap = installedGasPumpCap + missingCount * recCap;
+      const dutyAfter = Math.min(100, (gasFlowKgPerCycle / totalAfterCap) * 100);
+      missingPeakPowerW = missingCount * recSpec.powerW;
+      const totalAfterAvg =
+        (installedGasPumpPeakW + missingPeakPowerW) * (dutyAfter / 100);
+      missingAvgPowerW = Math.max(0, totalAfterAvg - (installedGasPumpCount > 0 ? avgW : 0));
+    }
+
+    channels.push({
+      id: 'gas_pump',
+      label: '气体抽排 (气泵)',
+      medium: 'gas',
+      flowKgPerCycle: gasFlowKgPerCycle,
+      topMaterials: gasItems.slice(0, 3),
+      recommendedBuildingId: recId,
+      recommendedCount: recCount,
+      installedCount: installedGasPumpCount,
+      installedCapacityKgPerCycle: installedGasPumpCap,
+      estimatedDutyPct: rawDuty,
+      dutyRangePct: makeDutyRange(clampedDuty, false),
+      avgPowerW: avgW,
+      peakPowerW: peakW,
+      missingCount,
+      missingAvgPowerW,
+      missingPeakPowerW,
+      status,
+      tip: useMini
+        ? '流量 ≤50 g/s，优先用小型气泵 (60 W 零发热) 更省峰值电力。'
+        : '每台标准气泵上限 500 g/s (300 kg/周期)，多气混合建议配合气压传感或 10 W 关断阀。',
+    });
+  }
+
+  // 3B. Liquid Pumping Channel
+  {
+    const needed = liquidFlowKgPerCycle > 0.1;
+    const useMini = liquidFlowKgPerCycle <= 450;
+    const recId = useMini ? 'mini_liquid_pump' : 'liquid_pump';
+    const recSpec = BUILDING_MAP[recId];
+    const recCap = recSpec.logisticsSpec?.maxThroughputKgPerCycle || 6000;
+    const recCount = needed ? Math.max(1, Math.ceil(liquidFlowKgPerCycle / recCap)) : 0;
+
+    let status: LogisticsChannelEstimate['status'] = 'not_needed';
+    let missingCount = 0;
+    if (needed) {
+      if (installedLiquidPumpCount === 0) {
+        status = 'missing';
+        missingCount = recCount;
+      } else if (installedLiquidPumpCap < liquidFlowKgPerCycle - 0.5) {
+        status = 'underpowered';
+        const deficit = liquidFlowKgPerCycle - installedLiquidPumpCap;
+        missingCount = Math.max(1, Math.ceil(deficit / recCap));
+      } else {
+        status = 'ok';
+      }
+    }
+
+    const effectiveCap =
+      installedLiquidPumpCount > 0 ? installedLiquidPumpCap : recCount * recCap;
+    const rawDuty = needed && effectiveCap > 0 ? (liquidFlowKgPerCycle / effectiveCap) * 100 : 0;
+    const clampedDuty = Math.min(100, rawDuty);
+    const peakW =
+      installedLiquidPumpCount > 0 ? installedLiquidPumpPeakW : recCount * recSpec.powerW;
+    const avgW = peakW * (clampedDuty / 100);
+
+    let missingAvgPowerW = 0;
+    let missingPeakPowerW = 0;
+    if (missingCount > 0) {
+      const totalAfterCap = installedLiquidPumpCap + missingCount * recCap;
+      const dutyAfter = Math.min(100, (liquidFlowKgPerCycle / totalAfterCap) * 100);
+      missingPeakPowerW = missingCount * recSpec.powerW;
+      const totalAfterAvg =
+        (installedLiquidPumpPeakW + missingPeakPowerW) * (dutyAfter / 100);
+      missingAvgPowerW = Math.max(0, totalAfterAvg - (installedLiquidPumpCount > 0 ? avgW : 0));
+    }
+
+    channels.push({
+      id: 'liquid_pump',
+      label: '液体输送 (水泵/液泵)',
+      medium: 'liquid',
+      flowKgPerCycle: liquidFlowKgPerCycle,
+      topMaterials: liquidItems.slice(0, 3),
+      recommendedBuildingId: recId,
+      recommendedCount: recCount,
+      installedCount: installedLiquidPumpCount,
+      installedCapacityKgPerCycle: installedLiquidPumpCap,
+      estimatedDutyPct: rawDuty,
+      dutyRangePct: makeDutyRange(clampedDuty, false),
+      avgPowerW: avgW,
+      peakPowerW: peakW,
+      missingCount,
+      missingAvgPowerW,
+      missingPeakPowerW,
+      status,
+      tip: useMini
+        ? '小流量 ≤750 g/s 可用小型液泵 (60 W 峰值低)；若追求极致省平均电耗，标准液泵按实际流量仅 ~5%~8% 使用率 (12~18 W)。'
+        : '每台液泵上限 10 kg/s (6,000 kg/周期)，管满即停机，实际平均功耗远低于 240 W 峰值。',
+    });
+  }
+
+  // 3C. Solid Conveyor Loader Channel
+  {
+    const needed = solidTotalKgPerCycle > 1;
+    const recId = 'conveyor_loader';
+    const recSpec = BUILDING_MAP[recId];
+    const recCap = recSpec.logisticsSpec?.maxThroughputKgPerCycle || 12000;
+    const recCount = needed ? Math.max(1, Math.ceil(solidTotalKgPerCycle / recCap)) : 0;
+
+    let status: LogisticsChannelEstimate['status'] = 'not_needed';
+    let missingCount = 0;
+    if (needed) {
+      if (installedLoaderCount === 0) {
+        status = 'missing';
+        missingCount = recCount;
+      } else if (installedLoaderCap < solidTotalKgPerCycle - 1) {
+        status = 'underpowered';
+        const deficit = solidTotalKgPerCycle - installedLoaderCap;
+        missingCount = Math.max(1, Math.ceil(deficit / recCap));
+      } else {
+        status = 'ok';
+      }
+    }
+
+    const effectiveCap = installedLoaderCount > 0 ? installedLoaderCap : recCount * recCap;
+    const rawDuty = needed && effectiveCap > 0 ? (solidTotalKgPerCycle / effectiveCap) * 100 : 0;
+    const clampedDuty = Math.min(100, rawDuty);
+    const peakW = installedLoaderCount > 0 ? installedLoaderPeakW : recCount * recSpec.powerW;
+    const avgW = peakW * (clampedDuty / 100);
+
+    let missingAvgPowerW = 0;
+    let missingPeakPowerW = 0;
+    if (missingCount > 0) {
+      const totalAfterCap = installedLoaderCap + missingCount * recCap;
+      const dutyAfter = Math.min(100, (solidTotalKgPerCycle / totalAfterCap) * 100);
+      missingPeakPowerW = missingCount * recSpec.powerW;
+      const totalAfterAvg =
+        (installedLoaderPeakW + missingPeakPowerW) * (dutyAfter / 100);
+      missingAvgPowerW = Math.max(0, totalAfterAvg - (installedLoaderCount > 0 ? avgW : 0));
+    }
+
+    channels.push({
+      id: 'conveyor_loader',
+      label: '固体运载 (运输装载器)',
+      medium: 'solid',
+      flowKgPerCycle: solidTotalKgPerCycle,
+      topMaterials: solidItems.slice(0, 3),
+      recommendedBuildingId: recId,
+      recommendedCount: recCount,
+      installedCount: installedLoaderCount,
+      installedCapacityKgPerCycle: installedLoaderCap,
+      estimatedDutyPct: rawDuty,
+      dutyRangePct: makeDutyRange(clampedDuty, false),
+      avgPowerW: avgW,
+      peakPowerW: peakW,
+      missingCount,
+      missingAvgPowerW,
+      missingPeakPowerW,
+      status,
+      tip: '轨道上限 20 kg/s (12,000 kg/周期)，仅出货时消耗 120 W；可配无电运输存放器/滑槽作为终点。',
+    });
+  }
+
+  // 3D. Auto-Sweeper Channel
+  {
+    const needed = solidTotalKgPerCycle > 1 || totalCritters > 0 || totalPlants > 0;
+    const recId = 'auto_sweeper';
+    const recSpec = BUILDING_MAP[recId];
+    const recCount = needed
+      ? Math.max(
+          1,
+          Math.min(
+            6,
+            Math.ceil((solidHandlingBuildings + Math.ceil(totalCritters / 8) + Math.ceil(totalPlants / 12)) / 3),
+          ),
+        )
+      : 0;
+
+    let status: LogisticsChannelEstimate['status'] = 'not_needed';
+    let missingCount = 0;
+    if (needed) {
+      if (installedSweeperCount === 0) {
+        status = 'missing';
+        missingCount = recCount;
+      } else {
+        status = 'ok';
+      }
+    }
+
+    const activeCount = installedSweeperCount > 0 ? installedSweeperCount : recCount;
+    const duty =
+      needed && activeCount > 0
+        ? Math.min(85, Math.max(4, (totalSweeperActiveSeconds / 600) * 100 / activeCount))
+        : 0;
+    const peakW =
+      installedSweeperCount > 0 ? installedSweeperPeakW : recCount * recSpec.powerW;
+    const avgW = peakW * (duty / 100);
+
+    const missingAvgPowerW = missingCount > 0 ? avgW : 0;
+    const missingPeakPowerW = missingCount > 0 ? missingCount * recSpec.powerW : 0;
+
+    channels.push({
+      id: 'auto_sweeper',
+      label: '自动装填 / 扫蛋 (自动清扫器)',
+      medium: 'solid',
+      flowKgPerCycle: solidTotalKgPerCycle,
+      topMaterials: solidItems.slice(0, 3),
+      recommendedBuildingId: recId,
+      recommendedCount: recCount,
+      installedCount: installedSweeperCount,
+      installedCapacityKgPerCycle: installedSweeperCount * 60000,
+      estimatedDutyPct: duty,
+      dutyRangePct: makeDutyRange(duty, false),
+      avgPowerW: avgW,
+      peakPowerW: peakW,
+      missingCount,
+      missingAvgPowerW,
+      missingPeakPowerW,
+      status,
+      tip: '仅抓举瞬间消耗 120 W，常规牧场/窑炉/发电机自动装料使用率约 5%~25% (均值 6~30 W/台)。',
+    });
+  }
+
+  const missingExtraAvgW = channels.reduce((s, c) => s + c.missingAvgPowerW, 0);
+  const missingExtraPeakW = channels.reduce((s, c) => s + c.missingPeakPowerW, 0);
+  const hasMissingOrUnderpowered = channels.some(
+    (c) => c.status === 'missing' || c.status === 'underpowered',
+  );
+
+  const logistics: LogisticsSummary = {
+    gasFlowKgPerCycle,
+    liquidFlowKgPerCycle,
+    solidInputKgPerCycle,
+    solidOutputKgPerCycle,
+    solidTotalKgPerCycle,
+    channels,
+    missingExtraAvgW,
+    missingExtraPeakW,
+    totalWithRecAvgConsumedW: powerConsumedW + missingExtraAvgW,
+    totalWithRecPeakConsumedW: powerConsumedPeakW + missingExtraPeakW,
+    hasMissingOrUnderpowered,
+  };
+
+  const wireTier = getWireTier(
+    Math.max(powerConsumedPeakW, powerProducedPeakW),
+    powerConsumedW,
+  );
+
+  const allRows: WorkbenchFlowRow[] = Array.from(flows.entries())
+    .map(([materialId, v]) => ({
+      materialId,
+      produced: v.prod,
+      consumed: v.cons,
+      net: v.prod - v.cons,
+      internalUsed: Math.min(v.prod, v.cons),
+    }))
+    .sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
+
+  const netInputs = allRows
+    .filter((r) => r.net < -0.001)
+    .sort((a, b) => a.net - b.net);
+  const netOutputs = allRows
+    .filter((r) => r.net > 0.001)
+    .sort((a, b) => b.net - a.net);
+  const internalFlows = allRows
+    .filter((r) => r.internalUsed > 0.001)
+    .sort((a, b) => b.internalUsed - a.internalUsed);
+
+  const bom = Array.from(bomMap.entries())
+    .map(([materialId, amountKg]) => ({ materialId, amountKg }))
+    .sort((a, b) => b.amountKg - a.amountKg);
+
+  return {
+    netInputs,
+    netOutputs,
+    internalFlows,
+    allRows,
+    powerProducedW,
+    powerProducedPeakW,
+    powerConsumedW,
+    powerConsumedMinW,
+    powerConsumedPeakW,
+    netPowerW: powerProducedW - powerConsumedW,
+    netHeatKdtu,
+    potentialTurbineW,
+    smartStorageCount,
+    bom,
+    requiredDlcs: Array.from(dlcs),
+    buildingDetails,
+    wireTier,
+    logistics,
+  };
+}
+
+/** Build BuildingEntry list for all missing/underpowered logistics channels so user can 1-click add them */
+export function buildMissingLogisticsEntries(analysis: WorkbenchAnalysis): BuildingEntry[] {
+  const ts = Date.now();
+  const entries: BuildingEntry[] = [];
+  for (const ch of analysis.logistics.channels) {
+    if (ch.missingCount <= 0) continue;
+    const r = BUILDING_MAP[ch.recommendedBuildingId];
+    if (!r) continue;
+    entries.push({
+      instanceId: `ub-log-${ts}-${ch.id}-${Math.random().toString(36).slice(2, 5)}`,
+      buildingId: r.id,
+      count: ch.missingCount,
+      uptimePercent: Math.max(
+        5,
+        Math.min(100, Math.round(ch.estimatedDutyPct || r.defaultUptime * 100)),
+      ),
+      autoDutyFromFlow: true,
+      supportEnabled: false,
+      supportStacks: 1,
+    });
+  }
+  return entries;
+}
+
+/** Legacy adapter retained for any workbench-entry callers */
+export function computeWorkbenchAnalysis(
+  entries: WorkbenchEntry[],
+  analyzedGeysers: GeyserInstance[],
+): WorkbenchAnalysis {
+  const mod = createBlankCustomModule('industrial', 'temp');
+  for (const e of entries) {
+    if (e.nodeType === 'building') {
+      const id = e.nodeId.replace(/^bld:/, '');
+      const r = BUILDING_MAP[id];
+      mod.buildings.push({
+        instanceId: e.uid,
+        buildingId: id,
+        count: e.count,
+        uptimePercent: e.uptimePercent ?? (r ? Math.round(r.defaultUptime * 100) : 100),
+        supportEnabled: Boolean(e.supportEnabled),
+        supportStacks: 1,
+      });
+    } else if (e.nodeType === 'critter') {
+      const id = e.nodeId.replace(/^crt:/, '');
+      const c = CRITTER_MAP[id];
+      mod.critters.push({
+        uid: e.uid,
+        critterId: id,
+        dietId: e.dietId || c?.diets[0]?.id || '',
+        count: e.count,
+        tameHappy: e.tameHappy ?? true,
+        aquaticGroomed: e.aquaticGroomed ?? Boolean(c?.isAquatic),
+      });
+    } else if (e.nodeType === 'plant') {
+      mod.plants.push({
+        uid: e.uid,
+        plantId: e.nodeId.replace(/^plt:/, ''),
+        count: e.count,
+        wild: Boolean(e.plantWild),
+      });
+    } else if (e.nodeType === 'geyser') {
+      const id = e.nodeId.replace(/^gey:/, '');
+      const base =
+        analyzedGeysers.find((g) => g.geyserId === id) ||
+        createDefaultGeyserInstance(id);
+      mod.geysers.push({
+        ...base,
+        instanceId: e.uid,
+        count: Math.max(1, e.count),
+        geotunerCount: e.geotunerCount ?? base.geotunerCount ?? 0,
+      });
+    }
+  }
+  return computeCustomModuleAnalysis(mod, 1.0);
+}
+
+export function getCustomModuleUnitCount(mod: UserCustomModule): number {
+  return (
+    mod.buildings.length +
+    mod.critters.length +
+    mod.plants.length +
+    mod.geysers.length
+  );
+}
+
+export function getCustomModuleNodeCountMap(mod: UserCustomModule): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const b of mod.buildings) {
+    const nid = `bld:${b.buildingId}`;
+    m.set(nid, (m.get(nid) || 0) + b.count);
+  }
+  for (const c of mod.critters) {
+    const nid = `crt:${c.critterId}`;
+    m.set(nid, (m.get(nid) || 0) + c.count);
+  }
+  for (const p of mod.plants) {
+    const nid = `plt:${p.plantId}`;
+    m.set(nid, (m.get(nid) || 0) + p.count);
+  }
+  for (const g of mod.geysers) {
+    const nid = `gey:${g.geyserId}`;
+    m.set(nid, (m.get(nid) || 0) + g.count);
+  }
+  return m;
+}

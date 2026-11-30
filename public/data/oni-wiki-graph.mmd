@@ -1,0 +1,1000 @@
+flowchart LR
+  classDef material fill:#122536,stroke:#00D2FF,color:#E6EDF5
+  classDef building fill:#2B2514,stroke:#FFD600,color:#E6EDF5
+  classDef critter fill:#122B20,stroke:#00E676,color:#E6EDF5
+  classDef plant fill:#132B2B,stroke:#2DD4BF,color:#E6EDF5
+  classDef geyser fill:#241B36,stroke:#A78BFA,color:#E6EDF5
+
+  mat_oxygen(["氧气"]):::material
+  mat_polluted_oxygen(["污染氧"]):::material
+  mat_hydrogen(["氢气"]):::material
+  mat_carbon_dioxide(["二氧化碳"]):::material
+  mat_natural_gas(["天然气"]):::material
+  mat_chlorine(["氯气"]):::material
+  mat_steam(["蒸汽"]):::material
+  mat_sour_gas(["高硫天然气 (酸气)"]):::material
+  mat_water(["水"]):::material
+  mat_polluted_water(["污染水"]):::material
+  mat_salt_water(["盐水"]):::material
+  mat_brine(["浓盐水"]):::material
+  mat_crude_oil(["原油"]):::material
+  mat_petroleum(["石油"]):::material
+  mat_naphtha(["石脑油"]):::material
+  mat_ethanol(["乙醇"]):::material
+  mat_phyto_oil(["植物油"]):::material
+  mat_biodiesel(["生物柴油"]):::material
+  mat_brackene(["咸乳"]):::material
+  mat_liquid_methane(["液态甲烷"]):::material
+  mat_liquid_chlorine(["液态氯"]):::material
+  mat_liquid_co2(["液态二氧化碳"]):::material
+  mat_lubricant(["齿轮润滑油 / 润滑膏"]):::material
+  mat_gunk(["废油泥"]):::material
+  mat_mercury(["汞 (水银)"]):::material
+  mat_nectar(["花蜜"]):::material
+  mat_resin(["液态树脂"]):::material
+  mat_nuclear_waste(["核废料"]):::material
+  mat_super_coolant(["超级冷却剂"]):::material
+  mat_visco_gel(["黏性凝胶"]):::material
+  mat_liquid_oxygen(["液态氧"]):::material
+  mat_liquid_hydrogen(["液态氢"]):::material
+  mat_magma(["岩浆"]):::material
+  mat_plant_husk(["植物外壳"]):::material
+  mat_plywood(["胶合板"]):::material
+  mat_wood(["木材"]):::material
+  mat_coal(["煤炭"]):::material
+  mat_refined_carbon(["精炼碳"]):::material
+  mat_dirt(["泥土"]):::material
+  mat_polluted_dirt(["污染土"]):::material
+  mat_sand(["沙子"]):::material
+  mat_regolith(["表土"]):::material
+  mat_clay(["粘土"]):::material
+  mat_ceramic(["陶瓷"]):::material
+  mat_algae(["藻类"]):::material
+  mat_slime(["菌泥"]):::material
+  mat_phosphorite(["磷矿"]):::material
+  mat_fertilizer(["化肥"]):::material
+  mat_salt(["盐"]):::material
+  mat_table_salt(["食盐"]):::material
+  mat_bleach_stone(["漂白石"]):::material
+  mat_oxylite(["氧石"]):::material
+  mat_rust(["铁锈"]):::material
+  mat_plastic(["塑料"]):::material
+  mat_brackwax(["咸蜡"]):::material
+  mat_plastium(["塑钢"]):::material
+  mat_glass(["玻璃"]):::material
+  mat_diamond(["钻石"]):::material
+  mat_lime(["石灰"]):::material
+  mat_egg_shell(["蛋壳"]):::material
+  mat_pokeshell_molt(["抛壳蟹蜕壳"]):::material
+  mat_oakshell_molt(["木壳蟹蜕壳"]):::material
+  mat_reed_fiber(["芦苇纤维"]):::material
+  mat_feather_fiber(["羽纤维"]):::material
+  mat_tallow(["动物油脂"]):::material
+  mat_amber(["琥珀"]):::material
+  mat_peat(["泥炭"]):::material
+  mat_coquina(["壳灰岩"]):::material
+  mat_pearl(["珍珠"]):::material
+  mat_caviar(["鱼子酱"]):::material
+  mat_shed_exoskeleton(["蜕下的外骨骼"]):::material
+  mat_ice(["冰"]):::material
+  mat_polluted_ice(["污染冰"]):::material
+  mat_snow(["雪"]):::material
+  mat_brine_ice(["浓盐水冰"]):::material
+  mat_mud(["泥浆"]):::material
+  mat_polluted_mud(["污染泥浆"]):::material
+  mat_sucrose(["蔗糖"]):::material
+  mat_sulfur(["硫磺"]):::material
+  mat_isoresin(["异构树脂"]):::material
+  mat_graphite(["石墨"]):::material
+  mat_fullerene(["富勒烯"]):::material
+  mat_insulation(["隔热质"]):::material
+  mat_thermium(["导热质"]):::material
+  mat_sandstone(["砂岩"]):::material
+  mat_igneous_rock(["火成岩"]):::material
+  mat_granite(["花岗岩"]):::material
+  mat_sedimentary_rock(["沉积岩"]):::material
+  mat_mafic_rock(["镁铁质岩"]):::material
+  mat_shale(["页岩"]):::material
+  mat_obsidian(["黑曜石"]):::material
+  mat_abyssalite(["深渊晶石"]):::material
+  mat_fossil(["化石"]):::material
+  mat_copper_ore(["铜矿"]):::material
+  mat_iron_ore(["铁矿石"]):::material
+  mat_gold_amalgam(["金汞齐"]):::material
+  mat_aluminum_ore(["铝矿"]):::material
+  mat_cobalt_ore(["钴矿"]):::material
+  mat_wolframite(["黑钨矿"]):::material
+  mat_uranium_ore(["铀矿"]):::material
+  mat_cinnabar_ore(["朱砂矿"]):::material
+  mat_nickel_ore(["镍矿"]):::material
+  mat_refined_metal(["通用精炼金属"]):::material
+  mat_copper(["精炼铜"]):::material
+  mat_iron(["精炼铁"]):::material
+  mat_gold(["精炼金"]):::material
+  mat_aluminum(["精炼铝"]):::material
+  mat_cobalt(["精炼钴"]):::material
+  mat_tungsten(["精炼钨"]):::material
+  mat_lead(["铅"]):::material
+  mat_steel(["钢"]):::material
+  mat_niobium(["精炼铌"]):::material
+  mat_iridium(["精炼铱"]):::material
+  mat_nickel(["精炼镍"]):::material
+  mat_enriched_uranium(["浓缩铀"]):::material
+  mat_depleted_uranium(["贫铀"]):::material
+  mat_meat(["生肉 / 肉排"]):::material
+  mat_pacu_fillet(["帕库鱼片"]):::material
+  mat_tough_meat(["史前坚韧肉"]):::material
+  mat_tonic_root(["美味根果"]):::material
+  mat_meal_lice(["米虱"]):::material
+  mat_bristle_berry(["毛刺浆果"]):::material
+  mat_mushroom(["蘑菇"]):::material
+  mat_sleet_wheat_grain(["雪地小麦谷粒"]):::material
+  mat_pincha_peppernut(["火椒粒"]):::material
+  mat_nosh_bean(["小吃豆"]):::material
+  mat_lettuce(["莴苣"]):::material
+  mat_balm_lily_flower(["芳香百合花"]):::material
+  mat_bog_jelly(["沼泽果冻"]):::material
+  mat_grubfruit(["虫果"]):::material
+  mat_pikeapple(["尖刺浆果"]):::material
+  mat_plume_squash_fruit(["羽瓜"]):::material
+  mat_seakomb_leaf(["海梳藻叶"]):::material
+  mat_power_bank(["生态充电能量块"]):::material
+  mat_radbolt(["辐射粒子"]):::material
+  mat_food_kcal(["成品食物热量 (kcal)"]):::material
+  bld_electrolyzer["电解器"]:::building
+  bld_oxygen_diffuser["氧气扩散器"]:::building
+  bld_deodorizer["空气净化器"]:::building
+  bld_carbon_skimmer["碳素脱离器"]:::building
+  bld_water_sieve["净水器"]:::building
+  bld_desalinator["脱盐器"]:::building
+  bld_hydrogen_generator["氢气发电机"]:::building
+  bld_coal_generator["煤炭发电机"]:::building
+  bld_natural_gas_generator["天然气发电机"]:::building
+  bld_petroleum_generator["石油发电机"]:::building
+  bld_biodiesel_generator["生物柴油引擎"]:::building
+  bld_steam_turbine["蒸汽涡轮机 (200°C)"]:::building
+  bld_gas_pump["气泵"]:::building
+  bld_smart_storage_bin["智能存储箱 (U60 零耗电)"]:::building
+  bld_plywood_press["胶合板压机"]:::building
+  bld_oil_refinery["炼油器"]:::building
+  bld_polymer_press["塑料压机"]:::building
+  bld_metal_refinery_steel["金属精炼器 (炼钢)"]:::building
+  bld_kiln_carbon["窑炉 (精炼碳)"]:::building
+  bld_glass_forge["玻璃熔炉"]:::building
+  bld_rock_crusher_lime["碎石机 (蛋壳磨石灰)"]:::building
+  bld_ethanol_distiller["乙醇蒸馏器"]:::building
+  bld_electric_grill["电动烤炉 (烤肉)"]:::building
+  bld_gas_range["燃气灶 (海陆大餐)"]:::building
+  bld_aquatic_grooming_station["水生梳理站 (全版本 U60)"]:::building
+  bld_super_computer["超级计算机"]:::building
+  bld_research_reactor["核能研究反应堆"]:::building
+  bld_radbolt_generator["辐射粒子发生器"]:::building
+  bld_materials_study_terminal["材料研究终端"]:::building
+  bld_sludge_press["泥浆分离器"]:::building
+  bld_diamond_press["钻石压机"]:::building
+  bld_wood_heater["木材取暖器"]:::building
+  bld_mercury_ceiling_light["汞吊灯"]:::building
+  bld_power_bank_charger["能量块充电站"]:::building
+  bld_lubrication_station["润滑站"]:::building
+  bld_gunk_extractor["废油泥裂解回收装置"]:::building
+  bld_peat_burner["泥炭发电机"]:::building
+  bld_prehistoric_smoker["史前烟熏炉"]:::building
+  bld_coquina_pearl_press["壳灰岩珍珠压机"]:::building
+  bld_coral_calcifier["珊瑚漂白石采集器"]:::building
+  bld_roe_collector["鱼子酱与甲壳采集器"]:::building
+  bld_oil_well["油井"]:::building
+  bld_thermal_oil_boiler["原油热裂解塔 (>400°C 1:1 石油)"]:::building
+  bld_rust_deoxidizer["铁锈脱氧机"]:::building
+  bld_algae_distiller["藻类蒸馏器"]:::building
+  bld_fertilizer_synthesizer["肥料合成器"]:::building
+  bld_wood_burner["木材燃烧器 (兼容胶合板)"]:::building
+  bld_kiln_ceramic["窑炉 (烧制陶瓷)"]:::building
+  bld_oxylite_refinery["氧石精炼厂"]:::building
+  bld_bleach_stone_hopper["漂白石料斗"]:::building
+  bld_experiment_52b["实验体 52B (树脂树)"]:::building
+  bld_polymer_press_nectar["塑料压机 (花蜜配方)"]:::building
+  bld_metal_refinery_iron["金属精炼器 (炼铁)"]:::building
+  bld_metal_refinery_copper["金属精炼器 (炼铜)"]:::building
+  bld_metal_refinery_gold["金属精炼器 (炼金)"]:::building
+  bld_metal_refinery_aluminum["金属精炼器 (炼铝)"]:::building
+  bld_metal_refinery_cobalt["金属精炼器 (炼钴)"]:::building
+  bld_metal_refinery_tungsten["金属精炼器 (炼钨)"]:::building
+  bld_rock_crusher_fossil["碎石机 (化石磨石灰)"]:::building
+  bld_rock_crusher_sand["碎石机 (矿物制沙)"]:::building
+  bld_rock_crusher_cinnabar["碎石机 (朱砂提汞)"]:::building
+  bld_uranium_centrifuge["铀离心机"]:::building
+  bld_desalinator_brine["脱盐器 (浓盐水)"]:::building
+  bld_compost["堆肥"]:::building
+  bld_molecular_forge_thermium["分子熔炉 (导热质)"]:::building
+  bld_molecular_forge_insulation["分子熔炉 (隔热质)"]:::building
+  bld_sublimation_station["升华站 (污染土制污染氧)"]:::building
+  bld_algae_terrarium["藻类箱"]:::building
+  bld_petroleum_generator_ethanol["石油发电机 (乙醇燃料)"]:::building
+  bld_sour_gas_boiler["高硫气全套深冷裂变塔 (原油→天然气+硫)"]:::building
+  bld_plant_pulverizer_brackene["植物粉碎机 (制咸乳)"]:::building
+  bld_plant_pulverizer_phyto["植物粉碎机 (榨植物油)"]:::building
+  bld_brackwax_boiler["咸乳加热相变煮沸 (>82°C 提咸蜡)"]:::building
+  bld_polymer_press_brackwax["塑料压机 (咸蜡配方)"]:::building
+  bld_emulsifier_biodiesel["乳化器 (合成生物柴油)"]:::building
+  bld_emulsifier_lubricant["乳化器 (植物油制润滑油)"]:::building
+  bld_emulsifier_amber_resin["乳化器 (琥珀提取树脂)"]:::building
+  bld_molecular_forge_fullerene["分子熔炉 (合成富勒烯)"]:::building
+  bld_molecular_forge_super_coolant["分子熔炉 (超级冷却剂)"]:::building
+  bld_molecular_forge_visco_gel["分子熔炉 (黏性凝胶)"]:::building
+  bld_molecular_forge_plastium["分子熔炉 (合成塑钢)"]:::building
+  bld_metal_refinery_nickel["金属精炼器 (炼镍)"]:::building
+  bld_sludge_press_polluted["泥浆分离器 (污染泥浆)"]:::building
+  bld_rock_crusher_pokeshell["碎石机 (蟹壳磨石灰)"]:::building
+  bld_rock_crusher_oakshell["碎石机 (木壳磨木材)"]:::building
+  bld_rock_crusher_salt["碎石机 (盐磨食盐+沙)"]:::building
+  bld_microbe_musher_berry_sludge["食物压制器 (永不腐败浆果污泥)"]:::building
+  bld_microbe_musher_pemmican["食物压制器 (永不腐败干粮)"]:::building
+  bld_gas_range_frost_burger["燃气灶 (冰霜汉堡 +6)"]:::building
+  bld_gas_range_pepper_bread["燃气灶 (胡椒面包 +5)"]:::building
+  bld_salt_water_boiler["盐水加热蒸发淡化 (>99.7°C 相变)"]:::building
+  bld_brine_boiler["浓盐水加热蒸发淡化 (>102.7°C 相变)"]:::building
+  bld_pwater_boiler["污染水加热蒸发提纯 (>119.3°C 相变)"]:::building
+  bld_steam_condenser_cycle["蒸汽涡轮冷凝回水 (蒸汽→95°C清水)"]:::building
+  bld_petroleum_sour_gas_cracker["石油高温裂解高硫气 (>538.9°C 相变)"]:::building
+  bld_sour_gas_condenser["高硫气深冷冷凝裂变 (<-161.5°C)"]:::building
+  bld_plastic_naphtha_melter["塑料高温熔化制石脑油 (>160°C 相变)"]:::building
+  bld_resin_isoresin_boiler["树脂加热沸腾提纯异构树脂 (>125°C)"]:::building
+  bld_coal_carbon_cooker["煤炭高温烘烤精炼碳 (>276.9°C 相变)"]:::building
+  bld_dirt_sand_cooker["泥土/藻类高温烤沙 (>326.9°C 相变)"]:::building
+  bld_slime_dirt_cooker["菌泥高温烤制泥土 (>125°C 相变)"]:::building
+  bld_regolith_melter["浮土火山熔融炉 (>1410°C 5×增热)"]:::building
+  bld_rust_iron_melter["铁锈高温熔炼精炼铁 (>1535°C 相变)"]:::building
+  crt_hatch{{"普通哈奇"}}:::critter
+  crt_stone_hatch{{"石壳哈奇"}}:::critter
+  crt_smooth_hatch{{"光滑哈奇"}}:::critter
+  crt_sage_hatch{{"好吃哈奇"}}:::critter
+  crt_drecko{{"毛鳞壁虎"}}:::critter
+  crt_glossy_drecko{{"滑鳞壁虎"}}:::critter
+  crt_pacu{{"帕库鱼"}}:::critter
+  crt_tropical_pacu{{"热带帕库鱼"}}:::critter
+  crt_gulp_fish{{"大口鱼 (低温净水变种)"}}:::critter
+  crt_pokeshell{{"抛壳蟹"}}:::critter
+  crt_oakshell{{"木壳蟹 (产木材变种)"}}:::critter
+  crt_sanishell{{"净壳蟹 (水体杀菌变种)"}}:::critter
+  crt_puft{{"喷浮飞鱼"}}:::critter
+  crt_puft_prince{{"喷浮飞鱼王子"}}:::critter
+  crt_dense_puft{{"致密喷浮飞鱼 (产氧石)"}}:::critter
+  crt_squeaky_puft{{"吱吱喷浮飞鱼 (产漂白石)"}}:::critter
+  crt_slickster{{"浮油生物"}}:::critter
+  crt_molten_slickster{{"熔岩浮油生物 (产石油)"}}:::critter
+  crt_longhair_slickster{{"长毛浮油生物"}}:::critter
+  crt_pip{{"树鼠"}}:::critter
+  crt_cuddle_pip{{"抱抱树鼠"}}:::critter
+  crt_merpip{{"树鼠鱼 (Merpip · 水生 U60)"}}:::critter
+  crt_shove_vole{{"田鼠 (Shove Vole)"}}:::critter
+  crt_delecta_vole{{"美味田鼠 (修剪根果变种)"}}:::critter
+  crt_shine_bug{{"发光虫"}}:::critter
+  crt_sun_bug{{"阳光虫 (2阶发光虫)"}}:::critter
+  crt_royal_bug{{"皇家虫 (3阶发光虫)"}}:::critter
+  crt_coral_bug{{"珊瑚虫 (4阶发光虫)"}}:::critter
+  crt_azure_bug{{"蔚蓝虫 (5阶发光虫)"}}:::critter
+  crt_abyss_bug{{"深渊虫 (6阶发光虫)"}}:::critter
+  crt_radiant_bug{{"辐射虫 (7阶终极发光虫)"}}:::critter
+  crt_gassy_moo{{"释气海牛"}}:::critter
+  crt_husky_moo{{"魁梧海牛 (U60 生物柴油变种)"}}:::critter
+  crt_plug_slug{{"电弧蛞蝓"}}:::critter
+  crt_smog_slug{{"烟雾蛞蝓 (无电抽气变种)"}}:::critter
+  crt_sponge_slug{{"海绵蛞蝓 (无电抽液变种)"}}:::critter
+  crt_sweetle{{"甜素甲虫"}}:::critter
+  crt_grubgrub{{"虫虫 (Grubgrub)"}}:::critter
+  crt_beeta{{"放射蜂 (蜂巢)"}}:::critter
+  crt_flox{{"狐鹿"}}:::critter
+  crt_shatter_flox{{"碎晶狐鹿 (修剪玻璃变种)"}}:::critter
+  crt_bammoth{{"猛犸兔"}}:::critter
+  crt_regal_bammoth{{"皇家猛犸兔 (修剪金汞齐变种)"}}:::critter
+  crt_spigot_seal{{"管嘴海豹 (产乙醇与油脂)"}}:::critter
+  crt_lumb{{"普通块兽 (Lumb)"}}:::critter
+  crt_spiny_lumb{{"尖块兽 (Spiny Lumb)"}}:::critter
+  crt_leafy_lumb{{"叶块兽 (CO2 变异产藻)"}}:::critter
+  crt_jawbo{{"颚鱼 (Jawbo · 产铁锈)"}}:::critter
+  crt_rhex{{"羽暴龙 (Rhex · 产浓盐水冰与羽纤维)"}}:::critter
+  crt_dartle{{"飞镖蜥 (Dartle · 产漂白石)"}}:::critter
+  crt_mimika{{"拟态虫 (Mimika · 史前授粉者)"}}:::critter
+  crt_gnit{{"蚊虫 (Gnit · 捕虫花产琥珀猎物)"}}:::critter
+  plt_plant_mealwood[/"米虱木 (Mealwood)"/]:::plant
+  plt_plant_bristle_blossom[/"毛刺花 (Bristle Blossom)"/]:::plant
+  plt_plant_dusk_cap[/"夜光蘑菇 (Dusk Cap)"/]:::plant
+  plt_plant_sleet_wheat[/"雪地小麦 (Sleet Wheat)"/]:::plant
+  plt_plant_pincha_pepper[/"火椒藤 (Pincha Pepperplant)"/]:::plant
+  plt_plant_nosh_sprout[/"豆芽 (Nosh Sprout)"/]:::plant
+  plt_plant_waterweed[/"水草 (Waterweed)"/]:::plant
+  plt_plant_balm_lily[/"芳香百合 (Balm Lily)"/]:::plant
+  plt_plant_arbor_tree[/"乔木树 (培育)"/]:::plant
+  plt_plant_thimble_reed[/"顶针芦苇 (Thimble Reed)"/]:::plant
+  plt_plant_oxyfern[/"氧齿蕨 (Oxyfern)"/]:::plant
+  plt_plant_dasha_saltvine[/"沙盐藤 (Dasha Saltvine)"/]:::plant
+  plt_plant_gas_grass[/"释气草 (Gas Grass)"/]:::plant
+  plt_plant_bog_bucket[/"沼泽桶 (Bog Bucket)"/]:::plant
+  plt_plant_grubfruit[/"虫果树 (Grubfruit Plant)"/]:::plant
+  plt_plant_saturn_critter_trap[/"土星捕虫草 (Saturn Critter Trap)"/]:::plant
+  plt_plant_alveo_vera[/"芦荟 (Alveo Vera)"/]:::plant
+  plt_plant_bonbon_tree[/"糖心树 (Bonbon Tree)"/]:::plant
+  plt_plant_plume_squash[/"羽瓜 (Plume Squash)"/]:::plant
+  plt_plant_pikeapple_bush[/"长矛果灌木 (Pikeapple Bush)"/]:::plant
+  plt_plant_ovagro_vine[/"卵果藤 (Ovagro Vine)"/]:::plant
+  plt_plant_seakomb[/"海梳藻 (Seakomb)"/]:::plant
+  plt_plant_lura[/"诱捕花 (Lura Plant)"/]:::plant
+  plt_plant_dewdripper[/"露滴藤 (Dew Dripper)"/]:::plant
+  plt_plant_megafrond[/"巨蕨 (Megafrond)"/]:::plant
+  plt_plant_aquatic_kelp[/"水生藻林海带 (Aquatic Kelp)"/]:::plant
+  gey_cool_steam_vent[("低温蒸汽喷孔")]:::geyser
+  gey_steam_vent[("高温蒸汽喷孔")]:::geyser
+  gey_water_geyser[("清水泉")]:::geyser
+  gey_cool_slush_geyser[("低温泥浆泉")]:::geyser
+  gey_cool_salt_slush_geyser[("低温盐泥泉")]:::geyser
+  gey_polluted_water_vent[("污染水喷孔")]:::geyser
+  gey_salt_water_geyser[("盐水泉")]:::geyser
+  gey_natural_gas_geyser[("天然气喷泉")]:::geyser
+  gey_hydrogen_vent[("氢气喷孔")]:::geyser
+  gey_chlorine_gas_vent[("氯气喷孔")]:::geyser
+  gey_co2_vent[("高温二氧化碳喷孔")]:::geyser
+  gey_co2_geyser[("低温二氧化碳泉")]:::geyser
+  gey_hot_po2_vent[("高温污染氧喷孔")]:::geyser
+  gey_infectious_po2_vent[("含菌污染氧喷孔")]:::geyser
+  gey_leaky_oil_fissure[("渗漏油裂缝")]:::geyser
+  gey_sulfur_geyser[("液态硫泉")]:::geyser
+  gey_minor_volcano[("小型火山")]:::geyser
+  gey_major_volcano[("大型火山")]:::geyser
+  gey_copper_volcano[("铜火山")]:::geyser
+  gey_iron_volcano[("铁火山")]:::geyser
+  gey_gold_volcano[("金火山")]:::geyser
+  gey_aluminum_volcano[("铝火山")]:::geyser
+  gey_cobalt_volcano[("钴火山")]:::geyser
+  gey_tungsten_volcano[("钨火山")]:::geyser
+  gey_niobium_volcano[("铌火山")]:::geyser
+  gey_nickel_volcano[("镍火山")]:::geyser
+
+  mat_water -->|"600.0 kg/周期"| bld_electrolyzer
+  bld_electrolyzer -->|"532.8 kg/周期"| mat_oxygen
+  bld_electrolyzer -->|"67.20 kg/周期"| mat_hydrogen
+  mat_algae -->|"330.0 kg/周期"| bld_oxygen_diffuser
+  bld_oxygen_diffuser -->|"300.0 kg/周期"| mat_oxygen
+  mat_polluted_oxygen -->|"60.00 kg/周期"| bld_deodorizer
+  mat_sand -->|"80.00 kg/周期"| bld_deodorizer
+  bld_deodorizer -->|"54.00 kg/周期"| mat_oxygen
+  bld_deodorizer -->|"86.00 kg/周期"| mat_clay
+  mat_water -->|"600.0 kg/周期"| bld_carbon_skimmer
+  mat_carbon_dioxide -->|"180.0 kg/周期"| bld_carbon_skimmer
+  bld_carbon_skimmer -->|"600.0 kg/周期"| mat_polluted_water
+  mat_polluted_water -->|"3000.0 kg/周期"| bld_water_sieve
+  mat_sand -->|"600.0 kg/周期"| bld_water_sieve
+  bld_water_sieve -->|"3000.0 kg/周期"| mat_water
+  bld_water_sieve -->|"120.0 kg/周期"| mat_polluted_dirt
+  mat_salt_water -->|"3000.0 kg/周期"| bld_desalinator
+  bld_desalinator -->|"2790.0 kg/周期"| mat_water
+  bld_desalinator -->|"210.0 kg/周期"| mat_salt
+  mat_hydrogen -->|"60.00 kg/周期"| bld_hydrogen_generator
+  mat_coal -->|"600.0 kg/周期"| bld_coal_generator
+  bld_coal_generator -->|"12.00 kg/周期"| mat_carbon_dioxide
+  mat_natural_gas -->|"54.00 kg/周期"| bld_natural_gas_generator
+  bld_natural_gas_generator -->|"13.50 kg/周期"| mat_carbon_dioxide
+  bld_natural_gas_generator -->|"40.50 kg/周期"| mat_polluted_water
+  mat_petroleum -->|"1200.0 kg/周期"| bld_petroleum_generator
+  bld_petroleum_generator -->|"300.0 kg/周期"| mat_carbon_dioxide
+  bld_petroleum_generator -->|"450.0 kg/周期"| mat_polluted_water
+  mat_biodiesel -->|"900.0 kg/周期"| bld_biodiesel_generator
+  bld_biodiesel_generator -->|"180.0 kg/周期"| mat_carbon_dioxide
+  bld_biodiesel_generator -->|"360.0 kg/周期"| mat_polluted_water
+  mat_steam -->|"1200.0 kg/周期"| bld_steam_turbine
+  bld_steam_turbine -->|"1200.0 kg/周期"| mat_water
+  mat_plant_husk -->|"300.0 kg/周期"| bld_plywood_press
+  mat_resin -->|"60.00 kg/周期"| bld_plywood_press
+  bld_plywood_press -->|"360.0 kg/周期"| mat_plywood
+  mat_crude_oil -->|"6000.0 kg/周期"| bld_oil_refinery
+  bld_oil_refinery -->|"3000.0 kg/周期"| mat_petroleum
+  bld_oil_refinery -->|"54.00 kg/周期"| mat_natural_gas
+  mat_petroleum -->|"500.0 kg/周期"| bld_polymer_press
+  bld_polymer_press -->|"300.0 kg/周期"| mat_plastic
+  bld_polymer_press -->|"5.00 kg/周期"| mat_steam
+  bld_polymer_press -->|"5.00 kg/周期"| mat_carbon_dioxide
+  mat_iron -->|"1050.0 kg/周期"| bld_metal_refinery_steel
+  mat_refined_carbon -->|"300.0 kg/周期"| bld_metal_refinery_steel
+  mat_lime -->|"150.0 kg/周期"| bld_metal_refinery_steel
+  bld_metal_refinery_steel -->|"1500.0 kg/周期"| mat_steel
+  mat_coal -->|"1875.0 kg/周期"| bld_kiln_carbon
+  bld_kiln_carbon -->|"1500.0 kg/周期"| mat_refined_carbon
+  mat_sand -->|"2400.0 kg/周期"| bld_glass_forge
+  bld_glass_forge -->|"600.0 kg/周期"| mat_glass
+  mat_egg_shell -->|"75.00 kg/周期"| bld_rock_crusher_lime
+  bld_rock_crusher_lime -->|"75.00 kg/周期"| mat_lime
+  mat_wood -->|"600.0 kg/周期"| bld_ethanol_distiller
+  bld_ethanol_distiller -->|"300.0 kg/周期"| mat_ethanol
+  bld_ethanol_distiller -->|"200.0 kg/周期"| mat_polluted_dirt
+  bld_ethanol_distiller -->|"100.0 kg/周期"| mat_carbon_dioxide
+  mat_meat -->|"12.00 kg/周期"| bld_electric_grill
+  bld_electric_grill -->|"24,000 kcal/周期"| mat_food_kcal
+  mat_natural_gas -->|"60.00 kg/周期"| bld_gas_range
+  mat_meat -->|"10.00 kg/周期"| bld_gas_range
+  mat_pacu_fillet -->|"5.00 kg/周期"| bld_gas_range
+  bld_gas_range -->|"30,000 kcal/周期"| mat_food_kcal
+  mat_water -->|"300.0 kg/周期"| bld_super_computer
+  mat_enriched_uranium -->|"10.00 kg/周期"| bld_research_reactor
+  mat_water -->|"2400.0 kg/周期"| bld_research_reactor
+  bld_research_reactor -->|"2400.0 kg/周期"| mat_steam
+  bld_research_reactor -->|"100.0 kg/周期"| mat_nuclear_waste
+  bld_radbolt_generator -->|"450 颗/周期"| mat_radbolt
+  mat_radbolt -->|"300 颗/周期"| bld_materials_study_terminal
+  mat_mud -->|"1500.0 kg/周期"| bld_sludge_press
+  bld_sludge_press -->|"900.0 kg/周期"| mat_water
+  bld_sludge_press -->|"600.0 kg/周期"| mat_dirt
+  mat_refined_carbon -->|"600.0 kg/周期"| bld_diamond_press
+  mat_radbolt -->|"600 颗/周期"| bld_diamond_press
+  bld_diamond_press -->|"600.0 kg/周期"| mat_diamond
+  mat_wood -->|"150.0 kg/周期"| bld_wood_heater
+  bld_wood_heater -->|"12.00 kg/周期"| mat_carbon_dioxide
+  mat_mercury -->|"78.00 kg/周期"| bld_mercury_ceiling_light
+  bld_power_bank_charger -->|"2.4 块/周期"| mat_power_bank
+  mat_crude_oil -->|"40.00 kg/周期"| bld_lubrication_station
+  bld_lubrication_station -->|"40.00 kg/周期"| mat_lubricant
+  mat_gunk -->|"100.0 kg/周期"| bld_gunk_extractor
+  bld_gunk_extractor -->|"50.00 kg/周期"| mat_petroleum
+  mat_peat -->|"600.0 kg/周期"| bld_peat_burner
+  bld_peat_burner -->|"24.00 kg/周期"| mat_carbon_dioxide
+  bld_peat_burner -->|"120.0 kg/周期"| mat_polluted_water
+  mat_meat -->|"12.00 kg/周期"| bld_prehistoric_smoker
+  mat_wood -->|"30.00 kg/周期"| bld_prehistoric_smoker
+  bld_prehistoric_smoker -->|"28,800 kcal/周期"| mat_food_kcal
+  mat_coquina -->|"300.0 kg/周期"| bld_coquina_pearl_press
+  mat_salt_water -->|"120.0 kg/周期"| bld_coquina_pearl_press
+  bld_coquina_pearl_press -->|"180.0 kg/周期"| mat_pearl
+  bld_coquina_pearl_press -->|"90.00 kg/周期"| mat_lime
+  bld_coquina_pearl_press -->|"30.00 kg/周期"| mat_sand
+  mat_salt_water -->|"240.0 kg/周期"| bld_coral_calcifier
+  bld_coral_calcifier -->|"36.00 kg/周期"| mat_bleach_stone
+  bld_coral_calcifier -->|"60.00 kg/周期"| mat_sand
+  mat_algae -->|"30.00 kg/周期"| bld_roe_collector
+  bld_roe_collector -->|"24.00 kg/周期"| mat_caviar
+  bld_roe_collector -->|"36.00 kg/周期"| mat_shed_exoskeleton
+  mat_water -->|"600.0 kg/周期"| bld_oil_well
+  bld_oil_well -->|"2000.0 kg/周期"| mat_crude_oil
+  bld_oil_well -->|"20.00 kg/周期"| mat_natural_gas
+  mat_crude_oil -->|"6000.0 kg/周期"| bld_thermal_oil_boiler
+  bld_thermal_oil_boiler -->|"6000.0 kg/周期"| mat_petroleum
+  mat_rust -->|"450.0 kg/周期"| bld_rust_deoxidizer
+  mat_salt -->|"150.0 kg/周期"| bld_rust_deoxidizer
+  bld_rust_deoxidizer -->|"342.0 kg/周期"| mat_oxygen
+  bld_rust_deoxidizer -->|"18.00 kg/周期"| mat_chlorine
+  bld_rust_deoxidizer -->|"240.0 kg/周期"| mat_iron_ore
+  mat_slime -->|"360.0 kg/周期"| bld_algae_distiller
+  bld_algae_distiller -->|"120.0 kg/周期"| mat_algae
+  bld_algae_distiller -->|"240.0 kg/周期"| mat_polluted_water
+  mat_polluted_water -->|"23.40 kg/周期"| bld_fertilizer_synthesizer
+  mat_dirt -->|"39.00 kg/周期"| bld_fertilizer_synthesizer
+  mat_phosphorite -->|"15.60 kg/周期"| bld_fertilizer_synthesizer
+  bld_fertilizer_synthesizer -->|"72.00 kg/周期"| mat_fertilizer
+  bld_fertilizer_synthesizer -->|"6.00 kg/周期"| mat_natural_gas
+  mat_wood -->|"720.0 kg/周期"| bld_wood_burner
+  bld_wood_burner -->|"102.0 kg/周期"| mat_carbon_dioxide
+  mat_clay -->|"1500.0 kg/周期"| bld_kiln_ceramic
+  mat_coal -->|"375.0 kg/周期"| bld_kiln_ceramic
+  bld_kiln_ceramic -->|"1500.0 kg/周期"| mat_ceramic
+  mat_oxygen -->|"360.0 kg/周期"| bld_oxylite_refinery
+  mat_gold -->|"1.80 kg/周期"| bld_oxylite_refinery
+  bld_oxylite_refinery -->|"360.0 kg/周期"| mat_oxylite
+  mat_salt -->|"300.0 kg/周期"| bld_bleach_stone_hopper
+  mat_gold -->|"3.00 kg/周期"| bld_bleach_stone_hopper
+  bld_bleach_stone_hopper -->|"100.0 kg/周期"| mat_bleach_stone
+  bld_bleach_stone_hopper -->|"200.0 kg/周期"| mat_sand
+  mat_food_kcal -->|"20,000 kcal/周期"| bld_experiment_52b
+  bld_experiment_52b -->|"100.0 kg/周期"| mat_resin
+  mat_nectar -->|"500.0 kg/周期"| bld_polymer_press_nectar
+  bld_polymer_press_nectar -->|"300.0 kg/周期"| mat_plastic
+  bld_polymer_press_nectar -->|"100.0 kg/周期"| mat_steam
+  mat_iron_ore -->|"1500.0 kg/周期"| bld_metal_refinery_iron
+  bld_metal_refinery_iron -->|"1500.0 kg/周期"| mat_iron
+  mat_copper_ore -->|"1500.0 kg/周期"| bld_metal_refinery_copper
+  bld_metal_refinery_copper -->|"1500.0 kg/周期"| mat_copper
+  mat_gold_amalgam -->|"1500.0 kg/周期"| bld_metal_refinery_gold
+  bld_metal_refinery_gold -->|"1500.0 kg/周期"| mat_gold
+  mat_aluminum_ore -->|"1500.0 kg/周期"| bld_metal_refinery_aluminum
+  bld_metal_refinery_aluminum -->|"1500.0 kg/周期"| mat_aluminum
+  mat_cobalt_ore -->|"1500.0 kg/周期"| bld_metal_refinery_cobalt
+  bld_metal_refinery_cobalt -->|"1500.0 kg/周期"| mat_cobalt
+  mat_wolframite -->|"1500.0 kg/周期"| bld_metal_refinery_tungsten
+  bld_metal_refinery_tungsten -->|"1500.0 kg/周期"| mat_tungsten
+  mat_fossil -->|"1500.0 kg/周期"| bld_rock_crusher_fossil
+  bld_rock_crusher_fossil -->|"75.00 kg/周期"| mat_lime
+  bld_rock_crusher_fossil -->|"1425.0 kg/周期"| mat_sedimentary_rock
+  mat_sandstone -->|"1500.0 kg/周期"| bld_rock_crusher_sand
+  bld_rock_crusher_sand -->|"1500.0 kg/周期"| mat_sand
+  mat_cinnabar_ore -->|"1500.0 kg/周期"| bld_rock_crusher_cinnabar
+  bld_rock_crusher_cinnabar -->|"750.0 kg/周期"| mat_mercury
+  bld_rock_crusher_cinnabar -->|"750.0 kg/周期"| mat_sand
+  mat_uranium_ore -->|"600.0 kg/周期"| bld_uranium_centrifuge
+  bld_uranium_centrifuge -->|"120.0 kg/周期"| mat_enriched_uranium
+  bld_uranium_centrifuge -->|"480.0 kg/周期"| mat_depleted_uranium
+  mat_brine -->|"3000.0 kg/周期"| bld_desalinator_brine
+  bld_desalinator_brine -->|"2100.0 kg/周期"| mat_water
+  bld_desalinator_brine -->|"900.0 kg/周期"| mat_salt
+  mat_polluted_dirt -->|"60.00 kg/周期"| bld_compost
+  bld_compost -->|"60.00 kg/周期"| mat_dirt
+  mat_niobium -->|"75.00 kg/周期"| bld_molecular_forge_thermium
+  mat_tungsten -->|"1425.0 kg/周期"| bld_molecular_forge_thermium
+  bld_molecular_forge_thermium -->|"1500.0 kg/周期"| mat_thermium
+  mat_isoresin -->|"225.0 kg/周期"| bld_molecular_forge_insulation
+  mat_abyssalite -->|"1200.0 kg/周期"| bld_molecular_forge_insulation
+  mat_reed_fiber -->|"15.00 个/周期"| bld_molecular_forge_insulation
+  bld_molecular_forge_insulation -->|"1500.0 kg/周期"| mat_insulation
+  mat_polluted_dirt -->|"600.0 kg/周期"| bld_sublimation_station
+  bld_sublimation_station -->|"396.0 kg/周期"| mat_polluted_oxygen
+  mat_algae -->|"18.00 kg/周期"| bld_algae_terrarium
+  mat_water -->|"180.0 kg/周期"| bld_algae_terrarium
+  mat_carbon_dioxide -->|"0.20 kg/周期"| bld_algae_terrarium
+  bld_algae_terrarium -->|"24.00 kg/周期"| mat_oxygen
+  bld_algae_terrarium -->|"174.0 kg/周期"| mat_polluted_water
+  mat_ethanol -->|"1200.0 kg/周期"| bld_petroleum_generator_ethanol
+  bld_petroleum_generator_ethanol -->|"300.0 kg/周期"| mat_carbon_dioxide
+  bld_petroleum_generator_ethanol -->|"450.0 kg/周期"| mat_polluted_water
+  mat_petroleum -->|"6000.0 kg/周期"| bld_sour_gas_boiler
+  bld_sour_gas_boiler -->|"4020.0 kg/周期"| mat_natural_gas
+  bld_sour_gas_boiler -->|"1980.0 kg/周期"| mat_sulfur
+  mat_sleet_wheat_grain -->|"12.00 kg/周期"| bld_plant_pulverizer_brackene
+  mat_water -->|"150.0 kg/周期"| bld_plant_pulverizer_brackene
+  bld_plant_pulverizer_brackene -->|"150.0 kg/周期"| mat_brackene
+  mat_seakomb_leaf -->|"60.00 kg/周期"| bld_plant_pulverizer_phyto
+  bld_plant_pulverizer_phyto -->|"120.0 kg/周期"| mat_phyto_oil
+  bld_plant_pulverizer_phyto -->|"30.00 kg/周期"| mat_plant_husk
+  mat_brackene -->|"1000.0 kg/周期"| bld_brackwax_boiler
+  bld_brackwax_boiler -->|"900.0 kg/周期"| mat_brine
+  bld_brackwax_boiler -->|"100.0 kg/周期"| mat_brackwax
+  mat_brackwax -->|"300.0 kg/周期"| bld_polymer_press_brackwax
+  bld_polymer_press_brackwax -->|"300.0 kg/周期"| mat_plastic
+  mat_tallow -->|"300.0 kg/周期"| bld_emulsifier_biodiesel
+  mat_ethanol -->|"300.0 kg/周期"| bld_emulsifier_biodiesel
+  bld_emulsifier_biodiesel -->|"600.0 kg/周期"| mat_biodiesel
+  mat_phyto_oil -->|"120.0 kg/周期"| bld_emulsifier_lubricant
+  bld_emulsifier_lubricant -->|"120.0 kg/周期"| mat_lubricant
+  mat_amber -->|"300.0 kg/周期"| bld_emulsifier_amber_resin
+  bld_emulsifier_amber_resin -->|"105.0 kg/周期"| mat_resin
+  bld_emulsifier_amber_resin -->|"195.0 kg/周期"| mat_fossil
+  mat_graphite -->|"1350.0 kg/周期"| bld_molecular_forge_fullerene
+  mat_sulfur -->|"75.00 kg/周期"| bld_molecular_forge_fullerene
+  mat_aluminum -->|"75.00 kg/周期"| bld_molecular_forge_fullerene
+  bld_molecular_forge_fullerene -->|"1500.0 kg/周期"| mat_fullerene
+  mat_fullerene -->|"15.00 kg/周期"| bld_molecular_forge_super_coolant
+  mat_gold -->|"742.5 kg/周期"| bld_molecular_forge_super_coolant
+  mat_petroleum -->|"742.5 kg/周期"| bld_molecular_forge_super_coolant
+  bld_molecular_forge_super_coolant -->|"1500.0 kg/周期"| mat_super_coolant
+  mat_isoresin -->|"525.0 kg/周期"| bld_molecular_forge_visco_gel
+  mat_petroleum -->|"975.0 kg/周期"| bld_molecular_forge_visco_gel
+  bld_molecular_forge_visco_gel -->|"1500.0 kg/周期"| mat_visco_gel
+  mat_plastic -->|"1125.0 kg/周期"| bld_molecular_forge_plastium
+  mat_brackwax -->|"375.0 kg/周期"| bld_molecular_forge_plastium
+  bld_molecular_forge_plastium -->|"1500.0 kg/周期"| mat_plastium
+  mat_nickel_ore -->|"1500.0 kg/周期"| bld_metal_refinery_nickel
+  bld_metal_refinery_nickel -->|"1500.0 kg/周期"| mat_nickel
+  mat_polluted_mud -->|"1500.0 kg/周期"| bld_sludge_press_polluted
+  bld_sludge_press_polluted -->|"900.0 kg/周期"| mat_polluted_water
+  bld_sludge_press_polluted -->|"600.0 kg/周期"| mat_dirt
+  mat_pokeshell_molt -->|"150.0 kg/周期"| bld_rock_crusher_pokeshell
+  bld_rock_crusher_pokeshell -->|"150.0 kg/周期"| mat_lime
+  mat_oakshell_molt -->|"1500.0 kg/周期"| bld_rock_crusher_oakshell
+  bld_rock_crusher_oakshell -->|"1500.0 kg/周期"| mat_wood
+  mat_salt -->|"1500.0 kg/周期"| bld_rock_crusher_salt
+  bld_rock_crusher_salt -->|"1499.3 kg/周期"| mat_sand
+  bld_rock_crusher_salt -->|"0.75 kg/周期"| mat_table_salt
+  mat_bristle_berry -->|"10.00 kg/周期"| bld_microbe_musher_berry_sludge
+  mat_sleet_wheat_grain -->|"50.00 kg/周期"| bld_microbe_musher_berry_sludge
+  bld_microbe_musher_berry_sludge -->|"40,000 kcal/周期"| mat_food_kcal
+  mat_meat -->|"20.00 kg/周期"| bld_microbe_musher_pemmican
+  mat_tallow -->|"10.00 kg/周期"| bld_microbe_musher_pemmican
+  bld_microbe_musher_pemmican -->|"40,000 kcal/周期"| mat_food_kcal
+  mat_natural_gas -->|"60.00 kg/周期"| bld_gas_range_frost_burger
+  mat_meat -->|"10.00 kg/周期"| bld_gas_range_frost_burger
+  mat_sleet_wheat_grain -->|"15.00 kg/周期"| bld_gas_range_frost_burger
+  mat_lettuce -->|"5.00 kg/周期"| bld_gas_range_frost_burger
+  bld_gas_range_frost_burger -->|"30,000 kcal/周期"| mat_food_kcal
+  mat_natural_gas -->|"60.00 kg/周期"| bld_gas_range_pepper_bread
+  mat_sleet_wheat_grain -->|"50.00 kg/周期"| bld_gas_range_pepper_bread
+  mat_pincha_peppernut -->|"5.00 kg/周期"| bld_gas_range_pepper_bread
+  bld_gas_range_pepper_bread -->|"20,000 kcal/周期"| mat_food_kcal
+  mat_salt_water -->|"1000.0 kg/周期"| bld_salt_water_boiler
+  bld_salt_water_boiler -->|"930.0 kg/周期"| mat_steam
+  bld_salt_water_boiler -->|"70.00 kg/周期"| mat_salt
+  mat_brine -->|"1000.0 kg/周期"| bld_brine_boiler
+  bld_brine_boiler -->|"700.0 kg/周期"| mat_steam
+  bld_brine_boiler -->|"300.0 kg/周期"| mat_salt
+  mat_polluted_water -->|"1000.0 kg/周期"| bld_pwater_boiler
+  bld_pwater_boiler -->|"990.0 kg/周期"| mat_steam
+  bld_pwater_boiler -->|"10.00 kg/周期"| mat_dirt
+  mat_steam -->|"1200.0 kg/周期"| bld_steam_condenser_cycle
+  bld_steam_condenser_cycle -->|"1200.0 kg/周期"| mat_water
+  mat_petroleum -->|"1200.0 kg/周期"| bld_petroleum_sour_gas_cracker
+  bld_petroleum_sour_gas_cracker -->|"1200.0 kg/周期"| mat_sour_gas
+  mat_sour_gas -->|"1200.0 kg/周期"| bld_sour_gas_condenser
+  bld_sour_gas_condenser -->|"800.0 kg/周期"| mat_natural_gas
+  bld_sour_gas_condenser -->|"400.0 kg/周期"| mat_sulfur
+  mat_plastic -->|"300.0 kg/周期"| bld_plastic_naphtha_melter
+  bld_plastic_naphtha_melter -->|"300.0 kg/周期"| mat_naphtha
+  mat_resin -->|"400.0 kg/周期"| bld_resin_isoresin_boiler
+  bld_resin_isoresin_boiler -->|"100.0 kg/周期"| mat_isoresin
+  bld_resin_isoresin_boiler -->|"300.0 kg/周期"| mat_steam
+  mat_coal -->|"600.0 kg/周期"| bld_coal_carbon_cooker
+  bld_coal_carbon_cooker -->|"600.0 kg/周期"| mat_refined_carbon
+  mat_dirt -->|"600.0 kg/周期"| bld_dirt_sand_cooker
+  bld_dirt_sand_cooker -->|"600.0 kg/周期"| mat_sand
+  mat_slime -->|"600.0 kg/周期"| bld_slime_dirt_cooker
+  bld_slime_dirt_cooker -->|"600.0 kg/周期"| mat_dirt
+  mat_regolith -->|"1200.0 kg/周期"| bld_regolith_melter
+  bld_regolith_melter -->|"1200.0 kg/周期"| mat_igneous_rock
+  mat_rust -->|"600.0 kg/周期"| bld_rust_iron_melter
+  bld_rust_iron_melter -->|"600.0 kg/周期"| mat_iron
+  mat_sandstone -->|"140.0 kg/周期"| crt_hatch
+  crt_hatch -->|"70.00 kg/周期"| mat_coal
+  mat_sedimentary_rock -->|"140.0 kg/周期"| crt_hatch
+  mat_dirt -->|"140.0 kg/周期"| crt_hatch
+  crt_hatch -->|"产肉"| mat_meat
+  crt_hatch -->|"蛋壳"| mat_egg_shell
+  mat_igneous_rock -->|"140.0 kg/周期"| crt_stone_hatch
+  crt_stone_hatch -->|"70.00 kg/周期"| mat_coal
+  mat_granite -->|"140.0 kg/周期"| crt_stone_hatch
+  mat_sedimentary_rock -->|"140.0 kg/周期"| crt_stone_hatch
+  mat_copper_ore -->|"140.0 kg/周期"| crt_stone_hatch
+  crt_stone_hatch -->|"产肉"| mat_meat
+  crt_stone_hatch -->|"蛋壳"| mat_egg_shell
+  mat_copper_ore -->|"140.0 kg/周期"| crt_smooth_hatch
+  crt_smooth_hatch -->|"105.0 kg/周期"| mat_copper
+  mat_iron_ore -->|"140.0 kg/周期"| crt_smooth_hatch
+  crt_smooth_hatch -->|"105.0 kg/周期"| mat_iron
+  mat_gold_amalgam -->|"140.0 kg/周期"| crt_smooth_hatch
+  crt_smooth_hatch -->|"105.0 kg/周期"| mat_gold
+  mat_aluminum_ore -->|"140.0 kg/周期"| crt_smooth_hatch
+  crt_smooth_hatch -->|"105.0 kg/周期"| mat_aluminum
+  mat_cobalt_ore -->|"140.0 kg/周期"| crt_smooth_hatch
+  crt_smooth_hatch -->|"105.0 kg/周期"| mat_cobalt
+  crt_smooth_hatch -->|"产肉"| mat_meat
+  crt_smooth_hatch -->|"蛋壳"| mat_egg_shell
+  mat_polluted_dirt -->|"140.0 kg/周期"| crt_sage_hatch
+  crt_sage_hatch -->|"140.0 kg/周期"| mat_coal
+  mat_dirt -->|"140.0 kg/周期"| crt_sage_hatch
+  mat_slime -->|"140.0 kg/周期"| crt_sage_hatch
+  crt_sage_hatch -->|"产肉"| mat_meat
+  crt_sage_hatch -->|"蛋壳"| mat_egg_shell
+  crt_drecko -->|"10.00 kg/周期"| mat_phosphorite
+  crt_drecko -->|"修剪/挤取 0.25"| mat_reed_fiber
+  crt_drecko -->|"产肉"| mat_meat
+  crt_drecko -->|"蛋壳"| mat_egg_shell
+  crt_glossy_drecko -->|"9.00 kg/周期"| mat_phosphorite
+  crt_glossy_drecko -->|"修剪/挤取 50"| mat_plastic
+  crt_glossy_drecko -->|"产肉"| mat_meat
+  crt_glossy_drecko -->|"蛋壳"| mat_egg_shell
+  mat_algae -->|"7.50 kg/周期"| crt_pacu
+  crt_pacu -->|"3.75 kg/周期"| mat_polluted_dirt
+  mat_plant_husk -->|"1.00 kg/周期"| crt_pacu
+  crt_pacu -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_pacu -->|"蛋壳"| mat_egg_shell
+  mat_algae -->|"7.50 kg/周期"| crt_tropical_pacu
+  crt_tropical_pacu -->|"3.75 kg/周期"| mat_polluted_dirt
+  crt_tropical_pacu -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_tropical_pacu -->|"蛋壳"| mat_egg_shell
+  mat_polluted_water -->|"120.0 kg/周期"| crt_gulp_fish
+  crt_gulp_fish -->|"120.0 kg/周期"| mat_water
+  mat_algae -->|"7.50 kg/周期"| crt_gulp_fish
+  crt_gulp_fish -->|"3.75 kg/周期"| mat_polluted_dirt
+  crt_gulp_fish -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_gulp_fish -->|"蛋壳"| mat_egg_shell
+  mat_polluted_dirt -->|"70.00 kg/周期"| crt_pokeshell
+  crt_pokeshell -->|"35.00 kg/周期"| mat_sand
+  crt_pokeshell -->|"修剪/挤取 2.5"| mat_pokeshell_molt
+  mat_polluted_dirt -->|"70.00 kg/周期"| crt_oakshell
+  crt_oakshell -->|"17.50 kg/周期"| mat_sand
+  crt_oakshell -->|"修剪/挤取 50"| mat_oakshell_molt
+  mat_polluted_dirt -->|"70.00 kg/周期"| crt_sanishell
+  crt_sanishell -->|"35.00 kg/周期"| mat_sand
+  crt_sanishell -->|"修剪/挤取 1.5"| mat_pokeshell_molt
+  crt_sanishell -->|"产帕库鱼片"| mat_pacu_fillet
+  mat_polluted_oxygen -->|"50.00 kg/周期"| crt_puft
+  crt_puft -->|"47.50 kg/周期"| mat_slime
+  crt_puft -->|"产肉"| mat_meat
+  crt_puft -->|"蛋壳"| mat_egg_shell
+  mat_polluted_oxygen -->|"30.00 kg/周期"| crt_puft_prince
+  crt_puft_prince -->|"3.00 kg/周期"| mat_slime
+  mat_oxygen -->|"30.00 kg/周期"| crt_puft_prince
+  crt_puft_prince -->|"3.00 kg/周期"| mat_oxylite
+  mat_chlorine -->|"30.00 kg/周期"| crt_puft_prince
+  crt_puft_prince -->|"3.00 kg/周期"| mat_bleach_stone
+  crt_puft_prince -->|"产肉"| mat_meat
+  crt_puft_prince -->|"蛋壳"| mat_egg_shell
+  mat_oxygen -->|"50.00 kg/周期"| crt_dense_puft
+  crt_dense_puft -->|"47.50 kg/周期"| mat_oxylite
+  crt_dense_puft -->|"产肉"| mat_meat
+  crt_dense_puft -->|"蛋壳"| mat_egg_shell
+  mat_chlorine -->|"30.00 kg/周期"| crt_squeaky_puft
+  crt_squeaky_puft -->|"28.50 kg/周期"| mat_bleach_stone
+  crt_squeaky_puft -->|"产肉"| mat_meat
+  crt_squeaky_puft -->|"蛋壳"| mat_egg_shell
+  mat_carbon_dioxide -->|"20.00 kg/周期"| crt_slickster
+  crt_slickster -->|"10.00 kg/周期"| mat_crude_oil
+  crt_slickster -->|"产肉"| mat_meat
+  crt_slickster -->|"蛋壳"| mat_egg_shell
+  mat_carbon_dioxide -->|"20.00 kg/周期"| crt_molten_slickster
+  crt_molten_slickster -->|"10.00 kg/周期"| mat_petroleum
+  crt_molten_slickster -->|"产肉"| mat_meat
+  crt_molten_slickster -->|"蛋壳"| mat_egg_shell
+  mat_oxygen -->|"30.00 kg/周期"| crt_longhair_slickster
+  crt_longhair_slickster -->|"产肉"| mat_meat
+  crt_longhair_slickster -->|"蛋壳"| mat_egg_shell
+  crt_pip -->|"20.00 kg/周期"| mat_dirt
+  crt_pip -->|"产肉"| mat_meat
+  crt_pip -->|"蛋壳"| mat_egg_shell
+  crt_cuddle_pip -->|"10.00 kg/周期"| mat_dirt
+  crt_cuddle_pip -->|"产肉"| mat_meat
+  crt_cuddle_pip -->|"蛋壳"| mat_egg_shell
+  mat_caviar -->|"4.00 kg/周期"| crt_merpip
+  crt_merpip -->|"36.00 kg/周期"| mat_coquina
+  mat_shed_exoskeleton -->|"8.00 kg/周期"| crt_merpip
+  crt_merpip -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_merpip -->|"蛋壳"| mat_egg_shell
+  mat_regolith -->|"4800.0 kg/周期"| crt_shove_vole
+  crt_shove_vole -->|"2400.0 kg/周期"| mat_regolith
+  mat_dirt -->|"4800.0 kg/周期"| crt_shove_vole
+  crt_shove_vole -->|"2400.0 kg/周期"| mat_dirt
+  crt_shove_vole -->|"产肉"| mat_meat
+  crt_shove_vole -->|"蛋壳"| mat_egg_shell
+  mat_regolith -->|"4800.0 kg/周期"| crt_delecta_vole
+  crt_delecta_vole -->|"2400.0 kg/周期"| mat_regolith
+  crt_delecta_vole -->|"修剪/挤取 1.5"| mat_tonic_root
+  crt_delecta_vole -->|"产肉"| mat_meat
+  crt_delecta_vole -->|"蛋壳"| mat_egg_shell
+  mat_phosphorite -->|"0.25 kg/周期"| crt_shine_bug
+  crt_shine_bug -->|"蛋壳"| mat_egg_shell
+  mat_bristle_berry -->|"0.10 kg/周期"| crt_sun_bug
+  crt_sun_bug -->|"蛋壳"| mat_egg_shell
+  mat_mushroom -->|"0.10 kg/周期"| crt_royal_bug
+  crt_royal_bug -->|"蛋壳"| mat_egg_shell
+  mat_sleet_wheat_grain -->|"0.10 kg/周期"| crt_coral_bug
+  crt_coral_bug -->|"蛋壳"| mat_egg_shell
+  mat_pincha_peppernut -->|"0.10 kg/周期"| crt_azure_bug
+  crt_azure_bug -->|"蛋壳"| mat_egg_shell
+  mat_meat -->|"0.10 kg/周期"| crt_abyss_bug
+  crt_abyss_bug -->|"蛋壳"| mat_egg_shell
+  mat_phosphorite -->|"0.25 kg/周期"| crt_radiant_bug
+  crt_radiant_bug -->|"蛋壳"| mat_egg_shell
+  crt_gassy_moo -->|"10.00 kg/周期"| mat_natural_gas
+  crt_gassy_moo -->|"修剪/挤取 50"| mat_brackene
+  crt_husky_moo -->|"12.00 kg/周期"| mat_natural_gas
+  crt_husky_moo -->|"修剪/挤取 45"| mat_biodiesel
+  mat_copper_ore -->|"60.00 kg/周期"| crt_plug_slug
+  crt_plug_slug -->|"3.00 kg/周期"| mat_hydrogen
+  mat_iron_ore -->|"60.00 kg/周期"| crt_plug_slug
+  crt_plug_slug -->|"产肉"| mat_meat
+  crt_plug_slug -->|"蛋壳"| mat_egg_shell
+  mat_copper_ore -->|"60.00 kg/周期"| crt_smog_slug
+  crt_smog_slug -->|"3.00 kg/周期"| mat_hydrogen
+  crt_smog_slug -->|"产肉"| mat_meat
+  crt_smog_slug -->|"蛋壳"| mat_egg_shell
+  mat_copper_ore -->|"60.00 kg/周期"| crt_sponge_slug
+  crt_sponge_slug -->|"3.00 kg/周期"| mat_hydrogen
+  crt_sponge_slug -->|"产肉"| mat_meat
+  crt_sponge_slug -->|"蛋壳"| mat_egg_shell
+  mat_sulfur -->|"20.00 kg/周期"| crt_sweetle
+  crt_sweetle -->|"10.00 kg/周期"| mat_sucrose
+  crt_sweetle -->|"产肉"| mat_meat
+  crt_sweetle -->|"蛋壳"| mat_egg_shell
+  mat_sulfur -->|"50.00 kg/周期"| crt_grubgrub
+  crt_grubgrub -->|"25.00 kg/周期"| mat_mud
+  mat_sucrose -->|"30.00 kg/周期"| crt_grubgrub
+  crt_grubgrub -->|"产肉"| mat_meat
+  crt_grubgrub -->|"蛋壳"| mat_egg_shell
+  mat_uranium_ore -->|"10.00 kg/周期"| crt_beeta
+  crt_beeta -->|"9.00 kg/周期"| mat_enriched_uranium
+  crt_flox -->|"15.00 kg/周期"| mat_dirt
+  mat_pikeapple -->|"0.50 kg/周期"| crt_flox
+  crt_flox -->|"修剪/挤取 30"| mat_wood
+  crt_flox -->|"产肉"| mat_meat
+  crt_flox -->|"蛋壳"| mat_egg_shell
+  crt_shatter_flox -->|"12.00 kg/周期"| mat_dirt
+  crt_shatter_flox -->|"修剪/挤取 25"| mat_glass
+  crt_shatter_flox -->|"产肉"| mat_meat
+  crt_shatter_flox -->|"蛋壳"| mat_egg_shell
+  crt_bammoth -->|"20.00 kg/周期"| mat_clay
+  crt_bammoth -->|"10.00 kg/周期"| mat_phosphorite
+  crt_bammoth -->|"修剪/挤取 0.50"| mat_reed_fiber
+  crt_bammoth -->|"产肉"| mat_meat
+  crt_bammoth -->|"蛋壳"| mat_egg_shell
+  mat_plume_squash_fruit -->|"2.00 kg/周期"| crt_regal_bammoth
+  crt_regal_bammoth -->|"12.00 kg/周期"| mat_phosphorite
+  crt_regal_bammoth -->|"修剪/挤取 35"| mat_gold_amalgam
+  crt_regal_bammoth -->|"产肉"| mat_meat
+  crt_regal_bammoth -->|"蛋壳"| mat_egg_shell
+  mat_nectar -->|"40.00 kg/周期"| crt_spigot_seal
+  crt_spigot_seal -->|"40.00 kg/周期"| mat_ethanol
+  mat_sucrose -->|"40.00 kg/周期"| crt_spigot_seal
+  crt_spigot_seal -->|"修剪/挤取 15"| mat_tallow
+  crt_spigot_seal -->|"产肉"| mat_meat
+  crt_spigot_seal -->|"蛋壳"| mat_egg_shell
+  mat_plant_husk -->|"80.00 kg/周期"| crt_lumb
+  crt_lumb -->|"60.00 kg/周期"| mat_peat
+  crt_lumb -->|"产坚韧肉"| mat_tough_meat
+  crt_lumb -->|"蛋壳"| mat_egg_shell
+  mat_plant_husk -->|"80.00 kg/周期"| crt_spiny_lumb
+  crt_spiny_lumb -->|"60.00 kg/周期"| mat_peat
+  crt_spiny_lumb -->|"产坚韧肉"| mat_tough_meat
+  crt_spiny_lumb -->|"蛋壳"| mat_egg_shell
+  mat_carbon_dioxide -->|"30.00 kg/周期"| crt_leafy_lumb
+  crt_leafy_lumb -->|"45.00 kg/周期"| mat_algae
+  crt_leafy_lumb -->|"12.00 kg/周期"| mat_oxygen
+  crt_leafy_lumb -->|"产坚韧肉"| mat_tough_meat
+  crt_leafy_lumb -->|"蛋壳"| mat_egg_shell
+  mat_pacu_fillet -->|"1.00 kg/周期"| crt_jawbo
+  crt_jawbo -->|"40.00 kg/周期"| mat_rust
+  crt_jawbo -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_jawbo -->|"蛋壳"| mat_egg_shell
+  mat_meat -->|"2.00 kg/周期"| crt_rhex
+  crt_rhex -->|"50.00 kg/周期"| mat_brine_ice
+  crt_rhex -->|"修剪/挤取 0.40"| mat_feather_fiber
+  crt_rhex -->|"产坚韧肉"| mat_tough_meat
+  crt_rhex -->|"蛋壳"| mat_egg_shell
+  mat_brine -->|"15.00 kg/周期"| crt_dartle
+  crt_dartle -->|"15.00 kg/周期"| mat_bleach_stone
+  crt_dartle -->|"5.00 kg/周期"| mat_chlorine
+  crt_dartle -->|"产肉"| mat_meat
+  crt_dartle -->|"蛋壳"| mat_egg_shell
+  mat_dirt -->|"10.00 kg/周期"| crt_mimika
+  crt_mimika -->|"10.00 kg/周期"| mat_plant_husk
+  crt_mimika -->|"产肉"| mat_meat
+  crt_mimika -->|"蛋壳"| mat_egg_shell
+  mat_polluted_water -->|"5.00 kg/周期"| crt_gnit
+  crt_gnit -->|"12.00 kg/周期"| mat_amber
+  crt_gnit -->|"产肉"| mat_meat
+  crt_gnit -->|"蛋壳"| mat_egg_shell
+  mat_dirt -->|"10.00 kg/周期"| plt_plant_mealwood
+  plt_plant_mealwood -->|"0.33 kg/周期"| mat_meal_lice
+  plt_plant_mealwood -->|"10.00 kg/周期"| mat_plant_husk
+  mat_water -->|"20.00 kg/周期"| plt_plant_bristle_blossom
+  plt_plant_bristle_blossom -->|"0.17 kg/周期"| mat_bristle_berry
+  plt_plant_bristle_blossom -->|"12.00 kg/周期"| mat_plant_husk
+  mat_slime -->|"4.00 kg/周期"| plt_plant_dusk_cap
+  plt_plant_dusk_cap -->|"0.13 kg/周期"| mat_mushroom
+  mat_water -->|"20.00 kg/周期"| plt_plant_sleet_wheat
+  mat_dirt -->|"5.00 kg/周期"| plt_plant_sleet_wheat
+  plt_plant_sleet_wheat -->|"1.00 kg/周期"| mat_sleet_wheat_grain
+  plt_plant_sleet_wheat -->|"18.00 kg/周期"| mat_plant_husk
+  mat_polluted_water -->|"35.00 kg/周期"| plt_plant_pincha_pepper
+  mat_phosphorite -->|"1.00 kg/周期"| plt_plant_pincha_pepper
+  plt_plant_pincha_pepper -->|"0.50 kg/周期"| mat_pincha_peppernut
+  mat_ethanol -->|"20.00 kg/周期"| plt_plant_nosh_sprout
+  mat_dirt -->|"5.00 kg/周期"| plt_plant_nosh_sprout
+  plt_plant_nosh_sprout -->|"0.57 kg/周期"| mat_nosh_bean
+  mat_salt_water -->|"5.00 kg/周期"| plt_plant_waterweed
+  mat_bleach_stone -->|"0.50 kg/周期"| plt_plant_waterweed
+  plt_plant_waterweed -->|"1.00 kg/周期"| mat_lettuce
+  mat_chlorine -->|"0.05 kg/周期"| plt_plant_balm_lily
+  plt_plant_balm_lily -->|"0.08 kg/周期"| mat_balm_lily_flower
+  mat_polluted_water -->|"70.00 kg/周期"| plt_plant_arbor_tree
+  mat_dirt -->|"10.00 kg/周期"| plt_plant_arbor_tree
+  plt_plant_arbor_tree -->|"333.3 kg/周期"| mat_wood
+  plt_plant_arbor_tree -->|"25.00 kg/周期"| mat_plant_husk
+  mat_polluted_water -->|"160.0 kg/周期"| plt_plant_thimble_reed
+  plt_plant_thimble_reed -->|"0.50 个/周期"| mat_reed_fiber
+  mat_water -->|"19.00 kg/周期"| plt_plant_oxyfern
+  mat_dirt -->|"4.00 kg/周期"| plt_plant_oxyfern
+  mat_carbon_dioxide -->|"0.38 kg/周期"| plt_plant_oxyfern
+  plt_plant_oxyfern -->|"18.80 kg/周期"| mat_oxygen
+  mat_chlorine -->|"3.60 kg/周期"| plt_plant_dasha_saltvine
+  mat_sand -->|"7.00 kg/周期"| plt_plant_dasha_saltvine
+  plt_plant_dasha_saltvine -->|"10.83 kg/周期"| mat_salt
+  mat_liquid_chlorine -->|"0.50 kg/周期"| plt_plant_gas_grass
+  plt_plant_gas_grass -->|"20.00 kg/周期"| mat_plant_husk
+  mat_polluted_water -->|"40.00 kg/周期"| plt_plant_bog_bucket
+  plt_plant_bog_bucket -->|"0.15 kg/周期"| mat_bog_jelly
+  mat_sulfur -->|"10.00 kg/周期"| plt_plant_grubfruit
+  plt_plant_grubfruit -->|"0.13 kg/周期"| mat_grubfruit
+  mat_polluted_water -->|"10.00 kg/周期"| plt_plant_saturn_critter_trap
+  plt_plant_saturn_critter_trap -->|"25.00 kg/周期"| mat_hydrogen
+  plt_plant_saturn_critter_trap -->|"15.00 kg/周期"| mat_plant_husk
+  mat_carbon_dioxide -->|"1.20 kg/周期"| plt_plant_alveo_vera
+  mat_ice -->|"20.00 kg/周期"| plt_plant_alveo_vera
+  plt_plant_alveo_vera -->|"18.00 kg/周期"| mat_oxylite
+  mat_snow -->|"100.0 kg/周期"| plt_plant_bonbon_tree
+  plt_plant_bonbon_tree -->|"160.0 kg/周期"| mat_nectar
+  plt_plant_bonbon_tree -->|"120.0 kg/周期"| mat_wood
+  mat_ethanol -->|"15.00 kg/周期"| plt_plant_plume_squash
+  plt_plant_plume_squash -->|"0.11 kg/周期"| mat_plume_squash_fruit
+  plt_plant_plume_squash -->|"15.00 kg/周期"| mat_plant_husk
+  mat_phosphorite -->|"5.00 kg/周期"| plt_plant_pikeapple_bush
+  plt_plant_pikeapple_bush -->|"0.33 kg/周期"| mat_pikeapple
+  mat_water -->|"45.00 kg/周期"| plt_plant_ovagro_vine
+  plt_plant_ovagro_vine -->|"40.00 kg/周期"| mat_plant_husk
+  plt_plant_ovagro_vine -->|"500 kcal/周期"| mat_food_kcal
+  mat_polluted_water -->|"10.00 kg/周期"| plt_plant_seakomb
+  plt_plant_seakomb -->|"0.33 kg/周期"| mat_seakomb_leaf
+  mat_polluted_water -->|"5.00 kg/周期"| plt_plant_lura
+  plt_plant_lura -->|"32.00 kg/周期"| mat_amber
+  mat_brine_ice -->|"10.00 kg/周期"| plt_plant_dewdripper
+  plt_plant_dewdripper -->|"25.00 kg/周期"| mat_brackene
+  mat_chlorine -->|"54.00 kg/周期"| plt_plant_megafrond
+  plt_plant_megafrond -->|"1.20 kg/周期"| mat_sleet_wheat_grain
+  plt_plant_megafrond -->|"22.00 kg/周期"| mat_plant_husk
+  mat_salt_water -->|"30.00 kg/周期"| plt_plant_aquatic_kelp
+  plt_plant_aquatic_kelp -->|"15.00 kg/周期"| mat_algae
+  plt_plant_aquatic_kelp -->|"18.00 kg/周期"| mat_plant_husk
+  gey_cool_steam_vent -->|"915.7 kg/周期"| mat_steam
+  gey_steam_vent -->|"457.8 kg/周期"| mat_steam
+  gey_water_geyser -->|"1831.3 kg/周期"| mat_water
+  gey_cool_slush_geyser -->|"915.7 kg/周期"| mat_polluted_water
+  gey_cool_salt_slush_geyser -->|"915.7 kg/周期"| mat_brine
+  gey_polluted_water_vent -->|"1831.3 kg/周期"| mat_polluted_water
+  gey_salt_water_geyser -->|"1831.3 kg/周期"| mat_salt_water
+  gey_natural_gas_geyser -->|"64.10 kg/周期"| mat_natural_gas
+  gey_hydrogen_vent -->|"64.10 kg/周期"| mat_hydrogen
+  gey_chlorine_gas_vent -->|"64.10 kg/周期"| mat_chlorine
+  gey_co2_vent -->|"64.10 kg/周期"| mat_carbon_dioxide
+  gey_co2_geyser -->|"64.10 kg/周期"| mat_liquid_co2
+  gey_hot_po2_vent -->|"64.10 kg/周期"| mat_polluted_oxygen
+  gey_infectious_po2_vent -->|"64.10 kg/周期"| mat_polluted_oxygen
+  gey_leaky_oil_fissure -->|"120.0 kg/周期"| mat_crude_oil
+  gey_sulfur_geyser -->|"915.7 kg/周期"| mat_sulfur
+  gey_minor_volcano -->|"152.6 kg/周期"| mat_magma
+  gey_major_volcano -->|"339.1 kg/周期"| mat_magma
+  gey_copper_volcano -->|"169.6 kg/周期"| mat_copper
+  gey_iron_volcano -->|"169.6 kg/周期"| mat_iron
+  gey_gold_volcano -->|"169.6 kg/周期"| mat_gold
+  gey_aluminum_volcano -->|"169.6 kg/周期"| mat_aluminum
+  gey_cobalt_volcano -->|"169.6 kg/周期"| mat_cobalt
+  gey_tungsten_volcano -->|"169.6 kg/周期"| mat_tungsten
+  gey_niobium_volcano -->|"254.3 kg/周期"| mat_niobium
+  gey_nickel_volcano -->|"169.6 kg/周期"| mat_nickel
+  plt_plant_balm_lily -->|"0.75 株百合/只"| crt_drecko
+  plt_plant_pincha_pepper -->|"1 株火椒藤/只"| crt_drecko
+  plt_plant_mealwood -->|"1.5 株米虱木/只"| crt_glossy_drecko
+  plt_plant_bristle_blossom -->|"1 株毛刺花/只"| crt_glossy_drecko
+  plt_plant_gas_grass -->|"2 株释气草/头"| crt_gassy_moo
+  plt_plant_gas_grass -->|"2.5 株释气草/头"| crt_husky_moo
+  plt_plant_plume_squash -->|"2 株羽瓜/只"| crt_bammoth
+  plt_plant_plume_squash -->|"2 株羽瓜/只"| crt_regal_bammoth
+  plt_plant_pikeapple_bush -->|"1.25 株长矛果/只"| crt_flox
+  plt_plant_bristle_blossom -->|"1.5 株毛刺花/只"| crt_shatter_flox
+  plt_plant_ovagro_vine -->|"啃食卵果藤"| crt_lumb
+  plt_plant_ovagro_vine -->|"2×2 自动收卵果藤"| crt_spiny_lumb
+  plt_plant_arbor_tree -->|"啃树枝/自然种植"| crt_pip
+  plt_plant_thimble_reed -->|"啃芦苇/加速孵蛋"| crt_cuddle_pip
+  plt_plant_aquatic_kelp -->|"水底自然种植"| crt_merpip
+  mat_resin -.->|">125°C 沸腾 (25%)"| mat_isoresin
+  mat_brine_ice -.->|">-16.5°C 融化"| mat_brine
+  mat_polluted_ice -.->|">-20.6°C 融化"| mat_polluted_water
+  mat_ice -.->|">0°C 融化"| mat_water
+  mat_snow -.->|">0°C 融化"| mat_water
+  mat_magma -.->|"<1409°C 固化火成岩"| mat_igneous_rock
+  mat_steam -.->|"<99°C 冷凝成水"| mat_water
+  mat_petroleum -.->|">538.9°C 裂解高硫气"| mat_sour_gas
+  mat_sour_gas -.->|"<-161.5°C 冷凝 (67%)"| mat_liquid_methane
+  mat_liquid_methane -.->|">-161.5°C 汽化天然气"| mat_natural_gas
+  mat_chlorine -.->|"<-34.6°C 液化液氯"| mat_liquid_chlorine
+  mat_liquid_co2 -.->|">-48.1°C 汽化 CO2"| mat_carbon_dioxide
+  mat_brackene -.->|">82°C 沸腾出 10% 咸蜡"| mat_brackwax
+  mat_plastic -.->|">160°C 熔化为石脑油"| mat_naphtha
+  crt_hatch -.->|"吃沉积岩变异"| crt_stone_hatch
+  crt_hatch -.->|"吃泥土变异"| crt_sage_hatch
+  crt_stone_hatch -.->|"吃金属矿变异"| crt_smooth_hatch
+  crt_drecko -.->|"啃米虱木变异"| crt_glossy_drecko
+  crt_pacu -.->|"温水 >35°C 变异"| crt_tropical_pacu
+  crt_pacu -.->|"冷水 <5°C 变异"| crt_gulp_fish
+  crt_pokeshell -.->|"浸泡乙醇变异"| crt_oakshell
+  crt_pokeshell -.->|"浸泡清水变异"| crt_sanishell
+  crt_puft -.->|"群居/自然变异"| crt_puft_prince
+  crt_puft_prince -.->|"吸氧气变异"| crt_dense_puft
+  crt_puft_prince -.->|"吸氯气变异"| crt_squeaky_puft
+  crt_slickster -.->|"高温 >100°C 变异"| crt_molten_slickster
+  crt_slickster -.->|"低温 <60°C 变异"| crt_longhair_slickster
+  crt_pip -.->|"啃顶针芦苇变异"| crt_cuddle_pip
+  crt_shove_vole -.->|"温度 >60°C 变异"| crt_delecta_vole
+  crt_shine_bug -.->|"喂毛刺浆果"| crt_sun_bug
+  crt_sun_bug -.->|"喂烤蘑菇"| crt_royal_bug
+  crt_royal_bug -.->|"喂火椒粒"| crt_coral_bug
+  crt_coral_bug -.->|"喂冰霜面包"| crt_azure_bug
+  crt_azure_bug -.->|"喂烤肉"| crt_abyss_bug
+  crt_abyss_bug -.->|"终阶辐射变异"| crt_radiant_bug
+  crt_gassy_moo -.->|"U60 柴油海牛变种"| crt_husky_moo
+  crt_plug_slug -.->|"气体环境变异"| crt_smog_slug
+  crt_plug_slug -.->|"液体环境变异"| crt_sponge_slug
+  crt_sweetle -.->|"接触虫果树变异"| crt_grubgrub
+  crt_flox -.->|"喂毛刺浆果变异"| crt_shatter_flox
+  crt_bammoth -.->|"高装饰环境变异"| crt_regal_bammoth
+  crt_lumb -.->|"史前变种分化"| crt_spiny_lumb
+  crt_lumb -.->|"CO2 环境变异"| crt_leafy_lumb
