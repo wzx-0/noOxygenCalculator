@@ -1,5 +1,5 @@
 import { MATERIAL_MAP } from './materials';
-import { GeyserInstance, GeyserSpec } from '../types/oni';
+import { FissureStageMode, GeyserInstance, GeyserSpec } from '../types/oni';
 
 export const GEYSERS: GeyserSpec[] = [
   // === WATER & LIQUID GEYSERS ===
@@ -429,7 +429,18 @@ export const GEYSERS: GeyserSpec[] = [
     defaultEruptionPeriodSec: 600,
     defaultActiveCycles: 65,
     defaultTotalPeriodCycles: 115,
-    note: '水生深渊海底裂缝：完全淹没时持续释放天然气并周期性凝结硫磺矿壳（可用深海钻机消耗钻石开采硫磺）。',
+    twoStageDrill: {
+      drillOutputMaterialId: 'sulfur',
+      defaultDrillOutputKgPerCycle: 500,
+      drillInputMaterialId: 'diamond',
+      defaultDrillInputKgPerCycle: 10,
+      drillPeakPowerW: 960,
+      defaultDrillDutyFraction: 0.15,
+      stage1Label: '第一段：喷发天然气',
+      stage2Label: '第二段：钻机破除产硫',
+      drillBuildingName: '海洋钻机',
+    },
+    note: '水生深渊两段式裂缝：① 喷发段释放 150°C 高压天然气，随喷发逐渐凝结硫壳并堵塞；② 破除段需架设海洋钻机（峰值 960W、耗钻石）清理硫堵塞产出固态硫（默认 ~500 kg/周期）后方可恢复天然气喷发。',
   },
   {
     id: 'tidal_spring',
@@ -472,6 +483,14 @@ export interface GeyserCalcMetrics {
   extractableHeatKdtu: number;
   /** Estimated Steam Turbine power (W) from heat extraction */
   estimatedTurbineW: number;
+  /** Two-stage fissure metrics (e.g. Thermal Gas Fissure: Stage 1 Natural Gas + Stage 2 Marine Drill Sulfur) */
+  fissureStageMode?: FissureStageMode;
+  secondaryOutputMaterialId?: string;
+  secondaryOutputKgPerCycle: number;
+  drillInputMaterialId?: string;
+  drillInputKgPerCycle: number;
+  drillAvgPowerW: number;
+  drillPeakPowerW: number;
 }
 
 export function getGeotunerProfile(spec: GeyserSpec): {
@@ -512,15 +531,49 @@ export function calculateGeyserMetrics(inst: GeyserInstance): GeyserCalcMetrics 
   const totalPeriod = Math.max(1, inst.totalPeriodCycles);
   const actDuty = Math.min(1, Math.max(0, inst.activeCycles / totalPeriod));
 
-  const activeAvgGs = inst.eruptionRateGs * erDuty * count * boostMultiplier;
-  const overallAvgGs = activeAvgGs * actDuty;
+  const drillSpec = spec.twoStageDrill;
+  const fissureStageMode: FissureStageMode | undefined = drillSpec
+    ? inst.fissureStageMode || 'dual_cycle'
+    : undefined;
+  const gasStageEnabled = !drillSpec || fissureStageMode !== 'drill_sulfur_only';
+  const drillStageEnabled = Boolean(drillSpec && fissureStageMode !== 'gas_only');
+
+  const rawActiveAvgGs = inst.eruptionRateGs * erDuty * count * boostMultiplier;
+  const rawOverallAvgGs = rawActiveAvgGs * actDuty;
+  const activeAvgGs = gasStageEnabled ? rawActiveAvgGs : 0;
+  const overallAvgGs = gasStageEnabled ? rawOverallAvgGs : 0;
   const overallKgPerCycle = (overallAvgGs * 600) / 1000;
   const dormantCycles = Math.max(0, totalPeriod - inst.activeCycles);
   const dormancyBufferKg = dormantCycles * overallKgPerCycle;
 
   // Geotuner consumes 50 g/s (= 30 kg/cycle continuous) ONLY while the target geyser is erupting
-  const geotunerConsumedKgPerCycle = 30 * erDuty * actDuty * geotunerCount * count;
-  const geotunerPowerW = 120 * geotunerCount * count;
+  const geotunerConsumedKgPerCycle = gasStageEnabled
+    ? 30 * erDuty * actDuty * geotunerCount * count
+    : 0;
+  const geotunerPowerW = gasStageEnabled ? 120 * geotunerCount * count : 0;
+
+  // Two-stage drill metrics (Stage 2: Ocean/Marine Drill clearing sulfur blockage)
+  const perFissureDrillOut =
+    inst.drillOutputKgPerCycle !== undefined
+      ? Math.max(0, inst.drillOutputKgPerCycle)
+      : drillSpec?.defaultDrillOutputKgPerCycle || 0;
+  const perFissureDrillIn =
+    inst.drillInputKgPerCycle !== undefined
+      ? Math.max(0, inst.drillInputKgPerCycle)
+      : drillSpec?.defaultDrillInputKgPerCycle || 0;
+  const secondaryOutputMaterialId = drillSpec?.drillOutputMaterialId;
+  const secondaryOutputKgPerCycle = drillStageEnabled ? perFissureDrillOut * count : 0;
+  const drillInputMaterialId = drillSpec?.drillInputMaterialId;
+  const drillInputKgPerCycle = drillStageEnabled ? perFissureDrillIn * count : 0;
+  const drillPeakPowerW = drillStageEnabled && drillSpec ? drillSpec.drillPeakPowerW * count : 0;
+  const drillAvgPowerW =
+    drillStageEnabled && drillSpec
+      ? Math.round(
+          drillSpec.drillPeakPowerW *
+            (fissureStageMode === 'drill_sulfur_only' ? 1.0 : drillSpec.defaultDrillDutyFraction) *
+            count,
+        )
+      : 0;
 
   const mat = MATERIAL_MAP[spec.outputMaterialId];
   let reservoirCapKg = 5000;
@@ -557,6 +610,13 @@ export function calculateGeyserMetrics(inst: GeyserInstance): GeyserCalcMetrics 
     geotunerPowerW,
     extractableHeatKdtu,
     estimatedTurbineW,
+    fissureStageMode,
+    secondaryOutputMaterialId,
+    secondaryOutputKgPerCycle,
+    drillInputMaterialId,
+    drillInputKgPerCycle,
+    drillAvgPowerW,
+    drillPeakPowerW,
   };
 }
 
@@ -577,5 +637,12 @@ export function createDefaultGeyserInstance(
     activeCycles: spec.defaultActiveCycles,
     totalPeriodCycles: spec.defaultTotalPeriodCycles,
     geotunerCount,
+    ...(spec.twoStageDrill
+      ? {
+          fissureStageMode: 'dual_cycle' as FissureStageMode,
+          drillOutputKgPerCycle: spec.twoStageDrill.defaultDrillOutputKgPerCycle,
+          drillInputKgPerCycle: spec.twoStageDrill.defaultDrillInputKgPerCycle,
+        }
+      : {}),
   };
 }

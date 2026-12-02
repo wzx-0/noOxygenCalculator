@@ -10,7 +10,11 @@ import { TopControlBar } from './components/TopControlBar';
 import { WikiGraphModule } from './components/WikiGraphModule';
 import { createDefaultGeyserInstance } from './data/geysers';
 import { COLONY_PRESETS } from './data/presets';
-import { buildWikiGraphDataset, validateExternalGraphJson } from './data/wikiGraph';
+import {
+  WIKI_PLANT_MAP,
+  buildWikiGraphDataset,
+  validateExternalGraphJson,
+} from './data/wikiGraph';
 import {
   BuildingEntry,
   ColonyPreset,
@@ -18,6 +22,7 @@ import {
   DuplicantConfig,
   GeyserInstance,
   NavTab,
+  PlantEntry,
   RanchEntry,
   TimeUnit,
   UserCustomModule,
@@ -35,6 +40,7 @@ interface SavedColonyState {
   buildings: BuildingEntry[];
   stockpiles: Record<string, number>;
   ranches: RanchEntry[];
+  plants: PlantEntry[];
   geysers: GeyserInstance[];
   customModules: UserCustomModule[];
   activeCustomModuleId: string;
@@ -86,6 +92,7 @@ function loadInitialState(): SavedColonyState {
           buildings: parsed.buildings,
           stockpiles: parsed.stockpiles || {},
           ranches: Array.isArray(parsed.ranches) ? parsed.ranches : [],
+          plants: Array.isArray(parsed.plants) ? parsed.plants : [],
           geysers: Array.isArray(parsed.geysers) ? parsed.geysers : defaultInitialGeysers(),
           customModules: loadedMods,
           activeCustomModuleId: activeModId,
@@ -112,6 +119,7 @@ function loadInitialState(): SavedColonyState {
     buildings: DEFAULT_PRESET.buildings.map((b) => ({ ...b })),
     stockpiles: { ...DEFAULT_PRESET.stockpiles },
     ranches: DEFAULT_PRESET.ranches.map((r) => ({ ...r })),
+    plants: [],
     geysers: defaultInitialGeysers(),
     customModules: fallbackMods,
     activeCustomModuleId: fallbackMods[0].id,
@@ -142,6 +150,7 @@ export default function App() {
   const [buildings, setBuildings] = useState<BuildingEntry[]>(initial.buildings);
   const [stockpiles, setStockpiles] = useState<Record<string, number>>(initial.stockpiles);
   const [ranches, setRanches] = useState<RanchEntry[]>(initial.ranches);
+  const [plants, setPlants] = useState<PlantEntry[]>(initial.plants);
   const [geysers, setGeysers] = useState<GeyserInstance[]>(initial.geysers);
   const [customModules, setCustomModules] = useState<UserCustomModule[]>(initial.customModules);
   const [activeCustomModuleId, setActiveCustomModuleId] = useState<string>(
@@ -182,6 +191,7 @@ export default function App() {
         buildings,
         stockpiles,
         ranches,
+        plants,
         geysers,
         customModules,
         activeCustomModuleId,
@@ -200,6 +210,7 @@ export default function App() {
     buildings,
     stockpiles,
     ranches,
+    plants,
     geysers,
     customModules,
     activeCustomModuleId,
@@ -233,8 +244,19 @@ export default function App() {
         ranches,
         includeRanchesInLoop,
         includeGeysersInLoop ? geysers : [],
+        plants,
+        WIKI_PLANT_MAP,
       ),
-    [enabledDlcs, duplicants, buildings, ranches, includeRanchesInLoop, includeGeysersInLoop, geysers],
+    [
+      enabledDlcs,
+      duplicants,
+      buildings,
+      ranches,
+      plants,
+      includeRanchesInLoop,
+      includeGeysersInLoop,
+      geysers,
+    ],
   );
 
   const handleToggleDlc = (dlc: DlcId) => {
@@ -321,6 +343,7 @@ export default function App() {
           buildings,
           stockpiles,
           ranches,
+          plants,
           geysers,
           customModules,
           activeCustomModuleId,
@@ -337,6 +360,7 @@ export default function App() {
       buildings,
       stockpiles,
       ranches,
+      plants,
       geysers,
       customModules,
       activeCustomModuleId,
@@ -376,6 +400,7 @@ export default function App() {
       setBuildings(parsed.buildings);
       setStockpiles(parsed.stockpiles || {});
       setRanches(Array.isArray(parsed.ranches) ? parsed.ranches : []);
+      setPlants(Array.isArray(parsed.plants) ? parsed.plants : []);
       if (Array.isArray(parsed.geysers)) {
         setGeysers(parsed.geysers);
       }
@@ -494,6 +519,11 @@ export default function App() {
                   setRanches(next);
                   setActivePresetName(null);
                 }}
+                plants={plants}
+                onChangePlants={(next) => {
+                  setPlants(next);
+                  setActivePresetName(null);
+                }}
               />
             )}
 
@@ -515,7 +545,7 @@ export default function App() {
                 onChangeStockpile={handleChangeStockpile}
                 includeRanchesInLoop={includeRanchesInLoop}
                 onToggleIncludeRanches={setIncludeRanchesInLoop}
-                ranchCount={ranches.length}
+                ranchCount={ranches.length + plants.length}
                 includeGeysersInLoop={includeGeysersInLoop}
                 onToggleIncludeGeysers={setIncludeGeysersInLoop}
                 geyserCount={geysers.reduce((sum, g) => sum + g.count, 0)}

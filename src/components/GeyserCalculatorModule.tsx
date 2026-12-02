@@ -17,8 +17,10 @@ import {
   createDefaultGeyserInstance,
 } from '../data/geysers';
 import { MATERIAL_MAP } from '../data/materials';
-import { DlcId, GeyserInstance, TimeUnit } from '../types/oni';
+import { DlcId, FissureStageMode, GeyserInstance, TimeUnit } from '../types/oni';
 import { formatMassShort, formatRate } from '../utils/calculations';
+import { getGeyserDisplay } from '../utils/entityDisplay';
+import { EntityLabel } from './EntityLabel';
 
 interface GeyserCalculatorModuleProps {
   enabledDlcs: DlcId[];
@@ -142,11 +144,19 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
       if (!m) continue;
       activeCount += inst.count;
       totalGeotuners += m.geotunerCount * inst.count;
-      totalGeotunerW += m.geotunerPowerW;
-      outputTotals.set(
-        spec.outputMaterialId,
-        (outputTotals.get(spec.outputMaterialId) || 0) + m.overallKgPerCycle,
-      );
+      totalGeotunerW += m.geotunerPowerW + m.drillAvgPowerW;
+      if (m.overallKgPerCycle > 0) {
+        outputTotals.set(
+          spec.outputMaterialId,
+          (outputTotals.get(spec.outputMaterialId) || 0) + m.overallKgPerCycle,
+        );
+      }
+      if (m.secondaryOutputMaterialId && m.secondaryOutputKgPerCycle > 0) {
+        outputTotals.set(
+          m.secondaryOutputMaterialId,
+          (outputTotals.get(m.secondaryOutputMaterialId) || 0) + m.secondaryOutputKgPerCycle,
+        );
+      }
       totalHeatKdtu += m.extractableHeatKdtu;
       totalTurbineW += m.estimatedTurbineW;
     }
@@ -186,18 +196,21 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
             value={effectiveAddId}
             onChange={(e) => setSelectedAddId(e.target.value)}
             aria-label="选择要添加的间歇泉或火山"
-            className="rounded border border-[#2C3545] bg-[#1E242E] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#A78BFA] max-w-[260px]"
+            className="rounded border border-[#2C3545] bg-[#1E242E] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#A78BFA] max-w-[340px]"
           >
             {Object.entries(GEYSER_CAT_LABELS).map(([catKey, catLabel]) => {
               const items = availableSpecs.filter((g) => g.category === catKey);
               if (items.length === 0) return null;
               return (
                 <optgroup key={catKey} label={catLabel}>
-                  {items.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name} ({g.outputTempC}°C)
-                    </option>
-                  ))}
+                  {items.map((g) => {
+                    const disp = getGeyserDisplay(g);
+                    return (
+                      <option key={g.id} value={g.id}>
+                        {disp.optionLabel}
+                      </option>
+                    );
+                  })}
                 </optgroup>
               );
             })}
@@ -346,6 +359,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
+                      <EntityLabel display={getGeyserDisplay(spec)} hidePurpose size="md" />
                       <input
                         type="text"
                         value={inst.customLabel}
@@ -353,11 +367,9 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                           handleUpdate(inst.instanceId, { customLabel: e.target.value })
                         }
                         aria-label="自定义间歇泉备注名"
-                        className="bg-transparent text-sm font-semibold text-white border-b border-transparent hover:border-[#2C3545] focus:border-[#A78BFA] focus:outline-none max-w-[200px]"
+                        title="点击可自定义备注名称"
+                        className="bg-transparent text-xs text-[#CBD5E1] border-b border-dashed border-[#2C3545] hover:border-[#3E4A5F] focus:border-[#A78BFA] focus:outline-none max-w-[160px]"
                       />
-                      <span className="text-[11px] font-mono text-[#A78BFA]">
-                        {spec.enName}
-                      </span>
                       <span className="text-[11px] font-mono text-[#FF4B4B]">
                         ·{' '}
                         {metrics.geotunerCount > 0
@@ -533,28 +545,163 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                   </div>
                 </div>
 
+                {/* Two-Stage Drill Switcher for Thermal Gas Fissure (Stage 1 Natural Gas + Stage 2 Marine Drill Sulfur) */}
+                {spec.twoStageDrill && (
+                  <div className="rounded border border-[#00E676]/35 bg-[#121C18] px-3 py-2.5 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[#00E676]">
+                        两段式产出模式（喷发天然气 + {spec.twoStageDrill.drillBuildingName}破除硫堵塞）
+                      </span>
+                      <div className="inline-flex items-center rounded border border-[#2C3545] bg-[#10141B] p-0.5 text-[11px]">
+                        {(
+                          [
+                            ['dual_cycle', '两段完整循环'],
+                            ['gas_only', '仅第1段：天然气'],
+                            ['drill_sulfur_only', '仅第2段：钻破产硫'],
+                          ] as Array<[FissureStageMode, string]>
+                        ).map(([modeId, modeLabel]) => {
+                          const active = (metrics.fissureStageMode || 'dual_cycle') === modeId;
+                          return (
+                            <button
+                              key={modeId}
+                              type="button"
+                              onClick={() =>
+                                handleUpdate(inst.instanceId, { fissureStageMode: modeId })
+                              }
+                              className={`px-2 py-0.5 rounded-xs transition-colors whitespace-nowrap ${
+                                active
+                                  ? 'bg-[#00E676] text-[#0B1117] font-bold'
+                                  : 'text-[#8A99B2] hover:text-white'
+                              }`}
+                            >
+                              {modeLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                      <div className="rounded border border-[#2C3545] bg-[#14181F] px-2.5 py-2 space-y-1">
+                        <div className="text-[#CBD5E1] font-medium">
+                          {spec.twoStageDrill.stage1Label}
+                        </div>
+                        <div className="font-mono tabular-nums text-[#00E676]">
+                          {metrics.overallKgPerCycle > 0
+                            ? `+${formatRate(metrics.overallKgPerCycle, spec.outputMaterialId, timeUnit)} (${metrics.overallAvgGs.toFixed(1)} g/s)`
+                            : '当前模式未计入喷发段'}
+                        </div>
+                      </div>
+
+                      <div className="rounded border border-[#2C3545] bg-[#14181F] px-2.5 py-2 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[#FFD600] font-medium">
+                            {spec.twoStageDrill.stage2Label}
+                          </span>
+                          {metrics.drillPeakPowerW > 0 && (
+                            <span className="font-mono text-[10px] text-[#94A3B8]">
+                              钻机均 -{metrics.drillAvgPowerW}W / 峰 {metrics.drillPeakPowerW}W
+                            </span>
+                          )}
+                        </div>
+                        {metrics.fissureStageMode === 'gas_only' ? (
+                          <div className="text-[#8A99B2]">
+                            未计入钻机段（实际喷发满后会因硫堵塞停喷，需建{spec.twoStageDrill.drillBuildingName}破除）
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums">
+                            <label className="inline-flex items-center gap-1 text-[#FFD600]">
+                              <span>产{MATERIAL_MAP[spec.twoStageDrill.drillOutputMaterialId]?.name}</span>
+                              <input
+                                type="number"
+                                min={0}
+                                step={10}
+                                value={
+                                  inst.drillOutputKgPerCycle ??
+                                  spec.twoStageDrill.defaultDrillOutputKgPerCycle
+                                }
+                                onChange={(e) =>
+                                  handleUpdate(inst.instanceId, {
+                                    drillOutputKgPerCycle: Math.max(0, Number(e.target.value) || 0),
+                                  })
+                                }
+                                className="w-16 rounded border border-[#2C3545] bg-[#0F131A] px-1.5 py-0.5 text-white"
+                              />
+                              <span className="text-[#7B8AA3]">kg/周期/座</span>
+                            </label>
+                            <label className="inline-flex items-center gap-1 text-[#FF8A65]">
+                              <span>耗{MATERIAL_MAP[spec.twoStageDrill.drillInputMaterialId]?.name}</span>
+                              <input
+                                type="number"
+                                min={0}
+                                step={1}
+                                value={
+                                  inst.drillInputKgPerCycle ??
+                                  spec.twoStageDrill.defaultDrillInputKgPerCycle
+                                }
+                                onChange={(e) =>
+                                  handleUpdate(inst.instanceId, {
+                                    drillInputKgPerCycle: Math.max(0, Number(e.target.value) || 0),
+                                  })
+                                }
+                                className="w-14 rounded border border-[#2C3545] bg-[#0F131A] px-1.5 py-0.5 text-white"
+                              />
+                              <span className="text-[#7B8AA3]">kg/周期</span>
+                            </label>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* Calculated Output Metrics Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded border border-[#2C3545] bg-[#14181F] p-3 font-mono tabular-nums">
                   <div>
-                    <div className="text-[10px] font-sans text-[#7B8AA3]">全周期真实均值</div>
+                    <div className="text-[10px] font-sans text-[#7B8AA3]">
+                      {spec.twoStageDrill ? '第1段 · 气体均值' : '全周期真实均值'}
+                    </div>
                     <div className="text-sm font-bold text-[#00E676] mt-0.5">
-                      {formatRate(metrics.overallKgPerCycle, spec.outputMaterialId, timeUnit)}
+                      {metrics.overallKgPerCycle > 0
+                        ? formatRate(metrics.overallKgPerCycle, spec.outputMaterialId, timeUnit)
+                        : '0 (仅第2段)'}
                     </div>
                     <div className="text-[10px] text-[#64748B]">
-                      {timeUnit === 'kg_per_cycle'
-                        ? `${metrics.overallAvgGs.toFixed(1)} g/s`
-                        : `${metrics.overallKgPerCycle.toFixed(1)} kg/周期`}
+                      {metrics.overallKgPerCycle > 0
+                        ? timeUnit === 'kg_per_cycle'
+                          ? `${metrics.overallAvgGs.toFixed(1)} g/s`
+                          : `${metrics.overallKgPerCycle.toFixed(1)} kg/周期`
+                        : `产出：${mat?.name || spec.outputMaterialId}`}
                     </div>
                   </div>
 
                   <div>
-                    <div className="text-[10px] font-sans text-[#7B8AA3]">活跃期均值</div>
-                    <div className="text-sm font-semibold text-[#00D2FF] mt-0.5">
-                      {metrics.activeAvgGs.toFixed(1)} g/s
+                    <div className="text-[10px] font-sans text-[#7B8AA3]">
+                      {spec.twoStageDrill ? '第2段 · 钻破产硫' : '活跃期均值'}
                     </div>
-                    <div className="text-[10px] text-[#64748B]">
-                      产出：{mat?.name || spec.outputMaterialId}
-                    </div>
+                    {spec.twoStageDrill ? (
+                      <>
+                        <div className="text-sm font-semibold text-[#FFD600] mt-0.5">
+                          {metrics.secondaryOutputKgPerCycle > 0 && metrics.secondaryOutputMaterialId
+                            ? `+${formatRate(metrics.secondaryOutputKgPerCycle, metrics.secondaryOutputMaterialId, timeUnit)}`
+                            : '未启用钻机'}
+                        </div>
+                        <div className="text-[10px] text-[#64748B]">
+                          {metrics.drillInputKgPerCycle > 0 && metrics.drillInputMaterialId
+                            ? `耗${MATERIAL_MAP[metrics.drillInputMaterialId]?.name} ${metrics.drillInputKgPerCycle.toFixed(1)} kg`
+                            : '需海洋钻机清理堵塞'}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="text-sm font-semibold text-[#00D2FF] mt-0.5">
+                          {metrics.activeAvgGs.toFixed(1)} g/s
+                        </div>
+                        <div className="text-[10px] text-[#64748B]">
+                          产出：{mat?.name || spec.outputMaterialId}
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   <div>
@@ -589,7 +736,18 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                   <div className="flex items-start gap-1.5 text-[#CBD5E1] min-w-0 flex-1">
                     <Wind className="w-3.5 h-3.5 text-[#00D2FF] shrink-0 mt-0.5" />
                     <span className="leading-relaxed">
-                      {getDownstreamReference(spec.outputMaterialId, metrics.overallKgPerCycle)}
+                      {spec.twoStageDrill
+                        ? [
+                            metrics.overallKgPerCycle > 0
+                              ? `第1段：${getDownstreamReference(spec.outputMaterialId, metrics.overallKgPerCycle)}`
+                              : null,
+                            metrics.secondaryOutputKgPerCycle > 0 && metrics.secondaryOutputMaterialId
+                              ? `第2段钻破硫：可供 ${(metrics.secondaryOutputKgPerCycle / 20).toFixed(1)} 株粘胶棕榈/管叶藻 或 ${(metrics.secondaryOutputKgPerCycle / 50).toFixed(1)} 只甜素甲虫`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join('；')
+                        : getDownstreamReference(spec.outputMaterialId, metrics.overallKgPerCycle)}
                     </span>
                   </div>
                   <button

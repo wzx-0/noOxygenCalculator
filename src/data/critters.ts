@@ -1,4 +1,4 @@
-import { CritterSpec, FoodRecipe } from '../types/oni';
+import { CritterByproductProcessor, CritterSpec, FoodRecipe } from '../types/oni';
 
 export const CRITTERS: CritterSpec[] = [
   // ======================== 1. HATCH FAMILY (4 MORPHS) ========================
@@ -13,7 +13,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     diets: [
       {
         id: 'sandstone',
@@ -46,7 +46,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     diets: [
       {
         id: 'igneous',
@@ -85,7 +85,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     diets: [
       {
         id: 'copper_ore_smooth',
@@ -130,7 +130,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     diets: [
       {
         id: 'pdirt_sage',
@@ -165,7 +165,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 90,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     shearingOutputs: [{ materialId: 'reed_fiber', amountPerCycle: 0.25 }],
     diets: [
       {
@@ -219,7 +219,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 90,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     shearingOutputs: [{ materialId: 'plastic', amountPerCycle: 50 }],
     diets: [
       {
@@ -415,7 +415,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 45,
     meatKgPerDeath: 1,
     meatType: 'meat',
-    eggShellKgPerEgg: 1,
+    eggShellKgPerEgg: 0.5,
     diets: [
       {
         id: 'po2_slime',
@@ -436,7 +436,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 45,
     meatKgPerDeath: 1,
     meatType: 'meat',
-    eggShellKgPerEgg: 1,
+    eggShellKgPerEgg: 0.5,
     diets: [
       {
         id: 'po2_prince',
@@ -470,7 +470,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 45,
     meatKgPerDeath: 1,
     meatType: 'meat',
-    eggShellKgPerEgg: 1,
+    eggShellKgPerEgg: 0.5,
     diets: [
       {
         id: 'o2_dense',
@@ -492,7 +492,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 45,
     meatKgPerDeath: 1,
     meatType: 'meat',
-    eggShellKgPerEgg: 1,
+    eggShellKgPerEgg: 0.5,
     diets: [
       {
         id: 'cl2_squeaky',
@@ -516,7 +516,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     diets: [
       {
         id: 'co2_crude_oil',
@@ -538,7 +538,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     diets: [
       {
         id: 'co2_petroleum',
@@ -560,7 +560,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     diets: [
       {
         id: 'o2_longhair',
@@ -584,7 +584,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 1,
     meatType: 'meat',
-    eggShellKgPerEgg: 1,
+    eggShellKgPerEgg: 0.5,
     diets: [
       {
         id: 'arbor_tree',
@@ -625,7 +625,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 1,
     meatType: 'meat',
-    eggShellKgPerEgg: 1,
+    eggShellKgPerEgg: 0.5,
     diets: [
       {
         id: 'reed_cuddle',
@@ -648,11 +648,11 @@ export const CRITTERS: CritterSpec[] = [
     dlc: 'aquatic',
     isAquatic: true,
     tilesPerCritter: 12,
-    eggsPerCycleHappy: 1 / 5,
-    eggsPerCycleWild: 1 / 50,
+    eggsPerCycleHappy: 1 / 6,
+    eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 1.5,
     meatType: 'pacu_fillet',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     u60Note: 'U60 水生行星包重磅新变种：水下生态“树鼠”，食用鱼子酱/外骨骼在水池种植水生种子并产出壳灰岩 (Coquina)！',
     diets: [
       {
@@ -689,7 +689,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 10,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     diets: [
       {
         id: 'regolith_vole',
@@ -717,7 +717,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 10,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     shearingOutputs: [{ materialId: 'tonic_root', amountPerCycle: 1.5 }],
     diets: [
       {
@@ -742,7 +742,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 15,
     meatKgPerDeath: 0,
     meatType: 'meat',
-    eggShellKgPerEgg: 0.5,
+    eggShellKgPerEgg: 0.25,
     diets: [
       {
         id: 'phosphorite_shine',
@@ -764,7 +764,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 15,
     meatKgPerDeath: 0,
     meatType: 'meat',
-    eggShellKgPerEgg: 0.5,
+    eggShellKgPerEgg: 0.25,
     diets: [
       {
         id: 'berry_sun',
@@ -785,7 +785,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 15,
     meatKgPerDeath: 0,
     meatType: 'meat',
-    eggShellKgPerEgg: 0.5,
+    eggShellKgPerEgg: 0.25,
     diets: [
       {
         id: 'mushroom_royal',
@@ -806,7 +806,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 15,
     meatKgPerDeath: 0,
     meatType: 'meat',
-    eggShellKgPerEgg: 0.5,
+    eggShellKgPerEgg: 0.25,
     diets: [
       {
         id: 'wheat_coral',
@@ -827,7 +827,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 15,
     meatKgPerDeath: 0,
     meatType: 'meat',
-    eggShellKgPerEgg: 0.5,
+    eggShellKgPerEgg: 0.25,
     diets: [
       {
         id: 'pepper_azure',
@@ -848,7 +848,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 15,
     meatKgPerDeath: 0,
     meatType: 'meat',
-    eggShellKgPerEgg: 0.5,
+    eggShellKgPerEgg: 0.25,
     diets: [
       {
         id: 'meat_abyss',
@@ -870,7 +870,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 15,
     meatKgPerDeath: 0,
     meatType: 'meat',
-    eggShellKgPerEgg: 0.5,
+    eggShellKgPerEgg: 0.25,
     diets: [
       {
         id: 'phosphorite_radiant',
@@ -955,7 +955,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     diets: [
       {
         id: 'copper_ore_slug',
@@ -983,7 +983,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     diets: [
       {
         id: 'ore_smog_slug',
@@ -1005,7 +1005,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     diets: [
       {
         id: 'ore_sponge_slug',
@@ -1029,7 +1029,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 45,
     meatKgPerDeath: 1,
     meatType: 'meat',
-    eggShellKgPerEgg: 1,
+    eggShellKgPerEgg: 0.5,
     diets: [
       {
         id: 'sulfur_sweetle',
@@ -1046,11 +1046,11 @@ export const CRITTERS: CritterSpec[] = [
     dlc: 'spaced_out',
     isAquatic: false,
     tilesPerCritter: 16,
-    eggsPerCycleHappy: 1 / 6,
-    eggsPerCycleWild: 1 / 60,
+    eggsPerCycleHappy: 1 / 9,
+    eggsPerCycleWild: 1 / 90,
     meatKgPerDeath: 4,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     diets: [
       {
         id: 'sulfur_grubgrub',
@@ -1102,7 +1102,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     shearingOutputs: [{ materialId: 'wood', amountPerCycle: 30 }],
     diets: [
       {
@@ -1137,7 +1137,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     shearingOutputs: [{ materialId: 'glass', amountPerCycle: 25 }],
     diets: [
       {
@@ -1162,11 +1162,11 @@ export const CRITTERS: CritterSpec[] = [
     dlc: 'frosty',
     isAquatic: false,
     tilesPerCritter: 16,
-    eggsPerCycleHappy: 1 / 9,
-    eggsPerCycleWild: 1 / 90,
+    eggsPerCycleHappy: 1 / 12,
+    eggsPerCycleWild: 1 / 120,
     meatKgPerDeath: 14,
     meatType: 'meat',
-    eggShellKgPerEgg: 4,
+    eggShellKgPerEgg: 2,
     shearingOutputs: [{ materialId: 'reed_fiber', amountPerCycle: 0.5 }],
     diets: [
       {
@@ -1194,25 +1194,25 @@ export const CRITTERS: CritterSpec[] = [
     dlc: 'frosty',
     isAquatic: false,
     tilesPerCritter: 16,
-    eggsPerCycleHappy: 1 / 9,
-    eggsPerCycleWild: 1 / 90,
+    eggsPerCycleHappy: 1 / 12,
+    eggsPerCycleWild: 1 / 120,
     meatKgPerDeath: 14,
     meatType: 'meat',
-    eggShellKgPerEgg: 4,
-    shearingOutputs: [{ materialId: 'gold_amalgam', amountPerCycle: 35 }],
+    eggShellKgPerEgg: 2,
+    shearingOutputs: [{ materialId: 'gold_amalgam', amountPerCycle: 25 }],
     diets: [
       {
         id: 'plume_regal',
-        label: '喂食羽瓜/羽瓜薯条 -> 修剪金冠产 35 kg/周期 金汞齐 + 磷矿',
+        label: '喂食羽瓜/羽瓜薯条 -> 修剪金冠产 25 kg/周期 金汞齐 + 磷矿',
         input: { materialId: 'plume_squash_fruit', amountPerCycle: 2 },
         outputs: [{ materialId: 'phosphorite', amountPerCycle: 12 }],
-        environmentNote: '寒霜更新重磅变种：可持续生物再生金汞齐（再精炼为精炼金供氧石/漂白石/超冷）！',
+        environmentNote: '寒霜更新重磅变种：10 周期长满金冠修剪得 250 kg 金汞齐（折合 25 kg/周期），可持续生物再生金矿！',
       },
     ],
   },
   {
     id: 'spigot_seal',
-    name: '管嘴海豹 (产乙醇与油脂)',
+    name: '管嘴海豹 / 栓角海豹 (产乙醇与油脂)',
     enName: 'Spigot Seal',
     dlc: 'frosty',
     isAquatic: false,
@@ -1221,7 +1221,7 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     shearingOutputs: [{ materialId: 'tallow', amountPerCycle: 15 }],
     diets: [
       {
@@ -1229,7 +1229,7 @@ export const CRITTERS: CritterSpec[] = [
         label: '直接吸食糖心树花蜜 (40 kg/周期) -> 乙醇 (40 kg) + 动物油脂',
         input: { materialId: 'nectar', amountPerCycle: 40 },
         outputs: [{ materialId: 'ethanol', amountPerCycle: 40 }],
-        environmentNote: '寒霜核心循环枢纽：直接把糖心树花蜜转化为乙醇（喂羽瓜/发电），死亡掉落大量动物油脂 (Tallow)！',
+        environmentNote: '寒霜核心循环枢纽：1 株满光照培育糖心树 (80 kg/周期 花蜜) 正好养 2 只管嘴海豹，转化为乙醇并掉落油脂！',
       },
       {
         id: 'sucrose_seal',
@@ -1248,18 +1248,18 @@ export const CRITTERS: CritterSpec[] = [
     dlc: 'prehistoric',
     isAquatic: false,
     tilesPerCritter: 16,
-    eggsPerCycleHappy: 1 / 7.5,
-    eggsPerCycleWild: 1 / 75,
+    eggsPerCycleHappy: 1 / 12,
+    eggsPerCycleWild: 1 / 120,
     meatKgPerDeath: 8,
     meatType: 'tough_meat',
-    eggShellKgPerEgg: 3,
+    eggShellKgPerEgg: 1.5,
     diets: [
       {
         id: 'ovagro_lumb_base',
-        label: '卵果藤 / 植物外壳 (80 kg) -> 泥炭 (60 kg/周期) + 自动踩踏收获',
+        label: '卵果藤 / 漫花果 (1,300 kcal ≈ 80 kg 外壳) -> 泥炭 (200 kg/周期) + 自动踩踏收获',
         input: { materialId: 'plant_husk', amountPerCycle: 80 },
-        outputs: [{ materialId: 'peat', amountPerCycle: 60 }],
-        environmentNote: '史前花园原生温顺草食恐龙，重踏地面可自动震落成熟作物果实。',
+        outputs: [{ materialId: 'peat', amountPerCycle: 200 }],
+        environmentNote: '史前花园原生草食恐龙：喂漫花果/毛刺浆果产 200 kg/周期 泥炭（喂沼浆果冻可达 300 kg/周期），重踏地面自动收获果实。',
       },
     ],
   },
@@ -1270,18 +1270,18 @@ export const CRITTERS: CritterSpec[] = [
     dlc: 'prehistoric',
     isAquatic: false,
     tilesPerCritter: 16,
-    eggsPerCycleHappy: 1 / 7.5,
-    eggsPerCycleWild: 1 / 75,
+    eggsPerCycleHappy: 1 / 12,
+    eggsPerCycleWild: 1 / 120,
     meatKgPerDeath: 8,
     meatType: 'tough_meat',
-    eggShellKgPerEgg: 3,
+    eggShellKgPerEgg: 1.5,
     diets: [
       {
         id: 'ovagro_lumb',
-        label: '史前卵果藤 / 植物外壳 (80 kg) -> 泥炭 (60 kg/周期) + 坚韧肉',
+        label: '史前卵果藤 / 漫花果 (80 kg 外壳) -> 泥炭 (200 kg/周期) + 坚韧肉',
         input: { materialId: 'plant_husk', amountPerCycle: 80 },
-        outputs: [{ materialId: 'peat', amountPerCycle: 60 }],
-        environmentNote: '置于高浓度 CO2 环境可诱导产下“叶块兽”变异蛋。',
+        outputs: [{ materialId: 'peat', amountPerCycle: 200 }],
+        environmentNote: 'Wiki 精确值：每周期消耗 1,300 kcal 漫花果/浆果排出 200 kg 泥炭（喂沼浆果冻产 300 kg）；高 CO2 环境可诱导叶块兽。',
       },
     ],
   },
@@ -1292,21 +1292,21 @@ export const CRITTERS: CritterSpec[] = [
     dlc: 'prehistoric',
     isAquatic: false,
     tilesPerCritter: 16,
-    eggsPerCycleHappy: 1 / 7.5,
-    eggsPerCycleWild: 1 / 75,
+    eggsPerCycleHappy: 1 / 12,
+    eggsPerCycleWild: 1 / 120,
     meatKgPerDeath: 8,
     meatType: 'tough_meat',
-    eggShellKgPerEgg: 3,
+    eggShellKgPerEgg: 1.5,
     diets: [
       {
         id: 'co2_leafy',
-        label: '吸收 CO2 (30 kg) -> 量产藻类 (45 kg/周期) + 氧气 (12 kg)',
+        label: 'CO2 / 漫花果 (30 kg) -> 量产藻类 (132 kg/周期) + 氧气 (12 kg)',
         input: { materialId: 'carbon_dioxide', amountPerCycle: 30 },
         outputs: [
-          { materialId: 'algae', amountPerCycle: 45 },
+          { materialId: 'algae', amountPerCycle: 132 },
           { materialId: 'oxygen', amountPerCycle: 12 },
         ],
-        environmentNote: '史前行星最强再生引擎：将废气 CO2 转化为大量藻类，反哺帕库鱼、颚鱼与制氧！',
+        environmentNote: '史前行星最强产藻引擎：Wiki 实测喂食漫花果排泄 132 kg/周期 藻类（喂沼浆笼可达 198 kg/周期），反哺帕库鱼、颚鱼与制氧！',
       },
     ],
   },
@@ -1317,18 +1317,18 @@ export const CRITTERS: CritterSpec[] = [
     dlc: 'prehistoric',
     isAquatic: true,
     tilesPerCritter: 12,
-    eggsPerCycleHappy: 1 / 4,
-    eggsPerCycleWild: 1 / 40,
+    eggsPerCycleHappy: 1 / 6,
+    eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 5,
     meatType: 'pacu_fillet',
-    eggShellKgPerEgg: 3,
-    u60Note: '捕食帕库排泄铁锈 (Rust)，连接铁锈脱氧机可构建永动制氧+铁矿循环！配合全版本水生梳理站高产卵。',
+    eggShellKgPerEgg: 2,
+    u60Note: '捕食帕库排泄 60 kg/周期 铁锈 (Rust)，连接铁锈脱氧机可构建永动制氧+铁矿循环！配合全版本水生梳理站高产卵。',
     diets: [
       {
         id: 'pacu_predator',
-        label: '捕食帕库鱼/鱼片 (1 kg) -> 排泄铁锈 (40 kg/周期) + 5 kg 颚鱼片',
+        label: '捕食帕库鱼/鱼片 (1 kg) -> 排泄铁锈 (60 kg/周期) + 5 kg 颚鱼片',
         input: { materialId: 'pacu_fillet', amountPerCycle: 1 },
-        outputs: [{ materialId: 'rust', amountPerCycle: 40 }],
+        outputs: [{ materialId: 'rust', amountPerCycle: 60 }],
       },
     ],
   },
@@ -1339,11 +1339,11 @@ export const CRITTERS: CritterSpec[] = [
     dlc: 'prehistoric',
     isAquatic: false,
     tilesPerCritter: 16,
-    eggsPerCycleHappy: 1 / 9,
-    eggsPerCycleWild: 1 / 90,
+    eggsPerCycleHappy: 1 / 12,
+    eggsPerCycleWild: 1 / 120,
     meatKgPerDeath: 10,
     meatType: 'tough_meat',
-    eggShellKgPerEgg: 4,
+    eggShellKgPerEgg: 2,
     shearingOutputs: [{ materialId: 'feather_fiber', amountPerCycle: 0.4 }],
     diets: [
       {
@@ -1362,11 +1362,11 @@ export const CRITTERS: CritterSpec[] = [
     dlc: 'prehistoric',
     isAquatic: false,
     tilesPerCritter: 12,
-    eggsPerCycleHappy: 1 / 4.5,
-    eggsPerCycleWild: 1 / 45,
+    eggsPerCycleHappy: 1 / 3,
+    eggsPerCycleWild: 1 / 30,
     meatKgPerDeath: 1,
     meatType: 'meat',
-    eggShellKgPerEgg: 1,
+    eggShellKgPerEgg: 0.5,
     diets: [
       {
         id: 'dew_dartle',
@@ -1387,18 +1387,18 @@ export const CRITTERS: CritterSpec[] = [
     dlc: 'prehistoric',
     isAquatic: false,
     tilesPerCritter: 12,
-    eggsPerCycleHappy: 1 / 5,
-    eggsPerCycleWild: 1 / 50,
-    meatKgPerDeath: 1,
+    eggsPerCycleHappy: 0,
+    eggsPerCycleWild: 0,
+    meatKgPerDeath: 0,
     meatType: 'meat',
-    eggShellKgPerEgg: 1,
+    eggShellKgPerEgg: 0,
     diets: [
       {
         id: 'dirt_mimika',
-        label: '泥土/植物花粉 (10 kg) -> 授粉加速温室作物 +25% + 泥土',
+        label: '由拟态芽植物孕育（不产蛋）-> 授粉加速温室作物 +25%',
         input: { materialId: 'dirt', amountPerCycle: 10 },
         outputs: [{ materialId: 'plant_husk', amountPerCycle: 10 }],
-        environmentNote: '史前花园飞行小动物，给农作物授粉显著提升生长速率，无需耗硫即可替代甜素甲虫。',
+        environmentNote: '史前花园飞行授粉体：由拟态芽成熟孵化、寿命 5 周期、自身不产蛋；给农作物授粉显著提升生长速率。',
       },
     ],
   },
@@ -1409,18 +1409,18 @@ export const CRITTERS: CritterSpec[] = [
     dlc: 'prehistoric',
     isAquatic: false,
     tilesPerCritter: 12,
-    eggsPerCycleHappy: 1 / 3,
-    eggsPerCycleWild: 1 / 25,
+    eggsPerCycleHappy: 1 / 2,
+    eggsPerCycleWild: 1 / 4.5,
     meatKgPerDeath: 0.5,
     meatType: 'meat',
-    eggShellKgPerEgg: 0.5,
+    eggShellKgPerEgg: 0.25,
     diets: [
       {
         id: 'pwater_gnit',
         label: '湿地水体孵化 -> 供捕虫花 (Lura) 捕食量产琥珀',
         input: { materialId: 'polluted_water', amountPerCycle: 5 },
         outputs: [{ materialId: 'amber', amountPerCycle: 12 }],
-        environmentNote: '史前湿地昆虫，在捕虫花附近繁殖可高效转化产出琥珀（进而分解树脂与化石）。',
+        environmentNote: '史前湿地昆虫（寿命 10 周期，基础 4.5 周期/枚，叮咬目标加速至约 2.0 周期/枚），供捕虫花捕食量产琥珀。',
       },
     ],
   },
@@ -1451,108 +1451,105 @@ export const CRITTERS: CritterSpec[] = [
   // ======================== 16. AQUATIC PLANET PACK FULL FAUNA (8 NEW + MERPIP = 9) ========================
   {
     id: 'slogo',
-    name: '黏液蜗牛 (Slogo · 产黏液素与蜗壳)',
+    name: '缓螺 / 黏液蜗牛 (Slogo · 产粘蛋白与蜗壳)',
     enName: 'Slogo',
     dlc: 'aquatic',
     isAquatic: false,
     tilesPerCritter: 12,
-    eggsPerCycleHappy: 1 / 6,
-    eggsPerCycleWild: 1 / 60,
+    eggsPerCycleHappy: 1 / 1.5,
+    eggsPerCycleWild: 1 / 15,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
-    shearingOutputs: [{ materialId: 'slogo_shell', amountPerCycle: 20 }],
+    eggShellKgPerEgg: 1,
+    shearingOutputs: [{ materialId: 'slogo_shell', amountPerCycle: 10 }],
     diets: [
       {
         id: 'salt_slogo',
-        label: '食用盐 (100 kg/周期) -> 黏液素 (40 kg) + 泥土 (50 kg) + 蜗壳',
+        label: '食用盐 (100 kg/周期) -> 泥土 (50 kg) + 粘蛋白 (最多 30 kg) + 缓螺壳 (10 kg)',
         input: { materialId: 'salt', amountPerCycle: 100 },
         outputs: [
-          { materialId: 'mucin', amountPerCycle: 40 },
           { materialId: 'dirt', amountPerCycle: 50 },
+          { materialId: 'mucin', amountPerCycle: 30 },
         ],
-        environmentNote: '水生沙滩生态标志性蜗牛：分泌高黏度黏液素 (Mucin) 可做水门或煮沸得污水/菌泥，蜕下的蜗壳可磨炼钢石灰！',
+        environmentNote: 'Wiki 精确值：吃 100 kg/周期 盐排 50 kg 泥土，移动最多分泌 30 kg/周期 粘蛋白（90°C 沸腾为 70% 污水 + 30% 菌泥），快乐产 10 kg/周期 缓螺壳（磨石灰）。',
       },
     ],
   },
   {
     id: 'glidgo',
-    name: '深渊金蜗牛 (Glidgo · 金蜗壳变种)',
+    name: '金螺 / 深渊金蜗牛 (Glidgo · 吃硫产黑曜石与金壳)',
     enName: 'Glidgo',
     dlc: 'aquatic',
     isAquatic: false,
     tilesPerCritter: 12,
-    eggsPerCycleHappy: 1 / 6,
-    eggsPerCycleWild: 1 / 60,
+    eggsPerCycleHappy: 1 / 1.5,
+    eggsPerCycleWild: 1 / 15,
     meatKgPerDeath: 2,
     meatType: 'meat',
-    eggShellKgPerEgg: 2,
-    shearingOutputs: [{ materialId: 'glidgo_shell', amountPerCycle: 20 }],
+    eggShellKgPerEgg: 1,
+    shearingOutputs: [{ materialId: 'glidgo_shell', amountPerCycle: 10 }],
     diets: [
       {
-        id: 'salt_glidgo',
-        label: '食用盐 (100 kg/周期) -> 黏液素 (40 kg) + 深渊金蜗壳 (磨金汞齐)',
-        input: { materialId: 'salt', amountPerCycle: 100 },
-        outputs: [{ materialId: 'mucin', amountPerCycle: 40 }],
-        environmentNote: '黏液蜗牛的深渊变种：蜕下的深渊金蜗壳送入碎石机可生物再生金汞齐！',
-      },
-      {
-        id: 'igneous_glidgo',
-        label: '食用火成岩 (100 kg/周期) -> 黏液素 (35 kg) + 深渊金蜗壳',
-        input: { materialId: 'igneous_rock', amountPerCycle: 100 },
-        outputs: [{ materialId: 'mucin', amountPerCycle: 35 }],
+        id: 'sulfur_glidgo',
+        label: '食用硫磺 (100 kg/周期) -> 黑曜石 (50 kg) + 粘蛋白 (最多 30 kg) + 金螺壳 (10 kg)',
+        input: { materialId: 'sulfur', amountPerCycle: 100 },
+        outputs: [
+          { materialId: 'obsidian', amountPerCycle: 50 },
+          { materialId: 'mucin', amountPerCycle: 30 },
+        ],
+        environmentNote: 'Wiki 精确值：缓螺的高温变种（60°C~115°C），消耗 100 kg/周期 硫排出 50 kg 黑曜石与 10 kg/周期 金螺壳（碎石机磨金汞齐）！',
       },
     ],
   },
   {
     id: 'blowter',
-    name: '鼓泡鱼 (Blowter · 水下产氧鱼)',
+    name: '鼓气鱼 / 鼓泡鱼 (Blowter · 水下产氧鱼)',
     enName: 'Blowter',
     dlc: 'aquatic',
     isAquatic: true,
     tilesPerCritter: 8,
-    eggsPerCycleHappy: 1 / 2.5,
-    eggsPerCycleWild: 1 / 25,
+    eggsPerCycleHappy: 1 / 1.5,
+    eggsPerCycleWild: 1 / 15,
     meatKgPerDeath: 1,
     meatType: 'pacu_fillet',
-    eggShellKgPerEgg: 1,
-    u60Note: '配合全版本水生梳理站维持快乐高产卵，持续向水池上方呼出氧气！',
+    eggShellKgPerEgg: 0.5,
+    u60Note: '配合全版本水生梳理站维持快乐高产卵，啃食水草持续释放 15 kg/周期 纯净氧气！',
     diets: [
       {
         id: 'lettuce_blowter',
-        label: '食用莴苣 / 水草 (1 kg) -> 释放氧气 (15 kg/周期) + 鱼片',
+        label: '啃食水草 / 莴苣 (1 份/周期) -> 释放氧气 (15 kg/周期) + 鱼片',
         input: { materialId: 'lettuce', amountPerCycle: 1 },
         outputs: [{ materialId: 'oxygen', amountPerCycle: 15 }],
-        environmentNote: '沙滩与珊瑚礁常见水生鱼类，吞食水草/莴苣吐出氧气气泡并产出鱼片。',
+        environmentNote: 'Wiki 精确值：1 株培育水草 (1 份莴苣/周期) 可供 1 只鼓气鱼产出 15 kg/周期 氧气（4 只鼓气鱼供 1 名复制人呼吸）。',
       },
     ],
   },
   {
     id: 'beakon',
-    name: '喙鱼 (Beakon · 珊瑚礁石灰鱼)',
+    name: '灯喙鱼 / 喙鱼 (Beakon · 珊瑚礁石灰鱼)',
     enName: 'Beakon',
     dlc: 'aquatic',
     isAquatic: true,
     tilesPerCritter: 8,
-    eggsPerCycleHappy: 1 / 3,
-    eggsPerCycleWild: 1 / 30,
+    eggsPerCycleHappy: 1 / 1.5,
+    eggsPerCycleWild: 1 / 15,
     meatKgPerDeath: 1.5,
     meatType: 'pacu_fillet',
-    eggShellKgPerEgg: 3,
-    u60Note: '在水面呼吸纯氧获得“清新空气”增益，繁殖产出厚壳蛋磨取大量石灰！',
+    eggShellKgPerEgg: 1.5,
+    u60Note: '快乐时发光并呼吸纯氧；1 株培育藤壶星 (20 kg 磷矿) 恰好养 2 只灯喙鱼，1 只灯喙鱼 (5 kg 石灰) 恰好供 1 株烟囱珊瑚！',
     diets: [
       {
         id: 'phosphorite_beakon',
-        label: '食用磷矿 (50 kg/周期) + 少量氧气 -> 产出石灰 (15 kg) + 厚蛋壳',
-        input: { materialId: 'phosphorite', amountPerCycle: 50 },
-        outputs: [{ materialId: 'lime', amountPerCycle: 15 }],
-        environmentNote: '珊瑚礁生态主力鱼类，与星藤壶 (Starnacle) 产磷矿形成极佳的炼钢石灰闭环！',
+        label: '食用磷矿 / 藤壶星 (10 kg/周期) -> 产出石灰 (5 kg/周期) + 厚蛋壳',
+        input: { materialId: 'phosphorite', amountPerCycle: 10 },
+        outputs: [{ materialId: 'lime', amountPerCycle: 5 }],
+        environmentNote: 'Wiki 精确值：每只耗 10 kg/周期 磷矿、排 5 kg/周期 石灰；配比「1 藤壶星 : 2 灯喙鱼 : 2 烟囱珊瑚」实现零余料制氧闭环！',
       },
     ],
   },
   {
     id: 'seaquine',
-    name: '海马兽 (Seaquine · 挤卵素产鱼子酱)',
+    name: '海马 / 海马兽 (Seaquine · 挤卵浆产鱼子酱)',
     enName: 'Seaquine',
     dlc: 'aquatic',
     isAquatic: true,
@@ -1561,43 +1558,43 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'pacu_fillet',
-    eggShellKgPerEgg: 2,
-    shearingOutputs: [{ materialId: 'ovolene', amountPerCycle: 20 }],
-    u60Note: '需在水生挤奶站 (Aquatic Milking Station) 挤取卵素 (Ovolene)，再加工成高士气鱼子酱 (Caviar) 供树鼠鱼与寿司吧！',
+    eggShellKgPerEgg: 1,
+    shearingOutputs: [{ materialId: 'ovolene', amountPerCycle: 25 }],
+    u60Note: '需在水生挤奶站挤取卵素 (每次 100 kg，折合约 25 kg/周期)，可开启「卵素分离」按 50%/50% 提炼为高士气鱼子酱 + 黏液素（黏液素可进一步沸腾得 70% 污水 + 30% 菌泥）！',
     diets: [
       {
         id: 'pearl_seaquine',
-        label: '食用珍珠 (3.125 kg/周期) -> 排泄菌泥 (12 kg) + 挤取卵素 (20 kg)',
+        label: '食用珍珠 (3.125 kg/周期) -> 排泄菌泥 (12 kg/周期) + 挤取卵浆',
         input: { materialId: 'pearl', amountPerCycle: 3.125 },
         outputs: [{ materialId: 'slime', amountPerCycle: 12 }],
-        environmentNote: '珊瑚礁珍稀海马：吃巨砗磲或壳灰岩压机产出的珍珠，稳定供应菌泥与卵素！',
+        environmentNote: 'Wiki 精确值：单只耗 3.125 kg/周期 珍珠、排 12 kg/周期 菌泥；1 株培育巨钳蚌 (6.25 kg/周期) 正好养 2 只海马（野生 2 株养 1 只）！',
       },
     ],
   },
   {
     id: 'kelpole',
-    name: '海带幼体 (Kelpole · 海带共生体)',
+    name: '藻蝌蚪 / 海带幼体 (Kelpole · 塔藻共生体)',
     enName: 'Kelpole',
     dlc: 'aquatic',
     isAquatic: true,
     tilesPerCritter: 4,
-    eggsPerCycleHappy: 1 / 2,
-    eggsPerCycleWild: 1 / 12,
+    eggsPerCycleHappy: 0,
+    eggsPerCycleWild: 0,
     meatKgPerDeath: 0.5,
     meatType: 'pacu_fillet',
-    eggShellKgPerEgg: 0.2,
+    eggShellKgPerEgg: 0,
     diets: [
       {
         id: 'kelp_kelpole',
-        label: '由高塔海带 (Tower Kelp) 孕育 -> 收获海苔 (Nori) / 供矿壳兽捕食',
+        label: '由塔藻 (Tower Kelp) 孕育 -> 收获海苔 (Nori) / 供矿甲龟捕食',
         outputs: [{ materialId: 'nori', amountPerCycle: 10 }],
-        environmentNote: '海带林生态的微型共生小动物，与高塔海带协同产出海苔并作为矿壳兽的活体饲料。',
+        environmentNote: '寿命 5 周期的藻林共生小动物，1 株塔藻每周期产 0.33~2.67 只藻蝌蚪，作为矿甲龟活体饲料（2 只/周期/龟）。',
       },
     ],
   },
   {
     id: 'orehull',
-    name: '矿壳兽 (Orehull · 剪铁矿 + 排污染泥浆)',
+    name: '矿甲龟 / 矿壳兽 (Orehull · 剪铁矿 + 排污染泥)',
     enName: 'Orehull',
     dlc: 'aquatic',
     isAquatic: true,
@@ -1606,49 +1603,49 @@ export const CRITTERS: CritterSpec[] = [
     eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2,
     meatType: 'pacu_fillet',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     shearingOutputs: [{ materialId: 'iron_ore', amountPerCycle: 40 }],
-    u60Note: '海带林核心产矿巨兽：在水生剪毛站修剪可再生铁矿石，排泄污染泥浆回流滋养高塔海带！',
+    u60Note: '藻林核心产矿巨兽：在水生修剪站收割可再生铁矿石，排泄 50 kg/周期 污染泥（泥浆分离器回收污染土+污染水反哺塔藻）！',
     diets: [
       {
         id: 'nori_orehull',
-        label: '食用海苔/海带幼体 (20 kg/周期) -> 污染泥浆 (45 kg) + 剪铁矿 (40 kg)',
+        label: '捕食藻蝌蚪 (2 只/周期 ≈ 20 kg 海苔) -> 污染泥 (50 kg/周期) + 剪铁矿',
         input: { materialId: 'nori', amountPerCycle: 20 },
-        outputs: [{ materialId: 'polluted_mud', amountPerCycle: 45 }],
-        environmentNote: '与高塔海带组成水下永动闭环：高塔海带产海苔喂矿壳兽 → 矿壳兽排污染泥浆 + 产出无限铁矿石！',
+        outputs: [{ materialId: 'polluted_mud', amountPerCycle: 50 }],
+        environmentNote: 'Wiki 精确值：每只耗 2 单位藻蝌蚪/周期（约 1 株满枝塔藻可供 1~1.3 只矿甲龟），排出 50 kg/周期 污染泥 + 无限铁矿石！',
       },
       {
         id: 'lettuce_orehull',
-        label: '食用莴苣 / 水草 (15 kg/周期) -> 污染泥浆 (40 kg) + 剪铁矿 (40 kg)',
+        label: '食用莴苣 / 水草 (15 kg/周期) -> 污染泥 (50 kg/周期) + 剪铁矿',
         input: { materialId: 'lettuce', amountPerCycle: 15 },
-        outputs: [{ materialId: 'polluted_mud', amountPerCycle: 40 }],
+        outputs: [{ materialId: 'polluted_mud', amountPerCycle: 50 }],
       },
     ],
   },
   {
     id: 'glo_squid',
-    name: '荧光鱿鱼 (Glo Squid · 产深渊晶石与墨汁)',
+    name: '彩斑鱿 / 荧光鱿鱼 (Glo Squid · 产深渊晶石与墨汁)',
     enName: 'Glo Squid',
     dlc: 'aquatic',
     isAquatic: true,
     tilesPerCritter: 12,
-    eggsPerCycleHappy: 1 / 7,
-    eggsPerCycleWild: 1 / 70,
+    eggsPerCycleHappy: 1 / 6,
+    eggsPerCycleWild: 1 / 60,
     meatKgPerDeath: 2.5,
     meatType: 'pacu_fillet',
-    eggShellKgPerEgg: 2,
+    eggShellKgPerEgg: 1,
     shearingOutputs: [
-      { materialId: 'squid_ink', amountPerCycle: 15 },
+      { materialId: 'squid_ink', amountPerCycle: 50 },
       { materialId: 'calamari', amountPerCycle: 0.4 },
     ],
-    u60Note: '深渊终极小动物：可再生深渊晶石 (Abyssalite) 供分子熔炉合成隔热质，并可挤取鱿鱼墨汁！',
+    u60Note: '深渊终极小动物：每只啃食 25% 管虫生长进度/周期（即 2 株培育管虫养 1 只），排 20 kg/周期 深渊晶石并可挤取每次 200 kg 鱿鱼墨汁！',
     diets: [
       {
         id: 'tublia_glo_squid',
-        label: '啃食管叶藻 / 塑料 (15 kg/周期) -> 深渊晶石 (20 kg) + 鱿鱼墨汁 (15 kg)',
-        input: { materialId: 'plastic', amountPerCycle: 15 },
+        label: '啃食活体管虫 (25%生长/周期 = 2 株培育管虫 ≈ 50 kg 塑料) -> 深渊晶石 (20 kg/周期)',
+        input: { materialId: 'plastic', amountPerCycle: 50 },
         outputs: [{ materialId: 'abyssalite', amountPerCycle: 20 }],
-        environmentNote: '全游戏极少数可再生深渊晶石的生物来源！需在水生挤奶站挤取墨汁。',
+        environmentNote: 'Wiki 精确值：1 株培育管虫 8 周期成熟产 200 kg 塑料 (25 kg/周期)，故 2 株培育管虫（或 8 株野生管虫）正好供养 1 只彩斑鱿！',
       },
     ],
   },
@@ -1667,9 +1664,67 @@ export const FOOD_RECIPES: FoodRecipe[] = [
     kcalPerUnit: 4000,
     quality: 3,
     recommendedCritterId: 'stone_hatch',
+    primaryMaterialId: 'meat',
+    primaryAmountPerUnit: 2,
+    otherIngredients: [],
     ingredientsSummary: '2 kg 生肉 -> 4,000 kcal（纯畜牧最经典供养方案）',
     rawMeatKgPer1000Kcal: 0.5,
     cookedIn: '电动烤炉',
+  },
+  {
+    id: 'omelette',
+    name: '煎蛋卷 (直接打蛋)',
+    enName: 'Omelette',
+    dlc: 'base',
+    kcalPerUnit: 2800,
+    quality: 2,
+    recommendedCritterId: 'stone_hatch',
+    primaryMaterialId: 'raw_egg',
+    primaryAmountPerUnit: 1,
+    otherIngredients: [],
+    ingredientsSummary: '1 kg 生蛋 -> 2,800 kcal（敲蛋机 50% 生蛋 + 50% 蛋壳；或 >70.85°C 无电热熟）',
+    rawMeatKgPer1000Kcal: 0.357,
+    plantSupplementNote: '无需等待孵化 20 周期，敲蛋机即时出粮，非常适合前期过渡或做蘑菇蛋卷。',
+    cookedIn: '电动烤炉',
+  },
+  {
+    id: 'mushroom_quiche',
+    name: '蘑菇蛋卷 (+5 高士气)',
+    enName: 'Mushroom Quiche',
+    dlc: 'base',
+    kcalPerUnit: 6400,
+    quality: 5,
+    recommendedCritterId: 'stone_hatch',
+    primaryMaterialId: 'raw_egg',
+    primaryAmountPerUnit: 1,
+    otherIngredients: [
+      {
+        materialId: 'mushroom',
+        amountPerUnit: 1,
+        unitLabel: '个',
+        role: 'secondary',
+        intermediateLabel: '先烤为 1 份炸蘑菇',
+        suggestedPlantId: 'plant_dusk_cap',
+      },
+      {
+        materialId: 'lettuce',
+        amountPerUnit: 1,
+        unitLabel: '份',
+        role: 'secondary',
+        suggestedPlantId: 'plant_waterweed',
+      },
+      {
+        materialId: 'natural_gas',
+        amountPerUnit: 5,
+        unitLabel: 'kg',
+        role: 'fuel',
+        note: '燃气灶 100 g/s × 50 s 耗气',
+      },
+    ],
+    ingredientsSummary: '1 份煎蛋卷 (1 kg 生蛋) + 1 份炸蘑菇 (1 个蘑菇) + 1 份莴苣 -> 6,400 kcal',
+    rawMeatKgPer1000Kcal: 0.156,
+    plantSupplementNote: '打蛋路线终极料理！1 kg 生蛋可撑起 6,400 kcal (+5 士气)，需配套夜幕菇与水草。',
+    cookedIn: '燃气灶',
   },
   {
     id: 'surf_and_turf',
@@ -1679,7 +1734,26 @@ export const FOOD_RECIPES: FoodRecipe[] = [
     kcalPerUnit: 6000,
     quality: 4,
     recommendedCritterId: 'pacu',
-    ingredientsSummary: '1 份烤肉 (4000 kcal) + 1 份烤鱼 (1600 kcal) -> 6,000 kcal',
+    primaryMaterialId: 'meat',
+    primaryAmountPerUnit: 2,
+    otherIngredients: [
+      {
+        materialId: 'pacu_fillet',
+        amountPerUnit: 1,
+        unitLabel: 'kg',
+        role: 'secondary',
+        intermediateLabel: '先烤为 1 份烤鱼',
+        suggestedCritterId: 'pacu',
+      },
+      {
+        materialId: 'natural_gas',
+        amountPerUnit: 5,
+        unitLabel: 'kg',
+        role: 'fuel',
+        note: '燃气灶 100 g/s × 50 s 耗气',
+      },
+    ],
+    ingredientsSummary: '1 份烤肉 (2 kg 生肉) + 1 份烤鱼 (1 kg 帕库鱼片) -> 6,000 kcal',
     rawMeatKgPer1000Kcal: 0.42,
     plantSupplementNote: '建议按 2 畜舍哈奇 + 1 梳理池帕库鱼 比例同步供养。',
     cookedIn: '燃气灶',
@@ -1692,9 +1766,35 @@ export const FOOD_RECIPES: FoodRecipe[] = [
     kcalPerUnit: 6000,
     quality: 6,
     recommendedCritterId: 'shove_vole',
-    ingredientsSummary: '1 份烤肉 + 1 份霜面包 + 1 份莴苣 -> 6,000 kcal (+6 顶级士气)',
+    primaryMaterialId: 'meat',
+    primaryAmountPerUnit: 2,
+    otherIngredients: [
+      {
+        materialId: 'sleet_wheat_grain',
+        amountPerUnit: 3,
+        unitLabel: '粒',
+        role: 'secondary',
+        intermediateLabel: '先烤为 1 份霜面包',
+        suggestedPlantId: 'plant_sleet_wheat',
+      },
+      {
+        materialId: 'lettuce',
+        amountPerUnit: 1,
+        unitLabel: '份',
+        role: 'secondary',
+        suggestedPlantId: 'plant_waterweed',
+      },
+      {
+        materialId: 'natural_gas',
+        amountPerUnit: 5,
+        unitLabel: 'kg',
+        role: 'fuel',
+        note: '燃气灶 100 g/s × 50 s 耗气',
+      },
+    ],
+    ingredientsSummary: '1 份烤肉 (2 kg 生肉) + 1 份霜面包 (3 粒小麦) + 1 份莴苣 -> 6,000 kcal (+6 顶级士气)',
     rawMeatKgPer1000Kcal: 0.333,
-    plantSupplementNote: '每名复制人需配约 0.5 株雪地小麦 + 0.3 株水草。',
+    plantSupplementNote: '每名复制人需配约 0.5 株雪地小麦 + 0.17 株水草。',
     cookedIn: '燃气灶',
   },
   {
@@ -1705,6 +1805,9 @@ export const FOOD_RECIPES: FoodRecipe[] = [
     kcalPerUnit: 1600,
     quality: 3,
     recommendedCritterId: 'pacu',
+    primaryMaterialId: 'pacu_fillet',
+    primaryAmountPerUnit: 1,
+    otherIngredients: [],
     ingredientsSummary: '1 kg 帕库鱼片 -> 1,600 kcal（配合 U60 水生梳理站极省空间）',
     rawMeatKgPer1000Kcal: 0.625,
     cookedIn: '电动烤炉',
@@ -1714,11 +1817,23 @@ export const FOOD_RECIPES: FoodRecipe[] = [
     name: '肉干 / 干粮 (永不腐败)',
     enName: 'Pemmican',
     dlc: 'frosty',
-    kcalPerUnit: 4000,
+    kcalPerUnit: 2600,
     quality: 2,
     recommendedCritterId: 'spigot_seal',
-    ingredientsSummary: '2 kg 生肉 + 1 kg 动物油脂 (管嘴海豹) -> 4,000 kcal 永不腐败太空粮',
-    rawMeatKgPer1000Kcal: 0.5,
+    primaryMaterialId: 'meat',
+    primaryAmountPerUnit: 1,
+    otherIngredients: [
+      {
+        materialId: 'tallow',
+        amountPerUnit: 1,
+        unitLabel: 'kg',
+        role: 'secondary',
+        suggestedCritterId: 'spigot_seal',
+        note: '管嘴海豹掉落动物油脂（或低温熔炼）',
+      },
+    ],
+    ingredientsSummary: '1 kg 生肉 + 1 kg 动物油脂 (管嘴海豹) -> 2,600 kcal 永不腐败太空粮',
+    rawMeatKgPer1000Kcal: 0.385,
     plantSupplementNote: '零冷藏要求，火箭长途探索与寒霜行星完美主粮。',
     cookedIn: '食物压制器',
   },
@@ -1730,9 +1845,27 @@ export const FOOD_RECIPES: FoodRecipe[] = [
     kcalPerUnit: 5600,
     quality: 4,
     recommendedCritterId: 'bammoth',
-    ingredientsSummary: '2 kg 生肉 + 1 份羽瓜 -> 5,600 kcal（寒霜高士气主食）',
+    primaryMaterialId: 'meat',
+    primaryAmountPerUnit: 2,
+    otherIngredients: [
+      {
+        materialId: 'plume_squash_fruit',
+        amountPerUnit: 1,
+        unitLabel: '个',
+        role: 'secondary',
+        suggestedPlantId: 'plant_plume_squash',
+      },
+      {
+        materialId: 'natural_gas',
+        amountPerUnit: 5,
+        unitLabel: 'kg',
+        role: 'fuel',
+        note: '燃气灶 100 g/s × 50 s 耗气',
+      },
+    ],
+    ingredientsSummary: '2 kg 生肉 + 1 个羽瓜 -> 5,600 kcal（寒霜高士气主食）',
     rawMeatKgPer1000Kcal: 0.357,
-    plantSupplementNote: '每名复制人额外配 0.5 株羽瓜即可满足配菜。',
+    plantSupplementNote: '每做 1 份需 1 个羽瓜，约合 9 株培育羽瓜藤产 1 份/周期。',
     cookedIn: '燃气灶',
   },
   {
@@ -1743,6 +1876,18 @@ export const FOOD_RECIPES: FoodRecipe[] = [
     kcalPerUnit: 4800,
     quality: 4,
     recommendedCritterId: 'leafy_lumb',
+    primaryMaterialId: 'tough_meat',
+    primaryAmountPerUnit: 2,
+    otherIngredients: [
+      {
+        materialId: 'wood',
+        amountPerUnit: 5,
+        unitLabel: 'kg',
+        role: 'fuel',
+        suggestedPlantId: 'plant_arbor_tree',
+        note: '史前烟熏炉每份消耗 5 kg 木材',
+      },
+    ],
     ingredientsSummary: '2 kg 史前坚韧肉 + 5 kg 木材 -> 4,800 kcal（超长保质期）',
     rawMeatKgPer1000Kcal: 0.417,
     plantSupplementNote: '叶块兽在提供高产肉量的同时，还会副产海量藻类。',
@@ -1756,7 +1901,19 @@ export const FOOD_RECIPES: FoodRecipe[] = [
     kcalPerUnit: 5200,
     quality: 4,
     recommendedCritterId: 'jawbo',
-    ingredientsSummary: '2 kg 颚鱼鱼片 + 5 kg 木材 -> 5,200 kcal',
+    primaryMaterialId: 'pacu_fillet',
+    primaryAmountPerUnit: 2,
+    otherIngredients: [
+      {
+        materialId: 'wood',
+        amountPerUnit: 5,
+        unitLabel: 'kg',
+        role: 'fuel',
+        suggestedPlantId: 'plant_arbor_tree',
+        note: '史前烟熏炉每份消耗 5 kg 木材',
+      },
+    ],
+    ingredientsSummary: '2 kg 帕库/颚鱼鱼片 + 5 kg 木材 -> 5,200 kcal',
     rawMeatKgPer1000Kcal: 0.385,
     cookedIn: '史前烟熏炉',
   },
@@ -1768,7 +1925,26 @@ export const FOOD_RECIPES: FoodRecipe[] = [
     kcalPerUnit: 5000,
     quality: 5,
     recommendedCritterId: 'merpip',
-    ingredientsSummary: '1.5 kg 水生鱼片 + 2 kg 鱼子酱 -> 5,000 kcal（+5 顶级士气）',
+    primaryMaterialId: 'pacu_fillet',
+    primaryAmountPerUnit: 1.5,
+    otherIngredients: [
+      {
+        materialId: 'caviar',
+        amountPerUnit: 2,
+        unitLabel: 'kg',
+        role: 'secondary',
+        suggestedCritterId: 'seaquine',
+        note: '水生鱼卵 / 海马兽卵素加工',
+      },
+      {
+        materialId: 'natural_gas',
+        amountPerUnit: 5,
+        unitLabel: 'kg',
+        role: 'fuel',
+        note: '燃气灶 100 g/s × 50 s 耗气',
+      },
+    ],
+    ingredientsSummary: '1.5 kg 鱼片 + 2 kg 鱼子酱 -> 5,000 kcal（+5 顶级士气）',
     rawMeatKgPer1000Kcal: 0.3,
     plantSupplementNote: '树鼠鱼养殖链可同步收获壳灰岩用于压制珍珠与石灰。',
     cookedIn: '燃气灶',
@@ -1781,9 +1957,254 @@ export const FOOD_RECIPES: FoodRecipe[] = [
     kcalPerUnit: 5600,
     quality: 5,
     recommendedCritterId: 'seaquine',
-    ingredientsSummary: '海苔 (高塔海带) + 鱼片/鱿鱼肉 + 鱼子酱 -> 5,600 kcal (+5 品质)',
-    rawMeatKgPer1000Kcal: 0.32,
+    primaryMaterialId: 'pacu_fillet',
+    primaryAmountPerUnit: 1,
+    otherIngredients: [
+      {
+        materialId: 'nori',
+        amountPerUnit: 2,
+        unitLabel: 'kg',
+        role: 'secondary',
+        suggestedPlantId: 'plant_aquatic_kelp',
+      },
+      {
+        materialId: 'caviar',
+        amountPerUnit: 1,
+        unitLabel: 'kg',
+        role: 'secondary',
+        suggestedCritterId: 'seaquine',
+        note: '由海马兽卵素或鱼卵加工',
+      },
+    ],
+    ingredientsSummary: '1 kg 鱼片 + 2 kg 海苔 (高塔海带) + 1 kg 鱼子酱 -> 5,600 kcal (+5 品质)',
+    rawMeatKgPer1000Kcal: 0.179,
     plantSupplementNote: '由高塔海带供应海苔、海马兽产卵素制鱼子酱，在寿司吧批量烹制。',
     cookedIn: '寿司吧',
   },
 ];
+
+/**
+ * Critter-specific downstream byproduct processing / separation / refinement options.
+ * Matches exact mass-conserving ratios from ONI Wiki & buildings.ts.
+ */
+export const CRITTER_BYPRODUCT_PROCESSORS: CritterByproductProcessor[] = [
+  // 1. Seaquine: Ovolene -> Caviar + Mucin (or + Mucin Thermal Boil)
+  {
+    id: 'ovolene_to_caviar',
+    inputMaterialId: 'ovolene',
+    label: '卵素分离 → 鱼子酱 + 黏液素',
+    station: '卵素分离机',
+    outputsPerKg: [
+      { materialId: 'caviar', ratio: 0.5 },
+      { materialId: 'mucin', ratio: 0.5 },
+    ],
+    note: '1:0.5:0.5 质量守恒分离，鱼子酱可直接喂树鼠鱼或供寿司吧/海鲜拼盘。',
+  },
+  {
+    id: 'ovolene_to_caviar_boil',
+    inputMaterialId: 'ovolene',
+    label: '分离并煮沸黏液 → 鱼子酱 + 污水 + 菌泥',
+    station: '卵素分离机 + 黏液沸腾',
+    outputsPerKg: [
+      { materialId: 'caviar', ratio: 0.5 },
+      { materialId: 'polluted_water', ratio: 0.35 },
+      { materialId: 'slime', ratio: 0.15 },
+    ],
+    note: '卵素分离后顺带将 50% 黏液素加热 >100°C 相变为 70% 污染水 + 30% 菌泥。',
+  },
+
+  // 2. Gassy Moo: Brackene -> Brackwax / Plastic + Brine
+  {
+    id: 'brackene_to_brackwax',
+    inputMaterialId: 'brackene',
+    label: '煮沸提咸蜡 + 浓盐水 (>82°C)',
+    station: '咸乳相变煮沸',
+    outputsPerKg: [
+      { materialId: 'brackwax', ratio: 0.1 },
+      { materialId: 'brine', ratio: 0.9 },
+    ],
+    note: '瓦斯牛挤出的咸乳加热沸腾产出 10% 咸蜡 + 90% 浓盐水。',
+  },
+  {
+    id: 'brackene_to_plastic',
+    inputMaterialId: 'brackene',
+    label: '提蜡压塑料 + 浓盐水',
+    station: '咸乳煮沸 + 塑料压机',
+    outputsPerKg: [
+      { materialId: 'plastic', ratio: 0.1 },
+      { materialId: 'brine', ratio: 0.9 },
+    ],
+    note: '咸蜡 1:1 压制塑料，无石油可持续生物塑料路线。',
+  },
+
+  // 3. Pokeshell / Sanishell: Pokeshell Molt -> Lime
+  {
+    id: 'pokeshell_to_lime',
+    inputMaterialId: 'pokeshell_molt',
+    label: '碎石机磨石灰 (1:1)',
+    station: '碎石机',
+    outputsPerKg: [{ materialId: 'lime', ratio: 1.0 }],
+    note: '抛壳蟹 / 净壳蟹蜕壳 1:1 粉碎为炼钢石灰。',
+  },
+
+  // 4. Oakshell: Oakshell Molt -> Wood
+  {
+    id: 'oakshell_to_wood',
+    inputMaterialId: 'oakshell_molt',
+    label: '碎石机磨木材 (1:1)',
+    station: '碎石机',
+    outputsPerKg: [{ materialId: 'wood', ratio: 1.0 }],
+    note: '木壳蟹蜕壳 1:1 粉碎为木材，可反哺乙醇蒸馏器或史前烟熏炉。',
+  },
+
+  // 5. Slogo: Slogo Shell -> Lime
+  {
+    id: 'slogo_to_lime',
+    inputMaterialId: 'slogo_shell',
+    label: '碎石机磨石灰 (1:1)',
+    station: '碎石机',
+    outputsPerKg: [{ materialId: 'lime', ratio: 1.0 }],
+    note: '缓螺蜕壳 1:1 粉碎为炼钢石灰或供烟道珊瑚制氧。',
+  },
+
+  // 6. Glidgo: Glidgo Shell -> Gold Amalgam
+  {
+    id: 'glidgo_to_gold',
+    inputMaterialId: 'glidgo_shell',
+    label: '碎石机磨金汞齐 (1:1)',
+    station: '碎石机',
+    outputsPerKg: [{ materialId: 'gold_amalgam', ratio: 1.0 }],
+    note: '深渊金蜗牛蜕壳 1:1 粉碎再生金汞齐。',
+  },
+
+  // 7. Slogo / Glidgo: Mucin -> Polluted Water + Slime
+  {
+    id: 'mucin_to_pwater_slime',
+    inputMaterialId: 'mucin',
+    label: '煮沸相变 → 污水 + 菌泥 (>100°C)',
+    station: '黏液素热力煮沸',
+    outputsPerKg: [
+      { materialId: 'polluted_water', ratio: 0.7 },
+      { materialId: 'slime', ratio: 0.3 },
+    ],
+    note: '黏液素加热沸腾分解为 70% 污染水 + 30% 菌泥。',
+  },
+
+  // 8. Merpip: Coquina -> Pearl + Lime + Sand (consumes 0.4 Salt Water)
+  {
+    id: 'coquina_to_pearl_lime',
+    inputMaterialId: 'coquina',
+    label: '壳灰岩压机 → 珍珠 + 石灰 + 沙',
+    station: '壳灰岩珍珠压机',
+    extraInputsPerKg: [{ materialId: 'salt_water', ratio: 0.4 }],
+    outputsPerKg: [
+      { materialId: 'pearl', ratio: 0.6 },
+      { materialId: 'lime', ratio: 0.3 },
+      { materialId: 'sand', ratio: 0.1 },
+    ],
+    note: '每 1 kg 壳灰岩配 0.4 kg 盐水，压制出 0.6 kg 珍珠 + 0.3 kg 石灰 + 0.1 kg 沙。',
+  },
+
+  // 9. Grubgrub: Mud -> Water + Dirt
+  {
+    id: 'mud_to_water_dirt',
+    inputMaterialId: 'mud',
+    label: '污泥分离 → 清水 + 泥土',
+    station: '污泥分离器',
+    outputsPerKg: [
+      { materialId: 'water', ratio: 0.6 },
+      { materialId: 'dirt', ratio: 0.4 },
+    ],
+    note: '1 kg 泥浆分离为 60% 清水 + 40% 泥土。',
+  },
+
+  // 10. Orehull: Polluted Mud -> Polluted Water + Dirt
+  {
+    id: 'pmud_to_pwater_dirt',
+    inputMaterialId: 'polluted_mud',
+    label: '污泥分离 → 污水 + 泥土',
+    station: '污泥分离器',
+    outputsPerKg: [
+      { materialId: 'polluted_water', ratio: 0.6 },
+      { materialId: 'dirt', ratio: 0.4 },
+    ],
+    note: '1 kg 污染泥浆分离为 60% 污染水 + 40% 泥土。',
+  },
+
+  // 11. Puft / Seaquine: Slime -> Algae + Polluted Water OR Thermal Dirt
+  {
+    id: 'slime_to_algae_pwater',
+    inputMaterialId: 'slime',
+    label: '藻类蒸馏 → 藻类 + 污水',
+    station: '藻类蒸馏器',
+    outputsPerKg: [
+      { materialId: 'algae', ratio: 1 / 3 },
+      { materialId: 'polluted_water', ratio: 2 / 3 },
+    ],
+    note: '1 kg 菌泥蒸馏为 33.3% 藻类 + 66.7% 污染水。',
+  },
+  {
+    id: 'slime_to_dirt',
+    inputMaterialId: 'slime',
+    label: '高温烤泥土 (>125°C)',
+    station: '热力相变烤泥',
+    outputsPerKg: [{ materialId: 'dirt', ratio: 1.0 }],
+    note: '1 kg 菌泥在蒸汽室 >125°C 下 1:1 转为无菌泥土。',
+  },
+
+  // 12. Gnit / Lura: Amber -> Resin + Fossil (Thermal >98°C 80%/20% OR Plant Pulverizer 50%/25%/25%)
+  {
+    id: 'amber_to_resin_fossil',
+    inputMaterialId: 'amber',
+    label: '热解相变 (>98°C) → 80% 树脂 + 20% 化石',
+    station: '琥珀热解相变',
+    outputsPerKg: [
+      { materialId: 'resin', ratio: 0.8 },
+      { materialId: 'fossil', ratio: 0.2 },
+    ],
+    note: 'Wiki 精确值：1 kg 琥珀 >98°C 相变产出 80% 液态树脂 + 20% 化石（树脂得率高于植物粉碎机）。',
+  },
+  {
+    id: 'amber_pulverize_resin',
+    inputMaterialId: 'amber',
+    label: '植物粉碎机 → 50% 树脂 + 25% 化石 + 25% 沙',
+    station: '植物粉碎机',
+    outputsPerKg: [
+      { materialId: 'resin', ratio: 0.5 },
+      { materialId: 'fossil', ratio: 0.25 },
+      { materialId: 'sand', ratio: 0.25 },
+    ],
+    note: 'Wiki 精确值：植物粉碎机每 100 kg 琥珀分离出 50 kg 树脂 + 25 kg 化石 + 25 kg 沙子。',
+  },
+
+  // 13. Rhex: Brine Ice -> Brine (melting > -16.5°C)
+  {
+    id: 'brine_ice_to_brine',
+    inputMaterialId: 'brine_ice',
+    label: '融化产浓盐水 (>-16.5°C)',
+    station: '相变融冰',
+    outputsPerKg: [{ materialId: 'brine', ratio: 1.0 }],
+    note: '1 kg 浓盐水冰吸热融化为 1 kg 液态浓盐水。',
+  },
+
+  // 14. Universal Egg-Laying Critters: Egg Shell -> Lime
+  {
+    id: 'egg_shell_to_lime',
+    inputMaterialId: 'egg_shell',
+    label: '蛋壳磨石灰 (1:1)',
+    station: '碎石机',
+    outputsPerKg: [{ materialId: 'lime', ratio: 1.0 }],
+    note: '所有产蛋小动物掉落的蛋壳 1:1 粉碎为炼钢石灰。',
+  },
+];
+
+export const BYPRODUCT_PROCESSOR_MAP: Record<string, CritterByproductProcessor> =
+  Object.fromEntries(CRITTER_BYPRODUCT_PROCESSORS.map((p) => [p.id, p]));
+
+export const BYPRODUCT_PROCESSORS_BY_INPUT: Record<string, CritterByproductProcessor[]> =
+  CRITTER_BYPRODUCT_PROCESSORS.reduce<Record<string, CritterByproductProcessor[]>>((acc, p) => {
+    if (!acc[p.inputMaterialId]) acc[p.inputMaterialId] = [];
+    acc[p.inputMaterialId].push(p);
+    return acc;
+  }, {});
+

@@ -27,6 +27,8 @@ import {
   formatRate,
   getSupportMultiplier,
 } from '../utils/calculations';
+import { getBuildingDisplay } from '../utils/entityDisplay';
+import { EntityLabel } from './EntityLabel';
 
 interface MaterialLoopModuleProps {
   enabledDlcs: DlcId[];
@@ -388,7 +390,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                     <optgroup key={catKey} label={catName}>
                       {list.map((b) => (
                         <option key={b.id} value={b.id}>
-                          {b.name} ({b.powerW < 0 ? `发电 ${Math.abs(b.powerW)}W` : `${b.powerW}W`})
+                          {getBuildingDisplay(b).optionLabel}
                         </option>
                       ))}
                     </optgroup>
@@ -429,9 +431,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-semibold text-white truncate">
-                              {recipe.name}
-                            </span>
+                            <EntityLabel display={getBuildingDisplay(recipe)} size="sm" />
                             {recipe.u60Highlight && (
                               <span className="text-[11px] font-mono text-[#00D2FF]">
                                 · {recipe.u60Highlight}

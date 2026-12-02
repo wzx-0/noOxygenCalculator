@@ -1,15 +1,27 @@
 import { BUILDING_MAP } from '../data/buildings';
-import { CRITTER_MAP, FOOD_RECIPES } from '../data/critters';
+import {
+  BYPRODUCT_PROCESSORS_BY_INPUT,
+  BYPRODUCT_PROCESSOR_MAP,
+  CRITTER_MAP,
+  FOOD_RECIPES,
+} from '../data/critters';
 import { DLC_LIST, SUPPORT_TOOLS } from '../data/dlcs';
 import { calculateGeyserMetrics } from '../data/geysers';
 import { MATERIAL_MAP } from '../data/materials';
 import {
   BuildingEntry,
+  CritterByproductProcessor,
+  CritterSpec,
   DlcId,
   DuplicantConfig,
+  EggOutputMode,
+  FoodRecipe,
+  FoodRecipeIngredient,
   GeyserInstance,
   MaterialBalanceRow,
+  PlantEntry,
   RanchEntry,
+  ResourceFlow,
   TimeUnit,
 } from '../types/oni';
 
@@ -98,6 +110,11 @@ export function computeColonyBalance(
   ranches: RanchEntry[],
   includeRanchesInLoop: boolean,
   geysers: GeyserInstance[] = [],
+  plants: PlantEntry[] = [],
+  plantSpecMap?: Record<
+    string,
+    { name: string; dlc: DlcId; inputs: ResourceFlow[]; outputs: ResourceFlow[] }
+  >,
 ): ColonyBalanceResult {
   const map = new Map<string, MaterialBalanceRow>();
 
@@ -226,46 +243,110 @@ export function computeColonyBalance(
           `${diet.livePlant.plantName}施肥 (${plantsNeeded}株)`,
         );
       }
+      const metrics = computeCritterEggAndSpaceMetrics(
+        critter,
+        r.count,
+        r.tameHappy,
+        r.aquaticGroomed,
+        r.eggMode,
+      );
+      if (metrics.meatKgPerCycle > 0) {
+        addProduce(metrics.meatMaterialId, metrics.meatKgPerCycle, `${critter.name}孵化产肉`);
+      }
+      if (metrics.rawEggKgPerCycle > 0) {
+        addProduce('raw_egg', metrics.rawEggKgPerCycle, `${critter.name}敲蛋打蛋`);
+      }
+
+      const rawByproducts: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
       for (const out of diet.outputs) {
-        addProduce(out.materialId, out.amountPerCycle * r.count * metabolismMult, label);
+        rawByproducts.push({
+          materialId: out.materialId,
+          amountPerCycle: out.amountPerCycle * r.count * metabolismMult,
+          sourceTag: label,
+        });
       }
       if (critter.shearingOutputs) {
         for (const sh of critter.shearingOutputs) {
-          addProduce(sh.materialId, sh.amountPerCycle * r.count * metabolismMult, `${critter.name}修剪/挤奶`);
+          rawByproducts.push({
+            materialId: sh.materialId,
+            amountPerCycle: sh.amountPerCycle * r.count * metabolismMult,
+            sourceTag: `${critter.name}修剪/挤奶`,
+          });
         }
       }
-      const eggsPerCycle = computeEggsPerCycle(critter, r.tameHappy, r.aquaticGroomed) * r.count;
-      if (eggsPerCycle > 0 && critter.meatKgPerDeath > 0) {
-        const meatMatId =
-          critter.meatType === 'pacu_fillet'
-            ? 'pacu_fillet'
-            : critter.meatType === 'tough_meat'
-              ? 'tough_meat'
-              : 'meat';
-        addProduce(meatMatId, eggsPerCycle * critter.meatKgPerDeath, `${critter.name}产肉`);
+      if (metrics.eggShellKgPerCycle > 0) {
+        rawByproducts.push({
+          materialId: 'egg_shell',
+          amountPerCycle: metrics.eggShellKgPerCycle,
+          sourceTag:
+            metrics.eggMode === 'crack_egg' ? `${critter.name}敲蛋蛋壳` : `${critter.name}孵化蛋壳`,
+        });
       }
-      if (eggsPerCycle > 0 && critter.eggShellKgPerEgg > 0) {
-        addProduce('egg_shell', eggsPerCycle * critter.eggShellKgPerEgg, `${critter.name}蛋壳`);
+
+      const processed = applyCritterByproductProcessing(rawByproducts, r.processingOptions);
+      for (const inp of processed.extraInputs) {
+        addConsume(inp.materialId, inp.amountPerCycle, `${critter.name}${inp.sourceTag}`);
+      }
+      for (const out of processed.finalOutputs) {
+        addProduce(out.materialId, out.amountPerCycle, out.sourceTag);
+      }
+    }
+
+    // 5b. Linked Plant Cultivation (Domestic 1.0x + Fertilizer / Wild 0.25x zero-fertilizer)
+    if (plantSpecMap && plants.length > 0) {
+      for (const p of plants) {
+        const spec = plantSpecMap[p.plantId];
+        if (!spec || p.count <= 0 || !enabledDlcs.includes(spec.dlc)) continue;
+        const mult = p.wild ? 0.25 : 1.0;
+        const label = `${spec.name.split('(')[0].trim()} ${p.wild ? '野生' : '培育'} ×${p.count}`;
+        if (!p.wild) {
+          for (const inp of spec.inputs) {
+            addConsume(inp.materialId, inp.amountPerCycle * p.count, label);
+          }
+        }
+        for (const out of spec.outputs) {
+          addProduce(out.materialId, out.amountPerCycle * p.count * mult, label);
+        }
       }
     }
   }
 
-  // 6. Analyzed Geysers & Volcanoes (including Geotuner amplification & consumables)
+  // 6. Analyzed Geysers & Volcanoes (including Geotuner amplification & two-stage Marine Drill)
   for (const g of geysers) {
     const metrics = calculateGeyserMetrics(g);
     if (!metrics || !enabledDlcs.includes(metrics.spec.dlc)) continue;
+    const baseLabel = `${g.customLabel || metrics.spec.name}${g.count > 1 ? ` ×${g.count}` : ''}`;
     const tunerTag =
       metrics.geotunerCount > 0 ? ` · ${metrics.geotunerCount}台调谐 (+${metrics.geotunerCount * 20}%)` : '';
-    addProduce(
-      metrics.spec.outputMaterialId,
-      metrics.overallKgPerCycle,
-      `${g.customLabel || metrics.spec.name}${g.count > 1 ? ` ×${g.count}` : ''}${tunerTag}`,
-    );
-    if (metrics.geotunerCount > 0) {
+    if (metrics.overallKgPerCycle > 0) {
+      addProduce(
+        metrics.spec.outputMaterialId,
+        metrics.overallKgPerCycle,
+        `${baseLabel}${metrics.spec.twoStageDrill ? ' (第1段喷发)' : ''}${tunerTag}`,
+      );
+    }
+    if (metrics.secondaryOutputMaterialId && metrics.secondaryOutputKgPerCycle > 0) {
+      addProduce(
+        metrics.secondaryOutputMaterialId,
+        metrics.secondaryOutputKgPerCycle,
+        `${baseLabel} (第2段钻机破除)`,
+      );
+    }
+    if (metrics.drillInputMaterialId && metrics.drillInputKgPerCycle > 0) {
+      addConsume(
+        metrics.drillInputMaterialId,
+        metrics.drillInputKgPerCycle,
+        `${baseLabel} ${metrics.spec.twoStageDrill?.drillBuildingName || '海洋钻机'}`,
+      );
+    }
+    if (metrics.drillAvgPowerW > 0) {
+      powerConsumedW += metrics.drillAvgPowerW;
+    }
+    if (metrics.geotunerCount > 0 && metrics.geotunerConsumedKgPerCycle > 0) {
       addConsume(
         metrics.geotunerMaterialId,
         metrics.geotunerConsumedKgPerCycle,
-        `${g.customLabel || metrics.spec.name} 地热调谐 ×${metrics.geotunerCount}`,
+        `${baseLabel} 地热调谐 ×${metrics.geotunerCount}`,
       );
       powerConsumedW += metrics.geotunerPowerW;
     }
@@ -324,20 +405,347 @@ export function computeEggsPerCycle(
   return tameHappy ? critter.eggsPerCycleHappy : critter.eggsPerCycleWild;
 }
 
+export interface CritterEggAndSpaceMetrics {
+  canLayEggs: boolean;
+  eggMode: EggOutputMode;
+  eggsPerCritterPerCycle: number;
+  /** Cycles per egg for 1 critter (null if non-egg-laying) */
+  eggIntervalCycles: number | null;
+  totalEggsPerCycle: number;
+  tilesPerCritter: number;
+  maxPer96Room: number;
+  totalTilesNeeded: number;
+  roomsNeeded96: number;
+  eggMassKg: number;
+  meatMaterialId: 'meat' | 'pacu_fillet' | 'tough_meat';
+  meatKgPerCycle: number;
+  rawEggKgPerCycle: number;
+  eggShellKgPerCycle: number;
+  /** Side-by-side comparison yields for Hatch vs Crack Egg */
+  hatchMeatKgPerCycle: number;
+  hatchEggShellKgPerCycle: number;
+  crackRawEggKgPerCycle: number;
+  crackEggShellKgPerCycle: number;
+}
+
+export function getCritterEggMassKg(
+  critter: Pick<CritterSpec, 'id' | 'eggShellKgPerEgg' | 'eggsPerCycleHappy'>,
+): number {
+  if (critter.eggsPerCycleHappy <= 0) return 0;
+  // Standard ONI rule: hatching drops 50% of egg mass as Egg Shell; cracking splits 50% Raw Egg + 50% Egg Shell.
+  // Pokeshell / Oakshell / Sanishell drop molts instead of egg_shell on hatch (eggShellKgPerEgg = 0), while their roe weighs 2 kg when cracked.
+  return critter.eggShellKgPerEgg > 0 ? critter.eggShellKgPerEgg * 2 : 2;
+}
+
+export function computeCritterEggAndSpaceMetrics(
+  critter: Pick<
+    CritterSpec,
+    | 'id'
+    | 'isAquatic'
+    | 'eggsPerCycleHappy'
+    | 'eggsPerCycleWild'
+    | 'tilesPerCritter'
+    | 'meatKgPerDeath'
+    | 'meatType'
+    | 'eggShellKgPerEgg'
+  >,
+  count: number,
+  tameHappy: boolean,
+  aquaticGroomed: boolean,
+  eggMode?: EggOutputMode,
+): CritterEggAndSpaceMetrics {
+  const safeCount = Math.max(0, count);
+  const canLayEggs = critter.eggsPerCycleHappy > 0;
+  const resolvedMode: EggOutputMode =
+    canLayEggs && eggMode === 'crack_egg' ? 'crack_egg' : 'hatch_meat';
+
+  const eggsPerCritterPerCycle = computeEggsPerCycle(critter, tameHappy, aquaticGroomed);
+  const eggIntervalCycles =
+    eggsPerCritterPerCycle > 0.0001 ? 1 / eggsPerCritterPerCycle : null;
+  const totalEggsPerCycle = eggsPerCritterPerCycle * safeCount;
+
+  const tilesPerCritter = critter.tilesPerCritter;
+  const maxPer96Room = tilesPerCritter > 0 ? Math.max(1, Math.floor(96 / tilesPerCritter)) : 99;
+  const totalTilesNeeded = safeCount * tilesPerCritter;
+  const roomsNeeded96 =
+    safeCount > 0 && tilesPerCritter > 0 ? Math.ceil(safeCount / maxPer96Room) : 0;
+
+  const eggMassKg = getCritterEggMassKg(critter);
+  const meatMaterialId: 'meat' | 'pacu_fillet' | 'tough_meat' =
+    critter.meatType === 'pacu_fillet'
+      ? 'pacu_fillet'
+      : critter.meatType === 'tough_meat'
+        ? 'tough_meat'
+        : 'meat';
+
+  const hatchMeatKgPerCycle =
+    totalEggsPerCycle > 0 && critter.meatKgPerDeath > 0
+      ? totalEggsPerCycle * critter.meatKgPerDeath
+      : 0;
+  const hatchEggShellKgPerCycle =
+    totalEggsPerCycle > 0 && critter.eggShellKgPerEgg > 0
+      ? totalEggsPerCycle * critter.eggShellKgPerEgg
+      : 0;
+
+  // Egg Cracker splits egg mass 50% Raw Egg + 50% Egg Shell
+  const crackRawEggKgPerCycle =
+    totalEggsPerCycle > 0 && eggMassKg > 0 ? totalEggsPerCycle * (eggMassKg * 0.5) : 0;
+  const crackEggShellKgPerCycle = crackRawEggKgPerCycle;
+
+  return {
+    canLayEggs,
+    eggMode: resolvedMode,
+    eggsPerCritterPerCycle,
+    eggIntervalCycles,
+    totalEggsPerCycle,
+    tilesPerCritter,
+    maxPer96Room,
+    totalTilesNeeded,
+    roomsNeeded96,
+    eggMassKg,
+    meatMaterialId,
+    meatKgPerCycle: resolvedMode === 'hatch_meat' ? hatchMeatKgPerCycle : 0,
+    rawEggKgPerCycle: resolvedMode === 'crack_egg' ? crackRawEggKgPerCycle : 0,
+    eggShellKgPerCycle:
+      resolvedMode === 'crack_egg' ? crackEggShellKgPerCycle : hatchEggShellKgPerCycle,
+    hatchMeatKgPerCycle,
+    hatchEggShellKgPerCycle,
+    crackRawEggKgPerCycle,
+    crackEggShellKgPerCycle,
+  };
+}
+
+export interface ProcessableByproductGroup {
+  inputMaterialId: string;
+  rawAmountPerCycle: number;
+  activeProcessor: CritterByproductProcessor | null;
+  processors: CritterByproductProcessor[];
+}
+
+export interface AppliedByproductProcessingResult {
+  finalOutputs: Array<{
+    materialId: string;
+    amountPerCycle: number;
+    sourceTag: string;
+    fromProcessor?: string;
+  }>;
+  extraInputs: Array<{
+    materialId: string;
+    amountPerCycle: number;
+    sourceTag: string;
+  }>;
+  processableGroups: ProcessableByproductGroup[];
+}
+
+/**
+ * Applies any selected critter byproduct processors (e.g. Ovolene -> Caviar + Mucin,
+ * Brackene -> Brackwax/Plastic + Brine, Coquina -> Pearl + Lime, Molt/Egg Shell -> Lime, etc.).
+ */
+export function applyCritterByproductProcessing(
+  rawOutputs: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }>,
+  processingOptions?: Record<string, string>,
+): AppliedByproductProcessingResult {
+  const finalOutputs: AppliedByproductProcessingResult['finalOutputs'] = [];
+  const extraInputs: AppliedByproductProcessingResult['extraInputs'] = [];
+  const rawByMat = new Map<string, number>();
+
+  for (const item of rawOutputs) {
+    if (item.amountPerCycle <= 0) continue;
+    rawByMat.set(item.materialId, (rawByMat.get(item.materialId) || 0) + item.amountPerCycle);
+
+    const chosenId = processingOptions?.[item.materialId];
+    const proc =
+      chosenId && chosenId !== 'raw' ? BYPRODUCT_PROCESSOR_MAP[chosenId] : undefined;
+
+    if (proc && proc.inputMaterialId === item.materialId) {
+      if (proc.extraInputsPerKg) {
+        for (const extra of proc.extraInputsPerKg) {
+          extraInputs.push({
+            materialId: extra.materialId,
+            amountPerCycle: item.amountPerCycle * extra.ratio,
+            sourceTag: `(${proc.station})`,
+          });
+        }
+      }
+      for (const out of proc.outputsPerKg) {
+        finalOutputs.push({
+          materialId: out.materialId,
+          amountPerCycle: item.amountPerCycle * out.ratio,
+          sourceTag: `${item.sourceTag} · ${proc.station}`,
+          fromProcessor: proc.id,
+        });
+      }
+    } else {
+      finalOutputs.push({
+        materialId: item.materialId,
+        amountPerCycle: item.amountPerCycle,
+        sourceTag: item.sourceTag,
+      });
+    }
+  }
+
+  const processableGroups: ProcessableByproductGroup[] = [];
+  for (const [matId, amt] of rawByMat.entries()) {
+    const processors = BYPRODUCT_PROCESSORS_BY_INPUT[matId];
+    if (!processors || processors.length === 0) continue;
+    const chosenId = processingOptions?.[matId];
+    const activeProcessor =
+      chosenId && chosenId !== 'raw' && BYPRODUCT_PROCESSOR_MAP[chosenId]?.inputMaterialId === matId
+        ? BYPRODUCT_PROCESSOR_MAP[chosenId]
+        : null;
+    processableGroups.push({
+      inputMaterialId: matId,
+      rawAmountPerCycle: amt,
+      activeProcessor,
+      processors,
+    });
+  }
+
+  return {
+    finalOutputs,
+    extraInputs,
+    processableGroups,
+  };
+}
+
+export interface FoodIngredientRequirement {
+  ingredient: FoodRecipeIngredient;
+  requiredPerCycle: number;
+  availablePerCycle: number;
+  deficitPerCycle: number;
+  coverageRatio: number;
+  suggestedPlantId?: string;
+  suggestedPlantName?: string;
+  suggestedPlantDomesticCount: number | null;
+  suggestedPlantWildCount: number | null;
+  suggestedCritterId?: string;
+  suggestedCritterName?: string;
+}
+
+export interface FoodProcessingChainResult {
+  recipe: FoodRecipe;
+  primaryAvailable: number;
+  potentialPortionsPerCycle: number;
+  potentialKcalPerCycle: number;
+  potentialDupesFed: number;
+  otherRequirements: FoodIngredientRequirement[];
+  constrainedPortionsPerCycle: number;
+  constrainedKcalPerCycle: number;
+  constrainedDupesFed: number;
+  limitingMaterialId: string | null;
+  allSupplied: boolean;
+}
+
+export function computeFoodProcessingChain(
+  recipe: FoodRecipe,
+  availableMaterials: Record<string, number>,
+  plantSpecMap: Record<string, { id: string; name: string; outputs: ResourceFlow[] }>,
+): FoodProcessingChainResult {
+  const primaryAvailable = Math.max(0, availableMaterials[recipe.primaryMaterialId] || 0);
+  const potentialPortionsPerCycle =
+    recipe.primaryAmountPerUnit > 0 ? primaryAvailable / recipe.primaryAmountPerUnit : 0;
+  const potentialKcalPerCycle = potentialPortionsPerCycle * recipe.kcalPerUnit;
+  const potentialDupesFed = potentialKcalPerCycle / 1000;
+
+  let constrainedPortionsPerCycle = potentialPortionsPerCycle;
+  let limitingMaterialId: string | null = null;
+
+  const otherRequirements: FoodIngredientRequirement[] = recipe.otherIngredients.map((ing) => {
+    const requiredPerCycle = potentialPortionsPerCycle * ing.amountPerUnit;
+    const availablePerCycle = Math.max(0, availableMaterials[ing.materialId] || 0);
+    const deficitPerCycle = Math.max(0, requiredPerCycle - availablePerCycle);
+    const coverageRatio =
+      requiredPerCycle > 0.0001 ? Math.min(1, availablePerCycle / requiredPerCycle) : 1;
+
+    if (ing.amountPerUnit > 0) {
+      const capPortions = availablePerCycle / ing.amountPerUnit;
+      if (capPortions < constrainedPortionsPerCycle - 0.0001) {
+        constrainedPortionsPerCycle = capPortions;
+        limitingMaterialId = ing.materialId;
+      }
+    }
+
+    let suggestedPlantName: string | undefined;
+    let suggestedPlantDomesticCount: number | null = null;
+    let suggestedPlantWildCount: number | null = null;
+    if (ing.suggestedPlantId && plantSpecMap[ing.suggestedPlantId]) {
+      const pSpec = plantSpecMap[ing.suggestedPlantId];
+      suggestedPlantName = pSpec.name;
+      const outFlow = pSpec.outputs.find((o) => o.materialId === ing.materialId);
+      if (outFlow && outFlow.amountPerCycle > 0 && deficitPerCycle > 0.0001) {
+        suggestedPlantDomesticCount = Math.ceil(deficitPerCycle / outFlow.amountPerCycle);
+        suggestedPlantWildCount = Math.ceil(deficitPerCycle / (outFlow.amountPerCycle * 0.25));
+      }
+    }
+
+    let suggestedCritterName: string | undefined;
+    if (ing.suggestedCritterId && CRITTER_MAP[ing.suggestedCritterId]) {
+      suggestedCritterName = CRITTER_MAP[ing.suggestedCritterId].name;
+    }
+
+    return {
+      ingredient: ing,
+      requiredPerCycle,
+      availablePerCycle,
+      deficitPerCycle,
+      coverageRatio,
+      suggestedPlantId: ing.suggestedPlantId,
+      suggestedPlantName,
+      suggestedPlantDomesticCount,
+      suggestedPlantWildCount,
+      suggestedCritterId: ing.suggestedCritterId,
+      suggestedCritterName,
+    };
+  });
+
+  const constrainedKcalPerCycle = constrainedPortionsPerCycle * recipe.kcalPerUnit;
+  const constrainedDupesFed = constrainedKcalPerCycle / 1000;
+  const allSupplied = otherRequirements.every((r) => r.deficitPerCycle <= 0.0001);
+
+  return {
+    recipe,
+    primaryAvailable,
+    potentialPortionsPerCycle,
+    potentialKcalPerCycle,
+    potentialDupesFed,
+    otherRequirements,
+    constrainedPortionsPerCycle,
+    constrainedKcalPerCycle,
+    constrainedDupesFed,
+    limitingMaterialId,
+    allSupplied,
+  };
+}
+
 export interface ReverseRanchPlan {
   recipeName: string;
   targetDupes: number;
   totalKcalPerCycle: number;
   rawMeatKgPerCycle: number;
+  primaryMaterialId: FoodRecipe['primaryMaterialId'];
+  eggMode: EggOutputMode;
+  portionsPerCycle: number;
   critterName: string;
   critterCount: number;
+  tilesPerCritter: number;
+  totalTilesNeeded: number;
   stablesCount96Tile: number;
   maxPerStable: number;
+  eggIntervalCycles: number | null;
+  totalEggsPerCycle: number;
   dietLabel: string;
   feedSummary: string;
   livePlantDomestic: number | null;
   livePlantWild: number | null;
   livePlantName: string | null;
+  otherRecipeIngredients: Array<{
+    materialId: string;
+    requiredPerCycle: number;
+    unitLabel: FoodRecipeIngredient['unitLabel'];
+    role: FoodRecipeIngredient['role'];
+    intermediateLabel?: string;
+    note?: string;
+  }>;
   byproducts: Array<{ materialId: string; amountPerCycle: number }>;
   note?: string;
 }
@@ -353,13 +761,32 @@ export function computeReverseRanchPlan(
   if (!critter) return null;
   const diet = critter.diets[0];
   const totalKcalPerCycle = Math.max(1, targetDupes) * 1000;
-  const rawMeatKgPerCycle = (totalKcalPerCycle / 1000) * recipe.rawMeatKgPer1000Kcal;
+  const portionsPerCycle = totalKcalPerCycle / recipe.kcalPerUnit;
+  const rawMeatKgPerCycle = portionsPerCycle * recipe.primaryAmountPerUnit;
 
-  const eggsPerCritter = computeEggsPerCycle(critter, true, aquaticGroomed);
-  const meatPerCritterPerCycle = Math.max(0.05, eggsPerCritter * critter.meatKgPerDeath);
-  const critterCount = Math.ceil(rawMeatKgPerCycle / meatPerCritterPerCycle);
-  const maxPerStable = Math.max(1, Math.floor(96 / critter.tilesPerCritter));
-  const stablesCount96Tile = Math.ceil(critterCount / maxPerStable);
+  const isEggRecipe = recipe.primaryMaterialId === 'raw_egg';
+  const eggMode: EggOutputMode = isEggRecipe ? 'crack_egg' : 'hatch_meat';
+  const perOneMetrics = computeCritterEggAndSpaceMetrics(
+    critter,
+    1,
+    true,
+    aquaticGroomed,
+    eggMode,
+  );
+  const primaryPerCritterPerCycle = Math.max(
+    0.05,
+    isEggRecipe ? perOneMetrics.rawEggKgPerCycle : perOneMetrics.meatKgPerCycle,
+  );
+  const critterCount = Math.ceil(rawMeatKgPerCycle / primaryPerCritterPerCycle);
+  const groupMetrics = computeCritterEggAndSpaceMetrics(
+    critter,
+    critterCount,
+    true,
+    aquaticGroomed,
+    eggMode,
+  );
+  const maxPerStable = groupMetrics.maxPer96Room;
+  const stablesCount96Tile = groupMetrics.roomsNeeded96;
   const metMult = computeCritterMetabolismMult(critter.isAquatic, true, aquaticGroomed);
 
   const byproducts: Array<{ materialId: string; amountPerCycle: number }> = [];
@@ -369,10 +796,10 @@ export function computeReverseRanchPlan(
       amountPerCycle: o.amountPerCycle * critterCount * metMult,
     });
   }
-  if (critter.eggShellKgPerEgg > 0) {
+  if (groupMetrics.eggShellKgPerCycle > 0) {
     byproducts.push({
       materialId: 'egg_shell',
-      amountPerCycle: eggsPerCritter * critterCount * critter.eggShellKgPerEgg,
+      amountPerCycle: groupMetrics.eggShellKgPerCycle,
     });
   }
   if (critter.shearingOutputs) {
@@ -391,20 +818,37 @@ export function computeReverseRanchPlan(
     feedSummary = `${mat?.name || diet.input.materialId} ${totalFeed.toFixed(1)} kg/周期`;
   }
 
+  const otherRecipeIngredients = recipe.otherIngredients.map((ing) => ({
+    materialId: ing.materialId,
+    requiredPerCycle: portionsPerCycle * ing.amountPerUnit,
+    unitLabel: ing.unitLabel,
+    role: ing.role,
+    intermediateLabel: ing.intermediateLabel,
+    note: ing.note,
+  }));
+
   return {
     recipeName: recipe.name,
     targetDupes,
     totalKcalPerCycle,
     rawMeatKgPerCycle,
+    primaryMaterialId: recipe.primaryMaterialId,
+    eggMode,
+    portionsPerCycle,
     critterName: critter.name,
     critterCount,
+    tilesPerCritter: groupMetrics.tilesPerCritter,
+    totalTilesNeeded: groupMetrics.totalTilesNeeded,
     stablesCount96Tile,
     maxPerStable,
+    eggIntervalCycles: groupMetrics.eggIntervalCycles,
+    totalEggsPerCycle: groupMetrics.totalEggsPerCycle,
     dietLabel: diet.label,
     feedSummary,
     livePlantDomestic: diet.livePlant ? Math.ceil(diet.livePlant.domesticPerCritter * critterCount * metMult) : null,
     livePlantWild: diet.livePlant ? Math.ceil(diet.livePlant.wildPerCritter * critterCount * metMult) : null,
     livePlantName: diet.livePlant ? diet.livePlant.plantName : null,
+    otherRecipeIngredients,
     byproducts,
     note: recipe.plantSupplementNote || critter.u60Note,
   };

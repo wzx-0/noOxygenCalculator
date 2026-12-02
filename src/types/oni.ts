@@ -207,6 +207,22 @@ export interface CritterSpec {
   u60Note?: string;
 }
 
+export type EggOutputMode = 'hatch_meat' | 'crack_egg';
+
+export interface CritterByproductProcessor {
+  id: string;
+  inputMaterialId: string;
+  /** Short button label, e.g. "分离产鱼子酱 + 黏液素" */
+  label: string;
+  /** Building or thermal process used, e.g. "卵素分离机" */
+  station: string;
+  /** Output mass ratio per 1 kg of inputMaterialId */
+  outputsPerKg: Array<{ materialId: string; ratio: number }>;
+  /** Optional extra auxiliary input mass per 1 kg of inputMaterialId (e.g. Salt Water for Coquina Press) */
+  extraInputsPerKg?: Array<{ materialId: string; ratio: number }>;
+  note?: string;
+}
+
 export interface RanchEntry {
   instanceId: string;
   critterId: string;
@@ -215,6 +231,33 @@ export interface RanchEntry {
   tameHappy: boolean;
   aquaticGroomed: boolean;
   plantMode: 'domestic' | 'wild';
+  /** 'hatch_meat' = 孵化成体产肉 + 100% 蛋壳; 'crack_egg' = 敲蛋机直接打蛋 (50% 生蛋 + 50% 蛋壳) */
+  eggMode?: EggOutputMode;
+  /** Downstream byproduct processing choices keyed by raw output materialId (e.g. { ovolene: 'ovolene_to_caviar', egg_shell: 'egg_shell_to_lime' }) */
+  processingOptions?: Record<string, string>;
+}
+
+export interface PlantEntry {
+  instanceId: string;
+  plantId: string;
+  count: number;
+  /** false = 人工培育 (100% 产出 + 需施肥/灌溉), true = 野生零肥 (25% 产出) */
+  wild: boolean;
+}
+
+export interface FoodRecipeIngredient {
+  materialId: string;
+  /** Quantity required per 1 cooked portion (kg for mass materials, count for crop units like lettuce/mushroom/grain) */
+  amountPerUnit: number;
+  unitLabel: 'kg' | '份' | '个' | '粒';
+  role: 'secondary' | 'fuel';
+  /** Optional intermediate cooking step description, e.g. "先烤为 1 份霜面包" */
+  intermediateLabel?: string;
+  /** Optional suggested plant ID in WIKI_PLANTS to cover deficits */
+  suggestedPlantId?: string;
+  /** Optional suggested critter ID in CRITTER_SPECS to cover deficits */
+  suggestedCritterId?: string;
+  note?: string;
 }
 
 export interface FoodRecipe {
@@ -226,6 +269,12 @@ export interface FoodRecipe {
   quality: number;
   /** Primary critter ID that supplies this recipe */
   recommendedCritterId: string;
+  /** Primary animal-derived raw material ID (meat, pacu_fillet, tough_meat, raw_egg) */
+  primaryMaterialId: 'meat' | 'pacu_fillet' | 'tough_meat' | 'raw_egg';
+  /** Primary material kg required per 1 cooked portion */
+  primaryAmountPerUnit: number;
+  /** Additional ingredients & fuels needed per 1 cooked portion */
+  otherIngredients: FoodRecipeIngredient[];
   /** Alternative or secondary critter/plant notes */
   ingredientsSummary: string;
   /** Required raw meat / fillet / egg kg per 1000 kcal of final cooked food */
@@ -256,6 +305,8 @@ export interface ProductionModuleTemplate {
     count: number;
     tameHappy?: boolean;
     aquaticGroomed?: boolean;
+    eggMode?: EggOutputMode;
+    processingOptions?: Record<string, string>;
   }>;
   plants?: Array<{
     plantId: string;
@@ -344,6 +395,26 @@ export interface WikiGraphDataset {
   edges: WikiGraphEdge[];
 }
 
+export type FissureStageMode = 'dual_cycle' | 'gas_only' | 'drill_sulfur_only';
+
+export interface GeyserTwoStageDrillSpec {
+  /** Secondary solid output harvested when drilling through blockage (e.g. 'sulfur') */
+  drillOutputMaterialId: string;
+  /** Default harvested mass per cycle (kg/cycle) */
+  defaultDrillOutputKgPerCycle: number;
+  /** Auxiliary drill consumable material (e.g. 'diamond') */
+  drillInputMaterialId: string;
+  /** Default drill consumable mass per cycle (kg/cycle) */
+  defaultDrillInputKgPerCycle: number;
+  /** Marine/Ocean Drill active peak power (W) */
+  drillPeakPowerW: number;
+  /** Typical full-cycle average duty fraction when running in dual_cycle mode (0..1) */
+  defaultDrillDutyFraction: number;
+  stage1Label: string;
+  stage2Label: string;
+  drillBuildingName: string;
+}
+
 export interface GeyserSpec {
   id: string;
   name: string;
@@ -358,6 +429,8 @@ export interface GeyserSpec {
   defaultEruptionPeriodSec: number;
   defaultActiveCycles: number;
   defaultTotalPeriodCycles: number;
+  /** Present on two-stage fissures (e.g. Thermal Gas Fissure: Stage 1 Natural Gas + Stage 2 Marine Drill Sulfur) */
+  twoStageDrill?: GeyserTwoStageDrillSpec;
   note: string;
 }
 
@@ -373,6 +446,12 @@ export interface GeyserInstance {
   totalPeriodCycles: number;
   /** Number of Geotuners assigned (0..5, each adds +20% mass & raises temp) */
   geotunerCount?: number;
+  /** Operating stage mode for two-stage fissures (defaults to 'dual_cycle') */
+  fissureStageMode?: FissureStageMode;
+  /** Customizable Stage-2 drill output kg/cycle per fissure (e.g. sulfur) */
+  drillOutputKgPerCycle?: number;
+  /** Customizable Stage-2 drill consumable kg/cycle per fissure (e.g. diamond) */
+  drillInputKgPerCycle?: number;
 }
 
 export interface WorkbenchEntry {
@@ -390,10 +469,16 @@ export interface WorkbenchEntry {
   tameHappy?: boolean;
   /** Aquatic critter groomed */
   aquaticGroomed?: boolean;
+  /** Critter egg output mode */
+  eggMode?: EggOutputMode;
+  /** Critter byproduct processing options */
+  processingOptions?: Record<string, string>;
   /** Plant wild (0.25x output, 0 fertilizer) vs domestic (1x) */
   plantWild?: boolean;
   /** Geyser Geotuner count (0..5, +20% each) */
   geotunerCount?: number;
+  /** Two-stage fissure mode */
+  fissureStageMode?: FissureStageMode;
 }
 
 export interface ModuleCritterItem {
@@ -403,6 +488,8 @@ export interface ModuleCritterItem {
   count: number;
   tameHappy: boolean;
   aquaticGroomed: boolean;
+  eggMode?: EggOutputMode;
+  processingOptions?: Record<string, string>;
 }
 
 export interface ModulePlantItem {

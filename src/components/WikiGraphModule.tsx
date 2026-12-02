@@ -59,6 +59,7 @@ import {
 import {
   BuildingEntry,
   DlcId,
+  FissureStageMode,
   GeyserInstance,
   ModuleDomain,
   RanchEntry,
@@ -70,7 +71,18 @@ import {
   WikiNodeType,
   WorkbenchEntry,
 } from '../types/oni';
-import { formatMassShort, formatRate } from '../utils/calculations';
+import {
+  computeCritterEggAndSpaceMetrics,
+  formatMassShort,
+  formatRate,
+} from '../utils/calculations';
+import {
+  getBuildingDisplay,
+  getCritterDisplay,
+  getGeyserDisplay,
+  getPlantDisplay,
+} from '../utils/entityDisplay';
+import { EntityLabel } from './EntityLabel';
 import {
   GRAPH_BASE_H,
   GRAPH_NODE_W,
@@ -524,6 +536,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         nodeType: 'geyser',
         count: g.count,
         geotunerCount: g.geotunerCount || 0,
+        fissureStageMode: g.fissureStageMode,
       });
     }
     for (const b of activeCustomModule.buildings) {
@@ -545,6 +558,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         dietId: c.dietId,
         tameHappy: c.tameHappy,
         aquaticGroomed: c.aquaticGroomed,
+        eggMode: c.eggMode,
+        processingOptions: c.processingOptions,
       });
     }
     for (const p of activeCustomModule.plants) {
@@ -1517,6 +1532,11 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   tameHappy: patch.tameHappy !== undefined ? patch.tameHappy : c.tameHappy,
                   aquaticGroomed:
                     patch.aquaticGroomed !== undefined ? patch.aquaticGroomed : c.aquaticGroomed,
+                  eggMode: patch.eggMode !== undefined ? patch.eggMode : c.eggMode,
+                  processingOptions:
+                    patch.processingOptions !== undefined
+                      ? patch.processingOptions
+                      : c.processingOptions,
                 }
               : c,
           ),
@@ -1545,6 +1565,10 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                 count: patch.count !== undefined ? Math.max(1, Math.round(patch.count)) : g.count,
                 geotunerCount:
                   patch.geotunerCount !== undefined ? patch.geotunerCount : g.geotunerCount,
+                fissureStageMode:
+                  patch.fissureStageMode !== undefined
+                    ? patch.fissureStageMode
+                    : g.fissureStageMode,
               }
             : g,
         ),
@@ -4090,28 +4114,42 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       const st = NODE_STYLE[e.nodeType];
                       const bld = e.nodeType === 'building' ? BUILDING_MAP[e.nodeId.replace(/^bld:/, '')] : null;
                       const crt = e.nodeType === 'critter' ? CRITTER_MAP[e.nodeId.replace(/^crt:/, '')] : null;
+                      const plt = e.nodeType === 'plant' ? WIKI_PLANT_MAP[e.nodeId.replace(/^plt:/, '')] : null;
                       const geySpec = e.nodeType === 'geyser' ? GEYSER_MAP[e.nodeId.replace(/^gey:/, '')] : null;
                       const geyInst =
                         e.nodeType === 'geyser'
                           ? activeCustomModule.geysers.find((g) => g.instanceId === e.uid)
                           : null;
                       const geyMetrics = geyInst ? calculateGeyserMetrics(geyInst) : null;
+                      const entityDisplay = bld
+                        ? getBuildingDisplay(bld)
+                        : crt
+                          ? getCritterDisplay(crt)
+                          : plt
+                            ? getPlantDisplay(plt)
+                            : geySpec
+                              ? getGeyserDisplay(geySpec)
+                              : null;
 
                       return (
                         <div key={e.uid} className="px-2.5 py-2 space-y-1.5 text-xs">
-                          <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-start justify-between gap-2">
                             <button
                               type="button"
                               onClick={() => setSelectedNodeId(e.nodeId)}
                               className="flex items-center gap-1.5 min-w-0 text-left hover:text-[#00D2FF]"
                             >
                               <span
-                                className="w-2 h-2 rounded-xs shrink-0"
+                                className="w-2 h-2 rounded-xs shrink-0 mt-0.5"
                                 style={{ backgroundColor: st.border }}
                               />
-                              <span className="font-medium text-white truncate">
-                                {node?.label || e.nodeId}
-                              </span>
+                              {entityDisplay ? (
+                                <EntityLabel display={entityDisplay} size="sm" />
+                              ) : (
+                                <span className="font-medium text-white truncate">
+                                  {node?.label || e.nodeId}
+                                </span>
+                              )}
                             </button>
 
                             <div className="flex items-center gap-1.5 shrink-0">
@@ -4204,55 +4242,70 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               );
                             })()}
 
-                            {e.nodeType === 'critter' && crt && (
-                              <>
-                                <select
-                                  value={e.dietId || crt.diets[0]?.id || ''}
-                                  onChange={(ev) =>
-                                    handleUpdateWorkbenchEntry(e, { dietId: ev.target.value })
-                                  }
-                                  className="rounded border border-[#2C3545] bg-[#1E242E] px-1.5 py-0.5 text-[#CBD5E1] max-w-[160px]"
-                                >
-                                  {crt.diets.map((d) => (
-                                    <option key={d.id} value={d.id}>
-                                      {d.label}
-                                    </option>
-                                  ))}
-                                </select>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleUpdateWorkbenchEntry(e, {
-                                      tameHappy: !(e.tameHappy ?? true),
-                                    })
-                                  }
-                                  className={`px-1.5 py-0.5 rounded border ${
-                                    (e.tameHappy ?? true)
-                                      ? 'border-[#00E676]/60 bg-[#00E676]/15 text-[#00E676]'
-                                      : 'border-[#2C3545] text-[#8A99B2]'
-                                  }`}
-                                >
-                                  {(e.tameHappy ?? true) ? '驯化快乐' : '野生25%'}
-                                </button>
-                                {crt.isAquatic && (
+                            {e.nodeType === 'critter' && crt && (() => {
+                              const cMetrics = computeCritterEggAndSpaceMetrics(
+                                crt,
+                                e.count,
+                                e.tameHappy ?? true,
+                                e.aquaticGroomed ?? Boolean(crt.isAquatic),
+                                e.eggMode,
+                              );
+                              return (
+                                <>
+                                  <select
+                                    value={e.dietId || crt.diets[0]?.id || ''}
+                                    onChange={(ev) =>
+                                      handleUpdateWorkbenchEntry(e, { dietId: ev.target.value })
+                                    }
+                                    className="rounded border border-[#2C3545] bg-[#1E242E] px-1.5 py-0.5 text-[#CBD5E1] max-w-[160px]"
+                                  >
+                                    {crt.diets.map((d) => (
+                                      <option key={d.id} value={d.id}>
+                                        {d.label}
+                                      </option>
+                                    ))}
+                                  </select>
                                   <button
                                     type="button"
                                     onClick={() =>
                                       handleUpdateWorkbenchEntry(e, {
-                                        aquaticGroomed: !(e.aquaticGroomed ?? true),
+                                        tameHappy: !(e.tameHappy ?? true),
                                       })
                                     }
                                     className={`px-1.5 py-0.5 rounded border ${
-                                      (e.aquaticGroomed ?? true)
-                                        ? 'border-[#00D2FF]/60 bg-[#00D2FF]/15 text-[#00D2FF]'
+                                      (e.tameHappy ?? true)
+                                        ? 'border-[#00E676]/60 bg-[#00E676]/15 text-[#00E676]'
                                         : 'border-[#2C3545] text-[#8A99B2]'
                                     }`}
                                   >
-                                    {(e.aquaticGroomed ?? true) ? '水生梳理' : '未梳理'}
+                                    {(e.tameHappy ?? true) ? '驯化快乐' : '野生25%'}
                                   </button>
-                                )}
-                              </>
-                            )}
+                                  {crt.isAquatic && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleUpdateWorkbenchEntry(e, {
+                                          aquaticGroomed: !(e.aquaticGroomed ?? true),
+                                        })
+                                      }
+                                      className={`px-1.5 py-0.5 rounded border ${
+                                        (e.aquaticGroomed ?? true)
+                                          ? 'border-[#00D2FF]/60 bg-[#00D2FF]/15 text-[#00D2FF]'
+                                          : 'border-[#2C3545] text-[#8A99B2]'
+                                      }`}
+                                    >
+                                      {(e.aquaticGroomed ?? true) ? '水生梳理' : '未梳理'}
+                                    </button>
+                                  )}
+                                  <span className="font-mono text-[#7B8AA3] tabular-nums">
+                                    {cMetrics.totalTilesNeeded}格 ·{' '}
+                                    {cMetrics.eggIntervalCycles !== null
+                                      ? `每${cMetrics.eggIntervalCycles.toFixed(1)}周期/枚`
+                                      : '不产蛋'}
+                                  </span>
+                                </>
+                              );
+                            })()}
 
                             {e.nodeType === 'plant' && (
                               <button
@@ -4287,12 +4340,35 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                     </option>
                                   ))}
                                 </select>
+                                {geySpec.twoStageDrill && (
+                                  <select
+                                    value={geyMetrics.fissureStageMode || 'dual_cycle'}
+                                    onChange={(ev) =>
+                                      handleUpdateWorkbenchEntry(e, {
+                                        fissureStageMode: ev.target.value as FissureStageMode,
+                                      })
+                                    }
+                                    className="rounded border border-[#00E676]/50 bg-[#1E242E] px-1.5 py-0.5 text-[#00E676]"
+                                  >
+                                    <option value="dual_cycle">两段完整循环</option>
+                                    <option value="gas_only">仅第1段天然气</option>
+                                    <option value="drill_sulfur_only">仅第2段钻破产硫</option>
+                                  </select>
+                                )}
                                 <span className="font-mono text-[#FF4B4B]">
                                   {geyMetrics.tunedTempC}°C
                                 </span>
-                                <span className="font-mono text-[#00E676]">
-                                  +{formatRate(geyMetrics.overallKgPerCycle, geySpec.outputMaterialId, timeUnit)}
-                                </span>
+                                {geyMetrics.overallKgPerCycle > 0 && (
+                                  <span className="font-mono text-[#00E676]">
+                                    +{formatRate(geyMetrics.overallKgPerCycle, geySpec.outputMaterialId, timeUnit)}
+                                  </span>
+                                )}
+                                {geyMetrics.secondaryOutputMaterialId && geyMetrics.secondaryOutputKgPerCycle > 0 && (
+                                  <span className="font-mono text-[#FFD600]">
+                                    +钻破{MATERIAL_MAP[geyMetrics.secondaryOutputMaterialId]?.name}{' '}
+                                    {formatRate(geyMetrics.secondaryOutputKgPerCycle, geyMetrics.secondaryOutputMaterialId, timeUnit)}
+                                  </span>
+                                )}
                               </>
                             )}
                           </div>

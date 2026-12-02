@@ -372,8 +372,8 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'plywood', amountKg: 400 },
     ],
     ratioAdvice: [
-      '24 株海梳藻仅耗 240 kg/周期污染水即可持续榨取植物油，配合乳化机彻底取代原油供应仿生复制人润滑油！',
-      '6 株诱捕花每周期产 192 kg 琥珀，经乳化机提纯为树脂（胶合板/异构树脂原料）与化石（磨石灰）。',
+      '24 株海梳藻耗 240 kg/周期 污染土产出 240 kg 海梳藻叶，经植物粉碎机配水可榨取大量植物油，彻底取代原油供应仿生人润滑油！',
+      '6 株诱捕花零施肥零灌溉，直接捕食蚊虫/放射蜂/发光虫等飞行小动物，每周期产 132 kg 琥珀（>98°C 热解可得 80% 树脂 + 20% 化石，或植物粉碎机 50%/25%/25% 分离）。',
     ],
     u60Notes: ['植物粉碎机与乳化机全部受工坊工具 +25% 提速'],
   },
@@ -536,18 +536,18 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
   },
   {
     id: 'hybrid_aquatic_flue_coral_o2',
-    name: '水生珊瑚礁 · 烟道珊瑚超级制氧 + 星藤壶/喙鱼石灰闭环',
-    subtitle: '12 株烟道珊瑚 (1,800 g/s O₂) + 星藤壶产磷矿 + 喙鱼产石灰 · 养活 18 名复制人',
+    name: '水生珊瑚礁 · 烟囱珊瑚超级制氧 + 藤壶星/灯喙鱼石灰闭环',
+    subtitle: '6 株藤壶星 + 12 只灯喙鱼 + 12 株烟囱珊瑚 (1,800 g/s O₂) · 1:2:2 精准零余料',
     domain: 'hybrid',
     dlcRequired: ['base', 'aquatic'],
     category: '混合养种 · 水生制氧闭环',
     description:
-      '水生行星珊瑚礁招牌零电生物制氧闭环：星藤壶吸收火成岩产出磷矿喂养喙鱼直产石灰，精准供给 12 株烟道珊瑚（单株 150 g/s 氧气！）配潮汐泉盐水实现 1,800 g/s 零电无热制氧！',
+      '水生行星珊瑚礁招牌零电生物制氧闭环：6 株藤壶星消耗 120 kg 壳灰岩产出 120 kg 磷矿，恰好供养 12 只灯喙鱼直产 60 kg 石灰，精准匹配 12 株烟囱珊瑚（单株 150 g/s 氧气！）配潮汐泉盐水实现 1,800 g/s 零电无热制氧！',
     buildings: [
       { buildingId: 'aquatic_grooming_station', count: 1, uptimePercent: 100 },
     ],
     critters: [
-      { critterId: 'beakon', dietId: 'phosphorite_beakon', count: 4, tameHappy: true, aquaticGroomed: true },
+      { critterId: 'beakon', dietId: 'phosphorite_beakon', count: 12, tameHappy: true, aquaticGroomed: true },
     ],
     plants: [
       { plantId: 'plant_flue_coral', count: 12, wild: false },
@@ -561,20 +561,20 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'coquina', amountKg: 400 },
     ],
     ratioAdvice: [
-      '12 株烟道珊瑚每周期耗 60 kg 石灰 + 240 kg 盐水，持续输出高达 1,080 kg/周期 纯净氧气（1,800 g/s，轻松养活 18 名复制人）！',
-      '6 株星藤壶产 150 kg 磷矿供 4 只喙鱼转化产石灰，彻底实现石灰自给自足。',
+      '黄金比例「1 株藤壶星 : 2 只灯喙鱼 : 2 株烟囱珊瑚」：6 株藤壶星产 120 kg 磷矿 → 12 只灯喙鱼产 60 kg 石灰 → 12 株烟囱珊瑚耗 60 kg 石灰，磷矿与石灰全部精准配平！',
+      '12 株烟囱珊瑚另耗 240 kg 盐水，持续输出高达 1,080 kg/周期 纯净氧气（1,800 g/s，轻松养活 18 名复制人）！',
     ],
-    u60Notes: ['水生梳理站零耗电（0 W）维持喙鱼满驯化高产卵'],
+    u60Notes: ['水生梳理站零耗电（0 W）维持灯喙鱼满驯化高产卵'],
   },
   {
     id: 'farm_aquatic_rubber_plastic',
-    name: '水生沙滩+深渊 · 胶棕橡胶硫化 + 管叶藻无油塑料工厂',
-    subtitle: '12 株胶棕树 -> 乳胶 -> 耐高温橡胶 · 12 株管叶藻 -> 生物塑料',
+    name: '水生沙滩+深渊 · 粘胶棕榈橡胶硫化 + 管虫无油塑料工厂',
+    subtitle: '12 株粘胶棕榈 (840 kg 胶木) -> 橡胶 · 12 株管虫 (300 kg 塑料)',
     domain: 'farming',
     dlcRequired: ['base', 'aquatic'],
     category: '种植 · 水生橡胶塑料',
     description:
-      '水生行星无石油高分子工业产线：沙滩种植胶棕树收获胶棕木压榨乳胶并硫化为耐高温橡胶；深渊培育管叶藻消化硫磺与污染浓盐水直接生物合成塑料！',
+      '水生行星无石油高分子工业产线：沙滩宽液培砖种植粘胶棕榈收获粘胶木材压榨胶乳并硫化为耐高温橡胶；深渊培育管虫消化硫磺与污染浓盐水直接生物合成塑料！',
     buildings: [
       { buildingId: 'plant_pulverizer_latex', count: 1, uptimePercent: 80, supportEnabled: true },
       { buildingId: 'vulcanizer_rubber', count: 1, uptimePercent: 75, supportEnabled: true },
@@ -591,8 +591,8 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'rubber', amountKg: 400 },
     ],
     ratioAdvice: [
-      '12 株胶棕树耗 240 kg 硫产 360 kg 胶棕木，经粉碎压乳胶 + 硫化机批量输出高耐温橡胶！',
-      '12 株管叶藻耗 360 kg 污染浓盐水 + 240 kg 硫直产 180 kg/周期 塑料，完全无需石油或滑鳞壁虎。',
+      '12 株粘胶棕榈耗 240 kg 硫产 840 kg/周期 粘胶木材 (70 kg/株)，经粉碎压胶乳 + 硫化机批量输出高耐温橡胶！',
+      '12 株管虫耗 360 kg 污染浓盐水 + 240 kg 硫直产 300 kg/周期 塑料 (25 kg/株)，完全无需石油或滑鳞壁虎。',
     ],
     u60Notes: ['植物粉碎机与硫化机均享 U60 工坊工具 +25% 提速'],
   },

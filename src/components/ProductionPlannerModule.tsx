@@ -34,6 +34,7 @@ import { WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
 import {
   BuildingEntry,
   DlcId,
+  FissureStageMode,
   GeyserInstance,
   ModuleDomain,
   ProductionModuleTemplate,
@@ -42,6 +43,14 @@ import {
   UserCustomModule,
 } from '../types/oni';
 import { formatMassShort, formatRate, getSupportMultiplier } from '../utils/calculations';
+import {
+  getBuildingDisplay,
+  getCritterDisplay,
+  getGeyserDisplay,
+  getPlantDisplay,
+} from '../utils/entityDisplay';
+import { EntityLabel } from './EntityLabel';
+import { FoodProcessingPanel } from './FoodProcessingPanel';
 import {
   buildMissingLogisticsEntries,
   computeCustomModuleAnalysis,
@@ -291,6 +300,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
           count: Math.max(1, Math.min(8, Math.floor(96 / Math.max(1, spec.tilesPerCritter)))),
           tameHappy: true,
           aquaticGroomed: spec.isAquatic,
+          eggMode: 'hatch_meat',
         },
       ],
     }));
@@ -311,6 +321,34 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         },
       ],
     }));
+  };
+
+  const handleQuickAddPlantFromFood = (plantId: string, count: number, wild: boolean) => {
+    const spec = WIKI_PLANT_MAP[plantId];
+    if (!spec || count <= 0) return;
+    patchActiveModule((cur) => {
+      const idx = cur.plants.findIndex((p) => p.plantId === plantId && p.wild === wild);
+      if (idx >= 0) {
+        return {
+          ...cur,
+          plants: cur.plants.map((p, i) =>
+            i === idx ? { ...p, count: p.count + count } : p,
+          ),
+        };
+      }
+      return {
+        ...cur,
+        plants: [
+          ...cur.plants,
+          {
+            uid: `up-food-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            plantId,
+            count,
+            wild,
+          },
+        ],
+      };
+    });
   };
 
   const handleAddGeyserToModule = () => {
@@ -345,6 +383,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     [],
   );
 
+  const moduleProducedMaterials = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const row of analysis.allRows) {
+      if (row.produced > 0) map[row.materialId] = row.produced;
+    }
+    return map;
+  }, [analysis.allRows]);
+
   const handlePushToColony = () => {
     const clonedBuildings = activeModule.buildings.map((b, i) => ({
       ...b,
@@ -358,6 +404,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
       tameHappy: c.tameHappy,
       aquaticGroomed: c.aquaticGroomed,
       plantMode: 'domestic',
+      eggMode: c.eggMode ?? 'hatch_meat',
+      processingOptions: c.processingOptions ? { ...c.processingOptions } : undefined,
     }));
     const clonedGeysers = activeModule.geysers.map((g, i) => ({
       ...g,
@@ -755,8 +803,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     <optgroup label="🚚 传输运载 / 气泵水泵 / 筛选与温控辅助">
                       {logisticsBuildings.map((b) => (
                         <option key={b.id} value={b.id}>
-                          {b.name} ({b.powerW === 0 ? '0W' : `${b.powerW}W`}
-                          {b.logisticsSpec ? ` · ${b.logisticsSpec.capacityLabel}` : ''})
+                          {getBuildingDisplay(b).optionLabel}
                         </option>
                       ))}
                     </optgroup>
@@ -765,7 +812,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     <optgroup label="🔥 热力相变 / 升温沸腾 / 石油高硫气裂解工艺">
                       {thermalBuildings.map((b) => (
                         <option key={b.id} value={b.id}>
-                          {b.name}
+                          {getBuildingDisplay(b).optionLabel}
                         </option>
                       ))}
                     </optgroup>
@@ -774,7 +821,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     <optgroup label="⚙️ 常规工业 / 制氧 / 电力 / 科研设备">
                       {regularBuildings.map((b) => (
                         <option key={b.id} value={b.id}>
-                          {b.name} ({b.powerW < 0 ? `发电 ${Math.abs(b.powerW)}W` : `${b.powerW}W`})
+                          {getBuildingDisplay(b).optionLabel}
                         </option>
                       ))}
                     </optgroup>
@@ -811,8 +858,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="font-medium text-white flex items-center gap-1.5 flex-wrap">
-                          <span>{r.name}</span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <EntityLabel display={getBuildingDisplay(r)} size="sm" />
                           {r.category === 'thermal_phase' && (
                             <span className="text-[10px] font-mono text-[#A78BFA]">
                               [热力相变]
@@ -988,8 +1035,13 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   <Bug className="w-4 h-4 text-[#00E676]" />
                   <h3 className="text-sm font-semibold text-white">养殖小动物（全 {CRITTERS.length} 种变种）</h3>
                 </div>
-                <span className="text-[11px] font-mono text-[#7B8AA3]">
-                  {activeModule.critters.reduce((s, c) => s + c.count, 0)} 只
+                <span className="text-[11px] font-mono text-[#7B8AA3] tabular-nums">
+                  {analysis.critterSummary.totalCritters} 只
+                  {analysis.critterSummary.totalCritters > 0 && (
+                    <>
+                      {' '}· 共 {analysis.critterSummary.totalTilesNeeded} 格 ({analysis.critterSummary.totalStables96} 间)
+                    </>
+                  )}
                 </span>
               </div>
 
@@ -1009,7 +1061,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 >
                   {filteredCritters.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} ({c.enName})
+                      {getCritterDisplay(c).optionLabel}
                     </option>
                   ))}
                 </select>
@@ -1028,14 +1080,32 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   {activeModule.critters.map((c) => {
                     const spec = CRITTER_MAP[c.critterId];
                     if (!spec) return null;
+                    const metrics = analysis.critterSummary.perCritter[c.uid];
                     return (
                       <div
                         key={c.uid}
-                        className="py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="py-2.5 flex flex-wrap items-start justify-between gap-2 text-xs"
                       >
-                        <div className="min-w-0 flex-1">
-                          <div className="font-medium text-white">{spec.name}</div>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="space-y-0.5">
+                            <EntityLabel display={getCritterDisplay(spec)} size="sm" />
+                            {metrics && (
+                              <div className="text-[11px] font-mono tabular-nums text-[#7B8AA3]">
+                                {metrics.tilesPerCritter} 格/只 · 共{' '}
+                                <strong className="text-[#00D2FF]">{metrics.totalTilesNeeded}</strong> 格 ({metrics.roomsNeeded96} 间96格畜舍)
+                                {' · '}
+                                {metrics.eggIntervalCycles !== null ? (
+                                  <>
+                                    每 <strong className="text-[#FFD600]">{metrics.eggIntervalCycles.toFixed(1)}</strong> 周期/枚 (共{' '}
+                                    {metrics.totalEggsPerCycle.toFixed(2)} 枚/周期)
+                                  </>
+                                ) : (
+                                  '不产蛋'
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <select
                               value={c.dietId}
                               onChange={(e) =>
@@ -1064,7 +1134,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   ),
                                 }))
                               }
-                              className={`px-1.5 py-0.5 rounded border text-[10px] ${
+                              className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap shrink-0 ${
                                 c.tameHappy
                                   ? 'border-[#00E676]/60 bg-[#00E676]/15 text-[#00E676]'
                                   : 'border-[#2C3545] text-[#8A99B2]'
@@ -1085,7 +1155,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                     ),
                                   }))
                                 }
-                                className={`px-1.5 py-0.5 rounded border text-[10px] ${
+                                className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap shrink-0 ${
                                   c.aquaticGroomed
                                     ? 'border-[#00D2FF]/60 bg-[#00D2FF]/15 text-[#00D2FF]'
                                     : 'border-[#2C3545] text-[#8A99B2]'
@@ -1094,7 +1164,201 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 {c.aquaticGroomed ? '水生梳理' : '未梳理'}
                               </button>
                             )}
+                            {metrics?.canLayEggs && (
+                              <div className="inline-flex items-center rounded border border-[#2C3545] bg-[#14181F] p-0.5 text-[10px]">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    patchActiveModule((cur) => ({
+                                      ...cur,
+                                      critters: cur.critters.map((x) =>
+                                        x.uid === c.uid ? { ...x, eggMode: 'hatch_meat' } : x,
+                                      ),
+                                    }))
+                                  }
+                                  className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
+                                    metrics.eggMode === 'hatch_meat'
+                                      ? 'bg-[#FFD600]/20 text-[#FFD600] font-semibold'
+                                      : 'text-[#8A99B2] hover:text-white'
+                                  }`}
+                                >
+                                  孵化产肉
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    patchActiveModule((cur) => ({
+                                      ...cur,
+                                      critters: cur.critters.map((x) =>
+                                        x.uid === c.uid ? { ...x, eggMode: 'crack_egg' } : x,
+                                      ),
+                                    }))
+                                  }
+                                  className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
+                                    metrics.eggMode === 'crack_egg'
+                                      ? 'bg-[#00E676]/20 text-[#00E676] font-semibold'
+                                      : 'text-[#8A99B2] hover:text-white'
+                                  }`}
+                                >
+                                  直接打蛋
+                                </button>
+                              </div>
+                            )}
+                            {metrics && metrics.eggShellKgPerCycle > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  patchActiveModule((cur) => ({
+                                    ...cur,
+                                    critters: cur.critters.map((x) => {
+                                      if (x.uid !== c.uid) return x;
+                                      const nextOpts = { ...(x.processingOptions || {}) };
+                                      if (nextOpts.egg_shell === 'egg_shell_to_lime') {
+                                        delete nextOpts.egg_shell;
+                                      } else {
+                                        nextOpts.egg_shell = 'egg_shell_to_lime';
+                                      }
+                                      return { ...x, processingOptions: nextOpts };
+                                    }),
+                                  }))
+                                }
+                                className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap shrink-0 ${
+                                  c.processingOptions?.egg_shell === 'egg_shell_to_lime'
+                                    ? 'border-[#00D2FF]/60 bg-[#00D2FF]/15 text-[#00D2FF]'
+                                    : 'border-[#2C3545] text-[#8A99B2] hover:text-white'
+                                }`}
+                              >
+                                {c.processingOptions?.egg_shell === 'egg_shell_to_lime'
+                                  ? '蛋壳→石灰'
+                                  : '蛋壳磨石灰'}
+                              </button>
+                            )}
                           </div>
+
+                          {/* Critter-specific byproduct processing options */}
+                          {(() => {
+                            const procRes = analysis.critterSummary.perCritterProcessing[c.uid];
+                            const specificGroups = (procRes?.processableGroups || []).filter(
+                              (g) => g.inputMaterialId !== 'egg_shell',
+                            );
+                            if (specificGroups.length === 0) return null;
+                            return (
+                              <div className="border-l-2 border-[#00D2FF]/45 pl-2 py-0.5 space-y-1 text-[10px]">
+                                {specificGroups.map((grp) => {
+                                  const rawMatName =
+                                    MATERIAL_MAP[grp.inputMaterialId]?.name || grp.inputMaterialId;
+                                  const activeId = grp.activeProcessor?.id || 'raw';
+                                  return (
+                                    <div
+                                      key={grp.inputMaterialId}
+                                      className="flex flex-wrap items-center gap-1"
+                                    >
+                                      <span className="text-[#9AA8BE] font-mono tabular-nums shrink-0">
+                                        {rawMatName} ({grp.rawAmountPerCycle.toFixed(1)}kg):
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          patchActiveModule((cur) => ({
+                                            ...cur,
+                                            critters: cur.critters.map((x) => {
+                                              if (x.uid !== c.uid) return x;
+                                              const nextOpts = { ...(x.processingOptions || {}) };
+                                              delete nextOpts[grp.inputMaterialId];
+                                              return { ...x, processingOptions: nextOpts };
+                                            }),
+                                          }))
+                                        }
+                                        className={`px-1.5 py-0.5 rounded border whitespace-nowrap shrink-0 ${
+                                          activeId === 'raw'
+                                            ? 'border-[#94A3B8] bg-[#2C3545] text-white font-semibold'
+                                            : 'border-[#2C3545] bg-[#14181F] text-[#8A99B2] hover:text-white'
+                                        }`}
+                                      >
+                                        原产
+                                      </button>
+                                      {grp.processors.map((proc) => (
+                                        <button
+                                          key={proc.id}
+                                          type="button"
+                                          title={proc.note}
+                                          onClick={() =>
+                                            patchActiveModule((cur) => ({
+                                              ...cur,
+                                              critters: cur.critters.map((x) => {
+                                                if (x.uid !== c.uid) return x;
+                                                return {
+                                                  ...x,
+                                                  processingOptions: {
+                                                    ...(x.processingOptions || {}),
+                                                    [grp.inputMaterialId]: proc.id,
+                                                  },
+                                                };
+                                              }),
+                                            }))
+                                          }
+                                          className={`px-1.5 py-0.5 rounded border whitespace-nowrap shrink-0 ${
+                                            activeId === proc.id
+                                              ? 'border-[#00D2FF] bg-[#00D2FF]/15 text-[#00D2FF] font-semibold'
+                                              : 'border-[#2C3545] bg-[#14181F] text-[#9AA8BE] hover:text-white'
+                                          }`}
+                                        >
+                                          {proc.label}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            );
+                          })()}
+
+                          {metrics && (
+                            <div className="text-[10px] font-mono tabular-nums text-[#8A99B2] flex flex-wrap gap-x-2.5 gap-y-0.5">
+                              {metrics.canLayEggs && metrics.eggMode === 'hatch_meat' && (
+                                <>
+                                  {metrics.meatKgPerCycle > 0 && (
+                                    <span className="text-[#FFD600]">
+                                      +孵化{MATERIAL_MAP[metrics.meatMaterialId]?.name || '肉'} {metrics.meatKgPerCycle.toFixed(2)} kg
+                                    </span>
+                                  )}
+                                  <span className="text-[#64748B]">
+                                    (若打蛋: +{metrics.crackRawEggKgPerCycle.toFixed(2)} kg生蛋)
+                                  </span>
+                                </>
+                              )}
+                              {metrics.canLayEggs && metrics.eggMode === 'crack_egg' && (
+                                <>
+                                  <span className="text-[#00E676]">
+                                    +敲蛋生蛋 {metrics.rawEggKgPerCycle.toFixed(2)} kg
+                                  </span>
+                                  {metrics.hatchMeatKgPerCycle > 0 && (
+                                    <span className="text-[#64748B]">
+                                      (若孵化: +{metrics.hatchMeatKgPerCycle.toFixed(2)} kg肉)
+                                    </span>
+                                  )}
+                                </>
+                              )}
+                              {(analysis.critterSummary.perCritterProcessing[c.uid]?.extraInputs || []).map(
+                                (inp, idx) => (
+                                  <span key={`ein-${idx}`} className="text-[#FF8A65]">
+                                    -耗{MATERIAL_MAP[inp.materialId]?.name || inp.materialId} {inp.amountPerCycle.toFixed(1)} kg
+                                  </span>
+                                ),
+                              )}
+                              {(analysis.critterSummary.perCritterProcessing[c.uid]?.finalOutputs || []).map(
+                                (out, idx) => (
+                                  <span
+                                    key={`out-${idx}`}
+                                    className={out.fromProcessor ? 'text-[#00D2FF]' : 'text-[#CBD5E1]'}
+                                  >
+                                    +{MATERIAL_MAP[out.materialId]?.name || out.materialId}{' '}
+                                    {out.amountPerCycle.toFixed(2)} kg
+                                  </span>
+                                ),
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -1164,7 +1428,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 >
                   {filteredPlants.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name}
+                      {getPlantDisplay(p).optionLabel}
                     </option>
                   ))}
                 </select>
@@ -1188,8 +1452,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                         key={p.uid}
                         className="py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
                       >
-                        <div className="min-w-0 flex items-center gap-2">
-                          <span className="font-medium text-white">{spec.name}</span>
+                        <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                          <EntityLabel display={getPlantDisplay(spec)} size="sm" />
                           <button
                             type="button"
                             onClick={() =>
@@ -1200,7 +1464,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 ),
                               }))
                             }
-                            className={`px-1.5 py-0.5 rounded border text-[10px] ${
+                            className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap shrink-0 ${
                               p.wild
                                 ? 'border-[#FFD600]/60 bg-[#FFD600]/15 text-[#FFD600]'
                                 : 'border-[#2DD4BF]/60 bg-[#2DD4BF]/15 text-[#2DD4BF]'
@@ -1289,7 +1553,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 <optgroup label="Wiki 标准间歇泉与火山">
                   {GEYSERS.map((g) => (
                     <option key={g.id} value={`wiki:${g.id}`}>
-                      {g.name} ({g.outputTempC}°C)
+                      {getGeyserDisplay(g).optionLabel}
                     </option>
                   ))}
                 </optgroup>
@@ -1311,10 +1575,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   const m = calculateGeyserMetrics(g);
                   if (!spec || !m) return null;
                   return (
-                    <div key={g.instanceId} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="min-w-0">
-                        <div className="font-medium text-white flex items-center gap-1.5 flex-wrap">
-                          <span>{g.customLabel}</span>
+                    <div key={g.instanceId} className="py-2.5 flex flex-wrap items-start justify-between gap-2 text-xs">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <EntityLabel
+                            display={getGeyserDisplay(spec)}
+                            nameOverride={g.customLabel}
+                            size="sm"
+                          />
                           <span className="text-[11px] font-mono text-[#FF4B4B]">
                             ·{' '}
                             {m.geotunerCount > 0
@@ -1322,11 +1590,73 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               : `${spec.outputTempC}°C`}
                           </span>
                         </div>
-                        <div className="text-[11px] font-mono text-[#00E676] tabular-nums">
-                          +{formatRate(m.overallKgPerCycle, spec.outputMaterialId, timeUnit)}
-                          {m.geotunerCount > 0 &&
-                            ` · 耗${MATERIAL_MAP[m.geotunerMaterialId]?.name} ${formatRate(m.geotunerConsumedKgPerCycle, m.geotunerMaterialId, timeUnit)} · -${m.geotunerPowerW}W`}
+                        <div className="text-[11px] font-mono tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          {m.overallKgPerCycle > 0 && (
+                            <span className="text-[#00E676]">
+                              +{MATERIAL_MAP[spec.outputMaterialId]?.name}{' '}
+                              {formatRate(m.overallKgPerCycle, spec.outputMaterialId, timeUnit)}
+                            </span>
+                          )}
+                          {m.secondaryOutputMaterialId && m.secondaryOutputKgPerCycle > 0 && (
+                            <span className="text-[#FFD600]">
+                              +钻破{MATERIAL_MAP[m.secondaryOutputMaterialId]?.name}{' '}
+                              {formatRate(m.secondaryOutputKgPerCycle, m.secondaryOutputMaterialId, timeUnit)}
+                            </span>
+                          )}
+                          {m.drillInputMaterialId && m.drillInputKgPerCycle > 0 && (
+                            <span className="text-[#FF8A65]">
+                              -耗{MATERIAL_MAP[m.drillInputMaterialId]?.name}{' '}
+                              {formatRate(m.drillInputKgPerCycle, m.drillInputMaterialId, timeUnit)}
+                            </span>
+                          )}
+                          {m.drillAvgPowerW > 0 && (
+                            <span className="text-[#94A3B8]">
+                              钻机均 -{m.drillAvgPowerW}W (峰 {m.drillPeakPowerW}W)
+                            </span>
+                          )}
+                          {m.geotunerCount > 0 && m.geotunerConsumedKgPerCycle > 0 && (
+                            <span className="text-[#00D2FF]">
+                              · 耗{MATERIAL_MAP[m.geotunerMaterialId]?.name}{' '}
+                              {formatRate(m.geotunerConsumedKgPerCycle, m.geotunerMaterialId, timeUnit)} · -{m.geotunerPowerW}W
+                            </span>
+                          )}
                         </div>
+                        {spec.twoStageDrill && (
+                          <div className="inline-flex items-center rounded border border-[#2C3545] bg-[#14181F] p-0.5 text-[10px]">
+                            {(
+                              [
+                                ['dual_cycle', '两段完整循环'],
+                                ['gas_only', '仅第1段天然气'],
+                                ['drill_sulfur_only', '仅第2段钻破产硫'],
+                              ] as Array<[FissureStageMode, string]>
+                            ).map(([modeId, modeLabel]) => {
+                              const active = (m.fissureStageMode || 'dual_cycle') === modeId;
+                              return (
+                                <button
+                                  key={modeId}
+                                  type="button"
+                                  onClick={() =>
+                                    patchActiveModule((cur) => ({
+                                      ...cur,
+                                      geysers: cur.geysers.map((x) =>
+                                        x.instanceId === g.instanceId
+                                          ? { ...x, fissureStageMode: modeId }
+                                          : x,
+                                      ),
+                                    }))
+                                  }
+                                  className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap transition-colors ${
+                                    active
+                                      ? 'bg-[#00E676]/20 text-[#00E676] font-semibold'
+                                      : 'text-[#8A99B2] hover:text-white'
+                                  }`}
+                                >
+                                  {modeLabel}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -1689,6 +2019,38 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       </span>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {/* Critter Space & Downstream Food Processing Chain (when module includes critters) */}
+              {analysis.critterSummary.totalCritters > 0 && (
+                <div className="space-y-3">
+                  <div className="rounded-md border border-[#2C3545] bg-[#1E242E] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <Bug className="w-4 h-4 text-[#00E676] shrink-0" />
+                      <span className="font-semibold text-white">模块养殖空间与蛋肉汇总</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums text-[11px] text-[#94A3B8]">
+                      <span>
+                        总空间 <strong className="text-[#00D2FF]">{analysis.critterSummary.totalTilesNeeded}</strong> 格 ({analysis.critterSummary.totalStables96} 间96格畜舍)
+                      </span>
+                      <span>
+                        总产蛋 <strong className="text-[#FFD600]">{analysis.critterSummary.totalEggsPerCycle.toFixed(2)}</strong> 枚/周期
+                      </span>
+                      {analysis.critterSummary.eggShellKgPerCycle > 0 && (
+                        <span>
+                          蛋壳 <strong className="text-[#E6EDF5]">{analysis.critterSummary.eggShellKgPerCycle.toFixed(2)}</strong> kg/周期
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <FoodProcessingPanel
+                    enabledDlcs={enabledDlcs}
+                    availableMaterials={moduleProducedMaterials}
+                    onQuickAddPlant={handleQuickAddPlantFromFood}
+                    contextLabel={activeModule.name}
+                  />
                 </div>
               )}
 

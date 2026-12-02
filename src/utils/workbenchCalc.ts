@@ -17,8 +17,11 @@ import {
   WorkbenchEntry,
 } from '../types/oni';
 import {
+  AppliedByproductProcessingResult,
+  CritterEggAndSpaceMetrics,
+  applyCritterByproductProcessing,
+  computeCritterEggAndSpaceMetrics,
   computeCritterMetabolismMult,
-  computeEggsPerCycle,
   getSupportMultiplier,
 } from './calculations';
 
@@ -90,6 +93,20 @@ export interface LogisticsSummary {
   hasMissingOrUnderpowered: boolean;
 }
 
+export interface ModuleCritterSummary {
+  totalCritters: number;
+  totalTilesNeeded: number;
+  totalStables96: number;
+  totalEggsPerCycle: number;
+  meatKgPerCycle: number;
+  pacuFilletKgPerCycle: number;
+  toughMeatKgPerCycle: number;
+  rawEggKgPerCycle: number;
+  eggShellKgPerCycle: number;
+  perCritter: Record<string, CritterEggAndSpaceMetrics>;
+  perCritterProcessing: Record<string, AppliedByproductProcessingResult>;
+}
+
 export interface WorkbenchAnalysis {
   netInputs: WorkbenchFlowRow[];
   netOutputs: WorkbenchFlowRow[];
@@ -109,6 +126,7 @@ export interface WorkbenchAnalysis {
   buildingDetails: Record<string, BuildingPowerDutyDetail>;
   wireTier: WireTierRecommendation;
   logistics: LogisticsSummary;
+  critterSummary: ModuleCritterSummary;
 }
 
 const DOMAIN_DEFAULT_PREFIX: Record<ModuleDomain, string> = {
@@ -162,6 +180,8 @@ export function createCustomModuleFromTemplate(
       count: c.count,
       tameHappy: c.tameHappy ?? true,
       aquaticGroomed: c.aquaticGroomed ?? true,
+      eggMode: c.eggMode ?? 'hatch_meat',
+      processingOptions: c.processingOptions ? { ...c.processingOptions } : undefined,
     })),
     plants: (tpl.plants || []).map((p, idx) => ({
       uid: `up-${ts}-${idx}-${p.plantId}`,
@@ -185,7 +205,11 @@ export function duplicateCustomModule(mod: UserCustomModule): UserCustomModule {
     name: `${mod.name} (副本)`,
     updatedAt: new Date().toISOString(),
     buildings: mod.buildings.map((b, i) => ({ ...b, instanceId: `ub-${ts}-${i}` })),
-    critters: mod.critters.map((c, i) => ({ ...c, uid: `uc-${ts}-${i}` })),
+    critters: mod.critters.map((c, i) => ({
+      ...c,
+      uid: `uc-${ts}-${i}`,
+      processingOptions: c.processingOptions ? { ...c.processingOptions } : undefined,
+    })),
     plants: mod.plants.map((p, i) => ({ ...p, uid: `up-${ts}-${i}` })),
     geysers: mod.geysers.map((g, i) => ({ ...g, instanceId: `ug-${ts}-${i}` })),
     extraBom: mod.extraBom.map((e) => ({ ...e })),
@@ -312,6 +336,17 @@ export function computeCustomModuleAnalysis(
   }
 
   // Critters
+  const perCritterMetrics: Record<string, CritterEggAndSpaceMetrics> = {};
+  const perCritterProcessing: Record<string, AppliedByproductProcessingResult> = {};
+  let totalCritterTiles = 0;
+  let totalCritterStables96 = 0;
+  let totalEggsPerCycle = 0;
+  let critterMeatKg = 0;
+  let critterFilletKg = 0;
+  let critterToughMeatKg = 0;
+  let critterRawEggKg = 0;
+  let critterEggShellKg = 0;
+
   for (const c of mod.critters) {
     const spec = CRITTER_MAP[c.critterId];
     if (!spec || c.count <= 0) continue;
@@ -326,28 +361,81 @@ export function computeCustomModuleAnalysis(
     if (diet.input) {
       addCons(diet.input.materialId, diet.input.amountPerCycle * scale);
     }
+
+    const metrics = computeCritterEggAndSpaceMetrics(
+      spec,
+      c.count,
+      c.tameHappy,
+      c.aquaticGroomed,
+      c.eggMode,
+    );
+    perCritterMetrics[c.uid] = metrics;
+    totalCritterTiles += metrics.totalTilesNeeded;
+    totalCritterStables96 += metrics.roomsNeeded96;
+    totalEggsPerCycle += metrics.totalEggsPerCycle;
+
+    if (metrics.meatKgPerCycle > 0) {
+      addProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
+      if (metrics.meatMaterialId === 'meat') critterMeatKg += metrics.meatKgPerCycle;
+      else if (metrics.meatMaterialId === 'pacu_fillet') critterFilletKg += metrics.meatKgPerCycle;
+      else critterToughMeatKg += metrics.meatKgPerCycle;
+    }
+    if (metrics.rawEggKgPerCycle > 0) {
+      addProd('raw_egg', metrics.rawEggKgPerCycle);
+      critterRawEggKg += metrics.rawEggKgPerCycle;
+    }
+
+    const rawByproducts: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
     for (const out of diet.outputs) {
-      addProd(out.materialId, out.amountPerCycle * scale);
+      rawByproducts.push({
+        materialId: out.materialId,
+        amountPerCycle: out.amountPerCycle * scale,
+        sourceTag: spec.name,
+      });
     }
     if (spec.shearingOutputs) {
       for (const sh of spec.shearingOutputs) {
-        addProd(sh.materialId, sh.amountPerCycle * scale);
+        rawByproducts.push({
+          materialId: sh.materialId,
+          amountPerCycle: sh.amountPerCycle * scale,
+          sourceTag: spec.name,
+        });
       }
     }
-    const eggs = computeEggsPerCycle(spec, c.tameHappy, c.aquaticGroomed) * c.count;
-    if (eggs > 0 && spec.meatKgPerDeath > 0) {
-      const meatMat =
-        spec.meatType === 'pacu_fillet'
-          ? 'pacu_fillet'
-          : spec.meatType === 'tough_meat'
-            ? 'tough_meat'
-            : 'meat';
-      addProd(meatMat, eggs * spec.meatKgPerDeath);
+    if (metrics.eggShellKgPerCycle > 0) {
+      rawByproducts.push({
+        materialId: 'egg_shell',
+        amountPerCycle: metrics.eggShellKgPerCycle,
+        sourceTag: spec.name,
+      });
     }
-    if (eggs > 0 && spec.eggShellKgPerEgg > 0) {
-      addProd('egg_shell', eggs * spec.eggShellKgPerEgg);
+
+    const processed = applyCritterByproductProcessing(rawByproducts, c.processingOptions);
+    perCritterProcessing[c.uid] = processed;
+    for (const inp of processed.extraInputs) {
+      addCons(inp.materialId, inp.amountPerCycle);
+    }
+    for (const out of processed.finalOutputs) {
+      addProd(out.materialId, out.amountPerCycle);
+      if (out.materialId === 'egg_shell') {
+        critterEggShellKg += out.amountPerCycle;
+      }
     }
   }
+
+  const critterSummary: ModuleCritterSummary = {
+    totalCritters,
+    totalTilesNeeded: totalCritterTiles,
+    totalStables96: totalCritterStables96,
+    totalEggsPerCycle,
+    meatKgPerCycle: critterMeatKg,
+    pacuFilletKgPerCycle: critterFilletKg,
+    toughMeatKgPerCycle: critterToughMeatKg,
+    rawEggKgPerCycle: critterRawEggKg,
+    eggShellKgPerCycle: critterEggShellKg,
+    perCritter: perCritterMetrics,
+    perCritterProcessing,
+  };
 
   // Plants
   for (const p of mod.plants) {
@@ -362,14 +450,28 @@ export function computeCustomModuleAnalysis(
     for (const out of spec.outputs) addProd(out.materialId, out.amountPerCycle * p.count * outScale);
   }
 
-  // Geysers / Volcanoes (including Geotuners)
+  // Geysers / Volcanoes (including Geotuners & two-stage Marine Drill)
   let geotunerPowerW = 0;
+  let geyserDrillAvgPowerW = 0;
+  let geyserDrillPeakPowerW = 0;
   for (const g of mod.geysers) {
     const m = calculateGeyserMetrics(g);
     if (!m) continue;
     dlcs.add(m.spec.dlc);
-    addProd(m.spec.outputMaterialId, m.overallKgPerCycle);
-    if (m.geotunerCount > 0) {
+    if (m.overallKgPerCycle > 0) {
+      addProd(m.spec.outputMaterialId, m.overallKgPerCycle);
+    }
+    if (m.secondaryOutputMaterialId && m.secondaryOutputKgPerCycle > 0) {
+      addProd(m.secondaryOutputMaterialId, m.secondaryOutputKgPerCycle);
+    }
+    if (m.drillInputMaterialId && m.drillInputKgPerCycle > 0) {
+      addCons(m.drillInputMaterialId, m.drillInputKgPerCycle);
+    }
+    if (m.drillAvgPowerW > 0) {
+      geyserDrillAvgPowerW += m.drillAvgPowerW;
+      geyserDrillPeakPowerW += m.drillPeakPowerW;
+    }
+    if (m.geotunerCount > 0 && m.geotunerConsumedKgPerCycle > 0) {
       addCons(m.geotunerMaterialId, m.geotunerConsumedKgPerCycle);
       geotunerPowerW += m.geotunerPowerW;
     }
@@ -570,6 +672,11 @@ export function computeCustomModuleAnalysis(
     powerConsumedW += geotunerPowerW;
     powerConsumedMinW += geotunerPowerW;
     powerConsumedPeakW += geotunerPowerW;
+  }
+  // Add intermittent two-stage fissure Marine Drill power
+  if (geyserDrillAvgPowerW > 0) {
+    powerConsumedW += geyserDrillAvgPowerW;
+    powerConsumedPeakW += geyserDrillPeakPowerW;
   }
 
   const netHeatKdtu = baseHeatKdtu + logisticsHeatKdtu;
@@ -901,6 +1008,7 @@ export function computeCustomModuleAnalysis(
     buildingDetails,
     wireTier,
     logistics,
+    critterSummary,
   };
 }
 
@@ -956,6 +1064,8 @@ export function computeWorkbenchAnalysis(
         count: e.count,
         tameHappy: e.tameHappy ?? true,
         aquaticGroomed: e.aquaticGroomed ?? Boolean(c?.isAquatic),
+        eggMode: e.eggMode ?? 'hatch_meat',
+        processingOptions: e.processingOptions ? { ...e.processingOptions } : undefined,
       });
     } else if (e.nodeType === 'plant') {
       mod.plants.push({
@@ -974,6 +1084,7 @@ export function computeWorkbenchAnalysis(
         instanceId: e.uid,
         count: Math.max(1, e.count),
         geotunerCount: e.geotunerCount ?? base.geotunerCount ?? 0,
+        fissureStageMode: e.fissureStageMode ?? base.fissureStageMode,
       });
     }
   }
