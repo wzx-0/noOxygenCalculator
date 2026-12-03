@@ -6,6 +6,7 @@ import {
   Flame,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Trash2,
   Wind,
   Zap,
@@ -22,7 +23,9 @@ import {
 import { DlcId, FissureStageMode, GeyserInstance, TimeUnit } from '../types/oni';
 import { formatMassShort, formatRate } from '../utils/calculations';
 import { getGeyserDisplay } from '../utils/entityDisplay';
+import { useDisplayPrefs } from '../utils/uiPrefs';
 import { EntityLabel } from './EntityLabel';
+import { NumericInput } from './NumericInput';
 
 interface GeyserCalculatorModuleProps {
   enabledDlcs: DlcId[];
@@ -92,6 +95,8 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
 }) => {
   const [selectedAddId, setSelectedAddId] = useState<string>('water_geyser');
   const [catFilter, setCatFilter] = useState<'all' | 'water' | 'gas' | 'metal_volcano' | 'volcano_oil'>('all');
+  const [expandedParamsById, setExpandedParamsById] = useState<Record<string, boolean>>({});
+  const { showEnvSpecs, showMachineDetails } = useDisplayPrefs();
 
   const availableSpecs = useMemo(
     () => getActiveGeysers(enabledDlcs),
@@ -185,10 +190,10 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
-            间歇泉与火山产物计算器
+            间歇泉与火山计算器
           </h1>
-          <p className="text-xs text-oni-text-muted mt-1">
-            录入游戏内分析后的喷发速率、喷发周期与活跃/休眠周期，精准计算全周期真实均值、休眠缓冲储量与蒸汽涡轮发电潜能，并自动同步到模块设计与物质循环中。
+          <p className="text-xs text-oni-text-muted mt-0.5">
+            核算全周期真实均值、休眠缓冲与涡轮潜能，自动同步到关系导图与基地总账。
           </p>
         </div>
 
@@ -387,12 +392,34 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                         <span className="text-[11px] text-oni-power">· 所属 DLC 未启用</span>
                       )}
                     </div>
-                    <p className="text-[11px] text-oni-text-muted mt-1 leading-relaxed">
-                      {spec.note}
-                    </p>
+                    {showEnvSpecs && (
+                      <p className="text-[11px] text-oni-text-muted mt-1 leading-relaxed">
+                        {spec.note}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
+                    {!showMachineDetails && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedParamsById((prev) => ({
+                            ...prev,
+                            [inst.instanceId]: !prev[inst.instanceId],
+                          }))
+                        }
+                        title="展开或收起喷发实测参数录入"
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] transition-colors whitespace-nowrap ${
+                          expandedParamsById[inst.instanceId]
+                            ? 'border-oni-mod bg-oni-mod/15 text-oni-mod'
+                            : 'border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                        }`}
+                      >
+                        <SlidersHorizontal className="w-3 h-3" />
+                        <span>{expandedParamsById[inst.instanceId] ? '收起参数' : '调参'}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleResetToWikiDefault(inst)}
@@ -412,95 +439,90 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                   </div>
                 </div>
 
-                {/* In-Game Analyzed Parameter Inputs */}
+                {/* In-Game Analyzed Parameter Inputs (shown when detailed mode or toggled open) */}
+                {(showMachineDetails || expandedParamsById[inst.instanceId]) && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
                   <div>
                     <label className="block text-[11px] text-oni-text-muted mb-1">同型数量</label>
-                    <input
-                      type="number"
+                    <NumericInput
                       min={1}
                       max={20}
+                      defaultValue={1}
                       value={inst.count}
-                      onChange={(e) =>
-                        handleUpdate(inst.instanceId, {
-                          count: Math.max(1, Number(e.target.value) || 1),
-                        })
-                      }
+                      onChange={(val) => handleUpdate(inst.instanceId, { count: val })}
+                      ariaLabel="同型数量"
                       className="w-full rounded border border-oni-border bg-oni-bg px-2 py-1.5 font-mono text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] text-oni-text-muted mb-1">喷发速率 (g/s)</label>
-                    <input
-                      type="number"
+                    <NumericInput
                       min={1}
                       step={10}
+                      allowDecimal
+                      defaultValue={spec.defaultEruptionRateGs}
                       value={inst.eruptionRateGs}
-                      onChange={(e) =>
-                        handleUpdate(inst.instanceId, {
-                          eruptionRateGs: Math.max(1, Number(e.target.value) || 1),
-                        })
-                      }
+                      onChange={(val) => handleUpdate(inst.instanceId, { eruptionRateGs: val })}
+                      ariaLabel="喷发速率"
                       className="w-full rounded border border-oni-border bg-oni-bg px-2 py-1.5 font-mono text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] text-oni-text-muted mb-1">喷发持续 (秒)</label>
-                    <input
-                      type="number"
+                    <NumericInput
                       min={1}
+                      allowDecimal
+                      defaultValue={spec.defaultEruptionDurationSec}
                       value={inst.eruptionDurationSec}
-                      onChange={(e) =>
-                        handleUpdate(inst.instanceId, {
-                          eruptionDurationSec: Math.max(1, Number(e.target.value) || 1),
-                        })
+                      onChange={(val) =>
+                        handleUpdate(inst.instanceId, { eruptionDurationSec: val })
                       }
+                      ariaLabel="喷发持续秒数"
                       className="w-full rounded border border-oni-border bg-oni-bg px-2 py-1.5 font-mono text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] text-oni-text-muted mb-1">喷发周期 (秒)</label>
-                    <input
-                      type="number"
+                    <NumericInput
                       min={1}
+                      allowDecimal
+                      defaultValue={spec.defaultEruptionPeriodSec}
                       value={inst.eruptionPeriodSec}
-                      onChange={(e) =>
-                        handleUpdate(inst.instanceId, {
-                          eruptionPeriodSec: Math.max(1, Number(e.target.value) || 1),
-                        })
+                      onChange={(val) =>
+                        handleUpdate(inst.instanceId, { eruptionPeriodSec: val })
                       }
+                      ariaLabel="喷发周期秒数"
                       className="w-full rounded border border-oni-border bg-oni-bg px-2 py-1.5 font-mono text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] text-oni-text-muted mb-1">活跃期 (周期)</label>
-                    <input
-                      type="number"
+                    <NumericInput
                       min={1}
+                      allowDecimal
+                      defaultValue={spec.defaultActiveCycles}
                       value={inst.activeCycles}
-                      onChange={(e) =>
-                        handleUpdate(inst.instanceId, {
-                          activeCycles: Math.max(1, Number(e.target.value) || 1),
-                        })
-                      }
+                      onChange={(val) => handleUpdate(inst.instanceId, { activeCycles: val })}
+                      ariaLabel="活跃期周期"
                       className="w-full rounded border border-oni-border bg-oni-bg px-2 py-1.5 font-mono text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] text-oni-text-muted mb-1">总周期 (含休眠)</label>
-                    <input
-                      type="number"
+                    <NumericInput
                       min={1}
+                      allowDecimal
+                      defaultValue={spec.defaultTotalPeriodCycles}
                       value={inst.totalPeriodCycles}
-                      onChange={(e) =>
-                        handleUpdate(inst.instanceId, {
-                          totalPeriodCycles: Math.max(1, Number(e.target.value) || 1),
-                        })
+                      onChange={(val) =>
+                        handleUpdate(inst.instanceId, { totalPeriodCycles: val })
                       }
+                      ariaLabel="总周期"
                       className="w-full rounded border border-oni-border bg-oni-bg px-2 py-1.5 font-mono text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
                     />
                   </div>
                 </div>
+                )}
 
                 {/* Geotuner Amplification Bar (0..5 Tuners) */}
                 <div className="rounded border border-oni-border bg-oni-surface-alt px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
@@ -614,38 +636,42 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                           <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums">
                             <label className="inline-flex items-center gap-1 text-oni-power">
                               <span>产{MATERIAL_MAP[spec.twoStageDrill.drillOutputMaterialId]?.name}</span>
-                              <input
-                                type="number"
+                              <NumericInput
                                 min={0}
                                 step={10}
+                                allowDecimal
+                                defaultValue={spec.twoStageDrill.defaultDrillOutputKgPerCycle}
                                 value={
                                   inst.drillOutputKgPerCycle ??
                                   spec.twoStageDrill.defaultDrillOutputKgPerCycle
                                 }
-                                onChange={(e) =>
+                                onChange={(val) =>
                                   handleUpdate(inst.instanceId, {
-                                    drillOutputKgPerCycle: Math.max(0, Number(e.target.value) || 0),
+                                    drillOutputKgPerCycle: val,
                                   })
                                 }
+                                ariaLabel="钻破产出kg每周期"
                                 className="w-16 rounded border border-oni-border bg-oni-bg-deep px-1.5 py-0.5 text-oni-text-strong"
                               />
                               <span className="text-oni-text-subtle">kg/周期/座</span>
                             </label>
                             <label className="inline-flex items-center gap-1 text-oni-warm">
                               <span>耗{MATERIAL_MAP[spec.twoStageDrill.drillInputMaterialId]?.name}</span>
-                              <input
-                                type="number"
+                              <NumericInput
                                 min={0}
                                 step={1}
+                                allowDecimal
+                                defaultValue={spec.twoStageDrill.defaultDrillInputKgPerCycle}
                                 value={
                                   inst.drillInputKgPerCycle ??
                                   spec.twoStageDrill.defaultDrillInputKgPerCycle
                                 }
-                                onChange={(e) =>
+                                onChange={(val) =>
                                   handleUpdate(inst.instanceId, {
-                                    drillInputKgPerCycle: Math.max(0, Number(e.target.value) || 0),
+                                    drillInputKgPerCycle: val,
                                   })
                                 }
+                                ariaLabel="钻破耗料kg每周期"
                                 className="w-14 rounded border border-oni-border bg-oni-bg-deep px-1.5 py-0.5 text-oni-text-strong"
                               />
                               <span className="text-oni-text-subtle">kg/周期</span>

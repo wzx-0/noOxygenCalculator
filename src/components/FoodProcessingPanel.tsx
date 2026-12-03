@@ -67,7 +67,7 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
   }, [availableMaterials, availableRecipes]);
 
   const [manualRecipeId, setManualRecipeId] = useState<string | null>(null);
-  const [isHidden, setIsHidden] = usePersistedBoolean(UI_PREF_KEYS.HIDE_FOOD_PROCESSING, false);
+  const [isHidden, setIsHidden] = usePersistedBoolean(UI_PREF_KEYS.HIDE_FOOD_PROCESSING, true);
   const selectedRecipeId =
     manualRecipeId && availableRecipes.some((r) => r.id === manualRecipeId)
       ? manualRecipeId

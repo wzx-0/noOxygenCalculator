@@ -6,11 +6,12 @@ import {
   FOOD_RECIPES,
 } from '../data/critters';
 import { DLC_LIST, SUPPORT_TOOLS } from '../data/dlcs';
-import { getPlantOutputMultiplier, isWildOnlyPlant } from '../data/envSpecs';
 import { calculateGeyserMetrics } from '../data/geysers';
+import { computePlantEffectiveRates } from './plantGrowth';
 import {
   BuildingEntry,
   CritterByproductProcessor,
+  CritterLifecycleSpec,
   CritterSpec,
   DlcId,
   DuplicantConfig,
@@ -18,12 +19,22 @@ import {
   FoodRecipe,
   FoodRecipeIngredient,
   GeyserInstance,
+  IncubationBoostMode,
   MaterialBalanceRow,
   PlantEntry,
   RanchEntry,
+  ResolvedEggOutputMode,
   ResourceFlow,
+  SeaquineMilkMode,
   TimeUnit,
 } from '../types/oni';
+import {
+  CritterStartupSimulationResult,
+  getCritterLifecycleSpec,
+  getEggModeShortLabel,
+  resolveEggOutputMode,
+  simulateCritterStartupToSteadyState,
+} from './critterLifecycle';
 
 export const SECONDS_PER_CYCLE = 600;
 
@@ -250,12 +261,23 @@ export function computeColonyBalance(
         r.tameHappy,
         r.aquaticGroomed,
         r.eggMode,
+        r.incubationBoost,
+        r.seaquineMilkMode,
+        r.happinessBonus,
       );
       if (metrics.meatKgPerCycle > 0) {
-        addProduce(metrics.meatMaterialId, metrics.meatKgPerCycle, `${critter.name}孵化产肉`);
+        const meatTag =
+          metrics.eggMode === 'bin_heat_omelette' || metrics.eggMode === 'crack_grill_omelette'
+            ? `${critter.name}老死补种产肉`
+            : `${critter.name}${getEggModeShortLabel(metrics.eggMode)}`;
+        addProduce(metrics.meatMaterialId, metrics.meatKgPerCycle, meatTag);
       }
       if (metrics.rawEggKgPerCycle > 0) {
-        addProduce('raw_egg', metrics.rawEggKgPerCycle, `${critter.name}敲蛋打蛋`);
+        const eggTag =
+          metrics.eggMode === 'bin_heat_omelette'
+            ? `${critter.name}箱子失活生蛋(>71℃自熟煎蛋)`
+            : `${critter.name}敲蛋机生蛋`;
+        addProduce('raw_egg', metrics.rawEggKgPerCycle, eggTag);
       }
 
       const rawByproducts: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
@@ -266,8 +288,26 @@ export function computeColonyBalance(
           sourceTag: label,
         });
       }
+      if (metrics.starvationPassiveOutput && metrics.starvationPassiveOutput.amountPerCycle > 0) {
+        rawByproducts.push({
+          materialId: metrics.starvationPassiveOutput.materialId,
+          amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
+          sourceTag: `${critter.name}散养区活体(约${Math.round(metrics.starvationLiveCount)}只)`,
+        });
+      }
       if (critter.shearingOutputs) {
         for (const sh of critter.shearingOutputs) {
+          // Seaquine Ovolene milking deducts 50% reproduction progress and scales dynamically by seaquineMilkMode
+          if (critter.id === 'seaquine' && sh.materialId === 'ovolene') {
+            if (metrics.seaquineOvoleneKgPerCycle > 0) {
+              rawByproducts.push({
+                materialId: 'ovolene',
+                amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
+                sourceTag: `${critter.name}抽卵素(-50%繁育)`,
+              });
+            }
+            continue;
+          }
           rawByproducts.push({
             materialId: sh.materialId,
             amountPerCycle: sh.amountPerCycle * r.count * metabolismMult,
@@ -280,7 +320,11 @@ export function computeColonyBalance(
           materialId: 'egg_shell',
           amountPerCycle: metrics.eggShellKgPerCycle,
           sourceTag:
-            metrics.eggMode === 'crack_egg' ? `${critter.name}敲蛋蛋壳` : `${critter.name}孵化蛋壳`,
+            metrics.eggMode === 'bin_heat_omelette'
+              ? `${critter.name}失活/补种蛋壳`
+              : metrics.eggMode === 'crack_grill_omelette'
+                ? `${critter.name}敲蛋/补种蛋壳`
+                : `${critter.name}孵化蛋壳`,
         });
       }
 
@@ -293,22 +337,27 @@ export function computeColonyBalance(
       }
     }
 
-    // 5b. Linked Plant Cultivation (Domestic 1.0x + Fertilizer / Wild 0.25x zero-fertilizer / wild_only locked natural yield)
+    // 5b. Linked Plant Cultivation (Domestic / Flower Pot Trick / Wild + Critter Pollination + Farmer's Touch)
     if (plantSpecMap && plants.length > 0) {
       for (const p of plants) {
         const spec = plantSpecMap[p.plantId];
         if (!spec || p.count <= 0 || !enabledDlcs.includes(spec.dlc)) continue;
-        const wildOnly = isWildOnlyPlant(p.plantId);
-        const effectiveWild = wildOnly || p.wild;
-        const mult = getPlantOutputMultiplier(p.plantId, p.wild);
-        const label = `${spec.name.split('(')[0].trim()} ${wildOnly ? '仅野生' : effectiveWild ? '野生' : '培育'} ×${p.count}`;
-        if (!effectiveWild) {
-          for (const inp of spec.inputs) {
-            addConsume(inp.materialId, inp.amountPerCycle * p.count, label);
-          }
+        const rates = computePlantEffectiveRates(
+          { id: p.plantId, inputs: spec.inputs, outputs: spec.outputs },
+          {
+            count: p.count,
+            wild: p.wild,
+            flowerPot: p.flowerPot,
+            critterBoost: p.critterBoost,
+            farmerTouch: p.farmerTouch,
+          },
+        );
+        const label = `${spec.name.split('(')[0].trim()} ${rates.modeLabel} ×${p.count}`;
+        for (const inp of rates.inputs) {
+          addConsume(inp.materialId, inp.amountPerCycle, label);
         }
-        for (const out of spec.outputs) {
-          addProduce(out.materialId, out.amountPerCycle * p.count * mult, label);
+        for (const out of rates.outputs) {
+          addProduce(out.materialId, out.amountPerCycle, label);
         }
       }
     }
@@ -399,22 +448,70 @@ export function computeEggsPerCycle(
   critter: { isAquatic: boolean; eggsPerCycleHappy: number; eggsPerCycleWild: number },
   tameHappy: boolean,
   aquaticGroomed: boolean,
+  happinessBonus = 0,
 ): number {
+  const safeBonus = Math.max(0, Math.min(8, happinessBonus || 0));
+  const totalHappiness = 4 + safeBonus;
+  // ONI U60 official formula: each +1 happiness above 0 adds +225% of base wild rate (so H=4 -> 10x, H=7 -> 16.75x, H=10 -> 23.5x).
+  const scaledHappyRate =
+    safeBonus === 0
+      ? critter.eggsPerCycleHappy
+      : critter.eggsPerCycleWild > 0 && Math.abs(critter.eggsPerCycleHappy / critter.eggsPerCycleWild - 10) < 0.05
+        ? critter.eggsPerCycleWild * (1 + 2.25 * totalHappiness)
+        : critter.eggsPerCycleHappy * ((1 + 2.25 * totalHappiness) / 10);
+
   if (critter.isAquatic) {
-    if (tameHappy && aquaticGroomed) return critter.eggsPerCycleHappy;
+    if (tameHappy && aquaticGroomed) return scaledHappyRate;
     if (tameHappy) return critter.eggsPerCycleHappy * 0.45;
     return critter.eggsPerCycleWild;
   }
-  return tameHappy ? critter.eggsPerCycleHappy : critter.eggsPerCycleWild;
+  return tameHappy ? scaledHappyRate : critter.eggsPerCycleWild;
+}
+
+export interface StarvationPassiveOutputSummary {
+  materialId: string;
+  amountPerCycle: number;
+  perCritterRate: number;
+  note: string;
 }
 
 export interface CritterEggAndSpaceMetrics {
   canLayEggs: boolean;
-  eggMode: EggOutputMode;
+  eggMode: ResolvedEggOutputMode;
+  incubationBoost: IncubationBoostMode;
+  seaquineMilkMode: SeaquineMilkMode;
+  /** Extra happiness above standard groomed (+4) */
+  happinessBonus: number;
+  /** Effective total happiness (0 wild, 4+bonus groomed tame) */
+  totalHappiness: number;
+  /** Adult daily fertility gain in %/cycle (e.g. 156.67%/c for 25c critter at H=+10) */
+  adultFertilityPctPerCycle: number;
+  lifecycle: CritterLifecycleSpec;
+  /** True when user picked hatch_drown for an aquatic/amphibious critter that cannot drown */
+  drownBlockedWarning: boolean;
+  /** Lifecycle-averaged egg laying rate per slot per cycle (accounting for baby stage in self-replacing ranch) */
   eggsPerCritterPerCycle: number;
-  /** Cycles per egg for 1 critter (null if non-egg-laying) */
+  /** Cycles per egg for 1 critter slot (null if non-egg-laying or 0 egg rate) */
   eggIntervalCycles: number | null;
   totalEggsPerCycle: number;
+  /** Eggs/cycle that MUST hatch to replace aging adults (count / lifespanCycles) */
+  replacementEggsPerCycle: number;
+  /** True when totalEggsPerCycle >= required replacement rate (herd is self-sustaining) */
+  isSelfSustaining: boolean;
+  /** Surplus eggs/cycle available for excess slaughter / starvation room / bin inactivation / cracking */
+  excessEggsPerCycle: number;
+  /** Steady-state live critters resident in starvation room (only >0 in hatch_starve mode) */
+  starvationLiveCount: number;
+  /** Steady-state incubating excess eggs in starvation room (only >0 in hatch_starve mode) */
+  starvationEggBufferCount: number;
+  /** Steady-state total entities (live + eggs) in starvation room */
+  starvationTotalPeakCount: number;
+  /** Passive material secreted by live critters in starvation room (e.g. Slogo/Glidgo Mucin) */
+  starvationPassiveOutput: StarvationPassiveOutputSummary | null;
+  /** Dynamic Seaquine Ovolene output (kg/cycle) considering -50% fertility per 100 kg milking */
+  seaquineOvoleneKgPerCycle: number;
+  /** Ambient heated omelette kcal/cycle if bin_heat_omelette (2800 kcal per kg raw egg, 0 power/labor) */
+  autoHeatedOmeletteKcalPerCycle: number;
   tilesPerCritter: number;
   maxPer96Room: number;
   totalTilesNeeded: number;
@@ -424,11 +521,13 @@ export interface CritterEggAndSpaceMetrics {
   meatKgPerCycle: number;
   rawEggKgPerCycle: number;
   eggShellKgPerCycle: number;
-  /** Side-by-side comparison yields for Hatch vs Crack Egg */
+  /** Side-by-side comparison yields for Hatch vs Crack/Bin Egg (excess eggs + replacement meat) */
   hatchMeatKgPerCycle: number;
   hatchEggShellKgPerCycle: number;
   crackRawEggKgPerCycle: number;
   crackEggShellKgPerCycle: number;
+  /** Discrete startup simulation from 1 egg (0% incubation) -> steady state */
+  startup: CritterStartupSimulationResult;
 }
 
 export function getCritterEggMassKg(
@@ -456,16 +555,100 @@ export function computeCritterEggAndSpaceMetrics(
   tameHappy: boolean,
   aquaticGroomed: boolean,
   eggMode?: EggOutputMode,
+  incubationBoost: IncubationBoostMode = 'natural',
+  seaquineMilkMode: SeaquineMilkMode = 'sustain_milk',
+  happinessBonus = 0,
 ): CritterEggAndSpaceMetrics {
   const safeCount = Math.max(0, count);
   const canLayEggs = critter.eggsPerCycleHappy > 0;
-  const resolvedMode: EggOutputMode =
-    canLayEggs && eggMode === 'crack_egg' ? 'crack_egg' : 'hatch_meat';
+  const lifecycle = getCritterLifecycleSpec(critter.id);
+  const resolvedMode = resolveEggOutputMode(eggMode, canLayEggs, lifecycle);
+  const drownBlockedWarning = canLayEggs && resolvedMode === 'hatch_drown' && !lifecycle.canDrown;
 
-  const eggsPerCritterPerCycle = computeEggsPerCycle(critter, tameHappy, aquaticGroomed);
+  const effectiveBonus = tameHappy && (!critter.isAquatic || aquaticGroomed) ? Math.max(0, Math.min(8, happinessBonus || 0)) : 0;
+  const totalHappiness = !tameHappy
+    ? 0
+    : critter.isAquatic && !aquaticGroomed
+      ? 1
+      : 4 + effectiveBonus;
+
+  // Adult laying rate while mature (eggs/cycle/adult)
+  const adultBaseEggsPerCycle = computeEggsPerCycle(
+    critter,
+    tameHappy,
+    aquaticGroomed,
+    effectiveBonus,
+  );
+  const adultFertilityPctPerCycle = adultBaseEggsPerCycle * 100;
+
+  const adultLifespan = Math.max(1, lifecycle.lifespanCycles - lifecycle.babyCycles);
+  // Full-lifecycle steady-state slot average: each self-replacing ranch slot spends babyCycles maturing + adultLifespan laying
+  const adultFraction =
+    lifecycle.lifespanCycles > 0 && lifecycle.lifespanCycles < 999
+      ? adultLifespan / lifecycle.lifespanCycles
+      : 1;
+  const slotBaseEggsPerCycle = adultBaseEggsPerCycle * adultFraction;
+  const requiredRepPerCritter =
+    canLayEggs && lifecycle.lifespanCycles > 0 && lifecycle.lifespanCycles < 999
+      ? 1 / lifecycle.lifespanCycles
+      : 0;
+
+  // Seaquine special mechanic: milking 100 kg Ovolene at >=75% fertility deducts 50% fertility (0.5 egg progress)
+  // => 1.0 egg progress diverted to milking produces 200 kg Ovolene.
+  const isSeaquine = critter.id === 'seaquine';
+  let eggsPerCritterPerCycle = slotBaseEggsPerCycle;
+  let seaquineOvoleneKgPerCycle = 0;
+
+  if (isSeaquine && safeCount > 0) {
+    if (seaquineMilkMode === 'full_milk') {
+      eggsPerCritterPerCycle = 0;
+      seaquineOvoleneKgPerCycle = safeCount * slotBaseEggsPerCycle * 200;
+    } else if (seaquineMilkMode === 'sustain_milk') {
+      const reservedForRep = Math.min(slotBaseEggsPerCycle, requiredRepPerCritter);
+      const milkableFertility = Math.max(0, slotBaseEggsPerCycle - reservedForRep);
+      eggsPerCritterPerCycle = reservedForRep;
+      seaquineOvoleneKgPerCycle = safeCount * milkableFertility * 200;
+    } else {
+      // 'none': full breeding, 0 Ovolene
+      eggsPerCritterPerCycle = slotBaseEggsPerCycle;
+      seaquineOvoleneKgPerCycle = 0;
+    }
+  }
+
   const eggIntervalCycles =
     eggsPerCritterPerCycle > 0.0001 ? 1 / eggsPerCritterPerCycle : null;
   const totalEggsPerCycle = eggsPerCritterPerCycle * safeCount;
+
+  const requiredReplacementEggsPerCycle = canLayEggs ? safeCount * requiredRepPerCritter : 0;
+  const isSelfSustaining =
+    canLayEggs && totalEggsPerCycle + 1e-6 >= requiredReplacementEggsPerCycle;
+  const replacementEggsPerCycle = canLayEggs
+    ? Math.min(totalEggsPerCycle, requiredReplacementEggsPerCycle)
+    : 0;
+  const excessEggsPerCycle = Math.max(0, totalEggsPerCycle - replacementEggsPerCycle);
+
+  // Starvation-room steady-state population & passive secretions (e.g. Slogo/Glidgo Mucin in hatch_starve)
+  const effectiveStarveLife = Math.min(lifecycle.lifespanCycles, lifecycle.starveCycles);
+  const starvationLiveCount =
+    resolvedMode === 'hatch_starve' && excessEggsPerCycle > 0
+      ? excessEggsPerCycle * effectiveStarveLife
+      : 0;
+  const starvationEggBufferCount =
+    resolvedMode === 'hatch_starve' && excessEggsPerCycle > 0
+      ? excessEggsPerCycle * lifecycle.incubationCycles
+      : 0;
+  const starvationTotalPeakCount = starvationLiveCount + starvationEggBufferCount;
+  const starvationPassiveOutput: StarvationPassiveOutputSummary | null =
+    resolvedMode === 'hatch_starve' &&
+    lifecycle.starvationPassiveOutput &&
+    starvationLiveCount > 0.01
+      ? {
+          materialId: lifecycle.starvationPassiveOutput.materialId,
+          amountPerCycle: starvationLiveCount * lifecycle.starvationPassiveOutput.amountPerCycle,
+          perCritterRate: lifecycle.starvationPassiveOutput.amountPerCycle,
+          note: lifecycle.starvationPassiveOutput.note,
+        }
+      : null;
 
   const tilesPerCritter = critter.tilesPerCritter;
   const maxPer96Room = tilesPerCritter > 0 ? Math.max(1, Math.floor(96 / tilesPerCritter)) : 99;
@@ -481,6 +664,7 @@ export function computeCritterEggAndSpaceMetrics(
         ? 'tough_meat'
         : 'meat';
 
+  // Hatch-all modes (hatch_drown / hatch_starve): replacement eggs replace dying adults + excess eggs hatch & die
   const hatchMeatKgPerCycle =
     totalEggsPerCycle > 0 && critter.meatKgPerDeath > 0
       ? totalEggsPerCycle * critter.meatKgPerDeath
@@ -490,31 +674,71 @@ export function computeCritterEggAndSpaceMetrics(
       ? totalEggsPerCycle * critter.eggShellKgPerEgg
       : 0;
 
-  // Egg Cracker splits egg mass 50% Raw Egg + 50% Egg Shell
+  // Egg-to-Omelette modes (bin_heat_omelette / crack_grill_omelette):
+  // replacement eggs MUST hatch (yielding dying-adult meat + hatch shell), ONLY excess eggs yield Raw Egg + crack shell!
   const crackRawEggKgPerCycle =
-    totalEggsPerCycle > 0 && eggMassKg > 0 ? totalEggsPerCycle * (eggMassKg * 0.5) : 0;
-  const crackEggShellKgPerCycle = crackRawEggKgPerCycle;
+    excessEggsPerCycle > 0 && eggMassKg > 0 ? excessEggsPerCycle * (eggMassKg * 0.5) : 0;
+  const crackReplacementMeatKgPerCycle =
+    replacementEggsPerCycle > 0 && critter.meatKgPerDeath > 0
+      ? replacementEggsPerCycle * critter.meatKgPerDeath
+      : 0;
+  const crackEggShellKgPerCycle =
+    replacementEggsPerCycle * critter.eggShellKgPerEgg + crackRawEggKgPerCycle;
+
+  const isOmeletteMode =
+    resolvedMode === 'bin_heat_omelette' || resolvedMode === 'crack_grill_omelette';
+  const meatKgPerCycle = isOmeletteMode ? crackReplacementMeatKgPerCycle : hatchMeatKgPerCycle;
+  const rawEggKgPerCycle = isOmeletteMode ? crackRawEggKgPerCycle : 0;
+  const eggShellKgPerCycle = isOmeletteMode ? crackEggShellKgPerCycle : hatchEggShellKgPerCycle;
+  const autoHeatedOmeletteKcalPerCycle =
+    resolvedMode === 'bin_heat_omelette' ? rawEggKgPerCycle * 2800 : 0;
+
+  // Pass adult laying rate to discrete simulator (it simulates babyCycles + adultLifespan explicitly!)
+  const startup = simulateCritterStartupToSteadyState(
+    critter,
+    Math.max(1, safeCount),
+    adultBaseEggsPerCycle,
+    resolvedMode,
+    incubationBoost,
+    seaquineMilkMode,
+  );
 
   return {
     canLayEggs,
     eggMode: resolvedMode,
+    incubationBoost,
+    seaquineMilkMode,
+    happinessBonus: effectiveBonus,
+    totalHappiness,
+    adultFertilityPctPerCycle,
+    lifecycle,
+    drownBlockedWarning,
     eggsPerCritterPerCycle,
     eggIntervalCycles,
     totalEggsPerCycle,
+    replacementEggsPerCycle,
+    isSelfSustaining,
+    excessEggsPerCycle,
+    starvationLiveCount,
+    starvationEggBufferCount,
+    starvationTotalPeakCount,
+    starvationPassiveOutput,
+    seaquineOvoleneKgPerCycle,
+    autoHeatedOmeletteKcalPerCycle,
     tilesPerCritter,
     maxPer96Room,
     totalTilesNeeded,
     roomsNeeded96,
     eggMassKg,
     meatMaterialId,
-    meatKgPerCycle: resolvedMode === 'hatch_meat' ? hatchMeatKgPerCycle : 0,
-    rawEggKgPerCycle: resolvedMode === 'crack_egg' ? crackRawEggKgPerCycle : 0,
-    eggShellKgPerCycle:
-      resolvedMode === 'crack_egg' ? crackEggShellKgPerCycle : hatchEggShellKgPerCycle,
+    meatKgPerCycle,
+    rawEggKgPerCycle,
+    eggShellKgPerCycle,
     hatchMeatKgPerCycle,
     hatchEggShellKgPerCycle,
     crackRawEggKgPerCycle,
     crackEggShellKgPerCycle,
+    startup,
   };
 }
 
@@ -768,13 +992,15 @@ export function computeReverseRanchPlan(
   const rawMeatKgPerCycle = portionsPerCycle * recipe.primaryAmountPerUnit;
 
   const isEggRecipe = recipe.primaryMaterialId === 'raw_egg';
-  const eggMode: EggOutputMode = isEggRecipe ? 'crack_egg' : 'hatch_meat';
+  const eggMode: EggOutputMode = isEggRecipe ? 'bin_heat_omelette' : 'hatch_drown';
   const perOneMetrics = computeCritterEggAndSpaceMetrics(
     critter,
     1,
     true,
     aquaticGroomed,
     eggMode,
+    'natural',
+    'none',
   );
   const primaryPerCritterPerCycle = Math.max(
     0.05,
@@ -787,6 +1013,8 @@ export function computeReverseRanchPlan(
     true,
     aquaticGroomed,
     eggMode,
+    'natural',
+    'none',
   );
   const maxPerStable = groupMetrics.maxPer96Room;
   const stablesCount96Tile = groupMetrics.roomsNeeded96;

@@ -2194,6 +2194,21 @@ export const MATERIALS: MaterialItem[] = [
     category: '营养热量 (单位: kcal)',
     note: '每名普通复制人每周期默认消耗 1,000 kcal；实验体 52B 每 200 kcal 产 1 kg 树脂。',
   },
+  {
+    id: 'data_bank',
+    name: '数据磁盘',
+    enName: 'Data Bank',
+    state: 'special',
+    dlc: 'base',
+    unitType: 'unit',
+    freezeTemp: null,
+    boilTemp: 159.85,
+    boilProduct: '石脑油',
+    shc: 1.92,
+    tc: 0.15,
+    category: '科研数据 (单位: 块)',
+    note: '轨道数据收集仪、太空火箭或仿生数据挖掘机产出的科研数据磁盘，供虚拟天文馆与自动化火箭使用。',
+  },
 ];
 
 export const MATERIAL_MAP: Record<string, MaterialItem> = Object.fromEntries(

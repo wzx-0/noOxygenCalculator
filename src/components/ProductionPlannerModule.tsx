@@ -38,22 +38,36 @@ import {
   createDefaultGeyserInstance,
 } from '../data/geysers';
 import { MODULE_DOMAIN_META } from '../data/modules';
-import { WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
-import { UI_PREF_KEYS, usePersistedBoolean } from '../utils/uiPrefs';
+import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
+import { useDisplayPrefs } from '../utils/uiPrefs';
 import {
   BuildingEntry,
   DlcId,
   FissureStageMode,
   GeyserInstance,
+  IncubationBoostMode,
   ModuleCritterItem,
   ModuleDomain,
   ModulePlantItem,
+  PlantCritterBoost,
   ProductionModuleTemplate,
   RanchEntry,
+  ResolvedEggOutputMode,
+  SeaquineMilkMode,
   TimeUnit,
   UserCustomModule,
 } from '../types/oni';
-import { formatMassShort, formatRate, getSupportMultiplier } from '../utils/calculations';
+import {
+  computeCritterMetabolismMult,
+  formatMassShort,
+  formatRate,
+  getSupportMultiplier,
+} from '../utils/calculations';
+import {
+  HAPPINESS_BONUS_OPTIONS,
+  getEggModeShortLabel,
+  getSeaquineMilkModeLabel,
+} from '../utils/critterLifecycle';
 import {
   getBuildingDisplay,
   getCritterDisplay,
@@ -65,9 +79,15 @@ import {
   getPlantEnvSpec,
   isWildOnlyPlant,
 } from '../data/envSpecs';
+import {
+  PLANT_CRITTER_BOOST_OPTIONS,
+  canPlantUseFlowerPot,
+  computePlantEffectiveRates,
+} from '../utils/plantGrowth';
 import { EntityLabel } from './EntityLabel';
 import { EnvSpecLine } from './EnvSpecLine';
 import { FoodProcessingPanel } from './FoodProcessingPanel';
+import { NumericInput } from './NumericInput';
 import { ReverseBalancerPanel } from './ReverseBalancerPanel';
 import {
   buildMissingLogisticsEntries,
@@ -130,10 +150,18 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   const [addPlantId, setAddPlantId] = useState<string>('plant_sleet_wheat');
   const [pipeWireFactor, setPipeWireFactor] = useState<number>(1.0);
   const [pushedBanner, setPushedBanner] = useState<boolean>(false);
-  const [hideTransportPanel, setHideTransportPanel] = usePersistedBoolean(
-    UI_PREF_KEYS.HIDE_TRANSPORT_ESTIMATOR,
-    false,
-  );
+  const [expandedCritterAdv, setExpandedCritterAdv] = useState<Record<string, boolean>>({});
+  const [selectedSupplierByCritter, setSelectedSupplierByCritter] = useState<
+    Record<string, string>
+  >({});
+  const {
+    showEnvSpecs,
+    showMachineDetails,
+    hideTransportEstimator: hideTransportPanel,
+    setHideTransportEstimator: setHideTransportPanel,
+    showFullIoAndBom,
+    setShowFullIoAndBom,
+  } = useDisplayPrefs();
 
   const activeBuildings = useMemo(() => getActiveBuildings(enabledDlcs), [enabledDlcs]);
   const activeBuildingMap = useMemo(() => getActiveBuildingMap(enabledDlcs), [enabledDlcs]);
@@ -472,6 +500,92 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     }));
   };
 
+  // Index enabled plants by output materialId for Critter -> Plant pairing & balancing
+  const plantsByOutputMaterial = useMemo(() => {
+    const map = new Map<string, Array<{ plant: EcoConverterSpec; amountPerCycle: number }>>();
+    for (const p of WIKI_PLANTS) {
+      if (!enabledDlcs.includes(p.dlc)) continue;
+      for (const out of p.outputs) {
+        if (out.amountPerCycle <= 0) continue;
+        const list = map.get(out.materialId) || [];
+        list.push({ plant: p, amountPerCycle: out.amountPerCycle });
+        map.set(out.materialId, list);
+      }
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => b.amountPerCycle - a.amountPerCycle);
+    }
+    return map;
+  }, [enabledDlcs]);
+
+  // Total current output of each material from plants already inside the active module
+  const modulePlantOutputs = useMemo(() => {
+    const outMap: Record<string, number> = {};
+    for (const p of activeModule.plants) {
+      const spec = WIKI_PLANT_MAP[p.plantId];
+      if (!spec || p.count <= 0) continue;
+      const rates = computePlantEffectiveRates(spec, {
+        count: p.count,
+        wild: p.wild,
+        flowerPot: p.flowerPot,
+        critterBoost: p.critterBoost,
+        farmerTouch: p.farmerTouch,
+      });
+      for (const out of rates.outputs) {
+        outMap[out.materialId] = (outMap[out.materialId] || 0) + out.amountPerCycle;
+      }
+    }
+    return outMap;
+  }, [activeModule.plants]);
+
+  const upsertMatchingPlantInModule = (
+    plantId: string,
+    count: number,
+    mode: { wild: boolean; flowerPot?: boolean; keepExistingBoosts?: boolean },
+  ) => {
+    const spec = WIKI_PLANT_MAP[plantId];
+    if (!spec) return;
+    const targetCount = Math.max(1, Math.ceil(count));
+    const wildOnly = isWildOnlyPlant(plantId);
+    const effectiveWild = wildOnly || mode.wild;
+    const effectiveFlowerPot = !effectiveWild && Boolean(mode.flowerPot);
+
+    patchActiveModule((cur) => {
+      const existing = cur.plants.find((p) => p.plantId === plantId);
+      if (existing) {
+        return {
+          ...cur,
+          plants: cur.plants.map((p) =>
+            p.uid === existing.uid
+              ? mode.keepExistingBoosts
+                ? { ...p, count: targetCount }
+                : {
+                    ...p,
+                    count: targetCount,
+                    wild: effectiveWild,
+                    flowerPot: effectiveFlowerPot,
+                    farmerTouch: effectiveWild ? false : p.farmerTouch,
+                  }
+              : p,
+          ),
+        };
+      }
+      return {
+        ...cur,
+        plants: [
+          ...cur.plants,
+          {
+            uid: `up-match-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            plantId,
+            count: targetCount,
+            wild: effectiveWild,
+            flowerPot: effectiveFlowerPot,
+          },
+        ],
+      };
+    });
+  };
+
   const handleQuickAddPlantFromFood = (plantId: string, count: number, wild: boolean) => {
     const spec = WIKI_PLANT_MAP[plantId];
     if (!spec || count <= 0) return;
@@ -558,8 +672,11 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
       count: c.count,
       tameHappy: c.tameHappy,
       aquaticGroomed: c.aquaticGroomed,
+      happinessBonus: c.happinessBonus,
       plantMode: 'domestic',
       eggMode: c.eggMode ?? 'hatch_meat',
+      incubationBoost: c.incubationBoost,
+      seaquineMilkMode: c.seaquineMilkMode,
       processingOptions: c.processingOptions ? { ...c.processingOptions } : undefined,
     }));
     const clonedGeysers = activeModule.geysers.map((g, i) => ({
@@ -590,10 +707,10 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
-            自定义模块工作台（自由设计 · 自动保存）
+            自定义模块工作台
           </h1>
-          <p className="text-xs text-oni-text-muted mt-1">
-            所有模块均由你从零自由搭建：任意组合机器、热力相变/裂解、动物、培育/野生植物与地热调谐间歇泉，实时保存至个人模块库，与关系导图完全互通。
+          <p className="text-xs text-oni-text-muted mt-0.5">
+            自由组合机器、动物、植物与间歇泉，实时核算净收支与电力平衡。
           </p>
         </div>
 
@@ -741,53 +858,43 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         </section>
       )}
 
-      {/* 4-Domain Filter Tabs for MY Custom Modules */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
-        <button
-          type="button"
-          onClick={() => setDomainFilter('all')}
-          className={`text-left rounded-md border px-3 py-2.5 transition-colors ${
-            domainFilter === 'all'
-              ? 'bg-oni-surface border-oni-oxygen text-oni-text-strong'
-              : 'bg-oni-surface-alt border-oni-border text-oni-text-body hover:border-oni-border-strong'
-          }`}
-        >
-          <div className="flex items-center justify-between text-xs font-semibold">
-            <span>我的全部模块</span>
-            <span className="font-mono text-[11px] text-oni-oxygen">
-              {customModules.length}
-            </span>
-          </div>
-          <div className="text-[10px] text-oni-text-subtle mt-0.5 truncate">
-            所有已保存的自定义方案
-          </div>
-        </button>
+      {/* Sleek Single-Line Domain Filter Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1 rounded-md border border-oni-border bg-oni-surface p-1 overflow-x-auto max-w-full">
+          <button
+            type="button"
+            onClick={() => setDomainFilter('all')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              domainFilter === 'all'
+                ? 'bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                : 'text-oni-text-muted hover:text-oni-text-strong'
+            }`}
+          >
+            <span>全部模块</span>
+            <span className="font-mono text-[11px] opacity-80">{customModules.length}</span>
+          </button>
 
-        {MODULE_DOMAIN_META.map((dom) => {
-          const count = customModules.filter((m) => m.domain === dom.id).length;
-          const active = domainFilter === dom.id;
-          return (
-            <button
-              key={dom.id}
-              type="button"
-              onClick={() => setDomainFilter(dom.id)}
-              style={active ? { borderColor: dom.accent } : undefined}
-              className={`text-left rounded-md border px-3 py-2.5 transition-colors ${
-                active
-                  ? 'bg-oni-surface text-oni-text-strong'
-                  : 'bg-oni-surface-alt border-oni-border text-oni-text-body hover:border-oni-border-strong'
-              }`}
-            >
-              <div className="flex items-center justify-between text-xs font-semibold">
-                <span style={{ color: active ? dom.accent : undefined }}>{dom.label}</span>
-                <span className="font-mono text-[11px]" style={{ color: dom.accent }}>
-                  {count}
-                </span>
-              </div>
-              <div className="text-[10px] text-oni-text-subtle mt-0.5 truncate">{dom.desc}</div>
-            </button>
-          );
-        })}
+          {MODULE_DOMAIN_META.map((dom) => {
+            const count = customModules.filter((m) => m.domain === dom.id).length;
+            const active = domainFilter === dom.id;
+            return (
+              <button
+                key={dom.id}
+                type="button"
+                title={dom.desc}
+                onClick={() => setDomainFilter(dom.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-oni-bg text-oni-text-strong font-semibold'
+                    : 'text-oni-text-muted hover:text-oni-text-strong'
+                }`}
+              >
+                <span style={active ? { color: dom.accent } : undefined}>{dom.label}</span>
+                <span className="font-mono text-[11px] opacity-80">{count}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* My Saved Custom Modules Strip */}
@@ -1117,7 +1224,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             </span>
                           )}
                         </div>
-                        {r.vanillaOverrideSummary && (
+                        {showMachineDetails && r.vanillaOverrideSummary && (
                           <div className="text-[10px] text-oni-mod mt-0.5 leading-snug">
                             模组改写：{r.vanillaOverrideSummary}
                           </div>
@@ -1155,15 +1262,17 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               ? `发电 +${Math.abs(r.powerW)}W`
                               : r.powerW === 0
                                 ? '0 W'
-                                : `额定 ${r.powerW}W`}
+                                : detail
+                                  ? `均耗 ${Math.round(detail.avgPowerW)}W`
+                                  : `额定 ${r.powerW}W`}
                           </span>
-                          {detail && r.powerW > 0 && (
+                          {showMachineDetails && detail && r.powerW > 0 && (
                             <span className="text-oni-power">
-                              均值 {Math.round(detail.avgPowerW)}W (范围 {Math.round(detail.minPowerW)}~
+                              (额定 {r.powerW}W · 范围 {Math.round(detail.minPowerW)}~
                               {Math.round(detail.peakPowerW)}W)
                             </span>
                           )}
-                          {detail && r.logisticsSpec && detail.flowSuggestedDutyPct !== null && (
+                          {showMachineDetails && detail && r.logisticsSpec && detail.flowSuggestedDutyPct !== null && (
                             <span className="text-oni-text-muted">
                               · 使用率 {formatDutyPct(detail.effectiveDutyPct)}% (波动{' '}
                               {detail.dutyRangePct[0]}%~{detail.dutyRangePct[1]}%)
@@ -1173,11 +1282,11 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             <span className="text-oni-oxygen">
                               ·{' '}
                               {limMatName
-                                ? `按「${limMatName}」产出自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
-                                : '模块内暂无原料产出 (0%)'}
+                                ? `按「${limMatName}」自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
+                                : '模块内暂无原料 (0%)'}
                             </span>
                           )}
-                          {r.heatKdtu !== 0 && (
+                          {showMachineDetails && r.heatKdtu !== 0 && (
                             <span>
                               ·{' '}
                               {detail && detail.effectiveDutyPct < 99.5
@@ -1190,22 +1299,23 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <input
-                          type="number"
+                        <NumericInput
                           min={1}
                           max={100}
+                          defaultValue={1}
                           value={entry.count}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             patchActiveModule((cur) => ({
                               ...cur,
                               buildings: cur.buildings.map((b) =>
                                 b.instanceId === entry.instanceId
-                                  ? { ...b, count: Math.max(1, Number(e.target.value) || 1) }
+                                  ? { ...b, count: val }
                                   : b,
                               ),
                             }))
                           }
-                          className="w-13 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
+                          ariaLabel={`${r.name}数量`}
+                          className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
                         />
                         <span className="text-oni-text-subtle">台</span>
 
@@ -1255,13 +1365,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           </span>
                         ) : (
                           <>
-                            <input
-                              type="number"
+                            <NumericInput
                               min={0}
                               max={100}
                               step={5}
+                              defaultValue={100}
+                              allowDecimal
                               value={entry.uptimePercent}
-                              onChange={(e) =>
+                              onChange={(val) =>
                                 patchActiveModule((cur) => ({
                                   ...cur,
                                   buildings: cur.buildings.map((b) =>
@@ -1269,16 +1380,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       ? {
                                           ...b,
                                           autoDutyFromFlow: false,
-                                          uptimePercent: Math.max(
-                                            0,
-                                            Math.min(100, Number(e.target.value) || 0),
-                                          ),
+                                          uptimePercent: val,
                                         }
                                       : b,
                                   ),
                                 }))
                               }
-                              className="w-13 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
+                              ariaLabel={`${r.name}稼动率`}
+                              className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
                             />
                             <span className="text-oni-text-subtle">%</span>
                           </>
@@ -1337,7 +1446,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Bug className="w-4 h-4 text-oni-bio" />
-                  <h3 className="text-sm font-semibold text-oni-text-strong">养殖小动物（全 {CRITTERS.length} 种变种）</h3>
+                  <h3 className="text-sm font-semibold text-oni-text-strong">养殖小动物</h3>
                 </div>
                 <span className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
                   {analysis.critterSummary.totalCritters} 只
@@ -1393,7 +1502,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="space-y-0.5">
                             <EntityLabel display={getCritterDisplay(spec)} size="sm" />
-                            <EnvSpecLine spec={getCritterEnvSpec(spec.id)} compact />
+                            {showEnvSpecs && <EnvSpecLine spec={getCritterEnvSpec(spec.id)} compact />}
                             {metrics && (
                               <div className="text-[11px] font-mono tabular-nums text-oni-text-subtle">
                                 {metrics.tilesPerCritter} 格/只 · 共{' '}
@@ -1470,78 +1579,162 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               </button>
                             )}
                             {metrics?.canLayEggs && (
-                              <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-[10px]">
-                                <button
-                                  type="button"
-                                  onClick={() =>
+                              <>
+                                {c.tameHappy && (!spec.isAquatic || c.aquaticGroomed) && (
+                                  <select
+                                    value={metrics.happinessBonus}
+                                    onChange={(e) =>
+                                      patchActiveModule((cur) => ({
+                                        ...cur,
+                                        critters: cur.critters.map((x) =>
+                                          x.uid === c.uid
+                                            ? { ...x, happinessBonus: Number(e.target.value) }
+                                            : x,
+                                        ),
+                                      }))
+                                    }
+                                    aria-label="幸福度加成"
+                                    className="rounded border border-oni-bio/50 bg-oni-bg px-1.5 py-0.5 text-[10px] text-oni-bio"
+                                  >
+                                    {HAPPINESS_BONUS_OPTIONS.map((opt) => (
+                                      <option key={opt.bonus} value={opt.bonus}>
+                                        {opt.shortLabel}
+                                      </option>
+                                    ))}
+                                  </select>
+                                )}
+                                <select
+                                  value={metrics.eggMode}
+                                  onChange={(e) =>
                                     patchActiveModule((cur) => ({
                                       ...cur,
                                       critters: cur.critters.map((x) =>
-                                        x.uid === c.uid ? { ...x, eggMode: 'hatch_meat' } : x,
+                                        x.uid === c.uid
+                                          ? { ...x, eggMode: e.target.value as ResolvedEggOutputMode }
+                                          : x,
                                       ),
                                     }))
                                   }
-                                  className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
-                                    metrics.eggMode === 'hatch_meat'
-                                      ? 'bg-oni-power/20 text-oni-power font-semibold'
-                                      : 'text-oni-text-muted hover:text-oni-text-strong'
+                                  aria-label="蛋处理方式"
+                                  className={`rounded border px-1.5 py-0.5 text-[10px] bg-oni-bg ${
+                                    metrics.drownBlockedWarning
+                                      ? 'border-oni-heat text-oni-heat'
+                                      : metrics.eggMode === 'bin_heat_omelette' ||
+                                          metrics.eggMode === 'crack_grill_omelette'
+                                        ? 'border-oni-bio/60 text-oni-bio'
+                                        : 'border-oni-power/60 text-oni-power'
                                   }`}
                                 >
-                                  孵化产肉
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    patchActiveModule((cur) => ({
-                                      ...cur,
-                                      critters: cur.critters.map((x) =>
-                                        x.uid === c.uid ? { ...x, eggMode: 'crack_egg' } : x,
+                                  <option value="hatch_drown">
+                                    {metrics.lifecycle.canDrown ? '孵化淹死产肉' : '孵化淹死 (水生/两栖无效!)'}
+                                  </option>
+                                  <option value="hatch_starve">孵化饿死产肉</option>
+                                  <option value="bin_heat_omelette">箱子失活+加热煎蛋</option>
+                                  <option value="crack_grill_omelette">敲蛋机+烤炉</option>
+                                </select>
+                                {(showMachineDetails || expandedCritterAdv[c.uid]) && (
+                                  <select
+                                    value={metrics.incubationBoost}
+                                    onChange={(e) =>
+                                      patchActiveModule((cur) => ({
+                                        ...cur,
+                                        critters: cur.critters.map((x) =>
+                                          x.uid === c.uid
+                                            ? {
+                                                ...x,
+                                                incubationBoost: e.target.value as IncubationBoostMode,
+                                              }
+                                            : x,
+                                        ),
+                                      }))
+                                    }
+                                    aria-label="孵化速率"
+                                    className="rounded border border-oni-border bg-oni-bg px-1.5 py-0.5 text-[10px] text-oni-text-body"
+                                  >
+                                    <option value="natural">自然孵 1×</option>
+                                    <option value="cuddle_pip">树鼠 2×</option>
+                                    <option value="incubator_lullaby">摇篮曲 5×</option>
+                                  </select>
+                                )}
+                                {spec.id === 'seaquine' && (
+                                  <select
+                                    value={metrics.seaquineMilkMode}
+                                    onChange={(e) =>
+                                      patchActiveModule((cur) => ({
+                                        ...cur,
+                                        critters: cur.critters.map((x) =>
+                                          x.uid === c.uid
+                                            ? {
+                                                ...x,
+                                                seaquineMilkMode: e.target.value as SeaquineMilkMode,
+                                              }
+                                            : x,
+                                        ),
+                                      }))
+                                    }
+                                    aria-label="海马抽卵素规则"
+                                    className="rounded border border-oni-oxygen/60 bg-oni-bg px-1.5 py-0.5 text-[10px] text-oni-oxygen"
+                                  >
+                                    {(['none', 'sustain_milk', 'full_milk'] as SeaquineMilkMode[]).map(
+                                      (mMode) => (
+                                        <option key={mMode} value={mMode}>
+                                          {getSeaquineMilkModeLabel(mMode)}
+                                        </option>
                                       ),
-                                    }))
-                                  }
-                                  className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
-                                    metrics.eggMode === 'crack_egg'
-                                      ? 'bg-oni-bio/20 text-oni-bio font-semibold'
-                                      : 'text-oni-text-muted hover:text-oni-text-strong'
-                                  }`}
-                                >
-                                  直接打蛋
-                                </button>
-                              </div>
+                                    )}
+                                  </select>
+                                )}
+                              </>
                             )}
-                            {metrics && metrics.eggShellKgPerCycle > 0 && (
+                            {(showMachineDetails || expandedCritterAdv[c.uid]) &&
+                              metrics &&
+                              metrics.eggShellKgPerCycle > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    patchActiveModule((cur) => ({
+                                      ...cur,
+                                      critters: cur.critters.map((x) => {
+                                        if (x.uid !== c.uid) return x;
+                                        const nextOpts = { ...(x.processingOptions || {}) };
+                                        if (nextOpts.egg_shell === 'egg_shell_to_lime') {
+                                          delete nextOpts.egg_shell;
+                                        } else {
+                                          nextOpts.egg_shell = 'egg_shell_to_lime';
+                                        }
+                                        return { ...x, processingOptions: nextOpts };
+                                      }),
+                                    }))
+                                  }
+                                  className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap shrink-0 ${
+                                    c.processingOptions?.egg_shell === 'egg_shell_to_lime'
+                                      ? 'border-oni-oxygen/60 bg-oni-oxygen/15 text-oni-oxygen'
+                                      : 'border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                                  }`}
+                                >
+                                  {c.processingOptions?.egg_shell === 'egg_shell_to_lime'
+                                    ? '蛋壳→石灰'
+                                    : '蛋壳磨石灰'}
+                                </button>
+                              )}
+                            {!showMachineDetails && (
                               <button
                                 type="button"
                                 onClick={() =>
-                                  patchActiveModule((cur) => ({
-                                    ...cur,
-                                    critters: cur.critters.map((x) => {
-                                      if (x.uid !== c.uid) return x;
-                                      const nextOpts = { ...(x.processingOptions || {}) };
-                                      if (nextOpts.egg_shell === 'egg_shell_to_lime') {
-                                        delete nextOpts.egg_shell;
-                                      } else {
-                                        nextOpts.egg_shell = 'egg_shell_to_lime';
-                                      }
-                                      return { ...x, processingOptions: nextOpts };
-                                    }),
+                                  setExpandedCritterAdv((prev) => ({
+                                    ...prev,
+                                    [c.uid]: !prev[c.uid],
                                   }))
                                 }
-                                className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap shrink-0 ${
-                                  c.processingOptions?.egg_shell === 'egg_shell_to_lime'
-                                    ? 'border-oni-oxygen/60 bg-oni-oxygen/15 text-oni-oxygen'
-                                    : 'border-oni-border text-oni-text-muted hover:text-oni-text-strong'
-                                }`}
+                                className="px-1.5 py-0.5 rounded border border-oni-border text-[10px] text-oni-text-subtle hover:text-oni-text-strong whitespace-nowrap shrink-0"
                               >
-                                {c.processingOptions?.egg_shell === 'egg_shell_to_lime'
-                                  ? '蛋壳→石灰'
-                                  : '蛋壳磨石灰'}
+                                {expandedCritterAdv[c.uid] ? '收起高级' : '孵化/加工/配套 ▾'}
                               </button>
                             )}
                           </div>
 
                           {/* Critter-specific byproduct processing options */}
-                          {(() => {
+                          {(showMachineDetails || expandedCritterAdv[c.uid]) && (() => {
                             const procRes = analysis.critterSummary.perCritterProcessing[c.uid];
                             const specificGroups = (procRes?.processableGroups || []).filter(
                               (g) => g.inputMaterialId !== 'egg_shell',
@@ -1618,31 +1811,330 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             );
                           })()}
 
+                          {/* Critter -> Plant Pairing & One-Click Balancing (mirrors RanchingModule) */}
+                          {(showMachineDetails || expandedCritterAdv[c.uid]) && (() => {
+                            const diet = spec.diets.find((d) => d.id === c.dietId) || spec.diets[0];
+                            if (!diet) return null;
+                            const mult = computeCritterMetabolismMult(
+                              spec.isAquatic,
+                              c.tameHappy,
+                              c.aquaticGroomed,
+                            );
+                            const feedMatId = diet.input?.materialId;
+                            const feedRequired = diet.input
+                              ? diet.input.amountPerCycle * c.count * mult
+                              : 0;
+                            const plantSuppliers = feedMatId
+                              ? plantsByOutputMaterial.get(feedMatId) || []
+                              : [];
+                            const chosenSupplierId = selectedSupplierByCritter[c.uid];
+                            const activeSupplier =
+                              plantSuppliers.find((s) => s.plant.id === chosenSupplierId) ||
+                              plantSuppliers[0];
+
+                            const hasHarvestPairing =
+                              Boolean(activeSupplier && feedMatId && feedRequired > 0);
+                            const hasLivePlant = Boolean(diet.livePlant);
+                            if (!hasHarvestPairing && !hasLivePlant) return null;
+
+                            const shortPlantName = (name: string) => name.split('(')[0].trim();
+
+                            return (
+                              <div className="space-y-1.5">
+                                {hasHarvestPairing && activeSupplier && feedMatId && (() => {
+                                  const supPlant = activeSupplier.plant;
+                                  const supWildOnly = isWildOnlyPlant(supPlant.id);
+                                  const supCanPot = canPlantUseFlowerPot(supPlant);
+                                  const exactDomestic = feedRequired / activeSupplier.amountPerCycle;
+                                  const exactWild = supWildOnly
+                                    ? exactDomestic
+                                    : feedRequired / (activeSupplier.amountPerCycle * 0.25);
+                                  const currentPlantedSupply = modulePlantOutputs[feedMatId] || 0;
+                                  const gap = feedRequired - currentPlantedSupply;
+                                  const isBalanced = gap <= 1e-3;
+
+                                  const existingModPlant = activeModule.plants.find(
+                                    (mp) => mp.plantId === supPlant.id,
+                                  );
+                                  const existingPerPlantRate = existingModPlant
+                                    ? computePlantEffectiveRates(supPlant, {
+                                        count: 1,
+                                        wild: existingModPlant.wild,
+                                        flowerPot: existingModPlant.flowerPot,
+                                        critterBoost: existingModPlant.critterBoost,
+                                        farmerTouch: existingModPlant.farmerTouch,
+                                      }).outputs.find((o) => o.materialId === feedMatId)
+                                        ?.amountPerCycle || 0
+                                    : 0;
+                                  const existingHasCustomRate =
+                                    Boolean(existingModPlant) &&
+                                    existingPerPlantRate > 0 &&
+                                    Math.abs(existingPerPlantRate - activeSupplier.amountPerCycle) >
+                                      1e-4 &&
+                                    Math.abs(
+                                      existingPerPlantRate - activeSupplier.amountPerCycle * 0.25,
+                                    ) > 1e-4;
+                                  const exactExistingBoosted =
+                                    existingHasCustomRate && existingPerPlantRate > 0
+                                      ? feedRequired / existingPerPlantRate
+                                      : 0;
+
+                                  return (
+                                    <div className="rounded border border-oni-border bg-oni-surface-alt p-2 space-y-1.5 text-[10px]">
+                                      <div className="flex flex-wrap items-center gap-1.5 text-oni-text-body">
+                                        <Sprout className="w-3 h-3 text-oni-bio shrink-0" />
+                                        <span>
+                                          配套种植：耗{' '}
+                                          <strong className="text-oni-text-strong">
+                                            {MATERIAL_MAP[feedMatId]?.name || feedMatId}
+                                          </strong>{' '}
+                                          <span className="font-mono text-oni-warm tabular-nums">
+                                            {formatRate(feedRequired, feedMatId, timeUnit)}
+                                          </span>
+                                        </span>
+                                        {plantSuppliers.length > 1 ? (
+                                          <select
+                                            value={supPlant.id}
+                                            onChange={(e) =>
+                                              setSelectedSupplierByCritter((prev) => ({
+                                                ...prev,
+                                                [c.uid]: e.target.value,
+                                              }))
+                                            }
+                                            aria-label="选择配套产料植物"
+                                            className="rounded border border-oni-border bg-oni-bg px-1 py-0.5 text-[10px] text-oni-bio focus:outline-none"
+                                          >
+                                            {plantSuppliers.map((sup) => (
+                                              <option key={sup.plant.id} value={sup.plant.id}>
+                                                {shortPlantName(sup.plant.name)} (
+                                                {formatRate(sup.amountPerCycle, feedMatId, timeUnit)}
+                                                /株)
+                                              </option>
+                                            ))}
+                                          </select>
+                                        ) : (
+                                          <span className="text-oni-bio font-semibold">
+                                            ← {shortPlantName(supPlant.name)} (
+                                            {formatRate(
+                                              activeSupplier.amountPerCycle,
+                                              feedMatId,
+                                              timeUnit,
+                                            )}
+                                            /株)
+                                          </span>
+                                        )}
+                                        {currentPlantedSupply > 0 && (
+                                          <span
+                                            className={`font-mono tabular-nums ${
+                                              isBalanced ? 'text-oni-bio' : 'text-oni-power'
+                                            }`}
+                                          >
+                                            · 模块已产{' '}
+                                            {formatRate(currentPlantedSupply, feedMatId, timeUnit)}
+                                            {isBalanced
+                                              ? ' (已配平)'
+                                              : ` (缺 ${formatRate(gap, feedMatId, timeUnit)})`}
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-oni-border">
+                                        <div className="font-mono tabular-nums text-oni-text-muted">
+                                          {supWildOnly ? (
+                                            <>
+                                              仅野生精确需{' '}
+                                              <strong className="text-oni-power">
+                                                {exactDomestic.toFixed(2)}
+                                              </strong>{' '}
+                                              株 (建 {Math.ceil(exactDomestic)} 株)
+                                            </>
+                                          ) : (
+                                            <>
+                                              培育{' '}
+                                              <strong className="text-oni-bio">
+                                                {exactDomestic.toFixed(2)}
+                                              </strong>{' '}
+                                              株 (建 {Math.ceil(exactDomestic)}) / 野生{' '}
+                                              <strong className="text-oni-oxygen">
+                                                {exactWild.toFixed(2)}
+                                              </strong>{' '}
+                                              株 (建 {Math.ceil(exactWild)})
+                                            </>
+                                          )}
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-1 shrink-0">
+                                          {supWildOnly ? (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                upsertMatchingPlantInModule(
+                                                  supPlant.id,
+                                                  Math.ceil(exactDomestic),
+                                                  { wild: true },
+                                                )
+                                              }
+                                              className="px-1.5 py-0.5 rounded bg-oni-power/15 border border-oni-power/50 text-oni-power hover:bg-oni-power/25 font-medium whitespace-nowrap transition-colors"
+                                            >
+                                              + 配齐野生 ({Math.ceil(exactDomestic)}株)
+                                            </button>
+                                          ) : (
+                                            <>
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  upsertMatchingPlantInModule(
+                                                    supPlant.id,
+                                                    Math.ceil(exactDomestic),
+                                                    { wild: false, flowerPot: false },
+                                                  )
+                                                }
+                                                className="px-1.5 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-oni-bio hover:bg-oni-bio/25 font-medium whitespace-nowrap transition-colors"
+                                              >
+                                                + 配齐培育 ({Math.ceil(exactDomestic)}株)
+                                              </button>
+                                              {supCanPot && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    upsertMatchingPlantInModule(
+                                                      supPlant.id,
+                                                      Math.ceil(exactDomestic),
+                                                      { wild: false, flowerPot: true },
+                                                    )
+                                                  }
+                                                  title="以花盆白嫖模式加入模块（免固体肥料且保持 100% 生长速度）"
+                                                  className="px-1.5 py-0.5 rounded bg-oni-teal/15 border border-oni-teal/50 text-oni-teal hover:bg-oni-teal/25 font-medium whitespace-nowrap transition-colors"
+                                                >
+                                                  + 花盆白嫖 ({Math.ceil(exactDomestic)}株)
+                                                </button>
+                                              )}
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  upsertMatchingPlantInModule(
+                                                    supPlant.id,
+                                                    Math.ceil(exactWild),
+                                                    { wild: true, flowerPot: false },
+                                                  )
+                                                }
+                                                className="px-1.5 py-0.5 rounded bg-oni-oxygen/10 border border-oni-oxygen/45 text-oni-oxygen hover:bg-oni-oxygen/20 font-medium whitespace-nowrap transition-colors"
+                                              >
+                                                + 野生 ({Math.ceil(exactWild)}株)
+                                              </button>
+                                            </>
+                                          )}
+                                          {existingHasCustomRate && exactExistingBoosted > 0 && (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                upsertMatchingPlantInModule(
+                                                  supPlant.id,
+                                                  Math.ceil(exactExistingBoosted),
+                                                  { wild: false, keepExistingBoosts: true },
+                                                )
+                                              }
+                                              title="保留该植物当前的花盆/授粉/微肥加成并自动调整株数至刚好满足本群消耗"
+                                              className="px-1.5 py-0.5 rounded bg-oni-power/15 border border-oni-power/50 text-oni-power hover:bg-oni-power/25 font-medium whitespace-nowrap transition-colors"
+                                            >
+                                              按当前加成配平 ({Math.ceil(exactExistingBoosted)}株)
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+
+                                {hasLivePlant && diet.livePlant && (
+                                  <div className="rounded border border-oni-border bg-oni-surface-alt px-2 py-1.5 text-[10px] text-oni-text-body flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                                    <span className="inline-flex items-center gap-1 text-oni-bio font-medium">
+                                      <Sprout className="w-3 h-3 shrink-0" />
+                                      畜舍活体直啃：{diet.livePlant.plantName}
+                                    </span>
+                                    <span className="font-mono tabular-nums text-oni-text-muted">
+                                      培育需{' '}
+                                      <strong className="text-oni-bio">
+                                        {(diet.livePlant.domesticPerCritter * c.count * mult).toFixed(1)}
+                                      </strong>{' '}
+                                      株 (建{' '}
+                                      {Math.ceil(diet.livePlant.domesticPerCritter * c.count * mult)}) ·
+                                      野生需{' '}
+                                      <strong className="text-oni-oxygen">
+                                        {(diet.livePlant.wildPerCritter * c.count * mult).toFixed(1)}
+                                      </strong>{' '}
+                                      株 (建{' '}
+                                      {Math.ceil(diet.livePlant.wildPerCritter * c.count * mult)})
+                                    </span>
+                                    {diet.livePlant.plantFertilizer && (
+                                      <span className="font-mono tabular-nums text-oni-warm">
+                                        培育施肥{' '}
+                                        {MATERIAL_MAP[diet.livePlant.plantFertilizer.materialId]
+                                          ?.name || diet.livePlant.plantFertilizer.materialId}{' '}
+                                        {formatRate(
+                                          diet.livePlant.plantFertilizer.amountPerCycle *
+                                            Math.ceil(
+                                              diet.livePlant.domesticPerCritter * c.count * mult,
+                                            ),
+                                          diet.livePlant.plantFertilizer.materialId,
+                                          timeUnit,
+                                        )}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
+
                           {metrics && (
                             <div className="text-[10px] font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2.5 gap-y-0.5">
-                              {metrics.canLayEggs && metrics.eggMode === 'hatch_meat' && (
-                                <>
-                                  {metrics.meatKgPerCycle > 0 && (
-                                    <span className="text-oni-power">
-                                      +孵化{MATERIAL_MAP[metrics.meatMaterialId]?.name || '肉'} {metrics.meatKgPerCycle.toFixed(2)} kg
+                              {metrics.canLayEggs &&
+                                metrics.eggMode !== 'bin_heat_omelette' &&
+                                metrics.eggMode !== 'crack_grill_omelette' && (
+                                  <>
+                                    {metrics.meatKgPerCycle > 0 && (
+                                      <span className="text-oni-power">
+                                        +{getEggModeShortLabel(metrics.eggMode)}({MATERIAL_MAP[metrics.meatMaterialId]?.name || '肉'}) {metrics.meatKgPerCycle.toFixed(2)} kg
+                                      </span>
+                                    )}
+                                  </>
+                                )}
+                              {metrics.canLayEggs &&
+                                (metrics.eggMode === 'bin_heat_omelette' ||
+                                  metrics.eggMode === 'crack_grill_omelette') && (
+                                  <>
+                                    <span className="text-oni-bio">
+                                      +{metrics.eggMode === 'bin_heat_omelette' ? '箱子失活生蛋' : '敲蛋生蛋'} {metrics.rawEggKgPerCycle.toFixed(2)} kg
                                     </span>
-                                  )}
-                                  <span className="text-oni-text-subtle">
-                                    (若打蛋: +{metrics.crackRawEggKgPerCycle.toFixed(2)} kg生蛋)
-                                  </span>
-                                </>
+                                    {metrics.meatKgPerCycle > 0 && (
+                                      <span className="text-oni-power">
+                                        +老死补种肉 {metrics.meatKgPerCycle.toFixed(2)} kg
+                                      </span>
+                                    )}
+                                  </>
+                                )}
+                              {metrics.canLayEggs && (
+                                <span className="text-oni-text-subtle">
+                                  幸福+{metrics.totalHappiness} ({metrics.adultFertilityPctPerCycle.toFixed(0)}%/c)
+                                </span>
                               )}
-                              {metrics.canLayEggs && metrics.eggMode === 'crack_egg' && (
-                                <>
-                                  <span className="text-oni-bio">
-                                    +敲蛋生蛋 {metrics.rawEggKgPerCycle.toFixed(2)} kg
-                                  </span>
-                                  {metrics.hatchMeatKgPerCycle > 0 && (
-                                    <span className="text-oni-text-subtle">
-                                      (若孵化: +{metrics.hatchMeatKgPerCycle.toFixed(2)} kg肉)
-                                    </span>
-                                  )}
-                                </>
+                              {metrics.starvationPassiveOutput && (
+                                <span className="text-oni-bio">
+                                  散养区≈{Math.round(metrics.starvationTotalPeakCount)}只 (含散养
+                                  {MATERIAL_MAP[metrics.starvationPassiveOutput.materialId]?.name ||
+                                    metrics.starvationPassiveOutput.materialId}{' '}
+                                  +{metrics.starvationPassiveOutput.amountPerCycle.toFixed(0)}kg)
+                                </span>
+                              )}
+                              {metrics.startup.steadyStateCycle !== null && (
+                                <span className="text-oni-oxygen">
+                                  单蛋稳态 c{metrics.startup.steadyStateCycle}
+                                </span>
+                              )}
+                              {metrics.drownBlockedWarning && (
+                                <span className="text-oni-heat font-sans font-semibold">
+                                  ⚠ 不可淹死，请改用饿死或煎蛋
+                                </span>
                               )}
                               {(analysis.critterSummary.perCritterProcessing[c.uid]?.extraInputs || []).map(
                                 (inp, idx) => (
@@ -1667,22 +2159,21 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <input
-                            type="number"
+                          <NumericInput
                             min={1}
                             max={200}
+                            defaultValue={1}
                             value={c.count}
-                            onChange={(e) =>
+                            onChange={(val) =>
                               patchActiveModule((cur) => ({
                                 ...cur,
                                 critters: cur.critters.map((x) =>
-                                  x.uid === c.uid
-                                    ? { ...x, count: Math.max(1, Number(e.target.value) || 1) }
-                                    : x,
+                                  x.uid === c.uid ? { ...x, count: val } : x,
                                 ),
                               }))
                             }
-                            className="w-13 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
+                            ariaLabel={`${spec.name}数量`}
+                            className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
                           />
                           <span className="text-oni-text-subtle">只</span>
                           <button
@@ -1710,7 +2201,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Sprout className="w-4 h-4 text-oni-teal" />
-                  <h3 className="text-sm font-semibold text-oni-text-strong">种植植物（全 {WIKI_PLANTS.length} 种 · 培育 / 野生）</h3>
+                  <h3 className="text-sm font-semibold text-oni-text-strong">种植植物</h3>
                 </div>
                 <span className="text-[11px] font-mono text-oni-text-subtle">
                   {activeModule.plants.reduce((s, p) => s + p.count, 0)} 株
@@ -1752,60 +2243,132 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   {activeModule.plants.map((p) => {
                     const spec = WIKI_PLANT_MAP[p.plantId];
                     if (!spec) return null;
-                    const wildOnly = isWildOnlyPlant(p.plantId);
+                    const rates = computePlantEffectiveRates(spec, {
+                      count: p.count,
+                      wild: p.wild,
+                      flowerPot: p.flowerPot,
+                      critterBoost: p.critterBoost,
+                      farmerTouch: p.farmerTouch,
+                    });
+                    const speedPct = Math.round(rates.growthSpeedFraction * 100);
+                    const patchThisPlant = (patch: Partial<ModulePlantItem>) =>
+                      patchActiveModule((cur) => ({
+                        ...cur,
+                        plants: cur.plants.map((x) => (x.uid === p.uid ? { ...x, ...patch } : x)),
+                      }));
+
                     return (
                       <div
                         key={p.uid}
                         className="py-2 flex flex-wrap items-start justify-between gap-2 text-xs"
                       >
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex items-center gap-2 flex-wrap">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <EntityLabel display={getPlantDisplay(spec)} size="sm" />
-                            {wildOnly ? (
+                            {rates.wildOnly ? (
                               <span className="text-[10px] font-medium text-oni-power whitespace-nowrap shrink-0">
                                 仅野生采集 · 零肥零水
                               </span>
                             ) : (
+                              <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-[10px]">
+                                <button
+                                  type="button"
+                                  onClick={() => patchThisPlant({ wild: false, flowerPot: false })}
+                                  className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
+                                    !rates.effectiveWild && !rates.effectiveFlowerPot
+                                      ? 'bg-oni-bio/20 text-oni-bio font-medium'
+                                      : 'text-oni-text-muted hover:text-oni-text-strong'
+                                  }`}
+                                >
+                                  培育
+                                </button>
+                                {rates.canFlowerPot && (
+                                  <button
+                                    type="button"
+                                    onClick={() => patchThisPlant({ wild: false, flowerPot: true })}
+                                    title="花盆白嫖：免固体肥料且保持 100% 培育生长速度"
+                                    className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
+                                      rates.effectiveFlowerPot
+                                        ? 'bg-oni-teal/20 text-oni-teal font-medium'
+                                        : 'text-oni-text-muted hover:text-oni-text-strong'
+                                    }`}
+                                  >
+                                    花盆白嫖
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    patchThisPlant({
+                                      wild: true,
+                                      flowerPot: false,
+                                      farmerTouch: false,
+                                    })
+                                  }
+                                  className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
+                                    rates.effectiveWild
+                                      ? 'bg-oni-oxygen/20 text-oni-oxygen font-medium'
+                                      : 'text-oni-text-muted hover:text-oni-text-strong'
+                                  }`}
+                                >
+                                  野生25%
+                                </button>
+                              </div>
+                            )}
+
+                            <select
+                              value={rates.critterBoost}
+                              onChange={(e) =>
+                                patchThisPlant({
+                                  critterBoost: e.target.value as PlantCritterBoost,
+                                })
+                              }
+                              aria-label={`${spec.name}授粉加速`}
+                              className="rounded border border-oni-border bg-oni-bg px-1.5 py-0.5 text-[10px] text-oni-text-strong focus:outline-none focus:border-oni-bio"
+                            >
+                              {PLANT_CRITTER_BOOST_OPTIONS.map((opt) => (
+                                <option key={opt.id} value={opt.id}>
+                                  {opt.shortLabel}
+                                </option>
+                              ))}
+                            </select>
+
+                            {!rates.effectiveWild && (
                               <button
                                 type="button"
                                 onClick={() =>
-                                  patchActiveModule((cur) => ({
-                                    ...cur,
-                                    plants: cur.plants.map((x) =>
-                                      x.uid === p.uid ? { ...x, wild: !x.wild } : x,
-                                    ),
-                                  }))
+                                  patchThisPlant({ farmerTouch: !rates.effectiveFarmerTouch })
                                 }
+                                title="农业站微肥：+100% 生长速度，消耗 5 kg/周期 肥料"
                                 className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap shrink-0 ${
-                                  p.wild
-                                    ? 'border-oni-power/60 bg-oni-power/15 text-oni-power'
-                                    : 'border-oni-teal/60 bg-oni-teal/15 text-oni-teal'
+                                  rates.effectiveFarmerTouch
+                                    ? 'border-oni-power/60 bg-oni-power/15 text-oni-power font-medium'
+                                    : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
                                 }`}
                               >
-                                {p.wild ? '野生 (0肥 · 25%产)' : '培育 (100%)'}
+                                微肥+100%
                               </button>
                             )}
+
+                            {(speedPct !== (rates.effectiveWild ? 25 : 100) ||
+                              rates.effectiveFlowerPot) && (
+                              <span className="font-mono text-[10px] text-oni-bio tabular-nums whitespace-nowrap shrink-0">
+                                {speedPct}%
+                              </span>
+                            )}
                           </div>
-                          <EnvSpecLine spec={getPlantEnvSpec(p.plantId)} compact />
+                          {showEnvSpecs && <EnvSpecLine spec={getPlantEnvSpec(p.plantId)} compact />}
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <input
-                            type="number"
+                          <NumericInput
                             min={1}
                             max={500}
+                            defaultValue={1}
                             value={p.count}
-                            onChange={(e) =>
-                              patchActiveModule((cur) => ({
-                                ...cur,
-                                plants: cur.plants.map((x) =>
-                                  x.uid === p.uid
-                                    ? { ...x, count: Math.max(1, Number(e.target.value) || 1) }
-                                    : x,
-                                ),
-                              }))
-                            }
-                            className="w-13 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
+                            onChange={(val) => patchThisPlant({ count: val })}
+                            ariaLabel={`${spec.name}株数`}
+                            className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
                           />
                           <span className="text-oni-text-subtle">株</span>
                           <button
@@ -1835,7 +2398,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               <div className="flex items-center gap-2">
                 <Droplets className="w-4 h-4 text-oni-mod" />
                 <h2 className="text-sm font-semibold text-oni-text-strong">
-                  间歇泉 / 火山供源（支持地热调谐 0~5 台）
+                  间歇泉 / 火山供源
                 </h2>
               </div>
               <span className="text-[11px] font-mono text-oni-text-subtle">
@@ -1996,22 +2559,21 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             </option>
                           ))}
                         </select>
-                        <input
-                          type="number"
+                        <NumericInput
                           min={1}
                           max={20}
+                          defaultValue={1}
                           value={g.count}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             patchActiveModule((cur) => ({
                               ...cur,
                               geysers: cur.geysers.map((x) =>
-                                x.instanceId === g.instanceId
-                                  ? { ...x, count: Math.max(1, Number(e.target.value) || 1) }
-                                  : x,
+                                x.instanceId === g.instanceId ? { ...x, count: val } : x,
                               ),
                             }))
                           }
-                          className="w-12 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
+                          ariaLabel={`${g.customLabel}座数`}
+                          className="w-13 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
                         />
                         <span className="text-oni-text-subtle">座</span>
                         <button
@@ -2131,172 +2693,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             </section>
           ) : (
             <>
-              {/* Logistics & Utility Auto-Estimator Panel (Utilization % & Power Range) */}
-              {analysis.logistics.channels.some((c) => c.status !== 'not_needed') && (
-                <section className="rounded-md border border-oni-oxygen/35 bg-oni-surface p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Truck className="w-4 h-4 text-oni-oxygen shrink-0" />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-sm font-semibold text-oni-text-strong">
-                            配套传输机器预估（气泵 / 水泵 / 运载器 / 清扫器使用率与耗电范围）
-                          </h3>
-                          {hideTransportPanel && (
-                            <span className="text-[11px] font-mono tabular-nums text-oni-text-muted">
-                              · 已隐藏 · 含传输均 {Math.round(analysis.logistics.totalWithRecAvgConsumedW)}W / 峰 {Math.round(analysis.logistics.totalWithRecPeakConsumedW)}W
-                            </span>
-                          )}
-                        </div>
-                        {!hideTransportPanel && (
-                          <p className="text-[11px] text-oni-text-muted font-mono tabular-nums">
-                            本模块总传输量：气 {formatRate(analysis.logistics.gasFlowKgPerCycle, 'oxygen', timeUnit)} · 液{' '}
-                            {formatRate(analysis.logistics.liquidFlowKgPerCycle, 'water', timeUnit)} · 固{' '}
-                            {formatRate(analysis.logistics.solidTotalKgPerCycle, 'coal', timeUnit)}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      {!hideTransportPanel && analysis.logistics.hasMissingOrUnderpowered && (
-                        <button
-                          type="button"
-                          onClick={handleAddMissingLogistics}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          一键补齐推荐传输设备
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setHideTransportPanel((v) => !v)}
-                        title={hideTransportPanel ? '展开配套传输机器预估' : '隐藏配套传输机器预估'}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong transition-colors whitespace-nowrap shrink-0"
-                      >
-                        {hideTransportPanel ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                        <span>{hideTransportPanel ? '展开' : '隐藏'}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {!hideTransportPanel && (
-                    <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {analysis.logistics.channels
-                      .filter((c) => c.status !== 'not_needed')
-                      .map((ch) => {
-                        const recBld = activeBuildingMap[ch.recommendedBuildingId];
-                        const clampedBar = Math.min(100, Math.max(0, ch.estimatedDutyPct));
-                        const statusColor =
-                          ch.status === 'ok'
-                            ? '#00E676'
-                            : ch.status === 'underpowered'
-                              ? '#FF4B4B'
-                              : '#FFD600';
-                        const statusText =
-                          ch.status === 'ok'
-                            ? `已配 ${ch.installedCount} 台`
-                            : ch.status === 'underpowered'
-                              ? `已配 ${ch.installedCount} 台 · 运力不足 (+${ch.missingCount})`
-                              : `未配 · 推荐 ${ch.recommendedCount} 台`;
-                        return (
-                          <div
-                            key={ch.id}
-                            className="rounded border border-oni-border bg-oni-bg p-3 space-y-1.5"
-                          >
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="font-semibold text-oni-text-strong">{ch.label}</span>
-                              <span
-                                className="text-[10px] font-mono font-semibold"
-                                style={{ color: statusColor }}
-                              >
-                                {statusText}
-                              </span>
-                            </div>
-
-                            <div className="text-[11px] text-oni-text-muted flex flex-wrap items-center justify-between gap-1">
-                              <span>
-                                推荐：<strong className="text-oni-text-strong">{ch.recommendedCount}× {recBld?.name}</strong>
-                              </span>
-                              <span className="font-mono text-oni-oxygen tabular-nums">
-                                流量 {formatRate(ch.flowKgPerCycle, ch.topMaterials[0]?.materialId || 'water', timeUnit)}
-                              </span>
-                            </div>
-
-                            {/* Duty Cycle Progress Bar */}
-                            <div className="space-y-1">
-                              <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
-                                <span className="text-oni-text-muted inline-flex items-center gap-1">
-                                  <Gauge className="w-3 h-3 text-oni-oxygen" />
-                                  预估使用率：
-                                  <strong
-                                    className={
-                                      ch.estimatedDutyPct > 100
-                                        ? 'text-oni-heat'
-                                        : 'text-oni-text-strong'
-                                    }
-                                  >
-                                    {ch.estimatedDutyPct.toFixed(1)}%
-                                  </strong>
-                                </span>
-                                <span className="text-oni-text-subtle">
-                                  波动 {ch.dutyRangePct[0]}%~{ch.dutyRangePct[1]}%
-                                </span>
-                              </div>
-                              <div className="h-1.5 rounded bg-oni-border overflow-hidden">
-                                <div
-                                  className="h-full transition-all"
-                                  style={{
-                                    width: `${clampedBar}%`,
-                                    backgroundColor:
-                                      ch.estimatedDutyPct > 100 ? '#FF4B4B' : '#00D2FF',
-                                  }}
-                                />
-                              </div>
-                            </div>
-
-                            <div className="flex items-center justify-between text-[11px] font-mono tabular-nums pt-0.5">
-                              <span className="text-oni-power">
-                                均耗 {Math.round(ch.avgPowerW)} W
-                              </span>
-                              <span className="text-oni-text-muted">
-                                耗电范围 0 ~ {Math.round(ch.peakPowerW)} W
-                              </span>
-                            </div>
-
-                            {ch.topMaterials.length > 0 && (
-                              <div className="text-[10px] text-oni-text-subtle truncate">
-                                主要介质：
-                                {ch.topMaterials
-                                  .map((tm) => MATERIAL_MAP[tm.materialId]?.name || tm.materialId)
-                                  .join('、')}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                  </div>
-
-                  {analysis.logistics.hasMissingOrUnderpowered && (
-                    <div className="rounded border border-oni-power/30 bg-oni-power/8 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
-                      <span className="text-oni-power">
-                        若补齐全部推荐传输设备：额外均耗 +{Math.round(analysis.logistics.missingExtraAvgW)} W · 额外峰值 +
-                        {Math.round(analysis.logistics.missingExtraPeakW)} W
-                      </span>
-                      <span className="text-oni-text-strong">
-                        含传输总耗电范围：均 {Math.round(analysis.logistics.totalWithRecAvgConsumedW)} W / 峰{' '}
-                        {Math.round(analysis.logistics.totalWithRecPeakConsumedW)} W
-                      </span>
-                    </div>
-                  )}
-                    </>
-                  )}
-                </section>
-              )}
-
-              {/* Net Inputs vs Net Outputs + Internal Flows */}
+              {/* PRIORITY 1: Net Inputs vs Net Outputs + Internal Flows (Always First!) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="rounded-md border border-oni-heat/30 bg-oni-surface p-3.5">
                   <div className="text-xs font-semibold text-oni-heat mb-2">
@@ -2361,7 +2758,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 </div>
               )}
 
-              {/* Critter Space & Downstream Food Processing Chain (when module includes critters) */}
+              {/* PRIORITY 2 (Optional / Collapsible): Critter Summary & Food Processing */}
               {analysis.critterSummary.totalCritters > 0 && (
                 <div className="space-y-3">
                   <div className="rounded-md border border-oni-border bg-oni-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -2393,99 +2790,273 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 </div>
               )}
 
-              {/* Full I/O Material Table */}
-              <section className="rounded-md border border-oni-border bg-oni-surface overflow-hidden">
-                <div className="px-4 py-3 border-b border-oni-border flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-oni-text-strong">全链路物质收支明细</h3>
-                  <span className="text-[11px] font-mono text-oni-text-subtle">
-                    单位：{timeUnit === 'kg_per_cycle' ? 'kg/周期' : 'g/秒'}
-                  </span>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="border-b border-oni-border bg-oni-surface-alt text-[11px] text-oni-text-muted">
-                        <th className="py-2 px-4">物质</th>
-                        <th className="py-2 px-3 text-right">总消耗</th>
-                        <th className="py-2 px-3 text-right">总产出</th>
-                        <th className="py-2 px-4 text-right">净流量</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-oni-border font-mono tabular-nums">
-                      {analysis.allRows.map((r) => (
-                        <tr key={r.materialId} className="hover:bg-oni-surface-hover">
-                          <td className="py-2 px-4 font-sans text-oni-text-strong">
-                            {MATERIAL_MAP[r.materialId]?.name || r.materialId}
-                          </td>
-                          <td className="py-2 px-3 text-right text-oni-text-body">
-                            {r.consumed > 0 ? formatRate(r.consumed, r.materialId, timeUnit) : '—'}
-                          </td>
-                          <td className="py-2 px-3 text-right text-oni-bio">
-                            {r.produced > 0 ? formatRate(r.produced, r.materialId, timeUnit) : '—'}
-                          </td>
-                          <td
-                            className={`py-2 px-4 text-right font-semibold ${
-                              r.net < -0.001
-                                ? 'text-oni-heat'
-                                : r.net > 0.001
-                                  ? 'text-oni-bio'
-                                  : 'text-oni-text-muted'
-                            }`}
-                          >
-                            {formatRate(r.net, r.materialId, timeUnit, true)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-
-              {/* Construction BOM */}
-              {analysis.bom.length > 0 && (
-                <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <Package className="w-4 h-4 text-oni-oxygen" />
-                      <h3 className="text-sm font-semibold text-oni-text-strong">建造材料总清单 (BOM)</h3>
+              {/* OPTIONAL: Logistics & Utility Auto-Estimator Panel */}
+              {analysis.logistics.channels.some((c) => c.status !== 'not_needed') && (
+                <section className="rounded-md border border-oni-border bg-oni-surface p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Truck className="w-4 h-4 text-oni-oxygen shrink-0" />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-xs font-semibold text-oni-text-strong">
+                            配套传输机器预估（气泵/水泵/清扫器）
+                          </h3>
+                          {hideTransportPanel && (
+                            <span className="text-[11px] font-mono tabular-nums text-oni-text-muted">
+                              · 含传输均 {Math.round(analysis.logistics.totalWithRecAvgConsumedW)}W / 峰 {Math.round(analysis.logistics.totalWithRecPeakConsumedW)}W
+                            </span>
+                          )}
+                        </div>
+                        {!hideTransportPanel && (
+                          <p className="text-[11px] text-oni-text-muted font-mono tabular-nums">
+                            总传输：气 {formatRate(analysis.logistics.gasFlowKgPerCycle, 'oxygen', timeUnit)} · 液{' '}
+                            {formatRate(analysis.logistics.liquidFlowKgPerCycle, 'water', timeUnit)} · 固{' '}
+                            {formatRate(analysis.logistics.solidTotalKgPerCycle, 'coal', timeUnit)}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    {activeModule.extraBom.length > 0 && (
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="text-oni-text-muted">管线冗余</span>
-                        <select
-                          value={pipeWireFactor}
-                          onChange={(e) => setPipeWireFactor(Number(e.target.value))}
-                          className="rounded border border-oni-border bg-oni-bg px-2 py-1 font-mono text-xs text-oni-text-strong"
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {!hideTransportPanel && analysis.logistics.hasMissingOrUnderpowered && (
+                        <button
+                          type="button"
+                          onClick={handleAddMissingLogistics}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
                         >
-                          <option value={0.5}>0.5×</option>
-                          <option value={1}>1.0×</option>
-                          <option value={1.5}>1.5×</option>
-                        </select>
+                          <Plus className="w-3.5 h-3.5" />
+                          补齐推荐传输
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setHideTransportPanel((v) => !v)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs text-oni-text-muted hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
+                      >
+                        {hideTransportPanel ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                        <span>{hideTransportPanel ? '展开' : '收起'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {!hideTransportPanel && (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {analysis.logistics.channels
+                          .filter((c) => c.status !== 'not_needed')
+                          .map((ch) => {
+                            const recBld = activeBuildingMap[ch.recommendedBuildingId];
+                            const clampedBar = Math.min(100, Math.max(0, ch.estimatedDutyPct));
+                            const statusColor =
+                              ch.status === 'ok'
+                                ? '#00E676'
+                                : ch.status === 'underpowered'
+                                  ? '#FF4B4B'
+                                  : '#FFD600';
+                            const statusText =
+                              ch.status === 'ok'
+                                ? `已配 ${ch.installedCount} 台`
+                                : ch.status === 'underpowered'
+                                  ? `已配 ${ch.installedCount} 台 · 运力不足 (+${ch.missingCount})`
+                                  : `未配 · 推荐 ${ch.recommendedCount} 台`;
+                            return (
+                              <div
+                                key={ch.id}
+                                className="rounded border border-oni-border bg-oni-bg p-3 space-y-1.5"
+                              >
+                                <div className="flex items-center justify-between gap-2 text-xs">
+                                  <span className="font-semibold text-oni-text-strong">{ch.label}</span>
+                                  <span
+                                    className="text-[10px] font-mono font-semibold"
+                                    style={{ color: statusColor }}
+                                  >
+                                    {statusText}
+                                  </span>
+                                </div>
+
+                                <div className="text-[11px] text-oni-text-muted flex flex-wrap items-center justify-between gap-1">
+                                  <span>
+                                    推荐：<strong className="text-oni-text-strong">{ch.recommendedCount}× {recBld?.name}</strong>
+                                  </span>
+                                  <span className="font-mono text-oni-oxygen tabular-nums">
+                                    流量 {formatRate(ch.flowKgPerCycle, ch.topMaterials[0]?.materialId || 'water', timeUnit)}
+                                  </span>
+                                </div>
+
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+                                    <span className="text-oni-text-muted inline-flex items-center gap-1">
+                                      <Gauge className="w-3 h-3 text-oni-oxygen" />
+                                      预估使用率：
+                                      <strong
+                                        className={
+                                          ch.estimatedDutyPct > 100
+                                            ? 'text-oni-heat'
+                                            : 'text-oni-text-strong'
+                                        }
+                                      >
+                                        {ch.estimatedDutyPct.toFixed(1)}%
+                                      </strong>
+                                    </span>
+                                    <span className="text-oni-text-subtle">
+                                      波动 {ch.dutyRangePct[0]}%~{ch.dutyRangePct[1]}%
+                                    </span>
+                                  </div>
+                                  <div className="h-1.5 rounded bg-oni-border overflow-hidden">
+                                    <div
+                                      className="h-full transition-all"
+                                      style={{
+                                        width: `${clampedBar}%`,
+                                        backgroundColor:
+                                          ch.estimatedDutyPct > 100 ? '#FF4B4B' : '#00D2FF',
+                                      }}
+                                    />
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center justify-between text-[11px] font-mono tabular-nums pt-0.5">
+                                  <span className="text-oni-power">
+                                    均耗 {Math.round(ch.avgPowerW)} W
+                                  </span>
+                                  <span className="text-oni-text-muted">
+                                    范围 0 ~ {Math.round(ch.peakPowerW)} W
+                                  </span>
+                                </div>
+
+                                {ch.topMaterials.length > 0 && (
+                                  <div className="text-[10px] text-oni-text-subtle truncate">
+                                    主要介质：
+                                    {ch.topMaterials
+                                      .map((tm) => MATERIAL_MAP[tm.materialId]?.name || tm.materialId)
+                                      .join('、')}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                      </div>
+
+                      {analysis.logistics.hasMissingOrUnderpowered && (
+                        <div className="rounded border border-oni-power/30 bg-oni-power/8 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+                          <span className="text-oni-power">
+                            若补齐全部推荐传输：额外均耗 +{Math.round(analysis.logistics.missingExtraAvgW)} W · 额外峰值 +
+                            {Math.round(analysis.logistics.missingExtraPeakW)} W
+                          </span>
+                          <span className="text-oni-text-strong">
+                            含传输总耗电：均 {Math.round(analysis.logistics.totalWithRecAvgConsumedW)} W / 峰{' '}
+                            {Math.round(analysis.logistics.totalWithRecPeakConsumedW)} W
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </section>
+              )}
+
+              {/* OPTIONAL: Full I/O Material Table & Construction BOM (Collapsed by default in focused view) */}
+              <section className="rounded-md border border-oni-border bg-oni-surface overflow-hidden">
+                <div className="px-4 py-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Package className="w-4 h-4 text-oni-oxygen shrink-0" />
+                    <h3 className="text-xs font-semibold text-oni-text-strong">
+                      全链路明细表 ({analysis.allRows.length}种) 与 建造清单 BOM ({analysis.bom.length}项)
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowFullIoAndBom((v) => !v)}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs text-oni-text-muted hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
+                  >
+                    {showFullIoAndBom ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    <span>{showFullIoAndBom ? '收起' : '展开'}</span>
+                  </button>
+                </div>
+
+                {showFullIoAndBom && (
+                  <div className="border-t border-oni-border divide-y divide-oni-border">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className="border-b border-oni-border bg-oni-surface-alt text-[11px] text-oni-text-muted">
+                            <th className="py-2 px-4">物质</th>
+                            <th className="py-2 px-3 text-right">总消耗</th>
+                            <th className="py-2 px-3 text-right">总产出</th>
+                            <th className="py-2 px-4 text-right">净流量</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-oni-border font-mono tabular-nums">
+                          {analysis.allRows.map((r) => (
+                            <tr key={r.materialId} className="hover:bg-oni-surface-hover">
+                              <td className="py-2 px-4 font-sans text-oni-text-strong">
+                                {MATERIAL_MAP[r.materialId]?.name || r.materialId}
+                              </td>
+                              <td className="py-2 px-3 text-right text-oni-text-body">
+                                {r.consumed > 0 ? formatRate(r.consumed, r.materialId, timeUnit) : '—'}
+                              </td>
+                              <td className="py-2 px-3 text-right text-oni-bio">
+                                {r.produced > 0 ? formatRate(r.produced, r.materialId, timeUnit) : '—'}
+                              </td>
+                              <td
+                                className={`py-2 px-4 text-right font-semibold ${
+                                  r.net < -0.001
+                                    ? 'text-oni-heat'
+                                    : r.net > 0.001
+                                      ? 'text-oni-bio'
+                                      : 'text-oni-text-muted'
+                                }`}
+                              >
+                                {formatRate(r.net, r.materialId, timeUnit, true)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {analysis.bom.length > 0 && (
+                      <div className="p-4 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <h4 className="text-xs font-semibold text-oni-text-strong">建造材料总清单 (BOM)</h4>
+                          {activeModule.extraBom.length > 0 && (
+                            <div className="flex items-center gap-2 text-xs">
+                              <span className="text-oni-text-muted">管线冗余</span>
+                              <select
+                                value={pipeWireFactor}
+                                onChange={(e) => setPipeWireFactor(Number(e.target.value))}
+                                className="rounded border border-oni-border bg-oni-bg px-2 py-1 font-mono text-xs text-oni-text-strong"
+                              >
+                                <option value={0.5}>0.5×</option>
+                                <option value={1}>1.0×</option>
+                                <option value={1.5}>1.5×</option>
+                              </select>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                          {analysis.bom.map((b) => {
+                            const mat = MATERIAL_MAP[b.materialId];
+                            const isUnit = mat?.unitType === 'unit';
+                            return (
+                              <div
+                                key={b.materialId}
+                                className="rounded border border-oni-border bg-oni-bg px-3 py-2.5"
+                              >
+                                <div className="text-[11px] text-oni-text-muted truncate">
+                                  {mat?.name || b.materialId}
+                                </div>
+                                <div className="mt-1 font-mono text-sm font-semibold text-oni-text-strong tabular-nums">
+                                  {isUnit ? `${Math.ceil(b.amountKg)} 个` : formatMassShort(b.amountKg)}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
                   </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                    {analysis.bom.map((b) => {
-                      const mat = MATERIAL_MAP[b.materialId];
-                      const isUnit = mat?.unitType === 'unit';
-                      return (
-                        <div
-                          key={b.materialId}
-                          className="rounded border border-oni-border bg-oni-bg px-3 py-2.5"
-                        >
-                          <div className="text-[11px] text-oni-text-muted truncate">
-                            {mat?.name || b.materialId}
-                          </div>
-                          <div className="mt-1 font-mono text-sm font-semibold text-oni-text-strong tabular-nums">
-                            {isUnit ? `${Math.ceil(b.amountKg)} 个` : formatMassShort(b.amountKg)}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
+                )}
+              </section>
             </>
           )}
         </div>

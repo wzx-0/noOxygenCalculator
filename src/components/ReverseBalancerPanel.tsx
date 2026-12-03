@@ -21,6 +21,7 @@ import {
   getProducibleMaterialIds,
   solveReverseProductionChain,
 } from '../utils/reverseBalance';
+import { NumericInput } from './NumericInput';
 
 interface ReverseBalancerPanelProps {
   enabledDlcs: DlcId[];
@@ -232,12 +233,14 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
             <label className="block text-[11px] text-oni-text-muted mb-1">
               目标产出速率 ({isMassTarget && timeUnit === 'g_per_sec' ? 'g/s' : targetMat?.unitType === 'kcal' ? 'kcal/周期' : targetMat?.unitType === 'unit' ? '份/周期' : 'kg/周期'})
             </label>
-            <input
-              type="number"
-              min={1}
+            <NumericInput
+              min={0.1}
               step={isMassTarget && timeUnit === 'g_per_sec' ? 50 : 10}
+              allowDecimal
+              defaultValue={isMassTarget && timeUnit === 'g_per_sec' ? 1000 : 600}
               value={displayInputValue}
-              onChange={(e) => handleRateInputChange(Number(e.target.value))}
+              onChange={handleRateInputChange}
+              ariaLabel="目标产出速率"
               className="w-full rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
             />
           </div>

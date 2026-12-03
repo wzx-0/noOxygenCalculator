@@ -32,6 +32,7 @@ import {
 } from '../utils/calculations';
 import { getBuildingDisplay } from '../utils/entityDisplay';
 import { EntityLabel } from './EntityLabel';
+import { NumericInput } from './NumericInput';
 
 interface MaterialLoopModuleProps {
   enabledDlcs: DlcId[];
@@ -150,10 +151,10 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
-            物质循环与收支计算器
+            基地综合收支总账
           </h1>
-          <p className="text-xs text-oni-text-muted mt-1">
-            配置普通/仿生复制人规模、全版本生产建筑及 U60 辅助建筑效率加成，实时监控赤字与库存耗尽周期。
+          <p className="text-xs text-oni-text-muted mt-0.5">
+            汇总复制人、生产建筑、间歇泉与养殖的净流量及库存耗尽预警。
           </p>
         </div>
 
@@ -270,17 +271,18 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
               {/* Normal Dupes */}
               <div className="space-y-1.5">
                 <label className="block text-xs text-oni-text-muted">普通复制人</label>
-                <input
-                  type="number"
+                <NumericInput
                   min={0}
                   max={200}
+                  defaultValue={0}
                   value={duplicants.normalCount}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     onChangeDuplicants({
                       ...duplicants,
-                      normalCount: Math.max(0, Number(e.target.value) || 0),
+                      normalCount: val,
                     })
                   }
+                  ariaLabel="普通复制人数量"
                   className="w-full rounded border border-oni-border bg-oni-bg px-3 py-2 font-mono text-sm text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
                 />
                 <div className="text-[11px] font-mono text-oni-text-subtle">
@@ -294,18 +296,19 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                   <Cpu className="w-3 h-3" />
                   <span>仿生复制人</span>
                 </label>
-                <input
-                  type="number"
+                <NumericInput
                   min={0}
                   max={200}
+                  defaultValue={0}
                   disabled={!bionicEnabled}
                   value={bionicEnabled ? duplicants.bionicCount : 0}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     onChangeDuplicants({
                       ...duplicants,
-                      bionicCount: Math.max(0, Number(e.target.value) || 0),
+                      bionicCount: val,
                     })
                   }
+                  ariaLabel="仿生复制人数量"
                   className="w-full rounded border border-oni-border bg-oni-bg px-3 py-2 font-mono text-sm text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-power disabled:cursor-not-allowed"
                 />
                 <div className="text-[11px] font-mono text-oni-text-subtle">
@@ -318,18 +321,19 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
               {/* Flydo */}
               <div className={`space-y-1.5 ${!bionicEnabled ? 'opacity-45' : ''}`}>
                 <label className="block text-xs text-oni-text-muted">飞度机器人 (Flydo)</label>
-                <input
-                  type="number"
+                <NumericInput
                   min={0}
                   max={100}
+                  defaultValue={0}
                   disabled={!bionicEnabled}
                   value={bionicEnabled ? duplicants.flydoCount : 0}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     onChangeDuplicants({
                       ...duplicants,
-                      flydoCount: Math.max(0, Number(e.target.value) || 0),
+                      flydoCount: val,
                     })
                   }
+                  ariaLabel="飞度机器人数量"
                   className="w-full rounded border border-oni-border bg-oni-bg px-3 py-2 font-mono text-sm text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-power disabled:cursor-not-allowed"
                 />
                 <div className="text-[11px] font-mono text-oni-text-subtle">
@@ -478,36 +482,30 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                       <div className="flex flex-wrap items-center gap-3 text-xs">
                         <div className="flex items-center gap-1.5">
                           <span className="text-oni-text-muted">数量</span>
-                          <input
-                            type="number"
+                          <NumericInput
                             min={1}
                             max={200}
+                            defaultValue={1}
                             value={entry.count}
-                            onChange={(e) =>
-                              updateBuilding(entry.instanceId, {
-                                count: Math.max(1, Number(e.target.value) || 1),
-                              })
-                            }
+                            onChange={(val) => updateBuilding(entry.instanceId, { count: val })}
+                            ariaLabel={`${recipe.name}数量`}
                             className="w-16 rounded border border-oni-border bg-oni-bg px-2 py-1 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
                           />
                         </div>
 
                         <div className="flex items-center gap-1.5">
                           <span className="text-oni-text-muted">稼动率</span>
-                          <input
-                            type="number"
+                          <NumericInput
                             min={0}
                             max={100}
                             step={5}
+                            defaultValue={100}
+                            allowDecimal
                             value={entry.uptimePercent}
-                            onChange={(e) =>
-                              updateBuilding(entry.instanceId, {
-                                uptimePercent: Math.max(
-                                  0,
-                                  Math.min(100, Number(e.target.value) || 0),
-                                ),
-                              })
+                            onChange={(val) =>
+                              updateBuilding(entry.instanceId, { uptimePercent: val })
                             }
+                            ariaLabel={`${recipe.name}稼动率`}
                             className="w-16 rounded border border-oni-border bg-oni-bg px-2 py-1 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
                           />
                           <span className="text-oni-text-subtle font-mono">%</span>
@@ -719,18 +717,14 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           >
                             {isDeficit ? (
                               <div className="flex items-center justify-end gap-2">
-                                <input
-                                  type="number"
+                                <NumericInput
                                   min={0}
+                                  defaultValue={0}
+                                  allowDecimal
                                   placeholder="库存"
-                                  value={stockVal === 0 ? '' : stockVal}
-                                  onChange={(e) =>
-                                    onChangeStockpile(
-                                      row.materialId,
-                                      Math.max(0, Number(e.target.value) || 0),
-                                    )
-                                  }
-                                  aria-label={`${mat?.name || row.materialId} 初始库存`}
+                                  value={stockVal}
+                                  onChange={(val) => onChangeStockpile(row.materialId, val)}
+                                  ariaLabel={`${mat?.name || row.materialId} 初始库存`}
                                   className="w-20 rounded border border-oni-heat/50 bg-oni-bg px-2 py-1 text-right font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-heat"
                                 />
                                 <span

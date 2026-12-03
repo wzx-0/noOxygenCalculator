@@ -248,7 +248,44 @@ export interface CritterSpec {
   u60Note?: string;
 }
 
-export type EggOutputMode = 'hatch_meat' | 'crack_egg';
+export type EggOutputMode =
+  | 'hatch_meat'
+  | 'crack_egg'
+  | 'hatch_drown'
+  | 'hatch_starve'
+  | 'bin_heat_omelette'
+  | 'crack_grill_omelette';
+
+export type ResolvedEggOutputMode =
+  | 'hatch_drown'
+  | 'hatch_starve'
+  | 'bin_heat_omelette'
+  | 'crack_grill_omelette';
+
+export type IncubationBoostMode = 'natural' | 'cuddle_pip' | 'incubator_lullaby';
+
+export type SeaquineMilkMode = 'none' | 'sustain_milk' | 'full_milk';
+
+export interface CritterLifecycleSpec {
+  /** Total lifespan from hatch to old-age death in cycles */
+  lifespanCycles: number;
+  /** Natural unassisted egg incubation duration in cycles */
+  incubationCycles: number;
+  /** Juvenile baby stage duration in cycles (standard ONI = 5 cycles) */
+  babyCycles: number;
+  /** Approximate cycles for an unfed hatchling to starve to death */
+  starveCycles: number;
+  /** Whether the critter can be drowned in liquid to yield meat quickly */
+  canDrown: boolean;
+  /** Explanation when cannot drown (e.g. aquatic/amphibious breather) */
+  nonDrownReason?: string;
+  /** Passive material secreted continuously by unfed/glum critters alive in a starvation room (e.g. Slogo/Glidgo Mucin) */
+  starvationPassiveOutput?: {
+    materialId: string;
+    amountPerCycle: number;
+    note: string;
+  };
+}
 
 export interface CritterByproductProcessor {
   id: string;
@@ -272,11 +309,19 @@ export interface RanchEntry {
   tameHappy: boolean;
   aquaticGroomed: boolean;
   plantMode: 'domestic' | 'wild';
-  /** 'hatch_meat' = 孵化成体产肉 + 100% 蛋壳; 'crack_egg' = 敲蛋机直接打蛋 (50% 生蛋 + 50% 蛋壳) */
+  /** Excess egg disposal strategy: drown / starve / storage bin heat omelette / egg cracker + grill */
   eggMode?: EggOutputMode;
+  /** Incubation acceleration for replacement & startup simulation */
+  incubationBoost?: IncubationBoostMode;
+  /** Seaquine special Ovolene milking rule (-50% fertility per 100 kg milked) */
+  seaquineMilkMode?: SeaquineMilkMode;
+  /** Extra happiness above standard groomed baseline (+4), e.g. +3 Squid Ink fountain (=7), +5 Brackene (=9), +6 max (=10) */
+  happinessBonus?: number;
   /** Downstream byproduct processing choices keyed by raw output materialId (e.g. { ovolene: 'ovolene_to_caviar', egg_shell: 'egg_shell_to_lime' }) */
   processingOptions?: Record<string, string>;
 }
+
+export type PlantCritterBoost = 'none' | 'sweetle' | 'mimika' | 'grubgrub';
 
 export interface PlantEntry {
   instanceId: string;
@@ -284,6 +329,12 @@ export interface PlantEntry {
   count: number;
   /** false = 人工培育 (100% 产出 + 需施肥/灌溉), true = 野生零肥 (25% 产出) */
   wild: boolean;
+  /** 花盆白嫖：仅限纯固体施肥（无液体灌溉）植物，免固体肥料并保持 100% 培育生长速度 */
+  flowerPot?: boolean;
+  /** 小动物授粉/磨蹭加速（彼此互斥，与基地/微肥加算）：甜素 +5% / 拟芽 +25% / 果虫 +50% */
+  critterBoost?: PlantCritterBoost;
+  /** 农业站微肥加速：+100% 生长速度，消耗 5 kg/周期 肥料（仅培育/花盆生效） */
+  farmerTouch?: boolean;
 }
 
 export interface FoodRecipeIngredient {
@@ -348,12 +399,18 @@ export interface ProductionModuleTemplate {
     tameHappy?: boolean;
     aquaticGroomed?: boolean;
     eggMode?: EggOutputMode;
+    incubationBoost?: IncubationBoostMode;
+    seaquineMilkMode?: SeaquineMilkMode;
+    happinessBonus?: number;
     processingOptions?: Record<string, string>;
   }>;
   plants?: Array<{
     plantId: string;
     count: number;
     wild?: boolean;
+    flowerPot?: boolean;
+    critterBoost?: PlantCritterBoost;
+    farmerTouch?: boolean;
   }>;
   defaultGeysers?: Array<{
     geyserId: string;
@@ -516,10 +573,22 @@ export interface WorkbenchEntry {
   aquaticGroomed?: boolean;
   /** Critter egg output mode */
   eggMode?: EggOutputMode;
+  /** Critter incubation boost mode */
+  incubationBoost?: IncubationBoostMode;
+  /** Seaquine Ovolene milking strategy */
+  seaquineMilkMode?: SeaquineMilkMode;
+  /** Extra happiness above standard groomed baseline (+4) */
+  happinessBonus?: number;
   /** Critter byproduct processing options */
   processingOptions?: Record<string, string>;
   /** Plant wild (0.25x output, 0 fertilizer) vs domestic (1x) */
   plantWild?: boolean;
+  /** Plant Flower Pot trick (0 solid fertilizer, 100% domestic growth) */
+  plantFlowerPot?: boolean;
+  /** Plant critter pollination boost (+5% sweetle / +25% mimika / +50% grubgrub) */
+  plantCritterBoost?: PlantCritterBoost;
+  /** Plant Farm Station Farmer's Touch (+100% growth, 5 kg/c Fertilizer) */
+  plantFarmerTouch?: boolean;
   /** Geyser Geotuner count (0..5, +20% each) */
   geotunerCount?: number;
   /** Two-stage fissure mode */
@@ -534,6 +603,9 @@ export interface ModuleCritterItem {
   tameHappy: boolean;
   aquaticGroomed: boolean;
   eggMode?: EggOutputMode;
+  incubationBoost?: IncubationBoostMode;
+  seaquineMilkMode?: SeaquineMilkMode;
+  happinessBonus?: number;
   processingOptions?: Record<string, string>;
 }
 
@@ -542,6 +614,9 @@ export interface ModulePlantItem {
   plantId: string;
   count: number;
   wild: boolean;
+  flowerPot?: boolean;
+  critterBoost?: PlantCritterBoost;
+  farmerTouch?: boolean;
 }
 
 export interface UserCustomModule {

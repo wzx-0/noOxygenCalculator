@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Calculator,
   Check,
+  ChevronDown,
   ChevronRight,
   Copy,
   Crosshair,
@@ -67,6 +68,7 @@ import {
   FissureStageMode,
   GeyserInstance,
   ModuleDomain,
+  PlantCritterBoost,
   RanchEntry,
   TimeUnit,
   UserCustomModule,
@@ -82,12 +84,17 @@ import {
   formatRate,
 } from '../utils/calculations';
 import {
+  PLANT_CRITTER_BOOST_OPTIONS,
+  computePlantEffectiveRates,
+} from '../utils/plantGrowth';
+import {
   getBuildingDisplay,
   getCritterDisplay,
   getGeyserDisplay,
   getPlantDisplay,
 } from '../utils/entityDisplay';
 import { EntityLabel } from './EntityLabel';
+import { NumericInput } from './NumericInput';
 import {
   GRAPH_BASE_H,
   GRAPH_NODE_W,
@@ -325,6 +332,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
   const [workbenchAddSearch, setWorkbenchAddSearch] = useState<string>('');
   const [workbenchAddNodeId, setWorkbenchAddNodeId] = useState<string>('bld:electrolyzer');
   const [workbenchAddedToast, setWorkbenchAddedToast] = useState<string | null>(null);
+  const [moreMenuOpen, setMoreMenuOpen] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -424,7 +432,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
   const [hideTransportPanel, setHideTransportPanel] = usePersistedBoolean(
     UI_PREF_KEYS.HIDE_TRANSPORT_ESTIMATOR,
-    false,
+    true,
   );
 
   const activeBuildingMap = useMemo(
@@ -604,6 +612,9 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         nodeType: 'plant',
         count: p.count,
         plantWild: p.wild,
+        plantFlowerPot: p.flowerPot,
+        plantCritterBoost: p.critterBoost,
+        plantFarmerTouch: p.farmerTouch,
       });
     }
     return list;
@@ -1596,6 +1607,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   ...p,
                   count: patch.count !== undefined ? patch.count : p.count,
                   wild: patch.plantWild !== undefined ? patch.plantWild : p.wild,
+                  flowerPot:
+                    patch.plantFlowerPot !== undefined ? patch.plantFlowerPot : p.flowerPot,
+                  critterBoost:
+                    patch.plantCritterBoost !== undefined
+                      ? patch.plantCritterBoost
+                      : p.critterBoost,
+                  farmerTouch:
+                    patch.plantFarmerTouch !== undefined ? patch.plantFarmerTouch : p.farmerTouch,
                 }
               : p,
           ),
@@ -1996,39 +2015,22 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
-              模块设计与 Wiki 关系导图
+              模块设计与关系导图
             </h1>
             <span className="text-xs font-mono text-oni-oxygen">
-              · {dataset.nodes.length} 节点 / {dataset.edges.length} 转化关系
+              · {dataset.nodes.length} 节点 / {dataset.edges.length} 关系
             </span>
-            <span className="text-xs text-oni-text-subtle">
-              · {isExternalDataset ? '外置自定义图谱' : '全变种/全植物/全金属/全间歇泉 Wiki 库'}
-            </span>
+            {isExternalDataset && (
+              <span className="text-xs text-oni-power">· 外置图谱</span>
+            )}
           </div>
-          <p className="text-xs text-oni-text-muted mt-1">
-            以“输入什么 → 通过机器/动物/植物/间歇泉 → 产出什么”为核心：支持逆向反推建造清单，也支持正向推演原料或间歇泉产能，并可自由切换路线分支。
+          <p className="text-xs text-oni-text-muted mt-0.5">
+            点击节点展开上下游并支持一键正逆反推，双击节点直接加入模块工作台。
           </p>
         </div>
 
-        {/* Action Toolbar */}
+        {/* Streamlined Action Toolbar (2 primary toggles + clean More menu) */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleDownloadExternalJson}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-oni-border bg-oni-surface hover:border-oni-oxygen/60 text-xs text-oni-text-body hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
-          >
-            <Download className="w-3.5 h-3.5 text-oni-oxygen" />
-            <span>导出图谱 JSON</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-oni-border bg-oni-surface hover:border-oni-bio/60 text-xs text-oni-text-body hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
-          >
-            <Upload className="w-3.5 h-3.5 text-oni-bio" />
-            <span>加载外置 JSON</span>
-          </button>
           <input
             ref={fileInputRef}
             type="file"
@@ -2037,50 +2039,15 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             className="hidden"
           />
 
-          {isExternalDataset && (
-            <button
-              type="button"
-              onClick={() => {
-                onResetDataset();
-                setUploadStatus(null);
-              }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-oni-border bg-oni-surface text-xs text-oni-power whitespace-nowrap shrink-0"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>恢复默认</span>
-            </button>
-          )}
-
-          {showSidePanel && (
-            <button
-              type="button"
-              onClick={() => setPanelDock((d) => (d === 'right' ? 'bottom' : 'right'))}
-              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-oni-border bg-oni-surface hover:border-oni-oxygen/60 text-xs text-oni-text-body hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
-              title="切换宽屏下计算面板的位置（右侧并排 或 底部全宽）"
-            >
-              {panelDock === 'right' ? (
-                <>
-                  <PanelBottom className="w-3.5 h-3.5 text-oni-power" />
-                  <span>计算栏放底部</span>
-                </>
-              ) : (
-                <>
-                  <PanelRight className="w-3.5 h-3.5 text-oni-oxygen" />
-                  <span>计算栏放右侧</span>
-                </>
-              )}
-            </button>
-          )}
-
           <button
             type="button"
             onClick={() => setShowSidePanel((v) => !v)}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               showSidePanel
-                ? 'border-oni-border bg-oni-surface hover:border-oni-heat/60 text-oni-text-body hover:text-oni-text-strong'
+                ? 'border-oni-border bg-oni-surface hover:border-oni-border-strong text-oni-text-body hover:text-oni-text-strong'
                 : 'border-oni-bio/60 bg-oni-bio/15 text-oni-bio hover:bg-oni-bio/25'
             }`}
-            title={showSidePanel ? '隐藏侧边模块计算与反推面板，导图全宽展开' : '重新展开模块计算与反推面板'}
+            title={showSidePanel ? '隐藏侧边计算与反推面板，导图全宽展开' : '展开计算与反推面板'}
           >
             {showSidePanel ? (
               <>
@@ -2098,34 +2065,115 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
           <button
             type="button"
             onClick={handleToggleCanvasFullscreen}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-oni-mod/60 bg-oni-mod/15 hover:bg-oni-mod/25 text-xs font-semibold text-oni-mod-soft transition-colors whitespace-nowrap shrink-0"
-            title="全屏沉浸式浏览关系导图（支持滚轮缩放与更长关联链路）"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-oni-oxygen/50 bg-oni-oxygen/10 hover:bg-oni-oxygen/20 text-xs font-semibold text-oni-oxygen transition-colors whitespace-nowrap shrink-0"
+            title="全屏沉浸式浏览关系导图（支持滚轮缩放）"
           >
             <Expand className="w-3.5 h-3.5" />
             <span>全屏导图</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onToggleStandalone}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-              standaloneMode
-                ? 'bg-oni-power text-oni-on-accent'
-                : 'bg-oni-oxygen hover:bg-oni-oxygen-hover text-oni-on-accent'
-            }`}
-          >
-            {standaloneMode ? (
-              <>
-                <Minimize2 className="w-3.5 h-3.5" />
-                <span>退出独立导图</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="w-3.5 h-3.5" />
-                <span>独立大屏视图</span>
-              </>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMoreMenuOpen((v) => !v)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-oni-border bg-oni-surface hover:border-oni-border-strong text-xs font-medium text-oni-text-body hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>更多工具</span>
+              <ChevronDown className="w-3.5 h-3.5 text-oni-text-muted" />
+            </button>
+
+            {moreMenuOpen && (
+              <div
+                className="absolute right-0 mt-1.5 w-48 rounded-md border border-oni-border bg-oni-surface shadow-xl z-50 py-1 text-xs"
+                onMouseLeave={() => setMoreMenuOpen(false)}
+              >
+                {showSidePanel && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPanelDock((d) => (d === 'right' ? 'bottom' : 'right'));
+                      setMoreMenuOpen(false);
+                    }}
+                    className="hidden xl:flex w-full items-center gap-2 px-3 py-2 text-left text-oni-text-body hover:bg-oni-surface-hover hover:text-oni-text-strong"
+                  >
+                    {panelDock === 'right' ? (
+                      <>
+                        <PanelBottom className="w-3.5 h-3.5 text-oni-power" />
+                        <span>计算栏放底部</span>
+                      </>
+                    ) : (
+                      <>
+                        <PanelRight className="w-3.5 h-3.5 text-oni-oxygen" />
+                        <span>计算栏放右侧</span>
+                      </>
+                    )}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleStandalone();
+                    setMoreMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-oni-text-body hover:bg-oni-surface-hover hover:text-oni-text-strong"
+                >
+                  {standaloneMode ? (
+                    <>
+                      <Minimize2 className="w-3.5 h-3.5 text-oni-power" />
+                      <span>退出独立大屏</span>
+                    </>
+                  ) : (
+                    <>
+                      <Maximize2 className="w-3.5 h-3.5 text-oni-oxygen" />
+                      <span>独立大屏视图</span>
+                    </>
+                  )}
+                </button>
+
+                <div className="my-1 border-t border-oni-border" />
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleDownloadExternalJson();
+                    setMoreMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-oni-text-body hover:bg-oni-surface-hover hover:text-oni-text-strong"
+                >
+                  <Download className="w-3.5 h-3.5 text-oni-oxygen" />
+                  <span>导出图谱 JSON</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    fileInputRef.current?.click();
+                    setMoreMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-oni-text-body hover:bg-oni-surface-hover hover:text-oni-text-strong"
+                >
+                  <Upload className="w-3.5 h-3.5 text-oni-bio" />
+                  <span>加载外置 JSON</span>
+                </button>
+
+                {isExternalDataset && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onResetDataset();
+                      setUploadStatus(null);
+                      setMoreMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-oni-power hover:bg-oni-surface-hover"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>恢复默认图谱</span>
+                  </button>
+                )}
+              </div>
             )}
-          </button>
+          </div>
         </div>
       </div>
 
@@ -4198,17 +4246,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                             </button>
 
                             <div className="flex items-center gap-1.5 shrink-0">
-                              <input
-                                type="number"
+                              <NumericInput
                                 min={0.1}
                                 step={1}
+                                allowDecimal
+                                defaultValue={1}
                                 value={e.count}
-                                onChange={(ev) =>
+                                onChange={(val) =>
                                   handleUpdateWorkbenchEntry(e, {
-                                    count: Math.max(0.1, Number(ev.target.value) || 1),
+                                    count: val,
                                   })
                                 }
-                                className="w-12 rounded border border-oni-border bg-oni-surface px-1.5 py-0.5 font-mono text-[11px] text-oni-text-strong tabular-nums"
+                                ariaLabel="单元数量"
+                                className="w-13 rounded border border-oni-border bg-oni-surface px-1.5 py-0.5 font-mono text-[11px] text-oni-text-strong tabular-nums"
                               />
                               <span className="text-[11px] text-oni-text-subtle">
                                 {node?.unitLabel || '个'}
@@ -4305,21 +4355,20 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                   ) : (
                                     <>
                                       <span className="text-oni-text-subtle">开工率</span>
-                                      <input
-                                        type="number"
+                                      <NumericInput
                                         min={0}
                                         max={100}
                                         step={5}
+                                        allowDecimal
+                                        defaultValue={100}
                                         value={e.uptimePercent ?? 100}
-                                        onChange={(ev) =>
+                                        onChange={(val) =>
                                           handleUpdateWorkbenchEntry(e, {
-                                            uptimePercent: Math.max(
-                                              0,
-                                              Math.min(100, Number(ev.target.value) || 0),
-                                            ),
+                                            uptimePercent: val,
                                           })
                                         }
-                                        className="w-11 rounded border border-oni-border bg-oni-surface px-1 py-0.5 font-mono text-oni-text-strong tabular-nums"
+                                        ariaLabel="开工率"
+                                        className="w-12 rounded border border-oni-border bg-oni-surface px-1 py-0.5 font-mono text-oni-text-strong tabular-nums"
                                       />
                                       <span className="text-oni-text-subtle">%</span>
                                     </>
@@ -4363,6 +4412,9 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                 e.tameHappy ?? true,
                                 e.aquaticGroomed ?? Boolean(crt.isAquatic),
                                 e.eggMode,
+                                e.incubationBoost,
+                                e.seaquineMilkMode,
+                                e.happinessBonus,
                               );
                               return (
                                 <>
@@ -4421,21 +4473,116 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               );
                             })()}
 
-                            {e.nodeType === 'plant' && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleUpdateWorkbenchEntry(e, { plantWild: !e.plantWild })
-                                }
-                                className={`px-1.5 py-0.5 rounded border ${
-                                  e.plantWild
-                                    ? 'border-oni-power/60 bg-oni-power/15 text-oni-power'
-                                    : 'border-oni-teal/60 bg-oni-teal/15 text-oni-teal'
-                                }`}
-                              >
-                                {e.plantWild ? '野生种植 (0肥 · 25%产)' : '培育种植 (100%产)'}
-                              </button>
-                            )}
+                            {e.nodeType === 'plant' && plt && (() => {
+                              const pRates = computePlantEffectiveRates(plt, {
+                                count: e.count,
+                                wild: e.plantWild,
+                                flowerPot: e.plantFlowerPot,
+                                critterBoost: e.plantCritterBoost,
+                                farmerTouch: e.plantFarmerTouch,
+                              });
+                              const speedPct = Math.round(pRates.growthSpeedFraction * 100);
+                              return (
+                                <>
+                                  {pRates.wildOnly ? (
+                                    <span className="text-[10px] font-medium text-oni-power">
+                                      仅野生
+                                    </span>
+                                  ) : (
+                                    <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-[10px]">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleUpdateWorkbenchEntry(e, {
+                                            plantWild: false,
+                                            plantFlowerPot: false,
+                                          })
+                                        }
+                                        className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
+                                          !pRates.effectiveWild && !pRates.effectiveFlowerPot
+                                            ? 'bg-oni-bio/20 text-oni-bio font-medium'
+                                            : 'text-oni-text-muted hover:text-oni-text-strong'
+                                        }`}
+                                      >
+                                        培育
+                                      </button>
+                                      {pRates.canFlowerPot && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleUpdateWorkbenchEntry(e, {
+                                              plantWild: false,
+                                              plantFlowerPot: true,
+                                            })
+                                          }
+                                          title="花盆白嫖：免固体肥料且保持 100% 培育生长速度"
+                                          className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
+                                            pRates.effectiveFlowerPot
+                                              ? 'bg-oni-teal/20 text-oni-teal font-medium'
+                                              : 'text-oni-text-muted hover:text-oni-text-strong'
+                                          }`}
+                                        >
+                                          花盆白嫖
+                                        </button>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleUpdateWorkbenchEntry(e, {
+                                            plantWild: true,
+                                            plantFlowerPot: false,
+                                            plantFarmerTouch: false,
+                                          })
+                                        }
+                                        className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
+                                          pRates.effectiveWild
+                                            ? 'bg-oni-oxygen/20 text-oni-oxygen font-medium'
+                                            : 'text-oni-text-muted hover:text-oni-text-strong'
+                                        }`}
+                                      >
+                                        野生25%
+                                      </button>
+                                    </div>
+                                  )}
+                                  <select
+                                    value={pRates.critterBoost}
+                                    onChange={(ev) =>
+                                      handleUpdateWorkbenchEntry(e, {
+                                        plantCritterBoost: ev.target.value as PlantCritterBoost,
+                                      })
+                                    }
+                                    className="rounded border border-oni-border bg-oni-surface px-1 py-0.5 text-[10px] text-oni-text-strong"
+                                  >
+                                    {PLANT_CRITTER_BOOST_OPTIONS.map((opt) => (
+                                      <option key={opt.id} value={opt.id}>
+                                        {opt.shortLabel}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  {!pRates.effectiveWild && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleUpdateWorkbenchEntry(e, {
+                                          plantFarmerTouch: !pRates.effectiveFarmerTouch,
+                                        })
+                                      }
+                                      title="农业站微肥：+100% 生长速度，消耗 5 kg/周期 肥料"
+                                      className={`px-1.5 py-0.5 rounded border ${
+                                        pRates.effectiveFarmerTouch
+                                          ? 'border-oni-power/60 bg-oni-power/15 text-oni-power'
+                                          : 'border-oni-border bg-oni-surface text-oni-text-muted'
+                                      }`}
+                                    >
+                                      微肥+100%
+                                    </button>
+                                  )}
+                                  <span className="font-mono text-oni-bio tabular-nums">
+                                    {speedPct}%
+                                  </span>
+                                </>
+                              );
+                            })()}
 
                             {e.nodeType === 'geyser' && geySpec && geyMetrics && (
                               <>
@@ -4879,14 +5026,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     <label className="block text-[11px] text-oni-text-muted mb-1">
                       {targetIsMaterial ? '目标量 (kg或单位/周期)' : `数量 (${selectedTargetNode?.unitLabel || '个'})`}
                     </label>
-                    <input
-                      type="number"
+                    <NumericInput
                       min={0.1}
                       step={targetIsMaterial ? 50 : 1}
+                      allowDecimal
+                      defaultValue={targetIsMaterial ? 600 : 1}
                       value={ratioTargetAmount}
-                      onChange={(e) =>
-                        setRatioTargetAmount(Math.max(0.1, Number(e.target.value) || 0.1))
-                      }
+                      onChange={setRatioTargetAmount}
+                      ariaLabel="目标量"
                       className="w-full rounded border border-oni-border bg-oni-surface px-2.5 py-1.5 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
                     />
                   </div>

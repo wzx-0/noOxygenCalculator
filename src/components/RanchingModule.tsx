@@ -1,8 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeftRight,
+  ArrowRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
   Droplets,
+  FolderPlus,
   Leaf,
   Plus,
   Search,
@@ -10,12 +16,22 @@ import {
   Sprout,
   Trash2,
   Utensils,
+  Wrench,
 } from 'lucide-react';
 import { CRITTERS, CRITTER_MAP, FOOD_RECIPES } from '../data/critters';
 import { DLC_LIST } from '../data/dlcs';
 import { ALL_MATERIAL_MAP as MATERIAL_MAP } from '../data/activeCatalog';
 import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
-import { DlcId, PlantEntry, RanchEntry, TimeUnit } from '../types/oni';
+import {
+  DlcId,
+  IncubationBoostMode,
+  PlantCritterBoost,
+  PlantEntry,
+  RanchEntry,
+  ResolvedEggOutputMode,
+  SeaquineMilkMode,
+  TimeUnit,
+} from '../types/oni';
 import {
   applyCritterByproductProcessing,
   computeCritterEggAndSpaceMetrics,
@@ -24,15 +40,28 @@ import {
   formatRate,
 } from '../utils/calculations';
 import {
+  HAPPINESS_BONUS_OPTIONS,
+  OMELETTE_HEAT_TEMP_C,
+  STORAGE_BIN_INACTIVATE_CYCLES,
+  getEggModeShortLabel,
+  getSeaquineMilkModeLabel,
+} from '../utils/critterLifecycle';
+import {
   getCritterEnvSpec,
   getPlantEnvSpec,
-  getPlantOutputMultiplier,
   isWildOnlyPlant,
 } from '../data/envSpecs';
+import {
+  PLANT_CRITTER_BOOST_OPTIONS,
+  canPlantUseFlowerPot,
+  computePlantEffectiveRates,
+} from '../utils/plantGrowth';
 import { getCritterDisplay, getPlantDisplay } from '../utils/entityDisplay';
 import { EntityLabel } from './EntityLabel';
 import { EnvSpecLine } from './EnvSpecLine';
 import { FoodProcessingPanel } from './FoodProcessingPanel';
+import { NumericInput } from './NumericInput';
+import { useDisplayPrefs } from '../utils/uiPrefs';
 
 interface RanchingModuleProps {
   enabledDlcs: DlcId[];
@@ -41,6 +70,12 @@ interface RanchingModuleProps {
   onChangeRanches: (next: RanchEntry[]) => void;
   plants: PlantEntry[];
   onChangePlants: (next: PlantEntry[]) => void;
+  includeRanchesInLoop: boolean;
+  onToggleIncludeRanches: (include: boolean) => void;
+  activeCustomModuleName: string;
+  onPushRanchToCurrentModule: (ranches: RanchEntry[], plants: PlantEntry[]) => string | null;
+  onCreateModuleFromRanch: (ranches: RanchEntry[], plants: PlantEntry[]) => string | null;
+  onJumpToWorkbench: () => void;
 }
 
 interface PlantOutputCandidate {
@@ -162,6 +197,12 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
   onChangeRanches,
   plants,
   onChangePlants,
+  includeRanchesInLoop,
+  onToggleIncludeRanches,
+  activeCustomModuleName,
+  onPushRanchToCurrentModule,
+  onCreateModuleFromRanch,
+  onJumpToWorkbench,
 }) => {
   const [mode, setMode] = useState<'forward' | 'reverse'>('forward');
   const [selectedCritterId, setSelectedCritterId] = useState<string>('stone_hatch');
@@ -171,6 +212,11 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
   const [selectedSupplierByCritter, setSelectedSupplierByCritter] = useState<
     Record<string, string>
   >({});
+  const [expandedTimelineById, setExpandedTimelineById] = useState<Record<string, boolean>>({});
+  const [expandedAdvancedById, setExpandedAdvancedById] = useState<Record<string, boolean>>({});
+  const [showQuickPresets, setShowQuickPresets] = useState<boolean>(false);
+  const [workbenchToast, setWorkbenchToast] = useState<string | null>(null);
+  const { showEnvSpecs, showMachineDetails } = useDisplayPrefs();
 
   // Reverse planner state
   const [targetDupes, setTargetDupes] = useState<number>(12);
@@ -300,23 +346,31 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
     onChangePlants([newEntry, ...plants]);
   };
 
-  const upsertMatchingPlant = (plantId: string, count: number, wild: boolean) => {
+  const upsertMatchingPlant = (
+    plantId: string,
+    count: number,
+    wild: boolean,
+    opts?: { flowerPot?: boolean; keepExistingBoosts?: boolean },
+  ) => {
     const targetCount = Math.max(1, Math.ceil(count));
-    const existing = plants.find((p) => p.plantId === plantId && p.wild === wild);
+    const wildOnly = isWildOnlyPlant(plantId);
+    const effectiveWild = wildOnly || wild;
+    const effectiveFlowerPot = !effectiveWild && Boolean(opts?.flowerPot);
+
+    const existing = plants.find((p) => p.plantId === plantId);
     if (existing) {
       onChangePlants(
         plants.map((p) =>
-          p.instanceId === existing.instanceId ? { ...p, count: targetCount } : p,
-        ),
-      );
-      return;
-    }
-    const samePlantOtherMode = plants.find((p) => p.plantId === plantId);
-    if (samePlantOtherMode) {
-      onChangePlants(
-        plants.map((p) =>
-          p.instanceId === samePlantOtherMode.instanceId
-            ? { ...p, wild, count: targetCount }
+          p.instanceId === existing.instanceId
+            ? opts?.keepExistingBoosts
+              ? { ...p, count: targetCount }
+              : {
+                  ...p,
+                  wild: effectiveWild,
+                  flowerPot: effectiveFlowerPot,
+                  farmerTouch: effectiveWild ? false : p.farmerTouch,
+                  count: targetCount,
+                }
             : p,
         ),
       );
@@ -327,7 +381,8 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
         instanceId: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         plantId,
         count: targetCount,
-        wild,
+        wild: effectiveWild,
+        flowerPot: effectiveFlowerPot,
       },
       ...plants,
     ]);
@@ -452,6 +507,9 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
         r.tameHappy,
         r.aquaticGroomed,
         r.eggMode,
+        r.incubationBoost,
+        r.seaquineMilkMode,
+        r.happinessBonus,
       );
       totalStables += metrics.roomsNeeded96;
       totalCritterTiles += metrics.totalTilesNeeded;
@@ -517,8 +575,25 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
           sourceTag: c.name,
         });
       }
+      if (metrics.starvationPassiveOutput && metrics.starvationPassiveOutput.amountPerCycle > 0) {
+        rawByproducts.push({
+          materialId: metrics.starvationPassiveOutput.materialId,
+          amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
+          sourceTag: `${c.name}散养区活体(约${Math.round(metrics.starvationLiveCount)}只)`,
+        });
+      }
       if (c.shearingOutputs) {
         for (const sh of c.shearingOutputs) {
+          if (c.id === 'seaquine' && sh.materialId === 'ovolene') {
+            if (metrics.seaquineOvoleneKgPerCycle > 0) {
+              rawByproducts.push({
+                materialId: 'ovolene',
+                amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
+                sourceTag: `${c.name}抽卵素`,
+              });
+            }
+            continue;
+          }
           rawByproducts.push({
             materialId: sh.materialId,
             amountPerCycle: sh.amountPerCycle * r.count * mult,
@@ -549,19 +624,21 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
     for (const p of plants) {
       const spec = WIKI_PLANT_MAP[p.plantId];
       if (!spec || !enabledDlcs.includes(spec.dlc) || p.count <= 0) continue;
-      if (p.wild) totalWildPlants += p.count;
+      const rates = computePlantEffectiveRates(spec, {
+        count: p.count,
+        wild: p.wild,
+        flowerPot: p.flowerPot,
+        critterBoost: p.critterBoost,
+        farmerTouch: p.farmerTouch,
+      });
+      if (rates.effectiveWild) totalWildPlants += p.count;
       else totalDomesticPlants += p.count;
 
-      const mult = p.wild ? 0.25 : 1.0;
-      if (!p.wild) {
-        for (const inp of spec.inputs) {
-          plantInputs[inp.materialId] =
-            (plantInputs[inp.materialId] || 0) + inp.amountPerCycle * p.count;
-        }
+      for (const inp of rates.inputs) {
+        plantInputs[inp.materialId] = (plantInputs[inp.materialId] || 0) + inp.amountPerCycle;
       }
-      for (const out of spec.outputs) {
-        plantOutputs[out.materialId] =
-          (plantOutputs[out.materialId] || 0) + out.amountPerCycle * p.count * mult;
+      for (const out of rates.outputs) {
+        plantOutputs[out.materialId] = (plantOutputs[out.materialId] || 0) + out.amountPerCycle;
       }
     }
 
@@ -694,10 +771,10 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
-            养殖消耗与动植物混养配比
+            动植物养殖配比
           </h1>
-          <p className="text-xs text-oni-text-muted mt-1">
-            支持 61 种全 DLC 小动物与 40 种植物混养配比：自动核算如「巨砗磲产珍珠 ↔ 海马兽吃珍珠」「星藤壶 ↔ 喙鱼 ↔ 烟道珊瑚」等精确株数与只数闭环。
+          <p className="text-xs text-oni-text-muted mt-0.5">
+            核算全版本小动物与植物混养闭环、空间畜舍及蛋肉产出。
           </p>
         </div>
 
@@ -729,25 +806,125 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
         </div>
       </div>
 
+      {/* Sync Control & Workbench Handoff Bar */}
+      <div className="rounded-md border border-oni-border bg-oni-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <label className="inline-flex items-center gap-2 cursor-pointer text-oni-text-body">
+          <input
+            type="checkbox"
+            checked={includeRanchesInLoop}
+            onChange={(e) => onToggleIncludeRanches(e.target.checked)}
+            className="accent-[#00E676]"
+          />
+          <span className="font-medium text-oni-text-strong">
+            同步计入「基地综合收支平衡表」
+          </span>
+          <span className="text-[11px] text-oni-text-subtle">
+            {includeRanchesInLoop
+              ? '（已开启：下方配比实时并入全局总账）'
+              : '（默认关闭：仅本页独立核算，不干扰基地总账）'}
+          </span>
+        </label>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={ranches.length === 0 && plants.length === 0}
+            onClick={() => {
+              const targetName = onPushRanchToCurrentModule(ranches, plants);
+              if (targetName) {
+                setWorkbenchToast(`已按当前规则追加 ${ranches.length} 组小动物与 ${plants.length} 组植物至「${targetName}」`);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium transition-colors whitespace-nowrap shrink-0"
+          >
+            <Wrench className="w-3.5 h-3.5" />
+            追加到当前模块 ({activeCustomModuleName})
+          </button>
+          <button
+            type="button"
+            disabled={ranches.length === 0 && plants.length === 0}
+            onClick={() => {
+              const createdName = onCreateModuleFromRanch(ranches, plants);
+              if (createdName) {
+                setWorkbenchToast(`已新建独立养殖模块「${createdName}」（含全部食谱/蛋肉/孵化/海马抽卵规则）`);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-oni-bio hover:bg-oni-bio-hover disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
+          >
+            <FolderPlus className="w-3.5 h-3.5" />
+            新建独立养殖模块
+          </button>
+        </div>
+      </div>
+
+      {workbenchToast && (
+        <div className="rounded-md border border-oni-bio/40 bg-oni-bio/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-oni-text-strong">
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4 text-oni-bio shrink-0" />
+            {workbenchToast}
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onJumpToWorkbench}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-oni-bio text-oni-on-accent font-semibold hover:bg-oni-bio-hover whitespace-nowrap"
+            >
+              前往模块工作台
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setWorkbenchToast(null)}
+              className="text-oni-text-muted hover:text-oni-text-strong text-[11px] px-1.5"
+            >
+              关闭
+            </button>
+          </div>
+        </div>
+      )}
+
       {mode === 'forward' ? (
         <div className="space-y-4">
-          {/* Quick Co-Cultivation Examples Strip */}
+          {/* Collapsible Classic Co-Cultivation Presets */}
           {visibleQuickPresets.length > 0 && (
-            <div className="rounded-md border border-oni-border bg-oni-surface-alt px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 text-oni-text-muted font-medium shrink-0">
-                <Sparkles className="w-3.5 h-3.5 text-oni-oxygen" />
-                经典混养一键套用：
-              </span>
-              {visibleQuickPresets.map((preset) => (
+            <div className="rounded-md border border-oni-border bg-oni-surface-alt px-3.5 py-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
                 <button
-                  key={preset.id}
                   type="button"
-                  onClick={() => handleLoadMixQuickPreset(preset)}
-                  className="px-2.5 py-1 rounded border border-oni-border bg-oni-bg hover:border-oni-bio/60 hover:text-oni-bio text-[11px] text-oni-text-body transition-colors whitespace-nowrap"
+                  onClick={() => setShowQuickPresets((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-oni-text-body hover:text-oni-text-strong font-medium"
                 >
-                  {preset.label}
+                  <Sparkles className="w-3.5 h-3.5 text-oni-oxygen" />
+                  <span>经典混养一键套用 ({visibleQuickPresets.length})</span>
+                  {showQuickPresets ? (
+                    <ChevronUp className="w-3.5 h-3.5 text-oni-text-muted" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 text-oni-text-muted" />
+                  )}
                 </button>
-              ))}
+                {!showQuickPresets && (
+                  <span className="text-[11px] text-oni-text-subtle truncate hidden sm:inline">
+                    海马+巨砗磲 · 喙鱼+星藤壶 · 缓螺等闭环方案
+                  </span>
+                )}
+              </div>
+              {showQuickPresets && (
+                <div className="flex flex-wrap items-center gap-2 mt-2.5 pt-2 border-t border-oni-border">
+                  {visibleQuickPresets.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        handleLoadMixQuickPreset(preset);
+                        setShowQuickPresets(false);
+                      }}
+                      className="px-2.5 py-1 rounded border border-oni-border bg-oni-bg hover:border-oni-bio/60 hover:text-oni-bio text-[11px] text-oni-text-body transition-colors whitespace-nowrap"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -817,6 +994,9 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                         r.tameHappy,
                         r.aquaticGroomed,
                         r.eggMode,
+                        r.incubationBoost,
+                        r.seaquineMilkMode,
+                        r.happinessBonus,
                       );
 
                       // Automatic Plant Supplier Lookup for this critter's feed material!
@@ -861,23 +1041,24 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                               <div className="text-[11px] text-oni-text-muted font-mono tabular-nums mt-0.5">
                                 {metrics.eggIntervalCycles !== null ? (
                                   <>
-                                    产蛋周期：每 <strong className="text-oni-power">{metrics.eggIntervalCycles.toFixed(1)}</strong> 周期/枚
-                                    <span className="text-oni-text-subtle">
-                                      {' '}(满幸福 {Number((1 / critter.eggsPerCycleHappy).toFixed(1))} / 野生{' '}
-                                      {Number((1 / critter.eggsPerCycleWild).toFixed(1))})
-                                    </span>{' '}
-                                    · 本群共{' '}
+                                    总幸福 <strong className="text-oni-bio">+{metrics.totalHappiness}</strong> · 成体繁殖度{' '}
+                                    <strong className="text-oni-power">
+                                      {metrics.adultFertilityPctPerCycle.toFixed(1)}%/c
+                                    </strong>{' '}
+                                    (全周期均产每 <strong className="text-oni-power">{metrics.eggIntervalCycles.toFixed(1)}</strong> c/枚) · 本群共{' '}
                                     <strong className="text-oni-power">{metrics.totalEggsPerCycle.toFixed(2)}</strong> 枚/周期 (单蛋 {metrics.eggMassKg} kg)
                                   </>
                                 ) : (
                                   <span>产蛋周期：该生物不产蛋（无蛋肉产出）</span>
                                 )}
                               </div>
-                              <EnvSpecLine
-                                spec={getCritterEnvSpec(critter.id)}
-                                className="mt-1"
-                              />
-                              {critter.u60Note && (
+                              {showEnvSpecs && (
+                                <EnvSpecLine
+                                  spec={getCritterEnvSpec(critter.id)}
+                                  className="mt-1"
+                                />
+                              )}
+                              {showEnvSpecs && critter.u60Note && (
                                 <p className="text-[11px] text-oni-bio mt-1 leading-relaxed">
                                   {critter.u60Note}
                                 </p>
@@ -897,16 +1078,13 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center text-xs">
                             <div className="sm:col-span-3 flex items-center gap-1.5">
                               <span className="text-oni-text-muted shrink-0">数量</span>
-                              <input
-                                type="number"
+                              <NumericInput
                                 min={1}
                                 max={200}
+                                defaultValue={1}
                                 value={r.count}
-                                onChange={(e) =>
-                                  updateRanch(r.instanceId, {
-                                    count: Math.max(1, Number(e.target.value) || 1),
-                                  })
-                                }
+                                onChange={(val) => updateRanch(r.instanceId, { count: val })}
+                                ariaLabel={`${critter.name}数量`}
                                 className="w-full rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-bio"
                               />
                             </div>
@@ -929,7 +1107,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                           </div>
 
                           {/* State Toggles */}
-                          <div className="flex flex-wrap items-center gap-4 text-xs text-oni-text-body">
+                          <div className="flex flex-wrap items-center gap-3.5 text-xs text-oni-text-body">
                             <label className="inline-flex items-center gap-1.5 cursor-pointer">
                               <input
                                 type="checkbox"
@@ -958,37 +1136,6 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                 <Droplets className="w-3.5 h-3.5" />
                                 <span>启用 U60 水生梳理站</span>
                               </label>
-                            )}
-
-                            {metrics.canLayEggs && (
-                              <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-[11px]">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateRanch(r.instanceId, { eggMode: 'hatch_meat' })
-                                  }
-                                  className={`px-2 py-0.5 rounded-xs transition-colors whitespace-nowrap shrink-0 ${
-                                    metrics.eggMode === 'hatch_meat'
-                                      ? 'bg-oni-power/20 text-oni-power font-semibold'
-                                      : 'text-oni-text-muted hover:text-oni-text-strong'
-                                  }`}
-                                >
-                                  孵化产肉
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateRanch(r.instanceId, { eggMode: 'crack_egg' })
-                                  }
-                                  className={`px-2 py-0.5 rounded-xs transition-colors whitespace-nowrap shrink-0 ${
-                                    metrics.eggMode === 'crack_egg'
-                                      ? 'bg-oni-bio/20 text-oni-bio font-semibold'
-                                      : 'text-oni-text-muted hover:text-oni-text-strong'
-                                  }`}
-                                >
-                                  直接打蛋
-                                </button>
-                              </div>
                             )}
 
                             {metrics.eggShellKgPerCycle > 0 && (
@@ -1039,8 +1186,324 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             )}
                           </div>
 
-                          {/* Critter-Specific Downstream Byproduct Processing Controls (Ovolene->Caviar, Brackene->Wax/Plastic, Coquina->Pearl/Lime, Shells, Mud, Slime, etc.) */}
-                          {(() => {
+                          {/* 4-Mode Egg Disposal & Incubation Boost & Seaquine Ovolene Controls */}
+                          {metrics.canLayEggs && (
+                            <div className="rounded border border-oni-border bg-oni-bg/60 p-2.5 space-y-2 text-[11px]">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-oni-text-muted shrink-0">蛋处理方式：</span>
+                                  <div className="inline-flex flex-wrap items-center rounded border border-oni-border bg-oni-bg p-0.5 gap-0.5">
+                                    {(
+                                      [
+                                        { id: 'hatch_drown', label: '孵化淹死产肉' },
+                                        { id: 'hatch_starve', label: '孵化饿死产肉' },
+                                        { id: 'bin_heat_omelette', label: '箱子失活+加热煎蛋' },
+                                        { id: 'crack_grill_omelette', label: '敲蛋机+烤炉' },
+                                      ] as Array<{ id: ResolvedEggOutputMode; label: string }>
+                                    ).map((opt) => {
+                                      const active = metrics.eggMode === opt.id;
+                                      const invalidDrown =
+                                        opt.id === 'hatch_drown' && !metrics.lifecycle.canDrown;
+                                      return (
+                                        <button
+                                          key={opt.id}
+                                          type="button"
+                                          onClick={() =>
+                                            updateRanch(r.instanceId, { eggMode: opt.id })
+                                          }
+                                          title={
+                                            invalidDrown
+                                              ? metrics.lifecycle.nonDrownReason
+                                              : opt.id === 'bin_heat_omelette'
+                                                ? `多余蛋放入储存箱 ${STORAGE_BIN_INACTIVATE_CYCLES} 周期自然失活(-10%/c)为生蛋，环境 >${OMELETTE_HEAT_TEMP_C}℃ 零电自动熟为煎蛋`
+                                                : undefined
+                                          }
+                                          className={`px-2 py-0.5 rounded-xs transition-colors whitespace-nowrap shrink-0 ${
+                                            active
+                                              ? invalidDrown
+                                                ? 'bg-oni-heat/20 text-oni-heat font-semibold'
+                                                : opt.id === 'bin_heat_omelette' ||
+                                                    opt.id === 'crack_grill_omelette'
+                                                  ? 'bg-oni-bio/20 text-oni-bio font-semibold'
+                                                  : 'bg-oni-power/20 text-oni-power font-semibold'
+                                              : invalidDrown
+                                                ? 'text-oni-text-subtle line-through hover:text-oni-heat'
+                                                : 'text-oni-text-muted hover:text-oni-text-strong'
+                                          }`}
+                                        >
+                                          {opt.label}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {r.tameHappy && (!critter.isAquatic || r.aquaticGroomed) && (
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-oni-text-muted shrink-0">幸福度/直饮器：</span>
+                                      <select
+                                        value={metrics.happinessBonus}
+                                        onChange={(e) =>
+                                          updateRanch(r.instanceId, {
+                                            happinessBonus: Number(e.target.value),
+                                          })
+                                        }
+                                        aria-label="幸福度加成（直饮器/公寓）"
+                                        className="rounded border border-oni-bio/50 bg-oni-bg px-1.5 py-0.5 text-[11px] text-oni-bio focus:outline-none focus:border-oni-bio"
+                                      >
+                                        {HAPPINESS_BONUS_OPTIONS.map((opt) => (
+                                          <option key={opt.bonus} value={opt.bonus}>
+                                            {opt.label}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                  )}
+
+                                  {(showMachineDetails || expandedAdvancedById[r.instanceId]) && (
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-oni-text-muted shrink-0">孵化速率：</span>
+                                      <select
+                                        value={metrics.incubationBoost}
+                                        onChange={(e) =>
+                                          updateRanch(r.instanceId, {
+                                            incubationBoost: e.target.value as IncubationBoostMode,
+                                          })
+                                        }
+                                        aria-label="孵化速率"
+                                        className="rounded border border-oni-border bg-oni-bg px-1.5 py-0.5 text-[11px] text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
+                                      >
+                                        <option value="natural">自然孵化 1× ({metrics.lifecycle.incubationCycles}c)</option>
+                                        <option value="cuddle_pip">
+                                          抱抱树鼠 2× ({(metrics.lifecycle.incubationCycles / 2).toFixed(1)}c)
+                                        </option>
+                                        <option value="incubator_lullaby">
+                                          摇篮曲孵化器 5× ({(metrics.lifecycle.incubationCycles / 5).toFixed(1)}c)
+                                        </option>
+                                      </select>
+                                    </div>
+                                  )}
+                                  {!showMachineDetails && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setExpandedAdvancedById((prev) => ({
+                                          ...prev,
+                                          [r.instanceId]: !prev[r.instanceId],
+                                        }))
+                                      }
+                                      className="px-2 py-0.5 rounded border border-oni-border bg-oni-bg text-[11px] text-oni-text-muted hover:text-oni-text-strong whitespace-nowrap shrink-0"
+                                    >
+                                      {expandedAdvancedById[r.instanceId]
+                                        ? '收起高级选项'
+                                        : '孵化/加工/配套 ▾'}
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              {metrics.starvationPassiveOutput && (
+                                <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-oni-bio/40 bg-oni-bio/10 px-2.5 py-1.5 text-[11px]">
+                                  <span className="text-oni-text-body">
+                                    散养饿死区峰值约{' '}
+                                    <strong className="font-mono text-oni-bio">
+                                      {Math.round(metrics.starvationTotalPeakCount)}
+                                    </strong>{' '}
+                                    只（活体 {Math.round(metrics.starvationLiveCount)} 只 + 待孵蛋{' '}
+                                    {Math.round(metrics.starvationEggBufferCount)} 枚）· 活体额外分泌{' '}
+                                    <strong className="text-oni-bio">
+                                      {MATERIAL_MAP[metrics.starvationPassiveOutput.materialId]?.name ||
+                                        metrics.starvationPassiveOutput.materialId}
+                                    </strong>
+                                  </span>
+                                  <span className="font-mono tabular-nums font-semibold text-oni-bio">
+                                    +
+                                    {formatRate(
+                                      metrics.starvationPassiveOutput.amountPerCycle,
+                                      metrics.starvationPassiveOutput.materialId,
+                                      timeUnit,
+                                    )}
+                                  </span>
+                                </div>
+                              )}
+
+                              {metrics.drownBlockedWarning && (
+                                <div className="flex items-start gap-1.5 rounded border border-oni-heat/45 bg-oni-heat/10 px-2.5 py-1.5 text-oni-heat">
+                                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                                  <span>
+                                    不可淹死提醒：{metrics.lifecycle.nonDrownReason}。建议切换为「孵化饿死产肉」或「箱子失活+加热煎蛋」。
+                                  </span>
+                                </div>
+                              )}
+
+                              {/* Seaquine special -50% fertility milking control */}
+                              {critter.id === 'seaquine' && (
+                                <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-oni-border">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-oni-oxygen font-medium shrink-0">
+                                      海马抽卵素规则 (≥75%繁育抽100kg并扣50%)：
+                                    </span>
+                                    <div className="inline-flex flex-wrap items-center rounded border border-oni-border bg-oni-bg p-0.5 gap-0.5">
+                                      {(['none', 'sustain_milk', 'full_milk'] as SeaquineMilkMode[]).map(
+                                        (mMode) => (
+                                          <button
+                                            key={mMode}
+                                            type="button"
+                                            onClick={() =>
+                                              updateRanch(r.instanceId, {
+                                                seaquineMilkMode: mMode,
+                                              })
+                                            }
+                                            className={`px-2 py-0.5 rounded-xs transition-colors whitespace-nowrap shrink-0 ${
+                                              metrics.seaquineMilkMode === mMode
+                                                ? 'bg-oni-oxygen/20 text-oni-oxygen font-semibold'
+                                                : 'text-oni-text-muted hover:text-oni-text-strong'
+                                            }`}
+                                          >
+                                            {getSeaquineMilkModeLabel(mMode)}
+                                          </button>
+                                        ),
+                                      )}
+                                    </div>
+                                  </div>
+                                  <span className="font-mono tabular-nums text-oni-oxygen">
+                                    卵素 +{formatRate(metrics.seaquineOvoleneKgPerCycle, 'ovolene', timeUnit)}
+                                  </span>
+                                </div>
+                              )}
+
+                              {/* Steady-state replacement vs excess + single-egg startup summary */}
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-oni-border">
+                                <div className="font-mono tabular-nums text-oni-text-muted flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                                  <span>
+                                    寿命 {metrics.lifecycle.lifespanCycles}c (幼{metrics.lifecycle.babyCycles}c)
+                                  </span>
+                                  <span>
+                                    补种留蛋 <strong className="text-oni-text-strong">{metrics.replacementEggsPerCycle.toFixed(3)}</strong> 枚/c
+                                  </span>
+                                  <span>
+                                    多余蛋 <strong className="text-oni-bio">{metrics.excessEggsPerCycle.toFixed(3)}</strong> 枚/c
+                                  </span>
+                                  <span className="inline-flex items-center gap-1 text-oni-oxygen">
+                                    <Clock className="w-3 h-3" />
+                                    {metrics.startup.steadyStateCycle !== null
+                                      ? `单蛋起步稳态：第 ${metrics.startup.steadyStateCycle} 周期`
+                                      : metrics.startup.blockedBySeaquineFullMilk
+                                        ? '满负荷抽卵素无法自繁（需种池）'
+                                        : '当前产蛋率无法自扩繁'}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedTimelineById((prev) => ({
+                                      ...prev,
+                                      [r.instanceId]: !prev[r.instanceId],
+                                    }))
+                                  }
+                                  className="inline-flex items-center gap-1 text-oni-oxygen hover:underline whitespace-nowrap shrink-0"
+                                >
+                                  {expandedTimelineById[r.instanceId] ? (
+                                    <>
+                                      收起爬坡明细
+                                      <ChevronUp className="w-3.5 h-3.5" />
+                                    </>
+                                  ) : (
+                                    <>
+                                      展开单蛋起步与稳态明细
+                                      <ChevronDown className="w-3.5 h-3.5" />
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+
+                              {/* Collapsible Startup-to-Steady-State Breakdown */}
+                              {expandedTimelineById[r.instanceId] && (
+                                <div className="mt-1.5 rounded border border-oni-border bg-oni-surface p-2.5 space-y-2 text-[11px]">
+                                  {metrics.startup.reasonIfBlocked && (
+                                    <div className="text-oni-power">
+                                      说明：{metrics.startup.reasonIfBlocked}
+                                    </div>
+                                  )}
+                                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums">
+                                    <div className="rounded bg-oni-bg px-2 py-1.5 border border-oni-border">
+                                      <div className="text-[10px] font-sans text-oni-text-subtle">首只成体</div>
+                                      <div className="text-oni-text-strong font-semibold">
+                                        {metrics.startup.firstAdultCycle !== null
+                                          ? `第 ${metrics.startup.firstAdultCycle} c`
+                                          : '—'}
+                                      </div>
+                                    </div>
+                                    <div className="rounded bg-oni-bg px-2 py-1.5 border border-oni-border">
+                                      <div className="text-[10px] font-sans text-oni-text-subtle">首枚后代蛋</div>
+                                      <div className="text-oni-text-strong font-semibold">
+                                        {metrics.startup.firstOffspringEggCycle !== null
+                                          ? `第 ${metrics.startup.firstOffspringEggCycle} c`
+                                          : '—'}
+                                      </div>
+                                    </div>
+                                    <div className="rounded bg-oni-bg px-2 py-1.5 border border-oni-border">
+                                      <div className="text-[10px] font-sans text-oni-text-subtle">
+                                        满编目标 {r.count} 只
+                                      </div>
+                                      <div className="text-oni-bio font-semibold">
+                                        {metrics.startup.targetAdultsReachedCycle !== null
+                                          ? `第 ${metrics.startup.targetAdultsReachedCycle} c`
+                                          : '—'}
+                                      </div>
+                                    </div>
+                                    <div className="rounded bg-oni-bg px-2 py-1.5 border border-oni-border">
+                                      <div className="text-[10px] font-sans text-oni-text-subtle">稳定产出周期</div>
+                                      <div className="text-oni-oxygen font-semibold">
+                                        {metrics.startup.steadyStateCycle !== null
+                                          ? `第 ${metrics.startup.steadyStateCycle} c`
+                                          : '—'}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {metrics.startup.stages.length > 0 && (
+                                    <div className="space-y-1">
+                                      {metrics.startup.stages.map((st, sIdx) => (
+                                        <div
+                                          key={`${st.label}-${sIdx}`}
+                                          className="flex items-center justify-between gap-2 text-[10px] font-mono tabular-nums"
+                                        >
+                                          <span className="font-sans text-oni-text-body">
+                                            {sIdx + 1}. {st.label}
+                                          </span>
+                                          <span className="text-oni-text-subtle">
+                                            c{st.startCycle} → c{st.endCycle} ({st.note})
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+
+                                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-oni-text-subtle pt-1 border-t border-oni-border font-mono tabular-nums">
+                                    <span>爬坡中途老死补种：{metrics.startup.oldAgeDeathsDuringRamp} 次</span>
+                                    <span>
+                                      多余蛋处置延迟：+{metrics.startup.disposalLagCycles} 周期
+                                    </span>
+                                    {metrics.eggMode === 'hatch_starve' && (
+                                      <span className="text-oni-power">
+                                        稳态饿死房滞留幼体：约 {metrics.startup.starvingBufferCritters} 只
+                                      </span>
+                                    )}
+                                    {metrics.eggMode === 'bin_heat_omelette' && (
+                                      <span className="text-oni-bio">
+                                        稳态箱内失活滞留蛋：约 {metrics.startup.binBufferEggs} 枚 (≥{OMELETTE_HEAT_TEMP_C}℃自熟煎蛋 {Math.round(metrics.autoHeatedOmeletteKcalPerCycle).toLocaleString('en-US')} kcal/c)
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Critter-Specific Downstream Byproduct Processing Controls (shown in detailed mode or per-card expanded) */}
+                          {(showMachineDetails || expandedAdvancedById[r.instanceId]) && (() => {
                             const rawByproducts: Array<{
                               materialId: string;
                               amountPerCycle: number;
@@ -1053,8 +1516,28 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                 sourceTag: critter.name,
                               });
                             }
+                            if (
+                              metrics.starvationPassiveOutput &&
+                              metrics.starvationPassiveOutput.amountPerCycle > 0
+                            ) {
+                              rawByproducts.push({
+                                materialId: metrics.starvationPassiveOutput.materialId,
+                                amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
+                                sourceTag: `${critter.name}散养区活体`,
+                              });
+                            }
                             if (critter.shearingOutputs) {
                               for (const s of critter.shearingOutputs) {
+                                if (critter.id === 'seaquine' && s.materialId === 'ovolene') {
+                                  if (metrics.seaquineOvoleneKgPerCycle > 0) {
+                                    rawByproducts.push({
+                                      materialId: 'ovolene',
+                                      amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
+                                      sourceTag: critter.name,
+                                    });
+                                  }
+                                  continue;
+                                }
                                 rawByproducts.push({
                                   materialId: s.materialId,
                                   amountPerCycle: s.amountPerCycle * r.count * mult,
@@ -1139,8 +1622,11 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             );
                           })()}
 
-                          {/* Automatic Plant-Supply Pairing Recommendation (e.g. 海马兽吃珍珠 -> 巨砗磲配比!) */}
-                          {activeSupplier && feedMatId && feedRequired > 0 && (
+                          {/* Automatic Plant-Supply Pairing Recommendation (shown in detailed mode or per-card expanded) */}
+                          {(showMachineDetails || expandedAdvancedById[r.instanceId]) &&
+                            activeSupplier &&
+                            feedMatId &&
+                            feedRequired > 0 && (
                             <div className="rounded border border-oni-border bg-oni-surface-alt p-2.5 space-y-2 text-[11px]">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5 flex-wrap text-oni-text-body">
@@ -1183,53 +1669,150 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-oni-border">
-                                <div className="font-mono tabular-nums text-oni-text-muted">
-                                  精确需：培育{' '}
-                                  <strong className="text-oni-bio">
-                                    {exactDomestic.toFixed(2)}
-                                  </strong>{' '}
-                                  株（建 {Math.ceil(exactDomestic)} 株） / 野生{' '}
-                                  <strong className="text-oni-oxygen">
-                                    {exactWild.toFixed(2)}
-                                  </strong>{' '}
-                                  株（建 {Math.ceil(exactWild)} 株）
-                                  {currentPlantedSupply > 0 && (
-                                    <span className="ml-2 text-oni-text-body">
-                                      · 已种产出{' '}
-                                      {formatRate(currentPlantedSupply, feedMatId, timeUnit)}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      upsertMatchingPlant(
-                                        activeSupplier.plant.id,
-                                        Math.ceil(exactDomestic),
-                                        false,
-                                      )
-                                    }
-                                    className="px-2 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-oni-bio hover:bg-oni-bio/25 font-medium whitespace-nowrap transition-colors"
-                                  >
-                                    + 一键配齐培育 ({Math.ceil(exactDomestic)}株)
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      upsertMatchingPlant(
-                                        activeSupplier.plant.id,
-                                        Math.ceil(exactWild),
-                                        true,
-                                      )
-                                    }
-                                    className="px-2 py-0.5 rounded bg-oni-oxygen/10 border border-oni-oxygen/45 text-oni-oxygen hover:bg-oni-oxygen/20 font-medium whitespace-nowrap transition-colors"
-                                  >
-                                    + 野生零肥 ({Math.ceil(exactWild)}株)
-                                  </button>
-                                </div>
-                              </div>
+                              {(() => {
+                                const supPlant = activeSupplier.plant;
+                                const supWildOnly = isWildOnlyPlant(supPlant.id);
+                                const supCanPot = canPlantUseFlowerPot(supPlant);
+                                const existingPlant = plants.find((p) => p.plantId === supPlant.id);
+                                const existingPerPlantRate = existingPlant
+                                  ? computePlantEffectiveRates(supPlant, {
+                                      count: 1,
+                                      wild: existingPlant.wild,
+                                      flowerPot: existingPlant.flowerPot,
+                                      critterBoost: existingPlant.critterBoost,
+                                      farmerTouch: existingPlant.farmerTouch,
+                                    }).outputs.find((o) => o.materialId === feedMatId)
+                                      ?.amountPerCycle || 0
+                                  : 0;
+                                const existingHasCustomRate =
+                                  Boolean(existingPlant) &&
+                                  existingPerPlantRate > 0 &&
+                                  Math.abs(existingPerPlantRate - activeSupplier.amountPerCycle) >
+                                    1e-4 &&
+                                  Math.abs(
+                                    existingPerPlantRate - activeSupplier.amountPerCycle * 0.25,
+                                  ) > 1e-4;
+                                const exactExistingBoosted =
+                                  existingHasCustomRate && existingPerPlantRate > 0
+                                    ? feedRequired / existingPerPlantRate
+                                    : 0;
+
+                                return (
+                                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-oni-border">
+                                    <div className="font-mono tabular-nums text-oni-text-muted">
+                                      {supWildOnly ? (
+                                        <>
+                                          仅野生精确需{' '}
+                                          <strong className="text-oni-power">
+                                            {exactDomestic.toFixed(2)}
+                                          </strong>{' '}
+                                          株（建 {Math.ceil(exactDomestic)} 株）
+                                        </>
+                                      ) : (
+                                        <>
+                                          精确需：培育{' '}
+                                          <strong className="text-oni-bio">
+                                            {exactDomestic.toFixed(2)}
+                                          </strong>{' '}
+                                          株（建 {Math.ceil(exactDomestic)} 株） / 野生{' '}
+                                          <strong className="text-oni-oxygen">
+                                            {exactWild.toFixed(2)}
+                                          </strong>{' '}
+                                          株（建 {Math.ceil(exactWild)} 株）
+                                        </>
+                                      )}
+                                      {currentPlantedSupply > 0 && (
+                                        <span className="ml-2 text-oni-text-body">
+                                          · 已种产出{' '}
+                                          {formatRate(currentPlantedSupply, feedMatId, timeUnit)}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                      {supWildOnly ? (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            upsertMatchingPlant(
+                                              supPlant.id,
+                                              Math.ceil(exactDomestic),
+                                              true,
+                                            )
+                                          }
+                                          className="px-2 py-0.5 rounded bg-oni-power/15 border border-oni-power/50 text-oni-power hover:bg-oni-power/25 font-medium whitespace-nowrap transition-colors"
+                                        >
+                                          + 一键配齐野生 ({Math.ceil(exactDomestic)}株)
+                                        </button>
+                                      ) : (
+                                        <>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              upsertMatchingPlant(
+                                                supPlant.id,
+                                                Math.ceil(exactDomestic),
+                                                false,
+                                                { flowerPot: false },
+                                              )
+                                            }
+                                            className="px-2 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-oni-bio hover:bg-oni-bio/25 font-medium whitespace-nowrap transition-colors"
+                                          >
+                                            + 一键配齐培育 ({Math.ceil(exactDomestic)}株)
+                                          </button>
+                                          {supCanPot && (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                upsertMatchingPlant(
+                                                  supPlant.id,
+                                                  Math.ceil(exactDomestic),
+                                                  false,
+                                                  { flowerPot: true },
+                                                )
+                                              }
+                                              title="以花盆白嫖模式配齐（免固体肥料且保持 100% 培育生长速度）"
+                                              className="px-2 py-0.5 rounded bg-oni-teal/15 border border-oni-teal/50 text-oni-teal hover:bg-oni-teal/25 font-medium whitespace-nowrap transition-colors"
+                                            >
+                                              + 花盆白嫖 ({Math.ceil(exactDomestic)}株)
+                                            </button>
+                                          )}
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              upsertMatchingPlant(
+                                                supPlant.id,
+                                                Math.ceil(exactWild),
+                                                true,
+                                                { flowerPot: false },
+                                              )
+                                            }
+                                            className="px-2 py-0.5 rounded bg-oni-oxygen/10 border border-oni-oxygen/45 text-oni-oxygen hover:bg-oni-oxygen/20 font-medium whitespace-nowrap transition-colors"
+                                          >
+                                            + 野生零肥 ({Math.ceil(exactWild)}株)
+                                          </button>
+                                        </>
+                                      )}
+                                      {existingHasCustomRate && exactExistingBoosted > 0 && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            upsertMatchingPlant(
+                                              supPlant.id,
+                                              Math.ceil(exactExistingBoosted),
+                                              false,
+                                              { keepExistingBoosts: true },
+                                            )
+                                          }
+                                          title="保留当前植物的花盆/授粉/微肥加成并调整株数以刚好配平"
+                                          className="px-2 py-0.5 rounded bg-oni-power/15 border border-oni-power/50 text-oni-power hover:bg-oni-power/25 font-medium whitespace-nowrap transition-colors"
+                                        >
+                                          按当前加成配平 ({Math.ceil(exactExistingBoosted)}株)
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
                             </div>
                           )}
 
@@ -1247,8 +1830,28 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                 sourceTag: '排泄',
                               });
                             }
+                            if (
+                              metrics.starvationPassiveOutput &&
+                              metrics.starvationPassiveOutput.amountPerCycle > 0
+                            ) {
+                              rawByproducts.push({
+                                materialId: metrics.starvationPassiveOutput.materialId,
+                                amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
+                                sourceTag: '散养活体',
+                              });
+                            }
                             if (critter.shearingOutputs) {
                               for (const s of critter.shearingOutputs) {
+                                if (critter.id === 'seaquine' && s.materialId === 'ovolene') {
+                                  if (metrics.seaquineOvoleneKgPerCycle > 0) {
+                                    rawByproducts.push({
+                                      materialId: 'ovolene',
+                                      amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
+                                      sourceTag: '修剪/挤取',
+                                    });
+                                  }
+                                  continue;
+                                }
                                 rawByproducts.push({
                                   materialId: s.materialId,
                                   amountPerCycle: s.amountPerCycle * r.count * mult,
@@ -1260,38 +1863,48 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                               rawByproducts.push({
                                 materialId: 'egg_shell',
                                 amountPerCycle: metrics.eggShellKgPerCycle,
-                                sourceTag: metrics.eggMode === 'crack_egg' ? '敲蛋' : '孵化',
+                                sourceTag:
+                                  metrics.eggMode === 'bin_heat_omelette' ||
+                                  metrics.eggMode === 'crack_grill_omelette'
+                                    ? '失活/敲蛋+补种'
+                                    : '孵化',
                               });
                             }
                             const procRes = applyCritterByproductProcessing(
                               rawByproducts,
                               r.processingOptions,
                             );
+                            const isOmeletteMode =
+                              metrics.eggMode === 'bin_heat_omelette' ||
+                              metrics.eggMode === 'crack_grill_omelette';
                             return (
                               <div className="text-[11px] font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-4 gap-y-1">
-                                {metrics.canLayEggs && metrics.eggMode === 'hatch_meat' && (
+                                {metrics.canLayEggs && !isOmeletteMode && (
                                   <>
                                     {metrics.meatKgPerCycle > 0 && (
                                       <span className="text-oni-power">
-                                        +孵化产{MATERIAL_MAP[metrics.meatMaterialId]?.name || '生肉'}:{' '}
+                                        +{getEggModeShortLabel(metrics.eggMode)}
+                                        ({MATERIAL_MAP[metrics.meatMaterialId]?.name || '生肉'}):{' '}
                                         {formatRate(metrics.meatKgPerCycle, metrics.meatMaterialId, timeUnit)}
                                       </span>
                                     )}
                                     {metrics.crackRawEggKgPerCycle > 0 && (
                                       <span className="text-oni-text-subtle">
-                                        (若打蛋: +{metrics.crackRawEggKgPerCycle.toFixed(2)} kg生蛋)
+                                        (若多余蛋做煎蛋: +{metrics.crackRawEggKgPerCycle.toFixed(2)} kg生蛋)
                                       </span>
                                     )}
                                   </>
                                 )}
-                                {metrics.canLayEggs && metrics.eggMode === 'crack_egg' && (
+                                {metrics.canLayEggs && isOmeletteMode && (
                                   <>
                                     <span className="text-oni-bio">
-                                      +敲蛋生蛋: {formatRate(metrics.rawEggKgPerCycle, 'raw_egg', timeUnit)}
+                                      +{metrics.eggMode === 'bin_heat_omelette' ? '箱子失活生蛋' : '敲蛋生蛋'}:{' '}
+                                      {formatRate(metrics.rawEggKgPerCycle, 'raw_egg', timeUnit)}
                                     </span>
-                                    {metrics.hatchMeatKgPerCycle > 0 && (
-                                      <span className="text-oni-text-subtle">
-                                        (若孵化: +{metrics.hatchMeatKgPerCycle.toFixed(2)} kg肉)
+                                    {metrics.meatKgPerCycle > 0 && (
+                                      <span className="text-oni-power">
+                                        +老死补种{MATERIAL_MAP[metrics.meatMaterialId]?.name || '生肉'}:{' '}
+                                        {formatRate(metrics.meatKgPerCycle, metrics.meatMaterialId, timeUnit)}
                                       </span>
                                     )}
                                   </>
@@ -1322,7 +1935,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                               </div>
                             );
                           })()}
-                          {(diet.livePlant?.note || diet.environmentNote) && (
+                          {showEnvSpecs && (diet.livePlant?.note || diet.environmentNote) && (
                             <div className="text-[11px] text-oni-text-subtle">
                               注：{diet.livePlant?.note || diet.environmentNote}
                             </div>
@@ -1388,10 +2001,15 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                       const spec = WIKI_PLANT_MAP[p.plantId];
                       if (!spec) return null;
                       const dlcOn = enabledDlcs.includes(spec.dlc);
-                      const wildOnly = isWildOnlyPlant(p.plantId);
-                      const effectiveWild = wildOnly || p.wild;
-                      const mult = getPlantOutputMultiplier(p.plantId, p.wild);
+                      const rates = computePlantEffectiveRates(spec, {
+                        count: p.count,
+                        wild: p.wild,
+                        flowerPot: p.flowerPot,
+                        critterBoost: p.critterBoost,
+                        farmerTouch: p.farmerTouch,
+                      });
                       const plantEnv = getPlantEnvSpec(p.plantId);
+                      const speedPct = Math.round(rates.growthSpeedFraction * 100);
 
                       // Reverse capacity hints: which critters can be fed by this plant's primary output?
                       const feedableCritters: Array<{
@@ -1399,14 +2017,13 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                         matName: string;
                         supportedCount: number;
                       }> = [];
-                      for (const out of spec.outputs) {
-                        const totalOut = out.amountPerCycle * p.count * mult;
+                      for (const out of rates.outputs) {
                         const consumers = crittersByFeedMaterial.get(out.materialId) || [];
                         for (const cand of consumers.slice(0, 2)) {
                           feedableCritters.push({
                             cand,
                             matName: MATERIAL_MAP[out.materialId]?.name || out.materialId,
-                            supportedCount: totalOut / cand.amountPerCycle,
+                            supportedCount: out.amountPerCycle / cand.amountPerCycle,
                           });
                         }
                       }
@@ -1420,11 +2037,24 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             <div>
                               <div className="flex items-center gap-2 flex-wrap">
                                 <EntityLabel display={getPlantDisplay(spec)} size="md" />
+                                <span
+                                  className={`font-mono text-[11px] font-semibold tabular-nums ${
+                                    speedPct > 100
+                                      ? 'text-oni-power'
+                                      : rates.effectiveFlowerPot
+                                        ? 'text-oni-bio'
+                                        : 'text-oni-text-muted'
+                                  }`}
+                                >
+                                  生长速率 {speedPct}%
+                                </span>
                               </div>
-                              <EnvSpecLine spec={plantEnv} className="mt-1" />
-                              <p className="text-[11px] text-oni-text-muted mt-1 leading-relaxed">
-                                {spec.note}
-                              </p>
+                              {showEnvSpecs && <EnvSpecLine spec={plantEnv} className="mt-1" />}
+                              {showEnvSpecs && (
+                                <p className="text-[11px] text-oni-text-muted mt-1 leading-relaxed">
+                                  {spec.note}
+                                </p>
+                              )}
                             </div>
                             <button
                               type="button"
@@ -1436,26 +2066,23 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             </button>
                           </div>
 
-                          {/* Count & Domestic/Wild Controls */}
-                          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                          {/* Count & Cultivation Mode Controls (Domestic / Flower Pot Trick / Wild) */}
+                          <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
                             <div className="flex items-center gap-1.5">
                               <span className="text-oni-text-muted">株数</span>
-                              <input
-                                type="number"
+                              <NumericInput
                                 min={1}
                                 max={500}
+                                defaultValue={1}
                                 value={p.count}
-                                onChange={(e) =>
-                                  updatePlant(p.instanceId, {
-                                    count: Math.max(1, Number(e.target.value) || 1),
-                                  })
-                                }
+                                onChange={(val) => updatePlant(p.instanceId, { count: val })}
+                                ariaLabel={`${spec.name}株数`}
                                 className="w-20 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-bio"
                               />
                               <span className="text-oni-text-subtle">株</span>
                             </div>
 
-                            {wildOnly ? (
+                            {rates.wildOnly ? (
                               <span className="text-[11px] font-medium text-oni-power">
                                 仅野生采集 · 不可人工施肥 (自然砖原生口径)
                               </span>
@@ -1463,54 +2090,127 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                               <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-[11px]">
                                 <button
                                   type="button"
-                                  onClick={() => updatePlant(p.instanceId, { wild: false })}
-                                  className={`px-2.5 py-1 rounded-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                                    !p.wild
+                                  onClick={() =>
+                                    updatePlant(p.instanceId, { wild: false, flowerPot: false })
+                                  }
+                                  className={`px-2 py-1 rounded-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                                    !rates.effectiveWild && !rates.effectiveFlowerPot
                                       ? 'bg-oni-bio/20 text-oni-bio'
                                       : 'text-oni-text-muted hover:text-oni-text-strong'
                                   }`}
                                 >
-                                  人工培育 (100% 产率)
+                                  人工培育 (100%)
                                 </button>
+                                {rates.canFlowerPot && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updatePlant(p.instanceId, { wild: false, flowerPot: true })
+                                    }
+                                    title="花盆白嫖：仅限纯固体施肥（无液体灌溉）植物，免去固体肥料且保持 100% 培育生长速度"
+                                    className={`px-2 py-1 rounded-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                                      rates.effectiveFlowerPot
+                                        ? 'bg-oni-teal/20 text-oni-teal'
+                                        : 'text-oni-text-muted hover:text-oni-text-strong'
+                                    }`}
+                                  >
+                                    花盆白嫖 (免固肥)
+                                  </button>
+                                )}
                                 <button
                                   type="button"
-                                  onClick={() => updatePlant(p.instanceId, { wild: true })}
-                                  className={`px-2.5 py-1 rounded-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                                    p.wild
+                                  onClick={() =>
+                                    updatePlant(p.instanceId, {
+                                      wild: true,
+                                      flowerPot: false,
+                                      farmerTouch: false,
+                                    })
+                                  }
+                                  className={`px-2 py-1 rounded-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                                    rates.effectiveWild
                                       ? 'bg-oni-oxygen/20 text-oni-oxygen'
                                       : 'text-oni-text-muted hover:text-oni-text-strong'
                                   }`}
                                 >
-                                  野生零肥 (25% 产率)
+                                  野生零肥 (25%)
                                 </button>
                               </div>
                             )}
                           </div>
 
+                          {/* Growth Boosts: Critter Pollination + Farm Station Farmer's Touch */}
+                          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                            <label className="inline-flex items-center gap-1.5 text-oni-text-muted">
+                              <span className="whitespace-nowrap">授粉加速</span>
+                              <select
+                                value={rates.critterBoost}
+                                onChange={(e) =>
+                                  updatePlant(p.instanceId, {
+                                    critterBoost: e.target.value as PlantCritterBoost,
+                                  })
+                                }
+                                aria-label={`${spec.name}小动物授粉加速`}
+                                className="rounded border border-oni-border bg-oni-bg px-2 py-1 text-[11px] text-oni-text-strong focus:outline-none focus:border-oni-bio"
+                              >
+                                {PLANT_CRITTER_BOOST_OPTIONS.map((opt) => (
+                                  <option key={opt.id} value={opt.id}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            {!rates.effectiveWild && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updatePlant(p.instanceId, {
+                                    farmerTouch: !rates.effectiveFarmerTouch,
+                                  })
+                                }
+                                title="农业站微肥（温室房间）：每株消耗 5 kg/周期 肥料，提供 +100% 生长速度（与授粉加速加算）"
+                                className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                                  rates.effectiveFarmerTouch
+                                    ? 'border-oni-power/60 bg-oni-power/15 text-oni-power'
+                                    : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
+                                }`}
+                              >
+                                <Sparkles className="w-3 h-3" />
+                                <span>
+                                  农业站微肥 +100%
+                                  {rates.effectiveFarmerTouch ? ' (已开启 · -5kg肥料/株)' : ''}
+                                </span>
+                              </button>
+                            )}
+                          </div>
+
                           {/* Plant Inputs & Outputs Readout */}
                           <div className="text-[11px] font-mono tabular-nums flex flex-wrap gap-x-4 gap-y-1">
-                            {wildOnly ? (
+                            {rates.wildOnly ? (
                               <span className="text-oni-power">仅野生采集 · 零肥零水</span>
-                            ) : effectiveWild ? (
+                            ) : rates.effectiveWild ? (
                               <span className="text-oni-oxygen">野生零肥无肥料/灌溉消耗</span>
-                            ) : spec.inputs.length === 0 ? (
+                            ) : rates.effectiveFlowerPot && rates.inputs.length === 0 ? (
+                              <span className="text-oni-teal">花盆白嫖 · 免固体肥料 (100% 基础生长)</span>
+                            ) : rates.inputs.length === 0 ? (
                               <span className="text-oni-text-subtle">无直接施肥消耗（依赖环境/捕食）</span>
                             ) : (
-                              spec.inputs.map((inp) => (
-                                <span key={inp.materialId} className="text-oni-warm">
-                                  -耗 {MATERIAL_MAP[inp.materialId]?.name || inp.materialId}:{' '}
-                                  {formatRate(inp.amountPerCycle * p.count, inp.materialId, timeUnit)}
-                                </span>
-                              ))
+                              <>
+                                {rates.effectiveFlowerPot && (
+                                  <span className="text-oni-teal">花盆免固肥</span>
+                                )}
+                                {rates.inputs.map((inp) => (
+                                  <span key={inp.materialId} className="text-oni-warm">
+                                    -耗 {MATERIAL_MAP[inp.materialId]?.name || inp.materialId}:{' '}
+                                    {formatRate(inp.amountPerCycle, inp.materialId, timeUnit)}
+                                  </span>
+                                ))}
+                              </>
                             )}
-                            {spec.outputs.map((out) => (
+                            {rates.outputs.map((out) => (
                               <span key={out.materialId} className="text-oni-bio">
                                 +产 {MATERIAL_MAP[out.materialId]?.name || out.materialId}:{' '}
-                                {formatRate(
-                                  out.amountPerCycle * p.count * mult,
-                                  out.materialId,
-                                  timeUnit,
-                                )}
+                                {formatRate(out.amountPerCycle, out.materialId, timeUnit)}
                               </span>
                             ))}
                           </div>
@@ -1626,12 +2326,20 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                         const balanced = Math.abs(loop.net) < 1e-3;
                         const deficit = loop.net < -1e-3;
                         const deficitAbs = Math.abs(loop.net);
-                        const perPlantRate = loop.existingPlantEntry
-                          ? (WIKI_PLANT_MAP[loop.existingPlantEntry.plantId]?.outputs.find(
-                              (o) => o.materialId === loop.materialId,
-                            )?.amountPerCycle || 0) *
-                            (loop.existingPlantEntry.wild ? 0.25 : 1.0)
-                          : loop.suggestedPlant?.amountPerCycle || 0;
+                        const existingPlantSpec = loop.existingPlantEntry
+                          ? WIKI_PLANT_MAP[loop.existingPlantEntry.plantId]
+                          : undefined;
+                        const perPlantRate =
+                          loop.existingPlantEntry && existingPlantSpec
+                            ? computePlantEffectiveRates(existingPlantSpec, {
+                                count: 1,
+                                wild: loop.existingPlantEntry.wild,
+                                flowerPot: loop.existingPlantEntry.flowerPot,
+                                critterBoost: loop.existingPlantEntry.critterBoost,
+                                farmerTouch: loop.existingPlantEntry.farmerTouch,
+                              }).outputs.find((o) => o.materialId === loop.materialId)
+                                ?.amountPerCycle || 0
+                            : loop.suggestedPlant?.amountPerCycle || 0;
                         const addNeeded =
                           deficit && perPlantRate > 0 ? Math.ceil(deficitAbs / perPlantRate) : 0;
                         const targetPlantId =
@@ -1695,60 +2403,103 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                       <div className="text-[11px] font-semibold text-oni-power">
                         待配套的植物饲料（尚未加入种植清单）
                       </div>
-                      {forwardSummary.missingPlantSupplies.map((miss) => (
-                        <div
-                          key={miss.materialId}
-                          className="rounded border border-oni-border bg-oni-bg p-2.5 space-y-1.5 text-[11px]"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-oni-text-body">
-                              需{' '}
-                              <strong className="text-oni-text-strong">
-                                {MATERIAL_MAP[miss.materialId]?.name || miss.materialId}
-                              </strong>{' '}
-                              <span className="font-mono text-oni-warm">
-                                {formatRate(miss.requiredPerCycle, miss.materialId, timeUnit)}
+                      {forwardSummary.missingPlantSupplies.map((miss) => {
+                        const missWildOnly = isWildOnlyPlant(miss.bestPlant.plant.id);
+                        const missCanPot = canPlantUseFlowerPot(miss.bestPlant.plant);
+                        return (
+                          <div
+                            key={miss.materialId}
+                            className="rounded border border-oni-border bg-oni-bg p-2.5 space-y-1.5 text-[11px]"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-oni-text-body">
+                                需{' '}
+                                <strong className="text-oni-text-strong">
+                                  {MATERIAL_MAP[miss.materialId]?.name || miss.materialId}
+                                </strong>{' '}
+                                <span className="font-mono text-oni-warm">
+                                  {formatRate(miss.requiredPerCycle, miss.materialId, timeUnit)}
+                                </span>
                               </span>
-                            </span>
-                            <span className="text-oni-bio font-medium">
-                              可种 {shortName(miss.bestPlant.plant.name)}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono text-oni-text-muted">
-                              培育 {miss.domesticCount} 株 / 野生 {miss.wildCount} 株
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  upsertMatchingPlant(
-                                    miss.bestPlant.plant.id,
-                                    miss.domesticCount,
-                                    false,
-                                  )
-                                }
-                                className="px-2 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-oni-bio hover:bg-oni-bio/25 font-medium"
-                              >
-                                + 培育 ×{miss.domesticCount}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  upsertMatchingPlant(
-                                    miss.bestPlant.plant.id,
-                                    miss.wildCount,
-                                    true,
-                                  )
-                                }
-                                className="px-2 py-0.5 rounded bg-oni-oxygen/10 border border-oni-oxygen/45 text-oni-oxygen hover:bg-oni-oxygen/20 font-medium"
-                              >
-                                + 野生 ×{miss.wildCount}
-                              </button>
+                              <span className="text-oni-bio font-medium">
+                                可种 {shortName(miss.bestPlant.plant.name)}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-mono text-oni-text-muted">
+                                {missWildOnly
+                                  ? `仅野生 ${miss.domesticCount} 株`
+                                  : `培育 ${miss.domesticCount} 株 / 野生 ${miss.wildCount} 株`}
+                              </span>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {missWildOnly ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      upsertMatchingPlant(
+                                        miss.bestPlant.plant.id,
+                                        miss.domesticCount,
+                                        true,
+                                      )
+                                    }
+                                    className="px-2 py-0.5 rounded bg-oni-power/15 border border-oni-power/50 text-oni-power hover:bg-oni-power/25 font-medium whitespace-nowrap"
+                                  >
+                                    + 野生 ×{miss.domesticCount}
+                                  </button>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        upsertMatchingPlant(
+                                          miss.bestPlant.plant.id,
+                                          miss.domesticCount,
+                                          false,
+                                          { flowerPot: false },
+                                        )
+                                      }
+                                      className="px-2 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-oni-bio hover:bg-oni-bio/25 font-medium whitespace-nowrap"
+                                    >
+                                      + 培育 ×{miss.domesticCount}
+                                    </button>
+                                    {missCanPot && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          upsertMatchingPlant(
+                                            miss.bestPlant.plant.id,
+                                            miss.domesticCount,
+                                            false,
+                                            { flowerPot: true },
+                                          )
+                                        }
+                                        title="以花盆白嫖模式加入种植清单（免固体肥料且 100% 培育生长速度）"
+                                        className="px-2 py-0.5 rounded bg-oni-teal/15 border border-oni-teal/50 text-oni-teal hover:bg-oni-teal/25 font-medium whitespace-nowrap"
+                                      >
+                                        + 花盆白嫖 ×{miss.domesticCount}
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        upsertMatchingPlant(
+                                          miss.bestPlant.plant.id,
+                                          miss.wildCount,
+                                          true,
+                                          { flowerPot: false },
+                                        )
+                                      }
+                                      className="px-2 py-0.5 rounded bg-oni-oxygen/10 border border-oni-oxygen/45 text-oni-oxygen hover:bg-oni-oxygen/20 font-medium whitespace-nowrap"
+                                    >
+                                      + 野生 ×{miss.wildCount}
+                                    </button>
+                                  </>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -1846,12 +2597,13 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                 className="w-full accent-[#00D2FF]"
               />
               <div className="flex items-center gap-2">
-                <input
-                  type="number"
+                <NumericInput
                   min={1}
                   max={200}
+                  defaultValue={12}
                   value={targetDupes}
-                  onChange={(e) => setTargetDupes(Math.max(1, Number(e.target.value) || 1))}
+                  onChange={setTargetDupes}
+                  ariaLabel="目标普通复制人数量"
                   className="w-24 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
                 />
                 <span className="text-[11px] text-oni-text-subtle">
@@ -1950,14 +2702,22 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   </div>
                   <div className="rounded border border-oni-border bg-oni-bg p-3.5">
                     <div className="text-xs text-oni-text-muted">
-                      {reversePlan.eggMode === 'crack_egg' ? '每日生蛋原料 (打蛋)' : '每日肉类原料 (孵化)'}
+                      {reversePlan.eggMode === 'bin_heat_omelette' ||
+                      reversePlan.eggMode === 'crack_grill_omelette' ||
+                      reversePlan.eggMode === 'crack_egg'
+                        ? '每日多余生蛋原料 (已留补种蛋)'
+                        : '每日肉类原料 (孵化)'}
                     </div>
                     <div className="mt-1.5 text-2xl font-mono font-bold text-oni-text-strong tabular-nums">
                       {reversePlan.rawMeatKgPerCycle.toFixed(2)}
                       <span className="text-xs font-normal text-oni-text-muted ml-1.5">kg/周期</span>
                     </div>
                     <div className="text-[11px] text-oni-text-subtle mt-1">
-                      {reversePlan.eggMode === 'crack_egg' ? '敲蛋机 50% 生蛋 + 50% 蛋壳' : '孵化室产肉 + 100% 蛋壳'}
+                      {reversePlan.eggMode === 'bin_heat_omelette' ||
+                      reversePlan.eggMode === 'crack_grill_omelette' ||
+                      reversePlan.eggMode === 'crack_egg'
+                        ? '多余蛋 50% 生蛋 + 50% 蛋壳 (含老死补种肉)'
+                        : '孵化产肉 + 蛋壳'}
                     </div>
                   </div>
                 </div>

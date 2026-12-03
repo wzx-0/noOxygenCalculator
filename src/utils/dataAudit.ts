@@ -18,6 +18,7 @@ import { calculateGeyserMetrics, createDefaultGeyserInstance } from '../data/gey
 import { IR_INTENTIONAL_NON_MASS_BUILDINGS } from '../data/industrialRevolution';
 import { WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
 import { DlcId } from '../types/oni';
+import { CRITTER_LIFECYCLE_MAP } from './critterLifecycle';
 import { computeCustomModuleAnalysis, createCustomModuleFromTemplate } from './workbenchCalc';
 
 export type AuditSeverity = 'pass' | 'info' | 'warn' | 'error';
@@ -105,6 +106,11 @@ const INTENTIONAL_NON_MASS_BUILDINGS = new Set<string>([
   'diamond_press', // carbon + radbolts -> diamond
   'molecular_forge_insulation', // includes 1 unit reed_fiber
   'plant_pulverizer_brackene', // grain units + water -> brackene
+  'lavatory', // 5 water -> 11.7 pwater (net +6.7 kg dupe waste)
+  'outhouse', // 13 dirt -> 6.7 pdirt
+  'dehydrator', // 12 NG + 12 plastic -> 3 CO2 + 1 water + dehydrated food pack
+  'ice_liquefier', // 2400 ice + 24 wood -> 2400 water + 3.36 CO2
+  'radiation_lamp', // 10 uranium_ore -> 5 depleted_uranium + directional rads
   ...IR_INTENTIONAL_NON_MASS_BUILDINGS,
 ]);
 
@@ -258,6 +264,38 @@ export function runFullDataAudit(enabledDlcs?: DlcId[]): FullAuditReport {
         severity: 'error',
         rule: '温度区间非法',
         detail: `minTempC=${env.minTempC} >= maxTempC=${env.maxTempC}`,
+      });
+    }
+
+    // 2a-bis. Lifecycle spec coverage (incubation / juvenile / lifespan / drownability)
+    const lifeSpec = CRITTER_LIFECYCLE_MAP[c.id];
+    const expectsEggIncubation = c.eggsPerCycleHappy > 0;
+    if (!lifeSpec) {
+      hasIssue = true;
+      critterFindings.push({
+        id: `crt-life-${c.id}`,
+        domain: 'critters',
+        entityId: c.id,
+        entityName: c.name,
+        severity: 'error',
+        rule: '缺少生命周期参数',
+        detail: `CRITTER_LIFECYCLE_MAP 中未配置 ${c.id}`,
+      });
+    } else if (
+      (expectsEggIncubation && lifeSpec.incubationCycles <= 0) ||
+      lifeSpec.incubationCycles < 0 ||
+      lifeSpec.babyCycles < 0 ||
+      lifeSpec.lifespanCycles <= lifeSpec.babyCycles
+    ) {
+      hasIssue = true;
+      critterFindings.push({
+        id: `crt-life-val-${c.id}`,
+        domain: 'critters',
+        entityId: c.id,
+        entityName: c.name,
+        severity: 'error',
+        rule: '生命周期数值非法',
+        detail: `孵化=${lifeSpec.incubationCycles}c, 幼年=${lifeSpec.babyCycles}c, 寿命=${lifeSpec.lifespanCycles}c`,
       });
     }
 

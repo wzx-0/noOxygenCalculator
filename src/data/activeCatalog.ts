@@ -132,6 +132,11 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
       'rock_crusher_pokeshell',
       'rock_crusher_oakshell',
       'rock_crusher_salt',
+      'rock_crusher_copper',
+      'rock_crusher_iron',
+      'rock_crusher_gold',
+      'rock_crusher_aluminum',
+      'rock_crusher_cobalt',
       'rock_crusher_cinnabar',
       'rock_crusher_slogo',
       'rock_crusher_glidgo',
@@ -158,6 +163,11 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     groupId: 'polymer_press',
     machineName: '塑料压机',
     buildingIds: ['polymer_press', 'polymer_press_nectar', 'polymer_press_brackwax'],
+  },
+  {
+    groupId: 'deodorizer',
+    machineName: '空气净化器',
+    buildingIds: ['deodorizer', 'deodorizer_regolith'],
   },
   {
     groupId: 'water_sieve',
@@ -195,6 +205,11 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     buildingIds: ['petroleum_generator', 'petroleum_generator_ethanol'],
   },
   {
+    groupId: 'electric_grill',
+    machineName: '电动烤炉',
+    buildingIds: ['electric_grill', 'electric_grill_omelette', 'electric_grill_seafood'],
+  },
+  {
     groupId: 'microbe_musher',
     machineName: '食物压制器',
     buildingIds: ['microbe_musher_berry_sludge', 'microbe_musher_pemmican'],
@@ -203,6 +218,34 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     groupId: 'gas_range',
     machineName: '燃气灶',
     buildingIds: ['gas_range', 'gas_range_frost_burger', 'gas_range_pepper_bread'],
+  },
+  {
+    groupId: 'spice_grinder',
+    machineName: '香料研磨器',
+    buildingIds: [
+      'spice_grinder_freshener',
+      'spice_grinder_brawny',
+      'spice_grinder_machinist',
+      'spice_grinder_rocketeer',
+    ],
+  },
+  {
+    groupId: 'apothecary',
+    machineName: '配药桌',
+    buildingIds: [
+      'apothecary_curative',
+      'apothecary_medical_pack',
+      'apothecary_rad_pill',
+    ],
+  },
+  {
+    groupId: 'exosuit_forge',
+    machineName: '气压服锻造台',
+    buildingIds: [
+      'exosuit_forge_atmo',
+      'exosuit_forge_lead',
+      'exosuit_forge_mask',
+    ],
   },
 
   // ---- Ronivan's Legacy - Industrial Revolution (官方 Wiki 全多配方建筑组) ----

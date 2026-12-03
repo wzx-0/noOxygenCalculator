@@ -8,6 +8,7 @@ import { RanchingModule } from './components/RanchingModule';
 import { Sidebar } from './components/Sidebar';
 import { TopControlBar } from './components/TopControlBar';
 import { WikiGraphModule } from './components/WikiGraphModule';
+import { CRITTER_MAP } from './data/critters';
 import { createDefaultGeyserInstance } from './data/geysers';
 import { COLONY_PRESETS } from './data/presets';
 import {
@@ -21,6 +22,8 @@ import {
   DlcId,
   DuplicantConfig,
   GeyserInstance,
+  ModuleCritterItem,
+  ModulePlantItem,
   NavTab,
   PlantEntry,
   RanchEntry,
@@ -106,7 +109,7 @@ function loadInitialState(): SavedColonyState {
           includeRanchesInLoop:
             typeof parsed.includeRanchesInLoop === 'boolean'
               ? parsed.includeRanchesInLoop
-              : true,
+              : false,
           includeGeysersInLoop:
             typeof parsed.includeGeysersInLoop === 'boolean'
               ? parsed.includeGeysersInLoop
@@ -130,7 +133,7 @@ function loadInitialState(): SavedColonyState {
     geysers: defaultInitialGeysers(),
     customModules: fallbackMods,
     activeCustomModuleId: fallbackMods[0].id,
-    includeRanchesInLoop: true,
+    includeRanchesInLoop: false,
     includeGeysersInLoop: true,
     activePresetName: DEFAULT_PRESET.name,
   };
@@ -298,8 +301,118 @@ export default function App() {
     setBuildings(preset.buildings.map((b) => ({ ...b })));
     setStockpiles({ ...preset.stockpiles });
     setRanches(preset.ranches.map((r) => ({ ...r })));
-    setIncludeRanchesInLoop(true);
     setActivePresetName(preset.name);
+  };
+
+  const buildModuleItemsFromRanching = (
+    srcRanches: RanchEntry[],
+    srcPlants: PlantEntry[],
+  ): { critters: ModuleCritterItem[]; plants: ModulePlantItem[]; requiredDlcs: DlcId[] } => {
+    const ts = Date.now();
+    const dlcSet = new Set<DlcId>(['base']);
+    const critters: ModuleCritterItem[] = srcRanches
+      .filter((r) => r.count > 0 && CRITTER_MAP[r.critterId])
+      .map((r, idx) => {
+        const spec = CRITTER_MAP[r.critterId];
+        if (spec) dlcSet.add(spec.dlc);
+        return {
+          uid: `uc-ranch-${ts}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+          critterId: r.critterId,
+          dietId: r.dietId,
+          count: r.count,
+          tameHappy: r.tameHappy,
+          aquaticGroomed: r.aquaticGroomed,
+          happinessBonus: r.happinessBonus,
+          eggMode: r.eggMode,
+          incubationBoost: r.incubationBoost,
+          seaquineMilkMode: r.seaquineMilkMode,
+          processingOptions: r.processingOptions ? { ...r.processingOptions } : undefined,
+        };
+      });
+    const modPlants: ModulePlantItem[] = srcPlants
+      .filter((p) => p.count > 0 && WIKI_PLANT_MAP[p.plantId])
+      .map((p, idx) => {
+        const spec = WIKI_PLANT_MAP[p.plantId];
+        if (spec) dlcSet.add(spec.dlc);
+        return {
+          uid: `up-ranch-${ts}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+          plantId: p.plantId,
+          count: p.count,
+          wild: p.wild,
+          flowerPot: p.flowerPot,
+          critterBoost: p.critterBoost,
+          farmerTouch: p.farmerTouch,
+        };
+      });
+    return { critters, plants: modPlants, requiredDlcs: Array.from(dlcSet) };
+  };
+
+  const handlePushRanchToCurrentModule = (
+    srcRanches: RanchEntry[],
+    srcPlants: PlantEntry[],
+  ): string | null => {
+    const { critters, plants: modPlants, requiredDlcs } = buildModuleItemsFromRanching(
+      srcRanches,
+      srcPlants,
+    );
+    if (critters.length === 0 && modPlants.length === 0) return null;
+    setEnabledDlcs((prev) => Array.from(new Set<DlcId>([...prev, ...requiredDlcs])));
+    const targetMod =
+      customModules.find((m) => m.id === activeCustomModuleId) || customModules[0];
+    if (!targetMod) return null;
+    setCustomModules((prev) =>
+      prev.map((m) =>
+        m.id === targetMod.id
+          ? {
+              ...m,
+              updatedAt: new Date().toISOString(),
+              critters: [...m.critters, ...critters],
+              plants: [...m.plants, ...modPlants],
+            }
+          : m,
+      ),
+    );
+    setActiveCustomModuleId(targetMod.id);
+    return targetMod.name;
+  };
+
+  const handleCreateModuleFromRanch = (
+    srcRanches: RanchEntry[],
+    srcPlants: PlantEntry[],
+  ): string | null => {
+    const { critters, plants: modPlants, requiredDlcs } = buildModuleItemsFromRanching(
+      srcRanches,
+      srcPlants,
+    );
+    if (critters.length === 0 && modPlants.length === 0) return null;
+    setEnabledDlcs((prev) => Array.from(new Set<DlcId>([...prev, ...requiredDlcs])));
+    const domain =
+      critters.length > 0 && modPlants.length > 0
+        ? 'hybrid'
+        : critters.length > 0
+          ? 'ranching'
+          : 'farming';
+    const firstCritterName = critters[0]
+      ? CRITTER_MAP[critters[0].critterId]?.name.split('(')[0].trim()
+      : '';
+    const firstPlantName = modPlants[0]
+      ? WIKI_PLANT_MAP[modPlants[0].plantId]?.name.split('(')[0].trim()
+      : '';
+    const modName =
+      firstCritterName && firstPlantName
+        ? `${firstCritterName} + ${firstPlantName} 混养模块`
+        : firstCritterName
+          ? `${firstCritterName} 养殖模块`
+          : firstPlantName
+            ? `${firstPlantName} 种植模块`
+            : '养殖配比模块';
+    const fresh = createBlankCustomModule(domain, modName);
+    fresh.critters = critters;
+    fresh.plants = modPlants;
+    fresh.notes = '从「养殖消耗与动植物混养配比」按当前规则（食谱、孵化/失活/敲蛋方式、孵化加速、海马抽卵素及副产物加工）一键生成。';
+    setCustomModules((prev) => [fresh, ...prev]);
+    setActiveCustomModuleId(fresh.id);
+    return fresh.name;
   };
 
   const handleImportModuleToColony = (
@@ -339,6 +452,11 @@ export default function App() {
   const handleChangeStockpile = (materialId: string, amount: number) => {
     setStockpiles((prev) => ({ ...prev, [materialId]: amount }));
   };
+
+  const activeCustomModuleName =
+    customModules.find((m) => m.id === activeCustomModuleId)?.name ||
+    customModules[0]?.name ||
+    '自定义模块';
 
   const markdownReport = useMemo(
     () =>
@@ -449,7 +567,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-oni-bg text-oni-text flex flex-col">
+    <div className="h-screen overflow-hidden bg-oni-bg text-oni-text flex flex-col">
       <TopControlBar
         enabledDlcs={enabledDlcs}
         onToggleDlc={handleToggleDlc}
@@ -466,7 +584,7 @@ export default function App() {
         activePresetName={activePresetName}
       />
 
-      <div className="flex flex-1 min-h-0">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         {!graphStandalone && (
           <Sidebar
             activeTab={activeTab}
@@ -481,7 +599,7 @@ export default function App() {
           />
         )}
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-7 overflow-y-auto">
+        <main className="flex-1 min-w-0 h-full p-4 sm:p-6 lg:p-7 overflow-y-auto">
           <div className={graphStandalone ? 'max-w-[1720px] mx-auto' : 'max-w-[1440px] mx-auto'}>
             {(activeTab === 'wiki_graph' || graphStandalone) && (
               <WikiGraphModule
@@ -549,6 +667,12 @@ export default function App() {
                   setPlants(next);
                   setActivePresetName(null);
                 }}
+                includeRanchesInLoop={includeRanchesInLoop}
+                onToggleIncludeRanches={setIncludeRanchesInLoop}
+                activeCustomModuleName={activeCustomModuleName}
+                onPushRanchToCurrentModule={handlePushRanchToCurrentModule}
+                onCreateModuleFromRanch={handleCreateModuleFromRanch}
+                onJumpToWorkbench={() => setActiveTab('production')}
               />
             )}
 

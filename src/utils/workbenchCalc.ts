@@ -4,7 +4,7 @@ import {
   getActiveBuildingMap,
 } from '../data/activeCatalog';
 import { CRITTER_MAP } from '../data/critters';
-import { getPlantOutputMultiplier, isWildOnlyPlant } from '../data/envSpecs';
+import { computePlantEffectiveRates } from './plantGrowth';
 import {
   calculateGeyserMetrics,
   createDefaultGeyserInstance,
@@ -186,7 +186,10 @@ export function createCustomModuleFromTemplate(
       count: c.count,
       tameHappy: c.tameHappy ?? true,
       aquaticGroomed: c.aquaticGroomed ?? true,
+      happinessBonus: c.happinessBonus,
       eggMode: c.eggMode ?? 'hatch_meat',
+      incubationBoost: c.incubationBoost,
+      seaquineMilkMode: c.seaquineMilkMode,
       processingOptions: c.processingOptions ? { ...c.processingOptions } : undefined,
     })),
     plants: (tpl.plants || []).map((p, idx) => ({
@@ -194,6 +197,9 @@ export function createCustomModuleFromTemplate(
       plantId: p.plantId,
       count: p.count,
       wild: Boolean(p.wild),
+      flowerPot: p.flowerPot,
+      critterBoost: p.critterBoost,
+      farmerTouch: p.farmerTouch,
     })),
     geysers: (tpl.defaultGeysers || []).map((g) => {
       const inst = createDefaultGeyserInstance(g.geyserId, g.label, g.geotunerCount || 0);
@@ -368,6 +374,9 @@ export function computeCustomModuleAnalysis(
       c.tameHappy,
       c.aquaticGroomed,
       c.eggMode,
+      c.incubationBoost,
+      c.seaquineMilkMode,
+      c.happinessBonus,
     );
     perCritterMetrics[c.uid] = metrics;
     totalCritterTiles += metrics.totalTilesNeeded;
@@ -395,8 +404,25 @@ export function computeCustomModuleAnalysis(
         sourceTag: spec.name,
       });
     }
+    if (metrics.starvationPassiveOutput && metrics.starvationPassiveOutput.amountPerCycle > 0) {
+      rawByproducts.push({
+        materialId: metrics.starvationPassiveOutput.materialId,
+        amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
+        sourceTag: `${spec.name}散养区活体(约${Math.round(metrics.starvationLiveCount)}只)`,
+      });
+    }
     if (spec.shearingOutputs) {
       for (const sh of spec.shearingOutputs) {
+        if (spec.id === 'seaquine' && sh.materialId === 'ovolene') {
+          if (metrics.seaquineOvoleneKgPerCycle > 0) {
+            rawByproducts.push({
+              materialId: 'ovolene',
+              amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
+              sourceTag: `${spec.name}抽卵素`,
+            });
+          }
+          continue;
+        }
         rawByproducts.push({
           materialId: sh.materialId,
           amountPerCycle: sh.amountPerCycle * scale,
@@ -447,17 +473,20 @@ export function computeCustomModuleAnalysis(
     if (!spec || p.count <= 0) continue;
     dlcs.add(spec.dlc);
     totalPlants += p.count;
-    const effectiveWild = isWildOnlyPlant(p.plantId) || p.wild;
-    const outScale = getPlantOutputMultiplier(p.plantId, p.wild);
-    if (!effectiveWild) {
-      for (const inp of spec.inputs) {
-        addCons(inp.materialId, inp.amountPerCycle * p.count);
-        addStaticCons(inp.materialId, inp.amountPerCycle * p.count);
-      }
+    const rates = computePlantEffectiveRates(spec, {
+      count: p.count,
+      wild: p.wild,
+      flowerPot: p.flowerPot,
+      critterBoost: p.critterBoost,
+      farmerTouch: p.farmerTouch,
+    });
+    for (const inp of rates.inputs) {
+      addCons(inp.materialId, inp.amountPerCycle);
+      addStaticCons(inp.materialId, inp.amountPerCycle);
     }
-    for (const out of spec.outputs) {
-      addProd(out.materialId, out.amountPerCycle * p.count * outScale);
-      addStaticProd(out.materialId, out.amountPerCycle * p.count * outScale);
+    for (const out of rates.outputs) {
+      addProd(out.materialId, out.amountPerCycle);
+      addStaticProd(out.materialId, out.amountPerCycle);
     }
   }
 
@@ -1273,7 +1302,10 @@ export function computeWorkbenchAnalysis(
         count: e.count,
         tameHappy: e.tameHappy ?? true,
         aquaticGroomed: e.aquaticGroomed ?? Boolean(c?.isAquatic),
+        happinessBonus: e.happinessBonus,
         eggMode: e.eggMode ?? 'hatch_meat',
+        incubationBoost: e.incubationBoost,
+        seaquineMilkMode: e.seaquineMilkMode,
         processingOptions: e.processingOptions ? { ...e.processingOptions } : undefined,
       });
     } else if (e.nodeType === 'plant') {
@@ -1282,6 +1314,9 @@ export function computeWorkbenchAnalysis(
         plantId: e.nodeId.replace(/^plt:/, ''),
         count: e.count,
         wild: Boolean(e.plantWild),
+        flowerPot: e.plantFlowerPot,
+        critterBoost: e.plantCritterBoost,
+        farmerTouch: e.plantFarmerTouch,
       });
     } else if (e.nodeType === 'geyser') {
       const id = e.nodeId.replace(/^gey:/, '');
