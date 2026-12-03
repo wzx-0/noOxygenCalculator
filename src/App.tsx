@@ -24,11 +24,18 @@ import {
   NavTab,
   PlantEntry,
   RanchEntry,
+  ThemePreference,
   TimeUnit,
   UserCustomModule,
   WikiGraphDataset,
 } from './types/oni';
 import { computeColonyBalance, generateMarkdownReport } from './utils/calculations';
+import {
+  applyResolvedTheme,
+  loadThemePreference,
+  resolveTheme,
+  saveThemePreference,
+} from './utils/theme';
 import { createBlankCustomModule } from './utils/workbenchCalc';
 
 const STORAGE_KEY = 'oni_u60_planner_state_v2';
@@ -166,8 +173,23 @@ export default function App() {
     initial.activePresetName,
   );
 
-  // Dynamically reflect user's analyzed geysers inside the compiled Wiki Graph
-  const builtInGraph = useMemo(() => buildWikiGraphDataset(geysers), [geysers]);
+  const [themePref, setThemePref] = useState<ThemePreference>(() => loadThemePreference());
+
+  useEffect(() => {
+    saveThemePreference(themePref);
+    applyResolvedTheme(resolveTheme(themePref));
+    if (themePref !== 'system' || typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => applyResolvedTheme(resolveTheme('system'));
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [themePref]);
+
+  // Dynamically reflect user's analyzed geysers & enabled DLCs/Mods inside the compiled Wiki Graph
+  const builtInGraph = useMemo(
+    () => buildWikiGraphDataset(geysers, enabledDlcs),
+    [geysers, enabledDlcs],
+  );
   const [customExternalGraph, setCustomExternalGraph] = useState<WikiGraphDataset | null>(null);
   const activeWikiGraph = customExternalGraph || builtInGraph;
 
@@ -427,12 +449,14 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#14181F] text-[#E6EDF5] flex flex-col">
+    <div className="min-h-screen bg-oni-bg text-oni-text flex flex-col">
       <TopControlBar
         enabledDlcs={enabledDlcs}
         onToggleDlc={handleToggleDlc}
         timeUnit={timeUnit}
         onChangeTimeUnit={setTimeUnit}
+        themePref={themePref}
+        onChangeThemePref={setThemePref}
         onLoadPreset={handleLoadPreset}
         onOpenExportModal={(tab) => {
           setExportModalTab(tab);
@@ -450,7 +474,8 @@ export default function App() {
             netPowerW={balance.netPowerW}
             netHeatKdtu={balance.netHeatKdtu}
             deficitCount={balance.deficitCount}
-            enabledDlcCount={enabledDlcs.length}
+            enabledDlcCount={enabledDlcs.filter((d) => d !== 'industrial_rev').length}
+            industrialRevEnabled={enabledDlcs.includes('industrial_rev')}
             mobileOpen={mobileNavOpen}
             onCloseMobile={() => setMobileNavOpen(false)}
           />

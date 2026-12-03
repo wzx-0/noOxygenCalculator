@@ -4,7 +4,11 @@ export type DlcId =
   | 'frosty'
   | 'bionic'
   | 'prehistoric'
-  | 'aquatic';
+  | 'aquatic'
+  | 'industrial_rev';
+
+export type ThemePreference = 'system' | 'light' | 'dark';
+export type ResolvedTheme = 'light' | 'dark';
 
 export type TimeUnit = 'kg_per_cycle' | 'g_per_sec';
 
@@ -20,6 +24,26 @@ export type MaterialState = 'gas' | 'liquid' | 'solid' | 'special';
 
 export type ModuleDomain = 'industrial' | 'ranching' | 'farming' | 'hybrid';
 
+export type CultivationType = 'domestic' | 'wild_only' | 'predator' | 'symbiotic';
+
+export interface EntityEnvironmentSpec {
+  /** Safe operating / body temperature range in °C */
+  minTempC: number;
+  maxTempC: number;
+  /** Required atmosphere / liquid medium (e.g. "氧气 / 污染氧 / CO₂", "完全淹没于盐水", "深渊水下") */
+  medium: string;
+  /** Pressure / submersion threshold if applicable (e.g. ">150 g", ">350 kg 液淹") */
+  pressureNote?: string;
+  /** Light requirement (e.g. "无要求", "需黑暗", "需光照", "高照度 ≥10,000 Lux") */
+  lightLux?: string;
+  /** Tile / planter / stable space requirement (e.g. "1×2 土培/水培", "12 格/只 (96格=8只)") */
+  tileOrSpace: string;
+  /** Cultivation / ecological mode */
+  cultivationType: CultivationType;
+  /** Short Wiki caveat or special feeding/environment tip */
+  specialNote?: string;
+}
+
 export type SupportToolType =
   | 'workshop'
   | 'culinary'
@@ -33,6 +57,7 @@ export interface DlcInfo {
   enName: string;
   accentColor: string;
   locked?: boolean;
+  isMod?: boolean;
   description: string;
 }
 
@@ -67,6 +92,10 @@ export interface MaterialItem {
   molarMass?: number;
   category: string;
   note?: string;
+  /** Optional sub-module tag for overhaul mods (e.g. Ronivan's Legacy) */
+  modSubmodule?: string;
+  /** Hazard / handling warning (e.g. acid burn) */
+  hazardNote?: string;
 }
 
 export interface ResourceFlow {
@@ -136,6 +165,18 @@ export interface BuildingRecipe {
   construction: ConstructionMaterial[];
   note?: string;
   u60Highlight?: string;
+  /** Sub-module label for overhaul mods (e.g. "化工工业改版" / "冶金") */
+  modSubmodule?: string;
+  /** Present when an enabled overhaul mod modifies a vanilla building recipe */
+  vanillaOverrideSummary?: string;
+  /** True for Industrial Revolution machines requiring all pipe ports connected */
+  requiresAllPipes?: boolean;
+  /** Shared physical machine group ID for multi-recipe buildings (enables in-row recipe switching) */
+  machineGroup?: string;
+  /** Display name of the shared physical machine (e.g. '螺旋榨油压机', '金属精炼器') */
+  machineName?: string;
+  /** Short recipe label shown inside the in-row recipe switcher dropdown */
+  recipeLabel?: string;
 }
 
 export interface BuildingEntry {
@@ -144,7 +185,7 @@ export interface BuildingEntry {
   count: number;
   /** Active duty cycle percentage (0 - 100) */
   uptimePercent: number;
-  /** When true on a logistics machine, duty cycle is auto-estimated from module gas/liquid/solid flow */
+  /** When true, duty cycle is auto-estimated from module transport flow (logistics) or module-internal input supply (production) */
   autoDutyFromFlow?: boolean;
   /** Whether covered by U60 Support Building */
   supportEnabled: boolean;
@@ -292,6 +333,7 @@ export interface ProductionModuleTemplate {
   dlcRequired: DlcId[];
   category: string;
   description: string;
+  modSubmodule?: string;
   buildings: Array<{
     buildingId: string;
     count: number;
@@ -431,6 +473,7 @@ export interface GeyserSpec {
   defaultTotalPeriodCycles: number;
   /** Present on two-stage fissures (e.g. Thermal Gas Fissure: Stage 1 Natural Gas + Stage 2 Marine Drill Sulfur) */
   twoStageDrill?: GeyserTwoStageDrillSpec;
+  modSubmodule?: string;
   note: string;
 }
 
@@ -461,6 +504,8 @@ export interface WorkbenchEntry {
   count: number;
   /** Building uptime (0..100) */
   uptimePercent?: number;
+  /** Building auto-duty from logistics flow or module-internal input supply */
+  autoDutyFromFlow?: boolean;
   /** Building U60 support tool enabled */
   supportEnabled?: boolean;
   /** Critter dietId */

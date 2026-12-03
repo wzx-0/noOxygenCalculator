@@ -75,7 +75,7 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     buildings: [
       { buildingId: 'salt_water_boiler', count: 3, uptimePercent: 100 },
       { buildingId: 'steam_condenser_cycle', count: 3, uptimePercent: 100 },
-      { buildingId: 'bleach_stone_hopper', count: 1, uptimePercent: 25, supportEnabled: true },
+      { buildingId: 'bleach_stone_hopper', count: 1, uptimePercent: 30, supportEnabled: true },
     ],
     defaultGeysers: [
       { geyserId: 'salt_water_geyser', count: 1, geotunerCount: 5, label: '盐水泉 (5台满调谐 +100%)' },

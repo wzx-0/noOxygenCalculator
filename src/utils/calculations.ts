@@ -1,4 +1,4 @@
-import { BUILDING_MAP } from '../data/buildings';
+import { ALL_BUILDING_MAP, ALL_MATERIAL_MAP, getActiveBuildingMap } from '../data/activeCatalog';
 import {
   BYPRODUCT_PROCESSORS_BY_INPUT,
   BYPRODUCT_PROCESSOR_MAP,
@@ -6,8 +6,8 @@ import {
   FOOD_RECIPES,
 } from '../data/critters';
 import { DLC_LIST, SUPPORT_TOOLS } from '../data/dlcs';
+import { getPlantOutputMultiplier, isWildOnlyPlant } from '../data/envSpecs';
 import { calculateGeyserMetrics } from '../data/geysers';
-import { MATERIAL_MAP } from '../data/materials';
 import {
   BuildingEntry,
   CritterByproductProcessor,
@@ -38,7 +38,7 @@ export function formatRate(
   timeUnit: TimeUnit,
   withSign = false,
 ): string {
-  const mat = MATERIAL_MAP[materialId];
+  const mat = ALL_MATERIAL_MAP[materialId];
   const sign = withSign ? (amountPerCycle > 0 ? '+' : amountPerCycle < 0 ? '-' : '') : amountPerCycle < 0 ? '-' : '';
   const abs = Math.abs(amountPerCycle);
 
@@ -82,7 +82,7 @@ export function formatMassShort(kg: number): string {
  * Compute U60 Support Building speed multiplier for a building instance.
  */
 export function getSupportMultiplier(entry: BuildingEntry): number {
-  const recipe = BUILDING_MAP[entry.buildingId];
+  const recipe = ALL_BUILDING_MAP[entry.buildingId];
   if (!recipe || !recipe.supportCategory || !entry.supportEnabled) {
     return 1.0;
   }
@@ -187,8 +187,9 @@ export function computeColonyBalance(
   let powerConsumedW = 0;
   let netHeatKdtu = 0;
 
+  const activeBuildingMap = getActiveBuildingMap(enabledDlcs);
   for (const entry of buildings) {
-    const recipe = BUILDING_MAP[entry.buildingId];
+    const recipe = activeBuildingMap[entry.buildingId];
     if (!recipe || entry.count <= 0) continue;
     if (!enabledDlcs.includes(recipe.dlc)) continue;
 
@@ -292,14 +293,16 @@ export function computeColonyBalance(
       }
     }
 
-    // 5b. Linked Plant Cultivation (Domestic 1.0x + Fertilizer / Wild 0.25x zero-fertilizer)
+    // 5b. Linked Plant Cultivation (Domestic 1.0x + Fertilizer / Wild 0.25x zero-fertilizer / wild_only locked natural yield)
     if (plantSpecMap && plants.length > 0) {
       for (const p of plants) {
         const spec = plantSpecMap[p.plantId];
         if (!spec || p.count <= 0 || !enabledDlcs.includes(spec.dlc)) continue;
-        const mult = p.wild ? 0.25 : 1.0;
-        const label = `${spec.name.split('(')[0].trim()} ${p.wild ? '野生' : '培育'} ×${p.count}`;
-        if (!p.wild) {
+        const wildOnly = isWildOnlyPlant(p.plantId);
+        const effectiveWild = wildOnly || p.wild;
+        const mult = getPlantOutputMultiplier(p.plantId, p.wild);
+        const label = `${spec.name.split('(')[0].trim()} ${wildOnly ? '仅野生' : effectiveWild ? '野生' : '培育'} ×${p.count}`;
+        if (!effectiveWild) {
           for (const inp of spec.inputs) {
             addConsume(inp.materialId, inp.amountPerCycle * p.count, label);
           }
@@ -813,7 +816,7 @@ export function computeReverseRanchPlan(
 
   let feedSummary = diet.label;
   if (diet.input) {
-    const mat = MATERIAL_MAP[diet.input.materialId];
+    const mat = ALL_MATERIAL_MAP[diet.input.materialId];
     const totalFeed = diet.input.amountPerCycle * critterCount * metMult;
     feedSummary = `${mat?.name || diet.input.materialId} ${totalFeed.toFixed(1)} kg/周期`;
   }
@@ -885,7 +888,7 @@ export function generateMarkdownReport(
   ];
 
   for (const row of balance.rows) {
-    const mat = MATERIAL_MAP[row.materialId];
+    const mat = ALL_MATERIAL_MAP[row.materialId];
     const name = mat ? mat.name : row.materialId;
     const prod = formatRate(row.producedPerCycle, row.materialId, timeUnit);
     const cons = formatRate(row.consumedPerCycle, row.materialId, timeUnit);
@@ -902,8 +905,9 @@ export function generateMarkdownReport(
   }
 
   lines.push(``, `## 2. 生产建筑清单`);
+  const activeReportBldMap = getActiveBuildingMap(enabledDlcs);
   for (const b of buildings) {
-    const recipe = BUILDING_MAP[b.buildingId];
+    const recipe = activeReportBldMap[b.buildingId];
     if (!recipe || !enabledDlcs.includes(recipe.dlc)) continue;
     const mult = getSupportMultiplier(b);
     const supportStr = mult > 1 ? ` · U60 辅助加速 +${Math.round((mult - 1) * 100)}%` : '';

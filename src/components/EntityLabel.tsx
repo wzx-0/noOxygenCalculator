@@ -39,14 +39,14 @@ export const EntityLabel: React.FC<EntityLabelProps> = ({
       <span
         className={
           size === 'md'
-            ? 'text-sm font-semibold text-white'
-            : 'text-xs font-semibold text-white'
+            ? 'text-sm font-semibold text-oni-text-strong'
+            : 'text-xs font-semibold text-oni-text-strong'
         }
       >
         {nameText}
       </span>
       {!hidePurpose && display.purpose && (
-        <span className="text-[11px] font-normal text-[#8A99B2] leading-snug">
+        <span className="text-[11px] font-normal text-oni-text-muted leading-snug">
           {display.purpose}
         </span>
       )}

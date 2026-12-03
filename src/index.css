@@ -1,42 +1,141 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
+/* ============================================================================
+ * Industrial Engineering Dual-Theme Semantic Tokens
+ * Light: Crisp CAD Blueprint / Drafting Room (WCAG AA >= 4.5:1)
+ * Dark : Precision Control Room / Telemetry Slate
+ * ============================================================================ */
+:root {
+  color-scheme: light;
+  --oni-bg: #F4F6F9;
+  --oni-bg-deep: #E8EEF5;
+  --oni-surface: #FFFFFF;
+  --oni-surface-alt: #F8FAFC;
+  --oni-surface-hover: #EBF0F6;
+  --oni-border: #D5DDE8;
+  --oni-border-strong: #B4C2D4;
+
+  --oni-text: #0F172A;
+  --oni-text-strong: #020617;
+  --oni-text-body: #334155;
+  --oni-text-muted: #475569;
+  --oni-text-subtle: #64748B;
+
+  --oni-oxygen: #0284C7;
+  --oni-oxygen-hover: #0369A1;
+  --oni-bio: #15803D;
+  --oni-bio-hover: #166534;
+  --oni-power: #B45309;
+  --oni-heat: #DC2626;
+  --oni-warm: #C2410C;
+  --oni-mod: #7E22CE;
+  --oni-mod-soft: #6B21A8;
+  --oni-teal: #0F766E;
+  --oni-rad: #4D7C0F;
+  --oni-on-accent: #FFFFFF;
+
+  --oni-graph-grid: #DDE5F0;
+  --oni-graph-edge: #94A3B8;
+  --oni-node-material-bg: #E0F2FE;
+  --oni-node-building-bg: #FEF3C7;
+  --oni-node-critter-bg: #DCFCE7;
+  --oni-node-plant-bg: #CCFBF1;
+  --oni-node-geyser-bg: #F3E8FF;
+}
+
+.dark {
+  color-scheme: dark;
+  --oni-bg: #14181F;
+  --oni-bg-deep: #0D1118;
+  --oni-surface: #1E242E;
+  --oni-surface-alt: #181D26;
+  --oni-surface-hover: #252C38;
+  --oni-border: #2C3545;
+  --oni-border-strong: #3E4A5F;
+
+  --oni-text: #E6EDF5;
+  --oni-text-strong: #FFFFFF;
+  --oni-text-body: #CBD5E1;
+  --oni-text-muted: #8A99B2;
+  --oni-text-subtle: #7B8AA3;
+
+  --oni-oxygen: #00D2FF;
+  --oni-oxygen-hover: #33DBFF;
+  --oni-bio: #00E676;
+  --oni-bio-hover: #33EB91;
+  --oni-power: #FFD600;
+  --oni-heat: #FF4B4B;
+  --oni-warm: #FF8A65;
+  --oni-mod: #C084FC;
+  --oni-mod-soft: #C4B5FD;
+  --oni-teal: #2DD4BF;
+  --oni-rad: #B2FF59;
+  --oni-on-accent: #0B1117;
+
+  --oni-graph-grid: #1C2330;
+  --oni-graph-edge: #475569;
+  --oni-node-material-bg: #122536;
+  --oni-node-building-bg: #2B2514;
+  --oni-node-critter-bg: #122B20;
+  --oni-node-plant-bg: #132B2B;
+  --oni-node-geyser-bg: #241B36;
+}
+
+@theme inline {
   --font-sans: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-oni-bg: #14181F;
-  --color-oni-surface: #1E242E;
-  --color-oni-surface-hover: #252C38;
-  --color-oni-border: #2C3545;
-  --color-oni-oxygen: #00D2FF;
-  --color-oni-heat: #FF4B4B;
-  --color-oni-bio: #00E676;
-  --color-oni-power: #FFD600;
-  --color-oni-rad: #B2FF59;
+  --color-oni-bg: var(--oni-bg);
+  --color-oni-bg-deep: var(--oni-bg-deep);
+  --color-oni-surface: var(--oni-surface);
+  --color-oni-surface-alt: var(--oni-surface-alt);
+  --color-oni-surface-hover: var(--oni-surface-hover);
+  --color-oni-border: var(--oni-border);
+  --color-oni-border-strong: var(--oni-border-strong);
+
+  --color-oni-text: var(--oni-text);
+  --color-oni-text-strong: var(--oni-text-strong);
+  --color-oni-text-body: var(--oni-text-body);
+  --color-oni-text-muted: var(--oni-text-muted);
+  --color-oni-text-subtle: var(--oni-text-subtle);
+
+  --color-oni-oxygen: var(--oni-oxygen);
+  --color-oni-oxygen-hover: var(--oni-oxygen-hover);
+  --color-oni-bio: var(--oni-bio);
+  --color-oni-bio-hover: var(--oni-bio-hover);
+  --color-oni-power: var(--oni-power);
+  --color-oni-heat: var(--oni-heat);
+  --color-oni-warm: var(--oni-warm);
+  --color-oni-mod: var(--oni-mod);
+  --color-oni-mod-soft: var(--oni-mod-soft);
+  --color-oni-teal: var(--oni-teal);
+  --color-oni-rad: var(--oni-rad);
+  --color-oni-on-accent: var(--oni-on-accent);
 }
 
 @layer base {
   html {
-    background-color: #14181F;
-    color: #E6EDF5;
+    background-color: var(--oni-bg);
+    color: var(--oni-text);
     font-family: var(--font-sans);
     letter-spacing: 0.01em;
   }
 
-  /* Custom slim dark scrollbars for engineering tables */
+  /* Custom slim scrollbars synchronized with active light/dark theme */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #14181F;
+    background: var(--oni-bg);
   }
   ::-webkit-scrollbar-thumb {
-    background: #2C3545;
+    background: var(--oni-border);
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #3E4A5F;
+    background: var(--oni-border-strong);
   }
 }
 

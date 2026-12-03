@@ -1,11 +1,15 @@
-import { BUILDINGS, BUILDING_MAP } from './buildings';
+import {
+  ALL_BUILDING_MAP,
+  getActiveBuildings,
+  getActiveGeysers,
+  getActiveMaterialMap,
+  getActiveMaterials,
+} from './activeCatalog';
 import { CRITTERS } from './critters';
 import {
-  GEYSERS,
   calculateGeyserMetrics,
   createDefaultGeyserInstance,
 } from './geysers';
-import { MATERIALS, MATERIAL_MAP } from './materials';
 import {
   DlcId,
   GeyserInstance,
@@ -619,7 +623,15 @@ export const WIKI_PLANT_MAP: Record<string, EcoConverterSpec> = Object.fromEntri
  * - 40 Plants (Base + Spaced Out + Frosty + Prehistoric + all 9 Aquatic 4-biome plants)
  * - 29 Geysers, Vents, Metal Volcanoes & Aquatic Springs/Fissures
  */
-export function buildWikiGraphDataset(userGeysers?: GeyserInstance[]): WikiGraphDataset {
+export function buildWikiGraphDataset(
+  userGeysers?: GeyserInstance[],
+  enabledDlcs?: DlcId[],
+): WikiGraphDataset {
+  const MATERIALS = getActiveMaterials(enabledDlcs);
+  const MATERIAL_MAP = getActiveMaterialMap(enabledDlcs);
+  const BUILDINGS = getActiveBuildings(enabledDlcs);
+  const GEYSERS = getActiveGeysers(enabledDlcs);
+
   const nodes: WikiGraphNode[] = [];
   const edges: WikiGraphEdge[] = [];
   const nodeIds = new Set<string>();
@@ -649,14 +661,14 @@ export function buildWikiGraphDataset(userGeysers?: GeyserInstance[]): WikiGraph
       enLabel: m.enName,
       dlc: m.dlc,
       category: m.category,
-      wikiNote: m.note,
+      wikiNote: m.hazardNote ? `${m.note || ''}（${m.hazardNote}）` : m.note,
       wikiUrl: `https://oxygennotincluded.wiki.gg/wiki/${encodeURIComponent(
         m.enName.split('(')[0].trim().replace(/\s+/g, '_'),
       )}`,
     });
   }
 
-  // 2. Buildings (All 83 Recipes)
+  // 2. Buildings (Active vanilla + DLC + optional Industrial Revolution)
   for (const b of BUILDINGS) {
     const bNodeId = `bld:${b.id}`;
     const bDisp = getBuildingDisplay(b);
@@ -1072,7 +1084,15 @@ export function buildWikiGraphDataset(userGeysers?: GeyserInstance[]): WikiGraph
   };
 }
 
-const _BASE_GRAPH_FOR_PRESETS = buildWikiGraphDataset();
+const _BASE_GRAPH_FOR_PRESETS = buildWikiGraphDataset(undefined, [
+  'base',
+  'spaced_out',
+  'frosty',
+  'bionic',
+  'prehistoric',
+  'aquatic',
+  'industrial_rev',
+]);
 
 /**
  * Automatically collect 100% of all nodes introduced by a specific DLC
@@ -1156,6 +1176,12 @@ export const DLC_FULL_ROUTE_SHORTCUTS: Array<{
     presetId: 'sub_u60_plywood_biodiesel',
     label: 'U60 更新 · 全路线',
     badge: '胶合板 / 生物柴油 / 魁梧海牛',
+  },
+  {
+    dlcId: 'industrial_rev',
+    presetId: 'sub_ir_full_overhaul',
+    label: '工业革命 MOD · 全路线',
+    badge: '化工酸洗 / 电弧炉冶金 / 生化柴油 / 钻井 / 核能',
   },
 ];
 
@@ -2186,6 +2212,186 @@ export const WIKI_SUBGRAPH_PRESETS: WikiSubgraphPreset[] = [
       'mat:sand',
     ]),
   },
+  {
+    id: 'sub_ir_full_overhaul',
+    name: '[MOD全路线] 工业革命合集 · 化工酸洗/电弧炉冶金/生物柴油/深层矿业/核能全景',
+    subtitle: '涵盖 Ronivan\'s Legacy 官方全系列：硫酸/硝酸/吸热氨水/原油多级精炼/电弧炉/生物柴油与核燃料循环',
+    domain: 'industrial',
+    dlcRequired: ['base', 'industrial_rev'],
+    focusNodeId: 'bld:ir_nitric_acid_synth',
+    mindMapRoots: [
+      'bld:ir_nitric_acid_synth',
+      'bld:ir_arc_furnace_steel',
+      'bld:ir_arc_furnace_rare',
+      'bld:ir_biodiesel_refinery',
+      'bld:ir_zippe_centrifuge',
+    ],
+    defaultTargetNodeId: 'mat:nitric_acid',
+    defaultTargetRate: 378,
+    description:
+      'Ronivan\'s Legacy 工业革命完整合集全景图：严格对照官方中文 Wiki，涵盖吸热装置与热脱盐氨水循环、硫酸/硝酸→化学球磨机→选择性电弧炉、原油/原料气精炼、榨油机→藻类培养池→藻类光合缸、生物柴油 3.2kW 零废气发电与齐佩型离心机核循环。',
+    nodeIds: buildDlcFullRouteNodeIds('industrial_rev', [
+      'bld:metal_refinery_steel',
+      'bld:oil_well',
+      'bld:natural_gas_generator',
+      'mat:steel',
+      'mat:plastic',
+      'mat:biodiesel',
+      'mat:tungsten',
+      'mat:niobium',
+      'mat:enriched_uranium',
+    ]),
+  },
+  {
+    id: 'sub_ir_acid_metallurgy',
+    name: '[工业革命] 硫酸/硝酸酸洗、吸热氨水与电弧炉冶金专线',
+    subtitle: '制酸 + 化学混合/吸热制冷 + 化学球磨机 + 选择性电弧炉 + 絮凝筛闭环',
+    domain: 'industrial',
+    dlcRequired: ['base', 'industrial_rev'],
+    focusNodeId: 'bld:ir_ball_crusher_mill_high',
+    mindMapRoots: [
+      'bld:ir_sulfuric_acid_synth',
+      'bld:ir_nitric_acid_synth',
+      'bld:ir_ball_crusher_mill_high',
+      'bld:ir_arc_furnace_rare',
+      'bld:ir_toxic_slurry_processor',
+    ],
+    defaultTargetNodeId: 'mat:high_grade_metallic_sand',
+    defaultTargetRate: 2400,
+    description:
+      '聚焦工业革命官方化工-冶金联动线：硫酸/硝酸合成器配合化学混合装置与吸热装置，在化学型球磨机酸洗火成岩产出高级金属砂，入选择性电弧炉提炼钨/铌/富勒烯与零炉渣炼钢，有毒泥浆经絮凝筛脱毒回用。',
+    nodeIds: [
+      'gey:ir_nitrogen_vent',
+      'gey:ir_liquid_ammonia_geyser',
+      'bld:ir_air_separator_o2',
+      'bld:ir_chemical_mixer_nitrate',
+      'bld:ir_endothermic_unit',
+      'bld:ir_chemical_desalinator_brine',
+      'bld:ir_sulfuric_acid_synth',
+      'bld:ir_nitric_acid_synth',
+      'bld:ir_ball_crusher_mill_high',
+      'bld:ir_arc_furnace_rare',
+      'bld:ir_arc_furnace_steel',
+      'bld:ir_advanced_kiln_carbon',
+      'bld:ir_jaw_crusher_salt',
+      'bld:ir_toxic_slurry_processor',
+      'mat:nitrogen_gas',
+      'mat:ammonia_gas',
+      'mat:ammonia_water',
+      'mat:nitrate_crystal',
+      'mat:sulfuric_acid',
+      'mat:nitric_acid',
+      'mat:igneous_rock',
+      'mat:high_grade_metallic_sand',
+      'mat:toxic_slurry',
+      'mat:borax',
+      'mat:refined_carbon',
+      'mat:slag',
+      'mat:tungsten',
+      'mat:niobium',
+      'mat:fullerene',
+      'mat:steel',
+    ],
+  },
+  {
+    id: 'sub_ir_biochemistry_power',
+    name: '[工业革命] 生物化学 · 榨油机/生物柴油 3.2kW 零废气发电与厌氧产气链',
+    subtitle: '榨油机 120W + 乙醇釜 120W + 可再生燃油精炼器 60W + 环保柴油发电机 3.2kW + 厌氧分解机 90W',
+    domain: 'hybrid',
+    dlcRequired: ['base', 'industrial_rev'],
+    focusNodeId: 'bld:ir_biodiesel_refinery',
+    mindMapRoots: [
+      'bld:ir_expeller_press',
+      'bld:ir_bioreactor_ethanol',
+      'bld:ir_biodiesel_refinery',
+      'bld:ir_biodiesel_generator',
+      'bld:ir_anaerobic_digester',
+    ],
+    defaultTargetNodeId: 'mat:biodiesel',
+    defaultTargetRate: 352.5,
+    description:
+      '严格按官方 Wiki 参数构建的可再生生化工业链：榨油机提取植物油与压缩生物质，乙醇釜发酵蔗糖产乙醇，60W 可再生燃油精炼器产 352.5 kg/c 生物柴油直供近 2 台 3.2kW 零废气发电机；压缩生物质送 90W 厌氧分解机产天然气与泥土；植物油稀释成植物润滑油可打印生物塑料。',
+    nodeIds: [
+      'plt:plant_sleet_wheat',
+      'plt:plant_sweatcorn',
+      'bld:ir_expeller_press',
+      'bld:ir_expeller_press_sweatcorn',
+      'bld:ir_expeller_press_seakomb',
+      'bld:ir_algae_growing_basin',
+      'bld:ir_algae_photobioreactor',
+      'bld:ir_anaerobic_digester',
+      'bld:ir_bioreactor_ethanol',
+      'bld:ir_slime_cultivator',
+      'bld:ir_biodiesel_refinery',
+      'bld:ir_biodiesel_generator',
+      'bld:ir_bio_lubricant_mixer',
+      'bld:ir_bioplastic_extruder',
+      'bld:ir_charcoal_kiln',
+      'mat:algae',
+      'mat:oxygen',
+      'mat:carbon_dioxide',
+      'mat:sleet_wheat_grain',
+      'mat:sweatcorn',
+      'mat:sucrose',
+      'mat:slime',
+      'mat:vegetable_oil',
+      'mat:phyto_oil',
+      'mat:biomass',
+      'mat:ethanol',
+      'mat:biodiesel',
+      'mat:bioplastic',
+      'mat:natural_gas',
+      'mat:dirt',
+    ],
+  },
+  {
+    id: 'sub_ir_algae_oxygen',
+    name: '[工业革命] 榨油机 → 藻类培养池（产藻）→ 藻类光合缸（耗藻制氧）官方闭环',
+    subtitle: '榨油机 120W → 藻类培养池 90W (植物油+泥土→藻类) → 藻类光合缸 60W (藻类+水→氧气+污水)',
+    domain: 'hybrid',
+    dlcRequired: ['base', 'industrial_rev'],
+    focusNodeId: 'bld:ir_algae_photobioreactor',
+    mindMapRoots: [
+      'bld:ir_expeller_press',
+      'bld:ir_algae_growing_basin',
+      'bld:ir_algae_photobioreactor',
+      'bld:ir_soil_mixer',
+    ],
+    defaultTargetNodeId: 'mat:oxygen',
+    defaultTargetRate: 720,
+    description:
+      '100% 对齐官方 Wiki：榨油机产植物油（30 kg/c）+ 泥土（270 kg/c）喂养 1 台 90W 藻类培养池产出 300 kg/c 藻类；藻类直供 3 台 60W 藻类光合缸（每台耗 90 kg/c 藻类 + 600 kg/c 水 → 产 240 kg/c 氧气供 4 人 + 561.36 kg/c 污染水），余藻或压缩生物质可入厌氧分解机反哺泥土与天然气！',
+    nodeIds: [
+      'bld:ir_expeller_press',
+      'bld:ir_expeller_press_nosh_bean',
+      'bld:ir_expeller_press_meal_lice',
+      'bld:ir_expeller_press_sweatcorn',
+      'bld:ir_algae_growing_basin',
+      'bld:ir_algae_photobioreactor',
+      'bld:ir_algae_photobioreactor_water',
+      'bld:ir_anaerobic_digester',
+      'bld:ir_anaerobic_digester_algae',
+      'bld:ir_soil_mixer',
+      'bld:water_sieve',
+      'bld:water_sieve_regolith',
+      'bld:ir_flocculation_pwater',
+      'bld:ir_bio_lubricant_mixer',
+      'bld:ir_bioplastic_extruder',
+      'mat:vegetable_oil',
+      'mat:phyto_oil',
+      'mat:biomass',
+      'mat:dirt',
+      'mat:sand',
+      'mat:polluted_dirt',
+      'mat:algae',
+      'mat:water',
+      'mat:polluted_water',
+      'mat:carbon_dioxide',
+      'mat:oxygen',
+      'mat:natural_gas',
+      'mat:bioplastic',
+    ],
+  },
 ];
 
 export type EgoDirection = 'both' | 'upstream' | 'downstream';
@@ -2601,7 +2807,7 @@ export function solveGraphChainRatios(
 
     if (node.type === 'building') {
       const bId = node.id.replace(/^bld:/, '');
-      const recipe = BUILDING_MAP[bId];
+      const recipe = ALL_BUILDING_MAP[bId];
       if (recipe) {
         for (const cm of recipe.construction) {
           bomMap.set(cm.materialId, (bomMap.get(cm.materialId) || 0) + cm.amountKg * ceilCount);

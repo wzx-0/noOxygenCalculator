@@ -1,5 +1,5 @@
+import { ALL_MATERIAL_MAP } from '../data/activeCatalog';
 import { DLC_LIST } from '../data/dlcs';
-import { MATERIAL_MAP } from '../data/materials';
 import type { EcoConverterSpec } from '../data/wikiGraph';
 import { BuildingRecipe, CritterSpec, DlcId, GeyserSpec } from '../types/oni';
 
@@ -22,6 +22,7 @@ const DLC_COMPACT_LABELS: Record<DlcId, string> = {
   bionic: '仿生',
   prehistoric: '史前',
   aquatic: '水生',
+  industrial_rev: '工业革命',
 };
 
 const DLC_COLOR_MAP: Record<DlcId, string> = Object.fromEntries(
@@ -73,7 +74,7 @@ export function splitEntityNameAndParen(
 }
 
 function matName(id: string): string {
-  return MATERIAL_MAP[id]?.name || id;
+  return ALL_MATERIAL_MAP[id]?.name || id;
 }
 
 export function getCritterDisplay(spec: CritterSpec): UnifiedEntityDisplay {
@@ -174,7 +175,12 @@ export function getBuildingDisplay(spec: BuildingRecipe): UnifiedEntityDisplay {
     }
   }
 
-  const purpose = roleDesc ? `${roleDesc} · ${powerTag}` : powerTag;
+  const basePurpose = roleDesc ? `${roleDesc} · ${powerTag}` : powerTag;
+  const purpose = spec.vanillaOverrideSummary
+    ? `${basePurpose} · 工业革命已改写`
+    : spec.modSubmodule
+      ? `${spec.modSubmodule} · ${basePurpose}`
+      : basePurpose;
   const optionLabel = `[${short}] ${cleanName} · ${purpose}`;
   return {
     dlc: spec.dlc,

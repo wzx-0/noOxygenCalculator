@@ -12,9 +12,12 @@ import {
   Zap,
   CheckCircle2,
 } from 'lucide-react';
-import { BUILDINGS, BUILDING_MAP } from '../data/buildings';
+import {
+  ALL_MATERIAL_MAP as MATERIAL_MAP,
+  getActiveBuildingMap,
+  getActiveBuildings,
+} from '../data/activeCatalog';
 import { SUPPORT_TOOLS } from '../data/dlcs';
-import { MATERIAL_MAP } from '../data/materials';
 import {
   BuildingEntry,
   DlcId,
@@ -84,7 +87,11 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
   const availableBuildings = useMemo(
-    () => BUILDINGS.filter((b) => enabledDlcs.includes(b.dlc)),
+    () => getActiveBuildings(enabledDlcs),
+    [enabledDlcs],
+  );
+  const activeBuildingMap = useMemo(
+    () => getActiveBuildingMap(enabledDlcs),
     [enabledDlcs],
   );
 
@@ -94,7 +101,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
     : availableBuildings[0]?.id || 'electrolyzer';
 
   const handleAddBuilding = () => {
-    const recipe = BUILDING_MAP[effectiveSelectedId];
+    const recipe = activeBuildingMap[effectiveSelectedId];
     if (!recipe) return;
     const newEntry: BuildingEntry = {
       instanceId: `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -142,16 +149,16 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
       {/* Page Header & KPI Strip */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">
+          <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
             物质循环与收支计算器
           </h1>
-          <p className="text-xs text-[#8A99B2] mt-1">
+          <p className="text-xs text-oni-text-muted mt-1">
             配置普通/仿生复制人规模、全版本生产建筑及 U60 辅助建筑效率加成，实时监控赤字与库存耗尽周期。
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-4 shrink-0">
-          <label className="inline-flex items-center gap-2 text-xs text-[#CBD5E1] cursor-pointer select-none whitespace-nowrap">
+          <label className="inline-flex items-center gap-2 text-xs text-oni-text-body cursor-pointer select-none whitespace-nowrap">
             <input
               type="checkbox"
               checked={includeGeysersInLoop}
@@ -160,7 +167,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             />
             <span>计入间歇泉/火山 ({geyserCount} 座)</span>
           </label>
-          <label className="inline-flex items-center gap-2 text-xs text-[#CBD5E1] cursor-pointer select-none whitespace-nowrap">
+          <label className="inline-flex items-center gap-2 text-xs text-oni-text-body cursor-pointer select-none whitespace-nowrap">
             <input
               type="checkbox"
               checked={includeRanchesInLoop}
@@ -174,73 +181,73 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
 
       {/* 4-Column Engineering KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-4">
-          <div className="flex items-center justify-between text-xs text-[#8A99B2]">
+        <div className="rounded-md border border-oni-border bg-oni-surface p-4">
+          <div className="flex items-center justify-between text-xs text-oni-text-muted">
             <span>净电力平衡</span>
-            <Zap className="w-3.5 h-3.5 text-[#FFD600]" />
+            <Zap className="w-3.5 h-3.5 text-oni-power" />
           </div>
           <div
             className={`mt-2 text-2xl font-mono font-bold tabular-nums ${
-              balance.netPowerW >= 0 ? 'text-[#FFD600]' : 'text-[#FF4B4B]'
+              balance.netPowerW >= 0 ? 'text-oni-power' : 'text-oni-heat'
             }`}
           >
             {balance.netPowerW >= 0 ? '+' : ''}
             {Math.round(balance.netPowerW).toLocaleString('en-US')}
-            <span className="text-xs font-normal text-[#8A99B2] ml-1.5">W</span>
+            <span className="text-xs font-normal text-oni-text-muted ml-1.5">W</span>
           </div>
-          <div className="mt-1 text-[11px] font-mono tabular-nums text-[#7B8AA3]">
+          <div className="mt-1 text-[11px] font-mono tabular-nums text-oni-text-subtle">
             发电 {Math.round(balance.powerProducedW)} W · 耗电 {Math.round(balance.powerConsumedW)} W
           </div>
         </div>
 
-        <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-4">
-          <div className="flex items-center justify-between text-xs text-[#8A99B2]">
+        <div className="rounded-md border border-oni-border bg-oni-surface p-4">
+          <div className="flex items-center justify-between text-xs text-oni-text-muted">
             <span>总产热通量</span>
-            <Flame className="w-3.5 h-3.5 text-[#FF4B4B]" />
+            <Flame className="w-3.5 h-3.5 text-oni-heat" />
           </div>
-          <div className="mt-2 text-2xl font-mono font-bold tabular-nums text-white">
+          <div className="mt-2 text-2xl font-mono font-bold tabular-nums text-oni-text-strong">
             {balance.netHeatKdtu >= 0 ? '+' : ''}
             {balance.netHeatKdtu.toFixed(1)}
-            <span className="text-xs font-normal text-[#8A99B2] ml-1.5">kDTU/s</span>
+            <span className="text-xs font-normal text-oni-text-muted ml-1.5">kDTU/s</span>
           </div>
-          <div className="mt-1 text-[11px] text-[#7B8AA3]">
+          <div className="mt-1 text-[11px] text-oni-text-subtle">
             折合约 {(balance.netHeatKdtu / 877.6).toFixed(2)} 台满载蒸汽涡轮删热
           </div>
         </div>
 
-        <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-4">
-          <div className="flex items-center justify-between text-xs text-[#8A99B2]">
+        <div className="rounded-md border border-oni-border bg-oni-surface p-4">
+          <div className="flex items-center justify-between text-xs text-oni-text-muted">
             <span>殖民地人口与机械</span>
-            <Users className="w-3.5 h-3.5 text-[#00D2FF]" />
+            <Users className="w-3.5 h-3.5 text-oni-oxygen" />
           </div>
-          <div className="mt-2 text-2xl font-mono font-bold tabular-nums text-[#00D2FF]">
+          <div className="mt-2 text-2xl font-mono font-bold tabular-nums text-oni-oxygen">
             {duplicants.normalCount + (bionicEnabled ? duplicants.bionicCount : 0)}
-            <span className="text-xs font-normal text-[#8A99B2] ml-1.5">名复制人</span>
+            <span className="text-xs font-normal text-oni-text-muted ml-1.5">名复制人</span>
           </div>
-          <div className="mt-1 text-[11px] text-[#7B8AA3] font-mono tabular-nums">
+          <div className="mt-1 text-[11px] text-oni-text-subtle font-mono tabular-nums">
             普通 {duplicants.normalCount} · 仿生 {bionicEnabled ? duplicants.bionicCount : 0} · 飞度{' '}
             {bionicEnabled ? duplicants.flydoCount : 0}
           </div>
         </div>
 
-        <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-4">
-          <div className="flex items-center justify-between text-xs text-[#8A99B2]">
+        <div className="rounded-md border border-oni-border bg-oni-surface p-4">
+          <div className="flex items-center justify-between text-xs text-oni-text-muted">
             <span>物质赤字预警</span>
             {balance.deficitCount > 0 ? (
-              <AlertTriangle className="w-3.5 h-3.5 text-[#FF4B4B]" />
+              <AlertTriangle className="w-3.5 h-3.5 text-oni-heat" />
             ) : (
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#00E676]" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-oni-bio" />
             )}
           </div>
           <div
             className={`mt-2 text-2xl font-mono font-bold tabular-nums ${
-              balance.deficitCount > 0 ? 'text-[#FF4B4B]' : 'text-[#00E676]'
+              balance.deficitCount > 0 ? 'text-oni-heat' : 'text-oni-bio'
             }`}
           >
             {balance.deficitCount}
-            <span className="text-xs font-normal text-[#8A99B2] ml-1.5">项赤字</span>
+            <span className="text-xs font-normal text-oni-text-muted ml-1.5">项赤字</span>
           </div>
-          <div className="mt-1 text-[11px] text-[#7B8AA3]">
+          <div className="mt-1 text-[11px] text-oni-text-subtle">
             共追踪 {balance.rows.length} 种流通物质流
           </div>
         </div>
@@ -251,10 +258,10 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
         {/* Left Column: Population & Production Sources */}
         <div className="xl:col-span-5 space-y-5">
           {/* Population Card */}
-          <section className="rounded-md border border-[#2C3545] bg-[#1E242E] p-4 space-y-4">
+          <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">复制人与仿生体配置</h2>
-              <span className="text-[11px] text-[#7B8AA3]">
+              <h2 className="text-sm font-semibold text-oni-text-strong">复制人与仿生体配置</h2>
+              <span className="text-[11px] text-oni-text-subtle">
                 普通耗氧+食物 · 仿生耗氧罐+能量块+润滑油
               </span>
             </div>
@@ -262,7 +269,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Normal Dupes */}
               <div className="space-y-1.5">
-                <label className="block text-xs text-[#94A3B8]">普通复制人</label>
+                <label className="block text-xs text-oni-text-muted">普通复制人</label>
                 <input
                   type="number"
                   min={0}
@@ -274,16 +281,16 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                       normalCount: Math.max(0, Number(e.target.value) || 0),
                     })
                   }
-                  className="w-full rounded border border-[#2C3545] bg-[#14181F] px-3 py-2 font-mono text-sm text-white tabular-nums focus:outline-none focus:border-[#00D2FF]"
+                  className="w-full rounded border border-oni-border bg-oni-bg px-3 py-2 font-mono text-sm text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
                 />
-                <div className="text-[11px] font-mono text-[#7B8AA3]">
+                <div className="text-[11px] font-mono text-oni-text-subtle">
                   O2 {formatRate(60 * duplicants.normalOxygenModifier * duplicants.normalCount, 'oxygen', timeUnit)}
                 </div>
               </div>
 
               {/* Bionic Dupes */}
               <div className={`space-y-1.5 ${!bionicEnabled ? 'opacity-45' : ''}`}>
-                <label className="flex items-center gap-1 text-xs text-[#FFD600]">
+                <label className="flex items-center gap-1 text-xs text-oni-power">
                   <Cpu className="w-3 h-3" />
                   <span>仿生复制人</span>
                 </label>
@@ -299,9 +306,9 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                       bionicCount: Math.max(0, Number(e.target.value) || 0),
                     })
                   }
-                  className="w-full rounded border border-[#2C3545] bg-[#14181F] px-3 py-2 font-mono text-sm text-white tabular-nums focus:outline-none focus:border-[#FFD600] disabled:cursor-not-allowed"
+                  className="w-full rounded border border-oni-border bg-oni-bg px-3 py-2 font-mono text-sm text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-power disabled:cursor-not-allowed"
                 />
-                <div className="text-[11px] font-mono text-[#7B8AA3]">
+                <div className="text-[11px] font-mono text-oni-text-subtle">
                   {bionicEnabled
                     ? `${duplicants.bionicCount} 块电 · ${duplicants.bionicCount * 4} kg 润滑`
                     : '需启用仿生 DLC'}
@@ -310,7 +317,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
 
               {/* Flydo */}
               <div className={`space-y-1.5 ${!bionicEnabled ? 'opacity-45' : ''}`}>
-                <label className="block text-xs text-[#94A3B8]">飞度机器人 (Flydo)</label>
+                <label className="block text-xs text-oni-text-muted">飞度机器人 (Flydo)</label>
                 <input
                   type="number"
                   min={0}
@@ -323,16 +330,16 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                       flydoCount: Math.max(0, Number(e.target.value) || 0),
                     })
                   }
-                  className="w-full rounded border border-[#2C3545] bg-[#14181F] px-3 py-2 font-mono text-sm text-white tabular-nums focus:outline-none focus:border-[#FFD600] disabled:cursor-not-allowed"
+                  className="w-full rounded border border-oni-border bg-oni-bg px-3 py-2 font-mono text-sm text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-power disabled:cursor-not-allowed"
                 />
-                <div className="text-[11px] font-mono text-[#7B8AA3]">
+                <div className="text-[11px] font-mono text-oni-text-subtle">
                   {bionicEnabled ? `${(duplicants.flydoCount * 0.5).toFixed(1)} 块能量块/周期` : '需启用仿生 DLC'}
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#2C3545]">
-              <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-oni-border">
+              <div className="flex items-center gap-2 text-xs text-oni-text-muted">
                 <span>耗氧特质:</span>
                 <select
                   value={duplicants.normalOxygenModifier}
@@ -342,14 +349,14 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                       normalOxygenModifier: Number(e.target.value),
                     })
                   }
-                  className="rounded border border-[#2C3545] bg-[#14181F] px-2 py-1 text-xs text-white focus:outline-none focus:border-[#00D2FF]"
+                  className="rounded border border-oni-border bg-oni-bg px-2 py-1 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
                 >
                   <option value={1}>标准 (100 g/s)</option>
                   <option value={0.5}>深潜肺 (50 g/s)</option>
                   <option value={1.5}>用嘴呼吸 (150 g/s)</option>
                 </select>
               </div>
-              <label className="inline-flex items-center gap-1.5 text-xs text-[#94A3B8] cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-xs text-oni-text-muted cursor-pointer">
                 <input
                   type="checkbox"
                   checked={duplicants.includeDupeFoodKcal}
@@ -367,11 +374,11 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
           </section>
 
           {/* Production & Consumption Buildings */}
-          <section className="rounded-md border border-[#2C3545] bg-[#1E242E] p-4 space-y-4">
+          <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">生产与消耗建筑列表</h2>
-              <span className="text-xs font-mono text-[#7B8AA3]">
-                共 {buildings.filter((b) => enabledDlcs.includes(BUILDING_MAP[b.buildingId]?.dlc || 'base')).length} 组启用
+              <h2 className="text-sm font-semibold text-oni-text-strong">生产与消耗建筑列表</h2>
+              <span className="text-xs font-mono text-oni-text-subtle">
+                共 {buildings.filter((b) => enabledDlcs.includes(activeBuildingMap[b.buildingId]?.dlc || 'base')).length} 组启用
               </span>
             </div>
 
@@ -381,7 +388,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                 value={effectiveSelectedId}
                 onChange={(e) => setSelectedBuildingToAdd(e.target.value)}
                 aria-label="选择要添加的建筑"
-                className="flex-1 min-w-0 rounded border border-[#2C3545] bg-[#14181F] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#00D2FF]"
+                className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-3 py-2 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
               >
                 {Object.entries(CATEGORY_LABELS).map(([catKey, catName]) => {
                   const list = availableBuildings.filter((b) => b.category === catKey);
@@ -400,7 +407,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
               <button
                 type="button"
                 onClick={handleAddBuilding}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded bg-[#00D2FF] hover:bg-[#33DBFF] text-xs font-semibold text-[#0B1117] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 添加建筑
@@ -409,13 +416,13 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
 
             {/* Active Buildings List */}
             {buildings.length === 0 ? (
-              <div className="py-8 text-center text-xs text-[#7B8AA3] border border-dashed border-[#2C3545] rounded">
+              <div className="py-8 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded">
                 尚未添加生产建筑。请从上方下拉框选择建筑，或点击顶部“预设殖民地”加载典型方案。
               </div>
             ) : (
-              <div className="divide-y divide-[#2C3545] max-h-[600px] overflow-y-auto pr-1">
+              <div className="divide-y divide-oni-border max-h-[600px] overflow-y-auto pr-1">
                 {buildings.map((entry) => {
-                  const recipe = BUILDING_MAP[entry.buildingId];
+                  const recipe = activeBuildingMap[entry.buildingId];
                   if (!recipe) return null;
                   const dlcActive = enabledDlcs.includes(recipe.dlc);
                   const supportInfo = recipe.supportCategory
@@ -433,23 +440,23 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           <div className="flex items-center gap-2 flex-wrap">
                             <EntityLabel display={getBuildingDisplay(recipe)} size="sm" />
                             {recipe.u60Highlight && (
-                              <span className="text-[11px] font-mono text-[#00D2FF]">
+                              <span className="text-[11px] font-mono text-oni-oxygen">
                                 · {recipe.u60Highlight}
                               </span>
                             )}
                             {!dlcActive && (
-                              <span className="text-[11px] text-[#FF4B4B]">
+                              <span className="text-[11px] text-oni-heat">
                                 · 所属 DLC 未启用
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] font-mono text-[#7B8AA3] mt-0.5 tabular-nums">
+                          <div className="text-[11px] font-mono text-oni-text-subtle mt-0.5 tabular-nums">
                             {recipe.powerW < 0
                               ? `发电 +${Math.abs(recipe.powerW)} W`
                               : `耗电 ${recipe.powerW} W`}{' '}
                             · 产热 {recipe.heatKdtu} kDTU/s
                             {mult > 1 && (
-                              <span className="text-[#00E676]">
+                              <span className="text-oni-bio">
                                 {' '}
                                 · 实际吞吐倍率 ×{mult.toFixed(2)}
                               </span>
@@ -461,7 +468,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           type="button"
                           onClick={() => removeBuilding(entry.instanceId)}
                           aria-label={`移除 ${recipe.name}`}
-                          className="p-1 text-[#64748B] hover:text-[#FF4B4B] transition-colors shrink-0"
+                          className="p-1 text-oni-text-subtle hover:text-oni-heat transition-colors shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -470,7 +477,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                       {/* Controls Row: Count + Uptime + Support Building */}
                       <div className="flex flex-wrap items-center gap-3 text-xs">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[#8A99B2]">数量</span>
+                          <span className="text-oni-text-muted">数量</span>
                           <input
                             type="number"
                             min={1}
@@ -481,12 +488,12 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                                 count: Math.max(1, Number(e.target.value) || 1),
                               })
                             }
-                            className="w-16 rounded border border-[#2C3545] bg-[#14181F] px-2 py-1 font-mono text-xs text-white tabular-nums focus:outline-none focus:border-[#00D2FF]"
+                            className="w-16 rounded border border-oni-border bg-oni-bg px-2 py-1 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
                           />
                         </div>
 
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[#8A99B2]">稼动率</span>
+                          <span className="text-oni-text-muted">稼动率</span>
                           <input
                             type="number"
                             min={0}
@@ -501,14 +508,14 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                                 ),
                               })
                             }
-                            className="w-16 rounded border border-[#2C3545] bg-[#14181F] px-2 py-1 font-mono text-xs text-white tabular-nums focus:outline-none focus:border-[#00D2FF]"
+                            className="w-16 rounded border border-oni-border bg-oni-bg px-2 py-1 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
                           />
-                          <span className="text-[#64748B] font-mono">%</span>
+                          <span className="text-oni-text-subtle font-mono">%</span>
                         </div>
 
                         {supportInfo && (
                           <div className="flex items-center gap-2 ml-auto">
-                            <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-[#00E676]">
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-oni-bio">
                               <input
                                 type="checkbox"
                                 checked={entry.supportEnabled}
@@ -534,7 +541,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                                     supportStacks: Number(e.target.value),
                                   })
                                 }
-                                className="rounded border border-[#00E676]/50 bg-[#14181F] px-1.5 py-0.5 font-mono text-[11px] text-[#00E676] focus:outline-none"
+                                className="rounded border border-oni-bio/50 bg-oni-bg px-1.5 py-0.5 font-mono text-[11px] text-oni-bio focus:outline-none"
                               >
                                 {[1, 2, 3, 4].map((n) => (
                                   <option key={n} value={n}>
@@ -555,19 +562,19 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
         </div>
 
         {/* Right Column: Real-Time Balance Chart & Deficit Stockpile Countdown */}
-        <section className="xl:col-span-7 rounded-md border border-[#2C3545] bg-[#1E242E] overflow-hidden">
-          <div className="p-4 border-b border-[#2C3545] flex flex-wrap items-center justify-between gap-3">
+        <section className="xl:col-span-7 rounded-md border border-oni-border bg-oni-surface overflow-hidden">
+          <div className="p-4 border-b border-oni-border flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold text-white">
+              <h2 className="text-sm font-semibold text-oni-text-strong">
                 实时物质净收支与耗尽预警
               </h2>
-              <p className="text-[11px] text-[#7B8AA3] mt-0.5">
+              <p className="text-[11px] text-oni-text-subtle mt-0.5">
                 输入赤字资源的当前库存（kg 或原生单位），自动推算距离耗尽的剩余周期。点击行可查看产出/消耗明细。
               </p>
             </div>
 
             {/* Filter Tabs */}
-            <div className="inline-flex items-center gap-1 rounded border border-[#2C3545] bg-[#14181F] p-0.5 overflow-x-auto">
+            <div className="inline-flex items-center gap-1 rounded border border-oni-border bg-oni-bg p-0.5 overflow-x-auto">
               {(
                 [
                   ['all', '全部'],
@@ -585,9 +592,9 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                   className={`px-2.5 py-1 rounded-xs text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     filterMode === id
                       ? id === 'deficit'
-                        ? 'bg-[#FF4B4B]/20 text-[#FF4B4B]'
-                        : 'bg-[#00D2FF]/15 text-[#00D2FF]'
-                      : 'text-[#8A99B2] hover:text-white'
+                        ? 'bg-oni-heat/20 text-oni-heat'
+                        : 'bg-oni-oxygen/15 text-oni-oxygen'
+                      : 'text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                 >
                   {label}
@@ -597,14 +604,14 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
           </div>
 
           {visibleRows.length === 0 ? (
-            <div className="p-10 text-center text-xs text-[#7B8AA3]">
+            <div className="p-10 text-center text-xs text-oni-text-subtle">
               当前筛选条件下无物质收支记录。
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#2C3545] bg-[#181D26] text-[11px] font-medium text-[#8A99B2]">
+                  <tr className="border-b border-oni-border bg-oni-surface-alt text-[11px] font-medium text-oni-text-muted">
                     <th className="py-2.5 px-4">物质名称</th>
                     <th className="py-2.5 px-3 text-right">总产出</th>
                     <th className="py-2.5 px-3 text-right">总消耗</th>
@@ -613,7 +620,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                     <th className="py-2.5 px-4 text-right">库存 / 剩余周期</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#262F3D] text-xs">
+                <tbody className="divide-y divide-oni-border text-xs">
                   {visibleRows.map((row) => {
                     const mat = MATERIAL_MAP[row.materialId];
                     const isDeficit = row.netPerCycle < -0.001;
@@ -638,35 +645,35 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           }
                           className={`cursor-pointer transition-colors ${
                             isDeficit
-                              ? 'bg-[#FF4B4B]/[0.05] hover:bg-[#FF4B4B]/[0.09]'
-                              : 'hover:bg-[#252C38]'
+                              ? 'bg-oni-heat/[0.05] hover:bg-oni-heat/[0.09]'
+                              : 'hover:bg-oni-surface-hover'
                           }`}
                         >
                           <td className="py-2.5 px-4">
                             <div className="flex items-center gap-2">
                               {isExpanded ? (
-                                <ChevronDown className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                                <ChevronDown className="w-3.5 h-3.5 text-oni-text-subtle shrink-0" />
                               ) : (
-                                <ChevronRight className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                                <ChevronRight className="w-3.5 h-3.5 text-oni-text-subtle shrink-0" />
                               )}
                               <div>
-                                <div className="font-medium text-white whitespace-nowrap">
+                                <div className="font-medium text-oni-text-strong whitespace-nowrap">
                                   {mat?.name || row.materialId}
                                 </div>
-                                <div className="text-[11px] text-[#7B8AA3]">
+                                <div className="text-[11px] text-oni-text-subtle">
                                   {mat?.category || '物质'}
                                 </div>
                               </div>
                             </div>
                           </td>
 
-                          <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#00E676] whitespace-nowrap">
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums text-oni-bio whitespace-nowrap">
                             {row.producedPerCycle > 0
                               ? formatRate(row.producedPerCycle, row.materialId, timeUnit)
                               : '—'}
                           </td>
 
-                          <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#CBD5E1] whitespace-nowrap">
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums text-oni-text-body whitespace-nowrap">
                             {row.consumedPerCycle > 0
                               ? formatRate(row.consumedPerCycle, row.materialId, timeUnit)
                               : '—'}
@@ -676,16 +683,16 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           <td className="py-2.5 px-3">
                             <div className="grid grid-cols-2 items-center gap-1 h-3">
                               {/* Left: Consumption (grows right-to-left) */}
-                              <div className="flex justify-end bg-[#14181F] h-2 rounded-xs overflow-hidden">
+                              <div className="flex justify-end bg-oni-bg h-2 rounded-xs overflow-hidden">
                                 <div
-                                  className="h-full bg-[#FF4B4B]/75"
+                                  className="h-full bg-oni-heat/75"
                                   style={{ width: `${consPct}%` }}
                                 />
                               </div>
                               {/* Right: Production (grows left-to-right) */}
-                              <div className="flex justify-start bg-[#14181F] h-2 rounded-xs overflow-hidden">
+                              <div className="flex justify-start bg-oni-bg h-2 rounded-xs overflow-hidden">
                                 <div
-                                  className="h-full bg-[#00E676]/80"
+                                  className="h-full bg-oni-bio/80"
                                   style={{ width: `${prodPct}%` }}
                                 />
                               </div>
@@ -695,10 +702,10 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           <td
                             className={`py-2.5 px-3 text-right font-mono font-semibold tabular-nums whitespace-nowrap ${
                               isDeficit
-                                ? 'text-[#FF4B4B]'
+                                ? 'text-oni-heat'
                                 : isBalanced
-                                  ? 'text-[#94A3B8]'
-                                  : 'text-[#00E676]'
+                                  ? 'text-oni-text-muted'
+                                  : 'text-oni-bio'
                             }`}
                           >
                             {isDeficit && '▼ '}
@@ -724,13 +731,13 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                                     )
                                   }
                                   aria-label={`${mat?.name || row.materialId} 初始库存`}
-                                  className="w-20 rounded border border-[#FF4B4B]/50 bg-[#14181F] px-2 py-1 text-right font-mono text-xs text-white tabular-nums focus:outline-none focus:border-[#FF4B4B]"
+                                  className="w-20 rounded border border-oni-heat/50 bg-oni-bg px-2 py-1 text-right font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-heat"
                                 />
                                 <span
                                   className={`font-mono text-xs font-semibold tabular-nums min-w-[74px] text-right ${
                                     cyclesRemaining !== null && cyclesRemaining < 20
-                                      ? 'text-[#FF4B4B]'
-                                      : 'text-[#FFD600]'
+                                      ? 'text-oni-heat'
+                                      : 'text-oni-power'
                                   }`}
                                 >
                                   {cyclesRemaining !== null
@@ -739,7 +746,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                                 </span>
                               </div>
                             ) : (
-                              <span className="text-[11px] font-mono text-[#00E676]">
+                              <span className="text-[11px] font-mono text-oni-bio">
                                 可持续盈余
                               </span>
                             )}
@@ -747,24 +754,24 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                         </tr>
 
                         {isExpanded && (
-                          <tr className="bg-[#161B23]">
+                          <tr className="bg-oni-surface-alt">
                             <td colSpan={6} className="px-6 py-3">
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                                 <div>
-                                  <div className="text-[11px] font-semibold text-[#00E676] mb-1.5">
+                                  <div className="text-[11px] font-semibold text-oni-bio mb-1.5">
                                     产出源 ({row.sources.length})
                                   </div>
                                   {row.sources.length === 0 ? (
-                                    <div className="text-[#64748B]">无产出源</div>
+                                    <div className="text-oni-text-subtle">无产出源</div>
                                   ) : (
                                     <ul className="space-y-1 font-mono tabular-nums">
                                       {row.sources.map((s, idx) => (
                                         <li
                                           key={idx}
-                                          className="flex items-center justify-between text-[#CBD5E1]"
+                                          className="flex items-center justify-between text-oni-text-body"
                                         >
                                           <span className="font-sans">{s.label}</span>
-                                          <span className="text-[#00E676]">
+                                          <span className="text-oni-bio">
                                             +{formatRate(s.amountPerCycle, row.materialId, timeUnit)}
                                           </span>
                                         </li>
@@ -773,20 +780,20 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                                   )}
                                 </div>
                                 <div>
-                                  <div className="text-[11px] font-semibold text-[#FF4B4B] mb-1.5">
+                                  <div className="text-[11px] font-semibold text-oni-heat mb-1.5">
                                     消耗源 ({row.sinks.length})
                                   </div>
                                   {row.sinks.length === 0 ? (
-                                    <div className="text-[#64748B]">无消耗源</div>
+                                    <div className="text-oni-text-subtle">无消耗源</div>
                                   ) : (
                                     <ul className="space-y-1 font-mono tabular-nums">
                                       {row.sinks.map((s, idx) => (
                                         <li
                                           key={idx}
-                                          className="flex items-center justify-between text-[#CBD5E1]"
+                                          className="flex items-center justify-between text-oni-text-body"
                                         >
                                           <span className="font-sans">{s.label}</span>
-                                          <span className="text-[#FF4B4B]">
+                                          <span className="text-oni-heat">
                                             -{formatRate(s.amountPerCycle, row.materialId, timeUnit)}
                                           </span>
                                         </li>

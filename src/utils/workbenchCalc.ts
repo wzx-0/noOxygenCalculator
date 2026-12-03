@@ -1,11 +1,14 @@
-import { BUILDING_MAP } from '../data/buildings';
-import { CRITTER_MAP } from '../data/critters';
 import {
-  GEYSER_MAP,
+  ALL_BUILDING_MAP,
+  ALL_MATERIAL_MAP,
+  getActiveBuildingMap,
+} from '../data/activeCatalog';
+import { CRITTER_MAP } from '../data/critters';
+import { getPlantOutputMultiplier, isWildOnlyPlant } from '../data/envSpecs';
+import {
   calculateGeyserMetrics,
   createDefaultGeyserInstance,
 } from '../data/geysers';
-import { MATERIAL_MAP } from '../data/materials';
 import { WIKI_PLANT_MAP } from '../data/wikiGraph';
 import {
   BuildingEntry,
@@ -38,6 +41,8 @@ export interface BuildingPowerDutyDetail {
   buildingId: string;
   isLogistics: boolean;
   autoDutyActive: boolean;
+  autoDutyMode: 'logistics' | 'supply' | null;
+  limitingMaterialId: string | null;
   effectiveDutyPct: number;
   flowSuggestedDutyPct: number | null;
   dutyRangePct: [number, number];
@@ -45,6 +50,7 @@ export interface BuildingPowerDutyDetail {
   minPowerW: number;
   avgPowerW: number;
   peakPowerW: number;
+  effectiveHeatKdtu: number;
   isGenerator: boolean;
 }
 
@@ -163,7 +169,7 @@ export function createCustomModuleFromTemplate(
     id: `umod-${ts}-${Math.random().toString(36).slice(2, 6)}`,
     name: `${tpl.name}${nameSuffix}`,
     domain: tpl.domain,
-    notes: `${tpl.description}\n${tpl.ratioAdvice.map((r) => `• ${r}`).join('\n')}`,
+    notes: `${tpl.description}\n${(tpl.ratioAdvice || []).map((r) => `• ${r}`).join('\n')}`,
     updatedAt: new Date().toISOString(),
     buildings: tpl.buildings.map((b, idx) => ({
       instanceId: `ub-${ts}-${idx}-${b.buildingId}`,
@@ -193,7 +199,7 @@ export function createCustomModuleFromTemplate(
       const inst = createDefaultGeyserInstance(g.geyserId, g.label, g.geotunerCount || 0);
       return { ...inst, count: Math.max(1, g.count) };
     }),
-    extraBom: tpl.extraBom.map((e) => ({ ...e })),
+    extraBom: (tpl.extraBom || []).map((e) => ({ ...e })),
   };
 }
 
@@ -264,7 +270,9 @@ function makeDutyRange(pct: number, zeroPower: boolean): [number, number] {
 export function computeCustomModuleAnalysis(
   mod: UserCustomModule,
   pipeWireFactor = 1.0,
+  enabledDlcs?: DlcId[],
 ): WorkbenchAnalysis {
+  const bldMap = enabledDlcs ? getActiveBuildingMap(enabledDlcs) : ALL_BUILDING_MAP;
   const flows = new Map<string, { prod: number; cons: number }>();
   const bomMap = new Map<string, number>();
   const dlcs = new Set<DlcId>(['base']);
@@ -301,9 +309,20 @@ export function computeCustomModuleAnalysis(
     bomMap.set(ex.materialId, (bomMap.get(ex.materialId) || 0) + ex.amountKg * pipeWireFactor);
   }
 
-  // PASS 1: Non-logistics buildings, critters, plants, geysers (establishes material flows & base heat)
+  // PASS 1A: Collect BOM, flags, Critters, Plants, Geysers, and Manual Non-Logistics Buildings
+  const staticProd = new Map<string, number>();
+  const staticCons = new Map<string, number>();
+  const addStaticProd = (matId: string, amt: number) => {
+    if (amt <= 0) return;
+    staticProd.set(matId, (staticProd.get(matId) || 0) + amt);
+  };
+  const addStaticCons = (matId: string, amt: number) => {
+    if (amt <= 0) return;
+    staticCons.set(matId, (staticCons.get(matId) || 0) + amt);
+  };
+
   for (const entry of mod.buildings) {
-    const r = BUILDING_MAP[entry.buildingId];
+    const r = bldMap[entry.buildingId];
     if (!r || entry.count <= 0) continue;
     dlcs.add(r.dlc);
     if (r.id === 'smart_storage_bin') smartStorageCount += entry.count;
@@ -313,26 +332,6 @@ export function computeCustomModuleAnalysis(
     for (const c of r.construction) {
       bomMap.set(c.materialId, (bomMap.get(c.materialId) || 0) + c.amountKg * ceilCount);
     }
-
-    if (r.logisticsSpec) continue; // handled in Pass 2 after flows are known
-
-    const uptime = Math.max(0, Math.min(100, entry.uptimePercent)) / 100;
-    const mult = getSupportMultiplier(entry);
-    const activeScale = entry.count * uptime;
-    const flowScale = entry.count * uptime * mult;
-
-    let touchesSolid = false;
-    for (const inp of r.inputs) {
-      addCons(inp.materialId, inp.amountPerCycle * flowScale);
-      if (MATERIAL_MAP[inp.materialId]?.state === 'solid') touchesSolid = true;
-    }
-    for (const out of r.outputs) {
-      addProd(out.materialId, out.amountPerCycle * flowScale);
-      if (MATERIAL_MAP[out.materialId]?.state === 'solid') touchesSolid = true;
-    }
-    if (touchesSolid) solidHandlingBuildings += entry.count;
-
-    baseHeatKdtu += r.heatKdtu * activeScale;
   }
 
   // Critters
@@ -360,6 +359,7 @@ export function computeCustomModuleAnalysis(
 
     if (diet.input) {
       addCons(diet.input.materialId, diet.input.amountPerCycle * scale);
+      addStaticCons(diet.input.materialId, diet.input.amountPerCycle * scale);
     }
 
     const metrics = computeCritterEggAndSpaceMetrics(
@@ -376,12 +376,14 @@ export function computeCustomModuleAnalysis(
 
     if (metrics.meatKgPerCycle > 0) {
       addProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
+      addStaticProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
       if (metrics.meatMaterialId === 'meat') critterMeatKg += metrics.meatKgPerCycle;
       else if (metrics.meatMaterialId === 'pacu_fillet') critterFilletKg += metrics.meatKgPerCycle;
       else critterToughMeatKg += metrics.meatKgPerCycle;
     }
     if (metrics.rawEggKgPerCycle > 0) {
       addProd('raw_egg', metrics.rawEggKgPerCycle);
+      addStaticProd('raw_egg', metrics.rawEggKgPerCycle);
       critterRawEggKg += metrics.rawEggKgPerCycle;
     }
 
@@ -414,9 +416,11 @@ export function computeCustomModuleAnalysis(
     perCritterProcessing[c.uid] = processed;
     for (const inp of processed.extraInputs) {
       addCons(inp.materialId, inp.amountPerCycle);
+      addStaticCons(inp.materialId, inp.amountPerCycle);
     }
     for (const out of processed.finalOutputs) {
       addProd(out.materialId, out.amountPerCycle);
+      addStaticProd(out.materialId, out.amountPerCycle);
       if (out.materialId === 'egg_shell') {
         critterEggShellKg += out.amountPerCycle;
       }
@@ -443,11 +447,18 @@ export function computeCustomModuleAnalysis(
     if (!spec || p.count <= 0) continue;
     dlcs.add(spec.dlc);
     totalPlants += p.count;
-    const outScale = p.wild ? 0.25 : 1.0;
-    if (!p.wild) {
-      for (const inp of spec.inputs) addCons(inp.materialId, inp.amountPerCycle * p.count);
+    const effectiveWild = isWildOnlyPlant(p.plantId) || p.wild;
+    const outScale = getPlantOutputMultiplier(p.plantId, p.wild);
+    if (!effectiveWild) {
+      for (const inp of spec.inputs) {
+        addCons(inp.materialId, inp.amountPerCycle * p.count);
+        addStaticCons(inp.materialId, inp.amountPerCycle * p.count);
+      }
     }
-    for (const out of spec.outputs) addProd(out.materialId, out.amountPerCycle * p.count * outScale);
+    for (const out of spec.outputs) {
+      addProd(out.materialId, out.amountPerCycle * p.count * outScale);
+      addStaticProd(out.materialId, out.amountPerCycle * p.count * outScale);
+    }
   }
 
   // Geysers / Volcanoes (including Geotuners & two-stage Marine Drill)
@@ -460,12 +471,15 @@ export function computeCustomModuleAnalysis(
     dlcs.add(m.spec.dlc);
     if (m.overallKgPerCycle > 0) {
       addProd(m.spec.outputMaterialId, m.overallKgPerCycle);
+      addStaticProd(m.spec.outputMaterialId, m.overallKgPerCycle);
     }
     if (m.secondaryOutputMaterialId && m.secondaryOutputKgPerCycle > 0) {
       addProd(m.secondaryOutputMaterialId, m.secondaryOutputKgPerCycle);
+      addStaticProd(m.secondaryOutputMaterialId, m.secondaryOutputKgPerCycle);
     }
     if (m.drillInputMaterialId && m.drillInputKgPerCycle > 0) {
       addCons(m.drillInputMaterialId, m.drillInputKgPerCycle);
+      addStaticCons(m.drillInputMaterialId, m.drillInputKgPerCycle);
     }
     if (m.drillAvgPowerW > 0) {
       geyserDrillAvgPowerW += m.drillAvgPowerW;
@@ -473,10 +487,157 @@ export function computeCustomModuleAnalysis(
     }
     if (m.geotunerCount > 0 && m.geotunerConsumedKgPerCycle > 0) {
       addCons(m.geotunerMaterialId, m.geotunerConsumedKgPerCycle);
+      addStaticCons(m.geotunerMaterialId, m.geotunerConsumedKgPerCycle);
       geotunerPowerW += m.geotunerPowerW;
     }
     baseHeatKdtu += m.extractableHeatKdtu;
     potentialTurbineW += m.estimatedTurbineW;
+  }
+
+  // PASS 1B: Manual non-logistics buildings (fixed uptime)
+  const supplyAutoEntries: BuildingEntry[] = [];
+  for (const entry of mod.buildings) {
+    const r = bldMap[entry.buildingId];
+    if (!r || entry.count <= 0 || r.logisticsSpec) continue;
+
+    if (entry.autoDutyFromFlow && r.inputs.length > 0) {
+      supplyAutoEntries.push(entry);
+      continue;
+    }
+
+    const uptime = Math.max(0, Math.min(100, entry.uptimePercent)) / 100;
+    const mult = getSupportMultiplier(entry);
+    const activeScale = entry.count * uptime;
+    const flowScale = entry.count * uptime * mult;
+
+    let touchesSolid = false;
+    for (const inp of r.inputs) {
+      addCons(inp.materialId, inp.amountPerCycle * flowScale);
+      addStaticCons(inp.materialId, inp.amountPerCycle * flowScale);
+      if (ALL_MATERIAL_MAP[inp.materialId]?.state === 'solid') touchesSolid = true;
+    }
+    for (const out of r.outputs) {
+      addProd(out.materialId, out.amountPerCycle * flowScale);
+      addStaticProd(out.materialId, out.amountPerCycle * flowScale);
+      if (ALL_MATERIAL_MAP[out.materialId]?.state === 'solid') touchesSolid = true;
+    }
+    if (touchesSolid) solidHandlingBuildings += entry.count;
+
+    baseHeatKdtu += r.heatKdtu * activeScale;
+  }
+
+  // PASS 1C: Supply-driven auto-duty non-logistics buildings (fixed-point propagation for multi-stage chains)
+  const supplyAutoDutyPct = new Map<string, number>();
+  const supplyAutoSuggestedPct = new Map<string, number>();
+  const supplyAutoLimitingMat = new Map<string, string | null>();
+
+  if (supplyAutoEntries.length > 0) {
+    for (const entry of supplyAutoEntries) {
+      supplyAutoDutyPct.set(entry.instanceId, 0);
+      supplyAutoSuggestedPct.set(entry.instanceId, 0);
+      supplyAutoLimitingMat.set(entry.instanceId, null);
+    }
+
+    const totalAutoFullDemandByMat = new Map<string, number>();
+    for (const entry of supplyAutoEntries) {
+      const r = bldMap[entry.buildingId];
+      if (!r) continue;
+      const mult = getSupportMultiplier(entry);
+      for (const inp of r.inputs) {
+        const fullDemand = inp.amountPerCycle * entry.count * mult;
+        if (fullDemand > 0) {
+          totalAutoFullDemandByMat.set(
+            inp.materialId,
+            (totalAutoFullDemandByMat.get(inp.materialId) || 0) + fullDemand,
+          );
+        }
+      }
+    }
+
+    for (let iter = 0; iter < 6; iter++) {
+      const currentProdByMat = new Map<string, number>(staticProd);
+      const selfProdByEntry = new Map<string, Map<string, number>>();
+
+      for (const entry of supplyAutoEntries) {
+        const r = bldMap[entry.buildingId];
+        if (!r) continue;
+        const dutyFrac = (supplyAutoDutyPct.get(entry.instanceId) || 0) / 100;
+        const flowScale = entry.count * dutyFrac * getSupportMultiplier(entry);
+        const selfMap = new Map<string, number>();
+        for (const out of r.outputs) {
+          const amt = out.amountPerCycle * flowScale;
+          if (amt > 0) {
+            currentProdByMat.set(out.materialId, (currentProdByMat.get(out.materialId) || 0) + amt);
+            selfMap.set(out.materialId, (selfMap.get(out.materialId) || 0) + amt);
+          }
+        }
+        selfProdByEntry.set(entry.instanceId, selfMap);
+      }
+
+      let maxDelta = 0;
+      for (const entry of supplyAutoEntries) {
+        const r = bldMap[entry.buildingId];
+        if (!r) continue;
+        const mult = getSupportMultiplier(entry);
+        const selfMap = selfProdByEntry.get(entry.instanceId);
+
+        let minRatioPct: number | null = null;
+        let limitingMat: string | null = null;
+
+        for (const inp of r.inputs) {
+          const fullDemand = inp.amountPerCycle * entry.count * mult;
+          if (fullDemand <= 0) continue;
+          const selfOut = selfMap?.get(inp.materialId) || 0;
+          const otherProd = Math.max(0, (currentProdByMat.get(inp.materialId) || 0) - selfOut);
+          // Only inputs actually produced inside this module constrain supply-driven auto-duty;
+          // purely external raw materials (e.g. sand for Water Sieve) remain external inputs.
+          if (otherProd <= 1e-6) continue;
+
+          const netAvailable = Math.max(0, otherProd - (staticCons.get(inp.materialId) || 0));
+          const totalAutoDemand = totalAutoFullDemandByMat.get(inp.materialId) || fullDemand;
+          const ratioPct = totalAutoDemand > 0 ? (netAvailable / totalAutoDemand) * 100 : 0;
+
+          if (minRatioPct === null || ratioPct < minRatioPct) {
+            minRatioPct = ratioPct;
+            limitingMat = inp.materialId;
+          }
+        }
+
+        const suggested = minRatioPct !== null ? minRatioPct : 0;
+        const clamped = Math.min(100, Math.max(0, suggested));
+        const prev = supplyAutoDutyPct.get(entry.instanceId) || 0;
+        maxDelta = Math.max(maxDelta, Math.abs(clamped - prev));
+
+        supplyAutoDutyPct.set(entry.instanceId, clamped);
+        supplyAutoSuggestedPct.set(entry.instanceId, suggested);
+        supplyAutoLimitingMat.set(entry.instanceId, limitingMat);
+      }
+
+      if (maxDelta < 1e-4) break;
+    }
+
+    // Apply converged supply-auto building flows & heat into module totals
+    for (const entry of supplyAutoEntries) {
+      const r = bldMap[entry.buildingId];
+      if (!r) continue;
+      const uptime = (supplyAutoDutyPct.get(entry.instanceId) || 0) / 100;
+      const mult = getSupportMultiplier(entry);
+      const activeScale = entry.count * uptime;
+      const flowScale = entry.count * uptime * mult;
+
+      let touchesSolid = false;
+      for (const inp of r.inputs) {
+        addCons(inp.materialId, inp.amountPerCycle * flowScale);
+        if (ALL_MATERIAL_MAP[inp.materialId]?.state === 'solid') touchesSolid = true;
+      }
+      for (const out of r.outputs) {
+        addProd(out.materialId, out.amountPerCycle * flowScale);
+        if (ALL_MATERIAL_MAP[out.materialId]?.state === 'solid') touchesSolid = true;
+      }
+      if (touchesSolid) solidHandlingBuildings += entry.count;
+
+      baseHeatKdtu += r.heatKdtu * activeScale;
+    }
   }
 
   // Compute medium transport workloads from material flows
@@ -489,7 +650,7 @@ export function computeCustomModuleAnalysis(
   const solidItems: Array<{ materialId: string; amountPerCycle: number }> = [];
 
   for (const [matId, v] of flows.entries()) {
-    const mat = MATERIAL_MAP[matId];
+    const mat = ALL_MATERIAL_MAP[matId];
     if (!mat) continue;
     if (mat.unitType && mat.unitType !== 'mass') continue;
 
@@ -536,7 +697,7 @@ export function computeCustomModuleAnalysis(
   let installedSweeperPeakW = 0;
 
   for (const entry of mod.buildings) {
-    const r = BUILDING_MAP[entry.buildingId];
+    const r = bldMap[entry.buildingId];
     if (!r || !r.logisticsSpec || entry.count <= 0) continue;
     const spec = r.logisticsSpec;
     const cap = (spec.maxThroughputKgPerCycle || 0) * entry.count;
@@ -571,7 +732,7 @@ export function computeCustomModuleAnalysis(
   let logisticsHeatKdtu = 0;
 
   for (const entry of mod.buildings) {
-    const r = BUILDING_MAP[entry.buildingId];
+    const r = bldMap[entry.buildingId];
     if (!r || entry.count <= 0) continue;
 
     const isGenerator = r.powerW < 0;
@@ -579,6 +740,8 @@ export function computeCustomModuleAnalysis(
     const spec = r.logisticsSpec;
 
     let flowSuggestedDutyPct: number | null = null;
+    let limitingMaterialId: string | null = null;
+    let autoDutyMode: 'logistics' | 'supply' | null = null;
     let overloaded = false;
 
     if (spec) {
@@ -622,9 +785,49 @@ export function computeCustomModuleAnalysis(
           flowSuggestedDutyPct = Math.round(r.defaultUptime * 100);
         }
       }
+      if (entry.autoDutyFromFlow && flowSuggestedDutyPct !== null) {
+        autoDutyMode = 'logistics';
+      }
+    } else if (r.inputs.length > 0) {
+      if (entry.autoDutyFromFlow && supplyAutoSuggestedPct.has(entry.instanceId)) {
+        flowSuggestedDutyPct = supplyAutoSuggestedPct.get(entry.instanceId) ?? 0;
+        limitingMaterialId = supplyAutoLimitingMat.get(entry.instanceId) ?? null;
+        autoDutyMode = 'supply';
+        overloaded = flowSuggestedDutyPct > 100.5;
+      } else {
+        // Read-only suggestion preview for manual buildings whose inputs are produced inside this module
+        const mult = getSupportMultiplier(entry);
+        const curFlowScale =
+          entry.count * (Math.max(0, Math.min(100, entry.uptimePercent)) / 100) * mult;
+        let minRatioPct: number | null = null;
+        let limMat: string | null = null;
+        for (const inp of r.inputs) {
+          const fullDemand = inp.amountPerCycle * entry.count * mult;
+          if (fullDemand <= 0) continue;
+          const selfOut =
+            r.outputs
+              .filter((o) => o.materialId === inp.materialId)
+              .reduce((s, o) => s + o.amountPerCycle * curFlowScale, 0);
+          const totalProd = Math.max(0, (flows.get(inp.materialId)?.prod || 0) - selfOut);
+          if (totalProd <= 1e-6) continue;
+
+          const selfCons = inp.amountPerCycle * curFlowScale;
+          const otherCons = Math.max(0, (flows.get(inp.materialId)?.cons || 0) - selfCons);
+          const availForMe = Math.max(0, totalProd - otherCons);
+          const ratioPct = (availForMe / fullDemand) * 100;
+          if (minRatioPct === null || ratioPct < minRatioPct) {
+            minRatioPct = ratioPct;
+            limMat = inp.materialId;
+          }
+        }
+        if (minRatioPct !== null) {
+          flowSuggestedDutyPct = minRatioPct;
+          limitingMaterialId = limMat;
+        }
+      }
     }
 
-    const autoDutyActive = Boolean(spec && entry.autoDutyFromFlow && flowSuggestedDutyPct !== null);
+    const autoDutyActive = autoDutyMode !== null;
     const effectiveDutyPct = autoDutyActive
       ? Math.min(100, Math.max(0, flowSuggestedDutyPct!))
       : Math.min(100, Math.max(0, entry.uptimePercent));
@@ -637,6 +840,7 @@ export function computeCustomModuleAnalysis(
 
     const avgW = peakW * (effectiveDutyPct / 100);
     const minW = spec || effectiveDutyPct < 95 ? 0 : peakW;
+    const effectiveHeatKdtu = r.heatKdtu * entry.count * (effectiveDutyPct / 100);
 
     if (isGenerator) {
       powerProducedW += avgW;
@@ -648,7 +852,7 @@ export function computeCustomModuleAnalysis(
     }
 
     if (spec) {
-      logisticsHeatKdtu += r.heatKdtu * entry.count * (effectiveDutyPct / 100);
+      logisticsHeatKdtu += effectiveHeatKdtu;
     }
 
     buildingDetails[entry.instanceId] = {
@@ -656,6 +860,8 @@ export function computeCustomModuleAnalysis(
       buildingId: entry.buildingId,
       isLogistics: Boolean(spec),
       autoDutyActive,
+      autoDutyMode,
+      limitingMaterialId,
       effectiveDutyPct,
       flowSuggestedDutyPct,
       dutyRangePct,
@@ -663,6 +869,7 @@ export function computeCustomModuleAnalysis(
       minPowerW: minW,
       avgPowerW: avgW,
       peakPowerW: peakW,
+      effectiveHeatKdtu,
       isGenerator,
     };
   }
@@ -689,7 +896,7 @@ export function computeCustomModuleAnalysis(
     const needed = gasFlowKgPerCycle > 0.1;
     const useMini = gasFlowKgPerCycle <= 30;
     const recId = useMini ? 'mini_gas_pump' : 'gas_pump';
-    const recSpec = BUILDING_MAP[recId];
+    const recSpec = bldMap[recId];
     const recCap = recSpec.logisticsSpec?.maxThroughputKgPerCycle || 300;
     const recCount = needed ? Math.max(1, Math.ceil(gasFlowKgPerCycle / recCap)) : 0;
 
@@ -756,7 +963,7 @@ export function computeCustomModuleAnalysis(
     const needed = liquidFlowKgPerCycle > 0.1;
     const useMini = liquidFlowKgPerCycle <= 450;
     const recId = useMini ? 'mini_liquid_pump' : 'liquid_pump';
-    const recSpec = BUILDING_MAP[recId];
+    const recSpec = bldMap[recId];
     const recCap = recSpec.logisticsSpec?.maxThroughputKgPerCycle || 6000;
     const recCount = needed ? Math.max(1, Math.ceil(liquidFlowKgPerCycle / recCap)) : 0;
 
@@ -822,7 +1029,7 @@ export function computeCustomModuleAnalysis(
   {
     const needed = solidTotalKgPerCycle > 1;
     const recId = 'conveyor_loader';
-    const recSpec = BUILDING_MAP[recId];
+    const recSpec = bldMap[recId];
     const recCap = recSpec.logisticsSpec?.maxThroughputKgPerCycle || 12000;
     const recCount = needed ? Math.max(1, Math.ceil(solidTotalKgPerCycle / recCap)) : 0;
 
@@ -884,7 +1091,7 @@ export function computeCustomModuleAnalysis(
   {
     const needed = solidTotalKgPerCycle > 1 || totalCritters > 0 || totalPlants > 0;
     const recId = 'auto_sweeper';
-    const recSpec = BUILDING_MAP[recId];
+    const recSpec = bldMap[recId];
     const recCount = needed
       ? Math.max(
           1,
@@ -1018,7 +1225,7 @@ export function buildMissingLogisticsEntries(analysis: WorkbenchAnalysis): Build
   const entries: BuildingEntry[] = [];
   for (const ch of analysis.logistics.channels) {
     if (ch.missingCount <= 0) continue;
-    const r = BUILDING_MAP[ch.recommendedBuildingId];
+    const r = ALL_BUILDING_MAP[ch.recommendedBuildingId];
     if (!r) continue;
     entries.push({
       instanceId: `ub-log-${ts}-${ch.id}-${Math.random().toString(36).slice(2, 5)}`,
@@ -1040,12 +1247,14 @@ export function buildMissingLogisticsEntries(analysis: WorkbenchAnalysis): Build
 export function computeWorkbenchAnalysis(
   entries: WorkbenchEntry[],
   analyzedGeysers: GeyserInstance[],
+  enabledDlcs?: DlcId[],
 ): WorkbenchAnalysis {
+  const bldMap = enabledDlcs ? getActiveBuildingMap(enabledDlcs) : ALL_BUILDING_MAP;
   const mod = createBlankCustomModule('industrial', 'temp');
   for (const e of entries) {
     if (e.nodeType === 'building') {
       const id = e.nodeId.replace(/^bld:/, '');
-      const r = BUILDING_MAP[id];
+      const r = bldMap[id];
       mod.buildings.push({
         instanceId: e.uid,
         buildingId: id,

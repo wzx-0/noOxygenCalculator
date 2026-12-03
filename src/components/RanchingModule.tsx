@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { CRITTERS, CRITTER_MAP, FOOD_RECIPES } from '../data/critters';
 import { DLC_LIST } from '../data/dlcs';
-import { MATERIAL_MAP } from '../data/materials';
+import { ALL_MATERIAL_MAP as MATERIAL_MAP } from '../data/activeCatalog';
 import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
 import { DlcId, PlantEntry, RanchEntry, TimeUnit } from '../types/oni';
 import {
@@ -23,8 +23,15 @@ import {
   computeReverseRanchPlan,
   formatRate,
 } from '../utils/calculations';
+import {
+  getCritterEnvSpec,
+  getPlantEnvSpec,
+  getPlantOutputMultiplier,
+  isWildOnlyPlant,
+} from '../data/envSpecs';
 import { getCritterDisplay, getPlantDisplay } from '../utils/entityDisplay';
 import { EntityLabel } from './EntityLabel';
+import { EnvSpecLine } from './EnvSpecLine';
 import { FoodProcessingPanel } from './FoodProcessingPanel';
 
 interface RanchingModuleProps {
@@ -288,7 +295,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
       instanceId: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       plantId: spec.id,
       count: 4,
-      wild: false,
+      wild: isWildOnlyPlant(spec.id),
     };
     onChangePlants([newEntry, ...plants]);
   };
@@ -686,22 +693,22 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
       {/* Header & Mode Switcher */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">
+          <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
             养殖消耗与动植物混养配比
           </h1>
-          <p className="text-xs text-[#8A99B2] mt-1">
+          <p className="text-xs text-oni-text-muted mt-1">
             支持 61 种全 DLC 小动物与 40 种植物混养配比：自动核算如「巨砗磲产珍珠 ↔ 海马兽吃珍珠」「星藤壶 ↔ 喙鱼 ↔ 烟道珊瑚」等精确株数与只数闭环。
           </p>
         </div>
 
-        <div className="inline-flex items-center rounded border border-[#2C3545] bg-[#1E242E] p-0.5 shrink-0">
+        <div className="inline-flex items-center rounded border border-oni-border bg-oni-surface p-0.5 shrink-0">
           <button
             type="button"
             onClick={() => setMode('forward')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               mode === 'forward'
-                ? 'bg-[#00E676]/15 text-[#00E676]'
-                : 'text-[#8A99B2] hover:text-white'
+                ? 'bg-oni-bio/15 text-oni-bio'
+                : 'text-oni-text-muted hover:text-oni-text-strong'
             }`}
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
@@ -712,8 +719,8 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
             onClick={() => setMode('reverse')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               mode === 'reverse'
-                ? 'bg-[#00D2FF]/15 text-[#00D2FF]'
-                : 'text-[#8A99B2] hover:text-white'
+                ? 'bg-oni-oxygen/15 text-oni-oxygen'
+                : 'text-oni-text-muted hover:text-oni-text-strong'
             }`}
           >
             <Utensils className="w-3.5 h-3.5" />
@@ -726,9 +733,9 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
         <div className="space-y-4">
           {/* Quick Co-Cultivation Examples Strip */}
           {visibleQuickPresets.length > 0 && (
-            <div className="rounded-md border border-[#2C3545] bg-[#1A202B] px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 text-[#94A3B8] font-medium shrink-0">
-                <Sparkles className="w-3.5 h-3.5 text-[#00D2FF]" />
+            <div className="rounded-md border border-oni-border bg-oni-surface-alt px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1 text-oni-text-muted font-medium shrink-0">
+                <Sparkles className="w-3.5 h-3.5 text-oni-oxygen" />
                 经典混养一键套用：
               </span>
               {visibleQuickPresets.map((preset) => (
@@ -736,7 +743,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   key={preset.id}
                   type="button"
                   onClick={() => handleLoadMixQuickPreset(preset)}
-                  className="px-2.5 py-1 rounded border border-[#2C3545] bg-[#14181F] hover:border-[#00E676]/60 hover:text-[#00E676] text-[11px] text-[#CBD5E1] transition-colors whitespace-nowrap"
+                  className="px-2.5 py-1 rounded border border-oni-border bg-oni-bg hover:border-oni-bio/60 hover:text-oni-bio text-[11px] text-oni-text-body transition-colors whitespace-nowrap"
                 >
                   {preset.label}
                 </button>
@@ -748,19 +755,19 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
             {/* Left: Critter Roster + Plant Cultivation Roster */}
             <div className="xl:col-span-7 space-y-5">
               {/* 1. Critter Roster */}
-              <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-4 space-y-4">
+              <div className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-white">
+                  <h2 className="text-sm font-semibold text-oni-text-strong">
                     小动物养殖清单 ({ranches.length})
                   </h2>
                   <div className="relative w-44">
-                    <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-oni-text-subtle absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={critterSearch}
                       onChange={(e) => setCritterSearch(e.target.value)}
                       placeholder="筛选小动物（如 海马）"
-                      className="w-full rounded border border-[#2C3545] bg-[#14181F] pl-7 pr-2.5 py-1 text-[11px] text-white placeholder-[#64748B] focus:outline-none focus:border-[#00E676]"
+                      className="w-full rounded border border-oni-border bg-oni-bg pl-7 pr-2.5 py-1 text-[11px] text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-bio"
                     />
                   </div>
                 </div>
@@ -770,7 +777,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                     value={effectiveCritterId}
                     onChange={(e) => setSelectedCritterId(e.target.value)}
                     aria-label="选择小动物"
-                    className="flex-1 min-w-[200px] rounded border border-[#2C3545] bg-[#14181F] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#00E676]"
+                    className="flex-1 min-w-[200px] rounded border border-oni-border bg-oni-bg px-3 py-2 text-xs text-oni-text-strong focus:outline-none focus:border-oni-bio"
                   >
                     {filteredCritters.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -781,7 +788,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   <button
                     type="button"
                     onClick={handleAddRanch}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#00E676] hover:bg-[#33EB91] text-xs font-semibold text-[#0B1117] transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-oni-bio hover:bg-oni-bio-hover text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     添加畜舍群
@@ -789,11 +796,11 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                 </div>
 
                 {ranches.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-[#7B8AA3] border border-dashed border-[#2C3545] rounded">
+                  <div className="py-8 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded">
                     尚未添加小动物。从上方列表选择海马兽、喙鱼、树鼠鱼或哈奇开始配比。
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#2C3545]">
+                  <div className="divide-y divide-oni-border">
                     {ranches.map((r) => {
                       const critter = CRITTER_MAP[r.critterId];
                       if (!critter) return null;
@@ -845,29 +852,33 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                               <div className="flex items-center gap-2 flex-wrap">
                                 <EntityLabel display={getCritterDisplay(critter)} size="md" />
                               </div>
-                              <div className="text-[11px] text-[#7B8AA3] font-mono tabular-nums mt-1">
-                                需空间 <strong className="text-[#E6EDF5]">{metrics.tilesPerCritter}</strong> 格/只 (共{' '}
-                                <strong className="text-[#00D2FF]">{metrics.totalTilesNeeded}</strong> 格 ·{' '}
-                                <strong className="text-[#00D2FF]">{metrics.roomsNeeded96}</strong> 间96格畜舍，上限{' '}
+                              <div className="text-[11px] text-oni-text-subtle font-mono tabular-nums mt-1">
+                                需空间 <strong className="text-oni-text">{metrics.tilesPerCritter}</strong> 格/只 (共{' '}
+                                <strong className="text-oni-oxygen">{metrics.totalTilesNeeded}</strong> 格 ·{' '}
+                                <strong className="text-oni-oxygen">{metrics.roomsNeeded96}</strong> 间96格畜舍，上限{' '}
                                 {metrics.maxPer96Room} 只/间)
                               </div>
-                              <div className="text-[11px] text-[#94A3B8] font-mono tabular-nums mt-0.5">
+                              <div className="text-[11px] text-oni-text-muted font-mono tabular-nums mt-0.5">
                                 {metrics.eggIntervalCycles !== null ? (
                                   <>
-                                    产蛋周期：每 <strong className="text-[#FFD600]">{metrics.eggIntervalCycles.toFixed(1)}</strong> 周期/枚
-                                    <span className="text-[#64748B]">
+                                    产蛋周期：每 <strong className="text-oni-power">{metrics.eggIntervalCycles.toFixed(1)}</strong> 周期/枚
+                                    <span className="text-oni-text-subtle">
                                       {' '}(满幸福 {Number((1 / critter.eggsPerCycleHappy).toFixed(1))} / 野生{' '}
                                       {Number((1 / critter.eggsPerCycleWild).toFixed(1))})
                                     </span>{' '}
                                     · 本群共{' '}
-                                    <strong className="text-[#FFD600]">{metrics.totalEggsPerCycle.toFixed(2)}</strong> 枚/周期 (单蛋 {metrics.eggMassKg} kg)
+                                    <strong className="text-oni-power">{metrics.totalEggsPerCycle.toFixed(2)}</strong> 枚/周期 (单蛋 {metrics.eggMassKg} kg)
                                   </>
                                 ) : (
                                   <span>产蛋周期：该生物不产蛋（无蛋肉产出）</span>
                                 )}
                               </div>
+                              <EnvSpecLine
+                                spec={getCritterEnvSpec(critter.id)}
+                                className="mt-1"
+                              />
                               {critter.u60Note && (
-                                <p className="text-[11px] text-[#00E676] mt-1 leading-relaxed">
+                                <p className="text-[11px] text-oni-bio mt-1 leading-relaxed">
                                   {critter.u60Note}
                                 </p>
                               )}
@@ -876,7 +887,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                               type="button"
                               onClick={() => removeRanch(r.instanceId)}
                               aria-label={`移除 ${critter.name}`}
-                              className="p-1 text-[#64748B] hover:text-[#FF4B4B]"
+                              className="p-1 text-oni-text-subtle hover:text-oni-heat"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -885,7 +896,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                           {/* Controls */}
                           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center text-xs">
                             <div className="sm:col-span-3 flex items-center gap-1.5">
-                              <span className="text-[#8A99B2] shrink-0">数量</span>
+                              <span className="text-oni-text-muted shrink-0">数量</span>
                               <input
                                 type="number"
                                 min={1}
@@ -896,7 +907,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                     count: Math.max(1, Number(e.target.value) || 1),
                                   })
                                 }
-                                className="w-full rounded border border-[#2C3545] bg-[#14181F] px-2.5 py-1.5 font-mono text-xs text-white tabular-nums focus:outline-none focus:border-[#00E676]"
+                                className="w-full rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-bio"
                               />
                             </div>
 
@@ -906,7 +917,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                 onChange={(e) =>
                                   updateRanch(r.instanceId, { dietId: e.target.value })
                                 }
-                                className="w-full rounded border border-[#2C3545] bg-[#14181F] px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#00E676]"
+                                className="w-full rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-bio"
                               >
                                 {critter.diets.map((d) => (
                                   <option key={d.id} value={d.id}>
@@ -918,7 +929,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                           </div>
 
                           {/* State Toggles */}
-                          <div className="flex flex-wrap items-center gap-4 text-xs text-[#CBD5E1]">
+                          <div className="flex flex-wrap items-center gap-4 text-xs text-oni-text-body">
                             <label className="inline-flex items-center gap-1.5 cursor-pointer">
                               <input
                                 type="checkbox"
@@ -932,7 +943,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             </label>
 
                             {critter.isAquatic && (
-                              <label className="inline-flex items-center gap-1.5 cursor-pointer text-[#00D2FF]">
+                              <label className="inline-flex items-center gap-1.5 cursor-pointer text-oni-oxygen">
                                 <input
                                   type="checkbox"
                                   checked={r.aquaticGroomed}
@@ -950,7 +961,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             )}
 
                             {metrics.canLayEggs && (
-                              <div className="inline-flex items-center rounded border border-[#2C3545] bg-[#14181F] p-0.5 text-[11px]">
+                              <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-[11px]">
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -958,8 +969,8 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                   }
                                   className={`px-2 py-0.5 rounded-xs transition-colors whitespace-nowrap shrink-0 ${
                                     metrics.eggMode === 'hatch_meat'
-                                      ? 'bg-[#FFD600]/20 text-[#FFD600] font-semibold'
-                                      : 'text-[#8A99B2] hover:text-white'
+                                      ? 'bg-oni-power/20 text-oni-power font-semibold'
+                                      : 'text-oni-text-muted hover:text-oni-text-strong'
                                   }`}
                                 >
                                   孵化产肉
@@ -971,8 +982,8 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                   }
                                   className={`px-2 py-0.5 rounded-xs transition-colors whitespace-nowrap shrink-0 ${
                                     metrics.eggMode === 'crack_egg'
-                                      ? 'bg-[#00E676]/20 text-[#00E676] font-semibold'
-                                      : 'text-[#8A99B2] hover:text-white'
+                                      ? 'bg-oni-bio/20 text-oni-bio font-semibold'
+                                      : 'text-oni-text-muted hover:text-oni-text-strong'
                                   }`}
                                 >
                                   直接打蛋
@@ -981,7 +992,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             )}
 
                             {metrics.eggShellKgPerCycle > 0 && (
-                              <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-[#CBD5E1]">
+                              <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-oni-text-body">
                                 <input
                                   type="checkbox"
                                   checked={r.processingOptions?.egg_shell === 'egg_shell_to_lime'}
@@ -999,14 +1010,14 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
 
                             {diet.livePlant && (
                               <div className="inline-flex items-center gap-1 ml-auto">
-                                <Leaf className="w-3.5 h-3.5 text-[#00E676]" />
+                                <Leaf className="w-3.5 h-3.5 text-oni-bio" />
                                 <button
                                   type="button"
                                   onClick={() => updateRanch(r.instanceId, { plantMode: 'domestic' })}
                                   className={`px-2 py-0.5 rounded-xs text-[11px] ${
                                     r.plantMode === 'domestic'
-                                      ? 'bg-[#00E676]/20 text-[#00E676]'
-                                      : 'text-[#8A99B2] hover:text-white'
+                                      ? 'bg-oni-bio/20 text-oni-bio'
+                                      : 'text-oni-text-muted hover:text-oni-text-strong'
                                   }`}
                                 >
                                   培育株 (
@@ -1017,8 +1028,8 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                   onClick={() => updateRanch(r.instanceId, { plantMode: 'wild' })}
                                   className={`px-2 py-0.5 rounded-xs text-[11px] ${
                                     r.plantMode === 'wild'
-                                      ? 'bg-[#00E676]/20 text-[#00E676]'
-                                      : 'text-[#8A99B2] hover:text-white'
+                                      ? 'bg-oni-bio/20 text-oni-bio'
+                                      : 'text-oni-text-muted hover:text-oni-text-strong'
                                   }`}
                                 >
                                   野生株 (
@@ -1060,8 +1071,8 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             );
                             if (specificGroups.length === 0) return null;
                             return (
-                              <div className="border-l-2 border-[#00D2FF]/50 pl-3 py-1 space-y-1.5 text-[11px]">
-                                <div className="text-[#8A99B2] font-medium">
+                              <div className="border-l-2 border-oni-oxygen/50 pl-3 py-1 space-y-1.5 text-[11px]">
+                                <div className="text-oni-text-muted font-medium">
                                   特定产出后续加工：
                                 </div>
                                 {specificGroups.map((grp) => {
@@ -1073,7 +1084,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                       key={grp.inputMaterialId}
                                       className="flex flex-wrap items-center gap-1.5"
                                     >
-                                      <span className="text-[#CBD5E1] font-mono tabular-nums shrink-0">
+                                      <span className="text-oni-text-body font-mono tabular-nums shrink-0">
                                         {rawMatName} ({grp.rawAmountPerCycle.toFixed(1)} kg/周期)：
                                       </span>
                                       <div className="inline-flex flex-wrap items-center gap-1">
@@ -1088,8 +1099,8 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                           }}
                                           className={`px-2 py-0.5 rounded border transition-colors whitespace-nowrap shrink-0 ${
                                             activeId === 'raw'
-                                              ? 'border-[#94A3B8] bg-[#2C3545] text-white font-semibold'
-                                              : 'border-[#2C3545] bg-[#14181F] text-[#8A99B2] hover:text-white'
+                                              ? 'border-oni-text-muted bg-oni-border text-oni-text-strong font-semibold'
+                                              : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
                                           }`}
                                         >
                                           保留原产
@@ -1112,8 +1123,8 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                               title={proc.note}
                                               className={`px-2 py-0.5 rounded border transition-colors whitespace-nowrap shrink-0 ${
                                                 isActive
-                                                  ? 'border-[#00D2FF] bg-[#00D2FF]/15 text-[#00D2FF] font-semibold'
-                                                  : 'border-[#2C3545] bg-[#14181F] text-[#9AA8BE] hover:border-[#00D2FF]/50 hover:text-white'
+                                                  ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                                                  : 'border-oni-border bg-oni-bg text-oni-text-muted hover:border-oni-oxygen/50 hover:text-oni-text-strong'
                                               }`}
                                             >
                                               {proc.label}
@@ -1130,16 +1141,16 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
 
                           {/* Automatic Plant-Supply Pairing Recommendation (e.g. 海马兽吃珍珠 -> 巨砗磲配比!) */}
                           {activeSupplier && feedMatId && feedRequired > 0 && (
-                            <div className="rounded border border-[#2A3A4B] bg-[#141A24] p-2.5 space-y-2 text-[11px]">
+                            <div className="rounded border border-oni-border bg-oni-surface-alt p-2.5 space-y-2 text-[11px]">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex items-center gap-1.5 flex-wrap text-[#CBD5E1]">
-                                  <Sprout className="w-3.5 h-3.5 text-[#00E676] shrink-0" />
+                                <div className="flex items-center gap-1.5 flex-wrap text-oni-text-body">
+                                  <Sprout className="w-3.5 h-3.5 text-oni-bio shrink-0" />
                                   <span>
                                     配套种植供料：本群消耗{' '}
-                                    <strong className="text-white">
+                                    <strong className="text-oni-text-strong">
                                       {MATERIAL_MAP[feedMatId]?.name || feedMatId}
                                     </strong>{' '}
-                                    <span className="font-mono text-[#FF8A65]">
+                                    <span className="font-mono text-oni-warm">
                                       {formatRate(feedRequired, feedMatId, timeUnit)}
                                     </span>
                                   </span>
@@ -1153,7 +1164,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                         }))
                                       }
                                       aria-label="选择配套产料植物"
-                                      className="rounded border border-[#2C3545] bg-[#0D1118] px-1.5 py-0.5 text-[11px] text-[#00E676] focus:outline-none"
+                                      className="rounded border border-oni-border bg-oni-bg-deep px-1.5 py-0.5 text-[11px] text-oni-bio focus:outline-none"
                                     >
                                       {plantSuppliers.map((sup) => (
                                         <option key={sup.plant.id} value={sup.plant.id}>
@@ -1163,7 +1174,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                       ))}
                                     </select>
                                   ) : (
-                                    <span className="text-[#00E676] font-semibold">
+                                    <span className="text-oni-bio font-semibold">
                                       ← {shortName(activeSupplier.plant.name)} (
                                       {formatRate(activeSupplier.amountPerCycle, feedMatId, timeUnit)}
                                       /株)
@@ -1172,19 +1183,19 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#233040]">
-                                <div className="font-mono tabular-nums text-[#94A3B8]">
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-oni-border">
+                                <div className="font-mono tabular-nums text-oni-text-muted">
                                   精确需：培育{' '}
-                                  <strong className="text-[#00E676]">
+                                  <strong className="text-oni-bio">
                                     {exactDomestic.toFixed(2)}
                                   </strong>{' '}
                                   株（建 {Math.ceil(exactDomestic)} 株） / 野生{' '}
-                                  <strong className="text-[#00D2FF]">
+                                  <strong className="text-oni-oxygen">
                                     {exactWild.toFixed(2)}
                                   </strong>{' '}
                                   株（建 {Math.ceil(exactWild)} 株）
                                   {currentPlantedSupply > 0 && (
-                                    <span className="ml-2 text-[#CBD5E1]">
+                                    <span className="ml-2 text-oni-text-body">
                                       · 已种产出{' '}
                                       {formatRate(currentPlantedSupply, feedMatId, timeUnit)}
                                     </span>
@@ -1200,7 +1211,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                         false,
                                       )
                                     }
-                                    className="px-2 py-0.5 rounded bg-[#00E676]/15 border border-[#00E676]/50 text-[#00E676] hover:bg-[#00E676]/25 font-medium whitespace-nowrap transition-colors"
+                                    className="px-2 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-oni-bio hover:bg-oni-bio/25 font-medium whitespace-nowrap transition-colors"
                                   >
                                     + 一键配齐培育 ({Math.ceil(exactDomestic)}株)
                                   </button>
@@ -1213,7 +1224,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                         true,
                                       )
                                     }
-                                    className="px-2 py-0.5 rounded bg-[#00D2FF]/10 border border-[#00D2FF]/45 text-[#00D2FF] hover:bg-[#00D2FF]/20 font-medium whitespace-nowrap transition-colors"
+                                    className="px-2 py-0.5 rounded bg-oni-oxygen/10 border border-oni-oxygen/45 text-oni-oxygen hover:bg-oni-oxygen/20 font-medium whitespace-nowrap transition-colors"
                                   >
                                     + 野生零肥 ({Math.ceil(exactWild)}株)
                                   </button>
@@ -1257,17 +1268,17 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                               r.processingOptions,
                             );
                             return (
-                              <div className="text-[11px] font-mono tabular-nums text-[#8A99B2] flex flex-wrap gap-x-4 gap-y-1">
+                              <div className="text-[11px] font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-4 gap-y-1">
                                 {metrics.canLayEggs && metrics.eggMode === 'hatch_meat' && (
                                   <>
                                     {metrics.meatKgPerCycle > 0 && (
-                                      <span className="text-[#FFD600]">
+                                      <span className="text-oni-power">
                                         +孵化产{MATERIAL_MAP[metrics.meatMaterialId]?.name || '生肉'}:{' '}
                                         {formatRate(metrics.meatKgPerCycle, metrics.meatMaterialId, timeUnit)}
                                       </span>
                                     )}
                                     {metrics.crackRawEggKgPerCycle > 0 && (
-                                      <span className="text-[#64748B]">
+                                      <span className="text-oni-text-subtle">
                                         (若打蛋: +{metrics.crackRawEggKgPerCycle.toFixed(2)} kg生蛋)
                                       </span>
                                     )}
@@ -1275,18 +1286,18 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                 )}
                                 {metrics.canLayEggs && metrics.eggMode === 'crack_egg' && (
                                   <>
-                                    <span className="text-[#00E676]">
+                                    <span className="text-oni-bio">
                                       +敲蛋生蛋: {formatRate(metrics.rawEggKgPerCycle, 'raw_egg', timeUnit)}
                                     </span>
                                     {metrics.hatchMeatKgPerCycle > 0 && (
-                                      <span className="text-[#64748B]">
+                                      <span className="text-oni-text-subtle">
                                         (若孵化: +{metrics.hatchMeatKgPerCycle.toFixed(2)} kg肉)
                                       </span>
                                     )}
                                   </>
                                 )}
                                 {procRes.extraInputs.map((inp, idx) => (
-                                  <span key={`ein-${inp.materialId}-${idx}`} className="text-[#FF8A65]">
+                                  <span key={`ein-${inp.materialId}-${idx}`} className="text-oni-warm">
                                     -加工耗 {MATERIAL_MAP[inp.materialId]?.name || inp.materialId}:{' '}
                                     {formatRate(inp.amountPerCycle, inp.materialId, timeUnit)}
                                   </span>
@@ -1294,12 +1305,12 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                 {procRes.finalOutputs.map((out, idx) => {
                                   const m = MATERIAL_MAP[out.materialId];
                                   const cls = out.fromProcessor
-                                    ? 'text-[#00D2FF]'
+                                    ? 'text-oni-oxygen'
                                     : out.materialId === 'egg_shell'
-                                      ? 'text-[#CBD5E1]'
+                                      ? 'text-oni-text-body'
                                       : out.sourceTag === '修剪/挤取'
-                                        ? 'text-[#FFD600]'
-                                        : 'text-[#00E676]';
+                                        ? 'text-oni-power'
+                                        : 'text-oni-bio';
                                   return (
                                     <span key={`out-${out.materialId}-${idx}`} className={cls}>
                                       +{out.fromProcessor ? '加工产 ' : ''}
@@ -1312,7 +1323,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             );
                           })()}
                           {(diet.livePlant?.note || diet.environmentNote) && (
-                            <div className="text-[11px] text-[#7B8AA3]">
+                            <div className="text-[11px] text-oni-text-subtle">
                               注：{diet.livePlant?.note || diet.environmentNote}
                             </div>
                           )}
@@ -1324,22 +1335,22 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
               </div>
 
               {/* 2. Plant Cultivation Roster (40 All-DLC Plants with Critter Pairing!) */}
-              <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-4 space-y-4">
+              <div className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Sprout className="w-4 h-4 text-[#00E676]" />
-                    <h2 className="text-sm font-semibold text-white">
+                    <Sprout className="w-4 h-4 text-oni-bio" />
+                    <h2 className="text-sm font-semibold text-oni-text-strong">
                       种植植物清单 ({plants.length})
                     </h2>
                   </div>
                   <div className="relative w-48">
-                    <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-oni-text-subtle absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={plantSearch}
                       onChange={(e) => setPlantSearch(e.target.value)}
                       placeholder="筛选植物或产物（如 巨砗磲/珍珠）"
-                      className="w-full rounded border border-[#2C3545] bg-[#14181F] pl-7 pr-2.5 py-1 text-[11px] text-white placeholder-[#64748B] focus:outline-none focus:border-[#00E676]"
+                      className="w-full rounded border border-oni-border bg-oni-bg pl-7 pr-2.5 py-1 text-[11px] text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-bio"
                     />
                   </div>
                 </div>
@@ -1349,7 +1360,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                     value={effectivePlantId}
                     onChange={(e) => setSelectedPlantId(e.target.value)}
                     aria-label="选择种植植物"
-                    className="flex-1 min-w-[200px] rounded border border-[#2C3545] bg-[#14181F] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#00E676]"
+                    className="flex-1 min-w-[200px] rounded border border-oni-border bg-oni-bg px-3 py-2 text-xs text-oni-text-strong focus:outline-none focus:border-oni-bio"
                   >
                     {filteredPlants.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -1360,7 +1371,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   <button
                     type="button"
                     onClick={handleAddPlant}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#00D2FF] hover:bg-[#33DBFF] text-xs font-semibold text-[#0B1117] transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     添加种植植物
@@ -1368,16 +1379,19 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                 </div>
 
                 {plants.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-[#7B8AA3] border border-dashed border-[#2C3545] rounded">
+                  <div className="py-8 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded">
                     尚未添加种植植物。可从上方手动选择（如巨砗磲、星藤壶、高塔海带、管叶藻、糖心树），或直接在上方小动物卡片中点击「一键配齐」自动加入！
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#2C3545]">
+                  <div className="divide-y divide-oni-border">
                     {plants.map((p) => {
                       const spec = WIKI_PLANT_MAP[p.plantId];
                       if (!spec) return null;
                       const dlcOn = enabledDlcs.includes(spec.dlc);
-                      const mult = p.wild ? 0.25 : 1.0;
+                      const wildOnly = isWildOnlyPlant(p.plantId);
+                      const effectiveWild = wildOnly || p.wild;
+                      const mult = getPlantOutputMultiplier(p.plantId, p.wild);
+                      const plantEnv = getPlantEnvSpec(p.plantId);
 
                       // Reverse capacity hints: which critters can be fed by this plant's primary output?
                       const feedableCritters: Array<{
@@ -1407,7 +1421,8 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                               <div className="flex items-center gap-2 flex-wrap">
                                 <EntityLabel display={getPlantDisplay(spec)} size="md" />
                               </div>
-                              <p className="text-[11px] text-[#8A99B2] mt-1 leading-relaxed">
+                              <EnvSpecLine spec={plantEnv} className="mt-1" />
+                              <p className="text-[11px] text-oni-text-muted mt-1 leading-relaxed">
                                 {spec.note}
                               </p>
                             </div>
@@ -1415,7 +1430,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                               type="button"
                               onClick={() => removePlant(p.instanceId)}
                               aria-label={`移除 ${spec.name}`}
-                              className="p-1 text-[#64748B] hover:text-[#FF4B4B]"
+                              className="p-1 text-oni-text-subtle hover:text-oni-heat"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -1424,7 +1439,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                           {/* Count & Domestic/Wild Controls */}
                           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[#8A99B2]">株数</span>
+                              <span className="text-oni-text-muted">株数</span>
                               <input
                                 type="number"
                                 min={1}
@@ -1435,53 +1450,61 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                     count: Math.max(1, Number(e.target.value) || 1),
                                   })
                                 }
-                                className="w-20 rounded border border-[#2C3545] bg-[#14181F] px-2.5 py-1.5 font-mono text-xs text-white tabular-nums focus:outline-none focus:border-[#00E676]"
+                                className="w-20 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-bio"
                               />
-                              <span className="text-[#7B8AA3]">株</span>
+                              <span className="text-oni-text-subtle">株</span>
                             </div>
 
-                            <div className="inline-flex items-center rounded border border-[#2C3545] bg-[#14181F] p-0.5 text-[11px]">
-                              <button
-                                type="button"
-                                onClick={() => updatePlant(p.instanceId, { wild: false })}
-                                className={`px-2.5 py-1 rounded-xs font-medium transition-colors ${
-                                  !p.wild
-                                    ? 'bg-[#00E676]/20 text-[#00E676]'
-                                    : 'text-[#8A99B2] hover:text-white'
-                                }`}
-                              >
-                                人工培育 (100% 产率)
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => updatePlant(p.instanceId, { wild: true })}
-                                className={`px-2.5 py-1 rounded-xs font-medium transition-colors ${
-                                  p.wild
-                                    ? 'bg-[#00D2FF]/20 text-[#00D2FF]'
-                                    : 'text-[#8A99B2] hover:text-white'
-                                }`}
-                              >
-                                野生零肥 (25% 产率)
-                              </button>
-                            </div>
+                            {wildOnly ? (
+                              <span className="text-[11px] font-medium text-oni-power">
+                                仅野生采集 · 不可人工施肥 (自然砖原生口径)
+                              </span>
+                            ) : (
+                              <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-[11px]">
+                                <button
+                                  type="button"
+                                  onClick={() => updatePlant(p.instanceId, { wild: false })}
+                                  className={`px-2.5 py-1 rounded-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                                    !p.wild
+                                      ? 'bg-oni-bio/20 text-oni-bio'
+                                      : 'text-oni-text-muted hover:text-oni-text-strong'
+                                  }`}
+                                >
+                                  人工培育 (100% 产率)
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => updatePlant(p.instanceId, { wild: true })}
+                                  className={`px-2.5 py-1 rounded-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                                    p.wild
+                                      ? 'bg-oni-oxygen/20 text-oni-oxygen'
+                                      : 'text-oni-text-muted hover:text-oni-text-strong'
+                                  }`}
+                                >
+                                  野生零肥 (25% 产率)
+                                </button>
+                              </div>
+                            )}
                           </div>
 
                           {/* Plant Inputs & Outputs Readout */}
                           <div className="text-[11px] font-mono tabular-nums flex flex-wrap gap-x-4 gap-y-1">
-                            {p.wild ? (
-                              <span className="text-[#00D2FF]">野生零肥无肥料/灌溉消耗</span>
+                            {wildOnly ? (
+                              <span className="text-oni-power">仅野生采集 · 零肥零水</span>
+                            ) : effectiveWild ? (
+                              <span className="text-oni-oxygen">野生零肥无肥料/灌溉消耗</span>
                             ) : spec.inputs.length === 0 ? (
-                              <span className="text-[#7B8AA3]">无直接施肥消耗</span>
+                              <span className="text-oni-text-subtle">无直接施肥消耗（依赖环境/捕食）</span>
                             ) : (
                               spec.inputs.map((inp) => (
-                                <span key={inp.materialId} className="text-[#FF8A65]">
+                                <span key={inp.materialId} className="text-oni-warm">
                                   -耗 {MATERIAL_MAP[inp.materialId]?.name || inp.materialId}:{' '}
                                   {formatRate(inp.amountPerCycle * p.count, inp.materialId, timeUnit)}
                                 </span>
                               ))
                             )}
                             {spec.outputs.map((out) => (
-                              <span key={out.materialId} className="text-[#00E676]">
+                              <span key={out.materialId} className="text-oni-bio">
                                 +产 {MATERIAL_MAP[out.materialId]?.name || out.materialId}:{' '}
                                 {formatRate(
                                   out.amountPerCycle * p.count * mult,
@@ -1494,16 +1517,16 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
 
                           {/* Reverse Plant -> Critter Feed Capacity Hint */}
                           {feedableCritters.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-[#94A3B8]">
-                              <span className="text-[#7B8AA3]">可稳定供养：</span>
+                            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-oni-text-muted">
+                              <span className="text-oni-text-subtle">可稳定供养：</span>
                               {feedableCritters.slice(0, 3).map((item) => (
                                 <span
                                   key={`${item.cand.critterId}-${item.cand.dietId}`}
-                                  className="inline-flex items-center gap-1.5 text-[#CBD5E1]"
+                                  className="inline-flex items-center gap-1.5 text-oni-text-body"
                                 >
                                   <span>
-                                    <strong className="text-white">{item.cand.critterName}</strong>{' '}
-                                    <span className="font-mono text-[#00E676]">
+                                    <strong className="text-oni-text-strong">{item.cand.critterName}</strong>{' '}
+                                    <span className="font-mono text-oni-bio">
                                       {item.supportedCount.toFixed(1)} 只
                                     </span>
                                   </span>
@@ -1516,7 +1539,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                           Math.floor(item.supportedCount),
                                         )
                                       }
-                                      className="px-1.5 py-0.5 rounded border border-[#2C3545] bg-[#14181F] hover:border-[#00E676]/60 text-[10px] text-[#00E676]"
+                                      className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg hover:border-oni-bio/60 text-[10px] text-oni-bio"
                                     >
                                       按此配 {Math.floor(item.supportedCount)} 只
                                     </button>
@@ -1536,37 +1559,37 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
             {/* Right: Unified Co-Cultivation Ratio & Net Supply/Yield Panel */}
             <div className="xl:col-span-5 space-y-4">
               <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-3.5">
-                  <div className="text-[11px] text-[#8A99B2]">畜舍空间与产蛋</div>
-                  <div className="mt-1 text-xl font-mono font-bold tabular-nums text-[#00D2FF]">
+                <div className="rounded-md border border-oni-border bg-oni-surface p-3.5">
+                  <div className="text-[11px] text-oni-text-muted">畜舍空间与产蛋</div>
+                  <div className="mt-1 text-xl font-mono font-bold tabular-nums text-oni-oxygen">
                     {forwardSummary.totalStables}
-                    <span className="text-xs font-normal text-[#8A99B2] ml-1">间</span>
+                    <span className="text-xs font-normal text-oni-text-muted ml-1">间</span>
                   </div>
-                  <div className="text-[10px] font-mono text-[#7B8AA3] mt-0.5 tabular-nums">
+                  <div className="text-[10px] font-mono text-oni-text-subtle mt-0.5 tabular-nums">
                     共 {forwardSummary.totalCritterTiles} 格 · {forwardSummary.totalEggsPerCycle.toFixed(2)} 枚蛋/周期
                   </div>
                 </div>
-                <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-3.5">
-                  <div className="text-[11px] text-[#8A99B2]">种植总株数</div>
-                  <div className="mt-1 text-xl font-mono font-bold tabular-nums text-[#00E676]">
+                <div className="rounded-md border border-oni-border bg-oni-surface p-3.5">
+                  <div className="text-[11px] text-oni-text-muted">种植总株数</div>
+                  <div className="mt-1 text-xl font-mono font-bold tabular-nums text-oni-bio">
                     {forwardSummary.totalDomesticPlants + forwardSummary.totalWildPlants}
-                    <span className="text-xs font-normal text-[#8A99B2] ml-1">株</span>
+                    <span className="text-xs font-normal text-oni-text-muted ml-1">株</span>
                   </div>
                   {(forwardSummary.totalDomesticPlants > 0 ||
                     forwardSummary.totalWildPlants > 0) && (
-                    <div className="text-[10px] font-mono text-[#7B8AA3] mt-0.5">
+                    <div className="text-[10px] font-mono text-oni-text-subtle mt-0.5">
                       培育 {forwardSummary.totalDomesticPlants} · 野生{' '}
                       {forwardSummary.totalWildPlants}
                     </div>
                   )}
                 </div>
-                <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-3.5">
-                  <div className="text-[11px] text-[#8A99B2]">基础烤肉/蛋可养活</div>
-                  <div className="mt-1 text-xl font-mono font-bold tabular-nums text-[#FFD600]">
+                <div className="rounded-md border border-oni-border bg-oni-surface p-3.5">
+                  <div className="text-[11px] text-oni-text-muted">基础烤肉/蛋可养活</div>
+                  <div className="mt-1 text-xl font-mono font-bold tabular-nums text-oni-power">
                     {forwardSummary.estimatedDuplicantsFed.toFixed(1)}
-                    <span className="text-xs font-normal text-[#8A99B2] ml-1">人</span>
+                    <span className="text-xs font-normal text-oni-text-muted ml-1">人</span>
                   </div>
-                  <div className="text-[10px] text-[#7B8AA3] mt-0.5">
+                  <div className="text-[10px] text-oni-text-subtle mt-0.5">
                     下方可切换高阶料理配方
                   </div>
                 </div>
@@ -1587,17 +1610,17 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
               {/* Critter <-> Plant Co-Cultivation Loop Verification */}
               {(forwardSummary.sharedLoops.length > 0 ||
                 forwardSummary.missingPlantSupplies.length > 0) && (
-                <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-4 space-y-3">
+                <div className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-semibold text-white flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#00E676]" />
+                    <h3 className="text-xs font-semibold text-oni-text-strong flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-oni-bio" />
                       <span>动植物混养供需闭环核对</span>
                     </h3>
-                    <span className="text-[11px] text-[#7B8AA3]">自动抵消内部自给</span>
+                    <span className="text-[11px] text-oni-text-subtle">自动抵消内部自给</span>
                   </div>
 
                   {forwardSummary.sharedLoops.length > 0 && (
-                    <div className="divide-y divide-[#2C3545] text-xs">
+                    <div className="divide-y divide-oni-border text-xs">
                       {forwardSummary.sharedLoops.map((loop) => {
                         const matName = MATERIAL_MAP[loop.materialId]?.name || loop.materialId;
                         const balanced = Math.abs(loop.net) < 1e-3;
@@ -1618,18 +1641,18 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                           <div key={loop.materialId} className="py-2.5 space-y-1">
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5">
-                                <span className="font-semibold text-white">{matName}</span>
-                                <span className="text-[11px] text-[#7B8AA3]">
+                                <span className="font-semibold text-oni-text-strong">{matName}</span>
+                                <span className="text-[11px] text-oni-text-subtle">
                                   ({loop.directionLabel})
                                 </span>
                               </div>
                               <span
                                 className={`font-mono font-semibold tabular-nums ${
                                   balanced
-                                    ? 'text-[#00E676]'
+                                    ? 'text-oni-bio'
                                     : deficit
-                                      ? 'text-[#FF4B4B]'
-                                      : 'text-[#00D2FF]'
+                                      ? 'text-oni-heat'
+                                      : 'text-oni-oxygen'
                                 }`}
                               >
                                 {balanced
@@ -1639,7 +1662,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                     : `富余 +${formatRate(loop.net, loop.materialId, timeUnit)}`}
                               </span>
                             </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#8A99B2]">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-oni-text-muted">
                               <span>
                                 产 +{formatRate(loop.produced, loop.materialId, timeUnit)} · 耗 -
                                 {formatRate(loop.consumed, loop.materialId, timeUnit)}
@@ -1654,7 +1677,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                       loop.existingPlantEntry?.wild ?? false,
                                     )
                                   }
-                                  className="font-sans px-2 py-0.5 rounded bg-[#00E676]/15 border border-[#00E676]/50 text-[#00E676] hover:bg-[#00E676]/25 font-medium"
+                                  className="font-sans px-2 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-oni-bio hover:bg-oni-bio/25 font-medium"
                                 >
                                   + 一键补足 {addNeeded} 株
                                   {shortName(WIKI_PLANT_MAP[targetPlantId]?.name || '')}
@@ -1668,31 +1691,31 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   )}
 
                   {forwardSummary.missingPlantSupplies.length > 0 && (
-                    <div className="pt-2 border-t border-[#2C3545] space-y-2">
-                      <div className="text-[11px] font-semibold text-[#FFD600]">
+                    <div className="pt-2 border-t border-oni-border space-y-2">
+                      <div className="text-[11px] font-semibold text-oni-power">
                         待配套的植物饲料（尚未加入种植清单）
                       </div>
                       {forwardSummary.missingPlantSupplies.map((miss) => (
                         <div
                           key={miss.materialId}
-                          className="rounded border border-[#2C3545] bg-[#14181F] p-2.5 space-y-1.5 text-[11px]"
+                          className="rounded border border-oni-border bg-oni-bg p-2.5 space-y-1.5 text-[11px]"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[#CBD5E1]">
+                            <span className="text-oni-text-body">
                               需{' '}
-                              <strong className="text-white">
+                              <strong className="text-oni-text-strong">
                                 {MATERIAL_MAP[miss.materialId]?.name || miss.materialId}
                               </strong>{' '}
-                              <span className="font-mono text-[#FF8A65]">
+                              <span className="font-mono text-oni-warm">
                                 {formatRate(miss.requiredPerCycle, miss.materialId, timeUnit)}
                               </span>
                             </span>
-                            <span className="text-[#00E676] font-medium">
+                            <span className="text-oni-bio font-medium">
                               可种 {shortName(miss.bestPlant.plant.name)}
                             </span>
                           </div>
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono text-[#8A99B2]">
+                            <span className="font-mono text-oni-text-muted">
                               培育 {miss.domesticCount} 株 / 野生 {miss.wildCount} 株
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -1705,7 +1728,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                     false,
                                   )
                                 }
-                                className="px-2 py-0.5 rounded bg-[#00E676]/15 border border-[#00E676]/50 text-[#00E676] hover:bg-[#00E676]/25 font-medium"
+                                className="px-2 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-oni-bio hover:bg-oni-bio/25 font-medium"
                               >
                                 + 培育 ×{miss.domesticCount}
                               </button>
@@ -1718,7 +1741,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                     true,
                                   )
                                 }
-                                className="px-2 py-0.5 rounded bg-[#00D2FF]/10 border border-[#00D2FF]/45 text-[#00D2FF] hover:bg-[#00D2FF]/20 font-medium"
+                                className="px-2 py-0.5 rounded bg-oni-oxygen/10 border border-oni-oxygen/45 text-oni-oxygen hover:bg-oni-oxygen/20 font-medium"
                               >
                                 + 野生 ×{miss.wildCount}
                               </button>
@@ -1733,21 +1756,21 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
 
               {/* Live Plant Grazing Requirements */}
               {forwardSummary.livePlants.length > 0 && (
-                <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-4 space-y-2.5">
-                  <h3 className="text-xs font-semibold text-white">活体植物啃食配比（畜舍内直啃）</h3>
-                  <div className="divide-y divide-[#2C3545] text-xs">
+                <div className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-2.5">
+                  <h3 className="text-xs font-semibold text-oni-text-strong">活体植物啃食配比（畜舍内直啃）</h3>
+                  <div className="divide-y divide-oni-border text-xs">
                     {forwardSummary.livePlants.map((p, i) => (
                       <div key={i} className="py-2 flex items-center justify-between gap-2">
                         <div>
-                          <span className="text-white font-medium">{p.plantName}</span>
-                          <span className="text-[#7B8AA3] ml-1.5">
+                          <span className="text-oni-text-strong font-medium">{p.plantName}</span>
+                          <span className="text-oni-text-subtle ml-1.5">
                             ({p.critterName} · {p.mode === 'domestic' ? '人工培育' : '野生零肥'})
                           </span>
                           {p.fertNote && (
-                            <div className="text-[11px] text-[#8A99B2] mt-0.5">{p.fertNote}</div>
+                            <div className="text-[11px] text-oni-text-muted mt-0.5">{p.fertNote}</div>
                           )}
                         </div>
-                        <span className="font-mono font-semibold text-[#00E676] tabular-nums whitespace-nowrap">
+                        <span className="font-mono font-semibold text-oni-bio tabular-nums whitespace-nowrap">
                           {p.count} 株
                         </span>
                       </div>
@@ -1757,41 +1780,41 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
               )}
 
               {/* Unified External Net Feed & Total Yields */}
-              <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-4 space-y-4">
+              <div className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-4">
                 <div>
-                  <h3 className="text-xs font-semibold text-[#FF4B4B] mb-2">
+                  <h3 className="text-xs font-semibold text-oni-heat mb-2">
                     外部净消耗（已扣除动植物内部自给）
                   </h3>
                   {forwardSummary.netInputs.length === 0 ? (
-                    <p className="text-xs text-[#64748B]">无外部饲料/肥料消耗（纯野生或完全闭环）。</p>
+                    <p className="text-xs text-oni-text-subtle">无外部饲料/肥料消耗（纯野生或完全闭环）。</p>
                   ) : (
                     <div className="space-y-1.5 text-xs font-mono tabular-nums">
                       {forwardSummary.netInputs.map(([matId, amt]) => (
                         <div key={matId} className="flex items-center justify-between">
-                          <span className="font-sans text-[#CBD5E1]">
+                          <span className="font-sans text-oni-text-body">
                             {MATERIAL_MAP[matId]?.name || matId}
                           </span>
-                          <span className="text-[#FF4B4B]">-{formatRate(amt, matId, timeUnit)}</span>
+                          <span className="text-oni-heat">-{formatRate(amt, matId, timeUnit)}</span>
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-[#2C3545]">
-                  <h3 className="text-xs font-semibold text-[#00E676] mb-2">
+                <div className="pt-3 border-t border-oni-border">
+                  <h3 className="text-xs font-semibold text-oni-bio mb-2">
                     外部净产出（肉类、作物与副产物）
                   </h3>
                   {forwardSummary.netOutputs.length === 0 ? (
-                    <p className="text-xs text-[#64748B]">暂无净产出数据。</p>
+                    <p className="text-xs text-oni-text-subtle">暂无净产出数据。</p>
                   ) : (
                     <div className="space-y-1.5 text-xs font-mono tabular-nums">
                       {forwardSummary.netOutputs.map(([matId, amt]) => (
                         <div key={matId} className="flex items-center justify-between">
-                          <span className="font-sans text-[#CBD5E1]">
+                          <span className="font-sans text-oni-text-body">
                             {MATERIAL_MAP[matId]?.name || matId}
                           </span>
-                          <span className="text-[#00E676]">+{formatRate(amt, matId, timeUnit)}</span>
+                          <span className="text-oni-bio">+{formatRate(amt, matId, timeUnit)}</span>
                         </div>
                       ))}
                     </div>
@@ -1804,13 +1827,13 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
       ) : (
         /* REVERSE RANCHING SOLVER */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-5 rounded-md border border-[#2C3545] bg-[#1E242E] p-5 space-y-5">
-            <h2 className="text-sm font-semibold text-white">设定食物供养目标</h2>
+          <div className="lg:col-span-5 rounded-md border border-oni-border bg-oni-surface p-5 space-y-5">
+            <h2 className="text-sm font-semibold text-oni-text-strong">设定食物供养目标</h2>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <label className="text-[#94A3B8]">目标普通复制人数量</label>
-                <span className="font-mono font-bold text-[#00D2FF] tabular-nums">
+                <label className="text-oni-text-muted">目标普通复制人数量</label>
+                <span className="font-mono font-bold text-oni-oxygen tabular-nums">
                   {targetDupes} 名 ({(targetDupes * 1000).toLocaleString('en-US')} kcal/周期)
                 </span>
               </div>
@@ -1829,16 +1852,16 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   max={200}
                   value={targetDupes}
                   onChange={(e) => setTargetDupes(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-24 rounded border border-[#2C3545] bg-[#14181F] px-2.5 py-1.5 font-mono text-xs text-white tabular-nums focus:outline-none focus:border-[#00D2FF]"
+                  className="w-24 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
                 />
-                <span className="text-[11px] text-[#7B8AA3]">
+                <span className="text-[11px] text-oni-text-subtle">
                   （仿生人消耗能量块，无需计入此项）
                 </span>
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs text-[#94A3B8]">选择主食料理配方</label>
+              <label className="block text-xs text-oni-text-muted">选择主食料理配方</label>
               <div className="space-y-1.5">
                 {availableRecipes.map((rec) => {
                   const active = rec.id === effectiveRecipeId;
@@ -1849,17 +1872,17 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                       onClick={() => setSelectedRecipeId(rec.id)}
                       className={`w-full text-left px-3 py-2.5 rounded border transition-colors ${
                         active
-                          ? 'bg-[#14181F] border-[#00D2FF] text-white'
-                          : 'bg-[#14181F]/40 border-[#2C3545] text-[#CBD5E1] hover:border-[#3E4A5F]'
+                          ? 'bg-oni-bg border-oni-oxygen text-oni-text-strong'
+                          : 'bg-oni-bg/40 border-oni-border text-oni-text-body hover:border-oni-border-strong'
                       }`}
                     >
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold">{rec.name}</span>
-                        <span className="font-mono text-[#FFD600]">
+                        <span className="font-mono text-oni-power">
                           +{rec.quality} 品质 · {rec.kcalPerUnit} kcal/份
                         </span>
                       </div>
-                      <div className="text-[11px] text-[#7B8AA3] mt-0.5">
+                      <div className="text-[11px] text-oni-text-subtle mt-0.5">
                         {rec.ingredientsSummary} · {rec.cookedIn}
                       </div>
                     </button>
@@ -1868,7 +1891,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
               </div>
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs text-[#00D2FF] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs text-oni-oxygen cursor-pointer">
               <input
                 type="checkbox"
                 checked={reverseAquaticGroomed}
@@ -1880,15 +1903,15 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
           </div>
 
           {/* Reverse Output */}
-          <div className="lg:col-span-7 rounded-md border border-[#2C3545] bg-[#1E242E] p-5 space-y-5">
+          <div className="lg:col-span-7 rounded-md border border-oni-border bg-oni-surface p-5 space-y-5">
             {reversePlan ? (
               <>
-                <div className="flex items-baseline justify-between border-b border-[#2C3545] pb-3">
+                <div className="flex items-baseline justify-between border-b border-oni-border pb-3">
                   <div>
-                    <h2 className="text-base font-bold text-white">
+                    <h2 className="text-base font-bold text-oni-text-strong">
                       逆向推算方案：{reversePlan.recipeName}
                     </h2>
-                    <p className="text-xs text-[#8A99B2] mt-0.5">
+                    <p className="text-xs text-oni-text-muted mt-0.5">
                       稳定供养 {reversePlan.targetDupes} 名普通复制人（每日需{' '}
                       {reversePlan.totalKcalPerCycle.toLocaleString('en-US')} kcal ·{' '}
                       {reversePlan.portionsPerCycle.toFixed(2)} 份成品 · 需主料{' '}
@@ -1899,58 +1922,58 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="rounded border border-[#2C3545] bg-[#14181F] p-3.5">
-                    <div className="text-xs text-[#8A99B2]">所需核心动物</div>
-                    <div className="mt-1.5 text-2xl font-mono font-bold text-[#00E676] tabular-nums">
+                  <div className="rounded border border-oni-border bg-oni-bg p-3.5">
+                    <div className="text-xs text-oni-text-muted">所需核心动物</div>
+                    <div className="mt-1.5 text-2xl font-mono font-bold text-oni-bio tabular-nums">
                       {reversePlan.critterCount}
-                      <span className="text-xs font-normal text-[#8A99B2] ml-1.5">
+                      <span className="text-xs font-normal text-oni-text-muted ml-1.5">
                         只 {reversePlan.critterName}
                       </span>
                     </div>
-                    <div className="text-[11px] font-mono text-[#7B8AA3] mt-1 tabular-nums">
+                    <div className="text-[11px] font-mono text-oni-text-subtle mt-1 tabular-nums">
                       {reversePlan.eggIntervalCycles !== null
                         ? `每 ${reversePlan.eggIntervalCycles.toFixed(1)} 周期/枚 · 共 ${reversePlan.totalEggsPerCycle.toFixed(2)} 枚/周期`
                         : '非产蛋生物'}
                     </div>
                   </div>
-                  <div className="rounded border border-[#2C3545] bg-[#14181F] p-3.5">
-                    <div className="text-xs text-[#8A99B2]">需要空间 / 96 格畜舍</div>
-                    <div className="mt-1.5 text-2xl font-mono font-bold text-[#00D2FF] tabular-nums">
+                  <div className="rounded border border-oni-border bg-oni-bg p-3.5">
+                    <div className="text-xs text-oni-text-muted">需要空间 / 96 格畜舍</div>
+                    <div className="mt-1.5 text-2xl font-mono font-bold text-oni-oxygen tabular-nums">
                       {reversePlan.stablesCount96Tile}
-                      <span className="text-xs font-normal text-[#8A99B2] ml-1.5">
+                      <span className="text-xs font-normal text-oni-text-muted ml-1.5">
                         间 (每间 {reversePlan.maxPerStable} 只)
                       </span>
                     </div>
-                    <div className="text-[11px] font-mono text-[#7B8AA3] mt-1 tabular-nums">
+                    <div className="text-[11px] font-mono text-oni-text-subtle mt-1 tabular-nums">
                       共 {reversePlan.totalTilesNeeded} 格 ({reversePlan.tilesPerCritter} 格/只)
                     </div>
                   </div>
-                  <div className="rounded border border-[#2C3545] bg-[#14181F] p-3.5">
-                    <div className="text-xs text-[#8A99B2]">
+                  <div className="rounded border border-oni-border bg-oni-bg p-3.5">
+                    <div className="text-xs text-oni-text-muted">
                       {reversePlan.eggMode === 'crack_egg' ? '每日生蛋原料 (打蛋)' : '每日肉类原料 (孵化)'}
                     </div>
-                    <div className="mt-1.5 text-2xl font-mono font-bold text-white tabular-nums">
+                    <div className="mt-1.5 text-2xl font-mono font-bold text-oni-text-strong tabular-nums">
                       {reversePlan.rawMeatKgPerCycle.toFixed(2)}
-                      <span className="text-xs font-normal text-[#8A99B2] ml-1.5">kg/周期</span>
+                      <span className="text-xs font-normal text-oni-text-muted ml-1.5">kg/周期</span>
                     </div>
-                    <div className="text-[11px] text-[#7B8AA3] mt-1">
+                    <div className="text-[11px] text-oni-text-subtle mt-1">
                       {reversePlan.eggMode === 'crack_egg' ? '敲蛋机 50% 生蛋 + 50% 蛋壳' : '孵化室产肉 + 100% 蛋壳'}
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-3 text-xs">
-                  <div className="flex items-center justify-between py-2 border-b border-[#2C3545]">
-                    <span className="text-[#8A99B2]">饲料供应链需求</span>
-                    <span className="font-mono text-white">{reversePlan.feedSummary}</span>
+                  <div className="flex items-center justify-between py-2 border-b border-oni-border">
+                    <span className="text-oni-text-muted">饲料供应链需求</span>
+                    <span className="font-mono text-oni-text-strong">{reversePlan.feedSummary}</span>
                   </div>
 
                   {reversePlan.livePlantName && (
-                    <div className="flex items-center justify-between py-2 border-b border-[#2C3545]">
-                      <span className="text-[#8A99B2]">
+                    <div className="flex items-center justify-between py-2 border-b border-oni-border">
+                      <span className="text-oni-text-muted">
                         配套活体啃食植物 ({reversePlan.livePlantName})
                       </span>
-                      <span className="font-mono text-[#00E676]">
+                      <span className="font-mono text-oni-bio">
                         培育 {reversePlan.livePlantDomestic} 株 / 野生 {reversePlan.livePlantWild} 株
                       </span>
                     </div>
@@ -1958,24 +1981,24 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
 
                   {reversePlan.otherRecipeIngredients.length > 0 && (
                     <div className="pt-1">
-                      <div className="text-[#8A99B2] mb-2">
+                      <div className="text-oni-text-muted mb-2">
                         后续配方加工所需其他材料与燃料（供 {reversePlan.portionsPerCycle.toFixed(2)} 份/周期）
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono tabular-nums">
                         {reversePlan.otherRecipeIngredients.map((ing) => (
                           <div
                             key={ing.materialId}
-                            className="flex items-center justify-between px-3 py-2 rounded bg-[#14181F] border border-[#2C3545]"
+                            className="flex items-center justify-between px-3 py-2 rounded bg-oni-bg border border-oni-border"
                           >
-                            <span className="font-sans text-[#CBD5E1]">
+                            <span className="font-sans text-oni-text-body">
                               {MATERIAL_MAP[ing.materialId]?.name || ing.materialId}
                               {ing.intermediateLabel && (
-                                <span className="text-[10px] text-[#7B8AA3] ml-1">
+                                <span className="text-[10px] text-oni-text-subtle ml-1">
                                   ({ing.intermediateLabel})
                                 </span>
                               )}
                             </span>
-                            <span className="text-[#FFD600] whitespace-nowrap ml-2">
+                            <span className="text-oni-power whitespace-nowrap ml-2">
                               -{ing.requiredPerCycle.toFixed(2)} {ing.unitLabel}/周期
                             </span>
                           </div>
@@ -1985,17 +2008,17 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   )}
 
                   <div className="pt-1">
-                    <div className="text-[#8A99B2] mb-2">同步收获的副产物红利</div>
+                    <div className="text-oni-text-muted mb-2">同步收获的副产物红利</div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono tabular-nums">
                       {reversePlan.byproducts.map((bp) => (
                         <div
                           key={bp.materialId}
-                          className="flex items-center justify-between px-3 py-2 rounded bg-[#14181F] border border-[#2C3545]"
+                          className="flex items-center justify-between px-3 py-2 rounded bg-oni-bg border border-oni-border"
                         >
-                          <span className="font-sans text-[#CBD5E1]">
+                          <span className="font-sans text-oni-text-body">
                             {MATERIAL_MAP[bp.materialId]?.name || bp.materialId}
                           </span>
-                          <span className="text-[#00E676]">
+                          <span className="text-oni-bio">
                             +{formatRate(bp.amountPerCycle, bp.materialId, timeUnit)}
                           </span>
                         </div>
@@ -2004,7 +2027,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   </div>
 
                   {reversePlan.note && (
-                    <p className="text-[11px] text-[#94A3B8] pt-2 leading-relaxed">
+                    <p className="text-[11px] text-oni-text-muted pt-2 leading-relaxed">
                       规划建议：{reversePlan.note}
                     </p>
                   )}

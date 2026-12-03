@@ -1,5 +1,11 @@
+import { IR_GEYSERS, IR_MATERIALS } from './industrialRevolution';
 import { MATERIAL_MAP } from './materials';
 import { FissureStageMode, GeyserInstance, GeyserSpec } from '../types/oni';
+
+const COMBINED_MATERIAL_MAP = Object.fromEntries([
+  ...Object.entries(MATERIAL_MAP),
+  ...IR_MATERIALS.map((m) => [m.id, m] as const),
+]);
 
 export const GEYSERS: GeyserSpec[] = [
   // === WATER & LIQUID GEYSERS ===
@@ -256,11 +262,11 @@ export const GEYSERS: GeyserSpec[] = [
     outputMaterialId: 'magma',
     outputTempC: 1726.85,
     defaultEruptionRateGs: 15000,
-    defaultEruptionDurationSec: 36,
+    defaultEruptionDurationSec: 60,
     defaultEruptionPeriodSec: 1200,
     defaultActiveCycles: 65,
     defaultTotalPeriodCycles: 115,
-    note: '1726.85°C 岩浆（均值约 400~600 g/s），固化产出火成岩供石壳哈奇产煤，并可驱动热裂解塔或地热发电。',
+    note: '1726.85°C 岩浆（全周期均值约 424 g/s，常见区间 400~600 g/s），固化产出火成岩供石壳哈奇产煤，并可驱动热裂解塔或地热发电。',
   },
   {
     id: 'major_volcano',
@@ -271,11 +277,11 @@ export const GEYSERS: GeyserSpec[] = [
     outputMaterialId: 'magma',
     outputTempC: 1726.85,
     defaultEruptionRateGs: 30000,
-    defaultEruptionDurationSec: 40,
+    defaultEruptionDurationSec: 65,
     defaultEruptionPeriodSec: 1200,
     defaultActiveCycles: 65,
     defaultTotalPeriodCycles: 115,
-    note: '大型热源（均值约 800~1,200 g/s 岩浆），同时提供海量火成岩与 ~1,200+ W 持续地热发电潜能。',
+    note: '大型热源（全周期均值约 918 g/s，常见区间 800~1,200 g/s 岩浆），同时提供海量火成岩与 ~1,200+ W 持续地热发电潜能。',
   },
 
   // === METAL VOLCANOES (ALL 8 WIKI TYPES) ===
@@ -414,7 +420,7 @@ export const GEYSERS: GeyserSpec[] = [
     defaultEruptionPeriodSec: 600,
     defaultActiveCycles: 65,
     defaultTotalPeriodCycles: 115,
-    note: '水生深渊生态专属喷孔，均值 ~1,500 g/s 污染浓盐水；可直接灌溉管叶藻产塑料，或加热蒸发淡化提盐与清水。',
+    note: '水生深渊生态专属喷孔，活跃期均值 1,500 g/s（含休眠全周期约 848 g/s）污染浓盐水；可直接灌溉管虫产塑料，或加热蒸发淡化提盐与清水。',
   },
   {
     id: 'thermal_gas_fissure',
@@ -463,6 +469,10 @@ export const GEYSER_MAP: Record<string, GeyserSpec> = Object.fromEntries(
   GEYSERS.map((g) => [g.id, g]),
 );
 
+const COMBINED_GEYSER_MAP: Record<string, GeyserSpec> = Object.fromEntries(
+  [...GEYSERS, ...IR_GEYSERS].map((g) => [g.id, g]),
+);
+
 export interface GeyserCalcMetrics {
   spec: GeyserSpec;
   activeAvgGs: number;
@@ -501,23 +511,32 @@ export function getGeotunerProfile(spec: GeyserSpec): {
     return { materialId: 'bleach_stone', tempBoostPerTunerC: 20 };
   }
   if (spec.category === 'metal_volcano') {
-    return { materialId: 'abyssalite', tempBoostPerTunerC: 50 };
+    return { materialId: 'phosphorite', tempBoostPerTunerC: 50 };
   }
   if (spec.category === 'volcano_oil') {
-    if (spec.id === 'leaky_oil_fissure' || spec.id === 'sulfur_geyser') {
+    if (spec.id === 'sulfur_geyser') {
       return { materialId: 'salt', tempBoostPerTunerC: 50 };
+    }
+    if (spec.id === 'leaky_oil_fissure') {
+      return { materialId: 'abyssalite', tempBoostPerTunerC: 50 };
     }
     return { materialId: 'abyssalite', tempBoostPerTunerC: 75 };
   }
   // Gas vents
-  if (spec.outputMaterialId === 'chlorine' || spec.outputMaterialId === 'carbon_dioxide' || spec.outputMaterialId === 'liquid_co2') {
+  if (spec.outputMaterialId === 'chlorine') {
+    return { materialId: 'salt', tempBoostPerTunerC: 15 };
+  }
+  if (spec.outputMaterialId === 'hydrogen') {
+    return { materialId: 'abyssalite', tempBoostPerTunerC: 15 };
+  }
+  if (spec.outputMaterialId === 'carbon_dioxide' || spec.outputMaterialId === 'liquid_co2') {
     return { materialId: 'bleach_stone', tempBoostPerTunerC: 15 };
   }
   return { materialId: 'phosphorite', tempBoostPerTunerC: 15 };
 }
 
 export function calculateGeyserMetrics(inst: GeyserInstance): GeyserCalcMetrics | null {
-  const spec = GEYSER_MAP[inst.geyserId];
+  const spec = COMBINED_GEYSER_MAP[inst.geyserId];
   if (!spec) return null;
 
   const count = Math.max(1, inst.count || 1);
@@ -575,7 +594,7 @@ export function calculateGeyserMetrics(inst: GeyserInstance): GeyserCalcMetrics 
         )
       : 0;
 
-  const mat = MATERIAL_MAP[spec.outputMaterialId];
+  const mat = COMBINED_MATERIAL_MAP[spec.outputMaterialId];
   let reservoirCapKg = 5000;
   let reservoirTypeLabel = '储液库 (5t/座)';
   if (mat?.state === 'gas' || (spec.category === 'water' && tunedTempC >= 105)) {
@@ -625,7 +644,7 @@ export function createDefaultGeyserInstance(
   customLabel?: string,
   geotunerCount = 0,
 ): GeyserInstance {
-  const spec = GEYSER_MAP[geyserId] || GEYSERS[0];
+  const spec = COMBINED_GEYSER_MAP[geyserId] || GEYSERS[0];
   return {
     instanceId: `gey-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     geyserId: spec.id,

@@ -50,6 +50,16 @@ export const DLC_LIST: DlcInfo[] = [
     accentColor: '#00E676',
     description: '汪洋星水下生态、U60 树鼠鱼 (Merpip)、鱼子酱/外骨骼饲养、壳灰岩压制珍珠与珊瑚藻林。',
   },
+  {
+    id: 'industrial_rev',
+    name: '工业革命合集 (MOD)',
+    shortName: '工业革命',
+    enName: "Ronivan's Legacy - Industrial Revolution",
+    accentColor: '#C084FC',
+    isMod: true,
+    description:
+      '社区大型重工业大包（默认关闭）：涵盖化工改版/生物化学/冶金/深层矿业/定制发电/核能进阶/高压管道/大型储罐与工业物流，开启后自动切换受改动的原版配方并标注差异。',
+  },
 ];
 
 export const SUPPORT_TOOLS: Record<string, SupportToolInfo> = {

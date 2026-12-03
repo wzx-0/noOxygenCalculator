@@ -4,16 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>缺氧 ONI U60 全版本殖民地规划与数值计算器</title>
-    <meta name="description" content="面向《缺氧》U60 最新版本及全 DLC（眼冒金星、寒霜、仿生、史前、水生）的殖民地物质循环计算器、动植物养殖配比、模块化生产线与相变速查工具。" />
+    <meta name="description" content="面向《缺氧》U60 最新版本及全 DLC（眼冒金星、寒霜、仿生、史前、水生）与工业革命模组的殖民地物质循环计算器、动植物养殖配比、模块化生产线与相变速查工具。" />
     <meta property="og:title" content="缺氧 ONI U60 全版本殖民地规划与数值计算器" />
-    <meta property="og:description" content="全版本《缺氧》U60 殖民地规划器：物质收支平衡、仿生人能量与润滑循环、U60 辅助建筑加成、树鼠鱼/全 DLC 养殖配比与相变速查。" />
+    <meta property="og:description" content="全版本《缺氧》U60 殖民地规划器：物质收支平衡、工业革命模组全套数据、仿生人能量与润滑循环、U60 辅助建筑加成、动植物养殖配比与相变速查。" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('oni_theme_preference') || 'system';
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = pref === 'dark' || (pref === 'system' && prefersDark);
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
-  <body class="bg-[#14181F] text-[#E6EDF5] antialiased selection:bg-[#00D2FF]/25 selection:text-[#00D2FF]">
+  <body class="bg-oni-bg text-oni-text antialiased selection:bg-oni-oxygen/25 selection:text-oni-oxygen transition-colors duration-150">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

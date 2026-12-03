@@ -35,16 +35,21 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { BUILDING_MAP } from '../data/buildings';
+import {
+  ALL_GEYSER_MAP as GEYSER_MAP,
+  ALL_MATERIAL_MAP as MATERIAL_MAP,
+  getActiveBuildingMap,
+  getBuildingRecipeGroupInfo,
+  isIndustrialRevEnabled,
+} from '../data/activeCatalog';
 import { CRITTER_MAP } from '../data/critters';
 import { DLC_LIST, SUPPORT_TOOLS } from '../data/dlcs';
 import {
-  GEYSER_MAP,
   calculateGeyserMetrics,
   createDefaultGeyserInstance,
 } from '../data/geysers';
-import { MATERIAL_MAP } from '../data/materials';
 import { MODULE_DOMAIN_META } from '../data/modules';
+import { UI_PREF_KEYS, usePersistedBoolean } from '../utils/uiPrefs';
 import {
   DLC_FULL_ROUTE_SHORTCUTS,
   EgoDirection,
@@ -136,33 +141,33 @@ const NODE_STYLE: Record<
 > = {
   material: {
     label: '物质/矿石',
-    border: '#00D2FF',
-    headerBg: '#122536',
-    accent: '#00D2FF',
+    border: 'var(--oni-oxygen)',
+    headerBg: 'var(--oni-node-material-bg)',
+    accent: 'var(--oni-oxygen)',
   },
   building: {
     label: '机器建筑',
-    border: '#FFD600',
-    headerBg: '#2B2514',
-    accent: '#FFD600',
+    border: 'var(--oni-power)',
+    headerBg: 'var(--oni-node-building-bg)',
+    accent: 'var(--oni-power)',
   },
   critter: {
     label: '养殖动物',
-    border: '#00E676',
-    headerBg: '#122B20',
-    accent: '#00E676',
+    border: 'var(--oni-bio)',
+    headerBg: 'var(--oni-node-critter-bg)',
+    accent: 'var(--oni-bio)',
   },
   plant: {
     label: '种植植物',
-    border: '#2DD4BF',
-    headerBg: '#132B2B',
-    accent: '#2DD4BF',
+    border: 'var(--oni-teal)',
+    headerBg: 'var(--oni-node-plant-bg)',
+    accent: 'var(--oni-teal)',
   },
   geyser: {
     label: '间歇泉/火山',
-    border: '#A78BFA',
-    headerBg: '#241B36',
-    accent: '#A78BFA',
+    border: 'var(--oni-mod)',
+    headerBg: 'var(--oni-node-geyser-bg)',
+    accent: 'var(--oni-mod)',
   },
 };
 
@@ -417,19 +422,48 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
     [],
   );
 
+  const [hideTransportPanel, setHideTransportPanel] = usePersistedBoolean(
+    UI_PREF_KEYS.HIDE_TRANSPORT_ESTIMATOR,
+    false,
+  );
+
+  const activeBuildingMap = useMemo(
+    () => getActiveBuildingMap(enabledDlcs),
+    [enabledDlcs],
+  );
+  const irEnabled = useMemo(() => isIndustrialRevEnabled(enabledDlcs), [enabledDlcs]);
+
+  const availableSubgraphPresets = useMemo(
+    () =>
+      WIKI_SUBGRAPH_PRESETS.filter(
+        (p) => !p.dlcRequired.includes('industrial_rev') || irEnabled,
+      ),
+    [irEnabled],
+  );
+
+  const availableDlcShortcuts = useMemo(
+    () =>
+      DLC_FULL_ROUTE_SHORTCUTS.filter(
+        (sc) => sc.dlcId !== 'industrial_rev' || irEnabled,
+      ),
+    [irEnabled],
+  );
+
   const nodeMap = useMemo(
     () => new Map(dataset.nodes.map((n) => [n.id, n])),
     [dataset.nodes],
   );
 
   const filteredPresets = useMemo(() => {
-    if (presetDomainFilter === 'all') return WIKI_SUBGRAPH_PRESETS;
-    return WIKI_SUBGRAPH_PRESETS.filter((p) => p.domain === presetDomainFilter);
-  }, [presetDomainFilter]);
+    if (presetDomainFilter === 'all') return availableSubgraphPresets;
+    return availableSubgraphPresets.filter((p) => p.domain === presetDomainFilter);
+  }, [presetDomainFilter, availableSubgraphPresets]);
 
   const activePreset = useMemo(
-    () => WIKI_SUBGRAPH_PRESETS.find((p) => p.id === selectedPresetId) || WIKI_SUBGRAPH_PRESETS[0],
-    [selectedPresetId],
+    () =>
+      availableSubgraphPresets.find((p) => p.id === selectedPresetId) ||
+      availableSubgraphPresets[0],
+    [selectedPresetId, availableSubgraphPresets],
   );
 
   // Full DLC-filtered dataset pool for full-Wiki pathfinding
@@ -546,6 +580,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         nodeType: 'building',
         count: b.count,
         uptimePercent: b.uptimePercent,
+        autoDutyFromFlow: b.autoDutyFromFlow,
         supportEnabled: b.supportEnabled,
       });
     }
@@ -576,8 +611,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
   // Compute Custom Module Workbench live math directly from activeCustomModule
   const workbenchAnalysis = useMemo(
-    () => computeCustomModuleAnalysis(activeCustomModule, 1.0),
-    [activeCustomModule],
+    () => computeCustomModuleAnalysis(activeCustomModule, 1.0, enabledDlcs),
+    [activeCustomModule, enabledDlcs],
   );
 
   const workbenchCountMap = useMemo(
@@ -1387,7 +1422,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             ),
           };
         }
-        const bSpec = BUILDING_MAP[bId];
+        const bSpec = activeBuildingMap[bId];
         const supportsAutoDuty = Boolean(
           bSpec?.logisticsSpec &&
             ['pump', 'loader', 'sweeper', 'filter', 'shutoff', 'cooling'].includes(
@@ -1510,9 +1545,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             b.instanceId === entry.uid
               ? {
                   ...b,
+                  buildingId:
+                    patch.nodeId !== undefined
+                      ? patch.nodeId.replace(/^bld:/, '')
+                      : b.buildingId,
                   count: patch.count !== undefined ? patch.count : b.count,
                   uptimePercent:
                     patch.uptimePercent !== undefined ? patch.uptimePercent : b.uptimePercent,
+                  autoDutyFromFlow:
+                    patch.autoDutyFromFlow !== undefined
+                      ? patch.autoDutyFromFlow
+                      : patch.uptimePercent !== undefined
+                        ? false
+                        : b.autoDutyFromFlow,
                   supportEnabled:
                     patch.supportEnabled !== undefined ? patch.supportEnabled : b.supportEnabled,
                 }
@@ -1801,7 +1846,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
     for (const stage of ratioAnalysis.stages) {
       if (stage.node.type !== 'building') continue;
       const bId = stage.node.id.replace(/^bld:/, '');
-      const recipe = BUILDING_MAP[bId];
+      const recipe = activeBuildingMap[bId];
       if (!recipe) continue;
       reqDlcs.add(recipe.dlc);
       entries.push({
@@ -1950,17 +1995,17 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl font-bold text-white tracking-tight">
+            <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
               模块设计与 Wiki 关系导图
             </h1>
-            <span className="text-xs font-mono text-[#00D2FF]">
+            <span className="text-xs font-mono text-oni-oxygen">
               · {dataset.nodes.length} 节点 / {dataset.edges.length} 转化关系
             </span>
-            <span className="text-xs text-[#7B8AA3]">
+            <span className="text-xs text-oni-text-subtle">
               · {isExternalDataset ? '外置自定义图谱' : '全变种/全植物/全金属/全间歇泉 Wiki 库'}
             </span>
           </div>
-          <p className="text-xs text-[#8A99B2] mt-1">
+          <p className="text-xs text-oni-text-muted mt-1">
             以“输入什么 → 通过机器/动物/植物/间歇泉 → 产出什么”为核心：支持逆向反推建造清单，也支持正向推演原料或间歇泉产能，并可自由切换路线分支。
           </p>
         </div>
@@ -1970,18 +2015,18 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
           <button
             type="button"
             onClick={handleDownloadExternalJson}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#2C3545] bg-[#1E242E] hover:border-[#00D2FF]/60 text-xs text-[#CBD5E1] hover:text-white transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-oni-border bg-oni-surface hover:border-oni-oxygen/60 text-xs text-oni-text-body hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
           >
-            <Download className="w-3.5 h-3.5 text-[#00D2FF]" />
+            <Download className="w-3.5 h-3.5 text-oni-oxygen" />
             <span>导出图谱 JSON</span>
           </button>
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#2C3545] bg-[#1E242E] hover:border-[#00E676]/60 text-xs text-[#CBD5E1] hover:text-white transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-oni-border bg-oni-surface hover:border-oni-bio/60 text-xs text-oni-text-body hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
           >
-            <Upload className="w-3.5 h-3.5 text-[#00E676]" />
+            <Upload className="w-3.5 h-3.5 text-oni-bio" />
             <span>加载外置 JSON</span>
           </button>
           <input
@@ -1999,7 +2044,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                 onResetDataset();
                 setUploadStatus(null);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#2C3545] bg-[#1E242E] text-xs text-[#FFD600] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-oni-border bg-oni-surface text-xs text-oni-power whitespace-nowrap shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>恢复默认</span>
@@ -2010,17 +2055,17 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             <button
               type="button"
               onClick={() => setPanelDock((d) => (d === 'right' ? 'bottom' : 'right'))}
-              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#2C3545] bg-[#1E242E] hover:border-[#00D2FF]/60 text-xs text-[#CBD5E1] hover:text-white transition-colors whitespace-nowrap shrink-0"
+              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-oni-border bg-oni-surface hover:border-oni-oxygen/60 text-xs text-oni-text-body hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
               title="切换宽屏下计算面板的位置（右侧并排 或 底部全宽）"
             >
               {panelDock === 'right' ? (
                 <>
-                  <PanelBottom className="w-3.5 h-3.5 text-[#FFD600]" />
+                  <PanelBottom className="w-3.5 h-3.5 text-oni-power" />
                   <span>计算栏放底部</span>
                 </>
               ) : (
                 <>
-                  <PanelRight className="w-3.5 h-3.5 text-[#00D2FF]" />
+                  <PanelRight className="w-3.5 h-3.5 text-oni-oxygen" />
                   <span>计算栏放右侧</span>
                 </>
               )}
@@ -2032,14 +2077,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             onClick={() => setShowSidePanel((v) => !v)}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               showSidePanel
-                ? 'border-[#2C3545] bg-[#1E242E] hover:border-[#FF4B4B]/60 text-[#CBD5E1] hover:text-white'
-                : 'border-[#00E676]/60 bg-[#00E676]/15 text-[#00E676] hover:bg-[#00E676]/25'
+                ? 'border-oni-border bg-oni-surface hover:border-oni-heat/60 text-oni-text-body hover:text-oni-text-strong'
+                : 'border-oni-bio/60 bg-oni-bio/15 text-oni-bio hover:bg-oni-bio/25'
             }`}
             title={showSidePanel ? '隐藏侧边模块计算与反推面板，导图全宽展开' : '重新展开模块计算与反推面板'}
           >
             {showSidePanel ? (
               <>
-                <PanelRightClose className="w-3.5 h-3.5 text-[#94A3B8]" />
+                <PanelRightClose className="w-3.5 h-3.5 text-oni-text-muted" />
                 <span>隐藏计算栏</span>
               </>
             ) : (
@@ -2053,7 +2098,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
           <button
             type="button"
             onClick={handleToggleCanvasFullscreen}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#A78BFA]/60 bg-[#A78BFA]/15 hover:bg-[#A78BFA]/25 text-xs font-semibold text-[#C4B5FD] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-oni-mod/60 bg-oni-mod/15 hover:bg-oni-mod/25 text-xs font-semibold text-oni-mod-soft transition-colors whitespace-nowrap shrink-0"
             title="全屏沉浸式浏览关系导图（支持滚轮缩放与更长关联链路）"
           >
             <Expand className="w-3.5 h-3.5" />
@@ -2065,8 +2110,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             onClick={onToggleStandalone}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               standaloneMode
-                ? 'bg-[#FFD600] text-[#0B1117]'
-                : 'bg-[#00D2FF] hover:bg-[#33DBFF] text-[#0B1117]'
+                ? 'bg-oni-power text-oni-on-accent'
+                : 'bg-oni-oxygen hover:bg-oni-oxygen-hover text-oni-on-accent'
             }`}
           >
             {standaloneMode ? (
@@ -2085,7 +2130,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
       </div>
 
       {uploadStatus && (
-        <div className="rounded border border-[#2C3545] bg-[#1E242E] px-3 py-2 text-xs text-[#00E676]">
+        <div className="rounded border border-oni-border bg-oni-surface px-3 py-2 text-xs text-oni-bio">
           {uploadStatus}
         </div>
       )}
@@ -2101,19 +2146,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         {/* LEFT / TOP: Interactive Relationship Canvas + Subgraph Selector */}
         <div className={showSidePanel && panelDock === 'right' ? 'xl:col-span-7 space-y-3' : 'space-y-3'}>
           {/* Mode Bar */}
-          <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-3 space-y-3">
+          <div className="rounded-md border border-oni-border bg-oni-surface p-3 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1 rounded border border-[#2C3545] bg-[#14181F] p-0.5">
+              <div className="inline-flex items-center gap-1 rounded border border-oni-border bg-oni-bg p-0.5">
                 <button
                   type="button"
                   onClick={() => setExploreMode('preset')}
                   className={`px-2.5 py-1 rounded-xs text-xs font-medium transition-colors whitespace-nowrap ${
                     exploreMode === 'preset'
-                      ? 'bg-[#00D2FF]/15 text-[#00D2FF]'
-                      : 'text-[#8A99B2] hover:text-white'
+                      ? 'bg-oni-oxygen/15 text-oni-oxygen'
+                      : 'text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                 >
-                  专题导图 ({WIKI_SUBGRAPH_PRESETS.length})
+                  专题导图 ({availableSubgraphPresets.length})
                 </button>
                 <button
                   type="button"
@@ -2125,8 +2170,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   }}
                   className={`px-2.5 py-1 rounded-xs text-xs font-medium transition-colors whitespace-nowrap ${
                     exploreMode === 'workbench'
-                      ? 'bg-[#00E676]/20 text-[#00E676]'
-                      : 'text-[#8A99B2] hover:text-white'
+                      ? 'bg-oni-bio/20 text-oni-bio'
+                      : 'text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                 >
                   仅看已搭模块 ({workbenchEntries.length})
@@ -2141,8 +2186,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   }}
                   className={`px-2.5 py-1 rounded-xs text-xs font-medium transition-colors whitespace-nowrap ${
                     exploreMode === 'solution'
-                      ? 'bg-[#FFD600]/20 text-[#FFD600]'
-                      : 'text-[#8A99B2] hover:text-white'
+                      ? 'bg-oni-power/20 text-oni-power'
+                      : 'text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                 >
                   仅看反推链路
@@ -2152,8 +2197,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   onClick={() => setExploreMode('ego')}
                   className={`px-2.5 py-1 rounded-xs text-xs font-medium transition-colors whitespace-nowrap ${
                     exploreMode === 'ego'
-                      ? 'bg-[#A78BFA]/20 text-[#A78BFA]'
-                      : 'text-[#8A99B2] hover:text-white'
+                      ? 'bg-oni-mod/20 text-oni-mod'
+                      : 'text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                 >
                   全库单点溯源
@@ -2166,7 +2211,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   onChange={(e) => setHighlightHops(Number(e.target.value))}
                   aria-label="选中节点时高亮的关联链路层级"
                   title="点击或悬停任意节点时，高亮显示的上下游链路跳数"
-                  className="rounded border border-[#2C3545] bg-[#14181F] px-2 py-1 text-[11px] text-[#CBD5E1] focus:outline-none focus:border-[#00D2FF]"
+                  className="rounded border border-oni-border bg-oni-bg px-2 py-1 text-[11px] text-oni-text-body focus:outline-none focus:border-oni-oxygen"
                 >
                   <option value={1}>高亮 1跳(直连)</option>
                   <option value={2}>高亮 2跳(1级)</option>
@@ -2178,8 +2223,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   onClick={() => setShowAllEdgeLabels((v) => !v)}
                   className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] whitespace-nowrap transition-colors ${
                     showAllEdgeLabels
-                      ? 'border-[#00D2FF]/50 bg-[#00D2FF]/10 text-[#00D2FF]'
-                      : 'border-[#2C3545] bg-[#14181F] text-[#94A3B8] hover:text-white'
+                      ? 'border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen'
+                      : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                   title="切换显示全部连线数值或仅显示选中节点连线"
                 >
@@ -2191,8 +2236,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   onClick={() => setExportFormat(exportFormat === 'mermaid' ? 'none' : 'mermaid')}
                   className={`px-2 py-1 rounded border text-[11px] font-mono ${
                     exportFormat === 'mermaid'
-                      ? 'border-[#00D2FF] bg-[#00D2FF]/15 text-[#00D2FF]'
-                      : 'border-[#2C3545] bg-[#14181F] text-[#94A3B8] hover:text-white'
+                      ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
+                      : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                 >
                   Mermaid
@@ -2202,8 +2247,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   onClick={() => setExportFormat(exportFormat === 'dot' ? 'none' : 'dot')}
                   className={`px-2 py-1 rounded border text-[11px] font-mono ${
                     exportFormat === 'dot'
-                      ? 'border-[#00D2FF] bg-[#00D2FF]/15 text-[#00D2FF]'
-                      : 'border-[#2C3545] bg-[#14181F] text-[#94A3B8] hover:text-white'
+                      ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
+                      : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                 >
                   DOT
@@ -2214,19 +2259,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             {exploreMode === 'preset' && (
               <div className="space-y-2.5">
                 {/* One-Click Per-DLC 100% Full-Route Panorama Strip */}
-                <div className="rounded border border-[#2C3545] bg-[#14181F]/80 px-2.5 py-2 space-y-1.5">
+                <div className="rounded border border-oni-border bg-oni-bg/80 px-2.5 py-2 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                    <span className="font-semibold text-[#E2E8F0]">
+                    <span className="font-semibold text-oni-text-body">
                       单 DLC 完整全路线全景图（机械 + 动植物消耗产出循环 + 物质相变）
                     </span>
-                    <span className="text-[10px] text-[#7B8AA3]">
+                    <span className="text-[10px] text-oni-text-subtle">
                       点击直达对应 DLC 100% 新增实体完整图谱
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {DLC_FULL_ROUTE_SHORTCUTS.map((sc) => {
+                    {availableDlcShortcuts.map((sc) => {
                       const dlcInfo = DLC_LIST.find((d) => d.id === sc.dlcId);
-                      const presetObj = WIKI_SUBGRAPH_PRESETS.find((p) => p.id === sc.presetId);
+                      const presetObj = availableSubgraphPresets.find((p) => p.id === sc.presetId);
                       const active = activePreset.id === sc.presetId;
                       const accent = dlcInfo?.accentColor || '#00D2FF';
                       return (
@@ -2237,13 +2282,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                           title={`${sc.label}：${sc.badge}`}
                           style={
                             active
-                              ? { borderColor: accent, backgroundColor: `${accent}22`, color: '#FFFFFF' }
+                              ? { borderColor: accent, backgroundColor: `${accent}22`, color: 'var(--oni-text-strong)' }
                               : undefined
                           }
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-[11px] transition-colors whitespace-nowrap ${
                             active
                               ? 'font-semibold'
-                              : 'border-[#2C3545] bg-[#1A202A] text-[#CBD5E1] hover:border-[#475569] hover:text-white'
+                              : 'border-oni-border bg-oni-surface-alt text-oni-text-body hover:border-oni-text-subtle hover:text-oni-text-strong'
                           }`}
                         >
                           <span
@@ -2252,7 +2297,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                           />
                           <span>{sc.label}</span>
                           {presetObj && (
-                            <span className="font-mono text-[10px] text-[#8A99B2]">
+                            <span className="font-mono text-[10px] text-oni-text-muted">
                               ({presetObj.nodeIds.length})
                             </span>
                           )}
@@ -2269,14 +2314,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     onClick={() => handleSelectPresetDomain('all')}
                     className={`px-2 py-0.5 rounded border transition-colors ${
                       presetDomainFilter === 'all'
-                        ? 'border-[#00D2FF] bg-[#00D2FF]/15 text-[#00D2FF] font-semibold'
-                        : 'border-[#2C3545] bg-[#14181F] text-[#8A99B2] hover:text-white'
+                        ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                        : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
                     }`}
                   >
-                    全部专题 ({WIKI_SUBGRAPH_PRESETS.length})
+                    全部专题 ({availableSubgraphPresets.length})
                   </button>
                   {MODULE_DOMAIN_META.map((dom) => {
-                    const cnt = WIKI_SUBGRAPH_PRESETS.filter((p) => p.domain === dom.id).length;
+                    const cnt = availableSubgraphPresets.filter((p) => p.domain === dom.id).length;
                     const active = presetDomainFilter === dom.id;
                     return (
                       <button
@@ -2286,8 +2331,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         style={active ? { borderColor: dom.accent, color: dom.accent } : undefined}
                         className={`px-2 py-0.5 rounded border transition-colors ${
                           active
-                            ? 'bg-[#14181F] font-semibold'
-                            : 'border-[#2C3545] bg-[#14181F] text-[#8A99B2] hover:text-white'
+                            ? 'bg-oni-bg font-semibold'
+                            : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
                         }`}
                       >
                         {dom.label} ({cnt})
@@ -2301,7 +2346,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     value={activePreset.id}
                     onChange={(e) => handleSelectPreset(e.target.value)}
                     aria-label="选择专题关系导图"
-                    className="flex-1 min-w-[240px] rounded border border-[#2C3545] bg-[#14181F] px-3 py-1.5 text-xs font-medium text-white focus:outline-none focus:border-[#00D2FF]"
+                    className="flex-1 min-w-[240px] rounded border border-oni-border bg-oni-bg px-3 py-1.5 text-xs font-medium text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
                   >
                     {filteredPresets.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -2309,7 +2354,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       </option>
                     ))}
                   </select>
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[#94A3B8] cursor-pointer whitespace-nowrap">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-oni-text-muted cursor-pointer whitespace-nowrap">
                     <input
                       type="checkbox"
                       checked={respectDlcInPreset}
@@ -2322,7 +2367,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
                 {/* Per-DLC route coverage strip for the active preset */}
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="text-[#7B8AA3]">当前视图节点构成：</span>
+                  <span className="text-oni-text-subtle">当前视图节点构成：</span>
                   {DLC_LIST.filter((d) => (activePresetDlcCounts.get(d.id) || 0) > 0).map((d) => {
                     const cnt = activePresetDlcCounts.get(d.id) || 0;
                     const isRequired =
@@ -2334,8 +2379,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         key={d.id}
                         className={`px-1.5 py-0.5 rounded border font-mono text-[10px] ${
                           active
-                            ? 'border-[#2C3545] bg-[#14181F] text-[#E2E8F0]'
-                            : 'border-[#262F3D] bg-[#10141B] text-[#526075] line-through'
+                            ? 'border-oni-border bg-oni-bg text-oni-text-body'
+                            : 'border-oni-border bg-oni-bg-deep text-oni-text-subtle line-through'
                         }`}
                         title={
                           active
@@ -2352,24 +2397,24 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     );
                   })}
                 </div>
-                <p className="text-[11px] text-[#8A99B2] leading-relaxed">
+                <p className="text-[11px] text-oni-text-muted leading-relaxed">
                   {activePreset.description}
                 </p>
               </div>
             )}
 
             {exploreMode === 'workbench' && (
-              <div className="text-[11px] text-[#CBD5E1] flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] text-oni-text-body flex flex-wrap items-center justify-between gap-2">
                 <span>
                   当前画布展示自定义{' '}
-                  <strong className="text-[#00E676]">{workbenchEntries.length}</strong> 个模块单元及其上下游关联链路。
+                  <strong className="text-oni-bio">{workbenchEntries.length}</strong> 个模块单元及其上下游关联链路。
                 </span>
                 <div className="flex items-center gap-1.5">
                   <select
                     value={workbenchExtendHops}
                     onChange={(e) => setWorkbenchExtendHops(Number(e.target.value))}
                     aria-label="已搭模块链路延伸深度"
-                    className="rounded border border-[#2C3545] bg-[#14181F] px-2 py-1 text-[11px] text-white"
+                    className="rounded border border-oni-border bg-oni-bg px-2 py-1 text-[11px] text-oni-text-strong"
                   >
                     <option value={1}>直连输入输出 (1跳)</option>
                     <option value={2}>延伸上下游 (2跳)</option>
@@ -2381,7 +2426,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       value={workbenchDirection}
                       onChange={(e) => setWorkbenchDirection(e.target.value as EgoDirection)}
                       aria-label="延伸方向"
-                      className="rounded border border-[#2C3545] bg-[#14181F] px-2 py-1 text-[11px] text-white"
+                      className="rounded border border-oni-border bg-oni-bg px-2 py-1 text-[11px] text-oni-text-strong"
                     >
                       <option value="both">双向延伸</option>
                       <option value="upstream">仅溯源上游 ←</option>
@@ -2393,11 +2438,11 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             )}
 
             {exploreMode === 'solution' && (
-              <div className="text-[11px] text-[#CBD5E1] flex items-center justify-between gap-2">
+              <div className="text-[11px] text-oni-text-body flex items-center justify-between gap-2">
                 <span>
                   当前画布仅展示自动反推算出的{' '}
-                  <strong className="text-[#FFD600]">{visibleGraph.nodes.length}</strong> 个相关节点与{' '}
-                  <strong className="text-[#00D2FF]">{visibleGraph.edges.length}</strong> 条净流向，节点右上角直接标注精确建造数量。
+                  <strong className="text-oni-power">{visibleGraph.nodes.length}</strong> 个相关节点与{' '}
+                  <strong className="text-oni-oxygen">{visibleGraph.edges.length}</strong> 条净流向，节点右上角直接标注精确建造数量。
                 </span>
               </div>
             )}
@@ -2406,20 +2451,20 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative flex-1 min-w-[180px]">
-                    <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-oni-text-subtle absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={egoSearch}
                       onChange={(e) => setEgoSearch(e.target.value)}
                       placeholder="搜索金属/矿石/间歇泉/动物/建筑（如 精钢、盐水泉、树鼠鱼）..."
-                      className="w-full rounded border border-[#2C3545] bg-[#14181F] pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#64748B] focus:outline-none focus:border-[#00D2FF]"
+                      className="w-full rounded border border-oni-border bg-oni-bg pl-8 pr-3 py-1.5 text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
                     />
                   </div>
                   <select
                     value={egoDepth}
                     onChange={(e) => setEgoDepth(Number(e.target.value))}
                     aria-label="关联链路深度"
-                    className="rounded border border-[#2C3545] bg-[#14181F] px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#00D2FF]"
+                    className="rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
                   >
                     <option value={1}>1跳 · 直接相邻</option>
                     <option value={2}>2跳 · 1级完整工艺</option>
@@ -2428,7 +2473,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     <option value={5}>5跳 · 2.5级长链路</option>
                     <option value={6}>6跳 · 3级全景深链</option>
                   </select>
-                  <div className="inline-flex items-center rounded border border-[#2C3545] bg-[#14181F] p-0.5 text-[11px]">
+                  <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-[11px]">
                     {(
                       [
                         { id: 'both', label: '双向链路' },
@@ -2442,15 +2487,15 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         onClick={() => setEgoDirection(dir.id)}
                         className={`px-2 py-1 rounded-xs transition-colors whitespace-nowrap ${
                           egoDirection === dir.id
-                            ? 'bg-[#A78BFA]/25 text-[#C4B5FD] font-semibold'
-                            : 'text-[#8A99B2] hover:text-white'
+                            ? 'bg-oni-mod/25 text-oni-mod-soft font-semibold'
+                            : 'text-oni-text-muted hover:text-oni-text-strong'
                         }`}
                       >
                         {dir.label}
                       </button>
                     ))}
                   </div>
-                  <label className="inline-flex items-center gap-1.5 text-xs text-[#94A3B8] cursor-pointer whitespace-nowrap">
+                  <label className="inline-flex items-center gap-1.5 text-xs text-oni-text-muted cursor-pointer whitespace-nowrap">
                     <input
                       type="checkbox"
                       checked={respectDlcInEgo}
@@ -2462,7 +2507,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                 </div>
 
                 {visibleGraph.truncated && (
-                  <div className="text-[11px] text-[#FFD600] bg-[#FFD600]/10 border border-[#FFD600]/30 rounded px-2.5 py-1">
+                  <div className="text-[11px] text-oni-power bg-oni-power/10 border border-oni-power/30 rounded px-2.5 py-1">
                     当前关联节点过多，已优先展示前 {visibleGraph.nodes.length} 个核心因果节点；切换「仅溯源 ←」或「仅推演 →」可追踪更深单向产线。
                   </div>
                 )}
@@ -2482,8 +2527,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         }}
                         className={`px-2 py-1 rounded text-[11px] border transition-colors whitespace-nowrap ${
                           active
-                            ? 'bg-[#00D2FF]/15 border-[#00D2FF] text-white'
-                            : 'bg-[#14181F] border-[#2C3545] text-[#CBD5E1] hover:border-[#475569]'
+                            ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-text-strong'
+                            : 'bg-oni-bg border-oni-border text-oni-text-body hover:border-oni-text-subtle'
                         }`}
                       >
                         <span style={{ color: st.accent }} className="mr-1">
@@ -2503,24 +2548,24 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             ref={canvasWrapperRef}
             className={
               isCanvasFullscreen
-                ? 'fixed inset-0 z-50 bg-[#0D1118] flex flex-col overflow-hidden'
-                : 'rounded-md border border-[#2C3545] bg-[#10141B] overflow-hidden relative'
+                ? 'fixed inset-0 z-50 bg-oni-bg-deep flex flex-col overflow-hidden'
+                : 'rounded-md border border-oni-border bg-oni-bg-deep overflow-hidden relative'
             }
           >
             {/* Fullscreen Top Control Bar */}
             {isCanvasFullscreen && (
-              <div className="shrink-0 border-b border-[#2C3545] bg-[#14181F] px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+              <div className="shrink-0 border-b border-oni-border bg-oni-bg px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <GitBranch className="w-3.5 h-3.5 text-[#00D2FF]" />
+                  <span className="text-xs font-bold text-oni-text-strong flex items-center gap-1.5">
+                    <GitBranch className="w-3.5 h-3.5 text-oni-oxygen" />
                     <span>全屏关系导图</span>
                   </span>
-                  <div className="inline-flex items-center gap-0.5 rounded border border-[#2C3545] bg-[#0D1118] p-0.5 text-[11px]">
+                  <div className="inline-flex items-center gap-0.5 rounded border border-oni-border bg-oni-bg-deep p-0.5 text-[11px]">
                     <button
                       type="button"
                       onClick={() => setExploreMode('preset')}
                       className={`px-2 py-0.5 rounded-xs ${
-                        exploreMode === 'preset' ? 'bg-[#00D2FF]/20 text-[#00D2FF]' : 'text-[#8A99B2] hover:text-white'
+                        exploreMode === 'preset' ? 'bg-oni-oxygen/20 text-oni-oxygen' : 'text-oni-text-muted hover:text-oni-text-strong'
                       }`}
                     >
                       专题
@@ -2529,7 +2574,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       type="button"
                       onClick={() => setExploreMode('workbench')}
                       className={`px-2 py-0.5 rounded-xs ${
-                        exploreMode === 'workbench' ? 'bg-[#00E676]/20 text-[#00E676]' : 'text-[#8A99B2] hover:text-white'
+                        exploreMode === 'workbench' ? 'bg-oni-bio/20 text-oni-bio' : 'text-oni-text-muted hover:text-oni-text-strong'
                       }`}
                     >
                       已搭模块 ({workbenchEntries.length})
@@ -2538,7 +2583,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       type="button"
                       onClick={() => setExploreMode('ego')}
                       className={`px-2 py-0.5 rounded-xs ${
-                        exploreMode === 'ego' ? 'bg-[#A78BFA]/20 text-[#C4B5FD]' : 'text-[#8A99B2] hover:text-white'
+                        exploreMode === 'ego' ? 'bg-oni-mod/20 text-oni-mod-soft' : 'text-oni-text-muted hover:text-oni-text-strong'
                       }`}
                     >
                       单点深链
@@ -2550,9 +2595,9 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       value={activePreset.id}
                       onChange={(e) => handleSelectDlcFullRoute(e.target.value)}
                       aria-label="全屏切换专题或DLC全路线"
-                      className="max-w-[280px] rounded border border-[#2C3545] bg-[#0D1118] px-2 py-1 text-[11px] text-white focus:outline-none focus:border-[#00D2FF]"
+                      className="max-w-[280px] rounded border border-oni-border bg-oni-bg-deep px-2 py-1 text-[11px] text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
                     >
-                      {WIKI_SUBGRAPH_PRESETS.map((p) => (
+                      {availableSubgraphPresets.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}
                         </option>
@@ -2566,7 +2611,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         value={egoDepth}
                         onChange={(e) => setEgoDepth(Number(e.target.value))}
                         aria-label="全屏链路深度"
-                        className="rounded border border-[#2C3545] bg-[#0D1118] px-2 py-1 text-[11px] text-white"
+                        className="rounded border border-oni-border bg-oni-bg-deep px-2 py-1 text-[11px] text-oni-text-strong"
                       >
                         <option value={1}>1跳 · 相邻</option>
                         <option value={2}>2跳 · 1级</option>
@@ -2579,7 +2624,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         value={egoDirection}
                         onChange={(e) => setEgoDirection(e.target.value as EgoDirection)}
                         aria-label="全屏链路方向"
-                        className="rounded border border-[#2C3545] bg-[#0D1118] px-2 py-1 text-[11px] text-white"
+                        className="rounded border border-oni-border bg-oni-bg-deep px-2 py-1 text-[11px] text-oni-text-strong"
                       >
                         <option value="both">双向因果链</option>
                         <option value="upstream">仅溯源上游 ←</option>
@@ -2593,7 +2638,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       value={workbenchExtendHops}
                       onChange={(e) => setWorkbenchExtendHops(Number(e.target.value))}
                       aria-label="全屏模块延伸跳数"
-                      className="rounded border border-[#2C3545] bg-[#0D1118] px-2 py-1 text-[11px] text-white"
+                      className="rounded border border-oni-border bg-oni-bg-deep px-2 py-1 text-[11px] text-oni-text-strong"
                     >
                       <option value={1}>直连 (1跳)</option>
                       <option value={2}>延伸 (2跳)</option>
@@ -2603,14 +2648,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   )}
 
                   {exploreMode === 'preset' && (
-                    <div className="inline-flex items-center gap-0.5 rounded border border-[#2C3545] bg-[#0D1118] p-0.5 text-[11px]">
+                    <div className="inline-flex items-center gap-0.5 rounded border border-oni-border bg-oni-bg-deep p-0.5 text-[11px]">
                       <button
                         type="button"
                         onClick={() => setGraphViewMode('mindmap')}
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-xs whitespace-nowrap ${
                           graphViewMode === 'mindmap'
-                            ? 'bg-[#00D2FF]/20 text-[#00D2FF] font-semibold'
-                            : 'text-[#8A99B2] hover:text-white'
+                            ? 'bg-oni-oxygen/20 text-oni-oxygen font-semibold'
+                            : 'text-oni-text-muted hover:text-oni-text-strong'
                         }`}
                       >
                         <GitFork className="w-3 h-3" />
@@ -2624,8 +2669,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         }}
                         className={`px-2 py-0.5 rounded-xs whitespace-nowrap ${
                           graphViewMode === 'full'
-                            ? 'bg-[#FFD600]/20 text-[#FFD600] font-semibold'
-                            : 'text-[#8A99B2] hover:text-white'
+                            ? 'bg-oni-power/20 text-oni-power font-semibold'
+                            : 'text-oni-text-muted hover:text-oni-text-strong'
                         }`}
                       >
                         全景展开
@@ -2638,14 +2683,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       <button
                         type="button"
                         onClick={handleExpandOneLayer}
-                        className="px-2 py-1 rounded border border-[#00E676]/45 bg-[#00E676]/10 text-[#00E676] hover:bg-[#00E676]/20 text-[11px] font-medium whitespace-nowrap"
+                        className="px-2 py-1 rounded border border-oni-bio/45 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/20 text-[11px] font-medium whitespace-nowrap"
                       >
                         + 展开一层
                       </button>
                       <button
                         type="button"
                         onClick={handleResetMindMap}
-                        className="px-2 py-1 rounded border border-[#2C3545] bg-[#0D1118] text-[#CBD5E1] hover:text-white text-[11px] whitespace-nowrap"
+                        className="px-2 py-1 rounded border border-oni-border bg-oni-bg-deep text-oni-text-body hover:text-oni-text-strong text-[11px] whitespace-nowrap"
                       >
                         重置起点
                       </button>
@@ -2658,8 +2703,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     title="将水、氧气、二氧化碳、沙子等高频公共物质改为卡片内轻端口标签，消除满屏飞线"
                     className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] whitespace-nowrap ${
                       portizeCommonMaterials
-                        ? 'border-[#38BDF8]/50 bg-[#38BDF8]/10 text-[#38BDF8]'
-                        : 'border-[#2C3545] bg-[#0D1118] text-[#94A3B8]'
+                        ? 'border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen'
+                        : 'border-oni-border bg-oni-bg-deep text-oni-text-muted'
                     }`}
                   >
                     <Link2Off className="w-3 h-3" />
@@ -2674,7 +2719,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     value={highlightHops}
                     onChange={(e) => setHighlightHops(Number(e.target.value))}
                     aria-label="全屏高亮层级"
-                    className="rounded border border-[#2C3545] bg-[#0D1118] px-2 py-1 text-[11px] text-[#CBD5E1]"
+                    className="rounded border border-oni-border bg-oni-bg-deep px-2 py-1 text-[11px] text-oni-text-body"
                   >
                     <option value={1}>高亮 1跳</option>
                     <option value={2}>高亮 2跳</option>
@@ -2687,8 +2732,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     onClick={() => setShowAllEdgeLabels((v) => !v)}
                     className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] whitespace-nowrap ${
                       showAllEdgeLabels
-                        ? 'border-[#00D2FF]/50 bg-[#00D2FF]/10 text-[#00D2FF]'
-                        : 'border-[#2C3545] bg-[#0D1118] text-[#94A3B8]'
+                        ? 'border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen'
+                        : 'border-oni-border bg-oni-bg-deep text-oni-text-muted'
                     }`}
                   >
                     {showAllEdgeLabels ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
@@ -2697,35 +2742,35 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="hidden md:inline font-mono text-[11px] text-[#7B8AA3] mr-1">
+                  <span className="hidden md:inline font-mono text-[11px] text-oni-text-subtle mr-1">
                     {visibleGraph.nodes.length} 节点 · {visibleGraph.edges.length} 连线 · 滚轮缩放
                   </span>
                   <button
                     type="button"
                     onClick={handleFitToView}
                     title="一键缩放适配全图"
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#2C3545] bg-[#0D1118] text-[11px] text-[#CBD5E1] hover:text-white"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border bg-oni-bg-deep text-[11px] text-oni-text-body hover:text-oni-text-strong"
                   >
-                    <Scan className="w-3.5 h-3.5 text-[#00D2FF]" />
+                    <Scan className="w-3.5 h-3.5 text-oni-oxygen" />
                     <span>适配全图</span>
                   </button>
-                  <div className="inline-flex items-center rounded border border-[#2C3545] bg-[#0D1118] p-0.5">
+                  <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg-deep p-0.5">
                     <button
                       type="button"
                       onClick={() => setZoom((z) => Math.max(0.25, Number((z - 0.14).toFixed(2))))}
                       aria-label="缩小"
-                      className="p-1 text-[#94A3B8] hover:text-white"
+                      className="p-1 text-oni-text-muted hover:text-oni-text-strong"
                     >
                       <ZoomOut className="w-3.5 h-3.5" />
                     </button>
-                    <span className="px-1.5 font-mono text-[11px] text-[#CBD5E1] tabular-nums">
+                    <span className="px-1.5 font-mono text-[11px] text-oni-text-body tabular-nums">
                       {Math.round(zoom * 100)}%
                     </span>
                     <button
                       type="button"
                       onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.14).toFixed(2))))}
                       aria-label="放大"
-                      className="p-1 text-[#94A3B8] hover:text-white"
+                      className="p-1 text-oni-text-muted hover:text-oni-text-strong"
                     >
                       <ZoomIn className="w-3.5 h-3.5" />
                     </button>
@@ -2733,7 +2778,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   <button
                     type="button"
                     onClick={handleToggleCanvasFullscreen}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#FFD600] hover:bg-[#FFE033] text-[#0B1117] text-xs font-bold"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-oni-power hover:bg-oni-power text-oni-on-accent text-xs font-bold"
                   >
                     <Shrink className="w-3.5 h-3.5" />
                     <span>退出全屏 (ESC)</span>
@@ -2744,17 +2789,17 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
             {/* Normal-Mode Mind-Map Control Bar (always visible above canvas when not fullscreen) */}
             {!isCanvasFullscreen && (
-              <div className="shrink-0 border-b border-[#2C3545] bg-[#14181F] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="shrink-0 border-b border-oni-border bg-oni-bg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {exploreMode === 'preset' && (
-                    <div className="inline-flex items-center gap-0.5 rounded border border-[#2C3545] bg-[#0D1118] p-0.5">
+                    <div className="inline-flex items-center gap-0.5 rounded border border-oni-border bg-oni-bg-deep p-0.5">
                       <button
                         type="button"
                         onClick={() => setGraphViewMode('mindmap')}
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-xs transition-colors whitespace-nowrap ${
                           graphViewMode === 'mindmap'
-                            ? 'bg-[#00D2FF]/20 text-[#00D2FF] font-semibold'
-                            : 'text-[#8A99B2] hover:text-white'
+                            ? 'bg-oni-oxygen/20 text-oni-oxygen font-semibold'
+                            : 'text-oni-text-muted hover:text-oni-text-strong'
                         }`}
                       >
                         <GitFork className="w-3 h-3" />
@@ -2768,8 +2813,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         }}
                         className={`px-2 py-0.5 rounded-xs transition-colors whitespace-nowrap ${
                           graphViewMode === 'full'
-                            ? 'bg-[#FFD600]/20 text-[#FFD600] font-semibold'
-                            : 'text-[#8A99B2] hover:text-white'
+                            ? 'bg-oni-power/20 text-oni-power font-semibold'
+                            : 'text-oni-text-muted hover:text-oni-text-strong'
                         }`}
                       >
                         全景展开 ({presetOrEgoSubgraph.nodes.length})
@@ -2782,14 +2827,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       <button
                         type="button"
                         onClick={handleExpandOneLayer}
-                        className="px-2 py-1 rounded border border-[#00E676]/45 bg-[#00E676]/10 text-[#00E676] hover:bg-[#00E676]/20 font-medium whitespace-nowrap transition-colors"
+                        className="px-2 py-1 rounded border border-oni-bio/45 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/20 font-medium whitespace-nowrap transition-colors"
                       >
                         + 展开一层
                       </button>
                       <button
                         type="button"
                         onClick={handleResetMindMap}
-                        className="px-2 py-1 rounded border border-[#2C3545] bg-[#0D1118] text-[#CBD5E1] hover:text-white whitespace-nowrap transition-colors"
+                        className="px-2 py-1 rounded border border-oni-border bg-oni-bg-deep text-oni-text-body hover:text-oni-text-strong whitespace-nowrap transition-colors"
                       >
                         重置起点
                       </button>
@@ -2802,8 +2847,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     title="将水、氧气、二氧化碳、沙子等高频公共物质改为卡片内轻端口标签，大幅减少交叉连线"
                     className={`inline-flex items-center gap-1 px-2 py-1 rounded border transition-colors whitespace-nowrap ${
                       portizeCommonMaterials
-                        ? 'border-[#38BDF8]/50 bg-[#38BDF8]/10 text-[#38BDF8]'
-                        : 'border-[#2C3545] bg-[#0D1118] text-[#94A3B8] hover:text-white'
+                        ? 'border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen'
+                        : 'border-oni-border bg-oni-bg-deep text-oni-text-muted hover:text-oni-text-strong'
                     }`}
                   >
                     <Link2Off className="w-3 h-3" />
@@ -2815,19 +2860,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 text-[#8A99B2]">
+                <div className="flex flex-wrap items-center gap-1.5 text-oni-text-muted">
                   {selectedNodeId && (
                     <button
                       type="button"
                       onClick={() => handleReRootMindMap(selectedNodeId)}
                       title="以当前选中节点为中心重构一张独立思维导图"
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#A78BFA]/45 bg-[#A78BFA]/10 text-[#C4B5FD] hover:bg-[#A78BFA]/20 whitespace-nowrap transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-mod/45 bg-oni-mod/10 text-oni-mod-soft hover:bg-oni-mod/20 whitespace-nowrap transition-colors"
                     >
                       <Crosshair className="w-3 h-3" />
                       <span>以「{getNodeLabelShort(selectedNodeId, nodeMap)}」为中心</span>
                     </button>
                   )}
-                  <span className="font-mono tabular-nums text-[#7B8AA3]">
+                  <span className="font-mono tabular-nums text-oni-text-subtle">
                     {visibleGraph.nodes.length} 节点 · {visibleGraph.edges.length} 连线
                   </span>
                 </div>
@@ -2836,14 +2881,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
             {/* Exploration Breadcrumb Trail (appears when clicking byproducts / ports to trace chains) */}
             {focusBreadcrumb.length > 0 && (
-              <div className="shrink-0 border-b border-[#263040] bg-[#11161F] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="shrink-0 border-b border-oni-border bg-oni-bg-deep px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div className="flex flex-wrap items-center gap-1 min-w-0">
-                  <span className="text-[#7B8AA3] shrink-0 mr-1">探索轨迹：</span>
+                  <span className="text-oni-text-subtle shrink-0 mr-1">探索轨迹：</span>
                   {focusBreadcrumb.map((crumb, idx) => {
                     const isLast = idx === focusBreadcrumb.length - 1;
                     return (
                       <React.Fragment key={`${crumb.id}-${idx}`}>
-                        {idx > 0 && <ChevronRight className="w-3 h-3 text-[#475569] shrink-0" />}
+                        {idx > 0 && <ChevronRight className="w-3 h-3 text-oni-text-subtle shrink-0" />}
                         <button
                           type="button"
                           onClick={() => {
@@ -2852,8 +2897,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                           }}
                           className={`px-1.5 py-0.5 rounded-xs transition-colors truncate max-w-[140px] ${
                             isLast
-                              ? 'bg-[#00D2FF]/15 text-[#00D2FF] font-semibold'
-                              : 'text-[#CBD5E1] hover:text-white hover:bg-[#1E242E]'
+                              ? 'bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                              : 'text-oni-text-body hover:text-oni-text-strong hover:bg-oni-surface'
                           }`}
                         >
                           {crumb.label}
@@ -2867,7 +2912,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     <button
                       type="button"
                       onClick={() => handleExpandNodeSide(selectedNodeId, 'up')}
-                      className="px-1.5 py-0.5 rounded border border-[#00D2FF]/45 bg-[#00D2FF]/10 text-[#00D2FF] hover:bg-[#00D2FF]/20 whitespace-nowrap"
+                      className="px-1.5 py-0.5 rounded border border-oni-oxygen/45 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 whitespace-nowrap"
                     >
                       展开其他来源 (◀+{cardMetaMap.get(selectedNodeId)?.unexpandedUpIds.length})
                     </button>
@@ -2876,7 +2921,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     <button
                       type="button"
                       onClick={() => handleExpandNodeSide(selectedNodeId, 'down')}
-                      className="px-1.5 py-0.5 rounded border border-[#00E676]/45 bg-[#00E676]/10 text-[#00E676] hover:bg-[#00E676]/20 whitespace-nowrap"
+                      className="px-1.5 py-0.5 rounded border border-oni-bio/45 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/20 whitespace-nowrap"
                     >
                       展开用途 (+{cardMetaMap.get(selectedNodeId)?.unexpandedDownIds.length}▶)
                     </button>
@@ -2885,7 +2930,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     <button
                       type="button"
                       onClick={() => handleReRootMindMap(selectedNodeId)}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#A78BFA]/45 text-[#C4B5FD] hover:bg-[#A78BFA]/15 whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-oni-mod/45 text-oni-mod-soft hover:bg-oni-mod/15 whitespace-nowrap"
                     >
                       <Crosshair className="w-3 h-3" />
                       <span>以此重构新图</span>
@@ -2894,7 +2939,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => setFocusBreadcrumb([])}
-                    className="px-1.5 py-0.5 text-[#7B8AA3] hover:text-white"
+                    className="px-1.5 py-0.5 text-oni-text-subtle hover:text-oni-text-strong"
                   >
                     清空轨迹
                   </button>
@@ -2905,9 +2950,9 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             {/* Canvas Body (relative wrapper so floating legend & controls stay cleanly positioned) */}
             <div className={isCanvasFullscreen ? 'relative flex-1 min-h-0' : 'relative'}>
             {/* Floating Legend */}
-            <div className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-3 px-2.5 py-1.5 rounded bg-[#14181F]/92 border border-[#2C3545] text-[11px]">
+            <div className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-3 px-2.5 py-1.5 rounded bg-oni-bg/92 border border-oni-border text-[11px]">
               {(Object.keys(NODE_STYLE) as WikiNodeType[]).map((t) => (
-                <span key={t} className="inline-flex items-center gap-1 text-[#CBD5E1]">
+                <span key={t} className="inline-flex items-center gap-1 text-oni-text-body">
                   <span
                     className="w-2 h-2 rounded-xs inline-block"
                     style={{ backgroundColor: NODE_STYLE[t].border }}
@@ -2915,30 +2960,30 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   {NODE_STYLE[t].label}
                 </span>
               ))}
-              <span className="inline-flex items-center gap-1 text-[#F472B6] border-l border-[#2C3545] pl-2.5">
-                <span className="w-3 border-t border-dashed border-[#F472B6] inline-block" />
+              <span className="inline-flex items-center gap-1 text-oni-mod border-l border-oni-border pl-2.5">
+                <span className="w-3 border-t border-dashed border-oni-mod inline-block" />
                 变种演化
               </span>
             </div>
 
             {!isCanvasFullscreen && (
-              <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded bg-[#14181F]/92 border border-[#2C3545] p-1">
+              <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded bg-oni-bg/92 border border-oni-border p-1">
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.14).toFixed(2))))}
                   aria-label="放大导图"
-                  className="p-1 text-[#94A3B8] hover:text-white"
+                  className="p-1 text-oni-text-muted hover:text-oni-text-strong"
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
                 </button>
-                <span className="px-1.5 font-mono text-[11px] text-[#CBD5E1] tabular-nums">
+                <span className="px-1.5 font-mono text-[11px] text-oni-text-body tabular-nums">
                   {Math.round(zoom * 100)}%
                 </span>
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(0.25, Number((z - 0.14).toFixed(2))))}
                   aria-label="缩小导图"
-                  className="p-1 text-[#94A3B8] hover:text-white"
+                  className="p-1 text-oni-text-muted hover:text-oni-text-strong"
                 >
                   <ZoomOut className="w-3.5 h-3.5" />
                 </button>
@@ -2946,7 +2991,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   type="button"
                   onClick={handleFitToView}
                   title="自动缩放适配全图"
-                  className="p-1 text-[#94A3B8] hover:text-[#00D2FF] border-l border-[#2C3545] ml-0.5 pl-1.5"
+                  className="p-1 text-oni-text-muted hover:text-oni-oxygen border-l border-oni-border ml-0.5 pl-1.5"
                 >
                   <Scan className="w-3.5 h-3.5" />
                 </button>
@@ -2957,7 +3002,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     setPan({ x: 0, y: 0 });
                   }}
                   title="重置视角"
-                  className="p-1 text-[#94A3B8] hover:text-white"
+                  className="p-1 text-oni-text-muted hover:text-oni-text-strong"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -2965,10 +3010,10 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   type="button"
                   onClick={() => setShowSidePanel((v) => !v)}
                   title={showSidePanel ? '隐藏计算面板（导图全宽）' : '展开计算面板'}
-                  className={`p-1 border-l border-[#2C3545] ml-0.5 pl-1.5 transition-colors ${
+                  className={`p-1 border-l border-oni-border ml-0.5 pl-1.5 transition-colors ${
                     showSidePanel
-                      ? 'text-[#94A3B8] hover:text-white'
-                      : 'text-[#00E676] hover:text-[#33EB91]'
+                      ? 'text-oni-text-muted hover:text-oni-text-strong'
+                      : 'text-oni-bio hover:text-oni-bio-hover'
                   }`}
                 >
                   {showSidePanel ? (
@@ -2981,7 +3026,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   type="button"
                   onClick={handleToggleCanvasFullscreen}
                   title="全屏展示关系导图"
-                  className="p-1 text-[#C4B5FD] hover:text-white border-l border-[#2C3545] ml-0.5 pl-1.5"
+                  className="p-1 text-oni-mod-soft hover:text-oni-text-strong border-l border-oni-border ml-0.5 pl-1.5"
                 >
                   <Expand className="w-3.5 h-3.5" />
                 </button>
@@ -3012,7 +3057,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   <path
                     d="M 28 0 L 0 0 0 28"
                     fill="none"
-                    stroke="#1C2330"
+                    stroke="var(--oni-graph-grid)"
                     strokeWidth="1"
                   />
                 </pattern>
@@ -3025,7 +3070,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#00E676" />
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--oni-bio)" />
                 </marker>
                 <marker
                   id="arrow-cyan"
@@ -3036,7 +3081,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#00D2FF" />
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--oni-oxygen)" />
                 </marker>
                 <marker
                   id="arrow-purple"
@@ -3047,7 +3092,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#A78BFA" />
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--oni-mod)" />
                 </marker>
                 <marker
                   id="arrow-pink"
@@ -3058,7 +3103,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F472B6" />
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--oni-mod)" />
                 </marker>
               </defs>
 
@@ -3205,12 +3250,12 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                           width={w}
                           height={h}
                           rx={6}
-                          fill="#1B212C"
+                          fill="var(--oni-surface)"
                           stroke={
                             isSelected || isRatioTarget
-                              ? '#FFFFFF'
+                              ? 'var(--oni-text-strong)'
                               : wbCount !== undefined
-                                ? '#00E676'
+                                ? 'var(--oni-bio)'
                                 : st.border
                           }
                           strokeWidth={isSelected || isRatioTarget || wbCount !== undefined ? 2.1 : 1.2}
@@ -3240,13 +3285,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               width={55}
                               height={15}
                               rx={3}
-                              fill="#00E676"
+                              fill="var(--oni-bio)"
                             />
                             <text
                               x={27.5}
                               y={11}
                               textAnchor="middle"
-                              fill="#0B1117"
+                              fill="var(--oni-on-accent)"
                               fontSize="9.5"
                               fontWeight="700"
                               fontFamily="JetBrains Mono, monospace"
@@ -3261,13 +3306,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                 width={53}
                                 height={15}
                                 rx={3}
-                                fill="#FFD600"
+                                fill="var(--oni-power)"
                               />
                               <text
                                 x={26.5}
                                 y={11}
                                 textAnchor="middle"
-                                fill="#0B1117"
+                                fill="var(--oni-on-accent)"
                                 fontSize="9.5"
                                 fontWeight="700"
                                 fontFamily="JetBrains Mono, monospace"
@@ -3281,7 +3326,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         <text
                           x={9}
                           y={40}
-                          fill="#FFFFFF"
+                          fill="var(--oni-text-strong)"
                           fontSize="12.5"
                           fontWeight="600"
                           fontFamily="sans-serif"
@@ -3291,7 +3336,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         <text
                           x={9}
                           y={56}
-                          fill="#8A99B2"
+                          fill="var(--oni-text-muted)"
                           fontSize="10"
                           fontFamily="JetBrains Mono, monospace"
                         >
@@ -3310,13 +3355,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               y1={GRAPH_BASE_H}
                               x2={w - 6}
                               y2={GRAPH_BASE_H}
-                              stroke="#263040"
+                              stroke="var(--oni-border)"
                               strokeWidth={1}
                             />
                             <text
                               x={9}
                               y={GRAPH_BASE_H + 15.5}
-                              fill="#94A3B8"
+                              fill="var(--oni-text-muted)"
                               fontSize="9.5"
                               fontFamily="sans-serif"
                             >
@@ -3342,19 +3387,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                   width={tag.tw}
                                   height={16}
                                   rx={2}
-                                  fill="#F59E0B"
-                                  fillOpacity={0.1}
-                                  stroke="#F59E0B"
-                                  strokeOpacity={0.35}
+                                  fill="var(--oni-power)"
+                                  fillOpacity={0.12}
+                                  stroke="var(--oni-power)"
+                                  strokeOpacity={0.4}
                                   strokeWidth={0.75}
                                 />
                                 <text
                                   x={tag.tw / 2}
                                   y={11.5}
                                   textAnchor="middle"
-                                  fill="#FCD34D"
+                                  fill="var(--oni-power)"
                                   fontSize="9.5"
-                                  fontWeight="500"
+                                  fontWeight="600"
                                   fontFamily="sans-serif"
                                 >
                                   {tag.label}
@@ -3366,7 +3411,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                 x={w - 8}
                                 y={GRAPH_BASE_H + 15}
                                 textAnchor="end"
-                                fill="#7B8AA3"
+                                fill="var(--oni-text-subtle)"
                                 fontSize="9"
                                 fontFamily="JetBrains Mono, monospace"
                               >
@@ -3384,13 +3429,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               y1={portRowY}
                               x2={w - 6}
                               y2={portRowY}
-                              stroke="#263040"
+                              stroke="var(--oni-border)"
                               strokeWidth={1}
                             />
                             <text
                               x={9}
                               y={portRowY + 14.5}
-                              fill="#64748B"
+                              fill="var(--oni-text-subtle)"
                               fontSize="9.5"
                               fontFamily="sans-serif"
                             >
@@ -3416,19 +3461,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                   width={tag.tw}
                                   height={15}
                                   rx={2}
-                                  fill="#0EA5E9"
-                                  fillOpacity={0.1}
-                                  stroke="#38BDF8"
-                                  strokeOpacity={0.32}
+                                  fill="var(--oni-oxygen)"
+                                  fillOpacity={0.12}
+                                  stroke="var(--oni-oxygen)"
+                                  strokeOpacity={0.38}
                                   strokeWidth={0.75}
                                 />
                                 <text
                                   x={tag.tw / 2}
                                   y={10.5}
                                   textAnchor="middle"
-                                  fill="#7DD3FC"
+                                  fill="var(--oni-oxygen)"
                                   fontSize="9.2"
-                                  fontWeight="500"
+                                  fontWeight="600"
                                   fontFamily="sans-serif"
                                 >
                                   {tag.label}
@@ -3440,7 +3485,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                 x={w - 8}
                                 y={portRowY + 14}
                                 textAnchor="end"
-                                fill="#64748B"
+                                fill="var(--oni-text-subtle)"
                                 fontSize="9"
                                 fontFamily="JetBrains Mono, monospace"
                               >
@@ -3476,15 +3521,15 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               width={34}
                               height={18}
                               rx={4}
-                              fill="#0F172A"
-                              stroke={upCount > 0 ? '#00D2FF' : '#475569'}
+                              fill="var(--oni-surface)"
+                              stroke={upCount > 0 ? 'var(--oni-oxygen)' : 'var(--oni-border-strong)'}
                               strokeWidth={1.1}
                             />
                             <text
                               x={17}
                               y={12.5}
                               textAnchor="middle"
-                              fill={upCount > 0 ? '#00D2FF' : '#94A3B8'}
+                              fill={upCount > 0 ? 'var(--oni-oxygen)' : 'var(--oni-text-muted)'}
                               fontSize="9.5"
                               fontWeight="700"
                               fontFamily="JetBrains Mono, monospace"
@@ -3520,15 +3565,15 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               width={34}
                               height={18}
                               rx={4}
-                              fill="#0F172A"
-                              stroke={downCount > 0 ? '#00E676' : '#475569'}
+                              fill="var(--oni-surface)"
+                              stroke={downCount > 0 ? 'var(--oni-bio)' : 'var(--oni-border-strong)'}
                               strokeWidth={1.1}
                             />
                             <text
                               x={17}
                               y={12.5}
                               textAnchor="middle"
-                              fill={downCount > 0 ? '#00E676' : '#94A3B8'}
+                              fill={downCount > 0 ? 'var(--oni-bio)' : 'var(--oni-text-muted)'}
                               fontSize="9.5"
                               fontWeight="700"
                               fontFamily="JetBrains Mono, monospace"
@@ -3559,16 +3604,16 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                           width={lbl.w}
                           height={lbl.h}
                           rx={4}
-                          fill="#0D1118"
+                          fill="var(--oni-surface)"
                           fillOpacity={0.97}
-                          stroke={lbl.highlighted ? lbl.color : '#334155'}
+                          stroke={lbl.highlighted ? lbl.color : 'var(--oni-border-strong)'}
                           strokeWidth={lbl.highlighted ? 1.4 : 0.9}
                         />
                         {isTwoLines ? (
                           <text
                             x={0}
                             textAnchor="middle"
-                            fill={lbl.highlighted ? '#FFFFFF' : '#E2E8F0'}
+                            fill={lbl.highlighted ? 'var(--oni-text-strong)' : 'var(--oni-text-body)'}
                             fontSize="10"
                             fontWeight={lbl.highlighted ? '600' : '500'}
                             fontFamily="'JetBrains Mono', ui-monospace, 'PingFang SC', 'Microsoft YaHei', sans-serif"
@@ -3585,7 +3630,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                             x={0}
                             y={3.5}
                             textAnchor="middle"
-                            fill={lbl.highlighted ? '#FFFFFF' : '#E2E8F0'}
+                            fill={lbl.highlighted ? 'var(--oni-text-strong)' : 'var(--oni-text-body)'}
                             fontSize="10.2"
                             fontWeight={lbl.highlighted ? '600' : '500'}
                             fontFamily="'JetBrains Mono', ui-monospace, 'PingFang SC', 'Microsoft YaHei', sans-serif"
@@ -3603,7 +3648,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             </div>
 
             {/* Footer Status Bar (In Fullscreen: also includes selected node quick actions!) */}
-            <div className="shrink-0 px-3 py-2 border-t border-[#2C3545] bg-[#14181F] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7B8AA3]">
+            <div className="shrink-0 px-3 py-2 border-t border-oni-border bg-oni-bg flex flex-wrap items-center justify-between gap-2 text-[11px] text-oni-text-subtle">
               {isCanvasFullscreen && selectedNode ? (
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <span
@@ -3612,15 +3657,15 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   >
                     [{NODE_STYLE[selectedNode.type].label}]
                   </span>
-                  <span className="font-bold text-white shrink-0">{selectedNode.label}</span>
-                  <span className="font-mono text-[#8A99B2] shrink-0">
+                  <span className="font-bold text-oni-text-strong shrink-0">{selectedNode.label}</span>
+                  <span className="font-mono text-oni-text-muted shrink-0">
                     上游 {selectedIncoming.length} · 下游 {selectedOutgoing.length}
                   </span>
                   {selectedNode.type !== 'material' && (
                     <button
                       type="button"
                       onClick={() => handleAddNodeToWorkbench(selectedNode)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#00E676] text-[#0B1117] font-bold"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-oni-bio text-oni-on-accent font-bold"
                     >
                       <Plus className="w-3 h-3" />
                       <span>加入模块</span>
@@ -3629,7 +3674,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => handleReRootMindMap(selectedNode.id)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#A78BFA]/60 bg-[#A78BFA]/15 text-[#C4B5FD] hover:bg-[#A78BFA]/25 font-medium"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-oni-mod/60 bg-oni-mod/15 text-oni-mod-soft hover:bg-oni-mod/25 font-medium"
                   >
                     <Crosshair className="w-3 h-3" />
                     <span>以此为中心</span>
@@ -3637,38 +3682,38 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDeepTraceNode(selectedNode, 4, 'both')}
-                    className="px-2 py-0.5 rounded border border-[#00D2FF]/50 bg-[#00D2FF]/10 text-[#00D2FF] hover:bg-[#00D2FF]/20 font-medium"
+                    className="px-2 py-0.5 rounded border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 font-medium"
                   >
                     深挖 4跳链路
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDeepTraceNode(selectedNode, 5, 'upstream')}
-                    className="px-2 py-0.5 rounded border border-[#2C3545] bg-[#0D1118] text-[#CBD5E1] hover:text-white font-medium"
+                    className="px-2 py-0.5 rounded border border-oni-border bg-oni-bg-deep text-oni-text-body hover:text-oni-text-strong font-medium"
                   >
                     溯源上游 ←
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDeepTraceNode(selectedNode, 5, 'downstream')}
-                    className="px-2 py-0.5 rounded border border-[#2C3545] bg-[#0D1118] text-[#CBD5E1] hover:text-white font-medium"
+                    className="px-2 py-0.5 rounded border border-oni-border bg-oni-bg-deep text-oni-text-body hover:text-oni-text-strong font-medium"
                   >
                     推演下游 →
                   </button>
                 </div>
               ) : (
                 <span>
-                  点击卡片左右 <strong className="text-[#00D2FF]">◀+N</strong> /{' '}
-                  <strong className="text-[#00E676]">+M▶</strong> 逐层展开 · 点击{' '}
-                  <strong className="text-[#FCD34D]">副产</strong> /{' '}
-                  <strong className="text-[#7DD3FC]">入</strong> 标签联动探查用途与其他来源 · 点击空白取消聚焦
+                  点击卡片左右 <strong className="text-oni-oxygen">◀+N</strong> /{' '}
+                  <strong className="text-oni-bio">+M▶</strong> 逐层展开 · 点击{' '}
+                  <strong className="text-oni-power">副产</strong> /{' '}
+                  <strong className="text-oni-oxygen">入</strong> 标签联动探查用途与其他来源 · 点击空白取消聚焦
                 </span>
               )}
               <span className="inline-flex items-center gap-2 font-mono tabular-nums">
                 {mindMapNotice ? (
-                  <span className="text-[#00D2FF] font-sans font-semibold">{mindMapNotice}</span>
+                  <span className="text-oni-oxygen font-sans font-semibold">{mindMapNotice}</span>
                 ) : workbenchAddedToast ? (
-                  <span className="text-[#00E676] font-sans font-semibold">{workbenchAddedToast}</span>
+                  <span className="text-oni-bio font-sans font-semibold">{workbenchAddedToast}</span>
                 ) : (
                   `当前显示 ${visibleGraph.nodes.length} 节点 · ${visibleGraph.edges.length} 连线`
                 )}
@@ -3676,7 +3721,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowSidePanel(true)}
-                    className="font-sans px-2 py-0.5 rounded border border-[#00E676]/50 bg-[#00E676]/10 text-[#00E676] hover:bg-[#00E676]/20 text-[11px] font-medium"
+                    className="font-sans px-2 py-0.5 rounded border border-oni-bio/50 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/20 text-[11px] font-medium"
                   >
                     展开计算面板 ({workbenchEntries.length})
                   </button>
@@ -3687,9 +3732,9 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
           {/* Code Export Drawer (Mermaid / DOT) */}
           {exportFormat !== 'none' && (
-            <div className="rounded-md border border-[#2C3545] bg-[#1E242E] p-3 space-y-2">
+            <div className="rounded-md border border-oni-border bg-oni-surface p-3 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-white">
+                <span className="text-xs font-semibold text-oni-text-strong">
                   {exportFormat === 'mermaid'
                     ? 'Mermaid 关系导图源码（可直接粘贴至 Obsidian / Notion / GitHub）'
                     : 'Graphviz DOT 外置导图源码'}
@@ -3697,7 +3742,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyExport}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#00D2FF] text-[#0B1117] text-xs font-semibold"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-oni-oxygen text-oni-on-accent text-xs font-semibold"
                 >
                   {copiedFlag ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedFlag ? '已复制' : '复制代码'}</span>
@@ -3707,14 +3752,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                 readOnly
                 value={exportText}
                 rows={7}
-                className="w-full rounded border border-[#2C3545] bg-[#14181F] p-2.5 font-mono text-[11px] text-[#CBD5E1] focus:outline-none"
+                className="w-full rounded border border-oni-border bg-oni-bg p-2.5 font-mono text-[11px] text-oni-text-body focus:outline-none"
               />
             </div>
           )}
 
           {/* Selected Node Quick Inspector */}
           {selectedNode && (
-            <section className="rounded-md border border-[#2C3545] bg-[#1E242E] p-4 space-y-3">
+            <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -3724,13 +3769,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     >
                       {NODE_STYLE[selectedNode.type].label}
                     </span>
-                    <span className="text-sm font-bold text-white">{selectedNode.label}</span>
-                    <span className="text-xs font-mono text-[#7B8AA3]">
+                    <span className="text-sm font-bold text-oni-text-strong">{selectedNode.label}</span>
+                    <span className="text-xs font-mono text-oni-text-subtle">
                       {selectedNode.enLabel}
                     </span>
                   </div>
                   {selectedNode.wikiNote && (
-                    <p className="text-xs text-[#94A3B8] mt-1 leading-relaxed">
+                    <p className="text-xs text-oni-text-muted mt-1 leading-relaxed">
                       {selectedNode.wikiNote}
                     </p>
                   )}
@@ -3741,7 +3786,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     <button
                       type="button"
                       onClick={() => handleAddNodeToWorkbench(selectedNode)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#00E676] hover:bg-[#33EB91] text-[#0B1117] text-[11px] font-bold whitespace-nowrap transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-oni-bio hover:bg-oni-bio-hover text-oni-on-accent text-[11px] font-bold whitespace-nowrap transition-colors"
                     >
                       <Plus className="w-3 h-3" />
                       <span>
@@ -3754,7 +3799,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => handleReRootMindMap(selectedNode.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#A78BFA]/60 bg-[#A78BFA]/15 text-[#C4B5FD] hover:bg-[#A78BFA]/25 text-[11px] font-medium whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-oni-mod/60 bg-oni-mod/15 text-oni-mod-soft hover:bg-oni-mod/25 text-[11px] font-medium whitespace-nowrap"
                     title="以该节点为中心生成全新思维导图（同时展示其用途与其他来源）"
                   >
                     <Crosshair className="w-3 h-3" />
@@ -3763,7 +3808,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDeepTraceNode(selectedNode, 4, 'both')}
-                    className="px-2.5 py-1 rounded border border-[#2C3545] bg-[#14181F] text-[#CBD5E1] hover:text-white text-[11px] font-medium whitespace-nowrap"
+                    className="px-2.5 py-1 rounded border border-oni-border bg-oni-bg text-oni-text-body hover:text-oni-text-strong text-[11px] font-medium whitespace-nowrap"
                     title="以该节点为中心展开 4 跳（2级深链）全库关联导图"
                   >
                     深挖链路 (4跳)
@@ -3771,14 +3816,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSetAsDesignerTarget(selectedNode, 'upstream')}
-                    className="px-2.5 py-1 rounded border border-[#00D2FF]/50 bg-[#00D2FF]/10 text-[#00D2FF] hover:bg-[#00D2FF]/20 text-[11px] font-medium whitespace-nowrap"
+                    className="px-2.5 py-1 rounded border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-[11px] font-medium whitespace-nowrap"
                   >
                     我要产出它
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSetAsDesignerTarget(selectedNode, 'downstream')}
-                    className="px-2.5 py-1 rounded border border-[#00E676]/50 bg-[#00E676]/10 text-[#00E676] hover:bg-[#00E676]/20 text-[11px] font-medium whitespace-nowrap"
+                    className="px-2.5 py-1 rounded border border-oni-bio/50 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/20 text-[11px] font-medium whitespace-nowrap"
                   >
                     我有它做输入
                   </button>
@@ -3787,7 +3832,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       href={selectedNode.wikiUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#2C3545] text-[11px] text-[#94A3B8] hover:text-white whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border text-[11px] text-oni-text-muted hover:text-oni-text-strong whitespace-nowrap"
                     >
                       <span>Wiki</span>
                       <ExternalLink className="w-3 h-3" />
@@ -3796,13 +3841,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-2 border-t border-[#2C3545]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-2 border-t border-oni-border">
                 <div>
-                  <div className="text-[11px] font-semibold text-[#00D2FF] mb-1.5">
+                  <div className="text-[11px] font-semibold text-oni-oxygen mb-1.5">
                     上游来源 / 消耗原料 ({selectedIncoming.length})
                   </div>
                   {selectedIncoming.length === 0 ? (
-                    <div className="text-[#64748B]">原始开采 / 自然资源 / 起点源头</div>
+                    <div className="text-oni-text-subtle">原始开采 / 自然资源 / 起点源头</div>
                   ) : (
                     <ul className="space-y-1 font-mono tabular-nums max-h-28 overflow-y-auto pr-1">
                       {selectedIncoming.map((e) => {
@@ -3810,7 +3855,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         return (
                           <li
                             key={e.id}
-                            className="flex items-center justify-between gap-2 text-[#CBD5E1]"
+                            className="flex items-center justify-between gap-2 text-oni-text-body"
                           >
                             <button
                               type="button"
@@ -3833,11 +3878,11 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                   ? '点击在导图中展开该物质并探查其用途与其他来源'
                                   : '点击聚焦并展开该节点'
                               }
-                              className="font-sans text-left hover:text-[#00D2FF] truncate"
+                              className="font-sans text-left hover:text-oni-oxygen truncate"
                             >
                               {src?.label || e.source}
                             </button>
-                            <span className="text-[#00D2FF] shrink-0">
+                            <span className="text-oni-oxygen shrink-0">
                               {e.note || formatRate(e.ratePerCycle, e.materialId, timeUnit)}
                             </span>
                           </li>
@@ -3848,11 +3893,11 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                 </div>
 
                 <div>
-                  <div className="text-[11px] font-semibold text-[#00E676] mb-1.5">
+                  <div className="text-[11px] font-semibold text-oni-bio mb-1.5">
                     下游去向 / 可转化产物 ({selectedOutgoing.length})
                   </div>
                   {selectedOutgoing.length === 0 ? (
-                    <div className="text-[#64748B]">终端产品 / 建筑材料</div>
+                    <div className="text-oni-text-subtle">终端产品 / 建筑材料</div>
                   ) : (
                     <ul className="space-y-1 font-mono tabular-nums max-h-28 overflow-y-auto pr-1">
                       {selectedOutgoing.map((e) => {
@@ -3860,7 +3905,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         return (
                           <li
                             key={e.id}
-                            className="flex items-center justify-between gap-2 text-[#CBD5E1]"
+                            className="flex items-center justify-between gap-2 text-oni-text-body"
                           >
                             <button
                               type="button"
@@ -3883,11 +3928,11 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                   ? '点击在导图中展开该产物/副产物并探查其用途与其他来源'
                                   : '点击聚焦并展开该节点'
                               }
-                              className="font-sans text-left hover:text-[#00E676] truncate"
+                              className="font-sans text-left hover:text-oni-bio truncate"
                             >
                               {tgt?.label || e.target}
                             </button>
-                            <span className="text-[#00E676] shrink-0">
+                            <span className="text-oni-bio shrink-0">
                               {e.note || formatRate(e.ratePerCycle, e.materialId, timeUnit)}
                             </span>
                           </li>
@@ -3906,18 +3951,18 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         <section
           className={`${
             panelDock === 'right' ? 'xl:col-span-5' : ''
-          } rounded-md border border-[#2C3545] bg-[#1E242E] p-4 space-y-4`}
+          } rounded-md border border-oni-border bg-oni-surface p-4 space-y-4`}
         >
           {/* Top 2-Mode Switch + Dock / Hide Controls */}
           <div className="flex items-center gap-1.5">
-            <div className="flex-1 grid grid-cols-2 gap-1.5 rounded border border-[#2C3545] bg-[#14181F] p-1">
+            <div className="flex-1 grid grid-cols-2 gap-1.5 rounded border border-oni-border bg-oni-bg p-1">
               <button
                 type="button"
                 onClick={() => setRightPanelMode('workbench')}
                 className={`px-2.5 py-2 rounded-xs text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${
                   rightPanelMode === 'workbench'
-                    ? 'bg-[#00E676]/20 text-[#00E676]'
-                    : 'text-[#8A99B2] hover:text-white'
+                    ? 'bg-oni-bio/20 text-oni-bio'
+                    : 'text-oni-text-muted hover:text-oni-text-strong'
                 }`}
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -3928,8 +3973,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                 onClick={() => setRightPanelMode('solver')}
                 className={`px-2.5 py-2 rounded-xs text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${
                   rightPanelMode === 'solver'
-                    ? 'bg-[#FFD600]/20 text-[#FFD600]'
-                    : 'text-[#8A99B2] hover:text-white'
+                    ? 'bg-oni-power/20 text-oni-power'
+                    : 'text-oni-text-muted hover:text-oni-text-strong'
                 }`}
               >
                 <Calculator className="w-3.5 h-3.5" />
@@ -3940,7 +3985,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
               type="button"
               onClick={() => setPanelDock((d) => (d === 'right' ? 'bottom' : 'right'))}
               title={panelDock === 'right' ? '切换到底部显示（宽屏全宽看导图）' : '切换到右侧并排显示'}
-              className="hidden xl:inline-flex items-center justify-center p-2 rounded border border-[#2C3545] bg-[#14181F] text-[#94A3B8] hover:text-white hover:border-[#00D2FF]/60 transition-colors shrink-0"
+              className="hidden xl:inline-flex items-center justify-center p-2 rounded border border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong hover:border-oni-oxygen/60 transition-colors shrink-0"
             >
               {panelDock === 'right' ? (
                 <PanelBottom className="w-4 h-4" />
@@ -3952,7 +3997,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
               type="button"
               onClick={() => setShowSidePanel(false)}
               title="隐藏计算面板（导图全宽展开）"
-              className="inline-flex items-center justify-center p-2 rounded border border-[#2C3545] bg-[#14181F] text-[#94A3B8] hover:text-white hover:border-[#FF4B4B]/60 transition-colors shrink-0"
+              className="inline-flex items-center justify-center p-2 rounded border border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong hover:border-oni-heat/60 transition-colors shrink-0"
             >
               <PanelRightClose className="w-4 h-4" />
             </button>
@@ -3962,13 +4007,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
           {rightPanelMode === 'workbench' && (
             <div className="space-y-3.5">
               {/* Saved Custom Module Switcher + New Blank + Inline Rename & Domain */}
-              <div className="rounded border border-[#2C3545] bg-[#14181F] p-2.5 space-y-2">
+              <div className="rounded border border-oni-border bg-oni-bg p-2.5 space-y-2">
                 <div className="flex items-center gap-1.5">
                   <select
                     value={activeCustomModule.id}
                     onChange={(e) => onSelectCustomModule(e.target.value)}
                     aria-label="切换正在编辑的自定义模块"
-                    className="flex-1 min-w-0 rounded border border-[#2C3545] bg-[#1E242E] px-2 py-1 text-xs font-medium text-white focus:outline-none focus:border-[#00E676]"
+                    className="flex-1 min-w-0 rounded border border-oni-border bg-oni-surface px-2 py-1 text-xs font-medium text-oni-text-strong focus:outline-none focus:border-oni-bio"
                   >
                     {customModules.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -3979,7 +4024,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => handleCreateNewBlankModule()}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#00E676] hover:bg-[#33EB91] text-[#0B1117] text-[11px] font-bold whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-oni-bio hover:bg-oni-bio-hover text-oni-on-accent text-[11px] font-bold whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3 h-3" />
                     新建空白
@@ -3988,7 +4033,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     type="button"
                     onClick={() => onOpenPlannerForModule(activeCustomModule.id)}
                     title="打开完整自定义模块工作台"
-                    className="px-2 py-1 rounded border border-[#2C3545] text-[11px] text-[#00D2FF] hover:border-[#00D2FF] whitespace-nowrap shrink-0"
+                    className="px-2 py-1 rounded border border-oni-border text-[11px] text-oni-oxygen hover:border-oni-oxygen whitespace-nowrap shrink-0"
                   >
                     工作台 →
                   </button>
@@ -4003,7 +4048,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     }
                     placeholder="给你的模块起个名字..."
                     aria-label="自定义模块名称"
-                    className="flex-1 min-w-0 rounded border border-[#2C3545] bg-[#1E242E] px-2 py-1 text-xs font-semibold text-white focus:outline-none focus:border-[#00E676]"
+                    className="flex-1 min-w-0 rounded border border-oni-border bg-oni-surface px-2 py-1 text-xs font-semibold text-oni-text-strong focus:outline-none focus:border-oni-bio"
                   />
                   {workbenchEntries.length > 0 && (
                     <button
@@ -4018,7 +4063,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                           extraBom: [],
                         }))
                       }
-                      className="text-[11px] text-[#8A99B2] hover:text-[#FF4B4B] whitespace-nowrap shrink-0"
+                      className="text-[11px] text-oni-text-muted hover:text-oni-heat whitespace-nowrap shrink-0"
                     >
                       清空单元
                     </button>
@@ -4041,28 +4086,28 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         }
                         className={`px-2 py-0.5 rounded border text-[10px] transition-colors ${
                           activeCustomModule.domain === dom.id
-                            ? 'bg-[#1E242E] font-semibold'
-                            : 'border-[#2C3545] bg-[#14181F] text-[#8A99B2] hover:text-white'
+                            ? 'bg-oni-surface font-semibold'
+                            : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
                         }`}
                       >
                         {dom.label}
                       </button>
                     ))}
                   </div>
-                  <span className="text-[10px] text-[#00E676]">已自动保存</span>
+                  <span className="text-[10px] text-oni-bio">已自动保存</span>
                 </div>
               </div>
 
               {/* Quick Add Any Building / Thermal Phase / Critter / Plant / Geyser */}
-              <div className="rounded border border-[#2C3545] bg-[#14181F] p-2.5 space-y-2">
+              <div className="rounded border border-oni-border bg-oni-bg p-2.5 space-y-2">
                 <div className="flex items-center gap-2">
-                  <Search className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                  <Search className="w-3.5 h-3.5 text-oni-text-subtle shrink-0" />
                   <input
                     type="text"
                     value={workbenchAddSearch}
                     onChange={(e) => setWorkbenchAddSearch(e.target.value)}
                     placeholder="搜索并添加建筑/热力相变/动物/植物/间歇泉（或在左侧导图直接双击节点）..."
-                    className="w-full bg-transparent text-xs text-white placeholder-[#64748B] focus:outline-none"
+                    className="w-full bg-transparent text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none"
                   />
                 </div>
                 <div className="flex items-center gap-2">
@@ -4074,7 +4119,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     }
                     onChange={(e) => setWorkbenchAddNodeId(e.target.value)}
                     aria-label="选择要加入模块的节点"
-                    className="flex-1 min-w-0 rounded border border-[#2C3545] bg-[#1E242E] px-2 py-1.5 text-xs text-white focus:outline-none focus:border-[#00E676]"
+                    className="flex-1 min-w-0 rounded border border-oni-border bg-oni-surface px-2 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-bio"
                   >
                     {workbenchConverterNodes.map((n) => (
                       <option key={n.id} value={n.id}>
@@ -4093,7 +4138,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       const node = targetId ? nodeMap.get(targetId) : null;
                       if (node) handleAddNodeToWorkbench(node);
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#00E676] hover:bg-[#33EB91] text-[#0B1117] text-xs font-bold whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-oni-bio hover:bg-oni-bio-hover text-oni-on-accent text-xs font-bold whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     加入
@@ -4103,16 +4148,16 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
               {/* Active Workbench Units List */}
               {workbenchEntries.length === 0 ? (
-                <div className="rounded border border-dashed border-[#2C3545] bg-[#14181F]/60 py-8 px-4 text-center text-xs text-[#7B8AA3] leading-relaxed">
-                  当前模块「<strong className="text-white">{activeCustomModule.name}</strong>」为空。请在左侧关系导图<strong>双击任意机器、热力相变工艺、动物、植物或间歇泉</strong>，或使用上方搜索栏自由组合你的专属模块！
+                <div className="rounded border border-dashed border-oni-border bg-oni-bg/60 py-8 px-4 text-center text-xs text-oni-text-subtle leading-relaxed">
+                  当前模块「<strong className="text-oni-text-strong">{activeCustomModule.name}</strong>」为空。请在左侧关系导图<strong>双击任意机器、热力相变工艺、动物、植物或间歇泉</strong>，或使用上方搜索栏自由组合你的专属模块！
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <div className="divide-y divide-[#2C3545] rounded border border-[#2C3545] bg-[#14181F] max-h-64 overflow-y-auto">
+                  <div className="divide-y divide-oni-border rounded border border-oni-border bg-oni-bg max-h-64 overflow-y-auto">
                     {workbenchEntries.map((e) => {
                       const node = nodeMap.get(e.nodeId);
                       const st = NODE_STYLE[e.nodeType];
-                      const bld = e.nodeType === 'building' ? BUILDING_MAP[e.nodeId.replace(/^bld:/, '')] : null;
+                      const bld = e.nodeType === 'building' ? activeBuildingMap[e.nodeId.replace(/^bld:/, '')] : null;
                       const crt = e.nodeType === 'critter' ? CRITTER_MAP[e.nodeId.replace(/^crt:/, '')] : null;
                       const plt = e.nodeType === 'plant' ? WIKI_PLANT_MAP[e.nodeId.replace(/^plt:/, '')] : null;
                       const geySpec = e.nodeType === 'geyser' ? GEYSER_MAP[e.nodeId.replace(/^gey:/, '')] : null;
@@ -4137,7 +4182,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                             <button
                               type="button"
                               onClick={() => setSelectedNodeId(e.nodeId)}
-                              className="flex items-center gap-1.5 min-w-0 text-left hover:text-[#00D2FF]"
+                              className="flex items-center gap-1.5 min-w-0 text-left hover:text-oni-oxygen"
                             >
                               <span
                                 className="w-2 h-2 rounded-xs shrink-0 mt-0.5"
@@ -4146,7 +4191,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               {entityDisplay ? (
                                 <EntityLabel display={entityDisplay} size="sm" />
                               ) : (
-                                <span className="font-medium text-white truncate">
+                                <span className="font-medium text-oni-text-strong truncate">
                                   {node?.label || e.nodeId}
                                 </span>
                               )}
@@ -4163,16 +4208,16 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                     count: Math.max(0.1, Number(ev.target.value) || 1),
                                   })
                                 }
-                                className="w-12 rounded border border-[#2C3545] bg-[#1E242E] px-1.5 py-0.5 font-mono text-[11px] text-white tabular-nums"
+                                className="w-12 rounded border border-oni-border bg-oni-surface px-1.5 py-0.5 font-mono text-[11px] text-oni-text-strong tabular-nums"
                               />
-                              <span className="text-[11px] text-[#7B8AA3]">
+                              <span className="text-[11px] text-oni-text-subtle">
                                 {node?.unitLabel || '个'}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => handleRemoveWorkbenchEntry(e)}
                                 aria-label="移除单元"
-                                className="p-0.5 text-[#64748B] hover:text-[#FF4B4B]"
+                                className="p-0.5 text-oni-text-subtle hover:text-oni-heat"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -4183,42 +4228,111 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                           <div className="flex flex-wrap items-center gap-1.5 pl-3.5 text-[10px]">
                             {e.nodeType === 'building' && bld && (() => {
                               const bDetail = workbenchAnalysis.buildingDetails[e.uid];
+                              const isLogisticsAuto = Boolean(
+                                bld.logisticsSpec &&
+                                  ['pump', 'loader', 'sweeper', 'filter', 'shutoff', 'cooling'].includes(
+                                    bld.logisticsSpec.role,
+                                  ),
+                              );
+                              const isSupplyAutoCapable = !bld.logisticsSpec && bld.inputs.length > 0;
+                              const canAutoDuty = isLogisticsAuto || isSupplyAutoCapable;
+                              const fmtPct = (v: number) =>
+                                v <= 0.05 ? '0' : v < 10 ? Number(v.toFixed(1)).toString() : Math.round(v).toString();
+                              const limMatName = bDetail?.limitingMaterialId
+                                ? MATERIAL_MAP[bDetail.limitingMaterialId]?.name || bDetail.limitingMaterialId
+                                : null;
+                              const recipeGroup = getBuildingRecipeGroupInfo(bld.id, enabledDlcs);
                               return (
                                 <>
+                                  {recipeGroup && (
+                                    <select
+                                      aria-label={`${recipeGroup.machineName} 配方切换`}
+                                      value={bld.id}
+                                      onChange={(ev) =>
+                                        handleUpdateWorkbenchEntry(e, {
+                                          nodeId: `bld:${ev.target.value}`,
+                                        })
+                                      }
+                                      className="rounded border border-oni-border bg-oni-surface px-1.5 py-0.5 text-oni-text-body max-w-[190px]"
+                                    >
+                                      {recipeGroup.options.map((opt) => (
+                                        <option key={opt.buildingId} value={opt.buildingId}>
+                                          {opt.recipeLabel}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  )}
+                                  {canAutoDuty && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleUpdateWorkbenchEntry(e, {
+                                          autoDutyFromFlow: !e.autoDutyFromFlow,
+                                        })
+                                      }
+                                      title={
+                                        isLogisticsAuto
+                                          ? '按模块介质流量自动推算使用率'
+                                          : '按模块内已有原料产出自动计算运行效率'
+                                      }
+                                      className={`px-1.5 py-0.5 rounded border font-mono whitespace-nowrap ${
+                                        e.autoDutyFromFlow
+                                          ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
+                                          : isSupplyAutoCapable &&
+                                              bDetail?.flowSuggestedDutyPct !== null &&
+                                              bDetail?.flowSuggestedDutyPct !== undefined
+                                            ? 'border-oni-oxygen/50 text-oni-oxygen hover:bg-oni-oxygen/10'
+                                            : 'border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                                      }`}
+                                    >
+                                      {e.autoDutyFromFlow
+                                        ? '自动%'
+                                        : isSupplyAutoCapable &&
+                                            bDetail?.flowSuggestedDutyPct !== null &&
+                                            bDetail?.flowSuggestedDutyPct !== undefined
+                                          ? `按产出${fmtPct(Math.min(100, bDetail.flowSuggestedDutyPct))}%`
+                                          : '手动%'}
+                                    </button>
+                                  )}
                                   {bDetail?.autoDutyActive ? (
-                                    <span className="font-mono text-[#00D2FF]">
-                                      自动使用率 {Math.round(bDetail.effectiveDutyPct)}% (波动{' '}
-                                      {bDetail.dutyRangePct[0]}%~{bDetail.dutyRangePct[1]}%)
+                                    <span className="font-mono text-oni-oxygen">
+                                      {bDetail.autoDutyMode === 'supply'
+                                        ? limMatName
+                                          ? `按${limMatName} ${fmtPct(bDetail.effectiveDutyPct)}%`
+                                          : '无内供 0%'
+                                        : `自动 ${fmtPct(bDetail.effectiveDutyPct)}% (${bDetail.dutyRangePct[0]}%~${bDetail.dutyRangePct[1]}%)`}
                                     </span>
                                   ) : (
                                     <>
-                                      <span className="text-[#7B8AA3]">开工率</span>
+                                      <span className="text-oni-text-subtle">开工率</span>
                                       <input
                                         type="number"
-                                        min={5}
+                                        min={0}
                                         max={100}
                                         step={5}
                                         value={e.uptimePercent ?? 100}
                                         onChange={(ev) =>
                                           handleUpdateWorkbenchEntry(e, {
                                             uptimePercent: Math.max(
-                                              5,
-                                              Math.min(100, Number(ev.target.value) || 100),
+                                              0,
+                                              Math.min(100, Number(ev.target.value) || 0),
                                             ),
                                           })
                                         }
-                                        className="w-11 rounded border border-[#2C3545] bg-[#1E242E] px-1 py-0.5 font-mono text-white tabular-nums"
+                                        className="w-11 rounded border border-oni-border bg-oni-surface px-1 py-0.5 font-mono text-oni-text-strong tabular-nums"
                                       />
-                                      <span className="text-[#7B8AA3]">%</span>
+                                      <span className="text-oni-text-subtle">%</span>
                                     </>
                                   )}
                                   {bDetail && bld.powerW > 0 && (
-                                    <span className="font-mono text-[#FFD600] tabular-nums">
+                                    <span className="font-mono text-oni-power tabular-nums">
                                       均 {Math.round(bDetail.avgPowerW)}W / 峰 {Math.round(bDetail.peakPowerW)}W
                                     </span>
                                   )}
                                   {bDetail?.overloaded && (
-                                    <span className="font-mono text-[#FF4B4B]">⚠运力不足</span>
+                                    <span className="font-mono text-oni-heat">
+                                      ⚠{bDetail.autoDutyMode === 'supply' ? '产能不足' : '运力不足'}
+                                    </span>
                                   )}
                                   {bld.supportCategory && SUPPORT_TOOLS[bld.supportCategory] && (
                                     <button
@@ -4230,8 +4344,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                       }
                                       className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border ${
                                         e.supportEnabled
-                                          ? 'border-[#00E676] bg-[#00E676]/15 text-[#00E676]'
-                                          : 'border-[#2C3545] text-[#8A99B2]'
+                                          ? 'border-oni-bio bg-oni-bio/15 text-oni-bio'
+                                          : 'border-oni-border text-oni-text-muted'
                                       }`}
                                     >
                                       <Wrench className="w-2.5 h-2.5" />
@@ -4257,7 +4371,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                     onChange={(ev) =>
                                       handleUpdateWorkbenchEntry(e, { dietId: ev.target.value })
                                     }
-                                    className="rounded border border-[#2C3545] bg-[#1E242E] px-1.5 py-0.5 text-[#CBD5E1] max-w-[160px]"
+                                    className="rounded border border-oni-border bg-oni-surface px-1.5 py-0.5 text-oni-text-body max-w-[160px]"
                                   >
                                     {crt.diets.map((d) => (
                                       <option key={d.id} value={d.id}>
@@ -4274,8 +4388,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                     }
                                     className={`px-1.5 py-0.5 rounded border ${
                                       (e.tameHappy ?? true)
-                                        ? 'border-[#00E676]/60 bg-[#00E676]/15 text-[#00E676]'
-                                        : 'border-[#2C3545] text-[#8A99B2]'
+                                        ? 'border-oni-bio/60 bg-oni-bio/15 text-oni-bio'
+                                        : 'border-oni-border text-oni-text-muted'
                                     }`}
                                   >
                                     {(e.tameHappy ?? true) ? '驯化快乐' : '野生25%'}
@@ -4290,14 +4404,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                       }
                                       className={`px-1.5 py-0.5 rounded border ${
                                         (e.aquaticGroomed ?? true)
-                                          ? 'border-[#00D2FF]/60 bg-[#00D2FF]/15 text-[#00D2FF]'
-                                          : 'border-[#2C3545] text-[#8A99B2]'
+                                          ? 'border-oni-oxygen/60 bg-oni-oxygen/15 text-oni-oxygen'
+                                          : 'border-oni-border text-oni-text-muted'
                                       }`}
                                     >
                                       {(e.aquaticGroomed ?? true) ? '水生梳理' : '未梳理'}
                                     </button>
                                   )}
-                                  <span className="font-mono text-[#7B8AA3] tabular-nums">
+                                  <span className="font-mono text-oni-text-subtle tabular-nums">
                                     {cMetrics.totalTilesNeeded}格 ·{' '}
                                     {cMetrics.eggIntervalCycles !== null
                                       ? `每${cMetrics.eggIntervalCycles.toFixed(1)}周期/枚`
@@ -4315,8 +4429,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                 }
                                 className={`px-1.5 py-0.5 rounded border ${
                                   e.plantWild
-                                    ? 'border-[#FFD600]/60 bg-[#FFD600]/15 text-[#FFD600]'
-                                    : 'border-[#2DD4BF]/60 bg-[#2DD4BF]/15 text-[#2DD4BF]'
+                                    ? 'border-oni-power/60 bg-oni-power/15 text-oni-power'
+                                    : 'border-oni-teal/60 bg-oni-teal/15 text-oni-teal'
                                 }`}
                               >
                                 {e.plantWild ? '野生种植 (0肥 · 25%产)' : '培育种植 (100%产)'}
@@ -4332,7 +4446,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                       geotunerCount: Number(ev.target.value),
                                     })
                                   }
-                                  className="rounded border border-[#FFD600]/50 bg-[#1E242E] px-1.5 py-0.5 font-mono text-[#FFD600]"
+                                  className="rounded border border-oni-power/50 bg-oni-surface px-1.5 py-0.5 font-mono text-oni-power"
                                 >
                                   {[0, 1, 2, 3, 4, 5].map((n) => (
                                     <option key={n} value={n}>
@@ -4348,23 +4462,23 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                         fissureStageMode: ev.target.value as FissureStageMode,
                                       })
                                     }
-                                    className="rounded border border-[#00E676]/50 bg-[#1E242E] px-1.5 py-0.5 text-[#00E676]"
+                                    className="rounded border border-oni-bio/50 bg-oni-surface px-1.5 py-0.5 text-oni-bio"
                                   >
                                     <option value="dual_cycle">两段完整循环</option>
                                     <option value="gas_only">仅第1段天然气</option>
                                     <option value="drill_sulfur_only">仅第2段钻破产硫</option>
                                   </select>
                                 )}
-                                <span className="font-mono text-[#FF4B4B]">
+                                <span className="font-mono text-oni-heat">
                                   {geyMetrics.tunedTempC}°C
                                 </span>
                                 {geyMetrics.overallKgPerCycle > 0 && (
-                                  <span className="font-mono text-[#00E676]">
+                                  <span className="font-mono text-oni-bio">
                                     +{formatRate(geyMetrics.overallKgPerCycle, geySpec.outputMaterialId, timeUnit)}
                                   </span>
                                 )}
                                 {geyMetrics.secondaryOutputMaterialId && geyMetrics.secondaryOutputKgPerCycle > 0 && (
-                                  <span className="font-mono text-[#FFD600]">
+                                  <span className="font-mono text-oni-power">
                                     +钻破{MATERIAL_MAP[geyMetrics.secondaryOutputMaterialId]?.name}{' '}
                                     {formatRate(geyMetrics.secondaryOutputKgPerCycle, geyMetrics.secondaryOutputMaterialId, timeUnit)}
                                   </span>
@@ -4379,17 +4493,17 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
                   {/* Power Envelope & Heat Summary */}
                   <div className="grid grid-cols-2 gap-2.5">
-                    <div className="rounded border border-[#2C3545] bg-[#14181F] px-3 py-2">
-                      <div className="text-[11px] text-[#7B8AA3]">平均净电力与耗电范围</div>
+                    <div className="rounded border border-oni-border bg-oni-bg px-3 py-2">
+                      <div className="text-[11px] text-oni-text-subtle">平均净电力与耗电范围</div>
                       <div
                         className={`font-mono text-sm font-bold tabular-nums mt-0.5 ${
-                          workbenchAnalysis.netPowerW >= 0 ? 'text-[#FFD600]' : 'text-[#FF4B4B]'
+                          workbenchAnalysis.netPowerW >= 0 ? 'text-oni-power' : 'text-oni-heat'
                         }`}
                       >
                         {workbenchAnalysis.netPowerW >= 0 ? '+' : ''}
                         {Math.round(workbenchAnalysis.netPowerW).toLocaleString('en-US')} W
                       </div>
-                      <div className="text-[10px] font-mono text-[#94A3B8] tabular-nums mt-0.5">
+                      <div className="text-[10px] font-mono text-oni-text-muted tabular-nums mt-0.5">
                         耗电 {Math.round(workbenchAnalysis.powerConsumedMinW)}~
                         {Math.round(workbenchAnalysis.powerConsumedPeakW)}W ·{' '}
                         <span style={{ color: workbenchAnalysis.wireTier.color }}>
@@ -4397,14 +4511,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         </span>
                       </div>
                     </div>
-                    <div className="rounded border border-[#2C3545] bg-[#14181F] px-3 py-2">
-                      <div className="text-[11px] text-[#7B8AA3]">模块净热量</div>
-                      <div className="font-mono text-sm font-bold tabular-nums text-white mt-0.5">
+                    <div className="rounded border border-oni-border bg-oni-bg px-3 py-2">
+                      <div className="text-[11px] text-oni-text-subtle">模块净热量</div>
+                      <div className="font-mono text-sm font-bold tabular-nums text-oni-text-strong mt-0.5">
                         {workbenchAnalysis.netHeatKdtu >= 0 ? '+' : ''}
                         {workbenchAnalysis.netHeatKdtu.toFixed(1)} kDTU/s
                       </div>
                       {workbenchAnalysis.netHeatKdtu > 10 && (
-                        <div className="text-[10px] font-mono text-[#94A3B8] tabular-nums mt-0.5">
+                        <div className="text-[10px] font-mono text-oni-text-muted tabular-nums mt-0.5">
                           约需水冷机 {Math.min(100, (workbenchAnalysis.netHeatKdtu / 585.06) * 100).toFixed(0)}% 使用率
                         </div>
                       )}
@@ -4413,107 +4527,127 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
                   {/* Compact Logistics Estimator (Gas/Liquid Pumps, Conveyor Loader, Auto-Sweeper) */}
                   {workbenchAnalysis.logistics.channels.some((c) => c.status !== 'not_needed') && (
-                    <div className="rounded border border-[#00D2FF]/35 bg-[#14181F] p-2.5 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="text-[11px] font-semibold text-[#00D2FF] flex items-center gap-1.5">
-                          <Truck className="w-3.5 h-3.5" />
+                    <div className="rounded border border-oni-oxygen/35 bg-oni-bg p-2.5 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-[11px] font-semibold text-oni-oxygen flex items-center gap-1.5 min-w-0 flex-wrap">
+                          <Truck className="w-3.5 h-3.5 shrink-0" />
                           <span>配套传输预估（使用率 · 耗电范围）</span>
+                          {hideTransportPanel && (
+                            <span className="text-[10px] font-normal font-mono text-oni-text-muted tabular-nums">
+                              · 已隐藏 · 均{Math.round(workbenchAnalysis.logistics.totalWithRecAvgConsumedW)}W / 峰{Math.round(workbenchAnalysis.logistics.totalWithRecPeakConsumedW)}W
+                            </span>
+                          )}
                         </div>
-                        {workbenchAnalysis.logistics.hasMissingOrUnderpowered && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {!hideTransportPanel && workbenchAnalysis.logistics.hasMissingOrUnderpowered && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const missing = buildMissingLogisticsEntries(workbenchAnalysis);
+                                if (missing.length === 0) return;
+                                patchActiveCustomModule((cur) => {
+                                  const nextBuildings = [...cur.buildings];
+                                  for (const m of missing) {
+                                    const idx = nextBuildings.findIndex(
+                                      (b) => b.buildingId === m.buildingId,
+                                    );
+                                    if (idx >= 0) {
+                                      nextBuildings[idx] = {
+                                        ...nextBuildings[idx],
+                                        count: nextBuildings[idx].count + m.count,
+                                        autoDutyFromFlow: true,
+                                      };
+                                    } else {
+                                      nextBuildings.push(m);
+                                    }
+                                  }
+                                  return { ...cur, buildings: nextBuildings };
+                                });
+                                setWorkbenchAddedToast('已自动补齐推荐气泵/水泵/运载清扫设备');
+                                setTimeout(() => setWorkbenchAddedToast(null), 1800);
+                              }}
+                              className="px-2 py-0.5 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover text-[10px] font-bold text-oni-on-accent whitespace-nowrap"
+                            >
+                              + 一键补齐传输
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => {
-                              const missing = buildMissingLogisticsEntries(workbenchAnalysis);
-                              if (missing.length === 0) return;
-                              patchActiveCustomModule((cur) => {
-                                const nextBuildings = [...cur.buildings];
-                                for (const m of missing) {
-                                  const idx = nextBuildings.findIndex(
-                                    (b) => b.buildingId === m.buildingId,
-                                  );
-                                  if (idx >= 0) {
-                                    nextBuildings[idx] = {
-                                      ...nextBuildings[idx],
-                                      count: nextBuildings[idx].count + m.count,
-                                      autoDutyFromFlow: true,
-                                    };
-                                  } else {
-                                    nextBuildings.push(m);
-                                  }
-                                }
-                                return { ...cur, buildings: nextBuildings };
-                              });
-                              setWorkbenchAddedToast('已自动补齐推荐气泵/水泵/运载清扫设备');
-                              setTimeout(() => setWorkbenchAddedToast(null), 1800);
-                            }}
-                            className="px-2 py-0.5 rounded bg-[#00D2FF] hover:bg-[#33DBFF] text-[10px] font-bold text-[#0B1117] whitespace-nowrap"
+                            onClick={() => setHideTransportPanel((v) => !v)}
+                            title={hideTransportPanel ? '展开配套传输预估' : '隐藏配套传输预估'}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-oni-border bg-oni-surface text-[10px] text-oni-text-muted hover:text-oni-text-strong whitespace-nowrap"
                           >
-                            + 一键补齐传输
+                            {hideTransportPanel ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                            <span>{hideTransportPanel ? '展开' : '隐藏'}</span>
                           </button>
-                        )}
-                      </div>
-
-                      <div className="space-y-1 text-[10px] font-mono tabular-nums">
-                        {workbenchAnalysis.logistics.channels
-                          .filter((c) => c.status !== 'not_needed')
-                          .map((ch) => {
-                            const recBld = BUILDING_MAP[ch.recommendedBuildingId];
-                            return (
-                              <div
-                                key={ch.id}
-                                className="flex flex-wrap items-center justify-between gap-1 text-[#CBD5E1]"
-                              >
-                                <span className="font-sans">
-                                  {ch.recommendedCount}× {recBld?.name}
-                                  <span
-                                    className="ml-1 font-mono"
-                                    style={{
-                                      color:
-                                        ch.status === 'ok'
-                                          ? '#00E676'
-                                          : ch.status === 'underpowered'
-                                            ? '#FF4B4B'
-                                            : '#FFD600',
-                                    }}
-                                  >
-                                    ({ch.status === 'ok' ? '已配' : ch.status === 'underpowered' ? '不足' : '未配'})
-                                  </span>
-                                </span>
-                                <span className="text-[#94A3B8]">
-                                  使用率 <strong className="text-white">{ch.estimatedDutyPct.toFixed(0)}%</strong> ·{' '}
-                                  <strong className="text-[#FFD600]">均{Math.round(ch.avgPowerW)}W</strong> (0~
-                                  {Math.round(ch.peakPowerW)}W)
-                                </span>
-                              </div>
-                            );
-                          })}
-                      </div>
-
-                      {workbenchAnalysis.logistics.hasMissingOrUnderpowered && (
-                        <div className="text-[10px] font-mono text-[#FFD600] border-t border-[#2C3545] pt-1.5 tabular-nums">
-                          含推荐传输总耗电：均 {Math.round(workbenchAnalysis.logistics.totalWithRecAvgConsumedW)}W · 峰{' '}
-                          {Math.round(workbenchAnalysis.logistics.totalWithRecPeakConsumedW)}W
                         </div>
+                      </div>
+
+                      {!hideTransportPanel && (
+                        <>
+                          <div className="space-y-1 text-[10px] font-mono tabular-nums">
+                            {workbenchAnalysis.logistics.channels
+                              .filter((c) => c.status !== 'not_needed')
+                              .map((ch) => {
+                                const recBld = activeBuildingMap[ch.recommendedBuildingId];
+                                return (
+                                  <div
+                                    key={ch.id}
+                                    className="flex flex-wrap items-center justify-between gap-1 text-oni-text-body"
+                                  >
+                                    <span className="font-sans">
+                                      {ch.recommendedCount}× {recBld?.name}
+                                      <span
+                                        className="ml-1 font-mono"
+                                        style={{
+                                          color:
+                                            ch.status === 'ok'
+                                              ? '#00E676'
+                                              : ch.status === 'underpowered'
+                                                ? '#FF4B4B'
+                                                : '#FFD600',
+                                        }}
+                                      >
+                                        ({ch.status === 'ok' ? '已配' : ch.status === 'underpowered' ? '不足' : '未配'})
+                                      </span>
+                                    </span>
+                                    <span className="text-oni-text-muted">
+                                      使用率 <strong className="text-oni-text-strong">{ch.estimatedDutyPct.toFixed(0)}%</strong> ·{' '}
+                                      <strong className="text-oni-power">均{Math.round(ch.avgPowerW)}W</strong> (0~
+                                      {Math.round(ch.peakPowerW)}W)
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                          </div>
+
+                          {workbenchAnalysis.logistics.hasMissingOrUnderpowered && (
+                            <div className="text-[10px] font-mono text-oni-power border-t border-oni-border pt-1.5 tabular-nums">
+                              含推荐传输总耗电：均 {Math.round(workbenchAnalysis.logistics.totalWithRecAvgConsumedW)}W · 峰{' '}
+                              {Math.round(workbenchAnalysis.logistics.totalWithRecPeakConsumedW)}W
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                   )}
 
                   {/* Net External Inputs vs Net External Outputs */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div className="rounded border border-[#FF4B4B]/30 bg-[#14181F] p-2.5">
-                      <div className="text-[11px] font-semibold text-[#FF4B4B] mb-1.5">
+                    <div className="rounded border border-oni-heat/30 bg-oni-bg p-2.5">
+                      <div className="text-[11px] font-semibold text-oni-heat mb-1.5">
                         模块净输入需求 ({workbenchAnalysis.netInputs.length})
                       </div>
                       {workbenchAnalysis.netInputs.length === 0 ? (
-                        <div className="text-[11px] text-[#00E676]">零外部原料输入（完全自循环）</div>
+                        <div className="text-[11px] text-oni-bio">零外部原料输入（完全自循环）</div>
                       ) : (
                         <div className="space-y-1 font-mono text-[11px] tabular-nums max-h-36 overflow-y-auto">
                           {workbenchAnalysis.netInputs.map((f) => (
                             <div key={f.materialId} className="flex items-center justify-between gap-2">
-                              <span className="font-sans text-[#CBD5E1] truncate">
+                              <span className="font-sans text-oni-text-body truncate">
                                 {MATERIAL_MAP[f.materialId]?.name || f.materialId}
                               </span>
-                              <span className="text-[#FF4B4B] shrink-0">
+                              <span className="text-oni-heat shrink-0">
                                 {formatRate(f.net, f.materialId, timeUnit, true)}
                               </span>
                             </div>
@@ -4522,20 +4656,20 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       )}
                     </div>
 
-                    <div className="rounded border border-[#00E676]/30 bg-[#14181F] p-2.5">
-                      <div className="text-[11px] font-semibold text-[#00E676] mb-1.5">
+                    <div className="rounded border border-oni-bio/30 bg-oni-bg p-2.5">
+                      <div className="text-[11px] font-semibold text-oni-bio mb-1.5">
                         模块最终净产出 ({workbenchAnalysis.netOutputs.length})
                       </div>
                       {workbenchAnalysis.netOutputs.length === 0 ? (
-                        <div className="text-[11px] text-[#7B8AA3]">暂无净盈余产出</div>
+                        <div className="text-[11px] text-oni-text-subtle">暂无净盈余产出</div>
                       ) : (
                         <div className="space-y-1 font-mono text-[11px] tabular-nums max-h-36 overflow-y-auto">
                           {workbenchAnalysis.netOutputs.map((f) => (
                             <div key={f.materialId} className="flex items-center justify-between gap-2">
-                              <span className="font-sans text-[#CBD5E1] truncate">
+                              <span className="font-sans text-oni-text-body truncate">
                                 {MATERIAL_MAP[f.materialId]?.name || f.materialId}
                               </span>
-                              <span className="text-[#00E676] shrink-0">
+                              <span className="text-oni-bio shrink-0">
                                 {formatRate(f.net, f.materialId, timeUnit, true)}
                               </span>
                             </div>
@@ -4547,15 +4681,15 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
                   {/* Internal Self-Consumed Intermediates */}
                   {workbenchAnalysis.internalFlows.length > 0 && (
-                    <div className="rounded border border-[#00D2FF]/30 bg-[#14181F] p-2.5 space-y-1">
-                      <div className="text-[11px] font-semibold text-[#00D2FF]">
+                    <div className="rounded border border-oni-oxygen/30 bg-oni-bg p-2.5 space-y-1">
+                      <div className="text-[11px] font-semibold text-oni-oxygen">
                         模块内部自消化 / 相变流转 ({workbenchAnalysis.internalFlows.length})
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums">
                         {workbenchAnalysis.internalFlows.map((f) => (
-                          <span key={f.materialId} className="text-[#94A3B8]">
+                          <span key={f.materialId} className="text-oni-text-muted">
                             {MATERIAL_MAP[f.materialId]?.name || f.materialId}{' '}
-                            <strong className="text-[#00D2FF]">
+                            <strong className="text-oni-oxygen">
                               ⇄ {formatRate(f.internalUsed, f.materialId, timeUnit)}
                             </strong>
                           </span>
@@ -4566,16 +4700,16 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
                   {/* Construction BOM */}
                   {workbenchAnalysis.bom.length > 0 && (
-                    <div className="rounded border border-[#2C3545] bg-[#14181F] p-2.5 space-y-1.5">
-                      <div className="text-[11px] font-semibold text-[#CBD5E1] flex items-center gap-1.5">
-                        <Package className="w-3.5 h-3.5 text-[#00D2FF]" />
+                    <div className="rounded border border-oni-border bg-oni-bg p-2.5 space-y-1.5">
+                      <div className="text-[11px] font-semibold text-oni-text-body flex items-center gap-1.5">
+                        <Package className="w-3.5 h-3.5 text-oni-oxygen" />
                         <span>机器建造材料总计 (BOM)</span>
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums">
                         {workbenchAnalysis.bom.map((b) => (
-                          <span key={b.materialId} className="text-[#94A3B8]">
+                          <span key={b.materialId} className="text-oni-text-muted">
                             {MATERIAL_MAP[b.materialId]?.name || b.materialId}{' '}
-                            <strong className="text-white">{formatMassShort(b.amountKg)}</strong>
+                            <strong className="text-oni-text-strong">{formatMassShort(b.amountKg)}</strong>
                           </span>
                         ))}
                       </div>
@@ -4591,14 +4725,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         setPan({ x: 0, y: 0 });
                         setZoom(0.9);
                       }}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-[#00E676]/50 bg-[#00E676]/10 hover:bg-[#00E676]/20 text-xs font-semibold text-[#00E676] transition-colors"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-oni-bio/50 bg-oni-bio/10 hover:bg-oni-bio/20 text-xs font-semibold text-oni-bio transition-colors"
                     >
                       <span>在左侧导图聚焦此模块</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleSyncWorkbenchToColony}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-[#00D2FF] hover:bg-[#33DBFF] text-xs font-semibold text-[#0B1117] transition-colors"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent transition-colors"
                     >
                       {syncedToColony ? (
                         <>
@@ -4623,17 +4757,17 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Calculator className="w-4 h-4 text-[#FFD600]" />
-                  <h2 className="text-sm font-semibold text-white">双向自动配比反推</h2>
+                  <Calculator className="w-4 h-4 text-oni-power" />
+                  <h2 className="text-sm font-semibold text-oni-text-strong">双向自动配比反推</h2>
                 </div>
-                <div className="inline-flex items-center rounded border border-[#2C3545] bg-[#14181F] p-0.5 text-[11px]">
+                <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-[11px]">
                   <button
                     type="button"
                     onClick={() => setRatioScope('full')}
                     className={`px-2 py-0.5 rounded-xs transition-colors ${
                       ratioScope === 'full'
-                        ? 'bg-[#00D2FF]/20 text-[#00D2FF]'
-                        : 'text-[#8A99B2] hover:text-white'
+                        ? 'bg-oni-oxygen/20 text-oni-oxygen'
+                        : 'text-oni-text-muted hover:text-oni-text-strong'
                     }`}
                   >
                     全 Wiki 自动寻路
@@ -4643,8 +4777,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     onClick={() => setRatioScope('subgraph')}
                     className={`px-2 py-0.5 rounded-xs transition-colors ${
                       ratioScope === 'subgraph'
-                        ? 'bg-[#00D2FF]/20 text-[#00D2FF]'
-                        : 'text-[#8A99B2] hover:text-white'
+                        ? 'bg-oni-oxygen/20 text-oni-oxygen'
+                        : 'text-oni-text-muted hover:text-oni-text-strong'
                     }`}
                   >
                     仅当前导图内
@@ -4662,15 +4796,15 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   }}
                   className={`rounded border px-3 py-2 text-left transition-colors ${
                     ratioDirection === 'upstream'
-                      ? 'border-[#00D2FF] bg-[#00D2FF]/12 text-white'
-                      : 'border-[#2C3545] bg-[#14181F] text-[#94A3B8] hover:text-white'
+                      ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-text-strong'
+                      : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                 >
                   <div className="text-xs font-semibold flex items-center gap-1.5">
-                    <ArrowLeftRight className="w-3.5 h-3.5 text-[#00D2FF]" />
+                    <ArrowLeftRight className="w-3.5 h-3.5 text-oni-oxygen" />
                     <span>逆向设计：我要产出</span>
                   </div>
-                  <div className="text-[10px] text-[#8A99B2] mt-0.5">
+                  <div className="text-[10px] text-oni-text-muted mt-0.5">
                     定目标产量 → 反推原料、相变/机器/动物/植物
                   </div>
                 </button>
@@ -4683,24 +4817,24 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   }}
                   className={`rounded border px-3 py-2 text-left transition-colors ${
                     ratioDirection === 'downstream'
-                      ? 'border-[#00E676] bg-[#00E676]/12 text-white'
-                      : 'border-[#2C3545] bg-[#14181F] text-[#94A3B8] hover:text-white'
+                      ? 'border-oni-bio bg-oni-bio/12 text-oni-text-strong'
+                      : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                 >
                   <div className="text-xs font-semibold flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-[#00E676]" />
+                    <Layers className="w-3.5 h-3.5 text-oni-bio" />
                     <span>正向设计：我有输入</span>
                   </div>
-                  <div className="text-[10px] text-[#8A99B2] mt-0.5">
+                  <div className="text-[10px] text-oni-text-muted mt-0.5">
                     定原料或间歇泉 → 推演能造什么与最终产出
                   </div>
                 </button>
               </div>
 
               {/* Target Node Picker + Amount */}
-              <div className="space-y-2.5 rounded border border-[#2C3545] bg-[#14181F] p-3">
+              <div className="space-y-2.5 rounded border border-oni-border bg-oni-bg p-3">
                 <div className="flex items-center gap-2">
-                  <Search className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                  <Search className="w-3.5 h-3.5 text-oni-text-subtle shrink-0" />
                   <input
                     type="text"
                     value={targetFilterText}
@@ -4710,13 +4844,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         ? '快速筛选目标产物（如 精钢、天然气、盐、导热质、煤炭）...'
                         : '快速筛选已有原料或间歇泉（如 盐水泉、原油、石油、铁火山）...'
                     }
-                    className="w-full bg-transparent text-xs text-white placeholder-[#64748B] focus:outline-none"
+                    className="w-full bg-transparent text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                   <div className="sm:col-span-7">
-                    <label className="block text-[11px] text-[#8A99B2] mb-1">
+                    <label className="block text-[11px] text-oni-text-muted mb-1">
                       {ratioDirection === 'upstream' ? '想要得到的目标产物 / 设备' : '手头已有的原料 / 间歇泉'}
                     </label>
                     <select
@@ -4731,7 +4865,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                           setRatioTargetAmount(1);
                         }
                       }}
-                      className="w-full rounded border border-[#2C3545] bg-[#1E242E] px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#00D2FF]"
+                      className="w-full rounded border border-oni-border bg-oni-surface px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
                     >
                       {selectableTargets.map((n) => (
                         <option key={n.id} value={n.id}>
@@ -4742,7 +4876,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   </div>
 
                   <div className="sm:col-span-5">
-                    <label className="block text-[11px] text-[#8A99B2] mb-1">
+                    <label className="block text-[11px] text-oni-text-muted mb-1">
                       {targetIsMaterial ? '目标量 (kg或单位/周期)' : `数量 (${selectedTargetNode?.unitLabel || '个'})`}
                     </label>
                     <input
@@ -4753,14 +4887,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       onChange={(e) =>
                         setRatioTargetAmount(Math.max(0.1, Number(e.target.value) || 0.1))
                       }
-                      className="w-full rounded border border-[#2C3545] bg-[#1E242E] px-2.5 py-1.5 font-mono text-xs text-white tabular-nums focus:outline-none focus:border-[#00D2FF]"
+                      className="w-full rounded border border-oni-border bg-oni-surface px-2.5 py-1.5 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
                     />
                   </div>
                 </div>
 
                 {/* Quick Presets for Common Module Designs */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-                  <span className="text-[#64748B]">快捷示例：</span>
+                  <span className="text-oni-text-subtle">快捷示例：</span>
                   {[
                     { label: '炼精钢 1.5t', id: 'mat:steel', amt: 1500, dir: 'upstream' as const },
                     { label: '高硫气裂解天然气', id: 'mat:natural_gas', amt: 400, dir: 'upstream' as const },
@@ -4779,7 +4913,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         setRouteOverrides({});
                         setSelectedNodeId(q.id);
                       }}
-                      className="px-2 py-0.5 rounded border border-[#2C3545] bg-[#1E242E] text-[#CBD5E1] hover:border-[#00D2FF] hover:text-white transition-colors"
+                      className="px-2 py-0.5 rounded border border-oni-border bg-oni-surface text-oni-text-body hover:border-oni-oxygen hover:text-oni-text-strong transition-colors"
                     >
                       {q.label}
                     </button>
@@ -4789,9 +4923,9 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
               {/* Route Branch Selector (Machine / Thermal Phase / Critter / Plant / Geyser) */}
               {ratioAnalysis && ratioAnalysis.branchChoices.length > 0 && (
-                <div className="rounded border border-[#2C3545] bg-[#14181F] p-3 space-y-2">
+                <div className="rounded border border-oni-border bg-oni-bg p-3 space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#00D2FF] flex items-center gap-1.5">
+                    <span className="font-semibold text-oni-oxygen flex items-center gap-1.5">
                       <GitBranch className="w-3.5 h-3.5" />
                       工艺路线切换（机器 / 热力相变 / 动物 / 植物 / 泉）
                     </span>
@@ -4799,7 +4933,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       <button
                         type="button"
                         onClick={() => setRouteOverrides({})}
-                        className="text-[11px] text-[#8A99B2] hover:text-white"
+                        className="text-[11px] text-oni-text-muted hover:text-oni-text-strong"
                       >
                         重置路线
                       </button>
@@ -4811,7 +4945,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         key={bc.materialNodeId}
                         className="flex items-center justify-between gap-2 text-xs"
                       >
-                        <span className="text-[#CBD5E1] whitespace-nowrap shrink-0">
+                        <span className="text-oni-text-body whitespace-nowrap shrink-0">
                           {bc.materialLabel}
                         </span>
                         <select
@@ -4822,7 +4956,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               [bc.materialNodeId]: e.target.value,
                             }))
                           }
-                          className="flex-1 min-w-0 max-w-[260px] rounded border border-[#2C3545] bg-[#1E242E] px-2 py-1 text-[11px] text-white focus:outline-none focus:border-[#00D2FF]"
+                          className="flex-1 min-w-0 max-w-[260px] rounded border border-oni-border bg-oni-surface px-2 py-1 text-[11px] text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
                         >
                           <option value="__RAW__">
                             {ratioDirection === 'upstream'
@@ -4845,20 +4979,20 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
               {ratioAnalysis && ratioAnalysis.stages.length > 0 ? (
                 <div className="space-y-3.5">
                   <div className="grid grid-cols-2 gap-2.5">
-                    <div className="rounded border border-[#2C3545] bg-[#14181F] px-3 py-2">
-                      <div className="text-[11px] text-[#7B8AA3]">模块净电力</div>
+                    <div className="rounded border border-oni-border bg-oni-bg px-3 py-2">
+                      <div className="text-[11px] text-oni-text-subtle">模块净电力</div>
                       <div
                         className={`font-mono text-sm font-bold tabular-nums mt-0.5 ${
-                          ratioAnalysis.netPowerW >= 0 ? 'text-[#FFD600]' : 'text-[#FF4B4B]'
+                          ratioAnalysis.netPowerW >= 0 ? 'text-oni-power' : 'text-oni-heat'
                         }`}
                       >
                         {ratioAnalysis.netPowerW >= 0 ? '+' : ''}
                         {Math.round(ratioAnalysis.netPowerW).toLocaleString('en-US')} W
                       </div>
                     </div>
-                    <div className="rounded border border-[#2C3545] bg-[#14181F] px-3 py-2">
-                      <div className="text-[11px] text-[#7B8AA3]">模块净热量</div>
-                      <div className="font-mono text-sm font-bold tabular-nums text-white mt-0.5">
+                    <div className="rounded border border-oni-border bg-oni-bg px-3 py-2">
+                      <div className="text-[11px] text-oni-text-subtle">模块净热量</div>
+                      <div className="font-mono text-sm font-bold tabular-nums text-oni-text-strong mt-0.5">
                         {ratioAnalysis.netHeatKdtu >= 0 ? '+' : ''}
                         {ratioAnalysis.netHeatKdtu.toFixed(1)} kDTU/s
                       </div>
@@ -4866,20 +5000,20 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div className="rounded border border-[#FF4B4B]/30 bg-[#14181F] p-2.5">
-                      <div className="text-[11px] font-semibold text-[#FF4B4B] mb-1.5">
+                    <div className="rounded border border-oni-heat/30 bg-oni-bg p-2.5">
+                      <div className="text-[11px] font-semibold text-oni-heat mb-1.5">
                         必须外部输入的原料 ({ratioAnalysis.rawInputs.length})
                       </div>
                       {ratioAnalysis.rawInputs.length === 0 ? (
-                        <div className="text-[11px] text-[#00E676]">全链自给自足</div>
+                        <div className="text-[11px] text-oni-bio">全链自给自足</div>
                       ) : (
                         <div className="space-y-1 font-mono text-[11px] tabular-nums max-h-32 overflow-y-auto">
                           {ratioAnalysis.rawInputs.map((f) => (
                             <div key={f.materialId} className="flex items-center justify-between gap-2">
-                              <span className="font-sans text-[#CBD5E1] truncate">
+                              <span className="font-sans text-oni-text-body truncate">
                                 {MATERIAL_MAP[f.materialId]?.name || f.materialId}
                               </span>
-                              <span className="text-[#FF4B4B] shrink-0">
+                              <span className="text-oni-heat shrink-0">
                                 -{formatRate(f.amountPerCycle, f.materialId, timeUnit)}
                               </span>
                             </div>
@@ -4888,20 +5022,20 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       )}
                     </div>
 
-                    <div className="rounded border border-[#00E676]/30 bg-[#14181F] p-2.5">
-                      <div className="text-[11px] font-semibold text-[#00E676] mb-1.5">
+                    <div className="rounded border border-oni-bio/30 bg-oni-bg p-2.5">
+                      <div className="text-[11px] font-semibold text-oni-bio mb-1.5">
                         最终净产出与副产物 ({ratioAnalysis.finalOutputs.length})
                       </div>
                       {ratioAnalysis.finalOutputs.length === 0 ? (
-                        <div className="text-[11px] text-[#7B8AA3]">无净盈余产出</div>
+                        <div className="text-[11px] text-oni-text-subtle">无净盈余产出</div>
                       ) : (
                         <div className="space-y-1 font-mono text-[11px] tabular-nums max-h-32 overflow-y-auto">
                           {ratioAnalysis.finalOutputs.map((f) => (
                             <div key={f.materialId} className="flex items-center justify-between gap-2">
-                              <span className="font-sans text-[#CBD5E1] truncate">
+                              <span className="font-sans text-oni-text-body truncate">
                                 {MATERIAL_MAP[f.materialId]?.name || f.materialId}
                               </span>
-                              <span className="text-[#00E676] shrink-0">
+                              <span className="text-oni-bio shrink-0">
                                 +{formatRate(f.amountPerCycle, f.materialId, timeUnit)}
                               </span>
                             </div>
@@ -4914,7 +5048,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   {/* Entities to Build / Ranch / Plant / Tame */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <div className="text-xs font-semibold text-white">
+                      <div className="text-xs font-semibold text-oni-text-strong">
                         需要建造 / 养殖 / 种植 / 接入的单元
                       </div>
                       <button
@@ -4924,13 +5058,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                           setPan({ x: 0, y: 0 });
                           setZoom(0.9);
                         }}
-                        className="text-[11px] text-[#00D2FF] hover:underline"
+                        className="text-[11px] text-oni-oxygen hover:underline"
                       >
                         在左侧画布聚焦此链路 →
                       </button>
                     </div>
 
-                    <div className="divide-y divide-[#2C3545] rounded border border-[#2C3545] bg-[#14181F] max-h-52 overflow-y-auto">
+                    <div className="divide-y divide-oni-border rounded border border-oni-border bg-oni-bg max-h-52 overflow-y-auto">
                       {[
                         ...groupedStages.geysers,
                         ...groupedStages.plants,
@@ -4941,7 +5075,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         return (
                           <div
                             key={st.node.id}
-                            className="px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-[#1B212C] cursor-pointer"
+                            className="px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-oni-surface-alt cursor-pointer"
                             onClick={() => setSelectedNodeId(st.node.id)}
                           >
                             <div className="min-w-0">
@@ -4950,25 +5084,25 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                   className="w-2 h-2 rounded-xs shrink-0"
                                   style={{ backgroundColor: style.border }}
                                 />
-                                <span className="font-medium text-white truncate">
+                                <span className="font-medium text-oni-text-strong truncate">
                                   {st.node.label}
                                 </span>
-                                <span className="text-[10px] text-[#7B8AA3] shrink-0">
+                                <span className="text-[10px] text-oni-text-subtle shrink-0">
                                   {style.label}
                                 </span>
                               </div>
                               {st.powerW !== 0 && (
-                                <div className="text-[10px] font-mono text-[#7B8AA3] pl-3.5 tabular-nums">
+                                <div className="text-[10px] font-mono text-oni-text-subtle pl-3.5 tabular-nums">
                                   电力 {st.powerW >= 0 ? '+' : ''}
                                   {Math.round(st.powerW)} W · 热量 {st.heatKdtu.toFixed(1)} kDTU/s
                                 </div>
                               )}
                             </div>
                             <div className="text-right font-mono tabular-nums shrink-0">
-                              <div className="text-[#FFD600] font-semibold">
+                              <div className="text-oni-power font-semibold">
                                 {st.exactCount.toFixed(2)} {st.node.unitLabel || '个'}
                               </div>
-                              <div className="text-[10px] text-[#8A99B2]">
+                              <div className="text-[10px] text-oni-text-muted">
                                 建议建 {st.ceilCount} {st.node.unitLabel || '个'}
                               </div>
                             </div>
@@ -4979,16 +5113,16 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   </div>
 
                   {ratioAnalysis.constructionBom.length > 0 && (
-                    <div className="rounded border border-[#2C3545] bg-[#14181F] p-2.5 space-y-1.5">
-                      <div className="text-[11px] font-semibold text-[#CBD5E1] flex items-center gap-1.5">
-                        <Package className="w-3.5 h-3.5 text-[#00D2FF]" />
+                    <div className="rounded border border-oni-border bg-oni-bg p-2.5 space-y-1.5">
+                      <div className="text-[11px] font-semibold text-oni-text-body flex items-center gap-1.5">
+                        <Package className="w-3.5 h-3.5 text-oni-oxygen" />
                         <span>所需机器建造材料总计 (BOM，按取整台数)</span>
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums">
                         {ratioAnalysis.constructionBom.map((b) => (
-                          <span key={b.materialId} className="text-[#94A3B8]">
+                          <span key={b.materialId} className="text-oni-text-muted">
                             {MATERIAL_MAP[b.materialId]?.name || b.materialId}{' '}
-                            <strong className="text-white">{formatMassShort(b.amountKg)}</strong>
+                            <strong className="text-oni-text-strong">{formatMassShort(b.amountKg)}</strong>
                           </span>
                         ))}
                       </div>
@@ -5000,7 +5134,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     <button
                       type="button"
                       onClick={handleLoadSolverToWorkbench}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-[#00E676]/60 bg-[#00E676]/12 hover:bg-[#00E676]/22 text-xs font-semibold text-[#00E676] transition-colors"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-oni-bio/60 bg-oni-bio/12 hover:bg-oni-bio/22 text-xs font-semibold text-oni-bio transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>将反推结果保存为新的自定义模块继续编辑 →</span>
@@ -5010,7 +5144,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       <button
                         type="button"
                         onClick={handleSyncBuildingsToColony}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-[#00D2FF] hover:bg-[#33DBFF] text-xs font-semibold text-[#0B1117] transition-colors"
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent transition-colors"
                       >
                         {syncedToColony ? (
                           <>
@@ -5028,7 +5162,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="py-8 text-center text-xs text-[#7B8AA3] border border-dashed border-[#2C3545] rounded">
+                <div className="py-8 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded">
                   当前目标在「{ratioDirection === 'upstream' ? '逆向溯源' : '正向推演'}」方向上无可用工艺链路。请尝试切换“逆向 / 正向”模式或开启“全 Wiki 自动寻路”。
                 </div>
               )}

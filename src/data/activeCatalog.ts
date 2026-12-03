@@ -1,0 +1,467 @@
+import { BUILDINGS, BUILDING_MAP } from './buildings';
+import { GEYSERS, GEYSER_MAP } from './geysers';
+import {
+  IR_BUILDINGS,
+  IR_GEYSERS,
+  IR_MATERIALS,
+  IR_PRESET_MODULES,
+  IR_VANILLA_BUILDING_OVERRIDES,
+} from './industrialRevolution';
+import { MATERIALS, MATERIAL_MAP } from './materials';
+import { PRODUCTION_MODULES } from './modules';
+import {
+  BuildingRecipe,
+  DlcId,
+  GeyserSpec,
+  MaterialItem,
+  ProductionModuleTemplate,
+} from '../types/oni';
+
+export function isIndustrialRevEnabled(enabledDlcs?: DlcId[]): boolean {
+  return Boolean(enabledDlcs && enabledDlcs.includes('industrial_rev'));
+}
+
+// Precomputed IR-enabled catalogs for zero-allocation hot paths
+const IR_MERGED_MATERIALS: MaterialItem[] = [...MATERIALS, ...IR_MATERIALS];
+const IR_MERGED_MATERIAL_MAP: Record<string, MaterialItem> = Object.fromEntries(
+  IR_MERGED_MATERIALS.map((m) => [m.id, m]),
+);
+
+const IR_MERGED_BUILDINGS: BuildingRecipe[] = [
+  ...BUILDINGS.map((b) => {
+    const override = IR_VANILLA_BUILDING_OVERRIDES[b.id];
+    if (!override) return b;
+    return {
+      ...b,
+      ...override,
+    };
+  }),
+  ...IR_BUILDINGS,
+];
+
+const IR_MERGED_BUILDING_MAP: Record<string, BuildingRecipe> = Object.fromEntries(
+  IR_MERGED_BUILDINGS.map((b) => [b.id, b]),
+);
+
+const IR_MERGED_GEYSERS: GeyserSpec[] = [...GEYSERS, ...IR_GEYSERS];
+const IR_MERGED_GEYSER_MAP: Record<string, GeyserSpec> = Object.fromEntries(
+  IR_MERGED_GEYSERS.map((g) => [g.id, g]),
+);
+
+const IR_MERGED_MODULES: ProductionModuleTemplate[] = [
+  ...PRODUCTION_MODULES,
+  ...IR_PRESET_MODULES,
+];
+
+/** Fallback universal lookups so saved modules with mod items never lose labels if mod is toggled off */
+export const ALL_MATERIAL_MAP: Record<string, MaterialItem> = IR_MERGED_MATERIAL_MAP;
+export const ALL_BUILDING_MAP: Record<string, BuildingRecipe> = IR_MERGED_BUILDING_MAP;
+export const ALL_GEYSER_MAP: Record<string, GeyserSpec> = IR_MERGED_GEYSER_MAP;
+
+export function getActiveMaterials(enabledDlcs?: DlcId[]): MaterialItem[] {
+  return isIndustrialRevEnabled(enabledDlcs) ? IR_MERGED_MATERIALS : MATERIALS;
+}
+
+export function getActiveMaterialMap(enabledDlcs?: DlcId[]): Record<string, MaterialItem> {
+  return isIndustrialRevEnabled(enabledDlcs) ? IR_MERGED_MATERIAL_MAP : MATERIAL_MAP;
+}
+
+export function getActiveBuildings(enabledDlcs?: DlcId[]): BuildingRecipe[] {
+  return isIndustrialRevEnabled(enabledDlcs) ? IR_MERGED_BUILDINGS : BUILDINGS;
+}
+
+export function getActiveBuildingMap(enabledDlcs?: DlcId[]): Record<string, BuildingRecipe> {
+  return isIndustrialRevEnabled(enabledDlcs) ? IR_MERGED_BUILDING_MAP : BUILDING_MAP;
+}
+
+export function getActiveGeysers(enabledDlcs?: DlcId[]): GeyserSpec[] {
+  return isIndustrialRevEnabled(enabledDlcs) ? IR_MERGED_GEYSERS : GEYSERS;
+}
+
+export function getActiveGeyserMap(enabledDlcs?: DlcId[]): Record<string, GeyserSpec> {
+  return isIndustrialRevEnabled(enabledDlcs) ? IR_MERGED_GEYSER_MAP : GEYSER_MAP;
+}
+
+export function getActiveProductionModules(enabledDlcs?: DlcId[]): ProductionModuleTemplate[] {
+  return isIndustrialRevEnabled(enabledDlcs) ? IR_MERGED_MODULES : PRODUCTION_MODULES;
+}
+
+export function getVanillaBuildingBaseline(buildingId: string): BuildingRecipe | undefined {
+  return BUILDING_MAP[buildingId];
+}
+
+export function getOverriddenVanillaBuildingIds(): string[] {
+  return Object.keys(IR_VANILLA_BUILDING_OVERRIDES);
+}
+
+/**
+ * Multi-recipe machine groups: buildings representing different recipes of the
+ * same physical ONI/Mod machine, enabling in-row recipe switching (just like critter diets).
+ */
+interface RawMachineGroup {
+  groupId: string;
+  machineName: string;
+  buildingIds: string[];
+}
+
+export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
+  // ---- Vanilla & Official DLCs ----
+  {
+    groupId: 'metal_refinery',
+    machineName: '金属精炼器',
+    buildingIds: [
+      'metal_refinery_steel',
+      'metal_refinery_iron',
+      'metal_refinery_copper',
+      'metal_refinery_gold',
+      'metal_refinery_aluminum',
+      'metal_refinery_cobalt',
+      'metal_refinery_tungsten',
+      'metal_refinery_nickel',
+      'ir_metal_refinery_silver',
+      'ir_metal_refinery_zinc',
+    ],
+  },
+  {
+    groupId: 'rock_crusher',
+    machineName: '碎石机',
+    buildingIds: [
+      'rock_crusher_sand',
+      'rock_crusher_lime',
+      'rock_crusher_fossil',
+      'rock_crusher_pokeshell',
+      'rock_crusher_oakshell',
+      'rock_crusher_salt',
+      'rock_crusher_cinnabar',
+      'rock_crusher_slogo',
+      'rock_crusher_glidgo',
+    ],
+  },
+  {
+    groupId: 'molecular_forge',
+    machineName: '分子熔炉',
+    buildingIds: [
+      'molecular_forge_thermium',
+      'molecular_forge_insulation',
+      'molecular_forge_super_coolant',
+      'molecular_forge_visco_gel',
+      'molecular_forge_fullerene',
+      'molecular_forge_plastium',
+    ],
+  },
+  {
+    groupId: 'kiln',
+    machineName: '窑炉',
+    buildingIds: ['kiln_carbon', 'kiln_ceramic'],
+  },
+  {
+    groupId: 'polymer_press',
+    machineName: '塑料压机',
+    buildingIds: ['polymer_press', 'polymer_press_nectar', 'polymer_press_brackwax'],
+  },
+  {
+    groupId: 'water_sieve',
+    machineName: '净水器',
+    buildingIds: ['water_sieve', 'water_sieve_regolith'],
+  },
+  {
+    groupId: 'desalinator',
+    machineName: '脱盐器',
+    buildingIds: ['desalinator', 'desalinator_brine'],
+  },
+  {
+    groupId: 'sludge_press',
+    machineName: '泥浆分离器',
+    buildingIds: ['sludge_press', 'sludge_press_polluted'],
+  },
+  {
+    groupId: 'plant_pulverizer',
+    machineName: '植物粉碎机',
+    buildingIds: [
+      'plant_pulverizer_brackene',
+      'plant_pulverizer_phyto',
+      'plant_pulverizer_latex',
+      'emulsifier_amber_resin',
+    ],
+  },
+  {
+    groupId: 'emulsifier',
+    machineName: '乳化器',
+    buildingIds: ['emulsifier_biodiesel', 'emulsifier_lubricant'],
+  },
+  {
+    groupId: 'petroleum_generator',
+    machineName: '石油发电机',
+    buildingIds: ['petroleum_generator', 'petroleum_generator_ethanol'],
+  },
+  {
+    groupId: 'microbe_musher',
+    machineName: '食物压制器',
+    buildingIds: ['microbe_musher_berry_sludge', 'microbe_musher_pemmican'],
+  },
+  {
+    groupId: 'gas_range',
+    machineName: '燃气灶',
+    buildingIds: ['gas_range', 'gas_range_frost_burger', 'gas_range_pepper_bread'],
+  },
+
+  // ---- Ronivan's Legacy - Industrial Revolution (官方 Wiki 全多配方建筑组) ----
+  {
+    groupId: 'ir_expeller_press',
+    machineName: '榨油机',
+    buildingIds: [
+      'ir_expeller_press',
+      'ir_expeller_press_nosh_bean',
+      'ir_expeller_press_pincha',
+      'ir_expeller_press_meal_lice',
+      'ir_expeller_press_balm_lily',
+      'ir_expeller_press_grubfruit',
+      'ir_expeller_press_sweatcorn',
+      'ir_expeller_press_seakomb',
+      'ir_expeller_press_plume_squash',
+      'ir_expeller_press_pikeapple',
+      'ir_expeller_press_slime',
+      'ir_expeller_press_seakomb_phyto',
+      'ir_expeller_press_amber',
+      'ir_expeller_press_gum_wood',
+    ],
+  },
+  {
+    groupId: 'ir_anaerobic_digester',
+    machineName: '厌氧分解机',
+    buildingIds: [
+      'ir_anaerobic_digester',
+      'ir_anaerobic_digester_algae',
+      'ir_anaerobic_digester_husk',
+      'ir_anaerobic_digester_meal_lice',
+      'ir_anaerobic_digester_bristle_berry',
+      'ir_anaerobic_digester_mushroom',
+      'ir_anaerobic_digester_bog_jelly',
+      'ir_anaerobic_digester_lettuce',
+      'ir_anaerobic_digester_sweatcorn',
+      'ir_anaerobic_digester_grubfruit',
+      'ir_anaerobic_digester_plume_squash',
+    ],
+  },
+  {
+    groupId: 'ir_algae_photobioreactor',
+    machineName: '藻类光合缸',
+    buildingIds: ['ir_algae_photobioreactor', 'ir_algae_photobioreactor_water'],
+  },
+  {
+    groupId: 'ir_slime_cultivator',
+    machineName: '粘液培养缸',
+    buildingIds: ['ir_slime_cultivator', 'ir_slime_cultivator_po2'],
+  },
+  {
+    groupId: 'ir_coral_cultivator',
+    machineName: '珊瑚培育池',
+    buildingIds: [
+      'ir_coral_cultivator',
+      'ir_coral_cultivator_brine',
+      'ir_coral_cultivator_chlorine',
+    ],
+  },
+  {
+    groupId: 'ir_flocculation',
+    machineName: '絮凝筛',
+    buildingIds: ['ir_toxic_slurry_processor', 'ir_flocculation_pwater'],
+  },
+  {
+    groupId: 'ir_sulfuric_acid',
+    machineName: '硫酸合成器',
+    buildingIds: ['ir_sulfuric_acid_synth', 'ir_sulfuric_acid_so2'],
+  },
+  {
+    groupId: 'ir_nitric_acid',
+    machineName: '硝酸合成器',
+    buildingIds: ['ir_nitric_acid_synth', 'ir_nitric_acid_synth_salt'],
+  },
+  {
+    groupId: 'ir_chemical_mixer',
+    machineName: '化学混合装置',
+    buildingIds: [
+      'ir_chemical_mixer_nitrate',
+      'ir_chemical_mixer_sulfuric',
+      'ir_chemical_mixer_nitric',
+      'ir_chemical_mixer_fertilizer',
+      'ir_chemical_mixer_supercoolant',
+    ],
+  },
+  {
+    groupId: 'ir_carbon_recycler',
+    machineName: '碳回收装置',
+    buildingIds: ['ir_carbon_recycler_sabatier', 'ir_carbon_recycler_bosch'],
+  },
+  {
+    groupId: 'ir_chemical_desalinator',
+    machineName: '热脱盐器',
+    buildingIds: ['ir_chemical_desalinator', 'ir_chemical_desalinator_brine'],
+  },
+  {
+    groupId: 'ir_syngas_reformer',
+    machineName: '合成气精炼厂',
+    buildingIds: [
+      'ir_syngas_reformer',
+      'ir_syngas_reformer_biomass',
+      'ir_syngas_reformer_asphalt',
+    ],
+  },
+  {
+    groupId: 'ir_steam_boiler',
+    machineName: '工业蒸汽炉',
+    buildingIds: [
+      'ir_fuel_boiler',
+      'ir_wood_boiler',
+      'ir_gas_boiler',
+      'ir_liquid_boiler',
+      'ir_electric_boiler',
+    ],
+  },
+  {
+    groupId: 'ir_advanced_kiln',
+    machineName: '先进窑炉',
+    buildingIds: [
+      'ir_advanced_kiln_carbon',
+      'ir_advanced_kiln_ceramic',
+      'ir_carbon_fiber_loom',
+    ],
+  },
+  {
+    groupId: 'ir_soil_mixer',
+    machineName: '土壤搅拌机',
+    buildingIds: ['ir_soil_mixer', 'ir_soil_mixer_fertilizer'],
+  },
+  {
+    groupId: 'ir_jaw_crusher',
+    machineName: '颚式破碎机',
+    buildingIds: ['ir_jaw_crusher', 'ir_jaw_crusher_salt', 'ir_jaw_crusher_fossil'],
+  },
+  {
+    groupId: 'ir_ball_crusher_mill',
+    machineName: '球磨机 - 化学型',
+    buildingIds: ['ir_ball_crusher_mill_low', 'ir_ball_crusher_mill_high'],
+  },
+  {
+    groupId: 'ir_arc_furnace',
+    machineName: '选择性电弧炉',
+    buildingIds: [
+      'ir_arc_furnace_steel',
+      'ir_arc_furnace_brass',
+      'ir_arc_furnace_electrum',
+      'ir_arc_furnace_rare',
+      'ir_arc_furnace_silver_zinc',
+    ],
+  },
+  {
+    groupId: 'ir_adv_metal_refinery',
+    machineName: '先进金属精炼器',
+    buildingIds: [
+      'ir_adv_metal_refinery_iron',
+      'ir_adv_metal_refinery_copper',
+      'ir_adv_metal_refinery_tungsten',
+    ],
+  },
+  {
+    groupId: 'ir_plasma_furnace',
+    machineName: '等离子熔炉',
+    buildingIds: ['ir_plasma_furnace', 'ir_plasma_mercury_extractor'],
+  },
+  {
+    groupId: 'ir_voloxidation',
+    machineName: '体积氧化煅烧炉',
+    buildingIds: ['ir_voloxidation_calcinator', 'ir_voloxidation_calcinator_waste'],
+  },
+  {
+    groupId: 'ir_auger_drill',
+    machineName: '小行星旋钻机',
+    buildingIds: ['ir_auger_drill_copper', 'ir_auger_drill'],
+  },
+  {
+    groupId: 'ir_drillbit_forge',
+    machineName: '数控加工站',
+    buildingIds: [
+      'ir_drillbit_forge_copper',
+      'ir_drillbit_forge_steel',
+      'ir_drillbit_forge_tungsten',
+      'ir_drillbit_forge_diamond',
+    ],
+  },
+];
+
+const BUILDING_TO_GROUP_MAP: Record<string, RawMachineGroup> = {};
+for (const grp of BUILDING_RECIPE_GROUPS) {
+  for (const id of grp.buildingIds) {
+    BUILDING_TO_GROUP_MAP[id] = grp;
+  }
+}
+
+export interface BuildingRecipeOption {
+  buildingId: string;
+  recipeLabel: string;
+  building: BuildingRecipe;
+}
+
+export interface BuildingRecipeGroupInfo {
+  groupId: string;
+  machineName: string;
+  options: BuildingRecipeOption[];
+}
+
+function buildCompactRecipeLabel(
+  b: BuildingRecipe,
+  machineName: string,
+  matMap: Record<string, MaterialItem>,
+): string {
+  if (b.recipeLabel) return b.recipeLabel;
+  // Extract parenthetical suffix if present, e.g. "螺旋榨油压机（小吃豆）" -> "小吃豆"
+  const parenMatch = b.name.match(/[（(]([^）)]+)[）)]/);
+  const shortTag = parenMatch
+    ? parenMatch[1].trim()
+    : b.name.replace(machineName, '').trim() || b.name;
+  const inSummary = b.inputs
+    .slice(0, 2)
+    .map((f) => `${matMap[f.materialId]?.name || f.materialId}`)
+    .join('+');
+  const outSummary = b.outputs
+    .slice(0, 2)
+    .map((f) => `${matMap[f.materialId]?.name || f.materialId}`)
+    .join('+');
+  if (inSummary && outSummary) {
+    return `${shortTag} (${inSummary} → ${outSummary})`;
+  }
+  return shortTag;
+}
+
+/**
+ * Returns the switchable recipe group for a given buildingId, filtered to currently active DLCs/MODs.
+ * Returns null if the building has only a single active recipe.
+ */
+export function getBuildingRecipeGroupInfo(
+  buildingId: string,
+  enabledDlcs?: DlcId[],
+): BuildingRecipeGroupInfo | null {
+  const grp = BUILDING_TO_GROUP_MAP[buildingId];
+  if (!grp) return null;
+  const activeMap = getActiveBuildingMap(enabledDlcs);
+  const matMap = getActiveMaterialMap(enabledDlcs);
+  const allowedSet = enabledDlcs ? new Set<DlcId>(['base', ...enabledDlcs]) : null;
+
+  const options: BuildingRecipeOption[] = [];
+  for (const id of grp.buildingIds) {
+    const b = activeMap[id];
+    if (!b) continue;
+    if (allowedSet && !allowedSet.has(b.dlc) && id !== buildingId) continue;
+    options.push({
+      buildingId: id,
+      recipeLabel: buildCompactRecipeLabel(b, grp.machineName, matMap),
+      building: b,
+    });
+  }
+  if (options.length <= 1) return null;
+  return {
+    groupId: grp.groupId,
+    machineName: grp.machineName,
+    options,
+  };
+}
