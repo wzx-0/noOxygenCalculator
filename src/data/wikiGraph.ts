@@ -54,7 +54,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'meal_lice', amountPerCycle: 0.333 },
       { materialId: 'plant_husk', amountPerCycle: 10 },
     ],
-    note: 'Wiki 精确值：10 kg/周期 泥土，3 周期成熟产 1 份米虱 (600 kcal)；活体供滑鳞壁虎啃食。',
+    note: '10 kg/周期 泥土，3 周期成熟产 1 份米虱 (600 kcal)；活体供滑鳞壁虎啃食。',
   },
   {
     id: 'plant_bristle_blossom',
@@ -99,7 +99,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'sleet_wheat_grain', amountPerCycle: 1.0 },
       { materialId: 'plant_husk', amountPerCycle: 18 },
     ],
-    note: 'Wiki 精确值：-55°C~5°C，20 kg 水 + 5 kg 泥土/周期，18 周期产 18 粒谷物 (1 粒/周期)，植物粉碎机榨咸乳或做浆果污泥/冰霜汉堡。',
+    note: '-55°C~5°C，20 kg 水 + 5 kg 泥土/周期，18 周期产 18 粒谷物 (1 粒/周期)，植物粉碎机榨咸乳或做浆果污泥/冰霜汉堡。',
   },
   {
     id: 'plant_pincha_pepper',
@@ -156,7 +156,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
     unitLabel: '株',
     inputs: [],
     outputs: [{ materialId: 'balm_lily_flower', amountPerCycle: 0.083 }],
-    note: 'Wiki 精确值：需氯气环境（35°C~85°C），零施肥零灌溉且不消耗氯气！每 12 周期产百合花，毛鳞壁虎零成本牧草。',
+    note: '需氯气环境（35°C~85°C），零施肥零灌溉且不消耗氯气！每 12 周期产百合花，毛鳞壁虎零成本牧草。',
   },
   {
     id: 'plant_arbor_tree',
@@ -174,7 +174,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'wood', amountPerCycle: 333.33 },
       { materialId: 'plant_husk', amountPerCycle: 25 },
     ],
-    note: 'Wiki 精确值：70 kg 污染水 + 10 kg 泥土/周期 -> ~333.3 kg/周期木材（5 枝干），U60 副产植物外壳。',
+    note: '70 kg 污染水 + 10 kg 泥土/周期 -> ~333.3 kg/周期木材（5 枝干），U60 副产植物外壳。',
   },
   {
     id: 'plant_thimble_reed',
@@ -202,7 +202,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'carbon_dioxide', amountPerCycle: 0.375 },
     ],
     outputs: [{ materialId: 'oxygen', amountPerCycle: 18.8 }],
-    note: 'Wiki 精确值：消耗 0.625 g/s CO2 释放 31.3 g/s O2（约 3.2 株供 1 名复制人，野生 12.8 株）。',
+    note: '消耗 0.625 g/s CO2 释放 31.3 g/s O2（约 3.2 株供 1 名复制人，野生 12.8 株）。',
   },
   {
     id: 'plant_dasha_saltvine',
@@ -248,7 +248,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
   {
     id: 'plant_bog_bucket',
     type: 'plant',
-    name: '沼泽桶 (Bog Bucket)',
+    name: '沼浆笼 (Bog Bucket)',
     enName: 'Bog Bucket',
     dlc: 'spaced_out',
     category: '眼冒金星农作物',
@@ -267,12 +267,12 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
     unitLabel: '株',
     inputs: [{ materialId: 'sulfur', amountPerCycle: 10 }],
     outputs: [{ materialId: 'grubfruit', amountPerCycle: 1.0 }],
-    note: 'Wiki 精确值：10 kg/周期 硫，8 周期成熟；有虫虫/甜素甲虫照料时结出 8 份高营养虫果 (1.0 份/周期)，可制蜜饯虫果。',
+    note: '10 kg/周期 硫，8 周期成熟；有虫虫/甜素甲虫照料时结出 8 份高营养虫果 (1.0 份/周期)，可制蜜饯虫果。',
   },
   {
     id: 'plant_saturn_critter_trap',
     type: 'plant',
-    name: '土星捕虫草 (Saturn Critter Trap)',
+    name: '土星动物捕草 (Saturn Critter Trap)',
     enName: 'Saturn Critter Trap',
     dlc: 'spaced_out',
     category: '核能/制氢植物',
@@ -287,7 +287,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
   {
     id: 'plant_spindly_grubfruit',
     type: 'plant',
-    name: '细茎虫果树 (Spindly Grubfruit)',
+    name: '贫瘠虫果芽 (Spindly Grubfruit)',
     enName: 'Spindly Grubfruit Plant',
     dlc: 'spaced_out',
     category: '眼冒金星农作物',
@@ -301,7 +301,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
   {
     id: 'plant_alveo_vera',
     type: 'plant',
-    name: '芦荟 (Alveo Vera)',
+    name: '气囊芦荟 (Alveo Vera)',
     enName: 'Alveo Vera',
     dlc: 'frosty',
     category: '寒霜植物',
@@ -311,7 +311,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'ice', amountPerCycle: 20 },
     ],
     outputs: [{ materialId: 'oxylite', amountPerCycle: 18 }],
-    note: 'Wiki 精确值：2 g/s CO2 + 20 kg 冰/周期 -> 每 2 周期产 36 kg 氧石 (18 kg/周期)。',
+    note: '2 g/s CO2 + 20 kg 冰/周期 -> 每 2 周期产 36 kg 氧石 (18 kg/周期)。',
   },
   {
     id: 'plant_bonbon_tree',
@@ -326,7 +326,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'nectar', amountPerCycle: 80 },
       { materialId: 'wood', amountPerCycle: 83.3 },
     ],
-    note: 'Wiki 精确值：100 kg/周期 雪 + 强光 (10,000 lux)，5 枝留树满产 80 kg/周期 花蜜（野生 20 kg/周期），1 株培育正好养 2 只管嘴海豹；砍伐枝干每枝产 75 kg 木材。',
+    note: '100 kg/周期 雪 + 强光 (10,000 lux)，5 枝留树满产 80 kg/周期 花蜜（野生 20 kg/周期），1 株培育正好养 2 只管嘴海豹；砍伐枝干每枝产 75 kg 木材。',
   },
   {
     id: 'plant_plume_squash',
@@ -346,7 +346,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
   {
     id: 'plant_pikeapple_bush',
     type: 'plant',
-    name: '长矛果灌木 (Pikeapple Bush)',
+    name: '刺壳果灌木 (Pikeapple Bush)',
     enName: 'Pikeapple Bush',
     dlc: 'frosty',
     category: '寒霜植物',
@@ -368,14 +368,14 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'sherberry', amountPerCycle: 0.25 },
       { materialId: 'plant_husk', amountPerCycle: 8 },
     ],
-    note: 'Wiki 精确值：寒霜野生不可人工培育植物（零施肥零灌溉，仅野外直接采摘冰沙莓用于前期过渡）。',
+    note: '寒霜野生不可人工培育植物（零施肥零灌溉，仅野外直接采摘冰沙莓用于前期过渡）。',
   },
 
   // ======================== PREHISTORIC PLANET PACK PLANTS ========================
   {
     id: 'plant_ovagro_vine',
     type: 'plant',
-    name: '卵果藤 (Ovagro Vine)',
+    name: '漫殖藤 (Ovagro Vine)',
     enName: 'Ovagro Vine',
     dlc: 'prehistoric',
     category: '史前植物',
@@ -385,43 +385,43 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'plant_husk', amountPerCycle: 40 },
       { materialId: 'food_kcal', amountPerCycle: 500 },
     ],
-    note: 'Wiki 精确值：史前卵果主节点固定消耗 90 kg/周期 清水（不论蔓延藤蔓数量），每 3 周期结卵果供块兽自动收获。',
+    note: '史前卵果主节点固定消耗 90 kg/周期 清水（不论蔓延藤蔓数量），每 3 周期结卵果供块兽自动收获。',
   },
   {
     id: 'plant_seakomb',
     type: 'plant',
-    name: '海梳藻 (Seakomb)',
+    name: '海梳蕨 (Seakomb)',
     enName: 'Seakomb',
     dlc: 'prehistoric',
     category: '史前植物',
     unitLabel: '株',
     inputs: [{ materialId: 'polluted_dirt', amountPerCycle: 10 }],
     outputs: [{ materialId: 'seakomb_leaf', amountPerCycle: 10 }],
-    note: 'Wiki 精确值：史前水生蕨类，耗 10 kg/周期 污染土（非污染水），5 周期产 50 kg 海梳藻叶 (10 kg/周期)，在植物粉碎机配水榨取植物油！',
+    note: '史前水生蕨类，耗 10 kg/周期 污染土（非污染水），5 周期产 50 kg 海梳藻叶 (10 kg/周期)，在植物粉碎机配水榨取植物油！',
   },
   {
     id: 'plant_lura',
     type: 'plant',
-    name: '诱捕花 (Lura Plant)',
+    name: '露饵花 (Lura Plant)',
     enName: 'Lura Plant',
     dlc: 'prehistoric',
     category: '史前植物',
     unitLabel: '株',
     inputs: [],
     outputs: [{ materialId: 'amber', amountPerCycle: 22 }],
-    note: 'Wiki 精确值：零施肥零灌溉（不消耗污染水）！直接捕食飞行小动物（蚊虫/放射蜂/发光虫/飞鱼等），每 12 周期消化产出 264 kg 琥珀 (22 kg/周期)，>98°C 热解为 80% 树脂 + 20% 化石！',
+    note: '零施肥零灌溉（不消耗污染水）！直接捕食飞行小动物（蚊虫/放射蜂/发光虫/飞鱼等），每 12 周期消化产出 264 kg 琥珀 (22 kg/周期)，>98°C 热解为 80% 树脂 + 20% 化石！',
   },
   {
     id: 'plant_dewdripper',
     type: 'plant',
-    name: '露滴藤 (Dew Dripper)',
+    name: '露珠藤 (Dew Dripper)',
     enName: 'Dew Dripper',
     dlc: 'prehistoric',
     category: '史前植物',
     unitLabel: '株',
     inputs: [{ materialId: 'brine_ice', amountPerCycle: 10 }],
     outputs: [{ materialId: 'brackene', amountPerCycle: 5 }],
-    note: 'Wiki 精确值：史前低温倒挂植物，耗 10 kg/周期 浓盐水冰，2 周期产 1 份露珠（植物粉碎机 2 份露珠榨 20 kg 咸乳，折合 5 kg/周期 咸乳），亦是飞镖蜥主食。',
+    note: '史前低温倒挂植物，耗 10 kg/周期 浓盐水冰，2 周期产 1 份露珠（植物粉碎机 2 份露珠榨 20 kg 咸乳，折合 5 kg/周期 咸乳），亦是飞镖蜥主食。',
   },
   {
     id: 'plant_megafrond',
@@ -436,12 +436,12 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'sleet_wheat_grain', amountPerCycle: 4.0 },
       { materialId: 'plant_husk', amountPerCycle: 22 },
     ],
-    note: 'Wiki 精确值：消耗 90 g/s (54 kg/周期) 氯气、零固液施肥，9 周期收获 36 粒巨蕨谷粒 (4.0 粒/周期，可替代冰霜麦粒)。',
+    note: '消耗 90 g/s (54 kg/周期) 氯气、零固液施肥，9 周期收获 36 粒巨蕨谷粒 (4.0 粒/周期，可替代冰霜麦粒)。',
   },
   {
     id: 'plant_sweatcorn',
     type: 'plant',
-    name: '汗玉米 (Sweatcorn Stalk)',
+    name: '汗甜玉米秆 (Sweatcorn Stalk)',
     enName: 'Sweatcorn Stalk',
     dlc: 'prehistoric',
     category: '史前植物',
@@ -463,12 +463,12 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
     unitLabel: '株',
     inputs: [],
     outputs: [{ materialId: 'snac_fruit', amountPerCycle: 0.25 }],
-    note: 'Wiki 精确值：史前野生不可人工培育植物（零施肥零灌溉，仅野外直接采摘脆仙人果用于前期过渡）。',
+    note: '史前野生不可人工培育植物（零施肥零灌溉，仅野外直接采摘脆仙人果用于前期过渡）。',
   },
   {
     id: 'plant_mimika_bud',
     type: 'plant',
-    name: '拟态花蕾 (Mimika Bud)',
+    name: '拟芽 (Mimika Bud)',
     enName: 'Mimika Bud',
     dlc: 'prehistoric',
     category: '史前生态植物',
@@ -483,7 +483,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
   {
     id: 'plant_aquatic_kelp',
     type: 'plant',
-    name: '高塔海带 (Tower Kelp · 藻林)',
+    name: '塔藻 (Tower Kelp)',
     enName: 'Tower Kelp',
     dlc: 'aquatic',
     category: '水生植物 · 藻林',
@@ -496,7 +496,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'nori', amountPerCycle: 20 },
       { materialId: 'plant_husk', amountPerCycle: 10 },
     ],
-    note: 'Wiki 精确值：耗 50 kg/周期 污染土 + 30 kg/周期 污染水，孕育藻蝌蚪产出海苔 (Nori) 与植物外壳，供矿甲龟与寿司吧使用。',
+    note: '耗 50 kg/周期 污染土 + 30 kg/周期 污染水，孕育藻蝌蚪产出海苔 (Nori) 与植物外壳，供矿甲龟与寿司吧使用。',
   },
   // --- Beach Biome ---
   {
@@ -509,7 +509,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
     unitLabel: '株',
     inputs: [{ materialId: 'sulfur', amountPerCycle: 20 }],
     outputs: [{ materialId: 'gum_wood', amountPerCycle: 70 }],
-    note: 'Wiki 精确值：需宽液培砖，10 周期成熟，耗 20 kg/周期 硫磺收获 700 kg 粘胶木材 (70 kg/周期)，在植物粉碎机压榨胶乳 → 硫化机生产耐高温橡胶！',
+    note: '需宽液培砖，10 周期成熟，耗 20 kg/周期 硫磺收获 700 kg 粘胶木材 (70 kg/周期)，在植物粉碎机压榨胶乳 → 硫化机生产耐高温橡胶！',
   },
   {
     id: 'plant_sodicane',
@@ -524,7 +524,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'pretzel_root', amountPerCycle: 0.25 },
       { materialId: 'food_kcal', amountPerCycle: 150 },
     ],
-    note: 'Wiki 精确值：耗 10 kg/周期 食盐，4 周期成熟收获 600 kcal 盐棒 (150 kcal/周期)，汪洋星前期耐盐口粮。',
+    note: '耗 10 kg/周期 食盐，4 周期成熟收获 600 kcal 盐棒 (150 kcal/周期)，汪洋星前期耐盐口粮。',
   },
   {
     id: 'plant_mussel_sprout',
@@ -552,7 +552,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'salt_water', amountPerCycle: 20 },
     ],
     outputs: [{ materialId: 'oxygen', amountPerCycle: 90 }],
-    note: 'Wiki 精确值：需宽液培砖 + 2,500 lux 光照，耗 5 kg 石灰 + 20 kg 盐水/周期，释放 150 g/s 纯氧 (90 kg/周期，1 株养 1.5 人)；1 只灯喙鱼正好供 1 株烟囱珊瑚！',
+    note: '需宽液培砖 + 2,500 lux 光照，耗 5 kg 石灰 + 20 kg 盐水/周期，释放 150 g/s 纯氧 (90 kg/周期，1 株养 1.5 人)；1 只灯喙鱼正好供 1 株烟囱珊瑚！',
   },
   {
     id: 'plant_starnacle',
@@ -564,7 +564,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
     unitLabel: '株',
     inputs: [{ materialId: 'coquina', amountPerCycle: 20 }],
     outputs: [{ materialId: 'phosphorite', amountPerCycle: 20 }],
-    note: 'Wiki 精确值：4 周期成熟，每周期耗 20 kg 壳灰岩，成熟产 80 kg 磷矿 (20 kg/周期，野生 5 kg/周期)；1 株培育藤壶星正好养 2 只灯喙鱼 (10 kg/只)！',
+    note: '4 周期成熟，每周期耗 20 kg 壳灰岩，成熟产 80 kg 磷矿 (20 kg/周期，野生 5 kg/周期)；1 株培育藤壶星正好养 2 只灯喙鱼 (10 kg/只)！',
   },
   {
     id: 'plant_clampum',
@@ -576,7 +576,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
     unitLabel: '株',
     inputs: [{ materialId: 'sand', amountPerCycle: 35 }],
     outputs: [{ materialId: 'pearl', amountPerCycle: 6.25 }],
-    note: 'Wiki 精确值：需宽液培砖，8 周期成熟（野生 32 周期），耗 35 kg/周期 沙子产出 50 kg 珍珠 (6.25 kg/周期，野生 1.5625 kg/周期)；1 株培育正好养 2 只海马 (3.125 kg/只)！',
+    note: '需宽液培砖，8 周期成熟（野生 32 周期），耗 35 kg/周期 沙子产出 50 kg 珍珠 (6.25 kg/周期，野生 1.5625 kg/周期)；1 株培育正好养 2 只海马 (3.125 kg/只)！',
   },
   // --- Abyss Biome ---
   {
@@ -592,7 +592,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'polluted_brine', amountPerCycle: 30 },
     ],
     outputs: [{ materialId: 'plastic', amountPerCycle: 25 }],
-    note: 'Wiki 精确值：50°C~110°C 深海培育，8 周期成熟，耗 20 kg 硫 + 30 kg 污染浓盐水/周期收获 200 kg 塑料 (25 kg/周期)；2 株培育管虫正好供养 1 只彩斑鱿 (25%生长/周期)！',
+    note: '50°C~110°C 深海培育，8 周期成熟，耗 20 kg 硫 + 30 kg 污染浓盐水/周期收获 200 kg 塑料 (25 kg/周期)；2 株培育管虫正好供养 1 只彩斑鱿 (25%生长/周期)！',
   },
   {
     id: 'plant_pinpoket',
@@ -607,7 +607,7 @@ export const WIKI_PLANTS: EcoConverterSpec[] = [
       { materialId: 'pinpochi', amountPerCycle: 0.0625 },
       { materialId: 'diamond', amountPerCycle: 6.25 },
     ],
-    note: 'Wiki 精确值：40°C~80°C，16 周期成熟，耗 5 kg/周期 精炼碳收获 1 单位针胆 (0.0625 单位/周期)，碎石机可磨出 100 kg 钻石 (折合 6.25 kg/周期) + 针胆黄！',
+    note: '40°C~80°C，16 周期成熟，耗 5 kg/周期 精炼碳收获 1 单位针胆 (0.0625 单位/周期)，碎石机可磨出 100 kg 钻石 (折合 6.25 kg/周期) + 针胆黄！',
   },
 ];
 
@@ -714,6 +714,14 @@ export function buildWikiGraphDataset(
     }
   }
 
+  const enabledDlcSet = enabledDlcs ? new Set<DlcId>(enabledDlcs) : null;
+  const isMatEnabled = (matId: string): boolean => {
+    const m = MATERIAL_MAP[matId];
+    if (!m) return false;
+    if (!enabledDlcSet) return true;
+    return enabledDlcSet.has(m.dlc);
+  };
+
   // 3. Critters (All 38 Species & Morphs — emitting ALL diet inputs & outputs!)
   for (const c of CRITTERS) {
     const cNodeId = `crt:${c.id}`;
@@ -741,6 +749,11 @@ export function buildWikiGraphDataset(
 
     for (let dIdx = 0; dIdx < c.diets.length; dIdx++) {
       const diet = c.diets[dIdx];
+      const critterActive = !enabledDlcSet || enabledDlcSet.has(c.dlc);
+      if (critterActive) {
+        if (diet.input && !isMatEnabled(diet.input.materialId)) continue;
+        if (diet.outputs.some((o) => !isMatEnabled(o.materialId))) continue;
+      }
       if (diet.input && MATERIAL_MAP[diet.input.materialId]) {
         pushEdge({
           id: `e:${diet.input.materialId}->${cNodeId}:${dIdx}`,
@@ -830,8 +843,9 @@ export function buildWikiGraphDataset(
       )}`,
     });
 
+    const plantActive = !enabledDlcSet || enabledDlcSet.has(p.dlc);
     for (const inp of p.inputs) {
-      if (MATERIAL_MAP[inp.materialId]) {
+      if (MATERIAL_MAP[inp.materialId] && (!plantActive || isMatEnabled(inp.materialId))) {
         pushEdge({
           id: `e:${inp.materialId}->${pNodeId}`,
           source: `mat:${inp.materialId}`,
@@ -843,7 +857,7 @@ export function buildWikiGraphDataset(
       }
     }
     for (const out of p.outputs) {
-      if (MATERIAL_MAP[out.materialId]) {
+      if (MATERIAL_MAP[out.materialId] && (!plantActive || isMatEnabled(out.materialId))) {
         pushEdge({
           id: `e:${pNodeId}->${out.materialId}`,
           source: pNodeId,
@@ -1013,17 +1027,17 @@ export function buildWikiGraphDataset(
     { source: 'mat:amber', target: 'mat:resin', ratePerCycle: 80, materialId: 'resin', relation: 'phase_change', note: '>98°C 热解 80% 树脂' },
     { source: 'mat:amber', target: 'mat:fossil', ratePerCycle: 20, materialId: 'fossil', relation: 'phase_change', note: '>98°C 热解 20% 化石' },
     { source: 'mat:peat', target: 'mat:coal', ratePerCycle: 100, materialId: 'coal', relation: 'phase_change', note: '>229.9°C 热解变煤' },
-    { source: 'mat:shale', target: 'mat:magma', ratePerCycle: 100, materialId: 'magma', relation: 'phase_change', note: '>1409.9°C 熔融岩浆' },
+    { source: 'mat:shale', target: 'mat:magma', ratePerCycle: 100, materialId: 'magma', relation: 'phase_change', note: '>826.9°C 熔融岩浆' },
     { source: 'mat:shale', target: 'bld:rock_crusher_sand', ratePerCycle: 100, materialId: 'sand', relation: 'phase_change', note: '史前矿岩粉碎碾沙' },
     { source: 'mat:iridium', target: 'mat:refined_metal', ratePerCycle: 100, materialId: 'iridium', relation: 'phase_change', note: '史前顶级精炼金属 (+500°C)' },
-    { source: 'mat:latex', target: 'mat:plastic', ratePerCycle: 100, materialId: 'plastic', relation: 'phase_change', note: '>140°C 高温固化塑料' },
-    { source: 'mat:rubber', target: 'mat:naphtha', ratePerCycle: 100, materialId: 'naphtha', relation: 'phase_change', note: '>240°C 高温熔化石脑油' },
+    { source: 'mat:latex', target: 'mat:plastic', ratePerCycle: 100, materialId: 'plastic', relation: 'phase_change', note: '>99.4°C 高温固化塑料' },
+    { source: 'mat:rubber', target: 'mat:naphtha', ratePerCycle: 100, materialId: 'naphtha', relation: 'phase_change', note: '>220°C 高温熔化石脑油' },
     { source: 'mat:shed_exoskeleton', target: 'mat:lime', ratePerCycle: 100, materialId: 'lime', relation: 'phase_change', note: '>280°C 焙烧石灰' },
 
     // --- DLC Functional Utility / Station / Environment Links ---
     { source: 'mat:radbolt', target: 'bld:radbolt_reflector', ratePerCycle: 100, materialId: 'radbolt', relation: 'phase_change', note: '粒子束变向传输' },
     { source: 'bld:mercury_ceiling_light', target: 'plt:plant_bonbon_tree', ratePerCycle: 1, materialId: 'mercury', relation: 'grazes', note: '高照度促花蜜产出' },
-    { source: 'gey:tidal_spring', target: 'bld:tidal_turbine', ratePerCycle: 1, materialId: 'salt_water', relation: 'grazes', note: '潮汐水流驱动 400W' },
+    { source: 'gey:tidal_spring', target: 'bld:tidal_turbine', ratePerCycle: 1, materialId: 'salt_water', relation: 'grazes', note: '潮汐水流驱动 300W' },
     { source: 'mat:salt_water', target: 'bld:tidal_turbine', ratePerCycle: 1000, materialId: 'salt_water', relation: 'phase_change', note: '潮汐水力发电' },
     { source: 'crt:orehull', target: 'bld:aquatic_shearing_station', ratePerCycle: 1, materialId: 'iron_ore', relation: 'grazes', note: '水下修剪矿壳兽' },
     { source: 'bld:aquatic_shearing_station', target: 'mat:iron_ore', ratePerCycle: 100, materialId: 'iron_ore', relation: 'phase_change', note: '修剪再生铁矿石' },
@@ -1066,8 +1080,18 @@ export function buildWikiGraphDataset(
     { source: 'crt:slogo', target: 'crt:glidgo', ratePerCycle: 1, materialId: 'gold_amalgam', relation: 'mutates', note: '深渊金蜗牛变种' },
   ];
 
+  const nodeByIdForExtra = new Map(nodes.map((n) => [n.id, n]));
   for (const l of extraLinks) {
     if (nodeIds.has(l.source) && nodeIds.has(l.target)) {
+      if (enabledDlcSet) {
+        const sn = nodeByIdForExtra.get(l.source);
+        const tn = nodeByIdForExtra.get(l.target);
+        if (sn && tn) {
+          const sOn = enabledDlcSet.has(sn.dlc);
+          const tOn = enabledDlcSet.has(tn.dlc);
+          if (sOn !== tOn) continue;
+        }
+      }
       pushEdge({
         id: `ex:${l.source}->${l.target}:${l.relation}`,
         ...l,
@@ -2254,7 +2278,7 @@ export const WIKI_SUBGRAPH_PRESETS: WikiSubgraphPreset[] = [
   {
     id: 'sub_ir_full_overhaul',
     name: '[MOD全路线] 工业革命合集 · 化工酸洗/电弧炉冶金/生物柴油/深层矿业/核能全景',
-    subtitle: '涵盖 Ronivan\'s Legacy 官方全系列：硫酸/硝酸/吸热氨水/原油多级精炼/电弧炉/生物柴油与核燃料循环',
+    subtitle: '涵盖工业革命全系列：硫酸/硝酸/吸热氨水/原油多级精炼/电弧炉/生物柴油与核燃料循环',
     domain: 'industrial',
     dlcRequired: ['base', 'industrial_rev'],
     focusNodeId: 'bld:ir_nitric_acid_synth',
@@ -2349,7 +2373,7 @@ export const WIKI_SUBGRAPH_PRESETS: WikiSubgraphPreset[] = [
     defaultTargetNodeId: 'mat:biodiesel',
     defaultTargetRate: 352.5,
     description:
-      '严格按官方 Wiki 参数构建的可再生生化工业链：榨油机提取植物油与压缩生物质，乙醇釜发酵蔗糖产乙醇，60W 可再生燃油精炼器产 352.5 kg/c 生物柴油直供近 2 台 3.2kW 零废气发电机；压缩生物质送 90W 厌氧分解机产天然气与泥土；植物油稀释成植物润滑油可打印生物塑料。',
+      '可再生生化工业链：榨油机提取植物油与压缩生物质，乙醇釜发酵蔗糖产乙醇，60W 可再生燃油精炼器产 352.5 kg/c 生物柴油直供近 2 台 3.2kW 零废气发电机；压缩生物质送 90W 厌氧分解机产天然气与泥土；植物油稀释成植物润滑油可打印生物塑料。',
     nodeIds: [
       'plt:plant_sleet_wheat',
       'plt:plant_sweatcorn',
@@ -2399,7 +2423,7 @@ export const WIKI_SUBGRAPH_PRESETS: WikiSubgraphPreset[] = [
     defaultTargetNodeId: 'mat:oxygen',
     defaultTargetRate: 720,
     description:
-      '100% 对齐官方 Wiki：榨油机产植物油（30 kg/c）+ 泥土（270 kg/c）喂养 1 台 90W 藻类培养池产出 300 kg/c 藻类；藻类直供 3 台 60W 藻类光合缸（每台耗 90 kg/c 藻类 + 600 kg/c 水 → 产 240 kg/c 氧气供 4 人 + 561.36 kg/c 污染水），余藻或压缩生物质可入厌氧分解机反哺泥土与天然气！',
+      '榨油机产植物油（30 kg/c）+ 泥土（270 kg/c）喂养 1 台 90W 藻类培养池产出 300 kg/c 藻类；藻类直供 3 台 60W 藻类光合缸（每台耗 90 kg/c 藻类 + 600 kg/c 水 → 产 240 kg/c 氧气供 4 人 + 561.36 kg/c 污染水），余藻或压缩生物质可入厌氧分解机反哺泥土与天然气！',
     nodeIds: [
       'bld:ir_expeller_press',
       'bld:ir_expeller_press_nosh_bean',

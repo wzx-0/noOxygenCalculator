@@ -66,12 +66,37 @@ export function getActiveMaterialMap(enabledDlcs?: DlcId[]): Record<string, Mate
   return isIndustrialRevEnabled(enabledDlcs) ? IR_MERGED_MATERIAL_MAP : MATERIAL_MAP;
 }
 
+function areBuildingMaterialsEnabled(
+  b: BuildingRecipe,
+  enabledSet: Set<DlcId>,
+  matMap: Record<string, MaterialItem>,
+): boolean {
+  // Only enforce material-DLC compatibility for buildings whose own DLC is active
+  // (keeps inactive-DLC catalog entries intact for UI preset badges while eliminating cross-DLC broken links).
+  if (!enabledSet.has(b.dlc)) return true;
+  for (const io of b.inputs) {
+    const m = matMap[io.materialId];
+    if (m && !enabledSet.has(m.dlc)) return false;
+  }
+  for (const io of b.outputs) {
+    const m = matMap[io.materialId];
+    if (m && !enabledSet.has(m.dlc)) return false;
+  }
+  return true;
+}
+
 export function getActiveBuildings(enabledDlcs?: DlcId[]): BuildingRecipe[] {
-  return isIndustrialRevEnabled(enabledDlcs) ? IR_MERGED_BUILDINGS : BUILDINGS;
+  const baseList = isIndustrialRevEnabled(enabledDlcs) ? IR_MERGED_BUILDINGS : BUILDINGS;
+  if (!enabledDlcs) return baseList;
+  const enabledSet = new Set<DlcId>(enabledDlcs);
+  const matMap = getActiveMaterialMap(enabledDlcs);
+  return baseList.filter((b) => areBuildingMaterialsEnabled(b, enabledSet, matMap));
 }
 
 export function getActiveBuildingMap(enabledDlcs?: DlcId[]): Record<string, BuildingRecipe> {
-  return isIndustrialRevEnabled(enabledDlcs) ? IR_MERGED_BUILDING_MAP : BUILDING_MAP;
+  if (!enabledDlcs) return BUILDING_MAP;
+  const list = getActiveBuildings(enabledDlcs);
+  return Object.fromEntries(list.map((b) => [b.id, b]));
 }
 
 export function getActiveGeysers(enabledDlcs?: DlcId[]): GeyserSpec[] {

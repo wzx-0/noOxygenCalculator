@@ -43,11 +43,11 @@ export const IR_MATERIALS: MaterialItem[] = [
     state: 'liquid',
     dlc: 'industrial_rev',
     modSubmodule: '化工工业改版',
-    freezeTemp: -2,
+    freezeTemp: 10.31,
     boilTemp: 337,
     boilProduct: 'sulfur_dioxide',
-    shc: 1.38,
-    tc: 0.36,
+    shc: 0.335,
+    tc: 4.221,
     category: '工业革命·强酸试剂',
     hazardNote: '强腐蚀性液体：复制人接触会导致酸烧伤',
     note: '硫酸合成器（硫/黄铁矿+蒸汽+氧气）或化学混合装置制得，用于盐法制硝酸与球磨机酸洗。',
@@ -60,10 +60,10 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '化工工业改版',
     freezeTemp: -42,
-    boilTemp: 83,
+    boilTemp: 121.0,
     boilProduct: 'nitrogen_gas',
-    shc: 1.72,
-    tc: 0.28,
+    shc: 0.998,
+    tc: 0.889,
     category: '工业革命·强酸试剂',
     hazardNote: '强氧化性腐蚀酸：沸点仅 83°C，管道需控温防汽化',
     note: '硝酸合成器（氨氧化法或盐+硫酸法）或化学混合装置制得，用于球磨机高品位金属砂酸洗。',
@@ -78,7 +78,7 @@ export const IR_MATERIALS: MaterialItem[] = [
     freezeTemp: -77.7,
     boilTemp: -33.3,
     boilProduct: 'ammonia_gas',
-    shc: 4.7,
+    shc: 4.744,
     tc: 0.51,
     category: '工业革命·化工介质',
     note: '高比热低温制冷剂，由氨气压缩机压缩至 -61°C 或液氨间歇泉产出。',
@@ -93,8 +93,8 @@ export const IR_MATERIALS: MaterialItem[] = [
     freezeTemp: -33.3,
     freezeProduct: 'liquid_ammonia',
     boilTemp: null,
-    shc: 2.19,
-    tc: 0.024,
+    shc: 2.175,
+    tc: 0.507,
     category: '工业革命·工业气体',
     note: '由热脱盐器（氨水脱氨）或酸水脱硫器产出，用于硝酸合成、硝酸盐结晶、氨气裂解制氢/氮与肥料合成。',
   },
@@ -134,11 +134,11 @@ export const IR_MATERIALS: MaterialItem[] = [
     state: 'liquid',
     dlc: 'industrial_rev',
     modSubmodule: '化工工业改版',
-    freezeTemp: -15,
-    boilTemp: 105,
+    freezeTemp: -21.0,
+    boilTemp: 88.0,
     boilProduct: 'steam',
-    shc: 4.0,
-    tc: 0.56,
+    shc: 3.477,
+    tc: 0.909,
     category: '工业革命·石化废液',
     hazardNote: '含硫化氢与氨的石化废液，需送酸水脱硫器通蒸汽汽提净化',
     note: '原油精炼厂与原料气精炼厂的必产废液，经酸水脱硫器可回收净水、高硫天然气与氨气。',
@@ -150,10 +150,10 @@ export const IR_MATERIALS: MaterialItem[] = [
     state: 'gas',
     dlc: 'industrial_rev',
     modSubmodule: '化工工业改版',
-    freezeTemp: -161,
+    freezeTemp: -184.5,
     boilTemp: null,
-    shc: 2.1,
-    tc: 0.035,
+    shc: 2.76,
+    tc: 0.0566,
     category: '工业革命·石化原气',
     note: '工业革命修改版油井伴生气体，送原料气精炼厂通蒸汽精炼为天然气、丙烷与酸水。',
   },
@@ -166,8 +166,8 @@ export const IR_MATERIALS: MaterialItem[] = [
     modSubmodule: '化工工业改版',
     freezeTemp: -42,
     boilTemp: null,
-    shc: 1.67,
-    tc: 0.018,
+    shc: 9.76,
+    tc: 12.72,
     category: '工业革命·工业燃气',
     note: '原料气精炼厂副产高能燃气，可直接发电或入丙烷重整器制取 60% 高纯氢气。',
   },
@@ -193,9 +193,9 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '化工工业改版',
     freezeTemp: null,
-    boilTemp: 280,
+    boilTemp: 44.15,
     shc: 0.77,
-    tc: 0.23,
+    tc: 0.236,
     category: '工业革命·化工原料',
     note: '磷矿熔炼或颚式破碎机破碎磷酸盐结晶制得，用于化学混合装置与土壤搅拌机制造肥料及磷青铜。',
   },
@@ -208,8 +208,8 @@ export const IR_MATERIALS: MaterialItem[] = [
     modSubmodule: '化工工业改版',
     freezeTemp: -195.8,
     boilTemp: null,
-    shc: 1.04,
-    tc: 0.026,
+    shc: 1.85,
+    tc: 0.175,
     category: '工业革命·工业气体',
     note: '惰性保护气体与化工原料，来自低温氮气喷口或氨气裂解炉，用于化学混合装置制硝酸/硝酸盐结晶/超级冷却剂。',
   },
@@ -249,11 +249,11 @@ export const IR_MATERIALS: MaterialItem[] = [
     state: 'liquid',
     dlc: 'industrial_rev',
     modSubmodule: '化工工业改版',
-    freezeTemp: -18,
-    boilTemp: 112,
+    freezeTemp: 15.0,
+    boilTemp: 213.0,
     boilProduct: 'steam',
-    shc: 4.6,
-    tc: 0.62,
+    shc: 0.1291,
+    tc: 7,
     category: '工业革命·化工废液',
     hazardNote: '酸洗球磨机副产重金属废液，需经絮凝筛闭环净化',
     note: '化学型球磨机酸洗矿岩副产废液，送入絮凝筛可分离回收 40% 净水与 62% 炉渣。',
@@ -266,10 +266,10 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '化工工业改版',
     freezeTemp: null,
-    boilTemp: 1410,
+    boilTemp: 1400.0,
     boilProduct: 'magma',
-    shc: 0.84,
-    tc: 1.8,
+    shc: 1.66,
+    tc: 2.2,
     category: '工业革命·冶金副产',
     note: '金属精炼器、先进金属精炼器、等离子熔炉与絮凝筛副产矿渣。',
   },
@@ -296,9 +296,9 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '化工工业改版',
     freezeTemp: null,
-    boilTemp: 743,
-    shc: 1.02,
-    tc: 1.1,
+    boilTemp: 963.0,
+    shc: 0.24,
+    tc: 0.66,
     category: '工业革命·冶金助熔剂',
     note: '颚式破碎机粉碎食盐（10% 硼砂 + 90% 沙子）可得，是选择性电弧炉合金、等离子熔炉制玻璃与先进窑炉玻璃纤维的关键助熔剂。',
   },
@@ -355,11 +355,11 @@ export const IR_MATERIALS: MaterialItem[] = [
     state: 'liquid',
     dlc: 'industrial_rev',
     modSubmodule: '生物化学',
-    freezeTemp: -10,
-    boilTemp: 260,
+    freezeTemp: -16.0,
+    boilTemp: 301.0,
     boilProduct: 'sour_gas',
-    shc: 1.98,
-    tc: 0.18,
+    shc: 1.07,
+    tc: 2,
     category: '工业革命·生化油脂',
     note: '榨油机从食材/种子压榨提取的有机油：可直供藻类培养池培育藻类、入可再生燃油精炼器制生物柴油、或入植物润滑油混合器兑水制植物润滑油。',
   },
@@ -371,9 +371,9 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '生物化学',
     freezeTemp: null,
-    boilTemp: 220,
-    shc: 1.55,
-    tc: 0.24,
+    boilTemp: 250.0,
+    shc: 0.88,
+    tc: 1.25,
     category: '工业革命·有机原料',
     note: '榨油机压榨食材后的固体残渣：送厌氧分解机可稳定发酵产天然气与泥土，或送合成气精炼厂产 25% 合成气。',
   },
@@ -385,10 +385,10 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '生物化学',
     freezeTemp: null,
-    boilTemp: 155,
+    boilTemp: 104.0,
     boilProduct: 'naphtha',
-    shc: 1.88,
-    tc: 0.15,
+    shc: 1.22,
+    tc: 0.75,
     category: '工业革命·生化高分子',
     note: '生物塑料打印机由植物润滑油与二氧化碳催化聚合而成的可再生塑料，可替代普通塑料。',
   },
@@ -416,9 +416,9 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '矿物冶金',
     freezeTemp: null,
-    boilTemp: 961.8,
-    shc: 0.24,
-    tc: 4.5,
+    boilTemp: 963.0,
+    shc: 0.411,
+    tc: 5.6,
     category: '工业革命·新增矿石',
     note: '深层钻探与冶金分选产出的银矿石，精炼后得精炼银与副产硫。',
   },
@@ -430,9 +430,9 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '矿物冶金',
     freezeTemp: null,
-    boilTemp: 961.8,
-    shc: 0.235,
-    tc: 85,
+    boilTemp: 961.0,
+    shc: 0.223,
+    tc: 220,
     category: '工业革命·精炼金属',
     note: '高导热贵金属，可与黄金在选择性电弧炉合炼琥珀金。',
   },
@@ -460,7 +460,7 @@ export const IR_MATERIALS: MaterialItem[] = [
     freezeTemp: null,
     boilTemp: 419.5,
     shc: 0.388,
-    tc: 55,
+    tc: 60,
     category: '工业革命·精炼金属',
     note: '黄铜合金（铜 70% + 锌 30%）核心金属。',
   },
@@ -472,9 +472,9 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '矿物冶金',
     freezeTemp: null,
-    boilTemp: 930,
+    boilTemp: 920.0,
     shc: 0.38,
-    tc: 68,
+    tc: 208,
     category: '工业革命·工业合金',
     note: '选择性电弧炉将铜 70kg + 锌 30kg 熔合制得的耐温合金。',
   },
@@ -500,9 +500,9 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '矿物冶金',
     freezeTemp: null,
-    boilTemp: 1480,
-    shc: 0.72,
-    tc: 2.1,
+    boilTemp: 2249.0,
+    shc: 8.66,
+    tc: 12.32,
     category: '工业革命·冶金中间粉',
     note: '化学型球磨机用硫酸酸洗砂岩/沉积岩所得，可送选择性电弧炉分离基础金属。',
   },
@@ -514,9 +514,9 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '矿物冶金',
     freezeTemp: null,
-    boilTemp: 1620,
-    shc: 0.65,
-    tc: 3.6,
+    boilTemp: 2249.0,
+    shc: 8.66,
+    tc: 12.32,
     category: '工业革命·冶金中间粉',
     note: '化学型球磨机用硝酸酸洗火成岩/黑曜石/风化岩所得，可在选择性电弧炉提炼钨、铌等高价值金属。',
   },
@@ -530,8 +530,8 @@ export const IR_MATERIALS: MaterialItem[] = [
     freezeTemp: null,
     boilTemp: 1410,
     boilProduct: 'magma',
-    shc: 0.8,
-    tc: 1.4,
+    shc: 0.2,
+    tc: 2,
     category: '工业革命·矿业粉料',
     note: '颚式破碎机、小行星旋钻机常见产物，供絮凝筛滤芯、土壤搅拌机合成泥土/磷酸盐结晶与进一步碾沙。',
   },
@@ -652,9 +652,9 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '化工工业改版',
     freezeTemp: null,
-    boilTemp: 3400,
-    shc: 0.71,
-    tc: 0.12,
+    boilTemp: 4726.85,
+    shc: 0.239,
+    tc: 0.00001,
     category: '工业革命·高强隔热材料',
     note: '先进窑炉以沥青 100 + 富勒烯 25 + 异构树液 15 + 纤维(芦苇/人造/羽纤维) 10 烧结制得（150 kg/批），具备极高隔热与耐温性能。',
   },
@@ -666,9 +666,9 @@ export const IR_MATERIALS: MaterialItem[] = [
     dlc: 'industrial_rev',
     modSubmodule: '核能进阶',
     freezeTemp: null,
-    boilTemp: 700,
-    shc: 0.12,
-    tc: 18.6,
+    boilTemp: 959.85,
+    shc: 1,
+    tc: 20,
     category: '工业革命·放射同位素',
     hazardNote: '固体放射源',
     note: '高阶核能辐射源同位素。',
@@ -712,7 +712,7 @@ export const IR_VANILLA_BUILDING_OVERRIDES: Record<
     ],
     modSubmodule: '矿物冶金',
     vanillaOverrideSummary:
-      '官方 Wiki [金属精炼器(修改)]：功率降至 800W，70s/批：铁 70 + 精炼碳 20 + 石灰 10 → 钢 70 + 炉渣 30（每周期约产钢 600 kg + 炉渣 257.1 kg）。',
+      '[金属精炼器(修改)]：功率降至 800W，70s/批：铁 70 + 精炼碳 20 + 石灰 10 → 钢 70 + 炉渣 30（每周期约产钢 600 kg + 炉渣 257.1 kg）。',
   },
   metal_refinery_iron: {
     powerW: 800,
@@ -726,7 +726,7 @@ export const IR_VANILLA_BUILDING_OVERRIDES: Record<
     ],
     modSubmodule: '矿物冶金',
     vanillaOverrideSummary:
-      '官方 Wiki [金属精炼器(修改)]：功率 800W，40s/批需配入 20kg 煤炭（或泥炭/精炼碳）作还原剂，产 80% 精炼铁 + 炉渣（更高产率需升级先进金属精炼器/等离子熔炉）。',
+      '[金属精炼器(修改)]：功率 800W，40s/批需配入 20kg 煤炭（或泥炭/精炼碳）作还原剂，产 80% 精炼铁 + 炉渣（更高产率需升级先进金属精炼器/等离子熔炉）。',
   },
   metal_refinery_copper: {
     powerW: 800,
@@ -740,7 +740,7 @@ export const IR_VANILLA_BUILDING_OVERRIDES: Record<
     ],
     modSubmodule: '矿物冶金',
     vanillaOverrideSummary:
-      '官方 Wiki [金属精炼器(修改)]：功率 800W，40s/批需配入 20kg 煤炭还原，产铜 1200 + 炉渣 600。',
+      '[金属精炼器(修改)]：功率 800W，40s/批需配入 20kg 煤炭还原，产铜 1200 + 炉渣 600。',
   },
   metal_refinery_gold: {
     powerW: 800,
@@ -754,7 +754,7 @@ export const IR_VANILLA_BUILDING_OVERRIDES: Record<
     ],
     modSubmodule: '矿物冶金',
     vanillaOverrideSummary:
-      '官方 Wiki [金属精炼器(修改)]：功率 800W，40s/批需配入 20kg 煤炭还原，产金 1200 + 炉渣 600。',
+      '[金属精炼器(修改)]：功率 800W，40s/批需配入 20kg 煤炭还原，产金 1200 + 炉渣 600。',
   },
   metal_refinery_tungsten: {
     powerW: 800,
@@ -768,7 +768,7 @@ export const IR_VANILLA_BUILDING_OVERRIDES: Record<
     ],
     modSubmodule: '矿物冶金',
     vanillaOverrideSummary:
-      '官方 Wiki [金属精炼器(修改)]：功率 800W，60s/批：黑钨矿 100 + 煤炭 20 → 钨 70 + 炉渣 50（每周期 700 kg 钨）。',
+      '[金属精炼器(修改)]：功率 800W，60s/批：黑钨矿 100 + 煤炭 20 → 钨 70 + 炉渣 50（每周期 700 kg 钨）。',
   },
   oil_well: {
     powerW: 240,
@@ -779,7 +779,7 @@ export const IR_VANILLA_BUILDING_OVERRIDES: Record<
     ],
     modSubmodule: '化工工业改版',
     vanillaOverrideSummary:
-      '官方 Wiki [油井(修改)]：水 1000g/s → 原油 3400g/s (90°C) + 原料天然气 120g/s (120°C，取代原版直接产天然气，需入原料气精炼厂精炼)。',
+      '[油井(修改)]：水 1000g/s → 原油 3400g/s (90°C) + 原料天然气 120g/s (120°C，取代原版直接产天然气，需入原料气精炼厂精炼)。',
   },
   natural_gas_generator: {
     powerW: -800,
@@ -790,7 +790,7 @@ export const IR_VANILLA_BUILDING_OVERRIDES: Record<
     ],
     modSubmodule: '定制发电',
     vanillaOverrideSummary:
-      '官方 Wiki [天然气发电机(修改)]：输入拓展为任意「可燃气体」(天然气/丙烷/合成气) 90g/s → 污染水 67.5g/s + CO₂ 22.5g/s，发电 800W。',
+      '[天然气发电机(修改)]：输入拓展为任意「可燃气体」(天然气/丙烷/合成气) 90g/s → 污染水 67.5g/s + CO₂ 22.5g/s，发电 800W。',
   },
 };
 
@@ -820,7 +820,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 100 },
       { materialId: 'refined_metal', amountKg: 200 },
     ],
-    note: '官方 Wiki [硫酸合成器 1×4 · 120W]：蒸汽 180g/s + 硫 320g/s + 氧气 480g/s → 硫酸 980g/s (72°C)。',
+    note: '[硫酸合成器 1×4 · 120W]：蒸汽 180g/s + 硫 320g/s + 氧气 480g/s → 硫酸 980g/s (72°C)。',
   },
   {
     id: 'ir_sulfuric_acid_so2',
@@ -846,7 +846,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 100 },
       { materialId: 'refined_metal', amountKg: 200 },
     ],
-    note: '官方 Wiki [硫酸合成器·黄铁矿配方 120W]：蒸汽 180g/s + 黄铁矿 600g/s + 氧气 600g/s → 硫酸 980g/s (72°C) + 铁锈 400g/s。',
+    note: '[硫酸合成器·黄铁矿配方 120W]：蒸汽 180g/s + 黄铁矿 600g/s + 氧气 600g/s → 硫酸 980g/s (72°C) + 铁锈 400g/s。',
   },
   {
     id: 'ir_sulfuric_acid_boiler',
@@ -886,7 +886,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 100 },
       { materialId: 'refined_metal', amountKg: 200 },
     ],
-    note: '官方 Wiki [硝酸合成器 1×4 · 240W]：氧气 640g/s + 氨气 170g/s → 硝酸 630g/s (68°C) + 蒸汽 180g/s (130°C)。',
+    note: '[硝酸合成器 1×4 · 240W]：氧气 640g/s + 氨气 170g/s → 硝酸 630g/s (68°C) + 蒸汽 180g/s (130°C)。',
   },
   {
     id: 'ir_nitric_acid_synth_salt',
@@ -911,7 +911,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 100 },
       { materialId: 'refined_metal', amountKg: 200 },
     ],
-    note: '官方 Wiki [硝酸合成器·盐+硫酸配方 240W]：盐 850g/s + 硫酸 490g/s → 硝酸 630g/s (68°C) + 沙子 710g/s (45°C)。',
+    note: '[硝酸合成器·盐+硫酸配方 240W]：盐 850g/s + 硫酸 490g/s → 硝酸 630g/s (68°C) + 沙子 710g/s (45°C)。',
   },
   {
     id: 'ir_chemical_mixer_nitrate',
@@ -922,7 +922,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     modSubmodule: '化工工业改版',
     requiresAllPipes: true,
     powerW: 800,
-    heatKdtu: 12,
+    heatKdtu: 10,
     defaultUptime: 1,
     inputs: [
       { materialId: 'nitrogen_gas', amountPerCycle: 604.8 },
@@ -934,7 +934,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 400 },
       { materialId: 'refined_metal', amountKg: 600 },
     ],
-    note: '官方 Wiki [化学混合装置 6×4 · 800W · 25s/批]：氮气 25.2 + 水 37.8 + 氨气 17 → 硝酸盐结晶 80kg（供吸热装置制冷循环）。',
+    note: '[化学混合装置 6×4 · 800W · 25s/批]：氮气 25.2 + 水 37.8 + 氨气 17 → 硝酸盐结晶 80kg（供吸热装置制冷循环）。',
   },
   {
     id: 'ir_chemical_mixer_sulfuric',
@@ -945,7 +945,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     modSubmodule: '化工工业改版',
     requiresAllPipes: true,
     powerW: 800,
-    heatKdtu: 12,
+    heatKdtu: 10,
     defaultUptime: 1,
     inputs: [
       { materialId: 'sulfur', amountPerCycle: 600 },
@@ -956,7 +956,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 400 },
       { materialId: 'refined_metal', amountKg: 600 },
     ],
-    note: '官方 Wiki [化学混合装置 · 20s/批]：硫 20kg + 水 30kg → 硫酸 50kg（每周期 1,500 kg，无需蒸汽与氧气）。',
+    note: '[化学混合装置 · 20s/批]：硫 20kg + 水 30kg → 硫酸 50kg（每周期 1,500 kg，无需蒸汽与氧气）。',
   },
   {
     id: 'ir_chemical_mixer_nitric',
@@ -967,7 +967,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     modSubmodule: '化工工业改版',
     requiresAllPipes: true,
     powerW: 800,
-    heatKdtu: 12,
+    heatKdtu: 10,
     defaultUptime: 1,
     inputs: [
       { materialId: 'nitrogen_gas', amountPerCycle: 600 },
@@ -978,7 +978,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 400 },
       { materialId: 'refined_metal', amountKg: 600 },
     ],
-    note: '官方 Wiki [化学混合装置 · 20s/批]：氮气 20kg + 水 30kg → 硝酸 50kg（每周期高产 1,500 kg）。',
+    note: '[化学混合装置 · 20s/批]：氮气 20kg + 水 30kg → 硝酸 50kg（每周期高产 1,500 kg）。',
   },
   {
     id: 'ir_chemical_mixer_fertilizer',
@@ -989,7 +989,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     modSubmodule: '化工工业改版',
     requiresAllPipes: true,
     powerW: 800,
-    heatKdtu: 12,
+    heatKdtu: 10,
     defaultUptime: 1,
     inputs: [
       { materialId: 'ammonia_gas', amountPerCycle: 300 },
@@ -1002,7 +1002,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 400 },
       { materialId: 'refined_metal', amountKg: 600 },
     ],
-    note: '官方 Wiki [化学混合装置 · 20s/批]：氨气 10 + 泥土 70 + 精炼磷 10 + 硫 10 → 肥料 100kg（每周期 3,000 kg）。',
+    note: '[化学混合装置 · 20s/批]：氨气 10 + 泥土 70 + 精炼磷 10 + 硫 10 → 肥料 100kg（每周期 3,000 kg）。',
   },
   {
     id: 'ir_chemical_mixer_supercoolant',
@@ -1013,7 +1013,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     modSubmodule: '化工工业改版',
     requiresAllPipes: true,
     powerW: 800,
-    heatKdtu: 12,
+    heatKdtu: 10,
     defaultUptime: 1,
     inputs: [
       { materialId: 'petroleum', amountPerCycle: 450 },
@@ -1025,7 +1025,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 400 },
       { materialId: 'refined_metal', amountKg: 600 },
     ],
-    note: '官方 Wiki [化学混合装置 · 40s/批]：石油 30 + 氮气 19 + 富勒烯 1 → 超级冷却剂 50kg（氮气替代金矿路线）。',
+    note: '[化学混合装置 · 40s/批]：石油 30 + 氮气 19 + 富勒烯 1 → 超级冷却剂 50kg（氮气替代金矿路线）。',
   },
   {
     id: 'ir_air_separator_o2',
@@ -1051,7 +1051,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'igneous_rock', amountKg: 200 },
       { materialId: 'refined_metal', amountKg: 100 },
     ],
-    note: '官方 Wiki [氨气裂解炉 3×3 · 840W]：氨气 1000g/s + 铁催化 10g/s → 氢气 176g/s (98°C) + 氮气 824g/s (98°C) + 铁锈 10g/s。须全接口连通。',
+    note: '[氨气裂解炉 3×3 · 840W]：氨气 1000g/s + 铁催化 10g/s → 氢气 176g/s (98°C) + 氮气 824g/s (98°C) + 铁锈 10g/s。须全接口连通。',
   },
   {
     id: 'ir_ammonia_compressor',
@@ -1070,7 +1070,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 400 },
       { materialId: 'refined_metal', amountKg: 200 },
     ],
-    note: '官方 Wiki [氨气压缩机 3×3 · 480W · 储量 3000kg]：氨气 1000g/s → 液氨 1000g/s (-61°C) 并全隔热储存。',
+    note: '[氨气压缩机 3×3 · 480W · 储量 3000kg]：氨气 1000g/s → 液氨 1000g/s (-61°C) 并全隔热储存。',
   },
   {
     id: 'ir_co2_compressor',
@@ -1089,7 +1089,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 400 },
       { materialId: 'refined_metal', amountKg: 200 },
     ],
-    note: '官方 Wiki [二氧化碳压缩机 3×3 · 480W · 储量 3000kg]：CO₂ 1000g/s → 液态CO₂ 1000g/s (-56°C)，直供碳回收装置萨巴捷反应。',
+    note: '[二氧化碳压缩机 3×3 · 480W · 储量 3000kg]：CO₂ 1000g/s → 液态CO₂ 1000g/s (-56°C)，直供碳回收装置萨巴捷反应。',
   },
   {
     id: 'ir_chlorine_compressor',
@@ -1108,7 +1108,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 400 },
       { materialId: 'refined_metal', amountKg: 200 },
     ],
-    note: '官方 Wiki [氯气压缩机 3×3 · 480W · 储量 3000kg]：氯气 1000g/s → 液态氯 1000g/s (-61°C)，直供释气草灌溉。',
+    note: '[氯气压缩机 3×3 · 480W · 储量 3000kg]：氯气 1000g/s → 液态氯 1000g/s (-61°C)，直供释气草灌溉。',
   },
   {
     id: 'ir_carbon_recycler_sabatier',
@@ -1135,7 +1135,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 800 },
       { materialId: 'steel', amountKg: 400 },
     ],
-    note: '官方 Wiki [碳回收装置 7×4 · 1000W] 萨巴捷反应：液态CO₂ 200g/s + 氢气 600g/s + 铁 25g/s → 水 500g/s + 天然气 300g/s + 铁锈 25g/s。',
+    note: '[碳回收装置 7×4 · 1000W] 萨巴捷反应：液态CO₂ 200g/s + 氢气 600g/s + 铁 25g/s → 水 500g/s + 天然气 300g/s + 铁锈 25g/s。',
   },
   {
     id: 'ir_carbon_recycler_bosch',
@@ -1162,7 +1162,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 800 },
       { materialId: 'steel', amountKg: 400 },
     ],
-    note: '官方 Wiki [碳回收装置 7×4 · 1000W] 博施反应：CO₂ 400g/s + 氢气 400g/s + 铁 25g/s → 蒸汽 400g/s (109°C) + 石墨 300g/s + 铁锈 25g/s。',
+    note: '[碳回收装置 7×4 · 1000W] 博施反应：CO₂ 400g/s + 氢气 400g/s + 铁 25g/s → 蒸汽 400g/s (109°C) + 石墨 300g/s + 铁锈 25g/s。',
   },
   {
     id: 'ir_endothermic_unit',
@@ -1181,7 +1181,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'ammonia_water', amountPerCycle: 600 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '官方 Wiki [吸热装置 2×2 · 仅 50W]：水 890g/s + 硝酸盐结晶 110g/s → 氨水 1000g/s，通过强烈吸热反应持续冷却环境（氨水可送热脱盐器闭环再生）。',
+    note: '[吸热装置 2×2 · 仅 50W]：水 890g/s + 硝酸盐结晶 110g/s → 氨水 1000g/s，通过强烈吸热反应持续冷却环境（氨水可送热脱盐器闭环再生）。',
   },
   {
     id: 'ir_chemical_desalinator',
@@ -1206,7 +1206,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 600 },
       { materialId: 'refined_metal', amountKg: 400 },
     ],
-    note: '官方 Wiki [热脱盐器 7×3 · 120W]：盐水 5kg/s + 蒸汽 500g/s → 水 4350g/s (54°C) + 浓盐水 1150g/s (74°C)，无需人工清盐。',
+    note: '[热脱盐器 7×3 · 120W]：盐水 5kg/s + 蒸汽 500g/s → 水 4350g/s (54°C) + 浓盐水 1150g/s (74°C)，无需人工清盐。',
   },
   {
     id: 'ir_chemical_desalinator_brine',
@@ -1231,7 +1231,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 600 },
       { materialId: 'refined_metal', amountKg: 400 },
     ],
-    note: '官方 Wiki [热脱盐器·氨水模式 120W]：氨水 5kg/s + 蒸汽 500g/s → 水 4950g/s (54°C) + 氨气 550g/s (48°C)，完美衔接吸热装置闭环。',
+    note: '[热脱盐器·氨水模式 120W]：氨水 5kg/s + 蒸汽 500g/s → 水 4950g/s (54°C) + 氨气 550g/s (48°C)，完美衔接吸热装置闭环。',
   },
   {
     id: 'ir_oil_cracker',
@@ -1259,7 +1259,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 300 },
       { materialId: 'steel', amountKg: 100 },
     ],
-    note: '官方 Wiki [原油精炼厂 4×5 · 480W]：原油 9.5kg/s + 蒸汽 0.5kg/s → 50% 石油 + 25% 石脑油 + 10% 天然气 + 10% 酸水 + 5% 沥青。必须连接所有接口！',
+    note: '[原油精炼厂 4×5 · 480W]：原油 9.5kg/s + 蒸汽 0.5kg/s → 50% 石油 + 25% 石脑油 + 10% 天然气 + 10% 酸水 + 5% 沥青。必须连接所有接口！',
   },
   {
     id: 'ir_naphtha_reformer',
@@ -1285,7 +1285,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 300 },
       { materialId: 'steel', amountKg: 100 },
     ],
-    note: '官方 Wiki [石脑油重整器 4×7 · 360W]：石脑油 2500g/s + 氢气 210g/s → 石油 1125g/s + 天然气 250g/s + 沥青 1125g/s。须全接口连通。',
+    note: '[石脑油重整器 4×7 · 360W]：石脑油 2500g/s + 氢气 210g/s → 石油 1125g/s + 天然气 250g/s + 沥青 1125g/s。须全接口连通。',
   },
   {
     id: 'ir_raw_gas_refinery_raw',
@@ -1311,7 +1311,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 300 },
       { materialId: 'steel', amountKg: 100 },
     ],
-    note: '官方 Wiki [原料气精炼厂 4×5 · 420W]：原料天然气 1000g/s + 蒸汽 500g/s → 天然气 750g/s + 丙烷 525g/s + 酸水 225g/s。须全接口连通。',
+    note: '[原料气精炼厂 4×5 · 420W]：原料天然气 1000g/s + 蒸汽 500g/s → 天然气 750g/s + 丙烷 525g/s + 酸水 225g/s。须全接口连通。',
   },
   {
     id: 'ir_propane_reformer',
@@ -1337,7 +1337,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 300 },
       { materialId: 'steel', amountKg: 100 },
     ],
-    note: '官方 Wiki [丙烷重整器 4×7 · 320W]：丙烷 525g/s + 蒸汽 200g/s → 氢气 435g/s (60%) + 污染水 217.5g/s (30%) + CO₂ 72.5g/s (10%)。',
+    note: '[丙烷重整器 4×7 · 320W]：丙烷 525g/s + 蒸汽 200g/s → 氢气 435g/s (60%) + 污染水 217.5g/s (30%) + CO₂ 72.5g/s (10%)。',
   },
   {
     id: 'ir_sour_water_stripper',
@@ -1365,7 +1365,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'igneous_rock', amountKg: 400 },
       { materialId: 'refined_metal', amountKg: 200 },
     ],
-    note: '官方 Wiki [酸水脱硫器 6×4 · 360W]：酸水 5kg/s + 蒸汽 250g/s + 过滤介质 100g/s → 水 4250g/s + 高硫气 750g/s + 氨气 500g/s + 污染土 350g/s。须全接口连通。',
+    note: '[酸水脱硫器 6×4 · 360W]：酸水 5kg/s + 蒸汽 250g/s + 过滤介质 100g/s → 水 4250g/s + 高硫气 750g/s + 氨气 500g/s + 污染土 350g/s。须全接口连通。',
   },
   {
     id: 'ir_raw_gas_refinery',
@@ -1391,7 +1391,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 400 },
       { materialId: 'refined_carbon', amountKg: 400 },
     ],
-    note: '官方 Wiki [高硫天然气脱硫塔 3×4 · 120W]：高硫天然气 1000g/s + 精炼碳 100g/s → 天然气 600g/s (62°C) + 硫 400g/s (72°C) + 煤炭 100g/s。',
+    note: '[高硫天然气脱硫塔 3×4 · 120W]：高硫天然气 1000g/s + 精炼碳 100g/s → 天然气 600g/s (62°C) + 硫 400g/s (72°C) + 煤炭 100g/s。',
   },
   {
     id: 'ir_syngas_reformer',
@@ -1410,7 +1410,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'polluted_dirt', amountPerCycle: 1080 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [合成气精炼厂 2×4 · 60W · 50s/批]：木材 100kg → 合成气 10kg + 污染土 90kg（行内可切换胶合板/胶棕木/生物质/沥青配方）。',
+    note: '[合成气精炼厂 2×4 · 60W · 50s/批]：木材 100kg → 合成气 10kg + 污染土 90kg（行内可切换胶合板/胶棕木/生物质/沥青配方）。',
   },
   {
     id: 'ir_syngas_reformer_plywood',
@@ -1467,7 +1467,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'polluted_dirt', amountPerCycle: 1500 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [合成气精炼厂 · 30s/批]：压缩生物质 100kg → 合成气 25kg + 污染土 75kg（产气率 25%）。',
+    note: '[合成气精炼厂 · 30s/批]：压缩生物质 100kg → 合成气 25kg + 污染土 75kg（产气率 25%）。',
   },
   {
     id: 'ir_syngas_reformer_asphalt',
@@ -1486,7 +1486,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_carbon', amountPerCycle: 1080 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [合成气精炼厂 · 50s/批]：沥青 100kg → 合成气 10kg + 精炼碳 90kg，高效消化原油精炼与石脑油重整副产沥青。',
+    note: '[合成气精炼厂 · 50s/批]：沥青 100kg → 合成气 10kg + 精炼碳 90kg，高效消化原油精炼与石脑油重整副产沥青。',
   },
   {
     id: 'ir_charcoal_kiln',
@@ -1504,7 +1504,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'carbon_dioxide', amountPerCycle: 60 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [木材热解窑 1×2 · 0W]：木材 2500g/s → 煤炭 2400g/s (39°C) + CO₂ 100g/s (97°C)，支持切换胶合板/胶棕木。',
+    note: '[木材热解窑 1×2 · 0W]：木材 2500g/s → 煤炭 2400g/s (39°C) + CO₂ 100g/s (97°C)，支持切换胶合板/胶棕木。',
   },
   {
     id: 'ir_charcoal_kiln_plywood',
@@ -1580,7 +1580,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steam', amountPerCycle: 15 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 800 }],
-    note: '官方 Wiki [人造丝织机 6×4 · 480W · 50s/批]：消耗合成气 100g/s + 150kg 木材 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用，可切换海梳蕨叶/胶合板/胶棕木）+ 蒸汽 25g/s。',
+    note: '[人造丝织机 6×4 · 480W · 50s/批]：消耗合成气 100g/s + 150kg 木材 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用，可切换海梳蕨叶/胶合板/胶棕木）+ 蒸汽 25g/s。',
   },
   {
     id: 'ir_rayon_loom_seakomb',
@@ -1602,7 +1602,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steam', amountPerCycle: 15 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 800 }],
-    note: '官方 Wiki [人造丝织机 · 史前 DLC 联动 · 50s/批]：仅需 20kg 海梳蕨叶 + 5kg 合成气 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用）+ 1.25kg 蒸汽，极大省料！',
+    note: '[人造丝织机 · 史前 DLC 联动 · 50s/批]：仅需 20kg 海梳蕨叶 + 5kg 合成气 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用）+ 1.25kg 蒸汽，极大省料！',
   },
   {
     id: 'ir_rayon_loom_plywood',
@@ -1722,7 +1722,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 200 },
       { materialId: 'refined_metal', amountKg: 100 },
     ],
-    note: '官方 Wiki [电蒸汽炉 2×3 · 720W]：水 2000g/s → 蒸汽 2000g/s (120°C)，按需直供各类化工与脱盐蒸汽接口。',
+    note: '[电蒸汽炉 2×3 · 720W]：水 2000g/s → 蒸汽 2000g/s (120°C)，按需直供各类化工与脱盐蒸汽接口。',
   },
   {
     id: 'ir_fuel_boiler',
@@ -1747,7 +1747,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 1200 },
       { materialId: 'ceramic', amountKg: 1000 },
     ],
-    note: '官方 Wiki [燃煤蒸汽炉 3×4 · 0W]：可燃固体 1888.9g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 200g/s (110°C)。',
+    note: '[燃煤蒸汽炉 3×4 · 0W]：可燃固体 1888.9g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 200g/s (110°C)。',
   },
   {
     id: 'ir_fuel_boiler_peat',
@@ -1797,7 +1797,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 1200 },
       { materialId: 'ceramic', amountKg: 1000 },
     ],
-    note: '官方 Wiki [燃木蒸汽炉 3×4 · 0W]：木材 1700g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 500g/s (110°C)，兼容胶合板与胶棕木。',
+    note: '[燃木蒸汽炉 3×4 · 0W]：木材 1700g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 500g/s (110°C)，兼容胶合板与胶棕木。',
   },
   {
     id: 'ir_wood_boiler_plywood',
@@ -1872,7 +1872,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 1200 },
       { materialId: 'ceramic', amountKg: 1000 },
     ],
-    note: '官方 Wiki [燃气蒸汽炉 3×4 · 0W]：可燃气体 127.5g/s + 水 3904.4g/s → 蒸汽 4000g/s (200°C) + CO₂ 200g/s (110°C)。',
+    note: '[燃气蒸汽炉 3×4 · 0W]：可燃气体 127.5g/s + 水 3904.4g/s → 蒸汽 4000g/s (200°C) + CO₂ 200g/s (110°C)。',
   },
   {
     id: 'ir_liquid_boiler',
@@ -1897,7 +1897,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 1200 },
       { materialId: 'ceramic', amountKg: 1000 },
     ],
-    note: '官方 Wiki [燃油蒸汽炉 3×4 · 0W]：可燃液体 1133.3g/s + 水 3575g/s → 蒸汽 4000g/s (200°C) + CO₂ 337.5g/s (110°C)。',
+    note: '[燃油蒸汽炉 3×4 · 0W]：可燃液体 1133.3g/s + 水 3575g/s → 蒸汽 4000g/s (200°C) + CO₂ 337.5g/s (110°C)。',
   },
   {
     id: 'ir_toxic_slurry_processor',
@@ -1925,7 +1925,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 200 },
       { materialId: 'vulcanized_rubber', amountKg: 2 },
     ],
-    note: '官方 Wiki [絮凝筛 4×3 · 240W]：有毒泥浆 5kg/s + 氯气 2.5g/s + 碎岩 24g/s + 精炼碳 34g/s + 过滤介质 42g/s → 洁净水 2kg/s (5°C 无菌) + 炉渣 3.1kg/s。',
+    note: '[絮凝筛 4×3 · 240W]：有毒泥浆 5kg/s + 氯气 2.5g/s + 碎岩 24g/s + 精炼碳 34g/s + 过滤介质 42g/s → 洁净水 2kg/s (5°C 无菌) + 炉渣 3.1kg/s。',
   },
   {
     id: 'ir_flocculation_pwater',
@@ -1953,7 +1953,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 200 },
       { materialId: 'vulcanized_rubber', amountKg: 2 },
     ],
-    note: '官方 Wiki [絮凝筛·污染水模式 240W]：污染水 5kg/s + 氯气 2.5g/s + 强化滤芯 → 无菌水 4.9kg/s (5°C) + 粘土 110g/s，彻底除菌且无需脱氯室。',
+    note: '[絮凝筛·污染水模式 240W]：污染水 5kg/s + 氯气 2.5g/s + 强化滤芯 → 无菌水 4.9kg/s (5°C) + 粘土 110g/s，彻底除菌且无需脱氯室。',
   },
   {
     id: 'ir_brine_mixer',
@@ -1972,7 +1972,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'salt_water', amountPerCycle: 3000 }],
     construction: [{ materialId: 'copper_ore', amountKg: 400 }],
-    note: '官方 Wiki [盐水混合器 1×4 · 90W]：水 4650g/s + 盐 350g/s → 盐水 5000g/s (27°C)。',
+    note: '[盐水混合器 1×4 · 90W]：水 4650g/s + 盐 350g/s → 盐水 5000g/s (27°C)。',
   },
   {
     id: 'ir_ethanol_polymer_press',
@@ -1994,7 +1994,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steam', amountPerCycle: 150 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 400 }],
-    note: '官方 Wiki [乙醇聚合物压塑器 3×3 · 240W]：乙醇 2500g/s + 氯气 100g/s → 塑料 500g/s (75°C) + 蒸汽 250g/s (200°C)。',
+    note: '[乙醇聚合物压塑器 3×3 · 240W]：乙醇 2500g/s + 氯气 100g/s → 塑料 500g/s (75°C) + 蒸汽 250g/s (200°C)。',
   },
   {
     id: 'ir_advanced_kiln_carbon',
@@ -2009,7 +2009,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'coal', amountPerCycle: 10000 }],
     outputs: [{ materialId: 'refined_carbon', amountPerCycle: 10000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '官方 Wiki [先进窑炉 3×3 · 800W · 30s/批]：电感应隔热窑，煤炭 500kg → 精炼碳 500kg（100% 转化，无损耗，可切换木材/胶合板/胶棕木/泥炭）。',
+    note: '[先进窑炉 3×3 · 800W · 30s/批]：电感应隔热窑，煤炭 500kg → 精炼碳 500kg（100% 转化，无损耗，可切换木材/胶合板/胶棕木/泥炭）。',
   },
   {
     id: 'ir_advanced_kiln_carbon_wood',
@@ -2024,7 +2024,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'wood', amountPerCycle: 10000 }],
     outputs: [{ materialId: 'refined_carbon', amountPerCycle: 10000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '官方 Wiki [先进窑炉 · 木材无损炼碳]：木材 500kg → 精炼碳 500kg（100% 电感应无损转化）。',
+    note: '[先进窑炉 · 木材无损炼碳]：木材 500kg → 精炼碳 500kg（100% 电感应无损转化）。',
   },
   {
     id: 'ir_advanced_kiln_carbon_plywood',
@@ -2087,7 +2087,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'ceramic', amountPerCycle: 10000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '官方 Wiki [先进窑炉 · 30s/批]：粘土 300kg + 沙子 200kg → 陶瓷 500kg，无需烧煤。',
+    note: '[先进窑炉 · 30s/批]：粘土 300kg + 沙子 200kg → 陶瓷 500kg，无需烧煤。',
   },
   {
     id: 'ir_advanced_kiln_cement',
@@ -2102,7 +2102,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'slag', amountPerCycle: 10000 }],
     outputs: [{ materialId: 'slag_cement', amountPerCycle: 10000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '官方 Wiki [先进窑炉 · 30s/批]：炉渣 500kg → 矿渣水泥 500kg（100% 煅烧回收冶金与絮凝筛炉渣）。',
+    note: '[先进窑炉 · 30s/批]：炉渣 500kg → 矿渣水泥 500kg（100% 煅烧回收冶金与絮凝筛炉渣）。',
   },
   {
     id: 'ir_advanced_kiln_coke',
@@ -2117,7 +2117,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'coal', amountPerCycle: 10000 }],
     outputs: [{ materialId: 'metallurgical_coke', amountPerCycle: 10000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '官方 Wiki [先进窑炉 · 30s/批]：煤炭 500kg → 高纯冶金焦炭 500kg，用于高能冶炼与发电。',
+    note: '[先进窑炉 · 30s/批]：煤炭 500kg → 高纯冶金焦炭 500kg，用于高能冶炼与发电。',
   },
   {
     id: 'ir_carbon_fiber_loom',
@@ -2137,7 +2137,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'carbon_fiber', amountPerCycle: 3000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '官方 Wiki [先进窑炉 · 30s/批]：沥青 100 + 富勒烯 25 + 异构树液 15 + 芦苇纤维 10 → 复合碳纤维 150kg（支持 1:1 切换人造纤维/羽纤维）。',
+    note: '[先进窑炉 · 30s/批]：沥青 100 + 富勒烯 25 + 异构树液 15 + 芦苇纤维 10 → 复合碳纤维 150kg（支持 1:1 切换人造纤维/羽纤维）。',
   },
   {
     id: 'ir_carbon_fiber_loom_rayon',
@@ -2196,7 +2196,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 500 },
       { materialId: 'refined_metal', amountKg: 200 },
     ],
-    note: '官方 Wiki [工业玻璃熔炉 3×3 · 2.4kW · 30s/批]：沙子 300kg → 熔融玻璃 100kg（转化率 33.3%，另支持 10s 极速融化各类冰/雪 500kg）。',
+    note: '[工业玻璃熔炉 3×3 · 2.4kW · 30s/批]：沙子 300kg → 熔融玻璃 100kg（转化率 33.3%，另支持 10s 极速融化各类冰/雪 500kg）。',
   },
 
   // ======================== 2. 生物化学 (BioChemistry & Dupes Machinery) ========================
@@ -2217,7 +2217,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'algae', amountPerCycle: 300 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '官方 Wiki [Biochemistry_AlgaeGrowingBasin 9×3 · 90W · 需光照与控温]：植物油 50g/s (30kg/c) + 泥土 450g/s (270kg/c) → 藻类 500g/s (300kg/c 于 23°C)。',
+    note: '[Biochemistry_AlgaeGrowingBasin 9×3 · 90W · 需光照与控温]：植物油 50g/s (30kg/c) + 泥土 450g/s (270kg/c) → 藻类 500g/s (300kg/c 于 23°C)。',
   },
   {
     id: 'ir_algae_photobioreactor',
@@ -2242,7 +2242,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 200 },
       { materialId: 'dirt', amountKg: 300 },
     ],
-    note: '官方 Wiki [Dupes Machinery · 藻类光合缸 3×4 · 60W]：消耗藻类 150g/s (90kg/c) + 水 1000g/s (600kg/c) → 管道直出氧气 400g/s (240kg/c 供 4 人) + 污染水 935.6g/s (561.36kg/c)。1 台藻类培养池可带 3.3 台光合缸！',
+    note: '[Dupes Machinery · 藻类光合缸 3×4 · 60W]：消耗藻类 150g/s (90kg/c) + 水 1000g/s (600kg/c) → 管道直出氧气 400g/s (240kg/c 供 4 人) + 污染水 935.6g/s (561.36kg/c)。1 台藻类培养池可带 3.3 台光合缸！',
   },
   {
     id: 'ir_algae_photobioreactor_water',
@@ -2268,7 +2268,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 200 },
       { materialId: 'dirt', amountKg: 300 },
     ],
-    note: '官方 Wiki [藻类光合缸·满载过滤 60W]：在标准制氧基础上，内置过滤器额外吸收环境 CO₂ 21.5g/s (12.9kg/c) 并多排出污染水 64.5g/s（总排污 600.06 kg/c，实现净水近零损耗闭环）。',
+    note: '[藻类光合缸·满载过滤 60W]：在标准制氧基础上，内置过滤器额外吸收环境 CO₂ 21.5g/s (12.9kg/c) 并多排出污染水 64.5g/s（总排污 600.06 kg/c，实现净水近零损耗闭环）。',
   },
   {
     id: 'ir_slime_cultivator',
@@ -2287,7 +2287,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 800 },
       { materialId: 'dirt', amountKg: 400 },
     ],
-    note: '官方 Wiki [Dupes Machinery · 粘液培养缸 3×4 · 360W]：水 50g/s + 软泥膏 166.7mg/s (0.1kg/c) → 菌泥 50g/s (30kg/c，含粘液肺病菌)。',
+    note: '[Dupes Machinery · 粘液培养缸 3×4 · 360W]：水 50g/s + 软泥膏 166.7mg/s (0.1kg/c) → 菌泥 50g/s (30kg/c，含粘液肺病菌)。',
   },
   {
     id: 'ir_slime_cultivator_po2',
@@ -2310,7 +2310,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 800 },
       { materialId: 'dirt', amountKg: 400 },
     ],
-    note: '官方 Wiki [粘液培养缸·双反应满载 360W]：基础水培 + 内置过滤器额外吸收污染氧 25g/s + 泥土 50g/s → 总计产菌泥 125g/s (75kg/c)。',
+    note: '[粘液培养缸·双反应满载 360W]：基础水培 + 内置过滤器额外吸收污染氧 25g/s + 泥土 50g/s → 总计产菌泥 125g/s (75kg/c)。',
   },
   {
     id: 'ir_bioreactor_ethanol',
@@ -2321,7 +2321,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     modSubmodule: '生物化学',
     requiresAllPipes: true,
     powerW: 120,
-    heatKdtu: 4.5,
+    heatKdtu: 30,
     defaultUptime: 1,
     inputs: [
       { materialId: 'sucrose', amountPerCycle: 120 },
@@ -2334,7 +2334,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'polluted_dirt', amountPerCycle: 120 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '官方 Wiki [Dupes Machinery · 乙醇釜 4×5 · 120W]：蔗糖 200g/s + 水 1000g/s + 菌泥 50g/s → 乙醇 800g/s (74°C) + CO₂ 200g/s + 污染泥 200g/s。',
+    note: '[Dupes Machinery · 乙醇釜 4×5 · 120W]：蔗糖 200g/s + 水 1000g/s + 菌泥 50g/s → 乙醇 800g/s (74°C) + CO₂ 200g/s + 污染泥 200g/s。',
   },
   {
     id: 'ir_coral_cultivator',
@@ -2359,7 +2359,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 200 },
       { materialId: 'sand', amountKg: 300 },
     ],
-    note: '官方 Wiki [Dupes Machinery · 珊瑚培育池 3×4 · 360W]：盐水 2000g/s + 沙子 50g/s → 低温净水 1860g/s (5°C) + 漂白石 46.7g/s (5°C)。',
+    note: '[Dupes Machinery · 珊瑚培育池 3×4 · 360W]：盐水 2000g/s + 沙子 50g/s → 低温净水 1860g/s (5°C) + 漂白石 46.7g/s (5°C)。',
   },
   {
     id: 'ir_coral_cultivator_brine',
@@ -2384,7 +2384,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 200 },
       { materialId: 'sand', amountKg: 300 },
     ],
-    note: '官方 Wiki [珊瑚培育池·浓盐水 360W]：浓盐水 2000g/s + 沙子 50g/s → 净水 1400g/s (5°C) + 漂白石 200g/s (5°C)。',
+    note: '[珊瑚培育池·浓盐水 360W]：浓盐水 2000g/s + 沙子 50g/s → 净水 1400g/s (5°C) + 漂白石 200g/s (5°C)。',
   },
   {
     id: 'ir_coral_cultivator_chlorine',
@@ -2405,7 +2405,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 200 },
       { materialId: 'sand', amountKg: 300 },
     ],
-    note: '官方 Wiki [珊瑚培育池·内置氯气过滤器]：额外吸收环境氯气 60g/s + 沙子 100g/s → 漂白石 60g/s (5°C)。',
+    note: '[珊瑚培育池·内置氯气过滤器]：额外吸收环境氯气 60g/s + 沙子 100g/s → 漂白石 60g/s (5°C)。',
   },
   {
     id: 'ir_bio_lubricant_mixer',
@@ -2424,7 +2424,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'phyto_oil', amountPerCycle: 600 }],
     construction: [{ materialId: 'copper_ore', amountKg: 400 }],
-    note: '官方 Wiki [植物润滑油混合器 1×4 · 90W]：水 850g/s + 植物油 150g/s → 植物润滑油 1000g/s (10°C)，直供生物塑料打印机或仿生人润滑。',
+    note: '[植物润滑油混合器 1×4 · 90W]：水 850g/s + 植物油 150g/s → 植物润滑油 1000g/s (10°C)，直供生物塑料打印机或仿生人润滑。',
   },
   {
     id: 'ir_biodiesel_refinery',
@@ -2446,7 +2446,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'polluted_water', amountPerCycle: 22.5 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 400 }],
-    note: '官方 Wiki [可再生燃油精炼器 7×5 · 仅 60W]：植物油 437.5g/s + 乙醇 187.5g/s → 可再生柴油 587.5g/s (52°C) + 污染水 37.5g/s (42°C)。1 台可供近 2 台 3.2kW 环保型柴油发电机！',
+    note: '[可再生燃油精炼器 7×5 · 仅 60W]：植物油 437.5g/s + 乙醇 187.5g/s → 可再生柴油 587.5g/s (52°C) + 污染水 37.5g/s (42°C)。1 台可供近 2 台 3.2kW 环保型柴油发电机！',
   },
   {
     id: 'ir_bioplastic_extruder',
@@ -2468,7 +2468,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'polluted_water', amountPerCycle: 240 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 400 }],
-    note: '官方 Wiki [生物塑料打印机 4×4 · 240W]：植物润滑油 900g/s + CO₂ 100g/s (+ 软泥膏 333.3mg/s 作酶源) → 生物塑料 500g/s (23°C) + 污染水 400g/s。',
+    note: '[生物塑料打印机 4×4 · 240W]：植物润滑油 900g/s + CO₂ 100g/s (+ 软泥膏 333.3mg/s 作酶源) → 生物塑料 500g/s (23°C) + 污染水 400g/s。',
   },
 
   // ---- 榨油机全官方配方组 (Expeller Press · 5×3 · 120W) ----
@@ -2489,7 +2489,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'biomass', amountPerCycle: 30 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机 5×3 · 120W · 25s/批]：冰霜麦粒 1 粒 → 植物油 2kg + 压缩生物质 1.25kg（每周期 24 批产 48kg 植物油，行内可切换全系列食材/植物粉碎配方）。',
+    note: '[榨油机 5×3 · 120W · 25s/批]：冰霜麦粒 1 粒 → 植物油 2kg + 压缩生物质 1.25kg（每周期 24 批产 48kg 植物油，行内可切换全系列食材/植物粉碎配方）。',
   },
   {
     id: 'ir_expeller_press_nosh_bean',
@@ -2508,7 +2508,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'biomass', amountPerCycle: 42 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机 · 25s/批]：小吃豆 1 粒 → 植物油 4kg + 压缩生物质 1.75kg（每周期 96kg 植物油）。',
+    note: '[榨油机 · 25s/批]：小吃豆 1 粒 → 植物油 4kg + 压缩生物质 1.75kg（每周期 96kg 植物油）。',
   },
   {
     id: 'ir_expeller_press_pincha',
@@ -2527,7 +2527,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'biomass', amountPerCycle: 108 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机 · 25s/批]：火椒粒 1kg → 植物油 4.72kg + 压缩生物质 4.5kg（每周期 113.28kg 植物油）。',
+    note: '[榨油机 · 25s/批]：火椒粒 1kg → 植物油 4.72kg + 压缩生物质 4.5kg（每周期 113.28kg 植物油）。',
   },
   {
     id: 'ir_expeller_press_meal_lice',
@@ -2546,7 +2546,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'biomass', amountPerCycle: 180 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机 · 25s/批]：米虱 1kg → 植物油 1.5kg + 压缩生物质 7.5kg（每周期 36kg 植物油 + 180kg 压缩生物质）。',
+    note: '[榨油机 · 25s/批]：米虱 1kg → 植物油 1.5kg + 压缩生物质 7.5kg（每周期 36kg 植物油 + 180kg 压缩生物质）。',
   },
   {
     id: 'ir_expeller_press_balm_lily',
@@ -2565,7 +2565,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'biomass', amountPerCycle: 156 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机 · 25s/批]：芳香百合花 1kg → 植物油 350g + 压缩生物质 6.5kg（零水肥白嫖大量压缩生物质）。',
+    note: '[榨油机 · 25s/批]：芳香百合花 1kg → 植物油 350g + 压缩生物质 6.5kg（零水肥白嫖大量压缩生物质）。',
   },
   {
     id: 'ir_expeller_press_grubfruit',
@@ -2584,7 +2584,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'biomass', amountPerCycle: 81.6 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机 · 25s/批]：虫果 1kg → 植物油 1.06kg + 压缩生物质 3.4kg。',
+    note: '[榨油机 · 25s/批]：虫果 1kg → 植物油 1.06kg + 压缩生物质 3.4kg。',
   },
   {
     id: 'ir_expeller_press_sweatcorn',
@@ -2603,7 +2603,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'biomass', amountPerCycle: 180 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机 · 25s/批]：汗甜玉米 1kg → 植物油 6.3kg + 压缩生物质 7.5kg（顶级高产榨油作物）。',
+    note: '[榨油机 · 25s/批]：汗甜玉米 1kg → 植物油 6.3kg + 压缩生物质 7.5kg（顶级高产榨油作物）。',
   },
   {
     id: 'ir_expeller_press_seakomb',
@@ -2622,7 +2622,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'biomass', amountPerCycle: 218.4 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机 · 25s/批]：海梳蕨叶 25kg → 植物油 15kg + 压缩生物质 9.1kg（单台满载高达 360kg/c 植物油！）。',
+    note: '[榨油机 · 25s/批]：海梳蕨叶 25kg → 植物油 15kg + 压缩生物质 9.1kg（单台满载高达 360kg/c 植物油！）。',
   },
   {
     id: 'ir_expeller_press_plume_squash',
@@ -2641,7 +2641,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'biomass', amountPerCycle: 912 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机 · 25s/批]：羽叶果薯 1kg → 植物油 900g + 压缩生物质 38kg（压缩生物质产率全场第一）。',
+    note: '[榨油机 · 25s/批]：羽叶果薯 1kg → 植物油 900g + 压缩生物质 38kg（压缩生物质产率全场第一）。',
   },
   {
     id: 'ir_expeller_press_pikeapple',
@@ -2660,7 +2660,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'biomass', amountPerCycle: 144 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机 · 25s/批]：刺壳果 1kg → 植物油 1.02kg + 压缩生物质 6kg。',
+    note: '[榨油机 · 25s/批]：刺壳果 1kg → 植物油 1.02kg + 压缩生物质 6kg。',
   },
   {
     id: 'ir_expeller_press_slime',
@@ -2679,7 +2679,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'dirt', amountPerCycle: 900 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机兼容植物粉碎机配方 · 40s/批]：菌泥 200kg → 植物润滑油 140kg + 泥土 60kg。',
+    note: '[榨油机兼容植物粉碎机配方 · 40s/批]：菌泥 200kg → 植物润滑油 140kg + 泥土 60kg。',
   },
   {
     id: 'ir_expeller_press_seakomb_phyto',
@@ -2698,7 +2698,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'phyto_oil', amountPerCycle: 3000 }],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机兼容植物粉碎机配方 · 40s/批]：海梳蕨叶 50kg + 水 150kg → 植物润滑油 200kg。',
+    note: '[榨油机兼容植物粉碎机配方 · 40s/批]：海梳蕨叶 50kg + 水 150kg → 植物润滑油 200kg。',
   },
   {
     id: 'ir_expeller_press_amber',
@@ -2718,7 +2718,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'sand', amountPerCycle: 750 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机兼容植物粉碎机配方 · 40s/批]：琥珀 200kg → 树脂 100kg + 化石 50kg + 沙子 50kg。',
+    note: '[榨油机兼容植物粉碎机配方 · 40s/批]：琥珀 200kg → 树脂 100kg + 化石 50kg + 沙子 50kg。',
   },
   {
     id: 'ir_expeller_press_gum_wood',
@@ -2734,7 +2734,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'gum_wood', amountPerCycle: 3000 }],
     outputs: [{ materialId: 'latex', amountPerCycle: 1500 }],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [榨油机兼容植物粉碎机配方 · 40s/批]：粘胶木材 200kg → 胶乳 100kg。',
+    note: '[榨油机兼容植物粉碎机配方 · 40s/批]：粘胶木材 200kg → 胶乳 100kg。',
   },
 
   // ---- 厌氧分解机全官方配方组 (Anaerobic Digester · 5×3 · 90W · 100s/批 = 6批/c) ----
@@ -2759,7 +2759,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'dirt', amountPerCycle: 600 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [厌氧分解机 5×3 · 90W · 100s/批]：压缩生物质 20kg + 沙子 79kg + 水 1kg → 天然气 30kg + 泥土 100kg（每周期 180kg 天然气供 3.3 台天然气发电机！行内可切全部食材/藻类配方）。',
+    note: '[厌氧分解机 5×3 · 90W · 100s/批]：压缩生物质 20kg + 沙子 79kg + 水 1kg → 天然气 30kg + 泥土 100kg（每周期 180kg 天然气供 3.3 台天然气发电机！行内可切全部食材/藻类配方）。',
   },
   {
     id: 'ir_anaerobic_digester_algae',
@@ -2782,7 +2782,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'dirt', amountPerCycle: 600 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [厌氧分解机 · 100s/批]：藻类 70kg + 沙子 29kg + 水 1kg → 天然气 10kg + 泥土 100kg（回补藻类培养池泥土！）。',
+    note: '[厌氧分解机 · 100s/批]：藻类 70kg + 沙子 29kg + 水 1kg → 天然气 10kg + 泥土 100kg（回补藻类培养池泥土！）。',
   },
   {
     id: 'ir_anaerobic_digester_husk',
@@ -2805,7 +2805,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'dirt', amountPerCycle: 1200 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [厌氧分解机 · 100s/批]：植物外壳 100kg + 沙子 99kg + 水 1kg → 天然气 13.6kg + 泥土 200kg。',
+    note: '[厌氧分解机 · 100s/批]：植物外壳 100kg + 沙子 99kg + 水 1kg → 天然气 13.6kg + 泥土 200kg。',
   },
   {
     id: 'ir_anaerobic_digester_meal_lice',
@@ -2828,7 +2828,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'dirt', amountPerCycle: 600 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [厌氧分解机 · 100s/批]：米虱 10kg + 沙子 99kg + 水 1kg → 天然气 19.3kg + 泥土 100kg。',
+    note: '[厌氧分解机 · 100s/批]：米虱 10kg + 沙子 99kg + 水 1kg → 天然气 19.3kg + 泥土 100kg。',
   },
   {
     id: 'ir_anaerobic_digester_bristle_berry',
@@ -2851,7 +2851,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'dirt', amountPerCycle: 600 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [厌氧分解机 · 100s/批]：毛刺浆果 6kg + 沙子 99kg + 水 1kg → 天然气 30.9kg + 泥土 100kg。',
+    note: '[厌氧分解机 · 100s/批]：毛刺浆果 6kg + 沙子 99kg + 水 1kg → 天然气 30.9kg + 泥土 100kg。',
   },
   {
     id: 'ir_anaerobic_digester_mushroom',
@@ -2874,7 +2874,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'dirt', amountPerCycle: 600 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [厌氧分解机 · 100s/批]：蘑菇 4kg + 沙子 99kg + 水 1kg → 天然气 30.9kg + 泥土 100kg。',
+    note: '[厌氧分解机 · 100s/批]：蘑菇 4kg + 沙子 99kg + 水 1kg → 天然气 30.9kg + 泥土 100kg。',
   },
   {
     id: 'ir_anaerobic_digester_bog_jelly',
@@ -2897,7 +2897,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'dirt', amountPerCycle: 600 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [厌氧分解机 · 100s/批]：沼浆果冻 5kg + 沙子 99kg + 水 1kg → 天然气 29.6kg + 泥土 100kg。',
+    note: '[厌氧分解机 · 100s/批]：沼浆果冻 5kg + 沙子 99kg + 水 1kg → 天然气 29.6kg + 泥土 100kg。',
   },
   {
     id: 'ir_anaerobic_digester_lettuce',
@@ -2920,7 +2920,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'dirt', amountPerCycle: 600 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [厌氧分解机 · 100s/批]：海生菜 10kg + 沙子 99kg + 水 1kg → 天然气 12.9kg + 泥土 100kg。',
+    note: '[厌氧分解机 · 100s/批]：海生菜 10kg + 沙子 99kg + 水 1kg → 天然气 12.9kg + 泥土 100kg。',
   },
   {
     id: 'ir_anaerobic_digester_sweatcorn',
@@ -2943,7 +2943,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'dirt', amountPerCycle: 600 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [厌氧分解机 · 100s/批]：汗甜玉米 10kg + 沙子 99kg + 水 1kg → 天然气 25.8kg + 泥土 100kg。',
+    note: '[厌氧分解机 · 100s/批]：汗甜玉米 10kg + 沙子 99kg + 水 1kg → 天然气 25.8kg + 泥土 100kg。',
   },
   {
     id: 'ir_anaerobic_digester_grubfruit',
@@ -2966,7 +2966,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'dirt', amountPerCycle: 600 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [厌氧分解机 · 100s/批]：虫果 10kg + 沙子 99kg + 水 1kg → 天然气 8.1kg + 泥土 100kg。',
+    note: '[厌氧分解机 · 100s/批]：虫果 10kg + 沙子 99kg + 水 1kg → 天然气 8.1kg + 泥土 100kg。',
   },
   {
     id: 'ir_anaerobic_digester_plume_squash',
@@ -2989,7 +2989,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'dirt', amountPerCycle: 600 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [厌氧分解机 · 100s/批]：羽叶果薯 3kg + 沙子 99kg + 水 1kg → 天然气 38.6kg + 泥土 100kg（最高效食物产气配方）。',
+    note: '[厌氧分解机 · 100s/批]：羽叶果薯 3kg + 沙子 99kg + 水 1kg → 天然气 38.6kg + 泥土 100kg（最高效食物产气配方）。',
   },
 
   // ======================== 3. 矿物冶金 (Metallurgy) ========================
@@ -3018,7 +3018,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 600 },
       { materialId: 'ceramic', amountKg: 400 },
     ],
-    note: '官方 Wiki [球磨机-化学型 7×3 · 800W · 50s/批]：砂岩/沉积岩 300kg + 水 100kg + 硫酸 50kg → 低级金属砂 + 有毒泥浆 + 肥料/硫（随机矿物分布按典型均值估算）。',
+    note: '[球磨机-化学型 7×3 · 800W · 50s/批]：砂岩/沉积岩 300kg + 水 100kg + 硫酸 50kg → 低级金属砂 + 有毒泥浆 + 肥料/硫（随机矿物分布按典型均值估算）。',
   },
   {
     id: 'ir_ball_crusher_mill_high',
@@ -3045,7 +3045,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 600 },
       { materialId: 'ceramic', amountKg: 400 },
     ],
-    note: '官方 Wiki [球磨机-化学型 · 50s/批]：火成岩/玄武岩 300kg + 水 100kg + 硝酸 50kg → 高/中级金属砂 + 有毒泥浆 + 硫（有毒泥浆送絮凝筛闭环）。',
+    note: '[球磨机-化学型 · 50s/批]：火成岩/玄武岩 300kg + 水 100kg + 硝酸 50kg → 高/中级金属砂 + 有毒泥浆 + 硫（有毒泥浆送絮凝筛闭环）。',
   },
   {
     id: 'ir_arc_furnace_steel',
@@ -3069,7 +3069,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'copper_ore', amountKg: 600 },
       { materialId: 'ceramic', amountKg: 200 },
     ],
-    note: '官方 Wiki [选择性电弧炉 4×3 · 1.2kW · 50s/批]：铁 70 + 精炼碳 20 + 石灰 5 + 硼砂 5 → 钢 100kg（零炉渣 100% 转化为钢，内设储热冷却液回路）。',
+    note: '[选择性电弧炉 4×3 · 1.2kW · 50s/批]：铁 70 + 精炼碳 20 + 石灰 5 + 硼砂 5 → 钢 100kg（零炉渣 100% 转化为钢，内设储热冷却液回路）。',
   },
   {
     id: 'ir_arc_furnace_brass',
@@ -3091,7 +3091,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'copper_ore', amountKg: 600 },
       { materialId: 'ceramic', amountKg: 200 },
     ],
-    note: '官方 Wiki [选择性电弧炉 · 40s/批]：铜 70kg + 锌 30kg → 黄铜 100kg（每周期 1,500 kg）。',
+    note: '[选择性电弧炉 · 40s/批]：铜 70kg + 锌 30kg → 黄铜 100kg（每周期 1,500 kg）。',
   },
   {
     id: 'ir_arc_furnace_electrum',
@@ -3113,7 +3113,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'copper_ore', amountKg: 600 },
       { materialId: 'ceramic', amountKg: 200 },
     ],
-    note: '官方 Wiki [选择性电弧炉 · 40s/批]：精炼金与精炼银熔合为高导热、高装饰度琥珀金合金。',
+    note: '[选择性电弧炉 · 40s/批]：精炼金与精炼银熔合为高导热、高装饰度琥珀金合金。',
   },
   {
     id: 'ir_arc_furnace_rare',
@@ -3141,7 +3141,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'copper_ore', amountKg: 600 },
       { materialId: 'ceramic', amountKg: 200 },
     ],
-    note: '官方 Wiki [选择性电弧炉 1.2kW]：分选化学球磨机产出的高级金属砂，稳定回收钨、铌与富勒烯。',
+    note: '[选择性电弧炉 1.2kW]：分选化学球磨机产出的高级金属砂，稳定回收钨、铌与富勒烯。',
   },
   {
     id: 'ir_arc_furnace_silver_zinc',
@@ -3169,7 +3169,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'copper_ore', amountKg: 600 },
       { materialId: 'ceramic', amountKg: 200 },
     ],
-    note: '官方 Wiki [选择性电弧炉 1.2kW]：从低级金属砂中分选铁、铜、精炼锌与精炼银。',
+    note: '[选择性电弧炉 1.2kW]：从低级金属砂中分选铁、铜、精炼锌与精炼银。',
   },
   {
     id: 'ir_metal_refinery_silver',
@@ -3191,7 +3191,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'slag', amountPerCycle: 600 },
     ],
     construction: [{ materialId: 'igneous_rock', amountKg: 800 }],
-    note: '官方 Wiki [金属精炼器(修改) 800W · 40s/批]：辉银矿配煤炭还原，产出精炼银 + 硫 + 炉渣。',
+    note: '[金属精炼器(修改) 800W · 40s/批]：辉银矿配煤炭还原，产出精炼银 + 硫 + 炉渣。',
   },
   {
     id: 'ir_metal_refinery_zinc',
@@ -3212,7 +3212,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'slag', amountPerCycle: 600 },
     ],
     construction: [{ materialId: 'igneous_rock', amountKg: 800 }],
-    note: '官方 Wiki [金属精炼器(修改) 800W · 40s/批]：锌矿 100kg + 煤炭 20kg → 精炼锌 80kg + 炉渣 40kg。',
+    note: '[金属精炼器(修改) 800W · 40s/批]：锌矿 100kg + 煤炭 20kg → 精炼锌 80kg + 炉渣 40kg。',
   },
   {
     id: 'ir_adv_metal_refinery_iron',
@@ -3238,7 +3238,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 1000 },
       { materialId: 'ceramic', amountKg: 600 },
     ],
-    note: '官方 Wiki [先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。',
+    note: '[先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。',
   },
   {
     id: 'ir_adv_metal_refinery_copper',
@@ -3264,7 +3264,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 1000 },
       { materialId: 'ceramic', amountKg: 600 },
     ],
-    note: '官方 Wiki [先进金属精炼器 · 40s/批]：铜矿 400 + 精炼碳 50 + 沙子 50 → 铜 370kg + 炉渣 130kg。',
+    note: '[先进金属精炼器 · 40s/批]：铜矿 400 + 精炼碳 50 + 沙子 50 → 铜 370kg + 炉渣 130kg。',
   },
   {
     id: 'ir_adv_metal_refinery_tungsten',
@@ -3290,7 +3290,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 1000 },
       { materialId: 'ceramic', amountKg: 600 },
     ],
-    note: '官方 Wiki [先进金属精炼器 · 40s/批]：黑钨矿 400 + 精炼碳 50 + 沙子 50 → 钨 370kg (92.5%!) + 炉渣 130kg，回收率远高于普通金属精炼器 70%。',
+    note: '[先进金属精炼器 · 40s/批]：黑钨矿 400 + 精炼碳 50 + 沙子 50 → 钨 370kg (92.5%!) + 炉渣 130kg，回收率远高于普通金属精炼器 70%。',
   },
   {
     id: 'ir_plasma_furnace',
@@ -3316,7 +3316,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 2000 },
       { materialId: 'tungsten', amountKg: 1000 },
     ],
-    note: '官方 Wiki [等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。',
+    note: '[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。',
   },
   {
     id: 'ir_plasma_mercury_extractor',
@@ -3342,7 +3342,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'ceramic', amountKg: 2000 },
       { materialId: 'tungsten', amountKg: 1000 },
     ],
-    note: '官方 Wiki [等离子熔炉 · 20s/批]：载气 100g/s + 沙子 150kg + 硼砂 10kg → 熔融玻璃 100kg (66.7% 玻璃产率!) + 熔渣 60kg。',
+    note: '[等离子熔炉 · 20s/批]：载气 100g/s + 沙子 150kg + 硼砂 10kg → 熔融玻璃 100kg (66.7% 玻璃产率!) + 熔渣 60kg。',
   },
   {
     id: 'ir_soil_mixer',
@@ -3363,7 +3363,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'dirt', amountPerCycle: 1000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '官方 Wiki [土壤搅拌机 4×4 · 480W · 60s/批]：碎岩 40 + 污染土 20 + 木材 20 + 水 20 → 泥土 100kg（可切换胶合板或煤炭替代）。',
+    note: '[土壤搅拌机 4×4 · 480W · 60s/批]：碎岩 40 + 污染土 20 + 木材 20 + 水 20 → 泥土 100kg（可切换胶合板或煤炭替代）。',
   },
   {
     id: 'ir_soil_mixer_plywood',
@@ -3426,7 +3426,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'fertilizer', amountPerCycle: 750 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '官方 Wiki [土壤搅拌机 · 80s/批]：氨气(或硝酸盐结晶) 25 + 磷源 25 + 硫 25 + 污染水 25 → 肥料 100kg（每周期 750 kg）。',
+    note: '[土壤搅拌机 · 80s/批]：氨气(或硝酸盐结晶) 25 + 磷源 25 + 硫 25 + 污染水 25 → 肥料 100kg（每周期 750 kg）。',
   },
   {
     id: 'ir_jaw_crusher',
@@ -3441,7 +3441,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'igneous_rock', amountPerCycle: 1333.3 }],
     outputs: [{ materialId: 'crushed_rock', amountPerCycle: 1333.3 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '官方 Wiki [颚式破碎机 3×2 · 240W · 45s/批]：矿物原料 100kg → 碎岩 100kg（碎岩二次破碎 100kg → 沙子 100kg，行内可切盐提硼砂与化石配方）。',
+    note: '[颚式破碎机 3×2 · 240W · 45s/批]：矿物原料 100kg → 碎岩 100kg（碎岩二次破碎 100kg → 沙子 100kg，行内可切盐提硼砂与化石配方）。',
   },
   {
     id: 'ir_jaw_crusher_salt',
@@ -3459,7 +3459,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'sand', amountPerCycle: 1200 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '官方 Wiki [颚式破碎机 · 45s/批]：盐 100kg → 硼砂 10kg + 沙子 90kg（+ 50g 食用盐），可持续获取冶金助熔剂硼砂。',
+    note: '[颚式破碎机 · 45s/批]：盐 100kg → 硼砂 10kg + 沙子 90kg（+ 50g 食用盐），可持续获取冶金助熔剂硼砂。',
   },
   {
     id: 'ir_jaw_crusher_fossil',
@@ -3478,7 +3478,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'asphalt', amountPerCycle: 333.3 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '官方 Wiki [颚式破碎机 · 45s/批]：化石 100kg → 石灰 5kg + 碎岩 70kg + 沥青 25kg。',
+    note: '[颚式破碎机 · 45s/批]：化石 100kg → 石灰 5kg + 碎岩 70kg + 沥青 25kg。',
   },
   {
     id: 'ir_jaw_crusher_phosphorus',
@@ -3493,7 +3493,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'phosphorite', amountPerCycle: 1333.3 }],
     outputs: [{ materialId: 'refined_phosphorus', amountPerCycle: 1333.3 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '官方 Wiki [颚式破碎机 · 45s/批]：磷矿 100kg → 精炼磷 100kg（100% 转化，直供化学混合装置合成肥料）。',
+    note: '[颚式破碎机 · 45s/批]：磷矿 100kg → 精炼磷 100kg（100% 转化，直供化学混合装置合成肥料）。',
   },
 
   // ======================== 4. 深层矿业 (Mineral Processing - Mining) ========================
@@ -3511,7 +3511,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'copper', amountPerCycle: 9600 }],
     outputs: [{ materialId: 'drillbit_copper', amountPerCycle: 24 }],
     construction: [{ materialId: 'refined_metal', amountKg: 800 }],
-    note: '官方 Wiki [数控加工站 7×4 · 1000W · 50s/批]：铜(或镍/锌/钴) 800kg → 简易基本钻头 ×2（400kg/枚，另可 20s 加工各类 50kg 密封圈）。',
+    note: '[数控加工站 7×4 · 1000W · 50s/批]：铜(或镍/锌/钴) 800kg → 简易基本钻头 ×2（400kg/枚，另可 20s 加工各类 50kg 密封圈）。',
   },
   {
     id: 'ir_drillbit_forge_steel',
@@ -3527,7 +3527,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'steel', amountPerCycle: 9600 }],
     outputs: [{ materialId: 'drillbit_steel', amountPerCycle: 24 }],
     construction: [{ materialId: 'refined_metal', amountKg: 800 }],
-    note: '官方 Wiki [数控加工站 · 50s/批]：钢 800kg → 简易硬质钻头 ×2（400kg/枚），供小行星旋钻机开采深层矿石。',
+    note: '[数控加工站 · 50s/批]：钢 800kg → 简易硬质钻头 ×2（400kg/枚），供小行星旋钻机开采深层矿石。',
   },
   {
     id: 'ir_drillbit_forge_tungsten',
@@ -3543,7 +3543,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'tungsten', amountPerCycle: 9600 }],
     outputs: [{ materialId: 'drillbit_tungsten', amountPerCycle: 24 }],
     construction: [{ materialId: 'refined_metal', amountKg: 800 }],
-    note: '官方 Wiki [数控加工站 · 50s/批]：钨 800kg → 钨钻头 ×2，供 Mk II 型小行星旋钻机开采黑钨矿/钻石/深渊晶石。',
+    note: '[数控加工站 · 50s/批]：钨 800kg → 钨钻头 ×2，供 Mk II 型小行星旋钻机开采黑钨矿/钻石/深渊晶石。',
   },
   {
     id: 'ir_drillbit_forge_diamond_bit',
@@ -3562,7 +3562,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'drillbit_diamond', amountPerCycle: 24 }],
     construction: [{ materialId: 'refined_metal', amountKg: 800 }],
-    note: '官方 Wiki [数控加工站 · 50s/批]：钻石 400kg + 钢 400kg → 深核钻石钻头 ×2（24 枚/周期），专供 Mk II 旋钻机定向抽取稀有深层矿藏。',
+    note: '[数控加工站 · 50s/批]：钻石 400kg + 钢 400kg → 深核钻石钻头 ×2（24 枚/周期），专供 Mk II 旋钻机定向抽取稀有深层矿藏。',
   },
   {
     id: 'ir_drillbit_forge_diamond',
@@ -3578,7 +3578,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'plastic', amountPerCycle: 1500 }],
     outputs: [{ materialId: 'vulcanized_rubber', amountPerCycle: 1500 }],
     construction: [{ materialId: 'refined_metal', amountKg: 800 }],
-    note: '官方 Wiki [数控加工站 · 20s/批]：塑料 50kg → 工业密封圈（可切换生物塑料或水生橡胶 1:1 替代）。',
+    note: '[数控加工站 · 20s/批]：塑料 50kg → 工业密封圈（可切换生物塑料或水生橡胶 1:1 替代）。',
   },
   {
     id: 'ir_drillbit_forge_gasket_bioplastic',
@@ -3631,7 +3631,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'sulfur', amountPerCycle: 200 },
     ],
     construction: [{ materialId: 'steel', amountKg: 1200 }],
-    note: '官方 Wiki [小行星旋钻机 4×5 · 1.2kW · 300s/批]：每批耗 1 枚简易基本钻头（2 枚/周期），稳定产碎岩并随机开采沉积岩/泥土/砂岩/煤炭/硫/藻类。',
+    note: '[小行星旋钻机 4×5 · 1.2kW · 300s/批]：每批耗 1 枚简易基本钻头（2 枚/周期），稳定产碎岩并随机开采沉积岩/泥土/砂岩/煤炭/硫/藻类。',
   },
   {
     id: 'ir_auger_drill',
@@ -3653,7 +3653,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'zinc_ore', amountPerCycle: 300 },
     ],
     construction: [{ materialId: 'steel', amountKg: 1200 }],
-    note: '官方 Wiki [小行星旋钻机 · 400s/批]：耗 1 枚简易硬质钻头（1.5 枚/周期），随机开采黑曜石/黄铁矿/化石/磷矿/黑钨矿/银矿/锌矿。',
+    note: '[小行星旋钻机 · 400s/批]：耗 1 枚简易硬质钻头（1.5 枚/周期），随机开采黑曜石/黄铁矿/化石/磷矿/黑钨矿/银矿/锌矿。',
   },
   {
     id: 'ir_laser_drill',
@@ -3679,7 +3679,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'crushed_rock', amountPerCycle: 1200 },
     ],
     construction: [{ materialId: 'steel', amountKg: 5000 }],
-    note: '官方 Wiki [Mk II 型小行星旋钻机 13×8 · 0W · 120s/批]：燃烧可燃液体 3000g/s（排 CO₂ 750g/s），使用钨钻头高效开采黑钨矿、钻石、盐、化石与深渊晶石。',
+    note: '[Mk II 型小行星旋钻机 13×8 · 0W · 120s/批]：燃烧可燃液体 3000g/s（排 CO₂ 750g/s），使用钨钻头高效开采黑钨矿、钻石、盐、化石与深渊晶石。',
   },
 
   // ======================== 5. 定制发电 (Custom Generators) ========================
@@ -3697,7 +3697,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'biodiesel', amountPerCycle: 180 }],
     outputs: [{ materialId: 'polluted_water', amountPerCycle: 86.58 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '官方 Wiki [Biochemistry · 环保型柴油发电机 7×4 · 发电 3.2kW]：仅消耗可再生柴油 300g/s (180kg/c)，内置净化零 CO₂ 废气，仅输出污染水 144.3g/s (40°C)！',
+    note: '[Biochemistry · 环保型柴油发电机 7×4 · 发电 3.2kW]：仅消耗可再生柴油 300g/s (180kg/c)，内置净化零 CO₂ 废气，仅输出污染水 144.3g/s (40°C)！',
   },
   {
     id: 'ir_coke_generator',
@@ -3713,7 +3713,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'refined_carbon', amountPerCycle: 450 }],
     outputs: [{ materialId: 'carbon_dioxide', amountPerCycle: 6 }],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [Custom Generators · 精炼碳发电机 2×4 · 发电 750W]：精炼碳 750g/s (450kg/c) → CO₂ 10g/s (6kg/c 于 110°C)，带直排 CO₂ 管道口。',
+    note: '[Custom Generators · 精炼碳发电机 2×4 · 发电 750W]：精炼碳 750g/s (450kg/c) → CO₂ 10g/s (6kg/c 于 110°C)，带直排 CO₂ 管道口。',
   },
   {
     id: 'ir_custom_petroleum_generator',
@@ -3732,7 +3732,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'polluted_water', amountPerCycle: 150 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '官方 Wiki [Custom Generators · 小型燃油发电机 1×4 · 发电 667W]：可燃液体 666.7g/s → CO₂ 166.7g/s (110°C) + 污染水 250g/s (40°C)，气液全管路直排。',
+    note: '[Custom Generators · 小型燃油发电机 1×4 · 发电 667W]：可燃液体 666.7g/s → CO₂ 166.7g/s (110°C) + 污染水 250g/s (40°C)，气液全管路直排。',
   },
   {
     id: 'ir_custom_gas_generator',
@@ -3751,7 +3751,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'polluted_water', amountPerCycle: 13.5 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 100 }],
-    note: '官方 Wiki [Custom Generators · 小型气体发电机 1×4 · 发电 267W]：可燃气体 30g/s (天然气/合成气/丙烷) → CO₂ 7.5g/s + 污染水 22.5g/s，气液全管路直排。',
+    note: '[Custom Generators · 小型气体发电机 1×4 · 发电 267W]：可燃气体 30g/s (天然气/合成气/丙烷) → CO₂ 7.5g/s + 污染水 22.5g/s，气液全管路直排。',
   },
   {
     id: 'ir_steam_engine_generator',
@@ -3770,7 +3770,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 250 },
       { materialId: 'vulcanized_rubber', amountKg: 1 },
     ],
-    note: '官方 Wiki [Custom Generators · 小型蒸汽涡轮机 1×5 · 发电 283W]：原版 1/3 发电功率的 1 格宽单口蒸汽机，直接从地基下方吸蒸汽并管道排 95°C 水。',
+    note: '[Custom Generators · 小型蒸汽涡轮机 1×5 · 发电 283W]：原版 1/3 发电功率的 1 格宽单口蒸汽机，直接从地基下方吸蒸汽并管道排 95°C 水。',
   },
   {
     id: 'ir_small_solar_panel',
@@ -3785,7 +3785,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [],
     outputs: [],
     construction: [{ materialId: 'glass', amountKg: 50 }],
-    note: '官方 Wiki [Custom Generators · 小型太阳能板 1×5 · 发电 80W]：仅需 50kg 玻璃且支持旋转排布，适合火箭顶部与狭窄地表。',
+    note: '[Custom Generators · 小型太阳能板 1×5 · 发电 80W]：仅需 50kg 玻璃且支持旋转排布，适合火箭顶部与狭窄地表。',
   },
 
   // ======================== 6. 核能进阶 (Nuclear Processing) ========================
@@ -3809,7 +3809,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 1000 },
       { materialId: 'ceramic', amountKg: 600 },
     ],
-    note: '官方 Wiki [Nuclear · 体积氧化煅烧炉 7×3 · 3kW · 80s/批]：铀矿 100kg + 氧石 100kg + 20 辐射粒子 → 黄饼 100kg（运行伴生辐射波）。',
+    note: '[Nuclear · 体积氧化煅烧炉 7×3 · 3kW · 80s/批]：铀矿 100kg + 氧石 100kg + 20 辐射粒子 → 黄饼 100kg（运行伴生辐射波）。',
   },
   {
     id: 'ir_voloxidation_calcinator_waste',
@@ -3832,7 +3832,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 1000 },
       { materialId: 'ceramic', amountKg: 600 },
     ],
-    note: '官方 Wiki [体积氧化煅烧炉 · 80s/批]：贫铀 33.3kg + 固态核废料 66.7kg + 氧石 100kg + 50 辐射粒子 → 黄饼 100kg，实现核燃料完全再生闭环！',
+    note: '[体积氧化煅烧炉 · 80s/批]：贫铀 33.3kg + 固态核废料 66.7kg + 氧石 100kg + 50 辐射粒子 → 黄饼 100kg，实现核燃料完全再生闭环！',
   },
   {
     id: 'ir_zippe_centrifuge',
@@ -3853,7 +3853,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 400 },
       { materialId: 'vulcanized_rubber', amountKg: 4 },
     ],
-    note: '官方 Wiki [Nuclear · 齐佩型气态离心机 3×6 · 800W]：黄饼 50g/s (30kg/c) → 浓缩铀 35g/s (21kg/c，70% 惊人浓缩率！) + 贫铀 15g/s (9kg/c)。',
+    note: '[Nuclear · 齐佩型气态离心机 3×6 · 800W]：黄饼 50g/s (30kg/c) → 浓缩铀 35g/s (21kg/c，70% 惊人浓缩率！) + 贫铀 15g/s (9kg/c)。',
   },
   {
     id: 'ir_zippe_centrifuge_reprocess',
@@ -3915,7 +3915,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 100 },
       { materialId: 'vulcanized_rubber', amountKg: 1 },
     ],
-    note: '官方 Wiki [Nuclear · 放射源投射器 3×1 · 0W]：消耗铀矿 8g/s (4.8kg/c) 持续释放穿透性电离辐射，并管道输出液态核废料 8g/s (60°C)。',
+    note: '[Nuclear · 放射源投射器 3×1 · 0W]：消耗铀矿 8g/s (4.8kg/c) 持续释放穿透性电离辐射，并管道输出液态核废料 8g/s (60°C)。',
   },
   {
     id: 'ir_abwr_reactor',
@@ -3937,7 +3937,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'nuclear_waste', amountPerCycle: 70 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 800 }],
-    note: '官方 Wiki [Nuclear · ABWR 反应堆 2×6 · 0W]：紧凑型非加压沸水堆，从中心下方释放高温蒸汽供蒸汽涡轮机发电，需持续供水防熔毁。',
+    note: '[Nuclear · ABWR 反应堆 2×6 · 0W]：紧凑型非加压沸水堆，从中心下方释放高温蒸汽供蒸汽涡轮机发电，需持续供水防熔毁。',
   },
 
   // ======================== 7. 高压应用 (High Pressure Applications) ========================
@@ -3964,7 +3964,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 400 },
       { materialId: 'vulcanized_rubber', amountKg: 4 },
     ],
-    note: '官方 Wiki [High Pressure · 高压气泵 2×3 · 2.4kW]：需配高压气体管道与密封圈建造，必须完全浸没于气体中。',
+    note: '[High Pressure · 高压气泵 2×3 · 2.4kW]：需配高压气体管道与密封圈建造，必须完全浸没于气体中。',
   },
   {
     id: 'ir_hp_liquid_pump',
@@ -3989,7 +3989,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 400 },
       { materialId: 'vulcanized_rubber', amountKg: 4 },
     ],
-    note: '官方 Wiki [High Pressure · 高压液泵 2×3 · 960W]：搭配高压液体管道实现超大流量输液。',
+    note: '[High Pressure · 高压液泵 2×3 · 960W]：搭配高压液体管道实现超大流量输液。',
   },
   {
     id: 'ir_hp_conveyor_loader',
@@ -4014,7 +4014,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 300 },
       { materialId: 'vulcanized_rubber', amountKg: 2 },
     ],
-    note: '官方 Wiki [High Pressure · 重型轨道装载器 960W]：匹配重型运输轨道与隔热重型轨道，满足大宗矿石与工业物流吞吐。',
+    note: '[High Pressure · 重型轨道装载器 960W]：匹配重型运输轨道与隔热重型轨道，满足大宗矿石与工业物流吞吐。',
   },
   {
     id: 'ir_hp_gas_filter',
@@ -4039,7 +4039,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 200 },
       { materialId: 'vulcanized_rubber', amountKg: 2 },
     ],
-    note: '官方 Wiki [High Pressure · 高压气体筛选器 3×1 · 360W]：兼容高压及普通全部气体管道。',
+    note: '[High Pressure · 高压气体筛选器 3×1 · 360W]：兼容高压及普通全部气体管道。',
   },
   {
     id: 'ir_hp_liquid_filter',
@@ -4064,7 +4064,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 200 },
       { materialId: 'vulcanized_rubber', amountKg: 2 },
     ],
-    note: '官方 Wiki [High Pressure · 高压液体管道筛选器 3×1 · 360W]：兼容所有液体管道。',
+    note: '[High Pressure · 高压液体管道筛选器 3×1 · 360W]：兼容所有液体管道。',
   },
   {
     id: 'ir_hp_gas_vent',
@@ -4089,7 +4089,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 100 },
       { materialId: 'vulcanized_rubber', amountKg: 1 },
     ],
-    note: '官方 Wiki [High Pressure · 120W]：匹配高压气体管道的高压排气装置。',
+    note: '[High Pressure · 120W]：匹配高压气体管道的高压排气装置。',
   },
   {
     id: 'ir_hp_liquid_vent',
@@ -4114,7 +4114,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 100 },
       { materialId: 'vulcanized_rubber', amountKg: 1 },
     ],
-    note: '官方 Wiki [High Pressure · 120W]：匹配高压液体管道的大流量排液装置。',
+    note: '[High Pressure · 120W]：匹配高压液体管道的大流量排液装置。',
   },
   {
     id: 'ir_hp_decompress_valve',
@@ -4139,7 +4139,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 50 },
       { materialId: 'plastic', amountKg: 20 },
     ],
-    note: '官方 Wiki [High Pressure · 重型轨道减压阀 1×2 · 0W]：将高压/重型主干流量无损降至普通管道/轨道，避免过载掉落。',
+    note: '[High Pressure · 重型轨道减压阀 1×2 · 0W]：将高压/重型主干流量无损降至普通管道/轨道，避免过载掉落。',
   },
   {
     id: 'ir_hp_conveyor_chute',
@@ -4164,7 +4164,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 200 },
       { materialId: 'vulcanized_rubber', amountKg: 2 },
     ],
-    note: '官方 Wiki [High Pressure · 重型轨道筛选器 3×1 · 360W]：兼容重型与常规所有运输轨道。',
+    note: '[High Pressure · 重型轨道筛选器 3×1 · 360W]：兼容重型与常规所有运输轨道。',
   },
 
   // ======================== 8. 储罐与工业物流 (Reservoirs / Logistics / Refrigeration) ========================
@@ -4187,7 +4187,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [],
     outputs: [],
     construction: [{ materialId: 'copper_ore', amountKg: 300 }],
-    note: '官方 Wiki [Custom Reservoirs · 中型储液罐 3×4 · 0W]：容量 7.5 吨，配备双输入与双输出端口便于多路合流分流。',
+    note: '[Custom Reservoirs · 中型储液罐 3×4 · 0W]：容量 7.5 吨，配备双输入与双输出端口便于多路合流分流。',
   },
   {
     id: 'ir_large_gas_reservoir',
@@ -4208,7 +4208,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [],
     outputs: [],
     construction: [{ materialId: 'copper_ore', amountKg: 300 }],
-    note: '官方 Wiki [Custom Reservoirs · 中型储气罐 3×4 · 0W]：容量 750 kg，配备双输入与双输出端口。',
+    note: '[Custom Reservoirs · 中型储气罐 3×4 · 0W]：容量 750 kg，配备双输入与双输出端口。',
   },
   {
     id: 'ir_small_liquid_reservoir',
@@ -4229,7 +4229,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [],
     outputs: [],
     construction: [{ materialId: 'copper_ore', amountKg: 100 }],
-    note: '官方 Wiki [Custom Reservoirs · 小型储液罐 1×3 · 0W]：仅占 1 格宽，容量 2.5 吨（另有壁式储液罐 3×1 容量 1.5 吨）。',
+    note: '[Custom Reservoirs · 小型储液罐 1×3 · 0W]：仅占 1 格宽，容量 2.5 吨（另有壁式储液罐 3×1 容量 1.5 吨）。',
   },
   {
     id: 'ir_small_gas_reservoir',
@@ -4250,7 +4250,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [],
     outputs: [],
     construction: [{ materialId: 'copper_ore', amountKg: 100 }],
-    note: '官方 Wiki [Custom Reservoirs · 小型储气罐 1×3 · 0W]：仅占 1 格宽，容量 250 kg（另有壁式储气罐 3×1 容量 150 kg）。',
+    note: '[Custom Reservoirs · 小型储气罐 1×3 · 0W]：仅占 1 格宽，容量 250 kg（另有壁式储气罐 3×1 容量 150 kg）。',
   },
   {
     id: 'ir_industrial_sweeper',
@@ -4272,7 +4272,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [],
     outputs: [],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '官方 Wiki [Dupes Logistics · 物流自动清扫器 3×1 · 60W]：半功耗机械臂，搭配 60W 物流装载器与物流轨道实现低功耗精细物资配送。',
+    note: '[Dupes Logistics · 物流自动清扫器 3×1 · 60W]：半功耗机械臂，搭配 60W 物流装载器与物流轨道实现低功耗精细物资配送。',
   },
   {
     id: 'ir_thermal_storage_cabinet',
@@ -4296,7 +4296,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 200 },
       { materialId: 'igneous_rock', amountKg: 200 },
     ],
-    note: '官方 Wiki [Dupes Logistics · 冷藏存储柜 1×2 · 480W]：20 吨容量并主动将柜内高温固体降至 24°C（另有 0W 隔热存储柜）。',
+    note: '[Dupes Logistics · 冷藏存储柜 1×2 · 480W]：20 吨容量并主动将柜内高温固体降至 24°C（另有 0W 隔热存储柜）。',
   },
   {
     id: 'ir_filtered_gas_pump',
@@ -4318,7 +4318,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [],
     outputs: [],
     construction: [{ materialId: 'copper_ore', amountKg: 25 }],
-    note: '官方 Wiki [Dupes Machinery & Chemical IO · 二氧化碳过滤器 / 氯气过滤器 1×1 · 仅 10W]：极低功耗智能抽排微量杂气。',
+    note: '[Dupes Machinery & Chemical IO · 二氧化碳过滤器 / 氯气过滤器 1×1 · 仅 10W]：极低功耗智能抽排微量杂气。',
   },
   {
     id: 'ir_industrial_fridge',
@@ -4342,7 +4342,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 200 },
       { materialId: 'vulcanized_rubber', amountKg: 1 },
     ],
-    note: '官方 Wiki [Dupes Refrigeration · 高科技冰箱 1×2 · 240W]：支持固体轨道自动进粮与接入无菌气体实现深冷保鲜。',
+    note: '[Dupes Refrigeration · 高科技冰箱 1×2 · 240W]：支持固体轨道自动进粮与接入无菌气体实现深冷保鲜。',
   },
   {
     id: 'ir_cryo_freezer',
@@ -4366,7 +4366,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 700 },
       { materialId: 'vulcanized_rubber', amountKg: 2 },
     ],
-    note: '官方 Wiki [Dupes Refrigeration · 大型高科技冰箱 2×3 · 480W]：300 kg 极低温度储粮，接通水管后可同时提供瓶装水。',
+    note: '[Dupes Refrigeration · 大型高科技冰箱 2×3 · 480W]：300 kg 极低温度储粮，接通水管后可同时提供瓶装水。',
   },
 ];
 
@@ -4481,7 +4481,7 @@ export const IR_PRESET_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'dirt', amountKg: 900 },
     ],
     ratioAdvice: [
-      '官方 Wiki 精确配比：1 台藻类培养池（产 300 kg/c 藻类）正好满载供养 3.33 台藻类光合缸（每台耗 90 kg/c 藻类 → 产 240 kg/c 氧气供 4 人）',
+      '1 台藻类培养池（产 300 kg/c 藻类）正好满载供养 3.33 台藻类光合缸（每台耗 90 kg/c 藻类 → 产 240 kg/c 氧气供 4 人）',
       '藻类培养池仅需 30 kg/c 植物油（0.63 台冰霜麦粒榨油机或 0.31 台小吃豆榨油机即可满足）+ 270 kg/c 泥土',
       '1 台原版净水器（约 56% 稼动率，支持沙子/浮土切换）即可将 3 台光合缸排出的 1,684 kg/c 污染水闭环回用为清水，全套平均功耗仅 ~413 W！',
     ],
@@ -4495,11 +4495,11 @@ export const IR_PRESET_MODULES: ProductionModuleTemplate[] = [
     name: '植物油-生物柴油 3.2kW 零废气发电闭环',
     subtitle: '榨油机 + 乙醇釜 + 可再生燃油精炼器 60W + 环保型柴油发电机 3.2kW',
     domain: 'hybrid',
-    dlcRequired: ['base', 'industrial_rev'],
+    dlcRequired: ['base', 'prehistoric', 'industrial_rev'],
     modSubmodule: '生物化学',
     category: '工业革命·生化能源',
     description:
-      '官方 Wiki 精确配比：榨油机提取植物油，乙醇釜发酵蔗糖产出乙醇，1 台仅 60W 的可再生燃油精炼器产出 352.5 kg/c 生物柴油，可同时稳定带动近 2 台 3,200 W 环保型柴油发电机（零 CO₂ 废气，总发电 6,260 W！）且残渣压缩生物质可再入厌氧分解机副产天然气与泥土。',
+      '榨油机提取植物油，乙醇釜发酵蔗糖产出乙醇，1 台仅 60W 的可再生燃油精炼器产出 352.5 kg/c 生物柴油，可同时稳定带动近 2 台 3,200 W 环保型柴油发电机（零 CO₂ 废气，总发电 6,260 W！）且残渣压缩生物质可再入厌氧分解机副产天然气与泥土。',
     buildings: [
       { buildingId: 'ir_expeller_press_sweatcorn', count: 2, uptimePercent: 87 },
       { buildingId: 'ir_bioreactor_ethanol', count: 1, uptimePercent: 24 },
@@ -4614,7 +4614,7 @@ export const IR_PRESET_MODULES: ProductionModuleTemplate[] = [
     modSubmodule: '核能进阶',
     category: '工业革命·核能',
     description:
-      '完整复刻 Nuclear Processing 官方核循环：体积氧化煅烧炉将铀矿（或反应堆核废料+贫铀）煅烧为黄饼，齐佩型气态离心机以高达 70% 浓缩率提纯浓缩铀，直供 ABWR 沸水核反应堆持续产汽发电。',
+      '体积氧化煅烧炉将铀矿（或反应堆核废料+贫铀）煅烧为黄饼，齐佩型气态离心机以高达 70% 浓缩率提纯浓缩铀，直供 ABWR 沸水核反应堆持续产汽发电。',
     buildings: [
       { buildingId: 'ir_voloxidation_calcinator', count: 1, uptimePercent: 4 },
       { buildingId: 'ir_zippe_centrifuge', count: 1, uptimePercent: 100 },

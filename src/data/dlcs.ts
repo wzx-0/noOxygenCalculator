@@ -101,6 +101,6 @@ export const SUPPORT_TOOLS: Record<string, SupportToolInfo> = {
     stackable: true,
     maxStacks: 4,
     rangeNote: '支持相邻叠加（最高 4 台 +80%）',
-    description: 'U60 特色：每台相邻研究工具为研究站、超级计算机、材料研究终端提供 +20% 速度加成并可叠加。',
+    description: '每台相邻研究工具为研究站、超级计算机、材料研究终端提供 +20% 速度加成并可叠加。',
   },
 };

@@ -216,7 +216,7 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     name: '水生树鼠鱼 + 帕库鱼 · 壳灰岩珍珠养殖模块',
     subtitle: 'U60 Merpip (12只) + 帕库 (8只) + 水生梳理站 + 珍珠/石灰联产',
     domain: 'ranching',
-    dlcRequired: ['base', 'aquatic'],
+    dlcRequired: ['base', 'spaced_out', 'aquatic'],
     category: '养殖 · 水生行星',
     description:
       '汪洋星自动化水下牧场：水生梳理站满配驯化树鼠鱼与帕库鱼，将壳灰岩送入压机批量生产珍珠与炼钢石灰，副产鱼片制作海陆大餐。',

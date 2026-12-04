@@ -112,11 +112,16 @@ const INTENTIONAL_NON_MASS_BUILDINGS = new Set<string>([
   'radbolt_generator', // ambient radiation -> radbolts
   'power_bank_charger', // power -> charged power banks
   'crafting_table_metal_power_bank', // ore -> metal power banks
+  'crafting_table_uranium_power_bank', // uranium ore -> uranium power banks
+  'molecular_forge_atomic_power_bank', // enriched uranium -> self-charging atomic power bank
+  'ice_kettle', // wood burned as fuel to melt ice -> water
+  'aetn', // 10 g/s hydrogen burned for -80 kDTU/s cooling
   'experiment_52b', // kcal -> resin
   'diamond_press', // carbon + radbolts -> diamond
   'molecular_forge_insulation', // includes 1 unit reed_fiber
   'molecular_forge_insulation_feather', // includes 1 unit feather_fiber
   'plant_pulverizer_brackene', // grain units + water -> brackene
+  'plant_pulverizer_latex', // MilkPressConfig DLC5: 100 kg PalmWood -> 50 kg Latex (50% yield)
   'lavatory', // 5 water -> 11.7 pwater (net +6.7 kg dupe waste)
   'outhouse', // 13 dirt -> 6.7 pdirt
   'dehydrator', // 12 NG + 12 plastic -> 3 CO2 + 1 water + dehydrated food pack
@@ -731,6 +736,9 @@ export function runFullDataAudit(enabledDlcs?: DlcId[]): FullAuditReport {
   }
 
   for (const mod of PRODUCTION_MODULES) {
+    if (enabledDlcs && mod.dlcRequired.some((d) => !enabledDlcs.includes(d))) {
+      continue;
+    }
     let hasIssue = false;
     for (const b of mod.buildings) {
       if (!BUILDING_MAP[b.buildingId]) {
