@@ -78,7 +78,7 @@ namespace OniModulePlannerMod.Tests
 
         private static int Main()
         {
-            var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+            var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
             var catalogPath = Path.Combine(repoRoot, "shared", "catalog.json");
             var fixturesPath = Path.Combine(repoRoot, "shared", "parity-fixtures.json");
 

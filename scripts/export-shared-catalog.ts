@@ -21,7 +21,7 @@ import { createCustomModuleFromTemplate, computeCustomModuleAnalysis } from '../
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const repoRoot = path.resolve(__dirname, '..', '..');
+const repoRoot = path.resolve(__dirname, '..');
 const sharedDir = path.join(repoRoot, 'shared');
 
 fs.mkdirSync(sharedDir, { recursive: true });

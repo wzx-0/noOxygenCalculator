@@ -79,7 +79,7 @@
     <MakeDir Directories="$(OniDevModDir);$(OniDevModDir)\data" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(OniDevModDir)" SkipUnchangedFiles="false" />
     <Copy SourceFiles="$(ProjectDir)mod.yaml;$(ProjectDir)mod_info.yaml" DestinationFolder="$(OniDevModDir)" SkipUnchangedFiles="false" />
-    <Copy SourceFiles="$(ProjectDir)..\shared\catalog.json" DestinationFolder="$(OniDevModDir)\data" SkipUnchangedFiles="false" Condition="Exists('$(ProjectDir)..\shared\catalog.json')" />
+    <Copy SourceFiles="$(ProjectDir)..\..\shared\catalog.json" DestinationFolder="$(OniDevModDir)\data" SkipUnchangedFiles="false" Condition="Exists('$(ProjectDir)..\..\shared\catalog.json')" />
     <Message Importance="high" Text="[OniModulePlannerMod] Deployed to $(OniDevModDir)" />
   </Target>
 

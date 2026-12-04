@@ -4,8 +4,8 @@
 
 ## 1. 静态百科与配方目录 (`shared/catalog.json`)
 
-- **唯一维护源**：`noOxygenCalculator/src/data/*.ts`
-- **同步命令**：在 `noOxygenCalculator/` 目录执行 `npm run export:catalog`
+- **唯一维护源**：根目录 `src/data/*.ts`
+- **同步命令**：在仓库根目录执行 `npm run export:catalog`
 - **顶层结构**：
   - `schemaVersion`: `"ONI-U60-Catalog-1.0"`
   - `plannerVersion`: `"ONI-U60-Planner-1.1"`
