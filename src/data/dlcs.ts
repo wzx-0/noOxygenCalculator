@@ -16,7 +16,7 @@ export const DLC_LIST: DlcInfo[] = [
     shortName: '眼冒金星',
     enName: 'Spaced Out!',
     accentColor: '#B2FF59',
-    description: '核能研究反应堆、辐射粒子生成/消耗、泥浆分离器、太空钻头与甜素甲虫/放射蜂。',
+    description: '研究性反应堆、辐射粒子生成/消耗、泥浆分离器、太空钻头与甜素甲虫/辐射蜂。',
   },
   {
     id: 'frosty',
@@ -24,7 +24,7 @@ export const DLC_LIST: DlcInfo[] = [
     shortName: '寒霜行星',
     enName: 'The Frosty Planet Pack',
     accentColor: '#38BDF8',
-    description: '低温生态、狐鹿/碎晶狐鹿（玻璃）、猛犸兔、雪地小麦、芦荟制氧石与汞光源。',
+    description: '低温生态、狐鹿/碎晶狐鹿（玻璃）、绒犸兔、冰霜小麦、气囊芦荟制氧石与汞光源。',
   },
   {
     id: 'bionic',
@@ -32,7 +32,7 @@ export const DLC_LIST: DlcInfo[] = [
     shortName: '仿生增幅',
     enName: 'Bionic Booster Pack',
     accentColor: '#FFD600',
-    description: '仿生复制人能量块、润滑油与氧气罐循环、废油泥精炼与飞度机器人耗电。',
+    description: '仿生复制人能量块、润滑油与氧气罐循环、粘渣油精炼与飞度机器人耗电。',
   },
   {
     id: 'prehistoric',
@@ -40,7 +40,7 @@ export const DLC_LIST: DlcInfo[] = [
     shortName: '史前行星',
     enName: 'The Prehistoric Planet Pack',
     accentColor: '#FF8A3D',
-    description: '尖块兽、CO2 变异产藻叶块兽、颚鱼、烟熏炉与泥炭能源生态链。',
+    description: '尖块兽、CO2 变异产藻叶块兽、颚鱼、熏炉与泥炭能源生态链。',
   },
   {
     id: 'aquatic',
@@ -71,7 +71,7 @@ export const SUPPORT_TOOLS: Record<string, SupportToolInfo> = {
     stackable: false,
     maxStacks: 1,
     rangeNote: '覆盖范围 8×8，不可叠加',
-    description: '提升工坊与压制类设备（胶合板压机、碎石机、塑料压机、分子熔炉等）+25% 配方完成速度。',
+    description: '提升工坊与压制类设备（胶合板压机、碎石机、聚合物压塑器、分子熔炉等）+25% 配方完成速度。',
   },
   culinary: {
     id: 'culinary',
@@ -81,7 +81,7 @@ export const SUPPORT_TOOLS: Record<string, SupportToolInfo> = {
     stackable: false,
     maxStacks: 1,
     rangeNote: '覆盖范围 8×8，不可叠加',
-    description: '提升电动烤炉、燃气灶、压榨机、脱水机与烟熏炉 +25% 烹饪配方速度。',
+    description: '提升电动烤炉、燃气灶、食物压制器、脱水机与熏炉 +25% 烹饪配方速度。',
   },
   forging: {
     id: 'forging',

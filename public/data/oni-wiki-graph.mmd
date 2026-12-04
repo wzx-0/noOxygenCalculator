@@ -27,7 +27,7 @@ flowchart LR
   mat_liquid_methane(["液态甲烷"]):::material
   mat_liquid_chlorine(["液态氯"]):::material
   mat_liquid_co2(["液态二氧化碳"]):::material
-  mat_lubricant(["齿轮润滑油 / 润滑膏"]):::material
+  mat_lubricant(["齿轮膏"]):::material
   mat_gunk(["粘渣油"]):::material
   mat_mercury(["汞"]):::material
   mat_nectar(["花蜜"]):::material
@@ -52,7 +52,7 @@ flowchart LR
   mat_algae(["藻类"]):::material
   mat_slime(["菌泥"]):::material
   mat_phosphorite(["磷矿"]):::material
-  mat_fertilizer(["化肥"]):::material
+  mat_fertilizer(["肥料"]):::material
   mat_salt(["盐"]):::material
   mat_table_salt(["食盐"]):::material
   mat_bleach_stone(["漂白石"]):::material
@@ -84,7 +84,7 @@ flowchart LR
   mat_polluted_mud(["污染泥"]):::material
   mat_sucrose(["蔗糖"]):::material
   mat_sulfur(["硫"]):::material
-  mat_isoresin(["异构树脂"]):::material
+  mat_isoresin(["异构树液"]):::material
   mat_graphite(["石墨"]):::material
   mat_fullerene(["富勒烯"]):::material
   mat_insulation(["隔热质"]):::material
@@ -121,27 +121,27 @@ flowchart LR
   mat_nickel(["精炼镍"]):::material
   mat_enriched_uranium(["浓缩铀"]):::material
   mat_depleted_uranium(["贫铀"]):::material
-  mat_meat(["生肉 / 肉排"]):::material
-  mat_pacu_fillet(["帕库鱼片"]):::material
-  mat_tough_meat(["史前坚韧肉"]):::material
+  mat_meat(["肉"]):::material
+  mat_pacu_fillet(["鱼片"]):::material
+  mat_tough_meat(["硬肉"]):::material
   mat_raw_egg(["生蛋"]):::material
   mat_tonic_root(["美味根果"]):::material
   mat_meal_lice(["米虱"]):::material
   mat_bristle_berry(["毛刺浆果"]):::material
   mat_mushroom(["蘑菇"]):::material
-  mat_sleet_wheat_grain(["雪地小麦谷粒"]):::material
+  mat_sleet_wheat_grain(["冰霜麦粒"]):::material
   mat_pincha_peppernut(["火椒粒"]):::material
   mat_nosh_bean(["小吃豆"]):::material
-  mat_lettuce(["莴苣"]):::material
-  mat_balm_lily_flower(["芳香百合花"]):::material
-  mat_bog_jelly(["沼泽果冻"]):::material
+  mat_lettuce(["海生菜"]):::material
+  mat_balm_lily_flower(["香脂百合花"]):::material
+  mat_bog_jelly(["沼浆果冻"]):::material
   mat_grubfruit(["虫果"]):::material
-  mat_pikeapple(["尖刺浆果"]):::material
-  mat_plume_squash_fruit(["羽瓜"]):::material
-  mat_seakomb_leaf(["海梳藻叶"]):::material
-  mat_sweatcorn(["汗玉米"]):::material
-  mat_snac_fruit(["脆仙人果"]):::material
-  mat_sherberry(["冰沙莓"]):::material
+  mat_pikeapple(["刺壳果"]):::material
+  mat_plume_squash_fruit(["羽叶果薯"]):::material
+  mat_seakomb_leaf(["海梳蕨叶"]):::material
+  mat_sweatcorn(["汗甜玉米"]):::material
+  mat_snac_fruit(["菌斑果"]):::material
+  mat_sherberry(["雪莓"]):::material
   mat_polluted_brine(["污染浓盐水"]):::material
   mat_mucin(["粘蛋白"]):::material
   mat_ovolene(["卵浆"]):::material
@@ -149,12 +149,12 @@ flowchart LR
   mat_gum_wood(["粘胶木材"]):::material
   mat_latex(["胶乳"]):::material
   mat_rubber(["橡胶"]):::material
-  mat_nori(["海苔 / 紫菜"]):::material
-  mat_pretzel_root(["咸脆钠蔗"]):::material
-  mat_pinpochi(["针囊果"]):::material
+  mat_nori(["海苔"]):::material
+  mat_pretzel_root(["盐棒"]):::material
+  mat_pinpochi(["针胆"]):::material
   mat_calamari(["鱿鱼肉"]):::material
-  mat_slogo_shell(["蜗壳"]):::material
-  mat_glidgo_shell(["深渊金蜗壳"]):::material
+  mat_slogo_shell(["缓螺壳"]):::material
+  mat_glidgo_shell(["金螺壳"]):::material
   mat_power_bank(["生态充电能量块"]):::material
   mat_radbolt(["辐射粒子"]):::material
   mat_food_kcal(["成品食物热量 (kcal)"]):::material
@@ -176,8 +176,8 @@ flowchart LR
   bld_gas_pump["气泵"]:::building
   bld_smart_storage_bin["智能存储箱"]:::building
   bld_plywood_press["胶合板压机"]:::building
-  bld_oil_refinery["炼油器"]:::building
-  bld_polymer_press["塑料压机"]:::building
+  bld_oil_refinery["原油精炼器"]:::building
+  bld_polymer_press["聚合物压塑器"]:::building
   bld_metal_refinery_steel["金属精炼器"]:::building
   bld_kiln_carbon["窑炉"]:::building
   bld_kiln_carbon_wood["窑炉"]:::building
@@ -193,20 +193,20 @@ flowchart LR
   bld_gas_range["燃气灶"]:::building
   bld_aquatic_grooming_station["水生梳理站"]:::building
   bld_super_computer["超级计算机"]:::building
-  bld_research_reactor["核能研究反应堆"]:::building
+  bld_research_reactor["研究性反应堆"]:::building
   bld_radbolt_generator["辐射粒子发生器"]:::building
   bld_materials_study_terminal["材料研究终端"]:::building
   bld_sludge_press["泥浆分离器"]:::building
   bld_diamond_press["钻石压机"]:::building
-  bld_wood_heater["木材取暖器"]:::building
-  bld_mercury_ceiling_light["汞吊灯"]:::building
-  bld_power_bank_charger["能量块充电站"]:::building
+  bld_wood_heater["柴火炉"]:::building
+  bld_mercury_ceiling_light["汞吸顶灯"]:::building
+  bld_power_bank_charger["移动电源充电机"]:::building
   bld_lubrication_station["润滑站"]:::building
-  bld_gunk_extractor["废油泥裂解回收装置"]:::building
-  bld_peat_burner["泥炭发电机"]:::building
-  bld_prehistoric_smoker["史前烟熏炉"]:::building
-  bld_prehistoric_smoker_plywood["史前烟熏炉"]:::building
-  bld_prehistoric_smoker_peat["史前烟熏炉"]:::building
+  bld_gunk_extractor["粘渣油提取器"]:::building
+  bld_peat_burner["泥炭燃烧器"]:::building
+  bld_prehistoric_smoker["熏炉"]:::building
+  bld_prehistoric_smoker_plywood["熏炉"]:::building
+  bld_prehistoric_smoker_peat["熏炉"]:::building
   bld_coquina_pearl_press["钻石压机"]:::building
   bld_coral_calcifier["珊瑚漂白石采集器"]:::building
   bld_roe_collector["鱼子酱与甲壳采集器"]:::building
@@ -221,11 +221,11 @@ flowchart LR
   bld_kiln_ceramic["窑炉"]:::building
   bld_kiln_ceramic_plywood["窑炉"]:::building
   bld_kiln_ceramic_peat["窑炉"]:::building
-  bld_oxylite_refinery["氧石精炼厂"]:::building
+  bld_oxylite_refinery["氧石精炼炉"]:::building
   bld_bleach_stone_hopper["漂白石料斗"]:::building
   bld_experiment_52b["实验体 52B"]:::building
-  bld_polymer_press_nectar["塑料压机"]:::building
-  bld_polymer_press_resin["塑料压机"]:::building
+  bld_polymer_press_nectar["聚合物压塑器"]:::building
+  bld_polymer_press_resin["聚合物压塑器"]:::building
   bld_metal_refinery_iron["金属精炼器"]:::building
   bld_metal_refinery_copper["金属精炼器"]:::building
   bld_metal_refinery_gold["金属精炼器"]:::building
@@ -235,10 +235,10 @@ flowchart LR
   bld_rock_crusher_fossil["碎石机"]:::building
   bld_rock_crusher_sand["碎石机"]:::building
   bld_rock_crusher_cinnabar["碎石机"]:::building
-  bld_uranium_centrifuge["铀离心机"]:::building
+  bld_uranium_centrifuge["铀素离心机"]:::building
   bld_desalinator_brine["脱盐器"]:::building
   bld_desalinator_murky_brine["脱盐器"]:::building
-  bld_compost["堆肥"]:::building
+  bld_compost["堆肥堆"]:::building
   bld_molecular_forge_thermium["分子熔炉"]:::building
   bld_molecular_forge_insulation["分子熔炉"]:::building
   bld_molecular_forge_insulation_feather["分子熔炉"]:::building
@@ -251,7 +251,7 @@ flowchart LR
   bld_plant_pulverizer_phyto["植物粉碎机"]:::building
   bld_plant_pulverizer_phyto_slime["植物粉碎机"]:::building
   bld_brackwax_boiler["咸乳加热相变煮沸"]:::building
-  bld_polymer_press_brackwax["塑料压机"]:::building
+  bld_polymer_press_brackwax["聚合物压塑器"]:::building
   bld_emulsifier_biodiesel["乳化器"]:::building
   bld_emulsifier_biodiesel_phyto["乳化器"]:::building
   bld_emulsifier_lubricant["乳化器"]:::building
@@ -278,12 +278,12 @@ flowchart LR
   bld_petroleum_sour_gas_cracker["石油高温裂解高硫气"]:::building
   bld_sour_gas_condenser["高硫气深冷冷凝裂变"]:::building
   bld_plastic_naphtha_melter["塑料高温熔化制石脑油"]:::building
-  bld_amber_thermal_melter["琥珀高温热解分离树脂"]:::building
+  bld_amber_thermal_melter["琥珀高温热解分离树液"]:::building
   bld_peat_coal_cooker["泥炭高温热解制煤"]:::building
   bld_phyto_oil_algae_boiler["植物油高温热解产藻"]:::building
   bld_tallow_biodiesel_melter["动物油脂高温熔化制生物柴油"]:::building
   bld_latex_plastic_cooker["乳胶高温固化制塑料"]:::building
-  bld_resin_isoresin_boiler["树脂加热沸腾提纯异构树脂"]:::building
+  bld_resin_isoresin_boiler["树液加热沸腾提纯异构树液"]:::building
   bld_coal_carbon_cooker["煤炭高温烘烤精炼碳"]:::building
   bld_dirt_sand_cooker["泥土/藻类高温烤沙"]:::building
   bld_slime_dirt_cooker["菌泥高温烤制泥土"]:::building
@@ -291,41 +291,41 @@ flowchart LR
   bld_rust_iron_melter["铁锈高温熔炼精炼铁"]:::building
   bld_mini_gas_pump["小型气泵"]:::building
   bld_gas_filter["气体筛选器"]:::building
-  bld_gas_shutoff["气体关断阀"]:::building
+  bld_gas_shutoff["气体截断阀"]:::building
   bld_gas_reservoir["储气库"]:::building
   bld_canister_filler["气体装罐器"]:::building
-  bld_liquid_pump["液泵 / 水泵"]:::building
-  bld_mini_liquid_pump["小型液泵 / 小水泵"]:::building
+  bld_liquid_pump["液泵"]:::building
+  bld_mini_liquid_pump["小型液泵"]:::building
   bld_liquid_filter["液体筛选器"]:::building
-  bld_liquid_shutoff["液体关断阀"]:::building
+  bld_liquid_shutoff["液体截断阀"]:::building
   bld_liquid_reservoir["储液库"]:::building
-  bld_bottle_drainer["瓶子排空器 / 倒水口"]:::building
+  bld_bottle_drainer["液桶排倒器"]:::building
   bld_auto_sweeper["自动清扫器"]:::building
-  bld_conveyor_loader["运输装载器 / 固体运载器"]:::building
+  bld_conveyor_loader["运输装载器"]:::building
   bld_conveyor_receptacle["运输存放器"]:::building
   bld_solid_filter["固体筛选器"]:::building
-  bld_conveyor_shutoff["运输轨道关断阀"]:::building
-  bld_conveyor_chute["运输轨道滑槽"]:::building
+  bld_conveyor_shutoff["轨道截断器"]:::building
+  bld_conveyor_chute["轨道滑槽"]:::building
   bld_robo_miner["自动采矿机"]:::building
-  bld_thermo_aquatuner["液冷机"]:::building
-  bld_thermo_regulator["气体调节器"]:::building
+  bld_thermo_aquatuner["液温调节器"]:::building
+  bld_thermo_regulator["气温调节器"]:::building
   bld_liquid_tepidizer["液体加热器"]:::building
   bld_incubator["孵化器"]:::building
   bld_sweepy_dock["扫扫基站"]:::building
   bld_mechanized_airlock["机械气闸"]:::building
-  bld_power_transformer["大型电力变压器"]:::building
+  bld_power_transformer["大型变压器"]:::building
   bld_radbolt_reflector["辐射粒子变向器"]:::building
   bld_plant_pulverizer_latex["植物粉碎机"]:::building
   bld_vulcanizer_rubber["硫化器"]:::building
-  bld_ovolene_processor["咸乳蜡分离器"]:::building
+  bld_ovolene_processor["提炼器"]:::building
   bld_sushi_bar["寿司台"]:::building
   bld_tidal_turbine["潮汐涡轮机"]:::building
   bld_marine_drill["海洋钻机"]:::building
-  bld_aquatic_shearing_station["水生剪毛站"]:::building
+  bld_aquatic_shearing_station["水生修剪站"]:::building
   bld_aquatic_milking_station["水生挤奶站"]:::building
   bld_rock_crusher_slogo["碎石机"]:::building
   bld_rock_crusher_glidgo["碎石机"]:::building
-  bld_mucin_boiler["黏液素加热相变煮沸"]:::building
+  bld_mucin_boiler["粘蛋白加热相变煮沸"]:::building
   bld_polluted_brine_boiler["污染浓盐水蒸发淡化"]:::building
   bld_crafting_table_metal_power_bank["工作台"]:::building
   bld_lavatory["抽水马桶"]:::building
@@ -335,11 +335,11 @@ flowchart LR
   bld_hand_sanitizer["手部消毒站"]:::building
   bld_ore_scrubber["矿石洗涤器"]:::building
   bld_refrigerator["冰箱"]:::building
-  bld_egg_cracker["敲蛋器"]:::building
+  bld_egg_cracker["敲蛋桌"]:::building
   bld_electric_grill_omelette["电动烤炉"]:::building
   bld_electric_grill_seafood["电动烤炉"]:::building
-  bld_dehydrator["食物脱水机"]:::building
-  bld_rehydrator["食物充水机"]:::building
+  bld_dehydrator["脱水机"]:::building
+  bld_rehydrator["充水机"]:::building
   bld_spice_grinder_freshener["香料研磨器"]:::building
   bld_spice_grinder_brawny["香料研磨器"]:::building
   bld_spice_grinder_machinist["香料研磨器"]:::building
@@ -348,7 +348,7 @@ flowchart LR
   bld_apothecary_medical_pack["配药桌"]:::building
   bld_apothecary_rad_pill["配药桌"]:::building
   bld_ice_maker["制冰机"]:::building
-  bld_ice_liquefier["融冰器"]:::building
+  bld_ice_liquefier["融冰壶"]:::building
   bld_rock_crusher_copper["碎石机"]:::building
   bld_rock_crusher_iron["碎石机"]:::building
   bld_rock_crusher_gold["碎石机"]:::building
@@ -357,19 +357,19 @@ flowchart LR
   bld_solar_panel["太阳能板"]:::building
   bld_manual_generator["人力发电机"]:::building
   bld_space_heater["空间加热器"]:::building
-  bld_geotuner["地热调谐器"]:::building
+  bld_geotuner["地质调谐仪"]:::building
   bld_research_station["研究站"]:::building
-  bld_virtual_planetarium["虚拟天文馆"]:::building
-  bld_data_miner["数据挖掘机"]:::building
+  bld_virtual_planetarium["虚拟天象仪"]:::building
+  bld_data_miner["数据挖掘仪"]:::building
   bld_radiation_lamp["辐射灯"]:::building
   bld_textile_loom["纺织机"]:::building
   bld_textile_loom_feather["纺织机"]:::building
-  bld_exosuit_forge_atmo["气压服锻造台"]:::building
-  bld_exosuit_forge_atmo_feather["气压服锻造台"]:::building
-  bld_exosuit_forge_lead["气压服锻造台"]:::building
-  bld_exosuit_forge_mask["气压服锻造台"]:::building
-  bld_liquid_bottler["液体装瓶器"]:::building
-  bld_canister_emptier["气体排空器"]:::building
+  bld_exosuit_forge_atmo["太空服锻造台"]:::building
+  bld_exosuit_forge_atmo_feather["太空服锻造台"]:::building
+  bld_exosuit_forge_lead["太空服锻造台"]:::building
+  bld_exosuit_forge_mask["太空服锻造台"]:::building
+  bld_liquid_bottler["液体装桶器"]:::building
+  bld_canister_emptier["气罐排倒器"]:::building
   bld_chlorine_condenser["热相变：液氯冷凝"]:::building
   bld_liquid_oxygen_condenser["热相变：液氧冷凝"]:::building
   bld_liquid_hydrogen_condenser["热相变：液氢冷凝"]:::building
@@ -380,75 +380,75 @@ flowchart LR
   bld_rock_crusher_fullerene_graphite["碎石机"]:::building
   bld_ice_kettle["融冰壶"]:::building
   bld_aetn["反熵热量中和器"]:::building
-  crt_hatch{{"普通哈奇"}}:::critter
+  crt_hatch{{"好吃哈奇"}}:::critter
   crt_stone_hatch{{"石壳哈奇"}}:::critter
   crt_smooth_hatch{{"光滑哈奇"}}:::critter
-  crt_sage_hatch{{"好吃哈奇"}}:::critter
+  crt_sage_hatch{{"草质哈奇"}}:::critter
   crt_drecko{{"毛鳞壁虎"}}:::critter
   crt_glossy_drecko{{"滑鳞壁虎"}}:::critter
   crt_pacu{{"帕库鱼"}}:::critter
   crt_tropical_pacu{{"热带帕库鱼"}}:::critter
-  crt_gulp_fish{{"大口鱼"}}:::critter
+  crt_gulp_fish{{"大嘴鱼"}}:::critter
   crt_pokeshell{{"抛壳蟹"}}:::critter
   crt_oakshell{{"木壳蟹"}}:::critter
-  crt_sanishell{{"净壳蟹"}}:::critter
+  crt_sanishell{{"沙泥蟹"}}:::critter
   crt_puft{{"喷浮飞鱼"}}:::critter
-  crt_puft_prince{{"喷浮飞鱼王子"}}:::critter
-  crt_dense_puft{{"致密喷浮飞鱼"}}:::critter
-  crt_squeaky_puft{{"吱吱喷浮飞鱼"}}:::critter
+  crt_puft_prince{{"贵族飞鱼"}}:::critter
+  crt_dense_puft{{"厚壳飞鱼"}}:::critter
+  crt_squeaky_puft{{"洁净飞鱼"}}:::critter
   crt_slickster{{"浮油生物"}}:::critter
   crt_molten_slickster{{"熔岩浮油生物"}}:::critter
   crt_longhair_slickster{{"长毛浮油生物"}}:::critter
   crt_pip{{"树鼠"}}:::critter
-  crt_cuddle_pip{{"抱抱树鼠"}}:::critter
+  crt_cuddle_pip{{"毛绒树鼠"}}:::critter
   crt_merpip{{"树鼠鱼"}}:::critter
-  crt_shove_vole{{"田鼠"}}:::critter
-  crt_delecta_vole{{"美味田鼠"}}:::critter
+  crt_shove_vole{{"锹环田鼠"}}:::critter
+  crt_delecta_vole{{"珍馐田鼠"}}:::critter
   crt_shine_bug{{"发光虫"}}:::critter
   crt_sun_bug{{"阳光虫"}}:::critter
   crt_royal_bug{{"皇家虫"}}:::critter
   crt_coral_bug{{"珊瑚虫"}}:::critter
-  crt_azure_bug{{"蔚蓝虫"}}:::critter
+  crt_azure_bug{{"天蓝虫"}}:::critter
   crt_abyss_bug{{"深渊虫"}}:::critter
-  crt_radiant_bug{{"辐射虫"}}:::critter
+  crt_radiant_bug{{"光耀虫"}}:::critter
   crt_gassy_moo{{"释气海牛"}}:::critter
   crt_husky_moo{{"魁梧海牛"}}:::critter
   crt_plug_slug{{"电弧蛞蝓"}}:::critter
   crt_smog_slug{{"烟雾蛞蝓"}}:::critter
   crt_sponge_slug{{"海绵蛞蝓"}}:::critter
   crt_sweetle{{"甜素甲虫"}}:::critter
-  crt_grubgrub{{"虫虫"}}:::critter
-  crt_beeta{{"放射蜂"}}:::critter
+  crt_grubgrub{{"虫果果虫"}}:::critter
+  crt_beeta{{"辐射蜂"}}:::critter
   crt_flox{{"狐鹿"}}:::critter
   crt_shatter_flox{{"碎晶狐鹿"}}:::critter
-  crt_bammoth{{"猛犸兔"}}:::critter
-  crt_regal_bammoth{{"皇家猛犸兔"}}:::critter
-  crt_spigot_seal{{"管嘴海豹 / 栓角海豹"}}:::critter
-  crt_lumb{{"普通块兽"}}:::critter
+  crt_bammoth{{"绒犸兔"}}:::critter
+  crt_regal_bammoth{{"皇犸兔"}}:::critter
+  crt_spigot_seal{{"栓角海豹"}}:::critter
+  crt_lumb{{"尖块兽"}}:::critter
   crt_spiny_lumb{{"尖块兽"}}:::critter
   crt_leafy_lumb{{"叶块兽"}}:::critter
   crt_jawbo{{"颚鱼"}}:::critter
-  crt_rhex{{"羽暴龙"}}:::critter
-  crt_dartle{{"飞镖蜥"}}:::critter
-  crt_mimika{{"拟态虫"}}:::critter
-  crt_gnit{{"蚊虫"}}:::critter
+  crt_rhex{{"霸王鹦"}}:::critter
+  crt_dartle{{"逸蜥"}}:::critter
+  crt_mimika{{"拟蛾"}}:::critter
+  crt_gnit{{"蚋虱"}}:::critter
   crt_morb{{"疫病章"}}:::critter
-  crt_slogo{{"缓螺 / 黏液蜗牛"}}:::critter
-  crt_glidgo{{"金螺 / 深渊金蜗牛"}}:::critter
-  crt_blowter{{"鼓气鱼 / 鼓泡鱼"}}:::critter
-  crt_beakon{{"灯喙鱼 / 喙鱼"}}:::critter
-  crt_seaquine{{"海马 / 海马兽"}}:::critter
-  crt_kelpole{{"藻蝌蚪 / 海带幼体"}}:::critter
-  crt_orehull{{"矿甲龟 / 矿壳兽"}}:::critter
-  crt_glo_squid{{"彩斑鱿 / 荧光鱿鱼"}}:::critter
+  crt_slogo{{"缓螺"}}:::critter
+  crt_glidgo{{"金螺"}}:::critter
+  crt_blowter{{"鼓气鱼"}}:::critter
+  crt_beakon{{"灯喙鱼"}}:::critter
+  crt_seaquine{{"海马"}}:::critter
+  crt_kelpole{{"藻蝌蚪"}}:::critter
+  crt_orehull{{"矿甲龟"}}:::critter
+  crt_glo_squid{{"彩斑鱿"}}:::critter
   plt_plant_mealwood[/"米虱木"/]:::plant
   plt_plant_bristle_blossom[/"毛刺花"/]:::plant
-  plt_plant_dusk_cap[/"夜光蘑菇"/]:::plant
-  plt_plant_sleet_wheat[/"雪地小麦"/]:::plant
+  plt_plant_dusk_cap[/"夜幕菇"/]:::plant
+  plt_plant_sleet_wheat[/"冰霜小麦"/]:::plant
   plt_plant_pincha_pepper[/"火椒藤"/]:::plant
-  plt_plant_nosh_sprout[/"豆芽"/]:::plant
+  plt_plant_nosh_sprout[/"小吃芽"/]:::plant
   plt_plant_waterweed[/"水草"/]:::plant
-  plt_plant_balm_lily[/"芳香百合"/]:::plant
+  plt_plant_balm_lily[/"香脂百合"/]:::plant
   plt_plant_arbor_tree[/"乔木树"/]:::plant
   plt_plant_thimble_reed[/"顶针芦苇"/]:::plant
   plt_plant_oxyfern[/"氧齿蕨"/]:::plant
@@ -461,45 +461,45 @@ flowchart LR
   plt_plant_spindly_grubfruit[/"贫瘠虫果芽"/]:::plant
   plt_plant_alveo_vera[/"气囊芦荟"/]:::plant
   plt_plant_bonbon_tree[/"糖心树"/]:::plant
-  plt_plant_plume_squash[/"羽瓜"/]:::plant
+  plt_plant_plume_squash[/"羽叶果薯植株"/]:::plant
   plt_plant_pikeapple_bush[/"刺壳果灌木"/]:::plant
-  plt_plant_sherberry[/"冰沙莓"/]:::plant
+  plt_plant_sherberry[/"雪莓"/]:::plant
   plt_plant_ovagro_vine[/"漫殖藤"/]:::plant
   plt_plant_seakomb[/"海梳蕨"/]:::plant
   plt_plant_lura[/"露饵花"/]:::plant
   plt_plant_dewdripper[/"露珠藤"/]:::plant
   plt_plant_megafrond[/"巨蕨"/]:::plant
   plt_plant_sweatcorn[/"汗甜玉米秆"/]:::plant
-  plt_plant_snactus[/"脆果仙人掌"/]:::plant
+  plt_plant_snactus[/"菌斑果植株"/]:::plant
   plt_plant_mimika_bud[/"拟芽"/]:::plant
   plt_plant_aquatic_kelp[/"塔藻"/]:::plant
-  plt_plant_gum_palm[/"粘胶棕榈 / 胶棕树"/]:::plant
-  plt_plant_sodicane[/"咸蔗 / 钠蔗"/]:::plant
+  plt_plant_gum_palm[/"粘胶棕榈"/]:::plant
+  plt_plant_sodicane[/"咸蔗"/]:::plant
   plt_plant_mussel_sprout[/"贻贝芽"/]:::plant
-  plt_plant_flue_coral[/"烟囱珊瑚 / 烟道珊瑚"/]:::plant
-  plt_plant_starnacle[/"藤壶星 / 星藤壶"/]:::plant
-  plt_plant_clampum[/"巨钳蚌 / 巨砗磲"/]:::plant
-  plt_plant_tublia[/"管虫 / 管叶藻"/]:::plant
-  plt_plant_pinpoket[/"针胆团 / 针囊草"/]:::plant
+  plt_plant_flue_coral[/"烟囱珊瑚"/]:::plant
+  plt_plant_starnacle[/"藤壶星"/]:::plant
+  plt_plant_clampum[/"巨钳蚌"/]:::plant
+  plt_plant_tublia[/"管虫"/]:::plant
+  plt_plant_pinpoket[/"针胆团"/]:::plant
   gey_cool_steam_vent[("低温蒸汽喷孔")]:::geyser
-  gey_steam_vent[("高温蒸汽喷孔")]:::geyser
+  gey_steam_vent[("蒸汽喷孔")]:::geyser
   gey_water_geyser[("清水泉")]:::geyser
   gey_cool_slush_geyser[("低温泥浆泉")]:::geyser
   gey_cool_salt_slush_geyser[("低温盐泥泉")]:::geyser
-  gey_polluted_water_vent[("污染水喷孔")]:::geyser
+  gey_polluted_water_vent[("污水泉")]:::geyser
   gey_salt_water_geyser[("盐水泉")]:::geyser
-  gey_natural_gas_geyser[("天然气喷泉")]:::geyser
+  gey_natural_gas_geyser[("天然气喷孔")]:::geyser
   gey_hydrogen_vent[("氢气喷孔")]:::geyser
   gey_chlorine_gas_vent[("氯气喷孔")]:::geyser
   gey_cool_chlorine_gas_vent[("低温氯气喷孔")]:::geyser
-  gey_co2_vent[("高温二氧化碳喷孔")]:::geyser
-  gey_co2_geyser[("低温二氧化碳泉")]:::geyser
-  gey_hot_po2_vent[("高温污染氧喷孔")]:::geyser
-  gey_infectious_po2_vent[("含菌污染氧喷孔")]:::geyser
-  gey_leaky_oil_fissure[("渗漏油裂缝")]:::geyser
-  gey_sulfur_geyser[("液态硫泉")]:::geyser
+  gey_co2_vent[("二氧化碳喷孔")]:::geyser
+  gey_co2_geyser[("二氧化碳泉")]:::geyser
+  gey_hot_po2_vent[("高温污氧喷孔")]:::geyser
+  gey_infectious_po2_vent[("含菌污氧喷孔")]:::geyser
+  gey_leaky_oil_fissure[("渗油裂缝")]:::geyser
+  gey_sulfur_geyser[("液硫泉")]:::geyser
   gey_minor_volcano[("小型火山")]:::geyser
-  gey_major_volcano[("大型火山")]:::geyser
+  gey_major_volcano[("火山")]:::geyser
   gey_copper_volcano[("铜火山")]:::geyser
   gey_iron_volcano[("铁火山")]:::geyser
   gey_gold_volcano[("金火山")]:::geyser
@@ -508,7 +508,7 @@ flowchart LR
   gey_tungsten_volcano[("钨火山")]:::geyser
   gey_niobium_volcano[("铌火山")]:::geyser
   gey_nickel_volcano[("镍火山")]:::geyser
-  gey_polluted_brine_vent[("污染浓盐水喷孔")]:::geyser
+  gey_polluted_brine_vent[("污染浓盐泉")]:::geyser
   gey_thermal_gas_fissure[("深海热气裂缝")]:::geyser
   gey_tidal_spring[("潮汐泉")]:::geyser
 
@@ -1023,17 +1023,17 @@ flowchart LR
   mat_algae -->|"7.50 kg/周期"| crt_pacu
   crt_pacu -->|"3.75 kg/周期"| mat_polluted_dirt
   mat_plant_husk -->|"1.00 kg/周期"| crt_pacu
-  crt_pacu -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_pacu -->|"产鱼片"| mat_pacu_fillet
   crt_pacu -->|"蛋壳"| mat_egg_shell
   mat_algae -->|"7.50 kg/周期"| crt_tropical_pacu
   crt_tropical_pacu -->|"3.75 kg/周期"| mat_polluted_dirt
-  crt_tropical_pacu -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_tropical_pacu -->|"产鱼片"| mat_pacu_fillet
   crt_tropical_pacu -->|"蛋壳"| mat_egg_shell
   mat_polluted_water -->|"120.0 kg/周期"| crt_gulp_fish
   crt_gulp_fish -->|"120.0 kg/周期"| mat_water
   mat_algae -->|"7.50 kg/周期"| crt_gulp_fish
   crt_gulp_fish -->|"3.75 kg/周期"| mat_polluted_dirt
-  crt_gulp_fish -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_gulp_fish -->|"产鱼片"| mat_pacu_fillet
   crt_gulp_fish -->|"蛋壳"| mat_egg_shell
   mat_polluted_dirt -->|"70.00 kg/周期"| crt_pokeshell
   crt_pokeshell -->|"35.00 kg/周期"| mat_sand
@@ -1044,7 +1044,7 @@ flowchart LR
   mat_polluted_dirt -->|"70.00 kg/周期"| crt_sanishell
   crt_sanishell -->|"35.00 kg/周期"| mat_sand
   crt_sanishell -->|"修剪/挤取 1.5"| mat_pokeshell_molt
-  crt_sanishell -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_sanishell -->|"产鱼片"| mat_pacu_fillet
   mat_polluted_oxygen -->|"50.00 kg/周期"| crt_puft
   crt_puft -->|"47.50 kg/周期"| mat_slime
   crt_puft -->|"产肉"| mat_meat
@@ -1087,7 +1087,7 @@ flowchart LR
   mat_pokeshell_molt -->|"12.00 kg/周期"| crt_merpip
   mat_slogo_shell -->|"20.00 kg/周期"| crt_merpip
   mat_oakshell_molt -->|"20.00 kg/周期"| crt_merpip
-  crt_merpip -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_merpip -->|"产鱼片"| mat_pacu_fillet
   crt_merpip -->|"蛋壳"| mat_egg_shell
   mat_regolith -->|"4800.0 kg/周期"| crt_shove_vole
   crt_shove_vole -->|"2400.0 kg/周期"| mat_regolith
@@ -1169,25 +1169,25 @@ flowchart LR
   crt_spigot_seal -->|"蛋壳"| mat_egg_shell
   mat_plant_husk -->|"80.00 kg/周期"| crt_lumb
   crt_lumb -->|"200.0 kg/周期"| mat_peat
-  crt_lumb -->|"产坚韧肉"| mat_tough_meat
+  crt_lumb -->|"产硬肉"| mat_tough_meat
   crt_lumb -->|"蛋壳"| mat_egg_shell
   mat_plant_husk -->|"80.00 kg/周期"| crt_spiny_lumb
   crt_spiny_lumb -->|"200.0 kg/周期"| mat_peat
-  crt_spiny_lumb -->|"产坚韧肉"| mat_tough_meat
+  crt_spiny_lumb -->|"产硬肉"| mat_tough_meat
   crt_spiny_lumb -->|"蛋壳"| mat_egg_shell
   mat_carbon_dioxide -->|"30.00 kg/周期"| crt_leafy_lumb
   crt_leafy_lumb -->|"132.0 kg/周期"| mat_algae
   crt_leafy_lumb -->|"12.00 kg/周期"| mat_oxygen
-  crt_leafy_lumb -->|"产坚韧肉"| mat_tough_meat
+  crt_leafy_lumb -->|"产硬肉"| mat_tough_meat
   crt_leafy_lumb -->|"蛋壳"| mat_egg_shell
   mat_pacu_fillet -->|"1.00 kg/周期"| crt_jawbo
   crt_jawbo -->|"60.00 kg/周期"| mat_rust
-  crt_jawbo -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_jawbo -->|"产鱼片"| mat_pacu_fillet
   crt_jawbo -->|"蛋壳"| mat_egg_shell
   mat_meat -->|"2.00 kg/周期"| crt_rhex
   crt_rhex -->|"50.00 kg/周期"| mat_brine_ice
   crt_rhex -->|"修剪/挤取 0.40"| mat_feather_fiber
-  crt_rhex -->|"产坚韧肉"| mat_tough_meat
+  crt_rhex -->|"产硬肉"| mat_tough_meat
   crt_rhex -->|"蛋壳"| mat_egg_shell
   mat_brine -->|"15.00 kg/周期"| crt_dartle
   crt_dartle -->|"15.00 kg/周期"| mat_bleach_stone
@@ -1215,29 +1215,29 @@ flowchart LR
   crt_glidgo -->|"蛋壳"| mat_egg_shell
   mat_lettuce -->|"1.00 kg/周期"| crt_blowter
   crt_blowter -->|"15.00 kg/周期"| mat_oxygen
-  crt_blowter -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_blowter -->|"产鱼片"| mat_pacu_fillet
   crt_blowter -->|"蛋壳"| mat_egg_shell
   mat_phosphorite -->|"10.00 kg/周期"| crt_beakon
   crt_beakon -->|"5.00 kg/周期"| mat_lime
-  crt_beakon -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_beakon -->|"产鱼片"| mat_pacu_fillet
   crt_beakon -->|"蛋壳"| mat_egg_shell
   mat_pearl -->|"3.13 kg/周期"| crt_seaquine
   crt_seaquine -->|"12.00 kg/周期"| mat_slime
   crt_seaquine -->|"修剪/挤取 25"| mat_ovolene
-  crt_seaquine -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_seaquine -->|"产鱼片"| mat_pacu_fillet
   crt_seaquine -->|"蛋壳"| mat_egg_shell
   crt_kelpole -->|"10.00 kg/周期"| mat_nori
   mat_nori -->|"20.00 kg/周期"| crt_orehull
   crt_orehull -->|"50.00 kg/周期"| mat_polluted_mud
   mat_lettuce -->|"15.00 kg/周期"| crt_orehull
   crt_orehull -->|"修剪/挤取 40"| mat_iron_ore
-  crt_orehull -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_orehull -->|"产鱼片"| mat_pacu_fillet
   crt_orehull -->|"蛋壳"| mat_egg_shell
   mat_plastic -->|"50.00 kg/周期"| crt_glo_squid
   crt_glo_squid -->|"20.00 kg/周期"| mat_abyssalite
   crt_glo_squid -->|"修剪/挤取 50"| mat_squid_ink
   crt_glo_squid -->|"修剪/挤取 0.40"| mat_calamari
-  crt_glo_squid -->|"产帕库鱼片"| mat_pacu_fillet
+  crt_glo_squid -->|"产鱼片"| mat_pacu_fillet
   crt_glo_squid -->|"蛋壳"| mat_egg_shell
   mat_dirt -->|"10.00 kg/周期"| plt_plant_mealwood
   plt_plant_mealwood -->|"0.33 kg/周期"| mat_meal_lice
@@ -1378,22 +1378,22 @@ flowchart LR
   plt_plant_bristle_blossom -->|"1 株毛刺花/只"| crt_glossy_drecko
   plt_plant_gas_grass -->|"2 株释气草/头"| crt_gassy_moo
   plt_plant_gas_grass -->|"2.5 株释气草/头"| crt_husky_moo
-  plt_plant_plume_squash -->|"2 株羽瓜/只"| crt_bammoth
-  plt_plant_plume_squash -->|"2 株羽瓜/只"| crt_regal_bammoth
-  plt_plant_pikeapple_bush -->|"1.25 株长矛果/只"| crt_flox
+  plt_plant_plume_squash -->|"2 株羽叶果薯/只"| crt_bammoth
+  plt_plant_plume_squash -->|"2 株羽叶果薯/只"| crt_regal_bammoth
+  plt_plant_pikeapple_bush -->|"1.25 株刺壳果灌木/只"| crt_flox
   plt_plant_bristle_blossom -->|"1.5 株毛刺花/只"| crt_shatter_flox
   plt_plant_ovagro_vine -->|"啃食卵果藤"| crt_lumb
   plt_plant_ovagro_vine -->|"2×2 自动收卵果藤"| crt_spiny_lumb
   plt_plant_arbor_tree -->|"啃树枝/自然种植"| crt_pip
   plt_plant_thimble_reed -->|"啃芦苇/加速孵蛋"| crt_cuddle_pip
-  plt_plant_aquatic_kelp -->|"水底自然种植高塔海带"| crt_merpip
-  plt_plant_aquatic_kelp -->|"啃食高塔海带/海苔"| crt_kelpole
+  plt_plant_aquatic_kelp -->|"水底自然种植塔藻"| crt_merpip
+  plt_plant_aquatic_kelp -->|"啃食塔藻/海苔"| crt_kelpole
   plt_plant_tublia -->|"2 株培育管虫养 1 只彩斑鱿 (25%生长/周期)"| crt_glo_squid
   plt_plant_starnacle -->|"1 株培育藤壶星养 2 只灯喙鱼"| crt_beakon
   plt_plant_waterweed -->|"1 株水草养 1 只鼓气鱼制氧"| crt_blowter
-  plt_plant_mimika_bud -->|"花蕾孵化拟态虫授粉"| crt_mimika
-  plt_plant_sweatcorn -->|"授粉加速汗玉米 +25%"| crt_mimika
-  crt_gnit -->|"零施肥捕食飞行小动物 (蚊虫/放射蜂/发光虫) 产琥珀"| plt_plant_lura
+  plt_plant_mimika_bud -->|"花蕾孵化拟蛾授粉"| crt_mimika
+  plt_plant_sweatcorn -->|"授粉加速汗甜玉米 +25%"| crt_mimika
+  crt_gnit -->|"零施肥捕食飞行小动物 (蚋虱/辐射蜂/发光虫) 产琥珀"| plt_plant_lura
   mat_resin -.->|">125°C 沸腾 (25%)"| mat_isoresin
   mat_brine_ice -.->|">-16.5°C 融化"| mat_brine
   mat_polluted_ice -.->|">-20.6°C 融化"| mat_polluted_water
@@ -1406,10 +1406,10 @@ flowchart LR
   mat_liquid_methane -.->|">-161.5°C 汽化天然气"| mat_natural_gas
   mat_chlorine -.->|"<-34.6°C 液化液氯"| mat_liquid_chlorine
   mat_liquid_co2 -.->|">-48.1°C 汽化 CO2"| mat_carbon_dioxide
-  mat_brackene -.->|">82°C 沸腾出 10% 咸蜡"| mat_brackwax
+  mat_brackene -.->|">82°C 沸腾出 10% 咸乳蜡"| mat_brackwax
   mat_plastic -.->|">160°C 熔化为石脑油"| mat_naphtha
   mat_mucin -.->|">90°C 沸腾产 70% 污水 + 30% 菌泥"| mat_polluted_water
-  mat_polluted_brine -.->|">103.5°C 沸腾淡化+食盐+污染土"| mat_steam
+  mat_polluted_brine -.->|">103.5°C 沸腾淡化+盐+污染土"| mat_steam
   mat_mud -.->|">100°C 烘烤出 60% 蒸汽"| mat_steam
   mat_mud -.->|">100°C 烘烤留 40% 泥土"| mat_dirt
   mat_nectar -.->|">160°C 沸腾出 23% 蔗糖"| mat_sucrose
@@ -1431,11 +1431,11 @@ flowchart LR
   bld_mercury_ceiling_light -->|"高照度促花蜜产出"| plt_plant_bonbon_tree
   gey_tidal_spring -->|"潮汐水流驱动 300W"| bld_tidal_turbine
   mat_salt_water -.->|"潮汐水力发电"| bld_tidal_turbine
-  crt_orehull -->|"水下修剪矿壳兽"| bld_aquatic_shearing_station
+  crt_orehull -->|"水下修剪矿甲龟"| bld_aquatic_shearing_station
   bld_aquatic_shearing_station -.->|"修剪再生铁矿石"| mat_iron_ore
-  crt_seaquine -->|"水下挤取海马兽卵素"| bld_aquatic_milking_station
-  crt_glo_squid -->|"水下挤取荧光鱿鱼墨汁"| bld_aquatic_milking_station
-  bld_aquatic_milking_station -.->|"产出卵素原液"| mat_ovolene
+  crt_seaquine -->|"水下挤取海马卵浆"| bld_aquatic_milking_station
+  crt_glo_squid -->|"水下挤取彩斑鱿墨汁"| bld_aquatic_milking_station
+  bld_aquatic_milking_station -.->|"产出卵浆原液"| mat_ovolene
   bld_aquatic_milking_station -.->|"产出鱿鱼墨汁"| mat_squid_ink
   crt_hatch -.->|"吃沉积岩变异"| crt_stone_hatch
   crt_hatch -.->|"吃泥土变异"| crt_sage_hatch
@@ -1454,10 +1454,10 @@ flowchart LR
   crt_pip -.->|"水生树鼠变种"| crt_merpip
   crt_shove_vole -.->|"温度 >60°C 变异"| crt_delecta_vole
   crt_shine_bug -.->|"喂毛刺浆果"| crt_sun_bug
-  crt_sun_bug -.->|"喂烤蘑菇"| crt_royal_bug
+  crt_sun_bug -.->|"喂煎蘑菇"| crt_royal_bug
   crt_royal_bug -.->|"喂火椒粒"| crt_coral_bug
   crt_coral_bug -.->|"喂冰霜面包"| crt_azure_bug
-  crt_azure_bug -.->|"喂烤肉"| crt_abyss_bug
+  crt_azure_bug -.->|"喂烤肉串"| crt_abyss_bug
   crt_abyss_bug -.->|"终阶辐射变异"| crt_radiant_bug
   crt_gassy_moo -.->|"U60 柴油海牛变种"| crt_husky_moo
   crt_plug_slug -.->|"气体环境变异"| crt_smog_slug
@@ -1467,4 +1467,4 @@ flowchart LR
   crt_bammoth -.->|"高装饰环境变异"| crt_regal_bammoth
   crt_lumb -.->|"史前变种分化"| crt_spiny_lumb
   crt_lumb -.->|"CO2 环境变异"| crt_leafy_lumb
-  crt_slogo -.->|"深渊金蜗牛变种"| crt_glidgo
+  crt_slogo -.->|"金螺变种"| crt_glidgo

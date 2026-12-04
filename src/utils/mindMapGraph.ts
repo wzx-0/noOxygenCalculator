@@ -245,7 +245,7 @@ export function buildNodeCardMetaMap(params: {
           isCommon: COMMON_HUB_MATERIALS.has(tgt.id),
         });
       }
-      // Show distinctive non-common byproducts first (e.g. 氯气 / 铁矿石 / 黏液素 / 化石), then common outputs (氢气 / CO2 / 蛋壳)
+      // Show distinctive non-common byproducts first (e.g. 氯气 / 铁矿石 / 粘蛋白 / 化石), then common outputs (氢气 / CO2 / 蛋壳)
       byproductTags.sort((a, b) => Number(a.isCommon) - Number(b.isCommon));
 
       const inEdges = fullIn.get(node.id) || [];

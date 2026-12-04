@@ -716,7 +716,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                 : activeTab === 'critters'
                   ? '搜动物名、介质或食谱产物（如 尖块兽 / 鱼子酱 / 珍珠）...'
                   : activeTab === 'plants'
-                    ? '搜植物名、温度介质或产物（如 诱捕花 / 冰沙莓 / 烟囱珊瑚）...'
+                    ? '搜植物名、温度介质或产物（如 露饵花 / 雪莓 / 烟囱珊瑚）...'
                     : activeTab === 'geysers'
                       ? '搜间歇泉名、产物或调谐耗材（如 深海热气 / 铁火山 / 漂白石）...'
                       : activeTab === 'materials'

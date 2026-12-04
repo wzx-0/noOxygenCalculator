@@ -320,7 +320,7 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
                     <div>
                       <div className="text-oni-text-strong font-medium">食物后续加工配方</div>
                       <div className="text-[11px] text-oni-text-subtle">
-                        生肉/蛋自动换算烤肉串、煎蛋卷与配料缺口
+                        肉/蛋自动换算烤肉串、煎蛋卷与配料缺口
                       </div>
                     </div>
                     <input

@@ -61,7 +61,7 @@
       "enLabel": "Chlorine Gas",
       "dlc": "base",
       "category": "气体",
-      "wikiNote": "杀菌气体、沙盐藤与吱吱喷浮飞鱼饲料、巨蕨肥料；冷凝为液态氯可灌溉释气草。",
+      "wikiNote": "杀菌气体、沙盐藤与洁净飞鱼饲料、巨蕨肥料；冷凝为液态氯可灌溉释气草。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Chlorine_Gas"
     },
     {
@@ -101,7 +101,7 @@
       "enLabel": "Polluted Water",
       "dlc": "base",
       "category": "液体",
-      "wikiNote": "宽液温区间（-20.65°C ~ 119.35°C），可经净水器或大口鱼净化为纯净水，或灌溉芦苇/乔木树。",
+      "wikiNote": "宽液温区间（-20.65°C ~ 119.35°C），可经净水器或大嘴鱼净化为纯净水，或灌溉芦苇/乔木树。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Polluted_Water"
     },
     {
@@ -121,7 +121,7 @@
       "enLabel": "Brine",
       "dlc": "base",
       "category": "液体",
-      "wikiNote": "高盐度水，脱盐或沸腾产出 70% 水 + 30% 盐；来自低温盐泥泉、咸乳沸腾与史前露滴草。",
+      "wikiNote": "高盐度水，脱盐或沸腾产出 70% 水 + 30% 盐；来自低温盐泥泉、咸乳沸腾与史前露珠藤。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Brine"
     },
     {
@@ -131,7 +131,7 @@
       "enLabel": "Crude Oil",
       "dlc": "base",
       "category": "液体",
-      "wikiNote": "热裂解（>399.85°C）1:1 转化为石油，或由炼油器 2:1 转化并产天然气。",
+      "wikiNote": "热裂解（>399.85°C）1:1 转化为石油，或由原油精炼器 2:1 转化并产天然气。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Crude_Oil"
     },
     {
@@ -141,7 +141,7 @@
       "enLabel": "Petroleum",
       "dlc": "base",
       "category": "液体",
-      "wikiNote": "石油发电机（2 kg/s -> 2000 W）、塑料压机、超级冷却剂与黏性凝胶的核心原料。",
+      "wikiNote": "石油发电机（2 kg/s -> 2000 W）、聚合物压塑器、超级冷却剂与黏性凝胶的核心原料。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Petroleum"
     },
     {
@@ -161,7 +161,7 @@
       "enLabel": "Ethanol",
       "dlc": "base",
       "category": "液体",
-      "wikiNote": "乔木树木材经乙醇蒸馏器或管嘴海豹产出，可供石油发电机、小吃芽、羽瓜与生物柴油乳化。",
+      "wikiNote": "乔木树木材经乙醇蒸馏器或栓角海豹产出，可供石油发电机、小吃芽、羽叶果薯与生物柴油乳化。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Ethanol"
     },
     {
@@ -171,7 +171,7 @@
       "enLabel": "Phyto Oil",
       "dlc": "base",
       "category": "液体",
-      "wikiNote": "植物粉碎机用菌泥（70% 植物油+30% 泥土）或史前海梳藻叶+水榨取；核心去向：①仿生润滑站/乳化润滑油；②乳化器配漂白石（4:1）合成生物柴油；③>75°C（触发 78°C）热解产 66.7% 藻类 + 33.3% CO2（菌泥转藻率达 46.6%，高于藻类蒸馏器 33.3%！）。",
+      "wikiNote": "植物粉碎机用菌泥（70% 植物油+30% 泥土）或史前海梳蕨叶+水榨取；核心去向：①仿生润滑站/乳化润滑油；②乳化器配漂白石（4:1）合成生物柴油；③>75°C（触发 78°C）热解产 66.7% 藻类 + 33.3% CO2（菌泥转藻率达 46.6%，高于藻类蒸馏器 33.3%！）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Phyto_Oil"
     },
     {
@@ -191,7 +191,7 @@
       "enLabel": "Brackene",
       "dlc": "base",
       "category": "液体",
-      "wikiNote": "释气海牛挤奶或植物粉碎机产出；加热 >82°C 分离为 90% 浓盐水 + 10% 咸蜡。",
+      "wikiNote": "释气海牛挤奶或植物粉碎机产出；加热 >82°C 分离为 90% 浓盐水 + 10% 咸乳蜡。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Brackene"
     },
     {
@@ -227,12 +227,12 @@
     {
       "id": "mat:lubricant",
       "type": "material",
-      "label": "齿轮润滑油 / 润滑膏",
-      "enLabel": "Gear Balm / Lubricant",
+      "label": "齿轮膏",
+      "enLabel": "Gear Balm",
       "dlc": "bionic",
       "category": "液体 (仿生)",
-      "wikiNote": "仿生复制人专用润滑介质（每名仿生人消耗 4 kg/周期，产出等量废油泥 Gunk）。",
-      "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gear_Balm_%2F_Lubricant"
+      "wikiNote": "仿生复制人专用润滑介质（每名仿生人消耗 4 kg/周期，产出等量粘渣油 Gunk）。",
+      "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gear_Balm"
     },
     {
       "id": "mat:gunk",
@@ -241,7 +241,7 @@
       "enLabel": "Gunk",
       "dlc": "bionic",
       "category": "液体 (仿生)",
-      "wikiNote": "仿生人排出的废弃润滑油，可用废油提取器或热沸腾回收为石油与硫。",
+      "wikiNote": "仿生人排出的废弃润滑油，可用粘渣油提取器或热沸腾回收为石油与硫。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gunk"
     },
     {
@@ -251,7 +251,7 @@
       "enLabel": "Mercury",
       "dlc": "frosty",
       "category": "液体 (寒霜)",
-      "wikiNote": "朱砂矿粉碎提取，极低比热容与极高导热率，寒霜行星汞吊灯（78 kg/周期）耗材。",
+      "wikiNote": "朱砂矿粉碎提取，极低比热容与极高导热率，寒霜行星汞吸顶灯（78 kg/周期）耗材。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Mercury"
     },
     {
@@ -261,7 +261,7 @@
       "enLabel": "Nectar",
       "dlc": "frosty",
       "category": "液体 (寒霜)",
-      "wikiNote": "糖心树产出，可供管嘴海豹、塑料压机替代石油，也是极佳的廉价低温冷却液。",
+      "wikiNote": "糖心树产出，可供栓角海豹、聚合物压塑器替代石油，也是极佳的廉价低温冷却液。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Nectar"
     },
     {
@@ -271,7 +271,7 @@
       "enLabel": "Sap",
       "dlc": "base",
       "category": "液体 (U60/眼冒金星/史前)",
-      "wikiNote": "实验体 52B（食物->树脂）或史前琥珀（>98°C 热解 80% / 植物粉碎机 50%）产出；核心去向：①塑料压机直压塑料（500 kg→300 kg）；②胶合板压机配植物外壳（1:9）压制胶合板；③>125°C（触发 128°C）沸腾提纯 25% 异构树脂 + 75% 蒸汽（合成隔热质/黏性凝胶）。",
+      "wikiNote": "实验体 52B（食物->树液）或史前琥珀（>98°C 热解 80% / 植物粉碎机 50%）产出；核心去向：①聚合物压塑器直压塑料（500 kg→300 kg）；②胶合板压机配植物外壳（1:9）压制胶合板；③>125°C（触发 128°C）沸腾提纯 25% 异构树液 + 75% 蒸汽（合成隔热质/黏性凝胶）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sap"
     },
     {
@@ -301,7 +301,7 @@
       "enLabel": "Visco-Gel Fluid",
       "dlc": "base",
       "category": "终极航天液体",
-      "wikiNote": "分子熔炉（异构树脂+石油）合成，可垂直堆叠 2 格不扩散，制作真空双格液门的终极材料。",
+      "wikiNote": "分子熔炉（异构树液+石油）合成，可垂直堆叠 2 格不扩散，制作真空双格液门的终极材料。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Visco-Gel_Fluid"
     },
     {
@@ -351,7 +351,7 @@
       "enLabel": "Plywood",
       "dlc": "base",
       "category": "工业固体 (U60)",
-      "wikiNote": "U60 胶合板压机产物（90 kg 植物外壳 + 10 kg 树脂 → 100 kg 胶合板）：具备完整木材替代属性，可直接送入乙醇蒸馏器、木材燃烧器、窑炉（精炼碳/陶瓷）与史前烟熏炉，也是低导热建材。",
+      "wikiNote": "U60 胶合板压机产物（90 kg 植物外壳 + 10 kg 树液 → 100 kg 胶合板）：具备完整木材替代属性，可直接送入乙醇蒸馏器、木材燃烧器、窑炉（精炼碳/陶瓷）与熏炉，也是低导热建材。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Plywood"
     },
     {
@@ -361,7 +361,7 @@
       "enLabel": "Wood",
       "dlc": "base",
       "category": "有机固体",
-      "wikiNote": "乔木树、糖心树、寒霜狐鹿与木壳蟹产出，供乙醇蒸馏、木材燃烧、烟熏炉与寒霜取暖。",
+      "wikiNote": "乔木树、糖心树、寒霜狐鹿与木壳蟹产出，供乙醇蒸馏、木材燃烧、熏炉与寒霜取暖。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Wood"
     },
     {
@@ -391,7 +391,7 @@
       "enLabel": "Dirt",
       "dlc": "base",
       "category": "有机固体",
-      "wikiNote": "研究站、米虱木/雪地小麦/小吃芽施肥消耗；树鼠、堆肥、泥浆分离器与狐鹿可再生。",
+      "wikiNote": "研究站、米虱木/冰霜小麦/小吃芽施肥消耗；树鼠、堆肥堆、泥浆分离器与狐鹿可再生。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Dirt"
     },
     {
@@ -401,7 +401,7 @@
       "enLabel": "Polluted Dirt",
       "dlc": "base",
       "category": "有机固体",
-      "wikiNote": "净水器/乙醇蒸馏/帕库鱼副产，可供抛壳蟹/木壳蟹/净壳蟹、好吃哈奇、堆肥或升华站产污染氧。",
+      "wikiNote": "净水器/乙醇蒸馏/帕库鱼副产，可供抛壳蟹/木壳蟹/沙泥蟹、好吃哈奇、堆肥堆或升华站产污染氧。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Polluted_Dirt"
     },
     {
@@ -421,7 +421,7 @@
       "enLabel": "Regolith",
       "dlc": "base",
       "category": "过滤介质",
-      "wikiNote": "陨石雨持续降落的可再生过滤介质，可替代沙子，或喂养田鼠/熔岩发电。",
+      "wikiNote": "陨石雨持续降落的可再生过滤介质，可替代沙子，或喂养锹环田鼠/熔岩发电。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Regolith"
     },
     {
@@ -471,13 +471,13 @@
       "enLabel": "Phosphorite",
       "dlc": "base",
       "category": "有机固体",
-      "wikiNote": "毛鳞/滑鳞壁虎与猛犸兔粪块产出，肥料合成器、火椒藤与寒霜矛果灌木的核心肥料。",
+      "wikiNote": "毛鳞/滑鳞壁虎与绒犸兔粪块产出，肥料合成器、火椒藤与寒霜刺壳果灌木的核心肥料。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Phosphorite"
     },
     {
       "id": "mat:fertilizer",
       "type": "material",
-      "label": "化肥",
+      "label": "肥料",
       "enLabel": "Fertilizer",
       "dlc": "base",
       "category": "工业固体",
@@ -511,7 +511,7 @@
       "enLabel": "Bleach Stone",
       "dlc": "base",
       "category": "化工固体",
-      "wikiNote": "吱吱喷浮飞鱼、漂白石料斗、史前飞镖蜥与水生珊瑚产出；用于水草灌溉、消毒与地理调谐。",
+      "wikiNote": "洁净飞鱼、漂白石料斗、史前逸蜥与水生珊瑚产出；用于水草灌溉、消毒与地质调谐。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Bleach_Stone"
     },
     {
@@ -521,7 +521,7 @@
       "enLabel": "Oxylite",
       "dlc": "base",
       "category": "化工固体",
-      "wikiNote": "固态氧气与火箭氧化剂；来自致密喷浮飞鱼、氧石精炼厂与寒霜芦荟。",
+      "wikiNote": "固态氧气与火箭氧化剂；来自氧齿飞鱼、氧石精炼炉与寒霜气囊芦荟。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Oxylite"
     },
     {
@@ -541,7 +541,7 @@
       "enLabel": "Plastic",
       "dlc": "base",
       "category": "高分子材料",
-      "wikiNote": "来自滑鳞壁虎修剪、石油/花蜜/咸蜡塑料压机；涡轮机、高压排气口与塑钢原料。",
+      "wikiNote": "来自滑鳞壁虎修剪、石油/花蜜/咸乳蜡聚合物压塑器；涡轮机、高压排气口与塑钢原料。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Plastic"
     },
     {
@@ -561,7 +561,7 @@
       "enLabel": "Plastium",
       "dlc": "base",
       "category": "终极高分子",
-      "wikiNote": "分子熔炉（塑料 + 咸蜡）合成的耐超高温塑料（熔点 1826°C），用于超高温塑料砖与运输管。",
+      "wikiNote": "分子熔炉（塑料 + 咸乳蜡）合成的耐超高温塑料（熔点 1826°C），用于超高温塑料砖与运输管。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Plastium"
     },
     {
@@ -611,7 +611,7 @@
       "enLabel": "Pokeshell Molt",
       "dlc": "base",
       "category": "生物副产",
-      "wikiNote": "抛壳蟹与净壳蟹成熟及死亡掉落，碎石机 1:1 粉碎为大量炼钢石灰。",
+      "wikiNote": "抛壳蟹与沙泥蟹成熟及死亡掉落，碎石机 1:1 粉碎为大量炼钢石灰。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Pokeshell_Molt"
     },
     {
@@ -631,7 +631,7 @@
       "enLabel": "Reed Fiber",
       "dlc": "base",
       "category": "纺织纤维 (单位: 个)",
-      "wikiNote": "气压服、隔热质必需品，来自顶针芦苇、毛鳞壁虎与猛犸兔。",
+      "wikiNote": "气压服、隔热质必需品，来自顶针芦苇、毛鳞壁虎与绒犸兔。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Reed_Fiber"
     },
     {
@@ -641,7 +641,7 @@
       "enLabel": "Feather Fiber",
       "dlc": "prehistoric",
       "category": "纺织纤维 (史前 · 单位: 个)",
-      "wikiNote": "修剪史前羽暴龙 (Rhex) 尾羽获取，具备完整纤维替代属性，可 1:1 替代芦苇纤维用于分子熔炉隔热质、气压服锻造台与纺织机。",
+      "wikiNote": "修剪史前霸王鹦 (Rhex) 尾羽获取，具备完整纤维替代属性，可 1:1 替代芦苇纤维用于分子熔炉隔热质、太空服锻造台与纺织机。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Feather_Fiber"
     },
     {
@@ -651,7 +651,7 @@
       "enLabel": "Tallow",
       "dlc": "base",
       "category": "有机固体 (寒霜)",
-      "wikiNote": "寒霜管嘴海豹 (Spigot Seal) 掉落或生物柴油 <-13°C 冻结获得：可制作永不腐败干粮 (Pemmican)、乳化生物柴油，或加热至 >83°C 直接 1:1 熔化为生物柴油！",
+      "wikiNote": "寒霜栓角海豹 (Spigot Seal) 掉落或生物柴油 <-13°C 冻结获得：可制作永不腐败干肉饼 (Pemmican)、乳化生物柴油，或加热至 >83°C 直接 1:1 熔化为生物柴油！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Tallow"
     },
     {
@@ -661,7 +661,7 @@
       "enLabel": "Amber",
       "dlc": "prehistoric",
       "category": "有机固体 (史前)",
-      "wikiNote": "史前诱捕花 (Lura) 捕食飞行小动物产出：加热至 >98°C（95°C+3°C 滞后）可直接热解为 80% 液态树脂 + 20% 化石（收率最高）；或用植物粉碎机分离 50% 树脂 + 25% 化石 + 25% 沙子。",
+      "wikiNote": "史前露饵花 (Lura) 捕食飞行小动物产出：加热至 >98°C（95°C+3°C 滞后）可直接热解为 80% 树液 + 20% 化石（收率最高）；或用植物粉碎机分离 50% 树液 + 25% 化石 + 25% 沙子。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Amber"
     },
     {
@@ -671,7 +671,7 @@
       "enLabel": "Peat",
       "dlc": "prehistoric",
       "category": "燃料固体 (史前)",
-      "wikiNote": "史前块兽/尖块兽排泄物：可入泥炭发电机（480 W）、窑炉烧制精炼碳/陶瓷、烟熏炉作燃料；加热至 >229.9°C（226.85°C+3°C）可直接 1:1 热解为煤炭（比直接入窑炉炼碳更省料！）。",
+      "wikiNote": "史前块兽/尖块兽排泄物：可入泥炭燃烧器（480 W）、窑炉烧制精炼碳/陶瓷、熏炉作燃料；加热至 >229.9°C（226.85°C+3°C）可直接 1:1 热解为煤炭（比直接入窑炉炼碳更省料！）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Peat"
     },
     {
@@ -751,7 +751,7 @@
       "enLabel": "Brine Ice",
       "dlc": "prehistoric",
       "category": "冰雪固体 (史前/寒霜)",
-      "wikiNote": "史前羽暴龙 (Rhex) 专属排泄物，融化后产出低温浓盐水。",
+      "wikiNote": "史前霸王鹦 (Rhex) 专属排泄物，融化后产出低温浓盐水。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Brine_Ice"
     },
     {
@@ -761,7 +761,7 @@
       "enLabel": "Mud",
       "dlc": "base",
       "category": "固体 (眼冒金星)",
-      "wikiNote": "虫虫排泄与沼泽星资源，经泥浆分离器分离为 60% 清水 + 40% 泥土。",
+      "wikiNote": "虫果果虫排泄与沼泽星资源，经泥浆分离器分离为 60% 清水 + 40% 泥土。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Mud"
     },
     {
@@ -781,7 +781,7 @@
       "enLabel": "Sucrose",
       "dlc": "base",
       "category": "固体 (眼冒金星/寒霜)",
-      "wikiNote": "甜素甲虫排泄或花蜜沸腾（23%）产物，可供管嘴海豹、糖引擎火箭与高级甜品。",
+      "wikiNote": "甜素甲虫排泄或花蜜沸腾（23%）产物，可供栓角海豹、糖引擎火箭与高级甜品。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sucrose"
     },
     {
@@ -791,17 +791,17 @@
       "enLabel": "Sulfur",
       "dlc": "base",
       "category": "固体 (眼冒金星)",
-      "wikiNote": "液态硫泉与高硫天然气深冷（33%）副产，喂养甜素甲虫/虫虫及虫果植物肥料。",
+      "wikiNote": "液硫泉与高硫天然气深冷（33%）副产，喂养甜素甲虫/虫果果虫及虫果植物肥料。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sulfur"
     },
     {
       "id": "mat:isoresin",
       "type": "material",
-      "label": "异构树脂",
+      "label": "异构树液",
       "enLabel": "Isoresin",
       "dlc": "base",
       "category": "终极航天固体",
-      "wikiNote": "液态树脂 >125°C 沸腾产物（25%），分子熔炉合成隔热质与黏性凝胶的核心原料。",
+      "wikiNote": "树液 >125°C 沸腾产物（25%），分子熔炉合成隔热质与黏性凝胶的核心原料。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Isoresin"
     },
     {
@@ -831,7 +831,7 @@
       "enLabel": "Insulite",
       "dlc": "base",
       "category": "终极航天固体",
-      "wikiNote": "分子熔炉（异构树脂 + 芦苇纤维 + 深渊晶石）合成，0.00001 近零导热。",
+      "wikiNote": "分子熔炉（异构树液 + 芦苇纤维 + 深渊晶石）合成，0.00001 近零导热。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Insulite"
     },
     {
@@ -851,7 +851,7 @@
       "enLabel": "Sandstone",
       "dlc": "base",
       "category": "原始矿物",
-      "wikiNote": "出生点基础建材，普通哈奇主食（140 kg -> 70 kg 煤），碎石机 1:1 磨沙。",
+      "wikiNote": "出生点基础建材，好吃哈奇主食（140 kg -> 70 kg 煤），碎石机 1:1 磨沙。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sandstone"
     },
     {
@@ -881,7 +881,7 @@
       "enLabel": "Sedimentary Rock",
       "dlc": "base",
       "category": "原始矿物",
-      "wikiNote": "喂养普通哈奇诱导变异为“石壳哈奇”；化石粉碎 95% 副产物。",
+      "wikiNote": "喂养好吃哈奇诱导变异为“石壳哈奇”；化石粉碎 95% 副产物。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sedimentary_Rock"
     },
     {
@@ -961,7 +961,7 @@
       "enLabel": "Gold Amalgam",
       "dlc": "base",
       "category": "金属矿石",
-      "wikiNote": "+50°C 过热加成；寒霜皇家猛犸兔修剪可再生金汞齐！精炼得精炼金。",
+      "wikiNote": "+50°C 过热加成；寒霜皇犸兔修剪可再生金汞齐！精炼得精炼金。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gold_Amalgam"
     },
     {
@@ -1001,7 +1001,7 @@
       "enLabel": "Uranium Ore",
       "dlc": "spaced_out",
       "category": "金属矿石 (眼冒金星)",
-      "wikiNote": "铀离心机（20%）或放射蜂（90%）提纯浓缩铀的原始核矿石。",
+      "wikiNote": "铀素离心机（20%）或辐射蜂（90%）提纯浓缩铀的原始核矿石。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Uranium_Ore"
     },
     {
@@ -1011,7 +1011,7 @@
       "enLabel": "Cinnabar Ore",
       "dlc": "frosty",
       "category": "金属矿石 (寒霜)",
-      "wikiNote": "寒霜行星专属矿石，碎石机提取 50% 液态汞（供汞吊灯）+ 50% 沙子。",
+      "wikiNote": "寒霜行星专属矿石，碎石机提取 50% 液态汞（供汞吸顶灯）+ 50% 沙子。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Cinnabar_Ore"
     },
     {
@@ -1061,7 +1061,7 @@
       "enLabel": "Gold",
       "dlc": "base",
       "category": "精炼金属",
-      "wikiNote": "+50% 最高装饰度，氧石精炼厂、漂白石料斗与分子熔炉（超级冷却剂）必需金属。",
+      "wikiNote": "+50% 最高装饰度，氧石精炼炉、漂白石料斗与分子熔炉（超级冷却剂）必需金属。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gold"
     },
     {
@@ -1111,7 +1111,7 @@
       "enLabel": "Steel",
       "dlc": "base",
       "category": "精炼金属",
-      "wikiNote": "+200°C 过热温度加成，液冷机、地堡门、太空扫描仪与高温泵核心金属。",
+      "wikiNote": "+200°C 过热温度加成，液温调节器、地堡门、太空扫描仪与高温泵核心金属。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Steel"
     },
     {
@@ -1151,7 +1151,7 @@
       "enLabel": "Enriched Uranium",
       "dlc": "spaced_out",
       "category": "核燃料 (眼冒金星)",
-      "wikiNote": "研究反应堆唯一核燃料（10 kg/周期），由放射蜂（90%）或铀离心机（20%）生产。",
+      "wikiNote": "研究性反应堆唯一核燃料（10 kg/周期），由辐射蜂（90%）或铀素离心机（20%）生产。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Enriched_Uranium"
     },
     {
@@ -1161,37 +1161,37 @@
       "enLabel": "Depleted Uranium",
       "dlc": "spaced_out",
       "category": "精炼金属 (眼冒金星)",
-      "wikiNote": "铀离心机副产物（80% 质量），辐射遮蔽率极高，可用作屏蔽砖。",
+      "wikiNote": "铀素离心机副产物（80% 质量），辐射遮蔽率极高，可用作屏蔽砖。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Depleted_Uranium"
     },
     {
       "id": "mat:meat",
       "type": "material",
-      "label": "生肉 / 肉排",
+      "label": "肉",
       "enLabel": "Meat",
       "dlc": "base",
       "category": "食物原料",
-      "wikiNote": "1 kg 生肉 = 1,600 kcal；烤肉 2,000 kcal/kg，可与动物油脂做干粮或与鱼片做海陆大餐。",
+      "wikiNote": "1 kg 肉 = 1,600 kcal；烤肉串 2,000 kcal/kg，可与动物油脂做干肉饼或与鱼片做海陆双拼。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Meat"
     },
     {
       "id": "mat:pacu_fillet",
       "type": "material",
-      "label": "帕库鱼片",
+      "label": "鱼片",
       "enLabel": "Pacu Fillet",
       "dlc": "base",
       "category": "食物原料",
-      "wikiNote": "帕库系与颚鱼产出，烤鱼 1,600 kcal，与烤肉组合制作 +4 品质海陆大餐。",
+      "wikiNote": "帕库系与颚鱼产出，烤海鲜 1,600 kcal，与烤肉串组合制作 +4 品质海陆双拼。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Pacu_Fillet"
     },
     {
       "id": "mat:tough_meat",
       "type": "material",
-      "label": "史前坚韧肉",
+      "label": "硬肉",
       "enLabel": "Tough Meat",
       "dlc": "prehistoric",
       "category": "食物原料 (史前)",
-      "wikiNote": "块兽与羽暴龙掉落，经史前烟熏炉熏制为高士气超长保质期烟熏兽排。",
+      "wikiNote": "块兽与霸王鹦掉落，经熏炉熏制为高士气超长保质期烟熏恐龙肉。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Tough_Meat"
     },
     {
@@ -1201,7 +1201,7 @@
       "enLabel": "Raw Egg",
       "dlc": "base",
       "category": "食物原料",
-      "wikiNote": "敲蛋机将小动物蛋按 50% / 50% 质量拆分为生蛋与蛋壳；1 kg 生蛋 = 1,600 kcal，在电动烤炉或 >70.85°C 下制成 2,800 kcal 煎蛋卷，亦可进一步制作 +5 品质蘑菇蛋卷。",
+      "wikiNote": "敲蛋桌将小动物蛋按 50% / 50% 质量拆分为生蛋与蛋壳；1 kg 生蛋 = 1,600 kcal，在电动烤炉或 >70.85°C 下制成 2,800 kcal 煎蛋卷，亦可进一步制作 +5 品质蘑菇乳蛋饼。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Raw_Egg"
     },
     {
@@ -1211,7 +1211,7 @@
       "enLabel": "Tonic Root",
       "dlc": "base",
       "category": "食物原料",
-      "wikiNote": "修剪美味田鼠 (Delecta Vole) 产出，1,200 kcal 且极长保质期。",
+      "wikiNote": "修剪珍馐田鼠 (Delecta Vole) 产出，1,200 kcal 且极长保质期。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Tonic_Root"
     },
     {
@@ -1231,7 +1231,7 @@
       "enLabel": "Bristle Berry",
       "dlc": "base",
       "category": "农作物产物",
-      "wikiNote": "毛刺花产出（1,600 kcal），与雪地小麦谷粒制作永不腐败的浆果污泥 (Berry Sludge)！",
+      "wikiNote": "毛刺花产出（1,600 kcal），与冰霜麦粒制作永不腐败的浆果糕 (Berry Sludge)！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Bristle_Berry"
     },
     {
@@ -1241,17 +1241,17 @@
       "enLabel": "Mushroom",
       "dlc": "base",
       "category": "农作物产物",
-      "wikiNote": "夜幕菇产出（2,400 kcal），烤蘑菇 2,800 kcal，与莴苣做蘑菇卷 (+4 品质)。",
+      "wikiNote": "夜幕菇产出（2,400 kcal），煎蘑菇 2,800 kcal，与海生菜做蘑菇卷 (+4 品质)。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Mushroom"
     },
     {
       "id": "mat:sleet_wheat_grain",
       "type": "material",
-      "label": "雪地小麦谷粒",
+      "label": "冰霜麦粒",
       "enLabel": "Sleet Wheat Grain",
       "dlc": "base",
       "category": "农作物产物",
-      "wikiNote": "全游戏最高端料理万能基底：浆果污泥、胡椒面包、冰霜汉堡、植物粉碎制咸乳均需使用。",
+      "wikiNote": "全游戏最高端料理万能基底：浆果糕、火椒面包、冰霜汉堡、植物粉碎制咸乳均需使用。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sleet_Wheat_Grain"
     },
     {
@@ -1261,7 +1261,7 @@
       "enLabel": "Pincha Peppernut",
       "dlc": "base",
       "category": "农作物产物",
-      "wikiNote": "火椒藤产出，制作胡椒面包 (+5 品质)、浓缩咖啡与香料核心调料。",
+      "wikiNote": "火椒藤产出，制作火椒面包 (+5 品质)、浓缩咖啡与香料核心调料。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Pincha_Peppernut"
     },
     {
@@ -1271,13 +1271,13 @@
       "enLabel": "Nosh Bean",
       "dlc": "base",
       "category": "农作物产物",
-      "wikiNote": "小吃芽产出，可制作麻辣豆腐 (+5 品质) 或经植物粉碎机榨取咸乳/植物油。",
+      "wikiNote": "小吃芽产出，可制作麻婆豆腐 (+5 品质) 或经植物粉碎机榨取咸乳/植物油。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Nosh_Bean"
     },
     {
       "id": "mat:lettuce",
       "type": "material",
-      "label": "莴苣",
+      "label": "海生菜",
       "enLabel": "Lettuce",
       "dlc": "base",
       "category": "农作物产物",
@@ -1287,7 +1287,7 @@
     {
       "id": "mat:balm_lily_flower",
       "type": "material",
-      "label": "芳香百合花",
+      "label": "香脂百合花",
       "enLabel": "Balm Lily Flower",
       "dlc": "base",
       "category": "农作物产物",
@@ -1297,11 +1297,11 @@
     {
       "id": "mat:bog_jelly",
       "type": "material",
-      "label": "沼泽果冻",
+      "label": "沼浆果冻",
       "enLabel": "Bog Jelly",
       "dlc": "spaced_out",
       "category": "农作物产物 (眼冒金星)",
-      "wikiNote": "沼泽甜菜产出（1,840 kcal），烤甜菜美味且耗水少。",
+      "wikiNote": "沼浆笼产出（1,840 kcal），烤沼浆果冻美味且耗水少。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Bog_Jelly"
     },
     {
@@ -1311,63 +1311,63 @@
       "enLabel": "Grubfruit",
       "dlc": "spaced_out",
       "category": "农作物产物 (眼冒金星)",
-      "wikiNote": "经甜素甲虫/虫虫授粉收获，可与蔗糖制作超长保质期虫果蜜饯。",
+      "wikiNote": "经甜素甲虫/虫果果虫授粉收获，可与蔗糖制作超长保质期虫果蜜饯。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Grubfruit"
     },
     {
       "id": "mat:pikeapple",
       "type": "material",
-      "label": "尖刺浆果",
+      "label": "刺壳果",
       "enLabel": "Pikeapple",
       "dlc": "frosty",
       "category": "农作物产物 (寒霜)",
-      "wikiNote": "矛果灌木产出，寒霜早期食物与狐鹿/碎晶狐鹿饲料。",
+      "wikiNote": "刺壳果灌木产出，寒霜早期食物与狐鹿/碎晶狐鹿饲料。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Pikeapple"
     },
     {
       "id": "mat:plume_squash_fruit",
       "type": "material",
-      "label": "羽瓜",
+      "label": "羽叶果薯",
       "enLabel": "Plume Squash",
       "dlc": "frosty",
       "category": "农作物产物 (寒霜)",
-      "wikiNote": "羽瓜藤产出，猛犸兔与皇家猛犸兔主粮，亦可炸制高士气羽瓜薯条。",
+      "wikiNote": "羽叶果薯藤产出，绒犸兔与皇犸兔主粮，亦可炸制高士气烤羽叶果薯。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Plume_Squash"
     },
     {
       "id": "mat:seakomb_leaf",
       "type": "material",
-      "label": "海梳藻叶",
+      "label": "海梳蕨叶",
       "enLabel": "Seakomb Leaf",
       "dlc": "prehistoric",
       "category": "农作物产物 (史前)",
-      "wikiNote": "史前海梳藻收获物，植物粉碎机高效榨取植物油 (Phyto Oil) 的核心原料。",
+      "wikiNote": "史前海梳蕨收获物，植物粉碎机高效榨取植物油 (Phyto Oil) 的核心原料。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Seakomb_Leaf"
     },
     {
       "id": "mat:sweatcorn",
       "type": "material",
-      "label": "汗玉米",
+      "label": "汗甜玉米",
       "enLabel": "Sweatcorn",
       "dlc": "prehistoric",
       "category": "农作物产物 (史前)",
-      "wikiNote": "史前花园早期作物，需拟态虫 (Mimika) 授粉生长，可烹饪爆米花或烟熏料理。",
+      "wikiNote": "史前花园早期作物，需拟蛾 (Mimika) 授粉生长，可烹饪爆米花或烟熏料理。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sweatcorn"
     },
     {
       "id": "mat:snac_fruit",
       "type": "material",
-      "label": "脆仙人果",
+      "label": "菌斑果",
       "enLabel": "Snac Fruit",
       "dlc": "prehistoric",
       "category": "农作物产物 (史前)",
-      "wikiNote": "史前花园脆果仙人掌 (Snactus) 产出，高热量耐储存果实。",
+      "wikiNote": "史前花园菌斑果植株 (Snactus) 产出，高热量耐储存果实。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Snac_Fruit"
     },
     {
       "id": "mat:sherberry",
       "type": "material",
-      "label": "冰沙莓",
+      "label": "雪莓",
       "enLabel": "Sherberry",
       "dlc": "frosty",
       "category": "农作物产物 (寒霜)",
@@ -1381,7 +1381,7 @@
       "enLabel": "Polluted Brine",
       "dlc": "aquatic",
       "category": "液体 (水生)",
-      "wikiNote": "水生深渊生态专属液体，由污染浓盐水喷孔产出；既是管叶藻 (Tublia) 灌溉液，加热沸腾亦可提纯蒸汽与盐。",
+      "wikiNote": "水生深渊生态专属液体，由污染浓盐泉产出；既是管虫 (Tublia) 灌溉液，加热沸腾亦可提纯蒸汽与盐。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Polluted_Brine"
     },
     {
@@ -1391,7 +1391,7 @@
       "enLabel": "Mucin",
       "dlc": "aquatic",
       "category": "液体 (水生)",
-      "wikiNote": "黏液蜗牛 (Slogo/Glidgo) 排泄或卵素分离产出，高黏度可直接搭液锁水门，煮沸可分解为污染水 + 菌泥！",
+      "wikiNote": "缓螺/金螺 (Slogo/Glidgo) 排泄或卵浆分离产出，高黏度可直接搭液锁水门，煮沸可分解为污染水 + 菌泥！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Mucin"
     },
     {
@@ -1401,7 +1401,7 @@
       "enLabel": "Ovolene",
       "dlc": "aquatic",
       "category": "液体 (水生)",
-      "wikiNote": "在水生挤奶站挤取海马兽 (Seaquine) 获得，可加工为高士气鱼子酱 (Caviar) 与副产黏液素。",
+      "wikiNote": "在水生挤奶站挤取海马 (Seaquine) 获得，可加工为高士气鱼子酱 (Caviar) 与副产粘蛋白。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Ovolene"
     },
     {
@@ -1411,7 +1411,7 @@
       "enLabel": "Squid Ink",
       "dlc": "aquatic",
       "category": "液体 (水生)",
-      "wikiNote": "在水生挤奶站挤取深渊荧光鱿鱼 (Glo Squid) 产出，用于深海特种加工与料理调色。",
+      "wikiNote": "在水生挤奶站挤取深渊彩斑鱿 (Glo Squid) 产出，用于深海特种加工与料理调色。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Squid_Ink"
     },
     {
@@ -1421,7 +1421,7 @@
       "enLabel": "Gum Wood",
       "dlc": "aquatic",
       "category": "有机材料 (水生)",
-      "wikiNote": "沙滩生态胶棕树 (Gum Palm) 收获木材：不仅可在植物粉碎机榨取乳胶（→ 硫化机橡胶 / >140°C 固化塑料），还具备完整木材属性，可直接替代木材用于乙醇蒸馏器制乙醇、木材燃烧器发电与窑炉炼碳！",
+      "wikiNote": "沙滩生态粘胶棕榈 (Gum Palm) 收获木材：不仅可在植物粉碎机榨取胶乳（→ 硫化器橡胶 / >140°C 固化塑料），还具备完整木材属性，可直接替代木材用于乙醇蒸馏器制乙醇、木材燃烧器发电与窑炉炼碳！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gum_Wood"
     },
     {
@@ -1431,7 +1431,7 @@
       "enLabel": "Latex",
       "dlc": "aquatic",
       "category": "液体 (水生)",
-      "wikiNote": "胶棕木经植物粉碎机榨取的液态胶汁，送入硫化机 (Vulcanizer) 与硫磺反应合成橡胶！",
+      "wikiNote": "粘胶木材经植物粉碎机榨取的液态胶汁，送入硫化器 (Vulcanizer) 与硫磺反应合成橡胶！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Latex"
     },
     {
@@ -1441,37 +1441,37 @@
       "enLabel": "Rubber",
       "dlc": "aquatic",
       "category": "工业合成 (水生)",
-      "wikiNote": "水生核心工程材料（硫化机产出）：用于制作水密垫圈 (Gaskets)、4 kW 绝缘导线与潜水靴！",
+      "wikiNote": "水生核心工程材料（硫化器产出）：用于制作水密垫圈 (Gaskets)、4 kW 绝缘导线与潜水靴！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Rubber"
     },
     {
       "id": "mat:nori",
       "type": "material",
-      "label": "海苔 / 紫菜",
+      "label": "海苔",
       "enLabel": "Nori",
       "dlc": "aquatic",
       "category": "农作物产物 (水生)",
-      "wikiNote": "高塔海带 (Tower Kelp) 收获物，既是矿壳兽 (Orehull) 的主粮，也是寿司吧制作寿司卷的核心食材！",
+      "wikiNote": "塔藻 (Tower Kelp) 收获物，既是矿甲龟 (Orehull) 的主粮，也是寿司台制作寿司卷的核心食材！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Nori"
     },
     {
       "id": "mat:pretzel_root",
       "type": "material",
-      "label": "咸脆钠蔗",
+      "label": "盐棒",
       "enLabel": "Sodicane Pretzel",
       "dlc": "aquatic",
       "category": "农作物产物 (水生)",
-      "wikiNote": "沙滩钠蔗 (Sodicane) 消耗盐长出的可食用主食作物。",
+      "wikiNote": "沙滩咸蔗 (Sodicane) 消耗盐长出的可食用主食作物。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sodicane_Pretzel"
     },
     {
       "id": "mat:pinpochi",
       "type": "material",
-      "label": "针囊果",
+      "label": "针胆",
       "enLabel": "Pinpochi",
       "dlc": "aquatic",
       "category": "农作物产物 (水生)",
-      "wikiNote": "深渊壁挂植物针囊草 (Pinpoket) 产出，搭配精炼碳同步产钻石。",
+      "wikiNote": "深渊壁挂植物针胆团 (Pinpoket) 产出，搭配精炼碳同步产钻石。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Pinpochi"
     },
     {
@@ -1481,27 +1481,27 @@
       "enLabel": "Calamari",
       "dlc": "aquatic",
       "category": "食物原料 (水生)",
-      "wikiNote": "荧光鱿鱼 (Glo Squid) 掉落的高热值海鲜肉类，可供寿司吧与烤炉烹制。",
+      "wikiNote": "彩斑鱿 (Glo Squid) 掉落的高热值海鲜肉类，可供寿司台与烤炉烹制。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Calamari"
     },
     {
       "id": "mat:slogo_shell",
       "type": "material",
-      "label": "蜗壳",
+      "label": "缓螺壳",
       "enLabel": "Slogo Shell",
       "dlc": "aquatic",
       "category": "动物副产物 (水生)",
-      "wikiNote": "黏液蜗牛 (Slogo) 蜕下的硬壳，在碎石机中 1:1 粉碎为炼钢石灰！",
+      "wikiNote": "缓螺 (Slogo) 蜕下的硬壳，在碎石机中 1:1 粉碎为炼钢石灰！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Slogo_Shell"
     },
     {
       "id": "mat:glidgo_shell",
       "type": "material",
-      "label": "深渊金蜗壳",
+      "label": "金螺壳",
       "enLabel": "Glidgo Shell",
       "dlc": "aquatic",
       "category": "动物副产物 (水生)",
-      "wikiNote": "深渊金蜗牛 (Glidgo) 蜕下的含金外壳，碎石机可粉碎再生金汞齐！",
+      "wikiNote": "金螺 (Glidgo) 蜕下的含金外壳，碎石机可粉碎再生金汞齐！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Glidgo_Shell"
     },
     {
@@ -1531,7 +1531,7 @@
       "enLabel": "Food Calories",
       "dlc": "base",
       "category": "营养热量 (单位: kcal)",
-      "wikiNote": "每名普通复制人每周期默认消耗 1,000 kcal；实验体 52B 每 200 kcal 产 1 kg 树脂。",
+      "wikiNote": "每名普通复制人每周期默认消耗 1,000 kcal；实验体 52B 每 200 kcal 产 1 kg 树液。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Food_Calories"
     },
     {
@@ -1541,7 +1541,7 @@
       "enLabel": "Data Bank",
       "dlc": "base",
       "category": "科研数据 (单位: 块)",
-      "wikiNote": "轨道数据收集仪、太空火箭或仿生数据挖掘机产出的科研数据磁盘，供虚拟天文馆与自动化火箭使用。",
+      "wikiNote": "轨道数据收集仪、太空火箭或仿生数据挖掘仪产出的科研数据磁盘，供虚拟天象仪与自动化火箭使用。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Data_Bank"
     },
     {
@@ -1762,13 +1762,13 @@
       "unitLabel": "台",
       "powerW": 480,
       "heatKdtu": 1.25,
-      "wikiNote": "9:1 配方（90 kg 植物外壳 + 10 kg 树脂 -> 100 kg 胶合板，按 4 批次/周期计），可替代木材用于窑炉、烟熏炉与乙醇蒸馏，受“工坊工具”+25% 提速。",
+      "wikiNote": "9:1 配方（90 kg 植物外壳 + 10 kg 树液 -> 100 kg 胶合板，按 4 批次/周期计），可替代木材用于窑炉、熏炉与乙醇蒸馏，受“工坊工具”+25% 提速。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Plywood_Press"
     },
     {
       "id": "bld:oil_refinery",
       "type": "building",
-      "label": "炼油器",
+      "label": "原油精炼器",
       "enLabel": "产石油/天然气 · 480W",
       "dlc": "base",
       "category": "refining",
@@ -1781,7 +1781,7 @@
     {
       "id": "bld:polymer_press",
       "type": "building",
-      "label": "塑料压机",
+      "label": "聚合物压塑器",
       "enLabel": "产塑料/蒸汽 · 240W",
       "dlc": "base",
       "category": "refining",
@@ -1847,13 +1847,13 @@
       "id": "bld:kiln_carbon_gum_wood",
       "type": "building",
       "label": "窑炉",
-      "enLabel": "胶棕木炼碳 · 0W",
+      "enLabel": "粘胶木材炼碳 · 0W",
       "dlc": "aquatic",
       "category": "refining",
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 20,
-      "wikiNote": "水生 DLC 替代配方：200 kg 胶棕木 -> 100 kg 精炼碳（40s 一批，与常规木材等效），受“锻造工具”+25% 提速。",
+      "wikiNote": "水生 DLC 替代配方：200 kg 粘胶木材 -> 100 kg 精炼碳（40s 一批，与常规木材等效），受“锻造工具”+25% 提速。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Kiln"
     },
     {
@@ -1925,39 +1925,39 @@
       "id": "bld:ethanol_distiller_gum_wood",
       "type": "building",
       "label": "乙醇蒸馏器",
-      "enLabel": "胶棕木 · 240W",
+      "enLabel": "粘胶木材 · 240W",
       "dlc": "aquatic",
       "category": "refining",
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 4.5,
-      "wikiNote": "水生 DLC 替代配方：胶棕木可直接替代木材蒸馏乙醇（1 kg/s -> 500 g/s 乙醇 + 333.3 g/s 污染土 + 166.7 g/s CO2），开辟海岛无乔木乙醇路线！",
+      "wikiNote": "水生 DLC 替代配方：粘胶木材可直接替代木材蒸馏乙醇（1 kg/s -> 500 g/s 乙醇 + 333.3 g/s 污染土 + 166.7 g/s CO2），开辟海岛无乔木乙醇路线！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Ethanol_Distiller"
     },
     {
       "id": "bld:electric_grill",
       "type": "building",
       "label": "电动烤炉",
-      "enLabel": "烤肉 · 60W",
+      "enLabel": "烤肉串 · 60W",
       "dlc": "base",
       "category": "food",
       "unitLabel": "台",
       "powerW": 60,
       "heatKdtu": 4.5,
-      "wikiNote": "2 kg 生肉 -> 4,000 kcal 烤肉，受 U60 “烹饪工具”+25% 提速，支持行内切换煎蛋卷与烤鱼。",
+      "wikiNote": "2 kg 肉 -> 4,000 kcal 烤肉串，受 U60 “烹饪工具”+25% 提速，支持行内切换煎蛋卷与烤海鲜。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Electric_Grill"
     },
     {
       "id": "bld:gas_range",
       "type": "building",
       "label": "燃气灶",
-      "enLabel": "海陆大餐 · 240W",
+      "enLabel": "海陆双拼 · 240W",
       "dlc": "base",
       "category": "food",
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 9,
-      "wikiNote": "合成 +4 品质海陆大餐（6,000 kcal/份），受“烹饪工具”+25% 提速。",
+      "wikiNote": "合成 +4 品质海陆双拼（6,000 kcal/份），受“烹饪工具”+25% 提速。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gas_Range"
     },
     {
@@ -1989,7 +1989,7 @@
     {
       "id": "bld:research_reactor",
       "type": "building",
-      "label": "核能研究反应堆",
+      "label": "研究性反应堆",
       "enLabel": "产蒸汽/液态核废料 · 0W",
       "dlc": "spaced_out",
       "category": "science_rad",
@@ -2054,7 +2054,7 @@
     {
       "id": "bld:wood_heater",
       "type": "building",
-      "label": "木材取暖器",
+      "label": "柴火炉",
       "enLabel": "产二氧化碳 · 0W",
       "dlc": "frosty",
       "category": "utility",
@@ -2067,7 +2067,7 @@
     {
       "id": "bld:mercury_ceiling_light",
       "type": "building",
-      "label": "汞吊灯",
+      "label": "汞吸顶灯",
       "enLabel": "耗汞 · 60W",
       "dlc": "frosty",
       "category": "utility",
@@ -2080,7 +2080,7 @@
     {
       "id": "bld:power_bank_charger",
       "type": "building",
-      "label": "能量块充电站",
+      "label": "移动电源充电机",
       "enLabel": "产生态充电能量块 · 480W",
       "dlc": "bionic",
       "category": "bionic",
@@ -2094,32 +2094,32 @@
       "id": "bld:lubrication_station",
       "type": "building",
       "label": "润滑站",
-      "enLabel": "产齿轮润滑油 / 润滑膏 · 120W",
+      "enLabel": "产齿轮膏 · 120W",
       "dlc": "bionic",
       "category": "bionic",
       "unitLabel": "台",
       "powerW": 120,
       "heatKdtu": 0.25,
-      "wikiNote": "直接向仿生复制人补给原油/植物油/齿轮膏润滑，替代传统如厕并回收废油泥。",
+      "wikiNote": "直接向仿生复制人补给原油/植物油/齿轮膏润滑，替代传统如厕并回收粘渣油。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Lubrication_Station"
     },
     {
       "id": "bld:gunk_extractor",
       "type": "building",
-      "label": "废油泥裂解回收装置",
+      "label": "粘渣油提取器",
       "enLabel": "产石油 · 0W",
       "dlc": "bionic",
       "category": "bionic",
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0.125,
-      "wikiNote": "将仿生人排出的废油泥（Gunk）加热裂解或提取，50% 回收为石油再供发电或润滑。",
+      "wikiNote": "将仿生人排出的粘渣油（Gunk）加热裂解或提取，50% 回收为石油再供发电或润滑。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gunk_Refiner_Loop"
     },
     {
       "id": "bld:peat_burner",
       "type": "building",
-      "label": "泥炭发电机",
+      "label": "泥炭燃烧器",
       "enLabel": "产二氧化碳/污染水 · 发电 480W",
       "dlc": "prehistoric",
       "category": "aquatic_prehistoric",
@@ -2132,7 +2132,7 @@
     {
       "id": "bld:prehistoric_smoker",
       "type": "building",
-      "label": "史前烟熏炉",
+      "label": "熏炉",
       "enLabel": "产成品食物热量 (kcal) · 0W",
       "dlc": "prehistoric",
       "category": "aquatic_prehistoric",
@@ -2145,20 +2145,20 @@
     {
       "id": "bld:prehistoric_smoker_plywood",
       "type": "building",
-      "label": "史前烟熏炉",
+      "label": "熏炉",
       "enLabel": "胶合板燃料 · 0W",
       "dlc": "prehistoric",
       "category": "aquatic_prehistoric",
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 9,
-      "wikiNote": "替代燃料：可用胶合板 1:1 替代木材驱动烟熏炉（每批 100 kg 燃料），受“烹饪工具”+25% 提速。",
+      "wikiNote": "替代燃料：可用胶合板 1:1 替代木材驱动熏炉（每批 100 kg 燃料），受“烹饪工具”+25% 提速。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Smoker"
     },
     {
       "id": "bld:prehistoric_smoker_peat",
       "type": "building",
-      "label": "史前烟熏炉",
+      "label": "熏炉",
       "enLabel": "泥炭燃料 · 0W",
       "dlc": "prehistoric",
       "category": "aquatic_prehistoric",
@@ -2263,13 +2263,13 @@
       "id": "bld:fertilizer_synthesizer",
       "type": "building",
       "label": "肥料合成器",
-      "enLabel": "产化肥/天然气 · 120W",
+      "enLabel": "产肥料/天然气 · 120W",
       "dlc": "base",
       "category": "refining",
       "unitLabel": "台",
       "powerW": 120,
       "heatKdtu": 3,
-      "wikiNote": "39 g/s 污水 + 65 g/s 泥土 + 26 g/s 磷矿 -> 120 g/s 化肥 + 10 g/s 天然气（9 台可养 1 台天然气发电）。",
+      "wikiNote": "39 g/s 污水 + 65 g/s 泥土 + 26 g/s 磷矿 -> 120 g/s 肥料 + 10 g/s 天然气（9 台可养 1 台天然气发电）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Fertilizer_Synthesizer"
     },
     {
@@ -2282,7 +2282,7 @@
       "unitLabel": "台",
       "powerW": -300,
       "heatKdtu": 9,
-      "wikiNote": "1.2 kg/s 木材 -> 300 W 电力 + 170 g/s CO2，支持行内切换胶合板或胶棕木燃料。",
+      "wikiNote": "1.2 kg/s 木材 -> 300 W 电力 + 170 g/s CO2，支持行内切换胶合板或粘胶木材燃料。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Wood_Burner"
     },
     {
@@ -2302,13 +2302,13 @@
       "id": "bld:wood_burner_gum_wood",
       "type": "building",
       "label": "木材燃烧器",
-      "enLabel": "胶棕木 · 发电 300W",
+      "enLabel": "粘胶木材 · 发电 300W",
       "dlc": "aquatic",
       "category": "power",
       "unitLabel": "台",
       "powerW": -300,
       "heatKdtu": 9,
-      "wikiNote": "水生 DLC 替代燃料：1.2 kg/s 胶棕木 -> 300 W 电力 + 170 g/s CO2，消化多余胶棕木。",
+      "wikiNote": "水生 DLC 替代燃料：1.2 kg/s 粘胶木材 -> 300 W 电力 + 170 g/s CO2，消化多余粘胶木材。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Wood_Burner"
     },
     {
@@ -2353,7 +2353,7 @@
     {
       "id": "bld:oxylite_refinery",
       "type": "building",
-      "label": "氧石精炼厂",
+      "label": "氧石精炼炉",
       "enLabel": "产氧石 · 1200W",
       "dlc": "base",
       "category": "oxygen",
@@ -2380,19 +2380,19 @@
       "id": "bld:experiment_52b",
       "type": "building",
       "label": "实验体 52B",
-      "enLabel": "树脂树 · 0W",
+      "enLabel": "树液树 · 0W",
       "dlc": "spaced_out",
       "category": "ranching_farm",
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "每消耗 200 kcal 食物分泌 1 kg 液态树脂；加热 >125°C 得 25% 异构树脂，或在 U60 胶合板压机压制胶合板。",
+      "wikiNote": "每消耗 200 kcal 食物分泌 1 kg 树液；加热 >125°C 得 25% 异构树液，或在 U60 胶合板压机压制胶合板。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Experiment_52B"
     },
     {
       "id": "bld:polymer_press_nectar",
       "type": "building",
-      "label": "塑料压机",
+      "label": "聚合物压塑器",
       "enLabel": "花蜜配方 · 240W",
       "dlc": "frosty",
       "category": "refining",
@@ -2405,14 +2405,14 @@
     {
       "id": "bld:polymer_press_resin",
       "type": "building",
-      "label": "塑料压机",
-      "enLabel": "树脂配方 · 240W",
+      "label": "聚合物压塑器",
+      "enLabel": "树液配方 · 240W",
       "dlc": "prehistoric",
       "category": "refining",
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 32.5,
-      "wikiNote": "史前行星包官方配方：833.33 g/s 液态树脂（来自琥珀高温热解/植物粉碎或实验体 52B）-> 500 g/s 塑料 + 8.33 g/s 蒸汽 + 8.33 g/s CO2，无需石油井直出塑料，受 U60 “工坊工具”+25% 提速。",
+      "wikiNote": "史前行星包官方配方：833.33 g/s 树液（来自琥珀高温热解/植物粉碎或实验体 52B）-> 500 g/s 塑料 + 8.33 g/s 蒸汽 + 8.33 g/s CO2，无需石油井直出塑料，受 U60 “工坊工具”+25% 提速。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Polymer_Press"
     },
     {
@@ -2451,7 +2451,7 @@
       "unitLabel": "台",
       "powerW": 1200,
       "heatKdtu": 16,
-      "wikiNote": "100% 无损精炼金汞齐得精炼金，供氧石精炼厂、漂白石料斗与分子熔炉使用。",
+      "wikiNote": "100% 无损精炼金汞齐得精炼金，供氧石精炼炉、漂白石料斗与分子熔炉使用。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Metal_Refinery"
     },
     {
@@ -2529,13 +2529,13 @@
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 16,
-      "wikiNote": "寒霜行星核心矿石处理：将朱砂矿 50% 提取为液态汞（供汞吊灯）+ 50% 沙子。",
+      "wikiNote": "寒霜行星核心矿石处理：将朱砂矿 50% 提取为液态汞（供汞吸顶灯）+ 50% 沙子。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Rock_Crusher"
     },
     {
       "id": "bld:uranium_centrifuge",
       "type": "building",
-      "label": "铀离心机",
+      "label": "铀素离心机",
       "enLabel": "产浓缩铀/贫铀 · 480W",
       "dlc": "spaced_out",
       "category": "science_rad",
@@ -2574,7 +2574,7 @@
     {
       "id": "bld:compost",
       "type": "building",
-      "label": "堆肥",
+      "label": "堆肥堆",
       "enLabel": "产泥土 · 0W",
       "dlc": "base",
       "category": "refining",
@@ -2607,7 +2607,7 @@
       "unitLabel": "台",
       "powerW": 1600,
       "heatKdtu": 16,
-      "wikiNote": "15 kg 异构树脂 + 80 kg 深渊晶石 + 1 芦苇纤维 -> 100 kg 终极隔热质（史前 DLC 亦可用羽纤维 1:1 替代）。",
+      "wikiNote": "15 kg 异构树液 + 80 kg 深渊晶石 + 1 芦苇纤维 -> 100 kg 终极隔热质（史前 DLC 亦可用羽纤维 1:1 替代）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Molecular_Forge"
     },
     {
@@ -2620,7 +2620,7 @@
       "unitLabel": "台",
       "powerW": 1600,
       "heatKdtu": 16,
-      "wikiNote": "史前 DLC 官方替代配方：用羽暴龙羽纤维 1:1 替代芦苇纤维合成顶级隔热质（15 kg 异构树脂 + 80 kg 深渊晶石 + 1 羽纤维 -> 100 kg）。",
+      "wikiNote": "史前 DLC 官方替代配方：用霸王鹦羽纤维 1:1 替代芦苇纤维合成顶级隔热质（15 kg 异构树液 + 80 kg 深渊晶石 + 1 羽纤维 -> 100 kg）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Molecular_Forge"
     },
     {
@@ -2698,7 +2698,7 @@
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 2,
-      "wikiNote": "无需释气海牛即可用雪地小麦/小吃豆 + 清水稳定榨取咸乳 (Brackene)。",
+      "wikiNote": "无需释气海牛即可用冰霜小麦/小吃豆 + 清水稳定榨取咸乳 (Brackene)。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Plant_Pulverizer"
     },
     {
@@ -2711,7 +2711,7 @@
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 2,
-      "wikiNote": "10 kg 海梳藻叶 + 30 kg 水 -> 40 kg 植物油（1:3->4 质量守恒），供乳化器制作生物柴油与仿生润滑油或热解产藻！",
+      "wikiNote": "10 kg 海梳蕨叶 + 30 kg 水 -> 40 kg 植物油（1:3->4 质量守恒），供乳化器制作生物柴油与仿生润滑油或热解产藻！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Plant_Pulverizer"
     },
     {
@@ -2731,26 +2731,26 @@
       "id": "bld:brackwax_boiler",
       "type": "building",
       "label": "咸乳加热相变煮沸",
-      "enLabel": ">82°C 提咸蜡 · 120W",
+      "enLabel": ">82°C 提咸乳蜡 · 120W",
       "dlc": "base",
       "category": "thermal_phase",
       "unitLabel": "台",
       "powerW": 120,
       "heatKdtu": 4,
-      "wikiNote": "将咸乳加热至 >82°C 沸腾分离为 90% 浓盐水 + 10% 咸蜡（制造塑钢的核心原料）。",
+      "wikiNote": "将咸乳加热至 >82°C 沸腾分离为 90% 浓盐水 + 10% 咸乳蜡（制造塑钢的核心原料）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Brackene_Boiler"
     },
     {
       "id": "bld:polymer_press_brackwax",
       "type": "building",
-      "label": "塑料压机",
-      "enLabel": "咸蜡配方 · 240W",
+      "label": "聚合物压塑器",
+      "enLabel": "咸乳蜡配方 · 240W",
       "dlc": "base",
       "category": "refining",
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 32.5,
-      "wikiNote": "将咸乳副产的咸蜡 1:1 压制为塑料，开辟无石油塑料支线。",
+      "wikiNote": "将咸乳副产的咸乳蜡 1:1 压制为塑料，开辟无石油塑料支线。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Polymer_Press"
     },
     {
@@ -2763,7 +2763,7 @@
       "unitLabel": "台",
       "powerW": 480,
       "heatKdtu": 1,
-      "wikiNote": "将动物油脂与乙醇乳化合成为生物柴油，连接寒霜管嘴海豹与生物柴油引擎。",
+      "wikiNote": "将动物油脂与乙醇乳化合成为生物柴油，连接寒霜栓角海豹与生物柴油引擎。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Emulsifier"
     },
     {
@@ -2776,7 +2776,7 @@
       "unitLabel": "台",
       "powerW": 480,
       "heatKdtu": 1,
-      "wikiNote": "160 kg 植物润滑油 + 40 kg 漂白石 -> 200 kg 生物柴油（4:1 质量守恒），打通海梳藻/菌泥到生物柴油发电主线！",
+      "wikiNote": "160 kg 植物润滑油 + 40 kg 漂白石 -> 200 kg 生物柴油（4:1 质量守恒），打通海梳蕨/菌泥到生物柴油发电主线！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Emulsifier"
     },
     {
@@ -2796,13 +2796,13 @@
       "id": "bld:emulsifier_amber_resin",
       "type": "building",
       "label": "植物粉碎机",
-      "enLabel": "琥珀分离树脂 · 0W",
+      "enLabel": "琥珀分离树液 · 0W",
       "dlc": "prehistoric",
       "category": "aquatic_prehistoric",
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 2,
-      "wikiNote": "植物粉碎机按 50% 树脂 + 25% 化石 + 25% 沙子分离琥珀；若直接加热至 >98°C 高温相变可得 80% 树脂 + 20% 化石！",
+      "wikiNote": "植物粉碎机按 50% 树液 + 25% 化石 + 25% 沙子分离琥珀；若直接加热至 >98°C 高温相变可得 80% 树液 + 20% 化石！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Plant_Pulverizer"
     },
     {
@@ -2841,7 +2841,7 @@
       "unitLabel": "台",
       "powerW": 480,
       "heatKdtu": 1,
-      "wikiNote": "35 kg 异构树脂 + 65 kg 石油 -> 100 kg 黏性凝胶，双格真空水门终极材料。",
+      "wikiNote": "35 kg 异构树液 + 65 kg 石油 -> 100 kg 黏性凝胶，双格真空水门终极材料。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Emulsifier"
     },
     {
@@ -2854,7 +2854,7 @@
       "unitLabel": "台",
       "powerW": 1600,
       "heatKdtu": 16,
-      "wikiNote": "75 kg 塑料 + 25 kg 咸蜡 -> 100 kg 塑钢（熔点高达 1,826°C 的耐高温高分子材料）。",
+      "wikiNote": "75 kg 塑料 + 25 kg 咸乳蜡 -> 100 kg 塑钢（熔点高达 1,826°C 的耐高温高分子材料）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Molecular_Forge"
     },
     {
@@ -2893,7 +2893,7 @@
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 16,
-      "wikiNote": "将抛壳蟹与净壳蟹蜕壳 1:1 粉碎为炼钢石灰。",
+      "wikiNote": "将抛壳蟹与沙泥蟹蜕壳 1:1 粉碎为炼钢石灰。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Rock_Crusher"
     },
     {
@@ -2952,26 +2952,26 @@
       "id": "bld:microbe_musher_berry_sludge",
       "type": "building",
       "label": "食物压制器",
-      "enLabel": "永不腐败浆果污泥 · 240W",
+      "enLabel": "永不腐败浆果糕 · 240W",
       "dlc": "base",
       "category": "food",
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 2,
-      "wikiNote": "1 份毛刺浆果 + 5 份雪地小麦谷粒 -> 4,000 kcal (+3 品质) 永不腐败火箭神粮！",
+      "wikiNote": "1 份毛刺浆果 + 5 份冰霜麦粒 -> 4,000 kcal (+3 品质) 永不腐败火箭神粮！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Microbe_Musher"
     },
     {
       "id": "bld:microbe_musher_pemmican",
       "type": "building",
       "label": "食物压制器",
-      "enLabel": "永不腐败干粮 · 240W",
+      "enLabel": "永不腐败干肉饼 · 240W",
       "dlc": "frosty",
       "category": "food",
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 2,
-      "wikiNote": "寒霜配方（与食谱口径统一）：1 kg 生肉 + 1 kg 动物油脂 -> 2,600 kcal 永不腐败干粮（按 10 批/周期计 26,000 kcal）。",
+      "wikiNote": "寒霜配方（与食谱口径统一）：1 kg 肉 + 1 kg 动物油脂 -> 2,600 kcal 永不腐败干肉饼（按 10 批/周期计 26,000 kcal）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Microbe_Musher"
     },
     {
@@ -2991,13 +2991,13 @@
       "id": "bld:gas_range_pepper_bread",
       "type": "building",
       "label": "燃气灶",
-      "enLabel": "胡椒面包 +5 · 240W",
+      "enLabel": "火椒面包 +5 · 240W",
       "dlc": "base",
       "category": "food",
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 9,
-      "wikiNote": "纯素食高士气 (+5) 料理，10 份雪地小麦 + 1 份火椒粒 -> 4,000 kcal。",
+      "wikiNote": "纯素食高士气 (+5) 料理，10 份冰霜麦粒 + 1 份火椒粒 -> 4,000 kcal。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gas_Range"
     },
     {
@@ -3023,7 +3023,7 @@
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "热力相变淡化：浓盐水升温至 >102.7°C 沸腾为 70% 蒸汽 + 30% 盐，适合配液冷机废热或 5 调谐盐泥泉自动产盐+清水。",
+      "wikiNote": "热力相变淡化：浓盐水升温至 >102.7°C 沸腾为 70% 蒸汽 + 30% 盐，适合配液温调节器废热或 5 调谐盐泥泉自动产盐+清水。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Brine_Thermal_Boiler"
     },
     {
@@ -3062,7 +3062,7 @@
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "分步石油裂解：将石油/原油用岩浆或导热质液冷机加热至 >538.9°C，1:1 汽化裂解为高硫天然气。",
+      "wikiNote": "分步石油裂解：将石油/原油用岩浆或导热质液温调节器加热至 >538.9°C，1:1 汽化裂解为高硫天然气。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Petroleum_to_Sour_Gas_Cracker"
     },
     {
@@ -3075,7 +3075,7 @@
       "unitLabel": "台",
       "powerW": 1200,
       "heatKdtu": 0,
-      "wikiNote": "深冷相变裂变：高硫气冷却至 -164.5°C 析出 67% 液态甲烷（回温成天然气）+ 33% 固体硫，配合 1 台超冷液冷机可驱动十余台天然气发电机！",
+      "wikiNote": "深冷相变裂变：高硫气冷却至 -164.5°C 析出 67% 液态甲烷（回温成天然气）+ 33% 固体硫，配合 1 台超冷液温调节器可驱动十余台天然气发电机！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sour_Gas_Cryo_Condenser"
     },
     {
@@ -3094,14 +3094,14 @@
     {
       "id": "bld:amber_thermal_melter",
       "type": "building",
-      "label": "琥珀高温热解分离树脂",
+      "label": "琥珀高温热解分离树液",
       "enLabel": ">98°C 相变 · 0W",
       "dlc": "prehistoric",
       "category": "thermal_phase",
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "史前行星包官方相变：琥珀在 95°C（触发点 >98°C）直接热解为 80% 液态树脂 + 20% 化石（质量 100% 守恒），树脂收率远高于植物粉碎机（50%）；控温在 100~124°C 可直接液泵输出树脂供塑料压机或胶合板压机。",
+      "wikiNote": "史前行星包官方相变：琥珀在 95°C（触发点 >98°C）直接热解为 80% 树液 + 20% 化石（质量 100% 守恒），树液收率远高于植物粉碎机（50%）；控温在 100~124°C 可直接液泵输出树液供聚合物压塑器或胶合板压机。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Amber_Thermal_Melter"
     },
     {
@@ -3153,20 +3153,20 @@
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "水生 DLC 相变：胶棕木榨取的乳胶加热至 >140°C 直接 1:1 固化为塑料，无需石油井与塑料压机即可量产塑料！",
+      "wikiNote": "水生 DLC 相变：粘胶木材榨取的胶乳加热至 >140°C 直接 1:1 固化为塑料，无需石油井与聚合物压塑器即可量产塑料！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Latex_to_Plastic_Cooker"
     },
     {
       "id": "bld:resin_isoresin_boiler",
       "type": "building",
-      "label": "树脂加热沸腾提纯异构树脂",
-      "enLabel": "产异构树脂/蒸汽 · 0W",
+      "label": "树液加热沸腾提纯异构树液",
+      "enLabel": "产异构树液/蒸汽 · 0W",
       "dlc": "spaced_out",
       "category": "thermal_phase",
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "实验体 52B 或史前琥珀产出的液态树脂加热至 >125°C（触发点 >128°C）沸腾，精确产出 25% 异构树脂（分子熔炉制隔热质/黏性凝胶）+ 75% 蒸汽。",
+      "wikiNote": "实验体 52B 或史前琥珀产出的树液加热至 >125°C（触发点 >128°C）沸腾，精确产出 25% 异构树液（分子熔炉制隔热质/黏性凝胶）+ 75% 蒸汽。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Resin_Thermal_Boiler"
     },
     {
@@ -3192,7 +3192,7 @@
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "泥土加热至 >326.9°C（或藻类/菌泥/化肥高温相变）1:1 转化为沙子，永动净水/除臭滤料来源。",
+      "wikiNote": "泥土加热至 >326.9°C（或藻类/菌泥/肥料高温相变）1:1 转化为沙子，永动净水/除臭滤料来源。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Dirt_to_Sand_Cooker"
     },
     {
@@ -3257,13 +3257,13 @@
       "unitLabel": "台",
       "powerW": 120,
       "heatKdtu": 0,
-      "wikiNote": "分离 1 kg/s 管道气体（120 W）；在高压/高流量管道中可用“气体元素传感器 + 10 W 气体关断阀”或无电机械滤器大幅省电。",
+      "wikiNote": "分离 1 kg/s 管道气体（120 W）；在高压/高流量管道中可用“气体元素传感器 + 10 W 气体截断阀”或无电机械滤器大幅省电。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gas_Filter"
     },
     {
       "id": "bld:gas_shutoff",
       "type": "building",
-      "label": "气体关断阀",
+      "label": "气体截断阀",
       "enLabel": "低功耗筛选 · 10W",
       "dlc": "base",
       "category": "logistics",
@@ -3302,7 +3302,7 @@
     {
       "id": "bld:liquid_pump",
       "type": "building",
-      "label": "液泵 / 水泵",
+      "label": "液泵",
       "enLabel": "10 kg/s (6,000 kg/周期) · 240W",
       "dlc": "base",
       "category": "logistics",
@@ -3315,7 +3315,7 @@
     {
       "id": "bld:mini_liquid_pump",
       "type": "building",
-      "label": "小型液泵 / 小水泵",
+      "label": "小型液泵",
       "enLabel": "1 kg/s (600 kg/周期) · 60W",
       "dlc": "base",
       "category": "logistics",
@@ -3335,13 +3335,13 @@
       "unitLabel": "台",
       "powerW": 120,
       "heatKdtu": 4,
-      "wikiNote": "分离 10 kg/s 混合液体管道（120 W）；可用“液体元素传感器 + 10 W 液体关断阀”替代降耗。",
+      "wikiNote": "分离 10 kg/s 混合液体管道（120 W）；可用“液体元素传感器 + 10 W 液体截断阀”替代降耗。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Liquid_Filter"
     },
     {
       "id": "bld:liquid_shutoff",
       "type": "building",
-      "label": "液体关断阀",
+      "label": "液体截断阀",
       "enLabel": "低功耗筛选 · 10W",
       "dlc": "base",
       "category": "logistics",
@@ -3361,13 +3361,13 @@
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "零耗电缓存 5,000 kg 液体，极大平滑液冷机冷却液温度波动与水泉休眠期。",
+      "wikiNote": "零耗电缓存 5,000 kg 液体，极大平滑液温调节器冷却液温度波动与水泉休眠期。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Liquid_Reservoir"
     },
     {
       "id": "bld:bottle_drainer",
       "type": "building",
-      "label": "瓶子排空器 / 倒水口",
+      "label": "液桶排倒器",
       "enLabel": "人工倒液 (零电耗) · 0W",
       "dlc": "base",
       "category": "logistics",
@@ -3393,7 +3393,7 @@
     {
       "id": "bld:conveyor_loader",
       "type": "building",
-      "label": "运输装载器 / 固体运载器",
+      "label": "运输装载器",
       "enLabel": "20 kg/s (12,000 kg/周期) · 120W",
       "dlc": "base",
       "category": "logistics",
@@ -3432,7 +3432,7 @@
     {
       "id": "bld:conveyor_shutoff",
       "type": "building",
-      "label": "运输轨道关断阀",
+      "label": "轨道截断器",
       "enLabel": "低功耗分拣 · 10W",
       "dlc": "base",
       "category": "logistics",
@@ -3445,7 +3445,7 @@
     {
       "id": "bld:conveyor_chute",
       "type": "building",
-      "label": "运输轨道滑槽",
+      "label": "轨道滑槽",
       "enLabel": "20 kg/s 卸货 (零电耗) · 0W",
       "dlc": "base",
       "category": "logistics",
@@ -3471,7 +3471,7 @@
     {
       "id": "bld:thermo_aquatuner",
       "type": "building",
-      "label": "液冷机",
+      "label": "液温调节器",
       "enLabel": "模块配套制冷 · 1200W",
       "dlc": "base",
       "category": "utility",
@@ -3484,7 +3484,7 @@
     {
       "id": "bld:thermo_regulator",
       "type": "building",
-      "label": "气体调节器",
+      "label": "气温调节器",
       "enLabel": "深冷制冷 · 240W",
       "dlc": "base",
       "category": "utility",
@@ -3549,7 +3549,7 @@
     {
       "id": "bld:power_transformer",
       "type": "building",
-      "label": "大型电力变压器",
+      "label": "大型变压器",
       "enLabel": "支路输出上限 4,000 W (产热 1 kDTU/s) · 0W",
       "dlc": "base",
       "category": "utility",
@@ -3601,7 +3601,7 @@
     {
       "id": "bld:ovolene_processor",
       "type": "building",
-      "label": "咸乳蜡分离器",
+      "label": "提炼器",
       "enLabel": "卵浆制粘蛋白+鱼子酱 · 480W",
       "dlc": "aquatic",
       "category": "aquatic_prehistoric",
@@ -3653,66 +3653,66 @@
     {
       "id": "bld:aquatic_shearing_station",
       "type": "building",
-      "label": "水生剪毛站",
-      "enLabel": "修剪矿壳兽铁矿 · 120W",
+      "label": "水生修剪站",
+      "enLabel": "修剪矿甲龟铁矿 · 120W",
       "dlc": "aquatic",
       "category": "ranching_farm",
       "unitLabel": "台",
       "powerW": 120,
       "heatKdtu": 1,
-      "wikiNote": "水下修剪站：修剪矿壳兽 (Orehull) 稳定获取可再生铁矿石，平时待机 0 W，剪毛瞬间耗电 120 W。",
+      "wikiNote": "水生修剪站：修剪矿甲龟 (Orehull) 稳定获取可再生铁矿石，平时待机 0 W，修剪瞬间耗电 120 W。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Aquatic_Shearing_Station"
     },
     {
       "id": "bld:aquatic_milking_station",
       "type": "building",
       "label": "水生挤奶站",
-      "enLabel": "挤卵素与鱿鱼墨汁 · 0W",
+      "enLabel": "提取卵浆与鱿鱼墨汁 · 0W",
       "dlc": "aquatic",
       "category": "ranching_farm",
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "水下零耗电挤奶设施，专用于挤取海马兽 (Seaquine) 卵素与荧光鱿鱼 (Glo Squid) 鱿鱼墨汁。",
+      "wikiNote": "水下零耗电挤奶设施，专用于挤取海马 (Seaquine) 卵浆与彩斑鱿 (Glo Squid) 鱿鱼墨汁。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Aquatic_Milking_Station"
     },
     {
       "id": "bld:rock_crusher_slogo",
       "type": "building",
       "label": "碎石机",
-      "enLabel": "蜗壳磨石灰 · 240W",
+      "enLabel": "缓螺壳磨石灰 · 240W",
       "dlc": "aquatic",
       "category": "refining",
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 16,
-      "wikiNote": "将黏液蜗牛蜕下的蜗壳 1:1 粉碎为炼钢石灰，受工坊工具 +25% 提速。",
+      "wikiNote": "将缓螺蜕下的缓螺壳 1:1 粉碎为炼钢石灰，受工坊工具 +25% 提速。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Rock_Crusher"
     },
     {
       "id": "bld:rock_crusher_glidgo",
       "type": "building",
       "label": "碎石机",
-      "enLabel": "金蜗壳磨金汞齐 · 240W",
+      "enLabel": "金螺壳磨金汞齐 · 240W",
       "dlc": "aquatic",
       "category": "refining",
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 16,
-      "wikiNote": "将深渊金蜗牛 (Glidgo) 蜕壳粉碎再生金汞齐，水生星金矿无限循环！",
+      "wikiNote": "将金螺 (Glidgo) 蜕壳粉碎再生金汞齐，水生星金矿无限循环！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Rock_Crusher"
     },
     {
       "id": "bld:mucin_boiler",
       "type": "building",
-      "label": "黏液素加热相变煮沸",
+      "label": "粘蛋白加热相变煮沸",
       "enLabel": "产污染水/菌泥 · 0W",
       "dlc": "aquatic",
       "category": "thermal_phase",
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "水生热力相变：将黏液蜗牛分泌的黏液素加热沸腾，分解为 70% 污染水 + 30% 菌泥（进而蒸馏藻类或烤泥土）！",
+      "wikiNote": "水生热力相变：将缓螺分泌的粘蛋白加热沸腾，分解为 70% 污染水 + 30% 菌泥（进而蒸馏藻类或烤泥土）！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Mucin_Thermal_Boiler"
     },
     {
@@ -3835,7 +3835,7 @@
     {
       "id": "bld:egg_cracker",
       "type": "building",
-      "label": "敲蛋器",
+      "label": "敲蛋桌",
       "enLabel": "产生蛋/蛋壳 · 0W",
       "dlc": "base",
       "category": "food",
@@ -3862,19 +3862,19 @@
       "id": "bld:electric_grill_seafood",
       "type": "building",
       "label": "电动烤炉",
-      "enLabel": "烤鱼 · 60W",
+      "enLabel": "烤海鲜 · 60W",
       "dlc": "base",
       "category": "food",
       "unitLabel": "台",
       "powerW": 60,
       "heatKdtu": 4.5,
-      "wikiNote": "1 kg 帕库鱼片 -> 1,600 kcal 烤鱼（+3 士气），满载 50 s/份（12 kg/周期 -> 19,200 kcal/周期）。",
+      "wikiNote": "1 kg 鱼片 -> 1,600 kcal 烤海鲜（+3 士气），满载 50 s/份（12 kg/周期 -> 19,200 kcal/周期）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Electric_Grill"
     },
     {
       "id": "bld:dehydrator",
       "type": "building",
-      "label": "食物脱水机",
+      "label": "脱水机",
       "enLabel": "产二氧化碳/水 · 0W",
       "dlc": "base",
       "category": "food",
@@ -3887,7 +3887,7 @@
     {
       "id": "bld:rehydrator",
       "type": "building",
-      "label": "食物充水机",
+      "label": "充水机",
       "enLabel": "耗水 · 0W",
       "dlc": "base",
       "category": "food",
@@ -3972,7 +3972,7 @@
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 0.75,
-      "wikiNote": "按240W · +0.75 kDTU/s：1 单位芳香百合 + 1 kg 磷矿合成医疗包（用于病床治愈粘液肺）。",
+      "wikiNote": "按240W · +0.75 kDTU/s：1 单位香脂百合花 + 1 kg 磷矿合成医疗包（用于病床治愈粘液肺）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Apothecary"
     },
     {
@@ -4004,7 +4004,7 @@
     {
       "id": "bld:ice_liquefier",
       "type": "building",
-      "label": "融冰器",
+      "label": "融冰壶",
       "enLabel": "产水/二氧化碳 · 0W",
       "dlc": "frosty",
       "category": "thermal_phase",
@@ -4121,7 +4121,7 @@
     {
       "id": "bld:geotuner",
       "type": "building",
-      "label": "地热调谐器",
+      "label": "地质调谐仪",
       "enLabel": "耗漂白石 · 120W",
       "dlc": "base",
       "category": "science_rad",
@@ -4147,7 +4147,7 @@
     {
       "id": "bld:virtual_planetarium",
       "type": "building",
-      "label": "虚拟天文馆",
+      "label": "虚拟天象仪",
       "enLabel": "耗数据磁盘 · 120W",
       "dlc": "base",
       "category": "science_rad",
@@ -4160,7 +4160,7 @@
     {
       "id": "bld:data_miner",
       "type": "building",
-      "label": "数据挖掘机",
+      "label": "数据挖掘仪",
       "enLabel": "产数据磁盘 · 1000W",
       "dlc": "bionic",
       "category": "bionic",
@@ -4206,13 +4206,13 @@
       "unitLabel": "台",
       "powerW": 240,
       "heatKdtu": 0.75,
-      "wikiNote": "史前 DLC 替代配方（240 W · +0.75 kDTU/s）：用羽暴龙羽纤维 1:1 替代芦苇纤维织造服装。",
+      "wikiNote": "史前 DLC 替代配方（240 W · +0.75 kDTU/s）：用霸王鹦羽纤维 1:1 替代芦苇纤维织造服装。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Textile_Loom"
     },
     {
       "id": "bld:exosuit_forge_atmo",
       "type": "building",
-      "label": "气压服锻造台",
+      "label": "太空服锻造台",
       "enLabel": "气压服 · 480W",
       "dlc": "base",
       "category": "utility",
@@ -4225,7 +4225,7 @@
     {
       "id": "bld:exosuit_forge_atmo_feather",
       "type": "building",
-      "label": "气压服锻造台",
+      "label": "太空服锻造台",
       "enLabel": "气压服 · 羽纤维 · 480W",
       "dlc": "prehistoric",
       "category": "utility",
@@ -4238,7 +4238,7 @@
     {
       "id": "bld:exosuit_forge_lead",
       "type": "building",
-      "label": "气压服锻造台",
+      "label": "太空服锻造台",
       "enLabel": "防辐射铅服 · 480W",
       "dlc": "spaced_out",
       "category": "utility",
@@ -4251,7 +4251,7 @@
     {
       "id": "bld:exosuit_forge_mask",
       "type": "building",
-      "label": "气压服锻造台",
+      "label": "太空服锻造台",
       "enLabel": "氧气面罩 · 480W",
       "dlc": "base",
       "category": "utility",
@@ -4264,20 +4264,20 @@
     {
       "id": "bld:liquid_bottler",
       "type": "building",
-      "label": "液体装瓶器",
+      "label": "液体装桶器",
       "enLabel": "10 kg/s 装瓶 (零电耗) · 0W",
       "dlc": "base",
       "category": "logistics",
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "零耗电将管道液体灌装为便携液瓶，配合倒水口、超级计算机或融冰器转运液体。",
+      "wikiNote": "零耗电将管道液体灌装为便携液桶，配合液桶排倒器、超级计算机或融冰壶转运液体。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Liquid_Bottler"
     },
     {
       "id": "bld:canister_emptier",
       "type": "building",
-      "label": "气体排空器",
+      "label": "气罐排倒器",
       "enLabel": "人工排罐 (零电耗) · 0W",
       "dlc": "base",
       "category": "logistics",
@@ -4310,7 +4310,7 @@
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "深冷火箭氧化剂路线：超冷液冷机将氧气冷却至 -183°C 以下 1:1 冷凝为液态氧（基准 1 kg/s = 600 kg/周期）。",
+      "wikiNote": "深冷火箭氧化剂路线：超冷液温调节器将氧气冷却至 -183°C 以下 1:1 冷凝为液态氧（基准 1 kg/s = 600 kg/周期）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Thermal_Phase%3A_Liquid_Oxygen_Condenser"
     },
     {
@@ -4323,7 +4323,7 @@
       "unitLabel": "台",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "深冷火箭燃料路线：超冷液冷机将氢气冷却至 -252.2°C 以下 1:1 冷凝为液态氢（基准 1 kg/s = 600 kg/周期）。",
+      "wikiNote": "深冷火箭燃料路线：超冷液温调节器将氢气冷却至 -252.2°C 以下 1:1 冷凝为液态氢（基准 1 kg/s = 600 kg/周期）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Thermal_Phase%3A_Liquid_Hydrogen_Condenser"
     },
     {
@@ -4420,7 +4420,7 @@
     {
       "id": "crt:hatch",
       "type": "critter",
-      "label": "普通哈奇",
+      "label": "好吃哈奇",
       "enLabel": "产煤炭",
       "dlc": "base",
       "category": "陆生小动物",
@@ -4453,7 +4453,7 @@
     {
       "id": "crt:sage_hatch",
       "type": "critter",
-      "label": "好吃哈奇",
+      "label": "草质哈奇",
       "enLabel": "产煤炭",
       "dlc": "base",
       "category": "陆生小动物",
@@ -4469,7 +4469,7 @@
       "dlc": "base",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 9 周期/枚（野生每 90 周期/枚）。啃食活体芳香百合 (零肥 -> 磷矿 10 kg + 芦苇纤维)",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 9 周期/枚（野生每 90 周期/枚）。啃食活体香脂百合 (零肥 -> 磷矿 10 kg + 芦苇纤维)",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Drecko"
     },
     {
@@ -4508,7 +4508,7 @@
     {
       "id": "crt:gulp_fish",
       "type": "critter",
-      "label": "大口鱼",
+      "label": "大嘴鱼",
       "enLabel": "低温净水变种",
       "dlc": "base",
       "category": "水生小动物",
@@ -4541,7 +4541,7 @@
     {
       "id": "crt:sanishell",
       "type": "critter",
-      "label": "净壳蟹",
+      "label": "沙泥蟹",
       "enLabel": "水体杀菌变种",
       "dlc": "base",
       "category": "陆生小动物",
@@ -4563,18 +4563,18 @@
     {
       "id": "crt:puft_prince",
       "type": "critter",
-      "label": "喷浮飞鱼王子",
+      "label": "贵族飞鱼",
       "enLabel": "产菌泥/氧石",
       "dlc": "base",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 16 格/只 · 产蛋周期：满幸福每 4.5 周期/枚（野生每 45 周期/枚）。与飞鱼混养维持致密/吱吱飞鱼蛋率不退化（每畜舍需配 1 只王子）。",
+      "wikiNote": "需空间 16 格/只 · 产蛋周期：满幸福每 4.5 周期/枚（野生每 45 周期/枚）。与飞鱼混养维持厚壳/洁净飞鱼蛋率不退化（每畜舍需配 1 只贵族飞鱼）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Puft_Prince"
     },
     {
       "id": "crt:dense_puft",
       "type": "critter",
-      "label": "致密喷浮飞鱼",
+      "label": "厚壳飞鱼",
       "enLabel": "产氧石",
       "dlc": "base",
       "category": "陆生小动物",
@@ -4585,7 +4585,7 @@
     {
       "id": "crt:squeaky_puft",
       "type": "critter",
-      "label": "吱吱喷浮飞鱼",
+      "label": "洁净飞鱼",
       "enLabel": "产漂白石",
       "dlc": "base",
       "category": "陆生小动物",
@@ -4619,7 +4619,7 @@
       "id": "crt:longhair_slickster",
       "type": "critter",
       "label": "长毛浮油生物",
-      "enLabel": "产生肉 / 肉排",
+      "enLabel": "产肉",
       "dlc": "base",
       "category": "陆生小动物",
       "unitLabel": "只",
@@ -4640,7 +4640,7 @@
     {
       "id": "crt:cuddle_pip",
       "type": "critter",
-      "label": "抱抱树鼠",
+      "label": "毛绒树鼠",
       "enLabel": "产泥土",
       "dlc": "base",
       "category": "陆生小动物",
@@ -4662,18 +4662,18 @@
     {
       "id": "crt:shove_vole",
       "type": "critter",
-      "label": "田鼠",
+      "label": "锹环田鼠",
       "enLabel": "产浮土/泥土",
       "dlc": "base",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 6 周期/枚（野生每 60 周期/枚）。单只死亡掉落 10 kg 生肉 (16,000 kcal 烤肉 = 20,000 kcal！)，肉食产能天花板。",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 6 周期/枚（野生每 60 周期/枚）。单只死亡掉落 10 kg 肉 (烤肉串 20,000 kcal！)，肉食产能天花板。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Shove_Vole"
     },
     {
       "id": "crt:delecta_vole",
       "type": "critter",
-      "label": "美味田鼠",
+      "label": "珍馐田鼠",
       "enLabel": "修剪根果变种",
       "dlc": "base",
       "category": "陆生小动物",
@@ -4711,7 +4711,7 @@
       "dlc": "base",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 1.5 周期/枚（野生每 15 周期/枚）。烤蘑菇 / 蘑菇 (0.1 kg/周期) -> 进阶产珊瑚虫蛋",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 1.5 周期/枚（野生每 15 周期/枚）。煎蘑菇 / 蘑菇 (0.1 kg/周期) -> 进阶产珊瑚虫蛋",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Royal_Bug"
     },
     {
@@ -4722,18 +4722,18 @@
       "dlc": "base",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 1.5 周期/枚（野生每 15 周期/枚）。雪地小麦谷粒 / 胡椒面包 -> 进阶产蔚蓝虫蛋",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 1.5 周期/枚（野生每 15 周期/枚）。冰霜麦粒 / 火椒面包 -> 进阶产天蓝虫蛋",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Coral_Bug"
     },
     {
       "id": "crt:azure_bug",
       "type": "critter",
-      "label": "蔚蓝虫",
+      "label": "天蓝虫",
       "enLabel": "5阶发光虫",
       "dlc": "base",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 1.5 周期/枚（野生每 15 周期/枚）。火椒粒 / 浆果污泥 -> 进阶产深渊虫蛋",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 1.5 周期/枚（野生每 15 周期/枚）。火椒粒 / 浆果糕 -> 进阶产深渊虫蛋",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Azure_Bug"
     },
     {
@@ -4744,13 +4744,13 @@
       "dlc": "base",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 1.5 周期/枚（野生每 15 周期/枚）。不发光但装饰高，喂食烤肉可进化出终极辐射虫。",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 1.5 周期/枚（野生每 15 周期/枚）。不发光但装饰高，喂食烤肉串可进化出终极光耀虫。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Abyss_Bug"
     },
     {
       "id": "crt:radiant_bug",
       "type": "critter",
-      "label": "辐射虫",
+      "label": "光耀虫",
       "enLabel": "7阶终极发光虫",
       "dlc": "base",
       "category": "陆生小动物",
@@ -4777,7 +4777,7 @@
       "dlc": "base",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 16 格/只 · 不产蛋。变种：挤取生物柴油直接供给 2,000 W 生物柴油引擎，同步产出天然气与优质生肉。",
+      "wikiNote": "需空间 16 格/只 · 不产蛋。变种：挤取生物柴油直接供给 2,000 W 生物柴油引擎，同步产出天然气与优质肉。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Husky_Moo"
     },
     {
@@ -4827,18 +4827,18 @@
     {
       "id": "crt:grubgrub",
       "type": "critter",
-      "label": "虫虫",
+      "label": "虫果果虫",
       "enLabel": "产泥巴",
       "dlc": "spaced_out",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 16 格/只 · 产蛋周期：满幸福每 9 周期/枚（野生每 90 周期/枚）。喂甜素甲虫吃蔗糖可诱导变异虫虫；磨蹭温室作物使其生长速度 +50%！",
+      "wikiNote": "需空间 16 格/只 · 产蛋周期：满幸福每 9 周期/枚（野生每 90 周期/枚）。喂甜素甲虫吃蔗糖可诱导变异虫果果虫；磨蹭温室作物使其生长速度 +50%！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Grubgrub"
     },
     {
       "id": "crt:beeta",
       "type": "critter",
-      "label": "放射蜂",
+      "label": "辐射蜂",
       "enLabel": "蜂巢",
       "dlc": "spaced_out",
       "category": "陆生小动物",
@@ -4854,7 +4854,7 @@
       "dlc": "frosty",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 6 周期/枚（野生每 60 周期/枚）。啃食活体矛果灌木 -> 修剪鹿角产木材 (30 kg) + 泥土 (15 kg)",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 6 周期/枚（野生每 60 周期/枚）。啃食活体刺壳果灌木 -> 修剪鹿角产木材 (30 kg) + 泥土 (15 kg)",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Flox"
     },
     {
@@ -4865,24 +4865,24 @@
       "dlc": "frosty",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 6 周期/枚（野生每 60 周期/枚）。啃食活体毛刺花/矛果 -> 修剪玻璃 (25 kg/周期) + 泥土",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 6 周期/枚（野生每 60 周期/枚）。啃食活体毛刺花/刺壳果灌木 -> 修剪玻璃 (25 kg/周期) + 泥土",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Shatter_Flox"
     },
     {
       "id": "crt:bammoth",
       "type": "critter",
-      "label": "猛犸兔",
+      "label": "绒犸兔",
       "enLabel": "产芦苇纤维/粘土",
       "dlc": "frosty",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 16 格/只 · 产蛋周期：满幸福每 12 周期/枚（野生每 120 周期/枚）。啃食羽瓜 -> 芦苇纤维 + 粘土/磷矿排泄 + 14 kg 超高肉量",
+      "wikiNote": "需空间 16 格/只 · 产蛋周期：满幸福每 12 周期/枚（野生每 120 周期/枚）。啃食羽叶果薯植株 -> 芦苇纤维 + 粘土/磷矿排泄 + 14 kg 超高肉量",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Bammoth"
     },
     {
       "id": "crt:regal_bammoth",
       "type": "critter",
-      "label": "皇家猛犸兔",
+      "label": "皇犸兔",
       "enLabel": "修剪金汞齐变种",
       "dlc": "frosty",
       "category": "陆生小动物",
@@ -4893,18 +4893,18 @@
     {
       "id": "crt:spigot_seal",
       "type": "critter",
-      "label": "管嘴海豹 / 栓角海豹",
+      "label": "栓角海豹",
       "enLabel": "产乙醇与油脂",
       "dlc": "frosty",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 6 周期/枚（野生每 60 周期/枚）。寒霜核心循环枢纽：1 株满光照培育糖心树 (80 kg/周期 花蜜) 正好养 2 只管嘴海豹，转化为乙醇并掉落油脂！",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 6 周期/枚（野生每 60 周期/枚）。寒霜核心循环枢纽：1 株满光照培育糖心树 (80 kg/周期 花蜜) 正好养 2 只栓角海豹，转化为乙醇并掉落油脂！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Spigot_Seal"
     },
     {
       "id": "crt:lumb",
       "type": "critter",
-      "label": "普通块兽",
+      "label": "尖块兽",
       "enLabel": "产泥炭",
       "dlc": "prehistoric",
       "category": "陆生小动物",
@@ -4948,45 +4948,45 @@
     {
       "id": "crt:rhex",
       "type": "critter",
-      "label": "羽暴龙",
-      "enLabel": "产浓盐水冰与羽纤维",
+      "label": "霸王鹦",
+      "enLabel": "产浓盐冰与羽纤维",
       "dlc": "prehistoric",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 16 格/只 · 产蛋周期：满幸福每 12 周期/枚（野生每 120 周期/枚）。史前羽毛生态顶级掠食者：产出低温浓盐水冰与可替代芦苇纤维的羽纤维。",
+      "wikiNote": "需空间 16 格/只 · 产蛋周期：满幸福每 12 周期/枚（野生每 120 周期/枚）。史前羽毛生态顶级掠食者：产出低温浓盐冰与可替代芦苇纤维的羽纤维。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Rhex"
     },
     {
       "id": "crt:dartle",
       "type": "critter",
-      "label": "飞镖蜥",
+      "label": "逸蜥",
       "enLabel": "产漂白石",
       "dlc": "prehistoric",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 3 周期/枚（野生每 30 周期/枚）。繁殖迅速，既是漂白石与氯气生物产源，也是羽暴龙的核心活体猎物。",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 3 周期/枚（野生每 30 周期/枚）。繁殖迅速，既是漂白石与氯气生物产源，也是霸王鹦的核心活体猎物。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Dartle"
     },
     {
       "id": "crt:mimika",
       "type": "critter",
-      "label": "拟态虫",
+      "label": "拟蛾",
       "enLabel": "史前授粉者",
       "dlc": "prehistoric",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 不产蛋。史前花园飞行授粉体：由拟态芽成熟孵化、寿命 5 周期、自身不产蛋；给农作物授粉显著提升生长速率。",
+      "wikiNote": "需空间 12 格/只 · 不产蛋。史前花园飞行授粉体：由拟芽成熟孵化、寿命 5 周期、自身不产蛋；给农作物授粉显著提升生长速率。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Mimika"
     },
     {
       "id": "crt:gnit",
       "type": "critter",
-      "label": "蚊虫",
-      "enLabel": "捕虫花产琥珀猎物",
+      "label": "蚋虱",
+      "enLabel": "露饵花产琥珀猎物",
       "dlc": "prehistoric",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 2 周期/枚（野生每 4.5 周期/枚）。史前湿地昆虫（寿命 10 周期，基础 4.5 周期/枚，叮咬目标加速至约 2.0 周期/枚），供捕虫花捕食量产琥珀。",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 2 周期/枚（野生每 4.5 周期/枚）。史前湿地昆虫（寿命 10 周期，基础 4.5 周期/枚，叮咬目标加速至约 2.0 周期/枚），供露饵花捕食量产琥珀。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gnit"
     },
     {
@@ -5003,29 +5003,29 @@
     {
       "id": "crt:slogo",
       "type": "critter",
-      "label": "缓螺 / 黏液蜗牛",
-      "enLabel": "产粘蛋白与蜗壳",
+      "label": "缓螺",
+      "enLabel": "产粘蛋白与缓螺壳",
       "dlc": "aquatic",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 1.5 周期/枚（野生每 15 周期/枚）。寿命 25 周期，死亡掉 800 kcal 生肉 (0.5 kg)；吃 100 kg 盐排 50 kg 泥土与 10 kg 缓螺壳（磨石灰）；配合直饮器（墨汁+3/咸乳+5幸福）+ 散养区活体持续分泌粘蛋白 (~15 kg/周期/只)，4 只种螺即可产 1,400~1,800 kg/周期 粘蛋白！",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 1.5 周期/枚（野生每 15 周期/枚）。寿命 25 周期，死亡掉 800 kcal 肉 (0.5 kg)；吃 100 kg 盐排 50 kg 泥土与 10 kg 缓螺壳（磨石灰）；配合直饮器（墨汁+3/咸乳+5幸福）+ 散养区活体持续分泌粘蛋白 (~15 kg/周期/只)，4 只种螺即可产 1,400~1,800 kg/周期 粘蛋白！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Slogo"
     },
     {
       "id": "crt:glidgo",
       "type": "critter",
-      "label": "金螺 / 深渊金蜗牛",
+      "label": "金螺",
       "enLabel": "吃硫产黑曜石与金壳",
       "dlc": "aquatic",
       "category": "陆生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 1.5 周期/枚（野生每 15 周期/枚）。缓螺高温变种（60°C~115°C），寿命 25 周期、掉 800 kcal 生肉 (0.5 kg)；消耗 100 kg 硫排 50 kg 黑曜石与 10 kg 金螺壳（磨金汞齐），散养区活体同样持续分泌粘蛋白！",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 1.5 周期/枚（野生每 15 周期/枚）。缓螺高温变种（60°C~115°C），寿命 25 周期、掉 800 kcal 肉 (0.5 kg)；消耗 100 kg 硫排 50 kg 黑曜石与 10 kg 金螺壳（磨金汞齐），散养区活体同样持续分泌粘蛋白！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gildgo"
     },
     {
       "id": "crt:blowter",
       "type": "critter",
-      "label": "鼓气鱼 / 鼓泡鱼",
+      "label": "鼓气鱼",
       "enLabel": "水下产氧鱼",
       "dlc": "aquatic",
       "category": "水生小动物",
@@ -5036,7 +5036,7 @@
     {
       "id": "crt:beakon",
       "type": "critter",
-      "label": "灯喙鱼 / 喙鱼",
+      "label": "灯喙鱼",
       "enLabel": "珊瑚礁石灰鱼",
       "dlc": "aquatic",
       "category": "水生小动物",
@@ -5047,18 +5047,18 @@
     {
       "id": "crt:seaquine",
       "type": "critter",
-      "label": "海马 / 海马兽",
-      "enLabel": "挤卵浆产鱼子酱",
+      "label": "海马",
+      "enLabel": "提取卵浆产鱼子酱",
       "dlc": "aquatic",
       "category": "水生小动物",
       "unitLabel": "只",
-      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 6 周期/枚（野生每 60 周期/枚）。需在水生挤奶站挤取卵素 (每次 100 kg，折合约 25 kg/周期)，可开启「卵素分离」按 50%/50% 提炼为高士气鱼子酱 + 黏液素（黏液素可进一步沸腾得 70% 污水 + 30% 菌泥）！",
+      "wikiNote": "需空间 12 格/只 · 产蛋周期：满幸福每 6 周期/枚（野生每 60 周期/枚）。需在水生挤奶站挤取卵浆 (每次 100 kg，折合约 25 kg/周期)，可开启「提炼器分离」按 50%/50% 提炼为高士气鱼子酱 + 粘蛋白（粘蛋白可进一步沸腾得 70% 污水 + 30% 菌泥）！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Seaquine"
     },
     {
       "id": "crt:kelpole",
       "type": "critter",
-      "label": "藻蝌蚪 / 海带幼体",
+      "label": "藻蝌蚪",
       "enLabel": "塔藻共生体",
       "dlc": "aquatic",
       "category": "水生小动物",
@@ -5069,7 +5069,7 @@
     {
       "id": "crt:orehull",
       "type": "critter",
-      "label": "矿甲龟 / 矿壳兽",
+      "label": "矿甲龟",
       "enLabel": "剪铁矿 + 排污染泥",
       "dlc": "aquatic",
       "category": "水生小动物",
@@ -5080,7 +5080,7 @@
     {
       "id": "crt:glo_squid",
       "type": "critter",
-      "label": "彩斑鱿 / 荧光鱿鱼",
+      "label": "彩斑鱿",
       "enLabel": "产深渊晶石与墨汁",
       "dlc": "aquatic",
       "category": "水生小动物",
@@ -5107,29 +5107,29 @@
       "dlc": "base",
       "category": "基础农作物",
       "unitLabel": "株",
-      "wikiNote": "需光照 + 20 kg/周期 清水，6 周期收获毛刺浆果 (1,600 kcal)；可制作浆果污泥或喂碎晶狐鹿。",
+      "wikiNote": "需光照 + 20 kg/周期 清水，6 周期收获毛刺浆果 (1,600 kcal)；可制作浆果糕或喂碎晶狐鹿。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Bristle_Blossom"
     },
     {
       "id": "plt:plant_dusk_cap",
       "type": "plant",
-      "label": "夜光蘑菇",
+      "label": "夜幕菇",
       "enLabel": "耗菌泥 → 产蘑菇",
       "dlc": "base",
       "category": "基础农作物",
       "unitLabel": "株",
-      "wikiNote": "需 CO2 气体环境 + 4 kg/周期 菌泥，7.5 周期收获蘑菇 (2,400 kcal)，烤蘑菇 2,800 kcal。",
+      "wikiNote": "需 CO2 气体环境 + 4 kg/周期 菌泥，7.5 周期收获蘑菇 (2,400 kcal)，煎蘑菇 2,800 kcal。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Dusk_Cap"
     },
     {
       "id": "plt:plant_sleet_wheat",
       "type": "plant",
-      "label": "雪地小麦",
-      "enLabel": "耗水/泥土 → 产雪地小麦谷粒",
+      "label": "冰霜小麦",
+      "enLabel": "耗水/泥土 → 产冰霜麦粒",
       "dlc": "base",
       "category": "高级农作物",
       "unitLabel": "株",
-      "wikiNote": "-55°C~5°C，20 kg 水 + 5 kg 泥土/周期，18 周期产 18 粒谷物 (1 粒/周期)，植物粉碎机榨咸乳或做浆果污泥/冰霜汉堡。",
+      "wikiNote": "-55°C~5°C，20 kg 水 + 5 kg 泥土/周期，18 周期产 18 粒冰霜麦粒 (1 粒/周期)，植物粉碎机榨咸乳或做浆果糕/冰霜汉堡。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sleet_Wheat"
     },
     {
@@ -5146,34 +5146,34 @@
     {
       "id": "plt:plant_nosh_sprout",
       "type": "plant",
-      "label": "豆芽",
+      "label": "小吃芽",
       "enLabel": "耗乙醇/泥土 → 产小吃豆",
       "dlc": "base",
       "category": "高级农作物",
       "unitLabel": "株",
-      "wikiNote": "0°C~30°C，20 kg 乙醇 + 5 kg 泥土/周期，21 周期产 12 粒豆子；植物粉碎机可压榨咸乳。",
+      "wikiNote": "0°C~30°C，20 kg 乙醇 + 5 kg 泥土/周期，21 周期产 12 粒小吃豆；植物粉碎机可压榨咸乳。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Nosh_Sprout"
     },
     {
       "id": "plt:plant_waterweed",
       "type": "plant",
       "label": "水草",
-      "enLabel": "耗盐水/漂白石 → 产莴苣",
+      "enLabel": "耗盐水/漂白石 → 产海生菜",
       "dlc": "base",
       "category": "水生农作物",
       "unitLabel": "株",
-      "wikiNote": "22°C~65°C 水淹生长，12 周期产 12 份生菜 (1 份/周期)，冰霜汉堡核心配菜。",
+      "wikiNote": "22°C~65°C 水淹生长，12 周期产 12 份海生菜 (1 份/周期)，冰霜汉堡核心配菜。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Waterweed"
     },
     {
       "id": "plt:plant_balm_lily",
       "type": "plant",
-      "label": "芳香百合",
-      "enLabel": "产芳香百合花",
+      "label": "香脂百合",
+      "enLabel": "产香脂百合花",
       "dlc": "base",
       "category": "牧草/药用",
       "unitLabel": "株",
-      "wikiNote": "需氯气环境（35°C~85°C），零施肥零灌溉且不消耗氯气！每 12 周期产百合花，毛鳞壁虎零成本牧草。",
+      "wikiNote": "需氯气环境（35°C~85°C），零施肥零灌溉且不消耗氯气！每 12 周期产香脂百合花，毛鳞壁虎零成本牧草。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Balm_Lily"
     },
     {
@@ -5246,11 +5246,11 @@
       "id": "plt:plant_bog_bucket",
       "type": "plant",
       "label": "沼浆笼",
-      "enLabel": "耗污染水 → 产沼泽果冻",
+      "enLabel": "耗污染水 → 产沼浆果冻",
       "dlc": "spaced_out",
       "category": "眼冒金星农作物",
       "unitLabel": "株",
-      "wikiNote": "10°C~30°C，40 kg/周期 污染水，6.6 周期收获沼泽果冻 (1,840 kcal)，烤甜沼泽泥 2,240 kcal。",
+      "wikiNote": "10°C~30°C，40 kg/周期 污染水，6.6 周期收获沼浆果冻 (1,840 kcal)，沼泽欢愉 2,240 kcal。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Bog_Bucket"
     },
     {
@@ -5261,7 +5261,7 @@
       "dlc": "spaced_out",
       "category": "眼冒金星农作物",
       "unitLabel": "株",
-      "wikiNote": "10 kg/周期 硫，8 周期成熟；有虫虫/甜素甲虫照料时结出 8 份高营养虫果 (1.0 份/周期)，可制蜜饯虫果。",
+      "wikiNote": "10 kg/周期 硫，8 周期成熟；有虫果果虫/甜素甲虫照料时结出 8 份高营养虫果 (1.0 份/周期)，可制虫果果酱。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Grubfruit_Plant"
     },
     {
@@ -5283,7 +5283,7 @@
       "dlc": "spaced_out",
       "category": "眼冒金星农作物",
       "unitLabel": "株",
-      "wikiNote": "未受甜素甲虫/虫虫照料的虫果树形态：4 周期成熟结 1 份细茎虫果（800 kcal），经小动物照料后转为高产虫果树。",
+      "wikiNote": "未受甜素甲虫/虫果果虫照料的虫果树形态：4 周期成熟结 1 份贫瘠虫果（800 kcal），经小动物照料后转为高产虫果树。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Spindly_Grubfruit_Plant"
     },
     {
@@ -5305,40 +5305,40 @@
       "dlc": "frosty",
       "category": "寒霜植物",
       "unitLabel": "株",
-      "wikiNote": "100 kg/周期 雪 + 强光 (10,000 lux)，5 枝留树满产 80 kg/周期 花蜜（野生 20 kg/周期），1 株培育正好养 2 只管嘴海豹；砍伐枝干每枝产 75 kg 木材。",
+      "wikiNote": "100 kg/周期 雪 + 强光 (10,000 lux)，5 枝留树满产 80 kg/周期 花蜜（野生 20 kg/周期），1 株培育正好养 2 只栓角海豹；砍伐枝干每枝产 75 kg 木材。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Bonbon_Tree"
     },
     {
       "id": "plt:plant_plume_squash",
       "type": "plant",
-      "label": "羽瓜",
-      "enLabel": "耗乙醇 → 产羽瓜",
+      "label": "羽叶果薯植株",
+      "enLabel": "耗乙醇 → 产羽叶果薯",
       "dlc": "frosty",
       "category": "寒霜植物",
       "unitLabel": "株",
-      "wikiNote": "寒霜低温作物：每周期耗 15 kg 乙醇，9 周期收获羽瓜 (4,000 kcal)；猛犸兔与皇家猛犸兔主粮。",
-      "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Plume_Squash"
+      "wikiNote": "寒霜低温作物：每周期耗 15 kg 乙醇，9 周期收获羽叶果薯 (4,000 kcal)；绒犸兔与皇犸兔主粮。",
+      "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Plume_Squash_Plant"
     },
     {
       "id": "plt:plant_pikeapple_bush",
       "type": "plant",
       "label": "刺壳果灌木",
-      "enLabel": "耗磷矿 → 产尖刺浆果",
+      "enLabel": "耗磷矿 → 产刺壳果",
       "dlc": "frosty",
       "category": "寒霜植物",
       "unitLabel": "株",
-      "wikiNote": "寒霜开局作物：5 kg/周期 磷矿，3 周期结 1 个长矛果 (800 kcal)，狐鹿主食。",
+      "wikiNote": "寒霜开局作物：5 kg/周期 磷矿，3 周期结 1 个刺壳果 (800 kcal)，狐鹿主食。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Pikeapple_Bush"
     },
     {
       "id": "plt:plant_sherberry",
       "type": "plant",
-      "label": "冰沙莓",
-      "enLabel": "产冰沙莓",
+      "label": "雪莓",
+      "enLabel": "产雪莓",
       "dlc": "frosty",
       "category": "寒霜植物",
       "unitLabel": "株",
-      "wikiNote": "寒霜野生不可人工培育植物（零施肥零灌溉，仅野外直接采摘冰沙莓用于前期过渡）。",
+      "wikiNote": "寒霜野生不可人工培育植物（零施肥零灌溉，仅野外直接采摘雪莓用于前期过渡）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sherberry_Plant"
     },
     {
@@ -5356,11 +5356,11 @@
       "id": "plt:plant_seakomb",
       "type": "plant",
       "label": "海梳蕨",
-      "enLabel": "耗污染土 → 产海梳藻叶",
+      "enLabel": "耗污染土 → 产海梳蕨叶",
       "dlc": "prehistoric",
       "category": "史前植物",
       "unitLabel": "株",
-      "wikiNote": "史前水生蕨类，耗 10 kg/周期 污染土（非污染水），5 周期产 50 kg 海梳藻叶 (10 kg/周期)，在植物粉碎机配水榨取植物油！",
+      "wikiNote": "史前水生蕨类，耗 10 kg/周期 污染土（非污染水），5 周期产 50 kg 海梳蕨叶 (10 kg/周期)，在植物粉碎机配水榨取植物油！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Seakomb"
     },
     {
@@ -5371,7 +5371,7 @@
       "dlc": "prehistoric",
       "category": "史前植物",
       "unitLabel": "株",
-      "wikiNote": "零施肥零灌溉（不消耗污染水）！直接捕食飞行小动物（蚊虫/放射蜂/发光虫/飞鱼等），每 12 周期消化产出 264 kg 琥珀 (22 kg/周期)，>98°C 热解为 80% 树脂 + 20% 化石！",
+      "wikiNote": "零施肥零灌溉（不消耗污染水）！直接捕食飞行小动物（蚋虱/辐射蜂/发光虫/飞鱼等），每 12 周期消化产出 264 kg 琥珀 (22 kg/周期)，>98°C 热解为 80% 树脂 + 20% 化石！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Lura_Plant"
     },
     {
@@ -5382,14 +5382,14 @@
       "dlc": "prehistoric",
       "category": "史前植物",
       "unitLabel": "株",
-      "wikiNote": "史前低温倒挂植物，耗 10 kg/周期 浓盐水冰，2 周期产 1 份露珠（植物粉碎机 2 份露珠榨 20 kg 咸乳，折合 5 kg/周期 咸乳），亦是飞镖蜥主食。",
+      "wikiNote": "史前低温倒挂植物，耗 10 kg/周期 浓盐冰，2 周期产 1 份露珠（植物粉碎机 2 份露珠榨 20 kg 咸乳，折合 5 kg/周期 咸乳），亦是逸蜥主食。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Dew_Dripper"
     },
     {
       "id": "plt:plant_megafrond",
       "type": "plant",
       "label": "巨蕨",
-      "enLabel": "耗氯气 → 产雪地小麦谷粒",
+      "enLabel": "耗氯气 → 产冰霜麦粒",
       "dlc": "prehistoric",
       "category": "史前植物",
       "unitLabel": "株",
@@ -5400,22 +5400,22 @@
       "id": "plt:plant_sweatcorn",
       "type": "plant",
       "label": "汗甜玉米秆",
-      "enLabel": "耗泥炭 → 产汗玉米",
+      "enLabel": "耗泥炭 → 产汗甜玉米",
       "dlc": "prehistoric",
       "category": "史前植物",
       "unitLabel": "株",
-      "wikiNote": "史前沼泽主粮：10 kg/周期 泥炭，3 周期结汗玉米并副产植物外壳，与块兽产泥炭形成自循环。",
+      "wikiNote": "史前沼泽主粮：10 kg/周期 泥炭，3 周期结汗甜玉米并副产植物外壳，与块兽产泥炭形成自循环。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sweatcorn_Stalk"
     },
     {
       "id": "plt:plant_snactus",
       "type": "plant",
-      "label": "脆果仙人掌",
-      "enLabel": "产脆仙人果",
+      "label": "菌斑果植株",
+      "enLabel": "产菌斑果",
       "dlc": "prehistoric",
       "category": "史前植物",
       "unitLabel": "株",
-      "wikiNote": "史前野生不可人工培育植物（零施肥零灌溉，仅野外直接采摘脆仙人果用于前期过渡）。",
+      "wikiNote": "史前野生不可人工培育植物（零施肥零灌溉，仅野外直接采摘菌斑果用于前期过渡）。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Snactus"
     },
     {
@@ -5426,40 +5426,40 @@
       "dlc": "prehistoric",
       "category": "史前生态植物",
       "unitLabel": "株",
-      "wikiNote": "史前奇观伴生植物：消耗泥土培育并定时孵化拟态虫 (Mimika)，为温室全作物提供 +25% 免费授粉加速。",
+      "wikiNote": "史前奇观伴生植物：消耗泥土培育并定时孵化拟蛾 (Mimika)，为温室全作物提供 +25% 免费授粉加速。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Mimika_Bud"
     },
     {
       "id": "plt:plant_aquatic_kelp",
       "type": "plant",
       "label": "塔藻",
-      "enLabel": "耗污染土/污染水 → 产海苔 / 紫菜",
+      "enLabel": "耗污染土/污染水 → 产海苔",
       "dlc": "aquatic",
       "category": "水生植物 · 藻林",
       "unitLabel": "株",
-      "wikiNote": "耗 50 kg/周期 污染土 + 30 kg/周期 污染水，孕育藻蝌蚪产出海苔 (Nori) 与植物外壳，供矿甲龟与寿司吧使用。",
+      "wikiNote": "耗 50 kg/周期 污染土 + 30 kg/周期 污染水，孕育藻蝌蚪产出海苔 (Nori) 与植物外壳，供矿甲龟与寿司台使用。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Tower_Kelp"
     },
     {
       "id": "plt:plant_gum_palm",
       "type": "plant",
-      "label": "粘胶棕榈 / 胶棕树",
+      "label": "粘胶棕榈",
       "enLabel": "沙滩 · 产粘胶木材",
       "dlc": "aquatic",
       "category": "水生植物 · 沙滩",
       "unitLabel": "株",
-      "wikiNote": "需宽液培砖，10 周期成熟，耗 20 kg/周期 硫磺收获 700 kg 粘胶木材 (70 kg/周期)，在植物粉碎机压榨胶乳 → 硫化机生产耐高温橡胶！",
+      "wikiNote": "需宽液培砖，10 周期成熟，耗 20 kg/周期 硫收获 700 kg 粘胶木材 (70 kg/周期)，在植物粉碎机压榨胶乳 → 硫化器生产耐高温橡胶！",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gum_Palm"
     },
     {
       "id": "plt:plant_sodicane",
       "type": "plant",
-      "label": "咸蔗 / 钠蔗",
-      "enLabel": "沙滩 · 产咸脆钠蔗",
+      "label": "咸蔗",
+      "enLabel": "沙滩 · 产盐棒",
       "dlc": "aquatic",
       "category": "水生植物 · 沙滩",
       "unitLabel": "株",
-      "wikiNote": "耗 10 kg/周期 食盐，4 周期成熟收获 600 kcal 盐棒 (150 kcal/周期)，汪洋星前期耐盐口粮。",
+      "wikiNote": "耗 10 kg/周期 盐，4 周期成熟收获 600 kcal 盐棒 (150 kcal/周期)，汪洋星前期耐盐口粮。",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Sodicane"
     },
     {
@@ -5476,7 +5476,7 @@
     {
       "id": "plt:plant_flue_coral",
       "type": "plant",
-      "label": "烟囱珊瑚 / 烟道珊瑚",
+      "label": "烟囱珊瑚",
       "enLabel": "珊瑚礁制氧 · 产氧气",
       "dlc": "aquatic",
       "category": "水生植物 · 珊瑚礁",
@@ -5487,7 +5487,7 @@
     {
       "id": "plt:plant_starnacle",
       "type": "plant",
-      "label": "藤壶星 / 星藤壶",
+      "label": "藤壶星",
       "enLabel": "珊瑚礁产磷矿",
       "dlc": "aquatic",
       "category": "水生植物 · 珊瑚礁",
@@ -5498,7 +5498,7 @@
     {
       "id": "plt:plant_clampum",
       "type": "plant",
-      "label": "巨钳蚌 / 巨砗磲",
+      "label": "巨钳蚌",
       "enLabel": "珊瑚礁产珍珠",
       "dlc": "aquatic",
       "category": "水生植物 · 珊瑚礁",
@@ -5509,7 +5509,7 @@
     {
       "id": "plt:plant_tublia",
       "type": "plant",
-      "label": "管虫 / 管叶藻",
+      "label": "管虫",
       "enLabel": "深渊产塑料",
       "dlc": "aquatic",
       "category": "水生植物 · 深渊",
@@ -5520,7 +5520,7 @@
     {
       "id": "plt:plant_pinpoket",
       "type": "plant",
-      "label": "针胆团 / 针囊草",
+      "label": "针胆团",
       "enLabel": "深渊产钻石",
       "dlc": "aquatic",
       "category": "水生植物 · 深渊",
@@ -5538,20 +5538,20 @@
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "输出 110°C 蒸汽，需冷凝降温后供水；全周期均值约 1,500 g/s（900 kg/周期）。（全周期均值 915.7 kg/周期，喷出温度 110°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "输出 110°C 蒸汽，需冷凝降温后供水；全周期均值约 1,500 g/s（900 kg/周期）。（全周期均值 915.7 kg/周期，喷出温度 110°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Cool_Steam_Vent"
     },
     {
       "id": "gey:steam_vent",
       "type": "geyser",
-      "label": "高温蒸汽喷孔",
+      "label": "蒸汽喷孔",
       "enLabel": "Steam Vent",
       "dlc": "base",
       "category": "水源间歇泉",
       "unitLabel": "座",
       "powerW": -1158,
       "heatKdtu": 1195.8,
-      "wikiNote": "输出 500°C 高温蒸汽，可直接驱动蒸汽涡轮机发电并回收 95°C 清水。（全周期均值 457.8 kg/周期，喷出温度 500°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "输出 500°C 高温蒸汽，可直接驱动蒸汽涡轮机发电并回收 95°C 清水。（全周期均值 457.8 kg/周期，喷出温度 500°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Steam_Vent"
     },
     {
@@ -5564,7 +5564,7 @@
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "最稳定的纯水源，95°C 热水直接进电解器（SPOM）或油井零浪费，均值约 3,000 g/s。（全周期均值 1831.3 kg/周期，喷出温度 95°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "最稳定的纯水源，95°C 热水直接进电解器（SPOM）或油井零浪费，均值约 3,000 g/s。（全周期均值 1831.3 kg/周期，喷出温度 95°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Water_Geyser"
     },
     {
@@ -5577,7 +5577,7 @@
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "-10°C 极品低温污染水，先为工业区/SPOM 散热升温，再经净水器变纯净水。（全周期均值 915.7 kg/周期，喷出温度 -10°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "-10°C 极品低温污染水，先为工业区/SPOM 散热升温，再经净水器变纯净水。（全周期均值 915.7 kg/周期，喷出温度 -10°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Cool_Slush_Geyser"
     },
     {
@@ -5590,20 +5590,20 @@
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "-10°C 浓盐水，换热升温后脱盐产出 70% 清水 + 30% 盐（铁锈脱氧机/漂白石绝配）。（全周期均值 915.7 kg/周期，喷出温度 -10°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "-10°C 浓盐水，换热升温后脱盐产出 70% 清水 + 30% 盐（铁锈脱氧机/漂白石绝配）。（全周期均值 915.7 kg/周期，喷出温度 -10°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Cool_Salt_Slush_Geyser"
     },
     {
       "id": "gey:polluted_water_vent",
       "type": "geyser",
-      "label": "污染水喷孔",
+      "label": "污水泉",
       "enLabel": "Polluted Water Vent",
       "dlc": "base",
       "category": "水源间歇泉",
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "30°C 含菌污染水，极高流量（~3,000 g/s），适合顶针芦苇、乔木树或杀菌净水。（全周期均值 1831.3 kg/周期，喷出温度 30°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "30°C 含菌污染水，极高流量（~3,000 g/s），适合顶针芦苇、乔木树或杀菌净水。（全周期均值 1831.3 kg/周期，喷出温度 30°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Polluted_Water_Vent"
     },
     {
@@ -5616,20 +5616,20 @@
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "95°C 高流量盐水（~3,000 g/s），脱盐可得 93% 清水 + 7% 盐。（全周期均值 1831.3 kg/周期，喷出温度 95°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "95°C 高流量盐水（~3,000 g/s），脱盐可得 93% 清水 + 7% 盐。（全周期均值 1831.3 kg/周期，喷出温度 95°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Salt_Water_Geyser"
     },
     {
       "id": "gey:natural_gas_geyser",
       "type": "geyser",
-      "label": "天然气喷泉",
+      "label": "天然气喷孔",
       "enLabel": "Natural Gas Geyser",
       "dlc": "base",
       "category": "气体喷孔",
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 5.9,
-      "wikiNote": "均值约 105 g/s（63 kg/周期），休眠期储气后可全年满载养活 1.16 台天然气发电机。（全周期均值 64.1 kg/周期，喷出温度 150°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "均值约 105 g/s（63 kg/周期），休眠期储气后可全年满载养活 1.16 台天然气发电机。（全周期均值 64.1 kg/周期，喷出温度 150°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Natural_Gas_Geyser"
     },
     {
@@ -5642,7 +5642,7 @@
       "unitLabel": "座",
       "powerW": -93,
       "heatKdtu": 96.1,
-      "wikiNote": "500°C 高温氢气（~105 g/s），蒸汽室先降温发电，氢气再进发电机或液氢火箭。（全周期均值 64.1 kg/周期，喷出温度 500°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "500°C 高温氢气（~105 g/s），蒸汽室先降温发电，氢气再进发电机或液氢火箭。（全周期均值 64.1 kg/周期，喷出温度 500°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Hydrogen_Vent"
     },
     {
@@ -5655,7 +5655,7 @@
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "稳定供应氯气（~105 g/s），用于盐藤、杀菌室、吱吱飞鱼或冷凝液氯种释气草。（全周期均值 64.1 kg/周期，喷出温度 60°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "稳定供应氯气（~105 g/s），用于盐藤、杀菌室、洁净飞鱼或冷凝液氯种释气草。（全周期均值 64.1 kg/周期，喷出温度 60°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Chlorine_Gas_Vent"
     },
     {
@@ -5668,85 +5668,85 @@
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "5°C 低温氯气（均值约 105 g/s，产率 70–140 kg/周期），更易直接冷凝液氯或供盐藤/杀菌室。（全周期均值 64.1 kg/周期，喷出温度 5°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "5°C 低温氯气（均值约 105 g/s，产率 70–140 kg/周期），更易直接冷凝液氯或供盐藤/杀菌室。（全周期均值 64.1 kg/周期，喷出温度 5°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Cool_Chlorine_Gas_Vent"
     },
     {
       "id": "gey:co2_vent",
       "type": "geyser",
-      "label": "高温二氧化碳喷孔",
+      "label": "二氧化碳喷孔",
       "enLabel": "Carbon Dioxide Vent",
       "dlc": "base",
       "category": "气体喷孔",
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 33.9,
-      "wikiNote": "500°C 高温 CO2，供给熔岩浮油生物产石油、史前叶块兽产藻或寒霜芦荟产氧石。（全周期均值 64.1 kg/周期，喷出温度 500°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "500°C 高温 CO2，供给熔岩浮油生物产石油、史前叶块兽产藻或寒霜气囊芦荟产氧石。（全周期均值 64.1 kg/周期，喷出温度 500°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Carbon_Dioxide_Vent"
     },
     {
       "id": "gey:co2_geyser",
       "type": "geyser",
-      "label": "低温二氧化碳泉",
+      "label": "二氧化碳泉",
       "enLabel": "Carbon Dioxide Geyser",
       "dlc": "base",
       "category": "气体喷孔",
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "-55.15°C 液态 CO2，可先作为局部冷源再气化供给浮油生物/芦荟/碳酸饮料机。（全周期均值 64.1 kg/周期，喷出温度 -55.1°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "-55.15°C 液态 CO2，可先作为局部冷源再气化供给浮油生物/气囊芦荟/碳酸饮料机。（全周期均值 64.1 kg/周期，喷出温度 -55.1°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Carbon_Dioxide_Geyser"
     },
     {
       "id": "gey:hot_po2_vent",
       "type": "geyser",
-      "label": "高温污染氧喷孔",
+      "label": "高温污氧喷孔",
       "enLabel": "Hot Polluted Oxygen Vent",
       "dlc": "base",
       "category": "气体喷孔",
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 40.5,
-      "wikiNote": "500°C 无菌污染氧（~105 g/s），降温后配空气净化器产出氧气 + 粘土（烧陶瓷）或喂喷浮飞鱼。（全周期均值 64.1 kg/周期，喷出温度 500°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "500°C 无菌污染氧（~105 g/s），降温后配空气净化器产出氧气 + 粘土（烧陶瓷）或喂喷浮飞鱼。（全周期均值 64.1 kg/周期，喷出温度 500°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Hot_Polluted_Oxygen_Vent"
     },
     {
       "id": "gey:infectious_po2_vent",
       "type": "geyser",
-      "label": "含菌污染氧喷孔",
+      "label": "含菌污氧喷孔",
       "enLabel": "Infectious Polluted Oxygen Vent",
       "dlc": "base",
       "category": "气体喷孔",
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "60°C 含粘液肺病菌污染氧（~105 g/s），空气净化器净化为纯氧+粘土后病菌自动消亡。（全周期均值 64.1 kg/周期，喷出温度 60°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "60°C 含粘液肺病菌污染氧（~105 g/s），空气净化器净化为纯氧+粘土后病菌自动消亡。（全周期均值 64.1 kg/周期，喷出温度 60°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Infectious_Polluted_Oxygen_Vent"
     },
     {
       "id": "gey:leaky_oil_fissure",
       "type": "geyser",
-      "label": "渗漏油裂缝",
+      "label": "渗油裂缝",
       "enLabel": "Leaky Oil Fissure",
       "dlc": "base",
       "category": "火山/油硫泉",
       "unitLabel": "座",
       "powerW": -66,
       "heatKdtu": 68.2,
-      "wikiNote": "无休眠持续渗出 326.85°C 高温原油（均值约 100~250 g/s），微加热即可热裂解为石油。（全周期均值 120 kg/周期，喷出温度 326.9°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "无休眠持续渗出 326.85°C 高温原油（均值约 100~250 g/s），微加热即可热裂解为石油。（全周期均值 120 kg/周期，喷出温度 326.9°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Leaky_Oil_Fissure"
     },
     {
       "id": "gey:sulfur_geyser",
       "type": "geyser",
-      "label": "液态硫泉",
+      "label": "液硫泉",
       "enLabel": "Liquid Sulfur Geyser",
       "dlc": "spaced_out",
       "category": "火山/油硫泉",
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 42.9,
-      "wikiNote": "眼冒金星专属：均值约 1,500 g/s（900 kg/周期）液硫，冷却后支撑大规模虫虫/甜素甲虫与虫果种植。（全周期均值 915.7 kg/周期，喷出温度 165.2°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "眼冒金星专属：均值约 1,500 g/s（900 kg/周期）液硫，冷却后支撑大规模虫果果虫/甜素甲虫与虫果种植。（全周期均值 915.7 kg/周期，喷出温度 165.2°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Liquid_Sulfur_Geyser"
     },
     {
@@ -5759,20 +5759,20 @@
       "unitLabel": "座",
       "powerW": -658,
       "heatKdtu": 679,
-      "wikiNote": "1726.85°C 岩浆（全周期均值约 424 g/s，常见区间 400~600 g/s），固化产出火成岩供石壳哈奇产煤，并可驱动热裂解塔或地热发电。（全周期均值 254.3 kg/周期，喷出温度 1726.8°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "1726.85°C 岩浆（全周期均值约 424 g/s，常见区间 400~600 g/s），固化产出火成岩供石壳哈奇产煤，并可驱动热裂解塔或地热发电。（全周期均值 254.3 kg/周期，喷出温度 1726.8°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Minor_Volcano"
     },
     {
       "id": "gey:major_volcano",
       "type": "geyser",
-      "label": "大型火山",
+      "label": "火山",
       "enLabel": "Volcano",
       "dlc": "base",
       "category": "火山/油硫泉",
       "unitLabel": "座",
       "powerW": -1425,
       "heatKdtu": 1471.2,
-      "wikiNote": "大型热源（全周期均值约 918 g/s，常见区间 800~1,200 g/s 岩浆），同时提供海量火成岩与 ~1,200+ W 持续地热发电潜能。（全周期均值 551.1 kg/周期，喷出温度 1726.8°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "大型热源（全周期均值约 918 g/s，常见区间 800~1,200 g/s 岩浆），同时提供海量火成岩与 ~1,200+ W 持续地热发电潜能。（全周期均值 551.1 kg/周期，喷出温度 1726.8°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Volcano"
     },
     {
@@ -5785,7 +5785,7 @@
       "unitLabel": "座",
       "powerW": -222,
       "heatKdtu": 229.3,
-      "wikiNote": "Wiki 均值 ~300 g/s（180 kg/周期）精炼铜，2226.85°C 高温金属配 1 台蒸汽涡轮机即可完全驯服冷却。（全周期均值 169.6 kg/周期，喷出温度 2226.8°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "Wiki 均值 ~300 g/s（180 kg/周期）精炼铜，2226.85°C 高温金属配 1 台蒸汽涡轮机即可完全驯服冷却。（全周期均值 169.6 kg/周期，喷出温度 2226.8°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Copper_Volcano"
     },
     {
@@ -5798,7 +5798,7 @@
       "unitLabel": "座",
       "powerW": -295,
       "heatKdtu": 304.8,
-      "wikiNote": "炼钢核心永动源！均值 ~300 g/s（180 kg/周期）精炼铁，2526.85°C 高热量建议配 1~2 台蒸汽涡轮机。（全周期均值 169.6 kg/周期，喷出温度 2526.8°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "炼钢核心永动源！均值 ~300 g/s（180 kg/周期）精炼铁，2526.85°C 高热量建议配 1~2 台蒸汽涡轮机。（全周期均值 169.6 kg/周期，喷出温度 2526.8°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Iron_Volcano"
     },
     {
@@ -5811,7 +5811,7 @@
       "unitLabel": "座",
       "powerW": -88,
       "heatKdtu": 91.2,
-      "wikiNote": "精炼金比热容极低 (0.129)，发热量最小最易开发，均值 ~300 g/s（180 kg/周期），氧石/超级冷却剂必备。（全周期均值 169.6 kg/周期，喷出温度 2626.8°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "精炼金比热容极低 (0.129)，发热量最小最易开发，均值 ~300 g/s（180 kg/周期），氧石/超级冷却剂必备。（全周期均值 169.6 kg/周期，喷出温度 2626.8°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Gold_Volcano"
     },
     {
@@ -5824,7 +5824,7 @@
       "unitLabel": "座",
       "powerW": -399,
       "heatKdtu": 411.9,
-      "wikiNote": "眼冒金星最高导热常规金属 (TC=205) 且高比热 (0.91)，热通量巨大，需 2 台蒸汽涡轮机驯服。（全周期均值 169.6 kg/周期，喷出温度 1726.8°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "眼冒金星最高导热常规金属 (TC=205) 且高比热 (0.91)，热通量巨大，需 2 台蒸汽涡轮机驯服。（全周期均值 169.6 kg/周期，喷出温度 1726.8°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Aluminum_Volcano"
     },
     {
@@ -5837,7 +5837,7 @@
       "unitLabel": "座",
       "powerW": -242,
       "heatKdtu": 249.5,
-      "wikiNote": "眼冒金星常见精炼金属源，均值 ~300 g/s（180 kg/周期），导热与耐热均衡。（全周期均值 169.6 kg/周期，喷出温度 2226.8°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "眼冒金星常见精炼金属源，均值 ~300 g/s（180 kg/周期），导热与耐热均衡。（全周期均值 169.6 kg/周期，喷出温度 2226.8°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Cobalt_Volcano"
     },
     {
@@ -5850,7 +5850,7 @@
       "unitLabel": "座",
       "powerW": -132,
       "heatKdtu": 136.4,
-      "wikiNote": "眼冒金星终极耐高温金属（3726.85°C 喷发），是合成导热质 (Thermium) 的核心原料。（全周期均值 169.6 kg/周期，喷出温度 3726.8°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "眼冒金星终极耐高温金属（3726.85°C 喷发），是合成导热质 (Thermium) 的核心原料。（全周期均值 169.6 kg/周期，喷出温度 3726.8°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Tungsten_Volcano"
     },
     {
@@ -5863,7 +5863,7 @@
       "unitLabel": "座",
       "powerW": -337,
       "heatKdtu": 348.4,
-      "wikiNote": "眼冒金星超导星专属，产出高价值精炼铌（均值约 400~800 g/s），用于合成导热质。（全周期均值 254.3 kg/周期，喷出温度 3226.8°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "眼冒金星超导星专属，产出高价值精炼铌（均值约 400~800 g/s），用于合成导热质。（全周期均值 254.3 kg/周期，喷出温度 3226.8°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Niobium_Volcano"
     },
     {
@@ -5876,20 +5876,20 @@
       "unitLabel": "座",
       "powerW": -253,
       "heatKdtu": 261.4,
-      "wikiNote": "史前行星专属金属火山，均值 ~300 g/s（180 kg/周期）精炼镍，性能近似精炼铁。（全周期均值 169.6 kg/周期，喷出温度 2226.8°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "史前行星专属金属火山，均值 ~300 g/s（180 kg/周期）精炼镍，性能近似精炼铁。（全周期均值 169.6 kg/周期，喷出温度 2226.8°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Nickel_Volcano"
     },
     {
       "id": "gey:polluted_brine_vent",
       "type": "geyser",
-      "label": "污染浓盐水喷孔",
+      "label": "污染浓盐泉",
       "enLabel": "Polluted Brine Vent",
       "dlc": "aquatic",
       "category": "水源间歇泉",
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "水生深渊生态专属喷孔，活跃期均值 1,500 g/s（含休眠全周期约 848 g/s）污染浓盐水；可直接灌溉管虫产塑料，或加热蒸发淡化提盐与清水。（全周期均值 508.7 kg/周期，喷出温度 95°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "水生深渊生态专属喷孔，活跃期均值 1,500 g/s（含休眠全周期约 848 g/s）污染浓盐水；可直接灌溉管虫产塑料，或加热蒸发淡化提盐与清水。（全周期均值 508.7 kg/周期，喷出温度 95°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Polluted_Brine_Vent"
     },
     {
@@ -5902,7 +5902,7 @@
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 4.8,
-      "wikiNote": "水生深渊两段式裂缝：① 喷发段释放 150°C 高压天然气，随喷发逐渐凝结硫壳并堵塞；② 破除段需架设海洋钻机（峰值 960W、耗钻石）清理硫堵塞产出固态硫（默认 ~500 kg/周期）后方可恢复天然气喷发。（全周期均值 52.9 kg/周期，喷出温度 150°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "水生深渊两段式裂缝：① 喷发段释放 150°C 高压天然气，随喷发逐渐凝结硫壳并堵塞；② 破除段需架设海洋钻机（峰值 960W、耗钻石）清理硫堵塞产出固态硫（默认 ~500 kg/周期）后方可恢复天然气喷发。（全周期均值 52.9 kg/周期，喷出温度 150°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Thermal_Gas_Fissure"
     },
     {
@@ -5915,7 +5915,7 @@
       "unitLabel": "座",
       "powerW": 0,
       "heatKdtu": 0,
-      "wikiNote": "水生沙滩生态涌泉：周期性高流量涌出常温盐水，可驱动潮汐涡轮机 (Tidal Turbine) 进行水力发电！（全周期均值 584.3 kg/周期，喷出温度 25°C，可配 0~5 台地热调谐器最高 +100% 增产）",
+      "wikiNote": "水生沙滩生态涌泉：周期性高流量涌出常温盐水，可驱动潮汐涡轮机 (Tidal Turbine) 进行水力发电！（全周期均值 584.3 kg/周期，喷出温度 25°C，可配 0~5 台地质调谐仪最高 +100% 增产）",
       "wikiUrl": "https://oxygennotincluded.wiki.gg/wiki/Tidal_Spring"
     }
   ],
@@ -10029,7 +10029,7 @@
       "ratePerCycle": 0.667,
       "materialId": "pacu_fillet",
       "relation": "produces",
-      "note": "产帕库鱼片"
+      "note": "产鱼片"
     },
     {
       "id": "e:crt:pacu->shell",
@@ -10063,7 +10063,7 @@
       "ratePerCycle": 0.667,
       "materialId": "pacu_fillet",
       "relation": "produces",
-      "note": "产帕库鱼片"
+      "note": "产鱼片"
     },
     {
       "id": "e:crt:tropical_pacu->shell",
@@ -10113,7 +10113,7 @@
       "ratePerCycle": 0.667,
       "materialId": "pacu_fillet",
       "relation": "produces",
-      "note": "产帕库鱼片"
+      "note": "产鱼片"
     },
     {
       "id": "e:crt:gulp_fish->shell",
@@ -10206,7 +10206,7 @@
       "ratePerCycle": 0.167,
       "materialId": "pacu_fillet",
       "relation": "produces",
-      "note": "产帕库鱼片"
+      "note": "产鱼片"
     },
     {
       "id": "e:polluted_oxygen->crt:puft:0",
@@ -10569,7 +10569,7 @@
       "ratePerCycle": 0.25,
       "materialId": "pacu_fillet",
       "relation": "produces",
-      "note": "产帕库鱼片"
+      "note": "产鱼片"
     },
     {
       "id": "e:crt:merpip->shell",
@@ -11266,7 +11266,7 @@
       "ratePerCycle": 0.667,
       "materialId": "tough_meat",
       "relation": "produces",
-      "note": "产坚韧肉"
+      "note": "产硬肉"
     },
     {
       "id": "e:crt:lumb->shell",
@@ -11300,7 +11300,7 @@
       "ratePerCycle": 0.667,
       "materialId": "tough_meat",
       "relation": "produces",
-      "note": "产坚韧肉"
+      "note": "产硬肉"
     },
     {
       "id": "e:crt:spiny_lumb->shell",
@@ -11342,7 +11342,7 @@
       "ratePerCycle": 0.667,
       "materialId": "tough_meat",
       "relation": "produces",
-      "note": "产坚韧肉"
+      "note": "产硬肉"
     },
     {
       "id": "e:crt:leafy_lumb->shell",
@@ -11376,7 +11376,7 @@
       "ratePerCycle": 0.833,
       "materialId": "pacu_fillet",
       "relation": "produces",
-      "note": "产帕库鱼片"
+      "note": "产鱼片"
     },
     {
       "id": "e:crt:jawbo->shell",
@@ -11419,7 +11419,7 @@
       "ratePerCycle": 0.833,
       "materialId": "tough_meat",
       "relation": "produces",
-      "note": "产坚韧肉"
+      "note": "产硬肉"
     },
     {
       "id": "e:crt:rhex->shell",
@@ -11655,7 +11655,7 @@
       "ratePerCycle": 0.667,
       "materialId": "pacu_fillet",
       "relation": "produces",
-      "note": "产帕库鱼片"
+      "note": "产鱼片"
     },
     {
       "id": "e:crt:blowter->shell",
@@ -11689,7 +11689,7 @@
       "ratePerCycle": 0.667,
       "materialId": "pacu_fillet",
       "relation": "produces",
-      "note": "产帕库鱼片"
+      "note": "产鱼片"
     },
     {
       "id": "e:crt:beakon->shell",
@@ -11732,7 +11732,7 @@
       "ratePerCycle": 0.333,
       "materialId": "pacu_fillet",
       "relation": "produces",
-      "note": "产帕库鱼片"
+      "note": "产鱼片"
     },
     {
       "id": "e:crt:seaquine->shell",
@@ -11791,7 +11791,7 @@
       "ratePerCycle": 0.333,
       "materialId": "pacu_fillet",
       "relation": "produces",
-      "note": "产帕库鱼片"
+      "note": "产鱼片"
     },
     {
       "id": "e:crt:orehull->shell",
@@ -11843,7 +11843,7 @@
       "ratePerCycle": 0.133,
       "materialId": "pacu_fillet",
       "relation": "produces",
-      "note": "产帕库鱼片"
+      "note": "产鱼片"
     },
     {
       "id": "e:crt:glo_squid->shell",
@@ -12982,7 +12982,7 @@
       "ratePerCycle": 2,
       "materialId": "plume_squash_fruit",
       "relation": "grazes",
-      "note": "2 株羽瓜/只"
+      "note": "2 株羽叶果薯/只"
     },
     {
       "id": "ex:plt:plant_plume_squash->crt:regal_bammoth:grazes",
@@ -12991,7 +12991,7 @@
       "ratePerCycle": 2,
       "materialId": "plume_squash_fruit",
       "relation": "grazes",
-      "note": "2 株羽瓜/只"
+      "note": "2 株羽叶果薯/只"
     },
     {
       "id": "ex:plt:plant_pikeapple_bush->crt:flox:grazes",
@@ -13000,7 +13000,7 @@
       "ratePerCycle": 1.25,
       "materialId": "pikeapple",
       "relation": "grazes",
-      "note": "1.25 株长矛果/只"
+      "note": "1.25 株刺壳果灌木/只"
     },
     {
       "id": "ex:plt:plant_bristle_blossom->crt:shatter_flox:grazes",
@@ -13054,7 +13054,7 @@
       "ratePerCycle": 1,
       "materialId": "nori",
       "relation": "grazes",
-      "note": "水底自然种植高塔海带"
+      "note": "水底自然种植塔藻"
     },
     {
       "id": "ex:plt:plant_aquatic_kelp->crt:kelpole:grazes",
@@ -13063,7 +13063,7 @@
       "ratePerCycle": 1,
       "materialId": "nori",
       "relation": "grazes",
-      "note": "啃食高塔海带/海苔"
+      "note": "啃食塔藻/海苔"
     },
     {
       "id": "ex:plt:plant_tublia->crt:glo_squid:grazes",
@@ -13099,7 +13099,7 @@
       "ratePerCycle": 1,
       "materialId": "plant_husk",
       "relation": "grazes",
-      "note": "花蕾孵化拟态虫授粉"
+      "note": "花蕾孵化拟蛾授粉"
     },
     {
       "id": "ex:plt:plant_sweatcorn->crt:mimika:grazes",
@@ -13108,7 +13108,7 @@
       "ratePerCycle": 1,
       "materialId": "sweatcorn",
       "relation": "grazes",
-      "note": "授粉加速汗玉米 +25%"
+      "note": "授粉加速汗甜玉米 +25%"
     },
     {
       "id": "ex:crt:gnit->plt:plant_lura:grazes",
@@ -13117,7 +13117,7 @@
       "ratePerCycle": 1,
       "materialId": "amber",
       "relation": "grazes",
-      "note": "零施肥捕食飞行小动物 (蚊虫/放射蜂/发光虫) 产琥珀"
+      "note": "零施肥捕食飞行小动物 (蚋虱/辐射蜂/发光虫) 产琥珀"
     },
     {
       "id": "ex:mat:resin->mat:isoresin:phase_change",
@@ -13234,7 +13234,7 @@
       "ratePerCycle": 10,
       "materialId": "brackwax",
       "relation": "phase_change",
-      "note": ">82°C 沸腾出 10% 咸蜡"
+      "note": ">82°C 沸腾出 10% 咸乳蜡"
     },
     {
       "id": "ex:mat:plastic->mat:naphtha:phase_change",
@@ -13261,7 +13261,7 @@
       "ratePerCycle": 70,
       "materialId": "steam",
       "relation": "phase_change",
-      "note": ">103.5°C 沸腾淡化+食盐+污染土"
+      "note": ">103.5°C 沸腾淡化+盐+污染土"
     },
     {
       "id": "ex:mat:mud->mat:steam:phase_change",
@@ -13459,7 +13459,7 @@
       "ratePerCycle": 1,
       "materialId": "iron_ore",
       "relation": "grazes",
-      "note": "水下修剪矿壳兽"
+      "note": "水下修剪矿甲龟"
     },
     {
       "id": "ex:bld:aquatic_shearing_station->mat:iron_ore:phase_change",
@@ -13477,7 +13477,7 @@
       "ratePerCycle": 1,
       "materialId": "ovolene",
       "relation": "grazes",
-      "note": "水下挤取海马兽卵素"
+      "note": "水下挤取海马卵浆"
     },
     {
       "id": "ex:crt:glo_squid->bld:aquatic_milking_station:grazes",
@@ -13486,7 +13486,7 @@
       "ratePerCycle": 1,
       "materialId": "squid_ink",
       "relation": "grazes",
-      "note": "水下挤取荧光鱿鱼墨汁"
+      "note": "水下挤取彩斑鱿墨汁"
     },
     {
       "id": "ex:bld:aquatic_milking_station->mat:ovolene:phase_change",
@@ -13495,7 +13495,7 @@
       "ratePerCycle": 60,
       "materialId": "ovolene",
       "relation": "phase_change",
-      "note": "产出卵素原液"
+      "note": "产出卵浆原液"
     },
     {
       "id": "ex:bld:aquatic_milking_station->mat:squid_ink:phase_change",
@@ -13666,7 +13666,7 @@
       "ratePerCycle": 1,
       "materialId": "mushroom",
       "relation": "mutates",
-      "note": "喂烤蘑菇"
+      "note": "喂煎蘑菇"
     },
     {
       "id": "ex:crt:royal_bug->crt:coral_bug:mutates",
@@ -13693,7 +13693,7 @@
       "ratePerCycle": 1,
       "materialId": "meat",
       "relation": "mutates",
-      "note": "喂烤肉"
+      "note": "喂烤肉串"
     },
     {
       "id": "ex:crt:abyss_bug->crt:radiant_bug:mutates",
@@ -13783,7 +13783,7 @@
       "ratePerCycle": 1,
       "materialId": "gold_amalgam",
       "relation": "mutates",
-      "note": "深渊金蜗牛变种"
+      "note": "金螺变种"
     }
   ]
 }

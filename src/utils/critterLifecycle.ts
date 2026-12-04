@@ -263,7 +263,7 @@ export function getIncubationSpeedMultiplier(boost?: IncubationBoostMode): numbe
 
 export function getIncubationBoostLabel(boost?: IncubationBoostMode): string {
   if (boost === 'incubator_lullaby') return '通电孵化器唱摇篮曲 (5×)';
-  if (boost === 'cuddle_pip') return '抱抱树鼠拥抱 (2×)';
+  if (boost === 'cuddle_pip') return '毛绒树鼠拥抱 (2×)';
   return '自然地面/无电孵化 (1×)';
 }
 
@@ -290,18 +290,18 @@ export function getEggModeShortLabel(mode: ResolvedEggOutputMode): string {
     case 'bin_heat_omelette':
       return '箱子失活+加热煎蛋';
     case 'crack_grill_omelette':
-      return '敲蛋机+烤炉煎蛋';
+      return '敲蛋桌+烤炉煎蛋';
   }
 }
 
 export function getSeaquineMilkModeLabel(mode: SeaquineMilkMode): string {
   switch (mode) {
     case 'none':
-      return '不抽卵素 (全繁殖)';
+      return '不抽卵浆 (全繁殖)';
     case 'sustain_milk':
-      return '自持补种+余量抽卵素';
+      return '自持补种+余量抽卵浆';
     case 'full_milk':
-      return '满负荷抽卵素 (0产蛋)';
+      return '满负荷抽卵浆 (0产蛋)';
   }
 }
 
@@ -474,7 +474,7 @@ export function simulateCritterStartupToSteadyState(
     const firstMilk = firstAdult + (eggsPerCritterPerCycleBase > 0 ? 0.75 / eggsPerCritterPerCycleBase : 0);
     return {
       canSimulate: true,
-      reasonIfBlocked: '满负荷抽卵素每次达 75% 繁育度即扣 50%，无法自行产蛋扩繁，需独立种池补种',
+      reasonIfBlocked: '满负荷抽卵浆每次达 75% 繁育度即扣 50%，无法自行产蛋扩繁，需独立种池补种',
       targetCount: safeTarget,
       effectiveIncubationCycles: effIncub,
       babyCycles: lifecycle.babyCycles,
@@ -503,7 +503,7 @@ export function simulateCritterStartupToSteadyState(
           note: `${lifecycle.babyCycles} 周期`,
         },
         {
-          label: '首次抽卵素 (75%→25%)',
+          label: '首次抽卵浆 (75%→25%)',
           startCycle: Number(firstAdult.toFixed(1)),
           endCycle: Number(firstMilk.toFixed(1)),
           note: '满抽不产蛋，需种池补种',
@@ -707,14 +707,14 @@ export function simulateCritterStartupToSteadyState(
   if (targetAdultsReachedCycle !== null && steadyStateCycle !== null) {
     const tailLabel =
       isSeaquine && seaquineMilkMode === 'sustain_milk'
-        ? '满编抽卵素稳态'
+        ? '满编抽卵浆稳态'
         : resolvedEggMode === 'hatch_drown'
           ? '多余蛋孵化淹死延迟'
           : resolvedEggMode === 'hatch_starve'
             ? '多余蛋孵化+饿死延迟'
             : resolvedEggMode === 'bin_heat_omelette'
               ? '箱子10周期失活+加热煎蛋'
-              : '敲蛋机即时出粮';
+              : '敲蛋桌即时出粮';
     stages.push({
       label: tailLabel,
       startCycle: Number(targetAdultsReachedCycle.toFixed(1)),

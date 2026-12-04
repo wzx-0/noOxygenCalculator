@@ -184,7 +184,7 @@ export function computeColonyBalance(
     addProduce('carbon_dioxide', co2PerCycle, `仿生复制人排气 ×${duplicants.bionicCount}`);
     addConsume('power_bank', banksPerCycle, `仿生复制人能耗 ×${duplicants.bionicCount}`);
     addConsume('lubricant', lubePerCycle, `仿生复制人润滑油 ×${duplicants.bionicCount}`);
-    addProduce('gunk', lubePerCycle, `仿生复制人废油泥 ×${duplicants.bionicCount}`);
+    addProduce('gunk', lubePerCycle, `仿生复制人粘渣油 ×${duplicants.bionicCount}`);
   }
 
   // 3. Flydo Robots (only when bionic DLC enabled)
@@ -276,7 +276,7 @@ export function computeColonyBalance(
         const eggTag =
           metrics.eggMode === 'bin_heat_omelette'
             ? `${critter.name}箱子失活生蛋(>71℃自熟煎蛋)`
-            : `${critter.name}敲蛋机生蛋`;
+            : `${critter.name}敲蛋桌生蛋`;
         addProduce('raw_egg', metrics.rawEggKgPerCycle, eggTag);
       }
 
@@ -303,7 +303,7 @@ export function computeColonyBalance(
               rawByproducts.push({
                 materialId: 'ovolene',
                 amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
-                sourceTag: `${critter.name}抽卵素(-50%繁育)`,
+                sourceTag: `${critter.name}抽卵浆(-50%繁育)`,
               });
             }
             continue;

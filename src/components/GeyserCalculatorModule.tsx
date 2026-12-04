@@ -61,10 +61,10 @@ function getDownstreamReference(outputMaterialId: string, overallKgPerCycle: num
     case 'hydrogen':
       return `可全年驱动 ${(overallKgPerCycle / 60).toFixed(2)} 台氢气发电机（约 ${((overallKgPerCycle / 60) * 800).toFixed(0)} W 电力）或液氢火箭燃料`;
     case 'chlorine':
-      return `可供 ${(overallKgPerCycle / 0.5).toFixed(0)} 株释气草（液氯）或大规模盐藤 / 杀菌室 / 吱吱飞鱼`;
+      return `可供 ${(overallKgPerCycle / 0.5).toFixed(0)} 株释气草（液氯）或大规模盐藤 / 杀菌室 / 洁净飞鱼`;
     case 'carbon_dioxide':
     case 'liquid_co2':
-      return `可供 ${(overallKgPerCycle / 20).toFixed(1)} 只熔岩浮油生物产石油，或 ${(overallKgPerCycle / 1.2).toFixed(0)} 株寒霜芦荟产氧石`;
+      return `可供 ${(overallKgPerCycle / 20).toFixed(1)} 只熔岩浮油生物产石油，或 ${(overallKgPerCycle / 1.2).toFixed(0)} 株寒霜气囊芦荟产氧石`;
     case 'crude_oil':
       return `经热裂解塔 1:1 产出 ${overallKgPerCycle.toFixed(0)} kg/周期 石油，可满载 ${(overallKgPerCycle / 1200).toFixed(2)} 台石油发电机`;
     case 'sulfur':
@@ -528,7 +528,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                 <div className="rounded border border-oni-border bg-oni-surface-alt px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-medium text-oni-power whitespace-nowrap">
-                      地热调谐器 (Geotuner)
+                      地质调谐仪 (Geotuner)
                     </span>
                     <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg-deep p-0.5 font-mono">
                       {[0, 1, 2, 3, 4, 5].map((n) => {
@@ -770,7 +770,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                               ? `第1段：${getDownstreamReference(spec.outputMaterialId, metrics.overallKgPerCycle)}`
                               : null,
                             metrics.secondaryOutputKgPerCycle > 0 && metrics.secondaryOutputMaterialId
-                              ? `第2段钻破硫：可供 ${(metrics.secondaryOutputKgPerCycle / 20).toFixed(1)} 株粘胶棕榈/管叶藻 或 ${(metrics.secondaryOutputKgPerCycle / 50).toFixed(1)} 只甜素甲虫`
+                              ? `第2段钻破硫：可供 ${(metrics.secondaryOutputKgPerCycle / 20).toFixed(1)} 株粘胶棕榈/管虫 或 ${(metrics.secondaryOutputKgPerCycle / 50).toFixed(1)} 只甜素甲虫`
                               : null,
                           ]
                             .filter(Boolean)

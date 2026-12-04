@@ -418,7 +418,7 @@ export function computeCustomModuleAnalysis(
             rawByproducts.push({
               materialId: 'ovolene',
               amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
-              sourceTag: `${spec.name}抽卵素`,
+              sourceTag: `${spec.name}抽卵浆`,
             });
           }
           continue;

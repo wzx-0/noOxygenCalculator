@@ -38,7 +38,7 @@ export function getDlcMeta(dlc: DlcId): { short: string; color: string } {
 
 /**
  * Split a raw Chinese name such as:
- * - "海马 / 海马兽 (Seaquine · 挤卵浆产鱼子酱)" -> { cleanName: "海马 / 海马兽", parenPurpose: "挤卵浆产鱼子酱" }
+ * - "海马 (Seaquine · 提取卵浆产鱼子酱)" -> { cleanName: "海马", parenPurpose: "提取卵浆产鱼子酱" }
  * - "米虱木 (Mealwood)" -> { cleanName: "米虱木", parenPurpose: "" }
  * - "乔木树 (培育)" -> { cleanName: "乔木树", parenPurpose: "" }
  * - "海洋钻机 / 深海钻机 (破除深海热气裂缝硫堵塞)" -> { cleanName: "海洋钻机 / 深海钻机", parenPurpose: "破除深海热气裂缝硫堵塞" }
@@ -59,7 +59,7 @@ export function splitEntityNameAndParen(
     return { cleanName, parenPurpose: '' };
   }
 
-  // Strip leading English name (e.g. "Seaquine · 挤卵浆产鱼子酱" -> "挤卵浆产鱼子酱")
+  // Strip leading English name (e.g. "Seaquine · 提取卵浆产鱼子酱" -> "提取卵浆产鱼子酱")
   if (enName) {
     const escaped = enName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const enPrefixRe = new RegExp(`^${escaped}\\s*(?:[·•/\\-–—,:]\\s*)?`, 'i');

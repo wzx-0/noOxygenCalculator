@@ -409,7 +409,7 @@ export default function App() {
     const fresh = createBlankCustomModule(domain, modName);
     fresh.critters = critters;
     fresh.plants = modPlants;
-    fresh.notes = '从「养殖消耗与动植物混养配比」按当前规则（食谱、孵化/失活/敲蛋方式、孵化加速、海马抽卵素及副产物加工）一键生成。';
+    fresh.notes = '从「养殖消耗与动植物混养配比」按当前规则（食谱、孵化/失活/敲蛋方式、孵化加速、海马抽卵浆及副产物加工）一键生成。';
     setCustomModules((prev) => [fresh, ...prev]);
     setActiveCustomModuleId(fresh.id);
     return fresh.name;

@@ -170,7 +170,7 @@ const MIX_QUICK_PRESETS: MixQuickPreset[] = [
   },
   {
     id: 'mix_seal_bonbon',
-    label: '管嘴海豹 ×2 + 糖心树 ×1 (花蜜 1:2 闭环)',
+    label: '栓角海豹 ×2 + 糖心树 ×1 (花蜜 1:2 闭环)',
     dlcRequired: ['base', 'frosty'],
     ranches: [
       {
@@ -589,7 +589,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
               rawByproducts.push({
                 materialId: 'ovolene',
                 amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
-                sourceTag: `${c.name}抽卵素`,
+                sourceTag: `${c.name}抽卵浆`,
               });
             }
             continue;
@@ -904,7 +904,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                 </button>
                 {!showQuickPresets && (
                   <span className="text-[11px] text-oni-text-subtle truncate hidden sm:inline">
-                    海马+巨砗磲 · 喙鱼+星藤壶 · 缓螺等闭环方案
+                    海马+巨钳蚌 · 灯喙鱼+藤壶星 · 缓螺等闭环方案
                   </span>
                 )}
               </div>
@@ -974,7 +974,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
 
                 {ranches.length === 0 ? (
                   <div className="py-8 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded">
-                    尚未添加小动物。从上方列表选择海马兽、喙鱼、树鼠鱼或哈奇开始配比。
+                    尚未添加小动物。从上方列表选择海马、灯喙鱼、树鼠鱼或哈奇开始配比。
                   </div>
                 ) : (
                   <div className="divide-y divide-oni-border">
@@ -1198,7 +1198,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                         { id: 'hatch_drown', label: '孵化淹死产肉' },
                                         { id: 'hatch_starve', label: '孵化饿死产肉' },
                                         { id: 'bin_heat_omelette', label: '箱子失活+加热煎蛋' },
-                                        { id: 'crack_grill_omelette', label: '敲蛋机+烤炉' },
+                                        { id: 'crack_grill_omelette', label: '敲蛋桌+烤炉' },
                                       ] as Array<{ id: ResolvedEggOutputMode; label: string }>
                                     ).map((opt) => {
                                       const active = metrics.eggMode === opt.id;
@@ -1276,7 +1276,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                       >
                                         <option value="natural">自然孵化 1× ({metrics.lifecycle.incubationCycles}c)</option>
                                         <option value="cuddle_pip">
-                                          抱抱树鼠 2× ({(metrics.lifecycle.incubationCycles / 2).toFixed(1)}c)
+                                          毛绒树鼠 2× ({(metrics.lifecycle.incubationCycles / 2).toFixed(1)}c)
                                         </option>
                                         <option value="incubator_lullaby">
                                           摇篮曲孵化器 5× ({(metrics.lifecycle.incubationCycles / 5).toFixed(1)}c)
@@ -1342,7 +1342,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-oni-border">
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     <span className="text-oni-oxygen font-medium shrink-0">
-                                      海马抽卵素规则 (≥75%繁育抽100kg并扣50%)：
+                                      海马抽卵浆规则 (≥75%繁育抽100kg并扣50%)：
                                     </span>
                                     <div className="inline-flex flex-wrap items-center rounded border border-oni-border bg-oni-bg p-0.5 gap-0.5">
                                       {(['none', 'sustain_milk', 'full_milk'] as SeaquineMilkMode[]).map(
@@ -1368,7 +1368,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                     </div>
                                   </div>
                                   <span className="font-mono tabular-nums text-oni-oxygen">
-                                    卵素 +{formatRate(metrics.seaquineOvoleneKgPerCycle, 'ovolene', timeUnit)}
+                                    卵浆 +{formatRate(metrics.seaquineOvoleneKgPerCycle, 'ovolene', timeUnit)}
                                   </span>
                                 </div>
                               )}
@@ -1390,7 +1390,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                     {metrics.startup.steadyStateCycle !== null
                                       ? `单蛋起步稳态：第 ${metrics.startup.steadyStateCycle} 周期`
                                       : metrics.startup.blockedBySeaquineFullMilk
-                                        ? '满负荷抽卵素无法自繁（需种池）'
+                                        ? '满负荷抽卵浆无法自繁（需种池）'
                                         : '当前产蛋率无法自扩繁'}
                                   </span>
                                 </div>
@@ -1884,7 +1884,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                     {metrics.meatKgPerCycle > 0 && (
                                       <span className="text-oni-power">
                                         +{getEggModeShortLabel(metrics.eggMode)}
-                                        ({MATERIAL_MAP[metrics.meatMaterialId]?.name || '生肉'}):{' '}
+                                        ({MATERIAL_MAP[metrics.meatMaterialId]?.name || '肉'}):{' '}
                                         {formatRate(metrics.meatKgPerCycle, metrics.meatMaterialId, timeUnit)}
                                       </span>
                                     )}
@@ -1903,7 +1903,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                     </span>
                                     {metrics.meatKgPerCycle > 0 && (
                                       <span className="text-oni-power">
-                                        +老死补种{MATERIAL_MAP[metrics.meatMaterialId]?.name || '生肉'}:{' '}
+                                        +老死补种{MATERIAL_MAP[metrics.meatMaterialId]?.name || '肉'}:{' '}
                                         {formatRate(metrics.meatKgPerCycle, metrics.meatMaterialId, timeUnit)}
                                       </span>
                                     )}
@@ -1962,7 +1962,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                       type="text"
                       value={plantSearch}
                       onChange={(e) => setPlantSearch(e.target.value)}
-                      placeholder="筛选植物或产物（如 巨砗磲/珍珠）"
+                      placeholder="筛选植物或产物（如 巨钳蚌/珍珠）"
                       className="w-full rounded border border-oni-border bg-oni-bg pl-7 pr-2.5 py-1 text-[11px] text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-bio"
                     />
                   </div>
@@ -1993,7 +1993,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
 
                 {plants.length === 0 ? (
                   <div className="py-8 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded">
-                    尚未添加种植植物。可从上方手动选择（如巨砗磲、星藤壶、高塔海带、管叶藻、糖心树），或直接在上方小动物卡片中点击「一键配齐」自动加入！
+                    尚未添加种植植物。可从上方手动选择（如巨钳蚌、藤壶星、塔藻、管虫、糖心树），或直接在上方小动物卡片中点击「一键配齐」自动加入！
                   </div>
                 ) : (
                   <div className="divide-y divide-oni-border">
@@ -2284,7 +2284,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   )}
                 </div>
                 <div className="rounded-md border border-oni-border bg-oni-surface p-3.5">
-                  <div className="text-[11px] text-oni-text-muted">基础烤肉/蛋可养活</div>
+                  <div className="text-[11px] text-oni-text-muted">基础烤肉串/煎蛋可养活</div>
                   <div className="mt-1 text-xl font-mono font-bold tabular-nums text-oni-power">
                     {forwardSummary.estimatedDuplicantsFed.toFixed(1)}
                     <span className="text-xs font-normal text-oni-text-muted ml-1">人</span>

@@ -38,7 +38,7 @@ export const PLANT_CRITTER_BOOST_OPTIONS: PlantCritterBoostOption[] = [
   },
   {
     id: 'grubgrub',
-    label: '果虫/虫虫磨蹭 (+50%)',
+    label: '甜素甲虫/虫果果虫磨蹭 (+50%)',
     shortLabel: '果虫 +50%',
     bonus: 0.5,
     note: '果虫 (Grubgrub) 磨蹭提供 +50% 生长速度',

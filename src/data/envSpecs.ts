@@ -152,7 +152,7 @@ export const PLANT_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     lightLux: '强光照 (≥10,000 Lux)',
     tileOrSpace: '1×2 液培砖 (液氯)',
     cultivationType: 'symbiotic',
-    specialNote: '需高照度日光/汞吊灯 + 液态氯，专供海牛啃食',
+    specialNote: '需高照度日光/汞吸顶灯 + 液态氯，专供海牛啃食',
   },
   plant_wheezewort: {
     minTempC: -60,
@@ -183,7 +183,7 @@ export const PLANT_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     lightLux: '无要求',
     tileOrSpace: '1×2 土培砖',
     cultivationType: 'symbiotic',
-    specialNote: '需甜素甲虫或虫虫授粉照料，否则退化为细茎虫果',
+    specialNote: '需甜素甲虫或虫果果虫授粉照料，否则退化为细茎虫果',
   },
   plant_spindly_grubfruit: {
     minTempC: 15,
@@ -225,7 +225,7 @@ export const PLANT_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     lightLux: '强光照 (每枝 ≥10,000 Lux 满产花蜜)',
     tileOrSpace: '3×3 (5枝干 · 积雪灌溉)',
     cultivationType: 'domestic',
-    specialNote: '单株 5 枝满照度产 160 kg/周期花蜜，配汞吊灯最省空间',
+    specialNote: '单株 5 枝满照度产 160 kg/周期花蜜，配汞吸顶灯最省空间',
   },
   plant_plume_squash: {
     minTempC: -85,
@@ -275,7 +275,7 @@ export const PLANT_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     lightLux: '无要求',
     tileOrSpace: '1×2 土培砖 (水下)',
     cultivationType: 'domestic',
-    specialNote: '耗 10 kg/周期污染土产 10 kg 海梳藻叶，粉碎榨植物油核心原料',
+    specialNote: '耗 10 kg/周期污染土产 10 kg 海梳蕨叶，粉碎榨植物油核心原料',
   },
   plant_lura: {
     minTempC: 10,
@@ -285,7 +285,7 @@ export const PLANT_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     lightLux: '无要求',
     tileOrSpace: '1×2 倒挂土培砖 (零肥)',
     cultivationType: 'predator',
-    specialNote: '严格零肥零水，直接捕食蚊虫 (Gnit) 等飞行小动物，每 12 周期产 264 kg 琥珀',
+    specialNote: '严格零肥零水，直接捕食蚋虱 (Gnit) 等飞行小动物，每 12 周期产 264 kg 琥珀',
   },
   plant_dewdripper: {
     minTempC: -55,
@@ -293,9 +293,9 @@ export const PLANT_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     medium: '氧气 / 污染氧 / CO₂',
     pressureNote: '>150 g',
     lightLux: '无要求',
-    tileOrSpace: '1×2 倒挂土培砖 (浓盐水冰)',
+    tileOrSpace: '1×2 倒挂土培砖 (浓盐冰)',
     cultivationType: 'domestic',
-    specialNote: '消化羽暴龙排泄的浓盐水冰，稳定分泌咸乳 (Brackene)',
+    specialNote: '消化霸王鹦排泄的浓盐冰，稳定分泌咸乳 (Brackene)',
   },
   plant_megafrond: {
     minTempC: 15,
@@ -334,7 +334,7 @@ export const PLANT_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     lightLux: '无要求',
     tileOrSpace: '1×2 土培砖 (泥土)',
     cultivationType: 'symbiotic',
-    specialNote: '成熟后孵化拟态虫 (Mimika) 为周边作物提供 +25% 授粉加速',
+    specialNote: '成熟后孵化拟蛾 (Mimika) 为周边作物提供 +25% 授粉加速',
   },
 
   // === AQUATIC PLANET PACK U60 (9) ===
@@ -578,7 +578,7 @@ export const CRITTER_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     medium: '极高温 CO₂ (>100°C 诱导变异)',
     tileOrSpace: '12 格/只 (96格=8只)',
     cultivationType: 'domestic',
-    specialNote: '直接排泄石油，省去炼油器 50% 损耗',
+    specialNote: '直接排泄石油，省去原油精炼器 50% 损耗',
   },
   longhair_slickster: {
     minTempC: 20,
@@ -660,7 +660,7 @@ export const CRITTER_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
   coral_bug: {
     minTempC: 10,
     maxTempC: 60,
-    medium: '陆生飞行空间 (喂胡椒面包诱导)',
+    medium: '陆生飞行空间 (喂火椒面包诱导)',
     lightLux: '自发光 1,800 Lux',
     tileOrSpace: '12 格/只',
     cultivationType: 'domestic',
@@ -676,7 +676,7 @@ export const CRITTER_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
   abyss_bug: {
     minTempC: 10,
     maxTempC: 70,
-    medium: '陆生飞行空间 (喂烤肉诱导 · 无光)',
+    medium: '陆生飞行空间 (喂烤肉串诱导 · 无光)',
     lightLux: '暗光隐身',
     tileOrSpace: '12 格/只',
     cultivationType: 'domestic',
@@ -836,7 +836,7 @@ export const CRITTER_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     medium: '偏冷陆生 (捕食小动物或吃肉)',
     tileOrSpace: '16 格/只 (96格=6只)',
     cultivationType: 'predator',
-    specialNote: '产浓盐水冰供露滴藤，修剪羽毛纤维',
+    specialNote: '产浓盐冰供露珠藤，修剪羽毛纤维',
   },
   dartle: {
     minTempC: 15,
@@ -860,7 +860,7 @@ export const CRITTER_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     medium: '湿润陆生飞行 (寿命仅 9 周期)',
     tileOrSpace: '12 格/只 (野生4.5c / 快乐2c产卵)',
     cultivationType: 'symbiotic',
-    specialNote: '诱捕花 (Lura) 首选活体猎物，短周期极速繁殖',
+    specialNote: '露饵花 (Lura) 首选活体猎物，短周期极速繁殖',
   },
   morb: {
     minTempC: 0,
@@ -878,7 +878,7 @@ export const CRITTER_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     medium: '潮湿陆生 / 沙滩两栖',
     tileOrSpace: '12 格/只 (96格=8只)',
     cultivationType: 'domestic',
-    specialNote: '产黏液素 (煮沸得污水+菌泥) 与蜗壳 (磨石灰)',
+    specialNote: '产粘蛋白 (煮沸得污水+菌泥) 与缓螺壳 (磨石灰)',
   },
   glidgo: {
     minTempC: 30,
@@ -909,7 +909,7 @@ export const CRITTER_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     medium: '盐水 / 浓盐水池 (配水生挤奶站)',
     tileOrSpace: '12 格水体/只 (需水生梳理站)',
     cultivationType: 'domestic',
-    specialNote: '吃珍珠挤卵素，分离可得 50% 鱼子酱 + 50% 黏液素',
+    specialNote: '吃珍珠提取卵浆，分离可得 50% 鱼子酱 + 50% 粘蛋白',
   },
   kelpole: {
     minTempC: 10,
@@ -917,12 +917,12 @@ export const CRITTER_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     medium: '藻林水体 (塔藻伴生 · 不产蛋)',
     tileOrSpace: '4 格水体/只 (塔藻共生体)',
     cultivationType: 'symbiotic',
-    specialNote: '与高塔海带伴生，不独立产蛋，维护藻林生态',
+    specialNote: '与塔藻伴生，不独立产蛋，维护藻林生态',
   },
   orehull: {
     minTempC: 10,
     maxTempC: 40,
-    medium: '藻林水体 (配水生梳理站+水生剪毛站)',
+    medium: '藻林水体 (配水生梳理站+水生修剪站)',
     tileOrSpace: '12 格水体/只 (96格=8只)',
     cultivationType: 'domestic',
     specialNote: '吃海苔，水下修剪产铁矿石 + 排污染泥浆',

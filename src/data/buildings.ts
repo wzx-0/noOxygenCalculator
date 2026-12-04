@@ -310,12 +310,12 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 400 },
       { materialId: 'wood', amountKg: 200 },
     ],
-    note: '9:1 配方（90 kg 植物外壳 + 10 kg 树脂 -> 100 kg 胶合板，按 4 批次/周期计），可替代木材用于窑炉、烟熏炉与乙醇蒸馏，受“工坊工具”+25% 提速。',
+    note: '9:1 配方（90 kg 植物外壳 + 10 kg 树液 -> 100 kg 胶合板，按 4 批次/周期计），可替代木材用于窑炉、熏炉与乙醇蒸馏，受“工坊工具”+25% 提速。',
     u60Highlight: '支持工坊工具 +25%',
   },
   {
     id: 'oil_refinery',
-    name: '炼油器',
+    name: '原油精炼器',
     enName: 'Oil Refinery',
     category: 'refining',
     dlc: 'base',
@@ -333,7 +333,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'polymer_press',
-    name: '塑料压机',
+    name: '聚合物压塑器',
     enName: 'Polymer Press',
     category: 'refining',
     dlc: 'base',
@@ -417,7 +417,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'kiln_carbon_gum_wood',
-    name: '窑炉 (胶棕木炼碳)',
+    name: '窑炉 (粘胶木材炼碳)',
     enName: 'Kiln (Refined Carbon - Gumwood)',
     category: 'refining',
     dlc: 'aquatic',
@@ -428,7 +428,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'gum_wood', amountPerCycle: 3000 }],
     outputs: [{ materialId: 'refined_carbon', amountPerCycle: 1500 }],
     construction: [{ materialId: 'sand', amountKg: 400 }],
-    note: '水生 DLC 替代配方：200 kg 胶棕木 -> 100 kg 精炼碳（40s 一批，与常规木材等效），受“锻造工具”+25% 提速。',
+    note: '水生 DLC 替代配方：200 kg 粘胶木材 -> 100 kg 精炼碳（40s 一批，与常规木材等效），受“锻造工具”+25% 提速。',
   },
   {
     id: 'kiln_carbon_peat',
@@ -513,7 +513,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'ethanol_distiller_gum_wood',
-    name: '乙醇蒸馏器 (胶棕木)',
+    name: '乙醇蒸馏器 (粘胶木材)',
     enName: 'Ethanol Distiller (Gumwood)',
     category: 'refining',
     dlc: 'aquatic',
@@ -527,15 +527,15 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'carbon_dioxide', amountPerCycle: 100 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '水生 DLC 替代配方：胶棕木可直接替代木材蒸馏乙醇（1 kg/s -> 500 g/s 乙醇 + 333.3 g/s 污染土 + 166.7 g/s CO2），开辟海岛无乔木乙醇路线！',
+    note: '水生 DLC 替代配方：粘胶木材可直接替代木材蒸馏乙醇（1 kg/s -> 500 g/s 乙醇 + 333.3 g/s 污染土 + 166.7 g/s CO2），开辟海岛无乔木乙醇路线！',
   },
 
   // === FOOD & CULINARY ===
   {
     id: 'electric_grill',
-    name: '电动烤炉 (烤肉)',
+    name: '电动烤炉 (烤肉串)',
     enName: 'Electric Grill',
-    recipeLabel: '烤肉 (生肉 → 4,000 kcal / 2kg)',
+    recipeLabel: '烤肉串 (肉 → 4,000 kcal / 2kg)',
     category: 'food',
     dlc: 'base',
     powerW: 60,
@@ -545,12 +545,12 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'meat', amountPerCycle: 12 }],
     outputs: [{ materialId: 'food_kcal', amountPerCycle: 24000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '2 kg 生肉 -> 4,000 kcal 烤肉，受 U60 “烹饪工具”+25% 提速，支持行内切换煎蛋卷与烤鱼。',
+    note: '2 kg 肉 -> 4,000 kcal 烤肉串，受 U60 “烹饪工具”+25% 提速，支持行内切换煎蛋卷与烤海鲜。',
     u60Highlight: '支持烹饪工具 +25%',
   },
   {
     id: 'gas_range',
-    name: '燃气灶 (海陆大餐)',
+    name: '燃气灶 (海陆双拼)',
     enName: 'Gas Range',
     category: 'food',
     dlc: 'base',
@@ -565,7 +565,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'food_kcal', amountPerCycle: 30000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '合成 +4 品质海陆大餐（6,000 kcal/份），受“烹饪工具”+25% 提速。',
+    note: '合成 +4 品质海陆双拼（6,000 kcal/份），受“烹饪工具”+25% 提速。',
   },
   {
     id: 'aquatic_grooming_station',
@@ -605,7 +605,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'research_reactor',
-    name: '核能研究反应堆',
+    name: '研究性反应堆',
     enName: 'Research Reactor',
     category: 'science_rad',
     dlc: 'spaced_out',
@@ -702,7 +702,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   // === FROSTY PLANET PACK ===
   {
     id: 'wood_heater',
-    name: '木材取暖器',
+    name: '柴火炉',
     enName: 'Wood Heater',
     category: 'utility',
     dlc: 'frosty',
@@ -716,7 +716,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'mercury_ceiling_light',
-    name: '汞吊灯',
+    name: '汞吸顶灯',
     enName: 'Mercury Ceiling Light',
     category: 'utility',
     dlc: 'frosty',
@@ -735,7 +735,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   // === BIONIC BOOSTER PACK ===
   {
     id: 'power_bank_charger',
-    name: '能量块充电站',
+    name: '移动电源充电机',
     enName: 'Power Bank Charger',
     category: 'bionic',
     dlc: 'bionic',
@@ -759,11 +759,11 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'crude_oil', amountPerCycle: 40 }],
     outputs: [{ materialId: 'lubricant', amountPerCycle: 40 }],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '直接向仿生复制人补给原油/植物油/齿轮膏润滑，替代传统如厕并回收废油泥。',
+    note: '直接向仿生复制人补给原油/植物油/齿轮膏润滑，替代传统如厕并回收粘渣油。',
   },
   {
     id: 'gunk_extractor',
-    name: '废油泥裂解回收装置',
+    name: '粘渣油提取器',
     enName: 'Gunk Refiner Loop',
     category: 'bionic',
     dlc: 'bionic',
@@ -777,13 +777,13 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 200 },
       { materialId: 'steel', amountKg: 100 },
     ],
-    note: '将仿生人排出的废油泥（Gunk）加热裂解或提取，50% 回收为石油再供发电或润滑。',
+    note: '将仿生人排出的粘渣油（Gunk）加热裂解或提取，50% 回收为石油再供发电或润滑。',
   },
 
   // === PREHISTORIC PLANET PACK ===
   {
     id: 'peat_burner',
-    name: '泥炭发电机',
+    name: '泥炭燃烧器',
     enName: 'Peat Burner',
     category: 'aquatic_prehistoric',
     dlc: 'prehistoric',
@@ -800,7 +800,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'prehistoric_smoker',
-    name: '史前烟熏炉',
+    name: '熏炉',
     enName: 'Smoker',
     category: 'aquatic_prehistoric',
     dlc: 'prehistoric',
@@ -821,7 +821,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'prehistoric_smoker_plywood',
-    name: '史前烟熏炉 (胶合板燃料)',
+    name: '熏炉 (胶合板燃料)',
     enName: 'Smoker (Plywood Fuel)',
     category: 'aquatic_prehistoric',
     dlc: 'prehistoric',
@@ -838,11 +838,11 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 200 },
       { materialId: 'sand', amountKg: 200 },
     ],
-    note: '替代燃料：可用胶合板 1:1 替代木材驱动烟熏炉（每批 100 kg 燃料），受“烹饪工具”+25% 提速。',
+    note: '替代燃料：可用胶合板 1:1 替代木材驱动熏炉（每批 100 kg 燃料），受“烹饪工具”+25% 提速。',
   },
   {
     id: 'prehistoric_smoker_peat',
-    name: '史前烟熏炉 (泥炭燃料)',
+    name: '熏炉 (泥炭燃料)',
     enName: 'Smoker (Peat Fuel)',
     category: 'aquatic_prehistoric',
     dlc: 'prehistoric',
@@ -1013,7 +1013,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'natural_gas', amountPerCycle: 6 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '39 g/s 污水 + 65 g/s 泥土 + 26 g/s 磷矿 -> 120 g/s 化肥 + 10 g/s 天然气（9 台可养 1 台天然气发电）。',
+    note: '39 g/s 污水 + 65 g/s 泥土 + 26 g/s 磷矿 -> 120 g/s 肥料 + 10 g/s 天然气（9 台可养 1 台天然气发电）。',
   },
   {
     id: 'wood_burner',
@@ -1027,7 +1027,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'wood', amountPerCycle: 720 }],
     outputs: [{ materialId: 'carbon_dioxide', amountPerCycle: 102 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '1.2 kg/s 木材 -> 300 W 电力 + 170 g/s CO2，支持行内切换胶合板或胶棕木燃料。',
+    note: '1.2 kg/s 木材 -> 300 W 电力 + 170 g/s CO2，支持行内切换胶合板或粘胶木材燃料。',
   },
   {
     id: 'wood_burner_plywood',
@@ -1045,7 +1045,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'wood_burner_gum_wood',
-    name: '木材燃烧器 (胶棕木)',
+    name: '木材燃烧器 (粘胶木材)',
     enName: 'Wood Burner (Gumwood)',
     category: 'power',
     dlc: 'aquatic',
@@ -1055,7 +1055,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'gum_wood', amountPerCycle: 720 }],
     outputs: [{ materialId: 'carbon_dioxide', amountPerCycle: 102 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '水生 DLC 替代燃料：1.2 kg/s 胶棕木 -> 300 W 电力 + 170 g/s CO2，消化多余胶棕木。',
+    note: '水生 DLC 替代燃料：1.2 kg/s 粘胶木材 -> 300 W 电力 + 170 g/s CO2，消化多余粘胶木材。',
   },
   {
     id: 'kiln_ceramic',
@@ -1113,7 +1113,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'oxylite_refinery',
-    name: '氧石精炼厂',
+    name: '氧石精炼炉',
     enName: 'Oxylite Refinery',
     category: 'oxygen',
     dlc: 'base',
@@ -1150,7 +1150,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'experiment_52b',
-    name: '实验体 52B (树脂树)',
+    name: '实验体 52B (树液树)',
     enName: 'Experiment 52B',
     category: 'ranching_farm',
     dlc: 'spaced_out',
@@ -1160,11 +1160,11 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'food_kcal', amountPerCycle: 20000 }],
     outputs: [{ materialId: 'resin', amountPerCycle: 100 }],
     construction: [],
-    note: '每消耗 200 kcal 食物分泌 1 kg 液态树脂；加热 >125°C 得 25% 异构树脂，或在 U60 胶合板压机压制胶合板。',
+    note: '每消耗 200 kcal 食物分泌 1 kg 树液；加热 >125°C 得 25% 异构树液，或在 U60 胶合板压机压制胶合板。',
   },
   {
     id: 'polymer_press_nectar',
-    name: '塑料压机 (花蜜配方)',
+    name: '聚合物压塑器 (花蜜配方)',
     enName: 'Polymer Press (Nectar)',
     category: 'refining',
     dlc: 'frosty',
@@ -1183,7 +1183,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'polymer_press_resin',
-    name: '塑料压机 (树脂配方)',
+    name: '聚合物压塑器 (树液配方)',
     enName: 'Polymer Press (Resin)',
     category: 'refining',
     dlc: 'prehistoric',
@@ -1198,7 +1198,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'carbon_dioxide', amountPerCycle: 5 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '史前行星包官方配方：833.33 g/s 液态树脂（来自琥珀高温热解/植物粉碎或实验体 52B）-> 500 g/s 塑料 + 8.33 g/s 蒸汽 + 8.33 g/s CO2，无需石油井直出塑料，受 U60 “工坊工具”+25% 提速。',
+    note: '史前行星包官方配方：833.33 g/s 树液（来自琥珀高温热解/植物粉碎或实验体 52B）-> 500 g/s 塑料 + 8.33 g/s 蒸汽 + 8.33 g/s CO2，无需石油井直出塑料，受 U60 “工坊工具”+25% 提速。',
   },
 
   // === METALLURGY, ORE SMELTING, CRUSHING & ENDGAME FORGING ===
@@ -1245,7 +1245,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'gold_amalgam', amountPerCycle: 1500 }],
     outputs: [{ materialId: 'gold', amountPerCycle: 1500 }],
     construction: [{ materialId: 'refined_metal', amountKg: 800 }],
-    note: '100% 无损精炼金汞齐得精炼金，供氧石精炼厂、漂白石料斗与分子熔炉使用。',
+    note: '100% 无损精炼金汞齐得精炼金，供氧石精炼炉、漂白石料斗与分子熔炉使用。',
   },
   {
     id: 'metal_refinery_aluminum',
@@ -1341,11 +1341,11 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'sand', amountPerCycle: 750 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '寒霜行星核心矿石处理：将朱砂矿 50% 提取为液态汞（供汞吊灯）+ 50% 沙子。',
+    note: '寒霜行星核心矿石处理：将朱砂矿 50% 提取为液态汞（供汞吸顶灯）+ 50% 沙子。',
   },
   {
     id: 'uranium_centrifuge',
-    name: '铀离心机',
+    name: '铀素离心机',
     enName: 'Uranium Centrifuge',
     category: 'science_rad',
     dlc: 'spaced_out',
@@ -1399,7 +1399,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'compost',
-    name: '堆肥',
+    name: '堆肥堆',
     enName: 'Compost',
     category: 'refining',
     dlc: 'base',
@@ -1452,7 +1452,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 800 },
       { materialId: 'plastic', amountKg: 400 },
     ],
-    note: '15 kg 异构树脂 + 80 kg 深渊晶石 + 1 芦苇纤维 -> 100 kg 终极隔热质（史前 DLC 亦可用羽纤维 1:1 替代）。',
+    note: '15 kg 异构树液 + 80 kg 深渊晶石 + 1 芦苇纤维 -> 100 kg 终极隔热质（史前 DLC 亦可用羽纤维 1:1 替代）。',
   },
   {
     id: 'molecular_forge_insulation_feather',
@@ -1474,7 +1474,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 800 },
       { materialId: 'plastic', amountKg: 400 },
     ],
-    note: '史前 DLC 官方替代配方：用羽暴龙羽纤维 1:1 替代芦苇纤维合成顶级隔热质（15 kg 异构树脂 + 80 kg 深渊晶石 + 1 羽纤维 -> 100 kg）。',
+    note: '史前 DLC 官方替代配方：用霸王鹦羽纤维 1:1 替代芦苇纤维合成顶级隔热质（15 kg 异构树液 + 80 kg 深渊晶石 + 1 羽纤维 -> 100 kg）。',
   },
 
   // === COMPLETE WIKI ADDITIONS: EMULSIFIER, PULVERIZER, SOUR GAS, MOLTS, SPACE FORGING & COOKING ===
@@ -1584,7 +1584,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'brackene', amountPerCycle: 150 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '无需释气海牛即可用雪地小麦/小吃豆 + 清水稳定榨取咸乳 (Brackene)。',
+    note: '无需释气海牛即可用冰霜小麦/小吃豆 + 清水稳定榨取咸乳 (Brackene)。',
   },
   {
     id: 'plant_pulverizer_phyto',
@@ -1602,7 +1602,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'phyto_oil', amountPerCycle: 600 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '10 kg 海梳藻叶 + 30 kg 水 -> 40 kg 植物油（1:3->4 质量守恒），供乳化器制作生物柴油与仿生润滑油或热解产藻！',
+    note: '10 kg 海梳蕨叶 + 30 kg 水 -> 40 kg 植物油（1:3->4 质量守恒），供乳化器制作生物柴油与仿生润滑油或热解产藻！',
   },
   {
     id: 'plant_pulverizer_phyto_slime',
@@ -1624,7 +1624,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'brackwax_boiler',
-    name: '咸乳加热相变煮沸 (>82°C 提咸蜡)',
+    name: '咸乳加热相变煮沸 (>82°C 提咸乳蜡)',
     enName: 'Brackene Boiler (Brackwax)',
     category: 'thermal_phase',
     dlc: 'base',
@@ -1637,11 +1637,11 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'brackwax', amountPerCycle: 100 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '将咸乳加热至 >82°C 沸腾分离为 90% 浓盐水 + 10% 咸蜡（制造塑钢的核心原料）。',
+    note: '将咸乳加热至 >82°C 沸腾分离为 90% 浓盐水 + 10% 咸乳蜡（制造塑钢的核心原料）。',
   },
   {
     id: 'polymer_press_brackwax',
-    name: '塑料压机 (咸蜡配方)',
+    name: '聚合物压塑器 (咸乳蜡配方)',
     enName: 'Polymer Press (Brackwax)',
     category: 'refining',
     dlc: 'base',
@@ -1652,7 +1652,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'brackwax', amountPerCycle: 300 }],
     outputs: [{ materialId: 'plastic', amountPerCycle: 300 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '将咸乳副产的咸蜡 1:1 压制为塑料，开辟无石油塑料支线。',
+    note: '将咸乳副产的咸乳蜡 1:1 压制为塑料，开辟无石油塑料支线。',
   },
   {
     id: 'emulsifier_biodiesel',
@@ -1670,7 +1670,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'biodiesel', amountPerCycle: 600 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '将动物油脂与乙醇乳化合成为生物柴油，连接寒霜管嘴海豹与生物柴油引擎。',
+    note: '将动物油脂与乙醇乳化合成为生物柴油，连接寒霜栓角海豹与生物柴油引擎。',
   },
   {
     id: 'emulsifier_biodiesel_phyto',
@@ -1688,7 +1688,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'biodiesel', amountPerCycle: 600 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '160 kg 植物润滑油 + 40 kg 漂白石 -> 200 kg 生物柴油（4:1 质量守恒），打通海梳藻/菌泥到生物柴油发电主线！',
+    note: '160 kg 植物润滑油 + 40 kg 漂白石 -> 200 kg 生物柴油（4:1 质量守恒），打通海梳蕨/菌泥到生物柴油发电主线！',
   },
   {
     id: 'emulsifier_lubricant',
@@ -1707,7 +1707,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'emulsifier_amber_resin',
-    name: '植物粉碎机 (琥珀分离树脂)',
+    name: '植物粉碎机 (琥珀分离树液)',
     enName: 'Plant Pulverizer (Amber to Resin)',
     category: 'aquatic_prehistoric',
     dlc: 'prehistoric',
@@ -1722,7 +1722,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'sand', amountPerCycle: 75 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '植物粉碎机按 50% 树脂 + 25% 化石 + 25% 沙子分离琥珀；若直接加热至 >98°C 高温相变可得 80% 树脂 + 20% 化石！',
+    note: '植物粉碎机按 50% 树液 + 25% 化石 + 25% 沙子分离琥珀；若直接加热至 >98°C 高温相变可得 80% 树液 + 20% 化石！',
   },
   {
     id: 'molecular_forge_fullerene',
@@ -1787,7 +1787,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 800 },
       { materialId: 'plastic', amountKg: 400 },
     ],
-    note: '35 kg 异构树脂 + 65 kg 石油 -> 100 kg 黏性凝胶，双格真空水门终极材料。',
+    note: '35 kg 异构树液 + 65 kg 石油 -> 100 kg 黏性凝胶，双格真空水门终极材料。',
   },
   {
     id: 'molecular_forge_plastium',
@@ -1809,7 +1809,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 800 },
       { materialId: 'plastic', amountKg: 400 },
     ],
-    note: '75 kg 塑料 + 25 kg 咸蜡 -> 100 kg 塑钢（熔点高达 1,826°C 的耐高温高分子材料）。',
+    note: '75 kg 塑料 + 25 kg 咸乳蜡 -> 100 kg 塑钢（熔点高达 1,826°C 的耐高温高分子材料）。',
   },
   {
     id: 'metal_refinery_nickel',
@@ -1857,7 +1857,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'pokeshell_molt', amountPerCycle: 150 }],
     outputs: [{ materialId: 'lime', amountPerCycle: 150 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '将抛壳蟹与净壳蟹蜕壳 1:1 粉碎为炼钢石灰。',
+    note: '将抛壳蟹与沙泥蟹蜕壳 1:1 粉碎为炼钢石灰。',
   },
   {
     id: 'rock_crusher_oakshell',
@@ -1924,7 +1924,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'microbe_musher_berry_sludge',
-    name: '食物压制器 (永不腐败浆果污泥)',
+    name: '食物压制器 (永不腐败浆果糕)',
     enName: 'Microbe Musher (Berry Sludge)',
     category: 'food',
     dlc: 'base',
@@ -1938,11 +1938,11 @@ export const BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'food_kcal', amountPerCycle: 40000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '1 份毛刺浆果 + 5 份雪地小麦谷粒 -> 4,000 kcal (+3 品质) 永不腐败火箭神粮！',
+    note: '1 份毛刺浆果 + 5 份冰霜麦粒 -> 4,000 kcal (+3 品质) 永不腐败火箭神粮！',
   },
   {
     id: 'microbe_musher_pemmican',
-    name: '食物压制器 (永不腐败干粮)',
+    name: '食物压制器 (永不腐败干肉饼)',
     enName: 'Microbe Musher (Pemmican)',
     category: 'food',
     dlc: 'frosty',
@@ -1956,7 +1956,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'food_kcal', amountPerCycle: 26000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '寒霜配方（与食谱口径统一）：1 kg 生肉 + 1 kg 动物油脂 -> 2,600 kcal 永不腐败干粮（按 10 批/周期计 26,000 kcal）。',
+    note: '寒霜配方（与食谱口径统一）：1 kg 肉 + 1 kg 动物油脂 -> 2,600 kcal 永不腐败干肉饼（按 10 批/周期计 26,000 kcal）。',
   },
   {
     id: 'gas_range_frost_burger',
@@ -1980,7 +1980,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'gas_range_pepper_bread',
-    name: '燃气灶 (胡椒面包 +5)',
+    name: '燃气灶 (火椒面包 +5)',
     enName: 'Gas Range (Pepper Bread)',
     category: 'food',
     dlc: 'base',
@@ -1995,7 +1995,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [{ materialId: 'food_kcal', amountPerCycle: 20000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '纯素食高士气 (+5) 料理，10 份雪地小麦 + 1 份火椒粒 -> 4,000 kcal。',
+    note: '纯素食高士气 (+5) 料理，10 份冰霜麦粒 + 1 份火椒粒 -> 4,000 kcal。',
   },
 
   // ======================== THERMAL PHASE-CHANGE / BOILING / CRACKING PROCESSES ========================
@@ -2031,7 +2031,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'salt', amountPerCycle: 300 },
     ],
     construction: [{ materialId: 'steel', amountKg: 400 }],
-    note: '热力相变淡化：浓盐水升温至 >102.7°C 沸腾为 70% 蒸汽 + 30% 盐，适合配液冷机废热或 5 调谐盐泥泉自动产盐+清水。',
+    note: '热力相变淡化：浓盐水升温至 >102.7°C 沸腾为 70% 蒸汽 + 30% 盐，适合配液温调节器废热或 5 调谐盐泥泉自动产盐+清水。',
   },
   {
     id: 'pwater_boiler',
@@ -2082,7 +2082,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 800 },
       { materialId: 'diamond', amountKg: 400 },
     ],
-    note: '分步石油裂解：将石油/原油用岩浆或导热质液冷机加热至 >538.9°C，1:1 汽化裂解为高硫天然气。',
+    note: '分步石油裂解：将石油/原油用岩浆或导热质液温调节器加热至 >538.9°C，1:1 汽化裂解为高硫天然气。',
   },
   {
     id: 'sour_gas_condenser',
@@ -2102,7 +2102,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 1200 },
       { materialId: 'super_coolant', amountKg: 400 },
     ],
-    note: '深冷相变裂变：高硫气冷却至 -164.5°C 析出 67% 液态甲烷（回温成天然气）+ 33% 固体硫，配合 1 台超冷液冷机可驱动十余台天然气发电机！',
+    note: '深冷相变裂变：高硫气冷却至 -164.5°C 析出 67% 液态甲烷（回温成天然气）+ 33% 固体硫，配合 1 台超冷液温调节器可驱动十余台天然气发电机！',
   },
   {
     id: 'plastic_naphtha_melter',
@@ -2120,7 +2120,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'amber_thermal_melter',
-    name: '琥珀高温热解分离树脂 (>98°C 相变)',
+    name: '琥珀高温热解分离树液 (>98°C 相变)',
     enName: 'Amber Thermal Melter',
     category: 'thermal_phase',
     dlc: 'prehistoric',
@@ -2133,7 +2133,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'fossil', amountPerCycle: 100 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '史前行星包官方相变：琥珀在 95°C（触发点 >98°C）直接热解为 80% 液态树脂 + 20% 化石（质量 100% 守恒），树脂收率远高于植物粉碎机（50%）；控温在 100~124°C 可直接液泵输出树脂供塑料压机或胶合板压机。',
+    note: '史前行星包官方相变：琥珀在 95°C（触发点 >98°C）直接热解为 80% 树液 + 20% 化石（质量 100% 守恒），树液收率远高于植物粉碎机（50%）；控温在 100~124°C 可直接液泵输出树液供聚合物压塑器或胶合板压机。',
   },
   {
     id: 'peat_coal_cooker',
@@ -2192,11 +2192,11 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'latex', amountPerCycle: 300 }],
     outputs: [{ materialId: 'plastic', amountPerCycle: 300 }],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '水生 DLC 相变：胶棕木榨取的乳胶加热至 >140°C 直接 1:1 固化为塑料，无需石油井与塑料压机即可量产塑料！',
+    note: '水生 DLC 相变：粘胶木材榨取的胶乳加热至 >140°C 直接 1:1 固化为塑料，无需石油井与聚合物压塑器即可量产塑料！',
   },
   {
     id: 'resin_isoresin_boiler',
-    name: '树脂加热沸腾提纯异构树脂 (>125°C)',
+    name: '树液加热沸腾提纯异构树液 (>125°C)',
     enName: 'Resin Thermal Boiler',
     category: 'thermal_phase',
     dlc: 'spaced_out',
@@ -2209,7 +2209,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steam', amountPerCycle: 300 },
     ],
     construction: [{ materialId: 'steel', amountKg: 400 }],
-    note: '实验体 52B 或史前琥珀产出的液态树脂加热至 >125°C（触发点 >128°C）沸腾，精确产出 25% 异构树脂（分子熔炉制隔热质/黏性凝胶）+ 75% 蒸汽。',
+    note: '实验体 52B 或史前琥珀产出的树液加热至 >125°C（触发点 >128°C）沸腾，精确产出 25% 异构树液（分子熔炉制隔热质/黏性凝胶）+ 75% 蒸汽。',
   },
   {
     id: 'coal_carbon_cooker',
@@ -2237,7 +2237,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'dirt', amountPerCycle: 600 }],
     outputs: [{ materialId: 'sand', amountPerCycle: 600 }],
     construction: [{ materialId: 'steel', amountKg: 400 }],
-    note: '泥土加热至 >326.9°C（或藻类/菌泥/化肥高温相变）1:1 转化为沙子，永动净水/除臭滤料来源。',
+    note: '泥土加热至 >326.9°C（或藻类/菌泥/肥料高温相变）1:1 转化为沙子，永动净水/除臭滤料来源。',
   },
   {
     id: 'slime_dirt_cooker',
@@ -2330,11 +2330,11 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [],
     outputs: [],
     construction: [{ materialId: 'refined_metal', amountKg: 50 }],
-    note: '分离 1 kg/s 管道气体（120 W）；在高压/高流量管道中可用“气体元素传感器 + 10 W 气体关断阀”或无电机械滤器大幅省电。',
+    note: '分离 1 kg/s 管道气体（120 W）；在高压/高流量管道中可用“气体元素传感器 + 10 W 气体截断阀”或无电机械滤器大幅省电。',
   },
   {
     id: 'gas_shutoff',
-    name: '气体关断阀 (低功耗筛选)',
+    name: '气体截断阀 (低功耗筛选)',
     enName: 'Gas Shutoff',
     category: 'logistics',
     dlc: 'base',
@@ -2397,7 +2397,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'liquid_pump',
-    name: '液泵 / 水泵',
+    name: '液泵',
     enName: 'Liquid Pump',
     category: 'logistics',
     dlc: 'base',
@@ -2418,7 +2418,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'mini_liquid_pump',
-    name: '小型液泵 / 小水泵',
+    name: '小型液泵',
     enName: 'Mini Liquid Pump',
     category: 'logistics',
     dlc: 'base',
@@ -2456,11 +2456,11 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [],
     outputs: [],
     construction: [{ materialId: 'refined_metal', amountKg: 50 }],
-    note: '分离 10 kg/s 混合液体管道（120 W）；可用“液体元素传感器 + 10 W 液体关断阀”替代降耗。',
+    note: '分离 10 kg/s 混合液体管道（120 W）；可用“液体元素传感器 + 10 W 液体截断阀”替代降耗。',
   },
   {
     id: 'liquid_shutoff',
-    name: '液体关断阀 (低功耗筛选)',
+    name: '液体截断阀 (低功耗筛选)',
     enName: 'Liquid Shutoff',
     category: 'logistics',
     dlc: 'base',
@@ -2498,11 +2498,11 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [],
     outputs: [],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '零耗电缓存 5,000 kg 液体，极大平滑液冷机冷却液温度波动与水泉休眠期。',
+    note: '零耗电缓存 5,000 kg 液体，极大平滑液温调节器冷却液温度波动与水泉休眠期。',
   },
   {
     id: 'bottle_drainer',
-    name: '瓶子排空器 / 倒水口',
+    name: '液桶排倒器',
     enName: 'Bottle Emptier',
     category: 'logistics',
     dlc: 'base',
@@ -2544,7 +2544,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'conveyor_loader',
-    name: '运输装载器 / 固体运载器',
+    name: '运输装载器',
     enName: 'Conveyor Loader',
     category: 'logistics',
     dlc: 'base',
@@ -2607,7 +2607,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'conveyor_shutoff',
-    name: '运输轨道关断阀 (低功耗分拣)',
+    name: '轨道截断器 (低功耗分拣)',
     enName: 'Conveyor Shutoff',
     category: 'logistics',
     dlc: 'base',
@@ -2628,7 +2628,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'conveyor_chute',
-    name: '运输轨道滑槽',
+    name: '轨道滑槽',
     enName: 'Conveyor Chute',
     category: 'logistics',
     dlc: 'base',
@@ -2670,7 +2670,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'thermo_aquatuner',
-    name: '液冷机 (模块配套制冷)',
+    name: '液温调节器 (模块配套制冷)',
     enName: 'Thermo Aquatuner',
     category: 'utility',
     dlc: 'base',
@@ -2691,7 +2691,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'thermo_regulator',
-    name: '气体调节器 (深冷制冷)',
+    name: '气温调节器 (深冷制冷)',
     enName: 'Thermo Regulator',
     category: 'utility',
     dlc: 'base',
@@ -2792,7 +2792,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'power_transformer',
-    name: '大型电力变压器',
+    name: '大型变压器',
     enName: 'Large Power Transformer',
     category: 'utility',
     dlc: 'base',
@@ -2868,7 +2868,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'ovolene_processor',
-    name: '咸乳蜡分离器 (卵浆制粘蛋白+鱼子酱)',
+    name: '提炼器 (卵浆制粘蛋白+鱼子酱)',
     enName: 'Brackwax Separator (FishMilk -> Mucus + Caviar)',
     category: 'aquatic_prehistoric',
     dlc: 'aquatic',
@@ -2940,7 +2940,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'aquatic_shearing_station',
-    name: '水生剪毛站 (修剪矿壳兽铁矿)',
+    name: '水生修剪站 (修剪矿甲龟铁矿)',
     enName: 'Aquatic Shearing Station',
     category: 'ranching_farm',
     dlc: 'aquatic',
@@ -2951,7 +2951,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       medium: 'control',
       role: 'ranch_util',
       typicalDutyRange: [10, 35],
-      capacityLabel: '水下修剪矿壳兽 (间歇 120 W)',
+      capacityLabel: '水下修剪矿甲龟 (间歇 120 W)',
     },
     inputs: [],
     outputs: [],
@@ -2959,11 +2959,11 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 200 },
       { materialId: 'rubber', amountKg: 50 },
     ],
-    note: '水下修剪站：修剪矿壳兽 (Orehull) 稳定获取可再生铁矿石，平时待机 0 W，剪毛瞬间耗电 120 W。',
+    note: '水生修剪站：修剪矿甲龟 (Orehull) 稳定获取可再生铁矿石，平时待机 0 W，修剪瞬间耗电 120 W。',
   },
   {
     id: 'aquatic_milking_station',
-    name: '水生挤奶站 (挤卵素与鱿鱼墨汁)',
+    name: '水生挤奶站 (提取卵浆与鱿鱼墨汁)',
     enName: 'Aquatic Milking Station',
     category: 'ranching_farm',
     dlc: 'aquatic',
@@ -2974,7 +2974,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       medium: 'control',
       role: 'ranch_util',
       typicalDutyRange: [100, 100],
-      capacityLabel: '零耗电水下挤取卵素/墨汁',
+      capacityLabel: '零耗电水下挤取卵浆/墨汁',
     },
     inputs: [],
     outputs: [],
@@ -2982,11 +2982,11 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 200 },
       { materialId: 'rubber', amountKg: 50 },
     ],
-    note: '水下零耗电挤奶设施，专用于挤取海马兽 (Seaquine) 卵素与荧光鱿鱼 (Glo Squid) 鱿鱼墨汁。',
+    note: '水下零耗电挤奶设施，专用于挤取海马 (Seaquine) 卵浆与彩斑鱿 (Glo Squid) 鱿鱼墨汁。',
   },
   {
     id: 'rock_crusher_slogo',
-    name: '碎石机 (蜗壳磨石灰)',
+    name: '碎石机 (缓螺壳磨石灰)',
     enName: 'Rock Crusher (Slogo Shell)',
     category: 'refining',
     dlc: 'aquatic',
@@ -2997,11 +2997,11 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'slogo_shell', amountPerCycle: 150 }],
     outputs: [{ materialId: 'lime', amountPerCycle: 150 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '将黏液蜗牛蜕下的蜗壳 1:1 粉碎为炼钢石灰，受工坊工具 +25% 提速。',
+    note: '将缓螺蜕下的缓螺壳 1:1 粉碎为炼钢石灰，受工坊工具 +25% 提速。',
   },
   {
     id: 'rock_crusher_glidgo',
-    name: '碎石机 (金蜗壳磨金汞齐)',
+    name: '碎石机 (金螺壳磨金汞齐)',
     enName: 'Rock Crusher (Glidgo Shell)',
     category: 'refining',
     dlc: 'aquatic',
@@ -3012,11 +3012,11 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'glidgo_shell', amountPerCycle: 150 }],
     outputs: [{ materialId: 'gold_amalgam', amountPerCycle: 150 }],
     construction: [{ materialId: 'refined_metal', amountKg: 400 }],
-    note: '将深渊金蜗牛 (Glidgo) 蜕壳粉碎再生金汞齐，水生星金矿无限循环！',
+    note: '将金螺 (Glidgo) 蜕壳粉碎再生金汞齐，水生星金矿无限循环！',
   },
   {
     id: 'mucin_boiler',
-    name: '黏液素加热相变煮沸 (>100°C)',
+    name: '粘蛋白加热相变煮沸 (>100°C)',
     enName: 'Mucin Thermal Boiler',
     category: 'thermal_phase',
     dlc: 'aquatic',
@@ -3029,7 +3029,7 @@ export const BUILDINGS: BuildingRecipe[] = [
       { materialId: 'slime', amountPerCycle: 180 },
     ],
     construction: [{ materialId: 'steel', amountKg: 400 }],
-    note: '水生热力相变：将黏液蜗牛分泌的黏液素加热沸腾，分解为 70% 污染水 + 30% 菌泥（进而蒸馏藻类或烤泥土）！',
+    note: '水生热力相变：将缓螺分泌的粘蛋白加热沸腾，分解为 70% 污染水 + 30% 菌泥（进而蒸馏藻类或烤泥土）！',
   },
   {
     id: 'polluted_brine_boiler',
@@ -3174,7 +3174,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'egg_cracker',
-    name: '敲蛋器',
+    name: '敲蛋桌',
     enName: 'Egg Cracker',
     category: 'food',
     dlc: 'base',
@@ -3209,9 +3209,9 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'electric_grill_seafood',
-    name: '电动烤炉 (烤鱼)',
+    name: '电动烤炉 (烤海鲜)',
     enName: 'Electric Grill (Cooked Seafood)',
-    recipeLabel: '烤鱼 (帕库鱼片 → 1,600 kcal / kg)',
+    recipeLabel: '烤海鲜 (鱼片 → 1,600 kcal / kg)',
     category: 'food',
     dlc: 'base',
     powerW: 60,
@@ -3221,12 +3221,12 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'pacu_fillet', amountPerCycle: 12 }],
     outputs: [{ materialId: 'food_kcal', amountPerCycle: 19200 }],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '1 kg 帕库鱼片 -> 1,600 kcal 烤鱼（+3 士气），满载 50 s/份（12 kg/周期 -> 19,200 kcal/周期）。',
+    note: '1 kg 鱼片 -> 1,600 kcal 烤海鲜（+3 士气），满载 50 s/份（12 kg/周期 -> 19,200 kcal/周期）。',
     u60Highlight: '支持烹饪工具 +25%',
   },
   {
     id: 'dehydrator',
-    name: '食物脱水机',
+    name: '脱水机',
     enName: 'Dehydrator',
     category: 'food',
     dlc: 'base',
@@ -3246,7 +3246,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'rehydrator',
-    name: '食物充水机',
+    name: '充水机',
     enName: 'Rehydrator',
     category: 'food',
     dlc: 'base',
@@ -3344,7 +3344,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     id: 'apothecary_medical_pack',
     name: '配药桌 (医疗包)',
     enName: 'Apothecary (Medical Pack)',
-    recipeLabel: '医疗包 (芳香百合 1 + 磷矿 1kg)',
+    recipeLabel: '医疗包 (香脂百合花 1 + 磷矿 1kg)',
     category: 'utility',
     dlc: 'base',
     powerW: 240,
@@ -3356,7 +3356,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     ],
     outputs: [],
     construction: [{ materialId: 'copper_ore', amountKg: 400 }],
-    note: '按240W · +0.75 kDTU/s：1 单位芳香百合 + 1 kg 磷矿合成医疗包（用于病床治愈粘液肺）。',
+    note: '按240W · +0.75 kDTU/s：1 单位香脂百合花 + 1 kg 磷矿合成医疗包（用于病床治愈粘液肺）。',
   },
   {
     id: 'apothecary_rad_pill',
@@ -3392,7 +3392,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'ice_liquefier',
-    name: '融冰器',
+    name: '融冰壶',
     enName: 'Ice Liquefier',
     category: 'thermal_phase',
     dlc: 'frosty',
@@ -3559,7 +3559,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'geotuner',
-    name: '地热调谐器',
+    name: '地质调谐仪',
     enName: 'Geotuner',
     category: 'science_rad',
     dlc: 'base',
@@ -3588,7 +3588,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'virtual_planetarium',
-    name: '虚拟天文馆',
+    name: '虚拟天象仪',
     enName: 'Virtual Planetarium',
     category: 'science_rad',
     dlc: 'base',
@@ -3606,7 +3606,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'data_miner',
-    name: '数据挖掘机',
+    name: '数据挖掘仪',
     enName: 'Data Miner',
     category: 'bionic',
     dlc: 'bionic',
@@ -3661,11 +3661,11 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'feather_fiber', amountPerCycle: 4 }],
     outputs: [],
     construction: [{ materialId: 'copper_ore', amountKg: 400 }],
-    note: '史前 DLC 替代配方（240 W · +0.75 kDTU/s）：用羽暴龙羽纤维 1:1 替代芦苇纤维织造服装。',
+    note: '史前 DLC 替代配方（240 W · +0.75 kDTU/s）：用霸王鹦羽纤维 1:1 替代芦苇纤维织造服装。',
   },
   {
     id: 'exosuit_forge_atmo',
-    name: '气压服锻造台 (气压服)',
+    name: '太空服锻造台 (气压服)',
     enName: 'Exosuit Forge (Atmo Suit)',
     recipeLabel: '气压服 (精炼铜 300kg + 芦苇纤维 2)',
     category: 'utility',
@@ -3683,7 +3683,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'exosuit_forge_atmo_feather',
-    name: '气压服锻造台 (气压服 · 羽纤维)',
+    name: '太空服锻造台 (气压服 · 羽纤维)',
     enName: 'Exosuit Forge (Atmo Suit - Feather)',
     recipeLabel: '气压服 (精炼金属 300kg + 羽纤维 2)',
     category: 'utility',
@@ -3701,7 +3701,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'exosuit_forge_lead',
-    name: '气压服锻造台 (防辐射铅服)',
+    name: '太空服锻造台 (防辐射铅服)',
     enName: 'Exosuit Forge (Lead Suit)',
     recipeLabel: '铅服 (精炼铅 200kg + 玻璃 20kg)',
     category: 'utility',
@@ -3719,7 +3719,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'exosuit_forge_mask',
-    name: '气压服锻造台 (氧气面罩)',
+    name: '太空服锻造台 (氧气面罩)',
     enName: 'Exosuit Forge (Oxygen Mask)',
     recipeLabel: '氧气面罩 (铜矿 50kg)',
     category: 'utility',
@@ -3734,7 +3734,7 @@ export const BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'liquid_bottler',
-    name: '液体装瓶器',
+    name: '液体装桶器',
     enName: 'Liquid Bottler',
     category: 'logistics',
     dlc: 'base',
@@ -3751,11 +3751,11 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [],
     outputs: [],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '零耗电将管道液体灌装为便携液瓶，配合倒水口、超级计算机或融冰器转运液体。',
+    note: '零耗电将管道液体灌装为便携液桶，配合液桶排倒器、超级计算机或融冰壶转运液体。',
   },
   {
     id: 'canister_emptier',
-    name: '气体排空器',
+    name: '气罐排倒器',
     enName: 'Canister Emptier',
     category: 'logistics',
     dlc: 'base',
@@ -3800,7 +3800,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'oxygen', amountPerCycle: 600 }],
     outputs: [{ materialId: 'liquid_oxygen', amountPerCycle: 600 }],
     construction: [{ materialId: 'steel', amountKg: 400 }],
-    note: '深冷火箭氧化剂路线：超冷液冷机将氧气冷却至 -183°C 以下 1:1 冷凝为液态氧（基准 1 kg/s = 600 kg/周期）。',
+    note: '深冷火箭氧化剂路线：超冷液温调节器将氧气冷却至 -183°C 以下 1:1 冷凝为液态氧（基准 1 kg/s = 600 kg/周期）。',
   },
   {
     id: 'liquid_hydrogen_condenser',
@@ -3814,7 +3814,7 @@ export const BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'hydrogen', amountPerCycle: 600 }],
     outputs: [{ materialId: 'liquid_hydrogen', amountPerCycle: 600 }],
     construction: [{ materialId: 'steel', amountKg: 400 }],
-    note: '深冷火箭燃料路线：超冷液冷机将氢气冷却至 -252.2°C 以下 1:1 冷凝为液态氢（基准 1 kg/s = 600 kg/周期）。',
+    note: '深冷火箭燃料路线：超冷液温调节器将氢气冷却至 -252.2°C 以下 1:1 冷凝为液态氢（基准 1 kg/s = 600 kg/周期）。',
   },
   {
     id: 'methane_condenser',

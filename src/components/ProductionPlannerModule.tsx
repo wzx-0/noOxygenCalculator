@@ -1119,7 +1119,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   type="text"
                   value={buildingSearch}
                   onChange={(e) => setBuildingSearch(e.target.value)}
-                  placeholder="搜设备或物质（净水器、气泵、水泵、运载器、清扫器、液冷机、精炼器、污染水）..."
+                  placeholder="搜设备或物质（净水器、气泵、液泵、运输装载器、清扫器、液温调节器、精炼器、污染水）..."
                   className="w-full bg-transparent text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none"
                 />
               </div>
@@ -1630,7 +1630,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   </option>
                                   <option value="hatch_starve">孵化饿死产肉</option>
                                   <option value="bin_heat_omelette">箱子失活+加热煎蛋</option>
-                                  <option value="crack_grill_omelette">敲蛋机+烤炉</option>
+                                  <option value="crack_grill_omelette">敲蛋桌+烤炉</option>
                                 </select>
                                 {(showMachineDetails || expandedCritterAdv[c.uid]) && (
                                   <select
@@ -1672,7 +1672,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                         ),
                                       }))
                                     }
-                                    aria-label="海马抽卵素规则"
+                                    aria-label="海马抽卵浆规则"
                                     className="rounded border border-oni-oxygen/60 bg-oni-bg px-1.5 py-0.5 text-[10px] text-oni-oxygen"
                                   >
                                     {(['none', 'sustain_milk', 'full_milk'] as SeaquineMilkMode[]).map(
@@ -2550,7 +2550,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               ),
                             }))
                           }
-                          aria-label="地热调谐器数量"
+                          aria-label="地质调谐仪数量"
                           className="rounded border border-oni-power/40 bg-oni-bg px-1.5 py-1 font-mono text-[11px] text-oni-power"
                         >
                           {[0, 1, 2, 3, 4, 5].map((n) => (

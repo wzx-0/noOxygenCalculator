@@ -290,9 +290,9 @@ export interface CritterLifecycleSpec {
 export interface CritterByproductProcessor {
   id: string;
   inputMaterialId: string;
-  /** Short button label, e.g. "分离产鱼子酱 + 黏液素" */
+  /** Short button label, e.g. "分离产鱼子酱 + 粘蛋白" */
   label: string;
-  /** Building or thermal process used, e.g. "卵素分离机" */
+  /** Building or thermal process used, e.g. "提炼器" */
   station: string;
   /** Output mass ratio per 1 kg of inputMaterialId */
   outputsPerKg: Array<{ materialId: string; ratio: number }>;

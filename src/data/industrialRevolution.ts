@@ -642,7 +642,7 @@ export const IR_MATERIALS: MaterialItem[] = [
     shc: 1.34,
     tc: 0.045,
     category: '工业革命·工业纤维',
-    note: '人造丝织机消耗木材/海梳蕨叶/胶合板/胶棕木 + 合成气纺制的可再生合成纤维，与原版芦苇纤维及史前羽纤维 1:1 通用，可用于复合碳纤维、隔热质、气压服与纺织机。',
+    note: '人造丝织机消耗木材/海梳蕨叶/胶合板/粘胶木材 + 合成气纺制的可再生合成纤维，与原版芦苇纤维及史前羽纤维 1:1 通用，可用于复合碳纤维、隔热质、气压服与纺织机。',
   },
   {
     id: 'carbon_fiber',
@@ -1410,7 +1410,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'polluted_dirt', amountPerCycle: 1080 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '[合成气精炼厂 2×4 · 60W · 50s/批]：木材 100kg → 合成气 10kg + 污染土 90kg（行内可切换胶合板/胶棕木/生物质/沥青配方）。',
+    note: '[合成气精炼厂 2×4 · 60W · 50s/批]：木材 100kg → 合成气 10kg + 污染土 90kg（行内可切换胶合板/粘胶木材/生物质/沥青配方）。',
   },
   {
     id: 'ir_syngas_reformer_plywood',
@@ -1433,7 +1433,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'ir_syngas_reformer_gum_wood',
-    name: '合成气精炼厂（胶棕木气化）',
+    name: '合成气精炼厂（粘胶木材气化）',
     enName: 'Syngas Refinery (Gumwood)',
     category: 'refining',
     dlc: 'industrial_rev',
@@ -1448,7 +1448,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'polluted_dirt', amountPerCycle: 1080 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '水生 DLC 木材等效替代：胶棕木 100kg → 合成气 10kg + 污染土 90kg。',
+    note: '水生 DLC 木材等效替代：粘胶木材 100kg → 合成气 10kg + 污染土 90kg。',
   },
   {
     id: 'ir_syngas_reformer_biomass',
@@ -1504,7 +1504,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'carbon_dioxide', amountPerCycle: 60 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '[木材热解窑 1×2 · 0W]：木材 2500g/s → 煤炭 2400g/s (39°C) + CO₂ 100g/s (97°C)，支持切换胶合板/胶棕木。',
+    note: '[木材热解窑 1×2 · 0W]：木材 2500g/s → 煤炭 2400g/s (39°C) + CO₂ 100g/s (97°C)，支持切换胶合板/粘胶木材。',
   },
   {
     id: 'ir_charcoal_kiln_plywood',
@@ -1526,7 +1526,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'ir_charcoal_kiln_gum_wood',
-    name: '木材热解窑（胶棕木→煤炭）',
+    name: '木材热解窑（粘胶木材→煤炭）',
     enName: 'Pyrolysis Kiln (Gumwood to Coal)',
     category: 'refining',
     dlc: 'industrial_rev',
@@ -1540,7 +1540,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'carbon_dioxide', amountPerCycle: 60 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '水生 DLC 胶棕木等效替代：胶棕木 2500g/s → 煤炭 2400g/s + CO₂ 100g/s，零耗电炭化。',
+    note: '水生 DLC 粘胶木材等效替代：粘胶木材 2500g/s → 煤炭 2400g/s + CO₂ 100g/s，零耗电炭化。',
   },
   {
     id: 'ir_charcoal_kiln_wood_gas',
@@ -1580,7 +1580,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steam', amountPerCycle: 15 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 800 }],
-    note: '[人造丝织机 6×4 · 480W · 50s/批]：消耗合成气 100g/s + 150kg 木材 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用，可切换海梳蕨叶/胶合板/胶棕木）+ 蒸汽 25g/s。',
+    note: '[人造丝织机 6×4 · 480W · 50s/批]：消耗合成气 100g/s + 150kg 木材 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用，可切换海梳蕨叶/胶合板/粘胶木材）+ 蒸汽 25g/s。',
   },
   {
     id: 'ir_rayon_loom_seakomb',
@@ -1628,7 +1628,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'ir_rayon_loom_gum_wood',
-    name: '人造丝织机（胶棕木+合成气→人造纤维）',
+    name: '人造丝织机（粘胶木材+合成气→人造纤维）',
     enName: 'Rayon Loom (Gumwood)',
     category: 'refining',
     dlc: 'industrial_rev',
@@ -1646,7 +1646,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steam', amountPerCycle: 15 },
     ],
     construction: [{ materialId: 'refined_metal', amountKg: 800 }],
-    note: '水生 DLC 胶棕木等效替代：150kg 胶棕木 + 5kg 合成气 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用）+ 1.25kg 蒸汽。',
+    note: '水生 DLC 粘胶木材等效替代：150kg 粘胶木材 + 5kg 合成气 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用）+ 1.25kg 蒸汽。',
   },
   {
     id: 'ir_molecular_forge_insulation_rayon',
@@ -1669,11 +1669,11 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'steel', amountKg: 800 },
       { materialId: 'plastic', amountKg: 400 },
     ],
-    note: '工业革命 1:1 纤维替代配方：用人造丝织机产出的人造纤维 1:1 替代芦苇纤维合成顶级隔热质（15 kg 异构树脂 + 80 kg 深渊晶石 + 1 人造纤维 → 100 kg）。',
+    note: '工业革命 1:1 纤维替代配方：用人造丝织机产出的人造纤维 1:1 替代芦苇纤维合成顶级隔热质（15 kg 异构树液 + 80 kg 深渊晶石 + 1 人造纤维 → 100 kg）。',
   },
   {
     id: 'ir_exosuit_forge_atmo_rayon',
-    name: '气压服锻造台 (气压服 · 人造纤维)',
+    name: '太空服锻造台 (气压服 · 人造纤维)',
     enName: 'Exosuit Forge (Atmo Suit - Rayon)',
     recipeLabel: '气压服 (精炼金属 300kg + 人造纤维 2)',
     category: 'utility',
@@ -1797,7 +1797,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 1200 },
       { materialId: 'ceramic', amountKg: 1000 },
     ],
-    note: '[燃木蒸汽炉 3×4 · 0W]：木材 1700g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 500g/s (110°C)，兼容胶合板与胶棕木。',
+    note: '[燃木蒸汽炉 3×4 · 0W]：木材 1700g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 500g/s (110°C)，兼容胶合板与粘胶木材。',
   },
   {
     id: 'ir_wood_boiler_plywood',
@@ -1826,7 +1826,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'ir_wood_boiler_gum_wood',
-    name: '燃木蒸汽炉（胶棕木产蒸汽）',
+    name: '燃木蒸汽炉（粘胶木材产蒸汽）',
     enName: 'Wood Steam Boiler (Gumwood)',
     category: 'thermal_phase',
     dlc: 'industrial_rev',
@@ -1847,7 +1847,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'refined_metal', amountKg: 1200 },
       { materialId: 'ceramic', amountKg: 1000 },
     ],
-    note: '水生 DLC 胶棕木等效替代：胶棕木 1700g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 500g/s。',
+    note: '水生 DLC 粘胶木材等效替代：粘胶木材 1700g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 500g/s。',
   },
   {
     id: 'ir_gas_boiler',
@@ -2009,7 +2009,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'coal', amountPerCycle: 10000 }],
     outputs: [{ materialId: 'refined_carbon', amountPerCycle: 10000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '[先进窑炉 3×3 · 800W · 30s/批]：电感应隔热窑，煤炭 500kg → 精炼碳 500kg（100% 转化，无损耗，可切换木材/胶合板/胶棕木/泥炭）。',
+    note: '[先进窑炉 3×3 · 800W · 30s/批]：电感应隔热窑，煤炭 500kg → 精炼碳 500kg（100% 转化，无损耗，可切换木材/胶合板/粘胶木材/泥炭）。',
   },
   {
     id: 'ir_advanced_kiln_carbon_wood',
@@ -2043,7 +2043,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'ir_advanced_kiln_carbon_gum_wood',
-    name: '先进窑炉（胶棕木高速炼碳）',
+    name: '先进窑炉（粘胶木材高速炼碳）',
     enName: 'Advanced Kiln (Refined Carbon - Gumwood)',
     category: 'refining',
     dlc: 'industrial_rev',
@@ -2054,7 +2054,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
     inputs: [{ materialId: 'gum_wood', amountPerCycle: 10000 }],
     outputs: [{ materialId: 'refined_carbon', amountPerCycle: 10000 }],
     construction: [{ materialId: 'refined_metal', amountKg: 200 }],
-    note: '水生 DLC 胶棕木等效替代：胶棕木 500kg → 精炼碳 500kg（100% 电感应无损转化）。',
+    note: '水生 DLC 粘胶木材等效替代：粘胶木材 500kg → 精炼碳 500kg（100% 电感应无损转化）。',
   },
   {
     id: 'ir_advanced_kiln_carbon_peat',
@@ -2550,7 +2550,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'ir_expeller_press_balm_lily',
-    name: '榨油机（芳香百合花）',
+    name: '榨油机（香脂百合花）',
     enName: 'Expeller Press (Balm Lily Flower)',
     category: 'refining',
     dlc: 'industrial_rev',
@@ -2565,7 +2565,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'biomass', amountPerCycle: 156 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '[榨油机 · 25s/批]：芳香百合花 1kg → 植物油 350g + 压缩生物质 6.5kg（零水肥白嫖大量压缩生物质）。',
+    note: '[榨油机 · 25s/批]：香脂百合花 1kg → 植物油 350g + 压缩生物质 6.5kg（零水肥白嫖大量压缩生物质）。',
   },
   {
     id: 'ir_expeller_press_grubfruit',
@@ -2702,7 +2702,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
   },
   {
     id: 'ir_expeller_press_amber',
-    name: '榨油机（琥珀→树脂）',
+    name: '榨油机（琥珀→树液）',
     enName: 'Expeller Press (Amber)',
     category: 'refining',
     dlc: 'industrial_rev',
@@ -2718,7 +2718,7 @@ export const IR_BUILDINGS: BuildingRecipe[] = [
       { materialId: 'sand', amountPerCycle: 750 },
     ],
     construction: [{ materialId: 'copper_ore', amountKg: 200 }],
-    note: '[榨油机兼容植物粉碎机配方 · 40s/批]：琥珀 200kg → 树脂 100kg + 化石 50kg + 沙子 50kg。',
+    note: '[榨油机兼容植物粉碎机配方 · 40s/批]：琥珀 200kg → 树液 100kg + 化石 50kg + 沙子 50kg。',
   },
   {
     id: 'ir_expeller_press_gum_wood',

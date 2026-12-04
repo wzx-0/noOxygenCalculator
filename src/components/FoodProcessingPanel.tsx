@@ -162,17 +162,17 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
         <span className="text-oni-text-subtle">当前原始动物产出:</span>
         {meatKg > 0.001 && (
           <span className="font-mono tabular-nums text-oni-text">
-            生肉 <strong className="text-oni-power">{meatKg.toFixed(2)}</strong> kg/周期
+            肉 <strong className="text-oni-power">{meatKg.toFixed(2)}</strong> kg/周期
           </span>
         )}
         {filletKg > 0.001 && (
           <span className="font-mono tabular-nums text-oni-text">
-            帕库鱼片 <strong className="text-oni-oxygen">{filletKg.toFixed(2)}</strong> kg/周期
+            鱼片 <strong className="text-oni-oxygen">{filletKg.toFixed(2)}</strong> kg/周期
           </span>
         )}
         {toughKg > 0.001 && (
           <span className="font-mono tabular-nums text-oni-text">
-            史前坚韧肉 <strong className="text-oni-power">{toughKg.toFixed(2)}</strong> kg/周期
+            硬肉 <strong className="text-oni-power">{toughKg.toFixed(2)}</strong> kg/周期
           </span>
         )}
         {rawEggKg > 0.001 && (

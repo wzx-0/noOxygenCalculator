@@ -20,14 +20,14 @@ export const MODULE_DOMAIN_META = [
     label: '种植模块',
     enLabel: 'Farming',
     accent: '#2DD4BF',
-    desc: '纯农作物与工业植物产线：冰霜汉堡农场、糖心树花蜜/芦荟、海梳藻植物油',
+    desc: '纯农作物与工业植物产线：冰霜汉堡农场、糖心树花蜜/气囊芦荟、海梳蕨植物油',
   },
   {
     id: 'hybrid' as const,
     label: '混合养种模块',
     enLabel: 'Hybrid Eco',
     accent: '#00D2FF',
-    desc: '动植物共生闭环：释气草+海牛、米虱木+滑鳞壁虎、羽瓜+猛犸、乔木树鼠森林、史前铁锈链',
+    desc: '动植物共生闭环：释气草+海牛、米虱木+滑鳞壁虎、羽叶果薯+绒犸兔、乔木树鼠森林、史前铁锈链',
   },
 ];
 
@@ -58,20 +58,20 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     ],
     ratioAdvice: [
       '4 台电解器消耗 2,400 kg/周期 (4 kg/s) 清水，产出 2,131 kg/周期氧气（稳定供养 30+ 复制人）。',
-      '1 座标准清水泉开启 1 台地热调谐器 (+20%) 即可全周期均值产出 ~2,160 kg/周期，接近 100% 喂饱整座 SPOM！',
+      '1 座标准清水泉开启 1 台地质调谐仪 (+20%) 即可全周期均值产出 ~2,160 kg/周期，接近 100% 喂饱整座 SPOM！',
       'U60 更新：模块附属智能存储箱耗电 0 W，节省整套自动化供电负载。',
     ],
-    u60Notes: ['智能存储箱功耗 = 0 W', '支持点击地热调谐器 0~5 台查看盐水/清水泉翻倍增产'],
+    u60Notes: ['智能存储箱功耗 = 0 W', '支持点击地质调谐仪 0~5 台查看盐水/清水泉翻倍增产'],
   },
   {
     id: 'salt_water_thermal_desal',
     name: '盐水泉 5 调谐 · 热力蒸发淡化发电站',
-    subtitle: '5×地热调谐盐水泉 (195°C 沸腾) -> 蒸汽涡轮发电 + 零人工淡化产盐',
+    subtitle: '5×地质调谐盐水泉 (195°C 沸腾) -> 蒸汽涡轮发电 + 零人工淡化产盐',
     domain: 'industrial',
     dlcRequired: ['base'],
     category: '工业 · 热力相变淡化',
     description:
-      '利用 5 台地热调谐器将 95°C 盐水泉增产 100%（翻倍流量）并升温至 195°C 直接自沸腾相变为 93% 蒸汽 + 7% 盐，用 3 台蒸汽涡轮直发 2,550 W 绿电并回收无菌 95°C 清水！',
+      '利用 5 台地质调谐仪将 95°C 盐水泉增产 100%（翻倍流量）并升温至 195°C 直接自沸腾相变为 93% 蒸汽 + 7% 盐，用 3 台蒸汽涡轮直发 2,550 W 绿电并回收无菌 95°C 清水！',
     buildings: [
       { buildingId: 'salt_water_boiler', count: 3, uptimePercent: 100 },
       { buildingId: 'steam_condenser_cycle', count: 3, uptimePercent: 100 },
@@ -86,7 +86,7 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'refined_metal', amountKg: 1600 },
     ],
     ratioAdvice: [
-      '5 台地热调谐器仅在喷发期耗漂白石（全周期均值仅 ~51 kg/周期），可用析出的 252 kg/周期盐配合漂白石料斗完全自给且净盈余大量盐！',
+      '5 台地质调谐仪仅在喷发期耗漂白石（全周期均值仅 ~51 kg/周期），可用析出的 252 kg/周期盐配合漂白石料斗完全自给且净盈余大量盐！',
       '盐水直接热力相变蒸发，无需脱盐器人工清盐，还额外输出 ~1,950 W 净电力与 ~3,340 kg/周期纯清水！',
     ],
     u60Notes: ['漂白石料斗受 U60 工坊工具 +25% 提速', '盐水热力相变过程零耗电'],
@@ -119,17 +119,17 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       '天然气发电副产污染水 ~1,000 kg/周期，经净水器回流油井后竟然还净产出 ~400 kg/周期纯水（水正循环）！',
       '净电力输出超过 8,500 W，副产硫可直接喂养 13 只甜素甲虫。',
     ],
-    u60Notes: ['可将油井替换为渗漏油裂缝 + 5 台地热调谐器实现零耗水供油'],
+    u60Notes: ['可将油井替换为渗油裂缝 + 5 台地质调谐仪实现零耗水供油'],
   },
   {
     id: 'bionic_power_lube_loop',
     name: '仿生人能量块与润滑油闭环',
-    subtitle: '供养 8 名仿生人 + 4 台飞度机器人 · 废油泥回收',
+    subtitle: '供养 8 名仿生人 + 4 台飞度机器人 · 粘渣油回收',
     domain: 'industrial',
     dlcRequired: ['base', 'bionic'],
     category: '工业 · 仿生增幅',
     description:
-      '围绕 8 名仿生复制人（需 8 块能量块/周期 + 32 kg 润滑油/周期）与 4 台飞度构建的能量与废油回收中心。',
+      '围绕 8 名仿生复制人（需 8 块能量块/周期 + 32 kg 润滑油/周期）与 4 台飞度构建的能量与粘渣油回收中心。',
     buildings: [
       { buildingId: 'power_bank_charger', count: 5, uptimePercent: 85 },
       { buildingId: 'lubrication_station', count: 2, uptimePercent: 50 },
@@ -138,7 +138,7 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { buildingId: 'smart_storage_bin', count: 4, uptimePercent: 100 },
     ],
     defaultGeysers: [
-      { geyserId: 'leaky_oil_fissure', count: 1, geotunerCount: 0, label: '渗漏油裂缝' },
+      { geyserId: 'leaky_oil_fissure', count: 1, geotunerCount: 0, label: '渗油裂缝' },
     ],
     extraBom: [
       { materialId: 'refined_metal', amountKg: 1800 },
@@ -146,8 +146,8 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'reed_fiber', amountKg: 4 },
     ],
     ratioAdvice: [
-      '5 台能量块充电站（85% 稼动率）每周期输出 10.2 块 120 kJ 生态能量块，完全覆盖 8 仿生人 + 4 飞度需求。',
-      '1 台废油泥回收装置开启 U60 工坊工具 (+25%) 可回收 50% 废油为石油。',
+      '5 台移动电源充电机（85% 稼动率）每周期输出 10.2 块 120 kJ 生态能量块，完全覆盖 8 仿生人 + 4 飞度需求。',
+      '1 台粘渣油提取器开启 U60 工坊工具 (+25%) 可回收 50% 粘渣油为石油。',
     ],
     u60Notes: ['4 台智能存储箱分类存放满电/空能量块，U60 耗电 0 W'],
   },
@@ -159,7 +159,7 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     dlcRequired: ['base', 'spaced_out'],
     category: '工业 · 核能与科研',
     description:
-      '满载核能研究反应堆发电集群，利用周边 4,500+ 拉德强辐射区驱动辐射粒子发生器，并为研究终端配置 4 台相邻叠加研究工具。',
+      '满载研究性反应堆发电集群，利用周边 4,500+ 拉德强辐射区驱动辐射粒子发生器，并为研究终端配置 4 台相邻叠加研究工具。',
     buildings: [
       { buildingId: 'research_reactor', count: 1, uptimePercent: 100 },
       { buildingId: 'steam_turbine', count: 10, uptimePercent: 100 },
@@ -174,7 +174,7 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'glass', amountKg: 400 },
     ],
     ratioAdvice: [
-      '1 座核研究反应堆消耗 10 kg/周期浓缩铀即可驱动 10 台蒸汽涡轮机发出 8,500 W 巨量电力。',
+      '1 座研究性反应堆消耗 10 kg/周期浓缩铀即可驱动 10 台蒸汽涡轮机发出 8,500 W 巨量电力。',
       'U60 研究工具支持相邻叠加：4 台相邻研究工具使材料研究终端效率暴增 +80%。',
     ],
     u60Notes: ['材料研究终端支持 U60 研究工具 4 层叠加（+80%）'],
@@ -183,13 +183,13 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
   // ======================== 2. 养殖模块 (RANCHING) ========================
   {
     id: 'ranch_stone_hatch_coal',
-    name: '石壳哈奇双牧场 · 火山火成岩采煤与烤肉',
-    subtitle: '16 只石壳哈奇 (2 间 96 格畜舍) · 煤炭 + 烤肉 + 蛋壳炼钢石灰',
+    name: '石壳哈奇双牧场 · 火山火成岩采煤与烤肉串',
+    subtitle: '16 只石壳哈奇 (2 间 96 格畜舍) · 煤炭 + 烤肉串 + 蛋壳炼钢石灰',
     domain: 'ranching',
     dlcRequired: ['base'],
     category: '养殖 · 产煤与肉食',
     description:
-      '标准 2 间 96 格自动化孵化/溺水牧场：喂食火成岩（可接入大火山固化永动供应），稳定产出 1,120 kg/周期煤炭、烤肉（养 10+ 复制人）与蛋壳石灰。',
+      '标准 2 间 96 格自动化孵化/溺水牧场：喂食火成岩（可接入火山固化永动供应），稳定产出 1,120 kg/周期煤炭、烤肉串（养 10+ 复制人）与蛋壳石灰。',
     buildings: [
       { buildingId: 'coal_generator', count: 2, uptimePercent: 90 },
       { buildingId: 'electric_grill', count: 1, uptimePercent: 25, supportEnabled: true },
@@ -199,7 +199,7 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { critterId: 'stone_hatch', dietId: 'igneous', count: 16, tameHappy: true },
     ],
     defaultGeysers: [
-      { geyserId: 'major_volcano', count: 1, geotunerCount: 0, label: '大火山 (固化火成岩参考)' },
+      { geyserId: 'major_volcano', count: 1, geotunerCount: 0, label: '火山 (固化火成岩参考)' },
     ],
     extraBom: [
       { materialId: 'refined_metal', amountKg: 1200 },
@@ -207,7 +207,7 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     ],
     ratioAdvice: [
       '16 只驯化快乐石壳哈奇每周期消耗 2,240 kg 火成岩，产出 1,120 kg 煤炭（可喂饱近 2 台满载煤炭发电机输出 1,200 W）。',
-      '每周期稳定产出 ~5.33 kg 生肉（烤肉 10,660 kcal，供养 10 名复制人）+ 5.33 kg 蛋壳。',
+      '每周期稳定产出 ~5.33 kg 肉（烤肉串 10,660 kcal，供养 10 名复制人）+ 5.33 kg 蛋壳。',
     ],
     u60Notes: ['电动烤炉与碎石机分别享受 U60 烹饪工具/工坊工具 +25% 提速'],
   },
@@ -219,7 +219,7 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     dlcRequired: ['base', 'spaced_out', 'aquatic'],
     category: '养殖 · 水生行星',
     description:
-      '汪洋星自动化水下牧场：水生梳理站满配驯化树鼠鱼与帕库鱼，将壳灰岩送入压机批量生产珍珠与炼钢石灰，副产鱼片制作海陆大餐。',
+      '汪洋星自动化水下牧场：水生梳理站满配驯化树鼠鱼与帕库鱼，将壳灰岩送入压机批量生产珍珠与炼钢石灰，副产鱼片制作海陆双拼。',
     buildings: [
       { buildingId: 'aquatic_grooming_station', count: 2, uptimePercent: 100 },
       { buildingId: 'roe_collector', count: 2, uptimePercent: 85 },
@@ -235,19 +235,19 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     ],
     ratioAdvice: [
       '12 只经水生梳理站驯化的树鼠鱼每周期产出 540 kg 壳灰岩，精确匹配 2 台开启工坊工具的壳灰岩珍珠压机。',
-      '8 只水生梳理帕库鱼提供稳定帕库鱼片与蛋壳。',
+      '8 只水生梳理帕库鱼提供稳定鱼片与蛋壳。',
     ],
     u60Notes: ['水生梳理站零耗电（0 W）且全版本通用'],
   },
   {
     id: 'ranch_molten_slickster',
     name: '熔岩浮油生物高温 CO2 制石油牧场',
-    subtitle: '16 只熔岩浮油生物 · 吞噬 320 kg CO2 -> 160 kg 石油 + 烤肉',
+    subtitle: '16 只熔岩浮油生物 · 吞噬 320 kg CO2 -> 160 kg 石油 + 烤肉串',
     domain: 'ranching',
     dlcRequired: ['base'],
     category: '养殖 · 吞碳产油',
     description:
-      '部署在工业区底部或 CO2 喷孔旁的 2 间高温畜舍 (>100°C)，直接将工业废气 CO2 零耗电转化为高纯度石油，同时提供大量烤肉与蛋壳。',
+      '部署在工业区底部或 CO2 喷孔旁的 2 间高温畜舍 (>100°C)，直接将工业废气 CO2 零耗电转化为高纯度石油，同时提供大量烤肉串与蛋壳。',
     buildings: [
       { buildingId: 'electric_grill', count: 1, uptimePercent: 20, supportEnabled: true },
     ],
@@ -255,27 +255,27 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { critterId: 'molten_slickster', dietId: 'co2_petroleum', count: 16, tameHappy: true },
     ],
     defaultGeysers: [
-      { geyserId: 'co2_vent', count: 1, geotunerCount: 2, label: '高温 CO2 喷孔 (2台调谐)' },
+      { geyserId: 'co2_vent', count: 1, geotunerCount: 2, label: '二氧化碳喷孔 (2台调谐)' },
     ],
     extraBom: [
       { materialId: 'steel', amountKg: 800 },
       { materialId: 'refined_metal', amountKg: 800 },
     ],
     ratioAdvice: [
-      '16 只熔岩浮油生物每周期消耗 320 kg CO2，产出 160 kg 石油（省去炼油器一半损耗）以及 5.33 kg 生肉。',
+      '16 只熔岩浮油生物每周期消耗 320 kg CO2，产出 160 kg 石油（省去原油精炼器一半损耗）以及 5.33 kg 肉。',
       '如果接入 2 台调谐的 CO2 喷孔或 1 台石油发电机排气（300 kg CO2/周期），刚好完美闭环！',
     ],
-    u60Notes: ['可将产出的石油直接接入石油热裂解或塑料压机'],
+    u60Notes: ['可将产出的石油直接接入石油热裂解或聚合物压塑器'],
   },
   {
     id: 'ranch_pokeshell_oakshell',
-    name: '抛壳蟹 + 橡壳蟹 · 污染土制沙/石灰/木材牧场',
-    subtitle: '8 只抛壳蟹 + 8 只橡壳蟹 · 消化 1,120 kg 污染土 -> 沙子 + 石灰 + 木材',
+    name: '抛壳蟹 + 木壳蟹 · 污染土制沙/石灰/木材牧场',
+    subtitle: '8 只抛壳蟹 + 8 只木壳蟹 · 消化 1,120 kg 污染土 -> 沙子 + 石灰 + 木材',
     domain: 'ranching',
     dlcRequired: ['base'],
     category: '养殖 · 滤料与木材',
     description:
-      '消化乙醇蒸馏器与堆肥产生的过剩污染土：抛壳蟹产沙 + 蟹壳磨石灰，橡壳蟹浸泡乙醇产沙 + 橡壳磨木材，彻底消除滤沙紧缺。',
+      '消化乙醇蒸馏器与堆肥堆产生的过剩污染土：抛壳蟹产沙 + 蟹壳磨石灰，木壳蟹浸泡乙醇产沙 + 木壳磨木材，彻底消除滤沙紧缺。',
     buildings: [
       { buildingId: 'rock_crusher_pokeshell', count: 1, uptimePercent: 20, supportEnabled: true },
       { buildingId: 'rock_crusher_oakshell', count: 1, uptimePercent: 20, supportEnabled: true },
@@ -288,7 +288,7 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'refined_metal', amountKg: 800 },
     ],
     ratioAdvice: [
-      '每周期消化 1,120 kg 污染土，稳定产出 560 kg 沙子 + 抛壳蟹蜕壳（1:1 磨石灰）+ 橡壳蟹蜕壳（1:1 磨木材）。',
+      '每周期消化 1,120 kg 污染土，稳定产出 560 kg 沙子 + 抛壳蟹蜕壳（1:1 磨石灰）+ 木壳蟹蜕壳（1:1 磨木材）。',
       '与乔木树乙醇蒸馏产线（副产污染土）天然互补。',
     ],
     u60Notes: ['碎石机开启工坊工具 (+25%) 大幅减少复制人操作耗时'],
@@ -298,12 +298,12 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
   {
     id: 'farm_frost_burger',
     name: '冰霜汉堡 (+6 士气) 核心农作物农场',
-    subtitle: '18 株雪地小麦 + 6 株水草 + 1 台燃气灶 · 顶级料理种植模块',
+    subtitle: '18 株冰霜小麦 + 6 株水草 + 1 台燃气灶 · 顶级料理种植模块',
     domain: 'farming',
     dlcRequired: ['base'],
     category: '种植 · 高级食物',
     description:
-      '专为大后期 +6 士气顶级食物冰霜汉堡设计的双温区精准农场（低温区雪地小麦 + 温水区水草），配套燃气灶（需外接烤肉与少量天然气）。',
+      '专为大后期 +6 士气顶级食物冰霜汉堡设计的双温区精准农场（低温区冰霜小麦 + 温水区水草），配套燃气灶（需外接烤肉串与少量天然气）。',
     buildings: [
       { buildingId: 'gas_range_frost_burger', count: 1, uptimePercent: 40, supportEnabled: true },
     ],
@@ -316,20 +316,20 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'plastic', amountKg: 200 },
     ],
     ratioAdvice: [
-      '18 株培育雪地小麦产出 18 粒/周期，6 株水草产出 6 份/周期生菜，恰好匹配 12,000 kcal/周期（供养 12 名复制人）的冰霜汉堡配比。',
+      '18 株培育冰霜小麦产出 18 粒/周期，6 株水草产出 6 份/周期海生菜，恰好匹配 12,000 kcal/周期（供养 12 名复制人）的冰霜汉堡配比。',
       '副产 324 kg/周期植物外壳可直接送往 U60 胶合板压机。',
     ],
-    u60Notes: ['燃气灶受 U60 烹饪工具 +25% 提速', '雪地小麦收获副产植物外壳'],
+    u60Notes: ['燃气灶受 U60 烹饪工具 +25% 提速', '冰霜小麦收获副产植物外壳'],
   },
   {
     id: 'farm_frosty_bonbon_alveo',
-    name: '寒霜糖心树花蜜 + 芦荟氧石低温农场',
-    subtitle: '6 株糖心树 + 12 株芦荟 + 汞吊灯 · 花蜜直压塑料 + 氧石制氧',
+    name: '寒霜糖心树花蜜 + 气囊芦荟氧石低温农场',
+    subtitle: '6 株糖心树 + 12 株气囊芦荟 + 汞吸顶灯 · 花蜜直压塑料 + 氧石制氧',
     domain: 'farming',
     dlcRequired: ['base', 'frosty'],
     category: '种植 · 寒霜生态',
     description:
-      '寒霜行星核心工业农场：汞吊灯高照度催熟 6 株糖心树产 960 kg/周期花蜜与 720 kg 木材，花蜜送入聚合物压机无热产塑料，搭配 12 株芦荟产 216 kg/周期氧石。',
+      '寒霜行星核心工业农场：汞吸顶灯高照度催熟 6 株糖心树产 960 kg/周期花蜜与 720 kg 木材，花蜜送入聚合物压塑器无热产塑料，搭配 12 株气囊芦荟产 216 kg/周期氧石。',
     buildings: [
       { buildingId: 'mercury_ceiling_light', count: 3, uptimePercent: 100 },
       { buildingId: 'polymer_press_nectar', count: 1, uptimePercent: 100, supportEnabled: true },
@@ -344,20 +344,20 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'glass', amountKg: 200 },
     ],
     ratioAdvice: [
-      '6 株糖心树产出 960 kg/周期花蜜，不仅 100% 满足 1 台花蜜聚合物压机产 300+ kg 塑料，还剩余花蜜可喂栓塞海豹！',
-      '12 株芦荟每周期消耗 240 kg 冰与 14.4 kg CO2，产出 216 kg 氧石（养活 3.6 名复制人且顺带吸碳）。',
+      '6 株糖心树产出 960 kg/周期花蜜，不仅 100% 满足 1 台花蜜聚合物压塑器产 300+ kg 塑料，还剩余花蜜可喂栓角海豹！',
+      '12 株气囊芦荟每周期消耗 240 kg 冰与 14.4 kg CO2，产出 216 kg 氧石（养活 3.6 名复制人且顺带吸碳）。',
     ],
-    u60Notes: ['聚合物压机与碎石机均可享受 U60 工坊工具 +25% 加成'],
+    u60Notes: ['聚合物压塑器与碎石机均可享受 U60 工坊工具 +25% 加成'],
   },
   {
     id: 'farm_seakomb_phyto_oil',
-    name: '史前海梳藻植物油 + 诱捕花琥珀化工农场',
-    subtitle: '24 株海梳藻 + 6 株诱捕花 -> 植物油/生物柴油/仿生润滑油 + 琥珀树脂',
+    name: '史前海梳蕨植物油 + 露饵花琥珀化工农场',
+    subtitle: '24 株海梳蕨 + 6 株露饵花 -> 植物油/生物柴油/仿生润滑油 + 琥珀树液',
     domain: 'farming',
     dlcRequired: ['base', 'prehistoric'],
     category: '种植 · 史前化工',
     description:
-      '纯绿色无石油化工农场：培育海梳藻通过植物粉碎机批量榨取植物油，配合乳化机合成生物柴油或仿生润滑油；诱捕花产琥珀经 >98°C 热解（80% 树脂+20% 化石）或植物粉碎机提炼树脂，直送塑料压机直出塑料。',
+      '纯绿色无石油化工农场：培育海梳蕨通过植物粉碎机批量榨取植物油，配合乳化器合成生物柴油或仿生润滑油；露饵花产琥珀经 >98°C 热解（80% 树液+20% 化石）或植物粉碎机提炼树液，直送聚合物压塑器直出塑料。',
     buildings: [
       { buildingId: 'plant_pulverizer_phyto', count: 1, uptimePercent: 80, supportEnabled: true },
       { buildingId: 'emulsifier_lubricant', count: 1, uptimePercent: 40, supportEnabled: true },
@@ -373,10 +373,10 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'plywood', amountKg: 400 },
     ],
     ratioAdvice: [
-      '24 株海梳藻耗 240 kg/周期 污染土产出 240 kg 海梳藻叶，经植物粉碎机配水可榨取大量植物油，彻底取代原油供应仿生人润滑油！',
-      '6 株诱捕花零施肥零灌溉，每周期产 132 kg 琥珀：>98°C 热解可得 105.6 kg 树脂 + 26.4 kg 化石（收率远高于植物粉碎机 50%），直送塑料压机（树脂配方）可稳定产出约 63 kg/周期塑料，也可分流至胶合板压机或 >125°C 沸腾提纯异构树脂。',
+      '24 株海梳蕨耗 240 kg/周期 污染土产出 240 kg 海梳蕨叶，经植物粉碎机配水可榨取大量植物油，彻底取代原油供应仿生人润滑油！',
+      '6 株露饵花零施肥零灌溉，每周期产 132 kg 琥珀：>98°C 热解可得 105.6 kg 树液 + 26.4 kg 化石（收率远高于植物粉碎机 50%），直送聚合物压塑器（树液配方）可稳定产出约 63 kg/周期塑料，也可分流至胶合板压机或 >125°C 沸腾提纯异构树液。',
     ],
-    u60Notes: ['植物粉碎机、乳化机与塑料压机（树脂配方）均受工坊工具 +25% 提速'],
+    u60Notes: ['植物粉碎机、乳化器与聚合物压塑器（树液配方）均受工坊工具 +25% 提速'],
   },
 
   // ======================== 4. 混合养种模块 (HYBRID) ========================
@@ -422,7 +422,7 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     dlcRequired: ['base'],
     category: '混合养种 · 塑料与肉',
     description:
-      '经典前期至后期零油零热塑料混养模块：下层 CO2/氧气种植 18 株米虱木供 12 只滑鳞壁虎啃食，上层充氢气长鳞，修剪站稳定收获 600 kg/周期塑料 + 磷矿 + 烤肉！',
+      '经典前期至后期零油零热塑料混养模块：下层 CO2/氧气种植 18 株米虱木供 12 只滑鳞壁虎啃食，上层充氢气长鳞，修剪站稳定收获 600 kg/周期塑料 + 磷矿 + 烤肉串！',
     buildings: [
       { buildingId: 'electric_grill', count: 1, uptimePercent: 15, supportEnabled: true },
     ],
@@ -443,13 +443,13 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
   },
   {
     id: 'hybrid_bammoth_plume_gold',
-    name: '寒霜羽瓜 + 猛犸兔/皇家猛犸金矿纤维混养模块',
-    subtitle: '16 株羽瓜 + 4 只猛犸兔 + 4 只皇家猛犸兔 · 芦苇纤维 + 可再生金汞齐',
+    name: '寒霜羽叶果薯 + 绒犸兔/皇犸兔金矿纤维混养模块',
+    subtitle: '16 株羽叶果薯 + 4 只绒犸兔 + 4 只皇犸兔 · 芦苇纤维 + 可再生金汞齐',
     domain: 'hybrid',
     dlcRequired: ['base', 'frosty'],
     category: '混合养种 · 寒霜金纤维',
     description:
-      '寒霜行星高价值混养闭环：消耗 240 kg/周期乙醇灌溉 16 株羽瓜，混养猛犸兔与高装饰变异的皇家猛犸兔，修剪大量芦苇纤维、可再生金汞齐以及粘土/磷矿。',
+      '寒霜行星高价值混养闭环：消耗 240 kg/周期乙醇灌溉 16 株羽叶果薯，混养绒犸兔与高装饰变异的皇犸兔，修剪大量芦苇纤维、可再生金汞齐以及粘土/磷矿。',
     buildings: [
       { buildingId: 'ethanol_distiller', count: 1, uptimePercent: 80 },
     ],
@@ -465,10 +465,10 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'wood', amountKg: 600 },
     ],
     ratioAdvice: [
-      '8 只猛犸家族（2 株羽瓜/只）刚好匹配 16 株培育羽瓜，仅需 1 台 80% 稼动率的乙醇蒸馏器即可满足全部乙醇灌溉。',
-      '4 只皇家猛犸兔每周期稳定修剪 ~110 kg 可再生金汞齐（永动造金源），4 只普通猛犸兔稳定产芦苇纤维与粘土。',
+      '8 只绒犸兔家族（2 株羽叶果薯/只）刚好匹配 16 株培育羽叶果薯，仅需 1 台 80% 稼动率的乙醇蒸馏器即可满足全部乙醇灌溉。',
+      '4 只皇犸兔每周期稳定修剪 ~110 kg 可再生金汞齐（永动造金源），4 只绒犸兔稳定产芦苇纤维与粘土。',
     ],
-    u60Notes: ['可将皇家猛犸产出的金汞齐直接送入金属精炼器或光滑哈奇产精炼金'],
+    u60Notes: ['可将皇犸兔产出的金汞齐直接送入金属精炼器或光滑哈奇产精炼金'],
   },
   {
     id: 'pip_forest_ethanol_chain',
@@ -531,9 +531,9 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     ],
     ratioAdvice: [
       '叶块兽把泥炭燃烧产生的 CO2 转化为藻类喂帕库，帕库被颚鱼捕食产出铁锈，经铁锈脱氧机输出氧气与可再生铁矿！',
-      '块兽家族产出的坚韧肉经史前烟熏炉制成高士气烟熏恐龙肉。',
+      '块兽家族产出的硬肉经熏炉制成高士气烟熏恐龙肉。',
     ],
-    u60Notes: ['史前烟熏炉受 U60 烹饪工具 +25% 提速', '帕库与颚鱼配合水生梳理站满效率繁殖'],
+    u60Notes: ['熏炉受 U60 烹饪工具 +25% 提速', '帕库与颚鱼配合水生梳理站满效率繁殖'],
   },
   {
     id: 'hybrid_aquatic_flue_coral_o2',
@@ -585,27 +585,27 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { plantId: 'plant_tublia', count: 12, wild: false },
     ],
     defaultGeysers: [
-      { geyserId: 'polluted_brine_vent', count: 1, geotunerCount: 0, label: '污染浓盐水喷孔' },
+      { geyserId: 'polluted_brine_vent', count: 1, geotunerCount: 0, label: '污染浓盐泉' },
     ],
     extraBom: [
       { materialId: 'refined_metal', amountKg: 1200 },
       { materialId: 'rubber', amountKg: 400 },
     ],
     ratioAdvice: [
-      '12 株粘胶棕榈耗 240 kg 硫产 840 kg/周期 粘胶木材 (70 kg/株)，经粉碎压胶乳 + 硫化机批量输出高耐温橡胶！',
+      '12 株粘胶棕榈耗 240 kg 硫产 840 kg/周期 粘胶木材 (70 kg/株)，经粉碎压胶乳 + 硫化器批量输出高耐温橡胶！',
       '12 株管虫耗 360 kg 污染浓盐水 + 240 kg 硫直产 300 kg/周期 塑料 (25 kg/株)，完全无需石油或滑鳞壁虎。',
     ],
-    u60Notes: ['植物粉碎机与硫化机均享 U60 工坊工具 +25% 提速'],
+    u60Notes: ['植物粉碎机与硫化器均享 U60 工坊工具 +25% 提速'],
   },
   {
     id: 'hybrid_aquatic_kelp_orehull_iron',
-    name: '水生藻林 · 高塔海带 + 矿壳兽永动再生铁矿 & 寿司吧模块',
-    subtitle: '10 株高塔海带 -> 海苔 -> 8 只矿壳兽修剪铁矿石 + 海苔寿司卷',
+    name: '水生藻林 · 塔藻 + 矿甲龟永动再生铁矿 & 寿司台模块',
+    subtitle: '10 株塔藻 -> 海苔 -> 8 只矿甲龟修剪铁矿石 + 海苔寿司卷',
     domain: 'hybrid',
     dlcRequired: ['base', 'aquatic'],
     category: '混合养种 · 水生藻林炼铁',
     description:
-      '水生藻林永动再生铁矿闭环：种植高塔海带消化污染土/污染水产出海量海苔与植物外壳，投喂 8 只矿壳兽通过水下修剪站源源不断收割可再生铁矿石，余量海苔直供寿司吧！',
+      '水生藻林永动再生铁矿闭环：种植塔藻消化污染土/污染水产出海量海苔与植物外壳，投喂 8 只矿甲龟通过水生修剪站源源不断收割可再生铁矿石，余量海苔直供寿司台！',
     buildings: [
       { buildingId: 'aquatic_grooming_station', count: 1, uptimePercent: 100 },
       { buildingId: 'aquatic_shearing_station', count: 1, uptimePercent: 80 },
@@ -622,9 +622,9 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'plywood', amountKg: 400 },
     ],
     ratioAdvice: [
-      '10 株高塔海带每周期产出 200 kg 海苔 + 100 kg 植物外壳，充足喂饱 8 只矿壳兽并余出大量海苔做高士气寿司卷。',
-      '8 只矿壳兽经水下修剪站每周期稳定收割 320 kg 可再生铁矿石，同时排泄污染泥可经泥浆分离器回收水分！',
+      '10 株塔藻每周期产出 200 kg 海苔 + 100 kg 植物外壳，充足喂饱 8 只矿甲龟并余出大量海苔做高士气寿司卷。',
+      '8 只矿甲龟经水生修剪站每周期稳定收割 320 kg 可再生铁矿石，同时排泄污染泥可经泥浆分离器回收水分！',
     ],
-    u60Notes: ['寿司吧受 U60 烹饪工具 +25% 提速', '高塔海带副产植物外壳可供胶合板压机'],
+    u60Notes: ['寿司台受 U60 烹饪工具 +25% 提速', '塔藻副产植物外壳可供胶合板压机'],
   },
 ];

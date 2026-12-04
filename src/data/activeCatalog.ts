@@ -209,12 +209,12 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
   },
   {
     groupId: 'prehistoric_smoker',
-    machineName: '史前烟熏炉',
+    machineName: '熏炉',
     buildingIds: ['prehistoric_smoker', 'prehistoric_smoker_plywood', 'prehistoric_smoker_peat'],
   },
   {
     groupId: 'polymer_press',
-    machineName: '塑料压机',
+    machineName: '聚合物压塑器',
     buildingIds: ['polymer_press', 'polymer_press_nectar', 'polymer_press_resin', 'polymer_press_brackwax'],
   },
   {
@@ -299,7 +299,7 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
   },
   {
     groupId: 'exosuit_forge',
-    machineName: '气压服锻造台',
+    machineName: '太空服锻造台',
     buildingIds: [
       'exosuit_forge_atmo',
       'exosuit_forge_atmo_feather',

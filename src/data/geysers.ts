@@ -26,7 +26,7 @@ export const GEYSERS: GeyserSpec[] = [
   },
   {
     id: 'steam_vent',
-    name: '高温蒸汽喷孔',
+    name: '蒸汽喷孔',
     enName: 'Steam Vent',
     dlc: 'base',
     category: 'water',
@@ -86,7 +86,7 @@ export const GEYSERS: GeyserSpec[] = [
   },
   {
     id: 'polluted_water_vent',
-    name: '污染水喷孔',
+    name: '污水泉',
     enName: 'Polluted Water Vent',
     dlc: 'base',
     category: 'water',
@@ -118,7 +118,7 @@ export const GEYSERS: GeyserSpec[] = [
   // === GAS VENTS ===
   {
     id: 'natural_gas_geyser',
-    name: '天然气喷泉',
+    name: '天然气喷孔',
     enName: 'Natural Gas Geyser',
     dlc: 'base',
     category: 'gas',
@@ -159,7 +159,7 @@ export const GEYSERS: GeyserSpec[] = [
     defaultEruptionPeriodSec: 600,
     defaultActiveCycles: 65,
     defaultTotalPeriodCycles: 115,
-    note: '稳定供应氯气（~105 g/s），用于盐藤、杀菌室、吱吱飞鱼或冷凝液氯种释气草。',
+    note: '稳定供应氯气（~105 g/s），用于盐藤、杀菌室、洁净飞鱼或冷凝液氯种释气草。',
   },
   {
     id: 'cool_chlorine_gas_vent',
@@ -178,7 +178,7 @@ export const GEYSERS: GeyserSpec[] = [
   },
   {
     id: 'co2_vent',
-    name: '高温二氧化碳喷孔',
+    name: '二氧化碳喷孔',
     enName: 'Carbon Dioxide Vent',
     dlc: 'base',
     category: 'gas',
@@ -189,11 +189,11 @@ export const GEYSERS: GeyserSpec[] = [
     defaultEruptionPeriodSec: 600,
     defaultActiveCycles: 65,
     defaultTotalPeriodCycles: 115,
-    note: '500°C 高温 CO2，供给熔岩浮油生物产石油、史前叶块兽产藻或寒霜芦荟产氧石。',
+    note: '500°C 高温 CO2，供给熔岩浮油生物产石油、史前叶块兽产藻或寒霜气囊芦荟产氧石。',
   },
   {
     id: 'co2_geyser',
-    name: '低温二氧化碳泉',
+    name: '二氧化碳泉',
     enName: 'Carbon Dioxide Geyser',
     dlc: 'base',
     category: 'gas',
@@ -204,11 +204,11 @@ export const GEYSERS: GeyserSpec[] = [
     defaultEruptionPeriodSec: 600,
     defaultActiveCycles: 65,
     defaultTotalPeriodCycles: 115,
-    note: '-55.15°C 液态 CO2，可先作为局部冷源再气化供给浮油生物/芦荟/碳酸饮料机。',
+    note: '-55.15°C 液态 CO2，可先作为局部冷源再气化供给浮油生物/气囊芦荟/碳酸饮料机。',
   },
   {
     id: 'hot_po2_vent',
-    name: '高温污染氧喷孔',
+    name: '高温污氧喷孔',
     enName: 'Hot Polluted Oxygen Vent',
     dlc: 'base',
     category: 'gas',
@@ -223,7 +223,7 @@ export const GEYSERS: GeyserSpec[] = [
   },
   {
     id: 'infectious_po2_vent',
-    name: '含菌污染氧喷孔',
+    name: '含菌污氧喷孔',
     enName: 'Infectious Polluted Oxygen Vent',
     dlc: 'base',
     category: 'gas',
@@ -240,7 +240,7 @@ export const GEYSERS: GeyserSpec[] = [
   // === OIL, SULFUR & MAGMA VOLCANOES ===
   {
     id: 'leaky_oil_fissure',
-    name: '渗漏油裂缝',
+    name: '渗油裂缝',
     enName: 'Leaky Oil Fissure',
     dlc: 'base',
     category: 'volcano_oil',
@@ -255,7 +255,7 @@ export const GEYSERS: GeyserSpec[] = [
   },
   {
     id: 'sulfur_geyser',
-    name: '液态硫泉',
+    name: '液硫泉',
     enName: 'Liquid Sulfur Geyser',
     dlc: 'spaced_out',
     category: 'volcano_oil',
@@ -266,7 +266,7 @@ export const GEYSERS: GeyserSpec[] = [
     defaultEruptionPeriodSec: 600,
     defaultActiveCycles: 65,
     defaultTotalPeriodCycles: 115,
-    note: '眼冒金星专属：均值约 1,500 g/s（900 kg/周期）液硫，冷却后支撑大规模虫虫/甜素甲虫与虫果种植。',
+    note: '眼冒金星专属：均值约 1,500 g/s（900 kg/周期）液硫，冷却后支撑大规模虫果果虫/甜素甲虫与虫果种植。',
   },
   {
     id: 'minor_volcano',
@@ -285,7 +285,7 @@ export const GEYSERS: GeyserSpec[] = [
   },
   {
     id: 'major_volcano',
-    name: '大型火山',
+    name: '火山',
     enName: 'Volcano',
     dlc: 'base',
     category: 'volcano_oil',
@@ -424,7 +424,7 @@ export const GEYSERS: GeyserSpec[] = [
   // ======================== AQUATIC PLANET PACK GEYSERS ========================
   {
     id: 'polluted_brine_vent',
-    name: '污染浓盐水喷孔',
+    name: '污染浓盐泉',
     enName: 'Polluted Brine Vent',
     dlc: 'aquatic',
     category: 'water',
