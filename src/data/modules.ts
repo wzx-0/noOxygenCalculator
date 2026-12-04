@@ -357,11 +357,12 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     dlcRequired: ['base', 'prehistoric'],
     category: '种植 · 史前化工',
     description:
-      '纯绿色无石油化工农场：培育海梳藻通过植物粉碎机批量榨取植物油，配合乳化机合成生物柴油或仿生润滑油；诱捕花产琥珀提炼树脂与化石。',
+      '纯绿色无石油化工农场：培育海梳藻通过植物粉碎机批量榨取植物油，配合乳化机合成生物柴油或仿生润滑油；诱捕花产琥珀经 >98°C 热解（80% 树脂+20% 化石）或植物粉碎机提炼树脂，直送塑料压机直出塑料。',
     buildings: [
       { buildingId: 'plant_pulverizer_phyto', count: 1, uptimePercent: 80, supportEnabled: true },
       { buildingId: 'emulsifier_lubricant', count: 1, uptimePercent: 40, supportEnabled: true },
-      { buildingId: 'emulsifier_amber_resin', count: 1, uptimePercent: 50, supportEnabled: true },
+      { buildingId: 'amber_thermal_melter', count: 1, uptimePercent: 30 },
+      { buildingId: 'polymer_press_resin', count: 1, uptimePercent: 25, supportEnabled: true },
     ],
     plants: [
       { plantId: 'plant_seakomb', count: 24, wild: false },
@@ -373,9 +374,9 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     ],
     ratioAdvice: [
       '24 株海梳藻耗 240 kg/周期 污染土产出 240 kg 海梳藻叶，经植物粉碎机配水可榨取大量植物油，彻底取代原油供应仿生人润滑油！',
-      '6 株诱捕花零施肥零灌溉，直接捕食蚊虫/放射蜂/发光虫等飞行小动物，每周期产 132 kg 琥珀（>98°C 热解可得 80% 树脂 + 20% 化石，或植物粉碎机 50%/25%/25% 分离）。',
+      '6 株诱捕花零施肥零灌溉，每周期产 132 kg 琥珀：>98°C 热解可得 105.6 kg 树脂 + 26.4 kg 化石（收率远高于植物粉碎机 50%），直送塑料压机（树脂配方）可稳定产出约 63 kg/周期塑料，也可分流至胶合板压机或 >125°C 沸腾提纯异构树脂。',
     ],
-    u60Notes: ['植物粉碎机与乳化机全部受工坊工具 +25% 提速'],
+    u60Notes: ['植物粉碎机、乳化机与塑料压机（树脂配方）均受工坊工具 +25% 提速'],
   },
 
   // ======================== 4. 混合养种模块 (HYBRID) ========================

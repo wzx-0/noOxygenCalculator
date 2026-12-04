@@ -76,15 +76,25 @@ const INTENTIONAL_NON_MASS_BUILDINGS = new Set<string>([
   'natural_gas_generator', // 90 NG -> 67.5 pwater + 22.5 CO2 (conserved, listed safely)
   'petroleum_generator', // 2000 pet -> 750 pwater + 500 CO2
   'petroleum_generator_ethanol', // 2000 ethanol -> 750 pwater + 500 CO2
+  'petroleum_generator_biodiesel', // 2000 biodiesel -> 750 pwater + 500 CO2
   'biodiesel_generator', // 1500 biodiesel -> 600 pwater + 300 CO2
   'oil_refinery', // 10 kg crude -> 5 kg pet + 90 g NG
   'polymer_press', // 833.33 g pet -> 500 g plastic + 8.33 steam + 8.33 CO2
   'polymer_press_nectar', // 833.33 g nectar -> 500 g plastic + 8.33 steam + 8.33 CO2
+  'polymer_press_resin', // 833.33 g resin -> 500 g plastic + 8.33 steam + 8.33 CO2
   'kiln_carbon', // 125 coal -> 100 refined carbon
+  'kiln_carbon_wood', // 200 wood -> 100 refined carbon
+  'kiln_carbon_plywood', // 200 plywood -> 100 refined carbon
+  'kiln_carbon_gum_wood', // 200 gum_wood -> 100 refined carbon
+  'kiln_carbon_peat', // 300 peat -> 100 refined carbon
   'kiln_ceramic', // 100 clay + 25 coal -> 100 ceramic
+  'kiln_ceramic_plywood', // 100 clay + 25 plywood -> 100 ceramic
+  'kiln_ceramic_peat', // 100 clay + 25 peat -> 100 ceramic
   'glass_forge', // 100 sand -> 25 molten glass
   'wood_heater', // 250 g/s wood -> 20 g/s CO2 + heat
   'wood_burner', // 1200 g/s wood -> 170 g/s CO2 + power
+  'wood_burner_plywood', // 1200 g/s plywood -> 170 g/s CO2 + power
+  'wood_burner_gum_wood', // 1200 g/s gum_wood -> 170 g/s CO2 + power
   'mercury_ceiling_light', // consumes liquid mercury for light
   'peat_burner', // 1000 peat -> 200 pwater + 40 CO2 + power
   'oil_well', // 1000 water -> 3333.33 crude + 33.33 NG (subsurface extraction)
@@ -105,6 +115,7 @@ const INTENTIONAL_NON_MASS_BUILDINGS = new Set<string>([
   'experiment_52b', // kcal -> resin
   'diamond_press', // carbon + radbolts -> diamond
   'molecular_forge_insulation', // includes 1 unit reed_fiber
+  'molecular_forge_insulation_feather', // includes 1 unit feather_fiber
   'plant_pulverizer_brackene', // grain units + water -> brackene
   'lavatory', // 5 water -> 11.7 pwater (net +6.7 kg dupe waste)
   'outhouse', // 13 dirt -> 6.7 pdirt

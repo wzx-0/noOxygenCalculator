@@ -18,6 +18,7 @@ import {
 import { formatRate } from '../utils/calculations';
 import {
   buildModuleEntitiesFromReverseResult,
+  getProducerSearchIndex,
   getProducibleMaterialIds,
   solveReverseProductionChain,
 } from '../utils/reverseBalance';
@@ -47,11 +48,14 @@ const QUICK_TARGETS: Array<{
   { label: '氧气 1,200 kg/c', materialId: 'oxygen', amountPerCycle: 1200 },
   { label: '钢 1,500 kg/c', materialId: 'steel', amountPerCycle: 1500 },
   { label: '塑料 300 kg/c', materialId: 'plastic', amountPerCycle: 300 },
-  { label: '鱼子酱 60 kg/c', materialId: 'caviar', amountPerCycle: 60, dlcRequired: 'aquatic' },
-  { label: '橡胶 300 kg/c', materialId: 'rubber', amountPerCycle: 300, dlcRequired: 'aquatic' },
-  { label: '胶合板 360 kg/c', materialId: 'plywood', amountPerCycle: 360 },
+  { label: '胶合板 400 kg/c', materialId: 'plywood', amountPerCycle: 400 },
   { label: '陶瓷 1,500 kg/c', materialId: 'ceramic', amountPerCycle: 1500 },
   { label: '导热质 1,500 kg/c', materialId: 'thermium', amountPerCycle: 1500 },
+  { label: '液态氧 600 kg/c', materialId: 'liquid_oxygen', amountPerCycle: 600 },
+  { label: '鱼子酱 60 kg/c', materialId: 'caviar', amountPerCycle: 60, dlcRequired: 'aquatic' },
+  { label: '橡胶 300 kg/c', materialId: 'rubber', amountPerCycle: 300, dlcRequired: 'aquatic' },
+  { label: '人造纤维 12 份/c (工业革命)', materialId: 'rayon_fiber', amountPerCycle: 12, dlcRequired: 'industrial_rev' },
+  { label: '复合碳纤维 3,000 kg/c (工业革命)', materialId: 'carbon_fiber', amountPerCycle: 3000, dlcRequired: 'industrial_rev' },
   { label: '硝酸 720 kg/c (工业革命)', materialId: 'nitric_acid', amountPerCycle: 720, dlcRequired: 'industrial_rev' },
   { label: '生物柴油 1,020 kg/c (工业革命)', materialId: 'biodiesel', amountPerCycle: 1020, dlcRequired: 'industrial_rev' },
   { label: '高品位金属砂 1,050 kg/c (工业革命)', materialId: 'high_grade_metallic_sand', amountPerCycle: 1050, dlcRequired: 'industrial_rev' },
@@ -76,6 +80,11 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
     [enabledDlcs],
   );
 
+  const producerSearchIndex = useMemo(
+    () => getProducerSearchIndex(enabledDlcs),
+    [enabledDlcs],
+  );
+
   const filteredMaterialIds = useMemo(() => {
     const q = matSearch.trim().toLowerCase();
     if (!q) return producibleIds;
@@ -84,14 +93,31 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
       return (
         id.toLowerCase().includes(q) ||
         (m?.name || '').toLowerCase().includes(q) ||
-        (m?.enName || '').toLowerCase().includes(q)
+        (m?.enName || '').toLowerCase().includes(q) ||
+        (m?.note || '').toLowerCase().includes(q) ||
+        (producerSearchIndex[id] || '').includes(q)
       );
     });
-  }, [producibleIds, matSearch]);
+  }, [producibleIds, producerSearchIndex, matSearch]);
+
+  const hasNoSearchMatch = matSearch.trim().length > 0 && filteredMaterialIds.length === 0;
 
   const effectiveTargetId = filteredMaterialIds.includes(targetMaterialId)
     ? targetMaterialId
-    : filteredMaterialIds[0] || 'oxygen';
+    : filteredMaterialIds[0] || targetMaterialId || 'oxygen';
+
+  const handleSelectTargetMaterial = (nextId: string) => {
+    const prevUnit = ALL_MATERIAL_MAP[effectiveTargetId]?.unitType || 'mass';
+    const nextUnit = ALL_MATERIAL_MAP[nextId]?.unitType || 'mass';
+    setTargetMaterialId(nextId);
+    if (prevUnit !== nextUnit) {
+      if (nextUnit === 'unit') setTargetAmountPerCycle(12);
+      else if (nextUnit === 'kcal') setTargetAmountPerCycle(4000);
+      else setTargetAmountPerCycle(600);
+    }
+    setOverrides({});
+    setAppliedHint(null);
+  };
 
   const targetMat = ALL_MATERIAL_MAP[effectiveTargetId];
   const isMassTarget = !targetMat?.unitType || targetMat.unitType === 'mass';
@@ -153,7 +179,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
               一键多层逆向配平引擎（建筑 + 小动物 + 植物混合求解）
             </h3>
             <p className="text-[11px] text-oni-text-muted">
-              输入目标产物与速率，自动展开 1~3 层上游产线并防止循环死锁；可逐层切换任意产出路线后一键写入工作台。
+              输入目标产物与速率，自动展开 1~4 层上游产线并防止循环死锁；可逐层切换任意产出路线后一键写入工作台。
             </p>
           </div>
         </div>
@@ -200,33 +226,47 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
         {/* Control Row */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end text-xs">
           <div className="md:col-span-2">
-            <label className="block text-[11px] text-oni-text-muted mb-1">筛选目标物质</label>
+            <label className="block text-[11px] text-oni-text-muted mb-1">
+              筛选目标物质
+              {matSearch.trim() && (
+                <span className="ml-1 text-oni-oxygen font-mono">({filteredMaterialIds.length})</span>
+              )}
+            </label>
             <input
               type="text"
               value={matSearch}
               onChange={(e) => setMatSearch(e.target.value)}
-              placeholder="如 鱼子酱/钢..."
+              placeholder="如 人造纤维/液氧/钢..."
               className="w-full rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
             />
           </div>
 
           <div className="md:col-span-3">
             <label className="block text-[11px] text-oni-text-muted mb-1">目标产物</label>
-            <select
-              value={effectiveTargetId}
-              onChange={(e) => {
-                setTargetMaterialId(e.target.value);
-                setOverrides({});
-                setAppliedHint(null);
-              }}
-              className="w-full rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
-            >
-              {filteredMaterialIds.map((id) => (
-                <option key={id} value={id}>
-                  {ALL_MATERIAL_MAP[id]?.name || id} ({ALL_MATERIAL_MAP[id]?.enName || id})
-                </option>
-              ))}
-            </select>
+            {hasNoSearchMatch ? (
+              <div className="flex items-center justify-between gap-2 rounded border border-oni-power/50 bg-oni-power/10 px-2.5 py-1.5 text-[11px] text-oni-power">
+                <span className="truncate">未找到匹配“{matSearch.trim()}”</span>
+                <button
+                  type="button"
+                  onClick={() => setMatSearch('')}
+                  className="underline shrink-0 hover:text-oni-text-strong"
+                >
+                  清空
+                </button>
+              </div>
+            ) : (
+              <select
+                value={effectiveTargetId}
+                onChange={(e) => handleSelectTargetMaterial(e.target.value)}
+                className="w-full rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
+              >
+                {filteredMaterialIds.map((id) => (
+                  <option key={id} value={id}>
+                    {ALL_MATERIAL_MAP[id]?.name || id} ({ALL_MATERIAL_MAP[id]?.enName || id})
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="md:col-span-3">
@@ -235,9 +275,9 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
             </label>
             <NumericInput
               min={0.1}
-              step={isMassTarget && timeUnit === 'g_per_sec' ? 50 : 10}
+              step={isMassTarget && timeUnit === 'g_per_sec' ? 50 : targetMat?.unitType === 'unit' ? 1 : 10}
               allowDecimal
-              defaultValue={isMassTarget && timeUnit === 'g_per_sec' ? 1000 : 600}
+              defaultValue={isMassTarget && timeUnit === 'g_per_sec' ? 1000 : targetMat?.unitType === 'unit' ? 12 : 600}
               value={displayInputValue}
               onChange={handleRateInputChange}
               ariaLabel="目标产出速率"
@@ -248,7 +288,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
           <div className="md:col-span-2">
             <label className="block text-[11px] text-oni-text-muted mb-1">上游反推深度</label>
             <div className="inline-flex w-full rounded border border-oni-border bg-oni-bg p-0.5">
-              {[1, 2, 3].map((d) => (
+              {[1, 2, 3, 4].map((d) => (
                 <button
                   key={d}
                   type="button"

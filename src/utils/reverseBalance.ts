@@ -85,6 +85,7 @@ const PREFERRED_PRODUCER_BY_MATERIAL: Record<string, string> = {
   aluminum: 'bld:metal_refinery_aluminum',
   cobalt: 'bld:metal_refinery_cobalt',
   tungsten: 'bld:metal_refinery_tungsten',
+  nickel: 'bld:metal_refinery_nickel',
   refined_carbon: 'bld:kiln_carbon',
   ceramic: 'bld:kiln_ceramic',
   glass: 'bld:glass_forge',
@@ -112,28 +113,48 @@ const PREFERRED_PRODUCER_BY_MATERIAL: Record<string, string> = {
   thermium: 'bld:molecular_forge_thermium',
   insulation: 'bld:molecular_forge_insulation',
   super_coolant: 'bld:molecular_forge_super_coolant',
+  visco_gel: 'bld:molecular_forge_visco_gel',
   fullerene: 'bld:molecular_forge_fullerene',
   plastium: 'bld:molecular_forge_plastium',
   coal: 'crt:stone_hatch:igneous',
   wood: 'plt:plant_arbor_tree',
   reed_fiber: 'plt:plant_thimble_reed',
+  feather_fiber: 'crt:rhex:dartle_meat_rhex',
   meat: 'crt:stone_hatch:igneous',
   pacu_fillet: 'crt:pacu:algae_pacu',
   nori: 'plt:plant_aquatic_kelp',
   amber: 'plt:plant_lura',
+  resin: 'bld:emulsifier_amber_resin',
+  isoresin: 'bld:resin_isoresin_boiler',
+  peat: 'crt:lumb:ovagro_lumb_base',
+  brackene: 'bld:plant_pulverizer_brackene',
+  brackwax: 'bld:brackwax_boiler',
+  tallow: 'crt:spigot_seal:nectar_seal',
+  nectar: 'plt:plant_bonbon_tree',
+  lubricant: 'bld:emulsifier_lubricant',
+  liquid_chlorine: 'bld:chlorine_condenser',
+  liquid_oxygen: 'bld:liquid_oxygen_condenser',
+  liquid_hydrogen: 'bld:liquid_hydrogen_condenser',
+  liquid_methane: 'bld:methane_condenser',
   // Ronivan's Legacy - Industrial Revolution preferred producers (官方 Wiki 校准)
+  rayon_fiber: 'bld:ir_rayon_loom',
   sulfuric_acid: 'bld:ir_sulfuric_acid_synth',
+  sulfur_dioxide: 'bld:ir_sulfuric_acid_boiler',
   nitric_acid: 'bld:ir_nitric_acid_synth',
   ammonia_gas: 'bld:ir_chemical_desalinator_brine',
   ammonia_water: 'bld:ir_endothermic_unit',
   nitrate_crystal: 'bld:ir_chemical_mixer_nitrate',
+  refined_phosphorus: 'bld:ir_jaw_crusher_phosphorus',
   sour_water: 'bld:ir_oil_cracker',
   raw_natural_gas: 'bld:oil_well',
   propane: 'bld:ir_raw_gas_refinery_raw',
   nitrogen_gas: 'bld:ir_air_separator_o2',
   syngas: 'bld:ir_syngas_reformer',
+  wood_gas: 'bld:ir_charcoal_kiln_wood_gas',
   borax: 'bld:ir_jaw_crusher_salt',
   crushed_rock: 'bld:ir_jaw_crusher',
+  slag_cement: 'bld:ir_advanced_kiln_cement',
+  metallurgical_coke: 'bld:ir_advanced_kiln_coke',
   vulcanized_rubber: 'bld:ir_drillbit_forge_diamond',
   vegetable_oil: 'bld:ir_expeller_press',
   biomass: 'bld:ir_expeller_press',
@@ -147,7 +168,11 @@ const PREFERRED_PRODUCER_BY_MATERIAL: Record<string, string> = {
   drillbit_copper: 'bld:ir_drillbit_forge_copper',
   drillbit_steel: 'bld:ir_drillbit_forge_steel',
   drillbit_tungsten: 'bld:ir_drillbit_forge_tungsten',
+  drillbit_diamond: 'bld:ir_drillbit_forge_diamond_bit',
   yellowcake: 'bld:ir_voloxidation_calcinator',
+  plutonium: 'bld:ir_zippe_centrifuge_reprocess',
+  radium: 'bld:ir_zippe_centrifuge_reprocess',
+  radfuel_pellet: 'bld:ir_radfuel_press',
   asphalt: 'bld:ir_oil_cracker',
   carbon_fiber: 'bld:ir_carbon_fiber_loom',
 };
@@ -160,6 +185,7 @@ const IR_PREFERRED_OVERRIDES: Record<string, string> = {
   steam: 'bld:ir_electric_boiler',
   fertilizer: 'bld:ir_soil_mixer_fertilizer',
   phyto_oil: 'bld:ir_bio_lubricant_mixer',
+  resin: 'bld:ir_expeller_press_amber',
 };
 
 /** Raw earth/geyser/base resources that usually stop recursion unless overridden */
@@ -207,16 +233,16 @@ export function buildProducerIndex(enabledDlcs: DlcId[]): Map<string, ProducerCa
   // 1. Buildings (at 100% uptime, no support buff baseline)
   const activeBuildings = getActiveBuildings(enabledDlcs);
   const irOn = isIndustrialRevEnabled(enabledDlcs);
+  const getPreferredKey = (matId: string): string | undefined =>
+    (irOn && IR_PREFERRED_OVERRIDES[matId]) || PREFERRED_PRODUCER_BY_MATERIAL[matId];
+
   for (const b of activeBuildings) {
     if (!enabledDlcs.includes(b.dlc)) continue;
     if (b.outputs.length === 0) continue;
     for (const out of b.outputs) {
       if (out.amountPerCycle <= 0) continue;
       const key = `bld:${b.id}`;
-      const preferredKey =
-        (irOn && IR_PREFERRED_OVERRIDES[out.materialId]) ||
-        PREFERRED_PRODUCER_BY_MATERIAL[out.materialId];
-      const isPreferred = preferredKey === key;
+      const isPreferred = getPreferredKey(out.materialId) === key;
       const isThermal = b.category === 'thermal_phase';
       pushCandidate(out.materialId, {
         key,
@@ -250,7 +276,7 @@ export function buildProducerIndex(enabledDlcs: DlcId[]): Map<string, ProducerCa
     for (const out of effectiveOutputs) {
       if (out.amountPerCycle <= 0) continue;
       const key = `plt:${p.id}`;
-      const isPreferred = PREFERRED_PRODUCER_BY_MATERIAL[out.materialId] === key;
+      const isPreferred = getPreferredKey(out.materialId) === key;
       pushCandidate(out.materialId, {
         key,
         kind: 'plant',
@@ -304,7 +330,7 @@ export function buildProducerIndex(enabledDlcs: DlcId[]): Map<string, ProducerCa
 
       for (const out of outputs) {
         const key = `crt:${c.id}:${diet.id}`;
-        const isPreferred = PREFERRED_PRODUCER_BY_MATERIAL[out.materialId] === key;
+        const isPreferred = getPreferredKey(out.materialId) === key;
         const dietShort = diet.label.split('(')[0].trim();
         pushCandidate(out.materialId, {
           key,
@@ -343,6 +369,15 @@ export function getProducibleMaterialIds(enabledDlcs: DlcId[]): string[] {
   return Array.from(index.keys())
     .filter((id) => Boolean(activeMatMap[id]))
     .sort((a, b) => (activeMatMap[a]?.name || a).localeCompare(activeMatMap[b]?.name || b, 'zh-CN'));
+}
+
+export function getProducerSearchIndex(enabledDlcs: DlcId[]): Record<string, string> {
+  const index = buildProducerIndex(enabledDlcs);
+  const out: Record<string, string> = {};
+  for (const [matId, list] of index.entries()) {
+    out[matId] = list.map((c) => c.label).join(' ').toLowerCase();
+  }
+  return out;
 }
 
 export function solveReverseProductionChain(params: {

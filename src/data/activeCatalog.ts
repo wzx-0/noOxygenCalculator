@@ -127,10 +127,12 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     machineName: '碎石机',
     buildingIds: [
       'rock_crusher_sand',
+      'rock_crusher_shale',
       'rock_crusher_lime',
       'rock_crusher_fossil',
       'rock_crusher_pokeshell',
       'rock_crusher_oakshell',
+      'rock_crusher_exoskeleton',
       'rock_crusher_salt',
       'rock_crusher_copper',
       'rock_crusher_iron',
@@ -148,6 +150,8 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     buildingIds: [
       'molecular_forge_thermium',
       'molecular_forge_insulation',
+      'molecular_forge_insulation_feather',
+      'ir_molecular_forge_insulation_rayon',
       'molecular_forge_super_coolant',
       'molecular_forge_visco_gel',
       'molecular_forge_fullerene',
@@ -157,12 +161,36 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
   {
     groupId: 'kiln',
     machineName: '窑炉',
-    buildingIds: ['kiln_carbon', 'kiln_ceramic'],
+    buildingIds: [
+      'kiln_carbon',
+      'kiln_carbon_wood',
+      'kiln_carbon_plywood',
+      'kiln_carbon_gum_wood',
+      'kiln_carbon_peat',
+      'kiln_ceramic',
+      'kiln_ceramic_plywood',
+      'kiln_ceramic_peat',
+    ],
+  },
+  {
+    groupId: 'ethanol_distiller',
+    machineName: '乙醇蒸馏器',
+    buildingIds: ['ethanol_distiller', 'ethanol_distiller_plywood', 'ethanol_distiller_gum_wood'],
+  },
+  {
+    groupId: 'wood_burner',
+    machineName: '木材燃烧器',
+    buildingIds: ['wood_burner', 'wood_burner_plywood', 'wood_burner_gum_wood'],
+  },
+  {
+    groupId: 'prehistoric_smoker',
+    machineName: '史前烟熏炉',
+    buildingIds: ['prehistoric_smoker', 'prehistoric_smoker_plywood', 'prehistoric_smoker_peat'],
   },
   {
     groupId: 'polymer_press',
     machineName: '塑料压机',
-    buildingIds: ['polymer_press', 'polymer_press_nectar', 'polymer_press_brackwax'],
+    buildingIds: ['polymer_press', 'polymer_press_nectar', 'polymer_press_resin', 'polymer_press_brackwax'],
   },
   {
     groupId: 'deodorizer',
@@ -190,6 +218,7 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     buildingIds: [
       'plant_pulverizer_brackene',
       'plant_pulverizer_phyto',
+      'plant_pulverizer_phyto_slime',
       'plant_pulverizer_latex',
       'emulsifier_amber_resin',
     ],
@@ -197,12 +226,12 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
   {
     groupId: 'emulsifier',
     machineName: '乳化器',
-    buildingIds: ['emulsifier_biodiesel', 'emulsifier_lubricant'],
+    buildingIds: ['emulsifier_biodiesel_phyto', 'emulsifier_biodiesel', 'emulsifier_lubricant'],
   },
   {
     groupId: 'petroleum_generator',
     machineName: '石油发电机',
-    buildingIds: ['petroleum_generator', 'petroleum_generator_ethanol'],
+    buildingIds: ['petroleum_generator', 'petroleum_generator_ethanol', 'petroleum_generator_biodiesel'],
   },
   {
     groupId: 'electric_grill',
@@ -239,10 +268,17 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     ],
   },
   {
+    groupId: 'textile_loom',
+    machineName: '纺织机',
+    buildingIds: ['textile_loom', 'textile_loom_feather', 'ir_textile_loom_rayon'],
+  },
+  {
     groupId: 'exosuit_forge',
     machineName: '气压服锻造台',
     buildingIds: [
       'exosuit_forge_atmo',
+      'exosuit_forge_atmo_feather',
+      'ir_exosuit_forge_atmo_rayon',
       'exosuit_forge_lead',
       'exosuit_forge_mask',
     ],
@@ -346,8 +382,30 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     machineName: '合成气精炼厂',
     buildingIds: [
       'ir_syngas_reformer',
+      'ir_syngas_reformer_plywood',
+      'ir_syngas_reformer_gum_wood',
       'ir_syngas_reformer_biomass',
       'ir_syngas_reformer_asphalt',
+    ],
+  },
+  {
+    groupId: 'ir_charcoal_kiln',
+    machineName: '木材热解窑',
+    buildingIds: [
+      'ir_charcoal_kiln',
+      'ir_charcoal_kiln_plywood',
+      'ir_charcoal_kiln_gum_wood',
+      'ir_charcoal_kiln_wood_gas',
+    ],
+  },
+  {
+    groupId: 'ir_rayon_loom',
+    machineName: '人造丝织机',
+    buildingIds: [
+      'ir_rayon_loom',
+      'ir_rayon_loom_seakomb',
+      'ir_rayon_loom_plywood',
+      'ir_rayon_loom_gum_wood',
     ],
   },
   {
@@ -355,7 +413,10 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     machineName: '工业蒸汽炉',
     buildingIds: [
       'ir_fuel_boiler',
+      'ir_fuel_boiler_peat',
       'ir_wood_boiler',
+      'ir_wood_boiler_plywood',
+      'ir_wood_boiler_gum_wood',
       'ir_gas_boiler',
       'ir_liquid_boiler',
       'ir_electric_boiler',
@@ -366,19 +427,37 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     machineName: '先进窑炉',
     buildingIds: [
       'ir_advanced_kiln_carbon',
+      'ir_advanced_kiln_carbon_wood',
+      'ir_advanced_kiln_carbon_plywood',
+      'ir_advanced_kiln_carbon_gum_wood',
+      'ir_advanced_kiln_carbon_peat',
       'ir_advanced_kiln_ceramic',
+      'ir_advanced_kiln_cement',
+      'ir_advanced_kiln_coke',
       'ir_carbon_fiber_loom',
+      'ir_carbon_fiber_loom_rayon',
+      'ir_carbon_fiber_loom_feather',
     ],
   },
   {
     groupId: 'ir_soil_mixer',
     machineName: '土壤搅拌机',
-    buildingIds: ['ir_soil_mixer', 'ir_soil_mixer_fertilizer'],
+    buildingIds: [
+      'ir_soil_mixer',
+      'ir_soil_mixer_plywood',
+      'ir_soil_mixer_coal',
+      'ir_soil_mixer_fertilizer',
+    ],
   },
   {
     groupId: 'ir_jaw_crusher',
     machineName: '颚式破碎机',
-    buildingIds: ['ir_jaw_crusher', 'ir_jaw_crusher_salt', 'ir_jaw_crusher_fossil'],
+    buildingIds: [
+      'ir_jaw_crusher',
+      'ir_jaw_crusher_salt',
+      'ir_jaw_crusher_fossil',
+      'ir_jaw_crusher_phosphorus',
+    ],
   },
   {
     groupId: 'ir_ball_crusher_mill',
@@ -416,6 +495,11 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     buildingIds: ['ir_voloxidation_calcinator', 'ir_voloxidation_calcinator_waste'],
   },
   {
+    groupId: 'ir_zippe_centrifuge',
+    machineName: '齐佩型气态离心机',
+    buildingIds: ['ir_zippe_centrifuge', 'ir_zippe_centrifuge_reprocess'],
+  },
+  {
     groupId: 'ir_auger_drill',
     machineName: '小行星旋钻机',
     buildingIds: ['ir_auger_drill_copper', 'ir_auger_drill'],
@@ -427,7 +511,10 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
       'ir_drillbit_forge_copper',
       'ir_drillbit_forge_steel',
       'ir_drillbit_forge_tungsten',
+      'ir_drillbit_forge_diamond_bit',
       'ir_drillbit_forge_diamond',
+      'ir_drillbit_forge_gasket_bioplastic',
+      'ir_drillbit_forge_gasket_rubber',
     ],
   },
 ];
