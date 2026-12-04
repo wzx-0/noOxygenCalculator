@@ -1,8 +1,23 @@
+# Node / Web
 node_modules/
-build/
 dist/
+build/
 coverage/
-.DS_Store
-*.log
 .env*
 !.env.example
+*.log
+
+# .NET / C# Mod
+bin/
+obj/
+*.user
+*.suo
+*.pdb
+*.merged.dll
+
+# IDE & OS
+.idea/
+.vs/
+.vscode/
+.DS_Store
+Thumbs.db

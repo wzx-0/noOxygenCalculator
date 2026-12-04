@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\OniModulePlannerMod\Models\*.cs" LinkBase="Models" />
+    <Compile Include="..\OniModulePlannerMod\Services\CatalogRepository.cs" Link="Services\CatalogRepository.cs" />
+    <Compile Include="..\OniModulePlannerMod\Services\UserModuleStore.cs" Link="Services\UserModuleStore.cs" />
+    <Compile Include="..\OniModulePlannerMod\Engine\*.cs" LinkBase="Engine" />
+  </ItemGroup>
+
+</Project>

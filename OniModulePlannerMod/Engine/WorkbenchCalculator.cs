@@ -1,0 +1,1077 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OniModulePlannerMod.Models;
+using OniModulePlannerMod.Services;
+
+namespace OniModulePlannerMod.Engine
+{
+    public class WorkbenchFlowRow
+    {
+        public string MaterialId { get; set; }
+        public double Produced { get; set; }
+        public double Consumed { get; set; }
+        public double Net { get; set; }
+        public double InternalUsed { get; set; }
+    }
+
+    public class WireTierRecommendation
+    {
+        public string Label { get; set; }
+        public double MaxW { get; set; }
+        public bool NeedTransformerHint { get; set; }
+    }
+
+    public class LogisticsChannelEstimate
+    {
+        public string Id { get; set; }
+        public string Label { get; set; }
+        public double FlowKgPerCycle { get; set; }
+        public string RecommendedBuildingId { get; set; }
+        public int RecommendedCount { get; set; }
+        public double InstalledCount { get; set; }
+        public double EstimatedDutyPct { get; set; }
+        public double AvgPowerW { get; set; }
+        public double PeakPowerW { get; set; }
+        public int MissingCount { get; set; }
+        public double MissingAvgPowerW { get; set; }
+        public double MissingPeakPowerW { get; set; }
+        public string Status { get; set; } // not_needed | ok | missing | underpowered
+    }
+
+    public class ModuleCritterSummary
+    {
+        public double TotalCritters { get; set; }
+        public double TotalTilesNeeded { get; set; }
+        public int TotalStables96 { get; set; }
+        public double TotalEggsPerCycle { get; set; }
+        public double MeatKgPerCycle { get; set; }
+        public double PacuFilletKgPerCycle { get; set; }
+        public double ToughMeatKgPerCycle { get; set; }
+        public double RawEggKgPerCycle { get; set; }
+        public double EggShellKgPerCycle { get; set; }
+    }
+
+    public class BomRow
+    {
+        public string MaterialId { get; set; }
+        public double AmountKg { get; set; }
+    }
+
+    public class WorkbenchAnalysis
+    {
+        public List<WorkbenchFlowRow> NetInputs { get; set; } = new List<WorkbenchFlowRow>();
+        public List<WorkbenchFlowRow> NetOutputs { get; set; } = new List<WorkbenchFlowRow>();
+        public List<WorkbenchFlowRow> InternalFlows { get; set; } = new List<WorkbenchFlowRow>();
+        public List<WorkbenchFlowRow> AllRows { get; set; } = new List<WorkbenchFlowRow>();
+        public double PowerProducedW { get; set; }
+        public double PowerProducedPeakW { get; set; }
+        public double PowerConsumedW { get; set; }
+        public double PowerConsumedMinW { get; set; }
+        public double PowerConsumedPeakW { get; set; }
+        public double NetPowerW { get; set; }
+        public double NetHeatKdtu { get; set; }
+        public double PotentialTurbineW { get; set; }
+        public WireTierRecommendation WireTier { get; set; }
+        public List<LogisticsChannelEstimate> LogisticsChannels { get; set; } = new List<LogisticsChannelEstimate>();
+        public double MissingExtraAvgW { get; set; }
+        public double MissingExtraPeakW { get; set; }
+        public ModuleCritterSummary CritterSummary { get; set; } = new ModuleCritterSummary();
+        public List<BomRow> Bom { get; set; } = new List<BomRow>();
+    }
+
+    public static class WorkbenchCalculator
+    {
+        private static readonly HashSet<string> NonPottablePlants = new HashSet<string>
+        {
+            "plant_bonbon_tree",
+            "plant_arbor_tree"
+        };
+
+        private static readonly CritterLifecycleSpec DefaultLifecycle = new CritterLifecycleSpec
+        {
+            LifespanCycles = 100,
+            IncubationCycles = 20,
+            BabyCycles = 5,
+            StarveCycles = 10,
+            CanDrown = true
+        };
+
+        public static double GetSupportMultiplier(CatalogRepository catalog, Dictionary<string, BuildingRecipe> bldMap, BuildingEntry entry)
+        {
+            if (entry == null || !entry.SupportEnabled)
+                return 1.0;
+            if (!bldMap.TryGetValue(entry.BuildingId, out var recipe) || string.IsNullOrEmpty(recipe.SupportCategory))
+                return 1.0;
+            if (catalog.Raw.SupportTools == null || !catalog.Raw.SupportTools.TryGetValue(recipe.SupportCategory, out var tool))
+                return 1.0;
+
+            int stacks = tool.Stackable
+                ? Math.Max(1, Math.Min(tool.MaxStacks, entry.SupportStacks > 0 ? entry.SupportStacks : 1))
+                : 1;
+            return 1.0 + tool.SpeedBonusPerUnit * stacks;
+        }
+
+        private static double ComputeCritterMetabolismMult(bool isAquatic, bool tameHappy, bool aquaticGroomed)
+        {
+            if (isAquatic)
+            {
+                if (tameHappy && aquaticGroomed) return 1.0;
+                if (tameHappy) return 0.65;
+                return 0.25;
+            }
+            return tameHappy ? 1.0 : 0.25;
+        }
+
+        private static double ComputeEggsPerCycle(CritterSpec critter, bool tameHappy, bool aquaticGroomed, double happinessBonus)
+        {
+            double safeBonus = Math.Max(0, Math.Min(8, happinessBonus));
+            double totalHappiness = 4 + safeBonus;
+            double scaledHappyRate;
+            if (safeBonus == 0)
+            {
+                scaledHappyRate = critter.EggsPerCycleHappy;
+            }
+            else if (critter.EggsPerCycleWild > 0 && Math.Abs(critter.EggsPerCycleHappy / critter.EggsPerCycleWild - 10) < 0.05)
+            {
+                scaledHappyRate = critter.EggsPerCycleWild * (1 + 2.25 * totalHappiness);
+            }
+            else
+            {
+                scaledHappyRate = critter.EggsPerCycleHappy * ((1 + 2.25 * totalHappiness) / 10.0);
+            }
+
+            if (critter.IsAquatic)
+            {
+                if (tameHappy && aquaticGroomed) return scaledHappyRate;
+                if (tameHappy) return critter.EggsPerCycleHappy * 0.45;
+                return critter.EggsPerCycleWild;
+            }
+            return tameHappy ? scaledHappyRate : critter.EggsPerCycleWild;
+        }
+
+        private static string ResolveEggOutputMode(string rawMode, bool canLayEggs, CritterLifecycleSpec lifecycle)
+        {
+            if (!canLayEggs) return "hatch_starve";
+            switch (rawMode)
+            {
+                case "hatch_drown":
+                    return lifecycle.CanDrown ? "hatch_drown" : "hatch_starve";
+                case "hatch_starve":
+                    return "hatch_starve";
+                case "bin_heat_omelette":
+                    return "bin_heat_omelette";
+                case "crack_grill_omelette":
+                case "crack_egg":
+                    return "crack_grill_omelette";
+                case "hatch_meat":
+                default:
+                    return lifecycle.CanDrown ? "hatch_drown" : "hatch_starve";
+            }
+        }
+
+        private static bool CanPlantUseFlowerPot(CatalogRepository catalog, PlantSpec plant)
+        {
+            if (plant.WildOnly || NonPottablePlants.Contains(plant.Id))
+                return false;
+            if (plant.Inputs == null || plant.Inputs.Count == 0)
+                return false;
+
+            bool hasSolid = false;
+            foreach (var inp in plant.Inputs)
+            {
+                if (!catalog.AllMaterials.TryGetValue(inp.MaterialId, out var mat))
+                    continue;
+                if (mat.State == "liquid")
+                    return false;
+                if (mat.State == "solid")
+                    hasSolid = true;
+            }
+            return hasSolid;
+        }
+
+        private static double GetPlantCritterBonus(string critterBoost)
+        {
+            switch (critterBoost)
+            {
+                case "sweetle": return 0.05;
+                case "mimika": return 0.25;
+                case "grubgrub": return 0.50;
+                default: return 0.0;
+            }
+        }
+
+        private static (string MaterialId, double TempBoostPerTunerC) GetGeotunerProfile(GeyserSpec spec)
+        {
+            if (spec.Category == "water") return ("bleach_stone", 20);
+            if (spec.Category == "metal_volcano") return ("phosphorite", 50);
+            if (spec.Category == "volcano_oil")
+            {
+                if (spec.Id == "sulfur_geyser") return ("salt", 50);
+                if (spec.Id == "leaky_oil_fissure") return ("abyssalite", 50);
+                return ("abyssalite", 75);
+            }
+            if (spec.OutputMaterialId == "chlorine") return ("salt", 15);
+            if (spec.OutputMaterialId == "hydrogen") return ("abyssalite", 15);
+            if (spec.OutputMaterialId == "carbon_dioxide" || spec.OutputMaterialId == "liquid_co2") return ("bleach_stone", 15);
+            return ("phosphorite", 15);
+        }
+
+        private static WireTierRecommendation GetWireTier(double peakLoadW, double avgLoadW)
+        {
+            bool needTransformer = peakLoadW > 2000 && avgLoadW < 1800;
+            if (peakLoadW <= 1000)
+                return new WireTierRecommendation { Label = "普通电线 (1 kW)", MaxW = 1000, NeedTransformerHint = false };
+            if (peakLoadW <= 2000)
+                return new WireTierRecommendation { Label = "导线 (2 kW)", MaxW = 2000, NeedTransformerHint = false };
+            if (peakLoadW <= 20000)
+                return new WireTierRecommendation { Label = "高负荷电线 (20 kW)", MaxW = 20000, NeedTransformerHint = needTransformer };
+            return new WireTierRecommendation { Label = "高负荷导线 (50 kW)", MaxW = 50000, NeedTransformerHint = needTransformer };
+        }
+
+        public static WorkbenchAnalysis Analyze(
+            CatalogRepository catalog,
+            UserCustomModule mod,
+            IEnumerable<string> enabledDlcs = null,
+            double pipeWireFactor = 1.0)
+        {
+            var bldMap = enabledDlcs != null
+                ? catalog.GetActiveBuildingMap(enabledDlcs)
+                : catalog.IrMergedBuildings;
+
+            var prodMap = new Dictionary<string, double>();
+            var consMap = new Dictionary<string, double>();
+            var staticProd = new Dictionary<string, double>();
+            var staticCons = new Dictionary<string, double>();
+            var bomMap = new Dictionary<string, double>();
+
+            void AddProd(string matId, double amt)
+            {
+                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
+                prodMap[matId] = prodMap.TryGetValue(matId, out var cur) ? cur + amt : amt;
+            }
+            void AddCons(string matId, double amt)
+            {
+                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
+                consMap[matId] = consMap.TryGetValue(matId, out var cur) ? cur + amt : amt;
+            }
+            void AddStaticProd(string matId, double amt)
+            {
+                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
+                staticProd[matId] = staticProd.TryGetValue(matId, out var cur) ? cur + amt : amt;
+            }
+            void AddStaticCons(string matId, double amt)
+            {
+                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
+                staticCons[matId] = staticCons.TryGetValue(matId, out var cur) ? cur + amt : amt;
+            }
+            void AddBom(string matId, double amt)
+            {
+                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
+                bomMap[matId] = bomMap.TryGetValue(matId, out var cur) ? cur + amt : amt;
+            }
+
+            double powerProducedW = 0;
+            double powerProducedPeakW = 0;
+            double powerConsumedW = 0;
+            double powerConsumedMinW = 0;
+            double powerConsumedPeakW = 0;
+            double baseHeatKdtu = 0;
+            double potentialTurbineW = 0;
+
+            bool hasSteamTurbine = false;
+            double solidHandlingBuildings = 0;
+            double totalCritters = 0;
+            double totalPlants = 0;
+
+            if (mod.ExtraBom != null)
+            {
+                foreach (var ex in mod.ExtraBom)
+                    AddBom(ex.MaterialId, ex.AmountKg * pipeWireFactor);
+            }
+
+            if (mod.Buildings != null)
+            {
+                foreach (var entry in mod.Buildings)
+                {
+                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var r))
+                        continue;
+                    if (r.Id == "steam_turbine" || r.Id == "steam_condenser_cycle")
+                        hasSteamTurbine = true;
+
+                    double ceilCount = Math.Ceiling(entry.Count);
+                    if (r.Construction != null)
+                    {
+                        foreach (var c in r.Construction)
+                            AddBom(c.MaterialId, c.AmountKg * ceilCount);
+                    }
+                }
+            }
+
+            // Critters
+            var critterSummary = new ModuleCritterSummary();
+            if (mod.Critters != null)
+            {
+                foreach (var c in mod.Critters)
+                {
+                    if (c.Count <= 0 || !catalog.Critters.TryGetValue(c.CritterId, out var spec))
+                        continue;
+                    totalCritters += c.Count;
+                    var diet = spec.Diets.FirstOrDefault(d => d.Id == c.DietId) ?? spec.Diets.FirstOrDefault();
+                    if (diet == null) continue;
+
+                    double metaMult = ComputeCritterMetabolismMult(spec.IsAquatic, c.TameHappy, c.AquaticGroomed);
+                    double scale = c.Count * metaMult;
+
+                    if (diet.Input != null)
+                    {
+                        AddCons(diet.Input.MaterialId, diet.Input.AmountPerCycle * scale);
+                        AddStaticCons(diet.Input.MaterialId, diet.Input.AmountPerCycle * scale);
+                    }
+
+                    bool canLayEggs = spec.EggsPerCycleHappy > 0;
+                    var lifecycle = catalog.CritterLifecycles.TryGetValue(spec.Id, out var lc) ? lc : DefaultLifecycle;
+                    string resolvedMode = ResolveEggOutputMode(c.EggMode, canLayEggs, lifecycle);
+                    double effectiveBonus = c.TameHappy && (!spec.IsAquatic || c.AquaticGroomed)
+                        ? Math.Max(0, Math.Min(8, c.HappinessBonus ?? 0))
+                        : 0;
+
+                    double adultBaseEggs = ComputeEggsPerCycle(spec, c.TameHappy, c.AquaticGroomed, effectiveBonus);
+                    double adultLifespan = Math.Max(1, lifecycle.LifespanCycles - lifecycle.BabyCycles);
+                    double adultFraction = lifecycle.LifespanCycles > 0 && lifecycle.LifespanCycles < 999
+                        ? adultLifespan / lifecycle.LifespanCycles
+                        : 1.0;
+                    double slotBaseEggs = adultBaseEggs * adultFraction;
+                    double requiredRepPerCritter = canLayEggs && lifecycle.LifespanCycles > 0 && lifecycle.LifespanCycles < 999
+                        ? 1.0 / lifecycle.LifespanCycles
+                        : 0.0;
+
+                    double eggsPerCritter = slotBaseEggs;
+                    double seaquineOvoleneKg = 0;
+                    string milkMode = string.IsNullOrEmpty(c.SeaquineMilkMode) ? "sustain_milk" : c.SeaquineMilkMode;
+                    if (spec.Id == "seaquine" && c.Count > 0)
+                    {
+                        if (milkMode == "full_milk")
+                        {
+                            eggsPerCritter = 0;
+                            seaquineOvoleneKg = c.Count * slotBaseEggs * 200;
+                        }
+                        else if (milkMode == "sustain_milk")
+                        {
+                            double reserved = Math.Min(slotBaseEggs, requiredRepPerCritter);
+                            double milkable = Math.Max(0, slotBaseEggs - reserved);
+                            eggsPerCritter = reserved;
+                            seaquineOvoleneKg = c.Count * milkable * 200;
+                        }
+                        else
+                        {
+                            eggsPerCritter = slotBaseEggs;
+                            seaquineOvoleneKg = 0;
+                        }
+                    }
+
+                    double totalEggs = eggsPerCritter * c.Count;
+                    double requiredRep = canLayEggs ? c.Count * requiredRepPerCritter : 0;
+                    double repEggs = canLayEggs ? Math.Min(totalEggs, requiredRep) : 0;
+                    double excessEggs = Math.Max(0, totalEggs - repEggs);
+
+                    double effectiveStarveLife = Math.Min(lifecycle.LifespanCycles, lifecycle.StarveCycles);
+                    double starvationLiveCount = resolvedMode == "hatch_starve" && excessEggs > 0
+                        ? excessEggs * effectiveStarveLife
+                        : 0;
+
+                    int maxPer96 = spec.TilesPerCritter > 0 ? Math.Max(1, (int)Math.Floor(96.0 / spec.TilesPerCritter)) : 99;
+                    critterSummary.TotalTilesNeeded += c.Count * spec.TilesPerCritter;
+                    critterSummary.TotalStables96 += c.Count > 0 && spec.TilesPerCritter > 0 ? (int)Math.Ceiling(c.Count / maxPer96) : 0;
+                    critterSummary.TotalEggsPerCycle += totalEggs;
+
+                    double eggMassKg = spec.EggsPerCycleHappy <= 0 ? 0 : (spec.EggShellKgPerEgg > 0 ? spec.EggShellKgPerEgg * 2 : 2);
+                    string meatMatId = spec.MeatType == "pacu_fillet"
+                        ? "pacu_fillet"
+                        : spec.MeatType == "tough_meat"
+                            ? "tough_meat"
+                            : "meat";
+
+                    double hatchMeat = totalEggs > 0 && spec.MeatKgPerDeath > 0 ? totalEggs * spec.MeatKgPerDeath : 0;
+                    double hatchShell = totalEggs > 0 && spec.EggShellKgPerEgg > 0 ? totalEggs * spec.EggShellKgPerEgg : 0;
+                    double crackRawEgg = excessEggs > 0 && eggMassKg > 0 ? excessEggs * (eggMassKg * 0.5) : 0;
+                    double crackRepMeat = repEggs > 0 && spec.MeatKgPerDeath > 0 ? repEggs * spec.MeatKgPerDeath : 0;
+                    double crackShell = repEggs * spec.EggShellKgPerEgg + crackRawEgg;
+
+                    bool isOmelette = resolvedMode == "bin_heat_omelette" || resolvedMode == "crack_grill_omelette";
+                    double meatKg = isOmelette ? crackRepMeat : hatchMeat;
+                    double rawEggKg = isOmelette ? crackRawEgg : 0;
+                    double eggShellKg = isOmelette ? crackShell : hatchShell;
+
+                    if (meatKg > 0)
+                    {
+                        AddProd(meatMatId, meatKg);
+                        AddStaticProd(meatMatId, meatKg);
+                        if (meatMatId == "meat") critterSummary.MeatKgPerCycle += meatKg;
+                        else if (meatMatId == "pacu_fillet") critterSummary.PacuFilletKgPerCycle += meatKg;
+                        else critterSummary.ToughMeatKgPerCycle += meatKg;
+                    }
+                    if (rawEggKg > 0)
+                    {
+                        AddProd("raw_egg", rawEggKg);
+                        AddStaticProd("raw_egg", rawEggKg);
+                        critterSummary.RawEggKgPerCycle += rawEggKg;
+                    }
+
+                    var rawByproducts = new List<(string MaterialId, double Amount)>();
+                    if (diet.Outputs != null)
+                    {
+                        foreach (var o in diet.Outputs)
+                            rawByproducts.Add((o.MaterialId, o.AmountPerCycle * scale));
+                    }
+                    if (resolvedMode == "hatch_starve" && lifecycle.StarvationPassiveOutput != null && starvationLiveCount > 0.01)
+                    {
+                        double passiveAmt = starvationLiveCount * lifecycle.StarvationPassiveOutput.AmountPerCycle;
+                        if (passiveAmt > 0)
+                            rawByproducts.Add((lifecycle.StarvationPassiveOutput.MaterialId, passiveAmt));
+                    }
+                    if (spec.ShearingOutputs != null)
+                    {
+                        foreach (var sh in spec.ShearingOutputs)
+                        {
+                            if (spec.Id == "seaquine" && sh.MaterialId == "ovolene")
+                            {
+                                if (seaquineOvoleneKg > 0)
+                                    rawByproducts.Add(("ovolene", seaquineOvoleneKg));
+                                continue;
+                            }
+                            rawByproducts.Add((sh.MaterialId, sh.AmountPerCycle * scale));
+                        }
+                    }
+                    if (eggShellKg > 0)
+                        rawByproducts.Add(("egg_shell", eggShellKg));
+
+                    // Apply byproduct processors
+                    foreach (var item in rawByproducts)
+                    {
+                        if (item.Amount <= 0) continue;
+                        string chosenId = null;
+                        if (c.ProcessingOptions != null)
+                            c.ProcessingOptions.TryGetValue(item.MaterialId, out chosenId);
+
+                        if (!string.IsNullOrEmpty(chosenId) && chosenId != "raw" &&
+                            catalog.ByproductProcessors.TryGetValue(chosenId, out var proc) &&
+                            proc.InputMaterialId == item.MaterialId)
+                        {
+                            if (proc.ExtraInputsPerKg != null)
+                            {
+                                foreach (var ex in proc.ExtraInputsPerKg)
+                                {
+                                    AddCons(ex.MaterialId, item.Amount * ex.Ratio);
+                                    AddStaticCons(ex.MaterialId, item.Amount * ex.Ratio);
+                                }
+                            }
+                            foreach (var o in proc.OutputsPerKg)
+                            {
+                                double outAmt = item.Amount * o.Ratio;
+                                AddProd(o.MaterialId, outAmt);
+                                AddStaticProd(o.MaterialId, outAmt);
+                                if (o.MaterialId == "egg_shell")
+                                    critterSummary.EggShellKgPerCycle += outAmt;
+                            }
+                        }
+                        else
+                        {
+                            AddProd(item.MaterialId, item.Amount);
+                            AddStaticProd(item.MaterialId, item.Amount);
+                            if (item.MaterialId == "egg_shell")
+                                critterSummary.EggShellKgPerCycle += item.Amount;
+                        }
+                    }
+                }
+            }
+            critterSummary.TotalCritters = totalCritters;
+
+            // Plants
+            if (mod.Plants != null)
+            {
+                foreach (var p in mod.Plants)
+                {
+                    if (p.Count <= 0 || !catalog.Plants.TryGetValue(p.PlantId, out var spec))
+                        continue;
+                    totalPlants += p.Count;
+
+                    bool wildOnly = spec.WildOnly;
+                    bool canPot = CanPlantUseFlowerPot(catalog, spec);
+                    bool effWild = wildOnly || p.Wild;
+                    bool effPot = !effWild && canPot && (p.FlowerPot ?? false);
+                    double critterBonus = GetPlantCritterBonus(p.CritterBoost);
+                    bool effFarmer = !effWild && (p.FarmerTouch ?? false);
+                    double farmerBonus = effFarmer ? 1.0 : 0.0;
+
+                    double baseSpeed = effWild ? 0.25 : 1.0;
+                    double growthSpeed = baseSpeed + critterBonus + farmerBonus;
+                    double outMult = wildOnly ? growthSpeed / 0.25 : growthSpeed;
+
+                    if (!effWild)
+                    {
+                        foreach (var inp in spec.Inputs)
+                        {
+                            if (effPot && catalog.AllMaterials.TryGetValue(inp.MaterialId, out var m) && m.State == "solid")
+                                continue;
+                            AddCons(inp.MaterialId, inp.AmountPerCycle * p.Count);
+                            AddStaticCons(inp.MaterialId, inp.AmountPerCycle * p.Count);
+                        }
+                        if (effFarmer)
+                        {
+                            AddCons("fertilizer", 5.0 * p.Count);
+                            AddStaticCons("fertilizer", 5.0 * p.Count);
+                        }
+                    }
+
+                    foreach (var o in spec.Outputs)
+                    {
+                        AddProd(o.MaterialId, o.AmountPerCycle * p.Count * outMult);
+                        AddStaticProd(o.MaterialId, o.AmountPerCycle * p.Count * outMult);
+                    }
+                }
+            }
+
+            // Geysers
+            double geotunerPowerW = 0;
+            double geyserDrillAvgPowerW = 0;
+            double geyserDrillPeakPowerW = 0;
+            if (mod.Geysers != null)
+            {
+                foreach (var g in mod.Geysers)
+                {
+                    if (!catalog.AllGeysers.TryGetValue(g.GeyserId, out var spec))
+                        continue;
+
+                    double count = Math.Max(1, g.Count);
+                    int geotunerCount = Math.Max(0, Math.Min(5, g.GeotunerCount ?? 0));
+                    double boostMult = 1.0 + 0.2 * geotunerCount;
+                    var tunerProfile = GetGeotunerProfile(spec);
+                    double tunedTempC = Math.Round(spec.OutputTempC + geotunerCount * tunerProfile.TempBoostPerTunerC, 1);
+
+                    double erPeriod = Math.Max(1, g.EruptionPeriodSec);
+                    double erDuty = Math.Min(1, Math.Max(0, g.EruptionDurationSec / erPeriod));
+                    double totalPeriod = Math.Max(1, g.TotalPeriodCycles);
+                    double actDuty = Math.Min(1, Math.Max(0, g.ActiveCycles / totalPeriod));
+
+                    var drillSpec = spec.TwoStageDrill;
+                    string stageMode = drillSpec != null ? (string.IsNullOrEmpty(g.FissureStageMode) ? "dual_cycle" : g.FissureStageMode) : null;
+                    bool gasEnabled = drillSpec == null || stageMode != "drill_sulfur_only";
+                    bool drillEnabled = drillSpec != null && stageMode != "gas_only";
+
+                    double rawActiveAvgGs = g.EruptionRateGs * erDuty * count * boostMult;
+                    double rawOverallAvgGs = rawActiveAvgGs * actDuty;
+                    double overallAvgGs = gasEnabled ? rawOverallAvgGs : 0;
+                    double overallKgPerCycle = (overallAvgGs * 600.0) / 1000.0;
+
+                    if (overallKgPerCycle > 0)
+                    {
+                        AddProd(spec.OutputMaterialId, overallKgPerCycle);
+                        AddStaticProd(spec.OutputMaterialId, overallKgPerCycle);
+                    }
+
+                    if (drillEnabled && drillSpec != null)
+                    {
+                        double perOut = g.DrillOutputKgPerCycle.HasValue ? Math.Max(0, g.DrillOutputKgPerCycle.Value) : drillSpec.DefaultDrillOutputKgPerCycle;
+                        double perIn = g.DrillInputKgPerCycle.HasValue ? Math.Max(0, g.DrillInputKgPerCycle.Value) : drillSpec.DefaultDrillInputKgPerCycle;
+                        if (perOut * count > 0)
+                        {
+                            AddProd(drillSpec.DrillOutputMaterialId, perOut * count);
+                            AddStaticProd(drillSpec.DrillOutputMaterialId, perOut * count);
+                        }
+                        if (perIn * count > 0)
+                        {
+                            AddCons(drillSpec.DrillInputMaterialId, perIn * count);
+                            AddStaticCons(drillSpec.DrillInputMaterialId, perIn * count);
+                        }
+                        double drillPeak = drillSpec.DrillPeakPowerW * count;
+                        double drillAvg = Math.Round(drillSpec.DrillPeakPowerW * (stageMode == "drill_sulfur_only" ? 1.0 : drillSpec.DefaultDrillDutyFraction) * count);
+                        geyserDrillAvgPowerW += drillAvg;
+                        geyserDrillPeakPowerW += drillPeak;
+                    }
+
+                    if (geotunerCount > 0 && gasEnabled)
+                    {
+                        double tunerCons = 30.0 * erDuty * actDuty * geotunerCount * count;
+                        if (tunerCons > 0)
+                        {
+                            AddCons(tunerProfile.MaterialId, tunerCons);
+                            AddStaticCons(tunerProfile.MaterialId, tunerCons);
+                            geotunerPowerW += 120.0 * geotunerCount * count;
+                        }
+                    }
+
+                    double shc = catalog.AllMaterials.TryGetValue(spec.OutputMaterialId, out var gMat) && gMat.Shc > 0 ? gMat.Shc : 0.45;
+                    double deltaT = tunedTempC > 130 ? tunedTempC - 125 : 0;
+                    double extractableHeat = (overallAvgGs * shc * deltaT) / 1000.0;
+                    baseHeatKdtu += extractableHeat;
+                    if (extractableHeat > 0)
+                        potentialTurbineW += (extractableHeat / 877.6) * 850.0;
+                }
+            }
+
+            // PASS 1B: Manual non-logistics buildings
+            var supplyAutoEntries = new List<BuildingEntry>();
+            if (mod.Buildings != null)
+            {
+                foreach (var entry in mod.Buildings)
+                {
+                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var r) || r.LogisticsSpec != null)
+                        continue;
+
+                    if ((entry.AutoDutyFromFlow ?? false) && r.Inputs != null && r.Inputs.Count > 0)
+                    {
+                        supplyAutoEntries.Add(entry);
+                        continue;
+                    }
+
+                    double uptime = Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0;
+                    double mult = GetSupportMultiplier(catalog, bldMap, entry);
+                    double activeScale = entry.Count * uptime;
+                    double flowScale = entry.Count * uptime * mult;
+
+                    bool touchesSolid = false;
+                    foreach (var inp in r.Inputs)
+                    {
+                        AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
+                        AddStaticCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
+                        if (catalog.AllMaterials.TryGetValue(inp.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
+                    }
+                    foreach (var o in r.Outputs)
+                    {
+                        AddProd(o.MaterialId, o.AmountPerCycle * flowScale);
+                        AddStaticProd(o.MaterialId, o.AmountPerCycle * flowScale);
+                        if (catalog.AllMaterials.TryGetValue(o.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
+                    }
+                    if (touchesSolid) solidHandlingBuildings += entry.Count;
+                    baseHeatKdtu += r.HeatKdtu * activeScale;
+                }
+            }
+
+            // PASS 1C: Supply-driven auto-duty non-logistics buildings
+            var supplyAutoDutyPct = new Dictionary<string, double>();
+            var supplyAutoSuggestedPct = new Dictionary<string, double>();
+            if (supplyAutoEntries.Count > 0)
+            {
+                var totalAutoFullDemand = new Dictionary<string, double>();
+                foreach (var entry in supplyAutoEntries)
+                {
+                    supplyAutoDutyPct[entry.InstanceId] = 0;
+                    supplyAutoSuggestedPct[entry.InstanceId] = 0;
+                    var r = bldMap[entry.BuildingId];
+                    double mult = GetSupportMultiplier(catalog, bldMap, entry);
+                    foreach (var inp in r.Inputs)
+                    {
+                        double fullDemand = inp.AmountPerCycle * entry.Count * mult;
+                        if (fullDemand > 0)
+                            totalAutoFullDemand[inp.MaterialId] = totalAutoFullDemand.TryGetValue(inp.MaterialId, out var cur) ? cur + fullDemand : fullDemand;
+                    }
+                }
+
+                for (int iter = 0; iter < 6; iter++)
+                {
+                    var currentProd = new Dictionary<string, double>(staticProd);
+                    var selfProd = new Dictionary<string, Dictionary<string, double>>();
+                    foreach (var entry in supplyAutoEntries)
+                    {
+                        var r = bldMap[entry.BuildingId];
+                        double dutyFrac = supplyAutoDutyPct[entry.InstanceId] / 100.0;
+                        double flowScale = entry.Count * dutyFrac * GetSupportMultiplier(catalog, bldMap, entry);
+                        var sm = new Dictionary<string, double>();
+                        foreach (var o in r.Outputs)
+                        {
+                            double amt = o.AmountPerCycle * flowScale;
+                            if (amt > 0)
+                            {
+                                currentProd[o.MaterialId] = currentProd.TryGetValue(o.MaterialId, out var cp) ? cp + amt : amt;
+                                sm[o.MaterialId] = sm.TryGetValue(o.MaterialId, out var sp) ? sp + amt : amt;
+                            }
+                        }
+                        selfProd[entry.InstanceId] = sm;
+                    }
+
+                    double maxDelta = 0;
+                    foreach (var entry in supplyAutoEntries)
+                    {
+                        var r = bldMap[entry.BuildingId];
+                        double mult = GetSupportMultiplier(catalog, bldMap, entry);
+                        var sm = selfProd[entry.InstanceId];
+                        double? minRatio = null;
+
+                        foreach (var inp in r.Inputs)
+                        {
+                            double fullDemand = inp.AmountPerCycle * entry.Count * mult;
+                            if (fullDemand <= 0) continue;
+                            double selfOut = sm.TryGetValue(inp.MaterialId, out var so) ? so : 0;
+                            double totalP = currentProd.TryGetValue(inp.MaterialId, out var tp) ? tp : 0;
+                            double otherProd = Math.Max(0, totalP - selfOut);
+                            if (otherProd <= 1e-6) continue;
+
+                            double sCons = staticCons.TryGetValue(inp.MaterialId, out var sc) ? sc : 0;
+                            double netAvail = Math.Max(0, otherProd - sCons);
+                            double totDem = totalAutoFullDemand.TryGetValue(inp.MaterialId, out var td) ? td : fullDemand;
+                            double ratioPct = totDem > 0 ? (netAvail / totDem) * 100.0 : 0;
+                            if (!minRatio.HasValue || ratioPct < minRatio.Value)
+                                minRatio = ratioPct;
+                        }
+
+                        double suggested = minRatio ?? 0;
+                        double clamped = Math.Min(100, Math.Max(0, suggested));
+                        maxDelta = Math.Max(maxDelta, Math.Abs(clamped - supplyAutoDutyPct[entry.InstanceId]));
+                        supplyAutoDutyPct[entry.InstanceId] = clamped;
+                        supplyAutoSuggestedPct[entry.InstanceId] = suggested;
+                    }
+
+                    if (maxDelta < 1e-4) break;
+                }
+
+                foreach (var entry in supplyAutoEntries)
+                {
+                    var r = bldMap[entry.BuildingId];
+                    double uptime = supplyAutoDutyPct[entry.InstanceId] / 100.0;
+                    double mult = GetSupportMultiplier(catalog, bldMap, entry);
+                    double activeScale = entry.Count * uptime;
+                    double flowScale = entry.Count * uptime * mult;
+                    bool touchesSolid = false;
+                    foreach (var inp in r.Inputs)
+                    {
+                        AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
+                        if (catalog.AllMaterials.TryGetValue(inp.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
+                    }
+                    foreach (var o in r.Outputs)
+                    {
+                        AddProd(o.MaterialId, o.AmountPerCycle * flowScale);
+                        if (catalog.AllMaterials.TryGetValue(o.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
+                    }
+                    if (touchesSolid) solidHandlingBuildings += entry.Count;
+                    baseHeatKdtu += r.HeatKdtu * activeScale;
+                }
+            }
+
+            // Medium transport workloads
+            double gasFlow = 0, liquidFlow = 0, solidIn = 0, solidOut = 0;
+            var allMatIds = new HashSet<string>(prodMap.Keys);
+            allMatIds.UnionWith(consMap.Keys);
+
+            foreach (var matId in allMatIds)
+            {
+                if (!catalog.AllMaterials.TryGetValue(matId, out var mat)) continue;
+                if (!string.IsNullOrEmpty(mat.UnitType) && mat.UnitType != "mass") continue;
+
+                double prod = prodMap.TryGetValue(matId, out var pVal) ? pVal : 0;
+                double cons = consMap.TryGetValue(matId, out var cVal) ? cVal : 0;
+
+                if (mat.State == "gas")
+                {
+                    if (matId == "steam" && hasSteamTurbine) continue;
+                    double move = Math.Max(prod, cons);
+                    if (move > 0.01) gasFlow += move;
+                }
+                else if (mat.State == "liquid")
+                {
+                    double move = Math.Max(prod, cons);
+                    if (move > 0.01) liquidFlow += move;
+                }
+                else if (mat.State == "solid")
+                {
+                    solidIn += cons;
+                    solidOut += prod;
+                }
+            }
+            double solidTotal = solidIn + solidOut;
+
+            // Installed logistics capacities
+            double instGasCap = 0, instGasCount = 0, instGasPeakW = 0;
+            double instLiqCap = 0, instLiqCount = 0, instLiqPeakW = 0;
+            double instLoadCap = 0, instLoadCount = 0, instLoadPeakW = 0;
+            double instSweepCount = 0, instSweepPeakW = 0;
+
+            if (mod.Buildings != null)
+            {
+                foreach (var entry in mod.Buildings)
+                {
+                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var r) || r.LogisticsSpec == null)
+                        continue;
+                    var spec = r.LogisticsSpec;
+                    double cap = (spec.MaxThroughputKgPerCycle ?? 0) * entry.Count;
+                    double peakW = Math.Max(0, r.PowerW) * entry.Count;
+                    if (spec.Medium == "gas" && spec.Role == "pump")
+                    {
+                        instGasCap += cap; instGasCount += entry.Count; instGasPeakW += peakW;
+                    }
+                    else if (spec.Medium == "liquid" && spec.Role == "pump")
+                    {
+                        instLiqCap += cap; instLiqCount += entry.Count; instLiqPeakW += peakW;
+                    }
+                    else if (spec.Medium == "solid" && spec.Role == "loader")
+                    {
+                        instLoadCap += cap; instLoadCount += entry.Count; instLoadPeakW += peakW;
+                    }
+                    else if (spec.Medium == "solid" && spec.Role == "sweeper")
+                    {
+                        instSweepCount += entry.Count; instSweepPeakW += peakW;
+                    }
+                }
+            }
+
+            double estSweeperTrips = (solidTotal > 0 ? Math.Max(1, solidTotal / 180.0) : 0)
+                + totalCritters * 1.8
+                + totalPlants * 0.4;
+            double totalSweeperActiveSec = estSweeperTrips * 2.8;
+
+            // PASS 2: Per-building power & logistics heat
+            double logisticsHeatKdtu = 0;
+            if (mod.Buildings != null)
+            {
+                foreach (var entry in mod.Buildings)
+                {
+                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var r))
+                        continue;
+
+                    bool isGen = r.PowerW < 0;
+                    double peakW = Math.Abs(r.PowerW) * entry.Count;
+                    var spec = r.LogisticsSpec;
+                    double? flowSuggested = null;
+                    bool autoActive = false;
+
+                    if (spec != null)
+                    {
+                        if (spec.Medium == "gas" && spec.Role == "pump")
+                            flowSuggested = instGasCap > 0 ? (gasFlow / instGasCap) * 100.0 : 0;
+                        else if (spec.Medium == "gas" && (spec.Role == "filter" || spec.Role == "shutoff"))
+                            flowSuggested = ((spec.MaxThroughputKgPerCycle ?? 600) * entry.Count) > 0 ? (gasFlow / ((spec.MaxThroughputKgPerCycle ?? 600) * entry.Count)) * 100.0 : 0;
+                        else if (spec.Medium == "liquid" && spec.Role == "pump")
+                            flowSuggested = instLiqCap > 0 ? (liquidFlow / instLiqCap) * 100.0 : 0;
+                        else if (spec.Medium == "liquid" && (spec.Role == "filter" || spec.Role == "shutoff"))
+                            flowSuggested = ((spec.MaxThroughputKgPerCycle ?? 6000) * entry.Count) > 0 ? (liquidFlow / ((spec.MaxThroughputKgPerCycle ?? 6000) * entry.Count)) * 100.0 : 0;
+                        else if (spec.Medium == "solid" && spec.Role == "loader")
+                            flowSuggested = instLoadCap > 0 ? (solidTotal / instLoadCap) * 100.0 : 0;
+                        else if (spec.Medium == "solid" && (spec.Role == "filter" || spec.Role == "shutoff"))
+                            flowSuggested = ((spec.MaxThroughputKgPerCycle ?? 12000) * entry.Count) > 0 ? (solidTotal / ((spec.MaxThroughputKgPerCycle ?? 12000) * entry.Count)) * 100.0 : 0;
+                        else if (spec.Medium == "solid" && spec.Role == "sweeper")
+                        {
+                            double rawPct = instSweepCount > 0 ? (totalSweeperActiveSec / 600.0) * 100.0 / instSweepCount : 0;
+                            flowSuggested = estSweeperTrips > 0 ? Math.Min(85, Math.Max(4, rawPct)) : 0;
+                        }
+                        else if (spec.Medium == "thermal" && spec.Role == "cooling")
+                        {
+                            double heatCap = r.Id == "thermo_aquatuner" ? 585.06 : 33.6;
+                            flowSuggested = baseHeatKdtu > 0 ? (baseHeatKdtu / (heatCap * entry.Count)) * 100.0 : Math.Round(r.DefaultUptime * 100.0);
+                        }
+
+                        if ((entry.AutoDutyFromFlow ?? false) && flowSuggested.HasValue)
+                            autoActive = true;
+                    }
+                    else if ((entry.AutoDutyFromFlow ?? false) && supplyAutoSuggestedPct.TryGetValue(entry.InstanceId, out var sPct))
+                    {
+                        flowSuggested = sPct;
+                        autoActive = true;
+                    }
+
+                    double effDutyPct = autoActive
+                        ? Math.Min(100, Math.Max(0, flowSuggested.Value))
+                        : Math.Min(100, Math.Max(0, entry.UptimePercent));
+
+                    double avgW = peakW * (effDutyPct / 100.0);
+                    double minW = (spec != null || effDutyPct < 95) ? 0 : peakW;
+                    double effHeat = r.HeatKdtu * entry.Count * (effDutyPct / 100.0);
+
+                    if (isGen)
+                    {
+                        powerProducedW += avgW;
+                        powerProducedPeakW += peakW;
+                    }
+                    else
+                    {
+                        powerConsumedW += avgW;
+                        powerConsumedMinW += minW;
+                        powerConsumedPeakW += peakW;
+                    }
+
+                    if (spec != null)
+                        logisticsHeatKdtu += effHeat;
+                }
+            }
+
+            if (geotunerPowerW > 0)
+            {
+                powerConsumedW += geotunerPowerW;
+                powerConsumedMinW += geotunerPowerW;
+                powerConsumedPeakW += geotunerPowerW;
+            }
+            if (geyserDrillAvgPowerW > 0)
+            {
+                powerConsumedW += geyserDrillAvgPowerW;
+                powerConsumedPeakW += geyserDrillPeakPowerW;
+            }
+
+            double netHeatKdtu = baseHeatKdtu + logisticsHeatKdtu;
+
+            // PASS 3: Logistics channels
+            var channels = new List<LogisticsChannelEstimate>();
+            channels.Add(BuildThroughputChannel(
+                "gas_pump", "气体抽排 (气泵)", gasFlow, 0.1,
+                gasFlow <= 30 ? "mini_gas_pump" : "gas_pump", 300,
+                instGasCount, instGasCap, instGasPeakW, 0.5, bldMap));
+            channels.Add(BuildThroughputChannel(
+                "liquid_pump", "液体输送 (液泵)", liquidFlow, 0.1,
+                liquidFlow <= 450 ? "mini_liquid_pump" : "liquid_pump", 6000,
+                instLiqCount, instLiqCap, instLiqPeakW, 0.5, bldMap));
+            channels.Add(BuildThroughputChannel(
+                "conveyor_loader", "固体运载 (装载器)", solidTotal, 1.0,
+                "conveyor_loader", 12000,
+                instLoadCount, instLoadCap, instLoadPeakW, 1.0, bldMap));
+
+            // Sweeper channel
+            {
+                bool needed = solidTotal > 1 || totalCritters > 0 || totalPlants > 0;
+                int recCount = needed
+                    ? Math.Max(1, Math.Min(6, (int)Math.Ceiling((solidHandlingBuildings + Math.Ceiling(totalCritters / 8.0) + Math.Ceiling(totalPlants / 12.0)) / 3.0)))
+                    : 0;
+                double recPower = bldMap.TryGetValue("auto_sweeper", out var sw) ? sw.PowerW : 120;
+                string status = !needed ? "not_needed" : (instSweepCount == 0 ? "missing" : "ok");
+                int missingCount = status == "missing" ? recCount : 0;
+                double activeCount = instSweepCount > 0 ? instSweepCount : recCount;
+                double duty = needed && activeCount > 0 ? Math.Min(85, Math.Max(4, (totalSweeperActiveSec / 600.0) * 100.0 / activeCount)) : 0;
+                double peakW = instSweepCount > 0 ? instSweepPeakW : recCount * recPower;
+                double avgW = peakW * (duty / 100.0);
+                channels.Add(new LogisticsChannelEstimate
+                {
+                    Id = "auto_sweeper",
+                    Label = "自动装填 (清扫器)",
+                    FlowKgPerCycle = solidTotal,
+                    RecommendedBuildingId = "auto_sweeper",
+                    RecommendedCount = recCount,
+                    InstalledCount = instSweepCount,
+                    EstimatedDutyPct = duty,
+                    AvgPowerW = avgW,
+                    PeakPowerW = peakW,
+                    MissingCount = missingCount,
+                    MissingAvgPowerW = missingCount > 0 ? avgW : 0,
+                    MissingPeakPowerW = missingCount > 0 ? missingCount * recPower : 0,
+                    Status = status
+                });
+            }
+
+            var allRows = allMatIds
+                .Select(matId =>
+                {
+                    double prod = prodMap.TryGetValue(matId, out var p) ? p : 0;
+                    double cons = consMap.TryGetValue(matId, out var c) ? c : 0;
+                    return new WorkbenchFlowRow
+                    {
+                        MaterialId = matId,
+                        Produced = prod,
+                        Consumed = cons,
+                        Net = prod - cons,
+                        InternalUsed = Math.Min(prod, cons)
+                    };
+                })
+                .OrderByDescending(r => Math.Abs(r.Net))
+                .ToList();
+
+            var netInputs = allRows.Where(r => r.Net < -0.001).OrderBy(r => r.Net).ToList();
+            var netOutputs = allRows.Where(r => r.Net > 0.001).OrderByDescending(r => r.Net).ToList();
+            var internalFlows = allRows.Where(r => r.InternalUsed > 0.001).OrderByDescending(r => r.InternalUsed).ToList();
+            var bom = bomMap
+                .Select(kv => new BomRow { MaterialId = kv.Key, AmountKg = kv.Value })
+                .OrderByDescending(b => b.AmountKg)
+                .ToList();
+
+            return new WorkbenchAnalysis
+            {
+                NetInputs = netInputs,
+                NetOutputs = netOutputs,
+                InternalFlows = internalFlows,
+                AllRows = allRows,
+                PowerProducedW = powerProducedW,
+                PowerProducedPeakW = powerProducedPeakW,
+                PowerConsumedW = powerConsumedW,
+                PowerConsumedMinW = powerConsumedMinW,
+                PowerConsumedPeakW = powerConsumedPeakW,
+                NetPowerW = powerProducedW - powerConsumedW,
+                NetHeatKdtu = netHeatKdtu,
+                PotentialTurbineW = potentialTurbineW,
+                WireTier = GetWireTier(Math.Max(powerConsumedPeakW, powerProducedPeakW), powerConsumedW),
+                LogisticsChannels = channels,
+                MissingExtraAvgW = channels.Sum(c => c.MissingAvgPowerW),
+                MissingExtraPeakW = channels.Sum(c => c.MissingPeakPowerW),
+                CritterSummary = critterSummary,
+                Bom = bom
+            };
+        }
+
+        private static LogisticsChannelEstimate BuildThroughputChannel(
+            string id,
+            string label,
+            double flowKgPerCycle,
+            double minFlowThreshold,
+            string recId,
+            double fallbackCap,
+            double instCount,
+            double instCap,
+            double instPeakW,
+            double capTolerance,
+            Dictionary<string, BuildingRecipe> bldMap)
+        {
+            bool needed = flowKgPerCycle > minFlowThreshold;
+            bldMap.TryGetValue(recId, out var recSpec);
+            double recCap = recSpec?.LogisticsSpec?.MaxThroughputKgPerCycle ?? fallbackCap;
+            double recPower = recSpec?.PowerW ?? 240;
+            int recCount = needed ? Math.Max(1, (int)Math.Ceiling(flowKgPerCycle / recCap)) : 0;
+
+            string status = "not_needed";
+            int missingCount = 0;
+            if (needed)
+            {
+                if (instCount == 0)
+                {
+                    status = "missing";
+                    missingCount = recCount;
+                }
+                else if (instCap < flowKgPerCycle - capTolerance)
+                {
+                    status = "underpowered";
+                    missingCount = Math.Max(1, (int)Math.Ceiling((flowKgPerCycle - instCap) / recCap));
+                }
+                else
+                {
+                    status = "ok";
+                }
+            }
+
+            double effCap = instCount > 0 ? instCap : recCount * recCap;
+            double rawDuty = needed && effCap > 0 ? (flowKgPerCycle / effCap) * 100.0 : 0;
+            double clampedDuty = Math.Min(100, rawDuty);
+            double peakW = instCount > 0 ? instPeakW : recCount * recPower;
+            double avgW = peakW * (clampedDuty / 100.0);
+
+            double missingAvg = 0, missingPeak = 0;
+            if (missingCount > 0)
+            {
+                double totalAfterCap = instCap + missingCount * recCap;
+                double dutyAfter = Math.Min(100, (flowKgPerCycle / totalAfterCap) * 100.0);
+                missingPeak = missingCount * recPower;
+                double totalAfterAvg = (instPeakW + missingPeak) * (dutyAfter / 100.0);
+                missingAvg = Math.Max(0, totalAfterAvg - (instCount > 0 ? avgW : 0));
+            }
+
+            return new LogisticsChannelEstimate
+            {
+                Id = id,
+                Label = label,
+                FlowKgPerCycle = flowKgPerCycle,
+                RecommendedBuildingId = recId,
+                RecommendedCount = recCount,
+                InstalledCount = instCount,
+                EstimatedDutyPct = rawDuty,
+                AvgPowerW = avgW,
+                PeakPowerW = peakW,
+                MissingCount = missingCount,
+                MissingAvgPowerW = missingAvg,
+                MissingPeakPowerW = missingPeak,
+                Status = status
+            };
+        }
+    }
+}

@@ -1,0 +1,466 @@
+[
+  {
+    "id": "AlgaeStego",
+    "file": "AlgaeStegoConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "叶块兽",
+    "name_en": "Blum Lumb",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Bee",
+    "file": "BeeConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "辐射蜂",
+    "name_en": "Beeta",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Butterfly",
+    "file": "ButterflyConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "拟蛾",
+    "name_en": "Mimika",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Chameleon",
+    "file": "ChameleonConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "逸蜥",
+    "name_en": "Dartle",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Crab",
+    "file": "CrabConfig.cs",
+    "dlc": "base",
+    "name_zh": "抛壳蟹",
+    "name_en": "Pokeshell",
+    "kgEatenPerCycle": 70.0
+  },
+  {
+    "id": "CrabFreshWater",
+    "file": "CrabFreshWaterConfig.cs",
+    "dlc": "base",
+    "name_zh": "沙泥蟹",
+    "name_en": "Sanishell",
+    "kgEatenPerCycle": 15.0
+  },
+  {
+    "id": "CrabWood",
+    "file": "CrabWoodConfig.cs",
+    "dlc": "base",
+    "name_zh": "木壳蟹",
+    "name_en": "Oakshell",
+    "kgEatenPerCycle": 70.0
+  },
+  {
+    "id": "DieselMoo",
+    "file": "DieselMooConfig.cs",
+    "dlc": "base",
+    "name_zh": "魁梧海牛",
+    "name_en": "Husky Moo",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "DivergentBeetle",
+    "file": "DivergentBeetleConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "甜素甲虫",
+    "name_en": "Sweetle",
+    "kgEatenPerCycle": 20.0
+  },
+  {
+    "id": "DivergentWorm",
+    "file": "DivergentWormConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "虫果果虫",
+    "name_en": "Grubgrub",
+    "kgEatenPerCycle": 50.0
+  },
+  {
+    "id": "Drecko",
+    "file": "DreckoConfig.cs",
+    "dlc": "base",
+    "name_zh": "毛鳞壁虎",
+    "name_en": "Drecko",
+    "kgEatenPerCycle": 13.33
+  },
+  {
+    "id": "DreckoPlastic",
+    "file": "DreckoPlasticConfig.cs",
+    "dlc": "base",
+    "name_zh": "滑鳞壁虎",
+    "name_en": "Glossy Drecko",
+    "kgEatenPerCycle": 9.0
+  },
+  {
+    "id": "GlassDeer",
+    "file": "GlassDeerConfig.cs",
+    "dlc": "dlc2",
+    "name_zh": "碎晶狐鹿",
+    "name_en": "Shatter Flox",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "GoldBelly",
+    "file": "GoldBellyConfig.cs",
+    "dlc": "dlc2",
+    "name_zh": "皇犸兔",
+    "name_en": "Regal Bammoth",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Hatch",
+    "file": "HatchConfig.cs",
+    "dlc": "base",
+    "name_zh": "好吃哈奇",
+    "name_en": "Hatch",
+    "kgEatenPerCycle": 140.0
+  },
+  {
+    "id": "HatchHard",
+    "file": "HatchHardConfig.cs",
+    "dlc": "base",
+    "name_zh": "石壳哈奇",
+    "name_en": "Stone Hatch",
+    "kgEatenPerCycle": 140.0
+  },
+  {
+    "id": "HatchMetal",
+    "file": "HatchMetalConfig.cs",
+    "dlc": "base",
+    "name_zh": "光滑哈奇",
+    "name_en": "Smooth Hatch",
+    "kgEatenPerCycle": 100.0
+  },
+  {
+    "id": "HatchVeggie",
+    "file": "HatchVeggieConfig.cs",
+    "dlc": "base",
+    "name_zh": "草质哈奇",
+    "name_en": "Sage Hatch",
+    "kgEatenPerCycle": 140.0
+  },
+  {
+    "id": "IceBelly",
+    "file": "IceBellyConfig.cs",
+    "dlc": "dlc2",
+    "name_zh": "绒犸兔",
+    "name_en": "Bammoth",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "LightBugBlack",
+    "file": "LightBugBlackConfig.cs",
+    "dlc": "base",
+    "name_zh": "深渊虫",
+    "name_en": "Abyss Bug",
+    "kgEatenPerCycle": 1.0
+  },
+  {
+    "id": "LightBugBlue",
+    "file": "LightBugBlueConfig.cs",
+    "dlc": "base",
+    "name_zh": "天蓝虫",
+    "name_en": "Azure Bug",
+    "kgEatenPerCycle": 1.0
+  },
+  {
+    "id": "LightBug",
+    "file": "LightBugConfig.cs",
+    "dlc": "base",
+    "name_zh": "发光虫",
+    "name_en": "Shine Bug",
+    "kgEatenPerCycle": 0.166
+  },
+  {
+    "id": "LightBugCrystal",
+    "file": "LightBugCrystalConfig.cs",
+    "dlc": "base",
+    "name_zh": "光耀虫",
+    "name_en": "Radiant Bug",
+    "kgEatenPerCycle": 1.0
+  },
+  {
+    "id": "LightBugOrange",
+    "file": "LightBugOrangeConfig.cs",
+    "dlc": "base",
+    "name_zh": "阳光虫",
+    "name_en": "Sun Bug",
+    "kgEatenPerCycle": 0.25
+  },
+  {
+    "id": "LightBugPink",
+    "file": "LightBugPinkConfig.cs",
+    "dlc": "base",
+    "name_zh": "珊瑚虫",
+    "name_en": "Coral Bug",
+    "kgEatenPerCycle": 1.0
+  },
+  {
+    "id": "LightBugPurple",
+    "file": "LightBugPurpleConfig.cs",
+    "dlc": "base",
+    "name_zh": "皇家虫",
+    "name_en": "Royal Bug",
+    "kgEatenPerCycle": 1.0
+  },
+  {
+    "id": "Mole",
+    "file": "MoleConfig.cs",
+    "dlc": "base",
+    "name_zh": "锹环田鼠",
+    "name_en": "Shove Vole",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "MoleDelicacy",
+    "file": "MoleDelicacyConfig.cs",
+    "dlc": "base",
+    "name_zh": "珍馐田鼠",
+    "name_en": "Delecta Vole",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Moo",
+    "file": "MooConfig.cs",
+    "dlc": "base",
+    "name_zh": "释气海牛",
+    "name_en": "Gassy Moo",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Mosquito",
+    "file": "MosquitoConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "蚋虱",
+    "name_en": "Gnit",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Oilfloater",
+    "file": "OilFloaterConfig.cs",
+    "dlc": "base",
+    "name_zh": "浮油生物",
+    "name_en": "Slickster",
+    "kgEatenPerCycle": 20.0
+  },
+  {
+    "id": "OilfloaterDecor",
+    "file": "OilFloaterDecorConfig.cs",
+    "dlc": "base",
+    "name_zh": "长毛浮油生物",
+    "name_en": "Longhair Slickster",
+    "kgEatenPerCycle": 30.0
+  },
+  {
+    "id": "OilfloaterHighTemp",
+    "file": "OilFloaterHighTempConfig.cs",
+    "dlc": "base",
+    "name_zh": "熔岩浮油生物",
+    "name_en": "Molten Slickster",
+    "kgEatenPerCycle": 20.0
+  },
+  {
+    "id": "PacuCleaner",
+    "file": "PacuCleanerConfig.cs",
+    "dlc": "base",
+    "name_zh": "大嘴鱼",
+    "name_en": "Gulp Fish",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Pacu",
+    "file": "PacuConfig.cs",
+    "dlc": "base",
+    "name_zh": "帕库鱼",
+    "name_en": "Pacu",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "PacuTropical",
+    "file": "PacuTropicalConfig.cs",
+    "dlc": "base",
+    "name_zh": "热带帕库鱼",
+    "name_en": "Tropical Pacu",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "ParrotFish",
+    "file": "ParrotFishConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "灯喙鱼",
+    "name_en": "Beakon",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "PrehistoricPacu",
+    "file": "PrehistoricPacuConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "颚鱼",
+    "name_en": "Jawbo",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "PufferFish",
+    "file": "PufferFishConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "鼓气鱼",
+    "name_en": "Blowter",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "PuftAlpha",
+    "file": "PuftAlphaConfig.cs",
+    "dlc": "base",
+    "name_zh": "贵族飞鱼",
+    "name_en": "Puft Prince",
+    "kgEatenPerCycle": 30.0
+  },
+  {
+    "id": "PuftBleachstone",
+    "file": "PuftBleachstoneConfig.cs",
+    "dlc": "base",
+    "name_zh": "洁净飞鱼",
+    "name_en": "Squeaky Puft",
+    "kgEatenPerCycle": 30.0
+  },
+  {
+    "id": "Puft",
+    "file": "PuftConfig.cs",
+    "dlc": "base",
+    "name_zh": "喷浮飞鱼",
+    "name_en": "Puft",
+    "kgEatenPerCycle": 50.0
+  },
+  {
+    "id": "PuftOxylite",
+    "file": "PuftOxyliteConfig.cs",
+    "dlc": "base",
+    "name_zh": "厚壳飞鱼",
+    "name_en": "Dense Puft",
+    "kgEatenPerCycle": 50.0
+  },
+  {
+    "id": "Raptor",
+    "file": "RaptorConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "霸王鹦",
+    "name_en": "Rhex",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "SeaHorse",
+    "file": "SeaHorseConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "海马",
+    "name_en": "Seaquine",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Seal",
+    "file": "SealConfig.cs",
+    "dlc": "dlc2",
+    "name_zh": "栓角海豹",
+    "name_en": "Spigot Seal",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "SeaTurtle",
+    "file": "SeaTurtleConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "矿甲龟",
+    "name_en": "Orehull",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Snail",
+    "file": "SnailConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "缓螺",
+    "name_en": "Slogo",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "SnailIron",
+    "file": "SnailIronConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "金螺",
+    "name_en": "Gildgo",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Squid",
+    "file": "SquidConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "彩斑鱿",
+    "name_en": "Glo Squid",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "SquirrelAquatic",
+    "file": "SquirrelAquaticConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "树鼠鱼",
+    "name_en": "Merpip",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "Squirrel",
+    "file": "SquirrelConfig.cs",
+    "dlc": "base",
+    "name_zh": "树鼠",
+    "name_en": "Pip",
+    "kgEatenPerCycle": 50.0
+  },
+  {
+    "id": "SquirrelHug",
+    "file": "SquirrelHugConfig.cs",
+    "dlc": "base",
+    "name_zh": "毛绒树鼠",
+    "name_en": "Cuddle Pip",
+    "kgEatenPerCycle": 25.0
+  },
+  {
+    "id": "Staterpillar",
+    "file": "StaterpillarConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "电弧蛞蝓",
+    "name_en": "Plug Slug",
+    "kgEatenPerCycle": 60.0
+  },
+  {
+    "id": "StaterpillarGas",
+    "file": "StaterpillarGasConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "烟雾蛞蝓",
+    "name_en": "Smog Slug",
+    "kgEatenPerCycle": 30.0
+  },
+  {
+    "id": "StaterpillarLiquid",
+    "file": "StaterpillarLiquidConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "海绵蛞蝓",
+    "name_en": "Sponge Slug",
+    "kgEatenPerCycle": 30.0
+  },
+  {
+    "id": "Stego",
+    "file": "StegoConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "尖块兽",
+    "name_en": "Lumb",
+    "kgEatenPerCycle": null
+  },
+  {
+    "id": "WoodDeer",
+    "file": "WoodDeerConfig.cs",
+    "dlc": "dlc2",
+    "name_zh": "狐鹿",
+    "name_en": "Flox",
+    "kgEatenPerCycle": null
+  }
+]

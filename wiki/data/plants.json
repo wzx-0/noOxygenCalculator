@@ -1,0 +1,1449 @@
+[
+  {
+    "id": "BasicFabricPlant",
+    "file": "BasicFabricMaterialPlantConfig.cs",
+    "dlc": "base",
+    "name_zh": "顶针芦苇",
+    "name_en": "Thimble Reed",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide",
+      "DirtyWater",
+      "Water"
+    ],
+    "consumables": [
+      {
+        "element": "DirtyWater",
+        "rateKgPerSec": 0.266667,
+        "rateKgPerCycle": 160.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "BasicSingleHarvestPlant",
+    "file": "BasicSingleHarvestPlantConfig.cs",
+    "dlc": "base",
+    "name_zh": "米虱木",
+    "name_en": "Mealwood",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "Dirt",
+        "rateKgPerSec": 0.016667,
+        "rateKgPerCycle": 10.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "BeanPlant",
+    "file": "BeanPlantConfig.cs",
+    "dlc": "base",
+    "name_zh": "小吃芽",
+    "name_en": "Nosh Sprout",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "Ethanol",
+        "rateKgPerSec": 0.033333,
+        "rateKgPerCycle": 20.0
+      },
+      {
+        "element": "Dirt",
+        "rateKgPerSec": 0.008333,
+        "rateKgPerCycle": 5.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "BlueGrass",
+    "file": "BlueGrassConfig.cs",
+    "dlc": "dlc2",
+    "name_zh": "气囊芦荟",
+    "name_en": "Alveo Vera",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "Ice",
+        "rateKgPerSec": 0.033333,
+        "rateKgPerCycle": 20.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "Bulbloom",
+    "file": "BulbloomConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "灯泡花",
+    "name_en": "Bulbloom",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "BulbPlant",
+    "file": "BulbPlantConfig.cs",
+    "dlc": "base",
+    "name_zh": "同伴芽",
+    "name_en": "Buddy Bud",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide",
+      "DirtyWater",
+      "Water",
+      "SaltWater"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "ButterflyPlant",
+    "file": "ButterflyPlantConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "拟芽",
+    "name_en": "Mimika Bud",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide",
+      "ChlorineGas"
+    ],
+    "consumables": [
+      {
+        "element": "Dirt",
+        "rateKgPerSec": 0.016667,
+        "rateKgPerCycle": 10.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "CactusPlant",
+    "file": "CactusPlantConfig.cs",
+    "dlc": "base",
+    "name_zh": "雀跃掌",
+    "name_en": "Jumping Joya",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "CarrotPlant",
+    "file": "CarrotPlantConfig.cs",
+    "dlc": "dlc2",
+    "name_zh": "羽叶果薯植株",
+    "name_en": "Plume Squash Plant",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "Ethanol",
+        "rateKgPerSec": 0.025,
+        "rateKgPerCycle": 15.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "Clam",
+    "file": "ClamConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "巨钳蚌",
+    "name_en": "Clampum",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [
+      {
+        "element": "Sand",
+        "rateKgPerSec": 0.058333,
+        "rateKgPerCycle": 35.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "ColdWheat",
+    "file": "ColdWheatConfig.cs",
+    "dlc": "base",
+    "name_zh": "冰霜小麦",
+    "name_en": "Sleet Wheat",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "Dirt",
+        "rateKgPerSec": 0.008333,
+        "rateKgPerCycle": 5.0
+      },
+      {
+        "element": "Water",
+        "rateKgPerSec": 0.033333,
+        "rateKgPerCycle": 20.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "CritterTrapPlant",
+    "file": "CritterTrapPlantConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "土星动物捕草",
+    "name_en": "Saturn Critter Trap",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [
+      {
+        "element": "tag",
+        "rateKgPerSec": 0.016667,
+        "rateKgPerCycle": 10.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "Cylindrica",
+    "file": "CylindricaConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "极乐刺",
+    "name_en": "Bliss Burst",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "DewDripperPlant",
+    "file": "DewDripperPlantConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "露珠藤",
+    "name_en": "Dew Dripper",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [
+      {
+        "element": "BrineIce",
+        "rateKgPerSec": 0.016667,
+        "rateKgPerCycle": 10.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "DewPalm",
+    "file": "DewPalmConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "粘胶棕榈",
+    "name_en": "Gum Palm",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [
+      {
+        "element": "Sulfur",
+        "rateKgPerSec": 0.033333,
+        "rateKgPerCycle": 20.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "Dinofern",
+    "file": "DinofernConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "巨蕨",
+    "name_en": "Megafrond",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "ChlorineGas"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "EvilFlower",
+    "file": "EvilFlowerConfig.cs",
+    "dlc": "base",
+    "name_zh": "孢子兰",
+    "name_en": "Sporechid",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "CarbonDioxide"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "FilamentPlant",
+    "file": "FilamentPlantConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "蓬茸柳",
+    "name_en": "Petta Pouf",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "FilterPlant",
+    "file": "FilterPlantConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "仙水掌",
+    "name_en": "Hydrocactus",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen"
+    ],
+    "consumables": [
+      {
+        "element": "Sand",
+        "rateKgPerSec": 0.008333,
+        "rateKgPerCycle": 5.0
+      },
+      {
+        "element": "DirtyWater",
+        "rateKgPerSec": 0.108333,
+        "rateKgPerCycle": 65.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "FlyTrapPlant",
+    "file": "FlyTrapPlantConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "露饵花",
+    "name_en": "Lura Plant",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "ForestTreeBranch",
+    "file": "ForestTreeBranchConfig.cs",
+    "dlc": "base",
+    "name_zh": "乔木树",
+    "name_en": "Arbor Tree",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "ForestTree",
+    "file": "ForestTreeConfig.cs",
+    "dlc": "base",
+    "name_zh": "乔木树",
+    "name_en": "Arbor Tree",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [
+      {
+        "element": "tag",
+        "rateKgPerSec": 0.116667,
+        "rateKgPerCycle": 70.0
+      },
+      {
+        "element": "Dirt",
+        "rateKgPerSec": 0.016667,
+        "rateKgPerCycle": 10.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "GardenDecorPlant",
+    "file": "GardenDecorPlantConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "环玫花",
+    "name_en": "Ring Rosebush",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "GardenFoodPlant",
+    "file": "GardenFoodPlantConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "汗甜玉米秆",
+    "name_en": "Sweatcorn Stalk",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "Peat",
+        "rateKgPerSec": 0.016667,
+        "rateKgPerCycle": 10.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "GasGrass",
+    "file": "GasGrassConfig.cs",
+    "dlc": "base",
+    "name_zh": "释气草",
+    "name_en": "Gas Grass",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [
+      {
+        "element": "Chlorine",
+        "rateKgPerSec": 0.000833,
+        "rateKgPerCycle": 0.5
+      },
+      {
+        "element": "Dirt",
+        "rateKgPerSec": 0.041667,
+        "rateKgPerCycle": 25.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": true,
+    "prefersDarkness": false
+  },
+  {
+    "id": "HardSkinBerryPlant",
+    "file": "HardSkinBerryPlantConfig.cs",
+    "dlc": "dlc2",
+    "name_zh": "刺壳果灌木",
+    "name_en": "Pikeapple Bush",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "Phosphorite",
+        "rateKgPerSec": 0.008333,
+        "rateKgPerCycle": 5.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "IceFlower",
+    "file": "IceFlowerConfig.cs",
+    "dlc": "dlc2",
+    "name_zh": "恬静花",
+    "name_en": "Idylla Flower",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide",
+      "ChlorineGas",
+      "Hydrogen"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "KelpPlant",
+    "file": "KelpPlantConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "海梳蕨",
+    "name_en": "Seakomb",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [
+      {
+        "element": "ToxicSand",
+        "rateKgPerSec": 0.016667,
+        "rateKgPerCycle": 10.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "LeafyPlant",
+    "file": "LeafyPlantConfig.cs",
+    "dlc": "base",
+    "name_zh": "欢乐叶",
+    "name_en": "Mirth Leaf",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide",
+      "ChlorineGas",
+      "Hydrogen"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "MushroomPlant",
+    "file": "MushroomPlantConfig.cs",
+    "dlc": "base",
+    "name_zh": "夜幕菇",
+    "name_en": "Dusk Cap",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "SlimeMold",
+        "rateKgPerSec": 0.006667,
+        "rateKgPerCycle": 4.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": true,
+    "prefersDarkness": true
+  },
+  {
+    "id": "OxyCoral",
+    "file": "OxyCoralConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "烟囱珊瑚",
+    "name_en": "Flue Coral",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Water",
+      "SaltWater",
+      "DirtyWater",
+      "Brine",
+      "MurkyBrine"
+    ],
+    "consumables": [
+      {
+        "element": "ElementLoader",
+        "rateKgPerSec": 0.033333,
+        "rateKgPerCycle": 20.0
+      },
+      {
+        "element": "Lime",
+        "rateKgPerSec": 0.008333,
+        "rateKgPerCycle": 5.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "Oxyfern",
+    "file": "OxyfernConfig.cs",
+    "dlc": "base",
+    "name_zh": "氧齿蕨",
+    "name_en": "Oxyfern",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "tag",
+        "rateKgPerSec": 0.031667,
+        "rateKgPerCycle": 19.0
+      },
+      {
+        "element": "Dirt",
+        "rateKgPerSec": 0.006667,
+        "rateKgPerCycle": 4.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "PlanktonCoral",
+    "file": "PlanktonCoralConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "藤壶星",
+    "name_en": "Starnacle",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [
+      {
+        "element": "Coquina",
+        "rateKgPerSec": 0.033333,
+        "rateKgPerCycle": 20.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "PrickleFlower",
+    "file": "PrickleFlowerConfig.cs",
+    "dlc": "base",
+    "name_zh": "毛刺花",
+    "name_en": "Bristle Blossom",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "Water",
+        "rateKgPerSec": 0.033333,
+        "rateKgPerCycle": 20.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": true,
+    "prefersDarkness": false
+  },
+  {
+    "id": "PrickleGrass",
+    "file": "PrickleGrassConfig.cs",
+    "dlc": "base",
+    "name_zh": "诱人荆棘",
+    "name_en": "Bluff Briar",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "SaltPlant",
+    "file": "SaltPlantConfig.cs",
+    "dlc": "base",
+    "name_zh": "沙盐藤",
+    "name_en": "Dasha Saltvine",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "ChlorineGas"
+    ],
+    "consumables": [
+      {
+        "element": "Sand",
+        "rateKgPerSec": 0.011667,
+        "rateKgPerCycle": 7.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "SaltySticksPlant",
+    "file": "SaltySticksPlantConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "咸蔗",
+    "name_en": "Sodicane",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "Salt",
+        "rateKgPerSec": 0.016667,
+        "rateKgPerCycle": 10.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "SeaLettuce",
+    "file": "SeaLettuceConfig.cs",
+    "dlc": "base",
+    "name_zh": "水草",
+    "name_en": "Waterweed",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Water",
+      "SaltWater",
+      "Brine"
+    ],
+    "consumables": [
+      {
+        "element": "SaltWater",
+        "rateKgPerSec": 0.033333,
+        "rateKgPerCycle": 20.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "SeaTreeBranch",
+    "file": "SeaTreeBranchConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "塔藻",
+    "name_en": "Tower Kelp",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "SeaTree",
+    "file": "SeaTreeRootConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "塔藻",
+    "name_en": "Tower Kelp",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [
+      {
+        "element": "DirtyWater",
+        "rateKgPerSec": 0.05,
+        "rateKgPerCycle": 30.0
+      },
+      {
+        "element": "ToxicSand",
+        "rateKgPerSec": 0.066667,
+        "rateKgPerCycle": 40.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "SpaceTreeBranch",
+    "file": "SpaceTreeBranchConfig.cs",
+    "dlc": "dlc2",
+    "name_zh": "糖心树",
+    "name_en": "Bonbon Tree",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": true,
+    "prefersDarkness": false
+  },
+  {
+    "id": "SpaceTree",
+    "file": "SpaceTreeConfig.cs",
+    "dlc": "dlc2",
+    "name_zh": "糖心树",
+    "name_en": "Bonbon Tree",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide",
+      "Snow",
+      "Vacuum"
+    ],
+    "consumables": [
+      {
+        "element": "Snow",
+        "rateKgPerSec": 0.166667,
+        "rateKgPerCycle": 100.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "SpiceVine",
+    "file": "SpiceVineConfig.cs",
+    "dlc": "base",
+    "name_zh": "火椒藤",
+    "name_en": "Pincha Pepperplant",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [
+      {
+        "element": "tag",
+        "rateKgPerSec": 0.058333,
+        "rateKgPerCycle": 35.0
+      },
+      {
+        "element": "Phosphorite",
+        "rateKgPerSec": 0.001667,
+        "rateKgPerCycle": 1.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "SwampHarvestPlant",
+    "file": "SwampHarvestPlantConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "沼浆笼",
+    "name_en": "Bog Bucket",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "DirtyWater",
+        "rateKgPerSec": 0.066667,
+        "rateKgPerCycle": 40.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": true,
+    "prefersDarkness": true
+  },
+  {
+    "id": "SwampLily",
+    "file": "SwampLilyConfig.cs",
+    "dlc": "base",
+    "name_zh": "香脂百合",
+    "name_en": "Balm Lily",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "ChlorineGas"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "ToePlant",
+    "file": "ToePlantConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "安宁芷",
+    "name_en": "Tranquil Toes",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "TubeWorm",
+    "file": "TubeWormConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "管虫",
+    "name_en": "Tublia",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [
+      {
+        "element": "Sulfur",
+        "rateKgPerSec": 0.033333,
+        "rateKgPerCycle": 20.0
+      },
+      {
+        "element": "MurkyBrine",
+        "rateKgPerSec": 0.05,
+        "rateKgPerCycle": 30.0
+      },
+      {
+        "element": "Brine",
+        "rateKgPerSec": 0.05,
+        "rateKgPerCycle": 30.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "UrchinPlant",
+    "file": "UrchinPlantConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "针胆团",
+    "name_en": "Pinpoket",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "MurkyBrine",
+      "Brine",
+      "SaltWater",
+      "DirtyWater",
+      "Ink"
+    ],
+    "consumables": [
+      {
+        "element": "FertilizerElement",
+        "rateKgPerSec": 0.008333,
+        "rateKgPerCycle": 5.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "VineBranch",
+    "file": "VineBranchConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "漫殖藤",
+    "name_en": "Ovagro Vine",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "VineMother",
+    "file": "VineMotherConfig.cs",
+    "dlc": "dlc4",
+    "name_zh": "漫殖藤主干",
+    "name_en": "Ovagro Node",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [],
+    "consumables": [
+      {
+        "element": "Water",
+        "rateKgPerSec": 0.15,
+        "rateKgPerCycle": 90.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "WaterCups",
+    "file": "WaterCupsPlantConfig.cs",
+    "dlc": "dlc5",
+    "name_zh": "静杯花",
+    "name_en": "Husha Cups",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "WineCups",
+    "file": "WineCupsConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "锦醇菇",
+    "name_en": "Mellow Mallow",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  },
+  {
+    "id": "WormPlant",
+    "file": "WormPlantConfig.cs",
+    "dlc": "spaced_out",
+    "name_zh": "贫瘠虫果芽",
+    "name_en": "Spindly Grubfruit Plant",
+    "safeTempC": [
+      null,
+      null
+    ],
+    "lethalTempC": [
+      null,
+      null
+    ],
+    "safeElements": [
+      "Oxygen",
+      "ContaminatedOxygen",
+      "CarbonDioxide"
+    ],
+    "consumables": [
+      {
+        "element": "Sulfur",
+        "rateKgPerSec": 0.016667,
+        "rateKgPerCycle": 10.0
+      }
+    ],
+    "crop": null,
+    "requiresLight": false,
+    "prefersDarkness": false
+  }
+]

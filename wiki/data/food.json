@@ -1,0 +1,527 @@
+[
+  {
+    "id": "FieldRation",
+    "varName": "FIELDRATION",
+    "name_zh": "营养棒",
+    "name_en": "Nutrient Bar",
+    "kcal": 800.0
+  },
+  {
+    "id": "MushBar",
+    "varName": "MUSHBAR",
+    "name_zh": "软泥膏",
+    "name_en": "Mush Bar",
+    "kcal": 800.0
+  },
+  {
+    "id": "BasicPlantFood",
+    "varName": "BASICPLANTFOOD",
+    "name_zh": "米虱",
+    "name_en": "Meal Lice",
+    "kcal": 600.0
+  },
+  {
+    "id": "VINEFRUIT",
+    "varName": "VINEFRUIT",
+    "name_zh": "漫花果",
+    "name_en": "Ovagro Fig",
+    "kcal": 325.0
+  },
+  {
+    "id": "BasicForagePlant",
+    "varName": "BASICFORAGEPLANT",
+    "name_zh": "淤泥根",
+    "name_en": "Muckroot",
+    "kcal": 800.0
+  },
+  {
+    "id": "ForestForagePlant",
+    "varName": "FORESTFORAGEPLANT",
+    "name_zh": "六角根果实",
+    "name_en": "Hexalent Fruit",
+    "kcal": 6400.0
+  },
+  {
+    "id": "SwampForagePlant",
+    "varName": "SWAMPFORAGEPLANT",
+    "name_zh": "沼泽甜菜心",
+    "name_en": "Swamp Chard Heart",
+    "kcal": 2400.0
+  },
+  {
+    "id": "IceCavesForagePlant",
+    "varName": "ICECAVESFORAGEPLANT",
+    "name_zh": "雪莓",
+    "name_en": "Sherberry",
+    "kcal": 800.0
+  },
+  {
+    "id": "MUSHROOM",
+    "varName": "MUSHROOM",
+    "name_zh": "蘑菇",
+    "name_en": "Mushroom",
+    "kcal": 2400.0
+  },
+  {
+    "id": "Lettuce",
+    "varName": "LETTUCE",
+    "name_zh": "海生菜",
+    "name_en": "Lettuce",
+    "kcal": 400.0
+  },
+  {
+    "id": "RawEgg",
+    "varName": "RAWEGG",
+    "name_zh": "生蛋",
+    "name_en": "Raw Egg",
+    "kcal": 1600.0
+  },
+  {
+    "id": "Meat",
+    "varName": "MEAT",
+    "name_zh": "肉",
+    "name_en": "Meat",
+    "kcal": 1600.0
+  },
+  {
+    "id": "PlantMeat",
+    "varName": "PLANTMEAT",
+    "name_zh": "植物肉",
+    "name_en": "Plant Meat",
+    "kcal": 1200.0
+  },
+  {
+    "id": "PRICKLEFRUIT",
+    "varName": "PRICKLEFRUIT",
+    "name_zh": "毛刺浆果",
+    "name_en": "Bristle Berry",
+    "kcal": 1600.0
+  },
+  {
+    "id": "SWAMPFRUIT",
+    "varName": "SWAMPFRUIT",
+    "name_zh": "沼浆果冻",
+    "name_en": "Bog Jelly",
+    "kcal": 1840.0
+  },
+  {
+    "id": "FishMeat",
+    "varName": "FISH_MEAT",
+    "name_zh": "鱼片",
+    "name_en": "Fish Fillet",
+    "kcal": 1000.0
+  },
+  {
+    "id": "ShellfishMeat",
+    "varName": "SHELLFISH_MEAT",
+    "name_zh": "生壳肉",
+    "name_en": "Raw Shellfish",
+    "kcal": 1000.0
+  },
+  {
+    "id": "PrehistoricPacuFillet",
+    "varName": "JAWBOFILLET",
+    "name_zh": "颚鱼片",
+    "name_en": "Jawbo Fillet",
+    "kcal": 1000.0
+  },
+  {
+    "id": "WormBasicFruit",
+    "varName": "WORMBASICFRUIT",
+    "name_zh": "贫瘠虫果",
+    "name_en": "Spindly Grubfruit",
+    "kcal": 800.0
+  },
+  {
+    "id": "WormSuperFruit",
+    "varName": "WORMSUPERFRUIT",
+    "name_zh": "虫果",
+    "name_en": "Grubfruit",
+    "kcal": 250.0
+  },
+  {
+    "id": "HardSkinBerry",
+    "varName": "HARDSKINBERRY",
+    "name_zh": "刺壳果",
+    "name_en": "Pikeapple",
+    "kcal": 800.0
+  },
+  {
+    "id": "CARROT",
+    "varName": "CARROT",
+    "name_zh": "羽叶果薯",
+    "name_en": "Plume Squash",
+    "kcal": 4000.0
+  },
+  {
+    "id": "Pemmican",
+    "varName": "PEMMICAN",
+    "name_zh": "干肉饼",
+    "name_en": "Pemmican",
+    "kcal": 1000.0
+  },
+  {
+    "id": "FriesCarrot",
+    "varName": "FRIES_CARROT",
+    "name_zh": "果薯条",
+    "name_en": "Squash Fries",
+    "kcal": 5400.0
+  },
+  {
+    "id": "ButterflyFood",
+    "varName": "BUTTERFLYFOOD",
+    "name_zh": "烘烤拟种",
+    "name_en": "Toasted Mimillet",
+    "kcal": 1500.0
+  },
+  {
+    "id": "DeepFriedMeat",
+    "varName": "DEEP_FRIED_MEAT",
+    "name_zh": "炸肉块",
+    "name_en": "Deep Fried Steak",
+    "kcal": 4000.0
+  },
+  {
+    "id": "DeepFriedNosh",
+    "varName": "DEEP_FRIED_NOSH",
+    "name_zh": "炸豆小吃",
+    "name_en": "Nosh Noms",
+    "kcal": 5000.0
+  },
+  {
+    "id": "DeepFriedFish",
+    "varName": "DEEP_FRIED_FISH",
+    "name_zh": "鱼肉卷",
+    "name_en": "Fish Taco",
+    "kcal": 4200.0
+  },
+  {
+    "id": "DeepFriedShellfish",
+    "varName": "DEEP_FRIED_SHELLFISH",
+    "name_zh": "壳肉天妇罗",
+    "name_en": "Shellfish Tempura",
+    "kcal": 4200.0
+  },
+  {
+    "id": "GardenFoodPlantFood",
+    "varName": "GARDENFOODPLANT",
+    "name_zh": "汗甜玉米",
+    "name_en": "Sweatcorn",
+    "kcal": 800.0
+  },
+  {
+    "id": "GardenForagePlant",
+    "varName": "GARDENFORAGEPLANT",
+    "name_zh": "菌斑果",
+    "name_en": "Snac Fruit",
+    "kcal": 800.0
+  },
+  {
+    "id": "PickledMeal",
+    "varName": "PICKLEDMEAL",
+    "name_zh": "腌制米虱",
+    "name_en": "Pickled Meal",
+    "kcal": 1800.0
+  },
+  {
+    "id": "BasicPlantBar",
+    "varName": "BASICPLANTBAR",
+    "name_zh": "米虱糕",
+    "name_en": "Liceloaf",
+    "kcal": 1700.0
+  },
+  {
+    "id": "FriedMushBar",
+    "varName": "FRIEDMUSHBAR",
+    "name_zh": "煎泥膏",
+    "name_en": "Mush Fry",
+    "kcal": 1050.0
+  },
+  {
+    "id": "GammaMush",
+    "varName": "GAMMAMUSH",
+    "name_zh": "伽马泥膏",
+    "name_en": "Gamma Mush",
+    "kcal": 1050.0
+  },
+  {
+    "id": "GrilledPrickleFruit",
+    "varName": "GRILLED_PRICKLEFRUIT",
+    "name_zh": "炙烤刺果",
+    "name_en": "Gristle Berry",
+    "kcal": 2000.0
+  },
+  {
+    "id": "SwampDelights",
+    "varName": "SWAMP_DELIGHTS",
+    "name_zh": "沼泽欢愉",
+    "name_en": "Swampy Delights",
+    "kcal": 2240.0
+  },
+  {
+    "id": "FriedMushroom",
+    "varName": "FRIED_MUSHROOM",
+    "name_zh": "煎蘑菇",
+    "name_en": "Fried Mushroom",
+    "kcal": 2800.0
+  },
+  {
+    "id": "CookedPikeapple",
+    "varName": "COOKED_PIKEAPPLE",
+    "name_zh": "刺壳果烤串",
+    "name_en": "Pikeapple Skewer",
+    "kcal": 1200.0
+  },
+  {
+    "id": "ColdWheatBread",
+    "varName": "COLD_WHEAT_BREAD",
+    "name_zh": "冰霜面包",
+    "name_en": "Frost Bun",
+    "kcal": 1200.0
+  },
+  {
+    "id": "CookedEgg",
+    "varName": "COOKED_EGG",
+    "name_zh": "煎蛋卷",
+    "name_en": "Omelette",
+    "kcal": 2800.0
+  },
+  {
+    "id": "CookedFish",
+    "varName": "COOKED_FISH",
+    "name_zh": "烤海鲜",
+    "name_en": "Cooked Seafood",
+    "kcal": 1600.0
+  },
+  {
+    "id": "SmokedVegetables",
+    "varName": "SMOKED_VEGETABLES",
+    "name_zh": "爆米花",
+    "name_en": "Veggie Poppers",
+    "kcal": 2862.5
+  },
+  {
+    "id": "SaltySticksFood",
+    "varName": "SALTYSTICKSFOOD",
+    "name_zh": "盐棒",
+    "name_en": "Salty Sticks",
+    "kcal": 600.0
+  },
+  {
+    "id": "Edamame",
+    "varName": "EDAMAME",
+    "name_zh": "毛豆",
+    "name_en": "Edamame",
+    "kcal": 1450.0
+  },
+  {
+    "id": "Maki",
+    "varName": "MAKI",
+    "name_zh": "寿司卷",
+    "name_en": "Sushi Roll",
+    "kcal": 3600.0
+  },
+  {
+    "id": "Nigiri",
+    "varName": "NIGIRI",
+    "name_zh": "握寿司",
+    "name_en": "Nigiri",
+    "kcal": 3600.0
+  },
+  {
+    "id": "SquidMeat",
+    "varName": "SQUID_MEAT",
+    "name_zh": "鱿鱼肉",
+    "name_en": "Calamari",
+    "kcal": 800.0
+  },
+  {
+    "id": "SeafoodRadiationResistance",
+    "varName": "URCHINMEAT",
+    "name_zh": "SeafoodRadiationResistance",
+    "name_en": "SeafoodRadiationResistance",
+    "kcal": 7200.0
+  },
+  {
+    "id": "SeafoodRadiationResistance",
+    "varName": "MUSSELTONGUE",
+    "name_zh": "SeafoodRadiationResistance",
+    "name_en": "SeafoodRadiationResistance",
+    "kcal": 2800.0
+  },
+  {
+    "id": "Pancakes",
+    "varName": "PANCAKES",
+    "name_zh": "蛋奶酥煎饼",
+    "name_en": "Soufflé Pancakes",
+    "kcal": 3600.0
+  },
+  {
+    "id": "SmokedFish",
+    "varName": "SMOKED_FISH",
+    "name_zh": "熏鱼",
+    "name_en": "Smoked Fish",
+    "kcal": 2800.0
+  },
+  {
+    "id": "CookedMeat",
+    "varName": "COOKED_MEAT",
+    "name_zh": "烤肉串",
+    "name_en": "Barbeque",
+    "kcal": 4000.0
+  },
+  {
+    "id": "SmokedDinosaurMeat",
+    "varName": "SMOKED_DINOSAURMEAT",
+    "name_zh": "嫩肋排",
+    "name_en": "Tender Brisket",
+    "kcal": 5000.0
+  },
+  {
+    "id": "WormBasicFood",
+    "varName": "WORMBASICFOOD",
+    "name_zh": "烤虫果仁",
+    "name_en": "Roast Grubfruit Nut",
+    "kcal": 1200.0
+  },
+  {
+    "id": "WormSuperFood",
+    "varName": "WORMSUPERFOOD",
+    "name_zh": "虫果果酱",
+    "name_en": "Grubfruit Preserve",
+    "kcal": 2400.0
+  },
+  {
+    "id": "FruitCake",
+    "varName": "FRUITCAKE",
+    "name_zh": "浆果糕",
+    "name_en": "Berry Sludge",
+    "kcal": 4000.0
+  },
+  {
+    "id": "Salsa",
+    "varName": "SALSA",
+    "name_zh": "浆果酿",
+    "name_en": "Stuffed Berry",
+    "kcal": 4400.0
+  },
+  {
+    "id": "SurfAndTurf",
+    "varName": "SURF_AND_TURF",
+    "name_zh": "海陆双拼",
+    "name_en": "Surf'n'Turf",
+    "kcal": 6000.0
+  },
+  {
+    "id": "MushroomWrap",
+    "varName": "MUSHROOM_WRAP",
+    "name_zh": "蘑菇卷",
+    "name_en": "Mushroom Wrap",
+    "kcal": 4800.0
+  },
+  {
+    "id": "Tofu",
+    "varName": "TOFU",
+    "name_zh": "豆腐",
+    "name_en": "Tofu",
+    "kcal": 3600.0
+  },
+  {
+    "id": "Curry",
+    "varName": "CURRY",
+    "name_zh": "咖喱豆",
+    "name_en": "Curried Beans",
+    "kcal": 5000.0
+  },
+  {
+    "id": "SpiceBread",
+    "varName": "SPICEBREAD",
+    "name_zh": "火椒面包",
+    "name_en": "Pepper Bread",
+    "kcal": 4000.0
+  },
+  {
+    "id": "SpicyTofu",
+    "varName": "SPICY_TOFU",
+    "name_zh": "麻婆豆腐",
+    "name_en": "Spicy Tofu",
+    "kcal": 4000.0
+  },
+  {
+    "id": "Quiche",
+    "varName": "QUICHE",
+    "name_zh": "蘑菇乳蛋饼",
+    "name_en": "Mushroom Quiche",
+    "kcal": 6400.0
+  },
+  {
+    "id": "BerryPie",
+    "varName": "BERRY_PIE",
+    "name_zh": "混合浆果派",
+    "name_en": "Mixed Berry Pie",
+    "kcal": 4200.0
+  },
+  {
+    "id": "Burger",
+    "varName": "BURGER",
+    "name_zh": "冰霜汉堡",
+    "name_en": "Frost Burger",
+    "kcal": 6000.0
+  },
+  {
+    "id": "BeanPlantSeed",
+    "varName": "BEAN",
+    "name_zh": "小吃豆",
+    "name_en": "Nosh Bean",
+    "kcal": null
+  },
+  {
+    "id": "SPICENUT",
+    "varName": "SPICENUT",
+    "name_zh": "火椒粒",
+    "name_en": "Pincha Peppernut",
+    "kcal": null
+  },
+  {
+    "id": "ColdWheatSeed",
+    "varName": "COLD_WHEAT_SEED",
+    "name_zh": "冰霜麦粒",
+    "name_en": "Sleet Wheat Grain",
+    "kcal": null
+  },
+  {
+    "id": "FERNFOOD",
+    "varName": "FERNFOOD",
+    "name_zh": "巨蕨谷粒",
+    "name_en": "Megafrond Grain",
+    "kcal": null
+  },
+  {
+    "id": "ButterflyPlantSeed",
+    "varName": "BUTTERFLY_SEED",
+    "name_zh": "拟种",
+    "name_en": "Mimillet",
+    "kcal": null
+  },
+  {
+    "id": "DinosaurMeat",
+    "varName": "DINOSAURMEAT",
+    "name_zh": "硬肉",
+    "name_en": "Tough Meat",
+    "kcal": null
+  },
+  {
+    "id": "Nori",
+    "varName": "NORI",
+    "name_zh": "海苔",
+    "name_en": "Nori",
+    "kcal": null
+  },
+  {
+    "id": "Caviar",
+    "varName": "CAVIAR",
+    "name_zh": "鱼子酱",
+    "name_en": "Caviar",
+    "kcal": null
+  }
+]
