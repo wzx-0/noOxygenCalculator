@@ -32,11 +32,13 @@ npm run build
 npm run export:catalog
 ```
 
-### 4. 编译并自动部署游戏内 Mod 到本地 `mods/dev`
+### 4. 编译、打包完成版压缩包并部署到本地 `mods/dev`
 ```powershell
 dotnet build oni-mod/OniModulePlannerMod/OniModulePlannerMod.csproj -c Release
 ```
-> 默认引用 `C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded`，编译完成后自动合并 `PLib.dll` 并拷贝至 `%USERPROFILE%\Documents\Klei\OxygenNotIncluded\mods\dev\OniModulePlanner\`。
+> 默认引用 `C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded`，编译完成后自动合并 `PLib.dll`：
+> - 生成完成版安装包：`oni-mod/release/OniModulePlanner-v0.1.0.zip`（解压到游戏 `mods/local/` 即用）
+> - 自动同步部署到本机开发目录：`%USERPROFILE%\Documents\Klei\OxygenNotIncluded\mods\dev\OniModulePlanner\`
 
 ### 5. 运行双端计算一致性校验
 ```powershell

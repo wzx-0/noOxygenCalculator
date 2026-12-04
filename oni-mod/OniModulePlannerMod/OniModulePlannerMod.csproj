@@ -5,6 +5,8 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>OniModulePlannerMod</AssemblyName>
     <RootNamespace>OniModulePlannerMod</RootNamespace>
+    <ModVersion>0.1.0</ModVersion>
+    <ModReleaseDir>$(ProjectDir)..\release</ModReleaseDir>
     <Nullable>disable</Nullable>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -74,6 +76,21 @@
       <Private>False</Private>
     </Reference>
   </ItemGroup>
+
+  <Target Name="PackageModReleaseZip" AfterTargets="ILRepackMerge" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <_ReleaseStageRoot>$(IntermediateOutputPath)release_stage</_ReleaseStageRoot>
+      <_ReleaseStageMod>$(_ReleaseStageRoot)\OniModulePlanner</_ReleaseStageMod>
+      <_ReleaseZipPath>$(ModReleaseDir)\OniModulePlanner-v$(ModVersion).zip</_ReleaseZipPath>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_ReleaseStageRoot)" />
+    <MakeDir Directories="$(_ReleaseStageMod);$(_ReleaseStageMod)\data;$(ModReleaseDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(_ReleaseStageMod)" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="$(ProjectDir)mod.yaml;$(ProjectDir)mod_info.yaml;$(ProjectDir)INSTALL.txt" DestinationFolder="$(_ReleaseStageMod)" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="$(ProjectDir)..\..\shared\catalog.json" DestinationFolder="$(_ReleaseStageMod)\data" SkipUnchangedFiles="false" Condition="Exists('$(ProjectDir)..\..\shared\catalog.json')" />
+    <ZipDirectory SourceDirectory="$(_ReleaseStageRoot)" DestinationFile="$(_ReleaseZipPath)" Overwrite="true" />
+    <Message Importance="high" Text="[OniModulePlannerMod] Packaged release zip: $(_ReleaseZipPath)" />
+  </Target>
 
   <Target Name="DeployToOniDevMods" AfterTargets="ILRepackMerge" Condition="'$(SkipOniDeploy)' != 'true'">
     <MakeDir Directories="$(OniDevModDir);$(OniDevModDir)\data" />
