@@ -96,13 +96,19 @@ namespace OniModulePlannerMod.UI
             {
                 if (existingGeysers == null) return false;
                 return existingGeysers.Any(existing =>
-                    (!string.IsNullOrEmpty(g.InstanceId) && string.Equals(existing.InstanceId, g.InstanceId, StringComparison.Ordinal)) ||
-                    (string.Equals(existing.GeyserId, g.GeyserId, StringComparison.Ordinal) &&
-                     Math.Abs(existing.EruptionRateGs - g.EruptionRateGs) < 0.15 &&
-                     Math.Abs(existing.EruptionDurationSec - g.EruptionDurationSec) < 0.15 &&
-                     Math.Abs(existing.EruptionPeriodSec - g.EruptionPeriodSec) < 0.15 &&
-                     Math.Abs(existing.ActiveCycles - g.ActiveCycles) < 0.15 &&
-                     Math.Abs(existing.TotalPeriodCycles - g.TotalPeriodCycles) < 0.15));
+                {
+                    if (!string.IsNullOrEmpty(g.SourceSaveId) &&
+                        !string.IsNullOrEmpty(existing.SourceSaveId) &&
+                        !string.Equals(existing.SourceSaveId, g.SourceSaveId, StringComparison.Ordinal))
+                        return false;
+                    return (!string.IsNullOrEmpty(g.InstanceId) && string.Equals(existing.InstanceId, g.InstanceId, StringComparison.Ordinal)) ||
+                        (string.Equals(existing.GeyserId, g.GeyserId, StringComparison.Ordinal) &&
+                         Math.Abs(existing.EruptionRateGs - g.EruptionRateGs) < 0.15 &&
+                         Math.Abs(existing.EruptionDurationSec - g.EruptionDurationSec) < 0.15 &&
+                         Math.Abs(existing.EruptionPeriodSec - g.EruptionPeriodSec) < 0.15 &&
+                         Math.Abs(existing.ActiveCycles - g.ActiveCycles) < 0.15 &&
+                         Math.Abs(existing.TotalPeriodCycles - g.TotalPeriodCycles) < 0.15);
+                });
             }
 
             void UpdateHeaderSummary()
@@ -181,7 +187,9 @@ namespace OniModulePlannerMod.UI
                             bool isSel = selBuildings.Contains(idx);
                             bool dup = IsExistingBuilding(b, out double oldC);
                             string nm = bldMap.TryGetValue(b.BuildingId, out var sp) ? sp.Name : b.BuildingId;
-                            string tag = dup ? $"<color=#FACC15>[已有×{oldC:0.#} · 去重更新]</color>" : "<color=#4ADE80>[新增]</color>";
+                            string tag = replaceMode
+                                ? "<color=#FB923C>[将替换旧项]</color>"
+                                : (dup ? $"<color=#FACC15>[已有×{oldC:0.#} · 去重更新]</color>" : "<color=#4ADE80>[新增]</color>");
 
                             var row = PlannerUiKit.CreateHRow($"ImpB_{idx}");
                             row.BackColor = PlannerUiKit.BgRow;
@@ -219,7 +227,9 @@ namespace OniModulePlannerMod.UI
                             bool dup = IsExistingRanch(r, out double oldC);
                             string nm = catalog.Critters.TryGetValue(r.CritterId, out var sp) ? sp.Name : r.CritterId;
                             string tameTag = r.TameHappy ? "<color=#38BDF8>[驯化]</color>" : "<color=#94A3B8>[野生]</color>";
-                            string tag = dup ? $"<color=#FACC15>[已有×{oldC:0.#} · 去重更新]</color>" : "<color=#4ADE80>[新增]</color>";
+                            string tag = replaceMode
+                                ? "<color=#FB923C>[将替换旧项]</color>"
+                                : (dup ? $"<color=#FACC15>[已有×{oldC:0.#} · 去重更新]</color>" : "<color=#4ADE80>[新增]</color>");
 
                             var row = PlannerUiKit.CreateHRow($"ImpR_{idx}");
                             row.BackColor = PlannerUiKit.BgRow;
@@ -259,7 +269,9 @@ namespace OniModulePlannerMod.UI
                             string modeTag = p.Wild
                                 ? "<color=#94A3B8>[野生]</color>"
                                 : ((p.FlowerPot ?? false) ? "<color=#FACC15><b>[花盆白嫖]</b></color>" : "<color=#4ADE80>[培育]</color>");
-                            string tag = dup ? $"<color=#FACC15>[已有×{oldC:0.#} · 去重更新]</color>" : "<color=#4ADE80>[新增]</color>";
+                            string tag = replaceMode
+                                ? "<color=#FB923C>[将替换旧项]</color>"
+                                : (dup ? $"<color=#FACC15>[已有×{oldC:0.#} · 去重更新]</color>" : "<color=#4ADE80>[新增]</color>");
 
                             var row = PlannerUiKit.CreateHRow($"ImpP_{idx}");
                             row.BackColor = PlannerUiKit.BgRow;
@@ -305,7 +317,9 @@ namespace OniModulePlannerMod.UI
                             string nm = string.IsNullOrWhiteSpace(g.CustomLabel)
                                 ? (catalog.AllGeysers.TryGetValue(g.GeyserId, out var sp) ? sp.Name : g.GeyserId)
                                 : g.CustomLabel;
-                            string tag = dup ? "<color=#FACC15>[已存在 · 自动跳过]</color>" : "<color=#4ADE80>[新增]</color>";
+                            string tag = replaceMode
+                                ? "<color=#FB923C>[将重新导入]</color>"
+                                : (dup ? "<color=#FACC15>[已存在 · 自动跳过]</color>" : "<color=#4ADE80>[新增]</color>");
 
                             var row = PlannerUiKit.CreateHRow($"ImpG_{idx}");
                             row.BackColor = PlannerUiKit.BgRow;
@@ -372,9 +386,9 @@ namespace OniModulePlannerMod.UI
                 Text = "全部勾选",
                 Margin = new RectOffset(7, 7, 3, 3),
                 FlexSize = Vector2.zero,
-                OnClick = _ =>
+                OnClick = _btn =>
                 {
-                    selDupes = showDupes;
+                    selDupes = showDupes && (snapshot.NormalDupes + snapshot.BionicDupes + snapshot.Flydos > 0);
                     if (showBuildings) for (int i = 0; i < snapshot.Buildings.Count; i++) selBuildings.Add(i);
                     if (showRanches) for (int i = 0; i < snapshot.Ranches.Count; i++) selRanches.Add(i);
                     if (showPlants) for (int i = 0; i < snapshot.Plants.Count; i++) selPlants.Add(i);
@@ -388,21 +402,22 @@ namespace OniModulePlannerMod.UI
                 Text = "仅勾选新增",
                 Margin = new RectOffset(7, 7, 3, 3),
                 FlexSize = Vector2.zero,
-                OnClick = _ =>
+                OnClick = _btn =>
                 {
+                    selDupes = false;
                     selBuildings.Clear();
                     selRanches.Clear();
                     selPlants.Clear();
                     selGeysers.Clear();
                     if (showBuildings)
                         for (int i = 0; i < snapshot.Buildings.Count; i++)
-                            if (!IsExistingBuilding(snapshot.Buildings[i], out _)) selBuildings.Add(i);
+                            if (!IsExistingBuilding(snapshot.Buildings[i], out double _)) selBuildings.Add(i);
                     if (showRanches)
                         for (int i = 0; i < snapshot.Ranches.Count; i++)
-                            if (!IsExistingRanch(snapshot.Ranches[i], out _)) selRanches.Add(i);
+                            if (!IsExistingRanch(snapshot.Ranches[i], out double _)) selRanches.Add(i);
                     if (showPlants)
                         for (int i = 0; i < snapshot.Plants.Count; i++)
-                            if (!IsExistingPlant(snapshot.Plants[i], out _)) selPlants.Add(i);
+                            if (!IsExistingPlant(snapshot.Plants[i], out double _)) selPlants.Add(i);
                     if (showGeysers)
                         for (int i = 0; i < snapshot.Geysers.Count; i++)
                             if (!IsExistingGeyser(snapshot.Geysers[i])) selGeysers.Add(i);
@@ -467,7 +482,11 @@ namespace OniModulePlannerMod.UI
             dialog.Body.AddChild(scroll);
 
             var sumLbl = PlannerUiKit.MakeLeftLabel("SummaryLbl", "统计中...");
-            sumLbl.OnRealize += go => summaryLblGo = go;
+            sumLbl.OnRealize += go =>
+            {
+                summaryLblGo = go;
+                UpdateHeaderSummary();
+            };
             dialog.Body.AddChild(sumLbl);
 
             dialog.AddButton("confirm", "确认导入所选项", "按当前写入模式将勾选的数据导入并自动去重", PUITuning.Colors.ButtonBlueStyle);
@@ -480,7 +499,7 @@ namespace OniModulePlannerMod.UI
             dialogGo.GetComponent<KScreen>()?.Activate();
         }
 
-        private static void AddCategoryHeader(GameObject parent, string title, Action onAll, Action onNone)
+        private static void AddCategoryHeader(GameObject parent, string title, System.Action onAll, System.Action onNone)
         {
             var hdr = new PPanel($"ImpCat_{title}")
             {

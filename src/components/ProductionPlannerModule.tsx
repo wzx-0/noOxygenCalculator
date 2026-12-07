@@ -1313,7 +1313,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                         <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums flex flex-wrap items-center gap-x-2">
                           {detail?.isUnlimitedPhaseChange ? (
                             <span className="text-oni-oxygen">
-                              相变直算（无速率上限）· 按当前流量折算倍率 {formatDutyPct(detail.effectiveDutyPct)}%
+                              {detail.autoDutyActive
+                                ? `相变直算（无速率上限）· 按当前流量折算倍率 ${formatDutyPct(detail.effectiveDutyPct)}%`
+                                : `相变直算（无速率上限）· 手动设定倍率 ${formatDutyPct(detail.effectiveDutyPct)}%`}
                             </span>
                           ) : (
                             <>
@@ -1396,7 +1398,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               isLogisticsAuto
                                 ? '开启后将根据本模块实际气体/液体/固体吞吐量自动推算使用率与平均功耗'
                                 : detail?.flowSuggestedDutyPct !== null && detail?.flowSuggestedDutyPct !== undefined
-                                  ? `开启后将根据本模块内「${limMatName || '原料'}」产出自动计算运行效率（当前匹配 ${formatDutyPct(Math.min(100, detail.flowSuggestedDutyPct))}%）`
+                                  ? `开启后将根据本模块内「${limMatName || '原料'}」产出自动计算运行效率（当前匹配 ${formatDutyPct(detail.isUnlimitedPhaseChange ? detail.flowSuggestedDutyPct : Math.min(100, detail.flowSuggestedDutyPct))}%）`
                                   : '开启后将根据本模块内已有原料产出自动计算运行效率'
                             }
                             onClick={() =>
@@ -1424,7 +1426,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               : isSupplyAutoCapable &&
                                   detail?.flowSuggestedDutyPct !== null &&
                                   detail?.flowSuggestedDutyPct !== undefined
-                                ? `按产出 ${formatDutyPct(Math.min(100, detail.flowSuggestedDutyPct))}%`
+                                ? `按产出 ${formatDutyPct(detail.isUnlimitedPhaseChange ? detail.flowSuggestedDutyPct : Math.min(100, detail.flowSuggestedDutyPct))}%`
                                 : '手动%'}
                           </button>
                         )}

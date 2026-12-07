@@ -761,13 +761,15 @@ namespace OniModulePlannerMod.Engine
             // PASS 1C: Supply-driven auto-duty non-logistics buildings
             var supplyAutoDutyPct = new Dictionary<string, double>();
             var supplyAutoSuggestedPct = new Dictionary<string, double>();
+            var supplyAutoLimitingMat = new Dictionary<string, string>();
             if (supplyAutoEntries.Count > 0)
             {
                 var totalAutoFullDemand = new Dictionary<string, double>();
                 foreach (var entry in supplyAutoEntries)
                 {
-                    supplyAutoDutyPct[entry.InstanceId] = 0;
-                    supplyAutoSuggestedPct[entry.InstanceId] = 0;
+                    string keyId = entry.InstanceId ?? "";
+                    supplyAutoDutyPct[keyId] = 0;
+                    supplyAutoSuggestedPct[keyId] = 0;
                     var r = bldMap[entry.BuildingId];
                     double mult = GetSupportMultiplier(catalog, bldMap, entry);
                     foreach (var inp in r.Inputs)
@@ -784,8 +786,9 @@ namespace OniModulePlannerMod.Engine
                     var selfProd = new Dictionary<string, Dictionary<string, double>>();
                     foreach (var entry in supplyAutoEntries)
                     {
+                        string keyId = entry.InstanceId ?? "";
                         var r = bldMap[entry.BuildingId];
-                        double dutyFrac = supplyAutoDutyPct[entry.InstanceId] / 100.0;
+                        double dutyFrac = supplyAutoDutyPct[keyId] / 100.0;
                         double flowScale = entry.Count * dutyFrac * GetSupportMultiplier(catalog, bldMap, entry);
                         var sm = new Dictionary<string, double>();
                         foreach (var o in r.Outputs)
@@ -797,16 +800,18 @@ namespace OniModulePlannerMod.Engine
                                 sm[o.MaterialId] = sm.TryGetValue(o.MaterialId, out var sp) ? sp + amt : amt;
                             }
                         }
-                        selfProd[entry.InstanceId] = sm;
+                        selfProd[keyId] = sm;
                     }
 
                     double maxDelta = 0;
                     foreach (var entry in supplyAutoEntries)
                     {
+                        string keyId = entry.InstanceId ?? "";
                         var r = bldMap[entry.BuildingId];
                         double mult = GetSupportMultiplier(catalog, bldMap, entry);
-                        var sm = selfProd[entry.InstanceId];
+                        var sm = selfProd[keyId];
                         double? minRatio = null;
+                        string limMat = null;
 
                         foreach (var inp in r.Inputs)
                         {
@@ -822,15 +827,20 @@ namespace OniModulePlannerMod.Engine
                             double totDem = totalAutoFullDemand.TryGetValue(inp.MaterialId, out var td) ? td : fullDemand;
                             double ratioPct = totDem > 0 ? (netAvail / totDem) * 100.0 : 0;
                             if (!minRatio.HasValue || ratioPct < minRatio.Value)
+                            {
                                 minRatio = ratioPct;
+                                limMat = inp.MaterialId;
+                            }
                         }
 
                         double suggested = minRatio ?? 0;
                         bool unlimitedPhase = IsUnlimitedPhaseChange(r);
                         double clamped = unlimitedPhase ? Math.Max(0, suggested) : Math.Min(100, Math.Max(0, suggested));
-                        maxDelta = Math.Max(maxDelta, Math.Abs(clamped - supplyAutoDutyPct[entry.InstanceId]));
-                        supplyAutoDutyPct[entry.InstanceId] = clamped;
-                        supplyAutoSuggestedPct[entry.InstanceId] = suggested;
+                        maxDelta = Math.Max(maxDelta, Math.Abs(clamped - supplyAutoDutyPct[keyId]));
+                        supplyAutoDutyPct[keyId] = clamped;
+                        supplyAutoSuggestedPct[keyId] = suggested;
+                        if (limMat != null)
+                            supplyAutoLimitingMat[keyId] = limMat;
                     }
 
                     if (maxDelta < 1e-4) break;
@@ -984,11 +994,13 @@ namespace OniModulePlannerMod.Engine
                     }
                     else if (r.Inputs != null && r.Inputs.Count > 0)
                     {
-                        if ((entry.AutoDutyFromFlow ?? false) && supplyAutoSuggestedPct.TryGetValue(entry.InstanceId, out var sPct))
+                        if ((entry.AutoDutyFromFlow ?? false) && supplyAutoSuggestedPct.TryGetValue(entry.InstanceId ?? "", out var sPct))
                         {
                             flowSuggested = sPct;
                             autoActive = true;
                             autoMode = "supply";
+                            if (supplyAutoLimitingMat.TryGetValue(entry.InstanceId ?? "", out var sLim))
+                                limitingMatId = sLim;
                         }
                         else
                         {
@@ -1026,6 +1038,7 @@ namespace OniModulePlannerMod.Engine
                             foreach (var inp in r.Inputs)
                             {
                                 var conflictCrt = mod.Critters.FirstOrDefault(c =>
+                                    c.Count > 0 &&
                                     c.ProcessingOptions != null &&
                                     c.ProcessingOptions.TryGetValue(inp.MaterialId, out var procId) &&
                                     !string.IsNullOrEmpty(procId) && procId != "raw");
@@ -1044,7 +1057,8 @@ namespace OniModulePlannerMod.Engine
                         ? (unlimitedPhase ? Math.Max(0, flowSuggested.Value) : Math.Min(100, Math.Max(0, flowSuggested.Value)))
                         : Math.Min(100, Math.Max(0, entry.UptimePercent));
 
-                    bool overloaded = autoActive && !unlimitedPhase && flowSuggested.HasValue && flowSuggested.Value > 100.01;
+                    bool overloaded = !unlimitedPhase && flowSuggested.HasValue && flowSuggested.Value > 100.5
+                        && (autoActive || (spec != null && spec.Role != "sweeper"));
                     int recCount = overloaded
                         ? Math.Max((int)Math.Ceiling(entry.Count) + 1, (int)Math.Ceiling(entry.Count * (flowSuggested.Value / 100.0) - 1e-6))
                         : (int)Math.Ceiling(entry.Count);
@@ -1226,7 +1240,7 @@ namespace OniModulePlannerMod.Engine
                             if (resolvedSpec != null && ps.Id == resolvedSpec.Id) return true;
                             string pClean = ps.Name.Split('(')[0].Trim();
                             return (!string.IsNullOrEmpty(diet.LivePlant.PlantName) && (ps.Name.Contains(diet.LivePlant.PlantName) || diet.LivePlant.PlantName.Contains(pClean)))
-                                || (!string.IsNullOrEmpty(diet.LivePlant.EnPlantName) && ps.EnName.IndexOf(diet.LivePlant.EnPlantName, StringComparison.OrdinalIgnoreCase) >= 0);
+                                || (!string.IsNullOrEmpty(diet.LivePlant.EnPlantName) && !string.IsNullOrEmpty(ps.EnName) && ps.EnName.IndexOf(diet.LivePlant.EnPlantName, StringComparison.OrdinalIgnoreCase) >= 0);
                         }).ToList();
                         double installed = matched.Sum(p => p.Count);
                         bool wildMode = matched.Count > 0 && matched.All(p => p.Wild);

@@ -1107,8 +1107,8 @@ namespace OniModulePlannerMod.UI
                 {
                     foreach (var eo in m.EffectiveOutputs)
                     {
-                        if (eo.KgPerCycle > 0)
-                            outputTotals[eo.MaterialId] = outputTotals.TryGetValue(eo.MaterialId, out var c1) ? c1 + eo.KgPerCycle : eo.KgPerCycle;
+                        if (eo.AmountPerCycle > 0)
+                            outputTotals[eo.MaterialId] = outputTotals.TryGetValue(eo.MaterialId, out var c1) ? c1 + eo.AmountPerCycle : eo.AmountPerCycle;
                     }
                 }
                 else if (m.OverallKgPerCycle > 0)
@@ -1177,7 +1177,7 @@ namespace OniModulePlannerMod.UI
                 if (capM.PhaseChanged && capM.EffectiveOutputs != null && capM.EffectiveOutputs.Count > 0)
                 {
                     string effStr = string.Join(" + ", capM.EffectiveOutputs.Select(eo =>
-                        $"{catalog.GetMaterialName(eo.MaterialId)} <b><color=#86EFAC>{RateFormatter.FormatRate(catalog, eo.KgPerCycle, eo.MaterialId, timeUnit)}</color></b>"));
+                        $"{catalog.GetMaterialName(eo.MaterialId)} <b><color=#86EFAC>{RateFormatter.FormatRate(catalog, eo.AmountPerCycle, eo.MaterialId, timeUnit)}</color></b>"));
                     card.AddChild(PlannerUiKit.MakeLeftLabel("L1", $"相变直出：{effStr} ({capM.OverallAvgGs:0.#} g/s)"));
                     if (!string.IsNullOrEmpty(capM.PhaseChangeNote))
                         card.AddChild(PlannerUiKit.MakeLeftLabel("L1p", $"<color=#FDE68A>{capM.PhaseChangeNote}</color>"));

@@ -899,7 +899,11 @@ export function computeCustomModuleAnalysis(
       if ((flowSuggestedDutyPct === null || flowSuggestedDutyPct <= 0.01) && mod.critters.length > 0) {
         for (const inp of r.inputs) {
           const conflictingCritter = mod.critters.find(
-            (c) => c.processingOptions && c.processingOptions[inp.materialId] && c.processingOptions[inp.materialId] !== 'raw',
+            (c) =>
+              c.count > 0 &&
+              c.processingOptions &&
+              c.processingOptions[inp.materialId] &&
+              c.processingOptions[inp.materialId] !== 'raw',
           );
           if (conflictingCritter) {
             const cName = CRITTER_MAP[conflictingCritter.critterId]?.name || conflictingCritter.critterId;

@@ -175,7 +175,7 @@ namespace OniModulePlannerMod.Engine
                 tankCapKg = 1000.0;
                 resLabel = phaseRes.Outputs.Any(o => o.MaterialId == "steam") ? "蒸汽室/涡轮直排" : "储气库 (1t)";
             }
-            else if (mat != null && mat.State == "solid")
+            else if ((mat != null && mat.State == "solid") || spec.Category == "metal_volcano")
             {
                 tankCapKg = 20000.0;
                 resLabel = "存储箱 (20t)";
@@ -212,9 +212,9 @@ namespace OniModulePlannerMod.Engine
             if (drillEnabled && drill != null)
             {
                 secMatId = drill.DrillOutputMaterialId;
-                secOutKg = (g.DrillOutputKgPerCycle ?? drill.DefaultDrillOutputKgPerCycle) * count;
+                secOutKg = Math.Max(0, (g.DrillOutputKgPerCycle ?? drill.DefaultDrillOutputKgPerCycle) * count);
                 drillInMatId = drill.DrillInputMaterialId;
-                drillInKg = (g.DrillInputKgPerCycle ?? drill.DefaultDrillInputKgPerCycle) * count;
+                drillInKg = Math.Max(0, (g.DrillInputKgPerCycle ?? drill.DefaultDrillInputKgPerCycle) * count);
                 drillPeakW = drill.DrillPeakPowerW * count;
                 drillAvgW = Math.Round(drill.DrillPeakPowerW * (stageMode == "drill_sulfur_only" ? 1.0 : drill.DefaultDrillDutyFraction) * count);
             }

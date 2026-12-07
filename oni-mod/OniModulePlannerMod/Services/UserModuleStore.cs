@@ -124,8 +124,40 @@ namespace OniModulePlannerMod.Services
                 return;
             }
 
+            foreach (var map in doc.Maps)
+            {
+                if (map == null) continue;
+                if (map.Duplicants == null) map.Duplicants = new DuplicantConfig();
+                if (map.Buildings == null) map.Buildings = new List<BuildingEntry>();
+                if (map.Stockpiles == null) map.Stockpiles = new Dictionary<string, double>();
+                if (map.Ranches == null) map.Ranches = new List<RanchEntry>();
+                if (map.Plants == null) map.Plants = new List<PlantEntry>();
+                if (map.Geysers == null) map.Geysers = new List<GeyserInstance>();
+                if (map.IncludedModules == null) map.IncludedModules = new List<ColonyModuleLink>();
+            }
+
             if (string.IsNullOrEmpty(doc.ActiveMapId) || !doc.Maps.Any(m => m.Id == doc.ActiveMapId))
                 doc.ActiveMapId = doc.Maps[0].Id;
+
+            var active = doc.Maps.FirstOrDefault(m => m.Id == doc.ActiveMapId) ?? doc.Maps[0];
+            bool topEmpty = doc.Buildings.Count == 0 && doc.Ranches.Count == 0 && doc.Plants.Count == 0 &&
+                            doc.Geysers.Count == 0 && doc.IncludedModules.Count == 0;
+            bool mapHasData = active.Buildings.Count > 0 || active.Ranches.Count > 0 || active.Plants.Count > 0 ||
+                              active.Geysers.Count > 0 || active.IncludedModules.Count > 0;
+            if (topEmpty && mapHasData)
+            {
+                doc.Duplicants = active.Duplicants;
+                doc.Buildings = active.Buildings;
+                doc.Stockpiles = active.Stockpiles;
+                doc.Ranches = active.Ranches;
+                doc.Plants = active.Plants;
+                doc.Geysers = active.Geysers;
+                doc.IncludedModules = active.IncludedModules;
+                doc.IncludeBuildingsInLoop = active.IncludeBuildingsInLoop;
+                doc.IncludeRanchesInLoop = active.IncludeRanchesInLoop;
+                doc.IncludePlantsInLoop = active.IncludePlantsInLoop;
+                doc.IncludeGeysersInLoop = active.IncludeGeysersInLoop;
+            }
         }
 
         public ColonyMapProfile ActiveMap
@@ -535,7 +567,15 @@ namespace OniModulePlannerMod.Services
                 if (inc == null || string.IsNullOrEmpty(inc.CritterId) || inc.Count <= 0) continue;
                 var existing = target.FirstOrDefault(x =>
                     string.Equals(x.CritterId, inc.CritterId, StringComparison.OrdinalIgnoreCase) &&
-                    x.TameHappy == inc.TameHappy);
+                    x.TameHappy == inc.TameHappy &&
+                    (string.IsNullOrEmpty(inc.DietId) || string.IsNullOrEmpty(x.DietId) ||
+                     string.Equals(x.DietId, inc.DietId, StringComparison.OrdinalIgnoreCase)));
+                if (existing == null && (inc.InstanceId?.StartsWith("save-crt-", StringComparison.Ordinal) ?? false))
+                {
+                    existing = target.FirstOrDefault(x =>
+                        string.Equals(x.CritterId, inc.CritterId, StringComparison.OrdinalIgnoreCase) &&
+                        x.TameHappy == inc.TameHappy);
+                }
                 if (existing != null)
                 {
                     existing.Count = inc.Count;

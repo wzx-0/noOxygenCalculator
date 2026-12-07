@@ -21,12 +21,12 @@ namespace OniModulePlannerMod.Services
             { "methane", "natural_gas_geyser" },
             { "hot_hydrogen", "hydrogen_vent" },
             { "chlorine_gas", "chlorine_gas_vent" },
-            { "hot_po2", "hot_polluted_oxygen_vent" },
-            { "slimy_po2", "infectious_polluted_oxygen_vent" },
-            { "hot_co2", "carbon_dioxide_vent" },
-            { "liquid_co2", "carbon_dioxide_geyser" },
+            { "hot_po2", "hot_po2_vent" },
+            { "slimy_po2", "infectious_po2_vent" },
+            { "hot_co2", "co2_vent" },
+            { "liquid_co2", "co2_geyser" },
             { "small_volcano", "minor_volcano" },
-            { "big_volcano", "volcano" },
+            { "big_volcano", "major_volcano" },
             { "molten_copper", "copper_volcano" },
             { "molten_gold", "gold_volcano" },
             { "molten_iron", "iron_volcano" },
@@ -34,6 +34,8 @@ namespace OniModulePlannerMod.Services
             { "molten_aluminum", "aluminum_volcano" },
             { "molten_tungsten", "tungsten_volcano" },
             { "molten_niobium", "niobium_volcano" },
+            { "molten_nickel", "nickel_volcano" },
+            { "chlorine_gas_cool", "cool_chlorine_gas_vent" },
             { "oil_drip", "leaky_oil_fissure" },
             { "liquid_sulfur", "sulfur_geyser" }
         };
@@ -276,8 +278,8 @@ namespace OniModulePlannerMod.Services
             { "GasFilter", "gas_filter" },
             { "LiquidFilter", "liquid_filter" },
             { "SolidFilter", "solid_filter" },
-            { "GasValve", "gas_shutoff" },
-            { "LiquidValve", "liquid_shutoff" },
+            { "GasLogicValve", "gas_shutoff" },
+            { "LiquidLogicValve", "liquid_shutoff" },
             { "Kiln", "kiln_ceramic" },
             { "GlassForge", "glass_forge" },
             { "MetalRefinery", "metal_refinery_iron" },
@@ -482,6 +484,12 @@ namespace OniModulePlannerMod.Services
             };
         }
 
+        private static string TryGetPrefabName(KMonoBehaviour comp)
+        {
+            if (comp == null) return null;
+            return comp.TryGetComponent<KPrefabID>(out var kpid) ? kpid.PrefabTag.Name : null;
+        }
+
         public static (int NormalDupes, int BionicDupes, int Flydos) ScanColonyDuplicants(int? worldId = null)
         {
             int normal = 0, bionic = 0, flydo = 0;
@@ -491,24 +499,32 @@ namespace OniModulePlannerMod.Services
                 {
                     foreach (var m in Components.LiveMinionIdentities.Items)
                     {
-                        if (m == null) continue;
-                        if (worldId.HasValue && m.GetMyWorldId() != worldId.Value) continue;
-                        string modelName = m.model.IsValid ? m.model.Name : "";
-                        if (!string.IsNullOrEmpty(modelName) && modelName.IndexOf("Bionic", StringComparison.OrdinalIgnoreCase) >= 0)
-                            bionic++;
-                        else
-                            normal++;
+                        try
+                        {
+                            if (m == null) continue;
+                            if (worldId.HasValue && m.GetMyWorldId() != worldId.Value) continue;
+                            string modelName = m.model.IsValid ? m.model.Name : "";
+                            if (!string.IsNullOrEmpty(modelName) && modelName.IndexOf("Bionic", StringComparison.OrdinalIgnoreCase) >= 0)
+                                bionic++;
+                            else
+                                normal++;
+                        }
+                        catch { }
                     }
                 }
                 if (Components.Brains != null)
                 {
                     foreach (var b in Components.Brains.Items)
                     {
-                        if (b == null) continue;
-                        if (worldId.HasValue && b.GetMyWorldId() != worldId.Value) continue;
-                        string pid = b.PrefabID().Name;
-                        if (string.Equals(pid, "FetchDrone", StringComparison.OrdinalIgnoreCase))
-                            flydo++;
+                        try
+                        {
+                            if (b == null) continue;
+                            if (worldId.HasValue && b.GetMyWorldId() != worldId.Value) continue;
+                            string pid = TryGetPrefabName(b);
+                            if (string.Equals(pid, "FetchDrone", StringComparison.OrdinalIgnoreCase))
+                                flydo++;
+                        }
+                        catch { }
                     }
                 }
             }
@@ -529,23 +545,27 @@ namespace OniModulePlannerMod.Services
                 {
                     foreach (var bc in Components.BuildingCompletes.Items)
                     {
-                        if (bc == null) continue;
-                        if (worldId.HasValue && bc.GetMyWorldId() != worldId.Value) continue;
-                        string prefab = bc.PrefabID().Name;
-                        if (string.IsNullOrEmpty(prefab)) continue;
-
-                        string mappedId = null;
-                        if (OnGameBuildingIdMap.TryGetValue(prefab, out var known) && bldMap.ContainsKey(known))
-                            mappedId = known;
-                        else
+                        try
                         {
-                            string snake = ToSnakeCase(prefab);
-                            if (bldMap.ContainsKey(snake))
-                                mappedId = snake;
-                        }
+                            if (bc == null) continue;
+                            if (worldId.HasValue && bc.GetMyWorldId() != worldId.Value) continue;
+                            string prefab = TryGetPrefabName(bc);
+                            if (string.IsNullOrEmpty(prefab)) continue;
 
-                        if (!string.IsNullOrEmpty(mappedId))
-                            counts[mappedId] = counts.TryGetValue(mappedId, out var c) ? c + 1 : 1;
+                            string mappedId = null;
+                            if (OnGameBuildingIdMap.TryGetValue(prefab, out var known) && bldMap.ContainsKey(known))
+                                mappedId = known;
+                            else
+                            {
+                                string snake = ToSnakeCase(prefab);
+                                if (bldMap.ContainsKey(snake))
+                                    mappedId = snake;
+                            }
+
+                            if (!string.IsNullOrEmpty(mappedId))
+                                counts[mappedId] = counts.TryGetValue(mappedId, out var c) ? c + 1 : 1;
+                        }
+                        catch { }
                     }
                 }
             }
@@ -582,27 +602,31 @@ namespace OniModulePlannerMod.Services
                 {
                     foreach (var b in Components.Brains.Items)
                     {
-                        if (b == null || !b.HasTag(GameTags.Creature)) continue;
-                        if (worldId.HasValue && b.GetMyWorldId() != worldId.Value) continue;
-                        string prefab = b.PrefabID().Name;
-                        if (string.IsNullOrEmpty(prefab)) continue;
-                        // Skip babies
-                        if (prefab.EndsWith("Baby", StringComparison.OrdinalIgnoreCase)) continue;
-
-                        string mappedId = null;
-                        if (OnGameCritterIdMap.TryGetValue(prefab, out var known) && catalog.Critters.ContainsKey(known))
-                            mappedId = known;
-                        else
+                        try
                         {
-                            string snake = ToSnakeCase(prefab);
-                            if (catalog.Critters.ContainsKey(snake))
-                                mappedId = snake;
-                        }
-                        if (string.IsNullOrEmpty(mappedId)) continue;
+                            if (b == null || !b.HasTag(GameTags.Creature)) continue;
+                            if (worldId.HasValue && b.GetMyWorldId() != worldId.Value) continue;
+                            string prefab = TryGetPrefabName(b);
+                            if (string.IsNullOrEmpty(prefab)) continue;
+                            // Skip babies
+                            if (prefab.EndsWith("Baby", StringComparison.OrdinalIgnoreCase)) continue;
 
-                        bool isWild = b.HasTag(GameTags.Creatures.Wild);
-                        var key = (mappedId, !isWild);
-                        counts[key] = counts.TryGetValue(key, out var c) ? c + 1 : 1;
+                            string mappedId = null;
+                            if (OnGameCritterIdMap.TryGetValue(prefab, out var known) && catalog.Critters.ContainsKey(known))
+                                mappedId = known;
+                            else
+                            {
+                                string snake = ToSnakeCase(prefab);
+                                if (catalog.Critters.ContainsKey(snake))
+                                    mappedId = snake;
+                            }
+                            if (string.IsNullOrEmpty(mappedId)) continue;
+
+                            bool isWild = b.HasTag(GameTags.Creatures.Wild) || b.GetSMI<WildnessMonitor.Instance>() == null;
+                            var key = (mappedId, !isWild);
+                            counts[key] = counts.TryGetValue(key, out var c) ? c + 1 : 1;
+                        }
+                        catch { }
                     }
                 }
             }
@@ -691,31 +715,35 @@ namespace OniModulePlannerMod.Services
 
             void InspectPlantBehaviour(KMonoBehaviour comp)
             {
-                if (comp == null || comp.gameObject == null) return;
-                int goId = comp.gameObject.GetInstanceID();
-                if (!seenInstanceIds.Add(goId)) return;
-                if (worldId.HasValue && comp.GetMyWorldId() != worldId.Value) return;
-
-                string prefab = comp.PrefabID().Name;
-                if (string.IsNullOrEmpty(prefab) || IgnoredPlantBranchPrefabs.Contains(prefab)) return;
-
-                string mappedId = TryMapPlantPrefab(catalog, prefab);
-                if (string.IsNullOrEmpty(mappedId))
+                try
                 {
-                    if (unknownPrefabs != null && comp.GetComponent<Crop>() != null)
-                        unknownPrefabs.Add(prefab);
-                    return;
+                    if (comp == null || comp.gameObject == null) return;
+                    int goId = comp.gameObject.GetInstanceID();
+                    if (!seenInstanceIds.Add(goId)) return;
+                    if (worldId.HasValue && comp.GetMyWorldId() != worldId.Value) return;
+
+                    string prefab = TryGetPrefabName(comp);
+                    if (string.IsNullOrEmpty(prefab) || IgnoredPlantBranchPrefabs.Contains(prefab)) return;
+
+                    string mappedId = TryMapPlantPrefab(catalog, prefab);
+                    if (string.IsNullOrEmpty(mappedId))
+                    {
+                        if (unknownPrefabs != null && comp.GetComponent<Crop>() != null)
+                            unknownPrefabs.Add(prefab);
+                        return;
+                    }
+
+                    catalog.Plants.TryGetValue(mappedId, out var spec);
+                    var rm = comp.GetComponent<ReceptacleMonitor>();
+                    bool inFlowerPot = IsFlowerPotReceptacle(rm);
+                    bool isReplanted = (rm != null && rm.Replanted) || inFlowerPot;
+                    bool isWild = (spec != null && spec.WildOnly) || !isReplanted;
+                    bool isFlowerPot = !isWild && inFlowerPot;
+
+                    var key = (mappedId, isWild, isFlowerPot);
+                    counts[key] = counts.TryGetValue(key, out var c) ? c + 1 : 1;
                 }
-
-                catalog.Plants.TryGetValue(mappedId, out var spec);
-                var rm = comp.GetComponent<ReceptacleMonitor>();
-                bool inFlowerPot = IsFlowerPotReceptacle(rm);
-                bool isReplanted = (rm != null && rm.Replanted) || inFlowerPot;
-                bool isWild = (spec != null && spec.WildOnly) || !isReplanted;
-                bool isFlowerPot = !isWild && inFlowerPot;
-
-                var key = (mappedId, isWild, isFlowerPot);
-                counts[key] = counts.TryGetValue(key, out var c) ? c + 1 : 1;
+                catch { }
             }
 
             try

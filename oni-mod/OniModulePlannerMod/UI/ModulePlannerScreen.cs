@@ -2077,7 +2077,8 @@ namespace OniModulePlannerMod.UI
             var gm = ColonyBalanceCalculator.ComputeGeyserMetrics(catalog, cap);
             if (gm != null && gm.PhaseChanged && gm.EffectiveOutputs != null && gm.EffectiveOutputs.Count > 0)
             {
-                string splitTxt = string.Join(" + ", gm.EffectiveOutputs.Select(o => $"{catalog.GetMaterialName(o.MaterialId)} {o.AmountPerCycle:0.#}kg/c"));
+                string unit = store.Document?.TimeUnit ?? "cycle";
+                string splitTxt = string.Join(" + ", gm.EffectiveOutputs.Select(o => $"{catalog.GetMaterialName(o.MaterialId)} {RateFormatter.FormatRate(catalog, o.AmountPerCycle, o.MaterialId, unit)}"));
                 string turbTxt = gm.PotentialTurbineW > 1 ? $" · 汽轮机约 +{gm.PotentialTurbineW:0}W" : "";
                 card.AddChild(PlannerUiKit.MakeLeftLabel("GeyPhaseSub",
                     $"<color=#FB923C><b>[相变直出 {gm.TunedTempC:0.#}°C]</b></color> <color=#FDE68A>{splitTxt}{turbTxt}</color>",

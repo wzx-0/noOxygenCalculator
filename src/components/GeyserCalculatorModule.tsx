@@ -67,6 +67,8 @@ function getDownstreamReference(outputMaterialId: string, overallKgPerCycle: num
       return `可供 ${(overallKgPerCycle / 20).toFixed(1)} 只熔岩浮油生物产石油，或 ${(overallKgPerCycle / 1.2).toFixed(0)} 株寒霜气囊芦荟产氧石`;
     case 'crude_oil':
       return `经热裂解塔 1:1 产出 ${overallKgPerCycle.toFixed(0)} kg/周期 石油，可满载 ${(overallKgPerCycle / 1200).toFixed(2)} 台石油发电机`;
+    case 'petroleum':
+      return `相变直出石油，可全年满载 ${(overallKgPerCycle / 1200).toFixed(2)} 台石油发电机（约 ${((overallKgPerCycle / 1200) * 2000).toFixed(0)} W 电力）`;
     case 'sulfur':
       return `冷却后可喂养 ${(overallKgPerCycle / 50).toFixed(1)} 只甜素甲虫产出 ${(overallKgPerCycle * 0.5).toFixed(0)} kg/周期 蔗糖`;
     case 'magma':

@@ -458,7 +458,7 @@ export function solveReverseProductionChain(params: {
     }
 
     // Explicit external override
-    if (overrideKey === '__external__') {
+    if (depth > 1 && overrideKey === '__external__') {
       steps.push({
         stepId,
         depth,
@@ -584,8 +584,12 @@ export function solveReverseProductionChain(params: {
       let forceExt = false;
       if (isPrimaryOnly) {
         const childOverride = producerOverrides[inp.materialId];
-        const hasChildInternal = Boolean(childOverride && childOverride !== '__external__');
         const childCands = index.get(inp.materialId) || [];
+        const hasChildInternal = Boolean(
+          childOverride &&
+          childOverride !== '__external__' &&
+          childCands.some((c) => c.key === childOverride)
+        );
         const canAutoExpand =
           !NATURAL_LEAF_MATERIALS.has(inp.materialId) &&
           childCands.length > 0 &&

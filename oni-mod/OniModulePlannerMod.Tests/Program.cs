@@ -590,7 +590,14 @@ namespace OniModulePlannerMod.Tests
                     Critters = new List<ModuleCritterItem>
                     {
                         new ModuleCritterItem { Uid = "sl1", CritterId = "lumb", DietId = catalog.Critters["lumb"].Diets[0].Id, Count = 4, TameHappy = true },
-                        new ModuleCritterItem { Uid = "dr1", CritterId = "drecko", DietId = catalog.Critters["drecko"].Diets[0].Id, Count = 2, TameHappy = true }
+                        new ModuleCritterItem
+                        {
+                            Uid = "dr1",
+                            CritterId = "drecko",
+                            DietId = catalog.Critters["drecko"].Diets.First(d => d.LivePlant?.PlantId == "plant_mealwood").Id,
+                            Count = 2,
+                            TameHappy = true
+                        }
                     },
                     Plants = new List<ModulePlantItem>
                     {

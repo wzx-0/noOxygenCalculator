@@ -18,6 +18,9 @@ namespace OniModulePlannerMod.UI
             var dupes = doc.Duplicants ?? (doc.Duplicants = new DuplicantConfig());
             if (doc.Buildings == null) doc.Buildings = new List<BuildingEntry>();
             if (doc.Stockpiles == null) doc.Stockpiles = new Dictionary<string, double>();
+            if (doc.Ranches == null) doc.Ranches = new List<RanchEntry>();
+            if (doc.Plants == null) doc.Plants = new List<PlantEntry>();
+            if (doc.Geysers == null) doc.Geysers = new List<GeyserInstance>();
             var bldMap = catalog.GetActiveBuildingMap(dlcs);
 
             // One-click full save scan + toggles card (respects ActiveMap.WorldId)
@@ -51,7 +54,7 @@ namespace OniModulePlannerMod.UI
                     existingBuildings: doc.Buildings,
                     existingRanches: doc.Ranches,
                     existingPlants: doc.Plants,
-                    existingGeysers: doc.Geysers,
+                    existingGeysers: doc.Geysers.Where(g => WorkbenchCalculator.IsGeyserVisibleForSave(g, currentSaveId)).ToList(),
                     onConfirm: sel =>
                     {
                         var summaryParts = new List<string>();
@@ -90,7 +93,8 @@ namespace OniModulePlannerMod.UI
                             doc.IncludeGeysersInLoop = true;
                             summaryParts.Add($"泉 +{ga}(跳过重复{gs})");
                         }
-                        store.Save();
+                        if (summaryParts.Count > 0)
+                            store.Save();
                         string modeTxt = sel.ReplaceCheckedCategories ? "覆盖已勾分类" : "去重合并保留旧项";
                         SetStatus(summaryParts.Count > 0
                             ? $"已完成总账导入（{modeTxt}）：{string.Join("，", summaryParts)}。"
@@ -1270,7 +1274,8 @@ namespace OniModulePlannerMod.UI
                 bool changed = !string.Equals(next, _encyQuery, StringComparison.Ordinal);
                 _encyQuery = next;
                 _encyPage = 0;
-                if (changed) RefreshAll(resetScroll: true);
+                if (changed && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
+                    RefreshAll(resetScroll: true);
             }, PTextField.FieldType.Text, flexRight: true));
             searchRow.AddChild(MakeTinyBtn("GoSearch", "搜索", () => RefreshAll(resetScroll: true)));
             if (!string.IsNullOrEmpty(_encyQuery))
@@ -1393,7 +1398,8 @@ namespace OniModulePlannerMod.UI
                 bool changed = !string.Equals(next, _encyQuery, StringComparison.Ordinal);
                 _encyQuery = next;
                 _encyPage = 0;
-                if (changed) RefreshAll(resetScroll: true);
+                if (changed && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
+                    RefreshAll(resetScroll: true);
             }, PTextField.FieldType.Text, flexRight: true));
             r3.AddChild(MakeTinyBtn("AuditGo", "筛选", () => RefreshAll(resetScroll: true)));
             fCard.AddChild(r3);

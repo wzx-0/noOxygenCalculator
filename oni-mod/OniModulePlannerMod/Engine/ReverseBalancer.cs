@@ -133,7 +133,46 @@ namespace OniModulePlannerMod.Engine
             { "liquid_chlorine", "bld:chlorine_condenser" },
             { "liquid_oxygen", "bld:liquid_oxygen_condenser" },
             { "liquid_hydrogen", "bld:liquid_hydrogen_condenser" },
-            { "liquid_methane", "bld:methane_condenser" }
+            { "liquid_methane", "bld:methane_condenser" },
+            // Ronivan's Legacy - Industrial Revolution preferred producers
+            { "rayon_fiber", "bld:ir_rayon_loom" },
+            { "sulfuric_acid", "bld:ir_sulfuric_acid_synth" },
+            { "sulfur_dioxide", "bld:ir_sulfuric_acid_boiler" },
+            { "nitric_acid", "bld:ir_nitric_acid_synth" },
+            { "ammonia_gas", "bld:ir_chemical_desalinator_brine" },
+            { "ammonia_water", "bld:ir_endothermic_unit" },
+            { "nitrate_crystal", "bld:ir_chemical_mixer_nitrate" },
+            { "refined_phosphorus", "bld:ir_jaw_crusher_phosphorus" },
+            { "sour_water", "bld:ir_oil_cracker" },
+            { "raw_natural_gas", "bld:oil_well" },
+            { "propane", "bld:ir_raw_gas_refinery_raw" },
+            { "nitrogen_gas", "bld:ir_air_separator_o2" },
+            { "syngas", "bld:ir_syngas_reformer" },
+            { "wood_gas", "bld:ir_charcoal_kiln_wood_gas" },
+            { "borax", "bld:ir_jaw_crusher_salt" },
+            { "crushed_rock", "bld:ir_jaw_crusher" },
+            { "slag_cement", "bld:ir_advanced_kiln_cement" },
+            { "metallurgical_coke", "bld:ir_advanced_kiln_coke" },
+            { "vulcanized_rubber", "bld:ir_drillbit_forge_diamond" },
+            { "vegetable_oil", "bld:ir_expeller_press" },
+            { "biomass", "bld:ir_expeller_press" },
+            { "bioplastic", "bld:ir_bioplastic_extruder" },
+            { "low_grade_metallic_sand", "bld:ir_ball_crusher_mill_low" },
+            { "high_grade_metallic_sand", "bld:ir_ball_crusher_mill_high" },
+            { "brass", "bld:ir_arc_furnace_brass" },
+            { "electrum", "bld:ir_arc_furnace_electrum" },
+            { "silver", "bld:ir_metal_refinery_silver" },
+            { "zinc", "bld:ir_metal_refinery_zinc" },
+            { "drillbit_copper", "bld:ir_drillbit_forge_copper" },
+            { "drillbit_steel", "bld:ir_drillbit_forge_steel" },
+            { "drillbit_tungsten", "bld:ir_drillbit_forge_tungsten" },
+            { "drillbit_diamond", "bld:ir_drillbit_forge_diamond_bit" },
+            { "yellowcake", "bld:ir_voloxidation_calcinator" },
+            { "plutonium", "bld:ir_zippe_centrifuge_reprocess" },
+            { "radium", "bld:ir_zippe_centrifuge_reprocess" },
+            { "radfuel_pellet", "bld:ir_radfuel_press" },
+            { "asphalt", "bld:ir_oil_cracker" },
+            { "carbon_fiber", "bld:ir_carbon_fiber_loom" }
         };
 
         private static readonly Dictionary<string, string> IrPreferredOverrides = new Dictionary<string, string>
@@ -155,8 +194,7 @@ namespace OniModulePlannerMod.Engine
             "iron_ore", "copper_ore", "gold_amalgam", "aluminum_ore", "cobalt_ore",
             "wolframite", "uranium_ore", "cinnabar_ore", "nickel_ore", "graphite",
             "niobium", "regolith", "snow", "ice", "carbon_dioxide", "chlorine",
-            "natural_gas", "sulfur", "dirt", "slime", "phosphorite", "salt",
-            "clay", "algae", "fossil", "crude_oil", "magma", "radbolt"
+            "natural_gas", "sulfur"
         };
 
         public static List<ProducerCandidate> FindProducersForMaterial(
@@ -196,7 +234,7 @@ namespace OniModulePlannerMod.Engine
                     OutputsPerUnit = b.Outputs.ToList(),
                     PowerW = b.PowerW,
                     HeatKdtu = b.HeatKdtu,
-                    Priority = key == preferredKey ? 0 : 10
+                    Priority = key == preferredKey ? 0 : (b.Category == "thermal_phase" ? 25 : 10)
                 });
             }
 
@@ -220,7 +258,7 @@ namespace OniModulePlannerMod.Engine
                     InputsPerUnit = inputs,
                     OutputsPerUnit = p.Outputs.ToList(),
                     IsWildOnly = p.WildOnly,
-                    Priority = key == preferredKey ? 0 : 15
+                    Priority = key == preferredKey ? 0 : (p.WildOnly ? 45 : 15)
                 });
             }
 
@@ -278,6 +316,12 @@ namespace OniModulePlannerMod.Engine
                     var inputs = new List<ResourceFlow>();
                     if (diet.Input != null && diet.Input.AmountPerCycle > 0)
                         inputs.Add(diet.Input);
+                    if (diet.LivePlant?.PlantFertilizer != null && diet.LivePlant.DomesticPerCritter > 0)
+                    {
+                        double amt = diet.LivePlant.PlantFertilizer.AmountPerCycle * diet.LivePlant.DomesticPerCritter;
+                        if (amt > 0)
+                            inputs.Add(new ResourceFlow { MaterialId = diet.LivePlant.PlantFertilizer.MaterialId, AmountPerCycle = amt });
+                    }
 
                     list.Add(new ProducerCandidate
                     {
@@ -363,7 +407,39 @@ namespace OniModulePlannerMod.Engine
                     producerOverrides.TryGetValue(matId, out overrideKey);
 
                 var candidates = FindProducersForMaterial(catalog, matId, enabledDlcs);
-                bool hasExplicitProducer = !string.IsNullOrEmpty(overrideKey) && overrideKey != "__external__";
+                bool hasExplicitProducer = !string.IsNullOrEmpty(overrideKey)
+                    && overrideKey != "__external__"
+                    && candidates.Any(c => c.Key == overrideKey);
+
+                if (ancestors.Contains(matId))
+                {
+                    result.Steps.Add(new ReverseChainStep
+                    {
+                        Depth = depth,
+                        MaterialId = matId,
+                        RequiredPerCycle = needed,
+                        SelectedKey = "__external__",
+                        Candidates = candidates,
+                        StoppedReason = "cycle_guard"
+                    });
+                    AddMap(extInputs, matId, needed);
+                    return;
+                }
+
+                if (candidates.Count == 0)
+                {
+                    result.Steps.Add(new ReverseChainStep
+                    {
+                        Depth = depth,
+                        MaterialId = matId,
+                        RequiredPerCycle = needed,
+                        SelectedKey = "__external__",
+                        Candidates = candidates,
+                        StoppedReason = "no_producer"
+                    });
+                    AddMap(extInputs, matId, needed);
+                    return;
+                }
 
                 if (depth > 0 && overrideKey == "__external__")
                 {
@@ -425,36 +501,6 @@ namespace OniModulePlannerMod.Engine
                     return;
                 }
 
-                if (ancestors.Contains(matId))
-                {
-                    result.Steps.Add(new ReverseChainStep
-                    {
-                        Depth = depth,
-                        MaterialId = matId,
-                        RequiredPerCycle = needed,
-                        SelectedKey = "__external__",
-                        Candidates = candidates,
-                        StoppedReason = "cycle_guard"
-                    });
-                    AddMap(extInputs, matId, needed);
-                    return;
-                }
-
-                if (candidates.Count == 0)
-                {
-                    result.Steps.Add(new ReverseChainStep
-                    {
-                        Depth = depth,
-                        MaterialId = matId,
-                        RequiredPerCycle = needed,
-                        SelectedKey = "__external__",
-                        Candidates = candidates,
-                        StoppedReason = "no_producer"
-                    });
-                    AddMap(extInputs, matId, needed);
-                    return;
-                }
-
                 var chosen = hasExplicitProducer
                     ? (candidates.FirstOrDefault(c => c.Key == overrideKey) ?? candidates[0])
                     : candidates[0];
@@ -484,24 +530,23 @@ namespace OniModulePlannerMod.Engine
                 agg.ExactUnits += exact;
                 agg.AppliedUnits += applied;
 
-                foreach (var o in chosen.OutputsPerUnit)
-                    AddMap(totalProduced, o.MaterialId, o.AmountPerCycle * applied);
-
                 var nextAncestors = new HashSet<string>(ancestors) { matId };
                 int internalPicked = 0;
                 foreach (var inp in chosen.InputsPerUnit)
                 {
                     double childNeed = inp.AmountPerCycle * applied;
-                    AddMap(totalConsumed, inp.MaterialId, childNeed);
                     bool forceExt = false;
                     if (isPrimaryOnly)
                     {
                         string childOv = null;
                         if (producerOverrides != null) producerOverrides.TryGetValue(inp.MaterialId, out childOv);
-                        bool hasChildInternal = !string.IsNullOrEmpty(childOv) && childOv != "__external__";
+                        var childCands = FindProducersForMaterial(catalog, inp.MaterialId, enabledDlcs);
+                        bool hasChildInternal = !string.IsNullOrEmpty(childOv)
+                            && childOv != "__external__"
+                            && childCands.Any(c => c.Key == childOv);
                         bool canAutoExpand = !NaturalLeafMaterials.Contains(inp.MaterialId)
                             && !nextAncestors.Contains(inp.MaterialId)
-                            && FindProducersForMaterial(catalog, inp.MaterialId, enabledDlcs).Count > 0;
+                            && childCands.Count > 0;
                         if (hasChildInternal)
                         {
                             forceExt = false;
@@ -526,27 +571,30 @@ namespace OniModulePlannerMod.Engine
             foreach (var u in result.AggregatedUnits)
             {
                 if (roundUp)
-                    u.AppliedUnits = Math.Ceiling(u.ExactUnits - 1e-6);
+                    u.AppliedUnits = Math.Max(1, Math.Ceiling(u.ExactUnits - 1e-6));
                 result.NetPowerW -= u.Candidate.PowerW * u.AppliedUnits; // PowerW > 0 is consumption, < 0 is generation
                 result.NetHeatKdtu += u.Candidate.HeatKdtu * u.AppliedUnits;
                 if (u.Candidate.Kind == "critter")
-                    result.TotalCritterTiles += u.Candidate.TilesPerCritter * u.AppliedUnits;
+                    result.TotalCritterTiles += u.Candidate.TilesPerCritter * Math.Ceiling(u.AppliedUnits);
+                foreach (var o in u.Candidate.OutputsPerUnit)
+                    AddMap(totalProduced, o.MaterialId, o.AmountPerCycle * u.AppliedUnits);
+                foreach (var inp in u.Candidate.InputsPerUnit)
+                    AddMap(totalConsumed, inp.MaterialId, inp.AmountPerCycle * u.AppliedUnits);
             }
-
-            result.ExternalInputs = extInputs
-                .Select(kv => new ResourceFlow { MaterialId = kv.Key, AmountPerCycle = kv.Value })
-                .OrderByDescending(f => f.AmountPerCycle)
-                .ToList();
 
             var allMats = new HashSet<string>(totalProduced.Keys);
             allMats.UnionWith(totalConsumed.Keys);
+            var postExtInputs = new List<ResourceFlow>();
             foreach (var matId in allMats)
             {
                 double p = totalProduced.TryGetValue(matId, out var pv) ? pv : 0;
                 double c = totalConsumed.TryGetValue(matId, out var cv) ? cv : 0;
                 if (p - c > 0.001)
                     result.NetOutputs.Add(new ResourceFlow { MaterialId = matId, AmountPerCycle = p - c });
+                else if (c - p > 0.001)
+                    postExtInputs.Add(new ResourceFlow { MaterialId = matId, AmountPerCycle = c - p });
             }
+            result.ExternalInputs = postExtInputs.OrderByDescending(f => f.AmountPerCycle).ToList();
             result.NetOutputs = result.NetOutputs.OrderByDescending(f => f.AmountPerCycle).ToList();
 
             return result;

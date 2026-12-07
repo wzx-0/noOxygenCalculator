@@ -37,6 +37,12 @@ namespace OniModulePlannerMod.UI
             _remaining = DebounceSeconds;
         }
 
+        public void Cancel()
+        {
+            _remaining = -1f;
+            _callback = null;
+        }
+
         public void QueueScrollToTop(ScrollRect sr)
         {
             _pendingScrollTop = sr;
@@ -446,10 +452,11 @@ namespace OniModulePlannerMod.UI
                 {
                     query = "";
                     currentPage = 0;
+                    helper?.Cancel();
                     if (searchBoxGo != null)
                     {
                         var inp = searchBoxGo.GetComponentInChildren<TMPro.TMP_InputField>(true);
-                        if (inp != null) inp.text = "";
+                        if (inp != null) inp.SetTextWithoutNotify("");
                     }
                     RebuildList();
                 }
