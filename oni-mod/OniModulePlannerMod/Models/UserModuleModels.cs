@@ -42,6 +42,9 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("activeCustomModuleId")]
         public string ActiveCustomModuleId { get; set; }
 
+        [JsonProperty("includeBuildingsInLoop")]
+        public bool IncludeBuildingsInLoop { get; set; } = true;
+
         [JsonProperty("includeRanchesInLoop")]
         public bool IncludeRanchesInLoop { get; set; } = false;
 
@@ -104,6 +107,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("includedModules")]
         public List<ColonyModuleLink> IncludedModules { get; set; } = new List<ColonyModuleLink>();
+
+        [JsonProperty("includeBuildingsInLoop")]
+        public bool IncludeBuildingsInLoop { get; set; } = true;
 
         [JsonProperty("includeRanchesInLoop")]
         public bool IncludeRanchesInLoop { get; set; } = true;

@@ -17,8 +17,8 @@ import {
   getActiveBuildingMap,
   getActiveBuildings,
 } from '../data/activeCatalog';
-import { CRITTER_MAP } from '../data/critters';
-import { GEYSER_MAP } from '../data/geysers';
+import { CRITTERS, CRITTER_MAP } from '../data/critters';
+import { GEYSERS, GEYSER_MAP, createDefaultGeyserInstance } from '../data/geysers';
 import { SUPPORT_TOOLS } from '../data/dlcs';
 import { WIKI_PLANT_MAP } from '../data/wikiGraph';
 import {
@@ -56,12 +56,15 @@ interface MaterialLoopModuleProps {
   plants: PlantEntry[];
   onChangePlants: (next: PlantEntry[]) => void;
   geysers: GeyserInstance[];
+  onChangeGeysers: (next: GeyserInstance[]) => void;
   customModules: UserCustomModule[];
   includedModules: ColonyModuleLink[];
   onChangeIncludedModules: (next: ColonyModuleLink[]) => void;
   onOpenModuleInWorkbench: (moduleId: string) => void;
   stockpiles: Record<string, number>;
   onChangeStockpile: (materialId: string, amount: number) => void;
+  includeBuildingsInLoop: boolean;
+  onToggleIncludeBuildings: (val: boolean) => void;
   includeRanchesInLoop: boolean;
   onToggleIncludeRanches: (val: boolean) => void;
   includePlantsInLoop: boolean;
@@ -102,12 +105,15 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
   plants,
   onChangePlants,
   geysers,
+  onChangeGeysers,
   customModules,
   includedModules,
   onChangeIncludedModules,
   onOpenModuleInWorkbench,
   stockpiles,
   onChangeStockpile,
+  includeBuildingsInLoop,
+  onToggleIncludeBuildings,
   includeRanchesInLoop,
   onToggleIncludeRanches,
   includePlantsInLoop,
@@ -122,6 +128,9 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
 }) => {
   const [selectedBuildingToAdd, setSelectedBuildingToAdd] = useState<string>('electrolyzer');
   const [selectedModuleToAdd, setSelectedModuleToAdd] = useState<string>('');
+  const [selectedCritterToAdd, setSelectedCritterToAdd] = useState<string>('stone_hatch');
+  const [selectedPlantToAdd, setSelectedPlantToAdd] = useState<string>('bristle_blossom');
+  const [selectedGeyserToAdd, setSelectedGeyserToAdd] = useState<string>('cool_steam_vent');
   const [filterMode, setFilterMode] = useState<'all' | 'deficit' | MaterialState>('all');
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
@@ -133,6 +142,71 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
     () => getActiveBuildingMap(enabledDlcs),
     [enabledDlcs],
   );
+  const availableCritters = useMemo(
+    () => CRITTERS.filter((c) => enabledDlcs.includes(c.dlc)),
+    [enabledDlcs],
+  );
+  const availablePlants = useMemo(
+    () => Object.values(WIKI_PLANT_MAP).filter((p) => enabledDlcs.includes(p.dlc)),
+    [enabledDlcs],
+  );
+  const availableGeysers = useMemo(
+    () => GEYSERS.filter((g) => enabledDlcs.includes(g.dlc)),
+    [enabledDlcs],
+  );
+
+  const effectiveSelectedCritterId = availableCritters.some((c) => c.id === selectedCritterToAdd)
+    ? selectedCritterToAdd
+    : availableCritters[0]?.id || '';
+  const effectiveSelectedPlantId = availablePlants.some((p) => p.id === selectedPlantToAdd)
+    ? selectedPlantToAdd
+    : availablePlants[0]?.id || '';
+  const effectiveSelectedGeyserId = availableGeysers.some((g) => g.id === selectedGeyserToAdd)
+    ? selectedGeyserToAdd
+    : availableGeysers[0]?.id || '';
+
+  const handleAddCritter = () => {
+    const spec = CRITTER_MAP[effectiveSelectedCritterId];
+    if (!spec) return;
+    const maxStable = spec.tilesPerCritter > 0 ? Math.max(1, Math.floor(96 / spec.tilesPerCritter)) : 8;
+    const fresh: RanchEntry = {
+      instanceId: `rn-loop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      critterId: spec.id,
+      dietId: spec.diets[0]?.id || '',
+      count: maxStable,
+      tameHappy: true,
+      aquaticGroomed: spec.isAquatic,
+      plantMode: 'domestic',
+      eggMode: 'hatch_meat',
+      seaquineMilkMode: spec.id === 'seaquine' ? 'sustain_milk' : undefined,
+    };
+    onChangeRanches([fresh, ...ranches]);
+  };
+
+  const handleAddPlant = () => {
+    const spec = WIKI_PLANT_MAP[effectiveSelectedPlantId];
+    if (!spec) return;
+    const fresh: PlantEntry = {
+      instanceId: `pl-loop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      plantId: spec.id,
+      count: 4,
+      wild: false,
+      flowerPot: false,
+      farmerTouch: false,
+    };
+    onChangePlants([fresh, ...plants]);
+  };
+
+  const handleAddGeyser = () => {
+    const spec = GEYSER_MAP[effectiveSelectedGeyserId];
+    if (!spec) return;
+    const countSame = geysers.filter((g) => g.geyserId === spec.id).length;
+    const fresh = createDefaultGeyserInstance(
+      spec.id,
+      `${spec.name.split('(')[0].trim()} #${countSame + 1}`,
+    );
+    onChangeGeysers([fresh, ...geysers]);
+  };
 
   // Ensure selectedBuildingToAdd stays valid when DLC changes
   const effectiveSelectedId = availableBuildings.some((b) => b.id === selectedBuildingToAdd)
@@ -197,6 +271,15 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-4 shrink-0">
+          <label className="inline-flex items-center gap-2 text-xs text-oni-text-body cursor-pointer select-none whitespace-nowrap">
+            <input
+              type="checkbox"
+              checked={includeBuildingsInLoop}
+              onChange={(e) => onToggleIncludeBuildings(e.target.checked)}
+              className="accent-[#00D2FF] w-3.5 h-3.5 rounded"
+            />
+            <span>计入独立建筑 ({buildings.length} 组)</span>
+          </label>
           <label className="inline-flex items-center gap-2 text-xs text-oni-text-body cursor-pointer select-none whitespace-nowrap">
             <input
               type="checkbox"
@@ -560,13 +643,34 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                         <div className="min-w-0">
                           <div className="font-semibold text-oni-text-strong truncate">
                             [模块] {mod.name}
+                            {link.copies > 1 && (
+                              <span className="ml-1.5 text-[11px] font-mono text-oni-power">
+                                ×{Number(link.copies.toFixed(1))}套
+                              </span>
+                            )}
                           </div>
                           <div className="text-[10px] text-oni-text-subtle leading-snug">
                             {contentParts.length > 0 ? `内含：${contentParts.join(' | ')}` : '空模块'}
                           </div>
                         </div>
                       </label>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeIncludedModules(
+                              includedModules.map((x) =>
+                                x.moduleId === link.moduleId
+                                  ? { ...x, copies: Math.max(1, Number((x.copies - 1).toFixed(1))) }
+                                  : x,
+                              ),
+                            )
+                          }
+                          aria-label={`减少${mod.name}套数`}
+                          className="w-6 h-6 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-xs font-mono text-oni-text-strong"
+                        >
+                          -
+                        </button>
                         <NumericInput
                           min={0.1}
                           max={99}
@@ -582,9 +686,25 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                             )
                           }
                           ariaLabel={`${mod.name}套数`}
-                          className="w-14 rounded border border-oni-border bg-oni-surface px-2 py-0.5 font-mono text-xs text-oni-text-strong tabular-nums"
+                          className="w-12 text-center rounded border border-oni-border bg-oni-surface px-1 py-0.5 font-mono text-xs text-oni-text-strong tabular-nums"
                         />
-                        <span className="text-[11px] text-oni-text-subtle">套</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeIncludedModules(
+                              includedModules.map((x) =>
+                                x.moduleId === link.moduleId
+                                  ? { ...x, copies: Math.min(99, Number((x.copies + 1).toFixed(1))) }
+                                  : x,
+                              ),
+                            )
+                          }
+                          aria-label={`增加${mod.name}套数`}
+                          className="w-6 h-6 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-xs font-mono text-oni-text-strong"
+                        >
+                          +
+                        </button>
+                        <span className="text-[11px] text-oni-text-subtle mr-0.5">套</span>
                         <button
                           type="button"
                           onClick={() => onOpenModuleInWorkbench(mod.id)}
@@ -612,10 +732,11 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             )}
           </section>
 
-          {/* Production & Consumption Buildings */}
+          {/* Production & Consumption Buildings (hidden & excluded when includeBuildingsInLoop is OFF) */}
+          {includeBuildingsInLoop && (
           <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-oni-text-strong">生产与消耗建筑列表</h2>
+              <h2 className="text-sm font-semibold text-oni-text-strong">独立建筑·未编入模块</h2>
               <span className="text-xs font-mono text-oni-text-subtle">
                 共 {buildings.filter((b) => enabledDlcs.includes(activeBuildingMap[b.buildingId]?.dlc || 'base')).length} 组启用
               </span>
@@ -792,16 +913,21 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
               </div>
             )}
           </section>
+          )}
 
-          {/* Synced Critters & Plants Section in Colony Loop */}
+          {/* Synced Critters & Plants Section in Colony Loop (hidden when both toggles are OFF) */}
+          {(includeRanchesInLoop || includePlantsInLoop) && (
           <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-oni-text-strong">
-                  散养动植物清单·来自养殖页未建模块 ({ranches.length} 动物 · {plants.length} 植物)
+                  散养动植物清单·来自养殖页未建模块 (
+                  {includeRanchesInLoop ? `${ranches.length} 动物` : ''}
+                  {includeRanchesInLoop && includePlantsInLoop ? ' · ' : ''}
+                  {includePlantsInLoop ? `${plants.length} 植物` : ''})
                 </h2>
                 <p className="text-[11px] text-oni-text-subtle">
-                  仅控制「动植物养殖」专页里未编入模块的散养条目，与上方已开启的工作台模块互不影响。
+                  仅展示已开启统计的未建模块散养条目，与上方已开启的工作台模块互不影响。
                 </p>
               </div>
               <button
@@ -813,26 +939,65 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
               </button>
             </div>
 
-            {!includeRanchesInLoop && (ranches.length > 0 || plants.length > 0) && (
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded border border-oni-power/40 bg-oni-power/10 text-xs text-oni-power">
-                <span>当前「计入养殖模块」未勾选，以下动植物暂未计入总账。</span>
+            {includeRanchesInLoop && availableCritters.length > 0 && (
+              <div className="flex items-center gap-2">
+                <select
+                  value={effectiveSelectedCritterId}
+                  onChange={(e) => setSelectedCritterToAdd(e.target.value)}
+                  aria-label="选择要添加的散养小动物"
+                  className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-power"
+                >
+                  {availableCritters.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.isAquatic ? '水生' : '陆生'} · {c.tilesPerCritter}格/只)
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
-                  onClick={() => onToggleIncludeRanches(true)}
-                  className="px-2 py-0.5 rounded bg-oni-power/20 hover:bg-oni-power/30 text-oni-text-strong font-medium shrink-0"
+                  onClick={handleAddCritter}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-oni-power/20 hover:bg-oni-power/30 border border-oni-power/40 text-xs font-semibold text-oni-power whitespace-nowrap shrink-0"
                 >
-                  立即计入
+                  <Plus className="w-3.5 h-3.5" />
+                  添加动物
                 </button>
               </div>
             )}
 
-            {ranches.length === 0 && plants.length === 0 ? (
+            {includePlantsInLoop && availablePlants.length > 0 && (
+              <div className="flex items-center gap-2">
+                <select
+                  value={effectiveSelectedPlantId}
+                  onChange={(e) => setSelectedPlantToAdd(e.target.value)}
+                  aria-label="选择要添加的散种植物"
+                  className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-bio"
+                >
+                  {availablePlants.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleAddPlant}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-oni-bio/20 hover:bg-oni-bio/30 border border-oni-bio/40 text-xs font-semibold text-oni-bio whitespace-nowrap shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  添加植物
+                </button>
+              </div>
+            )}
+
+            {(!includeRanchesInLoop || ranches.length === 0) &&
+            (!includePlantsInLoop || plants.length === 0) ? (
               <div className="py-4 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded">
-                当前地图暂无小动物或农作物。请点击右上角「前往种养页细调」或从工作台推入。
+                当前地图暂无已开启的散养小动物或农作物。请点击右上角「前往种养页细调」。
               </div>
             ) : (
               <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
-                {ranches.map((r) => {
+                {includeRanchesInLoop &&
+                  ranches.map((r) => {
                   const spec = CRITTER_MAP[r.critterId];
                   const diet = spec?.diets.find((d) => d.id === r.dietId) || spec?.diets[0];
                   return (
@@ -886,7 +1051,8 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                   );
                 })}
 
-                {plants.map((p) => {
+                {includePlantsInLoop &&
+                  plants.map((p) => {
                   const spec = WIKI_PLANT_MAP[p.plantId];
                   const modeLabel = p.wild ? '野生' : p.flowerPot ? '花盆' : '培育';
                   return (
@@ -936,27 +1102,111 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                 })}
               </div>
             )}
+          </section>
+          )}
 
-            {geysers.length > 0 && (
-              <div className="pt-2 border-t border-oni-border flex items-center justify-between gap-2 text-xs">
-                <span className="text-oni-text-muted truncate">
-                  间歇泉/火山 ({geysers.reduce((s, g) => s + g.count, 0)} 座)：
-                  {geysers
-                    .slice(0, 3)
-                    .map((g) => g.customLabel || GEYSER_MAP[g.geyserId]?.name || g.geyserId)
-                    .join('、')}
-                  {geysers.length > 3 ? ` 等 ${geysers.length} 项` : ''}
-                </span>
+          {includeGeysersInLoop && (
+            <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold text-oni-text-strong">
+                    独立间歇泉·未编入模块 ({geysers.reduce((s, g) => s + g.count, 0)} 座)
+                  </h2>
+                  <p className="text-[11px] text-oni-text-subtle">
+                    可直接添加标准参数间歇泉/火山，或前往间歇泉专页填写实测喷发参数。
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('geyser_calc')}
-                  className="text-[11px] text-oni-oxygen hover:underline shrink-0"
+                  className="px-2.5 py-1 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-[11px] text-oni-oxygen shrink-0"
                 >
                   管理间歇泉 →
                 </button>
               </div>
-            )}
-          </section>
+
+              {availableGeysers.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <select
+                    value={effectiveSelectedGeyserId}
+                    onChange={(e) => setSelectedGeyserToAdd(e.target.value)}
+                    aria-label="选择要添加的独立间歇泉"
+                    className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
+                  >
+                    {availableGeysers.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name} ({g.outputTempC}°C)
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleAddGeyser}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-oni-oxygen/20 hover:bg-oni-oxygen/30 border border-oni-oxygen/40 text-xs font-semibold text-oni-oxygen whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    添加间歇泉
+                  </button>
+                </div>
+              )}
+
+              {geysers.length === 0 ? (
+                <div className="py-3 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded">
+                  当前地图暂无独立间歇泉，可从上方添加或前往「间歇泉计算」页配置。
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-[240px] overflow-y-auto pr-1">
+                  {geysers.map((g) => {
+                    const spec = GEYSER_MAP[g.geyserId];
+                    return (
+                      <div
+                        key={g.instanceId}
+                        className="flex items-center justify-between gap-2 px-2.5 py-2 rounded border border-oni-border bg-oni-bg/60 text-xs"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium text-oni-text-strong truncate">
+                            <span className="text-[#A78BFA] mr-1">[泉]</span>
+                            {g.customLabel || spec?.name || g.geyserId}
+                          </div>
+                          <div className="text-[10px] text-oni-text-subtle truncate">
+                            喷发 {g.eruptionRateGs} g/s · 调谐×{g.geotunerCount || 0}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <NumericInput
+                            min={1}
+                            max={20}
+                            defaultValue={1}
+                            value={g.count}
+                            onChange={(val) =>
+                              onChangeGeysers(
+                                geysers.map((item) =>
+                                  item.instanceId === g.instanceId ? { ...item, count: val } : item,
+                                ),
+                              )
+                            }
+                            ariaLabel={`${g.customLabel || spec?.name || g.geyserId}座数`}
+                            className="w-12 rounded border border-oni-border bg-oni-surface px-2 py-0.5 font-mono text-xs text-oni-text-strong tabular-nums"
+                          />
+                          <span className="text-[11px] text-oni-text-subtle">座</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChangeGeysers(geysers.filter((item) => item.instanceId !== g.instanceId))
+                            }
+                            className="p-1 text-oni-text-subtle hover:text-oni-heat"
+                            title="移除此间歇泉"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
         </div>
 
         {/* Right Column: Real-Time Balance Chart & Deficit Stockpile Countdown */}

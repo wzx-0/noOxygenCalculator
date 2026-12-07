@@ -354,27 +354,30 @@ namespace OniModulePlannerMod.Engine
             double netHeatKdtu = 0;
 
             // 2. Buildings (per-building source/sink attribution, exact parity with web computeColonyBalance)
-            foreach (var entry in doc.Buildings ?? new List<BuildingEntry>())
+            if (doc.IncludeBuildingsInLoop)
             {
-                if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId ?? "", out var recipe)) continue;
-                if (!dlcSet.Contains(recipe.Dlc)) continue;
+                foreach (var entry in doc.Buildings ?? new List<BuildingEntry>())
+                {
+                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId ?? "", out var recipe)) continue;
+                    if (!dlcSet.Contains(recipe.Dlc)) continue;
 
-                double uptime = Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0;
-                double speedMult = WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, entry);
-                double activeScale = entry.Count * uptime;
-                double flowScale = activeScale * speedMult;
+                    double uptime = Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0;
+                    double speedMult = WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, entry);
+                    double activeScale = entry.Count * uptime;
+                    double flowScale = activeScale * speedMult;
 
-                string suffix = speedMult > 1.001 ? $" ×{entry.Count:0.#} (+{(speedMult - 1) * 100:0}%)" : $" ×{entry.Count:0.#}";
-                string label = $"{recipe.Name}{suffix}";
+                    string suffix = speedMult > 1.001 ? $" ×{entry.Count:0.#} (+{(speedMult - 1) * 100:0}%)" : $" ×{entry.Count:0.#}";
+                    string label = $"{recipe.Name}{suffix}";
 
-                if (recipe.PowerW < 0) powerProducedW += Math.Abs(recipe.PowerW) * activeScale;
-                else if (recipe.PowerW > 0) powerConsumedW += recipe.PowerW * activeScale;
-                netHeatKdtu += recipe.HeatKdtu * activeScale;
+                    if (recipe.PowerW < 0) powerProducedW += Math.Abs(recipe.PowerW) * activeScale;
+                    else if (recipe.PowerW > 0) powerConsumedW += recipe.PowerW * activeScale;
+                    netHeatKdtu += recipe.HeatKdtu * activeScale;
 
-                foreach (var inp in recipe.Inputs ?? new List<ResourceFlow>())
-                    AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale, label);
-                foreach (var o in recipe.Outputs ?? new List<ResourceFlow>())
-                    AddProd(o.MaterialId, o.AmountPerCycle * flowScale, label);
+                    foreach (var inp in recipe.Inputs ?? new List<ResourceFlow>())
+                        AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale, label);
+                    foreach (var o in recipe.Outputs ?? new List<ResourceFlow>())
+                        AddProd(o.MaterialId, o.AmountPerCycle * flowScale, label);
+                }
             }
 
             // 3. Optional Ranches & Plants (per-critter/per-plant attribution + live plant fertilizer)

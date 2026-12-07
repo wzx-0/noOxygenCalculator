@@ -112,6 +112,7 @@ namespace OniModulePlannerMod.Services
                     Plants = doc.Plants,
                     Geysers = doc.Geysers,
                     IncludedModules = doc.IncludedModules,
+                    IncludeBuildingsInLoop = doc.IncludeBuildingsInLoop,
                     IncludeRanchesInLoop = doc.IncludeRanchesInLoop,
                     IncludePlantsInLoop = doc.IncludePlantsInLoop,
                     IncludeGeysersInLoop = doc.IncludeGeysersInLoop
@@ -144,6 +145,7 @@ namespace OniModulePlannerMod.Services
             cur.Plants = Document.Plants ?? new List<PlantEntry>();
             cur.Geysers = Document.Geysers ?? new List<GeyserInstance>();
             cur.IncludedModules = Document.IncludedModules ?? new List<ColonyModuleLink>();
+            cur.IncludeBuildingsInLoop = Document.IncludeBuildingsInLoop;
             cur.IncludeRanchesInLoop = Document.IncludeRanchesInLoop;
             cur.IncludePlantsInLoop = Document.IncludePlantsInLoop;
             cur.IncludeGeysersInLoop = Document.IncludeGeysersInLoop;
@@ -159,6 +161,7 @@ namespace OniModulePlannerMod.Services
             Document.Plants = target.Plants ?? (target.Plants = new List<PlantEntry>());
             Document.Geysers = target.Geysers ?? (target.Geysers = new List<GeyserInstance>());
             Document.IncludedModules = target.IncludedModules ?? (target.IncludedModules = new List<ColonyModuleLink>());
+            Document.IncludeBuildingsInLoop = target.IncludeBuildingsInLoop;
             Document.IncludeRanchesInLoop = target.IncludeRanchesInLoop;
             Document.IncludePlantsInLoop = target.IncludePlantsInLoop;
             Document.IncludeGeysersInLoop = target.IncludeGeysersInLoop;
@@ -192,6 +195,7 @@ namespace OniModulePlannerMod.Services
                 Plants = new List<PlantEntry>(),
                 Geysers = new List<GeyserInstance>(),
                 IncludedModules = new List<ColonyModuleLink>(),
+                IncludeBuildingsInLoop = true,
                 IncludeRanchesInLoop = true,
                 IncludePlantsInLoop = true,
                 IncludeGeysersInLoop = true

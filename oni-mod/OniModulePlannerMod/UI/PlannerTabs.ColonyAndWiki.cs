@@ -40,6 +40,7 @@ namespace OniModulePlannerMod.UI
                 doc.Buildings = blds;
                 doc.Ranches = crts;
                 doc.Plants = plts;
+                doc.IncludeBuildingsInLoop = blds.Count > 0;
                 doc.IncludeRanchesInLoop = crts.Count > 0;
                 doc.IncludePlantsInLoop = plts.Count > 0;
                 doc.IncludeGeysersInLoop = geys.Count > 0;
@@ -56,6 +57,13 @@ namespace OniModulePlannerMod.UI
             scanCard.AddChild(sr);
 
             var togRow = CreateHRow("TogRow");
+            togRow.AddChild(new PLabel("UnmodLbl") { Text = "<color=#94A3B8>散项:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+            togRow.AddChild(MakeTinyBtn("LoopBldTog", doc.IncludeBuildingsInLoop ? "<color=#4ADE80>独立建筑:开</color>" : "独立建筑:关", () =>
+            {
+                doc.IncludeBuildingsInLoop = !doc.IncludeBuildingsInLoop;
+                store.Save();
+                RefreshAll();
+            }));
             togRow.AddChild(MakeTinyBtn("LoopRanchTog", doc.IncludeRanchesInLoop ? "<color=#4ADE80>散养动物:开</color>" : "散养动物:关", () =>
             {
                 doc.IncludeRanchesInLoop = !doc.IncludeRanchesInLoop;
@@ -74,7 +82,11 @@ namespace OniModulePlannerMod.UI
                 store.Save();
                 RefreshAll();
             }));
-            togRow.AddChild(MakeTinyBtn("FoodKcalTog", dupes.IncludeDupeFoodKcal ? "<color=#4ADE80>含饮食:开</color>" : "含饮食:关", () =>
+            scanCard.AddChild(togRow);
+
+            var dupeOptRow = CreateHRow("DupeOptRow");
+            dupeOptRow.AddChild(new PLabel("DupeOptLbl") { Text = "<color=#94A3B8>人口:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+            dupeOptRow.AddChild(MakeTinyBtn("FoodKcalTog", dupes.IncludeDupeFoodKcal ? "<color=#4ADE80>含饮食:开</color>" : "含饮食:关", () =>
             {
                 dupes.IncludeDupeFoodKcal = !dupes.IncludeDupeFoodKcal;
                 store.Save();
@@ -82,7 +94,7 @@ namespace OniModulePlannerMod.UI
             }));
             string o2Lbl = Math.Abs(dupes.NormalOxygenModifier - 1.5) < 0.05 ? "耗氧:大口×1.5 ▼"
                 : Math.Abs(dupes.NormalOxygenModifier - 0.5) < 0.05 ? "耗氧:潜水×0.5 ▼" : "耗氧:标准×1.0 ▼";
-            togRow.AddChild(MakeTinyBtn("O2ModTog", o2Lbl, () =>
+            dupeOptRow.AddChild(MakeTinyBtn("O2ModTog", o2Lbl, () =>
             {
                 var choices = new List<SelectChoice>
                 {
@@ -100,7 +112,7 @@ namespace OniModulePlannerMod.UI
                     }
                 });
             }));
-            scanCard.AddChild(togRow);
+            scanCard.AddChild(dupeOptRow);
             scanCard.AddTo(_leftContainer);
 
             // Duplicants Config Card
@@ -134,7 +146,7 @@ namespace OniModulePlannerMod.UI
                 var opts = (doc.CustomModules ?? new List<UserCustomModule>()).Select(m =>
                 {
                     var ex = doc.IncludedModules.FirstOrDefault(l => l.ModuleId == m.Id);
-                    string tag = ex != null ? (ex.Enabled ? " [已计入]" : " [已暂停]") : "";
+                    string tag = ex != null ? (ex.Enabled ? $" [已计入 ×{ex.Copies:0.#}套]" : " [已暂停]") : "";
                     return new PickerOption
                     {
                         Id = m.Id,
@@ -168,10 +180,11 @@ namespace OniModulePlannerMod.UI
 
                     var mCard = PlannerUiKit.CreateCard($"CL_Mod_{capLink.ModuleId}", capLink.Enabled ? PlannerUiKit.BgCard : PlannerUiKit.BgToolbar);
                     var r1 = CreateHRow("R1");
+                    string copiesSuffix = capLink.Copies > 1.001 ? $" <color=#FDE047>×{capLink.Copies:0.#}套</color>" : "";
                     r1.AddChild(new PLabel("Nm")
                     {
                         Text = capLink.Enabled
-                            ? $"<b><color=#38BDF8>[模块]</color> {ShortLabel(mod.Name, 14)}</b>"
+                            ? $"<b><color=#38BDF8>[模块]</color> {ShortLabel(mod.Name, 14)}{copiesSuffix}</b>"
                             : $"<color=#94A3B8>[已暂停] {ShortLabel(mod.Name, 14)}</color>",
                         ToolTip = $"{mod.Name} ({DomainLabel(mod.Domain)})",
                         TextAlignment = TextAnchor.MiddleLeft,
@@ -184,7 +197,7 @@ namespace OniModulePlannerMod.UI
                         store.Save();
                         RefreshAll();
                     }));
-                    r1.AddChild(MakeTinyBtn("M", "-", () => { capLink.Copies = Math.Max(0.5, capLink.Copies - 1); store.Save(); RefreshAll(); }));
+                    r1.AddChild(MakeTinyBtn("M", "-", () => { capLink.Copies = Math.Max(1, capLink.Copies - 1); store.Save(); RefreshAll(); }));
                     r1.AddChild(MakeTinyBtn("C", $"{capLink.Copies:0.#}套", () =>
                     {
                         NumberInputDialog.Show(gameObject, "设置模块套数", $"「{mod.Name}」计入总账的套数：", capLink.Copies, 0.1, 99, v => { capLink.Copies = v; store.Save(); RefreshAll(); });
@@ -212,236 +225,228 @@ namespace OniModulePlannerMod.UI
                 }
             }
 
-            // Colony Buildings (with Uptime input + U60 Support Tool switcher)
-            AddSectionHeader(_leftContainer, $"独立建筑·未编入模块 ({doc.Buildings.Count})", "+ 添加建筑", () =>
+            // Colony Buildings (hidden & excluded when IncludeBuildingsInLoop is OFF)
+            if (doc.IncludeBuildingsInLoop)
             {
-                var opts = BuildBuildingPickerOptions(catalog, dlcs);
-                EntityPickerDialog.Show(gameObject, "添加殖民地建筑", opts, opt =>
+                AddSectionHeader(_leftContainer, $"独立建筑·未编入模块 ({doc.Buildings.Count})", "+ 添加建筑", () =>
                 {
-                    if (bldMap.TryGetValue(opt.Id, out var spec))
+                    var opts = BuildBuildingPickerOptions(catalog, dlcs);
+                    EntityPickerDialog.Show(gameObject, "添加殖民地建筑", opts, opt =>
                     {
-                        doc.Buildings.Insert(0, new BuildingEntry
+                        if (bldMap.TryGetValue(opt.Id, out var spec))
                         {
-                            InstanceId = $"cb-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
-                            BuildingId = spec.Id,
-                            Count = 1,
-                            UptimePercent = Math.Round(spec.DefaultUptime * 100),
-                            SupportEnabled = false,
-                            SupportStacks = 1
-                        });
-                        store.Save();
-                        RefreshAll();
-                    }
-                }, "+ 添加", BuildBuildingCategoryFilters(), BuildBuildingExtraFilters(), "特性");
-            });
-
-            foreach (var entry in doc.Buildings.ToList())
-            {
-                var cap = entry;
-                bldMap.TryGetValue(cap.BuildingId, out var spec);
-                var card = CreateCard($"CB_{cap.InstanceId}");
-                var r1 = CreateHRow("R1");
-                r1.AddChild(new PLabel("Nm")
-                {
-                    Text = $"<b>{ShortLabel(spec?.Name ?? cap.BuildingId, 20)}</b>",
-                    TextAlignment = TextAnchor.MiddleLeft,
-                    TextStyle = PUITuning.Fonts.TextLightStyle,
-                    FlexSize = Vector2.right
-                });
-                r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
-                r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}台", () =>
-                {
-                    NumberInputDialog.Show(gameObject, "设置建筑台数", $"{spec?.Name ?? cap.BuildingId} 台数：", cap.Count, 1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); });
-                }));
-                r1.AddChild(MakeTinyBtn("Plus", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
-                r1.AddChild(MakeTinyBtn("Del", "删", () => { doc.Buildings.Remove(cap); store.Save(); RefreshAll(); }, true));
-                card.AddChild(r1);
-
-                var r2 = CreateHRow("R2");
-                r2.AddChild(new PLabel("CbDutyLbl") { Text = "<color=#94A3B8>占空:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
-                r2.AddChild(MakeTinyBtn("DDown", "-10%", () => { cap.UptimePercent = Math.Max(0, cap.UptimePercent - 10); store.Save(); RefreshAll(); }));
-                r2.AddChild(MakeTinyBtn("DutyVal", $"占空:{cap.UptimePercent:0}%", () =>
-                {
-                    NumberInputDialog.Show(gameObject, "设置稼动率 (%)", $"{spec?.Name ?? cap.BuildingId} 稼动率 (0-100%)：", cap.UptimePercent, 0, 100, v => { cap.UptimePercent = v; store.Save(); RefreshAll(); });
-                }));
-                r2.AddChild(MakeTinyBtn("DUp", "+10%", () => { cap.UptimePercent = Math.Min(100, cap.UptimePercent + 10); store.Save(); RefreshAll(); }));
-
-                if (spec != null && !string.IsNullOrEmpty(spec.SupportCategory))
-                {
-                    SupportToolInfo tool = null;
-                    catalog.Raw?.SupportTools?.TryGetValue(spec.SupportCategory, out tool);
-                    bool stackable = tool != null && tool.Stackable && tool.MaxStacks > 1;
-                    int curStacks = Math.Max(1, cap.SupportStacks);
-                    string supTxt = !cap.SupportEnabled ? "U60:关 ▼" : (stackable ? $"U60:×{curStacks} ▼" : "U60:开 ▼");
-                    r2.AddChild(MakeTinyBtn("SupBtn", supTxt, () =>
-                    {
-                        var choices = new List<SelectChoice> { new SelectChoice { Value = "0", Label = "关闭 U60 辅助加速", Description = "1.0x 原速运行" } };
-                        int maxS = stackable ? tool.MaxStacks : 1;
-                        double bonusPer = tool?.SpeedBonusPerUnit ?? 0.5;
-                        for (int s = 1; s <= maxS; s++)
-                            choices.Add(new SelectChoice { Value = s.ToString(), Label = stackable ? $"开启 {tool.Name} ×{s} 层" : $"开启 {tool?.Name ?? "U60辅助"}", Description = $"吞吐倍率 ×{1.0 + bonusPer * s:0.##}" });
-                        OptionSelectDialog.Show(gameObject, "选择 U60 辅助加速配置", choices, cap.SupportEnabled ? curStacks.ToString() : "0", ch =>
-                        {
-                            int v = int.Parse(ch.Value);
-                            cap.SupportEnabled = v > 0;
-                            cap.SupportStacks = Math.Max(1, v);
+                            doc.Buildings.Insert(0, new BuildingEntry
+                            {
+                                InstanceId = $"cb-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
+                                BuildingId = spec.Id,
+                                Count = 1,
+                                UptimePercent = Math.Round(spec.DefaultUptime * 100),
+                                SupportEnabled = false,
+                                SupportStacks = 1
+                            });
                             store.Save();
                             RefreshAll();
-                        });
+                        }
+                    }, "+ 添加", BuildBuildingCategoryFilters(), BuildBuildingExtraFilters(), "特性");
+                });
+
+                foreach (var entry in doc.Buildings.ToList())
+                {
+                    var cap = entry;
+                    bldMap.TryGetValue(cap.BuildingId, out var spec);
+                    var card = CreateCard($"CB_{cap.InstanceId}");
+                    var r1 = CreateHRow("R1");
+                    r1.AddChild(new PLabel("Nm")
+                    {
+                        Text = $"<b>{ShortLabel(spec?.Name ?? cap.BuildingId, 20)}</b>",
+                        TextAlignment = TextAnchor.MiddleLeft,
+                        TextStyle = PUITuning.Fonts.TextLightStyle,
+                        FlexSize = Vector2.right
+                    });
+                    r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
+                    r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}台", () =>
+                    {
+                        NumberInputDialog.Show(gameObject, "设置建筑台数", $"{spec?.Name ?? cap.BuildingId} 台数：", cap.Count, 1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); });
                     }));
+                    r1.AddChild(MakeTinyBtn("Plus", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
+                    r1.AddChild(MakeTinyBtn("Del", "删", () => { doc.Buildings.Remove(cap); store.Save(); RefreshAll(); }, true));
+                    card.AddChild(r1);
+
+                    var r2 = CreateHRow("R2");
+                    r2.AddChild(new PLabel("CbDutyLbl") { Text = "<color=#94A3B8>占空:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                    r2.AddChild(MakeTinyBtn("DDown", "-10%", () => { cap.UptimePercent = Math.Max(0, cap.UptimePercent - 10); store.Save(); RefreshAll(); }));
+                    r2.AddChild(MakeTinyBtn("DutyVal", $"占空:{cap.UptimePercent:0}%", () =>
+                    {
+                        NumberInputDialog.Show(gameObject, "设置稼动率 (%)", $"{spec?.Name ?? cap.BuildingId} 稼动率 (0-100%)：", cap.UptimePercent, 0, 100, v => { cap.UptimePercent = v; store.Save(); RefreshAll(); });
+                    }));
+                    r2.AddChild(MakeTinyBtn("DUp", "+10%", () => { cap.UptimePercent = Math.Min(100, cap.UptimePercent + 10); store.Save(); RefreshAll(); }));
+
+                    if (spec != null && !string.IsNullOrEmpty(spec.SupportCategory))
+                    {
+                        SupportToolInfo tool = null;
+                        catalog.Raw?.SupportTools?.TryGetValue(spec.SupportCategory, out tool);
+                        bool stackable = tool != null && tool.Stackable && tool.MaxStacks > 1;
+                        int curStacks = Math.Max(1, cap.SupportStacks);
+                        string supTxt = !cap.SupportEnabled ? "U60:关 ▼" : (stackable ? $"U60:×{curStacks} ▼" : "U60:开 ▼");
+                        r2.AddChild(MakeTinyBtn("SupBtn", supTxt, () =>
+                        {
+                            var choices = new List<SelectChoice> { new SelectChoice { Value = "0", Label = "关闭 U60 辅助加速", Description = "1.0x 原速运行" } };
+                            int maxS = stackable ? tool.MaxStacks : 1;
+                            double bonusPer = tool?.SpeedBonusPerUnit ?? 0.5;
+                            for (int s = 1; s <= maxS; s++)
+                                choices.Add(new SelectChoice { Value = s.ToString(), Label = stackable ? $"开启 {tool.Name} ×{s} 层" : $"开启 {tool?.Name ?? "U60辅助"}", Description = $"吞吐倍率 ×{1.0 + bonusPer * s:0.##}" });
+                            OptionSelectDialog.Show(gameObject, "选择 U60 辅助加速配置", choices, cap.SupportEnabled ? curStacks.ToString() : "0", ch =>
+                            {
+                                int v = int.Parse(ch.Value);
+                                cap.SupportEnabled = v > 0;
+                                cap.SupportStacks = Math.Max(1, v);
+                                store.Save();
+                                RefreshAll();
+                            });
+                        }));
+                    }
+                    card.AddChild(r2);
+                    card.AddTo(_leftContainer);
                 }
-                card.AddChild(r2);
-                card.AddTo(_leftContainer);
             }
 
-            // Colony Critters & Plants (Synced with Ranching Tab so user always sees animals/plants in Colony Loop!)
+            // Colony Critters, Plants & Geysers (each hidden & excluded when its toggle is OFF)
             if (doc.Ranches == null) doc.Ranches = new List<RanchEntry>();
             if (doc.Plants == null) doc.Plants = new List<PlantEntry>();
             if (doc.Geysers == null) doc.Geysers = new List<GeyserInstance>();
 
-            AddSectionHeader(_leftContainer, $"散养动物·来自养殖页未建模块 ({doc.Ranches.Count})", "+ 添加动物", () =>
+            if (doc.IncludeRanchesInLoop)
             {
-                var opts = BuildCritterPickerOptions(catalog, dlcs);
-                EntityPickerDialog.Show(gameObject, "添加小动物到基地总账", opts, opt =>
+                AddSectionHeader(_leftContainer, $"散养动物·来自养殖页未建模块 ({doc.Ranches.Count})", "+ 添加动物", () =>
                 {
-                    if (catalog.Critters.TryGetValue(opt.Id, out var spec))
+                    var opts = BuildCritterPickerOptions(catalog, dlcs);
+                    EntityPickerDialog.Show(gameObject, "添加小动物到基地总账", opts, opt =>
                     {
-                        int maxStable = spec.TilesPerCritter > 0 ? Math.Max(1, (int)Math.Floor(96.0 / spec.TilesPerCritter)) : 8;
-                        doc.Ranches.Add(new RanchEntry
+                        if (catalog.Critters.TryGetValue(opt.Id, out var spec))
                         {
-                            InstanceId = $"rn-loop-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
-                            CritterId = spec.Id,
-                            DietId = spec.Diets.FirstOrDefault()?.Id ?? "",
-                            Count = maxStable,
-                            TameHappy = true,
-                            AquaticGroomed = spec.IsAquatic,
-                            PlantMode = "domestic",
-                            EggMode = "hatch_meat",
-                            SeaquineMilkMode = spec.Id == "seaquine" ? "sustain_milk" : null
+                            int maxStable = spec.TilesPerCritter > 0 ? Math.Max(1, (int)Math.Floor(96.0 / spec.TilesPerCritter)) : 8;
+                            doc.Ranches.Add(new RanchEntry
+                            {
+                                InstanceId = $"rn-loop-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
+                                CritterId = spec.Id,
+                                DietId = spec.Diets.FirstOrDefault()?.Id ?? "",
+                                Count = maxStable,
+                                TameHappy = true,
+                                AquaticGroomed = spec.IsAquatic,
+                                PlantMode = "domestic",
+                                EggMode = "hatch_meat",
+                                SeaquineMilkMode = spec.Id == "seaquine" ? "sustain_milk" : null
+                            });
+                            doc.IncludeRanchesInLoop = true;
+                            store.Save();
+                            RefreshAll();
+                        }
+                    }, "+ 添加", BuildCritterHabitatFilters(), BuildCritterExtraFilters(), "特性");
+                });
+
+                if (doc.Ranches.Count == 0)
+                {
+                    AddInfoCard(_leftContainer, "暂无散养小动物", new[] { "<color=#94A3B8>点击上方「+ 添加动物」或前往「2. 动植物养殖」配置，即可同步计入基地总账。</color>" });
+                }
+                else
+                {
+                    foreach (var r in doc.Ranches.ToList())
+                    {
+                        var cap = r;
+                        catalog.Critters.TryGetValue(cap.CritterId, out var spec);
+                        var diet = spec?.Diets.FirstOrDefault(d => d.Id == cap.DietId) ?? spec?.Diets.FirstOrDefault();
+                        var card = CreateCard($"CL_Rn_{cap.InstanceId}");
+                        var row = CreateHRow("R1");
+                        row.AddChild(new PLabel("Nm")
+                        {
+                            Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.CritterId, 12)}</b> <color=#94A3B8>[{(cap.TameHappy ? "驯化" : "野生")}]</color>",
+                            ToolTip = $"{spec?.Name ?? cap.CritterId}\n食谱：{diet?.Label ?? "-"}",
+                            TextAlignment = TextAnchor.MiddleLeft,
+                            TextStyle = PUITuning.Fonts.TextLightStyle,
+                            FlexSize = Vector2.right
                         });
-                        doc.IncludeRanchesInLoop = true;
+                        row.AddChild(MakeTinyBtn("M", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
+                        row.AddChild(MakeTinyBtn("C", $"{cap.Count:0.#}只", () => NumberInputDialog.Show(gameObject, "设置小动物数量", $"{spec?.Name ?? cap.CritterId} 数量：", cap.Count, 1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); })));
+                        row.AddChild(MakeTinyBtn("P", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
+                        row.AddChild(MakeTinyBtn("Ed", "细调", () => SwitchTab(PlannerTab.Ranching)));
+                        row.AddChild(MakeTinyBtn("D", "删", () => { doc.Ranches.Remove(cap); store.Save(); RefreshAll(); }, true));
+                        card.AddChild(row);
+                        if (diet != null)
+                            card.AddChild(PlannerUiKit.MakeLeftLabel("Sub", $"<color=#94A3B8>食谱：{ShortLabel(diet.Label, 38)}</color>"));
+                        card.AddTo(_leftContainer);
+                    }
+                }
+            }
+
+            if (doc.IncludePlantsInLoop)
+            {
+                AddSectionHeader(_leftContainer, $"散种植物·来自养殖页未建模块 ({doc.Plants.Count})", "+ 添加植物", () =>
+                {
+                    var opts = BuildPlantPickerOptions(catalog, dlcs);
+                    EntityPickerDialog.Show(gameObject, "添加植物到基地总账", opts, opt =>
+                    {
+                        catalog.Plants.TryGetValue(opt.Id, out var spec);
+                        doc.Plants.Add(new PlantEntry
+                        {
+                            InstanceId = $"pl-loop-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
+                            PlantId = opt.Id,
+                            Count = 4,
+                            Wild = spec != null && spec.WildOnly,
+                            FlowerPot = false,
+                            FarmerTouch = false
+                        });
+                        doc.IncludePlantsInLoop = true;
                         store.Save();
                         RefreshAll();
+                    }, "+ 添加", BuildPlantModeFilters(), BuildPlantExtraFilters(), "特性");
+                });
+
+                if (doc.Plants.Count == 0)
+                {
+                    AddInfoCard(_leftContainer, "暂无散种植物", new[] { "<color=#94A3B8>点击上方「+ 添加植物」或前往「2. 动植物养殖」配置。</color>" });
+                }
+                else
+                {
+                    foreach (var p in doc.Plants.ToList())
+                    {
+                        var cap = p;
+                        catalog.Plants.TryGetValue(cap.PlantId, out var spec);
+                        string pMode = (spec != null && spec.WildOnly) || cap.Wild ? "野生" : ((cap.FlowerPot ?? false) ? "花盆" : "培育");
+                        var card = CreateCard($"CL_Pl_{cap.InstanceId}");
+                        var row = CreateHRow("R1");
+                        row.AddChild(new PLabel("Nm")
+                        {
+                            Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 13)}</b> <color=#94A3B8>[{pMode}]</color>",
+                            ToolTip = spec?.Name ?? cap.PlantId,
+                            TextAlignment = TextAnchor.MiddleLeft,
+                            TextStyle = PUITuning.Fonts.TextLightStyle,
+                            FlexSize = Vector2.right
+                        });
+                        row.AddChild(MakeTinyBtn("M", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
+                        row.AddChild(MakeTinyBtn("C", $"{cap.Count:0.#}株", () => NumberInputDialog.Show(gameObject, "设置植物株数", $"{spec?.Name ?? cap.PlantId} 株数：", cap.Count, 1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); })));
+                        row.AddChild(MakeTinyBtn("P", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
+                        row.AddChild(MakeTinyBtn("Ed", "细调", () => SwitchTab(PlannerTab.Ranching)));
+                        row.AddChild(MakeTinyBtn("D", "删", () => { doc.Plants.Remove(cap); store.Save(); RefreshAll(); }, true));
+                        card.AddChild(row);
+                        card.AddTo(_leftContainer);
                     }
-                }, "+ 添加", BuildCritterHabitatFilters(), BuildCritterExtraFilters(), "特性");
-            });
-
-            if (doc.Ranches.Count > 0 && !doc.IncludeRanchesInLoop)
-            {
-                var warnCard = PlannerUiKit.CreateCard("LoopRanchOffWarn", PlannerUiKit.BgWarnCard);
-                var wr = CreateHRow("WR");
-                wr.AddChild(PlannerUiKit.MakeLeftLabel("WL", "<color=#FDE68A>提示：「散养动物」未开启，此处未建模块的动物暂不计入总账（上方已开启的模块内动物仍正常计入）。</color>"));
-                wr.AddChild(MakeTinyBtn("EnableRanchLoop", "开启散养入账", () => { doc.IncludeRanchesInLoop = true; store.Save(); RefreshAll(); }));
-                warnCard.AddChild(wr);
-                warnCard.AddTo(_leftContainer);
-            }
-
-            if (doc.Ranches.Count == 0)
-            {
-                AddInfoCard(_leftContainer, "暂无牧场小动物", new[] { "<color=#94A3B8>点击上方「+ 添加动物」或前往「2. 动植物养殖」配置，即可同步计入基地总账。</color>" });
-            }
-            else
-            {
-                foreach (var r in doc.Ranches.ToList())
-                {
-                    var cap = r;
-                    catalog.Critters.TryGetValue(cap.CritterId, out var spec);
-                    var diet = spec?.Diets.FirstOrDefault(d => d.Id == cap.DietId) ?? spec?.Diets.FirstOrDefault();
-                    var card = CreateCard($"CL_Rn_{cap.InstanceId}");
-                    var row = CreateHRow("R1");
-                    row.AddChild(new PLabel("Nm")
-                    {
-                        Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.CritterId, 12)}</b> <color=#94A3B8>[{(cap.TameHappy ? "驯化" : "野生")}]</color>",
-                        ToolTip = $"{spec?.Name ?? cap.CritterId}\n食谱：{diet?.Label ?? "-"}",
-                        TextAlignment = TextAnchor.MiddleLeft,
-                        TextStyle = PUITuning.Fonts.TextLightStyle,
-                        FlexSize = Vector2.right
-                    });
-                    row.AddChild(MakeTinyBtn("M", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
-                    row.AddChild(MakeTinyBtn("C", $"{cap.Count:0.#}只", () => NumberInputDialog.Show(gameObject, "设置小动物数量", $"{spec?.Name ?? cap.CritterId} 数量：", cap.Count, 1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); })));
-                    row.AddChild(MakeTinyBtn("P", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
-                    row.AddChild(MakeTinyBtn("Ed", "细调", () => SwitchTab(PlannerTab.Ranching)));
-                    row.AddChild(MakeTinyBtn("D", "删", () => { doc.Ranches.Remove(cap); store.Save(); RefreshAll(); }, true));
-                    card.AddChild(row);
-                    if (diet != null)
-                        card.AddChild(PlannerUiKit.MakeLeftLabel("Sub", $"<color=#94A3B8>食谱：{ShortLabel(diet.Label, 38)}</color>"));
-                    card.AddTo(_leftContainer);
                 }
             }
 
-            AddSectionHeader(_leftContainer, $"散种植物·来自养殖页未建模块 ({doc.Plants.Count})", "+ 添加植物", () =>
+            if (doc.IncludeGeysersInLoop)
             {
-                var opts = BuildPlantPickerOptions(catalog, dlcs);
-                EntityPickerDialog.Show(gameObject, "添加植物到基地总账", opts, opt =>
+                var visGeys = doc.Geysers.Where(g => WorkbenchCalculator.IsGeyserVisibleForSave(g, currentSaveId)).ToList();
+                AddSectionHeader(_leftContainer, $"独立间歇泉·未编入模块 ({visGeys.Count})", "前往间歇泉页", () => SwitchTab(PlannerTab.Geysers));
+                if (visGeys.Count > 0)
                 {
-                    catalog.Plants.TryGetValue(opt.Id, out var spec);
-                    doc.Plants.Add(new PlantEntry
+                    var gLines = visGeys.Select(g =>
                     {
-                        InstanceId = $"pl-loop-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
-                        PlantId = opt.Id,
-                        Count = 4,
-                        Wild = spec != null && spec.WildOnly,
-                        FlowerPot = false,
-                        FarmerTouch = false
-                    });
-                    doc.IncludePlantsInLoop = true;
-                    store.Save();
-                    RefreshAll();
-                }, "+ 添加", BuildPlantModeFilters(), BuildPlantExtraFilters(), "特性");
-            });
-
-            if (doc.Plants.Count > 0 && !doc.IncludePlantsInLoop)
-            {
-                var pWarn = PlannerUiKit.CreateCard("LoopPltOffWarn", PlannerUiKit.BgWarnCard);
-                var pwr = CreateHRow("PWR");
-                pwr.AddChild(PlannerUiKit.MakeLeftLabel("PWL", "<color=#FDE68A>提示：「散种植物」未开启，此处未建模块的植物暂不计入总账（上方已开启的模块内植物仍正常计入）。</color>"));
-                pwr.AddChild(MakeTinyBtn("EnablePltLoop", "开启散种入账", () => { doc.IncludePlantsInLoop = true; store.Save(); RefreshAll(); }));
-                pWarn.AddChild(pwr);
-                pWarn.AddTo(_leftContainer);
-            }
-
-            if (doc.Plants.Count == 0)
-            {
-                AddInfoCard(_leftContainer, "暂无农场植物", new[] { "<color=#94A3B8>点击上方「+ 添加植物」或前往「2. 动植物养殖」配置。</color>" });
-            }
-            else
-            {
-                foreach (var p in doc.Plants.ToList())
-                {
-                    var cap = p;
-                    catalog.Plants.TryGetValue(cap.PlantId, out var spec);
-                    string pMode = (spec != null && spec.WildOnly) || cap.Wild ? "野生" : ((cap.FlowerPot ?? false) ? "花盆" : "培育");
-                    var card = CreateCard($"CL_Pl_{cap.InstanceId}");
-                    var row = CreateHRow("R1");
-                    row.AddChild(new PLabel("Nm")
-                    {
-                        Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 13)}</b> <color=#94A3B8>[{pMode}]</color>",
-                        ToolTip = spec?.Name ?? cap.PlantId,
-                        TextAlignment = TextAnchor.MiddleLeft,
-                        TextStyle = PUITuning.Fonts.TextLightStyle,
-                        FlexSize = Vector2.right
-                    });
-                    row.AddChild(MakeTinyBtn("M", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
-                    row.AddChild(MakeTinyBtn("C", $"{cap.Count:0.#}株", () => NumberInputDialog.Show(gameObject, "设置植物株数", $"{spec?.Name ?? cap.PlantId} 株数：", cap.Count, 1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); })));
-                    row.AddChild(MakeTinyBtn("P", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
-                    row.AddChild(MakeTinyBtn("Ed", "细调", () => SwitchTab(PlannerTab.Ranching)));
-                    row.AddChild(MakeTinyBtn("D", "删", () => { doc.Plants.Remove(cap); store.Save(); RefreshAll(); }, true));
-                    card.AddChild(row);
-                    card.AddTo(_leftContainer);
+                        catalog.AllGeysers.TryGetValue(g.GeyserId, out var sp);
+                        string nm = string.IsNullOrWhiteSpace(g.CustomLabel) ? (sp?.Name ?? g.GeyserId) : g.CustomLabel;
+                        return $"• <b>{nm}</b> ×{g.Count:0.#} 座 ({g.EruptionRateGs:0.#} g/s · 调谐×{g.GeotunerCount ?? 0})";
+                    }).ToArray();
+                    AddInfoCard(_leftContainer, "已计入总账的独立间歇泉", gLines);
                 }
-            }
-
-            var visGeys = doc.Geysers.Where(g => WorkbenchCalculator.IsGeyserVisibleForSave(g, currentSaveId)).ToList();
-            AddSectionHeader(_leftContainer, $"独立间歇泉·未编入模块 ({visGeys.Count})", "前往间歇泉页", () => SwitchTab(PlannerTab.Geysers));
-            if (visGeys.Count > 0)
-            {
-                var gLines = visGeys.Select(g =>
-                {
-                    catalog.AllGeysers.TryGetValue(g.GeyserId, out var sp);
-                    string nm = string.IsNullOrWhiteSpace(g.CustomLabel) ? (sp?.Name ?? g.GeyserId) : g.CustomLabel;
-                    return $"• <b>{nm}</b> ×{g.Count:0.#} 座 ({g.EruptionRateGs:0.#} g/s · 调谐×{g.GeotunerCount ?? 0})";
-                }).ToArray();
-                AddInfoCard(_leftContainer, doc.IncludeGeysersInLoop ? "已计入总账的间歇泉" : "间歇泉（当前开关未计入总账）", gLines);
             }
 
             // Right Panel: 2x2 Colony-Wide KPI Hero Grid + Filter Bar + Stockpile Countdown + Expandable Attribution

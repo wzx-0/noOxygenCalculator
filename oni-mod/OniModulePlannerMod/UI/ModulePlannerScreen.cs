@@ -697,16 +697,44 @@ namespace OniModulePlannerMod.UI
             var modColonyLink = store.Document.IncludedModules?.FirstOrDefault(x => x.ModuleId == mod.Id);
             bool isLinkedActive = modColonyLink != null && modColonyLink.Enabled;
             string colonyBtnTxt = isLinkedActive
-                ? $"<color=#4ADE80>已入总账(×{modColonyLink.Copies:0.#})</color>"
+                ? "<color=#4ADE80>已入总账</color>"
                 : "+计入总账";
             actionRow.AddChild(MakeTinyBtn("PushColonyBtn", colonyBtnTxt, () =>
             {
                 bool nowOn = store.ToggleModuleInColony(mod.Id);
                 SetStatus(nowOn
-                    ? $"已将模块「{mod.Name}」独立计入当前地图总账（可在「4. 基地总账」中单独开关或调套数）。"
+                    ? $"已将模块「{mod.Name}」独立计入当前地图总账（可在右侧直接调节套数，或在「4. 基地总账」中统一管理）。"
                     : $"已暂停模块「{mod.Name}」计入当前地图总账。");
                 RefreshAll();
             }));
+            if (isLinkedActive)
+            {
+                var capModLink = modColonyLink;
+                actionRow.AddChild(MakeTinyBtn("PushModMinus", "-", () =>
+                {
+                    capModLink.Copies = Math.Max(1, capModLink.Copies - 1);
+                    store.Save();
+                    SetStatus($"模块「{mod.Name}」总账统计套数已调整为 {capModLink.Copies:0.#} 套。");
+                    RefreshAll();
+                }));
+                actionRow.AddChild(MakeTinyBtn("PushModCopies", $"{capModLink.Copies:0.#}套", () =>
+                {
+                    NumberInputDialog.Show(gameObject, "设置总账统计套数", $"「{mod.Name}」在当前地图建造/统计的套数：", capModLink.Copies, 0.1, 99, v =>
+                    {
+                        capModLink.Copies = v;
+                        store.Save();
+                        SetStatus($"模块「{mod.Name}」总账统计套数已设置为 {capModLink.Copies:0.#} 套。");
+                        RefreshAll();
+                    });
+                }));
+                actionRow.AddChild(MakeTinyBtn("PushModPlus", "+", () =>
+                {
+                    capModLink.Copies += 1;
+                    store.Save();
+                    SetStatus($"模块「{mod.Name}」总账统计套数已调整为 {capModLink.Copies:0.#} 套。");
+                    RefreshAll();
+                }));
+            }
             actionRow.AddChild(MakeTinyBtn("OpenInGraphBtn", "导图拓扑", () =>
             {
                 _graphExploreMode = "workbench";

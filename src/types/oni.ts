@@ -451,6 +451,7 @@ export interface ColonyMapProfile {
   plants: PlantEntry[];
   geysers: GeyserInstance[];
   includedModules?: ColonyModuleLink[];
+  includeBuildingsInLoop?: boolean;
   includeRanchesInLoop: boolean;
   includePlantsInLoop?: boolean;
   includeGeysersInLoop: boolean;

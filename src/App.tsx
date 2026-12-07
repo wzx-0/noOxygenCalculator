@@ -60,6 +60,7 @@ interface SavedColonyState {
   customModules: UserCustomModule[];
   activeCustomModuleId: string;
   includedModules: ColonyModuleLink[];
+  includeBuildingsInLoop: boolean;
   includeRanchesInLoop: boolean;
   includePlantsInLoop: boolean;
   includeGeysersInLoop: boolean;
@@ -136,6 +137,10 @@ function loadInitialState(): SavedColonyState {
           plants: Array.isArray(parsed.plants) ? parsed.plants : [],
           geysers: Array.isArray(parsed.geysers) ? parsed.geysers : defaultInitialGeysers(),
           includedModules: Array.isArray(parsed.includedModules) ? parsed.includedModules : [],
+          includeBuildingsInLoop:
+            typeof parsed.includeBuildingsInLoop === 'boolean'
+              ? parsed.includeBuildingsInLoop
+              : true,
           includeRanchesInLoop:
             typeof parsed.includeRanchesInLoop === 'boolean'
               ? parsed.includeRanchesInLoop
@@ -179,6 +184,7 @@ function loadInitialState(): SavedColonyState {
     plants: [] as PlantEntry[],
     geysers: defaultInitialGeysers(),
     includedModules: [] as ColonyModuleLink[],
+    includeBuildingsInLoop: true,
     includeRanchesInLoop: true,
     includePlantsInLoop: true,
     includeGeysersInLoop: true,
@@ -225,6 +231,9 @@ export default function App() {
   );
   const [includedModules, setIncludedModules] = useState<ColonyModuleLink[]>(
     initial.includedModules,
+  );
+  const [includeBuildingsInLoop, setIncludeBuildingsInLoop] = useState<boolean>(
+    initial.includeBuildingsInLoop,
   );
   const [includeRanchesInLoop, setIncludeRanchesInLoop] = useState<boolean>(
     initial.includeRanchesInLoop,
@@ -282,6 +291,7 @@ export default function App() {
               plants,
               geysers,
               includedModules,
+              includeBuildingsInLoop,
               includeRanchesInLoop,
               includePlantsInLoop,
               includeGeysersInLoop,
@@ -298,6 +308,7 @@ export default function App() {
       plants,
       geysers,
       includedModules,
+      includeBuildingsInLoop,
       includeRanchesInLoop,
       includePlantsInLoop,
       includeGeysersInLoop,
@@ -318,6 +329,7 @@ export default function App() {
         customModules,
         activeCustomModuleId,
         includedModules,
+        includeBuildingsInLoop,
         includeRanchesInLoop,
         includePlantsInLoop,
         includeGeysersInLoop,
@@ -340,6 +352,7 @@ export default function App() {
     customModules,
     activeCustomModuleId,
     includedModules,
+    includeBuildingsInLoop,
     includeRanchesInLoop,
     includePlantsInLoop,
     includeGeysersInLoop,
@@ -396,7 +409,7 @@ export default function App() {
       computeColonyBalance(
         enabledDlcs,
         duplicants,
-        buildings,
+        includeBuildingsInLoop ? buildings : [],
         ranches,
         includeRanchesInLoop,
         includeGeysersInLoop ? geysers : [],
@@ -409,6 +422,7 @@ export default function App() {
       enabledDlcs,
       duplicants,
       buildings,
+      includeBuildingsInLoop,
       ranches,
       plants,
       includeRanchesInLoop,
@@ -435,6 +449,7 @@ export default function App() {
     setPlants(target.plants || []);
     setGeysers(target.geysers || []);
     setIncludedModules(target.includedModules || []);
+    setIncludeBuildingsInLoop(target.includeBuildingsInLoop ?? true);
     setIncludeRanchesInLoop(target.includeRanchesInLoop ?? true);
     setIncludePlantsInLoop(target.includePlantsInLoop ?? target.includeRanchesInLoop ?? true);
     setIncludeGeysersInLoop(target.includeGeysersInLoop ?? true);
@@ -466,6 +481,7 @@ export default function App() {
       plants: [],
       geysers: [],
       includedModules: [],
+      includeBuildingsInLoop: true,
       includeRanchesInLoop: true,
       includePlantsInLoop: true,
       includeGeysersInLoop: true,
@@ -691,6 +707,7 @@ export default function App() {
       customModules,
       activeCustomModuleId,
       includedModules,
+      includeBuildingsInLoop,
       includeRanchesInLoop,
       includePlantsInLoop,
       includeGeysersInLoop,
@@ -740,6 +757,9 @@ export default function App() {
           parsed.activeCustomModuleId || parsed.customModules[0].id,
         );
       }
+      if (typeof parsed.includeBuildingsInLoop === 'boolean') {
+        setIncludeBuildingsInLoop(parsed.includeBuildingsInLoop);
+      }
       if (typeof parsed.includeRanchesInLoop === 'boolean') {
         setIncludeRanchesInLoop(parsed.includeRanchesInLoop);
       }
@@ -760,6 +780,10 @@ export default function App() {
         plants: Array.isArray(parsed.plants) ? parsed.plants : [],
         geysers: Array.isArray(parsed.geysers) ? parsed.geysers : geysers,
         includedModules: Array.isArray(parsed.includedModules) ? parsed.includedModules : [],
+        includeBuildingsInLoop:
+          typeof parsed.includeBuildingsInLoop === 'boolean'
+            ? parsed.includeBuildingsInLoop
+            : includeBuildingsInLoop,
         includeRanchesInLoop:
           typeof parsed.includeRanchesInLoop === 'boolean'
             ? parsed.includeRanchesInLoop
@@ -907,6 +931,7 @@ export default function App() {
                 plants={plants}
                 onChangePlants={setPlants}
                 geysers={geysers}
+                onChangeGeysers={setGeysers}
                 customModules={customModules}
                 includedModules={includedModules}
                 onChangeIncludedModules={setIncludedModules}
@@ -916,6 +941,8 @@ export default function App() {
                 }}
                 stockpiles={stockpiles}
                 onChangeStockpile={handleChangeStockpile}
+                includeBuildingsInLoop={includeBuildingsInLoop}
+                onToggleIncludeBuildings={setIncludeBuildingsInLoop}
                 includeRanchesInLoop={includeRanchesInLoop}
                 onToggleIncludeRanches={setIncludeRanchesInLoop}
                 includePlantsInLoop={includePlantsInLoop}
