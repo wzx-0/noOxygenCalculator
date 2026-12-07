@@ -172,6 +172,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'balm_lily',
         label: '啃食活体香脂百合 (零肥 -> 磷矿 10 kg + 芦苇纤维)',
         livePlant: {
+          plantId: 'plant_balm_lily',
           plantName: '香脂百合',
           enPlantName: 'Balm Lily',
           domesticPerCritter: 0.75,
@@ -184,6 +185,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'pincha',
         label: '啃食活体火椒藤 -> 磷矿 10 kg',
         livePlant: {
+          plantId: 'plant_pincha_pepper',
           plantName: '火椒藤',
           enPlantName: 'Pincha Pepperplant',
           domesticPerCritter: 1.0,
@@ -197,6 +199,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'mealwood',
         label: '啃食活体米虱木 (诱导变异滑鳞壁虎)',
         livePlant: {
+          plantId: 'plant_mealwood',
           plantName: '米虱木',
           enPlantName: 'Mealwood',
           domesticPerCritter: 0.78,
@@ -226,6 +229,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'mealwood_glossy',
         label: '啃食活体米虱木 (氢气层剪 50 kg/周期塑料 + 9 kg 磷矿)',
         livePlant: {
+          plantId: 'plant_mealwood',
           plantName: '米虱木',
           enPlantName: 'Mealwood',
           domesticPerCritter: 0.78,
@@ -239,6 +243,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'bristle_glossy',
         label: '啃食活体毛刺花 -> 塑料 + 磷矿',
         livePlant: {
+          plantId: 'plant_bristle_blossom',
           plantName: '毛刺花',
           enPlantName: 'Bristle Blossom',
           domesticPerCritter: 1.5,
@@ -590,6 +595,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'arbor_tree',
         label: '啃食乔木树枝 -> 泥土 (20 kg/周期) + 自然种树',
         livePlant: {
+          plantId: 'plant_arbor_tree',
           plantName: '乔木树',
           enPlantName: 'Arbor Tree',
           domesticPerCritter: 0.17,
@@ -603,6 +609,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'thimble_reed_pip',
         label: '啃食顶针芦苇 -> 泥土 (20 kg/周期 · 诱导毛绒树鼠蛋)',
         livePlant: {
+          plantId: 'plant_thimble_reed',
           plantName: '顶针芦苇',
           enPlantName: 'Thimble Reed',
           domesticPerCritter: 0.5,
@@ -631,6 +638,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'reed_cuddle',
         label: '啃食顶针芦苇/乔木 -> 泥土 (10 kg) + 零耗电拥抱孵蛋 (+100%)',
         livePlant: {
+          plantId: 'plant_thimble_reed',
           plantName: '顶针芦苇',
           enPlantName: 'Thimble Reed',
           domesticPerCritter: 0.5,
@@ -660,6 +668,7 @@ export const CRITTERS: CritterSpec[] = [
         label: '食用鱼子酱 + 水下自然种植 -> 壳灰岩 (20 kg/周期)',
         input: { materialId: 'caviar', amountPerCycle: 4 },
         livePlant: {
+          plantId: 'plant_aquatic_kelp',
           plantName: '塔藻 / 水生植物',
           enPlantName: 'Tower Kelp',
           domesticPerCritter: 0.5,
@@ -914,6 +923,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'gas_grass',
         label: '啃食释气草 -> 天然气 (10 kg) + 咸乳 (50 kg/周期)',
         livePlant: {
+          plantId: 'plant_gas_grass',
           plantName: '释气草',
           enPlantName: 'Gas Grass',
           domesticPerCritter: 2.0,
@@ -944,6 +954,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'gas_grass_husky',
         label: '啃食释气草 -> 生物柴油 (45 kg) + 天然气 (12 kg/周期)',
         livePlant: {
+          plantId: 'plant_gas_grass',
           plantName: '释气草',
           enPlantName: 'Gas Grass',
           domesticPerCritter: 2.5,
@@ -1122,6 +1133,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'pikeapple_flox',
         label: '啃食活体刺壳果灌木 -> 修剪鹿角产木材 (30 kg) + 泥土 (15 kg)',
         livePlant: {
+          plantId: 'plant_pikeapple_bush',
           plantName: '刺壳果灌木',
           enPlantName: 'Pikeapple Bush',
           domesticPerCritter: 0.75,
@@ -1157,6 +1169,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'bristle_shatter',
         label: '啃食活体毛刺花/刺壳果灌木 -> 修剪玻璃 (25 kg/周期) + 泥土',
         livePlant: {
+          plantId: 'plant_pikeapple_bush',
           plantName: '刺壳果灌木',
           enPlantName: 'Pikeapple Bush',
           domesticPerCritter: 0.75,
@@ -1186,6 +1199,7 @@ export const CRITTERS: CritterSpec[] = [
         id: 'plume_squash',
         label: '啃食羽叶果薯植株 -> 芦苇纤维 + 粘土/磷矿排泄 + 14 kg 超高肉量',
         livePlant: {
+          plantId: 'plant_plume_squash',
           plantName: '羽叶果薯植株',
           enPlantName: 'Plume Squash Plant',
           domesticPerCritter: 2.0,
@@ -1253,7 +1267,7 @@ export const CRITTERS: CritterSpec[] = [
     ],
   },
 
-  // ======================== 14. PREHISTORIC PLANET PACK (7 SPECIES/MORPHS) ========================
+  // ======================== 14. PREHISTORIC PLANET PACK (6 SPECIES/MORPHS) ========================
   {
     id: 'lumb',
     name: '尖块兽 (Lumb)',
@@ -1269,32 +1283,24 @@ export const CRITTERS: CritterSpec[] = [
     diets: [
       {
         id: 'ovagro_lumb_base',
-        label: '卵果藤 / 漫花果 (1,300 kcal ≈ 80 kg 外壳) -> 泥炭 (200 kg/周期) + 自动踩踏收获',
-        input: { materialId: 'plant_husk', amountPerCycle: 80 },
+        label: '漫花果 / 漫殖藤 (4 颗/周期 = 1,300 kcal) -> 泥炭 (200 kg/周期) + 重踏自动收获',
+        input: { materialId: 'ovagro_fig', amountPerCycle: 4 },
         outputs: [{ materialId: 'peat', amountPerCycle: 200 }],
-        environmentNote: '史前花园原生草食恐龙：喂漫花果/毛刺浆果产 200 kg/周期 泥炭（喂沼浆果冻可达 300 kg/周期），重踏地面自动收获果实。',
+        environmentNote: '每只尖块兽消耗 4 颗/周期漫花果 (1,300 kcal) 排出 200 kg/周期泥炭；1 株满 24 格蔓延漫殖藤产 8 颗/周期，恰好供养 2 只尖块兽；高 CO2 环境可诱导叶块兽！',
       },
-    ],
-  },
-  {
-    id: 'spiny_lumb',
-    name: '尖块兽 (Spiny Lumb)',
-    enName: 'Spiny Lumb',
-    dlc: 'prehistoric',
-    isAquatic: false,
-    tilesPerCritter: 16,
-    eggsPerCycleHappy: 1 / 12,
-    eggsPerCycleWild: 1 / 120,
-    meatKgPerDeath: 8,
-    meatType: 'tough_meat',
-    eggShellKgPerEgg: 1.5,
-    diets: [
       {
-        id: 'ovagro_lumb',
-        label: '史前卵果藤 / 漫花果 (80 kg 外壳) -> 泥炭 (200 kg/周期) + 坚韧肉',
-        input: { materialId: 'plant_husk', amountPerCycle: 80 },
+        id: 'berry_lumb_base',
+        label: '毛刺浆果 (0.81 份/周期 = 1,300 kcal) -> 泥炭 (200 kg/周期)',
+        input: { materialId: 'bristle_berry', amountPerCycle: 0.8125 },
         outputs: [{ materialId: 'peat', amountPerCycle: 200 }],
-        environmentNote: '每周期消耗 1,300 kcal 漫花果/浆果排出 200 kg 泥炭（喂沼浆果冻产 300 kg）；高 CO2 环境可诱导叶块兽。',
+        environmentNote: '替代食谱：约 4.9 株培育毛刺花供养 1 只尖块兽。',
+      },
+      {
+        id: 'bog_lumb_base',
+        label: '沼浆果冻 (0.71 份/周期 = 1,300 kcal) -> 高产泥炭 (300 kg/周期)',
+        input: { materialId: 'bog_jelly', amountPerCycle: 0.7065 },
+        outputs: [{ materialId: 'peat', amountPerCycle: 300 }],
+        environmentNote: '眼冒金星组合高产食谱：喂食沼浆果冻时泥炭排泄量提升至 300 kg/周期！',
       },
     ],
   },
@@ -1573,7 +1579,7 @@ export const CRITTERS: CritterSpec[] = [
     meatType: 'pacu_fillet',
     eggShellKgPerEgg: 1,
     shearingOutputs: [{ materialId: 'ovolene', amountPerCycle: 25 }],
-    u60Note: '需在水生挤奶站挤取卵浆 (每次 100 kg，折合约 25 kg/周期)，可开启「提炼器分离」按 50%/50% 提炼为高士气鱼子酱 + 粘蛋白（粘蛋白可进一步沸腾得 70% 污水 + 30% 菌泥）！',
+    u60Note: '需在水生挤奶站挤取卵浆 (每次 100 kg，消耗 50% 繁育度)，可在提炼器按 81% 粘蛋白 + 9% 鱼子酱 + 10% CO₂ 分离（若已在模块中添加独立提炼器建筑，请保持海马卵浆副产物为「原样」以免重复扣除）！',
     diets: [
       {
         id: 'pearl_seaquine',
@@ -2001,29 +2007,31 @@ export const FOOD_RECIPES: FoodRecipe[] = [
  * Matches exact mass-conserving ratios from ONI Wiki & buildings.ts.
  */
 export const CRITTER_BYPRODUCT_PROCESSORS: CritterByproductProcessor[] = [
-  // 1. Seaquine: Ovolene -> Caviar + Mucin (or + Mucin Thermal Boil)
+  // 1. Seaquine: Ovolene -> Mucin (81%) + Caviar (9%) + CO2 (10%) (exact match with ovolene_processor)
   {
     id: 'ovolene_to_caviar',
     inputMaterialId: 'ovolene',
-    label: '提炼器分离 → 鱼子酱 + 粘蛋白',
+    label: '提炼器分离 → 81% 粘蛋白 + 9% 鱼子酱 + 10% CO₂',
     station: '提炼器',
     outputsPerKg: [
-      { materialId: 'caviar', ratio: 0.5 },
-      { materialId: 'mucin', ratio: 0.5 },
+      { materialId: 'mucin', ratio: 0.81 },
+      { materialId: 'caviar', ratio: 0.09 },
+      { materialId: 'carbon_dioxide', ratio: 0.1 },
     ],
-    note: '1:0.5:0.5 质量守恒分离，鱼子酱可直接喂树鼠鱼或供寿司台/海鲜拼盘。',
+    note: '与提炼器建筑严格同比例 (1 kg/s → 0.81 粘蛋白 + 0.09 鱼子酱 + 0.10 CO₂)；若模块中已单独放置提炼器建筑，请保持本项为「原样」。',
   },
   {
     id: 'ovolene_to_caviar_boil',
     inputMaterialId: 'ovolene',
-    label: '提炼并煮沸粘蛋白 → 鱼子酱 + 污水 + 菌泥',
+    label: '提炼并煮沸粘蛋白 → 鱼子酱 + 污水 + 菌泥 + CO₂',
     station: '提炼器 + 粘蛋白沸腾',
     outputsPerKg: [
-      { materialId: 'caviar', ratio: 0.5 },
-      { materialId: 'polluted_water', ratio: 0.35 },
-      { materialId: 'slime', ratio: 0.15 },
+      { materialId: 'caviar', ratio: 0.09 },
+      { materialId: 'polluted_water', ratio: 0.567 },
+      { materialId: 'slime', ratio: 0.243 },
+      { materialId: 'carbon_dioxide', ratio: 0.1 },
     ],
-    note: '卵浆分离后顺带将 50% 粘蛋白加热 >100°C 相变为 70% 污染水 + 30% 菌泥。',
+    note: '卵浆经提炼器分离后，顺带将 81% 粘蛋白加热 >100°C 相变为 70% 污染水 (56.7%) + 30% 菌泥 (24.3%)。',
   },
 
   // 2. Gassy Moo: Brackene -> Brackwax / Plastic + Brine

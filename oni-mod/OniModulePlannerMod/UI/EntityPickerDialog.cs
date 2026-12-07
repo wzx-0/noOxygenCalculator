@@ -149,7 +149,21 @@ namespace OniModulePlannerMod.UI
 
                 var q = (query ?? "").Trim();
                 if (!string.IsNullOrEmpty(q))
-                    src = src.Where(o => (o.SearchText ?? o.Title ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+                {
+                    var tokens = q.Split(new[] { ' ', '\t', '　' }, StringSplitOptions.RemoveEmptyEntries);
+                    src = src.Where(o =>
+                    {
+                        string hay = $"{o.Title} {o.Subtitle} {o.SearchText} {o.Id}";
+                        for (int t = 0; t < tokens.Length; t++)
+                        {
+                            if (hay.IndexOf(tokens[t], StringComparison.OrdinalIgnoreCase) < 0)
+                                return false;
+                        }
+                        return true;
+                    })
+                    .OrderByDescending(o => !string.IsNullOrEmpty(o.Title) && o.Title.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
+                    .ThenByDescending(o => !string.IsNullOrEmpty(o.Title) && tokens.All(tk => o.Title.IndexOf(tk, StringComparison.OrdinalIgnoreCase) >= 0));
+                }
 
                 return src.ToList();
             }
@@ -402,7 +416,8 @@ namespace OniModulePlannerMod.UI
             var searchRow = new PPanel("SearchRow")
             {
                 Direction = PanelDirection.Horizontal,
-                Spacing = 8,
+                Alignment = TextAnchor.MiddleLeft,
+                Spacing = 6,
                 FlexSize = Vector2.right
             };
             searchRow.AddChild(new PLabel("SearchLbl")
@@ -410,7 +425,8 @@ namespace OniModulePlannerMod.UI
                 Text = "搜索：",
                 TextStyle = PUITuning.Fonts.TextLightStyle
             });
-            searchRow.AddChild(PlannerUiKit.CreateDarkInput("SearchBox", "", 460, (_, txt) =>
+            GameObject searchBoxGo = null;
+            var searchBox = PlannerUiKit.CreateDarkInput("SearchBox", "", 420, (_, txt) =>
             {
                 query = txt ?? "";
                 currentPage = 0;
@@ -418,7 +434,26 @@ namespace OniModulePlannerMod.UI
                     helper.Schedule(RebuildList);
                 else
                     RebuildList();
-            }, PTextField.FieldType.Text, flexRight: true));
+            }, PTextField.FieldType.Text, flexRight: true, liveChange: true);
+            searchBox.OnRealize += go => searchBoxGo = go;
+            searchRow.AddChild(searchBox);
+            searchRow.AddChild(new PButton("ClearSearchBtn")
+            {
+                Text = "清空",
+                Margin = new RectOffset(8, 8, 3, 3),
+                FlexSize = Vector2.zero,
+                OnClick = _ =>
+                {
+                    query = "";
+                    currentPage = 0;
+                    if (searchBoxGo != null)
+                    {
+                        var inp = searchBoxGo.GetComponentInChildren<TMPro.TMP_InputField>(true);
+                        if (inp != null) inp.text = "";
+                    }
+                    RebuildList();
+                }
+            }.SetKleiPinkStyle());
             dialog.Body.AddChild(searchRow);
 
             var listPanel = new PPanel("ListContent")

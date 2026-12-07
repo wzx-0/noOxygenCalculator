@@ -588,6 +588,18 @@ function buildCompactRecipeLabel(
   return shortTag;
 }
 
+export function enrichBuildingWithRecipeGroup(b: BuildingRecipe): BuildingRecipe {
+  const grp = BUILDING_TO_GROUP_MAP[b.id];
+  if (!grp) return b;
+  const matMap = ALL_MATERIAL_MAP;
+  return {
+    ...b,
+    machineGroup: b.machineGroup || grp.groupId,
+    machineName: b.machineName || grp.machineName,
+    recipeLabel: b.recipeLabel || buildCompactRecipeLabel(b, grp.machineName, matMap),
+  };
+}
+
 /**
  * Returns the switchable recipe group for a given buildingId, filtered to currently active DLCs/MODs.
  * Returns null if the building has only a single active recipe.

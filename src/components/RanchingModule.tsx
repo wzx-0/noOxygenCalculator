@@ -90,6 +90,9 @@ interface CritterFeedCandidate {
   amountPerCycle: number;
   dlc: DlcId;
   isAquatic: boolean;
+  isLiveGrazing?: boolean;
+  domesticPerCritter?: number;
+  wildPerCritter?: number;
 }
 
 interface MixQuickPreset {
@@ -297,6 +300,22 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
     return map;
   }, [availablePlants]);
 
+  // Resolve a critter diet's livePlant specification to its canonical EcoConverterSpec in WIKI_PLANTS
+  const resolveLivePlantSpec = (
+    lp?: { plantId?: string; plantName: string; enPlantName: string },
+  ): EcoConverterSpec | undefined => {
+    if (!lp) return undefined;
+    if (lp.plantId && WIKI_PLANT_MAP[lp.plantId]) return WIKI_PLANT_MAP[lp.plantId];
+    return WIKI_PLANTS.find((p) => {
+      const pClean = p.name.split('(')[0].trim();
+      return (
+        p.name.includes(lp.plantName) ||
+        lp.plantName.includes(pClean) ||
+        p.enName.toLowerCase().includes(lp.enPlantName.toLowerCase())
+      );
+    });
+  };
+
   // Index enabled critters by the feed materialId they eat (for reverse Plant -> Critter capacity hint!)
   const crittersByFeedMaterial = useMemo(() => {
     const map = new Map<string, CritterFeedCandidate[]>();
@@ -313,6 +332,32 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
           isAquatic: c.isAquatic,
         });
         map.set(d.input.materialId, list);
+      }
+    }
+    return map;
+  }, [availableCritters]);
+
+  // Index enabled critters by the live plantId they graze directly (e.g. Drecko -> Balm Lily / Pincha / Mealwood)
+  const crittersByLivePlantId = useMemo(() => {
+    const map = new Map<string, CritterFeedCandidate[]>();
+    for (const c of availableCritters) {
+      for (const d of c.diets) {
+        if (!d.livePlant || d.livePlant.domesticPerCritter <= 0) continue;
+        const ps = resolveLivePlantSpec(d.livePlant);
+        if (!ps) continue;
+        const list = map.get(ps.id) || [];
+        list.push({
+          critterId: c.id,
+          critterName: shortName(c.name),
+          dietId: d.id,
+          amountPerCycle: d.livePlant.domesticPerCritter,
+          dlc: c.dlc,
+          isAquatic: c.isAquatic,
+          isLiveGrazing: true,
+          domesticPerCritter: d.livePlant.domesticPerCritter,
+          wildPerCritter: d.livePlant.wildPerCritter,
+        });
+        map.set(ps.id, list);
       }
     }
     return map;
@@ -410,7 +455,11 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
     ]);
   };
 
-  const upsertMatchingCritter = (cand: CritterFeedCandidate, count: number) => {
+  const upsertMatchingCritter = (
+    cand: CritterFeedCandidate,
+    count: number,
+    plantMode: 'domestic' | 'wild' = 'domestic',
+  ) => {
     const targetCount = Math.max(1, Math.floor(count));
     const existing = ranches.find(
       (r) => r.critterId === cand.critterId && r.dietId === cand.dietId,
@@ -418,7 +467,9 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
     if (existing) {
       onChangeRanches(
         ranches.map((r) =>
-          r.instanceId === existing.instanceId ? { ...r, count: targetCount } : r,
+          r.instanceId === existing.instanceId
+            ? { ...r, count: targetCount, plantMode: cand.isLiveGrazing ? plantMode : r.plantMode }
+            : r,
         ),
       );
       return;
@@ -431,7 +482,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
         count: targetCount,
         tameHappy: true,
         aquaticGroomed: cand.isAquatic,
-        plantMode: 'domestic',
+        plantMode,
       },
       ...ranches,
     ]);
@@ -482,11 +533,22 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
 
     const livePlants: Array<{
       critterName: string;
+      plantId?: string;
       plantName: string;
       count: number;
+      domesticCount: number;
+      wildCount: number;
+      installedCount: number;
       mode: 'domestic' | 'wild';
       fertNote?: string;
     }> = [];
+
+    const plantedCountById: Record<string, number> = {};
+    for (const p of plants) {
+      const ps = WIKI_PLANT_MAP[p.plantId];
+      if (!ps || !enabledDlcs.includes(ps.dlc) || p.count <= 0) continue;
+      plantedCountById[p.plantId] = (plantedCountById[p.plantId] || 0) + p.count;
+    }
 
     let totalStables = 0;
     let totalCritterTiles = 0;
@@ -521,29 +583,37 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
       }
 
       if (diet.livePlant) {
-        const plantCount = Math.ceil(
-          (r.plantMode === 'domestic'
-            ? diet.livePlant.domesticPerCritter
-            : diet.livePlant.wildPerCritter) *
-            r.count *
-            mult,
-        );
+        const lpSpec = resolveLivePlantSpec(diet.livePlant);
+        const domesticCount = Math.ceil(diet.livePlant.domesticPerCritter * r.count * mult - 1e-6);
+        const wildCount = Math.ceil(diet.livePlant.wildPerCritter * r.count * mult - 1e-6);
+        const plantCount = r.plantMode === 'domestic' ? domesticCount : wildCount;
+        const installedCount = lpSpec ? plantedCountById[lpSpec.id] || 0 : 0;
+        const shortfallCount = Math.max(0, plantCount - installedCount);
+
         let fertNote: string | undefined;
         if (r.plantMode === 'domestic' && diet.livePlant.plantFertilizer) {
-          const fertTotal = diet.livePlant.plantFertilizer.amountPerCycle * plantCount;
-          critterInputs[diet.livePlant.plantFertilizer.materialId] =
-            (critterInputs[diet.livePlant.plantFertilizer.materialId] || 0) + fertTotal;
-          const fm = MATERIAL_MAP[diet.livePlant.plantFertilizer.materialId];
-          fertNote = `需施肥 ${fm?.name || diet.livePlant.plantFertilizer.materialId} ${formatRate(
-            fertTotal,
-            diet.livePlant.plantFertilizer.materialId,
-            timeUnit,
-          )}`;
+          if (shortfallCount > 0) {
+            const fertTotal = diet.livePlant.plantFertilizer.amountPerCycle * shortfallCount;
+            critterInputs[diet.livePlant.plantFertilizer.materialId] =
+              (critterInputs[diet.livePlant.plantFertilizer.materialId] || 0) + fertTotal;
+            const fm = MATERIAL_MAP[diet.livePlant.plantFertilizer.materialId];
+            fertNote = `未配部分需施肥 ${fm?.name || diet.livePlant.plantFertilizer.materialId} ${formatRate(
+              fertTotal,
+              diet.livePlant.plantFertilizer.materialId,
+              timeUnit,
+            )}`;
+          } else {
+            fertNote = '肥料已计入种植清单';
+          }
         }
         livePlants.push({
           critterName: shortName(c.name),
+          plantId: lpSpec?.id,
           plantName: diet.livePlant.plantName,
           count: plantCount,
+          domesticCount,
+          wildCount,
+          installedCount,
           mode: r.plantMode,
           fertNote,
         });
@@ -1168,7 +1238,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                   }`}
                                 >
                                   培育株 (
-                                  {Math.ceil(diet.livePlant.domesticPerCritter * r.count * mult)})
+                                  {Math.ceil(diet.livePlant.domesticPerCritter * r.count * mult - 1e-6)})
                                 </button>
                                 <button
                                   type="button"
@@ -1180,11 +1250,141 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                   }`}
                                 >
                                   野生株 (
-                                  {Math.ceil(diet.livePlant.wildPerCritter * r.count * mult)})
+                                  {Math.ceil(diet.livePlant.wildPerCritter * r.count * mult - 1e-6)})
                                 </button>
                               </div>
                             )}
                           </div>
+
+                          {/* Automatic Live-Grazing Plant Pairing Bar (always visible for Drecko / Pip / Moo / Flox / Bammoth etc.) */}
+                          {diet.livePlant &&
+                            (() => {
+                              const liveSpec = resolveLivePlantSpec(diet.livePlant);
+                              if (!liveSpec) return null;
+                              const lpWildOnly = isWildOnlyPlant(liveSpec.id);
+                              const lpCanPot = canPlantUseFlowerPot(liveSpec);
+                              const exactLiveDom = diet.livePlant.domesticPerCritter * r.count * mult;
+                              const exactLiveWild = diet.livePlant.wildPerCritter * r.count * mult;
+                              const reqDom = Math.max(1, Math.ceil(exactLiveDom - 1e-6));
+                              const reqWild = Math.max(1, Math.ceil(exactLiveWild - 1e-6));
+                              const existingLive = plants.find((p) => p.plantId === liveSpec.id);
+                              const existingLiveCount = plants
+                                .filter((p) => p.plantId === liveSpec.id)
+                                .reduce((s, p) => s + p.count, 0);
+                              const existingGrowthSpeed = existingLive
+                                ? computePlantEffectiveRates(liveSpec, {
+                                    count: 1,
+                                    wild: existingLive.wild,
+                                    flowerPot: existingLive.flowerPot,
+                                    critterBoost: existingLive.critterBoost,
+                                    farmerTouch: existingLive.farmerTouch,
+                                  }).growthSpeedFraction
+                                : 0;
+                              const hasCustomLiveSpeed =
+                                Boolean(existingLive) &&
+                                existingGrowthSpeed > 0 &&
+                                Math.abs(existingGrowthSpeed - 1.0) > 1e-4 &&
+                                Math.abs(existingGrowthSpeed - 0.25) > 1e-4;
+                              const reqBoosted =
+                                hasCustomLiveSpeed && existingGrowthSpeed > 0
+                                  ? Math.max(1, Math.ceil(exactLiveDom / existingGrowthSpeed - 1e-6))
+                                  : 0;
+
+                              return (
+                                <div className="rounded border border-oni-border bg-oni-surface-alt p-2.5 space-y-1.5 text-[11px]">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-1.5 flex-wrap text-oni-text-body">
+                                      <Sprout className="w-3.5 h-3.5 text-oni-power shrink-0" />
+                                      <span>
+                                        活体啃食配套：
+                                        <strong className="text-oni-bio">
+                                          {shortName(liveSpec.name)}
+                                        </strong>
+                                      </span>
+                                      <span className="font-mono tabular-nums text-oni-text-muted">
+                                        {lpWildOnly ? (
+                                          <>
+                                            仅野生需 <strong className="text-oni-power">{exactLiveWild.toFixed(2)}</strong> 株 (建 {reqWild})
+                                          </>
+                                        ) : (
+                                          <>
+                                            培育 <strong className="text-oni-bio">{exactLiveDom.toFixed(2)}</strong> 株 (建 {reqDom}) / 野生 <strong className="text-oni-oxygen">{exactLiveWild.toFixed(2)}</strong> 株 (建 {reqWild})
+                                          </>
+                                        )}
+                                      </span>
+                                      {existingLiveCount > 0 && (
+                                        <span className="font-mono text-oni-text-body">
+                                          · 已种 {existingLiveCount} 株
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                      {lpWildOnly ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            upsertMatchingPlant(liveSpec.id, reqWild, true, { flowerPot: false });
+                                            updateRanch(r.instanceId, { plantMode: 'wild' });
+                                          }}
+                                          className="px-2 py-0.5 rounded bg-oni-power/15 border border-oni-power/50 text-oni-power hover:bg-oni-power/25 font-medium whitespace-nowrap transition-colors"
+                                        >
+                                          + 一键配齐野生 ({reqWild}株)
+                                        </button>
+                                      ) : (
+                                        <>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              upsertMatchingPlant(liveSpec.id, reqDom, false, { flowerPot: false });
+                                              updateRanch(r.instanceId, { plantMode: 'domestic' });
+                                            }}
+                                            className="px-2 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-oni-bio hover:bg-oni-bio/25 font-medium whitespace-nowrap transition-colors"
+                                          >
+                                            + 一键配齐培育 ({reqDom}株)
+                                          </button>
+                                          {lpCanPot && (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                upsertMatchingPlant(liveSpec.id, reqDom, false, { flowerPot: true });
+                                                updateRanch(r.instanceId, { plantMode: 'domestic' });
+                                              }}
+                                              title="以花盆白嫖模式配齐（免固体肥料且保持 100% 培育生长速度）"
+                                              className="px-2 py-0.5 rounded bg-oni-teal/15 border border-oni-teal/50 text-oni-teal hover:bg-oni-teal/25 font-medium whitespace-nowrap transition-colors"
+                                            >
+                                              + 花盆白嫖 ({reqDom}株)
+                                            </button>
+                                          )}
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              upsertMatchingPlant(liveSpec.id, reqWild, true, { flowerPot: false });
+                                              updateRanch(r.instanceId, { plantMode: 'wild' });
+                                            }}
+                                            className="px-2 py-0.5 rounded bg-oni-oxygen/10 border border-oni-oxygen/45 text-oni-oxygen hover:bg-oni-oxygen/20 font-medium whitespace-nowrap transition-colors"
+                                          >
+                                            + 野生零肥 ({reqWild}株)
+                                          </button>
+                                        </>
+                                      )}
+                                      {hasCustomLiveSpeed && reqBoosted > 0 && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            upsertMatchingPlant(liveSpec.id, reqBoosted, false, { keepExistingBoosts: true });
+                                            updateRanch(r.instanceId, { plantMode: existingLive?.wild ? 'wild' : 'domestic' });
+                                          }}
+                                          title="保留当前植物的花盆/授粉/微肥加成并调整株数以刚好配平"
+                                          className="px-2 py-0.5 rounded bg-oni-power/15 border border-oni-power/50 text-oni-power hover:bg-oni-power/25 font-medium whitespace-nowrap transition-colors"
+                                        >
+                                          按当前加成配平 ({reqBoosted}株)
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })()}
 
                           {/* 4-Mode Egg Disposal & Incubation Boost & Seaquine Ovolene Controls */}
                           {metrics.canLayEggs && (
@@ -2011,19 +2211,49 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                       const plantEnv = getPlantEnvSpec(p.plantId);
                       const speedPct = Math.round(rates.growthSpeedFraction * 100);
 
-                      // Reverse capacity hints: which critters can be fed by this plant's primary output?
+                      // Reverse capacity hints: live-grazing critters (e.g. Drecko/Glossy Drecko/Pip/Moo) + harvest-feed critters
                       const feedableCritters: Array<{
                         cand: CritterFeedCandidate;
                         matName: string;
                         supportedCount: number;
+                        isLive?: boolean;
                       }> = [];
+                      const seenFeedKeys = new Set<string>();
+
+                      // 1. Live grazing critters (eat plant maturity directly)
+                      const liveConsumers = crittersByLivePlantId.get(spec.id) || [];
+                      for (const cand of liveConsumers) {
+                        const key = `${cand.critterId}:${cand.dietId}`;
+                        if (seenFeedKeys.has(key)) continue;
+                        seenFeedKeys.add(key);
+                        const domPerC = cand.domesticPerCritter || cand.amountPerCycle;
+                        const wildPerC = cand.wildPerCritter || domPerC * 4;
+                        const supportedCount =
+                          rates.effectiveWild && !p.critterBoost
+                            ? p.count / wildPerC
+                            : (p.count * rates.growthSpeedFraction) / domPerC;
+                        if (supportedCount > 0) {
+                          feedableCritters.push({
+                            cand,
+                            matName: '啃活体',
+                            supportedCount,
+                            isLive: true,
+                          });
+                        }
+                      }
+
+                      // 2. Harvest output feed critters
                       for (const out of rates.outputs) {
                         const consumers = crittersByFeedMaterial.get(out.materialId) || [];
-                        for (const cand of consumers.slice(0, 2)) {
+                        for (const cand of consumers) {
+                          const key = `${cand.critterId}:${cand.dietId}`;
+                          if (seenFeedKeys.has(key)) continue;
+                          seenFeedKeys.add(key);
                           feedableCritters.push({
                             cand,
                             matName: MATERIAL_MAP[out.materialId]?.name || out.materialId,
                             supportedCount: out.amountPerCycle / cand.amountPerCycle,
+                            isLive: false,
                           });
                         }
                       }
@@ -2215,17 +2445,20 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             ))}
                           </div>
 
-                          {/* Reverse Plant -> Critter Feed Capacity Hint */}
+                          {/* Reverse Plant -> Critter Feed Capacity Hint (Live Grazing + Harvest Feed) */}
                           {feedableCritters.length > 0 && (
                             <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-oni-text-muted">
                               <span className="text-oni-text-subtle">可稳定供养：</span>
-                              {feedableCritters.slice(0, 3).map((item) => (
+                              {feedableCritters.slice(0, 6).map((item) => (
                                 <span
                                   key={`${item.cand.critterId}-${item.cand.dietId}`}
                                   className="inline-flex items-center gap-1.5 text-oni-text-body"
                                 >
                                   <span>
-                                    <strong className="text-oni-text-strong">{item.cand.critterName}</strong>{' '}
+                                    <strong className="text-oni-text-strong">{item.cand.critterName}</strong>
+                                    {item.isLive && (
+                                      <span className="ml-1 text-[10px] text-oni-power">[啃活体]</span>
+                                    )}{' '}
                                     <span className="font-mono text-oni-bio">
                                       {item.supportedCount.toFixed(1)} 只
                                     </span>
@@ -2237,6 +2470,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                         upsertMatchingCritter(
                                           item.cand,
                                           Math.floor(item.supportedCount),
+                                          rates.effectiveWild ? 'wild' : 'domestic',
                                         )
                                       }
                                       className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg hover:border-oni-bio/60 text-[10px] text-oni-bio"
@@ -2309,6 +2543,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
 
               {/* Critter <-> Plant Co-Cultivation Loop Verification */}
               {(forwardSummary.sharedLoops.length > 0 ||
+                forwardSummary.livePlants.length > 0 ||
                 forwardSummary.missingPlantSupplies.length > 0) && (
                 <div className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -2316,7 +2551,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                       <CheckCircle2 className="w-3.5 h-3.5 text-oni-bio" />
                       <span>动植物混养供需闭环核对</span>
                     </h3>
-                    <span className="text-[11px] text-oni-text-subtle">自动抵消内部自给</span>
+                    <span className="text-[11px] text-oni-text-subtle">区分 [吃产出] / [啃成熟度] / [排泄供植]</span>
                   </div>
 
                   {forwardSummary.sharedLoops.length > 0 && (
@@ -2326,6 +2561,11 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                         const balanced = Math.abs(loop.net) < 1e-3;
                         const deficit = loop.net < -1e-3;
                         const deficitAbs = Math.abs(loop.net);
+                        const loopBadge = loop.directionLabel.startsWith('植物供给')
+                          ? { text: '[吃产出]', cls: 'text-oni-bio' }
+                          : loop.directionLabel.startsWith('小动物产出')
+                            ? { text: '[排泄供植]', cls: 'text-oni-mod' }
+                            : { text: '[闭环]', cls: 'text-oni-oxygen' };
                         const existingPlantSpec = loop.existingPlantEntry
                           ? WIKI_PLANT_MAP[loop.existingPlantEntry.plantId]
                           : undefined;
@@ -2349,6 +2589,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                           <div key={loop.materialId} className="py-2.5 space-y-1">
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5">
+                                <span className={`font-semibold ${loopBadge.cls}`}>{loopBadge.text}</span>
                                 <span className="font-semibold text-oni-text-strong">{matName}</span>
                                 <span className="text-[11px] text-oni-text-subtle">
                                   ({loop.directionLabel})
@@ -2389,6 +2630,49 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                 >
                                   + 一键补足 {addNeeded} 株
                                   {shortName(WIKI_PLANT_MAP[targetPlantId]?.name || '')}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {forwardSummary.livePlants.length > 0 && (
+                    <div className="pt-2 border-t border-oni-border space-y-1.5 text-xs">
+                      {forwardSummary.livePlants.map((lp, idx) => {
+                        const satisfied = lp.installedCount >= lp.count;
+                        const missing = Math.max(0, lp.count - lp.installedCount);
+                        return (
+                          <div key={`${lp.critterName}-${lp.plantName}-${idx}`} className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-semibold text-oni-power">[啃成熟度]</span>
+                              <span className="text-oni-text-strong font-medium">
+                                {lp.critterName} → 活体「{lp.plantName}」
+                              </span>
+                              <span className="text-[11px] text-oni-text-subtle">
+                                ({lp.mode === 'domestic' ? '培育' : '野生'} · 直接啃食生长进度)
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className={`font-mono text-[11px] tabular-nums ${satisfied ? 'text-oni-bio' : 'text-oni-power'}`}>
+                                已配 {lp.installedCount} / 需 {lp.count} 株
+                                {lp.fertNote ? ` · ${lp.fertNote}` : ''}
+                              </span>
+                              {!satisfied && lp.plantId && missing > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    upsertMatchingPlant(
+                                      lp.plantId!,
+                                      lp.mode === 'wild' ? lp.wildCount : lp.domesticCount,
+                                      lp.mode === 'wild',
+                                    )
+                                  }
+                                  className="px-1.5 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-[10px] text-oni-bio hover:bg-oni-bio/25 font-medium whitespace-nowrap"
+                                >
+                                  + 配齐{lp.mode === 'wild' ? '野生' : '培育'} ({lp.count}株)
                                 </button>
                               )}
                             </div>

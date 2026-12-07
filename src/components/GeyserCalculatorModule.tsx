@@ -152,7 +152,16 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
       activeCount += inst.count;
       totalGeotuners += m.geotunerCount * inst.count;
       totalGeotunerW += m.geotunerPowerW + m.drillAvgPowerW;
-      if (m.overallKgPerCycle > 0) {
+      if (m.effectiveOutputs && m.effectiveOutputs.length > 0) {
+        for (const eff of m.effectiveOutputs) {
+          if (eff.amountPerCycle > 0) {
+            outputTotals.set(
+              eff.materialId,
+              (outputTotals.get(eff.materialId) || 0) + eff.amountPerCycle,
+            );
+          }
+        }
+      } else if (m.overallKgPerCycle > 0) {
         outputTotals.set(
           spec.outputMaterialId,
           (outputTotals.get(spec.outputMaterialId) || 0) + m.overallKgPerCycle,
@@ -569,6 +578,30 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                   </div>
                 </div>
 
+                {/* Geotuned Phase-Change Output Banner (e.g. 5-tuner Salt Water Geyser -> Steam + Salt) */}
+                {metrics.phaseChanged && metrics.effectiveOutputs.length > 0 && (
+                  <div className="rounded border border-oni-heat/50 bg-oni-heat/10 px-3 py-2 space-y-1 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-oni-heat">
+                        调谐后已发生相变直出（{metrics.tunedTempC}°C）
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums text-oni-bio">
+                        {metrics.effectiveOutputs.map((eff) => (
+                          <span key={eff.materialId}>
+                            {MATERIAL_MAP[eff.materialId]?.name || eff.materialId}{' '}
+                            +{formatRate(eff.amountPerCycle, eff.materialId, timeUnit)}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    {metrics.phaseChangeNote && (
+                      <div className="text-[11px] text-oni-text-body leading-relaxed">
+                        {metrics.phaseChangeNote}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Two-Stage Drill Switcher for Thermal Gas Fissure (Stage 1 Natural Gas + Stage 2 Marine Drill Sulfur) */}
                 {spec.twoStageDrill && (
                   <div className="rounded border border-oni-bio/35 bg-oni-surface-alt px-3 py-2.5 space-y-2.5 text-xs">
@@ -775,7 +808,9 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                           ]
                             .filter(Boolean)
                             .join('；')
-                        : getDownstreamReference(spec.outputMaterialId, metrics.overallKgPerCycle)}
+                        : metrics.phaseChanged && metrics.phaseChangeNote
+                          ? `${metrics.phaseChangeNote}；${getDownstreamReference(metrics.effectiveOutputs[0]?.materialId || spec.outputMaterialId, metrics.effectiveOutputs[0]?.amountPerCycle || metrics.overallKgPerCycle)}`
+                          : getDownstreamReference(spec.outputMaterialId, metrics.overallKgPerCycle)}
                     </span>
                   </div>
                   <button

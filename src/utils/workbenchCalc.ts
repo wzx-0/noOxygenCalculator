@@ -34,15 +34,32 @@ export interface WorkbenchFlowRow {
   consumed: number;
   net: number;
   internalUsed: number;
+  /** Bio-loop classification for animal/plant internal exchange */
+  loopKind?: 'eat_harvest' | 'fertilize_plant' | 'industrial';
+  loopNote?: string;
+}
+
+export interface LiveGrazingLoopRow {
+  critterId: string;
+  critterName: string;
+  critterCount: number;
+  plantId?: string;
+  plantName: string;
+  requiredPlants: number;
+  installedPlants: number;
+  wildMode: boolean;
+  satisfied: boolean;
 }
 
 export interface BuildingPowerDutyDetail {
   instanceId: string;
   buildingId: string;
   isLogistics: boolean;
+  isUnlimitedPhaseChange: boolean;
   autoDutyActive: boolean;
   autoDutyMode: 'logistics' | 'supply' | null;
   limitingMaterialId: string | null;
+  byproductConflictHint?: string;
   effectiveDutyPct: number;
   flowSuggestedDutyPct: number | null;
   dutyRangePct: [number, number];
@@ -52,6 +69,20 @@ export interface BuildingPowerDutyDetail {
   peakPowerW: number;
   effectiveHeatKdtu: number;
   isGenerator: boolean;
+}
+
+export function isUnlimitedPhaseChangeRecipe(
+  r: { category: string; powerW: number; heatKdtu: number; logisticsSpec?: unknown; inputs: unknown[]; outputs: unknown[] } | undefined,
+): boolean {
+  return Boolean(
+    r &&
+      r.category === 'thermal_phase' &&
+      r.powerW === 0 &&
+      r.heatKdtu === 0 &&
+      !r.logisticsSpec &&
+      r.inputs.length > 0 &&
+      r.outputs.length > 0,
+  );
 }
 
 export interface LogisticsChannelEstimate {
@@ -117,6 +148,7 @@ export interface WorkbenchAnalysis {
   netInputs: WorkbenchFlowRow[];
   netOutputs: WorkbenchFlowRow[];
   internalFlows: WorkbenchFlowRow[];
+  liveGrazingLoops: LiveGrazingLoopRow[];
   allRows: WorkbenchFlowRow[];
   powerProducedW: number;
   powerProducedPeakW: number;
@@ -498,9 +530,13 @@ export function computeCustomModuleAnalysis(
     const m = calculateGeyserMetrics(g);
     if (!m) continue;
     dlcs.add(m.spec.dlc);
-    if (m.overallKgPerCycle > 0) {
-      addProd(m.spec.outputMaterialId, m.overallKgPerCycle);
-      addStaticProd(m.spec.outputMaterialId, m.overallKgPerCycle);
+    if (m.effectiveOutputs.length > 0) {
+      for (const eff of m.effectiveOutputs) {
+        if (eff.amountPerCycle > 0) {
+          addProd(eff.materialId, eff.amountPerCycle);
+          addStaticProd(eff.materialId, eff.amountPerCycle);
+        }
+      }
     }
     if (m.secondaryOutputMaterialId && m.secondaryOutputKgPerCycle > 0) {
       addProd(m.secondaryOutputMaterialId, m.secondaryOutputKgPerCycle);
@@ -633,7 +669,8 @@ export function computeCustomModuleAnalysis(
         }
 
         const suggested = minRatioPct !== null ? minRatioPct : 0;
-        const clamped = Math.min(100, Math.max(0, suggested));
+        const unlimited = isUnlimitedPhaseChangeRecipe(r);
+        const clamped = unlimited ? Math.max(0, suggested) : Math.min(100, Math.max(0, suggested));
         const prev = supplyAutoDutyPct.get(entry.instanceId) || 0;
         maxDelta = Math.max(maxDelta, Math.abs(clamped - prev));
 
@@ -773,6 +810,9 @@ export function computeCustomModuleAnalysis(
     let autoDutyMode: 'logistics' | 'supply' | null = null;
     let overloaded = false;
 
+    const unlimitedPhase = isUnlimitedPhaseChangeRecipe(r);
+    let byproductConflictHint: string | undefined;
+
     if (spec) {
       if (spec.medium === 'gas' && spec.role === 'pump') {
         flowSuggestedDutyPct =
@@ -822,7 +862,7 @@ export function computeCustomModuleAnalysis(
         flowSuggestedDutyPct = supplyAutoSuggestedPct.get(entry.instanceId) ?? 0;
         limitingMaterialId = supplyAutoLimitingMat.get(entry.instanceId) ?? null;
         autoDutyMode = 'supply';
-        overloaded = flowSuggestedDutyPct > 100.5;
+        overloaded = !unlimitedPhase && flowSuggestedDutyPct > 100.5;
       } else {
         // Read-only suggestion preview for manual buildings whose inputs are produced inside this module
         const mult = getSupportMultiplier(entry);
@@ -854,11 +894,28 @@ export function computeCustomModuleAnalysis(
           limitingMaterialId = limMat;
         }
       }
+
+      // Check if an upstream critter already intercepted this building's input via built-in byproduct processing
+      if ((flowSuggestedDutyPct === null || flowSuggestedDutyPct <= 0.01) && mod.critters.length > 0) {
+        for (const inp of r.inputs) {
+          const conflictingCritter = mod.critters.find(
+            (c) => c.processingOptions && c.processingOptions[inp.materialId] && c.processingOptions[inp.materialId] !== 'raw',
+          );
+          if (conflictingCritter) {
+            const cName = CRITTER_MAP[conflictingCritter.critterId]?.name || conflictingCritter.critterId;
+            const mName = ALL_MATERIAL_MAP[inp.materialId]?.name || inp.materialId;
+            byproductConflictHint = `${cName}已开启内置「${mName}」副产物加工，请将其切回「原样」以交由本建筑核算使用率`;
+            break;
+          }
+        }
+      }
     }
 
     const autoDutyActive = autoDutyMode !== null;
     const effectiveDutyPct = autoDutyActive
-      ? Math.min(100, Math.max(0, flowSuggestedDutyPct!))
+      ? unlimitedPhase
+        ? Math.max(0, flowSuggestedDutyPct!)
+        : Math.min(100, Math.max(0, flowSuggestedDutyPct!))
       : Math.min(100, Math.max(0, entry.uptimePercent));
 
     const dutyRangePct: [number, number] = spec
@@ -888,9 +945,11 @@ export function computeCustomModuleAnalysis(
       instanceId: entry.instanceId,
       buildingId: entry.buildingId,
       isLogistics: Boolean(spec),
+      isUnlimitedPhaseChange: unlimitedPhase,
       autoDutyActive,
       autoDutyMode,
       limitingMaterialId,
+      byproductConflictHint,
       effectiveDutyPct,
       flowSuggestedDutyPct,
       dutyRangePct,
@@ -1201,14 +1260,115 @@ export function computeCustomModuleAnalysis(
     powerConsumedW,
   );
 
+  // Classify internal animal/plant loops (eat harvest vs fertilize plant) + live-plant grazing (maturity)
+  const plantOutMats = new Map<string, string[]>();
+  const plantInMats = new Map<string, string[]>();
+  for (const p of mod.plants) {
+    const spec = WIKI_PLANT_MAP[p.plantId];
+    if (!spec || p.count <= 0) continue;
+    const pShort = spec.name.split('(')[0].trim();
+    for (const o of spec.outputs) {
+      if (o.amountPerCycle > 0) {
+        const list = plantOutMats.get(o.materialId) || [];
+        if (!list.includes(pShort)) list.push(pShort);
+        plantOutMats.set(o.materialId, list);
+      }
+    }
+    for (const i of spec.inputs) {
+      if (i.amountPerCycle > 0 && !p.wild && !p.flowerPot) {
+        const list = plantInMats.get(i.materialId) || [];
+        if (!list.includes(pShort)) list.push(pShort);
+        plantInMats.set(i.materialId, list);
+      }
+    }
+  }
+
+  const critterInMats = new Map<string, string[]>();
+  const critterOutMats = new Map<string, string[]>();
+  const liveGrazingLoops: LiveGrazingLoopRow[] = [];
+
+  for (const c of mod.critters) {
+    const spec = CRITTER_MAP[c.critterId];
+    if (!spec || c.count <= 0) continue;
+    const diet = spec.diets.find((d) => d.id === c.dietId) || spec.diets[0];
+    if (!diet) continue;
+    const cShort = spec.name.split('(')[0].trim();
+    if (diet.input && diet.input.amountPerCycle > 0) {
+      const list = critterInMats.get(diet.input.materialId) || [];
+      if (!list.includes(cShort)) list.push(cShort);
+      critterInMats.set(diet.input.materialId, list);
+    }
+    for (const o of diet.outputs) {
+      if (o.amountPerCycle > 0) {
+        const list = critterOutMats.get(o.materialId) || [];
+        if (!list.includes(cShort)) list.push(cShort);
+        critterOutMats.set(o.materialId, list);
+      }
+    }
+    if (diet.livePlant) {
+      const meta = computeCritterMetabolismMult(spec.isAquatic, c.tameHappy, c.aquaticGroomed);
+      const canonicalId = diet.livePlant.plantId;
+      const matchedEntries = mod.plants.filter((p) => {
+        const ps = WIKI_PLANT_MAP[p.plantId];
+        if (!ps || p.count <= 0) return false;
+        if (canonicalId && p.plantId === canonicalId) return true;
+        const pClean = ps.name.split('(')[0].trim();
+        return (
+          ps.name.includes(diet.livePlant!.plantName) ||
+          diet.livePlant!.plantName.includes(pClean) ||
+          ps.enName.toLowerCase().includes(diet.livePlant!.enPlantName.toLowerCase())
+        );
+      });
+      const installedPlants = matchedEntries.reduce((s, p) => s + p.count, 0);
+      const wildMode = matchedEntries.length > 0 && matchedEntries.every((p) => p.wild);
+      const perCritter = wildMode
+        ? diet.livePlant.wildPerCritter
+        : diet.livePlant.domesticPerCritter;
+      const requiredPlants = Math.ceil(perCritter * c.count * meta - 1e-6);
+      liveGrazingLoops.push({
+        critterId: spec.id,
+        critterName: cShort,
+        critterCount: c.count,
+        plantId: matchedEntries[0]?.plantId || canonicalId,
+        plantName: diet.livePlant.plantName,
+        requiredPlants,
+        installedPlants,
+        wildMode,
+        satisfied: installedPlants + 1e-6 >= requiredPlants,
+      });
+    }
+  }
+
   const allRows: WorkbenchFlowRow[] = Array.from(flows.entries())
-    .map(([materialId, v]) => ({
-      materialId,
-      produced: v.prod,
-      consumed: v.cons,
-      net: v.prod - v.cons,
-      internalUsed: Math.min(v.prod, v.cons),
-    }))
+    .map(([materialId, v]) => {
+      const internalUsed = Math.min(v.prod, v.cons);
+      let loopKind: WorkbenchFlowRow['loopKind'];
+      let loopNote: string | undefined;
+      if (internalUsed > 0.001) {
+        const pOuts = plantOutMats.get(materialId);
+        const cIns = critterInMats.get(materialId);
+        const cOuts = critterOutMats.get(materialId);
+        const pIns = plantInMats.get(materialId);
+        if (pOuts && cIns) {
+          loopKind = 'eat_harvest';
+          loopNote = `吃产出 · ${cIns.join('/')} ← ${pOuts.join('/')}`;
+        } else if (cOuts && pIns) {
+          loopKind = 'fertilize_plant';
+          loopNote = `排泄供植 · ${pIns.join('/')} ← ${cOuts.join('/')}`;
+        } else {
+          loopKind = 'industrial';
+        }
+      }
+      return {
+        materialId,
+        produced: v.prod,
+        consumed: v.cons,
+        net: v.prod - v.cons,
+        internalUsed,
+        loopKind,
+        loopNote,
+      };
+    })
     .sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
 
   const netInputs = allRows
@@ -1229,6 +1389,7 @@ export function computeCustomModuleAnalysis(
     netInputs,
     netOutputs,
     internalFlows,
+    liveGrazingLoops,
     allRows,
     powerProducedW,
     powerProducedPeakW,

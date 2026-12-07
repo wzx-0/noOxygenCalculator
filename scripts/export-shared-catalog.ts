@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { enrichBuildingWithRecipeGroup } from '../src/data/activeCatalog';
 import { BUILDINGS } from '../src/data/buildings';
 import { CRITTERS, CRITTER_BYPRODUCT_PROCESSORS, FOOD_RECIPES } from '../src/data/critters';
 import { DLC_LIST, SUPPORT_TOOLS } from '../src/data/dlcs';
@@ -56,6 +57,9 @@ const graphExtraLinks = fullGraph.edges
     note: e.note || '',
   }));
 
+const enrichedBuildings = BUILDINGS.map(enrichBuildingWithRecipeGroup);
+const enrichedIrBuildings = IR_BUILDINGS.map(enrichBuildingWithRecipeGroup);
+
 const catalog = {
   schemaVersion: 'ONI-U60-Catalog-1.1',
   plannerVersion: 'ONI-U60-Planner-1.1',
@@ -63,7 +67,7 @@ const catalog = {
   dlcs: DLC_LIST,
   supportTools: SUPPORT_TOOLS,
   materials: MATERIALS,
-  buildings: BUILDINGS,
+  buildings: enrichedBuildings,
   critters: CRITTERS,
   critterLifecycles: CRITTER_LIFECYCLE_MAP,
   byproductProcessors: CRITTER_BYPRODUCT_PROCESSORS,
@@ -88,7 +92,7 @@ const catalog = {
     submodules: [...IR_SUBMODULES],
     intentionalNonMassBuildings: [...IR_INTENTIONAL_NON_MASS_BUILDINGS],
     materials: IR_MATERIALS,
-    buildings: IR_BUILDINGS,
+    buildings: enrichedIrBuildings,
     geysers: IR_GEYSERS,
     productionModules: IR_PRESET_MODULES,
     vanillaBuildingOverrides: IR_VANILLA_BUILDING_OVERRIDES,

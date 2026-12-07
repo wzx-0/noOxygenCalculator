@@ -95,6 +95,8 @@ namespace OniModulePlannerMod.Services
             if (doc.Stockpiles == null) doc.Stockpiles = new Dictionary<string, double>();
             if (doc.Ranches == null) doc.Ranches = new List<RanchEntry>();
             if (doc.Plants == null) doc.Plants = new List<PlantEntry>();
+            if (doc.PlannerRanches == null) doc.PlannerRanches = new List<RanchEntry>();
+            if (doc.PlannerPlants == null) doc.PlannerPlants = new List<PlantEntry>();
             if (doc.Geysers == null) doc.Geysers = new List<GeyserInstance>();
             if (doc.IncludedModules == null) doc.IncludedModules = new List<ColonyModuleLink>();
 
@@ -488,6 +490,116 @@ namespace OniModulePlannerMod.Services
                 Save();
 
             return (added, skipped);
+        }
+
+        public (int Added, int Updated) MergeBuildings(List<BuildingEntry> target, IEnumerable<BuildingEntry> incoming, bool replaceExisting = false)
+        {
+            if (target == null || incoming == null) return (0, 0);
+            if (replaceExisting) target.Clear();
+            int added = 0, updated = 0;
+            foreach (var inc in incoming)
+            {
+                if (inc == null || string.IsNullOrEmpty(inc.BuildingId) || inc.Count <= 0) continue;
+                var existing = target.FirstOrDefault(x => string.Equals(x.BuildingId, inc.BuildingId, StringComparison.OrdinalIgnoreCase));
+                if (existing != null)
+                {
+                    existing.Count = inc.Count;
+                    updated++;
+                }
+                else
+                {
+                    target.Add(new BuildingEntry
+                    {
+                        InstanceId = string.IsNullOrEmpty(inc.InstanceId) ? $"cb-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}" : inc.InstanceId,
+                        BuildingId = inc.BuildingId,
+                        Count = inc.Count,
+                        UptimePercent = inc.UptimePercent,
+                        AutoDutyFromFlow = inc.AutoDutyFromFlow,
+                        SupportEnabled = inc.SupportEnabled,
+                        SupportStacks = inc.SupportStacks
+                    });
+                    added++;
+                }
+            }
+            if (added > 0 || updated > 0 || replaceExisting) Save();
+            return (added, updated);
+        }
+
+        public (int Added, int Updated) MergeRanches(List<RanchEntry> target, IEnumerable<RanchEntry> incoming, bool replaceExisting = false)
+        {
+            if (target == null || incoming == null) return (0, 0);
+            if (replaceExisting) target.Clear();
+            int added = 0, updated = 0;
+            foreach (var inc in incoming)
+            {
+                if (inc == null || string.IsNullOrEmpty(inc.CritterId) || inc.Count <= 0) continue;
+                var existing = target.FirstOrDefault(x =>
+                    string.Equals(x.CritterId, inc.CritterId, StringComparison.OrdinalIgnoreCase) &&
+                    x.TameHappy == inc.TameHappy);
+                if (existing != null)
+                {
+                    existing.Count = inc.Count;
+                    updated++;
+                }
+                else
+                {
+                    target.Add(new RanchEntry
+                    {
+                        InstanceId = $"rn-imp-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
+                        CritterId = inc.CritterId,
+                        DietId = inc.DietId,
+                        Count = inc.Count,
+                        TameHappy = inc.TameHappy,
+                        AquaticGroomed = inc.AquaticGroomed,
+                        PlantMode = inc.PlantMode ?? "domestic",
+                        EggMode = inc.EggMode ?? "hatch_meat",
+                        IncubationBoost = inc.IncubationBoost,
+                        SeaquineMilkMode = inc.SeaquineMilkMode,
+                        HappinessBonus = inc.HappinessBonus,
+                        ProcessingOptions = inc.ProcessingOptions != null ? new Dictionary<string, string>(inc.ProcessingOptions) : null
+                    });
+                    added++;
+                }
+            }
+            if (added > 0 || updated > 0 || replaceExisting) Save();
+            return (added, updated);
+        }
+
+        public (int Added, int Updated) MergePlants(List<PlantEntry> target, IEnumerable<PlantEntry> incoming, bool replaceExisting = false)
+        {
+            if (target == null || incoming == null) return (0, 0);
+            if (replaceExisting) target.Clear();
+            int added = 0, updated = 0;
+            foreach (var inc in incoming)
+            {
+                if (inc == null || string.IsNullOrEmpty(inc.PlantId) || inc.Count <= 0) continue;
+                bool incPot = inc.FlowerPot ?? false;
+                var existing = target.FirstOrDefault(x =>
+                    string.Equals(x.PlantId, inc.PlantId, StringComparison.OrdinalIgnoreCase) &&
+                    x.Wild == inc.Wild &&
+                    (x.FlowerPot ?? false) == incPot);
+                if (existing != null)
+                {
+                    existing.Count = inc.Count;
+                    updated++;
+                }
+                else
+                {
+                    target.Add(new PlantEntry
+                    {
+                        InstanceId = $"pl-imp-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
+                        PlantId = inc.PlantId,
+                        Count = inc.Count,
+                        Wild = inc.Wild,
+                        FlowerPot = inc.FlowerPot,
+                        CritterBoost = inc.CritterBoost,
+                        FarmerTouch = inc.FarmerTouch
+                    });
+                    added++;
+                }
+            }
+            if (added > 0 || updated > 0 || replaceExisting) Save();
+            return (added, updated);
         }
 
         public void Save()

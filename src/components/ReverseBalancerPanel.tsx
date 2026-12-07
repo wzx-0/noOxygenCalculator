@@ -72,6 +72,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
   const [targetAmountPerCycle, setTargetAmountPerCycle] = useState<number>(1200);
   const [maxDepth, setMaxDepth] = useState<number>(2);
   const [roundUp, setRoundUp] = useState<boolean>(true);
+  const [expandMode, setExpandMode] = useState<'primary_only' | 'all'>('primary_only');
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [appliedHint, setAppliedHint] = useState<string | null>(null);
 
@@ -147,8 +148,9 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
         enabledDlcs,
         producerOverrides: overrides,
         roundUp,
+        expandMode,
       }),
-    [effectiveTargetId, targetAmountPerCycle, maxDepth, enabledDlcs, overrides, roundUp],
+    [effectiveTargetId, targetAmountPerCycle, maxDepth, enabledDlcs, overrides, roundUp, expandMode],
   );
 
   const handleApply = (mode: 'replace' | 'append') => {
@@ -304,26 +306,59 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-[11px] text-oni-text-muted mb-1">数量取整模式</label>
+            <label className="block text-[11px] text-oni-text-muted mb-1">上游展开策略</label>
             <div className="inline-flex w-full rounded border border-oni-border bg-oni-bg p-0.5">
               <button
                 type="button"
-                onClick={() => setRoundUp(true)}
+                onClick={() => setExpandMode('primary_only')}
+                title="每层仅展开 1 条核心上游产线，其余副原料默认外部输入（可下方单独展开）"
                 className={`flex-1 py-1 rounded-xs text-[11px] font-medium whitespace-nowrap ${
-                  roundUp ? 'bg-oni-bio/20 text-oni-bio' : 'text-oni-text-muted hover:text-oni-text-strong'
+                  expandMode === 'primary_only' ? 'bg-oni-oxygen/20 text-oni-oxygen' : 'text-oni-text-muted hover:text-oni-text-strong'
                 }`}
               >
-                向上取整
+                仅主链内部
               </button>
               <button
                 type="button"
-                onClick={() => setRoundUp(false)}
+                onClick={() => setExpandMode('all')}
+                title="自动展开全部可生产的上游原料"
                 className={`flex-1 py-1 rounded-xs text-[11px] font-medium whitespace-nowrap ${
-                  !roundUp ? 'bg-oni-power/20 text-oni-power' : 'text-oni-text-muted hover:text-oni-text-strong'
+                  expandMode === 'all' ? 'bg-oni-bio/20 text-oni-bio' : 'text-oni-text-muted hover:text-oni-text-strong'
                 }`}
               >
-                精确小数
+                全原料展开
               </button>
+            </div>
+          </div>
+
+          <div className="md:col-span-12 flex flex-wrap items-center justify-between gap-2 text-[11px] text-oni-text-muted pt-0.5">
+            <span>
+              {expandMode === 'primary_only'
+                ? '当前为「仅主链内部」：每层默认只展开 1 条主原料产线，其余配料保留外部输入，你可在下表按需将任意原料切为内部或外部。'
+                : '当前为「全原料展开」：展开深度内所有可生产的原料均自动反推。'}
+            </span>
+            <div className="inline-flex items-center gap-1.5">
+              <span className="text-oni-text-subtle">取整：</span>
+              <div className="inline-flex rounded border border-oni-border bg-oni-bg p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setRoundUp(true)}
+                  className={`px-2 py-0.5 rounded-xs text-[11px] font-medium whitespace-nowrap ${
+                    roundUp ? 'bg-oni-bio/20 text-oni-bio' : 'text-oni-text-muted hover:text-oni-text-strong'
+                  }`}
+                >
+                  向上取整
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRoundUp(false)}
+                  className={`px-2 py-0.5 rounded-xs text-[11px] font-medium whitespace-nowrap ${
+                    !roundUp ? 'bg-oni-power/20 text-oni-power' : 'text-oni-text-muted hover:text-oni-text-strong'
+                  }`}
+                >
+                  精确小数
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -364,28 +399,44 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                           <span className="text-oni-text-subtle">外部原料直接供给（无上游配方）</span>
                         ) : step.stoppedReason === 'cycle_guard' ? (
                           <span className="text-oni-power">检测到闭环引用 · 改为外部补料</span>
-                        ) : step.stoppedReason === 'max_depth' ? (
-                          <span className="text-oni-text-subtle">已达最大反推深度 · 外部原料供给</span>
                         ) : (
-                          <select
-                            value={step.selectedKey}
-                            onChange={(e) => {
-                              const nextKey = e.target.value;
-                              setOverrides((prev) => ({ ...prev, [step.materialId]: nextKey }));
-                              setAppliedHint(null);
-                            }}
-                            aria-label={`选择 ${matName} 产出方案`}
-                            className="w-full max-w-xs rounded border border-oni-border bg-oni-surface px-2 py-1 text-[11px] text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
-                          >
-                            {step.depth > 1 && (
-                              <option value="__external__">外部原料直接供给（不继续反推）</option>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <select
+                              value={step.selectedKey}
+                              onChange={(e) => {
+                                const nextKey = e.target.value;
+                                setOverrides((prev) => ({ ...prev, [step.materialId]: nextKey }));
+                                setAppliedHint(null);
+                              }}
+                              aria-label={`选择 ${matName} 产出方案`}
+                              className="w-full max-w-xs rounded border border-oni-border bg-oni-surface px-2 py-1 text-[11px] text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
+                            >
+                              {step.depth > 1 && (
+                                <option value="__external__">
+                                  {step.stoppedReason === 'max_depth'
+                                    ? '外部原料直接供给（已达默认深度，可选下方配方继续展开）'
+                                    : '外部原料直接供给（不内部生产）'}
+                                </option>
+                              )}
+                              {step.candidates.map((cand) => (
+                                <option key={cand.key} value={cand.key}>
+                                  {cand.label} ({formatRate(cand.outputPerUnitPerCycle, step.materialId, timeUnit)}/{cand.unitLabel})
+                                </option>
+                              ))}
+                            </select>
+                            {step.depth > 1 && step.selectedProducer && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOverrides((prev) => ({ ...prev, [step.materialId]: '__external__' }));
+                                  setAppliedHint(null);
+                                }}
+                                className="px-1.5 py-0.5 rounded border border-oni-border text-[10px] text-oni-text-muted hover:text-oni-power hover:border-oni-power/50 whitespace-nowrap"
+                              >
+                                切外部
+                              </button>
                             )}
-                            {step.candidates.map((cand) => (
-                              <option key={cand.key} value={cand.key}>
-                                {cand.label} ({formatRate(cand.outputPerUnitPerCycle, step.materialId, timeUnit)}/{cand.unitLabel})
-                              </option>
-                            ))}
-                          </select>
+                          </div>
                         )}
                       </td>
                       <td className="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap">

@@ -41,7 +41,8 @@ namespace OniModulePlannerMod.UI
             int minWidth,
             Action<GameObject, string> onTextChanged,
             PTextField.FieldType fieldType = PTextField.FieldType.Text,
-            bool flexRight = false)
+            bool flexRight = false,
+            bool liveChange = false)
         {
             var tf = new PTextField(name)
             {
@@ -52,11 +53,22 @@ namespace OniModulePlannerMod.UI
                 TextStyle = PUITuning.Fonts.TextLightStyle,
                 TextAlignment = TextAlignmentOptions.MidlineLeft,
                 FlexSize = flexRight ? Vector2.right : Vector2.zero,
-                OnTextChanged = onTextChanged != null
+                OnTextChanged = (!liveChange && onTextChanged != null)
                     ? new PUIDelegates.OnTextChanged((src, val) => onTextChanged(src, val))
                     : null
             };
-            tf.OnRealize += StyleInputGameObject;
+            tf.OnRealize += go =>
+            {
+                StyleInputGameObject(go);
+                if (liveChange && onTextChanged != null && go != null)
+                {
+                    var inp = go.GetComponentInChildren<TMP_InputField>(true);
+                    if (inp != null)
+                    {
+                        inp.onValueChanged.AddListener(val => onTextChanged(go, val ?? ""));
+                    }
+                }
+            };
             return tf;
         }
 

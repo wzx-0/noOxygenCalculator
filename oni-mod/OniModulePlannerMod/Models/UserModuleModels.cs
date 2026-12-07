@@ -33,6 +33,12 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("plants")]
         public List<PlantEntry> Plants { get; set; } = new List<PlantEntry>();
 
+        [JsonProperty("plannerRanches")]
+        public List<RanchEntry> PlannerRanches { get; set; } = new List<RanchEntry>();
+
+        [JsonProperty("plannerPlants")]
+        public List<PlantEntry> PlannerPlants { get; set; } = new List<PlantEntry>();
+
         [JsonProperty("geysers")]
         public List<GeyserInstance> Geysers { get; set; } = new List<GeyserInstance>();
 

@@ -25,34 +25,78 @@ namespace OniModulePlannerMod.UI
             var scanCard = PlannerUiKit.CreateToolbarCard("ColonyScanCard");
             var sr = CreateHRow("SR");
             string scanScope = activeMap?.WorldId != null ? $"当前星球「{ShortLabel(activeMap.Name, 10)}」" : "当前存档全部星球";
-            sr.AddChild(MakeSmallBtn("ScanWholeSave", $"一键读取{scanScope}", () =>
+            sr.AddChild(MakeSmallBtn("ScanWholeSave", $"扫描并导入{scanScope}", () =>
             {
                 int? wid = activeMap?.WorldId;
-                var (norm, bio, fly) = SaveGameBridge.ScanColonyDuplicants(wid);
-                var blds = SaveGameBridge.ScanColonyBuildings(catalog, dlcs, wid);
-                var crts = SaveGameBridge.ScanColonyCritters(catalog, wid);
-                var plts = SaveGameBridge.ScanColonyPlants(catalog, wid);
-                var geys = SaveGameBridge.ScanAnalyzedGeysers(catalog, wid);
-
-                dupes.NormalCount = norm;
-                dupes.BionicCount = bio;
-                dupes.FlydoCount = fly;
-                doc.Buildings = blds;
-                doc.Ranches = crts;
-                doc.Plants = plts;
-                doc.IncludeBuildingsInLoop = blds.Count > 0;
-                doc.IncludeRanchesInLoop = crts.Count > 0;
-                doc.IncludePlantsInLoop = plts.Count > 0;
-                doc.IncludeGeysersInLoop = geys.Count > 0;
-
-                if (geys.Count > 0)
+                var snap = SaveGameBridge.ScanSaveSnapshot(catalog, dlcs, wid);
+                int totalFound = snap.Buildings.Count + snap.Ranches.Count + snap.Plants.Count + snap.Geysers.Count
+                    + (snap.NormalDupes + snap.BionicDupes + snap.Flydos > 0 ? 1 : 0);
+                if (totalFound == 0)
                 {
-                    var dummyMod = new UserCustomModule { Geysers = doc.Geysers ?? (doc.Geysers = new List<GeyserInstance>()) };
-                    store.MergeScannedGeysers(dummyMod, geys, currentSaveId);
+                    SetStatus($"在{scanScope}未扫描到可导入的复制人、建筑、动植物或已分析间歇泉。");
+                    return;
                 }
-                store.Save();
-                SetStatus($"已扫描{scanScope}：{norm}普通/{bio}仿生/{fly}飞度，{blds.Count}类建筑，{crts.Count}类小动物，{plts.Count}类作物，{geys.Count}座已分析泉。");
-                RefreshAll(resetScroll: true);
+                SaveImportDialog.Show(
+                    gameObject,
+                    $"选择要导入基地总账的存档数据",
+                    scanScope,
+                    catalog,
+                    dlcs,
+                    snap,
+                    showDupes: true,
+                    showBuildings: true,
+                    showRanches: true,
+                    showPlants: true,
+                    showGeysers: true,
+                    existingBuildings: doc.Buildings,
+                    existingRanches: doc.Ranches,
+                    existingPlants: doc.Plants,
+                    existingGeysers: doc.Geysers,
+                    onConfirm: sel =>
+                    {
+                        var summaryParts = new List<string>();
+                        if (sel.IncludeDuplicants)
+                        {
+                            dupes.NormalCount = snap.NormalDupes;
+                            dupes.BionicCount = snap.BionicDupes;
+                            dupes.FlydoCount = snap.Flydos;
+                            summaryParts.Add($"人口 {snap.NormalDupes}/{snap.BionicDupes}/{snap.Flydos}");
+                        }
+                        if (sel.Buildings.Count > 0)
+                        {
+                            var (ba, bu) = store.MergeBuildings(doc.Buildings, sel.Buildings, sel.ReplaceCheckedCategories);
+                            doc.IncludeBuildingsInLoop = true;
+                            summaryParts.Add($"建筑 +{ba}/更新{bu}");
+                        }
+                        if (sel.Ranches.Count > 0)
+                        {
+                            var (ra, ru) = store.MergeRanches(doc.Ranches, sel.Ranches, sel.ReplaceCheckedCategories);
+                            doc.IncludeRanchesInLoop = true;
+                            summaryParts.Add($"动物 +{ra}/更新{ru}");
+                        }
+                        if (sel.Plants.Count > 0)
+                        {
+                            var (pa, pu) = store.MergePlants(doc.Plants, sel.Plants, sel.ReplaceCheckedCategories);
+                            doc.IncludePlantsInLoop = true;
+                            summaryParts.Add($"植物 +{pa}/更新{pu}");
+                        }
+                        if (sel.Geysers.Count > 0)
+                        {
+                            if (doc.Geysers == null) doc.Geysers = new List<GeyserInstance>();
+                            if (sel.ReplaceCheckedCategories)
+                                doc.Geysers.RemoveAll(g => WorkbenchCalculator.IsGeyserVisibleForSave(g, currentSaveId));
+                            var dummyMod = new UserCustomModule { Geysers = doc.Geysers };
+                            var (ga, gs) = store.MergeScannedGeysers(dummyMod, sel.Geysers, currentSaveId);
+                            doc.IncludeGeysersInLoop = true;
+                            summaryParts.Add($"泉 +{ga}(跳过重复{gs})");
+                        }
+                        store.Save();
+                        string modeTxt = sel.ReplaceCheckedCategories ? "覆盖已勾分类" : "去重合并保留旧项";
+                        SetStatus(summaryParts.Count > 0
+                            ? $"已完成总账导入（{modeTxt}）：{string.Join("，", summaryParts)}。"
+                            : "未勾选任何导入项，总账未变更。");
+                        RefreshAll(resetScroll: true);
+                    });
             }));
             scanCard.AddChild(sr);
 
@@ -280,32 +324,71 @@ namespace OniModulePlannerMod.UI
                         NumberInputDialog.Show(gameObject, "设置稼动率 (%)", $"{spec?.Name ?? cap.BuildingId} 稼动率 (0-100%)：", cap.UptimePercent, 0, 100, v => { cap.UptimePercent = v; store.Save(); RefreshAll(); });
                     }));
                     r2.AddChild(MakeTinyBtn("DUp", "+10%", () => { cap.UptimePercent = Math.Min(100, cap.UptimePercent + 10); store.Save(); RefreshAll(); }));
-
-                    if (spec != null && !string.IsNullOrEmpty(spec.SupportCategory))
-                    {
-                        SupportToolInfo tool = null;
-                        catalog.Raw?.SupportTools?.TryGetValue(spec.SupportCategory, out tool);
-                        bool stackable = tool != null && tool.Stackable && tool.MaxStacks > 1;
-                        int curStacks = Math.Max(1, cap.SupportStacks);
-                        string supTxt = !cap.SupportEnabled ? "U60:关 ▼" : (stackable ? $"U60:×{curStacks} ▼" : "U60:开 ▼");
-                        r2.AddChild(MakeTinyBtn("SupBtn", supTxt, () =>
-                        {
-                            var choices = new List<SelectChoice> { new SelectChoice { Value = "0", Label = "关闭 U60 辅助加速", Description = "1.0x 原速运行" } };
-                            int maxS = stackable ? tool.MaxStacks : 1;
-                            double bonusPer = tool?.SpeedBonusPerUnit ?? 0.5;
-                            for (int s = 1; s <= maxS; s++)
-                                choices.Add(new SelectChoice { Value = s.ToString(), Label = stackable ? $"开启 {tool.Name} ×{s} 层" : $"开启 {tool?.Name ?? "U60辅助"}", Description = $"吞吐倍率 ×{1.0 + bonusPer * s:0.##}" });
-                            OptionSelectDialog.Show(gameObject, "选择 U60 辅助加速配置", choices, cap.SupportEnabled ? curStacks.ToString() : "0", ch =>
-                            {
-                                int v = int.Parse(ch.Value);
-                                cap.SupportEnabled = v > 0;
-                                cap.SupportStacks = Math.Max(1, v);
-                                store.Save();
-                                RefreshAll();
-                            });
-                        }));
-                    }
                     card.AddChild(r2);
+
+                    var cbSiblings = (spec != null && !string.IsNullOrEmpty(spec.MachineGroup))
+                        ? bldMap.Values.Where(b => b.MachineGroup == spec.MachineGroup && dlcs.Contains(b.Dlc)).ToList()
+                        : null;
+                    bool cbHasSwap = cbSiblings != null && cbSiblings.Count > 1;
+                    bool cbHasSup = spec != null && !string.IsNullOrEmpty(spec.SupportCategory);
+                    if (cbHasSwap || cbHasSup)
+                    {
+                        var r3 = CreateHRow("R3_Cfg");
+                        r3.AddChild(new PLabel("CbCfgLbl") { Text = "<color=#94A3B8>配置:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                        if (cbHasSwap)
+                        {
+                            string recTag = !string.IsNullOrEmpty(spec.RecipeLabel) ? $"换配方:{ShortLabel(spec.RecipeLabel, 8)} ▼" : "换配方 ▼";
+                            r3.AddChild(MakeTinyBtn("SwapRec", recTag, () =>
+                            {
+                                var choices = cbSiblings.Select(s =>
+                                {
+                                    string inTxt = s.Inputs != null && s.Inputs.Count > 0
+                                        ? string.Join("+", s.Inputs.Select(i => catalog.GetMaterialName(i.MaterialId)))
+                                        : "无输入";
+                                    string outTxt = s.Outputs != null && s.Outputs.Count > 0
+                                        ? string.Join("+", s.Outputs.Select(o => catalog.GetMaterialName(o.MaterialId)))
+                                        : "无输出";
+                                    return new SelectChoice
+                                    {
+                                        Value = s.Id,
+                                        Label = string.IsNullOrEmpty(s.RecipeLabel) ? s.Name : $"{s.MachineName ?? s.Name} · {s.RecipeLabel}",
+                                        Description = $"{inTxt} → {outTxt} ({(s.PowerW < 0 ? $"+{Math.Abs(s.PowerW)}W" : $"{s.PowerW}W")})"
+                                    };
+                                }).ToList();
+                                OptionSelectDialog.Show(gameObject, $"切换「{spec.MachineName ?? spec.Name}」配方", choices, cap.BuildingId, ch =>
+                                {
+                                    cap.BuildingId = ch.Value;
+                                    store.Save();
+                                    RefreshAll();
+                                });
+                            }));
+                        }
+                        if (cbHasSup)
+                        {
+                            SupportToolInfo tool = null;
+                            catalog.Raw?.SupportTools?.TryGetValue(spec.SupportCategory, out tool);
+                            bool stackable = tool != null && tool.Stackable && tool.MaxStacks > 1;
+                            int curStacks = Math.Max(1, cap.SupportStacks);
+                            string supTxt = !cap.SupportEnabled ? "U60:关 ▼" : (stackable ? $"U60:×{curStacks} ▼" : "U60:开 ▼");
+                            r3.AddChild(MakeTinyBtn("SupBtn", supTxt, () =>
+                            {
+                                var choices = new List<SelectChoice> { new SelectChoice { Value = "0", Label = "关闭 U60 辅助加速", Description = "1.0x 原速运行" } };
+                                int maxS = stackable ? tool.MaxStacks : 1;
+                                double bonusPer = tool?.SpeedBonusPerUnit ?? 0.5;
+                                for (int s = 1; s <= maxS; s++)
+                                    choices.Add(new SelectChoice { Value = s.ToString(), Label = stackable ? $"开启 {tool.Name} ×{s} 层" : $"开启 {tool?.Name ?? "U60辅助"}", Description = $"吞吐倍率 ×{1.0 + bonusPer * s:0.##}" });
+                                OptionSelectDialog.Show(gameObject, "选择 U60 辅助加速配置", choices, cap.SupportEnabled ? curStacks.ToString() : "0", ch =>
+                                {
+                                    int v = int.Parse(ch.Value);
+                                    cap.SupportEnabled = v > 0;
+                                    cap.SupportStacks = Math.Max(1, v);
+                                    store.Save();
+                                    RefreshAll();
+                                });
+                            }));
+                        }
+                        card.AddChild(r3);
+                    }
                     card.AddTo(_leftContainer);
                 }
             }
@@ -317,7 +400,7 @@ namespace OniModulePlannerMod.UI
 
             if (doc.IncludeRanchesInLoop)
             {
-                AddSectionHeader(_leftContainer, $"散养动物·来自养殖页未建模块 ({doc.Ranches.Count})", "+ 添加动物", () =>
+                AddSectionHeader(_leftContainer, $"独立散养动物·与养殖页隔离 ({doc.Ranches.Count})", "+ 添加动物", () =>
                 {
                     var opts = BuildCritterPickerOptions(catalog, dlcs);
                     EntityPickerDialog.Show(gameObject, "添加小动物到基地总账", opts, opt =>
@@ -346,7 +429,7 @@ namespace OniModulePlannerMod.UI
 
                 if (doc.Ranches.Count == 0)
                 {
-                    AddInfoCard(_leftContainer, "暂无散养小动物", new[] { "<color=#94A3B8>点击上方「+ 添加动物」或前往「2. 动植物养殖」配置，即可同步计入基地总账。</color>" });
+                    AddInfoCard(_leftContainer, "暂无散养小动物", new[] { "<color=#94A3B8>可点击上方「+ 添加动物」、「扫描并导入存档」或在「2. 动植物养殖」页点「合并入总账」导入（两边已隔离，互不误删）。</color>" });
                 }
                 else
                 {
@@ -359,7 +442,7 @@ namespace OniModulePlannerMod.UI
                         var row = CreateHRow("R1");
                         row.AddChild(new PLabel("Nm")
                         {
-                            Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.CritterId, 12)}</b> <color=#94A3B8>[{(cap.TameHappy ? "驯化" : "野生")}]</color>",
+                            Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.CritterId, 11)}</b> <color=#94A3B8>[{(cap.TameHappy ? "驯化" : "野生")}]</color>",
                             ToolTip = $"{spec?.Name ?? cap.CritterId}\n食谱：{diet?.Label ?? "-"}",
                             TextAlignment = TextAnchor.MiddleLeft,
                             TextStyle = PUITuning.Fonts.TextLightStyle,
@@ -368,7 +451,7 @@ namespace OniModulePlannerMod.UI
                         row.AddChild(MakeTinyBtn("M", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
                         row.AddChild(MakeTinyBtn("C", $"{cap.Count:0.#}只", () => NumberInputDialog.Show(gameObject, "设置小动物数量", $"{spec?.Name ?? cap.CritterId} 数量：", cap.Count, 1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); })));
                         row.AddChild(MakeTinyBtn("P", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
-                        row.AddChild(MakeTinyBtn("Ed", "细调", () => SwitchTab(PlannerTab.Ranching)));
+                        row.AddChild(MakeTinyBtn("Ed", "细调 ▼", () => ShowColonyRanchDetailDialog(catalog, cap)));
                         row.AddChild(MakeTinyBtn("D", "删", () => { doc.Ranches.Remove(cap); store.Save(); RefreshAll(); }, true));
                         card.AddChild(row);
                         if (diet != null)
@@ -380,7 +463,7 @@ namespace OniModulePlannerMod.UI
 
             if (doc.IncludePlantsInLoop)
             {
-                AddSectionHeader(_leftContainer, $"散种植物·来自养殖页未建模块 ({doc.Plants.Count})", "+ 添加植物", () =>
+                AddSectionHeader(_leftContainer, $"独立散种植物·与养殖页隔离 ({doc.Plants.Count})", "+ 添加植物", () =>
                 {
                     var opts = BuildPlantPickerOptions(catalog, dlcs);
                     EntityPickerDialog.Show(gameObject, "添加植物到基地总账", opts, opt =>
@@ -403,7 +486,7 @@ namespace OniModulePlannerMod.UI
 
                 if (doc.Plants.Count == 0)
                 {
-                    AddInfoCard(_leftContainer, "暂无散种植物", new[] { "<color=#94A3B8>点击上方「+ 添加植物」或前往「2. 动植物养殖」配置。</color>" });
+                    AddInfoCard(_leftContainer, "暂无散种植物", new[] { "<color=#94A3B8>可点击上方「+ 添加植物」、「扫描并导入存档」或在「2. 动植物养殖」页点「合并入总账」导入（两边已隔离，互不误删）。</color>" });
                 }
                 else
                 {
@@ -411,12 +494,12 @@ namespace OniModulePlannerMod.UI
                     {
                         var cap = p;
                         catalog.Plants.TryGetValue(cap.PlantId, out var spec);
-                        string pMode = (spec != null && spec.WildOnly) || cap.Wild ? "野生" : ((cap.FlowerPot ?? false) ? "花盆" : "培育");
+                        string pMode = (spec != null && spec.WildOnly) || cap.Wild ? "野生" : ((cap.FlowerPot ?? false) ? "花盆白嫖" : "培育");
                         var card = CreateCard($"CL_Pl_{cap.InstanceId}");
                         var row = CreateHRow("R1");
                         row.AddChild(new PLabel("Nm")
                         {
-                            Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 13)}</b> <color=#94A3B8>[{pMode}]</color>",
+                            Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 11)}</b> <color=#94A3B8>[{pMode}]</color>",
                             ToolTip = spec?.Name ?? cap.PlantId,
                             TextAlignment = TextAnchor.MiddleLeft,
                             TextStyle = PUITuning.Fonts.TextLightStyle,
@@ -425,7 +508,7 @@ namespace OniModulePlannerMod.UI
                         row.AddChild(MakeTinyBtn("M", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
                         row.AddChild(MakeTinyBtn("C", $"{cap.Count:0.#}株", () => NumberInputDialog.Show(gameObject, "设置植物株数", $"{spec?.Name ?? cap.PlantId} 株数：", cap.Count, 1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); })));
                         row.AddChild(MakeTinyBtn("P", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
-                        row.AddChild(MakeTinyBtn("Ed", "细调", () => SwitchTab(PlannerTab.Ranching)));
+                        row.AddChild(MakeTinyBtn("Ed", "细调 ▼", () => ShowColonyPlantDetailDialog(catalog, cap)));
                         row.AddChild(MakeTinyBtn("D", "删", () => { doc.Plants.Remove(cap); store.Save(); RefreshAll(); }, true));
                         card.AddChild(row);
                         card.AddTo(_leftContainer);
@@ -894,19 +977,165 @@ namespace OniModulePlannerMod.UI
             foot.AddTo(_fullBodyGo);
         }
 
+        private void ShowColonyRanchDetailDialog(CatalogRepository catalog, RanchEntry cap)
+        {
+            var store = ModEntry.Store;
+            catalog.Critters.TryGetValue(cap.CritterId, out var spec);
+            string nm = spec?.Name ?? cap.CritterId;
+            var diet = spec?.Diets.FirstOrDefault(d => d.Id == cap.DietId) ?? spec?.Diets.FirstOrDefault();
+            var actions = new List<SelectChoice>
+            {
+                new SelectChoice { Value = "toggle_tame", Label = $"切换驯化/野生（当前：{(cap.TameHappy ? "驯化" : "野生")}）", Description = "仅修改本总账条目，不影响养殖设计页" }
+            };
+            if (spec != null && spec.Diets.Count > 1)
+                actions.Add(new SelectChoice { Value = "diet", Label = $"切换食谱（当前：{ShortLabel(diet?.Label ?? "-", 18)}）", Description = "选择小动物在总账中采用的食谱" });
+            if (spec != null && spec.IsAquatic && cap.TameHappy)
+                actions.Add(new SelectChoice { Value = "toggle_aq", Label = $"切换水生照料（当前：{(cap.AquaticGroomed ? "已照料" : "未照料")}）", Description = "控制水生小动物的照料状态" });
+            if (spec != null && spec.EggsPerCycleHappy > 0)
+                actions.Add(new SelectChoice { Value = "egg", Label = $"修改多余蛋处理（当前：{EggModeLabel(cap.EggMode)}）", Description = "孵肉或煎蛋模式" });
+            if (spec != null && spec.Id == "seaquine")
+                actions.Add(new SelectChoice { Value = "milk", Label = $"修改海马挤奶模式（当前：{SeaquineMilkLabel(cap.SeaquineMilkMode)}）", Description = "续种挤奶 / 全挤奶 / 仅产蛋" });
+
+            OptionSelectDialog.Show(gameObject, $"原位细调总账动物：{nm}", actions, "", ch =>
+            {
+                if (ch.Value == "toggle_tame")
+                {
+                    cap.TameHappy = !cap.TameHappy;
+                    store.Save();
+                    RefreshAll();
+                }
+                else if (ch.Value == "toggle_aq")
+                {
+                    cap.AquaticGroomed = !cap.AquaticGroomed;
+                    store.Save();
+                    RefreshAll();
+                }
+                else if (ch.Value == "diet" && spec != null)
+                {
+                    var dChoices = spec.Diets.Select(d => new SelectChoice { Value = d.Id, Label = ShortLabel(d.Label, 28), Description = d.Label }).ToList();
+                    OptionSelectDialog.Show(gameObject, $"选择「{nm}」食谱", dChoices, cap.DietId, dc =>
+                    {
+                        cap.DietId = dc.Value;
+                        store.Save();
+                        RefreshAll();
+                    });
+                }
+                else if (ch.Value == "egg")
+                {
+                    var lifecycle = WorkbenchCalculator.GetCritterLifecycle(catalog, cap.CritterId);
+                    var eChoices = new List<SelectChoice>();
+                    if (lifecycle.CanDrown)
+                        eChoices.Add(new SelectChoice { Value = "hatch_drown", Label = "孵肉 (水淹室)", Description = "多余蛋孵化后水淹取肉" });
+                    eChoices.Add(new SelectChoice { Value = "hatch_starve", Label = "孵肉 (饿死房)", Description = "多余蛋孵化后饿死取肉" });
+                    eChoices.Add(new SelectChoice { Value = "bin_heat_omelette", Label = "存储箱加热煎蛋", Description = "受热变煎蛋" });
+                    eChoices.Add(new SelectChoice { Value = "crack_grill_omelette", Label = "敲蛋器 + 烤炉煎蛋", Description = "敲蛋烹饪煎蛋" });
+                    OptionSelectDialog.Show(gameObject, $"选择「{nm}」蛋处理方式", eChoices, cap.EggMode ?? "hatch_drown", ec =>
+                    {
+                        cap.EggMode = ec.Value;
+                        store.Save();
+                        RefreshAll();
+                    });
+                }
+                else if (ch.Value == "milk")
+                {
+                    var mChoices = new List<SelectChoice>
+                    {
+                        new SelectChoice { Value = "sustain_milk", Label = "续种挤奶 (推荐)", Description = "保留续种产蛋，其余挤卵浆" },
+                        new SelectChoice { Value = "full_milk", Label = "全挤奶 (零产蛋)", Description = "100% 挤卵浆" },
+                        new SelectChoice { Value = "none", Label = "仅产蛋 (不挤奶)", Description = "全部产蛋" }
+                    };
+                    OptionSelectDialog.Show(gameObject, "选择海马挤奶策略", mChoices, cap.SeaquineMilkMode ?? "sustain_milk", mc =>
+                    {
+                        cap.SeaquineMilkMode = mc.Value;
+                        store.Save();
+                        RefreshAll();
+                    });
+                }
+            });
+        }
+
+        private void ShowColonyPlantDetailDialog(CatalogRepository catalog, PlantEntry cap)
+        {
+            var store = ModEntry.Store;
+            catalog.Plants.TryGetValue(cap.PlantId, out var spec);
+            string nm = spec?.Name ?? cap.PlantId;
+            bool wildOnly = spec != null && spec.WildOnly;
+            bool canPot = spec != null && WorkbenchCalculator.CanPlantUseFlowerPot(catalog, spec);
+            string curMode = wildOnly || cap.Wild ? "野生" : ((cap.FlowerPot ?? false) ? "花盆白嫖" : "培育");
+            var actions = new List<SelectChoice>();
+            if (!wildOnly)
+            {
+                actions.Add(new SelectChoice { Value = "mode_dom", Label = $"设为人工培育（当前：{curMode}）", Description = "100% 生长速率，正常施肥灌溉" });
+                if (canPot)
+                    actions.Add(new SelectChoice { Value = "mode_pot", Label = "设为花盆白嫖（100% 速率 · 免固肥）", Description = "纯固体肥料作物专用，免固体施肥" });
+                actions.Add(new SelectChoice { Value = "mode_wild", Label = "设为野生种植（25% 速率 · 零消耗）", Description = "树鼠自然砖种植，零消耗" });
+            }
+            actions.Add(new SelectChoice { Value = "boost", Label = $"小动物照料增益（当前：{PlantBoostLabel(cap.CritterBoost)}）", Description = "甜素虫/拟态虫/蚜虫照料加速" });
+            if (!wildOnly && !cap.Wild)
+                actions.Add(new SelectChoice { Value = "ft", Label = $"切换微肥加速（当前：{((cap.FarmerTouch ?? false) ? "开" : "关")}）", Description = "农民的关怀 +100% 生长速度" });
+
+            OptionSelectDialog.Show(gameObject, $"原位细调总账植物：{nm}", actions, "", ch =>
+            {
+                if (ch.Value == "mode_dom")
+                {
+                    cap.Wild = false;
+                    cap.FlowerPot = false;
+                    store.Save();
+                    RefreshAll();
+                }
+                else if (ch.Value == "mode_pot")
+                {
+                    cap.Wild = false;
+                    cap.FlowerPot = true;
+                    store.Save();
+                    RefreshAll();
+                }
+                else if (ch.Value == "mode_wild")
+                {
+                    cap.Wild = true;
+                    cap.FlowerPot = false;
+                    cap.FarmerTouch = false;
+                    store.Save();
+                    RefreshAll();
+                }
+                else if (ch.Value == "ft")
+                {
+                    cap.FarmerTouch = !(cap.FarmerTouch ?? false);
+                    store.Save();
+                    RefreshAll();
+                }
+                else if (ch.Value == "boost")
+                {
+                    var bChoices = new List<SelectChoice>
+                    {
+                        new SelectChoice { Value = "", Label = "无小动物增益 (+0%)", Description = "" },
+                        new SelectChoice { Value = "sweetle", Label = "甜素虫照料 (+5%)", Description = "" },
+                        new SelectChoice { Value = "mimika", Label = "拟态虫照料 (+25%)", Description = "" },
+                        new SelectChoice { Value = "grubgrub", Label = "蚜虫磨蹭 (+50%)", Description = "" }
+                    };
+                    OptionSelectDialog.Show(gameObject, "选择植物小动物照料增益", bChoices, cap.CritterBoost ?? "", bc =>
+                    {
+                        cap.CritterBoost = string.IsNullOrEmpty(bc.Value) ? null : bc.Value;
+                        store.Save();
+                        RefreshAll();
+                    });
+                }
+            });
+        }
+
         private static List<PickerOption> BuildAllGraphNodeOptions(CatalogRepository catalog, List<string> dlcs)
         {
             var list = new List<PickerOption>();
             foreach (var m in catalog.GetActiveMaterials(dlcs))
-                list.Add(new PickerOption { Id = $"mat:{m.Id}", Title = $"[物质] {m.Name}", Subtitle = $"{m.EnName} · {StateCnLabel(m.State)}", Category = "material", Dlc = m.Dlc ?? "base", SearchText = $"{m.Name} {m.EnName} {m.Id}" });
+                list.Add(new PickerOption { Id = $"mat:{m.Id}", Title = $"[物质] {m.Name}", Subtitle = $"{m.EnName} · {StateCnLabel(m.State)}", Category = "material", Dlc = m.Dlc ?? "base", SearchText = $"{m.Name} {m.EnName} {m.Id} {m.Category} {m.Note}" });
             foreach (var b in catalog.GetActiveBuildings(dlcs))
-                list.Add(new PickerOption { Id = $"bld:{b.Id}", Title = $"[建筑] {b.Name}", Subtitle = $"{b.EnName} · {b.PowerW}W", Category = "building", Dlc = b.Dlc ?? "base", SearchText = $"{b.Name} {b.EnName} {b.Id}" });
+                list.Add(new PickerOption { Id = $"bld:{b.Id}", Title = $"[建筑] {b.Name}", Subtitle = $"{b.EnName} · {b.PowerW}W", Category = "building", Dlc = b.Dlc ?? "base", SearchText = BuildBuildingSearchText(catalog, b) });
             foreach (var c in catalog.GetActiveCritters(dlcs))
-                list.Add(new PickerOption { Id = $"crt:{c.Id}", Title = $"[动物] {c.Name}", Subtitle = $"{c.EnName} · {c.TilesPerCritter}格/只", Category = "critter", Dlc = c.Dlc ?? "base", SearchText = $"{c.Name} {c.EnName} {c.Id}" });
+                list.Add(new PickerOption { Id = $"crt:{c.Id}", Title = $"[动物] {c.Name}", Subtitle = $"{c.EnName} · {c.TilesPerCritter}格/只", Category = "critter", Dlc = c.Dlc ?? "base", SearchText = BuildCritterSearchText(catalog, c) });
             foreach (var p in catalog.GetActivePlants(dlcs))
-                list.Add(new PickerOption { Id = $"plt:{p.Id}", Title = $"[植物] {p.Name}", Subtitle = p.EnName, Category = "plant", Dlc = p.Dlc ?? "base", SearchText = $"{p.Name} {p.EnName} {p.Id}" });
+                list.Add(new PickerOption { Id = $"plt:{p.Id}", Title = $"[植物] {p.Name}", Subtitle = p.EnName, Category = "plant", Dlc = p.Dlc ?? "base", SearchText = BuildPlantSearchText(catalog, p) });
             foreach (var g in catalog.GetActiveGeysers(dlcs))
-                list.Add(new PickerOption { Id = $"gey:{g.Id}", Title = $"[泉] {g.Name}", Subtitle = $"{g.OutputTempC}°C · {g.DefaultEruptionRateGs}g/s", Category = "geyser", Dlc = g.Dlc ?? "base", SearchText = $"{g.Name} {g.EnName} {g.Id}" });
+                list.Add(new PickerOption { Id = $"gey:{g.Id}", Title = $"[泉] {g.Name}", Subtitle = $"{g.OutputTempC}°C · {g.DefaultEruptionRateGs}g/s", Category = "geyser", Dlc = g.Dlc ?? "base", SearchText = BuildGeyserSearchText(catalog, g) });
             return list;
         }
 
@@ -1032,10 +1261,17 @@ namespace OniModulePlannerMod.UI
             sortRow.AddChild(MakeTinyBtn("SortDirBtn", _encySortAsc ? "升序↑" : "降序↓", () => { _encySortAsc = !_encySortAsc; _encyPage = 0; RefreshAll(resetScroll: true); }));
             filterCard.AddChild(sortRow);
 
-            // Row 4: Full-width dark-themed search bar
+            // Row 4: Full-width dark-themed search bar (Enter triggers immediate search)
             var searchRow = CreateHRow("SearchRow");
             searchRow.AddChild(new PLabel("SLbl") { Text = "<color=#94A3B8>搜索:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
-            searchRow.AddChild(PlannerUiKit.CreateDarkInput("SBox", _encyQuery, 160, (_, txt) => { _encyQuery = txt ?? ""; _encyPage = 0; }, PTextField.FieldType.Text, flexRight: true));
+            searchRow.AddChild(PlannerUiKit.CreateDarkInput("SBox", _encyQuery, 160, (_, txt) =>
+            {
+                string next = txt ?? "";
+                bool changed = !string.Equals(next, _encyQuery, StringComparison.Ordinal);
+                _encyQuery = next;
+                _encyPage = 0;
+                if (changed) RefreshAll(resetScroll: true);
+            }, PTextField.FieldType.Text, flexRight: true));
             searchRow.AddChild(MakeTinyBtn("GoSearch", "搜索", () => RefreshAll(resetScroll: true)));
             if (!string.IsNullOrEmpty(_encyQuery))
                 searchRow.AddChild(MakeTinyBtn("ClrSearch", "清空", () => { _encyQuery = ""; _encyPage = 0; RefreshAll(resetScroll: true); }, true));
@@ -1151,7 +1387,14 @@ namespace OniModulePlannerMod.UI
             fCard.AddChild(r2);
 
             var r3 = CreateHRow("AR3");
-            r3.AddChild(PlannerUiKit.CreateDarkInput("AuditSearch", _encyQuery, 150, (_, txt) => { _encyQuery = txt ?? ""; _encyPage = 0; }, PTextField.FieldType.Text, flexRight: true));
+            r3.AddChild(PlannerUiKit.CreateDarkInput("AuditSearch", _encyQuery, 150, (_, txt) =>
+            {
+                string next = txt ?? "";
+                bool changed = !string.Equals(next, _encyQuery, StringComparison.Ordinal);
+                _encyQuery = next;
+                _encyPage = 0;
+                if (changed) RefreshAll(resetScroll: true);
+            }, PTextField.FieldType.Text, flexRight: true));
             r3.AddChild(MakeTinyBtn("AuditGo", "筛选", () => RefreshAll(resetScroll: true)));
             fCard.AddChild(r3);
             fCard.AddTo(_leftContainer);
@@ -1379,6 +1622,19 @@ namespace OniModulePlannerMod.UI
             }
         }
 
+        private static bool MatchesEncyQuery(string haystack, string query)
+        {
+            if (string.IsNullOrWhiteSpace(query)) return true;
+            if (string.IsNullOrEmpty(haystack)) return false;
+            var tokens = query.Split(new[] { ' ', '\t', ',', '，' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var tok in tokens)
+            {
+                if (haystack.IndexOf(tok, StringComparison.OrdinalIgnoreCase) < 0)
+                    return false;
+            }
+            return true;
+        }
+
         private List<PickerOption> BuildSortedEncyList(CatalogRepository catalog, List<string> dlcs)
         {
             var q = (_encyQuery ?? "").Trim();
@@ -1390,7 +1646,7 @@ namespace OniModulePlannerMod.UI
                 if (_encyDlcFilter != "all") src = src.Where(m => string.Equals(m.Dlc, _encyDlcFilter, StringComparison.OrdinalIgnoreCase));
                 if (_encyStateFilter != "all") src = src.Where(m => string.Equals(m.State, _encyStateFilter, StringComparison.OrdinalIgnoreCase));
                 if (irEnabled && _encyModFilter == "ir_only") src = src.Where(m => m.Dlc == "industrial_rev");
-                if (!string.IsNullOrEmpty(q)) src = src.Where(m => $"{m.Name} {m.EnName} {m.Id} {m.Category} {m.Note} {m.HazardNote}".IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (!string.IsNullOrEmpty(q)) src = src.Where(m => MatchesEncyQuery($"{m.Name} {m.EnName} {m.Id} {m.Category} {m.Note} {m.HazardNote}", q));
 
                 switch (_encySortKey)
                 {
@@ -1426,7 +1682,7 @@ namespace OniModulePlannerMod.UI
                     else if (_encyModFilter == "ir_overridden") src = src.Where(b => !string.IsNullOrEmpty(b.VanillaOverrideSummary));
                     if (_encySubmoduleFilter != "all") src = src.Where(b => b.ModSubmodule == _encySubmoduleFilter);
                 }
-                if (!string.IsNullOrEmpty(q)) src = src.Where(b => $"{b.Name} {b.EnName} {b.Category} {b.ModSubmodule} {b.VanillaOverrideSummary} {b.Note}".IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (!string.IsNullOrEmpty(q)) src = src.Where(b => MatchesEncyQuery($"{BuildBuildingSearchText(catalog, b)} {b.ModSubmodule} {b.VanillaOverrideSummary}", q));
 
                 switch (_encySortKey)
                 {
@@ -1451,7 +1707,7 @@ namespace OniModulePlannerMod.UI
                 else if (_encySubFilter == "land") src = src.Where(c => !c.IsAquatic);
                 if (_encyCultFilter != "all")
                     src = src.Where(c => catalog.Raw.CritterEnvSpecs != null && catalog.Raw.CritterEnvSpecs.TryGetValue(c.Id, out var ev) && ev.CultivationType == _encyCultFilter);
-                if (!string.IsNullOrEmpty(q)) src = src.Where(c => $"{c.Name} {c.EnName}".IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (!string.IsNullOrEmpty(q)) src = src.Where(c => MatchesEncyQuery(BuildCritterSearchText(catalog, c), q));
 
                 switch (_encySortKey)
                 {
@@ -1476,7 +1732,7 @@ namespace OniModulePlannerMod.UI
                 else if (_encySubFilter == "wild_only") src = src.Where(p => p.WildOnly);
                 if (_encyCultFilter != "all")
                     src = src.Where(p => catalog.Raw.PlantEnvSpecs != null && catalog.Raw.PlantEnvSpecs.TryGetValue(p.Id, out var ev) && ev.CultivationType == _encyCultFilter);
-                if (!string.IsNullOrEmpty(q)) src = src.Where(p => $"{p.Name} {p.EnName} {p.Category}".IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (!string.IsNullOrEmpty(q)) src = src.Where(p => MatchesEncyQuery(BuildPlantSearchText(catalog, p), q));
 
                 double GetMinT(PlantSpec p) => catalog.Raw.PlantEnvSpecs != null && catalog.Raw.PlantEnvSpecs.TryGetValue(p.Id, out var e) ? e.MinTempC : 0;
                 double GetMaxT(PlantSpec p) => catalog.Raw.PlantEnvSpecs != null && catalog.Raw.PlantEnvSpecs.TryGetValue(p.Id, out var e) ? e.MaxTempC : 0;
@@ -1500,7 +1756,7 @@ namespace OniModulePlannerMod.UI
                 IEnumerable<GeyserSpec> src = catalog.GetActiveGeysers(dlcs);
                 if (_encyDlcFilter != "all") src = src.Where(g => string.Equals(g.Dlc, _encyDlcFilter, StringComparison.OrdinalIgnoreCase));
                 if (_encySubFilter != "all") src = src.Where(g => string.Equals(g.Category, _encySubFilter, StringComparison.OrdinalIgnoreCase));
-                if (!string.IsNullOrEmpty(q)) src = src.Where(g => $"{g.Name} {g.EnName}".IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (!string.IsNullOrEmpty(q)) src = src.Where(g => MatchesEncyQuery(BuildGeyserSearchText(catalog, g), q));
 
                 double AvgGs(GeyserSpec g)
                 {

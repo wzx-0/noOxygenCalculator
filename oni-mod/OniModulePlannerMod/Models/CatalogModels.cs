@@ -324,6 +324,9 @@ namespace OniModulePlannerMod.Models
 
     public class LivePlantGrazing
     {
+        [JsonProperty("plantId")]
+        public string PlantId { get; set; }
+
         [JsonProperty("plantName")]
         public string PlantName { get; set; }
 

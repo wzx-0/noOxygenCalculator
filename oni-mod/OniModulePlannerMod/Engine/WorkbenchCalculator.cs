@@ -13,6 +13,21 @@ namespace OniModulePlannerMod.Engine
         public double Consumed { get; set; }
         public double Net { get; set; }
         public double InternalUsed { get; set; }
+        public string LoopKind { get; set; } // "eat_harvest" | "fertilize_plant" | "industrial"
+        public string LoopNote { get; set; }
+    }
+
+    public class LiveGrazingLoopRow
+    {
+        public string CritterId { get; set; }
+        public string CritterName { get; set; }
+        public double CritterCount { get; set; }
+        public string PlantId { get; set; }
+        public string PlantName { get; set; }
+        public int RequiredPlants { get; set; }
+        public double InstalledPlants { get; set; }
+        public bool WildMode { get; set; }
+        public bool Satisfied { get; set; }
     }
 
     public class WireTierRecommendation
@@ -63,7 +78,10 @@ namespace OniModulePlannerMod.Engine
         public double EffectiveDutyPct { get; set; }
         public bool AutoDutyActive { get; set; }
         public string AutoDutyMode { get; set; } // "supply" | "logistics" | null
+        public bool IsUnlimitedPhaseChange { get; set; }
         public double? FlowSuggestedDutyPct { get; set; }
+        public string LimitingMaterialId { get; set; }
+        public string ByproductConflictHint { get; set; }
         public bool Overloaded { get; set; }
         public int RecommendedCount { get; set; }
         public string OverloadReason { get; set; }
@@ -78,6 +96,7 @@ namespace OniModulePlannerMod.Engine
         public List<WorkbenchFlowRow> NetInputs { get; set; } = new List<WorkbenchFlowRow>();
         public List<WorkbenchFlowRow> NetOutputs { get; set; } = new List<WorkbenchFlowRow>();
         public List<WorkbenchFlowRow> InternalFlows { get; set; } = new List<WorkbenchFlowRow>();
+        public List<LiveGrazingLoopRow> LiveGrazingLoops { get; set; } = new List<LiveGrazingLoopRow>();
         public List<WorkbenchFlowRow> AllRows { get; set; } = new List<WorkbenchFlowRow>();
         public Dictionary<string, BuildingRuntimeDetail> BuildingDetails { get; set; } = new Dictionary<string, BuildingRuntimeDetail>();
         public double PowerProducedW { get; set; }
@@ -112,6 +131,17 @@ namespace OniModulePlannerMod.Engine
             StarveCycles = 10,
             CanDrown = true
         };
+
+        public static bool IsUnlimitedPhaseChange(BuildingRecipe r)
+        {
+            return r != null
+                && r.Category == "thermal_phase"
+                && Math.Abs(r.PowerW) < 1e-6
+                && Math.Abs(r.HeatKdtu) < 1e-6
+                && r.LogisticsSpec == null
+                && r.Inputs != null && r.Inputs.Count > 0
+                && r.Outputs != null && r.Outputs.Count > 0;
+        }
 
         public static double GetSupportMultiplier(CatalogRepository catalog, Dictionary<string, BuildingRecipe> bldMap, BuildingEntry entry)
         {
@@ -214,6 +244,25 @@ namespace OniModulePlannerMod.Engine
                     hasSolid = true;
             }
             return hasSolid;
+        }
+
+        public static PlantSpec ResolveLivePlantSpec(CatalogRepository catalog, LivePlantGrazing lp)
+        {
+            if (catalog == null || lp == null)
+                return null;
+            if (!string.IsNullOrEmpty(lp.PlantId) && catalog.Plants.TryGetValue(lp.PlantId, out var exact))
+                return exact;
+            foreach (var ps in catalog.Plants.Values)
+            {
+                string pClean = ps.Name.Split('(')[0].Trim();
+                if (!string.IsNullOrEmpty(lp.PlantName) &&
+                    (ps.Name.Contains(lp.PlantName) || lp.PlantName.Contains(pClean)))
+                    return ps;
+                if (!string.IsNullOrEmpty(lp.EnPlantName) && !string.IsNullOrEmpty(ps.EnName) &&
+                    ps.EnName.IndexOf(lp.EnPlantName, StringComparison.OrdinalIgnoreCase) >= 0)
+                    return ps;
+            }
+            return null;
         }
 
         private static double GetPlantCritterBonus(string critterBoost)
@@ -604,10 +653,17 @@ namespace OniModulePlannerMod.Engine
                     double overallAvgGs = gasEnabled ? rawOverallAvgGs : 0;
                     double overallKgPerCycle = (overallAvgGs * 600.0) / 1000.0;
 
-                    if (overallKgPerCycle > 0)
+                    var phaseRes = ColonyBalanceCalculator.ResolveGeyserPhaseOutputs(spec.OutputMaterialId, tunedTempC, overallKgPerCycle);
+                    if (phaseRes.Outputs != null && phaseRes.Outputs.Count > 0)
                     {
-                        AddProd(spec.OutputMaterialId, overallKgPerCycle);
-                        AddStaticProd(spec.OutputMaterialId, overallKgPerCycle);
+                        foreach (var eff in phaseRes.Outputs)
+                        {
+                            if (eff.AmountPerCycle > 0)
+                            {
+                                AddProd(eff.MaterialId, eff.AmountPerCycle);
+                                AddStaticProd(eff.MaterialId, eff.AmountPerCycle);
+                            }
+                        }
                     }
 
                     if (drillEnabled && drillSpec != null)
@@ -641,12 +697,26 @@ namespace OniModulePlannerMod.Engine
                         }
                     }
 
-                    double shc = catalog.AllMaterials.TryGetValue(spec.OutputMaterialId, out var gMat) && gMat.Shc > 0 ? gMat.Shc : 0.45;
-                    double deltaT = tunedTempC > 130 ? tunedTempC - 125 : 0;
-                    double extractableHeat = (overallAvgGs * shc * deltaT) / 1000.0;
+                    var steamOut = phaseRes.Outputs?.FirstOrDefault(o => o.MaterialId == "steam");
+                    double extractableHeat = 0;
+                    double estTurbineW = 0;
+                    if (steamOut != null && steamOut.AmountPerCycle > 0 && tunedTempC >= 125.0)
+                    {
+                        double steamGs = (steamOut.AmountPerCycle * 1000.0) / 600.0;
+                        extractableHeat = (steamGs * 4.179 * (tunedTempC - 95.0)) / 1000.0;
+                        double rawW = (extractableHeat / 877.6) * 850.0;
+                        double maxCapW = (steamGs / 2000.0) * 850.0;
+                        estTurbineW = tunedTempC > 200.0 ? Math.Min(rawW, maxCapW) : rawW;
+                    }
+                    else
+                    {
+                        double shc = catalog.AllMaterials.TryGetValue(spec.OutputMaterialId, out var gMat) && gMat.Shc > 0 ? gMat.Shc : 0.45;
+                        double deltaT = tunedTempC > 130 ? tunedTempC - 125 : 0;
+                        extractableHeat = (overallAvgGs * shc * deltaT) / 1000.0;
+                        estTurbineW = extractableHeat > 0 ? (extractableHeat / 877.6) * 850.0 : 0;
+                    }
                     baseHeatKdtu += extractableHeat;
-                    if (extractableHeat > 0)
-                        potentialTurbineW += (extractableHeat / 877.6) * 850.0;
+                    potentialTurbineW += estTurbineW;
                 }
             }
 
@@ -756,7 +826,8 @@ namespace OniModulePlannerMod.Engine
                         }
 
                         double suggested = minRatio ?? 0;
-                        double clamped = Math.Min(100, Math.Max(0, suggested));
+                        bool unlimitedPhase = IsUnlimitedPhaseChange(r);
+                        double clamped = unlimitedPhase ? Math.Max(0, suggested) : Math.Min(100, Math.Max(0, suggested));
                         maxDelta = Math.Max(maxDelta, Math.Abs(clamped - supplyAutoDutyPct[entry.InstanceId]));
                         supplyAutoDutyPct[entry.InstanceId] = clamped;
                         supplyAutoSuggestedPct[entry.InstanceId] = suggested;
@@ -876,6 +947,10 @@ namespace OniModulePlannerMod.Engine
                     bool autoActive = false;
                     string autoMode = null;
 
+                    bool unlimitedPhase = IsUnlimitedPhaseChange(r);
+                    string limitingMatId = null;
+                    string conflictHint = null;
+
                     if (spec != null)
                     {
                         if (spec.Medium == "gas" && spec.Role == "pump")
@@ -907,18 +982,69 @@ namespace OniModulePlannerMod.Engine
                             autoMode = "logistics";
                         }
                     }
-                    else if ((entry.AutoDutyFromFlow ?? false) && supplyAutoSuggestedPct.TryGetValue(entry.InstanceId, out var sPct))
+                    else if (r.Inputs != null && r.Inputs.Count > 0)
                     {
-                        flowSuggested = sPct;
-                        autoActive = true;
-                        autoMode = "supply";
+                        if ((entry.AutoDutyFromFlow ?? false) && supplyAutoSuggestedPct.TryGetValue(entry.InstanceId, out var sPct))
+                        {
+                            flowSuggested = sPct;
+                            autoActive = true;
+                            autoMode = "supply";
+                        }
+                        else
+                        {
+                            // Read-only utilization suggestion for manual production buildings
+                            double mult = GetSupportMultiplier(catalog, bldMap, entry);
+                            double curFlowScale = entry.Count * (Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0) * mult;
+                            double? minRatioPct = null;
+                            foreach (var inp in r.Inputs)
+                            {
+                                double fullDemand = inp.AmountPerCycle * entry.Count * mult;
+                                if (fullDemand <= 0) continue;
+                                double selfOut = (r.Outputs ?? new List<ResourceFlow>())
+                                    .Where(o => o.MaterialId == inp.MaterialId)
+                                    .Sum(o => o.AmountPerCycle * curFlowScale);
+                                double totalP = prodMap.TryGetValue(inp.MaterialId, out var pv) ? Math.Max(0, pv - selfOut) : 0;
+                                if (totalP <= 1e-6) continue;
+
+                                double selfCons = inp.AmountPerCycle * curFlowScale;
+                                double otherCons = consMap.TryGetValue(inp.MaterialId, out var cv) ? Math.Max(0, cv - selfCons) : 0;
+                                double availForMe = Math.Max(0, totalP - otherCons);
+                                double ratioPct = (availForMe / fullDemand) * 100.0;
+                                if (!minRatioPct.HasValue || ratioPct < minRatioPct.Value)
+                                {
+                                    minRatioPct = ratioPct;
+                                    limitingMatId = inp.MaterialId;
+                                }
+                            }
+                            if (minRatioPct.HasValue)
+                                flowSuggested = minRatioPct.Value;
+                        }
+
+                        // Detect conflict where an upstream critter already intercepted this input via built-in byproduct processing (e.g. Seaquine Ovolene)
+                        if ((!flowSuggested.HasValue || flowSuggested.Value <= 0.01) && mod.Critters != null)
+                        {
+                            foreach (var inp in r.Inputs)
+                            {
+                                var conflictCrt = mod.Critters.FirstOrDefault(c =>
+                                    c.ProcessingOptions != null &&
+                                    c.ProcessingOptions.TryGetValue(inp.MaterialId, out var procId) &&
+                                    !string.IsNullOrEmpty(procId) && procId != "raw");
+                                if (conflictCrt != null)
+                                {
+                                    string cName = catalog.Critters.TryGetValue(conflictCrt.CritterId, out var cs) ? cs.Name.Split('(')[0].Trim() : conflictCrt.CritterId;
+                                    string mName = catalog.GetMaterialName(inp.MaterialId);
+                                    conflictHint = $"{cName}已开启内置「{mName}」副产物加工，请将其切回「原样」以交由本建筑核算使用率";
+                                    break;
+                                }
+                            }
+                        }
                     }
 
                     double effDutyPct = autoActive
-                        ? Math.Min(100, Math.Max(0, flowSuggested.Value))
+                        ? (unlimitedPhase ? Math.Max(0, flowSuggested.Value) : Math.Min(100, Math.Max(0, flowSuggested.Value)))
                         : Math.Min(100, Math.Max(0, entry.UptimePercent));
 
-                    bool overloaded = autoActive && flowSuggested.HasValue && flowSuggested.Value > 100.01;
+                    bool overloaded = autoActive && !unlimitedPhase && flowSuggested.HasValue && flowSuggested.Value > 100.01;
                     int recCount = overloaded
                         ? Math.Max((int)Math.Ceiling(entry.Count) + 1, (int)Math.Ceiling(entry.Count * (flowSuggested.Value / 100.0) - 1e-6))
                         : (int)Math.Ceiling(entry.Count);
@@ -941,7 +1067,10 @@ namespace OniModulePlannerMod.Engine
                             EffectiveDutyPct = effDutyPct,
                             AutoDutyActive = autoActive,
                             AutoDutyMode = autoMode,
+                            IsUnlimitedPhaseChange = unlimitedPhase,
                             FlowSuggestedDutyPct = flowSuggested,
+                            LimitingMaterialId = limitingMatId,
+                            ByproductConflictHint = conflictHint,
                             Overloaded = overloaded,
                             RecommendedCount = recCount,
                             OverloadReason = overloadReason,
@@ -1029,18 +1158,130 @@ namespace OniModulePlannerMod.Engine
                 });
             }
 
+            // Classify bio-loops (eat harvest vs fertilize plant) + live-plant grazing (maturity)
+            var plantOutMats = new Dictionary<string, List<string>>();
+            var plantInMats = new Dictionary<string, List<string>>();
+            if (mod.Plants != null)
+            {
+                foreach (var p in mod.Plants)
+                {
+                    if (p.Count <= 0 || !catalog.Plants.TryGetValue(p.PlantId ?? "", out var ps)) continue;
+                    string pShort = ps.Name.Split('(')[0].Trim();
+                    if (ps.Outputs != null)
+                    {
+                        foreach (var o in ps.Outputs)
+                        {
+                            if (o.AmountPerCycle <= 0) continue;
+                            if (!plantOutMats.TryGetValue(o.MaterialId, out var lst)) { lst = new List<string>(); plantOutMats[o.MaterialId] = lst; }
+                            if (!lst.Contains(pShort)) lst.Add(pShort);
+                        }
+                    }
+                    bool effWild = ps.WildOnly || p.Wild;
+                    bool effPot = !effWild && (p.FlowerPot ?? false) && CanPlantUseFlowerPot(catalog, ps);
+                    if (!effWild && !effPot && ps.Inputs != null)
+                    {
+                        foreach (var inp in ps.Inputs)
+                        {
+                            if (inp.AmountPerCycle <= 0) continue;
+                            if (!plantInMats.TryGetValue(inp.MaterialId, out var lst)) { lst = new List<string>(); plantInMats[inp.MaterialId] = lst; }
+                            if (!lst.Contains(pShort)) lst.Add(pShort);
+                        }
+                    }
+                }
+            }
+
+            var critterInMats = new Dictionary<string, List<string>>();
+            var critterOutMats = new Dictionary<string, List<string>>();
+            var liveGrazingLoops = new List<LiveGrazingLoopRow>();
+
+            if (mod.Critters != null)
+            {
+                foreach (var c in mod.Critters)
+                {
+                    if (c.Count <= 0 || !catalog.Critters.TryGetValue(c.CritterId ?? "", out var cs)) continue;
+                    var diet = cs.Diets?.FirstOrDefault(d => d.Id == c.DietId) ?? cs.Diets?.FirstOrDefault();
+                    if (diet == null) continue;
+                    string cShort = cs.Name.Split('(')[0].Trim();
+                    if (diet.Input != null && diet.Input.AmountPerCycle > 0)
+                    {
+                        if (!critterInMats.TryGetValue(diet.Input.MaterialId, out var lst)) { lst = new List<string>(); critterInMats[diet.Input.MaterialId] = lst; }
+                        if (!lst.Contains(cShort)) lst.Add(cShort);
+                    }
+                    if (diet.Outputs != null)
+                    {
+                        foreach (var o in diet.Outputs)
+                        {
+                            if (o.AmountPerCycle <= 0) continue;
+                            if (!critterOutMats.TryGetValue(o.MaterialId, out var lst)) { lst = new List<string>(); critterOutMats[o.MaterialId] = lst; }
+                            if (!lst.Contains(cShort)) lst.Add(cShort);
+                        }
+                    }
+                    if (diet.LivePlant != null)
+                    {
+                        double meta = ComputeCritterMetabolismMult(cs.IsAquatic, c.TameHappy, c.AquaticGroomed);
+                        var resolvedSpec = ResolveLivePlantSpec(catalog, diet.LivePlant);
+                        var matched = (mod.Plants ?? new List<ModulePlantItem>()).Where(p =>
+                        {
+                            if (p.Count <= 0 || !catalog.Plants.TryGetValue(p.PlantId ?? "", out var ps)) return false;
+                            if (resolvedSpec != null && ps.Id == resolvedSpec.Id) return true;
+                            string pClean = ps.Name.Split('(')[0].Trim();
+                            return (!string.IsNullOrEmpty(diet.LivePlant.PlantName) && (ps.Name.Contains(diet.LivePlant.PlantName) || diet.LivePlant.PlantName.Contains(pClean)))
+                                || (!string.IsNullOrEmpty(diet.LivePlant.EnPlantName) && ps.EnName.IndexOf(diet.LivePlant.EnPlantName, StringComparison.OrdinalIgnoreCase) >= 0);
+                        }).ToList();
+                        double installed = matched.Sum(p => p.Count);
+                        bool wildMode = matched.Count > 0 && matched.All(p => p.Wild);
+                        double perCritter = wildMode ? diet.LivePlant.WildPerCritter : diet.LivePlant.DomesticPerCritter;
+                        int req = (int)Math.Ceiling(perCritter * c.Count * meta - 1e-6);
+                        liveGrazingLoops.Add(new LiveGrazingLoopRow
+                        {
+                            CritterId = cs.Id,
+                            CritterName = cShort,
+                            CritterCount = c.Count,
+                            PlantId = matched.FirstOrDefault()?.PlantId ?? resolvedSpec?.Id,
+                            PlantName = diet.LivePlant.PlantName,
+                            RequiredPlants = req,
+                            InstalledPlants = installed,
+                            WildMode = wildMode,
+                            Satisfied = installed + 1e-6 >= req
+                        });
+                    }
+                }
+            }
+
             var allRows = allMatIds
                 .Select(matId =>
                 {
                     double prod = prodMap.TryGetValue(matId, out var p) ? p : 0;
                     double cons = consMap.TryGetValue(matId, out var c) ? c : 0;
+                    double internalUsed = Math.Min(prod, cons);
+                    string loopKind = null;
+                    string loopNote = null;
+                    if (internalUsed > 0.001)
+                    {
+                        if (plantOutMats.TryGetValue(matId, out var pOuts) && critterInMats.TryGetValue(matId, out var cIns))
+                        {
+                            loopKind = "eat_harvest";
+                            loopNote = $"吃产出 · {string.Join("/", cIns)} ← {string.Join("/", pOuts)}";
+                        }
+                        else if (critterOutMats.TryGetValue(matId, out var cOuts) && plantInMats.TryGetValue(matId, out var pIns))
+                        {
+                            loopKind = "fertilize_plant";
+                            loopNote = $"排泄供植 · {string.Join("/", pIns)} ← {string.Join("/", cOuts)}";
+                        }
+                        else
+                        {
+                            loopKind = "industrial";
+                        }
+                    }
                     return new WorkbenchFlowRow
                     {
                         MaterialId = matId,
                         Produced = prod,
                         Consumed = cons,
                         Net = prod - cons,
-                        InternalUsed = Math.Min(prod, cons)
+                        InternalUsed = internalUsed,
+                        LoopKind = loopKind,
+                        LoopNote = loopNote
                     };
                 })
                 .OrderByDescending(r => Math.Abs(r.Net))
@@ -1059,6 +1300,7 @@ namespace OniModulePlannerMod.Engine
                 NetInputs = netInputs,
                 NetOutputs = netOutputs,
                 InternalFlows = internalFlows,
+                LiveGrazingLoops = liveGrazingLoops,
                 AllRows = allRows,
                 BuildingDetails = buildingDetails,
                 PowerProducedW = powerProducedW,

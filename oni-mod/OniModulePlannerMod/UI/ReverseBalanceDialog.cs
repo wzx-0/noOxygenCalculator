@@ -25,6 +25,7 @@ namespace OniModulePlannerMod.UI
             double targetAmountPerCycle = initialAmountPerCycle > 0 ? initialAmountPerCycle : 1200.0;
             int maxDepth = 2;
             bool roundUp = true;
+            string expandMode = "primary_only"; // primary_only | all
             var producerOverrides = new Dictionary<string, string>();
             ReverseBalanceResult lastResult = null;
 
@@ -33,6 +34,7 @@ namespace OniModulePlannerMod.UI
             GameObject amtFieldGo = null;
             GameObject depthBtnGo = null;
             GameObject roundBtnGo = null;
+            GameObject expandModeBtnGo = null;
             GameObject previewContainer = null;
             bool suppressAmtEvent = false;
 
@@ -97,6 +99,11 @@ namespace OniModulePlannerMod.UI
                     var t = roundBtnGo.GetComponentInChildren<LocText>();
                     if (t != null) t.SetText(roundUp ? "向上取整" : "精确小数");
                 }
+                if (expandModeBtnGo != null)
+                {
+                    var t = expandModeBtnGo.GetComponentInChildren<LocText>();
+                    if (t != null) t.SetText(expandMode == "primary_only" ? "展开:仅主链内部" : "展开:全原料展开");
+                }
 
                 if (previewContainer == null) return;
                 for (int i = previewContainer.transform.childCount - 1; i >= 0; i--)
@@ -107,7 +114,7 @@ namespace OniModulePlannerMod.UI
                     UnityEngine.Object.Destroy(child);
                 }
 
-                lastResult = ReverseBalancer.Solve(catalog, targetMatId, targetAmountPerCycle, enabledDlcs, maxDepth, roundUp, producerOverrides);
+                lastResult = ReverseBalancer.Solve(catalog, targetMatId, targetAmountPerCycle, enabledDlcs, maxDepth, roundUp, producerOverrides, expandMode);
 
                 if (lastResult.Steps.Count == 0 || lastResult.AggregatedUnits.Count == 0)
                 {
@@ -166,7 +173,7 @@ namespace OniModulePlannerMod.UI
                         string reason = st.StoppedReason == "cycle_guard" ? "闭环保护·改外部补料"
                             : st.StoppedReason == "max_depth" ? "达最大深度·外部供给"
                             : st.StoppedReason == "no_producer" ? "无上游配方·外部供给"
-                            : "外部原料直接供给";
+                            : "外部原料供给";
                         desc = $"{indent}<color=#94A3B8>L{st.Depth + 1}</color> <b>{matNm}</b> ({reqStr}) ← <color=#FACC15>{reason}</color>";
                     }
 
@@ -178,12 +185,25 @@ namespace OniModulePlannerMod.UI
                         FlexSize = Vector2.right
                     });
 
-                    if (st.Candidates != null && st.Candidates.Count > 0 && st.StoppedReason != "cycle_guard" && st.StoppedReason != "max_depth")
+                    if (st.Candidates != null && st.Candidates.Count > 0 && st.StoppedReason != "cycle_guard")
                     {
                         var capSt = st;
+                        if (capSt.Depth > 0 && capSt.SelectedProducer != null)
+                        {
+                            stepRow.AddChild(new PButton("ToExtBtn")
+                            {
+                                Text = "切外部",
+                                Margin = new RectOffset(5, 5, 2, 2),
+                                OnClick = _ =>
+                                {
+                                    producerOverrides[capSt.MaterialId] = "__external__";
+                                    RebuildPreview();
+                                }
+                            }.SetKleiPinkStyle());
+                        }
                         stepRow.AddChild(new PButton("SwapRoute")
                         {
-                            Text = "换路线 ▼",
+                            Text = capSt.SelectedProducer == null ? "改内部 ▼" : "换路线 ▼",
                             Margin = new RectOffset(6, 6, 2, 2),
                             OnClick = _ =>
                             {
@@ -399,6 +419,21 @@ namespace OniModulePlannerMod.UI
             }.SetKleiBlueStyle();
             roundBtn.OnRealize += go => roundBtnGo = go;
             ctrlRow.AddChild(roundBtn);
+
+            var expandBtn = new PButton("ExpandModeBtn")
+            {
+                Text = "展开:仅主链内部",
+                ToolTip = "仅主链内部：每步仅自动展开第1项主原料，其余辅助原料默认外部供给（可逐项点击「改内部 ▼」）",
+                Margin = new RectOffset(6, 6, 4, 4),
+                OnClick = _ =>
+                {
+                    expandMode = expandMode == "primary_only" ? "all" : "primary_only";
+                    producerOverrides.Clear();
+                    RebuildPreview();
+                }
+            }.SetKleiBlueStyle();
+            expandBtn.OnRealize += go => expandModeBtnGo = go;
+            ctrlRow.AddChild(expandBtn);
 
             ctrlRow.AddChild(new PButton("ResetRouteBtn")
             {

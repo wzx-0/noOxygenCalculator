@@ -15,6 +15,8 @@ namespace OniModulePlannerMod.UI
         private void RenderRanchingTab(CatalogRepository catalog, PlannerExchangeDocument doc, List<string> dlcs, string timeUnit)
         {
             var store = ModEntry.Store;
+            if (doc.PlannerRanches == null) doc.PlannerRanches = new List<RanchEntry>();
+            if (doc.PlannerPlants == null) doc.PlannerPlants = new List<PlantEntry>();
             if (doc.Ranches == null) doc.Ranches = new List<RanchEntry>();
             if (doc.Plants == null) doc.Plants = new List<PlantEntry>();
 
@@ -32,18 +34,13 @@ namespace OniModulePlannerMod.UI
                 _ranchMode = "reverse";
                 RefreshAll(resetScroll: true);
             }));
-            mr.AddChild(MakeTinyBtn("IncLoopBtn", doc.IncludeRanchesInLoop ? "<color=#4ADE80>动物入总账:开</color>" : "动物入总账:关", () =>
+            mr.AddChild(new PLabel("IsoHint")
             {
-                doc.IncludeRanchesInLoop = !doc.IncludeRanchesInLoop;
-                store.Save();
-                RefreshAll();
-            }));
-            mr.AddChild(MakeTinyBtn("IncPltLoopBtn", doc.IncludePlantsInLoop ? "<color=#4ADE80>植物入总账:开</color>" : "植物入总账:关", () =>
-            {
-                doc.IncludePlantsInLoop = !doc.IncludePlantsInLoop;
-                store.Save();
-                RefreshAll();
-            }));
+                Text = "<color=#38BDF8>独立设计区 (删改不影响总账)</color>",
+                TextAlignment = TextAnchor.MiddleLeft,
+                TextStyle = PUITuning.Fonts.TextLightStyle,
+                FlexSize = Vector2.right
+            });
             bar.AddChild(mr);
 
             if (_ranchMode == "reverse")
@@ -74,7 +71,7 @@ namespace OniModulePlannerMod.UI
                     var picked = presets.FirstOrDefault(p => p.Id == ch.Value);
                     if (picked == null) return;
                     long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                    doc.Ranches = picked.Ranches.Select((x, i) => new RanchEntry
+                    doc.PlannerRanches = picked.Ranches.Select((x, i) => new RanchEntry
                     {
                         InstanceId = $"r-mix-{ts}-{i}",
                         CritterId = x.CritterId,
@@ -86,7 +83,7 @@ namespace OniModulePlannerMod.UI
                         EggMode = x.EggMode ?? "hatch_meat",
                         SeaquineMilkMode = x.SeaquineMilkMode
                     }).ToList();
-                    doc.Plants = picked.Plants.Select((x, i) => new PlantEntry
+                    doc.PlannerPlants = picked.Plants.Select((x, i) => new PlantEntry
                     {
                         InstanceId = $"p-mix-{ts}-{i}",
                         PlantId = x.PlantId,
@@ -94,13 +91,13 @@ namespace OniModulePlannerMod.UI
                         Wild = x.Wild
                     }).ToList();
                     store.Save();
-                    SetStatus($"已加载混养速配「{picked.Label}」。");
+                    SetStatus($"已加载混养速配「{picked.Label}」至独立种养设计区（不影响基地总账）。");
                     RefreshAll(resetScroll: true);
                 });
             }));
             r1.AddChild(MakeTinyBtn("PushToWbBtn", "推至工作台 ▼", () =>
             {
-                if (doc.Ranches.Count == 0 && doc.Plants.Count == 0)
+                if (doc.PlannerRanches.Count == 0 && doc.PlannerPlants.Count == 0)
                 {
                     SetStatus("请先添加小动物或植物再推送到工作台。");
                     return;
@@ -115,35 +112,69 @@ namespace OniModulePlannerMod.UI
                     PushRanchingToWorkbench(catalog, doc, createNew: ch.Value == "new");
                 });
             }));
+            r1.AddChild(MakeTinyBtn("SyncToLedgerBtn", "合并入总账", () =>
+            {
+                if (doc.PlannerRanches.Count == 0 && doc.PlannerPlants.Count == 0)
+                {
+                    SetStatus("当前设计区为空，无动植物可合并到总账。");
+                    return;
+                }
+                var (rAdd, rUpd) = store.MergeRanches(doc.Ranches, doc.PlannerRanches, replaceExisting: false);
+                var (pAdd, pUpd) = store.MergePlants(doc.Plants, doc.PlannerPlants, replaceExisting: false);
+                if (rAdd + rUpd > 0) doc.IncludeRanchesInLoop = true;
+                if (pAdd + pUpd > 0) doc.IncludePlantsInLoop = true;
+                store.Save();
+                SetStatus($"已去重合并至总账：动物 +{rAdd}/更新{rUpd}，植物 +{pAdd}/更新{pUpd}（老数据已保留）。");
+                RefreshAll();
+            }));
             r1.AddChild(MakeTinyBtn("ScanRanchBtn", "扫描存档", () =>
             {
                 int? wid = store.ActiveMap?.WorldId;
-                var scannedCrt = SaveGameBridge.ScanColonyCritters(catalog, wid);
-                var scannedPlt = SaveGameBridge.ScanColonyPlants(catalog, wid);
-                if (scannedCrt.Count == 0 && scannedPlt.Count == 0)
+                string scope = store.ActiveMap?.WorldId != null ? $"当前星球「{ShortLabel(store.ActiveMap.Name, 10)}」" : "当前存档全部星球";
+                var snap = SaveGameBridge.ScanSaveSnapshot(catalog, dlcs, wid);
+                if (snap.Ranches.Count == 0 && snap.Plants.Count == 0)
                 {
                     SetStatus("当前存档未检测到可识别的小动物或农作物。");
                     return;
                 }
-                doc.Ranches = scannedCrt;
-                doc.Plants = scannedPlt;
-                store.Save();
-                SetStatus($"已从当前存档同步 {scannedCrt.Count} 类小动物与 {scannedPlt.Count} 类农作物至种养专页。");
-                RefreshAll(resetScroll: true);
+                SaveImportDialog.Show(
+                    gameObject,
+                    "导入存档动植物至独立种养设计区",
+                    scope,
+                    catalog,
+                    dlcs,
+                    snap,
+                    showDupes: false,
+                    showBuildings: false,
+                    showRanches: true,
+                    showPlants: true,
+                    showGeysers: false,
+                    existingBuildings: null,
+                    existingRanches: doc.PlannerRanches,
+                    existingPlants: doc.PlannerPlants,
+                    existingGeysers: null,
+                    onConfirm: sel =>
+                    {
+                        var (rAdd, rUpd) = store.MergeRanches(doc.PlannerRanches, sel.Ranches, replaceExisting: sel.ReplaceCheckedCategories && sel.Ranches.Count > 0);
+                        var (pAdd, pUpd) = store.MergePlants(doc.PlannerPlants, sel.Plants, replaceExisting: sel.ReplaceCheckedCategories && sel.Plants.Count > 0);
+                        store.Save();
+                        SetStatus($"已导入种养设计区：动物 +{rAdd}/更新{rUpd}，植物 +{pAdd}/更新{pUpd}（总账数据不受影响）。");
+                        RefreshAll(resetScroll: true);
+                    });
             }));
-            r1.AddChild(MakeTinyBtn("ClrRanchBtn", "清空", () =>
+            r1.AddChild(MakeTinyBtn("ClrRanchBtn", "清空设计区", () =>
             {
-                doc.Ranches.Clear();
-                doc.Plants.Clear();
+                doc.PlannerRanches.Clear();
+                doc.PlannerPlants.Clear();
                 store.Save();
-                SetStatus("已清空种养专页条目。");
+                SetStatus("已清空独立种养设计区（基地总账数据未受影响）。");
                 RefreshAll();
             }, true));
             bar.AddChild(r1);
             bar.AddTo(_leftContainer);
 
-            // Colony Ranches
-            AddSectionHeader(_leftContainer, $"牧场小动物 ({doc.Ranches.Count})", "+ 添加牧场", () =>
+            // Planner Ranches
+            AddSectionHeader(_leftContainer, $"牧场小动物 ({doc.PlannerRanches.Count})", "+ 添加牧场", () =>
             {
                 var opts = BuildCritterPickerOptions(catalog, dlcs);
                 EntityPickerDialog.Show(gameObject, "添加牧场小动物", opts, opt =>
@@ -151,7 +182,7 @@ namespace OniModulePlannerMod.UI
                     if (catalog.Critters.TryGetValue(opt.Id, out var spec))
                     {
                         int maxStable = spec.TilesPerCritter > 0 ? Math.Max(1, (int)Math.Floor(96.0 / spec.TilesPerCritter)) : 8;
-                        doc.Ranches.Add(new RanchEntry
+                        doc.PlannerRanches.Add(new RanchEntry
                         {
                             InstanceId = $"rn-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
                             CritterId = spec.Id,
@@ -169,20 +200,20 @@ namespace OniModulePlannerMod.UI
                 }, "+ 添加", BuildCritterHabitatFilters(), BuildCritterExtraFilters(), "特性");
             });
 
-            foreach (var ranch in doc.Ranches.ToList())
+            foreach (var ranch in doc.PlannerRanches.ToList())
             {
                 var cap = ranch;
-                AddRanchEntryCard(_leftContainer, catalog, doc, dlcs, cap, () => { doc.Ranches.Remove(cap); store.Save(); RefreshAll(); });
+                AddRanchEntryCard(_leftContainer, catalog, doc, dlcs, cap, () => { doc.PlannerRanches.Remove(cap); store.Save(); RefreshAll(); });
             }
 
-            // Colony Plants
-            AddSectionHeader(_leftContainer, $"农场植物 ({doc.Plants.Count})", "+ 添加作物", () =>
+            // Planner Plants
+            AddSectionHeader(_leftContainer, $"农场植物 ({doc.PlannerPlants.Count})", "+ 添加作物", () =>
             {
                 var opts = BuildPlantPickerOptions(catalog, dlcs);
                 EntityPickerDialog.Show(gameObject, "添加农场植物", opts, opt =>
                 {
                     catalog.Plants.TryGetValue(opt.Id, out var spec);
-                    doc.Plants.Add(new PlantEntry
+                    doc.PlannerPlants.Add(new PlantEntry
                     {
                         InstanceId = $"pl-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
                         PlantId = opt.Id,
@@ -196,8 +227,8 @@ namespace OniModulePlannerMod.UI
                 }, "+ 添加", BuildPlantModeFilters(), BuildPlantExtraFilters(), "特性");
             });
 
-            foreach (var plt in doc.Plants.ToList())
-                AddPlantEntryCard(_leftContainer, catalog, doc, dlcs, plt, () => { doc.Plants.Remove(plt); store.Save(); RefreshAll(); });
+            foreach (var plt in doc.PlannerPlants.ToList())
+                AddPlantEntryCard(_leftContainer, catalog, doc, dlcs, plt, () => { doc.PlannerPlants.Remove(plt); store.Save(); RefreshAll(); });
 
             // Right Panel: Full Co-Cultivation Summary + Food Processing + Shared Loops + Missing Supplies
             RenderRanchingRightPanel(catalog, doc, dlcs, timeUnit);
@@ -288,10 +319,10 @@ namespace OniModulePlannerMod.UI
                 kpiCard.AddChild(PlannerUiKit.MakeLeftLabel("L7", $"<color=#94A3B8>提示：{plan.Note}</color>"));
 
             var actRow = CreateHRow("RevAct");
-            actRow.AddChild(MakeSmallBtn("ApplyRevRanch", "+ 一键加入牧场列表", () =>
+            actRow.AddChild(MakeSmallBtn("ApplyRevRanch", "+ 一键加入牧场设计区", () =>
             {
                 catalog.Critters.TryGetValue(plan.CritterId, out var cSpec);
-                doc.Ranches.Insert(0, new RanchEntry
+                doc.PlannerRanches.Insert(0, new RanchEntry
                 {
                     InstanceId = $"rn-rev-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
                     CritterId = plan.CritterId,
@@ -304,7 +335,7 @@ namespace OniModulePlannerMod.UI
                 });
                 store.Save();
                 _ranchMode = "forward";
-                SetStatus($"已将反推方案「{plan.CritterName} ×{plan.CritterCount} 只」加入牧场列表。");
+                SetStatus($"已将反推方案「{plan.CritterName} ×{plan.CritterCount} 只」加入种养设计区。");
                 RefreshAll(resetScroll: true);
             }));
             kpiCard.AddChild(actRow);
@@ -328,35 +359,46 @@ namespace OniModulePlannerMod.UI
         private void RenderRanchingRightPanel(CatalogRepository catalog, PlannerExchangeDocument doc, List<string> dlcs, string timeUnit)
         {
             var store = ModEntry.Store;
-            var (analysis, food) = ColonyBalanceCalculator.ComputeRanchingAndFarming(catalog, doc.Ranches, doc.Plants, dlcs);
+            var (analysis, food) = ColonyBalanceCalculator.ComputeRanchingAndFarming(catalog, doc.PlannerRanches, doc.PlannerPlants, dlcs);
             var cs = analysis.CritterSummary;
 
-            double domPlants = doc.Plants.Where(p => !p.Wild && (!catalog.Plants.TryGetValue(p.PlantId, out var sp) || !sp.WildOnly)).Sum(p => p.Count);
-            double wildPlants = doc.Plants.Sum(p => p.Count) - domPlants;
+            double domPlants = doc.PlannerPlants.Where(p => !p.Wild && (!catalog.Plants.TryGetValue(p.PlantId, out var sp) || !sp.WildOnly)).Sum(p => p.Count);
+            double wildPlants = doc.PlannerPlants.Sum(p => p.Count) - domPlants;
 
-            // Live plant grazing calculations (matching web RanchingModule.tsx)
+            // Live plant grazing calculations (matching web RanchingModule.tsx; avoid double-counting already planted)
             var livePlantLines = new List<string>();
             var liveFertCons = new Dictionary<string, double>();
-            foreach (var r in doc.Ranches)
+            foreach (var r in doc.PlannerRanches)
             {
                 if (r.Count <= 0 || !catalog.Critters.TryGetValue(r.CritterId, out var c) || !dlcs.Contains(c.Dlc)) continue;
                 var diet = c.Diets.FirstOrDefault(d => d.Id == r.DietId) ?? c.Diets.FirstOrDefault();
                 if (diet?.LivePlant == null) continue;
                 double mult = c.IsAquatic ? (r.TameHappy && r.AquaticGroomed ? 1.0 : r.TameHappy ? 0.65 : 0.25) : (r.TameHappy ? 1.0 : 0.25);
                 bool isWild = (r.PlantMode ?? "domestic") == "wild";
-                double needed = Math.Ceiling((isWild ? diet.LivePlant.WildPerCritter : diet.LivePlant.DomesticPerCritter) * r.Count * mult);
+                double needed = Math.Ceiling((isWild ? diet.LivePlant.WildPerCritter : diet.LivePlant.DomesticPerCritter) * r.Count * mult - 1e-6);
+                var lpSpec = WorkbenchCalculator.ResolveLivePlantSpec(catalog, diet.LivePlant);
+                double installed = lpSpec != null ? doc.PlannerPlants.Where(p => p.PlantId == lpSpec.Id && p.Count > 0).Sum(p => p.Count) : 0;
+                double shortfall = Math.Max(0, needed - installed);
                 string fertStr = "";
                 if (!isWild && diet.LivePlant.PlantFertilizer != null)
                 {
-                    double fTot = diet.LivePlant.PlantFertilizer.AmountPerCycle * needed;
-                    string fid = diet.LivePlant.PlantFertilizer.MaterialId;
-                    liveFertCons[fid] = liveFertCons.TryGetValue(fid, out var cur) ? cur + fTot : fTot;
-                    fertStr = $" · 需施肥 {catalog.GetMaterialName(fid)} {RateFormatter.FormatRate(catalog, fTot, fid, timeUnit)}";
+                    if (shortfall > 0)
+                    {
+                        double fTot = diet.LivePlant.PlantFertilizer.AmountPerCycle * shortfall;
+                        string fid = diet.LivePlant.PlantFertilizer.MaterialId;
+                        liveFertCons[fid] = liveFertCons.TryGetValue(fid, out var cur) ? cur + fTot : fTot;
+                        fertStr = $" · 未配部分需施肥 {catalog.GetMaterialName(fid)} {RateFormatter.FormatRate(catalog, fTot, fid, timeUnit)}";
+                    }
+                    else
+                    {
+                        fertStr = " · 肥料已计入种植清单";
+                    }
                 }
-                livePlantLines.Add($"• {c.Name} → 啃食 {(isWild ? "野生" : "培育")} <b>{diet.LivePlant.PlantName} ×{needed:0} 株</b>{fertStr}");
+                string instStr = installed > 0 ? $"（已配 {installed:0.#} 株）" : "（未加入种植清单）";
+                livePlantLines.Add($"• <color=#FB923C>[啃成熟度]</color> {c.Name} → 啃食 {(isWild ? "野生" : "培育")} <b>{diet.LivePlant.PlantName} ×{needed:0} 株</b>{instStr}{fertStr}");
             }
 
-            // Hero KPI Row (fixes :0.1 -> :0.0 and makes key stats stand out!)
+            // Hero KPI Row
             PlannerUiKit.AddKpiRow(_rightContainer, "RanchKpi", new[]
             {
                 new KpiTileData
@@ -388,28 +430,34 @@ namespace OniModulePlannerMod.UI
             AddFoodProcessingCard(_rightContainer, catalog, dlcs, availMats, _ranchFoodRecipeId, (plantId, count, wild) =>
             {
                 if (!catalog.Plants.TryGetValue(plantId, out var pSpec)) return;
-                var ex = doc.Plants.FirstOrDefault(p => p.PlantId == plantId && p.Wild == wild);
+                var ex = doc.PlannerPlants.FirstOrDefault(p => p.PlantId == plantId && p.Wild == wild);
                 if (ex != null) ex.Count += count;
-                else doc.Plants.Add(new PlantEntry { InstanceId = $"p-food-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", PlantId = plantId, Count = count, Wild = wild });
+                else doc.PlannerPlants.Add(new PlantEntry { InstanceId = $"p-food-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", PlantId = plantId, Count = count, Wild = wild });
                 store.Save();
                 SetStatus($"已为料理配料补种「{pSpec.Name}」×{count} 株。");
                 RefreshAll();
             });
 
-            // Internal Shared Loops + Missing Plant Supplies
-            if (analysis.InternalFlows.Count > 0)
+            // Internal Shared Loops + Live Grazing Loops ([吃产出] vs [啃成熟度])
+            int totalBioLoops = analysis.InternalFlows.Count + (analysis.LiveGrazingLoops?.Count ?? 0);
+            if (totalBioLoops > 0)
             {
                 var loopCard = CreateCard("RanchLoops");
-                loopCard.AddChild(PlannerUiKit.MakeLeftLabel("T", $"<b><color=#38BDF8>动植物内部互供闭环 ({analysis.InternalFlows.Count})</color></b>"));
+                loopCard.AddChild(PlannerUiKit.MakeLeftLabel("T", $"<b><color=#38BDF8>动植物内部互供闭环 ({totalBioLoops})</color></b>"));
                 foreach (var fl in analysis.InternalFlows)
                 {
                     var capFl = fl;
                     var row = CreateHRow($"Loop_{capFl.MaterialId}");
+                    string kindBadge = capFl.LoopKind == "eat_harvest"
+                        ? "<color=#FACC15><b>[吃产出]</b></color>"
+                        : capFl.LoopKind == "fertilize_plant"
+                            ? "<color=#4ADE80><b>[排泄供植]</b></color>"
+                            : "<color=#38BDF8>[互供]</color>";
                     string netTag = capFl.Net < -0.01
                         ? $"<color=#F87171>缺口 {RateFormatter.FormatRate(catalog, Math.Abs(capFl.Net), capFl.MaterialId, timeUnit)}</color>"
                         : $"<color=#4ADE80>富余 +{RateFormatter.FormatRate(catalog, capFl.Net, capFl.MaterialId, timeUnit)}</color>";
                     row.AddChild(PlannerUiKit.MakeLeftLabel("L",
-                        $"<color=#38BDF8>[互供]</color> {catalog.GetMaterialName(capFl.MaterialId)}：{RateFormatter.FormatRate(catalog, capFl.InternalUsed, capFl.MaterialId, timeUnit)} · {netTag}"));
+                        $"{kindBadge} {catalog.GetMaterialName(capFl.MaterialId)}：{RateFormatter.FormatRate(catalog, capFl.InternalUsed, capFl.MaterialId, timeUnit)} · {netTag}"));
                     if (capFl.Net < -0.01)
                     {
                         var supplier = catalog.GetActivePlants(dlcs).FirstOrDefault(p => p.Outputs != null && p.Outputs.Any(o => o.MaterialId == capFl.MaterialId && o.AmountPerCycle > 0));
@@ -419,15 +467,46 @@ namespace OniModulePlannerMod.UI
                             int addN = (int)Math.Ceiling(Math.Abs(capFl.Net) / perP);
                             row.AddChild(MakeTinyBtn("FixLoopPlt", $"+补{addN}株{PlannerUiKit.CleanCnName(supplier.Name, 5)}", () =>
                             {
-                                var ex = doc.Plants.FirstOrDefault(p => p.PlantId == supplier.Id);
+                                var ex = doc.PlannerPlants.FirstOrDefault(p => p.PlantId == supplier.Id);
                                 if (ex != null) ex.Count += addN;
-                                else doc.Plants.Add(new PlantEntry { InstanceId = $"p-fix-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", PlantId = supplier.Id, Count = addN, Wild = supplier.WildOnly });
+                                else doc.PlannerPlants.Add(new PlantEntry { InstanceId = $"p-fix-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", PlantId = supplier.Id, Count = addN, Wild = supplier.WildOnly });
                                 store.Save();
                                 RefreshAll();
                             }));
                         }
                     }
                     loopCard.AddChild(row);
+                }
+                if (analysis.LiveGrazingLoops != null)
+                {
+                    foreach (var lg in analysis.LiveGrazingLoops)
+                    {
+                        var capLg = lg;
+                        string stCol = capLg.Satisfied ? "#4ADE80" : "#F87171";
+                        double missN = Math.Max(0, capLg.RequiredPlants - capLg.InstalledPlants);
+                        string stTxt = capLg.Satisfied
+                            ? $"充足 ({capLg.InstalledPlants:0.#}/{capLg.RequiredPlants:0.#} 株)"
+                            : $"缺 {missN:0.#} 株 (已配 {capLg.InstalledPlants:0.#}/需 {capLg.RequiredPlants:0.#})";
+                        var gRow = CreateHRow($"Graz_{capLg.CritterId}_{capLg.PlantId ?? capLg.PlantName}");
+                        gRow.AddChild(PlannerUiKit.MakeLeftLabel("L",
+                            $"<color=#FB923C><b>[啃成熟度]</b></color> {PlannerUiKit.CleanCnName(capLg.CritterName, 8)}×{capLg.CritterCount:0.#} → 活体啃食「{capLg.PlantName}」 · <color={stCol}>{stTxt}</color>"));
+                        if (!capLg.Satisfied && !string.IsNullOrEmpty(capLg.PlantId) && catalog.Plants.TryGetValue(capLg.PlantId, out var lpSpec))
+                        {
+                            int addN = (int)Math.Ceiling(missN - 1e-6);
+                            if (addN > 0)
+                            {
+                                gRow.AddChild(MakeTinyBtn("FixGrazPlt", $"+补{addN}株{PlannerUiKit.CleanCnName(lpSpec.Name, 5)}", () =>
+                                {
+                                    var ex = doc.PlannerPlants.FirstOrDefault(p => p.PlantId == lpSpec.Id);
+                                    if (ex != null) ex.Count += addN;
+                                    else doc.PlannerPlants.Add(new PlantEntry { InstanceId = $"p-graz-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", PlantId = lpSpec.Id, Count = addN, Wild = lpSpec.WildOnly || capLg.WildMode });
+                                    store.Save();
+                                    RefreshAll();
+                                }));
+                            }
+                        }
+                        loopCard.AddChild(gRow);
+                    }
                 }
                 loopCard.AddTo(_rightContainer);
             }
@@ -453,7 +532,7 @@ namespace OniModulePlannerMod.UI
         {
             var store = ModEntry.Store;
             long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            var critters = doc.Ranches.Where(r => r.Count > 0 && catalog.Critters.ContainsKey(r.CritterId)).Select((r, idx) => new ModuleCritterItem
+            var critters = doc.PlannerRanches.Where(r => r.Count > 0 && catalog.Critters.ContainsKey(r.CritterId)).Select((r, idx) => new ModuleCritterItem
             {
                 Uid = $"uc-ranch-{ts}-{idx}",
                 CritterId = r.CritterId,
@@ -468,7 +547,7 @@ namespace OniModulePlannerMod.UI
                 ProcessingOptions = r.ProcessingOptions != null ? new Dictionary<string, string>(r.ProcessingOptions) : null
             }).ToList();
 
-            var plants = doc.Plants.Where(p => p.Count > 0 && catalog.Plants.ContainsKey(p.PlantId)).Select((p, idx) => new ModulePlantItem
+            var plants = doc.PlannerPlants.Where(p => p.Count > 0 && catalog.Plants.ContainsKey(p.PlantId)).Select((p, idx) => new ModulePlantItem
             {
                 Uid = $"up-ranch-{ts}-{idx}",
                 PlantId = p.PlantId,
@@ -666,38 +745,76 @@ namespace OniModulePlannerMod.UI
             }
             if (hasR3) card.AddChild(r3);
 
-            // Row 4: Smart matching plant auto-pairing for Ranching Tab
-            if (spec != null && diet?.Input != null && diet.Input.AmountPerCycle > 0)
+            // Row 4: Smart matching plant auto-pairing for Ranching Tab (both harvest-feed AND live-plant grazing!)
+            if (spec != null && diet != null)
             {
                 double meta = spec.IsAquatic ? (cap.TameHappy && cap.AquaticGroomed ? 1.0 : cap.TameHappy ? 0.65 : 0.25) : (cap.TameHappy ? 1.0 : 0.25);
-                double need = diet.Input.AmountPerCycle * cap.Count * meta;
-                var pltCand = catalog.GetActivePlants(dlcs).FirstOrDefault(p => p.Outputs != null && p.Outputs.Any(o => o.MaterialId == diet.Input.MaterialId && o.AmountPerCycle > 0));
-                if (pltCand != null)
+                PlantSpec pltCand = null;
+                int domN = 0;
+                int wildN = 0;
+                bool isLiveGrazing = false;
+
+                if (diet.Input != null && diet.Input.AmountPerCycle > 0)
                 {
-                    double perP = pltCand.Outputs.First(o => o.MaterialId == diet.Input.MaterialId).AmountPerCycle;
-                    int domN = pltCand.WildOnly ? 0 : (int)Math.Ceiling(need / perP - 1e-6);
-                    int wildN = (int)Math.Ceiling(need / (pltCand.WildOnly ? perP : perP * 0.25) - 1e-6);
+                    double need = diet.Input.AmountPerCycle * cap.Count * meta;
+                    pltCand = catalog.GetActivePlants(dlcs).FirstOrDefault(p => p.Outputs != null && p.Outputs.Any(o => o.MaterialId == diet.Input.MaterialId && o.AmountPerCycle > 0));
+                    if (pltCand != null)
+                    {
+                        double perP = pltCand.Outputs.First(o => o.MaterialId == diet.Input.MaterialId).AmountPerCycle;
+                        domN = pltCand.WildOnly ? 0 : (int)Math.Ceiling(need / perP - 1e-6);
+                        wildN = (int)Math.Ceiling(need / (pltCand.WildOnly ? perP : perP * 0.25) - 1e-6);
+                    }
+                }
+                if (pltCand == null && diet.LivePlant != null)
+                {
+                    pltCand = WorkbenchCalculator.ResolveLivePlantSpec(catalog, diet.LivePlant);
+                    if (pltCand != null)
+                    {
+                        isLiveGrazing = true;
+                        domN = pltCand.WildOnly ? 0 : (int)Math.Ceiling(diet.LivePlant.DomesticPerCritter * cap.Count * meta - 1e-6);
+                        wildN = (int)Math.Ceiling(diet.LivePlant.WildPerCritter * cap.Count * meta - 1e-6);
+                    }
+                }
+
+                if (pltCand != null && (domN > 0 || wildN > 0))
+                {
+                    var capPlt = pltCand;
+                    bool canPot = WorkbenchCalculator.CanPlantUseFlowerPot(catalog, capPlt);
                     var r4 = CreateHRow("R4_PairPlt");
-                    r4.AddChild(new PLabel("RnR4Lbl") { Text = "<color=#94A3B8>配套:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
-                    string pShort = PlannerUiKit.CleanCnName(pltCand.Name, 6);
+                    r4.AddChild(new PLabel("RnR4Lbl") { Text = isLiveGrazing ? "<color=#FB923C>啃植:</color>" : "<color=#94A3B8>配套:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                    string pShort = PlannerUiKit.CleanCnName(capPlt.Name, 6);
                     if (domN > 0)
                     {
                         r4.AddChild(MakeTinyBtn("PairDom", $"+配培育{pShort}×{domN}", () =>
                         {
-                            var ex = doc.Plants.FirstOrDefault(p => p.PlantId == pltCand.Id);
-                            if (ex != null) { ex.Count = domN; ex.Wild = false; }
-                            else doc.Plants.Add(new PlantEntry { InstanceId = $"p-pair-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", PlantId = pltCand.Id, Count = domN, Wild = false });
+                            var ex = doc.PlannerPlants.FirstOrDefault(p => p.PlantId == capPlt.Id);
+                            if (ex != null) { ex.Count = domN; ex.Wild = false; ex.FlowerPot = false; }
+                            else doc.PlannerPlants.Add(new PlantEntry { InstanceId = $"p-pair-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", PlantId = capPlt.Id, Count = domN, Wild = false });
+                            if (isLiveGrazing) cap.PlantMode = "domestic";
                             store.Save();
                             RefreshAll();
                         }));
+                        if (canPot)
+                        {
+                            r4.AddChild(MakeTinyBtn("PairPot", $"+配花盆×{domN}", () =>
+                            {
+                                var ex = doc.PlannerPlants.FirstOrDefault(p => p.PlantId == capPlt.Id);
+                                if (ex != null) { ex.Count = domN; ex.Wild = false; ex.FlowerPot = true; }
+                                else doc.PlannerPlants.Add(new PlantEntry { InstanceId = $"p-pair-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", PlantId = capPlt.Id, Count = domN, Wild = false, FlowerPot = true });
+                                if (isLiveGrazing) cap.PlantMode = "domestic";
+                                store.Save();
+                                RefreshAll();
+                            }));
+                        }
                     }
                     if (wildN > 0)
                     {
                         r4.AddChild(MakeTinyBtn("PairWild", $"+配野生{pShort}×{wildN}", () =>
                         {
-                            var ex = doc.Plants.FirstOrDefault(p => p.PlantId == pltCand.Id);
+                            var ex = doc.PlannerPlants.FirstOrDefault(p => p.PlantId == capPlt.Id);
                             if (ex != null) { ex.Count = wildN; ex.Wild = true; ex.FlowerPot = false; ex.FarmerTouch = false; }
-                            else doc.Plants.Add(new PlantEntry { InstanceId = $"p-pair-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", PlantId = pltCand.Id, Count = wildN, Wild = true });
+                            else doc.PlannerPlants.Add(new PlantEntry { InstanceId = $"p-pair-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", PlantId = capPlt.Id, Count = wildN, Wild = true });
+                            if (isLiveGrazing) cap.PlantMode = "wild";
                             store.Save();
                             RefreshAll();
                         }));
@@ -803,19 +920,21 @@ namespace OniModulePlannerMod.UI
                 foreach (var c in catalog.GetActiveCritters(dlcs))
                 {
                     if (c.Diets == null) continue;
-                    // 1. Live grazing match
+                    // 1. Live grazing match (prefer exact PlantId, fallback to PlantName / EnPlantName)
                     var liveDiet = c.Diets.FirstOrDefault(x => x.LivePlant != null &&
-                        ((!string.IsNullOrEmpty(pltCn) && x.LivePlant.PlantName.Contains(pltCn)) ||
-                         (!string.IsNullOrEmpty(spec.EnName) && x.LivePlant.PlantName.IndexOf(spec.EnName, StringComparison.OrdinalIgnoreCase) >= 0)));
+                        (WorkbenchCalculator.ResolveLivePlantSpec(catalog, x.LivePlant)?.Id == spec.Id ||
+                         (!string.IsNullOrEmpty(pltCn) && !string.IsNullOrEmpty(x.LivePlant.PlantName) && (x.LivePlant.PlantName.Contains(pltCn) || pltCn.Contains(x.LivePlant.PlantName))) ||
+                         (!string.IsNullOrEmpty(spec.EnName) && !string.IsNullOrEmpty(x.LivePlant.EnPlantName) && x.LivePlant.EnPlantName.IndexOf(spec.EnName, StringComparison.OrdinalIgnoreCase) >= 0)));
                     if (liveDiet != null)
                     {
-                        double perC = effWild ? liveDiet.LivePlant.WildPerCritter : liveDiet.LivePlant.DomesticPerCritter;
-                        if (perC > 0)
-                        {
-                            int canFeed = (int)Math.Floor(cap.Count / perC + 1e-6);
-                            if (canFeed >= 1)
-                                matches.Add((c, liveDiet, canFeed, true));
-                        }
+                        double domPerC = liveDiet.LivePlant.DomesticPerCritter;
+                        double wildPerC = liveDiet.LivePlant.WildPerCritter;
+                        double supported = (effWild && string.IsNullOrEmpty(cap.CritterBoost))
+                            ? (wildPerC > 0 ? cap.Count / wildPerC : 0)
+                            : (domPerC > 0 ? (cap.Count * gSpd) / domPerC : 0);
+                        int canFeed = (int)Math.Floor(supported + 1e-6);
+                        if (canFeed >= 1)
+                            matches.Add((c, liveDiet, canFeed, true));
                         continue;
                     }
                     // 2. Harvest output feed match
@@ -841,9 +960,9 @@ namespace OniModulePlannerMod.UI
                 {
                     void ApplyMatchedCritter((CritterSpec Critter, CritterDietOption Diet, int CanFeed, bool IsLive) m)
                     {
-                        var ex = doc.Ranches.FirstOrDefault(x => x.CritterId == m.Critter.Id && x.DietId == m.Diet.Id);
+                        var ex = doc.PlannerRanches.FirstOrDefault(x => x.CritterId == m.Critter.Id && x.DietId == m.Diet.Id);
                         if (ex != null) ex.Count = m.CanFeed;
-                        else doc.Ranches.Add(new RanchEntry
+                        else doc.PlannerRanches.Add(new RanchEntry
                         {
                             InstanceId = $"rn-pair-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
                             CritterId = m.Critter.Id,
@@ -984,8 +1103,18 @@ namespace OniModulePlannerMod.UI
                 totalHeat += m.ExtractableHeatKdtu;
                 totalTurbine += m.PotentialTurbineW;
                 totalTunerW += m.GeotunerPowerW + m.DrillAvgPowerW;
-                if (m.OverallKgPerCycle > 0)
+                if (m.EffectiveOutputs != null && m.EffectiveOutputs.Count > 0)
+                {
+                    foreach (var eo in m.EffectiveOutputs)
+                    {
+                        if (eo.KgPerCycle > 0)
+                            outputTotals[eo.MaterialId] = outputTotals.TryGetValue(eo.MaterialId, out var c1) ? c1 + eo.KgPerCycle : eo.KgPerCycle;
+                    }
+                }
+                else if (m.OverallKgPerCycle > 0)
+                {
                     outputTotals[m.Spec.OutputMaterialId] = outputTotals.TryGetValue(m.Spec.OutputMaterialId, out var c1) ? c1 + m.OverallKgPerCycle : m.OverallKgPerCycle;
+                }
                 if (!string.IsNullOrEmpty(m.SecondaryOutputMaterialId) && m.SecondaryOutputKgPerCycle > 0)
                     outputTotals[m.SecondaryOutputMaterialId] = outputTotals.TryGetValue(m.SecondaryOutputMaterialId, out var c2) ? c2 + m.SecondaryOutputKgPerCycle : m.SecondaryOutputKgPerCycle;
             }
@@ -1032,7 +1161,8 @@ namespace OniModulePlannerMod.UI
                 string outMatName = catalog.GetMaterialName(capM.Spec.OutputMaterialId);
                 var card = CreateCard($"GeyDet_{capM.Instance.InstanceId}");
                 var hdr = CreateHRow("GH");
-                hdr.AddChild(PlannerUiKit.MakeLeftLabel("T", $"<b><color=#E2E8F0>{label} ({capM.TunedTempC:0.#}°C)</color></b>"));
+                string phaseBadge = capM.PhaseChanged ? " <color=#FB923C><b>[相变直出]</b></color>" : "";
+                hdr.AddChild(PlannerUiKit.MakeLeftLabel("T", $"<b><color=#E2E8F0>{label} ({capM.TunedTempC:0.#}°C)</color></b>{phaseBadge}"));
                 hdr.AddChild(MakeTinyBtn("DesignDown", "设计下游 →", () =>
                 {
                     _graphExploreMode = "ego";
@@ -1044,14 +1174,25 @@ namespace OniModulePlannerMod.UI
                 }));
                 card.AddChild(hdr);
 
-                card.AddChild(PlannerUiKit.MakeLeftLabel("L1", $"产出：<b>{outMatName}</b> · 全周期均速：<b><color=#86EFAC>{RateFormatter.FormatRate(catalog, capM.OverallKgPerCycle, capM.Spec.OutputMaterialId, timeUnit)}</color></b> ({capM.OverallAvgGs:0.#} g/s)"));
+                if (capM.PhaseChanged && capM.EffectiveOutputs != null && capM.EffectiveOutputs.Count > 0)
+                {
+                    string effStr = string.Join(" + ", capM.EffectiveOutputs.Select(eo =>
+                        $"{catalog.GetMaterialName(eo.MaterialId)} <b><color=#86EFAC>{RateFormatter.FormatRate(catalog, eo.KgPerCycle, eo.MaterialId, timeUnit)}</color></b>"));
+                    card.AddChild(PlannerUiKit.MakeLeftLabel("L1", $"相变直出：{effStr} ({capM.OverallAvgGs:0.#} g/s)"));
+                    if (!string.IsNullOrEmpty(capM.PhaseChangeNote))
+                        card.AddChild(PlannerUiKit.MakeLeftLabel("L1p", $"<color=#FDE68A>{capM.PhaseChangeNote}</color>"));
+                }
+                else
+                {
+                    card.AddChild(PlannerUiKit.MakeLeftLabel("L1", $"产出：<b>{outMatName}</b> · 全周期均速：<b><color=#86EFAC>{RateFormatter.FormatRate(catalog, capM.OverallKgPerCycle, capM.Spec.OutputMaterialId, timeUnit)}</color></b> ({capM.OverallAvgGs:0.#} g/s)"));
+                }
                 if (!string.IsNullOrEmpty(capM.SecondaryOutputMaterialId) && capM.SecondaryOutputKgPerCycle > 0)
                 {
                     card.AddChild(PlannerUiKit.MakeLeftLabel("L1b", $"第2段钻破：<b><color=#FACC15>+{RateFormatter.FormatRate(catalog, capM.SecondaryOutputKgPerCycle, capM.SecondaryOutputMaterialId, timeUnit)}</color></b> {catalog.GetMaterialName(capM.SecondaryOutputMaterialId)} (耗 {catalog.GetMaterialName(capM.DrillInputMaterialId)} {capM.DrillInputKgPerCycle:0.#} kg/c · -{capM.DrillAvgPowerW:0}W)"));
                 }
                 card.AddChild(PlannerUiKit.MakeLeftLabel("L2", $"活跃期均速：{capM.ActiveAvgGs:0.#} g/s · 休眠 {capM.DormantCycles:0.#} 周期 · 最小缓冲：<b><color=#FACC15>{RateFormatter.FormatMassShort(capM.DormancyBufferKg)}</color></b> (约 {capM.RecommendedReservoirs} 座{capM.ReservoirTypeLabel})"));
                 if (capM.ExtractableHeatKdtu > 0.1)
-                    card.AddChild(PlannerUiKit.MakeLeftLabel("L3", $"可提取热量：+{capM.ExtractableHeatKdtu:0.##} kDTU/s（约 {capM.PotentialTurbineW:0} W 汽轮机）"));
+                    card.AddChild(PlannerUiKit.MakeLeftLabel("L3", $"可提取热量：+{capM.ExtractableHeatKdtu:0.##} kDTU/s（约 {capM.PotentialTurbineW:0} W 汽轮机，约 {capM.PotentialTurbineW / 850.0:0.##} 台）"));
                 if (capM.GeotunerConsumptionKgPerCycle > 0)
                     card.AddChild(PlannerUiKit.MakeLeftLabel("L4", $"调谐耗材：{catalog.GetMaterialName(capM.GeotunerMaterialId)} -{capM.GeotunerConsumptionKgPerCycle:0.#} kg/c ({capM.GeotunerPowerW:0} W)"));
                 if (!string.IsNullOrEmpty(capM.DownstreamAdvice))

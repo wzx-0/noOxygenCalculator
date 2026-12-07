@@ -263,9 +263,9 @@ export const PLANT_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     medium: '氧气 / 污染氧 / CO₂',
     pressureNote: '>150 g',
     lightLux: '无要求',
-    tileOrSpace: '根节 1×1 液培砖 + 蔓生枝',
+    tileOrSpace: '根节 1×1 液培砖 + 自动蔓延最多 24 格藤蔓',
     cultivationType: 'domestic',
-    specialNote: '单根耗 90 kg/周期清水并可向两侧攀爬结多颗卵果，尖块兽主食',
+    specialNote: '单根固定耗 90 kg/周期清水并沿实体砖向外蔓延至多 24 格枝条，满蔓每 3 周期结 24 颗漫花果（8 颗/周期），恰好养 2 只尖块兽',
   },
   plant_seakomb: {
     minTempC: 10,
@@ -797,19 +797,11 @@ export const CRITTER_ENV_SPECS: Record<string, EntityEnvironmentSpec> = {
     specialNote: '吃花蜜产乙醇，死亡产肉与动物油脂',
   },
 
-  // === PREHISTORIC PLANET PACK (8) ===
+  // === PREHISTORIC PLANET PACK (7) ===
   lumb: {
     minTempC: 15,
     maxTempC: 50,
-    medium: '温暖陆生 (摇晃果树落果)',
-    tileOrSpace: '16 格/只 (96格=6只)',
-    cultivationType: 'domestic',
-    specialNote: '野生 120 周期 / 驯化满幸福 12 周期产蛋',
-  },
-  spiny_lumb: {
-    minTempC: 15,
-    maxTempC: 50,
-    medium: '温暖陆生 (吃卵果产泥炭)',
+    medium: '温暖陆生 (吃漫花果产泥炭 · 重踏落果)',
     tileOrSpace: '16 格/只 (96格=6只)',
     cultivationType: 'domestic',
     specialNote: '野生 120 周期 / 驯化满幸福 12 周期产蛋',

@@ -127,6 +127,7 @@ const PREFERRED_PRODUCER_BY_MATERIAL: Record<string, string> = {
   resin: 'bld:emulsifier_amber_resin',
   isoresin: 'bld:resin_isoresin_boiler',
   peat: 'crt:lumb:ovagro_lumb_base',
+  ovagro_fig: 'plt:plant_ovagro_vine',
   brackene: 'bld:plant_pulverizer_brackene',
   brackwax: 'bld:brackwax_boiler',
   tallow: 'crt:spigot_seal:nectar_seal',
@@ -387,6 +388,8 @@ export function solveReverseProductionChain(params: {
   enabledDlcs: DlcId[];
   producerOverrides?: Record<string, string>;
   roundUp?: boolean;
+  /** 'all' expands every non-leaf input; 'primary_only' expands only 1 primary internal input per layer and leaves others external unless overridden */
+  expandMode?: 'all' | 'primary_only';
 }): ReverseBalanceResult {
   const {
     targetMaterialId,
@@ -395,6 +398,7 @@ export function solveReverseProductionChain(params: {
     enabledDlcs,
     producerOverrides = {},
     roundUp = true,
+    expandMode = 'all',
   } = params;
 
   const index = buildProducerIndex(enabledDlcs);
@@ -407,10 +411,15 @@ export function solveReverseProductionChain(params: {
     requiredPerCycle: number,
     depth: number,
     ancestors: Set<string>,
+    defaultExternal: boolean = false,
   ) => {
     if (requiredPerCycle <= 1e-4) return;
     const candidates = index.get(materialId) || [];
     const stepId = `step-${++stepCounter}-${materialId}`;
+    const overrideKey = producerOverrides[materialId];
+    const hasExplicitProducer = Boolean(
+      overrideKey && overrideKey !== '__external__' && candidates.some((c) => c.key === overrideKey),
+    );
 
     // Cycle guard
     if (ancestors.has(materialId)) {
@@ -448,8 +457,44 @@ export function solveReverseProductionChain(params: {
       return;
     }
 
-    // Max depth exceeded (only expand up to depth === maxDepth)
-    if (depth > maxDepth) {
+    // Explicit external override
+    if (overrideKey === '__external__') {
+      steps.push({
+        stepId,
+        depth,
+        materialId,
+        requiredPerCycle,
+        selectedKey: '__external__',
+        selectedProducer: null,
+        candidates,
+        exactUnits: 0,
+        appliedUnits: 0,
+        actualOutputPerCycle: 0,
+        stoppedReason: 'external',
+      });
+      return;
+    }
+
+    // Primary-only secondary input defaults to external unless user explicitly selected an internal producer
+    if (defaultExternal && !hasExplicitProducer) {
+      steps.push({
+        stepId,
+        depth,
+        materialId,
+        requiredPerCycle,
+        selectedKey: '__external__',
+        selectedProducer: null,
+        candidates,
+        exactUnits: 0,
+        appliedUnits: 0,
+        actualOutputPerCycle: 0,
+        stoppedReason: 'external',
+      });
+      return;
+    }
+
+    // Max depth exceeded (only auto-stop when user has NOT explicitly overridden this input to internal)
+    if (depth > maxDepth && !hasExplicitProducer) {
       steps.push({
         stepId,
         depth,
@@ -467,11 +512,8 @@ export function solveReverseProductionChain(params: {
     }
 
     // Determine selected producer
-    const overrideKey = producerOverrides[materialId];
     let selectedKey: string;
-    if (overrideKey === '__external__') {
-      selectedKey = '__external__';
-    } else if (overrideKey && candidates.some((c) => c.key === overrideKey)) {
+    if (hasExplicitProducer && overrideKey) {
       selectedKey = overrideKey;
     } else if (depth > 1 && NATURAL_LEAF_MATERIALS.has(materialId)) {
       // Natural raw inputs default to external supply at upstream layers unless user explicitly picks a producer
@@ -533,12 +575,35 @@ export function solveReverseProductionChain(params: {
     const nextAncestors = new Set(ancestors);
     nextAncestors.add(materialId);
     const scaleForInputs = roundUp ? appliedUnits : exactUnits;
+    const isPrimaryOnly = expandMode === 'primary_only';
+    let internalPicked = 0;
+
     for (const inp of producer.inputsPerUnit) {
-      expand(inp.materialId, inp.amountPerCycle * scaleForInputs, depth + 1, nextAncestors);
+      const inpReq = inp.amountPerCycle * scaleForInputs;
+      if (inpReq <= 1e-4) continue;
+      let forceExt = false;
+      if (isPrimaryOnly) {
+        const childOverride = producerOverrides[inp.materialId];
+        const hasChildInternal = Boolean(childOverride && childOverride !== '__external__');
+        const childCands = index.get(inp.materialId) || [];
+        const canAutoExpand =
+          !NATURAL_LEAF_MATERIALS.has(inp.materialId) &&
+          childCands.length > 0 &&
+          !nextAncestors.has(inp.materialId);
+        if (hasChildInternal) {
+          forceExt = false;
+        } else if (internalPicked === 0 && canAutoExpand) {
+          internalPicked++;
+          forceExt = false;
+        } else {
+          forceExt = true;
+        }
+      }
+      expand(inp.materialId, inpReq, depth + 1, nextAncestors, forceExt);
     }
   };
 
-  expand(targetMaterialId, Math.max(0.01, targetAmountPerCycle), 1, new Set<string>());
+  expand(targetMaterialId, Math.max(0.01, targetAmountPerCycle), 1, new Set<string>(), false);
 
   // Compute aggregated net flows, power, heat, critter space
   const aggregatedUnits = Array.from(aggregatedMap.values());

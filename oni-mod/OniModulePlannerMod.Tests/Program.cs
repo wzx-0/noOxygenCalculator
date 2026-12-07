@@ -497,6 +497,117 @@ namespace OniModulePlannerMod.Tests
                 new ExportGraphEdge[0]);
             AssertTrue("GraphExport.MermaidAndDot", mmd.StartsWith("flowchart LR") && dot.StartsWith("digraph ONI_ProductionGraph"), "invalid graph export output");
             Console.WriteLine("  Checked [Extended.OverridesMarkdownAndGraphExport]: OK");
+
+            // 12. Regression tests for Mod/Web parity fixes (#3, #4, #7, #8, #9, #10, #11)
+            var allDlcs = new[] { "base", "spaced_out", "frosty", "bionic", "prehistoric", "aquatic" };
+            var fullBldMap = catalog.GetActiveBuildingMap(allDlcs);
+
+            // #4: MachineGroup populated in shared/catalog.json for multi-recipe buildings
+            AssertTrue("Catalog.MultiRecipeMachineGroup",
+                fullBldMap.TryGetValue("plant_pulverizer_phyto", out var pulv) && !string.IsNullOrEmpty(pulv.MachineGroup) &&
+                fullBldMap.Values.Count(b => b.MachineGroup == pulv.MachineGroup) >= 2 &&
+                fullBldMap.TryGetValue("metal_refinery_steel", out var refSteel) && !string.IsNullOrEmpty(refSteel.MachineGroup),
+                "expected MachineGroup to be populated on plant_pulverizer and metal_refinery");
+
+            // #8: Unlimited phase-change building does not clamp at 100% or report Overloaded
+            if (fullBldMap.ContainsKey("salt_water_boiler"))
+            {
+                var swGeyser = catalog.CreateDefaultGeyserInstance("salt_water_geyser");
+                swGeyser.GeotunerCount = 0; // liquid salt water 1800 kg/c vs boiler base 600 kg/c = 300%
+                var phaseMod = new UserCustomModule
+                {
+                    Id = "test-phase-unlimited",
+                    Name = "PhaseUnlimited",
+                    Geysers = new List<GeyserInstance> { swGeyser },
+                    Buildings = new List<BuildingEntry>
+                    {
+                        new BuildingEntry { InstanceId = "boil1", BuildingId = "salt_water_boiler", Count = 1, UptimePercent = 100, AutoDutyFromFlow = true }
+                    }
+                };
+                var phaseRes = WorkbenchCalculator.Analyze(catalog, phaseMod, allDlcs);
+                var boilDet = phaseRes.BuildingDetails["boil1"];
+                AssertTrue("PhaseChange.UnlimitedNoOverload",
+                    boilDet.IsUnlimitedPhaseChange && !boilDet.Overloaded && boilDet.EffectiveDutyPct > 150.0,
+                    $"unlimited={boilDet.IsUnlimitedPhaseChange}, overloaded={boilDet.Overloaded}, duty={boilDet.EffectiveDutyPct}");
+            }
+
+            // #7: 5-tuner Salt Water Geyser directly boils into Steam (93%) + Salt (7%) with turbine power
+            var sw5 = catalog.CreateDefaultGeyserInstance("salt_water_geyser");
+            sw5.GeotunerCount = 5;
+            var sw5Metrics = ColonyBalanceCalculator.ComputeGeyserMetrics(catalog, sw5);
+            AssertTrue("Geyser.SaltWater5TunerPhaseChange",
+                sw5Metrics != null && sw5Metrics.PhaseChanged && sw5Metrics.TunedTempC >= 190.0 &&
+                sw5Metrics.EffectiveOutputs.Any(o => o.MaterialId == "steam" && o.AmountPerCycle > 1000) &&
+                sw5Metrics.EffectiveOutputs.Any(o => o.MaterialId == "salt" && o.AmountPerCycle > 50) &&
+                sw5Metrics.PotentialTurbineW > 500.0,
+                $"phase={sw5Metrics?.PhaseChanged}, temp={sw5Metrics?.TunedTempC}, turbineW={sw5Metrics?.PotentialTurbineW}");
+
+            // #3: Ovolene processor (提炼器) manual FlowSuggestedDutyPct + ByproductConflictHint
+            if (fullBldMap.ContainsKey("ovolene_processor") && catalog.Critters.ContainsKey("seaquine"))
+            {
+                var ovoConflictMod = new UserCustomModule
+                {
+                    Id = "test-ovo-conflict",
+                    Name = "OvoConflict",
+                    Critters = new List<ModuleCritterItem>
+                    {
+                        new ModuleCritterItem
+                        {
+                            Uid = "sq1",
+                            CritterId = "seaquine",
+                            DietId = catalog.Critters["seaquine"].Diets[0].Id,
+                            Count = 4,
+                            TameHappy = true,
+                            AquaticGroomed = true,
+                            SeaquineMilkMode = "sustain_milk",
+                            ProcessingOptions = new Dictionary<string, string> { { "ovolene", "ovolene_to_caviar" } }
+                        }
+                    },
+                    Buildings = new List<BuildingEntry>
+                    {
+                        new BuildingEntry { InstanceId = "op1", BuildingId = "ovolene_processor", Count = 1, UptimePercent = 100, AutoDutyFromFlow = true }
+                    }
+                };
+                var ovoRes = WorkbenchCalculator.Analyze(catalog, ovoConflictMod, allDlcs);
+                var opDet = ovoRes.BuildingDetails["op1"];
+                AssertTrue("Ovolene.ConflictHintDetected", !string.IsNullOrEmpty(opDet.ByproductConflictHint), "expected ByproductConflictHint when seaquine already processes ovolene");
+            }
+
+            // #9: ReverseBalancer primary_only expands only primary input, keeping secondary inputs external
+            var revPrimary = ReverseBalancer.Solve(catalog, "steel", 1500.0, allDlcs, maxDepth: 2, roundUp: true, expandMode: "primary_only");
+            var revDepth1 = revPrimary.Steps.Where(s => s.Depth == 1).ToList();
+            AssertTrue("ReverseBalancer.PrimaryOnlySingleInternal",
+                revDepth1.Count >= 2 && revDepth1.Count(s => s.SelectedProducer != null) == 1,
+                $"depth1 count={revDepth1.Count}, internal={revDepth1.Count(s => s.SelectedProducer != null)}");
+
+            // #10 & #11: Lumb eats ovagro_fig from plant_ovagro_vine (2 vines = 16 figs/c = 4 lumbs) + LoopKind/LiveGrazingLoops
+            if (catalog.Critters.ContainsKey("lumb") && catalog.Plants.ContainsKey("plant_ovagro_vine"))
+            {
+                var lumbMod = new UserCustomModule
+                {
+                    Id = "test-lumb-loop",
+                    Name = "LumbLoop",
+                    Critters = new List<ModuleCritterItem>
+                    {
+                        new ModuleCritterItem { Uid = "sl1", CritterId = "lumb", DietId = catalog.Critters["lumb"].Diets[0].Id, Count = 4, TameHappy = true },
+                        new ModuleCritterItem { Uid = "dr1", CritterId = "drecko", DietId = catalog.Critters["drecko"].Diets[0].Id, Count = 2, TameHappy = true }
+                    },
+                    Plants = new List<ModulePlantItem>
+                    {
+                        new ModulePlantItem { Uid = "ov1", PlantId = "plant_ovagro_vine", Count = 2, Wild = false },
+                        new ModulePlantItem { Uid = "mw1", PlantId = "plant_mealwood", Count = 4, Wild = false }
+                    }
+                };
+                var lumbRes = WorkbenchCalculator.Analyze(catalog, lumbMod, allDlcs);
+                var figLoop = lumbRes.InternalFlows.FirstOrDefault(f => f.MaterialId == "ovagro_fig");
+                AssertTrue("BioLoop.LumbOvagroFigEatHarvest",
+                    figLoop != null && figLoop.LoopKind == "eat_harvest" && Math.Abs(figLoop.InternalUsed - 16.0) < 0.2,
+                    $"figLoop={figLoop?.InternalUsed}, kind={figLoop?.LoopKind}");
+                AssertTrue("BioLoop.DreckoLiveGrazingDetected",
+                    lumbRes.LiveGrazingLoops.Any(g => g.CritterId == "drecko" && g.PlantId == "plant_mealwood"),
+                    "expected live grazing loop for drecko + plant_mealwood");
+            }
+            Console.WriteLine("  Checked [Extended.ParityFixes12]: OK");
         }
     }
 }

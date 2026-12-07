@@ -96,6 +96,7 @@ import {
   createCustomModuleFromTemplate,
   duplicateCustomModule,
   getCustomModuleUnitCount,
+  isUnlimitedPhaseChangeRecipe,
 } from '../utils/workbenchCalc';
 
 interface ProductionPlannerModuleProps {
@@ -329,25 +330,37 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     }
   };
 
-  // Search-filtered dropdown options
+  // Search-filtered dropdown options (multi-keyword + inputs/outputs + ONI player aliases)
   const filteredBuildings = useMemo(() => {
-    const q = buildingSearch.trim().toLowerCase();
-    if (!q) return activeBuildings;
-    return activeBuildings.filter(
-      (b) =>
-        b.name.toLowerCase().includes(q) ||
-        b.enName.toLowerCase().includes(q) ||
-        b.category.toLowerCase().includes(q) ||
-        (b.recipeLabel && b.recipeLabel.toLowerCase().includes(q)) ||
-        (b.modSubmodule && b.modSubmodule.toLowerCase().includes(q)) ||
-        (b.note && b.note.toLowerCase().includes(q)) ||
-        b.inputs.some((i) =>
-          (MATERIAL_MAP[i.materialId]?.name || i.materialId).toLowerCase().includes(q),
-        ) ||
-        b.outputs.some((o) =>
-          (MATERIAL_MAP[o.materialId]?.name || o.materialId).toLowerCase().includes(q),
-        ),
-    );
+    const tokens = buildingSearch
+      .trim()
+      .toLowerCase()
+      .split(/[\s,，]+/)
+      .filter(Boolean);
+    if (tokens.length === 0) return activeBuildings;
+    return activeBuildings.filter((b) => {
+      let alias = '';
+      if (b.id.startsWith('plant_pulverizer')) alias = ' 榨油机 压榨 植物油 油 粉碎机';
+      else if (b.id.includes('ovolene') || b.id.includes('brackwax')) alias = ' 提炼器 分离器 卵浆 鱼子酱 粘蛋白 乳脂';
+      else if (b.id.includes('oil') || b.id.includes('petroleum')) alias = ' 油 原油 石油 炼油';
+      else if (b.id.includes('boiler') || b.category === 'thermal_phase') alias = ' 相变 蒸发 煮沸 沸腾 冷凝 裂解';
+      const haystack = [
+        b.id,
+        b.name,
+        b.enName,
+        b.machineName || '',
+        b.recipeLabel || '',
+        b.category,
+        b.modSubmodule || '',
+        b.note || '',
+        ...b.inputs.map((i) => `${i.materialId} ${MATERIAL_MAP[i.materialId]?.name || ''} ${MATERIAL_MAP[i.materialId]?.enName || ''}`),
+        ...b.outputs.map((o) => `${o.materialId} ${MATERIAL_MAP[o.materialId]?.name || ''} ${MATERIAL_MAP[o.materialId]?.enName || ''}`),
+        alias,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return tokens.every((t) => haystack.includes(t));
+    });
   }, [buildingSearch, activeBuildings]);
 
   const logisticsBuildings = useMemo(
@@ -407,10 +420,10 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
           recipe.logisticsSpec.role,
         ),
     );
-    // If adding a downstream processing building whose input is already produced in this module
-    // at less than 100% of one machine's capacity, automatically match module output!
-    let autoSupplyMatch = false;
-    if (!recipe.logisticsSpec && recipe.inputs.length > 0) {
+    const isUnlimitedPhase = isUnlimitedPhaseChangeRecipe(recipe);
+    // Automatically follow upstream supply for unlimited phase-change scenes or when upstream exists
+    let autoSupplyMatch = isUnlimitedPhase;
+    if (!autoSupplyMatch && !recipe.logisticsSpec && recipe.inputs.length > 0) {
       let minSupplyRatio: number | null = null;
       for (const inp of recipe.inputs) {
         const produced = moduleProducedMaterials[inp.materialId] || 0;
@@ -421,7 +434,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
           }
         }
       }
-      if (minSupplyRatio !== null && minSupplyRatio > 0 && minSupplyRatio < 0.995) {
+      if (minSupplyRatio !== null && minSupplyRatio > 0) {
         autoSupplyMatch = true;
       }
     }
@@ -1291,45 +1304,67 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             </select>
                           </div>
                         )}
+                        {detail?.byproductConflictHint && (
+                          <div className="mt-1 rounded border border-oni-heat/50 bg-oni-heat/10 px-2 py-1 text-[11px] text-oni-heat leading-snug">
+                            <strong>重复加工冲突：</strong>
+                            {detail.byproductConflictHint}
+                          </div>
+                        )}
                         <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums flex flex-wrap items-center gap-x-2">
-                          <span>
-                            {r.powerW < 0
-                              ? `发电 +${Math.abs(r.powerW)}W`
-                              : r.powerW === 0
-                                ? '0 W'
-                                : detail
-                                  ? `均耗 ${Math.round(detail.avgPowerW)}W`
-                                  : `额定 ${r.powerW}W`}
-                          </span>
-                          {showMachineDetails && detail && r.powerW > 0 && (
-                            <span className="text-oni-power">
-                              (额定 {r.powerW}W · 范围 {Math.round(detail.minPowerW)}~
-                              {Math.round(detail.peakPowerW)}W)
-                            </span>
-                          )}
-                          {showMachineDetails && detail && r.logisticsSpec && detail.flowSuggestedDutyPct !== null && (
-                            <span className="text-oni-text-muted">
-                              · 使用率 {formatDutyPct(detail.effectiveDutyPct)}% (波动{' '}
-                              {detail.dutyRangePct[0]}%~{detail.dutyRangePct[1]}%)
-                            </span>
-                          )}
-                          {detail && detail.autoDutyMode === 'supply' && (
+                          {detail?.isUnlimitedPhaseChange ? (
                             <span className="text-oni-oxygen">
-                              ·{' '}
-                              {limMatName
-                                ? `按「${limMatName}」自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
-                                : '模块内暂无原料 (0%)'}
+                              相变直算（无速率上限）· 按当前流量折算倍率 {formatDutyPct(detail.effectiveDutyPct)}%
                             </span>
+                          ) : (
+                            <>
+                              <span>
+                                {r.powerW < 0
+                                  ? `发电 +${Math.abs(r.powerW)}W`
+                                  : r.powerW === 0
+                                    ? '0 W'
+                                    : detail
+                                      ? `均耗 ${Math.round(detail.avgPowerW)}W`
+                                      : `额定 ${r.powerW}W`}
+                              </span>
+                              {showMachineDetails && detail && r.powerW > 0 && (
+                                <span className="text-oni-power">
+                                  (额定 {r.powerW}W · 范围 {Math.round(detail.minPowerW)}~
+                                  {Math.round(detail.peakPowerW)}W)
+                                </span>
+                              )}
+                              {showMachineDetails && detail && r.logisticsSpec && detail.flowSuggestedDutyPct !== null && (
+                                <span className="text-oni-text-muted">
+                                  · 使用率 {formatDutyPct(detail.effectiveDutyPct)}% (波动{' '}
+                                  {detail.dutyRangePct[0]}%~{detail.dutyRangePct[1]}%)
+                                </span>
+                              )}
+                              {detail && detail.autoDutyMode === 'supply' && (
+                                <span className="text-oni-oxygen">
+                                  ·{' '}
+                                  {limMatName
+                                    ? `按「${limMatName}」自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
+                                    : '模块内暂无原料 (0%)'}
+                                </span>
+                              )}
+                              {detail &&
+                                !detail.autoDutyActive &&
+                                !r.logisticsSpec &&
+                                detail.flowSuggestedDutyPct !== null && (
+                                  <span className="text-oni-power">
+                                    · 上游可支持 {formatDutyPct(detail.flowSuggestedDutyPct)}%
+                                  </span>
+                                )}
+                              {showMachineDetails && r.heatKdtu !== 0 && (
+                                <span>
+                                  ·{' '}
+                                  {detail && detail.effectiveDutyPct < 99.5
+                                    ? `均 ${Number(detail.effectiveHeatKdtu.toFixed(2))} kDTU/s (满载 ${r.heatKdtu})`
+                                    : `${r.heatKdtu} kDTU/s`}
+                                </span>
+                              )}
+                              {mult > 1 && <span>· 加速 ×{mult.toFixed(2)}</span>}
+                            </>
                           )}
-                          {showMachineDetails && r.heatKdtu !== 0 && (
-                            <span>
-                              ·{' '}
-                              {detail && detail.effectiveDutyPct < 99.5
-                                ? `均 ${Number(detail.effectiveHeatKdtu.toFixed(2))} kDTU/s (满载 ${r.heatKdtu})`
-                                : `${r.heatKdtu} kDTU/s`}
-                            </span>
-                          )}
-                          {mult > 1 && <span>· 加速 ×{mult.toFixed(2)}</span>}
                         </div>
                       </div>
 
@@ -2775,21 +2810,55 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 </div>
               </div>
 
-              {analysis.internalFlows.length > 0 && (
-                <div className="rounded-md border border-oni-oxygen/30 bg-oni-surface p-3.5 space-y-1.5">
+              {(analysis.internalFlows.length > 0 || analysis.liveGrazingLoops.length > 0) && (
+                <div className="rounded-md border border-oni-oxygen/30 bg-oni-surface p-3.5 space-y-2">
                   <div className="text-xs font-semibold text-oni-oxygen">
-                    模块内部自循环 / 相变流转 ({analysis.internalFlows.length})
+                    模块内部自循环 / 动植物生态流转 ({analysis.internalFlows.length + analysis.liveGrazingLoops.length})
                   </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono tabular-nums">
-                    {analysis.internalFlows.map((f) => (
-                      <span key={f.materialId} className="text-oni-text-muted">
-                        {MATERIAL_MAP[f.materialId]?.name || f.materialId}{' '}
-                        <strong className="text-oni-oxygen">
-                          ⇄ {formatRate(f.internalUsed, f.materialId, timeUnit)}
-                        </strong>
-                      </span>
-                    ))}
-                  </div>
+                  {analysis.internalFlows.length > 0 && (
+                    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-mono tabular-nums">
+                      {analysis.internalFlows.map((f) => {
+                        const kindTag =
+                          f.loopKind === 'eat_harvest'
+                            ? { label: '[吃产出]', cls: 'text-oni-bio' }
+                            : f.loopKind === 'fertilize_plant'
+                              ? { label: '[排泄供植]', cls: 'text-oni-mod' }
+                              : { label: '[闭环]', cls: 'text-oni-oxygen' };
+                        return (
+                          <span key={f.materialId} className="text-oni-text-muted">
+                            <span className={`font-sans font-semibold mr-1 ${kindTag.cls}`}>
+                              {kindTag.label}
+                            </span>
+                            {MATERIAL_MAP[f.materialId]?.name || f.materialId}{' '}
+                            <strong className="text-oni-oxygen">
+                              ⇄ {formatRate(f.internalUsed, f.materialId, timeUnit)}
+                            </strong>
+                            {f.loopNote && (
+                              <span className="font-sans text-[11px] text-oni-text-subtle ml-1">
+                                ({f.loopNote})
+                              </span>
+                            )}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {analysis.liveGrazingLoops.length > 0 && (
+                    <div className="pt-1.5 border-t border-oni-border/60 space-y-1 text-xs">
+                      {analysis.liveGrazingLoops.map((g, idx) => (
+                        <div key={`${g.critterId}-${g.plantId}-${idx}`} className="flex flex-wrap items-center gap-x-2 text-oni-text-body">
+                          <span className="font-semibold text-oni-power">[啃成熟度]</span>
+                          <span>
+                            {g.critterName} ×{g.critterCount} 直接啃食活体「{g.plantName}」({g.wildMode ? '野生' : '培育'})
+                          </span>
+                          <span className={`font-mono tabular-nums ${g.satisfied ? 'text-oni-bio' : 'text-oni-heat'}`}>
+                            已配 {g.installedPlants} / 需 {g.requiredPlants} 株
+                            {g.satisfied ? ' (已满足)' : ` (差 ${Math.max(0, g.requiredPlants - g.installedPlants)} 株)`}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 

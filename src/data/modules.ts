@@ -71,14 +71,13 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     dlcRequired: ['base'],
     category: '工业 · 热力相变淡化',
     description:
-      '利用 5 台地质调谐仪将 95°C 盐水泉增产 100%（翻倍流量）并升温至 195°C 直接自沸腾相变为 93% 蒸汽 + 7% 盐，用 3 台蒸汽涡轮直发 2,550 W 绿电并回收无菌 95°C 清水！',
+      '利用 5 台地质调谐仪将 95°C 盐水泉增产 100%（翻倍流量至 3,600 kg/周期）并升温至 195°C，泉口直接沸腾相变为 93% 蒸汽 (3,348 kg/周期) + 7% 盐 (252 kg/周期)，由 3 台蒸汽涡轮直发绿电并回收无菌 95°C 清水，同时用析出的盐在漂白石料斗自产漂白石反哺 5 台调谐仪！',
     buildings: [
-      { buildingId: 'salt_water_boiler', count: 3, uptimePercent: 100 },
-      { buildingId: 'steam_condenser_cycle', count: 3, uptimePercent: 100 },
-      { buildingId: 'bleach_stone_hopper', count: 1, uptimePercent: 30, supportEnabled: true },
+      { buildingId: 'steam_condenser_cycle', count: 3, uptimePercent: 93 },
+      { buildingId: 'bleach_stone_hopper', count: 1, uptimePercent: 25, supportEnabled: true },
     ],
     defaultGeysers: [
-      { geyserId: 'salt_water_geyser', count: 1, geotunerCount: 5, label: '盐水泉 (5台满调谐 +100%)' },
+      { geyserId: 'salt_water_geyser', count: 1, geotunerCount: 5, label: '盐水泉 (5台满调谐 195°C 直出蒸汽+盐)' },
     ],
     extraBom: [
       { materialId: 'steel', amountKg: 1600 },
@@ -86,10 +85,11 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
       { materialId: 'refined_metal', amountKg: 1600 },
     ],
     ratioAdvice: [
-      '5 台地质调谐仪仅在喷发期耗漂白石（全周期均值仅 ~51 kg/周期），可用析出的 252 kg/周期盐配合漂白石料斗完全自给且净盈余大量盐！',
-      '盐水直接热力相变蒸发，无需脱盐器人工清盐，还额外输出 ~1,950 W 净电力与 ~3,340 kg/周期纯清水！',
+      '盐水泉开启 ≥1 台调谐仪即超过 99.7°C 沸点，5 调谐下 195°C 直接相变产出 3,348 kg/周期蒸汽 + 252 kg/周期盐，无需额外脱盐器或相变蒸发建筑！',
+      '3 台蒸汽涡轮约 93% 占空即可全部冷凝回收 3,348 kg/周期 95°C 清水并输出 ~2,370 W 发电，扣除 5 台调谐仪与漂白石料斗后净盈利电力与大量纯水！',
+      '5 台调谐仪全周期均值仅耗 ~51 kg/周期漂白石，1 台漂白石料斗（~25% 占空）消耗析出的 ~102 kg/周期盐即可完全自给漂白石闭环且净盈余 ~150 kg/周期盐！',
     ],
-    u60Notes: ['漂白石料斗受 U60 工坊工具 +25% 提速', '盐水热力相变过程零耗电'],
+    u60Notes: ['5 调谐盐水泉已自动按 195°C 相变直出蒸汽 + 盐核算', '漂白石料斗受 U60 工坊工具 +25% 提速'],
   },
   {
     id: 'sour_gas_cracking_power',
@@ -518,12 +518,12 @@ export const PRODUCTION_MODULES: ProductionModuleTemplate[] = [
     ],
     critters: [
       { critterId: 'leafy_lumb', dietId: 'co2_leafy', count: 8, tameHappy: true },
-      { critterId: 'spiny_lumb', dietId: 'ovagro_lumb', count: 4, tameHappy: true },
+      { critterId: 'lumb', dietId: 'ovagro_lumb_base', count: 4, tameHappy: true },
       { critterId: 'pacu', dietId: 'algae_pacu', count: 6, tameHappy: true, aquaticGroomed: true },
       { critterId: 'jawbo', dietId: 'pacu_predator', count: 4, tameHappy: true, aquaticGroomed: true },
     ],
     plants: [
-      { plantId: 'plant_ovagro_vine', count: 8, wild: false },
+      { plantId: 'plant_ovagro_vine', count: 2, wild: false },
     ],
     extraBom: [
       { materialId: 'refined_metal', amountKg: 1200 },

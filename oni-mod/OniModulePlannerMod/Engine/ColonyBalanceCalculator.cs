@@ -31,6 +31,9 @@ namespace OniModulePlannerMod.Engine
         public double DrillInputKgPerCycle { get; set; }
         public double DrillAvgPowerW { get; set; }
         public double DrillPeakPowerW { get; set; }
+        public bool PhaseChanged { get; set; }
+        public string PhaseChangeNote { get; set; }
+        public List<ResourceFlow> EffectiveOutputs { get; set; } = new List<ResourceFlow>();
         public string DownstreamAdvice { get; set; }
     }
 
@@ -161,19 +164,42 @@ namespace OniModulePlannerMod.Engine
             double overallKgPerCycle = (overallAvgGs * 600.0) / 1000.0;
             double bufferKg = overallKgPerCycle * dormantCycles;
 
+            var phaseRes = ResolveGeyserPhaseOutputs(spec.OutputMaterialId, tunedTempC, overallKgPerCycle);
+
             double tankCapKg = 5000.0;
             string resLabel = "储液库 (5t)";
-            if (catalog.AllMaterials.TryGetValue(spec.OutputMaterialId, out var mat))
+            catalog.AllMaterials.TryGetValue(spec.OutputMaterialId, out var mat);
+            if ((mat != null && mat.State == "gas") ||
+                (phaseRes.PhaseChanged && phaseRes.Outputs.Any(o => o.MaterialId == "steam" || o.MaterialId == "carbon_dioxide")))
             {
-                if (mat.State == "gas") { tankCapKg = 1000.0; resLabel = "储气库 (1t)"; }
-                else if (mat.State == "solid") { tankCapKg = 20000.0; resLabel = "存储箱 (20t)"; }
+                tankCapKg = 1000.0;
+                resLabel = phaseRes.Outputs.Any(o => o.MaterialId == "steam") ? "蒸汽室/涡轮直排" : "储气库 (1t)";
+            }
+            else if (mat != null && mat.State == "solid")
+            {
+                tankCapKg = 20000.0;
+                resLabel = "存储箱 (20t)";
             }
             int reservoirs = bufferKg > 0 ? (int)Math.Ceiling(bufferKg / tankCapKg) : 0;
 
-            double shc = mat != null && mat.Shc > 0 ? mat.Shc : 0.45;
-            double deltaT = tunedTempC > 130 ? tunedTempC - 125 : 0;
-            double heatKdtu = (overallAvgGs * shc * deltaT) / 1000.0;
-            double turbineW = heatKdtu > 0 ? (heatKdtu / 877.6) * 850.0 : 0;
+            double heatKdtu = 0;
+            double turbineW = 0;
+            var steamOut = phaseRes.Outputs.FirstOrDefault(o => o.MaterialId == "steam");
+            if (steamOut != null && steamOut.AmountPerCycle > 0 && tunedTempC >= 125.0)
+            {
+                double steamGs = (steamOut.AmountPerCycle * 1000.0) / 600.0;
+                heatKdtu = (steamGs * 4.179 * (tunedTempC - 95.0)) / 1000.0;
+                double rawW = (heatKdtu / 877.6) * 850.0;
+                double maxCapW = (steamGs / 2000.0) * 850.0;
+                turbineW = tunedTempC > 200.0 ? Math.Min(rawW, maxCapW) : rawW;
+            }
+            else
+            {
+                double shc = mat != null && mat.Shc > 0 ? mat.Shc : 0.45;
+                double deltaT = tunedTempC > 130 ? tunedTempC - 125 : 0;
+                heatKdtu = (overallAvgGs * shc * deltaT) / 1000.0;
+                turbineW = heatKdtu > 0 ? (heatKdtu / 877.6) * 850.0 : 0;
+            }
             double tunerCons = (tuners > 0 && gasEnabled) ? 30.0 * erDuty * actDuty * tuners * count : 0;
             double tunerPowerW = tunerCons > 0 ? 120.0 * tuners * count : 0;
 
@@ -194,7 +220,14 @@ namespace OniModulePlannerMod.Engine
             }
 
             string advice;
-            if (drill != null)
+            if (phaseRes.PhaseChanged && steamOut != null)
+            {
+                double saltKg = phaseRes.Outputs.FirstOrDefault(o => o.MaterialId == "salt")?.AmountPerCycle ?? 0;
+                int turbinesRec = Math.Max(1, (int)Math.Ceiling(steamOut.AmountPerCycle / 1200.0));
+                string saltPart = saltKg > 0.1 ? $"；析出盐 {saltKg:0.#} kg/c 可配漂白石料斗自给调谐仪（需求 {tunerCons:0.#} kg/c）" : "";
+                advice = $"调谐相变直出 {steamOut.AmountPerCycle:0.#} kg/c 蒸汽（推荐 {turbinesRec} 台蒸汽涡轮发电约 {turbineW:0} W 并回收等量 95°C 清水）{saltPart}";
+            }
+            else if (drill != null)
             {
                 var parts = new List<string>();
                 if (overallKgPerCycle > 0) parts.Add($"第1段：{GetDownstreamReference(spec.OutputMaterialId, overallKgPerCycle)}");
@@ -230,8 +263,65 @@ namespace OniModulePlannerMod.Engine
                 DrillInputKgPerCycle = drillInKg,
                 DrillAvgPowerW = drillAvgW,
                 DrillPeakPowerW = drillPeakW,
+                PhaseChanged = phaseRes.PhaseChanged,
+                PhaseChangeNote = phaseRes.PhaseChangeNote,
+                EffectiveOutputs = phaseRes.Outputs,
                 DownstreamAdvice = advice
             };
+        }
+
+        public static (bool PhaseChanged, string PhaseChangeNote, List<ResourceFlow> Outputs) ResolveGeyserPhaseOutputs(
+            string outputMaterialId,
+            double tunedTempC,
+            double overallKgPerCycle)
+        {
+            var list = new List<ResourceFlow>();
+            if (overallKgPerCycle <= 0 || string.IsNullOrEmpty(outputMaterialId))
+                return (false, null, list);
+
+            if (outputMaterialId == "salt_water" && tunedTempC >= 102.7)
+            {
+                list.Add(new ResourceFlow { MaterialId = "steam", AmountPerCycle = overallKgPerCycle * 0.93 });
+                list.Add(new ResourceFlow { MaterialId = "salt", AmountPerCycle = overallKgPerCycle * 0.07 });
+                return (true, $"调谐后 {tunedTempC:0.#}°C 超过盐水沸点 (99.7°C)，直出 93% 蒸汽 + 7% 盐", list);
+            }
+            if (outputMaterialId == "brine" && tunedTempC >= 105.8)
+            {
+                list.Add(new ResourceFlow { MaterialId = "steam", AmountPerCycle = overallKgPerCycle * 0.70 });
+                list.Add(new ResourceFlow { MaterialId = "salt", AmountPerCycle = overallKgPerCycle * 0.30 });
+                return (true, $"调谐后 {tunedTempC:0.#}°C 超过浓盐水沸点 (102.8°C)，直出 70% 蒸汽 + 30% 盐", list);
+            }
+            if (outputMaterialId == "polluted_water" && tunedTempC >= 122.4)
+            {
+                list.Add(new ResourceFlow { MaterialId = "steam", AmountPerCycle = overallKgPerCycle * 0.99 });
+                list.Add(new ResourceFlow { MaterialId = "dirt", AmountPerCycle = overallKgPerCycle * 0.01 });
+                return (true, $"调谐后 {tunedTempC:0.#}°C 超过污染水沸点 (119.4°C)，直出 99% 蒸汽 + 1% 泥土", list);
+            }
+            if (outputMaterialId == "water" && tunedTempC >= 102.4)
+            {
+                list.Add(new ResourceFlow { MaterialId = "steam", AmountPerCycle = overallKgPerCycle });
+                return (true, $"调谐后 {tunedTempC:0.#}°C 超过清水沸点 (99.4°C)，直出 100% 蒸汽", list);
+            }
+            if (outputMaterialId == "polluted_brine" && tunedTempC >= 109.8)
+            {
+                list.Add(new ResourceFlow { MaterialId = "steam", AmountPerCycle = overallKgPerCycle * 0.68 });
+                list.Add(new ResourceFlow { MaterialId = "salt", AmountPerCycle = overallKgPerCycle * 0.28 });
+                list.Add(new ResourceFlow { MaterialId = "polluted_dirt", AmountPerCycle = overallKgPerCycle * 0.04 });
+                return (true, $"调谐后 {tunedTempC:0.#}°C 超过污染浓盐水沸点 (106.8°C)，直出 68% 蒸汽 + 28% 盐 + 4% 污染土", list);
+            }
+            if (outputMaterialId == "liquid_co2" && tunedTempC >= -45.15)
+            {
+                list.Add(new ResourceFlow { MaterialId = "carbon_dioxide", AmountPerCycle = overallKgPerCycle });
+                return (true, $"调谐后 {tunedTempC:0.#}°C 超过液态 CO₂ 沸点 (-48.2°C)，直出 100% 二氧化碳气体", list);
+            }
+            if (outputMaterialId == "crude_oil" && tunedTempC >= 402.85)
+            {
+                list.Add(new ResourceFlow { MaterialId = "petroleum", AmountPerCycle = overallKgPerCycle });
+                return (true, $"调谐后 {tunedTempC:0.#}°C 超过原油裂解点 (399.9°C)，直出 100% 石油", list);
+            }
+
+            list.Add(new ResourceFlow { MaterialId = outputMaterialId, AmountPerCycle = overallKgPerCycle });
+            return (false, null, list);
         }
 
         public static (WorkbenchAnalysis Analysis, FoodConversionSummary Food) ComputeRanchingAndFarming(
@@ -394,11 +484,20 @@ namespace OniModulePlannerMod.Engine
                         ? (r.TameHappy && r.AquaticGroomed ? 1.0 : r.TameHappy ? 0.65 : 0.25)
                         : (r.TameHappy ? 1.0 : 0.25);
 
-                    // Live plant grazing fertilizer (when plantMode == domestic)
+                    // Live plant grazing fertilizer (when plantMode == domestic; avoid double-counting if already in Plants)
                     if (diet.LivePlant != null && (r.PlantMode ?? "domestic") == "domestic" && diet.LivePlant.PlantFertilizer != null)
                     {
                         double plantsNeeded = Math.Ceiling(diet.LivePlant.DomesticPerCritter * r.Count * metMult);
-                        AddCons(diet.LivePlant.PlantFertilizer.MaterialId, diet.LivePlant.PlantFertilizer.AmountPerCycle * plantsNeeded, $"{diet.LivePlant.PlantName}施肥 ({plantsNeeded:0}株)");
+                        double alreadyPlanted = 0;
+                        if (doc.IncludePlantsInLoop && doc.Plants != null)
+                        {
+                            var lpSpec = WorkbenchCalculator.ResolveLivePlantSpec(catalog, diet.LivePlant);
+                            if (lpSpec != null)
+                                alreadyPlanted = doc.Plants.Where(p => p.PlantId == lpSpec.Id && p.Count > 0).Sum(p => p.Count);
+                        }
+                        double shortfall = Math.Max(0, plantsNeeded - alreadyPlanted);
+                        if (shortfall > 0.001)
+                            AddCons(diet.LivePlant.PlantFertilizer.MaterialId, diet.LivePlant.PlantFertilizer.AmountPerCycle * shortfall, $"{diet.LivePlant.PlantName}施肥 ({shortfall:0}株)");
                     }
 
                     // Delegate single-ranch material flows to WorkbenchCalculator for exact formula parity
@@ -486,8 +585,15 @@ namespace OniModulePlannerMod.Engine
                     string baseLabel = $"{(string.IsNullOrWhiteSpace(g.CustomLabel) ? m.Spec.Name : g.CustomLabel)}{(g.Count > 1 ? $" ×{g.Count:0.#}" : "")}";
                     string tunerTag = (g.GeotunerCount ?? 0) > 0 ? $" · {g.GeotunerCount}台调谐" : "";
 
-                    if (m.OverallKgPerCycle > 0)
-                        AddProd(m.Spec.OutputMaterialId, m.OverallKgPerCycle, $"{baseLabel}{(m.Spec.TwoStageDrill != null ? " (第1段喷发)" : "")}{tunerTag}");
+                    if (m.EffectiveOutputs != null && m.EffectiveOutputs.Count > 0)
+                    {
+                        string phaseTag = m.PhaseChanged ? " [相变直出]" : "";
+                        foreach (var eff in m.EffectiveOutputs)
+                        {
+                            if (eff.AmountPerCycle > 0)
+                                AddProd(eff.MaterialId, eff.AmountPerCycle, $"{baseLabel}{(m.Spec.TwoStageDrill != null ? " (第1段喷发)" : "")}{tunerTag}{phaseTag}");
+                        }
+                    }
                     if (!string.IsNullOrEmpty(m.SecondaryOutputMaterialId) && m.SecondaryOutputKgPerCycle > 0)
                         AddProd(m.SecondaryOutputMaterialId, m.SecondaryOutputKgPerCycle, $"{baseLabel} (第2段钻机破除)");
                     if (!string.IsNullOrEmpty(m.DrillInputMaterialId) && m.DrillInputKgPerCycle > 0)

@@ -124,6 +124,7 @@ namespace OniModulePlannerMod.Engine
             { "resin", "bld:emulsifier_amber_resin" },
             { "isoresin", "bld:resin_isoresin_boiler" },
             { "peat", "crt:lumb:ovagro_lumb_base" },
+            { "ovagro_fig", "plt:plant_ovagro_vine" },
             { "brackene", "bld:plant_pulverizer_brackene" },
             { "brackwax", "bld:brackwax_boiler" },
             { "tallow", "crt:spigot_seal:nectar_seal" },
@@ -326,7 +327,8 @@ namespace OniModulePlannerMod.Engine
             IEnumerable<string> enabledDlcs,
             int maxDepth = 3,
             bool roundUp = true,
-            Dictionary<string, string> producerOverrides = null)
+            Dictionary<string, string> producerOverrides = null,
+            string expandMode = "all")
         {
             var result = new ReverseBalanceResult
             {
@@ -350,7 +352,9 @@ namespace OniModulePlannerMod.Engine
                 map[matId] = map.TryGetValue(matId, out var cur) ? cur + amt : amt;
             }
 
-            void Expand(string matId, double needed, int depth, HashSet<string> ancestors)
+            bool isPrimaryOnly = string.Equals(expandMode, "primary_only", StringComparison.OrdinalIgnoreCase);
+
+            void Expand(string matId, double needed, int depth, HashSet<string> ancestors, bool defaultExternal)
             {
                 if (needed <= 1e-6) return;
 
@@ -359,6 +363,7 @@ namespace OniModulePlannerMod.Engine
                     producerOverrides.TryGetValue(matId, out overrideKey);
 
                 var candidates = FindProducersForMaterial(catalog, matId, enabledDlcs);
+                bool hasExplicitProducer = !string.IsNullOrEmpty(overrideKey) && overrideKey != "__external__";
 
                 if (depth > 0 && overrideKey == "__external__")
                 {
@@ -375,7 +380,7 @@ namespace OniModulePlannerMod.Engine
                     return;
                 }
 
-                if (depth > 0 && string.IsNullOrEmpty(overrideKey) && NaturalLeafMaterials.Contains(matId))
+                if (depth > 0 && defaultExternal && !hasExplicitProducer)
                 {
                     result.Steps.Add(new ReverseChainStep
                     {
@@ -390,7 +395,22 @@ namespace OniModulePlannerMod.Engine
                     return;
                 }
 
-                if (depth >= result.MaxDepth)
+                if (depth > 0 && !hasExplicitProducer && NaturalLeafMaterials.Contains(matId))
+                {
+                    result.Steps.Add(new ReverseChainStep
+                    {
+                        Depth = depth,
+                        MaterialId = matId,
+                        RequiredPerCycle = needed,
+                        SelectedKey = "__external__",
+                        Candidates = candidates,
+                        StoppedReason = "external"
+                    });
+                    AddMap(extInputs, matId, needed);
+                    return;
+                }
+
+                if (depth >= result.MaxDepth && !hasExplicitProducer)
                 {
                     result.Steps.Add(new ReverseChainStep
                     {
@@ -435,7 +455,7 @@ namespace OniModulePlannerMod.Engine
                     return;
                 }
 
-                var chosen = !string.IsNullOrEmpty(overrideKey)
+                var chosen = hasExplicitProducer
                     ? (candidates.FirstOrDefault(c => c.Key == overrideKey) ?? candidates[0])
                     : candidates[0];
                 double exact = needed / chosen.OutputPerUnitPerCycle;
@@ -468,15 +488,39 @@ namespace OniModulePlannerMod.Engine
                     AddMap(totalProduced, o.MaterialId, o.AmountPerCycle * applied);
 
                 var nextAncestors = new HashSet<string>(ancestors) { matId };
+                int internalPicked = 0;
                 foreach (var inp in chosen.InputsPerUnit)
                 {
                     double childNeed = inp.AmountPerCycle * applied;
                     AddMap(totalConsumed, inp.MaterialId, childNeed);
-                    Expand(inp.MaterialId, childNeed, depth + 1, nextAncestors);
+                    bool forceExt = false;
+                    if (isPrimaryOnly)
+                    {
+                        string childOv = null;
+                        if (producerOverrides != null) producerOverrides.TryGetValue(inp.MaterialId, out childOv);
+                        bool hasChildInternal = !string.IsNullOrEmpty(childOv) && childOv != "__external__";
+                        bool canAutoExpand = !NaturalLeafMaterials.Contains(inp.MaterialId)
+                            && !nextAncestors.Contains(inp.MaterialId)
+                            && FindProducersForMaterial(catalog, inp.MaterialId, enabledDlcs).Count > 0;
+                        if (hasChildInternal)
+                        {
+                            forceExt = false;
+                        }
+                        else if (internalPicked == 0 && canAutoExpand)
+                        {
+                            internalPicked++;
+                            forceExt = false;
+                        }
+                        else
+                        {
+                            forceExt = true;
+                        }
+                    }
+                    Expand(inp.MaterialId, childNeed, depth + 1, nextAncestors, forceExt);
                 }
             }
 
-            Expand(targetMaterialId, targetAmountPerCycle, 0, new HashSet<string>());
+            Expand(targetMaterialId, targetAmountPerCycle, 0, new HashSet<string>(), false);
 
             result.AggregatedUnits = aggregated.Values.ToList();
             foreach (var u in result.AggregatedUnits)

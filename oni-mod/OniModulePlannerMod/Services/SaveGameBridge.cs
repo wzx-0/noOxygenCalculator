@@ -229,6 +229,8 @@ namespace OniModulePlannerMod.Services
             { "RustDeoxidizer", "rust_deoxidizer" },
             { "MineralDeoxidizer", "oxygen_diffuser" },
             { "AlgaeHabitat", "algae_terrarium" },
+            { "AirFilter", "deodorizer" },
+            { "SublimationStation", "sublimation_station" },
             { "CO2Scrubber", "carbon_skimmer" },
             { "WaterPurifier", "water_sieve" },
             { "Desalinator", "desalinator" },
@@ -237,23 +239,45 @@ namespace OniModulePlannerMod.Services
             { "MethaneGenerator", "natural_gas_generator" },
             { "PetroleumGenerator", "petroleum_generator" },
             { "WoodGasGenerator", "wood_burner" },
+            { "PeatGenerator", "peat_burner" },
+            { "BiodieselGenerator", "biodiesel_generator" },
             { "SteamTurbine2", "steam_turbine" },
+            { "TidalTurbine", "tidal_turbine" },
             { "SolarPanel", "solar_panel" },
+            { "ManualGenerator", "manual_generator" },
             { "OilWellCap", "oil_well" },
             { "OilRefinery", "oil_refinery" },
             { "Polymerizer", "polymer_press" },
             { "EthanolDistillery", "ethanol_distiller" },
+            { "MilkPress", "plant_pulverizer_phyto" },
+            { "PlantPulverizer", "plant_pulverizer_phyto" },
+            { "MilkFatSeparator", "ovolene_processor" },
+            { "MilkSeparator", "ovolene_processor" },
+            { "OvoleneProcessor", "ovolene_processor" },
+            { "Emulsifier", "emulsifier_biodiesel" },
+            { "PlywoodPress", "plywood_press" },
+            { "Vulcanizer", "vulcanizer_rubber" },
             { "LiquidConditioner", "thermo_aquatuner" },
             { "AirConditioner", "thermo_regulator" },
+            { "LiquidHeater", "liquid_tepidizer" },
+            { "SpaceHeater", "space_heater" },
+            { "Campfire", "wood_heater" },
+            { "IceMachine", "ice_maker" },
+            { "IceKettle", "ice_kettle" },
+            { "MassiveHeatSink", "aetn" },
             { "GasPump", "gas_pump" },
             { "GasMiniPump", "mini_gas_pump" },
             { "LiquidPump", "liquid_pump" },
             { "LiquidMiniPump", "mini_liquid_pump" },
             { "SolidTransferArm", "auto_sweeper" },
             { "SolidConduitInbox", "conveyor_loader" },
+            { "SolidConduitOutbox", "conveyor_receptacle" },
+            { "AutoMiner", "robo_miner" },
             { "GasFilter", "gas_filter" },
             { "LiquidFilter", "liquid_filter" },
-            { "SolidFilter", "conveyor_filter" },
+            { "SolidFilter", "solid_filter" },
+            { "GasValve", "gas_shutoff" },
+            { "LiquidValve", "liquid_shutoff" },
             { "Kiln", "kiln_ceramic" },
             { "GlassForge", "glass_forge" },
             { "MetalRefinery", "metal_refinery_iron" },
@@ -261,13 +285,50 @@ namespace OniModulePlannerMod.Services
             { "OxyliteRefinery", "oxylite_refinery" },
             { "Chlorinator", "bleach_stone_hopper" },
             { "UraniumCentrifuge", "uranium_centrifuge" },
-            { "NuclearReactor", "nuclear_reactor" },
+            { "NuclearReactor", "research_reactor" },
+            { "HighEnergyParticleSpawner", "radbolt_generator" },
             { "SupermaterialRefinery", "molecular_forge_super_coolant" },
             { "DiamondPress", "diamond_press" },
             { "SludgePress", "sludge_press" },
             { "FertilizerMaker", "fertilizer_synthesizer" },
             { "AlgaeDistillery", "algae_distiller" },
-            { "Compost", "compost" }
+            { "Compost", "compost" },
+            { "GeoTuner", "geotuner" },
+            { "CookingStation", "electric_grill" },
+            { "GourmetCookingStation", "gas_range" },
+            { "MicrobeMusher", "microbe_musher_berry_sludge" },
+            { "Smoker", "prehistoric_smoker" },
+            { "SushiBar", "sushi_bar" },
+            { "EggCracker", "egg_cracker" },
+            { "EggIncubator", "incubator" },
+            { "SpiceGrinder", "spice_grinder_freshener" },
+            { "FoodDehydrator", "dehydrator" },
+            { "FoodRehydrator", "rehydrator" },
+            { "Refrigerator", "refrigerator" },
+            { "Apothecary", "apothecary_curative" },
+            { "ClothingFabricator", "textile_loom" },
+            { "SuitFabricator", "exosuit_forge_atmo" },
+            { "ResearchCenter", "research_station" },
+            { "AdvancedResearchCenter", "super_computer" },
+            { "CosmicResearchCenter", "virtual_planetarium" },
+            { "NuclearResearchCenter", "materials_study_terminal" },
+            { "DataMiner", "data_miner" },
+            { "MercuryCeilingLight", "mercury_ceiling_light" },
+            { "RadiationLight", "radiation_lamp" },
+            { "CraftingTable", "crafting_table_metal_power_bank" },
+            { "PowerBankCharger", "power_bank_charger" },
+            { "LubricationStation", "lubrication_station" },
+            { "GunkEmptier", "gunk_extractor" },
+            { "FlushToilet", "lavatory" },
+            { "WashSink", "sink" },
+            { "Shower", "shower" },
+            { "Outhouse", "outhouse" },
+            { "HandSanitizer", "hand_sanitizer" },
+            { "OreScrubber", "ore_scrubber" },
+            { "AquaticGroomingStation", "aquatic_grooming_station" },
+            { "AquaticShearingStation", "aquatic_shearing_station" },
+            { "AquaticMilkingStation", "aquatic_milking_station" },
+            { "MarineDrill", "marine_drill" }
         };
 
         private static readonly Dictionary<string, string> OnGameCritterIdMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -279,9 +340,10 @@ namespace OniModulePlannerMod.Services
             { "Drecko", "drecko" },
             { "DreckoPlastic", "glossy_drecko" },
             { "Pacu", "pacu" },
-            { "PacuTropical", "pacu" },
+            { "PacuTropical", "tropical_pacu" },
             { "PacuCleaner", "gulp_fish" },
             { "Puft", "puft" },
+            { "PuftAlpha", "puft_prince" },
             { "PuftOxylite", "dense_puft" },
             { "PuftBleachstone", "squeaky_puft" },
             { "OilFloater", "slickster" },
@@ -289,17 +351,49 @@ namespace OniModulePlannerMod.Services
             { "OilFloaterDecor", "longhair_slickster" },
             { "Squirrel", "pip" },
             { "SquirrelHug", "cuddle_pip" },
+            { "Merpip", "merpip" },
             { "Mole", "shove_vole" },
+            { "MoleDelicacy", "delecta_vole" },
             { "Crab", "pokeshell" },
             { "CrabWood", "oakshell" },
             { "CrabFreshWater", "sanishell" },
             { "DivergentBeetle", "sweetle" },
             { "DivergentWorm", "grubgrub" },
             { "Staterpillar", "plug_slug" },
+            { "StaterpillarGas", "smog_slug" },
+            { "StaterpillarLiquid", "sponge_slug" },
+            { "LightBug", "shine_bug" },
+            { "LightBugOrange", "sun_bug" },
+            { "LightBugPurple", "royal_bug" },
+            { "LightBugPink", "coral_bug" },
+            { "LightBugBlue", "azure_bug" },
+            { "LightBugBlack", "abyss_bug" },
+            { "LightBugCrystal", "radiant_bug" },
             { "Moo", "gassy_moo" },
-            { "WoodDeer", "fluffy_bammoth" },
+            { "DieselMoo", "husky_moo" },
+            { "BeeHive", "beeta" },
+            { "Glom", "morb" },
+            { "WoodDeer", "flox" },
+            { "GlassDeer", "shatter_flox" },
             { "IceBelly", "bammoth" },
-            { "Seal", "spigot_seal" }
+            { "GoldBelly", "regal_bammoth" },
+            { "Seal", "spigot_seal" },
+            { "Stego", "lumb" },
+            { "SpinyStego", "lumb" },
+            { "AlgaeStego", "leafy_lumb" },
+            { "PrehistoricPacu", "jawbo" },
+            { "Raptor", "rhex" },
+            { "Chameleon", "dartle" },
+            { "Butterfly", "mimika" },
+            { "Mosquito", "gnit" },
+            { "Slogo", "slogo" },
+            { "Gildgo", "glidgo" },
+            { "Blowter", "blowter" },
+            { "Beakon", "beakon" },
+            { "Seaquine", "seaquine" },
+            { "Kelpole", "kelpole" },
+            { "Orehull", "orehull" },
+            { "GloSquid", "glo_squid" }
         };
 
         private static readonly Dictionary<string, string> OnGamePlantIdMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -309,20 +403,84 @@ namespace OniModulePlannerMod.Services
             { "MushroomPlant", "plant_dusk_cap" },
             { "ColdWheat", "plant_sleet_wheat" },
             { "SpiceVine", "plant_pincha_pepper" },
+            { "BeanPlant", "plant_nosh_sprout" },
             { "SeaLettuce", "plant_waterweed" },
-            { "BeanPlant", "plant_nosh_bean" },
+            { "SwampLily", "plant_balm_lily" },
             { "BasicFabricPlant", "plant_thimble_reed" },
             { "ForestTree", "plant_arbor_tree" },
+            { "Oxyfern", "plant_oxyfern" },
             { "SaltPlant", "plant_dasha_saltvine" },
             { "GasGrass", "plant_gas_grass" },
+            { "ColdBreather", "plant_wheezewort" },
+            { "SwampHarvestPlant", "plant_bog_bucket" },
             { "WormPlant", "plant_grubfruit" },
             { "SuperWormPlant", "plant_grubfruit" },
-            { "SwampHarvestPlant", "plant_bog_bucket" },
+            { "CritterTrapPlant", "plant_saturn_critter_trap" },
+            { "BlueGrass", "plant_alveo_vera" },
             { "SpaceTree", "plant_bonbon_tree" },
-            { "CarrotPlant", "plant_pikeapple" },
-            { "HardSkinBerryPlant", "plant_pikeapple" },
-            { "Oxyfern", "plant_oxyfern" }
+            { "CarrotPlant", "plant_plume_squash" },
+            { "HardSkinBerryPlant", "plant_pikeapple_bush" },
+            { "IceFlower", "plant_sherberry" },
+            { "SherberryPlant", "plant_sherberry" },
+            { "VineMother", "plant_ovagro_vine" },
+            { "KelpPlant", "plant_seakomb" },
+            { "FlyTrapPlant", "plant_lura" },
+            { "DewDripperPlant", "plant_dewdripper" },
+            { "Dinofern", "plant_megafrond" },
+            { "GardenFoodPlant", "plant_sweatcorn" },
+            { "CactusPlant", "plant_snactus" },
+            { "SnactusPlant", "plant_snactus" },
+            { "ButterflyPlant", "plant_mimika_bud" },
+            { "TowerKelp", "plant_aquatic_kelp" },
+            { "AquaticKelp", "plant_aquatic_kelp" },
+            { "GumPalm", "plant_gum_palm" },
+            { "GumTree", "plant_gum_palm" },
+            { "Sodicane", "plant_sodicane" },
+            { "SaltCane", "plant_sodicane" },
+            { "MusselSprout", "plant_mussel_sprout" },
+            { "FlueCoral", "plant_flue_coral" },
+            { "Starnacle", "plant_starnacle" },
+            { "Clampum", "plant_clampum" },
+            { "Tublia", "plant_tublia" },
+            { "Pinpoket", "plant_pinpoket" }
         };
+
+        private static readonly HashSet<string> IgnoredPlantBranchPrefabs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "ForestTreeBranch",
+            "SpaceTreeBranch",
+            "VineBranch",
+            "BuriedItem"
+        };
+
+        public sealed class SaveScanSnapshot
+        {
+            public int NormalDupes { get; set; }
+            public int BionicDupes { get; set; }
+            public int Flydos { get; set; }
+            public List<BuildingEntry> Buildings { get; set; } = new List<BuildingEntry>();
+            public List<RanchEntry> Ranches { get; set; } = new List<RanchEntry>();
+            public List<PlantEntry> Plants { get; set; } = new List<PlantEntry>();
+            public List<GeyserInstance> Geysers { get; set; } = new List<GeyserInstance>();
+            public List<string> UnknownPlantPrefabs { get; set; } = new List<string>();
+        }
+
+        public static SaveScanSnapshot ScanSaveSnapshot(CatalogRepository catalog, IEnumerable<string> enabledDlcs, int? worldId = null)
+        {
+            var (norm, bio, fly) = ScanColonyDuplicants(worldId);
+            var unknownPlants = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            return new SaveScanSnapshot
+            {
+                NormalDupes = norm,
+                BionicDupes = bio,
+                Flydos = fly,
+                Buildings = ScanColonyBuildings(catalog, enabledDlcs, worldId),
+                Ranches = ScanColonyCritters(catalog, worldId),
+                Plants = ScanColonyPlants(catalog, worldId, unknownPlants),
+                Geysers = ScanAnalyzedGeysers(catalog, worldId),
+                UnknownPlantPrefabs = unknownPlants.OrderBy(x => x).ToList()
+            };
+        }
 
         public static (int NormalDupes, int BionicDupes, int Flydos) ScanColonyDuplicants(int? worldId = null)
         {
@@ -475,36 +633,105 @@ namespace OniModulePlannerMod.Services
             return list;
         }
 
-        public static List<PlantEntry> ScanColonyPlants(CatalogRepository catalog, int? worldId = null)
+        private static string TryMapPlantPrefab(CatalogRepository catalog, string prefab)
         {
-            var counts = new Dictionary<(string PlantId, bool Wild), int>();
+            if (string.IsNullOrEmpty(prefab) || IgnoredPlantBranchPrefabs.Contains(prefab))
+                return null;
+            if (OnGamePlantIdMap.TryGetValue(prefab, out var known) && catalog.Plants.ContainsKey(known))
+                return known;
+
+            string snake = "plant_" + ToSnakeCase(prefab);
+            if (catalog.Plants.ContainsKey(snake))
+                return snake;
+
+            if (prefab.EndsWith("Plant", StringComparison.OrdinalIgnoreCase) && prefab.Length > 5)
+            {
+                string trimmedSnake = "plant_" + ToSnakeCase(prefab.Substring(0, prefab.Length - 5));
+                if (catalog.Plants.ContainsKey(trimmedSnake))
+                    return trimmedSnake;
+            }
+
+            // Fallback: match against catalog plant EnName without spaces
+            string compactPrefab = prefab.Replace("_", "").Replace("Plant", "");
+            foreach (var p in catalog.Plants.Values)
+            {
+                if (string.IsNullOrEmpty(p.EnName)) continue;
+                string compactEn = p.EnName.Replace(" ", "").Replace("-", "").Replace("Plant", "");
+                if (!string.IsNullOrEmpty(compactEn) &&
+                    string.Equals(compactEn, compactPrefab, StringComparison.OrdinalIgnoreCase))
+                {
+                    return p.Id;
+                }
+            }
+            return null;
+        }
+
+        private static bool IsFlowerPotReceptacle(ReceptacleMonitor rm)
+        {
+            if (rm == null) return false;
             try
             {
+                var rec = rm.GetReceptacle();
+                if (rec == null) return false;
+                string recPrefab = rec.PrefabID().Name;
+                if (string.IsNullOrEmpty(recPrefab)) return false;
+                return recPrefab.IndexOf("FlowerVase", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                       recPrefab.IndexOf("HangingPot", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static List<PlantEntry> ScanColonyPlants(CatalogRepository catalog, int? worldId = null, HashSet<string> unknownPrefabs = null)
+        {
+            var counts = new Dictionary<(string PlantId, bool Wild, bool FlowerPot), int>();
+            var seenInstanceIds = new HashSet<int>();
+
+            void InspectPlantBehaviour(KMonoBehaviour comp)
+            {
+                if (comp == null || comp.gameObject == null) return;
+                int goId = comp.gameObject.GetInstanceID();
+                if (!seenInstanceIds.Add(goId)) return;
+                if (worldId.HasValue && comp.GetMyWorldId() != worldId.Value) return;
+
+                string prefab = comp.PrefabID().Name;
+                if (string.IsNullOrEmpty(prefab) || IgnoredPlantBranchPrefabs.Contains(prefab)) return;
+
+                string mappedId = TryMapPlantPrefab(catalog, prefab);
+                if (string.IsNullOrEmpty(mappedId))
+                {
+                    if (unknownPrefabs != null && comp.GetComponent<Crop>() != null)
+                        unknownPrefabs.Add(prefab);
+                    return;
+                }
+
+                catalog.Plants.TryGetValue(mappedId, out var spec);
+                var rm = comp.GetComponent<ReceptacleMonitor>();
+                bool inFlowerPot = IsFlowerPotReceptacle(rm);
+                bool isReplanted = (rm != null && rm.Replanted) || inFlowerPot;
+                bool isWild = (spec != null && spec.WildOnly) || !isReplanted;
+                bool isFlowerPot = !isWild && inFlowerPot;
+
+                var key = (mappedId, isWild, isFlowerPot);
+                counts[key] = counts.TryGetValue(key, out var c) ? c + 1 : 1;
+            }
+
+            try
+            {
+                // 1. Standard harvestable crops
                 if (Components.Crops != null)
                 {
                     foreach (var crop in Components.Crops.Items)
-                    {
-                        if (crop == null) continue;
-                        if (worldId.HasValue && crop.GetMyWorldId() != worldId.Value) continue;
-                        string prefab = crop.PrefabID().Name;
-                        if (string.IsNullOrEmpty(prefab)) continue;
+                        InspectPlantBehaviour(crop);
+                }
 
-                        string mappedId = null;
-                        if (OnGamePlantIdMap.TryGetValue(prefab, out var known) && catalog.Plants.ContainsKey(known))
-                            mappedId = known;
-                        else
-                        {
-                            string snake = "plant_" + ToSnakeCase(prefab);
-                            if (catalog.Plants.ContainsKey(snake))
-                                mappedId = snake;
-                        }
-                        if (string.IsNullOrEmpty(mappedId)) continue;
-
-                        var rm = crop.GetComponent<ReceptacleMonitor>();
-                        bool isWild = rm == null || !rm.Replanted;
-                        var key = (mappedId, isWild);
-                        counts[key] = counts.TryGetValue(key, out var c) ? c + 1 : 1;
-                    }
+                // 2. Non-crop / special plants (Wheezewort, Oxyfern, Arbor/Bonbon Tree trunks, Ovagro Vine Mother, Mimika Bud, Critter Trap, Flower-pot plants)
+                if (Components.Uprootables != null)
+                {
+                    foreach (var up in Components.Uprootables.Items)
+                        InspectPlantBehaviour(up);
                 }
             }
             catch (Exception ex)
@@ -523,7 +750,7 @@ namespace OniModulePlannerMod.Services
                     PlantId = kv.Key.PlantId,
                     Count = kv.Value,
                     Wild = kv.Key.Wild,
-                    FlowerPot = false,
+                    FlowerPot = kv.Key.FlowerPot,
                     FarmerTouch = false
                 });
             }

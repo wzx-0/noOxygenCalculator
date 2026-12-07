@@ -203,6 +203,8 @@ export interface DuplicantConfig {
 }
 
 export interface LivePlantGrazing {
+  /** Canonical WIKI_PLANTS id (e.g. 'plant_balm_lily', 'plant_mealwood') for exact forward/reverse pairing */
+  plantId?: string;
   plantName: string;
   enPlantName: string;
   /** Domestic plants required per 1 tame happy critter */

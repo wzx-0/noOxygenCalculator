@@ -508,6 +508,10 @@ export interface GeyserCalcMetrics {
   extractableHeatKdtu: number;
   /** Estimated Steam Turbine power (W) from heat extraction */
   estimatedTurbineW: number;
+  /** Geotuned phase-change outputs (e.g. Salt Water >=102.7°C -> 93% Steam + 7% Salt) */
+  phaseChanged: boolean;
+  phaseChangeNote?: string;
+  effectiveOutputs: Array<{ materialId: string; amountPerCycle: number }>;
   /** Two-stage fissure metrics (e.g. Thermal Gas Fissure: Stage 1 Natural Gas + Stage 2 Marine Drill Sulfur) */
   fissureStageMode?: FissureStageMode;
   secondaryOutputMaterialId?: string;
@@ -516,6 +520,86 @@ export interface GeyserCalcMetrics {
   drillInputKgPerCycle: number;
   drillAvgPowerW: number;
   drillPeakPowerW: number;
+}
+
+export function resolveGeyserPhaseOutputs(
+  outputMaterialId: string,
+  tunedTempC: number,
+  overallKgPerCycle: number,
+): {
+  phaseChanged: boolean;
+  phaseChangeNote?: string;
+  outputs: Array<{ materialId: string; amountPerCycle: number }>;
+} {
+  if (overallKgPerCycle <= 0) {
+    return { phaseChanged: false, outputs: [] };
+  }
+  if (outputMaterialId === 'salt_water' && tunedTempC >= 102.7) {
+    return {
+      phaseChanged: true,
+      phaseChangeNote: `调谐后 ${tunedTempC}°C 超过盐水沸点 (99.7°C)，直出 93% 蒸汽 + 7% 盐`,
+      outputs: [
+        { materialId: 'steam', amountPerCycle: overallKgPerCycle * 0.93 },
+        { materialId: 'salt', amountPerCycle: overallKgPerCycle * 0.07 },
+      ],
+    };
+  }
+  if (outputMaterialId === 'brine' && tunedTempC >= 105.8) {
+    return {
+      phaseChanged: true,
+      phaseChangeNote: `调谐后 ${tunedTempC}°C 超过浓盐水沸点 (102.8°C)，直出 70% 蒸汽 + 30% 盐`,
+      outputs: [
+        { materialId: 'steam', amountPerCycle: overallKgPerCycle * 0.7 },
+        { materialId: 'salt', amountPerCycle: overallKgPerCycle * 0.3 },
+      ],
+    };
+  }
+  if (outputMaterialId === 'polluted_water' && tunedTempC >= 122.4) {
+    return {
+      phaseChanged: true,
+      phaseChangeNote: `调谐后 ${tunedTempC}°C 超过污染水沸点 (119.4°C)，直出 99% 蒸汽 + 1% 泥土`,
+      outputs: [
+        { materialId: 'steam', amountPerCycle: overallKgPerCycle * 0.99 },
+        { materialId: 'dirt', amountPerCycle: overallKgPerCycle * 0.01 },
+      ],
+    };
+  }
+  if (outputMaterialId === 'water' && tunedTempC >= 102.4) {
+    return {
+      phaseChanged: true,
+      phaseChangeNote: `调谐后 ${tunedTempC}°C 超过清水沸点 (99.4°C)，直出 100% 蒸汽`,
+      outputs: [{ materialId: 'steam', amountPerCycle: overallKgPerCycle }],
+    };
+  }
+  if (outputMaterialId === 'polluted_brine' && tunedTempC >= 109.8) {
+    return {
+      phaseChanged: true,
+      phaseChangeNote: `调谐后 ${tunedTempC}°C 超过污染浓盐水沸点 (106.8°C)，直出 68% 蒸汽 + 28% 盐 + 4% 污染土`,
+      outputs: [
+        { materialId: 'steam', amountPerCycle: overallKgPerCycle * 0.68 },
+        { materialId: 'salt', amountPerCycle: overallKgPerCycle * 0.28 },
+        { materialId: 'polluted_dirt', amountPerCycle: overallKgPerCycle * 0.04 },
+      ],
+    };
+  }
+  if (outputMaterialId === 'liquid_co2' && tunedTempC >= -45.15) {
+    return {
+      phaseChanged: true,
+      phaseChangeNote: `调谐后 ${tunedTempC}°C 超过液态 CO₂ 沸点 (-48.2°C)，直出 100% 二氧化碳气体`,
+      outputs: [{ materialId: 'carbon_dioxide', amountPerCycle: overallKgPerCycle }],
+    };
+  }
+  if (outputMaterialId === 'crude_oil' && tunedTempC >= 402.85) {
+    return {
+      phaseChanged: true,
+      phaseChangeNote: `调谐后 ${tunedTempC}°C 超过原油裂解点 (399.9°C)，直出 100% 石油`,
+      outputs: [{ materialId: 'petroleum', amountPerCycle: overallKgPerCycle }],
+    };
+  }
+  return {
+    phaseChanged: false,
+    outputs: [{ materialId: outputMaterialId, amountPerCycle: overallKgPerCycle }],
+  };
 }
 
 export function getGeotunerProfile(spec: GeyserSpec): {
@@ -609,23 +693,38 @@ export function calculateGeyserMetrics(inst: GeyserInstance): GeyserCalcMetrics 
         )
       : 0;
 
+  const phaseRes = resolveGeyserPhaseOutputs(spec.outputMaterialId, tunedTempC, overallKgPerCycle);
+
   const mat = COMBINED_MATERIAL_MAP[spec.outputMaterialId];
   let reservoirCapKg = 5000;
   let reservoirTypeLabel = '储液库 (5t/座)';
-  if (mat?.state === 'gas' || (spec.category === 'water' && tunedTempC >= 105)) {
+  if (mat?.state === 'gas' || (phaseRes.phaseChanged && phaseRes.outputs.some((o) => o.materialId === 'steam' || o.materialId === 'carbon_dioxide'))) {
     reservoirCapKg = 1000;
-    reservoirTypeLabel = spec.category === 'water' && tunedTempC >= 105 ? '蒸汽室/涡轮直排' : '储气库 (1t/座)';
+    reservoirTypeLabel = phaseRes.outputs.some((o) => o.materialId === 'steam') ? '蒸汽室/涡轮直排' : '储气库 (1t/座)';
   } else if (mat?.state === 'solid' || spec.category === 'metal_volcano') {
     reservoirCapKg = 20000;
     reservoirTypeLabel = '存储箱 (20t/座)';
   }
   const reservoirsNeeded = dormancyBufferKg > 0 ? Math.ceil(dormancyBufferKg / reservoirCapKg) : 0;
 
-  // Extractable thermal energy above 125°C for Steam Turbines (877.6 kDTU/s -> 850 W)
-  const shc = mat?.shc || 0.45;
-  const deltaT = tunedTempC > 130 ? tunedTempC - 125 : 0;
-  const extractableHeatKdtu = (overallAvgGs * shc * deltaT) / 1000;
-  const estimatedTurbineW = extractableHeatKdtu > 0 ? (extractableHeatKdtu / 877.6) * 850 : 0;
+  // Extractable thermal energy for Steam Turbines (877.6 kDTU/s -> 850 W)
+  const steamOut = phaseRes.outputs.find((o) => o.materialId === 'steam');
+  let extractableHeatKdtu = 0;
+  let estimatedTurbineW = 0;
+  if (steamOut && steamOut.amountPerCycle > 0 && tunedTempC >= 125) {
+    // Steam enters Steam Turbine >= 125°C and condenses to 95°C Water (SHC = 4.179)
+    const steamGs = (steamOut.amountPerCycle * 1000) / 600;
+    extractableHeatKdtu = (steamGs * 4.179 * (tunedTempC - 95)) / 1000;
+    const rawPowerW = (extractableHeatKdtu / 877.6) * 850;
+    // Each turbine handles 2 kg/s max (850 W cap per 2 kg/s when T > 200°C)
+    const maxCapW = (steamGs / 2000) * 850;
+    estimatedTurbineW = tunedTempC > 200 ? Math.min(rawPowerW, maxCapW) : rawPowerW;
+  } else {
+    const shc = mat?.shc || 0.45;
+    const deltaT = tunedTempC > 130 ? tunedTempC - 125 : 0;
+    extractableHeatKdtu = (overallAvgGs * shc * deltaT) / 1000;
+    estimatedTurbineW = extractableHeatKdtu > 0 ? (extractableHeatKdtu / 877.6) * 850 : 0;
+  }
 
   return {
     spec,
@@ -644,6 +743,9 @@ export function calculateGeyserMetrics(inst: GeyserInstance): GeyserCalcMetrics 
     geotunerPowerW,
     extractableHeatKdtu,
     estimatedTurbineW,
+    phaseChanged: phaseRes.phaseChanged,
+    phaseChangeNote: phaseRes.phaseChangeNote,
+    effectiveOutputs: phaseRes.outputs,
     fissureStageMode,
     secondaryOutputMaterialId,
     secondaryOutputKgPerCycle,

@@ -262,11 +262,20 @@ export function computeColonyBalance(
       }
       if (diet.livePlant && r.plantMode === 'domestic' && diet.livePlant.plantFertilizer) {
         const plantsNeeded = Math.ceil(diet.livePlant.domesticPerCritter * r.count * metabolismMult);
-        addConsume(
-          diet.livePlant.plantFertilizer.materialId,
-          diet.livePlant.plantFertilizer.amountPerCycle * plantsNeeded,
-          `${diet.livePlant.plantName}施肥 (${plantsNeeded}株)`,
-        );
+        let alreadyPlanted = 0;
+        if (includePlantsInLoop && plants.length > 0 && diet.livePlant.plantId) {
+          alreadyPlanted = plants
+            .filter((p) => p.plantId === diet.livePlant!.plantId && p.count > 0)
+            .reduce((s, p) => s + p.count, 0);
+        }
+        const shortfall = Math.max(0, plantsNeeded - alreadyPlanted);
+        if (shortfall > 0) {
+          addConsume(
+            diet.livePlant.plantFertilizer.materialId,
+            diet.livePlant.plantFertilizer.amountPerCycle * shortfall,
+            `${diet.livePlant.plantName}施肥 (${shortfall}株)`,
+          );
+        }
       }
       const metrics = computeCritterEggAndSpaceMetrics(
         critter,
@@ -383,12 +392,17 @@ export function computeColonyBalance(
     const baseLabel = `${g.customLabel || metrics.spec.name}${g.count > 1 ? ` ×${g.count}` : ''}`;
     const tunerTag =
       metrics.geotunerCount > 0 ? ` · ${metrics.geotunerCount}台调谐 (+${metrics.geotunerCount * 20}%)` : '';
-    if (metrics.overallKgPerCycle > 0) {
-      addProduce(
-        metrics.spec.outputMaterialId,
-        metrics.overallKgPerCycle,
-        `${baseLabel}${metrics.spec.twoStageDrill ? ' (第1段喷发)' : ''}${tunerTag}`,
-      );
+    if (metrics.effectiveOutputs.length > 0) {
+      const phaseTag = metrics.phaseChanged ? ' [相变直出]' : '';
+      for (const eff of metrics.effectiveOutputs) {
+        if (eff.amountPerCycle > 0) {
+          addProduce(
+            eff.materialId,
+            eff.amountPerCycle,
+            `${baseLabel}${metrics.spec.twoStageDrill ? ' (第1段喷发)' : ''}${tunerTag}${phaseTag}`,
+          );
+        }
+      }
     }
     if (metrics.secondaryOutputMaterialId && metrics.secondaryOutputKgPerCycle > 0) {
       addProduce(

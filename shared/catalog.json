@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-07T02:52:58.608Z",
+  "exportedAt": "2026-12-07T16:03:30.991Z",
   "dlcs": [
     {
       "id": "base",
@@ -2038,6 +2038,21 @@
       "note": "史前花园菌斑果植株 (Snactus) 产出，高热量耐储存果实。"
     },
     {
+      "id": "ovagro_fig",
+      "name": "漫花果",
+      "enName": "Ovagro Fig",
+      "state": "solid",
+      "unitType": "unit",
+      "dlc": "prehistoric",
+      "freezeTemp": null,
+      "boilTemp": 120,
+      "boilProduct": "泥土",
+      "shc": 1.2,
+      "tc": 0.4,
+      "category": "农作物产物 (史前)",
+      "note": "史前漫殖藤 (Ovagro Vine) 蔓延藤蔓结出的果实（325 kcal/颗）：1 株满 24 格藤蔓每 3 周期产 24 颗（8 颗/周期），正好供养 2 只尖块兽（4 颗/只/周期）。"
+    },
+    {
       "id": "sherberry",
       "name": "雪莓",
       "enName": "Sherberry",
@@ -2396,7 +2411,9 @@
           "amountKg": 100
         }
       ],
-      "note": "100 g/s 污染氧 + 133.3 g/s 沙子 -> 90 g/s 氧气 + 143.3 g/s 粘土（烧陶瓷黄金来源），支持行内切换浮土过滤。"
+      "note": "100 g/s 污染氧 + 133.3 g/s 沙子 -> 90 g/s 氧气 + 143.3 g/s 粘土（烧陶瓷黄金来源），支持行内切换浮土过滤。",
+      "machineGroup": "deodorizer",
+      "machineName": "空气净化器"
     },
     {
       "id": "deodorizer_regolith",
@@ -2434,7 +2451,9 @@
           "amountKg": 100
         }
       ],
-      "note": "100 g/s 污染氧 + 133.3 g/s 浮土 -> 90 g/s 氧气 + 143.3 g/s 粘土，替代沙子净化污氧并白嫖粘土。"
+      "note": "100 g/s 污染氧 + 133.3 g/s 浮土 -> 90 g/s 氧气 + 143.3 g/s 粘土，替代沙子净化污氧并白嫖粘土。",
+      "machineGroup": "deodorizer",
+      "machineName": "空气净化器"
     },
     {
       "id": "carbon_skimmer",
@@ -2505,7 +2524,9 @@
           "amountKg": 200
         }
       ],
-      "note": "原版净水器（滤水器 / 水净化器）：满载 5 kg/s 污染水 + 1 kg/s 沙子 -> 5 kg/s 清水 + 200 g/s 污染土，支持行内切换浮土过滤（不杀菌）。"
+      "note": "原版净水器（滤水器 / 水净化器）：满载 5 kg/s 污染水 + 1 kg/s 沙子 -> 5 kg/s 清水 + 200 g/s 污染土，支持行内切换浮土过滤（不杀菌）。",
+      "machineGroup": "water_sieve",
+      "machineName": "净水器"
     },
     {
       "id": "water_sieve_regolith",
@@ -2543,7 +2564,9 @@
           "amountKg": 200
         }
       ],
-      "note": "原版净水器（滤水器 / 水净化器）浮土模式：满载 5 kg/s 污染水 + 1 kg/s 浮土 -> 5 kg/s 清水 + 200 g/s 污染土，替代沙子节省矿物（不杀菌）。"
+      "note": "原版净水器（滤水器 / 水净化器）浮土模式：满载 5 kg/s 污染水 + 1 kg/s 浮土 -> 5 kg/s 清水 + 200 g/s 污染土，替代沙子节省矿物（不杀菌）。",
+      "machineGroup": "water_sieve",
+      "machineName": "净水器"
     },
     {
       "id": "desalinator",
@@ -2576,7 +2599,10 @@
           "amountKg": 200
         }
       ],
-      "note": "处理盐水（5 kg/s -> 4.65 kg/s 水 + 0.35 kg/s 盐）。"
+      "note": "处理盐水（5 kg/s -> 4.65 kg/s 水 + 0.35 kg/s 盐）。",
+      "machineGroup": "desalinator",
+      "machineName": "脱盐器",
+      "recipeLabel": "脱盐器 (盐水 → 水+盐)"
     },
     {
       "id": "hydrogen_generator",
@@ -2695,7 +2721,10 @@
           "amountKg": 800
         }
       ],
-      "note": "2 kg/s 石油 -> 2000 W + 750 g/s 污染水 + 500 g/s CO2。"
+      "note": "2 kg/s 石油 -> 2000 W + 750 g/s 污染水 + 500 g/s CO2。",
+      "machineGroup": "petroleum_generator",
+      "machineName": "石油发电机",
+      "recipeLabel": "石油发电机 (石油 → 二氧化碳+污染水)"
     },
     {
       "id": "biodiesel_generator",
@@ -2926,7 +2955,10 @@
           "amountKg": 400
         }
       ],
-      "note": "833.3 g/s 石油 -> 500 g/s 塑料，受“工坊工具”+25% 提速。"
+      "note": "833.3 g/s 石油 -> 500 g/s 塑料，受“工坊工具”+25% 提速。",
+      "machineGroup": "polymer_press",
+      "machineName": "聚合物压塑器",
+      "recipeLabel": "聚合物压塑器 (石油 → 塑料+蒸汽)"
     },
     {
       "id": "metal_refinery_steel",
@@ -2965,7 +2997,10 @@
         }
       ],
       "note": "按 15 批次/周期满载估算；热传递至冷却液可搭配蒸汽室发电回收。受“锻造工具”+25% 提速。",
-      "u60Highlight": "支持锻造工具 +25%"
+      "u60Highlight": "支持锻造工具 +25%",
+      "machineGroup": "metal_refinery",
+      "machineName": "金属精炼器",
+      "recipeLabel": "炼钢 (精炼铁+精炼碳 → 钢)"
     },
     {
       "id": "kiln_carbon",
@@ -2995,7 +3030,10 @@
           "amountKg": 400
         }
       ],
-      "note": "无电力消耗，40s 一批（125 kg 煤 -> 100 kg 精炼碳），受“锻造工具”+25% 提速。"
+      "note": "无电力消耗，40s 一批（125 kg 煤 -> 100 kg 精炼碳），受“锻造工具”+25% 提速。",
+      "machineGroup": "kiln",
+      "machineName": "窑炉",
+      "recipeLabel": "精炼碳 (煤炭 → 精炼碳)"
     },
     {
       "id": "kiln_carbon_wood",
@@ -3025,7 +3063,10 @@
           "amountKg": 400
         }
       ],
-      "note": "200 kg 木材 -> 100 kg 精炼碳（40s 一批，无电耗），无煤生态替代炼碳路线。"
+      "note": "200 kg 木材 -> 100 kg 精炼碳（40s 一批，无电耗），无煤生态替代炼碳路线。",
+      "machineGroup": "kiln",
+      "machineName": "窑炉",
+      "recipeLabel": "木材炼碳 (木材 → 精炼碳)"
     },
     {
       "id": "kiln_carbon_plywood",
@@ -3055,7 +3096,10 @@
           "amountKg": 400
         }
       ],
-      "note": "U60 官方替代配方：200 kg 胶合板 -> 100 kg 精炼碳（40s 一批，与木材 1:1 等效），受“锻造工具”+25% 提速。"
+      "note": "U60 官方替代配方：200 kg 胶合板 -> 100 kg 精炼碳（40s 一批，与木材 1:1 等效），受“锻造工具”+25% 提速。",
+      "machineGroup": "kiln",
+      "machineName": "窑炉",
+      "recipeLabel": "胶合板炼碳 (胶合板 → 精炼碳)"
     },
     {
       "id": "kiln_carbon_gum_wood",
@@ -3085,7 +3129,10 @@
           "amountKg": 400
         }
       ],
-      "note": "水生 DLC 替代配方：200 kg 粘胶木材 -> 100 kg 精炼碳（40s 一批，与常规木材等效），受“锻造工具”+25% 提速。"
+      "note": "水生 DLC 替代配方：200 kg 粘胶木材 -> 100 kg 精炼碳（40s 一批，与常规木材等效），受“锻造工具”+25% 提速。",
+      "machineGroup": "kiln",
+      "machineName": "窑炉",
+      "recipeLabel": "粘胶木材炼碳 (粘胶木材 → 精炼碳)"
     },
     {
       "id": "kiln_carbon_peat",
@@ -3115,7 +3162,10 @@
           "amountKg": 400
         }
       ],
-      "note": "史前 DLC 官方配方：300 kg 泥炭 -> 100 kg 精炼碳（转化率 33.3%，先 >229.9°C 热解变煤再烧碳效率更高）。"
+      "note": "史前 DLC 官方配方：300 kg 泥炭 -> 100 kg 精炼碳（转化率 33.3%，先 >229.9°C 热解变煤再烧碳效率更高）。",
+      "machineGroup": "kiln",
+      "machineName": "窑炉",
+      "recipeLabel": "泥炭炼碳 (泥炭 → 精炼碳)"
     },
     {
       "id": "glass_forge",
@@ -3175,7 +3225,10 @@
           "amountKg": 400
         }
       ],
-      "note": "1:1 粉碎蛋壳获取石灰，受“工坊工具”+25% 提速。"
+      "note": "1:1 粉碎蛋壳获取石灰，受“工坊工具”+25% 提速。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "recipeLabel": "蛋壳磨石灰 (蛋壳 → 石灰)"
     },
     {
       "id": "ethanol_distiller",
@@ -3212,7 +3265,10 @@
           "amountKg": 400
         }
       ],
-      "note": "4 台乙醇蒸馏器可满载供养 1 台燃烧乙醇的石油发电机（2 kg/s）。"
+      "note": "4 台乙醇蒸馏器可满载供养 1 台燃烧乙醇的石油发电机（2 kg/s）。",
+      "machineGroup": "ethanol_distiller",
+      "machineName": "乙醇蒸馏器",
+      "recipeLabel": "乙醇蒸馏器 (木材 → 乙醇+污染土)"
     },
     {
       "id": "ethanol_distiller_plywood",
@@ -3249,7 +3305,10 @@
           "amountKg": 400
         }
       ],
-      "note": "U60 官方替代配方：1 kg/s 胶合板 -> 500 g/s 乙醇 + 333.3 g/s 污染土 + 166.7 g/s CO2，与乔木木材 1:1 等效。"
+      "note": "U60 官方替代配方：1 kg/s 胶合板 -> 500 g/s 乙醇 + 333.3 g/s 污染土 + 166.7 g/s CO2，与乔木木材 1:1 等效。",
+      "machineGroup": "ethanol_distiller",
+      "machineName": "乙醇蒸馏器",
+      "recipeLabel": "胶合板 (胶合板 → 乙醇+污染土)"
     },
     {
       "id": "ethanol_distiller_gum_wood",
@@ -3286,7 +3345,10 @@
           "amountKg": 400
         }
       ],
-      "note": "水生 DLC 替代配方：粘胶木材可直接替代木材蒸馏乙醇（1 kg/s -> 500 g/s 乙醇 + 333.3 g/s 污染土 + 166.7 g/s CO2），开辟海岛无乔木乙醇路线！"
+      "note": "水生 DLC 替代配方：粘胶木材可直接替代木材蒸馏乙醇（1 kg/s -> 500 g/s 乙醇 + 333.3 g/s 污染土 + 166.7 g/s CO2），开辟海岛无乔木乙醇路线！",
+      "machineGroup": "ethanol_distiller",
+      "machineName": "乙醇蒸馏器",
+      "recipeLabel": "粘胶木材 (粘胶木材 → 乙醇+污染土)"
     },
     {
       "id": "electric_grill",
@@ -3318,7 +3380,9 @@
         }
       ],
       "note": "2 kg 肉 -> 4,000 kcal 烤肉串，受 U60 “烹饪工具”+25% 提速，支持行内切换煎蛋卷与烤海鲜。",
-      "u60Highlight": "支持烹饪工具 +25%"
+      "u60Highlight": "支持烹饪工具 +25%",
+      "machineGroup": "electric_grill",
+      "machineName": "电动烤炉"
     },
     {
       "id": "gas_range",
@@ -3356,7 +3420,10 @@
           "amountKg": 400
         }
       ],
-      "note": "合成 +4 品质海陆双拼（6,000 kcal/份），受“烹饪工具”+25% 提速。"
+      "note": "合成 +4 品质海陆双拼（6,000 kcal/份），受“烹饪工具”+25% 提速。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "recipeLabel": "海陆双拼 (天然气+肉 → 成品食物热量 (kcal))"
     },
     {
       "id": "aquatic_grooming_station",
@@ -3535,7 +3602,10 @@
           "amountKg": 400
         }
       ],
-      "note": "将沼泽星泥浆压榨分离为 60% 清水与 40% 泥土，受“工坊工具”+25% 提速。"
+      "note": "将沼泽星泥浆压榨分离为 60% 清水与 40% 泥土，受“工坊工具”+25% 提速。",
+      "machineGroup": "sludge_press",
+      "machineName": "泥浆分离器",
+      "recipeLabel": "泥浆分离器 (泥巴 → 水+泥土)"
     },
     {
       "id": "diamond_press",
@@ -3788,7 +3858,10 @@
           "amountKg": 200
         }
       ],
-      "note": "消耗木材将史前兽肉/颚鱼熏制为高士气、超长保质期烟熏料理，受“烹饪工具”+25% 提速。"
+      "note": "消耗木材将史前兽肉/颚鱼熏制为高士气、超长保质期烟熏料理，受“烹饪工具”+25% 提速。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "recipeLabel": "熏炉 (肉+木材 → 成品食物热量 (kcal))"
     },
     {
       "id": "prehistoric_smoker_plywood",
@@ -3826,7 +3899,10 @@
           "amountKg": 200
         }
       ],
-      "note": "替代燃料：可用胶合板 1:1 替代木材驱动熏炉（每批 100 kg 燃料），受“烹饪工具”+25% 提速。"
+      "note": "替代燃料：可用胶合板 1:1 替代木材驱动熏炉（每批 100 kg 燃料），受“烹饪工具”+25% 提速。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "recipeLabel": "胶合板燃料 (肉+胶合板 → 成品食物热量 (kcal))"
     },
     {
       "id": "prehistoric_smoker_peat",
@@ -3864,7 +3940,10 @@
           "amountKg": 200
         }
       ],
-      "note": "替代燃料：史前生态直接烧泥炭熏制肉类与颚鱼（每批 100 kg 泥炭），无需外调木材。"
+      "note": "替代燃料：史前生态直接烧泥炭熏制肉类与颚鱼（每批 100 kg 泥炭），无需外调木材。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "recipeLabel": "泥炭燃料 (肉+泥炭 → 成品食物热量 (kcal))"
     },
     {
       "id": "coquina_pearl_press",
@@ -4175,7 +4254,10 @@
           "amountKg": 400
         }
       ],
-      "note": "1.2 kg/s 木材 -> 300 W 电力 + 170 g/s CO2，支持行内切换胶合板或粘胶木材燃料。"
+      "note": "1.2 kg/s 木材 -> 300 W 电力 + 170 g/s CO2，支持行内切换胶合板或粘胶木材燃料。",
+      "machineGroup": "wood_burner",
+      "machineName": "木材燃烧器",
+      "recipeLabel": "兼容胶合板 (木材 → 二氧化碳)"
     },
     {
       "id": "wood_burner_plywood",
@@ -4204,7 +4286,10 @@
           "amountKg": 400
         }
       ],
-      "note": "U60 官方替代燃料：1.2 kg/s 胶合板 -> 300 W 电力 + 170 g/s CO2，与木材 1:1 等效。"
+      "note": "U60 官方替代燃料：1.2 kg/s 胶合板 -> 300 W 电力 + 170 g/s CO2，与木材 1:1 等效。",
+      "machineGroup": "wood_burner",
+      "machineName": "木材燃烧器",
+      "recipeLabel": "胶合板 (胶合板 → 二氧化碳)"
     },
     {
       "id": "wood_burner_gum_wood",
@@ -4233,7 +4318,10 @@
           "amountKg": 400
         }
       ],
-      "note": "水生 DLC 替代燃料：1.2 kg/s 粘胶木材 -> 300 W 电力 + 170 g/s CO2，消化多余粘胶木材。"
+      "note": "水生 DLC 替代燃料：1.2 kg/s 粘胶木材 -> 300 W 电力 + 170 g/s CO2，消化多余粘胶木材。",
+      "machineGroup": "wood_burner",
+      "machineName": "木材燃烧器",
+      "recipeLabel": "粘胶木材 (粘胶木材 → 二氧化碳)"
     },
     {
       "id": "kiln_ceramic",
@@ -4267,7 +4355,10 @@
           "amountKg": 400
         }
       ],
-      "note": "100 kg 粘土 + 25 kg 煤炭 -> 100 kg 陶瓷（40s 一批，无电耗），受 U60 “锻造工具”+25% 提速。"
+      "note": "100 kg 粘土 + 25 kg 煤炭 -> 100 kg 陶瓷（40s 一批，无电耗），受 U60 “锻造工具”+25% 提速。",
+      "machineGroup": "kiln",
+      "machineName": "窑炉",
+      "recipeLabel": "烧制陶瓷 (粘土+煤炭 → 陶瓷)"
     },
     {
       "id": "kiln_ceramic_plywood",
@@ -4301,7 +4392,10 @@
           "amountKg": 400
         }
       ],
-      "note": "U60 官方替代配方：100 kg 粘土 + 25 kg 胶合板 -> 100 kg 陶瓷（无煤替代方案），受“锻造工具”+25% 提速。"
+      "note": "U60 官方替代配方：100 kg 粘土 + 25 kg 胶合板 -> 100 kg 陶瓷（无煤替代方案），受“锻造工具”+25% 提速。",
+      "machineGroup": "kiln",
+      "machineName": "窑炉",
+      "recipeLabel": "胶合板烧陶瓷 (粘土+胶合板 → 陶瓷)"
     },
     {
       "id": "kiln_ceramic_peat",
@@ -4335,7 +4429,10 @@
           "amountKg": 400
         }
       ],
-      "note": "史前 DLC 官方替代配方：100 kg 粘土 + 25 kg 泥炭 -> 100 kg 陶瓷（与煤炭 1:1 等效烧陶！），受“锻造工具”+25% 提速。"
+      "note": "史前 DLC 官方替代配方：100 kg 粘土 + 25 kg 泥炭 -> 100 kg 陶瓷（与煤炭 1:1 等效烧陶！），受“锻造工具”+25% 提速。",
+      "machineGroup": "kiln",
+      "machineName": "窑炉",
+      "recipeLabel": "泥炭烧陶瓷 (粘土+泥炭 → 陶瓷)"
     },
     {
       "id": "oxylite_refinery",
@@ -4467,7 +4564,10 @@
           "amountKg": 400
         }
       ],
-      "note": "寒霜行星替代配方：833.33 g/s 糖心树花蜜 -> 500 g/s 塑料 + 8.33 g/s 蒸汽 + 8.33 g/s CO2，无需石油井，受 U60 “工坊工具”+25% 提速。"
+      "note": "寒霜行星替代配方：833.33 g/s 糖心树花蜜 -> 500 g/s 塑料 + 8.33 g/s 蒸汽 + 8.33 g/s CO2，无需石油井，受 U60 “工坊工具”+25% 提速。",
+      "machineGroup": "polymer_press",
+      "machineName": "聚合物压塑器",
+      "recipeLabel": "花蜜配方 (花蜜 → 塑料+蒸汽)"
     },
     {
       "id": "polymer_press_resin",
@@ -4505,7 +4605,10 @@
           "amountKg": 400
         }
       ],
-      "note": "史前行星包官方配方：833.33 g/s 树液（来自琥珀高温热解/植物粉碎或实验体 52B）-> 500 g/s 塑料 + 8.33 g/s 蒸汽 + 8.33 g/s CO2，无需石油井直出塑料，受 U60 “工坊工具”+25% 提速。"
+      "note": "史前行星包官方配方：833.33 g/s 树液（来自琥珀高温热解/植物粉碎或实验体 52B）-> 500 g/s 塑料 + 8.33 g/s 蒸汽 + 8.33 g/s CO2，无需石油井直出塑料，受 U60 “工坊工具”+25% 提速。",
+      "machineGroup": "polymer_press",
+      "machineName": "聚合物压塑器",
+      "recipeLabel": "树液配方 (树液 → 塑料+蒸汽)"
     },
     {
       "id": "metal_refinery_iron",
@@ -4535,7 +4638,10 @@
           "amountKg": 800
         }
       ],
-      "note": "100% 无损将铁矿石精炼为精炼铁（15 批次/周期 = 1,500 kg），直接供给炼钢与导电结构。"
+      "note": "100% 无损将铁矿石精炼为精炼铁（15 批次/周期 = 1,500 kg），直接供给炼钢与导电结构。",
+      "machineGroup": "metal_refinery",
+      "machineName": "金属精炼器",
+      "recipeLabel": "炼铁 (铁矿 → 精炼铁)"
     },
     {
       "id": "metal_refinery_copper",
@@ -4565,7 +4671,10 @@
           "amountKg": 800
         }
       ],
-      "note": "100% 无损将铜矿精炼为精炼铜，受 U60 “锻造工具”+25% 提速。"
+      "note": "100% 无损将铜矿精炼为精炼铜，受 U60 “锻造工具”+25% 提速。",
+      "machineGroup": "metal_refinery",
+      "machineName": "金属精炼器",
+      "recipeLabel": "炼铜 (铜矿 → 精炼铜)"
     },
     {
       "id": "metal_refinery_gold",
@@ -4595,7 +4704,10 @@
           "amountKg": 800
         }
       ],
-      "note": "100% 无损精炼金汞齐得精炼金，供氧石精炼炉、漂白石料斗与分子熔炉使用。"
+      "note": "100% 无损精炼金汞齐得精炼金，供氧石精炼炉、漂白石料斗与分子熔炉使用。",
+      "machineGroup": "metal_refinery",
+      "machineName": "金属精炼器",
+      "recipeLabel": "炼金 (金汞齐 → 精炼金)"
     },
     {
       "id": "metal_refinery_aluminum",
@@ -4625,7 +4737,10 @@
           "amountKg": 800
         }
       ],
-      "note": "100% 无损精炼铝矿产出超高导热精炼铝（TC=205）。"
+      "note": "100% 无损精炼铝矿产出超高导热精炼铝（TC=205）。",
+      "machineGroup": "metal_refinery",
+      "machineName": "金属精炼器",
+      "recipeLabel": "炼铝 (铝矿 → 精炼铝)"
     },
     {
       "id": "metal_refinery_cobalt",
@@ -4655,7 +4770,10 @@
           "amountKg": 800
         }
       ],
-      "note": "眼冒金星精炼钴矿产出精炼钴（TC=100）。"
+      "note": "眼冒金星精炼钴矿产出精炼钴（TC=100）。",
+      "machineGroup": "metal_refinery",
+      "machineName": "金属精炼器",
+      "recipeLabel": "炼钴 (钴矿 → 精炼钴)"
     },
     {
       "id": "metal_refinery_tungsten",
@@ -4685,7 +4803,10 @@
           "amountKg": 800
         }
       ],
-      "note": "精炼黑钨矿得到 3422°C 超高熔点精炼钨，合成导热质核心原料。"
+      "note": "精炼黑钨矿得到 3422°C 超高熔点精炼钨，合成导热质核心原料。",
+      "machineGroup": "metal_refinery",
+      "machineName": "金属精炼器",
+      "recipeLabel": "炼钨 (黑钨矿 → 精炼钨)"
     },
     {
       "id": "rock_crusher_fossil",
@@ -4719,7 +4840,10 @@
           "amountKg": 400
         }
       ],
-      "note": "100 kg 化石 -> 5 kg 石灰 + 95 kg 沉积岩，副产沉积岩直接喂养哈奇！"
+      "note": "100 kg 化石 -> 5 kg 石灰 + 95 kg 沉积岩，副产沉积岩直接喂养哈奇！",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "recipeLabel": "化石磨石灰 (化石 → 石灰+沉积岩)"
     },
     {
       "id": "rock_crusher_sand",
@@ -4749,7 +4873,10 @@
           "amountKg": 400
         }
       ],
-      "note": "1:1 将多余原始矿物（砂岩/火成岩/花岗岩）碾磨为沙子，保障净水器与玻璃熔炉。"
+      "note": "1:1 将多余原始矿物（砂岩/火成岩/花岗岩）碾磨为沙子，保障净水器与玻璃熔炉。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "recipeLabel": "矿物制沙 (砂岩 → 沙子)"
     },
     {
       "id": "rock_crusher_cinnabar",
@@ -4783,7 +4910,10 @@
           "amountKg": 400
         }
       ],
-      "note": "寒霜行星核心矿石处理：将朱砂矿 50% 提取为液态汞（供汞吸顶灯）+ 50% 沙子。"
+      "note": "寒霜行星核心矿石处理：将朱砂矿 50% 提取为液态汞（供汞吸顶灯）+ 50% 沙子。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "recipeLabel": "朱砂提汞 (朱砂矿 → 汞+沙子)"
     },
     {
       "id": "uranium_centrifuge",
@@ -4849,7 +4979,10 @@
           "amountKg": 200
         }
       ],
-      "note": "处理低温盐泥泉浓盐水（5 kg/s -> 3.5 kg/s 水 + 1.5 kg/s 盐），产盐量是普通盐水的 4.3 倍！"
+      "note": "处理低温盐泥泉浓盐水（5 kg/s -> 3.5 kg/s 水 + 1.5 kg/s 盐），产盐量是普通盐水的 4.3 倍！",
+      "machineGroup": "desalinator",
+      "machineName": "脱盐器",
+      "recipeLabel": "浓盐水 (浓盐水 → 水+盐)"
     },
     {
       "id": "desalinator_murky_brine",
@@ -4952,7 +5085,10 @@
           "amountKg": 400
         }
       ],
-      "note": "5 kg 铌 + 95 kg 钨 -> 100 kg 导热质，受 U60 “工坊工具”+25% 提速。"
+      "note": "5 kg 铌 + 95 kg 钨 -> 100 kg 导热质，受 U60 “工坊工具”+25% 提速。",
+      "machineGroup": "molecular_forge",
+      "machineName": "分子熔炉",
+      "recipeLabel": "导热质 (精炼铌+精炼钨 → 导热质)"
     },
     {
       "id": "molecular_forge_insulation",
@@ -4994,7 +5130,10 @@
           "amountKg": 400
         }
       ],
-      "note": "15 kg 异构树液 + 80 kg 深渊晶石 + 1 芦苇纤维 -> 100 kg 终极隔热质（史前 DLC 亦可用羽纤维 1:1 替代）。"
+      "note": "15 kg 异构树液 + 80 kg 深渊晶石 + 1 芦苇纤维 -> 100 kg 终极隔热质（史前 DLC 亦可用羽纤维 1:1 替代）。",
+      "machineGroup": "molecular_forge",
+      "machineName": "分子熔炉",
+      "recipeLabel": "隔热质 (异构树液+深渊晶石 → 隔热质)"
     },
     {
       "id": "molecular_forge_insulation_feather",
@@ -5036,7 +5175,10 @@
           "amountKg": 400
         }
       ],
-      "note": "史前 DLC 官方替代配方：用霸王鹦羽纤维 1:1 替代芦苇纤维合成顶级隔热质（15 kg 异构树液 + 80 kg 深渊晶石 + 1 羽纤维 -> 100 kg）。"
+      "note": "史前 DLC 官方替代配方：用霸王鹦羽纤维 1:1 替代芦苇纤维合成顶级隔热质（15 kg 异构树液 + 80 kg 深渊晶石 + 1 羽纤维 -> 100 kg）。",
+      "machineGroup": "molecular_forge",
+      "machineName": "分子熔炉",
+      "recipeLabel": "隔热质 · 羽纤维 (异构树液+深渊晶石 → 隔热质)"
     },
     {
       "id": "sublimation_station",
@@ -5139,7 +5281,10 @@
           "amountKg": 800
         }
       ],
-      "note": "燃烧 2 kg/s 乙醇输出 2,000 W 电力与 750 g/s 污染水（可回流灌溉乔木树形成森林永动循环）。"
+      "note": "燃烧 2 kg/s 乙醇输出 2,000 W 电力与 750 g/s 污染水（可回流灌溉乔木树形成森林永动循环）。",
+      "machineGroup": "petroleum_generator",
+      "machineName": "石油发电机",
+      "recipeLabel": "乙醇燃料 (乙醇 → 二氧化碳+污染水)"
     },
     {
       "id": "petroleum_generator_biodiesel",
@@ -5172,7 +5317,10 @@
           "amountKg": 800
         }
       ],
-      "note": "替代燃料：标准石油发电机可直接燃烧 2 kg/s 生物柴油输出 2,000 W + 750 g/s 污染水 + 500 g/s CO2。"
+      "note": "替代燃料：标准石油发电机可直接燃烧 2 kg/s 生物柴油输出 2,000 W + 750 g/s 污染水 + 500 g/s CO2。",
+      "machineGroup": "petroleum_generator",
+      "machineName": "石油发电机",
+      "recipeLabel": "生物柴油燃料 (生物柴油 → 二氧化碳+污染水)"
     },
     {
       "id": "sour_gas_boiler",
@@ -5247,7 +5395,10 @@
           "amountKg": 400
         }
       ],
-      "note": "无需释气海牛即可用冰霜小麦/小吃豆 + 清水稳定榨取咸乳 (Brackene)。"
+      "note": "无需释气海牛即可用冰霜小麦/小吃豆 + 清水稳定榨取咸乳 (Brackene)。",
+      "machineGroup": "plant_pulverizer",
+      "machineName": "植物粉碎机",
+      "recipeLabel": "制咸乳 (冰霜麦粒+水 → 咸乳)"
     },
     {
       "id": "plant_pulverizer_phyto",
@@ -5281,7 +5432,10 @@
           "amountKg": 400
         }
       ],
-      "note": "10 kg 海梳蕨叶 + 30 kg 水 -> 40 kg 植物油（1:3->4 质量守恒），供乳化器制作生物柴油与仿生润滑油或热解产藻！"
+      "note": "10 kg 海梳蕨叶 + 30 kg 水 -> 40 kg 植物油（1:3->4 质量守恒），供乳化器制作生物柴油与仿生润滑油或热解产藻！",
+      "machineGroup": "plant_pulverizer",
+      "machineName": "植物粉碎机",
+      "recipeLabel": "榨植物油 (海梳蕨叶+水 → 植物润滑油)"
     },
     {
       "id": "plant_pulverizer_phyto_slime",
@@ -5315,7 +5469,10 @@
           "amountKg": 400
         }
       ],
-      "note": "100 kg 菌泥 -> 70 kg 植物润滑油 + 30 kg 泥土（若再把植物油 >78°C 热解可得 46.6% 藻类，高于藻类蒸馏器 33.3%！）。"
+      "note": "100 kg 菌泥 -> 70 kg 植物润滑油 + 30 kg 泥土（若再把植物油 >78°C 热解可得 46.6% 藻类，高于藻类蒸馏器 33.3%！）。",
+      "machineGroup": "plant_pulverizer",
+      "machineName": "植物粉碎机",
+      "recipeLabel": "菌泥榨植物油 (菌泥 → 植物润滑油+泥土)"
     },
     {
       "id": "brackwax_boiler",
@@ -5378,7 +5535,10 @@
           "amountKg": 400
         }
       ],
-      "note": "将咸乳副产的咸乳蜡 1:1 压制为塑料，开辟无石油塑料支线。"
+      "note": "将咸乳副产的咸乳蜡 1:1 压制为塑料，开辟无石油塑料支线。",
+      "machineGroup": "polymer_press",
+      "machineName": "聚合物压塑器",
+      "recipeLabel": "咸乳蜡配方 (咸乳蜡 → 塑料)"
     },
     {
       "id": "emulsifier_biodiesel",
@@ -5412,7 +5572,10 @@
           "amountKg": 400
         }
       ],
-      "note": "将动物油脂与乙醇乳化合成为生物柴油，连接寒霜栓角海豹与生物柴油引擎。"
+      "note": "将动物油脂与乙醇乳化合成为生物柴油，连接寒霜栓角海豹与生物柴油引擎。",
+      "machineGroup": "emulsifier",
+      "machineName": "乳化器",
+      "recipeLabel": "油脂+乙醇制生物柴油 (动物油脂+乙醇 → 生物柴油)"
     },
     {
       "id": "emulsifier_biodiesel_phyto",
@@ -5446,7 +5609,10 @@
           "amountKg": 400
         }
       ],
-      "note": "160 kg 植物润滑油 + 40 kg 漂白石 -> 200 kg 生物柴油（4:1 质量守恒），打通海梳蕨/菌泥到生物柴油发电主线！"
+      "note": "160 kg 植物润滑油 + 40 kg 漂白石 -> 200 kg 生物柴油（4:1 质量守恒），打通海梳蕨/菌泥到生物柴油发电主线！",
+      "machineGroup": "emulsifier",
+      "machineName": "乳化器",
+      "recipeLabel": "植物油+漂白石制生物柴油 (植物润滑油+漂白石 → 生物柴油)"
     },
     {
       "id": "emulsifier_lubricant",
@@ -5476,7 +5642,10 @@
           "amountKg": 400
         }
       ],
-      "note": "用可再生植物油替代原油制作仿生人润滑油，实现全农业化仿生后勤。"
+      "note": "用可再生植物油替代原油制作仿生人润滑油，实现全农业化仿生后勤。",
+      "machineGroup": "emulsifier",
+      "machineName": "乳化器",
+      "recipeLabel": "植物油制润滑油 (植物润滑油 → 齿轮膏)"
     },
     {
       "id": "emulsifier_amber_resin",
@@ -5514,7 +5683,10 @@
           "amountKg": 400
         }
       ],
-      "note": "植物粉碎机按 50% 树液 + 25% 化石 + 25% 沙子分离琥珀；若直接加热至 >98°C 高温相变可得 80% 树液 + 20% 化石！"
+      "note": "植物粉碎机按 50% 树液 + 25% 化石 + 25% 沙子分离琥珀；若直接加热至 >98°C 高温相变可得 80% 树液 + 20% 化石！",
+      "machineGroup": "plant_pulverizer",
+      "machineName": "植物粉碎机",
+      "recipeLabel": "琥珀分离树液 (琥珀 → 树液+化石)"
     },
     {
       "id": "molecular_forge_fullerene",
@@ -5556,7 +5728,10 @@
           "amountKg": 400
         }
       ],
-      "note": "眼冒金星配方：90 kg 石墨 + 5 kg 硫 + 5 kg 铝 -> 100 kg 富勒烯，超级冷却剂前置原料。"
+      "note": "眼冒金星配方：90 kg 石墨 + 5 kg 硫 + 5 kg 铝 -> 100 kg 富勒烯，超级冷却剂前置原料。",
+      "machineGroup": "molecular_forge",
+      "machineName": "分子熔炉",
+      "recipeLabel": "合成富勒烯 (石墨+硫 → 富勒烯)"
     },
     {
       "id": "molecular_forge_super_coolant",
@@ -5598,7 +5773,10 @@
           "amountKg": 400
         }
       ],
-      "note": "1 kg 富勒烯 + 49.5 kg 精炼金 + 49.5 kg 石油 -> 100 kg 终极超级冷却剂！"
+      "note": "1 kg 富勒烯 + 49.5 kg 精炼金 + 49.5 kg 石油 -> 100 kg 终极超级冷却剂！",
+      "machineGroup": "molecular_forge",
+      "machineName": "分子熔炉",
+      "recipeLabel": "超级冷却剂 (富勒烯+精炼金 → 超级冷却剂)"
     },
     {
       "id": "molecular_forge_visco_gel",
@@ -5636,7 +5814,10 @@
           "amountKg": 400
         }
       ],
-      "note": "35 kg 异构树液 + 65 kg 石油 -> 100 kg 黏性凝胶，双格真空水门终极材料。"
+      "note": "35 kg 异构树液 + 65 kg 石油 -> 100 kg 黏性凝胶，双格真空水门终极材料。",
+      "machineGroup": "molecular_forge",
+      "machineName": "分子熔炉",
+      "recipeLabel": "粘性凝胶流体 (异构树液+石油 → 粘性凝胶流体)"
     },
     {
       "id": "molecular_forge_plastium",
@@ -5678,7 +5859,10 @@
           "amountKg": 400
         }
       ],
-      "note": "75 kg 塑料 + 25 kg 咸乳蜡 -> 100 kg 塑钢（熔点高达 1,826°C 的耐高温高分子材料）。"
+      "note": "75 kg 塑料 + 25 kg 咸乳蜡 -> 100 kg 塑钢（熔点高达 1,826°C 的耐高温高分子材料）。",
+      "machineGroup": "molecular_forge",
+      "machineName": "分子熔炉",
+      "recipeLabel": "合成塑钢 (导热质+塑料 → 塑料质)"
     },
     {
       "id": "metal_refinery_nickel",
@@ -5708,7 +5892,10 @@
           "amountKg": 800
         }
       ],
-      "note": "史前行星 100% 无损精炼镍矿产出精炼镍。"
+      "note": "史前行星 100% 无损精炼镍矿产出精炼镍。",
+      "machineGroup": "metal_refinery",
+      "machineName": "金属精炼器",
+      "recipeLabel": "炼镍 (镍矿 → 精炼镍)"
     },
     {
       "id": "sludge_press_polluted",
@@ -5742,7 +5929,10 @@
           "amountKg": 400
         }
       ],
-      "note": "眼冒金星分离污染泥浆得 60% 污染水 + 40% 泥土。"
+      "note": "眼冒金星分离污染泥浆得 60% 污染水 + 40% 泥土。",
+      "machineGroup": "sludge_press",
+      "machineName": "泥浆分离器",
+      "recipeLabel": "污染泥浆 (污染泥 → 污染水+泥土)"
     },
     {
       "id": "rock_crusher_pokeshell",
@@ -5772,7 +5962,10 @@
           "amountKg": 400
         }
       ],
-      "note": "将抛壳蟹与沙泥蟹蜕壳 1:1 粉碎为炼钢石灰。"
+      "note": "将抛壳蟹与沙泥蟹蜕壳 1:1 粉碎为炼钢石灰。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "recipeLabel": "蟹壳磨石灰 (抛壳蟹蜕壳 → 石灰)"
     },
     {
       "id": "rock_crusher_oakshell",
@@ -5802,7 +5995,10 @@
           "amountKg": 400
         }
       ],
-      "note": "将木壳蟹蜕壳 1:1 粉碎为木材，闭环反哺乙醇蒸馏器！"
+      "note": "将木壳蟹蜕壳 1:1 粉碎为木材，闭环反哺乙醇蒸馏器！",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "recipeLabel": "木壳磨木材 (木壳蟹蜕壳 → 木材)"
     },
     {
       "id": "rock_crusher_salt",
@@ -5836,7 +6032,10 @@
           "amountKg": 400
         }
       ],
-      "note": "每 100 kg 盐碾出 99.995 kg 沙子 + 5 g 食盐（15 批/周期 = 1,499.925 kg 沙 + 0.075 kg 食盐）。"
+      "note": "每 100 kg 盐碾出 99.995 kg 沙子 + 5 g 食盐（15 批/周期 = 1,499.925 kg 沙 + 0.075 kg 食盐）。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "recipeLabel": "盐磨食盐+沙 (盐 → 沙子+食盐)"
     },
     {
       "id": "rock_crusher_shale",
@@ -5866,7 +6065,10 @@
           "amountKg": 400
         }
       ],
-      "note": "史前 DLC 碎石机配方：100 kg 页岩 -> 100 kg 沙子（1:1 质量守恒），补充过滤介质。"
+      "note": "史前 DLC 碎石机配方：100 kg 页岩 -> 100 kg 沙子（1:1 质量守恒），补充过滤介质。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "recipeLabel": "页岩碾沙 (页岩 → 沙子)"
     },
     {
       "id": "rock_crusher_exoskeleton",
@@ -5896,7 +6098,10 @@
           "amountKg": 400
         }
       ],
-      "note": "水生 DLC 替代配方：将甲壳类蜕下的外骨骼 1:1 粉碎为炼钢石灰（也可喂树鼠鱼产壳灰岩）。"
+      "note": "水生 DLC 替代配方：将甲壳类蜕下的外骨骼 1:1 粉碎为炼钢石灰（也可喂树鼠鱼产壳灰岩）。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "recipeLabel": "蜕下外骨骼磨石灰 (蜕下的外骨骼 → 石灰)"
     },
     {
       "id": "microbe_musher_berry_sludge",
@@ -5930,7 +6135,10 @@
           "amountKg": 400
         }
       ],
-      "note": "1 份毛刺浆果 + 5 份冰霜麦粒 -> 4,000 kcal (+3 品质) 永不腐败火箭神粮！"
+      "note": "1 份毛刺浆果 + 5 份冰霜麦粒 -> 4,000 kcal (+3 品质) 永不腐败火箭神粮！",
+      "machineGroup": "microbe_musher",
+      "machineName": "食物压制器",
+      "recipeLabel": "永不腐败浆果糕 (毛刺浆果+冰霜麦粒 → 成品食物热量 (kcal))"
     },
     {
       "id": "microbe_musher_pemmican",
@@ -5964,7 +6172,10 @@
           "amountKg": 400
         }
       ],
-      "note": "寒霜配方（与食谱口径统一）：1 kg 肉 + 1 kg 动物油脂 -> 2,600 kcal 永不腐败干肉饼（按 10 批/周期计 26,000 kcal）。"
+      "note": "寒霜配方（与食谱口径统一）：1 kg 肉 + 1 kg 动物油脂 -> 2,600 kcal 永不腐败干肉饼（按 10 批/周期计 26,000 kcal）。",
+      "machineGroup": "microbe_musher",
+      "machineName": "食物压制器",
+      "recipeLabel": "永不腐败干肉饼 (肉+动物油脂 → 成品食物热量 (kcal))"
     },
     {
       "id": "gas_range_frost_burger",
@@ -6006,7 +6217,10 @@
           "amountKg": 400
         }
       ],
-      "note": "全游戏最高士气 (+6) 顶级料理，每份 6,000 kcal。"
+      "note": "全游戏最高士气 (+6) 顶级料理，每份 6,000 kcal。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "recipeLabel": "冰霜汉堡 +6 (天然气+肉 → 成品食物热量 (kcal))"
     },
     {
       "id": "gas_range_pepper_bread",
@@ -6044,7 +6258,10 @@
           "amountKg": 400
         }
       ],
-      "note": "纯素食高士气 (+5) 料理，10 份冰霜麦粒 + 1 份火椒粒 -> 4,000 kcal。"
+      "note": "纯素食高士气 (+5) 料理，10 份冰霜麦粒 + 1 份火椒粒 -> 4,000 kcal。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "recipeLabel": "火椒面包 +5 (天然气+冰霜麦粒 → 成品食物热量 (kcal))"
     },
     {
       "id": "salt_water_boiler",
@@ -7396,7 +7613,10 @@
           "amountKg": 400
         }
       ],
-      "note": "每批 40 秒压榨 100 kg 粘胶木材 → 50 kg 胶乳（2:1 转换，满载 1500 → 750 kg/周期）；按 300 → 150 kg/周期折算基准。"
+      "note": "每批 40 秒压榨 100 kg 粘胶木材 → 50 kg 胶乳（2:1 转换，满载 1500 → 750 kg/周期）；按 300 → 150 kg/周期折算基准。",
+      "machineGroup": "plant_pulverizer",
+      "machineName": "植物粉碎机",
+      "recipeLabel": "粘胶木材榨胶乳 (粘胶木材 → 胶乳)"
     },
     {
       "id": "vulcanizer_rubber",
@@ -7652,7 +7872,10 @@
           "amountKg": 400
         }
       ],
-      "note": "将缓螺蜕下的缓螺壳 1:1 粉碎为炼钢石灰，受工坊工具 +25% 提速。"
+      "note": "将缓螺蜕下的缓螺壳 1:1 粉碎为炼钢石灰，受工坊工具 +25% 提速。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "recipeLabel": "缓螺壳磨石灰 (缓螺壳 → 石灰)"
     },
     {
       "id": "rock_crusher_glidgo",
@@ -7682,7 +7905,10 @@
           "amountKg": 400
         }
       ],
-      "note": "将金螺 (Glidgo) 蜕壳粉碎再生金汞齐，水生星金矿无限循环！"
+      "note": "将金螺 (Glidgo) 蜕壳粉碎再生金汞齐，水生星金矿无限循环！",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "recipeLabel": "金螺壳磨金汞齐 (金螺壳 → 金汞齐)"
     },
     {
       "id": "mucin_boiler",
@@ -8035,7 +8261,9 @@
         }
       ],
       "note": "1 kg 生蛋 -> 2,800 kcal 煎蛋卷（+2 士气），满载 50 s/份（12 kg/周期 -> 33,600 kcal/周期）；也可在 >71.1°C 热室零人工自动烘熟。",
-      "u60Highlight": "支持烹饪工具 +25%"
+      "u60Highlight": "支持烹饪工具 +25%",
+      "machineGroup": "electric_grill",
+      "machineName": "电动烤炉"
     },
     {
       "id": "electric_grill_seafood",
@@ -8067,7 +8295,9 @@
         }
       ],
       "note": "1 kg 鱼片 -> 1,600 kcal 烤海鲜（+3 士气），满载 50 s/份（12 kg/周期 -> 19,200 kcal/周期）。",
-      "u60Highlight": "支持烹饪工具 +25%"
+      "u60Highlight": "支持烹饪工具 +25%",
+      "machineGroup": "electric_grill",
+      "machineName": "电动烤炉"
     },
     {
       "id": "dehydrator",
@@ -8154,7 +8384,9 @@
           "amountKg": 200
         }
       ],
-      "note": "每 1,000 kcal 食物消耗 3 kg 盐 + 0.1 颗米虱木种子，显著延缓食物腐败（默认按 10 份/周期 = 30 kg 盐/周期基准计）。"
+      "note": "每 1,000 kcal 食物消耗 3 kg 盐 + 0.1 颗米虱木种子，显著延缓食物腐败（默认按 10 份/周期 = 30 kg 盐/周期基准计）。",
+      "machineGroup": "spice_grinder",
+      "machineName": "香料研磨器"
     },
     {
       "id": "spice_grinder_brawny",
@@ -8180,7 +8412,9 @@
           "amountKg": 200
         }
       ],
-      "note": "每 1,000 kcal 食物消耗 3 kg 精炼铁 + 0.1 颗水草种子，食用赋予 +3 力量增益。"
+      "note": "每 1,000 kcal 食物消耗 3 kg 精炼铁 + 0.1 颗水草种子，食用赋予 +3 力量增益。",
+      "machineGroup": "spice_grinder",
+      "machineName": "香料研磨器"
     },
     {
       "id": "spice_grinder_machinist",
@@ -8206,7 +8440,9 @@
           "amountKg": 200
         }
       ],
-      "note": "每 1,000 kcal 食物消耗 3 kg 菌泥 + 0.1 颗毛刺花种子，食用赋予 +3 机械增益。"
+      "note": "每 1,000 kcal 食物消耗 3 kg 菌泥 + 0.1 颗毛刺花种子，食用赋予 +3 机械增益。",
+      "machineGroup": "spice_grinder",
+      "machineName": "香料研磨器"
     },
     {
       "id": "spice_grinder_rocketeer",
@@ -8232,7 +8468,9 @@
           "amountKg": 200
         }
       ],
-      "note": "按眼冒金星：每 1,000 kcal 食物消耗 3 kg 蔗糖 + 0.1 颗夜蘑菇孢子，食用赋予 +3 驾驶增益。"
+      "note": "按眼冒金星：每 1,000 kcal 食物消耗 3 kg 蔗糖 + 0.1 颗夜蘑菇孢子，食用赋予 +3 驾驶增益。",
+      "machineGroup": "spice_grinder",
+      "machineName": "香料研磨器"
     },
     {
       "id": "apothecary_curative",
@@ -8261,7 +8499,9 @@
           "amountKg": 400
         }
       ],
-      "note": "按240W · +0.75 kDTU/s：1 kg 煤炭 + 1 kg 水合成治疗药片（治愈食物中毒，默认按 10 粒/周期基准估算）。"
+      "note": "按240W · +0.75 kDTU/s：1 kg 煤炭 + 1 kg 水合成治疗药片（治愈食物中毒，默认按 10 粒/周期基准估算）。",
+      "machineGroup": "apothecary",
+      "machineName": "配药桌"
     },
     {
       "id": "apothecary_medical_pack",
@@ -8290,7 +8530,9 @@
           "amountKg": 400
         }
       ],
-      "note": "按240W · +0.75 kDTU/s：1 单位香脂百合花 + 1 kg 磷矿合成医疗包（用于病床治愈粘液肺）。"
+      "note": "按240W · +0.75 kDTU/s：1 单位香脂百合花 + 1 kg 磷矿合成医疗包（用于病床治愈粘液肺）。",
+      "machineGroup": "apothecary",
+      "machineName": "配药桌"
     },
     {
       "id": "apothecary_rad_pill",
@@ -8319,7 +8561,9 @@
           "amountKg": 400
         }
       ],
-      "note": "按眼冒金星：1 kg 煤炭 + 1 kg 火椒粒合成基础抗辐射药丸，每周期额外清除 100 rads 体内辐射。"
+      "note": "按眼冒金星：1 kg 煤炭 + 1 kg 火椒粒合成基础抗辐射药丸，每周期额外清除 100 rads 体内辐射。",
+      "machineGroup": "apothecary",
+      "machineName": "配药桌"
     },
     {
       "id": "ice_maker",
@@ -8420,7 +8664,9 @@
           "amountKg": 400
         }
       ],
-      "note": "前期无冷却精炼方案：40 s/批 100 kg 铜矿 → 50 kg 精炼铜 + 50 kg 沙子（50% 金属损耗，后期建议换金属精炼器 100% 提炼）。"
+      "note": "前期无冷却精炼方案：40 s/批 100 kg 铜矿 → 50 kg 精炼铜 + 50 kg 沙子（50% 金属损耗，后期建议换金属精炼器 100% 提炼）。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机"
     },
     {
       "id": "rock_crusher_iron",
@@ -8455,7 +8701,9 @@
           "amountKg": 400
         }
       ],
-      "note": "40 s/批 100 kg 铁矿 → 50 kg 精炼铁 + 50 kg 沙子。"
+      "note": "40 s/批 100 kg 铁矿 → 50 kg 精炼铁 + 50 kg 沙子。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机"
     },
     {
       "id": "rock_crusher_gold",
@@ -8490,7 +8738,9 @@
           "amountKg": 400
         }
       ],
-      "note": "40 s/批 100 kg 金汞齐 → 50 kg 精炼金 + 50 kg 沙子。"
+      "note": "40 s/批 100 kg 金汞齐 → 50 kg 精炼金 + 50 kg 沙子。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机"
     },
     {
       "id": "rock_crusher_aluminum",
@@ -8525,7 +8775,9 @@
           "amountKg": 400
         }
       ],
-      "note": "40 s/批 100 kg 铝矿 → 50 kg 精炼铝 + 50 kg 沙子。"
+      "note": "40 s/批 100 kg 铝矿 → 50 kg 精炼铝 + 50 kg 沙子。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机"
     },
     {
       "id": "rock_crusher_cobalt",
@@ -8560,7 +8812,9 @@
           "amountKg": 400
         }
       ],
-      "note": "眼冒金星：40 s/批 100 kg 钴矿 → 50 kg 精炼钴 + 50 kg 沙子。"
+      "note": "眼冒金星：40 s/批 100 kg 钴矿 → 50 kg 精炼钴 + 50 kg 沙子。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机"
     },
     {
       "id": "solar_panel",
@@ -8790,7 +9044,10 @@
           "amountKg": 400
         }
       ],
-      "note": "按240 W · +0.75 kDTU/s：每套服装消耗 2 单位芦苇纤维（默认按 2 套/周期基准计），史前 DLC 亦可用羽纤维替代。"
+      "note": "按240 W · +0.75 kDTU/s：每套服装消耗 2 单位芦苇纤维（默认按 2 套/周期基准计），史前 DLC 亦可用羽纤维替代。",
+      "machineGroup": "textile_loom",
+      "machineName": "纺织机",
+      "recipeLabel": "纺织机"
     },
     {
       "id": "textile_loom_feather",
@@ -8814,7 +9071,10 @@
           "amountKg": 400
         }
       ],
-      "note": "史前 DLC 替代配方（240 W · +0.75 kDTU/s）：用霸王鹦羽纤维 1:1 替代芦苇纤维织造服装。"
+      "note": "史前 DLC 替代配方（240 W · +0.75 kDTU/s）：用霸王鹦羽纤维 1:1 替代芦苇纤维织造服装。",
+      "machineGroup": "textile_loom",
+      "machineName": "纺织机",
+      "recipeLabel": "羽纤维"
     },
     {
       "id": "exosuit_forge_atmo",
@@ -8843,7 +9103,9 @@
           "amountKg": 400
         }
       ],
-      "note": "按480 W · +2 kDTU/s：300 kg 精炼金属（铜/铁/铝/钴/镍）+ 2 芦苇纤维制作 1 套气压服。"
+      "note": "按480 W · +2 kDTU/s：300 kg 精炼金属（铜/铁/铝/钴/镍）+ 2 芦苇纤维制作 1 套气压服。",
+      "machineGroup": "exosuit_forge",
+      "machineName": "太空服锻造台"
     },
     {
       "id": "exosuit_forge_atmo_feather",
@@ -8872,7 +9134,9 @@
           "amountKg": 400
         }
       ],
-      "note": "史前 DLC 官方替代配方（480 W · +2 kDTU/s）：300 kg 精炼金属（含镍）+ 2 单位羽纤维制作气压服（修复同样消耗 1 羽纤维）。"
+      "note": "史前 DLC 官方替代配方（480 W · +2 kDTU/s）：300 kg 精炼金属（含镍）+ 2 单位羽纤维制作气压服（修复同样消耗 1 羽纤维）。",
+      "machineGroup": "exosuit_forge",
+      "machineName": "太空服锻造台"
     },
     {
       "id": "exosuit_forge_lead",
@@ -8901,7 +9165,9 @@
           "amountKg": 400
         }
       ],
-      "note": "按眼冒金星 · 480 W：200 kg 铅 + 20 kg 玻璃制作 1 套防辐射铅服（阻挡 66% 环境辐射）。"
+      "note": "按眼冒金星 · 480 W：200 kg 铅 + 20 kg 玻璃制作 1 套防辐射铅服（阻挡 66% 环境辐射）。",
+      "machineGroup": "exosuit_forge",
+      "machineName": "太空服锻造台"
     },
     {
       "id": "exosuit_forge_mask",
@@ -8926,7 +9192,9 @@
           "amountKg": 400
         }
       ],
-      "note": "50 kg 金属矿石制作前期简易氧气面罩，无需芦苇纤维与精炼金属。"
+      "note": "50 kg 金属矿石制作前期简易氧气面罩，无需芦苇纤维与精炼金属。",
+      "machineGroup": "exosuit_forge",
+      "machineName": "太空服锻造台"
     },
     {
       "id": "liquid_bottler",
@@ -9577,6 +9845,7 @@
           "id": "balm_lily",
           "label": "啃食活体香脂百合 (零肥 -> 磷矿 10 kg + 芦苇纤维)",
           "livePlant": {
+            "plantId": "plant_balm_lily",
             "plantName": "香脂百合",
             "enPlantName": "Balm Lily",
             "domesticPerCritter": 0.75,
@@ -9594,6 +9863,7 @@
           "id": "pincha",
           "label": "啃食活体火椒藤 -> 磷矿 10 kg",
           "livePlant": {
+            "plantId": "plant_pincha_pepper",
             "plantName": "火椒藤",
             "enPlantName": "Pincha Pepperplant",
             "domesticPerCritter": 1,
@@ -9615,6 +9885,7 @@
           "id": "mealwood",
           "label": "啃食活体米虱木 (诱导变异滑鳞壁虎)",
           "livePlant": {
+            "plantId": "plant_mealwood",
             "plantName": "米虱木",
             "enPlantName": "Mealwood",
             "domesticPerCritter": 0.78,
@@ -9657,6 +9928,7 @@
           "id": "mealwood_glossy",
           "label": "啃食活体米虱木 (氢气层剪 50 kg/周期塑料 + 9 kg 磷矿)",
           "livePlant": {
+            "plantId": "plant_mealwood",
             "plantName": "米虱木",
             "enPlantName": "Mealwood",
             "domesticPerCritter": 0.78,
@@ -9678,6 +9950,7 @@
           "id": "bristle_glossy",
           "label": "啃食活体毛刺花 -> 塑料 + 磷矿",
           "livePlant": {
+            "plantId": "plant_bristle_blossom",
             "plantName": "毛刺花",
             "enPlantName": "Bristle Blossom",
             "domesticPerCritter": 1.5,
@@ -10173,6 +10446,7 @@
           "id": "arbor_tree",
           "label": "啃食乔木树枝 -> 泥土 (20 kg/周期) + 自然种树",
           "livePlant": {
+            "plantId": "plant_arbor_tree",
             "plantName": "乔木树",
             "enPlantName": "Arbor Tree",
             "domesticPerCritter": 0.17,
@@ -10194,6 +10468,7 @@
           "id": "thimble_reed_pip",
           "label": "啃食顶针芦苇 -> 泥土 (20 kg/周期 · 诱导毛绒树鼠蛋)",
           "livePlant": {
+            "plantId": "plant_thimble_reed",
             "plantName": "顶针芦苇",
             "enPlantName": "Thimble Reed",
             "domesticPerCritter": 0.5,
@@ -10230,6 +10505,7 @@
           "id": "reed_cuddle",
           "label": "啃食顶针芦苇/乔木 -> 泥土 (10 kg) + 零耗电拥抱孵蛋 (+100%)",
           "livePlant": {
+            "plantId": "plant_thimble_reed",
             "plantName": "顶针芦苇",
             "enPlantName": "Thimble Reed",
             "domesticPerCritter": 0.5,
@@ -10267,6 +10543,7 @@
             "amountPerCycle": 4
           },
           "livePlant": {
+            "plantId": "plant_aquatic_kelp",
             "plantName": "塔藻 / 水生植物",
             "enPlantName": "Tower Kelp",
             "domesticPerCritter": 0.5,
@@ -10599,6 +10876,7 @@
           "id": "gas_grass",
           "label": "啃食释气草 -> 天然气 (10 kg) + 咸乳 (50 kg/周期)",
           "livePlant": {
+            "plantId": "plant_gas_grass",
             "plantName": "释气草",
             "enPlantName": "Gas Grass",
             "domesticPerCritter": 2,
@@ -10642,6 +10920,7 @@
           "id": "gas_grass_husky",
           "label": "啃食释气草 -> 生物柴油 (45 kg) + 天然气 (12 kg/周期)",
           "livePlant": {
+            "plantId": "plant_gas_grass",
             "plantName": "释气草",
             "enPlantName": "Gas Grass",
             "domesticPerCritter": 2.5,
@@ -10891,6 +11170,7 @@
           "id": "pikeapple_flox",
           "label": "啃食活体刺壳果灌木 -> 修剪鹿角产木材 (30 kg) + 泥土 (15 kg)",
           "livePlant": {
+            "plantId": "plant_pikeapple_bush",
             "plantName": "刺壳果灌木",
             "enPlantName": "Pikeapple Bush",
             "domesticPerCritter": 0.75,
@@ -10947,6 +11227,7 @@
           "id": "bristle_shatter",
           "label": "啃食活体毛刺花/刺壳果灌木 -> 修剪玻璃 (25 kg/周期) + 泥土",
           "livePlant": {
+            "plantId": "plant_pikeapple_bush",
             "plantName": "刺壳果灌木",
             "enPlantName": "Pikeapple Bush",
             "domesticPerCritter": 0.75,
@@ -10989,6 +11270,7 @@
           "id": "plume_squash",
           "label": "啃食羽叶果薯植株 -> 芦苇纤维 + 粘土/磷矿排泄 + 14 kg 超高肉量",
           "livePlant": {
+            "plantId": "plant_plume_squash",
             "plantName": "羽叶果薯植株",
             "enPlantName": "Plume Squash Plant",
             "domesticPerCritter": 2,
@@ -11113,10 +11395,10 @@
       "diets": [
         {
           "id": "ovagro_lumb_base",
-          "label": "卵果藤 / 漫花果 (1,300 kcal ≈ 80 kg 外壳) -> 泥炭 (200 kg/周期) + 自动踩踏收获",
+          "label": "漫花果 / 漫殖藤 (4 颗/周期 = 1,300 kcal) -> 泥炭 (200 kg/周期) + 重踏自动收获",
           "input": {
-            "materialId": "plant_husk",
-            "amountPerCycle": 80
+            "materialId": "ovagro_fig",
+            "amountPerCycle": 4
           },
           "outputs": [
             {
@@ -11124,29 +11406,14 @@
               "amountPerCycle": 200
             }
           ],
-          "environmentNote": "史前花园原生草食恐龙：喂漫花果/毛刺浆果产 200 kg/周期 泥炭（喂沼浆果冻可达 300 kg/周期），重踏地面自动收获果实。"
-        }
-      ]
-    },
-    {
-      "id": "spiny_lumb",
-      "name": "尖块兽 (Spiny Lumb)",
-      "enName": "Spiny Lumb",
-      "dlc": "prehistoric",
-      "isAquatic": false,
-      "tilesPerCritter": 16,
-      "eggsPerCycleHappy": 0.08333333333333333,
-      "eggsPerCycleWild": 0.008333333333333333,
-      "meatKgPerDeath": 8,
-      "meatType": "tough_meat",
-      "eggShellKgPerEgg": 1.5,
-      "diets": [
+          "environmentNote": "每只尖块兽消耗 4 颗/周期漫花果 (1,300 kcal) 排出 200 kg/周期泥炭；1 株满 24 格蔓延漫殖藤产 8 颗/周期，恰好供养 2 只尖块兽；高 CO2 环境可诱导叶块兽！"
+        },
         {
-          "id": "ovagro_lumb",
-          "label": "史前卵果藤 / 漫花果 (80 kg 外壳) -> 泥炭 (200 kg/周期) + 坚韧肉",
+          "id": "berry_lumb_base",
+          "label": "毛刺浆果 (0.81 份/周期 = 1,300 kcal) -> 泥炭 (200 kg/周期)",
           "input": {
-            "materialId": "plant_husk",
-            "amountPerCycle": 80
+            "materialId": "bristle_berry",
+            "amountPerCycle": 0.8125
           },
           "outputs": [
             {
@@ -11154,7 +11421,22 @@
               "amountPerCycle": 200
             }
           ],
-          "environmentNote": "每周期消耗 1,300 kcal 漫花果/浆果排出 200 kg 泥炭（喂沼浆果冻产 300 kg）；高 CO2 环境可诱导叶块兽。"
+          "environmentNote": "替代食谱：约 4.9 株培育毛刺花供养 1 只尖块兽。"
+        },
+        {
+          "id": "bog_lumb_base",
+          "label": "沼浆果冻 (0.71 份/周期 = 1,300 kcal) -> 高产泥炭 (300 kg/周期)",
+          "input": {
+            "materialId": "bog_jelly",
+            "amountPerCycle": 0.7065
+          },
+          "outputs": [
+            {
+              "materialId": "peat",
+              "amountPerCycle": 300
+            }
+          ],
+          "environmentNote": "眼冒金星组合高产食谱：喂食沼浆果冻时泥炭排泄量提升至 300 kg/周期！"
         }
       ]
     },
@@ -11538,7 +11820,7 @@
           "amountPerCycle": 25
         }
       ],
-      "u60Note": "需在水生挤奶站挤取卵浆 (每次 100 kg，折合约 25 kg/周期)，可开启「提炼器分离」按 50%/50% 提炼为高士气鱼子酱 + 粘蛋白（粘蛋白可进一步沸腾得 70% 污水 + 30% 菌泥）！",
+      "u60Note": "需在水生挤奶站挤取卵浆 (每次 100 kg，消耗 50% 繁育度)，可在提炼器按 81% 粘蛋白 + 9% 鱼子酱 + 10% CO₂ 分离（若已在模块中添加独立提炼器建筑，请保持海马卵浆副产物为「原样」以免重复扣除）！",
       "diets": [
         {
           "id": "pearl_seaquine",
@@ -11999,13 +12281,6 @@
       "starveCycles": 10,
       "canDrown": true
     },
-    "spiny_lumb": {
-      "lifespanCycles": 200,
-      "incubationCycles": 40,
-      "babyCycles": 5,
-      "starveCycles": 10,
-      "canDrown": true
-    },
     "leafy_lumb": {
       "lifespanCycles": 200,
       "incubationCycles": 40,
@@ -12136,40 +12411,48 @@
     {
       "id": "ovolene_to_caviar",
       "inputMaterialId": "ovolene",
-      "label": "提炼器分离 → 鱼子酱 + 粘蛋白",
+      "label": "提炼器分离 → 81% 粘蛋白 + 9% 鱼子酱 + 10% CO₂",
       "station": "提炼器",
       "outputsPerKg": [
         {
-          "materialId": "caviar",
-          "ratio": 0.5
+          "materialId": "mucin",
+          "ratio": 0.81
         },
         {
-          "materialId": "mucin",
-          "ratio": 0.5
+          "materialId": "caviar",
+          "ratio": 0.09
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "ratio": 0.1
         }
       ],
-      "note": "1:0.5:0.5 质量守恒分离，鱼子酱可直接喂树鼠鱼或供寿司台/海鲜拼盘。"
+      "note": "与提炼器建筑严格同比例 (1 kg/s → 0.81 粘蛋白 + 0.09 鱼子酱 + 0.10 CO₂)；若模块中已单独放置提炼器建筑，请保持本项为「原样」。"
     },
     {
       "id": "ovolene_to_caviar_boil",
       "inputMaterialId": "ovolene",
-      "label": "提炼并煮沸粘蛋白 → 鱼子酱 + 污水 + 菌泥",
+      "label": "提炼并煮沸粘蛋白 → 鱼子酱 + 污水 + 菌泥 + CO₂",
       "station": "提炼器 + 粘蛋白沸腾",
       "outputsPerKg": [
         {
           "materialId": "caviar",
-          "ratio": 0.5
+          "ratio": 0.09
         },
         {
           "materialId": "polluted_water",
-          "ratio": 0.35
+          "ratio": 0.567
         },
         {
           "materialId": "slime",
-          "ratio": 0.15
+          "ratio": 0.243
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "ratio": 0.1
         }
       ],
-      "note": "卵浆分离后顺带将 50% 粘蛋白加热 >100°C 相变为 70% 污染水 + 30% 菌泥。"
+      "note": "卵浆经提炼器分离后，顺带将 81% 粘蛋白加热 >100°C 相变为 70% 污染水 (56.7%) + 30% 菌泥 (24.3%)。"
     },
     {
       "id": "brackene_to_brackwax",
@@ -13817,7 +14100,7 @@
     {
       "id": "plant_ovagro_vine",
       "type": "plant",
-      "name": "漫殖藤 (Ovagro Vine)",
+      "name": "漫殖藤 (Ovagro Vine · 满24格藤蔓)",
       "enName": "Ovagro Vine",
       "dlc": "prehistoric",
       "category": "史前植物",
@@ -13830,15 +14113,11 @@
       ],
       "outputs": [
         {
-          "materialId": "plant_husk",
-          "amountPerCycle": 40
-        },
-        {
-          "materialId": "food_kcal",
-          "amountPerCycle": 500
+          "materialId": "ovagro_fig",
+          "amountPerCycle": 8
         }
       ],
-      "note": "史前卵果主节点固定消耗 90 kg/周期 清水（不论蔓延藤蔓数量），每 3 周期结卵果供块兽自动收获。",
+      "note": "史前特殊蔓生植物：1 株母节点固定耗 90 kg/周期 清水，会自动向外沿实体砖蔓延最多 24 格藤蔓枝条（水耗不随枝条增加）；满 24 格每 3 周期结 24 颗漫花果（8 颗/周期 = 2,600 kcal/周期），1 株满蔓延正好供养 2 只尖块兽（4 颗/只/周期），野生满蔓延产 2 颗/周期（2 株养 1 只）。",
       "wildOnly": false
     },
     {
@@ -14453,9 +14732,9 @@
       "medium": "氧气 / 污染氧 / CO₂",
       "pressureNote": ">150 g",
       "lightLux": "无要求",
-      "tileOrSpace": "根节 1×1 液培砖 + 蔓生枝",
+      "tileOrSpace": "根节 1×1 液培砖 + 自动蔓延最多 24 格藤蔓",
       "cultivationType": "domestic",
-      "specialNote": "单根耗 90 kg/周期清水并可向两侧攀爬结多颗卵果，尖块兽主食"
+      "specialNote": "单根固定耗 90 kg/周期清水并沿实体砖向外蔓延至多 24 格枝条，满蔓每 3 周期结 24 颗漫花果（8 颗/周期），恰好养 2 只尖块兽"
     },
     "plant_seakomb": {
       "minTempC": 10,
@@ -14959,15 +15238,7 @@
     "lumb": {
       "minTempC": 15,
       "maxTempC": 50,
-      "medium": "温暖陆生 (摇晃果树落果)",
-      "tileOrSpace": "16 格/只 (96格=6只)",
-      "cultivationType": "domestic",
-      "specialNote": "野生 120 周期 / 驯化满幸福 12 周期产蛋"
-    },
-    "spiny_lumb": {
-      "minTempC": 15,
-      "maxTempC": 50,
-      "medium": "温暖陆生 (吃卵果产泥炭)",
+      "medium": "温暖陆生 (吃漫花果产泥炭 · 重踏落果)",
       "tileOrSpace": "16 格/只 (96格=6只)",
       "cultivationType": "domestic",
       "specialNote": "野生 120 周期 / 驯化满幸福 12 周期产蛋"
@@ -15630,22 +15901,17 @@
         "base"
       ],
       "category": "工业 · 热力相变淡化",
-      "description": "利用 5 台地质调谐仪将 95°C 盐水泉增产 100%（翻倍流量）并升温至 195°C 直接自沸腾相变为 93% 蒸汽 + 7% 盐，用 3 台蒸汽涡轮直发 2,550 W 绿电并回收无菌 95°C 清水！",
+      "description": "利用 5 台地质调谐仪将 95°C 盐水泉增产 100%（翻倍流量至 3,600 kg/周期）并升温至 195°C，泉口直接沸腾相变为 93% 蒸汽 (3,348 kg/周期) + 7% 盐 (252 kg/周期)，由 3 台蒸汽涡轮直发绿电并回收无菌 95°C 清水，同时用析出的盐在漂白石料斗自产漂白石反哺 5 台调谐仪！",
       "buildings": [
-        {
-          "buildingId": "salt_water_boiler",
-          "count": 3,
-          "uptimePercent": 100
-        },
         {
           "buildingId": "steam_condenser_cycle",
           "count": 3,
-          "uptimePercent": 100
+          "uptimePercent": 93
         },
         {
           "buildingId": "bleach_stone_hopper",
           "count": 1,
-          "uptimePercent": 30,
+          "uptimePercent": 25,
           "supportEnabled": true
         }
       ],
@@ -15654,7 +15920,7 @@
           "geyserId": "salt_water_geyser",
           "count": 1,
           "geotunerCount": 5,
-          "label": "盐水泉 (5台满调谐 +100%)"
+          "label": "盐水泉 (5台满调谐 195°C 直出蒸汽+盐)"
         }
       ],
       "extraBom": [
@@ -15672,12 +15938,13 @@
         }
       ],
       "ratioAdvice": [
-        "5 台地质调谐仪仅在喷发期耗漂白石（全周期均值仅 ~51 kg/周期），可用析出的 252 kg/周期盐配合漂白石料斗完全自给且净盈余大量盐！",
-        "盐水直接热力相变蒸发，无需脱盐器人工清盐，还额外输出 ~1,950 W 净电力与 ~3,340 kg/周期纯清水！"
+        "盐水泉开启 ≥1 台调谐仪即超过 99.7°C 沸点，5 调谐下 195°C 直接相变产出 3,348 kg/周期蒸汽 + 252 kg/周期盐，无需额外脱盐器或相变蒸发建筑！",
+        "3 台蒸汽涡轮约 93% 占空即可全部冷凝回收 3,348 kg/周期 95°C 清水并输出 ~2,370 W 发电，扣除 5 台调谐仪与漂白石料斗后净盈利电力与大量纯水！",
+        "5 台调谐仪全周期均值仅耗 ~51 kg/周期漂白石，1 台漂白石料斗（~25% 占空）消耗析出的 ~102 kg/周期盐即可完全自给漂白石闭环且净盈余 ~150 kg/周期盐！"
       ],
       "u60Notes": [
-        "漂白石料斗受 U60 工坊工具 +25% 提速",
-        "盐水热力相变过程零耗电"
+        "5 调谐盐水泉已自动按 195°C 相变直出蒸汽 + 盐核算",
+        "漂白石料斗受 U60 工坊工具 +25% 提速"
       ]
     },
     {
@@ -16574,8 +16841,8 @@
           "tameHappy": true
         },
         {
-          "critterId": "spiny_lumb",
-          "dietId": "ovagro_lumb",
+          "critterId": "lumb",
+          "dietId": "ovagro_lumb_base",
           "count": 4,
           "tameHappy": true
         },
@@ -16597,7 +16864,7 @@
       "plants": [
         {
           "plantId": "plant_ovagro_vine",
-          "count": 8,
+          "count": 2,
           "wild": false
         }
       ],
@@ -17402,7 +17669,6 @@
         "crt:regal_bammoth",
         "crt:spigot_seal",
         "crt:lumb",
-        "crt:spiny_lumb",
         "crt:leafy_lumb",
         "crt:jawbo",
         "crt:dartle",
@@ -18086,6 +18352,7 @@
         "mat:seakomb_leaf",
         "mat:sweatcorn",
         "mat:snac_fruit",
+        "mat:ovagro_fig",
         "bld:kiln_carbon_peat",
         "bld:peat_burner",
         "bld:prehistoric_smoker",
@@ -18103,7 +18370,6 @@
         "bld:textile_loom_feather",
         "bld:exosuit_forge_atmo_feather",
         "crt:lumb",
-        "crt:spiny_lumb",
         "crt:leafy_lumb",
         "crt:jawbo",
         "crt:rhex",
@@ -18140,7 +18406,8 @@
         "mat:sand",
         "mat:coal",
         "mat:copper",
-        "mat:plant_husk",
+        "mat:bristle_berry",
+        "mat:bog_jelly",
         "mat:egg_shell",
         "mat:algae",
         "mat:oxygen",
@@ -18150,6 +18417,7 @@
         "mat:bleach_stone",
         "mat:chlorine",
         "mat:dirt",
+        "mat:plant_husk",
         "mat:polluted_dirt",
         "mat:brackene",
         "mat:sleet_wheat_grain",
@@ -18795,19 +19063,10 @@
       "id": "ex:plt:plant_ovagro_vine->crt:lumb:grazes",
       "source": "plt:plant_ovagro_vine",
       "target": "crt:lumb",
-      "ratePerCycle": 1.5,
-      "materialId": "plant_husk",
+      "ratePerCycle": 0.5,
+      "materialId": "ovagro_fig",
       "relation": "grazes",
-      "note": "啃食卵果藤"
-    },
-    {
-      "id": "ex:plt:plant_ovagro_vine->crt:spiny_lumb:grazes",
-      "source": "plt:plant_ovagro_vine",
-      "target": "crt:spiny_lumb",
-      "ratePerCycle": 2,
-      "materialId": "plant_husk",
-      "relation": "grazes",
-      "note": "2×2 自动收卵果藤"
+      "note": "1 株满24格供2只尖块兽(自动重踏收漫花果)"
     },
     {
       "id": "ex:plt:plant_arbor_tree->crt:pip:grazes",
@@ -19537,15 +19796,6 @@
       "materialId": "gold_amalgam",
       "relation": "mutates",
       "note": "高装饰环境变异"
-    },
-    {
-      "id": "ex:crt:lumb->crt:spiny_lumb:mutates",
-      "source": "crt:lumb",
-      "target": "crt:spiny_lumb",
-      "ratePerCycle": 1,
-      "materialId": "peat",
-      "relation": "mutates",
-      "note": "史前变种分化"
     },
     {
       "id": "ex:crt:lumb->crt:leafy_lumb:mutates",
@@ -20331,7 +20581,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[硫酸合成器 1×4 · 120W]：蒸汽 180g/s + 硫 320g/s + 氧气 480g/s → 硫酸 980g/s (72°C)。"
+        "note": "[硫酸合成器 1×4 · 120W]：蒸汽 180g/s + 硫 320g/s + 氧气 480g/s → 硫酸 980g/s (72°C)。",
+        "machineGroup": "ir_sulfuric_acid",
+        "machineName": "硫酸合成器",
+        "recipeLabel": "硫磺法 (蒸汽+硫 → 硫酸)"
       },
       {
         "id": "ir_sulfuric_acid_so2",
@@ -20378,7 +20631,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[硫酸合成器·黄铁矿配方 120W]：蒸汽 180g/s + 黄铁矿 600g/s + 氧气 600g/s → 硫酸 980g/s (72°C) + 铁锈 400g/s。"
+        "note": "[硫酸合成器·黄铁矿配方 120W]：蒸汽 180g/s + 黄铁矿 600g/s + 氧气 600g/s → 硫酸 980g/s (72°C) + 铁锈 400g/s。",
+        "machineGroup": "ir_sulfuric_acid",
+        "machineName": "硫酸合成器",
+        "recipeLabel": "黄铁矿法 (蒸汽+黄铁矿 → 硫酸+铁锈)"
       },
       {
         "id": "ir_sulfuric_acid_boiler",
@@ -20451,7 +20707,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[硝酸合成器 1×4 · 240W]：氧气 640g/s + 氨气 170g/s → 硝酸 630g/s (68°C) + 蒸汽 180g/s (130°C)。"
+        "note": "[硝酸合成器 1×4 · 240W]：氧气 640g/s + 氨气 170g/s → 硝酸 630g/s (68°C) + 蒸汽 180g/s (130°C)。",
+        "machineGroup": "ir_nitric_acid",
+        "machineName": "硝酸合成器",
+        "recipeLabel": "氨氧化法 (氧气+氨气 → 硝酸+蒸汽)"
       },
       {
         "id": "ir_nitric_acid_synth_salt",
@@ -20494,7 +20753,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[硝酸合成器·盐+硫酸配方 240W]：盐 850g/s + 硫酸 490g/s → 硝酸 630g/s (68°C) + 沙子 710g/s (45°C)。"
+        "note": "[硝酸合成器·盐+硫酸配方 240W]：盐 850g/s + 硫酸 490g/s → 硝酸 630g/s (68°C) + 沙子 710g/s (45°C)。",
+        "machineGroup": "ir_nitric_acid",
+        "machineName": "硝酸合成器",
+        "recipeLabel": "盐+硫酸法 (盐+硫酸 → 硝酸+沙子)"
       },
       {
         "id": "ir_chemical_mixer_nitrate",
@@ -20537,7 +20799,10 @@
             "amountKg": 600
           }
         ],
-        "note": "[化学混合装置 6×4 · 800W · 25s/批]：氮气 25.2 + 水 37.8 + 氨气 17 → 硝酸盐结晶 80kg（供吸热装置制冷循环）。"
+        "note": "[化学混合装置 6×4 · 800W · 25s/批]：氮气 25.2 + 水 37.8 + 氨气 17 → 硝酸盐结晶 80kg（供吸热装置制冷循环）。",
+        "machineGroup": "ir_chemical_mixer",
+        "machineName": "化学混合装置",
+        "recipeLabel": "硝酸盐结晶 (氮气+水 → 硝酸盐结晶)"
       },
       {
         "id": "ir_chemical_mixer_sulfuric",
@@ -20576,7 +20841,10 @@
             "amountKg": 600
           }
         ],
-        "note": "[化学混合装置 · 20s/批]：硫 20kg + 水 30kg → 硫酸 50kg（每周期 1,500 kg，无需蒸汽与氧气）。"
+        "note": "[化学混合装置 · 20s/批]：硫 20kg + 水 30kg → 硫酸 50kg（每周期 1,500 kg，无需蒸汽与氧气）。",
+        "machineGroup": "ir_chemical_mixer",
+        "machineName": "化学混合装置",
+        "recipeLabel": "合成硫酸 (硫+水 → 硫酸)"
       },
       {
         "id": "ir_chemical_mixer_nitric",
@@ -20615,7 +20883,10 @@
             "amountKg": 600
           }
         ],
-        "note": "[化学混合装置 · 20s/批]：氮气 20kg + 水 30kg → 硝酸 50kg（每周期高产 1,500 kg）。"
+        "note": "[化学混合装置 · 20s/批]：氮气 20kg + 水 30kg → 硝酸 50kg（每周期高产 1,500 kg）。",
+        "machineGroup": "ir_chemical_mixer",
+        "machineName": "化学混合装置",
+        "recipeLabel": "合成硝酸 (氮气+水 → 硝酸)"
       },
       {
         "id": "ir_chemical_mixer_fertilizer",
@@ -20662,7 +20933,10 @@
             "amountKg": 600
           }
         ],
-        "note": "[化学混合装置 · 20s/批]：氨气 10 + 泥土 70 + 精炼磷 10 + 硫 10 → 肥料 100kg（每周期 3,000 kg）。"
+        "note": "[化学混合装置 · 20s/批]：氨气 10 + 泥土 70 + 精炼磷 10 + 硫 10 → 肥料 100kg（每周期 3,000 kg）。",
+        "machineGroup": "ir_chemical_mixer",
+        "machineName": "化学混合装置",
+        "recipeLabel": "合成肥料 (氨气+泥土 → 肥料)"
       },
       {
         "id": "ir_chemical_mixer_supercoolant",
@@ -20705,7 +20979,10 @@
             "amountKg": 600
           }
         ],
-        "note": "[化学混合装置 · 40s/批]：石油 30 + 氮气 19 + 富勒烯 1 → 超级冷却剂 50kg（氮气替代金矿路线）。"
+        "note": "[化学混合装置 · 40s/批]：石油 30 + 氮气 19 + 富勒烯 1 → 超级冷却剂 50kg（氮气替代金矿路线）。",
+        "machineGroup": "ir_chemical_mixer",
+        "machineName": "化学混合装置",
+        "recipeLabel": "超级冷却剂 (石油+氮气 → 超级冷却剂)"
       },
       {
         "id": "ir_air_separator_o2",
@@ -20908,7 +21185,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[碳回收装置 7×4 · 1000W] 萨巴捷反应：液态CO₂ 200g/s + 氢气 600g/s + 铁 25g/s → 水 500g/s + 天然气 300g/s + 铁锈 25g/s。"
+        "note": "[碳回收装置 7×4 · 1000W] 萨巴捷反应：液态CO₂ 200g/s + 氢气 600g/s + 铁 25g/s → 水 500g/s + 天然气 300g/s + 铁锈 25g/s。",
+        "machineGroup": "ir_carbon_recycler",
+        "machineName": "碳回收装置",
+        "recipeLabel": "萨巴捷反应·产天然气 (液态二氧化碳+氢气 → 水+天然气)"
       },
       {
         "id": "ir_carbon_recycler_bosch",
@@ -20959,7 +21239,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[碳回收装置 7×4 · 1000W] 博施反应：CO₂ 400g/s + 氢气 400g/s + 铁 25g/s → 蒸汽 400g/s (109°C) + 石墨 300g/s + 铁锈 25g/s。"
+        "note": "[碳回收装置 7×4 · 1000W] 博施反应：CO₂ 400g/s + 氢气 400g/s + 铁 25g/s → 蒸汽 400g/s (109°C) + 石墨 300g/s + 铁锈 25g/s。",
+        "machineGroup": "ir_carbon_recycler",
+        "machineName": "碳回收装置",
+        "recipeLabel": "博施反应·产石墨 (二氧化碳+氢气 → 蒸汽+石墨)"
       },
       {
         "id": "ir_endothermic_unit",
@@ -21037,7 +21320,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[热脱盐器 7×3 · 120W]：盐水 5kg/s + 蒸汽 500g/s → 水 4350g/s (54°C) + 浓盐水 1150g/s (74°C)，无需人工清盐。"
+        "note": "[热脱盐器 7×3 · 120W]：盐水 5kg/s + 蒸汽 500g/s → 水 4350g/s (54°C) + 浓盐水 1150g/s (74°C)，无需人工清盐。",
+        "machineGroup": "ir_chemical_desalinator",
+        "machineName": "热脱盐器",
+        "recipeLabel": "盐水脱盐 (盐水+蒸汽 → 水+浓盐水)"
       },
       {
         "id": "ir_chemical_desalinator_brine",
@@ -21080,7 +21366,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[热脱盐器·氨水模式 120W]：氨水 5kg/s + 蒸汽 500g/s → 水 4950g/s (54°C) + 氨气 550g/s (48°C)，完美衔接吸热装置闭环。"
+        "note": "[热脱盐器·氨水模式 120W]：氨水 5kg/s + 蒸汽 500g/s → 水 4950g/s (54°C) + 氨气 550g/s (48°C)，完美衔接吸热装置闭环。",
+        "machineGroup": "ir_chemical_desalinator",
+        "machineName": "热脱盐器",
+        "recipeLabel": "氨水脱氨回收 (氨水+蒸汽 → 水+氨气)"
       },
       {
         "id": "ir_oil_cracker",
@@ -21413,7 +21702,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[合成气精炼厂 2×4 · 60W · 50s/批]：木材 100kg → 合成气 10kg + 污染土 90kg（行内可切换胶合板/粘胶木材/生物质/沥青配方）。"
+        "note": "[合成气精炼厂 2×4 · 60W · 50s/批]：木材 100kg → 合成气 10kg + 污染土 90kg（行内可切换胶合板/粘胶木材/生物质/沥青配方）。",
+        "machineGroup": "ir_syngas_reformer",
+        "machineName": "合成气精炼厂",
+        "recipeLabel": "木材气化 (木材 → 合成气+污染土)"
       },
       {
         "id": "ir_syngas_reformer_plywood",
@@ -21448,7 +21740,10 @@
             "amountKg": 200
           }
         ],
-        "note": "官方 Wiki 木材等效替代：胶合板 100kg → 合成气 10kg + 污染土 90kg。"
+        "note": "官方 Wiki 木材等效替代：胶合板 100kg → 合成气 10kg + 污染土 90kg。",
+        "machineGroup": "ir_syngas_reformer",
+        "machineName": "合成气精炼厂",
+        "recipeLabel": "胶合板气化 (胶合板 → 合成气+污染土)"
       },
       {
         "id": "ir_syngas_reformer_gum_wood",
@@ -21483,7 +21778,10 @@
             "amountKg": 200
           }
         ],
-        "note": "水生 DLC 木材等效替代：粘胶木材 100kg → 合成气 10kg + 污染土 90kg。"
+        "note": "水生 DLC 木材等效替代：粘胶木材 100kg → 合成气 10kg + 污染土 90kg。",
+        "machineGroup": "ir_syngas_reformer",
+        "machineName": "合成气精炼厂",
+        "recipeLabel": "粘胶木材气化 (粘胶木材 → 合成气+污染土)"
       },
       {
         "id": "ir_syngas_reformer_biomass",
@@ -21518,7 +21816,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[合成气精炼厂 · 30s/批]：压缩生物质 100kg → 合成气 25kg + 污染土 75kg（产气率 25%）。"
+        "note": "[合成气精炼厂 · 30s/批]：压缩生物质 100kg → 合成气 25kg + 污染土 75kg（产气率 25%）。",
+        "machineGroup": "ir_syngas_reformer",
+        "machineName": "合成气精炼厂",
+        "recipeLabel": "压缩生物质 (压缩生物质 → 合成气+污染土)"
       },
       {
         "id": "ir_syngas_reformer_asphalt",
@@ -21553,7 +21854,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[合成气精炼厂 · 50s/批]：沥青 100kg → 合成气 10kg + 精炼碳 90kg，高效消化原油精炼与石脑油重整副产沥青。"
+        "note": "[合成气精炼厂 · 50s/批]：沥青 100kg → 合成气 10kg + 精炼碳 90kg，高效消化原油精炼与石脑油重整副产沥青。",
+        "machineGroup": "ir_syngas_reformer",
+        "machineName": "合成气精炼厂",
+        "recipeLabel": "沥青裂解 (沥青 → 合成气+精炼碳)"
       },
       {
         "id": "ir_charcoal_kiln",
@@ -21587,7 +21891,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[木材热解窑 1×2 · 0W]：木材 2500g/s → 煤炭 2400g/s (39°C) + CO₂ 100g/s (97°C)，支持切换胶合板/粘胶木材。"
+        "note": "[木材热解窑 1×2 · 0W]：木材 2500g/s → 煤炭 2400g/s (39°C) + CO₂ 100g/s (97°C)，支持切换胶合板/粘胶木材。",
+        "machineGroup": "ir_charcoal_kiln",
+        "machineName": "木材热解窑",
+        "recipeLabel": "木材→煤炭 (木材 → 煤炭+二氧化碳)"
       },
       {
         "id": "ir_charcoal_kiln_plywood",
@@ -21621,7 +21928,10 @@
             "amountKg": 200
           }
         ],
-        "note": "U60 胶合板等效替代：胶合板 2500g/s → 煤炭 2400g/s + CO₂ 100g/s，零耗电炭化。"
+        "note": "U60 胶合板等效替代：胶合板 2500g/s → 煤炭 2400g/s + CO₂ 100g/s，零耗电炭化。",
+        "machineGroup": "ir_charcoal_kiln",
+        "machineName": "木材热解窑",
+        "recipeLabel": "胶合板→煤炭 (胶合板 → 煤炭+二氧化碳)"
       },
       {
         "id": "ir_charcoal_kiln_gum_wood",
@@ -21655,7 +21965,10 @@
             "amountKg": 200
           }
         ],
-        "note": "水生 DLC 粘胶木材等效替代：粘胶木材 2500g/s → 煤炭 2400g/s + CO₂ 100g/s，零耗电炭化。"
+        "note": "水生 DLC 粘胶木材等效替代：粘胶木材 2500g/s → 煤炭 2400g/s + CO₂ 100g/s，零耗电炭化。",
+        "machineGroup": "ir_charcoal_kiln",
+        "machineName": "木材热解窑",
+        "recipeLabel": "粘胶木材→煤炭 (粘胶木材 → 煤炭+二氧化碳)"
       },
       {
         "id": "ir_charcoal_kiln_wood_gas",
@@ -21689,7 +22002,10 @@
             "amountKg": 200
           }
         ],
-        "note": "生物化学干馏路线：木材 2500g/s 隔氧干馏 → 煤炭 2000g/s + 木煤气 500g/s，木煤气可直供燃气发电机或工业蒸汽炉。"
+        "note": "生物化学干馏路线：木材 2500g/s 隔氧干馏 → 煤炭 2000g/s + 木煤气 500g/s，木煤气可直供燃气发电机或工业蒸汽炉。",
+        "machineGroup": "ir_charcoal_kiln",
+        "machineName": "木材热解窑",
+        "recipeLabel": "木材干馏→木煤气+煤炭 (木材 → 煤炭+木煤气)"
       },
       {
         "id": "ir_rayon_loom",
@@ -21728,7 +22044,10 @@
             "amountKg": 800
           }
         ],
-        "note": "[人造丝织机 6×4 · 480W · 50s/批]：消耗合成气 100g/s + 150kg 木材 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用，可切换海梳蕨叶/胶合板/粘胶木材）+ 蒸汽 25g/s。"
+        "note": "[人造丝织机 6×4 · 480W · 50s/批]：消耗合成气 100g/s + 150kg 木材 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用，可切换海梳蕨叶/胶合板/粘胶木材）+ 蒸汽 25g/s。",
+        "machineGroup": "ir_rayon_loom",
+        "machineName": "人造丝织机",
+        "recipeLabel": "木材+合成气→人造纤维 (合成气+木材 → 人造纤维+蒸汽)"
       },
       {
         "id": "ir_rayon_loom_seakomb",
@@ -21767,7 +22086,10 @@
             "amountKg": 800
           }
         ],
-        "note": "[人造丝织机 · 史前 DLC 联动 · 50s/批]：仅需 20kg 海梳蕨叶 + 5kg 合成气 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用）+ 1.25kg 蒸汽，极大省料！"
+        "note": "[人造丝织机 · 史前 DLC 联动 · 50s/批]：仅需 20kg 海梳蕨叶 + 5kg 合成气 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用）+ 1.25kg 蒸汽，极大省料！",
+        "machineGroup": "ir_rayon_loom",
+        "machineName": "人造丝织机",
+        "recipeLabel": "海梳蕨叶+合成气→人造纤维 (合成气+海梳蕨叶 → 人造纤维+蒸汽)"
       },
       {
         "id": "ir_rayon_loom_plywood",
@@ -21806,7 +22128,10 @@
             "amountKg": 800
           }
         ],
-        "note": "U60 胶合板等效替代：150kg 胶合板 + 5kg 合成气 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用）+ 1.25kg 蒸汽。"
+        "note": "U60 胶合板等效替代：150kg 胶合板 + 5kg 合成气 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用）+ 1.25kg 蒸汽。",
+        "machineGroup": "ir_rayon_loom",
+        "machineName": "人造丝织机",
+        "recipeLabel": "胶合板+合成气→人造纤维 (合成气+胶合板 → 人造纤维+蒸汽)"
       },
       {
         "id": "ir_rayon_loom_gum_wood",
@@ -21845,7 +22170,10 @@
             "amountKg": 800
           }
         ],
-        "note": "水生 DLC 粘胶木材等效替代：150kg 粘胶木材 + 5kg 合成气 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用）+ 1.25kg 蒸汽。"
+        "note": "水生 DLC 粘胶木材等效替代：150kg 粘胶木材 + 5kg 合成气 → 1 单位人造纤维（12 份/周期，与芦苇/羽纤维 1:1 通用）+ 1.25kg 蒸汽。",
+        "machineGroup": "ir_rayon_loom",
+        "machineName": "人造丝织机",
+        "recipeLabel": "粘胶木材+合成气→人造纤维 (合成气+粘胶木材 → 人造纤维+蒸汽)"
       },
       {
         "id": "ir_molecular_forge_insulation_rayon",
@@ -21888,7 +22216,10 @@
             "amountKg": 400
           }
         ],
-        "note": "工业革命 1:1 纤维替代配方：用人造丝织机产出的人造纤维 1:1 替代芦苇纤维合成顶级隔热质（15 kg 异构树液 + 80 kg 深渊晶石 + 1 人造纤维 → 100 kg）。"
+        "note": "工业革命 1:1 纤维替代配方：用人造丝织机产出的人造纤维 1:1 替代芦苇纤维合成顶级隔热质（15 kg 异构树液 + 80 kg 深渊晶石 + 1 人造纤维 → 100 kg）。",
+        "machineGroup": "molecular_forge",
+        "machineName": "分子熔炉",
+        "recipeLabel": "隔热质 · 人造纤维 (异构树液+深渊晶石 → 隔热质)"
       },
       {
         "id": "ir_exosuit_forge_atmo_rayon",
@@ -21918,7 +22249,9 @@
             "amountKg": 400
           }
         ],
-        "note": "工业革命 1:1 纤维替代配方：300 kg 精炼金属 + 2 单位人造纤维制作 1 套气压服（修复同样消耗 1 人造纤维）。"
+        "note": "工业革命 1:1 纤维替代配方：300 kg 精炼金属 + 2 单位人造纤维制作 1 套气压服（修复同样消耗 1 人造纤维）。",
+        "machineGroup": "exosuit_forge",
+        "machineName": "太空服锻造台"
       },
       {
         "id": "ir_textile_loom_rayon",
@@ -21943,7 +22276,10 @@
             "amountKg": 400
           }
         ],
-        "note": "工业革命 1:1 纤维替代配方：用人造纤维 1:1 替代芦苇纤维织造服装（每套消耗 2 单位）。"
+        "note": "工业革命 1:1 纤维替代配方：用人造纤维 1:1 替代芦苇纤维织造服装（每套消耗 2 单位）。",
+        "machineGroup": "textile_loom",
+        "machineName": "纺织机",
+        "recipeLabel": "人造纤维"
       },
       {
         "id": "ir_electric_boiler",
@@ -21978,7 +22314,10 @@
             "amountKg": 100
           }
         ],
-        "note": "[电蒸汽炉 2×3 · 720W]：水 2000g/s → 蒸汽 2000g/s (120°C)，按需直供各类化工与脱盐蒸汽接口。"
+        "note": "[电蒸汽炉 2×3 · 720W]：水 2000g/s → 蒸汽 2000g/s (120°C)，按需直供各类化工与脱盐蒸汽接口。",
+        "machineGroup": "ir_steam_boiler",
+        "machineName": "工业蒸汽炉",
+        "recipeLabel": "电热产 120°C 蒸汽 (水 → 蒸汽)"
       },
       {
         "id": "ir_fuel_boiler",
@@ -22021,7 +22360,10 @@
             "amountKg": 1000
           }
         ],
-        "note": "[燃煤蒸汽炉 3×4 · 0W]：可燃固体 1888.9g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 200g/s (110°C)。"
+        "note": "[燃煤蒸汽炉 3×4 · 0W]：可燃固体 1888.9g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 200g/s (110°C)。",
+        "machineGroup": "ir_steam_boiler",
+        "machineName": "工业蒸汽炉",
+        "recipeLabel": "产 200°C 蒸汽 (煤炭+水 → 蒸汽+二氧化碳)"
       },
       {
         "id": "ir_fuel_boiler_peat",
@@ -22064,7 +22406,10 @@
             "amountKg": 1000
           }
         ],
-        "note": "史前 DLC 替代燃料：泥炭作为可燃固体投入蒸汽炉，产出 4000g/s (200°C) 蒸汽。"
+        "note": "史前 DLC 替代燃料：泥炭作为可燃固体投入蒸汽炉，产出 4000g/s (200°C) 蒸汽。",
+        "machineGroup": "ir_steam_boiler",
+        "machineName": "工业蒸汽炉",
+        "recipeLabel": "泥炭产 200°C 蒸汽 (泥炭+水 → 蒸汽+二氧化碳)"
       },
       {
         "id": "ir_wood_boiler",
@@ -22107,7 +22452,10 @@
             "amountKg": 1000
           }
         ],
-        "note": "[燃木蒸汽炉 3×4 · 0W]：木材 1700g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 500g/s (110°C)，兼容胶合板与粘胶木材。"
+        "note": "[燃木蒸汽炉 3×4 · 0W]：木材 1700g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 500g/s (110°C)，兼容胶合板与粘胶木材。",
+        "machineGroup": "ir_steam_boiler",
+        "machineName": "工业蒸汽炉",
+        "recipeLabel": "产 200°C 蒸汽 (木材+水 → 蒸汽+二氧化碳)"
       },
       {
         "id": "ir_wood_boiler_plywood",
@@ -22150,7 +22498,10 @@
             "amountKg": 1000
           }
         ],
-        "note": "U60 胶合板等效替代：胶合板 1700g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 500g/s。"
+        "note": "U60 胶合板等效替代：胶合板 1700g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 500g/s。",
+        "machineGroup": "ir_steam_boiler",
+        "machineName": "工业蒸汽炉",
+        "recipeLabel": "胶合板产蒸汽 (胶合板+水 → 蒸汽+二氧化碳)"
       },
       {
         "id": "ir_wood_boiler_gum_wood",
@@ -22193,7 +22544,10 @@
             "amountKg": 1000
           }
         ],
-        "note": "水生 DLC 粘胶木材等效替代：粘胶木材 1700g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 500g/s。"
+        "note": "水生 DLC 粘胶木材等效替代：粘胶木材 1700g/s + 水 4000g/s → 蒸汽 4000g/s (200°C) + CO₂ 500g/s。",
+        "machineGroup": "ir_steam_boiler",
+        "machineName": "工业蒸汽炉",
+        "recipeLabel": "粘胶木材产蒸汽 (粘胶木材+水 → 蒸汽+二氧化碳)"
       },
       {
         "id": "ir_gas_boiler",
@@ -22236,7 +22590,10 @@
             "amountKg": 1000
           }
         ],
-        "note": "[燃气蒸汽炉 3×4 · 0W]：可燃气体 127.5g/s + 水 3904.4g/s → 蒸汽 4000g/s (200°C) + CO₂ 200g/s (110°C)。"
+        "note": "[燃气蒸汽炉 3×4 · 0W]：可燃气体 127.5g/s + 水 3904.4g/s → 蒸汽 4000g/s (200°C) + CO₂ 200g/s (110°C)。",
+        "machineGroup": "ir_steam_boiler",
+        "machineName": "工业蒸汽炉",
+        "recipeLabel": "产 200°C 蒸汽 (天然气+水 → 蒸汽+二氧化碳)"
       },
       {
         "id": "ir_liquid_boiler",
@@ -22279,7 +22636,10 @@
             "amountKg": 1000
           }
         ],
-        "note": "[燃油蒸汽炉 3×4 · 0W]：可燃液体 1133.3g/s + 水 3575g/s → 蒸汽 4000g/s (200°C) + CO₂ 337.5g/s (110°C)。"
+        "note": "[燃油蒸汽炉 3×4 · 0W]：可燃液体 1133.3g/s + 水 3575g/s → 蒸汽 4000g/s (200°C) + CO₂ 337.5g/s (110°C)。",
+        "machineGroup": "ir_steam_boiler",
+        "machineName": "工业蒸汽炉",
+        "recipeLabel": "产 200°C 蒸汽 (石油+水 → 蒸汽+二氧化碳)"
       },
       {
         "id": "ir_toxic_slurry_processor",
@@ -22334,7 +22694,10 @@
             "amountKg": 2
           }
         ],
-        "note": "[絮凝筛 4×3 · 240W]：有毒泥浆 5kg/s + 氯气 2.5g/s + 碎岩 24g/s + 精炼碳 34g/s + 过滤介质 42g/s → 洁净水 2kg/s (5°C 无菌) + 炉渣 3.1kg/s。"
+        "note": "[絮凝筛 4×3 · 240W]：有毒泥浆 5kg/s + 氯气 2.5g/s + 碎岩 24g/s + 精炼碳 34g/s + 过滤介质 42g/s → 洁净水 2kg/s (5°C 无菌) + 炉渣 3.1kg/s。",
+        "machineGroup": "ir_flocculation",
+        "machineName": "絮凝筛",
+        "recipeLabel": "有毒泥浆净化 (有毒泥浆+氯气 → 水+炉渣)"
       },
       {
         "id": "ir_flocculation_pwater",
@@ -22389,7 +22752,10 @@
             "amountKg": 2
           }
         ],
-        "note": "[絮凝筛·污染水模式 240W]：污染水 5kg/s + 氯气 2.5g/s + 强化滤芯 → 无菌水 4.9kg/s (5°C) + 粘土 110g/s，彻底除菌且无需脱氯室。"
+        "note": "[絮凝筛·污染水模式 240W]：污染水 5kg/s + 氯气 2.5g/s + 强化滤芯 → 无菌水 4.9kg/s (5°C) + 粘土 110g/s，彻底除菌且无需脱氯室。",
+        "machineGroup": "ir_flocculation",
+        "machineName": "絮凝筛",
+        "recipeLabel": "污染水深度除菌 (污染水+氯气 → 水+粘土)"
       },
       {
         "id": "ir_brine_mixer",
@@ -22493,7 +22859,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[先进窑炉 3×3 · 800W · 30s/批]：电感应隔热窑，煤炭 500kg → 精炼碳 500kg（100% 转化，无损耗，可切换木材/胶合板/粘胶木材/泥炭）。"
+        "note": "[先进窑炉 3×3 · 800W · 30s/批]：电感应隔热窑，煤炭 500kg → 精炼碳 500kg（100% 转化，无损耗，可切换木材/胶合板/粘胶木材/泥炭）。",
+        "machineGroup": "ir_advanced_kiln",
+        "machineName": "先进窑炉",
+        "recipeLabel": "高速精炼碳 (煤炭 → 精炼碳)"
       },
       {
         "id": "ir_advanced_kiln_carbon_wood",
@@ -22523,7 +22892,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[先进窑炉 · 木材无损炼碳]：木材 500kg → 精炼碳 500kg（100% 电感应无损转化）。"
+        "note": "[先进窑炉 · 木材无损炼碳]：木材 500kg → 精炼碳 500kg（100% 电感应无损转化）。",
+        "machineGroup": "ir_advanced_kiln",
+        "machineName": "先进窑炉",
+        "recipeLabel": "木材高速炼碳 (木材 → 精炼碳)"
       },
       {
         "id": "ir_advanced_kiln_carbon_plywood",
@@ -22553,7 +22925,10 @@
             "amountKg": 200
           }
         ],
-        "note": "U60 胶合板等效替代：胶合板 500kg → 精炼碳 500kg（100% 电感应无损转化）。"
+        "note": "U60 胶合板等效替代：胶合板 500kg → 精炼碳 500kg（100% 电感应无损转化）。",
+        "machineGroup": "ir_advanced_kiln",
+        "machineName": "先进窑炉",
+        "recipeLabel": "胶合板高速炼碳 (胶合板 → 精炼碳)"
       },
       {
         "id": "ir_advanced_kiln_carbon_gum_wood",
@@ -22583,7 +22958,10 @@
             "amountKg": 200
           }
         ],
-        "note": "水生 DLC 粘胶木材等效替代：粘胶木材 500kg → 精炼碳 500kg（100% 电感应无损转化）。"
+        "note": "水生 DLC 粘胶木材等效替代：粘胶木材 500kg → 精炼碳 500kg（100% 电感应无损转化）。",
+        "machineGroup": "ir_advanced_kiln",
+        "machineName": "先进窑炉",
+        "recipeLabel": "粘胶木材高速炼碳 (粘胶木材 → 精炼碳)"
       },
       {
         "id": "ir_advanced_kiln_carbon_peat",
@@ -22613,7 +22991,10 @@
             "amountKg": 200
           }
         ],
-        "note": "史前 DLC 泥炭等效替代：泥炭 500kg → 精炼碳 500kg（100% 电感应无损转化）。"
+        "note": "史前 DLC 泥炭等效替代：泥炭 500kg → 精炼碳 500kg（100% 电感应无损转化）。",
+        "machineGroup": "ir_advanced_kiln",
+        "machineName": "先进窑炉",
+        "recipeLabel": "泥炭高速炼碳 (泥炭 → 精炼碳)"
       },
       {
         "id": "ir_advanced_kiln_ceramic",
@@ -22647,7 +23028,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[先进窑炉 · 30s/批]：粘土 300kg + 沙子 200kg → 陶瓷 500kg，无需烧煤。"
+        "note": "[先进窑炉 · 30s/批]：粘土 300kg + 沙子 200kg → 陶瓷 500kg，无需烧煤。",
+        "machineGroup": "ir_advanced_kiln",
+        "machineName": "先进窑炉",
+        "recipeLabel": "高速陶瓷 (粘土+沙子 → 陶瓷)"
       },
       {
         "id": "ir_advanced_kiln_cement",
@@ -22677,7 +23061,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[先进窑炉 · 30s/批]：炉渣 500kg → 矿渣水泥 500kg（100% 煅烧回收冶金与絮凝筛炉渣）。"
+        "note": "[先进窑炉 · 30s/批]：炉渣 500kg → 矿渣水泥 500kg（100% 煅烧回收冶金与絮凝筛炉渣）。",
+        "machineGroup": "ir_advanced_kiln",
+        "machineName": "先进窑炉",
+        "recipeLabel": "炉渣→矿渣水泥 (炉渣 → 矿渣水泥)"
       },
       {
         "id": "ir_advanced_kiln_coke",
@@ -22707,7 +23094,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[先进窑炉 · 30s/批]：煤炭 500kg → 高纯冶金焦炭 500kg，用于高能冶炼与发电。"
+        "note": "[先进窑炉 · 30s/批]：煤炭 500kg → 高纯冶金焦炭 500kg，用于高能冶炼与发电。",
+        "machineGroup": "ir_advanced_kiln",
+        "machineName": "先进窑炉",
+        "recipeLabel": "煤炭→冶金焦炭 (煤炭 → 冶金焦炭)"
       },
       {
         "id": "ir_carbon_fiber_loom",
@@ -22749,7 +23139,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[先进窑炉 · 30s/批]：沥青 100 + 富勒烯 25 + 异构树液 15 + 芦苇纤维 10 → 复合碳纤维 150kg（支持 1:1 切换人造纤维/羽纤维）。"
+        "note": "[先进窑炉 · 30s/批]：沥青 100 + 富勒烯 25 + 异构树液 15 + 芦苇纤维 10 → 复合碳纤维 150kg（支持 1:1 切换人造纤维/羽纤维）。",
+        "machineGroup": "ir_advanced_kiln",
+        "machineName": "先进窑炉",
+        "recipeLabel": "复合碳纤维 · 芦苇纤维 (沥青+富勒烯 → 复合碳纤维)"
       },
       {
         "id": "ir_carbon_fiber_loom_rayon",
@@ -22791,7 +23184,10 @@
             "amountKg": 200
           }
         ],
-        "note": "工业革命 1:1 纤维替代配方：用人造丝织机产出的人造纤维 1:1 替代芦苇纤维烧结复合碳纤维（沥青 100 + 富勒烯 25 + 异构树液 15 + 人造纤维 10 → 150kg）。"
+        "note": "工业革命 1:1 纤维替代配方：用人造丝织机产出的人造纤维 1:1 替代芦苇纤维烧结复合碳纤维（沥青 100 + 富勒烯 25 + 异构树液 15 + 人造纤维 10 → 150kg）。",
+        "machineGroup": "ir_advanced_kiln",
+        "machineName": "先进窑炉",
+        "recipeLabel": "复合碳纤维 · 人造纤维 (沥青+富勒烯 → 复合碳纤维)"
       },
       {
         "id": "ir_carbon_fiber_loom_feather",
@@ -22833,7 +23229,10 @@
             "amountKg": 200
           }
         ],
-        "note": "史前 DLC × 工业革命替代配方：羽纤维 1:1 替代芦苇/人造纤维（沥青 100 + 富勒烯 25 + 异构树液 15 + 羽纤维 10 → 复合碳纤维 150kg）。"
+        "note": "史前 DLC × 工业革命替代配方：羽纤维 1:1 替代芦苇/人造纤维（沥青 100 + 富勒烯 25 + 异构树液 15 + 羽纤维 10 → 复合碳纤维 150kg）。",
+        "machineGroup": "ir_advanced_kiln",
+        "machineName": "先进窑炉",
+        "recipeLabel": "复合碳纤维 · 羽纤维 (沥青+富勒烯 → 复合碳纤维)"
       },
       {
         "id": "ir_glass_foundry",
@@ -22946,7 +23345,10 @@
             "amountKg": 300
           }
         ],
-        "note": "[Dupes Machinery · 藻类光合缸 3×4 · 60W]：消耗藻类 150g/s (90kg/c) + 水 1000g/s (600kg/c) → 管道直出氧气 400g/s (240kg/c 供 4 人) + 污染水 935.6g/s (561.36kg/c)。1 台藻类培养池可带 3.3 台光合缸！"
+        "note": "[Dupes Machinery · 藻类光合缸 3×4 · 60W]：消耗藻类 150g/s (90kg/c) + 水 1000g/s (600kg/c) → 管道直出氧气 400g/s (240kg/c 供 4 人) + 污染水 935.6g/s (561.36kg/c)。1 台藻类培养池可带 3.3 台光合缸！",
+        "machineGroup": "ir_algae_photobioreactor",
+        "machineName": "藻类光合缸",
+        "recipeLabel": "标准·耗藻制氧 (藻类+水 → 氧气+污染水)"
       },
       {
         "id": "ir_algae_photobioreactor_water",
@@ -22993,7 +23395,10 @@
             "amountKg": 300
           }
         ],
-        "note": "[藻类光合缸·满载过滤 60W]：在标准制氧基础上，内置过滤器额外吸收环境 CO₂ 21.5g/s (12.9kg/c) 并多排出污染水 64.5g/s（总排污 600.06 kg/c，实现净水近零损耗闭环）。"
+        "note": "[藻类光合缸·满载过滤 60W]：在标准制氧基础上，内置过滤器额外吸收环境 CO₂ 21.5g/s (12.9kg/c) 并多排出污染水 64.5g/s（总排污 600.06 kg/c，实现净水近零损耗闭环）。",
+        "machineGroup": "ir_algae_photobioreactor",
+        "machineName": "藻类光合缸",
+        "recipeLabel": "含 CO₂ 过滤满载 (藻类+水 → 氧气+污染水)"
       },
       {
         "id": "ir_slime_cultivator",
@@ -23028,7 +23433,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[Dupes Machinery · 粘液培养缸 3×4 · 360W]：水 50g/s + 软泥膏 166.7mg/s (0.1kg/c) → 菌泥 50g/s (30kg/c，含粘液肺病菌)。"
+        "note": "[Dupes Machinery · 粘液培养缸 3×4 · 360W]：水 50g/s + 软泥膏 166.7mg/s (0.1kg/c) → 菌泥 50g/s (30kg/c，含粘液肺病菌)。",
+        "machineGroup": "ir_slime_cultivator",
+        "machineName": "粘液培养缸",
+        "recipeLabel": "水培产菌泥 (水 → 菌泥)"
       },
       {
         "id": "ir_slime_cultivator_po2",
@@ -23071,7 +23479,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[粘液培养缸·双反应满载 360W]：基础水培 + 内置过滤器额外吸收污染氧 25g/s + 泥土 50g/s → 总计产菌泥 125g/s (75kg/c)。"
+        "note": "[粘液培养缸·双反应满载 360W]：基础水培 + 内置过滤器额外吸收污染氧 25g/s + 泥土 50g/s → 总计产菌泥 125g/s (75kg/c)。",
+        "machineGroup": "ir_slime_cultivator",
+        "machineName": "粘液培养缸",
+        "recipeLabel": "含污染氧过滤高产 (水+污染氧 → 菌泥)"
       },
       {
         "id": "ir_bioreactor_ethanol",
@@ -23161,7 +23572,10 @@
             "amountKg": 300
           }
         ],
-        "note": "[Dupes Machinery · 珊瑚培育池 3×4 · 360W]：盐水 2000g/s + 沙子 50g/s → 低温净水 1860g/s (5°C) + 漂白石 46.7g/s (5°C)。"
+        "note": "[Dupes Machinery · 珊瑚培育池 3×4 · 360W]：盐水 2000g/s + 沙子 50g/s → 低温净水 1860g/s (5°C) + 漂白石 46.7g/s (5°C)。",
+        "machineGroup": "ir_coral_cultivator",
+        "machineName": "珊瑚培育池",
+        "recipeLabel": "盐水脱盐+漂白石 (盐水+沙子 → 水+漂白石)"
       },
       {
         "id": "ir_coral_cultivator_brine",
@@ -23204,7 +23618,10 @@
             "amountKg": 300
           }
         ],
-        "note": "[珊瑚培育池·浓盐水 360W]：浓盐水 2000g/s + 沙子 50g/s → 净水 1400g/s (5°C) + 漂白石 200g/s (5°C)。"
+        "note": "[珊瑚培育池·浓盐水 360W]：浓盐水 2000g/s + 沙子 50g/s → 净水 1400g/s (5°C) + 漂白石 200g/s (5°C)。",
+        "machineGroup": "ir_coral_cultivator",
+        "machineName": "珊瑚培育池",
+        "recipeLabel": "浓盐水脱盐+漂白石 (浓盐水+沙子 → 水+漂白石)"
       },
       {
         "id": "ir_coral_cultivator_chlorine",
@@ -23242,7 +23659,10 @@
             "amountKg": 300
           }
         ],
-        "note": "[珊瑚培育池·内置氯气过滤器]：额外吸收环境氯气 60g/s + 沙子 100g/s → 漂白石 60g/s (5°C)。"
+        "note": "[珊瑚培育池·内置氯气过滤器]：额外吸收环境氯气 60g/s + 沙子 100g/s → 漂白石 60g/s (5°C)。",
+        "machineGroup": "ir_coral_cultivator",
+        "machineName": "珊瑚培育池",
+        "recipeLabel": "氯气过滤制漂白石 (氯气+沙子 → 漂白石)"
       },
       {
         "id": "ir_bio_lubricant_mixer",
@@ -23390,7 +23810,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机 5×3 · 120W · 25s/批]：冰霜麦粒 1 粒 → 植物油 2kg + 压缩生物质 1.25kg（每周期 24 批产 48kg 植物油，行内可切换全系列食材/植物粉碎配方）。"
+        "note": "[榨油机 5×3 · 120W · 25s/批]：冰霜麦粒 1 粒 → 植物油 2kg + 压缩生物质 1.25kg（每周期 24 批产 48kg 植物油，行内可切换全系列食材/植物粉碎配方）。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "冰霜麦粒 (冰霜麦粒 → 植物油+压缩生物质)"
       },
       {
         "id": "ir_expeller_press_nosh_bean",
@@ -23425,7 +23848,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机 · 25s/批]：小吃豆 1 粒 → 植物油 4kg + 压缩生物质 1.75kg（每周期 96kg 植物油）。"
+        "note": "[榨油机 · 25s/批]：小吃豆 1 粒 → 植物油 4kg + 压缩生物质 1.75kg（每周期 96kg 植物油）。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "小吃豆 (小吃豆 → 植物油+压缩生物质)"
       },
       {
         "id": "ir_expeller_press_pincha",
@@ -23460,7 +23886,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机 · 25s/批]：火椒粒 1kg → 植物油 4.72kg + 压缩生物质 4.5kg（每周期 113.28kg 植物油）。"
+        "note": "[榨油机 · 25s/批]：火椒粒 1kg → 植物油 4.72kg + 压缩生物质 4.5kg（每周期 113.28kg 植物油）。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "火椒粒 (火椒粒 → 植物油+压缩生物质)"
       },
       {
         "id": "ir_expeller_press_meal_lice",
@@ -23495,7 +23924,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机 · 25s/批]：米虱 1kg → 植物油 1.5kg + 压缩生物质 7.5kg（每周期 36kg 植物油 + 180kg 压缩生物质）。"
+        "note": "[榨油机 · 25s/批]：米虱 1kg → 植物油 1.5kg + 压缩生物质 7.5kg（每周期 36kg 植物油 + 180kg 压缩生物质）。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "米虱 (米虱 → 植物油+压缩生物质)"
       },
       {
         "id": "ir_expeller_press_balm_lily",
@@ -23530,7 +23962,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机 · 25s/批]：香脂百合花 1kg → 植物油 350g + 压缩生物质 6.5kg（零水肥白嫖大量压缩生物质）。"
+        "note": "[榨油机 · 25s/批]：香脂百合花 1kg → 植物油 350g + 压缩生物质 6.5kg（零水肥白嫖大量压缩生物质）。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "香脂百合花 (香脂百合花 → 植物油+压缩生物质)"
       },
       {
         "id": "ir_expeller_press_grubfruit",
@@ -23565,7 +24000,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机 · 25s/批]：虫果 1kg → 植物油 1.06kg + 压缩生物质 3.4kg。"
+        "note": "[榨油机 · 25s/批]：虫果 1kg → 植物油 1.06kg + 压缩生物质 3.4kg。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "虫果 (虫果 → 植物油+压缩生物质)"
       },
       {
         "id": "ir_expeller_press_sweatcorn",
@@ -23600,7 +24038,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机 · 25s/批]：汗甜玉米 1kg → 植物油 6.3kg + 压缩生物质 7.5kg（顶级高产榨油作物）。"
+        "note": "[榨油机 · 25s/批]：汗甜玉米 1kg → 植物油 6.3kg + 压缩生物质 7.5kg（顶级高产榨油作物）。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "汗甜玉米 (汗甜玉米 → 植物油+压缩生物质)"
       },
       {
         "id": "ir_expeller_press_seakomb",
@@ -23635,7 +24076,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机 · 25s/批]：海梳蕨叶 25kg → 植物油 15kg + 压缩生物质 9.1kg（单台满载高达 360kg/c 植物油！）。"
+        "note": "[榨油机 · 25s/批]：海梳蕨叶 25kg → 植物油 15kg + 压缩生物质 9.1kg（单台满载高达 360kg/c 植物油！）。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "海梳蕨叶→植物油 (海梳蕨叶 → 植物油+压缩生物质)"
       },
       {
         "id": "ir_expeller_press_plume_squash",
@@ -23670,7 +24114,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机 · 25s/批]：羽叶果薯 1kg → 植物油 900g + 压缩生物质 38kg（压缩生物质产率全场第一）。"
+        "note": "[榨油机 · 25s/批]：羽叶果薯 1kg → 植物油 900g + 压缩生物质 38kg（压缩生物质产率全场第一）。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "羽叶果薯 (羽叶果薯 → 植物油+压缩生物质)"
       },
       {
         "id": "ir_expeller_press_pikeapple",
@@ -23705,7 +24152,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机 · 25s/批]：刺壳果 1kg → 植物油 1.02kg + 压缩生物质 6kg。"
+        "note": "[榨油机 · 25s/批]：刺壳果 1kg → 植物油 1.02kg + 压缩生物质 6kg。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "刺壳果 (刺壳果 → 植物油+压缩生物质)"
       },
       {
         "id": "ir_expeller_press_slime",
@@ -23740,7 +24190,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机兼容植物粉碎机配方 · 40s/批]：菌泥 200kg → 植物润滑油 140kg + 泥土 60kg。"
+        "note": "[榨油机兼容植物粉碎机配方 · 40s/批]：菌泥 200kg → 植物润滑油 140kg + 泥土 60kg。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "菌泥→植物润滑油 (菌泥 → 植物润滑油+泥土)"
       },
       {
         "id": "ir_expeller_press_seakomb_phyto",
@@ -23775,7 +24228,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机兼容植物粉碎机配方 · 40s/批]：海梳蕨叶 50kg + 水 150kg → 植物润滑油 200kg。"
+        "note": "[榨油机兼容植物粉碎机配方 · 40s/批]：海梳蕨叶 50kg + 水 150kg → 植物润滑油 200kg。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "海梳蕨叶+水→植物润滑油 (海梳蕨叶+水 → 植物润滑油)"
       },
       {
         "id": "ir_expeller_press_amber",
@@ -23814,7 +24270,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机兼容植物粉碎机配方 · 40s/批]：琥珀 200kg → 树液 100kg + 化石 50kg + 沙子 50kg。"
+        "note": "[榨油机兼容植物粉碎机配方 · 40s/批]：琥珀 200kg → 树液 100kg + 化石 50kg + 沙子 50kg。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "琥珀→树液 (琥珀 → 树液+化石)"
       },
       {
         "id": "ir_expeller_press_gum_wood",
@@ -23845,7 +24304,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机兼容植物粉碎机配方 · 40s/批]：粘胶木材 200kg → 胶乳 100kg。"
+        "note": "[榨油机兼容植物粉碎机配方 · 40s/批]：粘胶木材 200kg → 胶乳 100kg。",
+        "machineGroup": "ir_expeller_press",
+        "machineName": "榨油机",
+        "recipeLabel": "粘胶木材→胶乳 (粘胶木材 → 胶乳)"
       },
       {
         "id": "ir_anaerobic_digester",
@@ -23888,7 +24350,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[厌氧分解机 5×3 · 90W · 100s/批]：压缩生物质 20kg + 沙子 79kg + 水 1kg → 天然气 30kg + 泥土 100kg（每周期 180kg 天然气供 3.3 台天然气发电机！行内可切全部食材/藻类配方）。"
+        "note": "[厌氧分解机 5×3 · 90W · 100s/批]：压缩生物质 20kg + 沙子 79kg + 水 1kg → 天然气 30kg + 泥土 100kg（每周期 180kg 天然气供 3.3 台天然气发电机！行内可切全部食材/藻类配方）。",
+        "machineGroup": "ir_anaerobic_digester",
+        "machineName": "厌氧分解机",
+        "recipeLabel": "压缩生物质→天然气 (压缩生物质+沙子 → 天然气+泥土)"
       },
       {
         "id": "ir_anaerobic_digester_algae",
@@ -23931,7 +24396,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[厌氧分解机 · 100s/批]：藻类 70kg + 沙子 29kg + 水 1kg → 天然气 10kg + 泥土 100kg（回补藻类培养池泥土！）。"
+        "note": "[厌氧分解机 · 100s/批]：藻类 70kg + 沙子 29kg + 水 1kg → 天然气 10kg + 泥土 100kg（回补藻类培养池泥土！）。",
+        "machineGroup": "ir_anaerobic_digester",
+        "machineName": "厌氧分解机",
+        "recipeLabel": "藻类→天然气 (藻类+沙子 → 天然气+泥土)"
       },
       {
         "id": "ir_anaerobic_digester_husk",
@@ -23974,7 +24442,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[厌氧分解机 · 100s/批]：植物外壳 100kg + 沙子 99kg + 水 1kg → 天然气 13.6kg + 泥土 200kg。"
+        "note": "[厌氧分解机 · 100s/批]：植物外壳 100kg + 沙子 99kg + 水 1kg → 天然气 13.6kg + 泥土 200kg。",
+        "machineGroup": "ir_anaerobic_digester",
+        "machineName": "厌氧分解机",
+        "recipeLabel": "植物外壳→天然气 (植物外壳+沙子 → 天然气+泥土)"
       },
       {
         "id": "ir_anaerobic_digester_meal_lice",
@@ -24017,7 +24488,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[厌氧分解机 · 100s/批]：米虱 10kg + 沙子 99kg + 水 1kg → 天然气 19.3kg + 泥土 100kg。"
+        "note": "[厌氧分解机 · 100s/批]：米虱 10kg + 沙子 99kg + 水 1kg → 天然气 19.3kg + 泥土 100kg。",
+        "machineGroup": "ir_anaerobic_digester",
+        "machineName": "厌氧分解机",
+        "recipeLabel": "米虱→天然气 (米虱+沙子 → 天然气+泥土)"
       },
       {
         "id": "ir_anaerobic_digester_bristle_berry",
@@ -24060,7 +24534,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[厌氧分解机 · 100s/批]：毛刺浆果 6kg + 沙子 99kg + 水 1kg → 天然气 30.9kg + 泥土 100kg。"
+        "note": "[厌氧分解机 · 100s/批]：毛刺浆果 6kg + 沙子 99kg + 水 1kg → 天然气 30.9kg + 泥土 100kg。",
+        "machineGroup": "ir_anaerobic_digester",
+        "machineName": "厌氧分解机",
+        "recipeLabel": "毛刺浆果→天然气 (毛刺浆果+沙子 → 天然气+泥土)"
       },
       {
         "id": "ir_anaerobic_digester_mushroom",
@@ -24103,7 +24580,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[厌氧分解机 · 100s/批]：蘑菇 4kg + 沙子 99kg + 水 1kg → 天然气 30.9kg + 泥土 100kg。"
+        "note": "[厌氧分解机 · 100s/批]：蘑菇 4kg + 沙子 99kg + 水 1kg → 天然气 30.9kg + 泥土 100kg。",
+        "machineGroup": "ir_anaerobic_digester",
+        "machineName": "厌氧分解机",
+        "recipeLabel": "蘑菇→天然气 (蘑菇+沙子 → 天然气+泥土)"
       },
       {
         "id": "ir_anaerobic_digester_bog_jelly",
@@ -24146,7 +24626,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[厌氧分解机 · 100s/批]：沼浆果冻 5kg + 沙子 99kg + 水 1kg → 天然气 29.6kg + 泥土 100kg。"
+        "note": "[厌氧分解机 · 100s/批]：沼浆果冻 5kg + 沙子 99kg + 水 1kg → 天然气 29.6kg + 泥土 100kg。",
+        "machineGroup": "ir_anaerobic_digester",
+        "machineName": "厌氧分解机",
+        "recipeLabel": "沼浆果冻→天然气 (沼浆果冻+沙子 → 天然气+泥土)"
       },
       {
         "id": "ir_anaerobic_digester_lettuce",
@@ -24189,7 +24672,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[厌氧分解机 · 100s/批]：海生菜 10kg + 沙子 99kg + 水 1kg → 天然气 12.9kg + 泥土 100kg。"
+        "note": "[厌氧分解机 · 100s/批]：海生菜 10kg + 沙子 99kg + 水 1kg → 天然气 12.9kg + 泥土 100kg。",
+        "machineGroup": "ir_anaerobic_digester",
+        "machineName": "厌氧分解机",
+        "recipeLabel": "海生菜→天然气 (海生菜+沙子 → 天然气+泥土)"
       },
       {
         "id": "ir_anaerobic_digester_sweatcorn",
@@ -24232,7 +24718,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[厌氧分解机 · 100s/批]：汗甜玉米 10kg + 沙子 99kg + 水 1kg → 天然气 25.8kg + 泥土 100kg。"
+        "note": "[厌氧分解机 · 100s/批]：汗甜玉米 10kg + 沙子 99kg + 水 1kg → 天然气 25.8kg + 泥土 100kg。",
+        "machineGroup": "ir_anaerobic_digester",
+        "machineName": "厌氧分解机",
+        "recipeLabel": "汗甜玉米→天然气 (汗甜玉米+沙子 → 天然气+泥土)"
       },
       {
         "id": "ir_anaerobic_digester_grubfruit",
@@ -24275,7 +24764,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[厌氧分解机 · 100s/批]：虫果 10kg + 沙子 99kg + 水 1kg → 天然气 8.1kg + 泥土 100kg。"
+        "note": "[厌氧分解机 · 100s/批]：虫果 10kg + 沙子 99kg + 水 1kg → 天然气 8.1kg + 泥土 100kg。",
+        "machineGroup": "ir_anaerobic_digester",
+        "machineName": "厌氧分解机",
+        "recipeLabel": "虫果→天然气 (虫果+沙子 → 天然气+泥土)"
       },
       {
         "id": "ir_anaerobic_digester_plume_squash",
@@ -24318,7 +24810,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[厌氧分解机 · 100s/批]：羽叶果薯 3kg + 沙子 99kg + 水 1kg → 天然气 38.6kg + 泥土 100kg（最高效食物产气配方）。"
+        "note": "[厌氧分解机 · 100s/批]：羽叶果薯 3kg + 沙子 99kg + 水 1kg → 天然气 38.6kg + 泥土 100kg（最高效食物产气配方）。",
+        "machineGroup": "ir_anaerobic_digester",
+        "machineName": "厌氧分解机",
+        "recipeLabel": "羽叶果薯→天然气 (羽叶果薯+沙子 → 天然气+泥土)"
       },
       {
         "id": "ir_ball_crusher_mill_low",
@@ -24369,7 +24864,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[球磨机-化学型 7×3 · 800W · 50s/批]：砂岩/沉积岩 300kg + 水 100kg + 硫酸 50kg → 低级金属砂 + 有毒泥浆 + 肥料/硫（随机矿物分布按典型均值估算）。"
+        "note": "[球磨机-化学型 7×3 · 800W · 50s/批]：砂岩/沉积岩 300kg + 水 100kg + 硫酸 50kg → 低级金属砂 + 有毒泥浆 + 肥料/硫（随机矿物分布按典型均值估算）。",
+        "machineGroup": "ir_ball_crusher_mill",
+        "machineName": "球磨机 - 化学型",
+        "recipeLabel": "硫酸洗砂岩 (砂岩+水 → 低级金属砂+有毒泥浆)"
       },
       {
         "id": "ir_ball_crusher_mill_high",
@@ -24420,7 +24918,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[球磨机-化学型 · 50s/批]：火成岩/玄武岩 300kg + 水 100kg + 硝酸 50kg → 高/中级金属砂 + 有毒泥浆 + 硫（有毒泥浆送絮凝筛闭环）。"
+        "note": "[球磨机-化学型 · 50s/批]：火成岩/玄武岩 300kg + 水 100kg + 硝酸 50kg → 高/中级金属砂 + 有毒泥浆 + 硫（有毒泥浆送絮凝筛闭环）。",
+        "machineGroup": "ir_ball_crusher_mill",
+        "machineName": "球磨机 - 化学型",
+        "recipeLabel": "硝酸洗火成岩 (火成岩+水 → 高级金属砂+有毒泥浆)"
       },
       {
         "id": "ir_arc_furnace_steel",
@@ -24467,7 +24968,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[选择性电弧炉 4×3 · 1.2kW · 50s/批]：铁 70 + 精炼碳 20 + 石灰 5 + 硼砂 5 → 钢 100kg（零炉渣 100% 转化为钢，内设储热冷却液回路）。"
+        "note": "[选择性电弧炉 4×3 · 1.2kW · 50s/批]：铁 70 + 精炼碳 20 + 石灰 5 + 硼砂 5 → 钢 100kg（零炉渣 100% 转化为钢，内设储热冷却液回路）。",
+        "machineGroup": "ir_arc_furnace",
+        "machineName": "选择性电弧炉",
+        "recipeLabel": "高效炼钢 (精炼铁+精炼碳 → 钢)"
       },
       {
         "id": "ir_arc_furnace_brass",
@@ -24506,7 +25010,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[选择性电弧炉 · 40s/批]：铜 70kg + 锌 30kg → 黄铜 100kg（每周期 1,500 kg）。"
+        "note": "[选择性电弧炉 · 40s/批]：铜 70kg + 锌 30kg → 黄铜 100kg（每周期 1,500 kg）。",
+        "machineGroup": "ir_arc_furnace",
+        "machineName": "选择性电弧炉",
+        "recipeLabel": "黄铜合金 (精炼铜+精炼锌 → 黄铜)"
       },
       {
         "id": "ir_arc_furnace_electrum",
@@ -24545,7 +25052,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[选择性电弧炉 · 40s/批]：精炼金与精炼银熔合为高导热、高装饰度琥珀金合金。"
+        "note": "[选择性电弧炉 · 40s/批]：精炼金与精炼银熔合为高导热、高装饰度琥珀金合金。",
+        "machineGroup": "ir_arc_furnace",
+        "machineName": "选择性电弧炉",
+        "recipeLabel": "琥珀金合金 (精炼金+精炼银 → 琥珀金)"
       },
       {
         "id": "ir_arc_furnace_rare",
@@ -24600,7 +25110,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[选择性电弧炉 1.2kW]：分选化学球磨机产出的高级金属砂，稳定回收钨、铌与富勒烯。"
+        "note": "[选择性电弧炉 1.2kW]：分选化学球磨机产出的高级金属砂，稳定回收钨、铌与富勒烯。",
+        "machineGroup": "ir_arc_furnace",
+        "machineName": "选择性电弧炉",
+        "recipeLabel": "高级金属砂分选 (高级金属砂+精炼碳 → 精炼钨+精炼铌)"
       },
       {
         "id": "ir_arc_furnace_silver_zinc",
@@ -24655,7 +25168,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[选择性电弧炉 1.2kW]：从低级金属砂中分选铁、铜、精炼锌与精炼银。"
+        "note": "[选择性电弧炉 1.2kW]：从低级金属砂中分选铁、铜、精炼锌与精炼银。",
+        "machineGroup": "ir_arc_furnace",
+        "machineName": "选择性电弧炉",
+        "recipeLabel": "低级金属砂分选 (低级金属砂+硼砂 → 精炼铁+精炼铜)"
       },
       {
         "id": "ir_metal_refinery_silver",
@@ -24697,7 +25213,10 @@
             "amountKg": 800
           }
         ],
-        "note": "[金属精炼器(修改) 800W · 40s/批]：辉银矿配煤炭还原，产出精炼银 + 硫 + 炉渣。"
+        "note": "[金属精炼器(修改) 800W · 40s/批]：辉银矿配煤炭还原，产出精炼银 + 硫 + 炉渣。",
+        "machineGroup": "metal_refinery",
+        "machineName": "金属精炼器",
+        "recipeLabel": "精炼银 (辉银矿+煤炭 → 精炼银+硫)"
       },
       {
         "id": "ir_metal_refinery_zinc",
@@ -24735,7 +25254,10 @@
             "amountKg": 800
           }
         ],
-        "note": "[金属精炼器(修改) 800W · 40s/批]：锌矿 100kg + 煤炭 20kg → 精炼锌 80kg + 炉渣 40kg。"
+        "note": "[金属精炼器(修改) 800W · 40s/批]：锌矿 100kg + 煤炭 20kg → 精炼锌 80kg + 炉渣 40kg。",
+        "machineGroup": "metal_refinery",
+        "machineName": "金属精炼器",
+        "recipeLabel": "精炼锌 (锌矿+煤炭 → 精炼锌+炉渣)"
       },
       {
         "id": "ir_adv_metal_refinery_iron",
@@ -24782,7 +25304,10 @@
             "amountKg": 600
           }
         ],
-        "note": "[先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。"
+        "note": "[先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模炼铁 (铁矿+精炼碳 → 精炼铁+炉渣)"
       },
       {
         "id": "ir_adv_metal_refinery_copper",
@@ -24829,7 +25354,10 @@
             "amountKg": 600
           }
         ],
-        "note": "[先进金属精炼器 · 40s/批]：铜矿 400 + 精炼碳 50 + 沙子 50 → 铜 370kg + 炉渣 130kg。"
+        "note": "[先进金属精炼器 · 40s/批]：铜矿 400 + 精炼碳 50 + 沙子 50 → 铜 370kg + 炉渣 130kg。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模炼铜 (铜矿+精炼碳 → 精炼铜+炉渣)"
       },
       {
         "id": "ir_adv_metal_refinery_tungsten",
@@ -24876,7 +25404,10 @@
             "amountKg": 600
           }
         ],
-        "note": "[先进金属精炼器 · 40s/批]：黑钨矿 400 + 精炼碳 50 + 沙子 50 → 钨 370kg (92.5%!) + 炉渣 130kg，回收率远高于普通金属精炼器 70%。"
+        "note": "[先进金属精炼器 · 40s/批]：黑钨矿 400 + 精炼碳 50 + 沙子 50 → 钨 370kg (92.5%!) + 炉渣 130kg，回收率远高于普通金属精炼器 70%。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模炼钨 (黑钨矿+精炼碳 → 精炼钨+炉渣)"
       },
       {
         "id": "ir_plasma_furnace",
@@ -24923,7 +25454,10 @@
             "amountKg": 1000
           }
         ],
-        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。"
+        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。",
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "recipeLabel": "98% 高效炼矿 (铜矿+沙子 → 精炼铜+炉渣)"
       },
       {
         "id": "ir_plasma_mercury_extractor",
@@ -24970,7 +25504,10 @@
             "amountKg": 1000
           }
         ],
-        "note": "[等离子熔炉 · 20s/批]：载气 100g/s + 沙子 150kg + 硼砂 10kg → 熔融玻璃 100kg (66.7% 玻璃产率!) + 熔渣 60kg。"
+        "note": "[等离子熔炉 · 20s/批]：载气 100g/s + 沙子 150kg + 硼砂 10kg → 熔融玻璃 100kg (66.7% 玻璃产率!) + 熔渣 60kg。",
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "recipeLabel": "沙子+硼砂制玻璃 (沙子+硼砂 → 玻璃+炉渣)"
       },
       {
         "id": "ir_soil_mixer",
@@ -25013,7 +25550,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[土壤搅拌机 4×4 · 480W · 60s/批]：碎岩 40 + 污染土 20 + 木材 20 + 水 20 → 泥土 100kg（可切换胶合板或煤炭替代）。"
+        "note": "[土壤搅拌机 4×4 · 480W · 60s/批]：碎岩 40 + 污染土 20 + 木材 20 + 水 20 → 泥土 100kg（可切换胶合板或煤炭替代）。",
+        "machineGroup": "ir_soil_mixer",
+        "machineName": "土壤搅拌机",
+        "recipeLabel": "合成泥土 (碎岩+污染土 → 泥土)"
       },
       {
         "id": "ir_soil_mixer_plywood",
@@ -25056,7 +25596,10 @@
             "amountKg": 400
           }
         ],
-        "note": "U60 胶合板替代：碎岩 40 + 污染土 20 + 胶合板 20 + 水 20 → 泥土 100kg（每周期 1,000 kg）。"
+        "note": "U60 胶合板替代：碎岩 40 + 污染土 20 + 胶合板 20 + 水 20 → 泥土 100kg（每周期 1,000 kg）。",
+        "machineGroup": "ir_soil_mixer",
+        "machineName": "土壤搅拌机",
+        "recipeLabel": "胶合板合成泥土 (碎岩+污染土 → 泥土)"
       },
       {
         "id": "ir_soil_mixer_coal",
@@ -25099,7 +25642,10 @@
             "amountKg": 400
           }
         ],
-        "note": "煤炭替代：碎岩 40 + 污染土 20 + 煤炭 20 + 水 20 → 泥土 100kg（每周期 1,000 kg）。"
+        "note": "煤炭替代：碎岩 40 + 污染土 20 + 煤炭 20 + 水 20 → 泥土 100kg（每周期 1,000 kg）。",
+        "machineGroup": "ir_soil_mixer",
+        "machineName": "土壤搅拌机",
+        "recipeLabel": "煤炭合成泥土 (碎岩+污染土 → 泥土)"
       },
       {
         "id": "ir_soil_mixer_fertilizer",
@@ -25142,7 +25688,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[土壤搅拌机 · 80s/批]：氨气(或硝酸盐结晶) 25 + 磷源 25 + 硫 25 + 污染水 25 → 肥料 100kg（每周期 750 kg）。"
+        "note": "[土壤搅拌机 · 80s/批]：氨气(或硝酸盐结晶) 25 + 磷源 25 + 硫 25 + 污染水 25 → 肥料 100kg（每周期 750 kg）。",
+        "machineGroup": "ir_soil_mixer",
+        "machineName": "土壤搅拌机",
+        "recipeLabel": "氨气合成肥料 (氨气+磷矿 → 肥料)"
       },
       {
         "id": "ir_jaw_crusher",
@@ -25172,7 +25721,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[颚式破碎机 3×2 · 240W · 45s/批]：矿物原料 100kg → 碎岩 100kg（碎岩二次破碎 100kg → 沙子 100kg，行内可切盐提硼砂与化石配方）。"
+        "note": "[颚式破碎机 3×2 · 240W · 45s/批]：矿物原料 100kg → 碎岩 100kg（碎岩二次破碎 100kg → 沙子 100kg，行内可切盐提硼砂与化石配方）。",
+        "machineGroup": "ir_jaw_crusher",
+        "machineName": "颚式破碎机",
+        "recipeLabel": "岩石→碎岩 (火成岩 → 碎岩)"
       },
       {
         "id": "ir_jaw_crusher_salt",
@@ -25206,7 +25758,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[颚式破碎机 · 45s/批]：盐 100kg → 硼砂 10kg + 沙子 90kg（+ 50g 食用盐），可持续获取冶金助熔剂硼砂。"
+        "note": "[颚式破碎机 · 45s/批]：盐 100kg → 硼砂 10kg + 沙子 90kg（+ 50g 食用盐），可持续获取冶金助熔剂硼砂。",
+        "machineGroup": "ir_jaw_crusher",
+        "machineName": "颚式破碎机",
+        "recipeLabel": "食盐提硼砂 (盐 → 硼砂+沙子)"
       },
       {
         "id": "ir_jaw_crusher_fossil",
@@ -25244,7 +25799,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[颚式破碎机 · 45s/批]：化石 100kg → 石灰 5kg + 碎岩 70kg + 沥青 25kg。"
+        "note": "[颚式破碎机 · 45s/批]：化石 100kg → 石灰 5kg + 碎岩 70kg + 沥青 25kg。",
+        "machineGroup": "ir_jaw_crusher",
+        "machineName": "颚式破碎机",
+        "recipeLabel": "化石→石灰+碎岩+沥青 (化石 → 石灰+碎岩)"
       },
       {
         "id": "ir_jaw_crusher_phosphorus",
@@ -25274,7 +25832,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[颚式破碎机 · 45s/批]：磷矿 100kg → 精炼磷 100kg（100% 转化，直供化学混合装置合成肥料）。"
+        "note": "[颚式破碎机 · 45s/批]：磷矿 100kg → 精炼磷 100kg（100% 转化，直供化学混合装置合成肥料）。",
+        "machineGroup": "ir_jaw_crusher",
+        "machineName": "颚式破碎机",
+        "recipeLabel": "磷矿→精炼磷 (磷矿 → 精炼磷)"
       },
       {
         "id": "ir_drillbit_forge_copper",
@@ -25305,7 +25866,10 @@
             "amountKg": 800
           }
         ],
-        "note": "[数控加工站 7×4 · 1000W · 50s/批]：铜(或镍/锌/钴) 800kg → 简易基本钻头 ×2（400kg/枚，另可 20s 加工各类 50kg 密封圈）。"
+        "note": "[数控加工站 7×4 · 1000W · 50s/批]：铜(或镍/锌/钴) 800kg → 简易基本钻头 ×2（400kg/枚，另可 20s 加工各类 50kg 密封圈）。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "简易基本钻头 (精炼铜 → 简易基本钻头)"
       },
       {
         "id": "ir_drillbit_forge_steel",
@@ -25336,7 +25900,10 @@
             "amountKg": 800
           }
         ],
-        "note": "[数控加工站 · 50s/批]：钢 800kg → 简易硬质钻头 ×2（400kg/枚），供小行星旋钻机开采深层矿石。"
+        "note": "[数控加工站 · 50s/批]：钢 800kg → 简易硬质钻头 ×2（400kg/枚），供小行星旋钻机开采深层矿石。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "简易硬质钻头 (钢 → 简易硬质钻头)"
       },
       {
         "id": "ir_drillbit_forge_tungsten",
@@ -25367,7 +25934,10 @@
             "amountKg": 800
           }
         ],
-        "note": "[数控加工站 · 50s/批]：钨 800kg → 钨钻头 ×2，供 Mk II 型小行星旋钻机开采黑钨矿/钻石/深渊晶石。"
+        "note": "[数控加工站 · 50s/批]：钨 800kg → 钨钻头 ×2，供 Mk II 型小行星旋钻机开采黑钨矿/钻石/深渊晶石。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "钨钻头 (精炼钨 → 钨钻头)"
       },
       {
         "id": "ir_drillbit_forge_diamond_bit",
@@ -25402,7 +25972,10 @@
             "amountKg": 800
           }
         ],
-        "note": "[数控加工站 · 50s/批]：钻石 400kg + 钢 400kg → 深核钻石钻头 ×2（24 枚/周期），专供 Mk II 旋钻机定向抽取稀有深层矿藏。"
+        "note": "[数控加工站 · 50s/批]：钻石 400kg + 钢 400kg → 深核钻石钻头 ×2（24 枚/周期），专供 Mk II 旋钻机定向抽取稀有深层矿藏。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "深核钻石钻头 (钻石+钢 → 深核钻石钻头)"
       },
       {
         "id": "ir_drillbit_forge_diamond",
@@ -25433,7 +26006,10 @@
             "amountKg": 800
           }
         ],
-        "note": "[数控加工站 · 20s/批]：塑料 50kg → 工业密封圈（可切换生物塑料或水生橡胶 1:1 替代）。"
+        "note": "[数控加工站 · 20s/批]：塑料 50kg → 工业密封圈（可切换生物塑料或水生橡胶 1:1 替代）。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "密封圈加工 (塑料 → 密封圈 / 硫化橡胶)"
       },
       {
         "id": "ir_drillbit_forge_gasket_bioplastic",
@@ -25464,7 +26040,10 @@
             "amountKg": 800
           }
         ],
-        "note": "官方 Wiki 替代配方：生物塑料 50kg → 工业密封圈 50kg（纯农业塑料替代石油塑料）。"
+        "note": "官方 Wiki 替代配方：生物塑料 50kg → 工业密封圈 50kg（纯农业塑料替代石油塑料）。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "生物塑料制密封圈 (生物塑料 → 密封圈 / 硫化橡胶)"
       },
       {
         "id": "ir_drillbit_forge_gasket_rubber",
@@ -25495,7 +26074,10 @@
             "amountKg": 800
           }
         ],
-        "note": "水生 DLC 替代配方：水生硫化橡胶 50kg → 工业密封圈 50kg。"
+        "note": "水生 DLC 替代配方：水生硫化橡胶 50kg → 工业密封圈 50kg。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "水生橡胶制密封圈 (橡胶 → 密封圈 / 硫化橡胶)"
       },
       {
         "id": "ir_auger_drill_copper",
@@ -25541,7 +26123,10 @@
             "amountKg": 1200
           }
         ],
-        "note": "[小行星旋钻机 4×5 · 1.2kW · 300s/批]：每批耗 1 枚简易基本钻头（2 枚/周期），稳定产碎岩并随机开采沉积岩/泥土/砂岩/煤炭/硫/藻类。"
+        "note": "[小行星旋钻机 4×5 · 1.2kW · 300s/批]：每批耗 1 枚简易基本钻头（2 枚/周期），稳定产碎岩并随机开采沉积岩/泥土/砂岩/煤炭/硫/藻类。",
+        "machineGroup": "ir_auger_drill",
+        "machineName": "小行星旋钻机",
+        "recipeLabel": "简易基本钻头 (简易基本钻头 → 碎岩+砂岩)"
       },
       {
         "id": "ir_auger_drill",
@@ -25591,7 +26176,10 @@
             "amountKg": 1200
           }
         ],
-        "note": "[小行星旋钻机 · 400s/批]：耗 1 枚简易硬质钻头（1.5 枚/周期），随机开采黑曜石/黄铁矿/化石/磷矿/黑钨矿/银矿/锌矿。"
+        "note": "[小行星旋钻机 · 400s/批]：耗 1 枚简易硬质钻头（1.5 枚/周期），随机开采黑曜石/黄铁矿/化石/磷矿/黑钨矿/银矿/锌矿。",
+        "machineGroup": "ir_auger_drill",
+        "machineName": "小行星旋钻机",
+        "recipeLabel": "简易硬质钻头 (简易硬质钻头 → 碎岩+黄铁矿)"
       },
       {
         "id": "ir_laser_drill",
@@ -25875,7 +26463,10 @@
             "amountKg": 600
           }
         ],
-        "note": "[Nuclear · 体积氧化煅烧炉 7×3 · 3kW · 80s/批]：铀矿 100kg + 氧石 100kg + 20 辐射粒子 → 黄饼 100kg（运行伴生辐射波）。"
+        "note": "[Nuclear · 体积氧化煅烧炉 7×3 · 3kW · 80s/批]：铀矿 100kg + 氧石 100kg + 20 辐射粒子 → 黄饼 100kg（运行伴生辐射波）。",
+        "machineGroup": "ir_voloxidation",
+        "machineName": "体积氧化煅烧炉",
+        "recipeLabel": "铀矿制黄饼 (铀矿+氧石 → 黄饼 (U₃O₈))"
       },
       {
         "id": "ir_voloxidation_calcinator_waste",
@@ -25921,7 +26512,10 @@
             "amountKg": 600
           }
         ],
-        "note": "[体积氧化煅烧炉 · 80s/批]：贫铀 33.3kg + 固态核废料 66.7kg + 氧石 100kg + 50 辐射粒子 → 黄饼 100kg，实现核燃料完全再生闭环！"
+        "note": "[体积氧化煅烧炉 · 80s/批]：贫铀 33.3kg + 固态核废料 66.7kg + 氧石 100kg + 50 辐射粒子 → 黄饼 100kg，实现核燃料完全再生闭环！",
+        "machineGroup": "ir_voloxidation",
+        "machineName": "体积氧化煅烧炉",
+        "recipeLabel": "核废料+贫铀再生黄饼 (贫铀+液态核废料 → 黄饼 (U₃O₈))"
       },
       {
         "id": "ir_zippe_centrifuge",
@@ -25959,7 +26553,10 @@
             "amountKg": 4
           }
         ],
-        "note": "[Nuclear · 齐佩型气态离心机 3×6 · 800W]：黄饼 50g/s (30kg/c) → 浓缩铀 35g/s (21kg/c，70% 惊人浓缩率！) + 贫铀 15g/s (9kg/c)。"
+        "note": "[Nuclear · 齐佩型气态离心机 3×6 · 800W]：黄饼 50g/s (30kg/c) → 浓缩铀 35g/s (21kg/c，70% 惊人浓缩率！) + 贫铀 15g/s (9kg/c)。",
+        "machineGroup": "ir_zippe_centrifuge",
+        "machineName": "齐佩型气态离心机",
+        "recipeLabel": "黄饼→70%浓缩铀 (黄饼 (U₃O₈) → 浓缩铀+贫铀)"
       },
       {
         "id": "ir_zippe_centrifuge_reprocess",
@@ -25997,7 +26594,10 @@
             "amountKg": 4
           }
         ],
-        "note": "核能进阶后处理路线：核废料 50g/s (30kg/c) 离心分离 → 精炼钚 30g/s (18kg/c) + 精炼镭 20g/s (12kg/c)。"
+        "note": "核能进阶后处理路线：核废料 50g/s (30kg/c) 离心分离 → 精炼钚 30g/s (18kg/c) + 精炼镭 20g/s (12kg/c)。",
+        "machineGroup": "ir_zippe_centrifuge",
+        "machineName": "齐佩型气态离心机",
+        "recipeLabel": "核废料提取钚/镭 (液态核废料 → 精炼钚+精炼镭)"
       },
       {
         "id": "ir_radfuel_press",

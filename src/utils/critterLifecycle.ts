@@ -173,7 +173,6 @@ export const CRITTER_LIFECYCLE_MAP: Record<string, CritterLifecycleSpec> = {
 
   // 14. Prehistoric Planet Pack
   lumb: DEFAULT_GIANT_200,
-  spiny_lumb: DEFAULT_GIANT_200,
   leafy_lumb: DEFAULT_GIANT_200,
   jawbo: DEFAULT_AQUATIC_100,
   rhex: DEFAULT_GIANT_200,
