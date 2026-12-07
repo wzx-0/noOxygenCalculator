@@ -461,6 +461,7 @@ namespace OniModulePlannerMod.UI
             var dialogGo = dialog.Build();
             if (parent != null)
                 dialogGo.transform.SetParent(parent.transform, false);
+            PlannerUiKit.AttachDialogAutoFit(dialogGo);
             dialogGo.GetComponent<KScreen>()?.Activate();
         }
     }

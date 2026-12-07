@@ -249,6 +249,7 @@ namespace OniModulePlannerMod.UI
             dialogGo = dialog.Build();
             if (parent != null)
                 dialogGo.transform.SetParent(parent.transform, false);
+            PlannerUiKit.AttachDialogAutoFit(dialogGo);
             dialogGo.GetComponent<KScreen>()?.Activate();
         }
     }
@@ -290,6 +291,7 @@ namespace OniModulePlannerMod.UI
             var go = dialog.Build();
             if (parent != null)
                 go.transform.SetParent(parent.transform, false);
+            PlannerUiKit.AttachDialogAutoFit(go);
             go.GetComponent<KScreen>()?.Activate();
         }
     }

@@ -520,6 +520,7 @@ namespace OniModulePlannerMod.UI
             helper = dialogGo.AddComponent<PickerHelperBehaviour>();
             if (parent != null)
                 dialogGo.transform.SetParent(parent.transform, false);
+            PlannerUiKit.AttachDialogAutoFit(dialogGo);
 
             RebuildList();
 

@@ -234,5 +234,80 @@ namespace OniModulePlannerMod.UI
                 default: return string.IsNullOrEmpty(cat) ? "通用" : cat;
             }
         }
+        public static void AttachDialogAutoFit(GameObject dialogGo, float maxWidthFraction = 0.94f, float maxHeightFraction = 0.90f)
+        {
+            if (dialogGo == null) return;
+            var fitter = dialogGo.GetComponent<DialogViewportAutoFit>() ?? dialogGo.AddComponent<DialogViewportAutoFit>();
+            fitter.MaxWidthFraction = maxWidthFraction;
+            fitter.MaxHeightFraction = maxHeightFraction;
+            fitter.FitNow();
+        }
+    }
+
+    /// <summary>
+    /// Automatically keeps a modal dialog inside the current canvas viewport when the player
+    /// increases ONI's in-game UI Scale, using uniform localScale so internal text and buttons never clip.
+    /// </summary>
+    internal sealed class DialogViewportAutoFit : MonoBehaviour
+    {
+        public float MaxWidthFraction = 0.94f;
+        public float MaxHeightFraction = 0.90f;
+
+        private RectTransform _rt;
+        private Vector2 _lastCanvasSize = Vector2.zero;
+        private Vector2 _lastSelfSize = Vector2.zero;
+
+        private void Awake()
+        {
+            _rt = GetComponent<RectTransform>();
+        }
+
+        private void OnEnable()
+        {
+            FitNow();
+        }
+
+        private void LateUpdate()
+        {
+            if (_rt == null) _rt = GetComponent<RectTransform>();
+            if (_rt == null) return;
+
+            var canvas = GetComponentInParent<Canvas>();
+            var canvasRt = canvas != null ? canvas.rootCanvas.GetComponent<RectTransform>() : null;
+            if (canvasRt == null) return;
+
+            var cSize = canvasRt.rect.size;
+            var sSize = _rt.rect.size;
+            if (Mathf.Abs(cSize.x - _lastCanvasSize.x) > 0.5f ||
+                Mathf.Abs(cSize.y - _lastCanvasSize.y) > 0.5f ||
+                Mathf.Abs(sSize.x - _lastSelfSize.x) > 0.5f ||
+                Mathf.Abs(sSize.y - _lastSelfSize.y) > 0.5f)
+            {
+                FitNow();
+            }
+        }
+
+        public void FitNow()
+        {
+            if (_rt == null) _rt = GetComponent<RectTransform>();
+            if (_rt == null) return;
+
+            var canvas = GetComponentInParent<Canvas>();
+            var canvasRt = canvas != null ? canvas.rootCanvas.GetComponent<RectTransform>() : null;
+            if (canvasRt == null) return;
+
+            var cSize = canvasRt.rect.size;
+            var sSize = _rt.rect.size;
+            if (cSize.x < 200f || cSize.y < 150f || sSize.x < 50f || sSize.y < 50f) return;
+
+            _lastCanvasSize = cSize;
+            _lastSelfSize = sSize;
+
+            float availW = cSize.x * MaxWidthFraction;
+            float availH = cSize.y * MaxHeightFraction;
+            float scale = Mathf.Min(1f, availW / sSize.x, availH / sSize.y);
+            scale = Mathf.Clamp(scale, 0.45f, 1f);
+            _rt.localScale = new Vector3(scale, scale, 1f);
+        }
     }
 }

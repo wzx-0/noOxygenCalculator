@@ -19,5 +19,9 @@ namespace OniModulePlannerMod
         [Option("启用快捷键 Alt+P", "允许在游戏内按 Alt+P 快速打开或关闭模块产出规划器。")]
         [JsonProperty]
         public bool EnableAltPHotkey { get; set; } = true;
+
+        [Option("打开规划器时暂停游戏", "点击菜单按钮或按快捷键打开规划器窗口时自动暂停游戏，关闭后恢复之前的运行状态。")]
+        [JsonProperty]
+        public bool PauseGameOnOpen { get; set; } = true;
     }
 }

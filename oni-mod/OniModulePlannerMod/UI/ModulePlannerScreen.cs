@@ -32,6 +32,8 @@ namespace OniModulePlannerMod.UI
         private static readonly Color BgRow = PlannerUiKit.BgCard;
 
         private GameObject _headerBarGo;
+        private RectTransform _windowRt;
+        private Vector2 _lastViewportSize = Vector2.zero;
 
         private PlannerTab _activeTab = PlannerTab.Workbench;
         private readonly Dictionary<PlannerTab, GameObject> _tabBtnGos = new Dictionary<PlannerTab, GameObject>();
@@ -49,6 +51,7 @@ namespace OniModulePlannerMod.UI
         private GameObject _mapBtnGo;
         private GameObject _statusLabelGo;
         private bool _nameDirty;
+        private bool _pausedByPlanner;
         private double _pipeWireFactor = 1.0;
         private string _statusMessage = "就绪 · 全功能 6 标签页与网页端对齐，支持 JSON/Markdown 互通 (Alt+P 开关窗口)";
 
@@ -167,22 +170,62 @@ namespace OniModulePlannerMod.UI
             e.Consumed = true;
         }
 
+        private void OnEnable()
+        {
+            ApplyPauseOnOpen();
+            FitWindowToViewport();
+        }
+
         protected override void OnDisable()
         {
             base.OnDisable();
             FlushPendingNameSave();
+            RestorePauseOnClose();
         }
 
         protected override void OnCleanUp()
         {
             FlushPendingNameSave();
+            RestorePauseOnClose();
             base.OnCleanUp();
             if (Instance == this)
                 Instance = null;
         }
 
+        private void ApplyPauseOnOpen()
+        {
+            bool shouldPause = ModOptions.Instance?.PauseGameOnOpen ?? true;
+            if (!shouldPause) return;
+            var sc = SpeedControlScreen.Instance;
+            if (sc != null && !sc.IsPaused)
+            {
+                sc.Pause(false);
+                _pausedByPlanner = true;
+            }
+        }
+
+        private void RestorePauseOnClose()
+        {
+            if (!_pausedByPlanner) return;
+            _pausedByPlanner = false;
+            var sc = SpeedControlScreen.Instance;
+            if (sc != null && sc.IsPaused)
+                sc.Unpause(false);
+        }
+
         private void LateUpdate()
         {
+            var parentRt = gameObject.GetComponent<RectTransform>();
+            if (parentRt != null)
+            {
+                var curSize = parentRt.rect.size;
+                if (Mathf.Abs(curSize.x - _lastViewportSize.x) > 0.5f ||
+                    Mathf.Abs(curSize.y - _lastViewportSize.y) > 0.5f)
+                {
+                    FitWindowToViewport();
+                }
+            }
+
             if (_pendingLeftScroll.HasValue || _pendingRightScroll.HasValue)
             {
                 if (_leftContainer != null) LayoutRebuilder.ForceRebuildLayoutImmediate(_leftContainer.GetComponent<RectTransform>());
@@ -459,11 +502,34 @@ namespace OniModulePlannerMod.UI
             winRt.anchorMax = new Vector2(0.5f, 0.5f);
             winRt.pivot = new Vector2(0.5f, 0.5f);
             winRt.anchoredPosition = Vector2.zero;
+            _windowRt = winRt;
+            FitWindowToViewport();
+        }
 
+        private void FitWindowToViewport()
+        {
+            if (_windowRt == null) return;
             var parentRt = gameObject.GetComponent<RectTransform>();
-            float maxW = parentRt != null && parentRt.rect.width > 400f ? parentRt.rect.width * 0.94f : 1240f;
-            float maxH = parentRt != null && parentRt.rect.height > 300f ? parentRt.rect.height * 0.90f : 750f;
-            winRt.sizeDelta = new Vector2(Mathf.Min(1240f, maxW), Mathf.Min(750f, maxH));
+            if (parentRt == null) return;
+
+            float pw = parentRt.rect.width;
+            float ph = parentRt.rect.height;
+            if (pw < 200f || ph < 150f) return;
+
+            _lastViewportSize = new Vector2(pw, ph);
+
+            // Keep internal layout at a safe 1240x750 design size so header buttons and
+            // dual-column cards never crowd or clip text; uniformly scale via localScale
+            // whenever ONI's UI Scale makes the canvas viewport smaller than 1240x750.
+            const float baseW = 1240f;
+            const float baseH = 750f;
+            _windowRt.sizeDelta = new Vector2(baseW, baseH);
+
+            float availW = pw * 0.95f;
+            float availH = ph * 0.92f;
+            float scale = Mathf.Min(1f, availW / baseW, availH / baseH);
+            scale = Mathf.Clamp(scale, 0.45f, 1f);
+            _windowRt.localScale = new Vector3(scale, scale, 1f);
         }
 
         private void AddTabButton(PPanel tabBar, PlannerTab tab, string label)
