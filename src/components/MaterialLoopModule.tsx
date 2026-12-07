@@ -204,7 +204,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
               onChange={(e) => onToggleIncludeGeysers(e.target.checked)}
               className="accent-[#A78BFA] w-3.5 h-3.5 rounded"
             />
-            <span>计入间歇泉/火山 ({geyserCount} 座)</span>
+            <span>计入独立间歇泉 ({geyserCount} 座)</span>
           </label>
           <label className="inline-flex items-center gap-2 text-xs text-oni-text-body cursor-pointer select-none whitespace-nowrap">
             <input
@@ -213,7 +213,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
               onChange={(e) => onToggleIncludeRanches(e.target.checked)}
               className="accent-[#F59E0B] w-3.5 h-3.5 rounded"
             />
-            <span>计入动物 ({ranchCount} 组)</span>
+            <span>计入散养动物 ({ranchCount} 组)</span>
           </label>
           <label className="inline-flex items-center gap-2 text-xs text-oni-text-body cursor-pointer select-none whitespace-nowrap">
             <input
@@ -222,7 +222,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
               onChange={(e) => onToggleIncludePlants(e.target.checked)}
               className="accent-[#00E676] w-3.5 h-3.5 rounded"
             />
-            <span>计入植物 ({plantCount} 组)</span>
+            <span>计入散种植物 ({plantCount} 组)</span>
           </label>
         </div>
       </div>
@@ -500,6 +500,39 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                 {includedModules.map((link) => {
                   const mod = customModules.find((m) => m.id === link.moduleId);
                   if (!mod) return null;
+                  const contentParts: string[] = [];
+                  if (mod.buildings.length > 0) {
+                    contentParts.push(
+                      '建筑: ' +
+                        mod.buildings
+                          .map((b) => `${(activeBuildingMap[b.buildingId]?.name || b.buildingId).split('(')[0].trim()}×${Number((b.count * link.copies).toFixed(1))}`)
+                          .join('、'),
+                    );
+                  }
+                  if (mod.critters.length > 0) {
+                    contentParts.push(
+                      '动物: ' +
+                        mod.critters
+                          .map((c) => `${(CRITTER_MAP[c.critterId]?.name || c.critterId).split('(')[0].trim()}×${Number((c.count * link.copies).toFixed(1))}`)
+                          .join('、'),
+                    );
+                  }
+                  if (mod.plants.length > 0) {
+                    contentParts.push(
+                      '植物: ' +
+                        mod.plants
+                          .map((p) => `${(WIKI_PLANT_MAP[p.plantId]?.name || p.plantId).split('(')[0].trim()}×${Number((p.count * link.copies).toFixed(1))}`)
+                          .join('、'),
+                    );
+                  }
+                  if (mod.geysers.length > 0) {
+                    contentParts.push(
+                      '泉: ' +
+                        mod.geysers
+                          .map((g) => `${(g.customLabel || GEYSER_MAP[g.geyserId]?.name || g.geyserId).split('(')[0].trim()}×${Number((g.count * link.copies).toFixed(1))}`)
+                          .join('、'),
+                    );
+                  }
                   return (
                     <div
                       key={link.moduleId}
@@ -528,9 +561,8 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           <div className="font-semibold text-oni-text-strong truncate">
                             [模块] {mod.name}
                           </div>
-                          <div className="text-[10px] text-oni-text-subtle">
-                            建筑{mod.buildings.length} · 动物{mod.critters.length} · 植物
-                            {mod.plants.length} · 泉{mod.geysers.length}
+                          <div className="text-[10px] text-oni-text-subtle leading-snug">
+                            {contentParts.length > 0 ? `内含：${contentParts.join(' | ')}` : '空模块'}
                           </div>
                         </div>
                       </label>
@@ -766,10 +798,10 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-oni-text-strong">
-                  动植物种养清单 ({ranches.length} 动物 · {plants.length} 植物)
+                  散养动植物清单·来自养殖页未建模块 ({ranches.length} 动物 · {plants.length} 植物)
                 </h2>
                 <p className="text-[11px] text-oni-text-subtle">
-                  与「动植物养殖」专页实时同步，开启「计入养殖模块」后自动纳入右侧总账。
+                  仅控制「动植物养殖」专页里未编入模块的散养条目，与上方已开启的工作台模块互不影响。
                 </p>
               </div>
               <button

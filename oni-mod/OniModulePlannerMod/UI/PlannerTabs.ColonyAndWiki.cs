@@ -56,19 +56,19 @@ namespace OniModulePlannerMod.UI
             scanCard.AddChild(sr);
 
             var togRow = CreateHRow("TogRow");
-            togRow.AddChild(MakeTinyBtn("LoopRanchTog", doc.IncludeRanchesInLoop ? "<color=#4ADE80>含动物:开</color>" : "含动物:关", () =>
+            togRow.AddChild(MakeTinyBtn("LoopRanchTog", doc.IncludeRanchesInLoop ? "<color=#4ADE80>散养动物:开</color>" : "散养动物:关", () =>
             {
                 doc.IncludeRanchesInLoop = !doc.IncludeRanchesInLoop;
                 store.Save();
                 RefreshAll();
             }));
-            togRow.AddChild(MakeTinyBtn("LoopPltTog", doc.IncludePlantsInLoop ? "<color=#4ADE80>含植物:开</color>" : "含植物:关", () =>
+            togRow.AddChild(MakeTinyBtn("LoopPltTog", doc.IncludePlantsInLoop ? "<color=#4ADE80>散种植物:开</color>" : "散种植物:关", () =>
             {
                 doc.IncludePlantsInLoop = !doc.IncludePlantsInLoop;
                 store.Save();
                 RefreshAll();
             }));
-            togRow.AddChild(MakeTinyBtn("LoopGeyTog", doc.IncludeGeysersInLoop ? "<color=#4ADE80>含间歇泉:开</color>" : "含间歇泉:关", () =>
+            togRow.AddChild(MakeTinyBtn("LoopGeyTog", doc.IncludeGeysersInLoop ? "<color=#4ADE80>独立泉:开</color>" : "独立泉:关", () =>
             {
                 doc.IncludeGeysersInLoop = !doc.IncludeGeysersInLoop;
                 store.Save();
@@ -194,14 +194,26 @@ namespace OniModulePlannerMod.UI
                     r1.AddChild(MakeTinyBtn("Del", "移出", () => { doc.IncludedModules.Remove(capLink); store.Save(); RefreshAll(); }, true));
                     mCard.AddChild(r1);
 
+                    var parts = new List<string>();
+                    if (mod.Buildings != null && mod.Buildings.Count > 0)
+                        parts.Add("建筑: " + string.Join("、", mod.Buildings.Select(b => $"{PlannerUiKit.CleanCnName(bldMap.TryGetValue(b.BuildingId, out var bs) ? bs.Name : b.BuildingId, 8)}×{b.Count * capLink.Copies:0.#}")));
+                    if (mod.Critters != null && mod.Critters.Count > 0)
+                        parts.Add("动物: " + string.Join("、", mod.Critters.Select(c => $"{PlannerUiKit.CleanCnName(catalog.Critters.TryGetValue(c.CritterId, out var cs) ? cs.Name : c.CritterId, 8)}×{c.Count * capLink.Copies:0.#}")));
+                    if (mod.Plants != null && mod.Plants.Count > 0)
+                        parts.Add("植物: " + string.Join("、", mod.Plants.Select(p => $"{PlannerUiKit.CleanCnName(catalog.Plants.TryGetValue(p.PlantId, out var ps) ? ps.Name : p.PlantId, 8)}×{p.Count * capLink.Copies:0.#}")));
+                    if (mod.Geysers != null && mod.Geysers.Count > 0)
+                        parts.Add("泉: " + string.Join("、", mod.Geysers.Select(g => $"{PlannerUiKit.CleanCnName(string.IsNullOrWhiteSpace(g.CustomLabel) ? (catalog.AllGeysers.TryGetValue(g.GeyserId, out var gs) ? gs.Name : g.GeyserId) : g.CustomLabel, 8)}×{g.Count * capLink.Copies:0.#}")));
+
                     mCard.AddChild(PlannerUiKit.MakeLeftLabel("Sub",
-                        $"<color=#94A3B8>建筑{mod.Buildings.Count} · 动物{mod.Critters.Count} · 植物{mod.Plants.Count} · 泉{mod.Geysers.Count}</color> · 净电 <color={wCol}><b>{(netW >= 0 ? "+" : "")}{netW:0.#}W</b></color>"));
+                        $"净电 <color={wCol}><b>{(netW >= 0 ? "+" : "")}{netW:0.#}W</b></color> · 净热 {(wbM.NetHeatKdtu * capLink.Copies >= 0 ? "+" : "")}{wbM.NetHeatKdtu * capLink.Copies:0.##} kDTU/s"));
+                    if (parts.Count > 0)
+                        mCard.AddChild(PlannerUiKit.MakeLeftLabel("Items", $"<color=#CBD5E1>内含：{string.Join(" | ", parts)}</color>"));
                     mCard.AddTo(_leftContainer);
                 }
             }
 
             // Colony Buildings (with Uptime input + U60 Support Tool switcher)
-            AddSectionHeader(_leftContainer, $"殖民地生产/发电建筑 ({doc.Buildings.Count})", "+ 添加建筑", () =>
+            AddSectionHeader(_leftContainer, $"独立建筑·未编入模块 ({doc.Buildings.Count})", "+ 添加建筑", () =>
             {
                 var opts = BuildBuildingPickerOptions(catalog, dlcs);
                 EntityPickerDialog.Show(gameObject, "添加殖民地建筑", opts, opt =>
@@ -287,7 +299,7 @@ namespace OniModulePlannerMod.UI
             if (doc.Plants == null) doc.Plants = new List<PlantEntry>();
             if (doc.Geysers == null) doc.Geysers = new List<GeyserInstance>();
 
-            AddSectionHeader(_leftContainer, $"牧场小动物 ({doc.Ranches.Count})", "+ 添加动物", () =>
+            AddSectionHeader(_leftContainer, $"散养动物·来自养殖页未建模块 ({doc.Ranches.Count})", "+ 添加动物", () =>
             {
                 var opts = BuildCritterPickerOptions(catalog, dlcs);
                 EntityPickerDialog.Show(gameObject, "添加小动物到基地总账", opts, opt =>
@@ -318,8 +330,8 @@ namespace OniModulePlannerMod.UI
             {
                 var warnCard = PlannerUiKit.CreateCard("LoopRanchOffWarn", PlannerUiKit.BgWarnCard);
                 var wr = CreateHRow("WR");
-                wr.AddChild(PlannerUiKit.MakeLeftLabel("WL", "<color=#FDE68A>提示：当前「含动物」开关为关闭，牧场小动物暂未计入总账。</color>"));
-                wr.AddChild(MakeTinyBtn("EnableRanchLoop", "开启动物入账", () => { doc.IncludeRanchesInLoop = true; store.Save(); RefreshAll(); }));
+                wr.AddChild(PlannerUiKit.MakeLeftLabel("WL", "<color=#FDE68A>提示：「散养动物」未开启，此处未建模块的动物暂不计入总账（上方已开启的模块内动物仍正常计入）。</color>"));
+                wr.AddChild(MakeTinyBtn("EnableRanchLoop", "开启散养入账", () => { doc.IncludeRanchesInLoop = true; store.Save(); RefreshAll(); }));
                 warnCard.AddChild(wr);
                 warnCard.AddTo(_leftContainer);
             }
@@ -357,7 +369,7 @@ namespace OniModulePlannerMod.UI
                 }
             }
 
-            AddSectionHeader(_leftContainer, $"农场植物 ({doc.Plants.Count})", "+ 添加植物", () =>
+            AddSectionHeader(_leftContainer, $"散种植物·来自养殖页未建模块 ({doc.Plants.Count})", "+ 添加植物", () =>
             {
                 var opts = BuildPlantPickerOptions(catalog, dlcs);
                 EntityPickerDialog.Show(gameObject, "添加植物到基地总账", opts, opt =>
@@ -382,8 +394,8 @@ namespace OniModulePlannerMod.UI
             {
                 var pWarn = PlannerUiKit.CreateCard("LoopPltOffWarn", PlannerUiKit.BgWarnCard);
                 var pwr = CreateHRow("PWR");
-                pwr.AddChild(PlannerUiKit.MakeLeftLabel("PWL", "<color=#FDE68A>提示：当前「含植物」开关为关闭，农场植物暂未计入总账。</color>"));
-                pwr.AddChild(MakeTinyBtn("EnablePltLoop", "开启植物入账", () => { doc.IncludePlantsInLoop = true; store.Save(); RefreshAll(); }));
+                pwr.AddChild(PlannerUiKit.MakeLeftLabel("PWL", "<color=#FDE68A>提示：「散种植物」未开启，此处未建模块的植物暂不计入总账（上方已开启的模块内植物仍正常计入）。</color>"));
+                pwr.AddChild(MakeTinyBtn("EnablePltLoop", "开启散种入账", () => { doc.IncludePlantsInLoop = true; store.Save(); RefreshAll(); }));
                 pWarn.AddChild(pwr);
                 pWarn.AddTo(_leftContainer);
             }
@@ -420,7 +432,7 @@ namespace OniModulePlannerMod.UI
             }
 
             var visGeys = doc.Geysers.Where(g => WorkbenchCalculator.IsGeyserVisibleForSave(g, currentSaveId)).ToList();
-            AddSectionHeader(_leftContainer, $"间歇泉与火山 ({visGeys.Count})", "前往间歇泉页", () => SwitchTab(PlannerTab.Geysers));
+            AddSectionHeader(_leftContainer, $"独立间歇泉·未编入模块 ({visGeys.Count})", "前往间歇泉页", () => SwitchTab(PlannerTab.Geysers));
             if (visGeys.Count > 0)
             {
                 var gLines = visGeys.Select(g =>
