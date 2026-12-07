@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   ChevronDown,
   Download,
-  Layers,
+  Globe2,
   Menu,
   Check,
   Clock,
@@ -12,10 +12,12 @@ import {
   Cog,
   SlidersHorizontal,
   Package,
+  Plus,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { DLC_LIST } from '../data/dlcs';
-import { COLONY_PRESETS } from '../data/presets';
-import { ColonyPreset, DlcId, ThemePreference, TimeUnit } from '../types/oni';
+import { ColonyMapProfile, DlcId, ThemePreference, TimeUnit } from '../types/oni';
 import { useDisplayPrefs } from '../utils/uiPrefs';
 
 interface TopControlBarProps {
@@ -25,13 +27,19 @@ interface TopControlBarProps {
   onChangeTimeUnit: (unit: TimeUnit) => void;
   themePref: ThemePreference;
   onChangeThemePref: (pref: ThemePreference) => void;
-  onLoadPreset: (preset: ColonyPreset) => void;
+  maps: ColonyMapProfile[];
+  activeMapId: string;
+  onSwitchMap: (mapId: string) => void;
+  onCreateMap: (name: string) => void;
+  onRenameMap: (mapId: string, name: string) => void;
+  onDeleteMap: (mapId: string) => void;
   onOpenExportModal: (tab: 'markdown' | 'json') => void;
   onToggleMobileNav: () => void;
-  activePresetName: string | null;
 }
 
-type OpenMenu = 'dlc' | 'display' | 'preset' | null;
+type OpenMenu = 'dlc' | 'display' | 'map' | null;
+
+const QUICK_ASTEROID_NAMES = ['类地主星', '沼泽副星', '油质星', '寒霜星', '水生星', '辐射星'];
 
 export const TopControlBar: React.FC<TopControlBarProps> = ({
   enabledDlcs,
@@ -40,14 +48,22 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
   onChangeTimeUnit,
   themePref,
   onChangeThemePref,
-  onLoadPreset,
+  maps,
+  activeMapId,
+  onSwitchMap,
+  onCreateMap,
+  onRenameMap,
+  onDeleteMap,
   onOpenExportModal,
   onToggleMobileNav,
-  activePresetName,
 }) => {
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
+  const [newMapName, setNewMapName] = useState('');
+  const [editingMapId, setEditingMapId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const prefs = useDisplayPrefs();
+  const activeMap = maps.find((m) => m.id === activeMapId) || maps[0];
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -409,46 +425,166 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
             <ThemeIcon className="w-4 h-4" />
           </button>
 
-          {/* Preset Dropdown */}
+          {/* Multi-Map / Planetoid Switcher Dropdown */}
           <div className="relative hidden md:block">
             <button
               type="button"
-              onClick={() => toggleMenu('preset')}
+              onClick={() => toggleMenu('map')}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                openMenu === 'preset'
+                openMenu === 'map'
                   ? 'border-oni-oxygen bg-oni-surface text-oni-text-strong'
                   : 'border-oni-border bg-oni-surface hover:border-oni-border-strong text-oni-text'
               }`}
+              title="切换或管理不同地图/星球（每个地图拥有独立的人口、建筑、种养与间歇泉总账）"
             >
-              <Layers className="w-3.5 h-3.5 text-oni-oxygen" />
-              <span className="max-w-[100px] truncate">
-                {activePresetName ? activePresetName : '殖民地预设'}
+              <Globe2 className="w-3.5 h-3.5 text-oni-oxygen" />
+              <span className="max-w-[120px] truncate">
+                地图: {activeMap ? activeMap.name : '主星'}
               </span>
               <ChevronDown className="w-3.5 h-3.5 text-oni-text-muted" />
             </button>
 
-            {openMenu === 'preset' && (
-              <div className="absolute right-0 mt-1.5 w-80 rounded-md border border-oni-border bg-oni-surface shadow-xl z-50 divide-y divide-oni-border">
+            {openMenu === 'map' && (
+              <div className="absolute right-0 mt-1.5 w-88 rounded-md border border-oni-border bg-oni-surface shadow-xl z-50 divide-y divide-oni-border">
                 <div className="px-3 py-2 text-xs text-oni-text-muted">
-                  一键加载殖民地方案（自动同步对应 DLC 与库存）
+                  多地图 / 星球切换（每张地图独立统计人口、建筑、种养与间歇泉）
                 </div>
-                <div className="py-1">
-                  {COLONY_PRESETS.map((preset) => (
+                <div className="py-1 max-h-64 overflow-y-auto divide-y divide-oni-border/50">
+                  {maps.map((m) => {
+                    const isCurrent = m.id === activeMapId;
+                    const pop = (m.duplicants?.normalCount || 0) + (m.duplicants?.bionicCount || 0);
+                    return (
+                      <div
+                        key={m.id}
+                        className={`px-3 py-2 flex items-center justify-between gap-2 transition-colors ${
+                          isCurrent ? 'bg-oni-oxygen/10' : 'hover:bg-oni-surface-hover'
+                        }`}
+                      >
+                        {editingMapId === m.id ? (
+                          <div className="flex items-center gap-1.5 flex-1">
+                            <input
+                              type="text"
+                              value={editingName}
+                              onChange={(e) => setEditingName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && editingName.trim()) {
+                                  onRenameMap(m.id, editingName.trim());
+                                  setEditingMapId(null);
+                                }
+                              }}
+                              className="flex-1 min-w-0 rounded border border-oni-oxygen bg-oni-bg px-2 py-1 text-xs text-oni-text-strong focus:outline-none"
+                              autoFocus
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (editingName.trim()) onRenameMap(m.id, editingName.trim());
+                                setEditingMapId(null);
+                              }}
+                              className="px-2 py-1 rounded bg-oni-oxygen text-[11px] font-semibold text-oni-on-accent"
+                            >
+                              保存
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSwitchMap(m.id);
+                                setOpenMenu(null);
+                              }}
+                              className="flex-1 min-w-0 text-left"
+                            >
+                              <div className="flex items-center gap-1.5">
+                                {isCurrent && <Check className="w-3.5 h-3.5 text-oni-oxygen shrink-0" />}
+                                <span
+                                  className={`text-xs font-semibold truncate ${
+                                    isCurrent ? 'text-oni-oxygen' : 'text-oni-text-strong'
+                                  }`}
+                                >
+                                  {m.name}
+                                </span>
+                              </div>
+                              <div className="text-[11px] font-mono text-oni-text-subtle mt-0.5">
+                                人口 {pop} · 建筑 {m.buildings?.length || 0} · 动植物{' '}
+                                {(m.ranches?.length || 0) + (m.plants?.length || 0)} · 泉{' '}
+                                {m.geysers?.length || 0}
+                              </div>
+                            </button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingMapId(m.id);
+                                  setEditingName(m.name);
+                                }}
+                                title="重命名此地图"
+                                className="p-1 rounded text-oni-text-subtle hover:text-oni-text-strong hover:bg-oni-bg"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              {maps.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => onDeleteMap(m.id)}
+                                  title="删除此地图"
+                                  className="p-1 rounded text-oni-text-subtle hover:text-oni-heat hover:bg-oni-bg"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="p-3 space-y-2 bg-oni-bg/40">
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={newMapName}
+                      onChange={(e) => setNewMapName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && newMapName.trim()) {
+                          onCreateMap(newMapName.trim());
+                          setNewMapName('');
+                          setOpenMenu(null);
+                        }
+                      }}
+                      placeholder="输入新地图/星球名..."
+                      className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong placeholder:text-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+                    />
                     <button
-                      key={preset.id}
                       type="button"
                       onClick={() => {
-                        onLoadPreset(preset);
+                        onCreateMap(newMapName.trim() || `星球 #${maps.length + 1}`);
+                        setNewMapName('');
                         setOpenMenu(null);
                       }}
-                      className="w-full text-left px-3 py-2.5 hover:bg-oni-surface-hover transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent shrink-0"
                     >
-                      <div className="text-xs font-semibold text-oni-text-strong">{preset.name}</div>
-                      <div className="text-[11px] text-oni-text-muted mt-0.5 leading-snug">
-                        {preset.subtitle}
-                      </div>
+                      <Plus className="w-3.5 h-3.5" />
+                      新建
                     </button>
-                  ))}
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {QUICK_ASTEROID_NAMES.map((presetName) => (
+                      <button
+                        key={presetName}
+                        type="button"
+                        onClick={() => {
+                          onCreateMap(presetName);
+                          setOpenMenu(null);
+                        }}
+                        className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-surface hover:border-oni-oxygen text-[10px] text-oni-text-muted hover:text-oni-text-strong"
+                      >
+                        + {presetName}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}

@@ -17,13 +17,22 @@ import {
   getActiveBuildingMap,
   getActiveBuildings,
 } from '../data/activeCatalog';
+import { CRITTER_MAP } from '../data/critters';
+import { GEYSER_MAP } from '../data/geysers';
 import { SUPPORT_TOOLS } from '../data/dlcs';
+import { WIKI_PLANT_MAP } from '../data/wikiGraph';
 import {
   BuildingEntry,
+  ColonyModuleLink,
   DlcId,
   DuplicantConfig,
+  GeyserInstance,
   MaterialState,
+  NavTab,
+  PlantEntry,
+  RanchEntry,
   TimeUnit,
+  UserCustomModule,
 } from '../types/oni';
 import {
   ColonyBalanceResult,
@@ -37,19 +46,33 @@ import { NumericInput } from './NumericInput';
 interface MaterialLoopModuleProps {
   enabledDlcs: DlcId[];
   timeUnit: TimeUnit;
+  activeMapName: string;
   duplicants: DuplicantConfig;
   onChangeDuplicants: (next: DuplicantConfig) => void;
   buildings: BuildingEntry[];
   onChangeBuildings: (next: BuildingEntry[]) => void;
+  ranches: RanchEntry[];
+  onChangeRanches: (next: RanchEntry[]) => void;
+  plants: PlantEntry[];
+  onChangePlants: (next: PlantEntry[]) => void;
+  geysers: GeyserInstance[];
+  customModules: UserCustomModule[];
+  includedModules: ColonyModuleLink[];
+  onChangeIncludedModules: (next: ColonyModuleLink[]) => void;
+  onOpenModuleInWorkbench: (moduleId: string) => void;
   stockpiles: Record<string, number>;
   onChangeStockpile: (materialId: string, amount: number) => void;
   includeRanchesInLoop: boolean;
   onToggleIncludeRanches: (val: boolean) => void;
+  includePlantsInLoop: boolean;
+  onToggleIncludePlants: (val: boolean) => void;
   ranchCount: number;
+  plantCount: number;
   includeGeysersInLoop: boolean;
   onToggleIncludeGeysers: (val: boolean) => void;
   geyserCount: number;
   balance: ColonyBalanceResult;
+  onNavigateTab: (tab: NavTab) => void;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -69,21 +92,36 @@ const CATEGORY_LABELS: Record<string, string> = {
 export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
   enabledDlcs,
   timeUnit,
+  activeMapName,
   duplicants,
   onChangeDuplicants,
   buildings,
   onChangeBuildings,
+  ranches,
+  onChangeRanches,
+  plants,
+  onChangePlants,
+  geysers,
+  customModules,
+  includedModules,
+  onChangeIncludedModules,
+  onOpenModuleInWorkbench,
   stockpiles,
   onChangeStockpile,
   includeRanchesInLoop,
   onToggleIncludeRanches,
+  includePlantsInLoop,
+  onToggleIncludePlants,
   ranchCount,
+  plantCount,
   includeGeysersInLoop,
   onToggleIncludeGeysers,
   geyserCount,
   balance,
+  onNavigateTab,
 }) => {
   const [selectedBuildingToAdd, setSelectedBuildingToAdd] = useState<string>('electrolyzer');
+  const [selectedModuleToAdd, setSelectedModuleToAdd] = useState<string>('');
   const [filterMode, setFilterMode] = useState<'all' | 'deficit' | MaterialState>('all');
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
@@ -151,10 +189,10 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
-            基地综合收支总账
+            基地综合收支总账 · <span className="text-oni-oxygen">{activeMapName}</span>
           </h1>
           <p className="text-xs text-oni-text-muted mt-0.5">
-            汇总复制人、生产建筑、间歇泉与养殖的净流量及库存耗尽预警。
+            汇总当前地图的复制人、生产建筑、动植物种养与间歇泉净流量及库存耗尽预警。
           </p>
         </div>
 
@@ -173,9 +211,18 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
               type="checkbox"
               checked={includeRanchesInLoop}
               onChange={(e) => onToggleIncludeRanches(e.target.checked)}
+              className="accent-[#F59E0B] w-3.5 h-3.5 rounded"
+            />
+            <span>计入动物 ({ranchCount} 组)</span>
+          </label>
+          <label className="inline-flex items-center gap-2 text-xs text-oni-text-body cursor-pointer select-none whitespace-nowrap">
+            <input
+              type="checkbox"
+              checked={includePlantsInLoop}
+              onChange={(e) => onToggleIncludePlants(e.target.checked)}
               className="accent-[#00E676] w-3.5 h-3.5 rounded"
             />
-            <span>计入养殖模块 ({ranchCount} 组)</span>
+            <span>计入植物 ({plantCount} 组)</span>
           </label>
         </div>
       </div>
@@ -319,8 +366,13 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
               </div>
 
               {/* Flydo */}
-              <div className={`space-y-1.5 ${!bionicEnabled ? 'opacity-45' : ''}`}>
-                <label className="block text-xs text-oni-text-muted">飞度机器人 (Flydo)</label>
+              <div
+                className={`space-y-1.5 ${!bionicEnabled ? 'opacity-45' : ''}`}
+                title="飞度机器人 (FetchDrone)：仿生增幅包 (DLC3) 的自主飞行搬运无人机，可自动搬运物品，每台消耗 0.5 块移动电源/周期"
+              >
+                <label className="block text-xs text-oni-text-muted">
+                  飞度机器人 <span className="text-[10px] text-oni-text-subtle">(仿生搬运无人机)</span>
+                </label>
                 <NumericInput
                   min={0}
                   max={100}
@@ -377,6 +429,157 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             </div>
           </section>
 
+          {/* Independent Custom Modules Linked to Colony Loop */}
+          <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-oni-text-strong">
+                  独立计入总账的工作台模块 ({includedModules.filter((m) => m.enabled).length}/
+                  {includedModules.length})
+                </h2>
+                <p className="text-[11px] text-oni-text-subtle">
+                  不同模块在此分开管理与独立开关，右侧明细按「[模块] 名称」单独归因。
+                </p>
+              </div>
+            </div>
+
+            {customModules.length > 0 && (
+              <div className="flex items-center gap-2">
+                <select
+                  value={
+                    selectedModuleToAdd && customModules.some((m) => m.id === selectedModuleToAdd)
+                      ? selectedModuleToAdd
+                      : customModules[0]?.id || ''
+                  }
+                  onChange={(e) => setSelectedModuleToAdd(e.target.value)}
+                  aria-label="选择要独立计入总账的模块"
+                  className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-3 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
+                >
+                  {customModules.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} (建筑{m.buildings.length} · 动物{m.critters.length} · 植物{m.plants.length})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetId =
+                      selectedModuleToAdd && customModules.some((m) => m.id === selectedModuleToAdd)
+                        ? selectedModuleToAdd
+                        : customModules[0]?.id;
+                    if (!targetId) return;
+                    const exists = includedModules.find((x) => x.moduleId === targetId);
+                    if (exists) {
+                      onChangeIncludedModules(
+                        includedModules.map((x) =>
+                          x.moduleId === targetId ? { ...x, enabled: true } : x,
+                        ),
+                      );
+                    } else {
+                      onChangeIncludedModules([
+                        ...includedModules,
+                        { moduleId: targetId, copies: 1, enabled: true },
+                      ]);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  计入总账
+                </button>
+              </div>
+            )}
+
+            {includedModules.length === 0 ? (
+              <div className="py-3 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded">
+                尚未添加工作台模块。选择上方模块点击「计入总账」，各模块将互不混淆、独立统计。
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {includedModules.map((link) => {
+                  const mod = customModules.find((m) => m.id === link.moduleId);
+                  if (!mod) return null;
+                  return (
+                    <div
+                      key={link.moduleId}
+                      className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded border text-xs ${
+                        link.enabled
+                          ? 'border-oni-oxygen/40 bg-oni-oxygen/5'
+                          : 'border-oni-border bg-oni-bg/40 opacity-60'
+                      }`}
+                    >
+                      <label className="inline-flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={link.enabled}
+                          onChange={(e) =>
+                            onChangeIncludedModules(
+                              includedModules.map((x) =>
+                                x.moduleId === link.moduleId
+                                  ? { ...x, enabled: e.target.checked }
+                                  : x,
+                              ),
+                            )
+                          }
+                          className="accent-[#00D2FF]"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-oni-text-strong truncate">
+                            [模块] {mod.name}
+                          </div>
+                          <div className="text-[10px] text-oni-text-subtle">
+                            建筑{mod.buildings.length} · 动物{mod.critters.length} · 植物
+                            {mod.plants.length} · 泉{mod.geysers.length}
+                          </div>
+                        </div>
+                      </label>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <NumericInput
+                          min={0.1}
+                          max={99}
+                          step={1}
+                          defaultValue={1}
+                          allowDecimal
+                          value={link.copies}
+                          onChange={(val) =>
+                            onChangeIncludedModules(
+                              includedModules.map((x) =>
+                                x.moduleId === link.moduleId ? { ...x, copies: val } : x,
+                              ),
+                            )
+                          }
+                          ariaLabel={`${mod.name}套数`}
+                          className="w-14 rounded border border-oni-border bg-oni-surface px-2 py-0.5 font-mono text-xs text-oni-text-strong tabular-nums"
+                        />
+                        <span className="text-[11px] text-oni-text-subtle">套</span>
+                        <button
+                          type="button"
+                          onClick={() => onOpenModuleInWorkbench(mod.id)}
+                          className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-[11px] text-oni-oxygen"
+                        >
+                          编辑
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeIncludedModules(
+                              includedModules.filter((x) => x.moduleId !== link.moduleId),
+                            )
+                          }
+                          className="p-1 text-oni-text-subtle hover:text-oni-heat"
+                          title="从总账移出此模块"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
           {/* Production & Consumption Buildings */}
           <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-4">
             <div className="flex items-center justify-between">
@@ -421,7 +624,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             {/* Active Buildings List */}
             {buildings.length === 0 ? (
               <div className="py-8 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded">
-                尚未添加生产建筑。请从上方下拉框选择建筑，或点击顶部“预设殖民地”加载典型方案。
+                尚未添加生产建筑。请从上方下拉框添加建筑，或从「模块工作台」一键推入本总账。
               </div>
             ) : (
               <div className="divide-y divide-oni-border max-h-[600px] overflow-y-auto pr-1">
@@ -554,6 +757,171 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                     </div>
                   );
                 })}
+              </div>
+            )}
+          </section>
+
+          {/* Synced Critters & Plants Section in Colony Loop */}
+          <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-oni-text-strong">
+                  动植物种养清单 ({ranches.length} 动物 · {plants.length} 植物)
+                </h2>
+                <p className="text-[11px] text-oni-text-subtle">
+                  与「动植物养殖」专页实时同步，开启「计入养殖模块」后自动纳入右侧总账。
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('ranching')}
+                className="px-2.5 py-1 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-[11px] text-oni-oxygen shrink-0"
+              >
+                前往种养页细调 →
+              </button>
+            </div>
+
+            {!includeRanchesInLoop && (ranches.length > 0 || plants.length > 0) && (
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded border border-oni-power/40 bg-oni-power/10 text-xs text-oni-power">
+                <span>当前「计入养殖模块」未勾选，以下动植物暂未计入总账。</span>
+                <button
+                  type="button"
+                  onClick={() => onToggleIncludeRanches(true)}
+                  className="px-2 py-0.5 rounded bg-oni-power/20 hover:bg-oni-power/30 text-oni-text-strong font-medium shrink-0"
+                >
+                  立即计入
+                </button>
+              </div>
+            )}
+
+            {ranches.length === 0 && plants.length === 0 ? (
+              <div className="py-4 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded">
+                当前地图暂无小动物或农作物。请点击右上角「前往种养页细调」或从工作台推入。
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                {ranches.map((r) => {
+                  const spec = CRITTER_MAP[r.critterId];
+                  const diet = spec?.diets.find((d) => d.id === r.dietId) || spec?.diets[0];
+                  return (
+                    <div
+                      key={r.instanceId}
+                      className="flex items-center justify-between gap-2 px-2.5 py-2 rounded border border-oni-border bg-oni-bg/60 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-oni-text-strong truncate">
+                          <span className="text-oni-power mr-1">[动物]</span>
+                          {spec?.name || r.critterId}
+                          <span className="ml-1.5 text-[10px] text-oni-text-subtle">
+                            {r.tameHappy ? '驯化' : '野生'}
+                          </span>
+                        </div>
+                        {diet && (
+                          <div className="text-[10px] text-oni-text-subtle truncate">
+                            食谱：{diet.label}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <NumericInput
+                          min={0}
+                          max={500}
+                          defaultValue={1}
+                          value={r.count}
+                          onChange={(val) =>
+                            onChangeRanches(
+                              ranches.map((item) =>
+                                item.instanceId === r.instanceId ? { ...item, count: val } : item,
+                              ),
+                            )
+                          }
+                          ariaLabel={`${spec?.name || r.critterId}数量`}
+                          className="w-14 rounded border border-oni-border bg-oni-surface px-2 py-0.5 font-mono text-xs text-oni-text-strong tabular-nums"
+                        />
+                        <span className="text-[11px] text-oni-text-subtle">只</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeRanches(ranches.filter((item) => item.instanceId !== r.instanceId))
+                          }
+                          className="p-1 text-oni-text-subtle hover:text-oni-heat"
+                          title="移除此动物"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {plants.map((p) => {
+                  const spec = WIKI_PLANT_MAP[p.plantId];
+                  const modeLabel = p.wild ? '野生' : p.flowerPot ? '花盆' : '培育';
+                  return (
+                    <div
+                      key={p.instanceId}
+                      className="flex items-center justify-between gap-2 px-2.5 py-2 rounded border border-oni-border bg-oni-bg/60 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-oni-text-strong truncate">
+                          <span className="text-oni-bio mr-1">[植物]</span>
+                          {spec?.name || p.plantId}
+                          <span className="ml-1.5 text-[10px] text-oni-text-subtle">
+                            {modeLabel}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <NumericInput
+                          min={0}
+                          max={500}
+                          defaultValue={1}
+                          value={p.count}
+                          onChange={(val) =>
+                            onChangePlants(
+                              plants.map((item) =>
+                                item.instanceId === p.instanceId ? { ...item, count: val } : item,
+                              ),
+                            )
+                          }
+                          ariaLabel={`${spec?.name || p.plantId}株数`}
+                          className="w-14 rounded border border-oni-border bg-oni-surface px-2 py-0.5 font-mono text-xs text-oni-text-strong tabular-nums"
+                        />
+                        <span className="text-[11px] text-oni-text-subtle">株</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangePlants(plants.filter((item) => item.instanceId !== p.instanceId))
+                          }
+                          className="p-1 text-oni-text-subtle hover:text-oni-heat"
+                          title="移除此植物"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {geysers.length > 0 && (
+              <div className="pt-2 border-t border-oni-border flex items-center justify-between gap-2 text-xs">
+                <span className="text-oni-text-muted truncate">
+                  间歇泉/火山 ({geysers.reduce((s, g) => s + g.count, 0)} 座)：
+                  {geysers
+                    .slice(0, 3)
+                    .map((g) => g.customLabel || GEYSER_MAP[g.geyserId]?.name || g.geyserId)
+                    .join('、')}
+                  {geysers.length > 3 ? ` 等 ${geysers.length} 项` : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('geyser_calc')}
+                  className="text-[11px] text-oni-oxygen hover:underline shrink-0"
+                >
+                  管理间歇泉 →
+                </button>
               </div>
             )}
           </section>

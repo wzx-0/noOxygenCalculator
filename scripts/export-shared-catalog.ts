@@ -2,20 +2,28 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BUILDINGS } from '../src/data/buildings';
-import { CRITTERS, CRITTER_BYPRODUCT_PROCESSORS } from '../src/data/critters';
+import { CRITTERS, CRITTER_BYPRODUCT_PROCESSORS, FOOD_RECIPES } from '../src/data/critters';
 import { DLC_LIST, SUPPORT_TOOLS } from '../src/data/dlcs';
-import { isWildOnlyPlant } from '../src/data/envSpecs';
+import { getCritterEnvSpec, getPlantEnvSpec, isWildOnlyPlant } from '../src/data/envSpecs';
 import { GEYSERS } from '../src/data/geysers';
 import {
   IR_BUILDINGS,
   IR_GEYSERS,
+  IR_INTENTIONAL_NON_MASS_BUILDINGS,
   IR_MATERIALS,
   IR_PRESET_MODULES,
+  IR_SUBMODULES,
   IR_VANILLA_BUILDING_OVERRIDES,
 } from '../src/data/industrialRevolution';
 import { MATERIALS } from '../src/data/materials';
 import { PRODUCTION_MODULES } from '../src/data/modules';
-import { WIKI_PLANTS } from '../src/data/wikiGraph';
+import { COLONY_PRESETS } from '../src/data/presets';
+import {
+  DLC_FULL_ROUTE_SHORTCUTS,
+  WIKI_PLANTS,
+  WIKI_SUBGRAPH_PRESETS,
+  buildWikiGraphDataset,
+} from '../src/data/wikiGraph';
 import { CRITTER_LIFECYCLE_MAP } from '../src/utils/critterLifecycle';
 import { createCustomModuleFromTemplate, computeCustomModuleAnalysis } from '../src/utils/workbenchCalc';
 
@@ -26,8 +34,30 @@ const sharedDir = path.join(repoRoot, 'shared');
 
 fs.mkdirSync(sharedDir, { recursive: true });
 
+const fullGraph = buildWikiGraphDataset(undefined, [
+  'base',
+  'spaced_out',
+  'frosty',
+  'bionic',
+  'prehistoric',
+  'aquatic',
+  'industrial_rev',
+]);
+
+const graphExtraLinks = fullGraph.edges
+  .filter((e) => e.relation === 'phase_change' || e.relation === 'grazes' || e.relation === 'mutates')
+  .map((e) => ({
+    id: e.id,
+    source: e.source,
+    target: e.target,
+    ratePerCycle: e.ratePerCycle,
+    materialId: e.materialId,
+    relation: e.relation,
+    note: e.note || '',
+  }));
+
 const catalog = {
-  schemaVersion: 'ONI-U60-Catalog-1.0',
+  schemaVersion: 'ONI-U60-Catalog-1.1',
   plannerVersion: 'ONI-U60-Planner-1.1',
   exportedAt: new Date().toISOString(),
   dlcs: DLC_LIST,
@@ -37,13 +67,26 @@ const catalog = {
   critters: CRITTERS,
   critterLifecycles: CRITTER_LIFECYCLE_MAP,
   byproductProcessors: CRITTER_BYPRODUCT_PROCESSORS,
+  foodRecipes: FOOD_RECIPES,
+  colonyPresets: COLONY_PRESETS,
   plants: WIKI_PLANTS.map((p) => ({
     ...p,
     wildOnly: isWildOnlyPlant(p.id),
   })),
+  plantEnvSpecs: Object.fromEntries(
+    WIKI_PLANTS.map((p) => [p.id, getPlantEnvSpec(p.id)]).filter(([, v]) => Boolean(v)),
+  ),
+  critterEnvSpecs: Object.fromEntries(
+    CRITTERS.map((c) => [c.id, getCritterEnvSpec(c.id)]).filter(([, v]) => Boolean(v)),
+  ),
   geysers: GEYSERS,
   productionModules: PRODUCTION_MODULES,
+  wikiSubgraphPresets: WIKI_SUBGRAPH_PRESETS,
+  dlcRouteShortcuts: DLC_FULL_ROUTE_SHORTCUTS,
+  graphExtraLinks,
   industrialRev: {
+    submodules: [...IR_SUBMODULES],
+    intentionalNonMassBuildings: [...IR_INTENTIONAL_NON_MASS_BUILDINGS],
     materials: IR_MATERIALS,
     buildings: IR_BUILDINGS,
     geysers: IR_GEYSERS,

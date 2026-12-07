@@ -36,8 +36,20 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("byproductProcessors")]
         public List<CritterByproductProcessor> ByproductProcessors { get; set; } = new List<CritterByproductProcessor>();
 
+        [JsonProperty("foodRecipes")]
+        public List<FoodRecipe> FoodRecipes { get; set; } = new List<FoodRecipe>();
+
+        [JsonProperty("colonyPresets")]
+        public List<ColonyPreset> ColonyPresets { get; set; } = new List<ColonyPreset>();
+
         [JsonProperty("plants")]
         public List<PlantSpec> Plants { get; set; } = new List<PlantSpec>();
+
+        [JsonProperty("plantEnvSpecs")]
+        public Dictionary<string, EntityEnvSpec> PlantEnvSpecs { get; set; } = new Dictionary<string, EntityEnvSpec>();
+
+        [JsonProperty("critterEnvSpecs")]
+        public Dictionary<string, EntityEnvSpec> CritterEnvSpecs { get; set; } = new Dictionary<string, EntityEnvSpec>();
 
         [JsonProperty("geysers")]
         public List<GeyserSpec> Geysers { get; set; } = new List<GeyserSpec>();
@@ -45,12 +57,27 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("productionModules")]
         public List<ProductionModuleTemplate> ProductionModules { get; set; } = new List<ProductionModuleTemplate>();
 
+        [JsonProperty("wikiSubgraphPresets")]
+        public List<WikiSubgraphPreset> WikiSubgraphPresets { get; set; } = new List<WikiSubgraphPreset>();
+
+        [JsonProperty("dlcRouteShortcuts")]
+        public List<DlcRouteShortcut> DlcRouteShortcuts { get; set; } = new List<DlcRouteShortcut>();
+
+        [JsonProperty("graphExtraLinks")]
+        public List<GraphExtraLink> GraphExtraLinks { get; set; } = new List<GraphExtraLink>();
+
         [JsonProperty("industrialRev")]
         public IndustrialRevCatalog IndustrialRev { get; set; } = new IndustrialRevCatalog();
     }
 
     public class IndustrialRevCatalog
     {
+        [JsonProperty("submodules")]
+        public List<string> Submodules { get; set; } = new List<string>();
+
+        [JsonProperty("intentionalNonMassBuildings")]
+        public List<string> IntentionalNonMassBuildings { get; set; } = new List<string>();
+
         [JsonProperty("materials")]
         public List<MaterialItem> Materials { get; set; } = new List<MaterialItem>();
 
@@ -81,8 +108,17 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("enName")]
         public string EnName { get; set; }
 
+        [JsonProperty("accentColor")]
+        public string AccentColor { get; set; }
+
+        [JsonProperty("locked")]
+        public bool Locked { get; set; }
+
         [JsonProperty("isMod")]
         public bool IsMod { get; set; }
+
+        [JsonProperty("description")]
+        public string Description { get; set; }
     }
 
     public class SupportToolInfo
@@ -132,8 +168,56 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("tc")]
         public double Tc { get; set; }
 
+        [JsonProperty("freezeTemp")]
+        public double? FreezeTemp { get; set; }
+
+        [JsonProperty("freezeProduct")]
+        public string FreezeProduct { get; set; }
+
+        [JsonProperty("boilTemp")]
+        public double? BoilTemp { get; set; }
+
+        [JsonProperty("boilProduct")]
+        public string BoilProduct { get; set; }
+
         [JsonProperty("category")]
         public string Category { get; set; }
+
+        [JsonProperty("note")]
+        public string Note { get; set; }
+
+        [JsonProperty("modSubmodule")]
+        public string ModSubmodule { get; set; }
+
+        [JsonProperty("hazardNote")]
+        public string HazardNote { get; set; }
+    }
+
+    public class EntityEnvSpec
+    {
+        [JsonProperty("minTempC")]
+        public double MinTempC { get; set; }
+
+        [JsonProperty("maxTempC")]
+        public double MaxTempC { get; set; }
+
+        [JsonProperty("medium")]
+        public string Medium { get; set; }
+
+        [JsonProperty("pressureNote")]
+        public string PressureNote { get; set; }
+
+        [JsonProperty("lightLux")]
+        public string LightLux { get; set; }
+
+        [JsonProperty("tileOrSpace")]
+        public string TileOrSpace { get; set; }
+
+        [JsonProperty("cultivationType")]
+        public string CultivationType { get; set; }
+
+        [JsonProperty("specialNote")]
+        public string SpecialNote { get; set; }
     }
 
     public class ResourceFlow
@@ -216,6 +300,18 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("note")]
         public string Note { get; set; }
 
+        [JsonProperty("u60Highlight")]
+        public string U60Highlight { get; set; }
+
+        [JsonProperty("modSubmodule")]
+        public string ModSubmodule { get; set; }
+
+        [JsonProperty("vanillaOverrideSummary")]
+        public string VanillaOverrideSummary { get; set; }
+
+        [JsonProperty("requiresAllPipes")]
+        public bool RequiresAllPipes { get; set; }
+
         [JsonProperty("machineGroup")]
         public string MachineGroup { get; set; }
 
@@ -224,6 +320,33 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("recipeLabel")]
         public string RecipeLabel { get; set; }
+    }
+
+    public class LivePlantGrazing
+    {
+        [JsonProperty("plantName")]
+        public string PlantName { get; set; }
+
+        [JsonProperty("enPlantName")]
+        public string EnPlantName { get; set; }
+
+        [JsonProperty("domesticPerCritter")]
+        public double DomesticPerCritter { get; set; }
+
+        [JsonProperty("wildPerCritter")]
+        public double WildPerCritter { get; set; }
+
+        [JsonProperty("plantFertilizer")]
+        public ResourceFlow PlantFertilizer { get; set; }
+
+        [JsonProperty("note")]
+        public string Note { get; set; }
+
+        [JsonProperty("modSubmodule")]
+        public string ModSubmodule { get; set; }
+
+        [JsonProperty("hazardNote")]
+        public string HazardNote { get; set; }
     }
 
     public class CritterDietOption
@@ -237,8 +360,14 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("input")]
         public ResourceFlow Input { get; set; }
 
+        [JsonProperty("livePlant")]
+        public LivePlantGrazing LivePlant { get; set; }
+
         [JsonProperty("outputs")]
         public List<ResourceFlow> Outputs { get; set; } = new List<ResourceFlow>();
+
+        [JsonProperty("environmentNote")]
+        public string EnvironmentNote { get; set; }
     }
 
     public class CritterSpec
@@ -281,6 +410,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("diets")]
         public List<CritterDietOption> Diets { get; set; } = new List<CritterDietOption>();
+
+        [JsonProperty("u60Note")]
+        public string U60Note { get; set; }
     }
 
     public class StarvationPassiveOutputSpec
@@ -293,6 +425,12 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("note")]
         public string Note { get; set; }
+
+        [JsonProperty("modSubmodule")]
+        public string ModSubmodule { get; set; }
+
+        [JsonProperty("hazardNote")]
+        public string HazardNote { get; set; }
     }
 
     public class CritterLifecycleSpec
@@ -377,6 +515,12 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("note")]
         public string Note { get; set; }
+
+        [JsonProperty("modSubmodule")]
+        public string ModSubmodule { get; set; }
+
+        [JsonProperty("hazardNote")]
+        public string HazardNote { get; set; }
     }
 
     public class GeyserTwoStageDrillSpec
@@ -452,6 +596,12 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("note")]
         public string Note { get; set; }
+
+        [JsonProperty("modSubmodule")]
+        public string ModSubmodule { get; set; }
+
+        [JsonProperty("hazardNote")]
+        public string HazardNote { get; set; }
     }
 
     public class TemplateBuildingItem
@@ -581,5 +731,179 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("ratioAdvice")]
         public List<string> RatioAdvice { get; set; } = new List<string>();
+    }
+
+    public class FoodRecipeIngredient
+    {
+        [JsonProperty("materialId")]
+        public string MaterialId { get; set; }
+
+        [JsonProperty("amountPerUnit")]
+        public double AmountPerUnit { get; set; }
+
+        [JsonProperty("unitLabel")]
+        public string UnitLabel { get; set; }
+
+        [JsonProperty("role")]
+        public string Role { get; set; } // secondary | fuel
+
+        [JsonProperty("intermediateLabel")]
+        public string IntermediateLabel { get; set; }
+
+        [JsonProperty("suggestedPlantId")]
+        public string SuggestedPlantId { get; set; }
+
+        [JsonProperty("suggestedCritterId")]
+        public string SuggestedCritterId { get; set; }
+
+        [JsonProperty("note")]
+        public string Note { get; set; }
+    }
+
+    public class FoodRecipe
+    {
+        [JsonProperty("id")]
+        public string Id { get; set; }
+
+        [JsonProperty("name")]
+        public string Name { get; set; }
+
+        [JsonProperty("enName")]
+        public string EnName { get; set; }
+
+        [JsonProperty("dlc")]
+        public string Dlc { get; set; }
+
+        [JsonProperty("kcalPerUnit")]
+        public double KcalPerUnit { get; set; }
+
+        [JsonProperty("quality")]
+        public int Quality { get; set; }
+
+        [JsonProperty("recommendedCritterId")]
+        public string RecommendedCritterId { get; set; }
+
+        [JsonProperty("primaryMaterialId")]
+        public string PrimaryMaterialId { get; set; }
+
+        [JsonProperty("primaryAmountPerUnit")]
+        public double PrimaryAmountPerUnit { get; set; }
+
+        [JsonProperty("otherIngredients")]
+        public List<FoodRecipeIngredient> OtherIngredients { get; set; } = new List<FoodRecipeIngredient>();
+
+        [JsonProperty("ingredientsSummary")]
+        public string IngredientsSummary { get; set; }
+
+        [JsonProperty("rawMeatKgPer1000Kcal")]
+        public double RawMeatKgPer1000Kcal { get; set; }
+
+        [JsonProperty("plantSupplementNote")]
+        public string PlantSupplementNote { get; set; }
+
+        [JsonProperty("cookedIn")]
+        public string CookedIn { get; set; }
+    }
+
+    public class ColonyPreset
+    {
+        [JsonProperty("id")]
+        public string Id { get; set; }
+
+        [JsonProperty("name")]
+        public string Name { get; set; }
+
+        [JsonProperty("subtitle")]
+        public string Subtitle { get; set; }
+
+        [JsonProperty("dlcs")]
+        public List<string> Dlcs { get; set; } = new List<string>();
+
+        [JsonProperty("duplicants")]
+        public DuplicantConfig Duplicants { get; set; } = new DuplicantConfig();
+
+        [JsonProperty("buildings")]
+        public List<BuildingEntry> Buildings { get; set; } = new List<BuildingEntry>();
+
+        [JsonProperty("stockpiles")]
+        public Dictionary<string, double> Stockpiles { get; set; } = new Dictionary<string, double>();
+
+        [JsonProperty("ranches")]
+        public List<RanchEntry> Ranches { get; set; } = new List<RanchEntry>();
+    }
+
+    public class WikiSubgraphPreset
+    {
+        [JsonProperty("id")]
+        public string Id { get; set; }
+
+        [JsonProperty("name")]
+        public string Name { get; set; }
+
+        [JsonProperty("subtitle")]
+        public string Subtitle { get; set; }
+
+        [JsonProperty("domain")]
+        public string Domain { get; set; }
+
+        [JsonProperty("dlcRequired")]
+        public List<string> DlcRequired { get; set; } = new List<string>();
+
+        [JsonProperty("focusNodeId")]
+        public string FocusNodeId { get; set; }
+
+        [JsonProperty("mindMapRoots")]
+        public List<string> MindMapRoots { get; set; } = new List<string>();
+
+        [JsonProperty("defaultTargetNodeId")]
+        public string DefaultTargetNodeId { get; set; }
+
+        [JsonProperty("defaultTargetRate")]
+        public double DefaultTargetRate { get; set; }
+
+        [JsonProperty("description")]
+        public string Description { get; set; }
+
+        [JsonProperty("nodeIds")]
+        public List<string> NodeIds { get; set; } = new List<string>();
+    }
+
+    public class DlcRouteShortcut
+    {
+        [JsonProperty("dlcId")]
+        public string DlcId { get; set; }
+
+        [JsonProperty("presetId")]
+        public string PresetId { get; set; }
+
+        [JsonProperty("label")]
+        public string Label { get; set; }
+
+        [JsonProperty("badge")]
+        public string Badge { get; set; }
+    }
+
+    public class GraphExtraLink
+    {
+        [JsonProperty("id")]
+        public string Id { get; set; }
+
+        [JsonProperty("source")]
+        public string Source { get; set; }
+
+        [JsonProperty("target")]
+        public string Target { get; set; }
+
+        [JsonProperty("ratePerCycle")]
+        public double RatePerCycle { get; set; }
+
+        [JsonProperty("materialId")]
+        public string MaterialId { get; set; }
+
+        [JsonProperty("relation")]
+        public string Relation { get; set; } // phase_change | grazes | mutates
+
+        [JsonProperty("note")]
+        public string Note { get; set; }
     }
 }

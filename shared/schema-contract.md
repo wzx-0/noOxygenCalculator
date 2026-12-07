@@ -7,7 +7,7 @@
 - **唯一维护源**：根目录 `src/data/*.ts`
 - **同步命令**：在仓库根目录执行 `npm run export:catalog`
 - **顶层结构**：
-  - `schemaVersion`: `"ONI-U60-Catalog-1.0"`
+  - `schemaVersion`: `"ONI-U60-Catalog-1.1"`
   - `plannerVersion`: `"ONI-U60-Planner-1.1"`
   - `dlcs`: `DlcInfo[]`
   - `supportTools`: `Record<SupportToolType, SupportToolInfo>`
@@ -16,10 +16,14 @@
   - `critters`: `CritterSpec[]`
   - `critterLifecycles`: `Record<string, CritterLifecycleSpec>`
   - `byproductProcessors`: `CritterByproductProcessor[]`
+  - `foodRecipes`: `FoodRecipe[]`
+  - `colonyPresets`: `ColonyPreset[]`
   - `plants`: `EcoConverterSpec[]`（附加 `wildOnly: boolean`）
+  - `plantEnvSpecs` / `critterEnvSpecs`: 动植物温压介质环境表
   - `geysers`: `GeyserSpec[]`
   - `productionModules`: `ProductionModuleTemplate[]`
-  - `industrialRev`: 工业革命（Ronivan's Legacy）扩展材料、建筑、间歇泉、预设模块与原版配方覆写表
+  - `wikiSubgraphPresets` / `dlcRouteShortcuts` / `graphExtraLinks`: 关系导图主题子图预设、DLC 全路线快捷入口与热力相变/啃食/变异扩展关系边
+  - `industrialRev`: 工业革命（Ronivan's Legacy）子模块表、非守恒白名单、扩展材料、建筑、间歇泉、预设模块与原版配方覆写表
 
 ## 2. 用户自定义模块与殖民地配置互通协议 (`ONI-U60-Planner-1.1`)
 

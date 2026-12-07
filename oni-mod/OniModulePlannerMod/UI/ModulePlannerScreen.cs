@@ -11,22 +11,94 @@ using UnityEngine.UI;
 
 namespace OniModulePlannerMod.UI
 {
-    public sealed class ModulePlannerScreen : KScreen
+    public enum PlannerTab
+    {
+        Workbench = 0,
+        Ranching = 1,
+        Geysers = 2,
+        ColonyLoop = 3,
+        WikiGraph = 4,
+        Encyclopedia = 5
+    }
+
+    public sealed partial class ModulePlannerScreen : KScreen
     {
         public static ModulePlannerScreen Instance { get; private set; }
 
-        private static readonly Color BgWindow = new Color(0.08f, 0.11f, 0.16f, 0.97f);
-        private static readonly Color BgHeader = new Color(0.11f, 0.15f, 0.22f, 1.0f);
-        private static readonly Color BgCard = new Color(0.12f, 0.16f, 0.23f, 0.96f);
-        private static readonly Color BgRow = new Color(0.15f, 0.20f, 0.28f, 0.96f);
+        private static readonly Color BgWindow = PlannerUiKit.BgWindow;
+        private static readonly Color BgHeader = PlannerUiKit.BgHeader;
+        private static readonly Color BgTabBar = PlannerUiKit.BgTabBar;
+        private static readonly Color BgCard = PlannerUiKit.BgWell;
+        private static readonly Color BgRow = PlannerUiKit.BgCard;
 
+        private GameObject _headerBarGo;
+
+        private PlannerTab _activeTab = PlannerTab.Workbench;
+        private readonly Dictionary<PlannerTab, GameObject> _tabBtnGos = new Dictionary<PlannerTab, GameObject>();
+
+        private GameObject _splitBodyGo;
+        private GameObject _fullBodyGo;
         private GameObject _leftContainer;
         private GameObject _rightContainer;
-        private GameObject _moduleNameLabelGo;
+        private ScrollRect _leftScrollRect;
+        private ScrollRect _rightScrollRect;
+        private float? _pendingLeftScroll;
+        private float? _pendingRightScroll;
         private GameObject _unitBtnGo;
+        private GameObject _dlcBtnGo;
+        private GameObject _mapBtnGo;
         private GameObject _statusLabelGo;
         private bool _nameDirty;
-        private string _statusMessage = "就绪 · 支持与网页端 noOxygenCalculator 剪贴板 JSON 双向互通 (Alt+P 开关窗口)";
+        private double _pipeWireFactor = 1.0;
+        private string _statusMessage = "就绪 · 全功能 6 标签页与网页端对齐，支持 JSON/Markdown 互通 (Alt+P 开关窗口)";
+
+        // Tab 1: Workbench food processing state
+        private string _wbFoodRecipeId = null;
+
+        // Tab 2: Ranching & Farming state (Forward / Reverse + Food Processing)
+        private string _ranchMode = "forward"; // forward | reverse
+        private int _revTargetDupes = 12;
+        private string _revRecipeId = "barbeque";
+        private bool _revAquaticGroomed = true;
+        private string _ranchFoodRecipeId = null;
+
+        // Tab 3: Geyser filter
+        private string _geyserCatFilter = "all"; // all | water | gas | metal_volcano | volcano_oil
+
+        // Tab 4: Colony loop filter & expanded row
+        private string _colonyRowFilter = "all"; // all | deficit | gas | liquid | solid | special
+        private string _colonyExpandedMatId = null;
+
+        // Tab 5: Mind Map / Wiki Graph state
+        private string _graphExploreMode = "ego"; // ego | preset | workbench
+        private string _graphFocusNodeId = "mat:oxygen";
+        private string _graphPresetId = null;
+        private readonly Stack<string> _graphHistory = new Stack<string>();
+        private string _graphDirection = "both"; // both | up | down
+        private int _graphDepth = 2;             // 1 | 2
+        private MindMapNodeInfo _graphSelectedEntity = null;
+        private MindMapPanZoomHandler _activeMindMapHandler = null;
+        private float? _graphSavedZoom = null;
+        private Vector2? _graphSavedPan = null;
+        private List<ExportGraphNode> _lastGraphNodes = new List<ExportGraphNode>();
+        private List<ExportGraphEdge> _lastGraphEdges = new List<ExportGraphEdge>();
+
+        // Tab 6: Encyclopedia & Data Audit state
+        private string _encyCategory = "building"; // building | critter | plant | geyser | material | audit
+        private string _encyQuery = "";
+        private int _encyPage = 0;
+        private string _encySelectedId = null;
+        private string _encyDlcFilter = "all";
+        private string _encyStateFilter = "all";
+        private string _encySubFilter = "all";
+        private string _encyCultFilter = "all";  // all | domestic | wild_only | predator | symbiotic
+        private string _encyModFilter = "all";   // all | ir_only | ir_overridden
+        private string _encySubmoduleFilter = "all";
+        private string _encySortKey = "name";
+        private bool _encySortAsc = true;
+        private string _encyAuditDomain = "all"; // all | buildings | critters | plants | geysers | recipes_modules
+        private string _encyAuditSeverity = "all"; // all | issues | error | warn | info | pass
+        private readonly Dictionary<string, List<string>> _encyCompareIds = new Dictionary<string, List<string>>();
 
         public static void Toggle()
         {
@@ -92,7 +164,6 @@ namespace OniModulePlannerMod.UI
                 gameObject.SetActive(false);
                 return;
             }
-            // Prevent game hotkeys from firing while planner is open
             e.Consumed = true;
         }
 
@@ -110,6 +181,26 @@ namespace OniModulePlannerMod.UI
                 Instance = null;
         }
 
+        private void LateUpdate()
+        {
+            if (_pendingLeftScroll.HasValue || _pendingRightScroll.HasValue)
+            {
+                if (_leftContainer != null) LayoutRebuilder.ForceRebuildLayoutImmediate(_leftContainer.GetComponent<RectTransform>());
+                if (_rightContainer != null) LayoutRebuilder.ForceRebuildLayoutImmediate(_rightContainer.GetComponent<RectTransform>());
+                Canvas.ForceUpdateCanvases();
+                if (_pendingLeftScroll.HasValue && _leftScrollRect != null)
+                {
+                    _leftScrollRect.verticalNormalizedPosition = Mathf.Clamp01(_pendingLeftScroll.Value);
+                    _pendingLeftScroll = null;
+                }
+                if (_pendingRightScroll.HasValue && _rightScrollRect != null)
+                {
+                    _rightScrollRect.verticalNormalizedPosition = Mathf.Clamp01(_pendingRightScroll.Value);
+                    _pendingRightScroll = null;
+                }
+            }
+        }
+
         private void FlushPendingNameSave()
         {
             if (_nameDirty && ModEntry.Store != null)
@@ -125,13 +216,7 @@ namespace OniModulePlannerMod.UI
                 return;
             var detected = SaveGameBridge.DetectActiveDlcs();
             if (detected.Count > 0)
-            {
-                foreach (var d in detected)
-                {
-                    if (!ModEntry.Store.Document.EnabledDlcs.Contains(d))
-                        ModEntry.Store.Document.EnabledDlcs.Add(d);
-                }
-            }
+                ModEntry.Store.SyncEnabledDlcs(detected);
         }
 
         private void SetStatus(string msg)
@@ -140,8 +225,15 @@ namespace OniModulePlannerMod.UI
             if (_statusLabelGo != null)
             {
                 var txt = _statusLabelGo.GetComponentInChildren<LocText>();
-                if (txt != null) txt.SetText(msg);
+                if (txt != null) txt.SetText($"<color=#94A3B8>{msg}</color>");
             }
+        }
+
+        private void SwitchTab(PlannerTab tab)
+        {
+            FlushPendingNameSave();
+            _activeTab = tab;
+            RefreshAll(resetScroll: true);
         }
 
         private void BuildUi()
@@ -151,12 +243,12 @@ namespace OniModulePlannerMod.UI
                 Direction = PanelDirection.Vertical,
                 Alignment = TextAnchor.UpperCenter,
                 BackColor = BgWindow,
-                Spacing = 6,
-                Margin = new RectOffset(12, 12, 10, 10),
+                Spacing = 5,
+                Margin = new RectOffset(10, 10, 8, 8),
                 FlexSize = Vector2.zero
             };
 
-            // 1. Header Toolbar
+            // 1. Global Header Bar
             var header = new PPanel("HeaderBar")
             {
                 Direction = PanelDirection.Horizontal,
@@ -166,60 +258,39 @@ namespace OniModulePlannerMod.UI
                 Margin = new RectOffset(10, 10, 6, 6),
                 FlexSize = Vector2.right
             };
+            header.OnRealize += go => _headerBarGo = go;
 
             header.AddChild(new PLabel("Title")
             {
-                Text = "<b><color=#38BDF8>ONI 模块产出规划器</color></b>",
-                TextStyle = PUITuning.Fonts.UILightStyle
+                Text = "<b><color=#38BDF8>ONI 缺氧全功能规划器</color></b>",
+                TextAlignment = TextAnchor.MiddleLeft,
+                TextStyle = PUITuning.Fonts.UILightStyle,
+                FlexSize = Vector2.right
             });
 
-            header.AddChild(MakeSmallBtn("PrevMod", "◀", () => CycleModule(-1)));
-            var modNameLbl = new PLabel("CurrentModLabel")
+            var dlcBtn = MakeSmallBtn("DlcBtn", "6/6 DLC·工业革命 ▼", () =>
             {
-                Text = "模块",
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                TextAlignment = TextAnchor.MiddleCenter,
-                FlexSize = Vector2.right
-            };
-            modNameLbl.OnRealize += go => _moduleNameLabelGo = go;
-            header.AddChild(modNameLbl);
-            header.AddChild(MakeSmallBtn("NextMod", "▶", () => CycleModule(1)));
-
-            header.AddChild(MakeSmallBtn("NewBtn", "+ 新建", () =>
-            {
-                ModEntry.Store.AddBlankModule("industrial");
-                SetStatus("已新建空白模块。");
-                RefreshAll();
-            }));
-
-            header.AddChild(MakeSmallBtn("TplBtn", "模板库", () =>
-            {
-                var tpls = ModEntry.Catalog.GetActiveTemplates(ModEntry.Store.Document.EnabledDlcs);
-                TemplatePickerDialog.Show(gameObject, tpls, tpl =>
+                DlcToggleDialog.Show(gameObject, ModEntry.Catalog, ModEntry.Store, () =>
                 {
-                    ModEntry.Store.AddFromTemplate(tpl);
-                    SetStatus($"已从预设模板导入「{tpl.Name}」。");
+                    SetStatus("已更新启用版本 / DLC / 工业革命配置。");
                     RefreshAll();
                 });
-            }));
+            });
+            dlcBtn.OnRealize += go => _dlcBtnGo = go;
+            header.AddChild(dlcBtn);
 
-            header.AddChild(MakeSmallBtn("DupBtn", "复制", () =>
+            var mapBtn = MakeSmallBtn("MapBtn", "地图:主星 ▼", () =>
             {
-                var dup = ModEntry.Store.DuplicateActiveModule();
-                SetStatus($"已复制模块「{dup.Name}」。");
-                RefreshAll();
-            }));
+                MapManagerDialog.Show(gameObject, ModEntry.Store, msg =>
+                {
+                    if (!string.IsNullOrEmpty(msg)) SetStatus(msg);
+                    RefreshAll(resetScroll: true);
+                });
+            });
+            mapBtn.OnRealize += go => _mapBtnGo = go;
+            header.AddChild(mapBtn);
 
-            header.AddChild(MakeSmallBtn("DelBtn", "删除", () =>
-            {
-                if (ModEntry.Store.DeleteActiveModule())
-                    SetStatus("已删除当前模块。");
-                else
-                    SetStatus("至少保留 1 个模块，无法删除。");
-                RefreshAll();
-            }));
-
-            var unitBtn = MakeSmallBtn("UnitBtn", "单位: kg/周期", () =>
+            var unitBtn = MakeSmallBtn("UnitBtn", "kg/周期", () =>
             {
                 ModEntry.Store.Document.TimeUnit = ModEntry.Store.Document.TimeUnit == "kg_per_cycle"
                     ? "g_per_sec"
@@ -230,32 +301,27 @@ namespace OniModulePlannerMod.UI
             unitBtn.OnRealize += go => _unitBtnGo = go;
             header.AddChild(unitBtn);
 
-            header.AddChild(MakeSmallBtn("ImportJsonBtn", "导入网页JSON", () =>
+            header.AddChild(MakeSmallBtn("ExportMdBtn", "MD报告", () =>
+            {
+                string saveId = SaveGameBridge.GetCurrentSaveKey();
+                var bal = ColonyBalanceCalculator.ComputeColonyBalance(ModEntry.Catalog, ModEntry.Store.Document, saveId);
+                string md = ColonyBalanceCalculator.GenerateMarkdownReport(ModEntry.Catalog, ModEntry.Store.Document, bal, saveId);
+                GUIUtility.systemCopyBuffer = md;
+                SetStatus("已生成并复制 Markdown 殖民地配比报告到剪贴板。");
+            }));
+
+            header.AddChild(MakeSmallBtn("ImportJsonBtn", "导入JSON", () =>
             {
                 var res = ModEntry.Store.ImportFromJson(GUIUtility.systemCopyBuffer);
                 SetStatus(res.Message);
-                RefreshAll();
+                RefreshAll(resetScroll: true);
             }));
 
-            header.AddChild(MakeSmallBtn("ExportJsonBtn", "复制JSON给网页", () =>
+            header.AddChild(MakeSmallBtn("ExportJsonBtn", "复制JSON", () =>
             {
-                GUIUtility.systemCopyBuffer = ModEntry.Store.ExportToWebCompatibleJson();
-                SetStatus("已复制 ONI-U60-Planner-1.1 JSON 到剪贴板，可直接粘贴回网页端「导入 JSON」。");
-            }));
-
-            header.AddChild(MakeSmallBtn("ScanSaveBtn", "扫描存档泉", () =>
-            {
-                var scanned = SaveGameBridge.ScanAnalyzedGeysers(ModEntry.Catalog);
-                if (scanned.Count == 0)
-                {
-                    SetStatus("当前存档未找到已分析的间歇泉/火山（请先让复制人分析间歇泉）。");
-                    return;
-                }
-                var mod = ModEntry.Store.ActiveModule;
-                mod.Geysers.AddRange(scanned);
-                ModEntry.Store.Save();
-                SetStatus($"已从当前存档导入 {scanned.Count} 座已分析的间歇泉/火山至当前模块。");
-                RefreshAll();
+                string currentSaveId = SaveGameBridge.GetCurrentSaveKey();
+                GUIUtility.systemCopyBuffer = ModEntry.Store.ExportToWebCompatibleJson(currentSaveId, filterForeignSaveGeysers: true);
+                SetStatus("已复制 ONI-U60-Planner-1.1 JSON 到剪贴板（含全部页面配置，仅含通用与当前存档间歇泉）。");
             }));
 
             header.AddChild(new PButton("CloseBtn")
@@ -267,34 +333,48 @@ namespace OniModulePlannerMod.UI
 
             window.AddChild(header);
 
-            // 2. Status Banner
-            var statusLbl = new PLabel("StatusBanner")
+            // 2. 6-Tab Navigation Bar
+            var tabBar = new PPanel("TabBar")
             {
-                Text = _statusMessage,
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
+                Direction = PanelDirection.Horizontal,
+                Alignment = TextAnchor.MiddleLeft,
+                BackColor = BgTabBar,
+                Spacing = 6,
+                Margin = new RectOffset(8, 8, 4, 4),
                 FlexSize = Vector2.right
             };
-            statusLbl.OnRealize += go => _statusLabelGo = go;
-            window.AddChild(statusLbl);
 
-            // 3. Two-Column Body
+            AddTabButton(tabBar, PlannerTab.Workbench, "1. 模块工作台");
+            AddTabButton(tabBar, PlannerTab.Ranching, "2. 动植物养殖");
+            AddTabButton(tabBar, PlannerTab.Geysers, "3. 间歇泉计算");
+            AddTabButton(tabBar, PlannerTab.ColonyLoop, "4. 基地总账");
+            AddTabButton(tabBar, PlannerTab.WikiGraph, "5. 关系导图");
+            AddTabButton(tabBar, PlannerTab.Encyclopedia, "6. 数据与自检");
+
+            window.AddChild(tabBar);
+
+            // 3A. Two-Column Body (for Tabs 1, 2, 3, 4, 6)
             var body = new PPanel("BodySplit")
             {
                 Direction = PanelDirection.Horizontal,
                 Spacing = 10,
                 FlexSize = Vector2.one
             };
+            body.OnRealize += go => _splitBodyGo = go;
 
-            var leftContent = new PPanel("LeftDesignerContent")
+            var leftContent = new PPanel("LeftContent")
             {
                 Direction = PanelDirection.Vertical,
                 Alignment = TextAnchor.UpperLeft,
                 Spacing = 8,
-                Margin = new RectOffset(6, 6, 6, 6),
+                Margin = new RectOffset(8, 14, 8, 8),
                 FlexSize = Vector2.right
             };
-            leftContent.OnRealize += go => _leftContainer = go;
+            leftContent.OnRealize += go =>
+            {
+                _leftContainer = go;
+                PlannerUiKit.ConfigureScrollContent(go);
+            };
 
             var leftScroll = new PScrollPane("LeftScroll")
             {
@@ -302,21 +382,26 @@ namespace OniModulePlannerMod.UI
                 ScrollHorizontal = false,
                 ScrollVertical = true,
                 AlwaysShowVertical = true,
-                FlexSize = new Vector2(1.05f, 1f),
+                FlexSize = new Vector2(0.96f, 1f),
                 TrackSize = 8f,
                 BackColor = BgCard
             };
+            leftScroll.OnRealize += go => _leftScrollRect = go.GetComponent<ScrollRect>() ?? go.GetComponentInChildren<ScrollRect>();
             body.AddChild(leftScroll);
 
-            var rightContent = new PPanel("RightAnalysisContent")
+            var rightContent = new PPanel("RightContent")
             {
                 Direction = PanelDirection.Vertical,
                 Alignment = TextAnchor.UpperLeft,
                 Spacing = 8,
-                Margin = new RectOffset(8, 8, 6, 6),
+                Margin = new RectOffset(8, 14, 8, 8),
                 FlexSize = Vector2.right
             };
-            rightContent.OnRealize += go => _rightContainer = go;
+            rightContent.OnRealize += go =>
+            {
+                _rightContainer = go;
+                PlannerUiKit.ConfigureScrollContent(go);
+            };
 
             var rightScroll = new PScrollPane("RightScroll")
             {
@@ -324,13 +409,49 @@ namespace OniModulePlannerMod.UI
                 ScrollHorizontal = false,
                 ScrollVertical = true,
                 AlwaysShowVertical = true,
-                FlexSize = new Vector2(0.95f, 1f),
+                FlexSize = new Vector2(1.04f, 1f),
                 TrackSize = 8f,
                 BackColor = BgCard
             };
+            rightScroll.OnRealize += go => _rightScrollRect = go.GetComponent<ScrollRect>() ?? go.GetComponentInChildren<ScrollRect>();
             body.AddChild(rightScroll);
 
             window.AddChild(body);
+
+            // 3B. Full-Width Body (for Tab 5: Interactive 2D Mind Map Canvas)
+            var fullBody = new PPanel("FullBodyCanvas")
+            {
+                Direction = PanelDirection.Vertical,
+                Alignment = TextAnchor.UpperLeft,
+                Spacing = 6,
+                FlexSize = Vector2.one
+            };
+            fullBody.OnRealize += go =>
+            {
+                _fullBodyGo = go;
+                go.SetActive(false);
+            };
+            window.AddChild(fullBody);
+
+            // 4. Subtle Bottom Status Footer (moves notifications out of the top workspace area)
+            var statusFooter = new PPanel("StatusFooter")
+            {
+                Direction = PanelDirection.Horizontal,
+                Alignment = TextAnchor.MiddleLeft,
+                BackColor = BgHeader,
+                Margin = new RectOffset(10, 10, 4, 4),
+                FlexSize = Vector2.right
+            };
+            var statusLbl = new PLabel("StatusBanner")
+            {
+                Text = $"<color=#94A3B8>{_statusMessage}</color>",
+                TextAlignment = TextAnchor.MiddleLeft,
+                TextStyle = PUITuning.Fonts.TextLightStyle,
+                FlexSize = Vector2.right
+            };
+            statusLbl.OnRealize += go => _statusLabelGo = go;
+            statusFooter.AddChild(statusLbl);
+            window.AddChild(statusFooter);
 
             var winGo = window.AddTo(gameObject);
             var winRt = winGo.GetComponent<RectTransform>();
@@ -338,7 +459,133 @@ namespace OniModulePlannerMod.UI
             winRt.anchorMax = new Vector2(0.5f, 0.5f);
             winRt.pivot = new Vector2(0.5f, 0.5f);
             winRt.anchoredPosition = Vector2.zero;
-            winRt.sizeDelta = new Vector2(1180f, 700f);
+
+            var parentRt = gameObject.GetComponent<RectTransform>();
+            float maxW = parentRt != null && parentRt.rect.width > 400f ? parentRt.rect.width * 0.94f : 1240f;
+            float maxH = parentRt != null && parentRt.rect.height > 300f ? parentRt.rect.height * 0.90f : 750f;
+            winRt.sizeDelta = new Vector2(Mathf.Min(1240f, maxW), Mathf.Min(750f, maxH));
+        }
+
+        private void AddTabButton(PPanel tabBar, PlannerTab tab, string label)
+        {
+            var btn = new PButton($"Tab_{tab}")
+            {
+                Text = label,
+                Margin = new RectOffset(8, 8, 4, 4),
+                FlexSize = Vector2.right,
+                OnClick = _ => SwitchTab(tab)
+            }.SetKleiBlueStyle();
+            btn.OnRealize += go => _tabBtnGos[tab] = go;
+            tabBar.AddChild(btn);
+        }
+
+        private void UpdateTabHighlights()
+        {
+            foreach (var kv in _tabBtnGos)
+            {
+                if (kv.Value == null) continue;
+                var txt = kv.Value.GetComponentInChildren<LocText>();
+                if (txt == null) continue;
+                string baseLbl = TabTitle(kv.Key);
+                // Avoid missing-glyph symbols like '▸'; use crisp gold bold brackets
+                txt.SetText(kv.Key == _activeTab ? $"<color=#FACC15><b>[{baseLbl}]</b></color>" : baseLbl);
+            }
+        }
+
+        private static string TabTitle(PlannerTab tab)
+        {
+            switch (tab)
+            {
+                case PlannerTab.Workbench: return "1. 模块工作台";
+                case PlannerTab.Ranching: return "2. 动植物养殖";
+                case PlannerTab.Geysers: return "3. 间歇泉计算";
+                case PlannerTab.ColonyLoop: return "4. 基地总账";
+                case PlannerTab.WikiGraph: return "5. 关系导图";
+                case PlannerTab.Encyclopedia: return "6. 数据与自检";
+                default: return "模块";
+            }
+        }
+
+        private void RefreshAll(bool resetScroll = false)
+        {
+            var store = ModEntry.Store;
+            var catalog = ModEntry.Catalog;
+            var dlcs = store.Document.EnabledDlcs;
+            var timeUnit = store.Document.TimeUnit;
+            string currentSaveId = SaveGameBridge.GetCurrentSaveKey();
+
+            UpdateTabHighlights();
+
+            if (_unitBtnGo != null)
+            {
+                var txt = _unitBtnGo.GetComponentInChildren<LocText>();
+                if (txt != null)
+                    txt.SetText(timeUnit == "kg_per_cycle" ? "kg/周期" : "g/秒");
+            }
+            if (_dlcBtnGo != null)
+            {
+                var distinctDlcs = dlcs.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                int offCount = distinctDlcs.Count(d => !string.Equals(d, "industrial_rev", StringComparison.OrdinalIgnoreCase));
+                bool hasIr = distinctDlcs.Any(d => string.Equals(d, "industrial_rev", StringComparison.OrdinalIgnoreCase));
+                UpdateDynamicButtonText(_dlcBtnGo, hasIr ? $"{offCount}/6 DLC·工业革命 ▼" : $"{offCount}/6 DLC ▼");
+            }
+            if (_mapBtnGo != null)
+            {
+                string mapShort = PlannerUiKit.CleanCnName(store.ActiveMap?.Name ?? "主星", 8);
+                UpdateDynamicButtonText(_mapBtnGo, $"地图:{mapShort} ▼");
+            }
+            if (_headerBarGo != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_headerBarGo.GetComponent<RectTransform>());
+            }
+
+            bool isFullCanvasTab = _activeTab == PlannerTab.WikiGraph;
+            if (_splitBodyGo != null) _splitBodyGo.SetActive(!isFullCanvasTab);
+            if (_fullBodyGo != null) _fullBodyGo.SetActive(isFullCanvasTab);
+
+            if (isFullCanvasTab)
+            {
+                ClearChildren(_fullBodyGo);
+                RenderMindMapTab(catalog, dlcs, timeUnit);
+                return;
+            }
+
+            float? savedLeftScroll = !resetScroll && _leftScrollRect != null ? _leftScrollRect.verticalNormalizedPosition : (float?)null;
+            float? savedRightScroll = !resetScroll && _rightScrollRect != null ? _rightScrollRect.verticalNormalizedPosition : (float?)null;
+
+            ClearChildren(_leftContainer);
+            ClearChildren(_rightContainer);
+
+            switch (_activeTab)
+            {
+                case PlannerTab.Workbench:
+                    RenderWorkbenchTab(catalog, store.ActiveModule, dlcs, timeUnit, currentSaveId);
+                    break;
+                case PlannerTab.Ranching:
+                    RenderRanchingTab(catalog, store.Document, dlcs, timeUnit);
+                    break;
+                case PlannerTab.Geysers:
+                    RenderGeysersTab(catalog, store.Document, dlcs, timeUnit, currentSaveId);
+                    break;
+                case PlannerTab.ColonyLoop:
+                    RenderColonyLoopTab(catalog, store.Document, dlcs, timeUnit, currentSaveId);
+                    break;
+                case PlannerTab.Encyclopedia:
+                    RenderEncyclopediaTab(catalog, dlcs, timeUnit);
+                    break;
+            }
+
+            if (resetScroll)
+            {
+                _pendingLeftScroll = 1f;
+                _pendingRightScroll = 1f;
+            }
+            else
+            {
+                if (savedLeftScroll.HasValue) _pendingLeftScroll = savedLeftScroll.Value;
+                if (savedRightScroll.HasValue) _pendingRightScroll = savedRightScroll.Value;
+            }
         }
 
         private void CycleModule(int delta)
@@ -350,218 +597,368 @@ namespace OniModulePlannerMod.UI
             if (idx < 0) idx = 0;
             int next = (idx + delta + list.Count) % list.Count;
             ModEntry.Store.SetActiveModule(list[next].Id);
-            RefreshAll();
+            RefreshAll(resetScroll: true);
         }
 
-        private void RefreshAll()
+        // ==================== TAB 1: WORKBENCH (FULL PARITY WITH WEB) ====================
+        private void RenderWorkbenchTab(CatalogRepository catalog, UserCustomModule mod, List<string> dlcs, string timeUnit, string currentSaveId)
         {
             var store = ModEntry.Store;
-            var catalog = ModEntry.Catalog;
-            var mod = store.ActiveModule;
-            var dlcs = store.Document.EnabledDlcs;
-            var timeUnit = store.Document.TimeUnit;
-
-            if (_moduleNameLabelGo != null)
-            {
-                int idx = store.Document.CustomModules.FindIndex(m => m.Id == mod.Id) + 1;
-                var txt = _moduleNameLabelGo.GetComponentInChildren<LocText>();
-                if (txt != null)
-                    txt.SetText($"<b>{mod.Name}</b> ({idx}/{store.Document.CustomModules.Count})");
-            }
-
-            if (_unitBtnGo != null)
-            {
-                var txt = _unitBtnGo.GetComponentInChildren<LocText>();
-                if (txt != null)
-                    txt.SetText(timeUnit == "kg_per_cycle" ? "单位: kg/周期" : "单位: g/秒");
-            }
-
-            var analysis = WorkbenchCalculator.Analyze(catalog, mod, dlcs);
-            RebuildLeftPanel(catalog, mod, dlcs);
-            RebuildRightPanel(catalog, mod, analysis, timeUnit);
-        }
-
-        private void ClearChildren(GameObject container)
-        {
-            if (container == null) return;
-            for (int i = container.transform.childCount - 1; i >= 0; i--)
-            {
-                var child = container.transform.GetChild(i).gameObject;
-                child.SetActive(false);
-                child.transform.SetParent(null, false);
-                Destroy(child);
-            }
-        }
-
-        private void UpdateModuleNameHeader(UserCustomModule mod)
-        {
-            if (_moduleNameLabelGo == null || ModEntry.Store == null) return;
-            int idx = ModEntry.Store.Document.CustomModules.FindIndex(m => m.Id == mod.Id) + 1;
-            var txt = _moduleNameLabelGo.GetComponentInChildren<LocText>();
-            if (txt != null)
-                txt.SetText($"<b>{mod.Name}</b> ({idx}/{ModEntry.Store.Document.CustomModules.Count})");
-        }
-
-        private void RebuildLeftPanel(CatalogRepository catalog, UserCustomModule mod, List<string> dlcs)
-        {
-            if (_leftContainer == null) return;
-            ClearChildren(_leftContainer);
-
             var bldMap = catalog.GetActiveBuildingMap(dlcs);
+            var analysis = WorkbenchCalculator.Analyze(catalog, mod, dlcs, _pipeWireFactor, currentSaveId);
+            int modIdx = store.Document.CustomModules.FindIndex(m => m.Id == mod.Id) + 1;
 
-            // Module Name Editor
-            var nameRow = new PPanel("NameEditRow")
+            // Compact Module Switcher & Toolbar Card (2 clean action rows + dark note bar)
+            var modToolbar = PlannerUiKit.CreateToolbarCard("ModToolbar");
+            var switchRow = CreateHRow("SwitchRow");
+            switchRow.AddChild(new PLabel("ModRowLbl") { Text = "<color=#94A3B8>模块:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+            switchRow.AddChild(MakeTinyBtn("PrevMod", "<", () => CycleModule(-1)));
+            switchRow.AddChild(MakeTinyBtn("ModListBtn", $"{modIdx}/{store.Document.CustomModules.Count} ▼", () =>
             {
-                Direction = PanelDirection.Horizontal,
-                Spacing = 6,
-                FlexSize = Vector2.right
-            };
-            nameRow.AddChild(new PLabel("NmLbl") { Text = "模块名：", TextStyle = PUITuning.Fonts.TextLightStyle });
-            nameRow.AddChild(new PTextField("NmBox")
-            {
-                Text = mod.Name,
-                MinWidth = 280,
-                FlexSize = Vector2.right,
-                OnTextChanged = (_, txt) =>
+                var opts = store.Document.CustomModules.Select(m => new PickerOption
                 {
-                    if (!string.IsNullOrWhiteSpace(txt))
-                    {
-                        mod.Name = txt.Trim();
-                        _nameDirty = true;
-                        UpdateModuleNameHeader(mod);
-                    }
+                    Id = m.Id,
+                    Title = $"[{DomainLabel(m.Domain)}] {m.Name}",
+                    Subtitle = $"建筑{m.Buildings.Count} · 动物{m.Critters.Count} · 植物{m.Plants.Count} · 泉{m.Geysers.Count}",
+                    Category = m.Domain ?? "industrial",
+                    SearchText = $"{m.Name} {m.Notes} {m.Domain}"
+                }).ToList();
+                var filters = new List<PickerCategoryFilter>
+                {
+                    new PickerCategoryFilter { Key = "all", Label = "全部" },
+                    new PickerCategoryFilter { Key = "industrial", Label = "工业" },
+                    new PickerCategoryFilter { Key = "ranching", Label = "养殖" },
+                    new PickerCategoryFilter { Key = "farming", Label = "种植" },
+                    new PickerCategoryFilter { Key = "hybrid", Label = "混养" }
+                };
+                EntityPickerDialog.Show(gameObject, "切换自定义模块", opts, opt =>
+                {
+                    store.SetActiveModule(opt.Id);
+                    RefreshAll(resetScroll: true);
+                }, "切换", filters);
+            }));
+            switchRow.AddChild(MakeTinyBtn("NextMod", ">", () => CycleModule(1)));
+            switchRow.AddChild(PlannerUiKit.CreateDarkInput("NmBox", mod.Name, 170, (_, txt) =>
+            {
+                if (!string.IsNullOrWhiteSpace(txt))
+                {
+                    mod.Name = txt.Trim();
+                    _nameDirty = true;
                 }
-            });
-            nameRow.AddTo(_leftContainer);
+            }, PTextField.FieldType.Text, flexRight: true));
+            switchRow.AddChild(MakeTinyBtn("DomBtn", $"领域:{DomainLabel(mod.Domain)} ▼", () =>
+            {
+                var choices = new List<SelectChoice>
+                {
+                    new SelectChoice { Value = "industrial", Label = "工业产线", Description = "制氧、精炼、发电、石化、核电等" },
+                    new SelectChoice { Value = "ranching", Label = "养殖牧场", Description = "小动物畜舍、副产物与肉蛋产出" },
+                    new SelectChoice { Value = "farming", Label = "种植农场", Description = "农作物栽培、花盆与微肥加速" },
+                    new SelectChoice { Value = "hybrid", Label = "混养闭环", Description = "工业 + 养殖 + 种植协同模块" }
+                };
+                OptionSelectDialog.Show(gameObject, "选择模块所属领域", choices, mod.Domain ?? "industrial", ch =>
+                {
+                    mod.Domain = ch.Value;
+                    store.Save();
+                    RefreshAll();
+                });
+            }));
+            modToolbar.AddChild(switchRow);
+
+            var actionRow = CreateHRow("ActionRow");
+            actionRow.AddChild(new PLabel("ActRowLbl") { Text = "<color=#94A3B8>操作:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+            actionRow.AddChild(MakeTinyBtn("NewBtn", "+新建", () =>
+            {
+                store.AddBlankModule("industrial");
+                SetStatus("已新建空白模块。");
+                RefreshAll(resetScroll: true);
+            }));
+            actionRow.AddChild(MakeTinyBtn("TplBtn", "模板库", () =>
+            {
+                var tpls = catalog.GetActiveTemplates(dlcs);
+                TemplatePickerDialog.Show(gameObject, tpls, tpl =>
+                {
+                    store.AddFromTemplate(tpl);
+                    SetStatus($"已从预设模板导入「{tpl.Name}」。");
+                    RefreshAll(resetScroll: true);
+                });
+            }));
+            actionRow.AddChild(MakeTinyBtn("RevBalBtn", "反向配平", () =>
+            {
+                ReverseBalanceDialog.Show(gameObject, catalog, dlcs, timeUnit, "oxygen", 1200, (res, replace) =>
+                {
+                    int n = ReverseBalancer.ApplyToModule(catalog, mod, res, dlcs, replaceExisting: replace);
+                    store.Save();
+                    SetStatus(replace
+                        ? $"反向配平已覆盖写入当前模块（共 {n} 类建筑/动植物）。"
+                        : $"反向配平已追加合并 {n} 类建筑/动植物至当前模块。");
+                    RefreshAll();
+                });
+            }));
+            var modColonyLink = store.Document.IncludedModules?.FirstOrDefault(x => x.ModuleId == mod.Id);
+            bool isLinkedActive = modColonyLink != null && modColonyLink.Enabled;
+            string colonyBtnTxt = isLinkedActive
+                ? $"<color=#4ADE80>已入总账(×{modColonyLink.Copies:0.#})</color>"
+                : "+计入总账";
+            actionRow.AddChild(MakeTinyBtn("PushColonyBtn", colonyBtnTxt, () =>
+            {
+                bool nowOn = store.ToggleModuleInColony(mod.Id);
+                SetStatus(nowOn
+                    ? $"已将模块「{mod.Name}」独立计入当前地图总账（可在「4. 基地总账」中单独开关或调套数）。"
+                    : $"已暂停模块「{mod.Name}」计入当前地图总账。");
+                RefreshAll();
+            }));
+            actionRow.AddChild(MakeTinyBtn("OpenInGraphBtn", "导图拓扑", () =>
+            {
+                _graphExploreMode = "workbench";
+                _graphSelectedEntity = null;
+                SwitchTab(PlannerTab.WikiGraph);
+            }));
+            actionRow.AddChild(MakeTinyBtn("MoreModActs", "更多 ▼", () =>
+            {
+                var choices = new List<SelectChoice>
+                {
+                    new SelectChoice { Value = "scan_geyser", Label = "扫描当前存档已分析间歇泉", Description = "自动导入当前存档内所有已分析的间歇泉/火山到本模块" },
+                    new SelectChoice { Value = "dup", Label = "复制当前模块", Description = "基于当前模块创建一份独立副本" },
+                    new SelectChoice { Value = "del", Label = "删除当前模块", Description = "删除当前激活模块（至少保留 1 个）" }
+                };
+                OptionSelectDialog.Show(gameObject, "模块更多操作", choices, "", ch =>
+                {
+                    if (ch.Value == "scan_geyser")
+                    {
+                        var scanned = SaveGameBridge.ScanAnalyzedGeysers(catalog);
+                        if (scanned.Count == 0) { SetStatus("当前存档未找到已分析的间歇泉/火山。"); return; }
+                        var (added, skipped) = store.MergeScannedGeysers(mod, scanned, currentSaveId);
+                        SetStatus(added == 0
+                            ? $"扫描到 {scanned.Count} 座已分析泉，均已存在（已自动去重）。"
+                            : $"已从当前存档新增 {added} 座间歇泉/火山（跳过 {skipped} 座重复，仅当前存档可见）。");
+                        RefreshAll();
+                    }
+                    else if (ch.Value == "dup")
+                    {
+                        var dup = store.DuplicateActiveModule();
+                        SetStatus($"已复制模块「{dup.Name}」。");
+                        RefreshAll(resetScroll: true);
+                    }
+                    else if (ch.Value == "del")
+                    {
+                        if (store.DeleteActiveModule()) SetStatus("已删除当前模块。");
+                        else SetStatus("至少保留 1 个模块，无法删除。");
+                        RefreshAll(resetScroll: true);
+                    }
+                });
+            }));
+            modToolbar.AddChild(actionRow);
+
+            // Subtle dark-themed module notes row
+            var noteRow = CreateHRow("NoteRow");
+            noteRow.AddChild(new PLabel("NoteLbl") { Text = "<color=#94A3B8>备注:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+            noteRow.AddChild(PlannerUiKit.CreateDarkInput("NotesBox", mod.Notes ?? "", 220, (_, txt) =>
+            {
+                mod.Notes = txt ?? "";
+                _nameDirty = true;
+            }, PTextField.FieldType.Text, flexRight: true));
+            modToolbar.AddChild(noteRow);
+            modToolbar.AddTo(_leftContainer);
 
             // --- Section 1: Buildings ---
             AddSectionHeader(_leftContainer, $"建筑 ({mod.Buildings.Count})", "+ 添加建筑", () =>
             {
-                var activeBlds = catalog.GetActiveBuildings(dlcs);
-                var opts = activeBlds.Select(b => new PickerOption
-                {
-                    Id = b.Id,
-                    Title = b.Name,
-                    Subtitle = $"{b.EnName} · {(b.PowerW < 0 ? $"+{Math.Abs(b.PowerW)}W" : $"{b.PowerW}W")}",
-                    SearchText = $"{b.Name} {b.EnName} {b.Category} {b.RecipeLabel}"
-                }).ToList();
-
+                var opts = BuildBuildingPickerOptions(catalog, dlcs);
                 EntityPickerDialog.Show(gameObject, "添加建筑到模块", opts, opt =>
                 {
                     if (bldMap.TryGetValue(opt.Id, out var spec))
                     {
+                        bool isLogAuto = spec.LogisticsSpec != null &&
+                            (spec.LogisticsSpec.Role == "pump" || spec.LogisticsSpec.Role == "loader" ||
+                             spec.LogisticsSpec.Role == "sweeper" || spec.LogisticsSpec.Role == "filter" ||
+                             spec.LogisticsSpec.Role == "shutoff" || spec.LogisticsSpec.Role == "cooling");
+                        bool autoSupply = false;
+                        if (spec.LogisticsSpec == null && spec.Inputs != null && spec.Inputs.Count > 0)
+                        {
+                            double? minRatio = null;
+                            foreach (var inp in spec.Inputs)
+                            {
+                                var prodRow = analysis.AllRows.FirstOrDefault(r => r.MaterialId == inp.MaterialId);
+                                double produced = prodRow != null ? prodRow.Produced : 0;
+                                if (produced > 1e-6 && inp.AmountPerCycle > 0)
+                                {
+                                    double ratio = produced / inp.AmountPerCycle;
+                                    if (!minRatio.HasValue || ratio < minRatio.Value) minRatio = ratio;
+                                }
+                            }
+                            if (minRatio.HasValue && minRatio.Value > 0 && minRatio.Value < 0.995)
+                                autoSupply = true;
+                        }
                         mod.Buildings.Add(new BuildingEntry
                         {
                             InstanceId = $"ub-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
                             BuildingId = spec.Id,
                             Count = 1,
                             UptimePercent = Math.Round(spec.DefaultUptime * 100),
+                            AutoDutyFromFlow = isLogAuto || autoSupply,
                             SupportEnabled = false,
                             SupportStacks = 1
                         });
-                        ModEntry.Store.Save();
+                        store.Save();
                         RefreshAll();
                     }
-                });
+                }, "+ 添加", BuildBuildingCategoryFilters(), BuildBuildingExtraFilters(), "特性");
             });
 
             foreach (var entry in mod.Buildings.ToList())
             {
                 var cap = entry;
                 bldMap.TryGetValue(cap.BuildingId, out var spec);
-                string title = spec != null ? spec.Name : cap.BuildingId;
+                analysis.BuildingDetails.TryGetValue(cap.InstanceId ?? "", out var rtDetail);
+                string title = ShortLabel(spec != null ? spec.Name : cap.BuildingId, 19);
 
-                var row = new PPanel($"Bld_{cap.InstanceId}")
+                var card = PlannerUiKit.CreateCard($"Bld_{cap.InstanceId}", rtDetail != null && rtDetail.Overloaded ? PlannerUiKit.BgWarnCard : (Color?)null);
+                var r1 = CreateHRow("R1");
+                r1.AddChild(new PLabel("Nm")
                 {
-                    Direction = PanelDirection.Horizontal,
-                    Alignment = TextAnchor.MiddleLeft,
-                    Spacing = 4,
-                    Margin = new RectOffset(6, 6, 4, 4),
-                    BackColor = BgRow,
-                    FlexSize = Vector2.right
-                };
-
-                row.AddChild(new PLabel("Name")
-                {
-                    Text = title,
+                    Text = $"<b>{title}</b>",
+                    ToolTip = spec?.Name ?? cap.BuildingId,
                     TextAlignment = TextAnchor.MiddleLeft,
                     TextStyle = PUITuning.Fonts.TextLightStyle,
                     FlexSize = Vector2.right
                 });
-
-                row.AddChild(MakeTinyBtn("Minus", "-", () =>
+                r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
+                r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}台", () =>
                 {
-                    cap.Count = Math.Max(1, cap.Count - 1);
-                    ModEntry.Store.Save();
-                    RefreshAll();
+                    NumberInputDialog.Show(gameObject, "设置建筑台数", $"{title} 台数：", cap.Count, 0.1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); });
                 }));
-                row.AddChild(new PLabel("Cnt") { Text = $"{cap.Count:0.#}台", TextStyle = PUITuning.Fonts.TextLightStyle });
-                row.AddChild(MakeTinyBtn("Plus", "+", () =>
+                r1.AddChild(MakeTinyBtn("Plus", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
+                r1.AddChild(MakeTinyBtn("Del", "删", () =>
                 {
-                    cap.Count += 1;
-                    ModEntry.Store.Save();
+                    mod.Buildings.Remove(cap);
+                    if (mod.Buildings.Count == 0 && mod.ExtraBom != null && mod.ExtraBom.Count > 0)
+                        mod.ExtraBom.Clear();
+                    store.Save();
                     RefreshAll();
-                }));
+                }, true));
+                card.AddChild(r1);
 
+                // Live runtime stats subtitle (effective duty %, avg W, heat)
+                if (rtDetail != null)
+                {
+                    string pStr = rtDetail.IsGenerator ? $"+{rtDetail.AvgPowerW:0.#}W" : $"-{rtDetail.AvgPowerW:0.#}W";
+                    string dutySrc = rtDetail.AutoDutyActive ? $"自动 {rtDetail.EffectiveDutyPct:0.#}%" : $"{rtDetail.EffectiveDutyPct:0.#}%";
+                    card.AddChild(PlannerUiKit.MakeLeftLabel("RtInfo",
+                        $"<color=#94A3B8>实际占空:{dutySrc} · 均电:{pStr} · 热:{(rtDetail.EffectiveHeatKdtu >= 0 ? "+" : "")}{rtDetail.EffectiveHeatKdtu:0.##} kDTU/s</color>"));
+
+                    if (rtDetail.Overloaded)
+                    {
+                        int pct = (int)Math.Round(rtDetail.FlowSuggestedDutyPct ?? 100);
+                        int recN = rtDetail.RecommendedCount;
+                        string kindTxt = rtDetail.AutoDutyMode == "supply" ? "产能不足" : "运力不足";
+                        var warnRow = CreateHRow("OverloadWarn");
+                        warnRow.AddChild(PlannerUiKit.MakeLeftLabel("WarnTxt",
+                            $"<color=#FB923C><b>[!] {kindTxt} ({pct}%)：</b></color><color=#FDE68A>{rtDetail.OverloadReason}</color>",
+                            rtDetail.OverloadReason));
+                        warnRow.AddChild(MakeTinyBtn("FixOverload", $"补至{recN}台", () =>
+                        {
+                            cap.Count = recN;
+                            store.Save();
+                            SetStatus($"已将「{spec?.Name ?? cap.BuildingId}」增配至 {recN} 台以消除{kindTxt}。");
+                            RefreshAll();
+                        }));
+                        card.AddChild(warnRow);
+                    }
+                }
+
+                var r2 = CreateHRow("R2");
                 bool isAuto = cap.AutoDutyFromFlow ?? false;
-                row.AddChild(MakeTinyBtn("DutyDown", "-10%", () =>
+                r2.AddChild(new PLabel("DutyLbl") { Text = "<color=#94A3B8>占空:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                r2.AddChild(MakeTinyBtn("DutyDown", "-10%", () => { cap.AutoDutyFromFlow = false; cap.UptimePercent = Math.Max(0, cap.UptimePercent - 10); store.Save(); RefreshAll(); }));
+                r2.AddChild(MakeTinyBtn("DutyVal", isAuto ? "自动" : $"{cap.UptimePercent:0}%", () =>
                 {
-                    cap.AutoDutyFromFlow = false;
-                    cap.UptimePercent = Math.Max(0, cap.UptimePercent - 10);
-                    ModEntry.Store.Save();
-                    RefreshAll();
+                    NumberInputDialog.Show(gameObject, "设置占空比 (%)", $"{title} 占空比 (0-100%)：", cap.UptimePercent, 0, 100, v =>
+                    {
+                        cap.AutoDutyFromFlow = false;
+                        cap.UptimePercent = v;
+                        store.Save();
+                        RefreshAll();
+                    });
                 }));
-                row.AddChild(new PLabel("Duty")
-                {
-                    Text = isAuto ? "<color=#38BDF8>自动</color>" : $"{cap.UptimePercent:0}%",
-                    TextStyle = PUITuning.Fonts.TextLightStyle
-                });
-                row.AddChild(MakeTinyBtn("DutyUp", "+10%", () =>
-                {
-                    cap.AutoDutyFromFlow = false;
-                    cap.UptimePercent = Math.Min(100, cap.UptimePercent + 10);
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
+                r2.AddChild(MakeTinyBtn("DutyUp", "+10%", () => { cap.AutoDutyFromFlow = false; cap.UptimePercent = Math.Min(100, cap.UptimePercent + 10); store.Save(); RefreshAll(); }));
+                r2.AddChild(MakeTinyBtn("AutoBtn", isAuto ? "切手动" : "切自动", () => { cap.AutoDutyFromFlow = !isAuto; store.Save(); RefreshAll(); }));
 
-                row.AddChild(MakeTinyBtn("AutoBtn", isAuto ? "手动" : "自动", () =>
+                // Same-machine recipe switcher (MachineGroup) -> Dropdown Choice Dialog
+                if (spec != null && !string.IsNullOrEmpty(spec.MachineGroup))
                 {
-                    cap.AutoDutyFromFlow = !isAuto;
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
+                    var siblings = bldMap.Values.Where(b => b.MachineGroup == spec.MachineGroup && dlcs.Contains(b.Dlc)).ToList();
+                    if (siblings.Count > 1)
+                    {
+                        r2.AddChild(MakeTinyBtn("SwapRec", "换配方 ▼", () =>
+                        {
+                            var choices = siblings.Select(s =>
+                            {
+                                string inTxt = s.Inputs != null && s.Inputs.Count > 0
+                                    ? string.Join("+", s.Inputs.Select(i => catalog.GetMaterialName(i.MaterialId)))
+                                    : "无输入";
+                                string outTxt = s.Outputs != null && s.Outputs.Count > 0
+                                    ? string.Join("+", s.Outputs.Select(o => catalog.GetMaterialName(o.MaterialId)))
+                                    : "无输出";
+                                return new SelectChoice
+                                {
+                                    Value = s.Id,
+                                    Label = string.IsNullOrEmpty(s.RecipeLabel) ? s.Name : $"{s.MachineName ?? s.Name} · {s.RecipeLabel}",
+                                    Description = $"{inTxt} → {outTxt} ({(s.PowerW < 0 ? $"+{Math.Abs(s.PowerW)}W" : $"{s.PowerW}W")})"
+                                };
+                            }).ToList();
+                            OptionSelectDialog.Show(gameObject, $"切换「{spec.MachineName ?? spec.Name}」配方", choices, cap.BuildingId, ch =>
+                            {
+                                cap.BuildingId = ch.Value;
+                                store.Save();
+                                RefreshAll();
+                            });
+                        }));
+                    }
+                }
 
                 if (spec != null && !string.IsNullOrEmpty(spec.SupportCategory))
                 {
-                    row.AddChild(MakeTinyBtn("SupBtn", cap.SupportEnabled ? "U60开" : "U60关", () =>
+                    SupportToolInfo tool = null;
+                    catalog.Raw?.SupportTools?.TryGetValue(spec.SupportCategory, out tool);
+                    bool stackable = tool != null && tool.Stackable && tool.MaxStacks > 1;
+                    int curStacks = Math.Max(1, cap.SupportStacks);
+                    string supTxt = !cap.SupportEnabled ? "U60:关 ▼" : (stackable ? $"U60:×{curStacks} ▼" : "U60:开 ▼");
+                    r2.AddChild(MakeTinyBtn("SupBtn", supTxt, () =>
                     {
-                        cap.SupportEnabled = !cap.SupportEnabled;
-                        ModEntry.Store.Save();
-                        RefreshAll();
+                        var choices = new List<SelectChoice>
+                        {
+                            new SelectChoice { Value = "0", Label = "关闭 U60 辅助加速", Description = "1.0x 原速运行" }
+                        };
+                        int maxS = stackable ? tool.MaxStacks : 1;
+                        double bonusPer = tool?.SpeedBonusPerUnit ?? 0.5;
+                        for (int s = 1; s <= maxS; s++)
+                        {
+                            choices.Add(new SelectChoice
+                            {
+                                Value = s.ToString(),
+                                Label = stackable ? $"开启 {tool.Name} ×{s} 层" : $"开启 {tool?.Name ?? "U60辅助"}",
+                                Description = $"生产与消耗速率 ×{1.0 + bonusPer * s:0.##} (+{bonusPer * s * 100:0}%)"
+                            });
+                        }
+                        string curVal = cap.SupportEnabled ? curStacks.ToString() : "0";
+                        OptionSelectDialog.Show(gameObject, "选择 U60 辅助加速配置", choices, curVal, ch =>
+                        {
+                            int v = int.Parse(ch.Value);
+                            cap.SupportEnabled = v > 0;
+                            cap.SupportStacks = Math.Max(1, v);
+                            store.Save();
+                            RefreshAll();
+                        });
                     }));
                 }
-
-                row.AddChild(MakeTinyBtn("Del", "删", () =>
-                {
-                    mod.Buildings.Remove(cap);
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }, true));
-
-                row.AddTo(_leftContainer);
+                card.AddChild(r2);
+                card.AddTo(_leftContainer);
             }
 
             // --- Section 2: Critters ---
             AddSectionHeader(_leftContainer, $"小动物 ({mod.Critters.Count})", "+ 添加小动物", () =>
             {
-                var opts = catalog.GetActiveCritters(dlcs).Select(c => new PickerOption
-                {
-                    Id = c.Id,
-                    Title = c.Name,
-                    Subtitle = c.EnName,
-                    SearchText = $"{c.Name} {c.EnName}"
-                }).ToList();
-
+                var opts = BuildCritterPickerOptions(catalog, dlcs);
                 EntityPickerDialog.Show(gameObject, "添加小动物到模块", opts, opt =>
                 {
                     if (catalog.Critters.TryGetValue(opt.Id, out var spec))
@@ -574,322 +971,1093 @@ namespace OniModulePlannerMod.UI
                             Count = 8,
                             TameHappy = true,
                             AquaticGroomed = true,
-                            EggMode = "hatch_meat"
+                            EggMode = "hatch_meat",
+                            SeaquineMilkMode = spec.Id == "seaquine" ? "sustain_milk" : null
                         });
-                        ModEntry.Store.Save();
+                        store.Save();
                         RefreshAll();
                     }
-                });
+                }, "+ 添加", BuildCritterHabitatFilters(), BuildCritterExtraFilters(), "特性");
             });
 
             foreach (var item in mod.Critters.ToList())
-            {
-                var cap = item;
-                catalog.Critters.TryGetValue(cap.CritterId, out var spec);
-                var diet = spec?.Diets.FirstOrDefault(d => d.Id == cap.DietId) ?? spec?.Diets.FirstOrDefault();
-
-                var row = new PPanel($"Crt_{cap.Uid}")
-                {
-                    Direction = PanelDirection.Horizontal,
-                    Alignment = TextAnchor.MiddleLeft,
-                    Spacing = 4,
-                    Margin = new RectOffset(6, 6, 4, 4),
-                    BackColor = BgRow,
-                    FlexSize = Vector2.right
-                };
-
-                row.AddChild(new PLabel("Name")
-                {
-                    Text = $"{spec?.Name ?? cap.CritterId} <color=#94A3B8>[{diet?.Label ?? "-"}]</color>",
-                    TextAlignment = TextAnchor.MiddleLeft,
-                    TextStyle = PUITuning.Fonts.TextLightStyle,
-                    FlexSize = Vector2.right
-                });
-
-                row.AddChild(MakeTinyBtn("Minus", "-", () =>
-                {
-                    cap.Count = Math.Max(1, cap.Count - 1);
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
-                row.AddChild(new PLabel("Cnt") { Text = $"{cap.Count:0.#}只", TextStyle = PUITuning.Fonts.TextLightStyle });
-                row.AddChild(MakeTinyBtn("Plus", "+", () =>
-                {
-                    cap.Count += 1;
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
-
-                if (spec != null && spec.Diets.Count > 1)
-                {
-                    row.AddChild(MakeTinyBtn("DietBtn", "换食谱", () =>
-                    {
-                        int cur = spec.Diets.FindIndex(d => d.Id == cap.DietId);
-                        cap.DietId = spec.Diets[(cur + 1) % spec.Diets.Count].Id;
-                        ModEntry.Store.Save();
-                        RefreshAll();
-                    }));
-                }
-
-                row.AddChild(MakeTinyBtn("TameBtn", cap.TameHappy ? "驯化" : "野生", () =>
-                {
-                    cap.TameHappy = !cap.TameHappy;
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
-
-                bool isOmelette = cap.EggMode == "bin_heat_omelette" || cap.EggMode == "crack_grill_omelette";
-                row.AddChild(MakeTinyBtn("EggBtn", isOmelette ? "煎蛋" : "孵肉", () =>
-                {
-                    cap.EggMode = isOmelette ? "hatch_meat" : "bin_heat_omelette";
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
-
-                row.AddChild(MakeTinyBtn("Del", "删", () =>
-                {
-                    mod.Critters.Remove(cap);
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }, true));
-
-                row.AddTo(_leftContainer);
-            }
+                AddCritterCard(_leftContainer, catalog, mod, item, dlcs, () => { mod.Critters.Remove(item); store.Save(); RefreshAll(); });
 
             // --- Section 3: Plants ---
             AddSectionHeader(_leftContainer, $"植物 ({mod.Plants.Count})", "+ 添加植物", () =>
             {
-                var opts = catalog.GetActivePlants(dlcs).Select(p => new PickerOption
-                {
-                    Id = p.Id,
-                    Title = p.Name,
-                    Subtitle = p.Category,
-                    SearchText = $"{p.Name} {p.EnName} {p.Category}"
-                }).ToList();
-
+                var opts = BuildPlantPickerOptions(catalog, dlcs);
                 EntityPickerDialog.Show(gameObject, "添加植物到模块", opts, opt =>
                 {
+                    catalog.Plants.TryGetValue(opt.Id, out var spec);
                     mod.Plants.Add(new ModulePlantItem
                     {
                         Uid = $"up-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
                         PlantId = opt.Id,
                         Count = 10,
-                        Wild = false,
+                        Wild = spec != null && spec.WildOnly,
                         FlowerPot = false,
                         FarmerTouch = false
                     });
-                    ModEntry.Store.Save();
+                    store.Save();
                     RefreshAll();
-                });
+                }, "+ 添加", BuildPlantModeFilters(), BuildPlantExtraFilters(), "特性");
             });
 
             foreach (var item in mod.Plants.ToList())
-            {
-                var cap = item;
-                catalog.Plants.TryGetValue(cap.PlantId, out var spec);
-
-                var row = new PPanel($"Plt_{cap.Uid}")
-                {
-                    Direction = PanelDirection.Horizontal,
-                    Alignment = TextAnchor.MiddleLeft,
-                    Spacing = 4,
-                    Margin = new RectOffset(6, 6, 4, 4),
-                    BackColor = BgRow,
-                    FlexSize = Vector2.right
-                };
-
-                row.AddChild(new PLabel("Name")
-                {
-                    Text = spec?.Name ?? cap.PlantId,
-                    TextAlignment = TextAnchor.MiddleLeft,
-                    TextStyle = PUITuning.Fonts.TextLightStyle,
-                    FlexSize = Vector2.right
-                });
-
-                row.AddChild(MakeTinyBtn("Minus", "-", () =>
-                {
-                    cap.Count = Math.Max(1, cap.Count - 1);
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
-                row.AddChild(new PLabel("Cnt") { Text = $"{cap.Count:0.#}株", TextStyle = PUITuning.Fonts.TextLightStyle });
-                row.AddChild(MakeTinyBtn("Plus", "+", () =>
-                {
-                    cap.Count += 1;
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
-
-                string modeTxt = cap.Wild ? "野生" : ((cap.FlowerPot ?? false) ? "花盆" : "培育");
-                row.AddChild(MakeTinyBtn("ModeBtn", modeTxt, () =>
-                {
-                    if (!cap.Wild && !(cap.FlowerPot ?? false)) { cap.FlowerPot = true; }
-                    else if (cap.FlowerPot ?? false) { cap.FlowerPot = false; cap.Wild = true; }
-                    else { cap.Wild = false; cap.FlowerPot = false; }
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
-
-                bool ft = cap.FarmerTouch ?? false;
-                row.AddChild(MakeTinyBtn("FtBtn", ft ? "微肥开" : "微肥关", () =>
-                {
-                    cap.FarmerTouch = !ft;
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
-
-                row.AddChild(MakeTinyBtn("Del", "删", () =>
-                {
-                    mod.Plants.Remove(cap);
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }, true));
-
-                row.AddTo(_leftContainer);
-            }
+                AddPlantCard(_leftContainer, catalog, item, () => { mod.Plants.Remove(item); store.Save(); RefreshAll(); });
 
             // --- Section 4: Geysers ---
-            AddSectionHeader(_leftContainer, $"间歇泉与火山 ({mod.Geysers.Count})", "+ 添加间歇泉", () =>
-            {
-                var opts = catalog.GetActiveGeysers(dlcs).Select(g => new PickerOption
-                {
-                    Id = g.Id,
-                    Title = g.Name,
-                    Subtitle = $"{g.EnName} · {g.OutputTempC}°C",
-                    SearchText = $"{g.Name} {g.EnName} {g.Category}"
-                }).ToList();
+            var visibleGeysers = mod.Geysers
+                .Where(g => WorkbenchCalculator.IsGeyserVisibleForSave(g, currentSaveId))
+                .ToList();
 
+            AddSectionHeader(_leftContainer, $"间歇泉与火山 ({visibleGeysers.Count})", "+ 添加间歇泉", () =>
+            {
+                var opts = BuildGeyserPickerOptions(catalog, dlcs);
+                // Also prepend user's analyzed geysers from Geyser Calculator tab (parity with web user: choices)
+                var userGeysers = (store.Document.Geysers ?? new List<GeyserInstance>())
+                    .Where(g => WorkbenchCalculator.IsGeyserVisibleForSave(g, currentSaveId))
+                    .ToList();
+                foreach (var ug in userGeysers)
+                {
+                    catalog.AllGeysers.TryGetValue(ug.GeyserId, out var uSpec);
+                    opts.Insert(0, new PickerOption
+                    {
+                        Id = $"user:{ug.InstanceId}",
+                        Title = $"[专页已配] {(string.IsNullOrWhiteSpace(ug.CustomLabel) ? (uSpec?.Name ?? ug.GeyserId) : ug.CustomLabel)}",
+                        Subtitle = $"{ug.EruptionRateGs:0.#} g/s · 调谐×{ug.GeotunerCount ?? 0} · 直接克隆实测参数",
+                        Category = uSpec?.Category ?? "water",
+                        Dlc = uSpec?.Dlc ?? "base",
+                        SearchText = $"{ug.CustomLabel} {uSpec?.Name} {uSpec?.EnName} 专页"
+                    });
+                }
                 EntityPickerDialog.Show(gameObject, "添加间歇泉/火山到模块", opts, opt =>
                 {
-                    mod.Geysers.Add(catalog.CreateDefaultGeyserInstance(opt.Id));
-                    ModEntry.Store.Save();
+                    if (opt.Id.StartsWith("user:"))
+                    {
+                        string uid = opt.Id.Substring(5);
+                        var srcG = userGeysers.FirstOrDefault(x => x.InstanceId == uid);
+                        if (srcG != null)
+                        {
+                            var copy = Newtonsoft.Json.JsonConvert.DeserializeObject<GeyserInstance>(Newtonsoft.Json.JsonConvert.SerializeObject(srcG));
+                            copy.InstanceId = $"ug-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}";
+                            mod.Geysers.Add(copy);
+                        }
+                    }
+                    else
+                    {
+                        mod.Geysers.Add(catalog.CreateDefaultGeyserInstance(opt.Id));
+                    }
+                    store.Save();
                     RefreshAll();
-                });
+                }, "+ 添加", BuildGeyserCategoryFilters(), BuildGeyserExtraFilters(), "特性");
             });
 
-            foreach (var item in mod.Geysers.ToList())
-            {
-                var cap = item;
-                catalog.AllGeysers.TryGetValue(cap.GeyserId, out var spec);
+            foreach (var item in visibleGeysers)
+                AddGeyserCard(_leftContainer, catalog, item, () => { mod.Geysers.Remove(item); store.Save(); RefreshAll(); });
 
-                var row = new PPanel($"Gey_{cap.InstanceId}")
-                {
-                    Direction = PanelDirection.Horizontal,
-                    Alignment = TextAnchor.MiddleLeft,
-                    Spacing = 4,
-                    Margin = new RectOffset(6, 6, 4, 4),
-                    BackColor = BgRow,
-                    FlexSize = Vector2.right
-                };
-
-                row.AddChild(new PLabel("Name")
-                {
-                    Text = string.IsNullOrWhiteSpace(cap.CustomLabel) ? (spec?.Name ?? cap.GeyserId) : cap.CustomLabel,
-                    TextAlignment = TextAnchor.MiddleLeft,
-                    TextStyle = PUITuning.Fonts.TextLightStyle,
-                    FlexSize = Vector2.right
-                });
-
-                row.AddChild(MakeTinyBtn("Minus", "-", () =>
-                {
-                    cap.Count = Math.Max(1, cap.Count - 1);
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
-                row.AddChild(new PLabel("Cnt") { Text = $"{cap.Count:0.#}座", TextStyle = PUITuning.Fonts.TextLightStyle });
-                row.AddChild(MakeTinyBtn("Plus", "+", () =>
-                {
-                    cap.Count += 1;
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
-
-                int tuners = cap.GeotunerCount ?? 0;
-                row.AddChild(MakeTinyBtn("TunerBtn", $"调谐:{tuners}", () =>
-                {
-                    cap.GeotunerCount = (tuners + 1) % 6;
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }));
-
-                row.AddChild(MakeTinyBtn("Del", "删", () =>
-                {
-                    mod.Geysers.Remove(cap);
-                    ModEntry.Store.Save();
-                    RefreshAll();
-                }, true));
-
-                row.AddTo(_leftContainer);
-            }
+            // --- Right Panel ---
+            RenderWorkbenchAnalysisPanel(catalog, mod, analysis, dlcs, timeUnit);
         }
 
-        private void RebuildRightPanel(CatalogRepository catalog, UserCustomModule mod, WorkbenchAnalysis analysis, string timeUnit)
+        private void PushActiveModuleToColony(CatalogRepository catalog, UserCustomModule mod, WorkbenchAnalysis analysis, string currentSaveId)
         {
-            if (_rightContainer == null) return;
-            ClearChildren(_rightContainer);
+            var store = ModEntry.Store;
+            var doc = store.Document;
+            long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            int bAdded = 0, rAdded = 0, pAdded = 0, gAdded = 0;
 
-            // KPI Card
+            if (doc.Buildings == null) doc.Buildings = new List<BuildingEntry>();
+            if (doc.Ranches == null) doc.Ranches = new List<RanchEntry>();
+            if (doc.Plants == null) doc.Plants = new List<PlantEntry>();
+            if (doc.Geysers == null) doc.Geysers = new List<GeyserInstance>();
+
+            for (int i = 0; i < mod.Buildings.Count; i++)
+            {
+                var b = mod.Buildings[i];
+                analysis.BuildingDetails.TryGetValue(b.InstanceId ?? "", out var detail);
+                doc.Buildings.Add(new BuildingEntry
+                {
+                    InstanceId = $"imp-b-{ts}-{i}",
+                    BuildingId = b.BuildingId,
+                    Count = b.Count,
+                    UptimePercent = detail != null && detail.AutoDutyActive ? Math.Round(detail.EffectiveDutyPct, 1) : b.UptimePercent,
+                    SupportEnabled = b.SupportEnabled,
+                    SupportStacks = b.SupportStacks
+                });
+                bAdded++;
+            }
+
+            for (int i = 0; i < mod.Critters.Count; i++)
+            {
+                var c = mod.Critters[i];
+                doc.Ranches.Add(new RanchEntry
+                {
+                    InstanceId = $"imp-r-{ts}-{i}",
+                    CritterId = c.CritterId,
+                    DietId = c.DietId,
+                    Count = c.Count,
+                    TameHappy = c.TameHappy,
+                    AquaticGroomed = c.AquaticGroomed,
+                    PlantMode = "domestic",
+                    EggMode = c.EggMode ?? "hatch_meat",
+                    IncubationBoost = c.IncubationBoost,
+                    SeaquineMilkMode = c.SeaquineMilkMode,
+                    HappinessBonus = c.HappinessBonus,
+                    ProcessingOptions = c.ProcessingOptions != null ? new Dictionary<string, string>(c.ProcessingOptions) : null
+                });
+                rAdded++;
+            }
+
+            for (int i = 0; i < mod.Plants.Count; i++)
+            {
+                var p = mod.Plants[i];
+                doc.Plants.Add(new PlantEntry
+                {
+                    InstanceId = $"imp-p-{ts}-{i}",
+                    PlantId = p.PlantId,
+                    Count = p.Count,
+                    Wild = p.Wild,
+                    FlowerPot = p.FlowerPot,
+                    CritterBoost = p.CritterBoost,
+                    FarmerTouch = p.FarmerTouch
+                });
+                pAdded++;
+            }
+
+            foreach (var g in mod.Geysers.Where(x => WorkbenchCalculator.IsGeyserVisibleForSave(x, currentSaveId)))
+            {
+                doc.Geysers.Add(new GeyserInstance
+                {
+                    InstanceId = $"imp-g-{ts}-{gAdded}",
+                    GeyserId = g.GeyserId,
+                    CustomLabel = g.CustomLabel,
+                    Count = g.Count,
+                    EruptionRateGs = g.EruptionRateGs,
+                    EruptionDurationSec = g.EruptionDurationSec,
+                    EruptionPeriodSec = g.EruptionPeriodSec,
+                    ActiveCycles = g.ActiveCycles,
+                    TotalPeriodCycles = g.TotalPeriodCycles,
+                    GeotunerCount = g.GeotunerCount,
+                    FissureStageMode = g.FissureStageMode,
+                    DrillOutputKgPerCycle = g.DrillOutputKgPerCycle,
+                    DrillInputKgPerCycle = g.DrillInputKgPerCycle,
+                    SourceSaveId = g.SourceSaveId
+                });
+                gAdded++;
+            }
+
+            if (rAdded > 0 || pAdded > 0) doc.IncludeRanchesInLoop = true;
+            if (gAdded > 0) doc.IncludeGeysersInLoop = true;
+
+            store.Save();
+            SetStatus($"已将模块「{mod.Name}」推入全殖民地闭环（建筑+{bAdded}、牧场+{rAdded}、作物+{pAdded}、泉+{gAdded}）。");
+        }
+
+        private void RenderWorkbenchAnalysisPanel(CatalogRepository catalog, UserCustomModule mod, WorkbenchAnalysis analysis, List<string> dlcs, string timeUnit)
+        {
+            var store = ModEntry.Store;
             string netPowerColor = analysis.NetPowerW >= 0 ? "#4ADE80" : "#F87171";
             string netPowerSign = analysis.NetPowerW >= 0 ? "+" : "";
             string heatColor = analysis.NetHeatKdtu > 0 ? "#FB923C" : "#38BDF8";
 
-            AddInfoCard(_rightContainer, "核心能源与热力指标", new[]
+            // Food conversion inside module
+            double modFoodKcal = analysis.CritterSummary.MeatKgPerCycle * 2000.0
+                + analysis.CritterSummary.PacuFilletKgPerCycle * 1600.0
+                + analysis.CritterSummary.RawEggKgPerCycle * 2800.0
+                + analysis.CritterSummary.ToughMeatKgPerCycle * 1600.0;
+            foreach (var row in analysis.NetOutputs)
+                if (catalog.AllMaterials.TryGetValue(row.MaterialId, out var mat) && mat.UnitType == "kcal")
+                    modFoodKcal += row.Net;
+
+            // High-visibility 2x2 KPI Hero Grid
+            PlannerUiKit.AddKpiRow(_rightContainer, "WbKpiRow1", new[]
             {
-                $"净电力：<color={netPowerColor}><b>{netPowerSign}{analysis.NetPowerW:0.#} W</b></color>  (发电 {analysis.PowerProducedW:0.#} W / 耗电 {analysis.PowerConsumedW:0.#} W)",
-                $"峰值负载：耗电峰值 {analysis.PowerConsumedPeakW:0.#} W · 推荐电线：<b><color=#FACC15>{analysis.WireTier.Label}</color></b>",
-                $"净产热：<color={heatColor}><b>{(analysis.NetHeatKdtu >= 0 ? "+" : "")}{analysis.NetHeatKdtu:0.##} kDTU/s</b></color>" +
-                    (analysis.PotentialTurbineW > 1 ? $"  (潜在汽轮机回收 ~{analysis.PotentialTurbineW:0} W)" : ""),
-                analysis.CritterSummary.TotalCritters > 0
-                    ? $"养殖空间：{analysis.CritterSummary.TotalCritters:0.#} 只 · 需 {analysis.CritterSummary.TotalTilesNeeded:0} 格（约 {analysis.CritterSummary.TotalStables96} 间 96 格畜舍）"
-                    : null
+                new KpiTileData
+                {
+                    Label = "模块净电力",
+                    Value = $"{netPowerSign}{analysis.NetPowerW:0.#} W",
+                    ValueColor = netPowerColor,
+                    Subtext = $"发电 {analysis.PowerProducedW:0.#}W / 均耗 {analysis.PowerConsumedW:0.#}W (谷{analysis.PowerConsumedMinW:0.#}/峰{analysis.PowerConsumedPeakW:0.#})",
+                    BgOverride = analysis.NetPowerW < -1 ? PlannerUiKit.BgAlertCard : PlannerUiKit.BgKpiTile
+                },
+                new KpiTileData
+                {
+                    Label = "推荐电线与热力",
+                    Value = analysis.WireTier.Label,
+                    ValueColor = "#FACC15",
+                    Subtext = $"净热 <color={heatColor}>{(analysis.NetHeatKdtu >= 0 ? "+" : "")}{analysis.NetHeatKdtu:0.##} kDTU/s</color>" +
+                              (analysis.PotentialTurbineW > 1 ? $" · 汽轮~{analysis.PotentialTurbineW:0}W" : "") +
+                              (analysis.WireTier.NeedTransformerHint ? " · 建议变压器" : "")
+                }
             });
 
-            // Net Inputs
-            var inLines = analysis.NetInputs.Count == 0
-                ? new[] { "<color=#94A3B8>无外部输入需求（全自给闭环）</color>" }
-                : analysis.NetInputs.Select(r =>
-                    $"<color=#F87171>▼</color> {catalog.GetMaterialName(r.MaterialId)}：<b><color=#FCA5A5>{RateFormatter.FormatRate(catalog, r.Net, r.MaterialId, timeUnit, true)}</color></b>").ToArray();
-            AddInfoCard(_rightContainer, $"净输入 / 需外部供给 ({analysis.NetInputs.Count})", inLines);
+            var kpiRow2 = new List<KpiTileData>();
+            if (modFoodKcal > 10 || analysis.CritterSummary.TotalCritters > 0)
+            {
+                kpiRow2.Add(new KpiTileData
+                {
+                    Label = "食物产能与养殖空间",
+                    Value = modFoodKcal > 10
+                        ? $"{Math.Round(modFoodKcal):N0} kcal/c (养 {modFoodKcal / 1000.0:0.0} 人)"
+                        : $"{analysis.CritterSummary.TotalCritters:0.#} 只小动物",
+                    ValueColor = "#4ADE80",
+                    Subtext = analysis.CritterSummary.TotalCritters > 0
+                        ? $"养殖 {analysis.CritterSummary.TotalCritters:0.#} 只 · 需 {analysis.CritterSummary.TotalTilesNeeded:0} 格（约 {analysis.CritterSummary.TotalStables96} 间 96 格畜舍）"
+                        : "模块农作物/食品直出热值",
+                    BgOverride = PlannerUiKit.BgSuccessCard
+                });
+            }
+            kpiRow2.Add(new KpiTileData
+            {
+                Label = "物质闭环与物流状态",
+                Value = analysis.NetInputs.Count == 0
+                    ? $"全自给闭环 · 净产出 {analysis.NetOutputs.Count} 项"
+                    : $"需外部供给 {analysis.NetInputs.Count} 项 · 净产 {analysis.NetOutputs.Count} 项",
+                ValueColor = analysis.NetInputs.Count == 0 ? "#4ADE80" : "#FCA5A5",
+                Subtext = analysis.MissingExtraAvgW > 1
+                    ? $"<color=#FB923C>缺失物流预估：均 +{analysis.MissingExtraAvgW:0}W / 峰 +{analysis.MissingExtraPeakW:0}W</color>"
+                    : (analysis.InternalFlows.Count > 0 ? $"内部闭环互供 {analysis.InternalFlows.Count} 种物质" : "物流运力正常 / 无额外缺口"),
+                BgOverride = analysis.MissingExtraAvgW > 1 ? PlannerUiKit.BgWarnCard : PlannerUiKit.BgKpiTile
+            });
+            PlannerUiKit.AddKpiRow(_rightContainer, "WbKpiRow2", kpiRow2);
+
+            // Food Processing Chain Panel (parity with FoodProcessingPanel.tsx)
+            var wbAvailMats = analysis.AllRows.Where(r => r.Produced > 0).ToDictionary(r => r.MaterialId, r => r.Produced);
+            AddFoodProcessingCard(
+                _rightContainer, catalog, dlcs, wbAvailMats,
+                _wbFoodRecipeId,
+                (plantId, count, wild) =>
+                {
+                    if (!catalog.Plants.TryGetValue(plantId, out var pSpec)) return;
+                    var ex = mod.Plants.FirstOrDefault(p => p.PlantId == plantId && p.Wild == wild);
+                    if (ex != null) ex.Count += count;
+                    else mod.Plants.Add(new ModulePlantItem { Uid = $"up-food-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", PlantId = plantId, Count = count, Wild = wild });
+                    store.Save();
+                    SetStatus($"已为料理配料补种「{pSpec.Name}」×{count} 株。");
+                    RefreshAll();
+                });
+
+            // Net Inputs with inline "+自动补齐" button (highlighted tint when deficits exist)
+            var inCard = PlannerUiKit.CreateCard("NetInputsCard", analysis.NetInputs.Count > 0 ? PlannerUiKit.BgAlertCard : PlannerUiKit.BgSuccessCard);
+            inCard.AddChild(PlannerUiKit.MakeLeftLabel("Title",
+                analysis.NetInputs.Count > 0
+                    ? $"<b><color=#FCA5A5>净输入 / 需外部供给 ({analysis.NetInputs.Count})</color></b>"
+                    : "<b><color=#4ADE80>净输入 / 需外部供给 (0 · 全自给)</color></b>"));
+            if (analysis.NetInputs.Count == 0)
+            {
+                inCard.AddChild(PlannerUiKit.MakeLeftLabel("None", "<color=#CBD5E1>无外部输入需求（全自给闭环）</color>"));
+            }
+            else
+            {
+                foreach (var row in analysis.NetInputs)
+                {
+                    var capRow = row;
+                    var line = CreateHRow($"In_{capRow.MaterialId}");
+                    line.AddChild(new PLabel("Lbl")
+                    {
+                        Text = $"<color=#F87171>▼</color> {catalog.GetMaterialName(capRow.MaterialId)}：<b><color=#FCA5A5>{RateFormatter.FormatRate(catalog, capRow.Net, capRow.MaterialId, timeUnit, true)}</color></b>",
+                        TextAlignment = TextAnchor.MiddleLeft,
+                        TextStyle = PUITuning.Fonts.TextLightStyle,
+                        FlexSize = Vector2.right
+                    });
+                    line.AddChild(MakeTinyBtn("AutoFill", "+自动补齐", () =>
+                    {
+                        double deficit = Math.Abs(capRow.Net);
+                        var res = ReverseBalancer.Solve(catalog, capRow.MaterialId, deficit, dlcs, maxDepth: 1, roundUp: true);
+                        if (res.AggregatedUnits.Count == 0)
+                        {
+                            SetStatus($"「{catalog.GetMaterialName(capRow.MaterialId)}」没有可用的建筑/动植物产出配方，需由外部或间歇泉供给。");
+                            return;
+                        }
+                        int added = ReverseBalancer.ApplyToModule(catalog, mod, res, dlcs);
+                        store.Save();
+                        var u = res.AggregatedUnits[0];
+                        SetStatus($"已按赤字自动配齐：{u.Candidate.Label} ×{u.AppliedUnits:0.#}{u.Candidate.UnitLabel}（共添加 {added} 项）。");
+                        RefreshAll();
+                    }));
+                    inCard.AddChild(line);
+                }
+            }
+            inCard.AddTo(_rightContainer);
 
             // Net Outputs
             var outLines = analysis.NetOutputs.Count == 0
                 ? new[] { "<color=#94A3B8>无净对外产出</color>" }
                 : analysis.NetOutputs.Select(r =>
                     $"<color=#4ADE80>▲</color> {catalog.GetMaterialName(r.MaterialId)}：<b><color=#86EFAC>{RateFormatter.FormatRate(catalog, r.Net, r.MaterialId, timeUnit, true)}</color></b>").ToArray();
-            AddInfoCard(_rightContainer, $"净产出 / 对外输出 ({analysis.NetOutputs.Count})", outLines);
+            AddInfoCard(_rightContainer, $"净产出 / 对外输出 ({analysis.NetOutputs.Count})", outLines,
+                analysis.NetOutputs.Count > 0 ? PlannerUiKit.BgSuccessCard : (Color?)null, "#86EFAC");
 
             // Internal Flows
             if (analysis.InternalFlows.Count > 0)
             {
                 var intLines = analysis.InternalFlows.Select(r =>
-                    $"<color=#38BDF8>↻</color> {catalog.GetMaterialName(r.MaterialId)}：内部转化 {RateFormatter.FormatRate(catalog, r.InternalUsed, r.MaterialId, timeUnit)}").ToArray();
-                AddInfoCard(_rightContainer, $"内部闭环流 ({analysis.InternalFlows.Count})", intLines);
+                    $"<color=#38BDF8>[闭环]</color> {catalog.GetMaterialName(r.MaterialId)}：内部转化 {RateFormatter.FormatRate(catalog, r.InternalUsed, r.MaterialId, timeUnit)}").ToArray();
+                AddInfoCard(_rightContainer, $"内部闭环流 ({analysis.InternalFlows.Count})", intLines, null, "#38BDF8");
             }
 
-            // Logistics Diagnostics
+            // Logistics Diagnostics with "+补齐缺失物流"
             var activeChannels = analysis.LogisticsChannels.Where(c => c.Status != "not_needed").ToList();
             if (activeChannels.Count > 0)
             {
-                var logLines = activeChannels.Select(c =>
+                var logCard = CreateCard("LogisticsCard");
+                var logHdr = CreateHRow("LogHdr");
+                logHdr.AddChild(new PLabel("Title")
+                {
+                    Text = "<b><color=#E2E8F0>物流与运载诊断</color></b>",
+                    TextAlignment = TextAnchor.MiddleLeft,
+                    TextStyle = PUITuning.Fonts.TextLightStyle,
+                    FlexSize = Vector2.right
+                });
+                var missingChannels = activeChannels.Where(c => c.MissingCount > 0).ToList();
+                if (missingChannels.Count > 0)
+                {
+                    logHdr.AddChild(MakeTinyBtn("FixLogBtn", "+补齐缺失物流", () =>
+                    {
+                        var bldMap = catalog.GetActiveBuildingMap(dlcs);
+                        long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                        int idx = 0;
+                        foreach (var ch in missingChannels)
+                        {
+                            var existing = mod.Buildings.FirstOrDefault(b => b.BuildingId == ch.RecommendedBuildingId);
+                            if (existing != null)
+                            {
+                                existing.Count += ch.MissingCount;
+                                existing.AutoDutyFromFlow = true;
+                            }
+                            else if (bldMap.ContainsKey(ch.RecommendedBuildingId))
+                            {
+                                mod.Buildings.Add(new BuildingEntry
+                                {
+                                    InstanceId = $"ub-log-{ts}-{idx++}",
+                                    BuildingId = ch.RecommendedBuildingId,
+                                    Count = ch.MissingCount,
+                                    UptimePercent = 100,
+                                    AutoDutyFromFlow = true
+                                });
+                            }
+                        }
+                        store.Save();
+                        SetStatus($"已自动补齐 {missingChannels.Count} 类缺失物流设备（并开启自动占空比）。");
+                        RefreshAll();
+                    }));
+                }
+                logCard.AddChild(logHdr);
+
+                foreach (var c in activeChannels)
                 {
                     string statusTag = c.Status == "ok"
                         ? "<color=#4ADE80>[充足]</color>"
                         : c.Status == "missing"
                             ? $"<color=#FACC15>[缺 {c.MissingCount} 台]</color>"
                             : $"<color=#F87171>[运力不足 +{c.MissingCount}]</color>";
-                    return $"{statusTag} {c.Label}：已配 {c.InstalledCount:0} / 建议 {c.RecommendedCount} 台 (均值 {c.AvgPowerW:0}W)";
-                }).ToArray();
-                AddInfoCard(_rightContainer, "物流与运载诊断", logLines);
+                    logCard.AddChild(new PLabel($"Log_{c.Id}")
+                    {
+                        Text = $"{statusTag} {c.Label}：已配 {c.InstalledCount:0} / 建议 {c.RecommendedCount} 台 (均值 {c.AvgPowerW:0}W)",
+                        TextAlignment = TextAnchor.MiddleLeft,
+                        TextStyle = PUITuning.Fonts.TextLightStyle,
+                        FlexSize = Vector2.right
+                    });
+                }
+                logCard.AddTo(_rightContainer);
             }
 
-            // BOM
-            if (analysis.Bom.Count > 0)
+            // BOM Card with pipe/wire factor & Clear ExtraBom
+            if (analysis.Bom.Count > 0 || (mod.ExtraBom != null && mod.ExtraBom.Count > 0))
             {
-                var bomLines = analysis.Bom.Take(12).Select(b =>
-                    $"• {catalog.GetMaterialName(b.MaterialId)}：<b>{RateFormatter.FormatMassShort(b.AmountKg)}</b>").ToArray();
-                AddInfoCard(_rightContainer, $"建造材料清单 BOM ({analysis.Bom.Count} 种)", bomLines);
+                var bomCard = CreateCard("BomCard");
+                var bomHdr = CreateHRow("BomHdr");
+                bomHdr.AddChild(new PLabel("Title")
+                {
+                    Text = $"<b><color=#E2E8F0>建造材料 BOM ({analysis.Bom.Count}种)</color></b>",
+                    TextAlignment = TextAnchor.MiddleLeft,
+                    TextStyle = PUITuning.Fonts.TextLightStyle,
+                    FlexSize = Vector2.right
+                });
+                bomHdr.AddChild(MakeTinyBtn("PipeFactor", $"管线×{_pipeWireFactor:0.##} ▼", () =>
+                {
+                    var choices = new List<SelectChoice>
+                    {
+                        new SelectChoice { Value = "1.0", Label = "×1.0 (标准无冗余)", Description = "按模板基础管线/电线用量计算" },
+                        new SelectChoice { Value = "1.15", Label = "×1.15 (+15% 冗余)", Description = "适合紧凑布局预留少量走线余量" },
+                        new SelectChoice { Value = "1.3", Label = "×1.30 (+30% 冗余)", Description = "适合中等跨度管网与自动化走线" },
+                        new SelectChoice { Value = "1.5", Label = "×1.50 (+50% 冗余)", Description = "适合大型跨区模块与高冗长管路" }
+                    };
+                    OptionSelectDialog.Show(gameObject, "选择附加管线/电线冗余系数", choices, _pipeWireFactor.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), ch =>
+                    {
+                        if (double.TryParse(ch.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double f))
+                        {
+                            _pipeWireFactor = f;
+                            RefreshAll();
+                        }
+                    });
+                }));
+                if (mod.ExtraBom != null && mod.ExtraBom.Count > 0)
+                {
+                    bomHdr.AddChild(MakeTinyBtn("ClrExtraBom", $"清附加({mod.ExtraBom.Count})", () =>
+                    {
+                        mod.ExtraBom.Clear();
+                        store.Save();
+                        SetStatus("已清空该模块继承的模板附加建材 (ExtraBom)。");
+                        RefreshAll();
+                    }, true));
+                }
+                bomCard.AddChild(bomHdr);
+
+                const int maxBomVisible = 14;
+                foreach (var b in analysis.Bom.Take(maxBomVisible))
+                {
+                    bomCard.AddChild(new PLabel($"Bom_{b.MaterialId}")
+                    {
+                        Text = $"• {catalog.GetMaterialName(b.MaterialId)}：<b>{RateFormatter.FormatMassShort(b.AmountKg)}</b>",
+                        TextAlignment = TextAnchor.MiddleLeft,
+                        TextStyle = PUITuning.Fonts.TextLightStyle,
+                        FlexSize = Vector2.right
+                    });
+                }
+                if (analysis.Bom.Count > maxBomVisible)
+                {
+                    bomCard.AddChild(new PLabel("BomMore")
+                    {
+                        Text = $"<color=#94A3B8>… 其余 {analysis.Bom.Count - maxBomVisible} 种材料已省略</color>",
+                        TextAlignment = TextAnchor.MiddleLeft,
+                        TextStyle = PUITuning.Fonts.TextLightStyle,
+                        FlexSize = Vector2.right
+                    });
+                }
+                bomCard.AddTo(_rightContainer);
             }
         }
+
+        // ==================== SHARED ANTI-CLIPPING CARDS ====================
+        private void AddCritterCard(GameObject container, CatalogRepository catalog, UserCustomModule mod, ModuleCritterItem cap, List<string> dlcs, System.Action onRemove)
+        {
+            var store = ModEntry.Store;
+            catalog.Critters.TryGetValue(cap.CritterId, out var spec);
+            var diet = spec?.Diets.FirstOrDefault(d => d.Id == cap.DietId) ?? spec?.Diets.FirstOrDefault();
+            var lifecycle = WorkbenchCalculator.GetCritterLifecycle(catalog, cap.CritterId);
+            bool canLayEggs = spec != null && spec.EggsPerCycleHappy > 0;
+
+            var card = CreateCard($"Crt_{cap.Uid}");
+
+            // Row 1: Clean CN name + habitat tag + exact count button + delete
+            var r1 = CreateHRow("R1");
+            string cleanCrtName = PlannerUiKit.CleanCnName(spec?.Name ?? cap.CritterId, 12);
+            string crtTag = spec != null ? $" <color=#94A3B8>[{(spec.IsAquatic ? "水生" : "陆生")}·{spec.TilesPerCritter}格]</color>" : "";
+            r1.AddChild(new PLabel("Nm")
+            {
+                Text = $"<b>{cleanCrtName}</b>{crtTag}",
+                ToolTip = $"{spec?.Name ?? cap.CritterId}\n食谱：{diet?.Label ?? "-"}",
+                TextAlignment = TextAnchor.MiddleLeft,
+                TextStyle = PUITuning.Fonts.TextLightStyle,
+                FlexSize = Vector2.right
+            });
+            r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
+            r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}只", () =>
+            {
+                NumberInputDialog.Show(gameObject, "设置小动物数量", $"{spec?.Name ?? cap.CritterId} 数量：", cap.Count, 1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); });
+            }));
+            r1.AddChild(MakeTinyBtn("Plus", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
+            r1.AddChild(MakeTinyBtn("Del", "删", onRemove, true));
+            card.AddChild(r1);
+
+            if (diet != null)
+                card.AddChild(PlannerUiKit.MakeLeftLabel("DietSub", $"<color=#94A3B8>食谱：{diet.Label}</color>", diet.Label));
+
+            // Row 2: State + Diet + Grooming + Happiness + EggMode (Dropdown Selectors)
+            var r2 = CreateHRow("R2");
+            r2.AddChild(new PLabel("CrtR2Lbl") { Text = "<color=#94A3B8>养殖:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+            if (spec != null && spec.Diets.Count > 1)
+            {
+                r2.AddChild(MakeTinyBtn("DietBtn", "食谱 ▼", () =>
+                {
+                    var choices = spec.Diets.Select(d => new SelectChoice
+                    {
+                        Value = d.Id,
+                        Label = ShortLabel(d.Label, 28),
+                        Description = d.Label
+                    }).ToList();
+                    OptionSelectDialog.Show(gameObject, $"选择「{spec.Name}」食谱", choices, cap.DietId, ch =>
+                    {
+                        cap.DietId = ch.Value;
+                        store.Save();
+                        RefreshAll();
+                    });
+                }));
+            }
+            r2.AddChild(MakeTinyBtn("TameBtn", cap.TameHappy ? "状态:驯化" : "状态:野生", () => { cap.TameHappy = !cap.TameHappy; store.Save(); RefreshAll(); }));
+            if (spec != null && spec.IsAquatic && cap.TameHappy)
+            {
+                r2.AddChild(MakeTinyBtn("AqBtn", cap.AquaticGroomed ? "水生照料" : "未照料", () => { cap.AquaticGroomed = !cap.AquaticGroomed; store.Save(); RefreshAll(); }));
+            }
+            if (cap.TameHappy && (spec == null || !spec.IsAquatic || cap.AquaticGroomed))
+            {
+                int curBonus = (int)Math.Round(Math.Max(0, Math.Min(8, cap.HappinessBonus ?? 0)));
+                r2.AddChild(MakeTinyBtn("HappyBtn", $"幸福+{curBonus} ▼", () =>
+                {
+                    var choices = new List<SelectChoice>
+                    {
+                        new SelectChoice { Value = "0", Label = "幸福 +0 (基础驯化 +4)", Description = "标准梳毛/水生照料，无额外加成" },
+                        new SelectChoice { Value = "1", Label = "幸福 +1 (总计 +5)", Description = "轻度舒适增益" },
+                        new SelectChoice { Value = "2", Label = "幸福 +2 (总计 +6)", Description = "中度环境增益" },
+                        new SelectChoice { Value = "3", Label = "幸福 +3 (总计 +7)", Description = "墨汁喷泉等加成" },
+                        new SelectChoice { Value = "5", Label = "幸福 +5 (总计 +9)", Description = "咸乳喷泉 (+5) 高效产蛋" },
+                        new SelectChoice { Value = "6", Label = "幸福 +6 (总计 +10)", Description = "多源叠加接近上限" },
+                        new SelectChoice { Value = "8", Label = "幸福 +8 (总计 +12 满加成)", Description = "极限幸福度产蛋倍率" }
+                    };
+                    OptionSelectDialog.Show(gameObject, "选择额外幸福度加成", choices, curBonus.ToString(), ch =>
+                    {
+                        cap.HappinessBonus = int.Parse(ch.Value);
+                        store.Save();
+                        RefreshAll();
+                    });
+                }));
+            }
+            if (canLayEggs)
+            {
+                string curEggMode = string.IsNullOrEmpty(cap.EggMode) || cap.EggMode == "hatch_meat"
+                    ? (lifecycle.CanDrown ? "hatch_drown" : "hatch_starve")
+                    : (cap.EggMode == "crack_egg" ? "crack_grill_omelette" : cap.EggMode);
+                r2.AddChild(MakeTinyBtn("EggBtn", $"{EggModeLabel(curEggMode)} ▼", () =>
+                {
+                    var choices = new List<SelectChoice>();
+                    if (lifecycle.CanDrown)
+                        choices.Add(new SelectChoice { Value = "hatch_drown", Label = "孵肉 (水淹室)", Description = "多余蛋孵化后水淹获取全额生肉 + 蛋壳" });
+                    choices.Add(new SelectChoice { Value = "hatch_starve", Label = "孵肉 (饿死房)", Description = "多余蛋孵化后自然饿死取肉（水生/两栖动物适用）" });
+                    choices.Add(new SelectChoice { Value = "bin_heat_omelette", Label = "存储箱加热煎蛋", Description = "蛋直接受热变煎蛋，省去烤炉人工" });
+                    choices.Add(new SelectChoice { Value = "crack_grill_omelette", Label = "敲蛋器 + 烤炉煎蛋", Description = "敲取蛋液 + 蛋壳后烹饪煎蛋" });
+                    OptionSelectDialog.Show(gameObject, "选择多余蛋处理方式", choices, curEggMode, ch =>
+                    {
+                        cap.EggMode = ch.Value;
+                        store.Save();
+                        RefreshAll();
+                    });
+                }));
+            }
+            card.AddChild(r2);
+
+            // Row 3: Incubation boost + Seaquine milk + byproduct processors (Dropdown Selectors)
+            var r3 = CreateHRow("R3");
+            r3.AddChild(new PLabel("CrtR3Lbl") { Text = "<color=#94A3B8>产出:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+            bool hasR3 = false;
+            if (canLayEggs)
+            {
+                hasR3 = true;
+                string curInc = string.IsNullOrEmpty(cap.IncubationBoost) ? "natural" : cap.IncubationBoost;
+                r3.AddChild(MakeTinyBtn("IncBtn", $"{IncubationLabel(curInc)} ▼", () =>
+                {
+                    var choices = new List<SelectChoice>
+                    {
+                        new SelectChoice { Value = "natural", Label = "自然孵化 (100%)", Description = "无额外建筑/小动物加速" },
+                        new SelectChoice { Value = "cuddle_pip", Label = "毛绒树鼠拥抱 (+100%)", Description = "孵化速度翻倍，免人工" },
+                        new SelectChoice { Value = "incubator_lullaby", Label = "孵化器摇篮曲 (+400%)", Description = "复制人唱摇篮曲，5 倍孵化速度" }
+                    };
+                    OptionSelectDialog.Show(gameObject, "选择孵化加速方式", choices, curInc, ch =>
+                    {
+                        cap.IncubationBoost = ch.Value;
+                        store.Save();
+                        RefreshAll();
+                    });
+                }));
+            }
+            if (spec != null && spec.Id == "seaquine")
+            {
+                hasR3 = true;
+                string milkMode = string.IsNullOrEmpty(cap.SeaquineMilkMode) ? "sustain_milk" : cap.SeaquineMilkMode;
+                r3.AddChild(MakeTinyBtn("MilkBtn", $"{SeaquineMilkLabel(milkMode)} ▼", () =>
+                {
+                    var choices = new List<SelectChoice>
+                    {
+                        new SelectChoice { Value = "sustain_milk", Label = "续种挤奶 (推荐)", Description = "保留续种所需产蛋，其余全部挤取卵浆" },
+                        new SelectChoice { Value = "full_milk", Label = "全挤奶 (零产蛋)", Description = "100% 转化为卵浆，需外部补充种群" },
+                        new SelectChoice { Value = "none", Label = "仅产蛋 (不挤奶)", Description = "全部正常产蛋用于扩繁或取肉" }
+                    };
+                    OptionSelectDialog.Show(gameObject, "选择海马挤奶策略", choices, milkMode, ch =>
+                    {
+                        cap.SeaquineMilkMode = ch.Value;
+                        store.Save();
+                        RefreshAll();
+                    });
+                }));
+            }
+
+            var byproductMatIds = new List<string>();
+            if (diet?.Outputs != null)
+                foreach (var o in diet.Outputs) if (!byproductMatIds.Contains(o.MaterialId)) byproductMatIds.Add(o.MaterialId);
+            if (spec?.ShearingOutputs != null)
+                foreach (var sh in spec.ShearingOutputs) if (!byproductMatIds.Contains(sh.MaterialId)) byproductMatIds.Add(sh.MaterialId);
+            if (spec != null && spec.EggShellKgPerEgg > 0 && !byproductMatIds.Contains("egg_shell"))
+                byproductMatIds.Add("egg_shell");
+
+            foreach (var matId in byproductMatIds)
+            {
+                var procs = catalog.ByproductProcessors.Values.Where(p => p.InputMaterialId == matId).ToList();
+                if (procs.Count == 0) continue;
+                hasR3 = true;
+                string capMatId = matId;
+                string chosenId = null;
+                if (cap.ProcessingOptions != null) cap.ProcessingOptions.TryGetValue(capMatId, out chosenId);
+                var activeProc = !string.IsNullOrEmpty(chosenId) && chosenId != "raw"
+                    ? procs.FirstOrDefault(p => p.Id == chosenId)
+                    : null;
+                string matFull = catalog.GetMaterialName(capMatId);
+                string matName = ShortLabel(matFull, 4);
+                string procLabel = activeProc != null ? $"{matName}→{ShortLabel(activeProc.Label, 6)} ▼" : $"{matName}:原样 ▼";
+                r3.AddChild(MakeTinyBtn($"Proc_{capMatId}", procLabel, () =>
+                {
+                    var choices = new List<SelectChoice>
+                    {
+                        new SelectChoice { Value = "raw", Label = $"保持原样 ({matFull})", Description = "不进行下游深加工" }
+                    };
+                    foreach (var pr in procs)
+                    {
+                        string outDesc = string.Join(" + ", pr.OutputsPerKg.Select(o => $"{catalog.GetMaterialName(o.MaterialId)} ×{o.Ratio:0.##}"));
+                        choices.Add(new SelectChoice
+                        {
+                            Value = pr.Id,
+                            Label = pr.Label,
+                            Description = $"设备: {pr.Station} · 每 kg → {outDesc}"
+                        });
+                    }
+                    OptionSelectDialog.Show(gameObject, $"选择「{matFull}」副产物加工链", choices, activeProc?.Id ?? "raw", ch =>
+                    {
+                        if (cap.ProcessingOptions == null) cap.ProcessingOptions = new Dictionary<string, string>();
+                        if (ch.Value == "raw") cap.ProcessingOptions.Remove(capMatId);
+                        else cap.ProcessingOptions[capMatId] = ch.Value;
+                        store.Save();
+                        RefreshAll();
+                    });
+                }));
+            }
+            if (canLayEggs && spec != null)
+            {
+                hasR3 = true;
+                r3.AddChild(MakeTinyBtn("StartupBtn", "启动时间线", () =>
+                {
+                    ShowCritterStartupModal(catalog, spec, cap.Count, cap.TameHappy, cap.AquaticGroomed, cap.EggMode, cap.IncubationBoost, cap.SeaquineMilkMode, cap.HappinessBonus ?? 0);
+                }));
+            }
+            if (hasR3) card.AddChild(r3);
+
+            // Row 4: Smart Auto-Add Matching Plant (exact parity with web upsertMatchingPlantInModule!)
+            if (mod != null && spec != null && diet != null)
+            {
+                PlantSpec matchedPlant = null;
+                double domPlants = 0, wildPlants = 0;
+
+                if (diet.LivePlant != null)
+                {
+                    matchedPlant = catalog.Plants.Values.FirstOrDefault(p =>
+                        p.Name.IndexOf(diet.LivePlant.PlantName ?? "___", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        p.EnName.IndexOf(diet.LivePlant.EnPlantName ?? "___", StringComparison.OrdinalIgnoreCase) >= 0);
+                    double meta = spec.IsAquatic ? (cap.TameHappy && cap.AquaticGroomed ? 1.0 : cap.TameHappy ? 0.65 : 0.25) : (cap.TameHappy ? 1.0 : 0.25);
+                    domPlants = Math.Ceiling(diet.LivePlant.DomesticPerCritter * cap.Count * meta - 1e-6);
+                    wildPlants = Math.Ceiling(diet.LivePlant.WildPerCritter * cap.Count * meta - 1e-6);
+                }
+                else if (diet.Input != null && diet.Input.AmountPerCycle > 0)
+                {
+                    double meta = spec.IsAquatic ? (cap.TameHappy && cap.AquaticGroomed ? 1.0 : cap.TameHappy ? 0.65 : 0.25) : (cap.TameHappy ? 1.0 : 0.25);
+                    double needPerCycle = diet.Input.AmountPerCycle * cap.Count * meta;
+                    var pltCandidate = catalog.GetActivePlants(dlcs).FirstOrDefault(p =>
+                        p.Outputs != null && p.Outputs.Any(o => o.MaterialId == diet.Input.MaterialId && o.AmountPerCycle > 0));
+                    if (pltCandidate != null)
+                    {
+                        matchedPlant = pltCandidate;
+                        double perPlant = pltCandidate.Outputs.First(o => o.MaterialId == diet.Input.MaterialId).AmountPerCycle;
+                        if (pltCandidate.WildOnly)
+                        {
+                            domPlants = 0;
+                            wildPlants = Math.Ceiling(needPerCycle / perPlant - 1e-6);
+                        }
+                        else
+                        {
+                            domPlants = Math.Ceiling(needPerCycle / perPlant - 1e-6);
+                            wildPlants = Math.Ceiling(needPerCycle / (perPlant * 0.25) - 1e-6);
+                        }
+                    }
+                }
+
+                if (matchedPlant != null && (domPlants > 0 || wildPlants > 0))
+                {
+                    var r4 = CreateHRow("R4_MatchPlt");
+                    r4.AddChild(new PLabel("CrtR4Lbl") { Text = "<color=#94A3B8>配套:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                    string pShort = PlannerUiKit.CleanCnName(matchedPlant.Name, 6);
+                    if (domPlants > 0 && !matchedPlant.WildOnly)
+                    {
+                        r4.AddChild(MakeTinyBtn("AddDomPlt", $"+配培育{pShort}×{domPlants:0}", () =>
+                        {
+                            UpsertMatchingPlant(mod, matchedPlant, domPlants, wild: false);
+                            store.Save();
+                            SetStatus($"已为「{spec.Name}」自动配比培育「{matchedPlant.Name}」×{domPlants:0} 株。");
+                            RefreshAll();
+                        }));
+                    }
+                    if (wildPlants > 0)
+                    {
+                        r4.AddChild(MakeTinyBtn("AddWildPlt", $"+配野生{pShort}×{wildPlants:0}", () =>
+                        {
+                            UpsertMatchingPlant(mod, matchedPlant, wildPlants, wild: true);
+                            store.Save();
+                            SetStatus($"已为「{spec.Name}」自动配比野生「{matchedPlant.Name}」×{wildPlants:0} 株。");
+                            RefreshAll();
+                        }));
+                    }
+                    card.AddChild(r4);
+                }
+            }
+
+            card.AddTo(container);
+        }
+
+        private static void UpsertMatchingPlant(UserCustomModule mod, PlantSpec spec, double targetCount, bool wild)
+        {
+            double cnt = Math.Max(1, Math.Ceiling(targetCount));
+            bool effWild = spec.WildOnly || wild;
+            var existing = mod.Plants.FirstOrDefault(p => p.PlantId == spec.Id);
+            if (existing != null)
+            {
+                existing.Count = cnt;
+                existing.Wild = effWild;
+                if (effWild) { existing.FlowerPot = false; existing.FarmerTouch = false; }
+            }
+            else
+            {
+                mod.Plants.Add(new ModulePlantItem
+                {
+                    Uid = $"up-match-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
+                    PlantId = spec.Id,
+                    Count = cnt,
+                    Wild = effWild,
+                    FlowerPot = false,
+                    FarmerTouch = false
+                });
+            }
+        }
+
+        private void AddPlantCard(GameObject container, CatalogRepository catalog, ModulePlantItem cap, System.Action onRemove)
+        {
+            var store = ModEntry.Store;
+            catalog.Plants.TryGetValue(cap.PlantId, out var spec);
+            bool wildOnly = spec != null && spec.WildOnly;
+            bool canPot = spec != null && WorkbenchCalculator.CanPlantUseFlowerPot(catalog, spec);
+
+            if (wildOnly) { cap.Wild = true; cap.FlowerPot = false; cap.FarmerTouch = false; }
+            if (cap.Wild) { cap.FlowerPot = false; }
+            if (!canPot && (cap.FlowerPot ?? false)) { cap.FlowerPot = false; }
+
+            bool effWild = wildOnly || cap.Wild;
+            bool effPot = !effWild && canPot && (cap.FlowerPot ?? false);
+
+            var card = CreateCard($"Plt_{cap.Uid}");
+            var r1 = CreateHRow("R1");
+            r1.AddChild(new PLabel("Nm")
+            {
+                Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 14)}</b>",
+                ToolTip = spec?.Name ?? cap.PlantId,
+                TextAlignment = TextAnchor.MiddleLeft,
+                TextStyle = PUITuning.Fonts.TextLightStyle,
+                FlexSize = Vector2.right
+            });
+            r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
+            r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}株", () =>
+            {
+                NumberInputDialog.Show(gameObject, "设置植物株数", $"{spec?.Name ?? cap.PlantId} 株数：", cap.Count, 1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); });
+            }));
+            r1.AddChild(MakeTinyBtn("Plus", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
+            r1.AddChild(MakeTinyBtn("Del", "删", onRemove, true));
+            card.AddChild(r1);
+
+            var r2 = CreateHRow("R2");
+            r2.AddChild(new PLabel("PltR2Lbl") { Text = "<color=#94A3B8>培育:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+            if (wildOnly)
+            {
+                r2.AddChild(new PLabel("WildOnlyLbl")
+                {
+                    Text = "<color=#94A3B8>种植:仅野生</color>",
+                    TextStyle = PUITuning.Fonts.TextLightStyle
+                });
+            }
+            else
+            {
+                string curMode = effWild ? "wild" : (effPot ? "pot" : "domestic");
+                string modeTxt = effWild ? "种植:野生 ▼" : (effPot ? "种植:花盆 ▼" : "种植:培育 ▼");
+                r2.AddChild(MakeTinyBtn("ModeBtn", modeTxt, () =>
+                {
+                    var choices = new List<SelectChoice>
+                    {
+                        new SelectChoice { Value = "domestic", Label = "人工培育 (100% 速率)", Description = "正常施肥与灌溉，满速生长，可叠加微肥" }
+                    };
+                    if (canPot)
+                        choices.Add(new SelectChoice { Value = "pot", Label = "花盆白嫖 (100% 速率 · 免固肥)", Description = "纯固体施肥植物专用，免固体肥料且满速生长" });
+                    choices.Add(new SelectChoice { Value = "wild", Label = "野生种植 (25% 速率 · 零消耗)", Description = "树鼠自然砖种植，零肥零水" });
+
+                    OptionSelectDialog.Show(gameObject, $"选择「{spec?.Name ?? cap.PlantId}」培育方式", choices, curMode, ch =>
+                    {
+                        cap.Wild = ch.Value == "wild";
+                        cap.FlowerPot = ch.Value == "pot";
+                        if (cap.Wild) cap.FarmerTouch = false;
+                        store.Save();
+                        RefreshAll();
+                    });
+                }));
+            }
+
+            string curBoost = cap.CritterBoost ?? "";
+            r2.AddChild(MakeTinyBtn("BoostBtn", $"{PlantBoostLabel(curBoost)} ▼", () =>
+            {
+                var choices = new List<SelectChoice>
+                {
+                    new SelectChoice { Value = "", Label = "无小动物增益 (+0%)", Description = "基础生长速度" },
+                    new SelectChoice { Value = "sweetle", Label = "甜素虫照料 (+5%)", Description = "甜素虫轻度照料作物" },
+                    new SelectChoice { Value = "mimika", Label = "拟态虫照料 (+25%)", Description = "拟态虫授粉增益" },
+                    new SelectChoice { Value = "grubgrub", Label = "蚜虫磨蹭 (+50%)", Description = "蚜虫大幅加速生长" }
+                };
+                OptionSelectDialog.Show(gameObject, "选择植物小动物照料增益", choices, curBoost, ch =>
+                {
+                    cap.CritterBoost = string.IsNullOrEmpty(ch.Value) ? null : ch.Value;
+                    store.Save();
+                    RefreshAll();
+                });
+            }));
+
+            if (!effWild)
+            {
+                bool ft = cap.FarmerTouch ?? false;
+                r2.AddChild(MakeTinyBtn("FtBtn", ft ? "微肥:开" : "微肥:关", () =>
+                {
+                    cap.FarmerTouch = !ft;
+                    store.Save();
+                    RefreshAll();
+                }));
+            }
+
+            card.AddChild(r2);
+            card.AddTo(container);
+        }
+
+        private void AddGeyserCard(GameObject container, CatalogRepository catalog, GeyserInstance cap, System.Action onRemove)
+        {
+            var store = ModEntry.Store;
+            catalog.AllGeysers.TryGetValue(cap.GeyserId, out var spec);
+
+            var card = CreateCard($"Gey_{cap.InstanceId}");
+            var r1 = CreateHRow("R1");
+            string fullName = string.IsNullOrWhiteSpace(cap.CustomLabel) ? (spec?.Name ?? cap.GeyserId) : cap.CustomLabel;
+            r1.AddChild(new PLabel("Nm")
+            {
+                Text = $"<b>{ShortLabel(fullName, 20)}</b>",
+                ToolTip = fullName,
+                TextAlignment = TextAnchor.MiddleLeft,
+                TextStyle = PUITuning.Fonts.TextLightStyle,
+                FlexSize = Vector2.right
+            });
+            r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
+            r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}座", () =>
+            {
+                NumberInputDialog.Show(gameObject, "设置间歇泉数量", $"{fullName} 数量：", cap.Count, 1, 99, v => { cap.Count = v; store.Save(); RefreshAll(); });
+            }));
+            r1.AddChild(MakeTinyBtn("Plus", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
+            r1.AddChild(MakeTinyBtn("Del", "删", onRemove, true));
+            card.AddChild(r1);
+
+            var r2 = CreateHRow("R2");
+            r2.AddChild(new PLabel("GeyR2Lbl") { Text = "<color=#94A3B8>参数:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+            int tuners = cap.GeotunerCount ?? 0;
+            r2.AddChild(MakeTinyBtn("TunerBtn", $"调谐:{tuners}台 ▼", () =>
+            {
+                var choices = new List<SelectChoice>();
+                for (int t = 0; t <= 5; t++)
+                {
+                    choices.Add(new SelectChoice
+                    {
+                        Value = t.ToString(),
+                        Label = t == 0 ? "0 台 (关闭地热调谐)" : $"{t} 台地热调谐仪 (+{t * 20}% 产率)",
+                        Description = t == 0 ? "无额外耗电与耗材" : $"耗电 {t * 120} W，并按喷发占空消耗调谐耗材"
+                    });
+                }
+                OptionSelectDialog.Show(gameObject, "选择地热调谐仪数量 (0-5 台)", choices, tuners.ToString(), ch =>
+                {
+                    cap.GeotunerCount = int.Parse(ch.Value);
+                    store.Save();
+                    RefreshAll();
+                });
+            }));
+            if (spec?.TwoStageDrill != null)
+            {
+                string stageMode = string.IsNullOrEmpty(cap.FissureStageMode) ? "dual_cycle" : cap.FissureStageMode;
+                r2.AddChild(MakeTinyBtn("StageBtn", $"{FissureStageLabel(stageMode)} ▼", () =>
+                {
+                    var choices = new List<SelectChoice>
+                    {
+                        new SelectChoice { Value = "dual_cycle", Label = "双阶段循环", Description = "同时计入气体喷发与钻井开采产出" },
+                        new SelectChoice { Value = "gas_only", Label = "仅气体喷发", Description = "仅收集喷发气体，不启用钻井" },
+                        new SelectChoice { Value = "drill_sulfur_only", Label = "仅钻井采硫", Description = "专注钻井阶段，忽略气体喷发" }
+                    };
+                    OptionSelectDialog.Show(gameObject, "选择双阶段钻井工作模式", choices, stageMode, ch =>
+                    {
+                        cap.FissureStageMode = ch.Value;
+                        store.Save();
+                        RefreshAll();
+                    });
+                }));
+            }
+            r2.AddChild(MakeTinyBtn("ParamBtn", "编辑参数", () =>
+            {
+                GeyserEditDialog.Show(gameObject, cap, spec, () => { store.Save(); RefreshAll(); });
+            }));
+            card.AddChild(r2);
+            card.AddTo(container);
+        }
+
+        private void AddFoodProcessingCard(
+            GameObject parent,
+            CatalogRepository catalog,
+            List<string> dlcs,
+            Dictionary<string, double> availableMaterials,
+            string selectedRecipeId,
+            Action<string, int, bool> onQuickAddPlant)
+        {
+            double rawTotal = 0;
+            foreach (var k in new[] { "meat", "pacu_fillet", "tough_meat", "raw_egg" })
+                if (availableMaterials.TryGetValue(k, out var v)) rawTotal += v;
+            if (rawTotal <= 0.001) return;
+
+            var recipes = catalog.GetActiveFoodRecipes(dlcs);
+            if (recipes.Count == 0) return;
+
+            string curId = !string.IsNullOrEmpty(selectedRecipeId) && recipes.Any(r => r.Id == selectedRecipeId)
+                ? selectedRecipeId
+                : FoodAndRanchPlanner.SelectDefaultFoodRecipeId(catalog, availableMaterials, dlcs);
+            var recipe = recipes.FirstOrDefault(r => r.Id == curId) ?? recipes[0];
+            var chain = FoodAndRanchPlanner.ComputeFoodProcessingChain(catalog, recipe, availableMaterials);
+            if (chain == null) return;
+
+            bool isWb = ReferenceEquals(parent, _rightContainer) && _activeTab == PlannerTab.Workbench;
+
+            var card = PlannerUiKit.CreateCard("FoodProcCard", !chain.AllSupplied && chain.PotentialPortionsPerCycle > 0.001 ? PlannerUiKit.BgWarnCard : PlannerUiKit.BgCard);
+            var hdr = CreateHRow("FoodHdr");
+            hdr.AddChild(PlannerUiKit.MakeLeftLabel("T", "<b><color=#FACC15>食物后续配方加工与配料缺口</color></b>"));
+            string recBtnLbl = recipe.Name.Contains("(+") ? $"{ShortLabel(recipe.Name, 16)} ▼" : $"{recipe.Name}(+{recipe.Quality}) ▼";
+            hdr.AddChild(MakeTinyBtn("PickFoodRec", recBtnLbl, () =>
+            {
+                var choices = recipes.Select(r =>
+                {
+                    double avail = availableMaterials.TryGetValue(r.PrimaryMaterialId ?? "", out var av) ? av : 0;
+                    string mark = avail > 0.001 ? "[有主料] " : "";
+                    string rTitle = r.Name.Contains("(+") ? r.Name : $"{r.Name} (+{r.Quality})";
+                    return new SelectChoice
+                    {
+                        Value = r.Id,
+                        Label = $"{mark}{rTitle} · {r.KcalPerUnit:0} kcal",
+                        Description = $"{r.CookedIn} · {r.IngredientsSummary}"
+                    };
+                }).ToList();
+                OptionSelectDialog.Show(gameObject, "选择食物后续加工配方", choices, recipe.Id, ch =>
+                {
+                    if (isWb) _wbFoodRecipeId = ch.Value;
+                    else _ranchFoodRecipeId = ch.Value;
+                    RefreshAll();
+                });
+            }));
+            card.AddChild(hdr);
+
+            string primName = catalog.GetMaterialName(recipe.PrimaryMaterialId);
+            card.AddChild(PlannerUiKit.MakeLeftLabel("F1",
+                $"成品 ({recipe.CookedIn})：<b>{chain.PotentialPortionsPerCycle:0.##} 份/周期</b> · 主料 {primName} {chain.PrimaryAvailable:0.##} kg"));
+            card.AddChild(PlannerUiKit.MakeLeftLabel("F2",
+                $"满额热量：<b><color=#4ADE80>{Math.Round(chain.PotentialKcalPerCycle):N0} kcal/周期</color></b>（养 <b><color=#FACC15>{chain.PotentialDupesFed:0.0} 人</color></b>）" +
+                (!chain.AllSupplied && chain.PotentialPortionsPerCycle > 0.001
+                    ? $" · <color=#F87171>受配料限产 {Math.Round(chain.ConstrainedKcalPerCycle):N0} kcal</color>"
+                    : " · <color=#4ADE80>配料齐全</color>")));
+
+            foreach (var req in chain.OtherRequirements)
+            {
+                var capReq = req;
+                string mName = catalog.GetMaterialName(capReq.Ingredient.MaterialId);
+                string role = capReq.Ingredient.Role == "fuel" ? "燃料" : "配料";
+                var rRow = CreateHRow($"FIng_{capReq.Ingredient.MaterialId}");
+                string statusTxt = capReq.DeficitPerCycle <= 0.001
+                    ? "<color=#4ADE80>已满足</color>"
+                    : $"<color=#F87171>缺 {capReq.DeficitPerCycle:0.##} {capReq.Ingredient.UnitLabel}</color>";
+                string sugTxt = capReq.DeficitPerCycle > 0.001 && !string.IsNullOrEmpty(capReq.SuggestedPlantName) && capReq.SuggestedPlantDomesticCount.HasValue
+                    ? $" (需{capReq.SuggestedPlantDomesticCount}株培育/野生{capReq.SuggestedPlantWildCount}株)"
+                    : "";
+                rRow.AddChild(PlannerUiKit.MakeLeftLabel("L", $"  • [{role}] {mName}：需 {capReq.RequiredPerCycle:0.##} / 已供 {capReq.AvailablePerCycle:0.##} → {statusTxt}{sugTxt}"));
+                if (onQuickAddPlant != null && capReq.DeficitPerCycle > 0.001 && !string.IsNullOrEmpty(capReq.SuggestedPlantId) && capReq.SuggestedPlantDomesticCount.GetValueOrDefault() > 0)
+                {
+                    rRow.AddChild(MakeTinyBtn("AddFoodPlt", $"+补种{capReq.SuggestedPlantDomesticCount}株", () =>
+                    {
+                        onQuickAddPlant(capReq.SuggestedPlantId, capReq.SuggestedPlantDomesticCount.Value, false);
+                    }));
+                }
+                card.AddChild(rRow);
+            }
+
+            card.AddTo(parent);
+        }
+
+        private void ShowCritterStartupModal(
+            CatalogRepository catalog,
+            CritterSpec spec,
+            double count,
+            bool tameHappy,
+            bool aquaticGroomed,
+            string eggMode,
+            string incubationBoost,
+            string seaquineMilkMode,
+            double happinessBonus)
+        {
+            var sim = FoodAndRanchPlanner.SimulateCritterStartupToSteadyState(
+                catalog, spec, count, tameHappy, aquaticGroomed, eggMode, incubationBoost, seaquineMilkMode, happinessBonus);
+            var lines = new List<string>
+            {
+                $"<b><color=#38BDF8>{spec.Name}</color></b> 目标编队：<b>{sim.TargetCount} 只</b> · 有效孵化：<b>{sim.EffectiveIncubationCycles:0.#} 周期</b> · 幼年：{sim.BabyCycles:0.#} 周期 · 成年寿命：{sim.AdultLifespanCycles:0.#} 周期"
+            };
+            if (!string.IsNullOrEmpty(sim.ReasonIfBlocked))
+                lines.Add($"<color=#FB923C>说明：{sim.ReasonIfBlocked}</color>");
+            if (sim.FirstAdultCycle.HasValue)
+                lines.Add($"• 首个成年体就位：第 <b>{sim.FirstAdultCycle.Value:0.#}</b> 周期");
+            if (sim.FirstOffspringEggCycle.HasValue)
+                lines.Add($"• 首枚子代产蛋：第 <b>{sim.FirstOffspringEggCycle.Value:0.#}</b> 周期");
+            if (sim.TargetAdultsReachedCycle.HasValue)
+                lines.Add($"• 扩繁满编 ({sim.TargetCount} 只)：第 <b><color=#FACC15>{sim.TargetAdultsReachedCycle.Value:0.#}</color></b> 周期（中途老死补种 {sim.OldAgeDeathsDuringRamp} 次）");
+            if (sim.FirstExcessOutputCycle.HasValue)
+                lines.Add($"• 首次多余产肉/煎蛋/卵浆出货：第 <b>{sim.FirstExcessOutputCycle.Value:0.#}</b> 周期");
+            if (sim.SteadyStateCycle.HasValue)
+                lines.Add($"• <b><color=#4ADE80>达到全额稳态产出：第 {sim.SteadyStateCycle.Value:0.#} 周期</color></b>");
+            if (sim.StarvingBufferCritters > 0.1)
+                lines.Add($"• 饿死房稳态滞留活体：约 <b>{sim.StarvingBufferCritters:0.#} 只</b>");
+            if (sim.BinBufferEggs > 0.1)
+                lines.Add($"• 存储箱稳态失活滞留蛋：约 <b>{sim.BinBufferEggs:0.#} 枚</b>（10周期失活 + >71.1°C 自熟煎蛋）");
+
+            if (sim.Stages.Count > 0)
+            {
+                lines.Add("<b><color=#E2E8F0>阶段时间线分解：</color></b>");
+                foreach (var st in sim.Stages)
+                    lines.Add($"  [{st.StartCycle:0.#}c → {st.EndCycle:0.#}c] <b>{st.Label}</b>  <color=#94A3B8>({st.Note})</color>");
+            }
+
+            InfoModalDialog.Show(gameObject, $"从 1 枚蛋到稳态启动仿真 - {spec.Name}", lines);
+        }
+
+        // ==================== UI PRIMITIVES ====================
+        private void ClearChildren(GameObject container)
+        {
+            if (container == null) return;
+            for (int i = container.transform.childCount - 1; i >= 0; i--)
+            {
+                var child = container.transform.GetChild(i).gameObject;
+                child.SetActive(false);
+                child.transform.SetParent(null, false);
+                Destroy(child);
+            }
+        }
+
+        private static PPanel CreateCard(string name) => PlannerUiKit.CreateCard(name);
+
+        private static PPanel CreateHRow(string name) => PlannerUiKit.CreateHRow(name);
 
         private void AddSectionHeader(GameObject parent, string title, string btnText, System.Action onClick)
         {
@@ -897,54 +2065,50 @@ namespace OniModulePlannerMod.UI
             {
                 Direction = PanelDirection.Horizontal,
                 Alignment = TextAnchor.MiddleLeft,
+                BackColor = PlannerUiKit.BgSectionHdr,
                 Spacing = 8,
-                Margin = new RectOffset(4, 4, 6, 2),
+                Margin = new RectOffset(8, 8, 5, 5),
                 FlexSize = Vector2.right
             };
             row.AddChild(new PLabel("SecLbl")
             {
-                Text = $"<b><color=#38BDF8>{title}</color></b>",
+                Text = $"<b><color=#38BDF8>| {title}</color></b>",
                 TextAlignment = TextAnchor.MiddleLeft,
                 TextStyle = PUITuning.Fonts.TextLightStyle,
                 FlexSize = Vector2.right
             });
-            row.AddChild(MakeSmallBtn("SecAdd", btnText, onClick));
+            if (!string.IsNullOrEmpty(btnText))
+                row.AddChild(MakeSmallBtn("SecAdd", btnText, onClick));
             row.AddTo(parent);
         }
 
-        private void AddInfoCard(GameObject parent, string title, string[] lines)
+        private void AddInfoCard(GameObject parent, string title, string[] lines, Color? bgColor = null, string titleColor = "#E2E8F0")
         {
-            var card = new PPanel($"Card_{title}")
-            {
-                Direction = PanelDirection.Vertical,
-                Alignment = TextAnchor.UpperLeft,
-                Spacing = 3,
-                Margin = new RectOffset(10, 10, 8, 8),
-                BackColor = BgRow,
-                FlexSize = Vector2.right
-            };
-
-            card.AddChild(new PLabel("CardTitle")
-            {
-                Text = $"<b><color=#E2E8F0>{title}</color></b>",
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            });
-
+            var card = PlannerUiKit.CreateCard($"Card_{title}", bgColor);
+            card.AddChild(PlannerUiKit.MakeLeftLabel("CardTitle", $"<b><color={titleColor}>{title}</color></b>", wrap: false));
             foreach (var line in lines)
             {
                 if (string.IsNullOrEmpty(line)) continue;
-                card.AddChild(new PLabel("Line")
-                {
-                    Text = line,
-                    TextAlignment = TextAnchor.MiddleLeft,
-                    TextStyle = PUITuning.Fonts.TextLightStyle,
-                    FlexSize = Vector2.right
-                });
+                card.AddChild(PlannerUiKit.MakeLeftLabel("Line", line));
             }
-
             card.AddTo(parent);
+        }
+
+        private static void UpdateDynamicButtonText(GameObject btnGo, string text)
+        {
+            if (btnGo == null) return;
+            var txt = btnGo.GetComponentInChildren<LocText>(true);
+            if (txt == null) return;
+            txt.SetText(text);
+            txt.ForceMeshUpdate();
+            var le = btnGo.GetComponent<LayoutElement>();
+            if (le != null)
+            {
+                float prefW = Mathf.Ceil(txt.preferredWidth) + 22f;
+                le.minWidth = prefW;
+                le.preferredWidth = prefW;
+            }
+            LayoutRebuilder.ForceRebuildLayoutImmediate(btnGo.GetComponent<RectTransform>());
         }
 
         private static PButton MakeSmallBtn(string name, string text, System.Action onClick)
@@ -953,6 +2117,7 @@ namespace OniModulePlannerMod.UI
             {
                 Text = text,
                 Margin = new RectOffset(8, 8, 4, 4),
+                FlexSize = Vector2.zero,
                 OnClick = _ => onClick?.Invoke()
             }.SetKleiBlueStyle();
         }
@@ -962,10 +2127,292 @@ namespace OniModulePlannerMod.UI
             var btn = new PButton(name)
             {
                 Text = text,
-                Margin = new RectOffset(5, 5, 2, 2),
+                Margin = new RectOffset(6, 6, 2, 2),
+                FlexSize = Vector2.zero,
                 OnClick = _ => onClick?.Invoke()
             };
             return danger ? btn.SetKleiPinkStyle() : btn.SetKleiBlueStyle();
+        }
+
+        private static List<PickerOption> BuildBuildingPickerOptions(CatalogRepository catalog, List<string> dlcs)
+        {
+            return catalog.GetActiveBuildings(dlcs).Select(b =>
+            {
+                var tags = new List<string>();
+                if (b.PowerW < 0) tags.Add("gen");
+                else if (b.PowerW > 0) tags.Add("cons");
+                if (!string.IsNullOrEmpty(b.SupportCategory)) tags.Add("u60");
+                if (b.LogisticsSpec != null) tags.Add("logistics");
+                if (!string.IsNullOrEmpty(b.MachineGroup)) tags.Add("multi_recipe");
+                return new PickerOption
+                {
+                    Id = b.Id,
+                    Title = b.Name,
+                    Subtitle = $"{b.EnName} · {(b.PowerW < 0 ? $"发电+{Math.Abs(b.PowerW)}W" : $"{b.PowerW}W")} · {b.HeatKdtu:0.#}kDTU",
+                    Category = b.Category ?? "utility",
+                    Dlc = b.Dlc ?? "base",
+                    ExtraTag = string.Join(",", tags),
+                    SearchText = $"{b.Name} {b.EnName} {b.Category} {b.RecipeLabel} {b.Dlc}"
+                };
+            }).ToList();
+        }
+
+        private static List<PickerOption> BuildCritterPickerOptions(CatalogRepository catalog, List<string> dlcs)
+        {
+            return catalog.GetActiveCritters(dlcs).Select(c =>
+            {
+                var tags = new List<string>();
+                if (c.MeatKgPerDeath > 0) tags.Add("meat");
+                if (c.ShearingOutputs != null && c.ShearingOutputs.Count > 0) tags.Add("shear");
+                if (c.EggsPerCycleHappy > 0) tags.Add("eggs");
+                if (c.Diets != null && c.Diets.Any(d => d.LivePlant != null)) tags.Add("live_plant");
+                return new PickerOption
+                {
+                    Id = c.Id,
+                    Title = c.Name,
+                    Subtitle = $"{c.EnName} · {(c.IsAquatic ? "水生" : "陆生")} · {c.TilesPerCritter}格/只 · 蛋{c.EggsPerCycleHappy:0.##}/周期",
+                    Category = c.IsAquatic ? "aquatic" : "land",
+                    Dlc = c.Dlc ?? "base",
+                    ExtraTag = string.Join(",", tags),
+                    SearchText = $"{c.Name} {c.EnName} {c.Dlc}"
+                };
+            }).ToList();
+        }
+
+        private static List<PickerOption> BuildPlantPickerOptions(CatalogRepository catalog, List<string> dlcs)
+        {
+            return catalog.GetActivePlants(dlcs).Select(p =>
+            {
+                bool canPot = WorkbenchCalculator.CanPlantUseFlowerPot(catalog, p);
+                var tags = new List<string>();
+                if (p.Inputs == null || p.Inputs.Count == 0) tags.Add("no_input");
+                if (p.Inputs != null && p.Inputs.Any(i => catalog.AllMaterials.TryGetValue(i.MaterialId, out var m) && m.State == "liquid")) tags.Add("liquid_in");
+                if (p.Outputs != null && p.Outputs.Any(o => catalog.AllMaterials.TryGetValue(o.MaterialId, out var m) && (m.UnitType == "kcal" || m.Category == "食物"))) tags.Add("food");
+                string tempStr = catalog.Raw.PlantEnvSpecs != null && catalog.Raw.PlantEnvSpecs.TryGetValue(p.Id, out var env)
+                    ? $" · {env.MinTempC:0.#}~{env.MaxTempC:0.#}°C"
+                    : "";
+                return new PickerOption
+                {
+                    Id = p.Id,
+                    Title = p.Name,
+                    Subtitle = $"{p.EnName} · {(p.WildOnly ? "仅野生" : (canPot ? "支持花盆" : "需培育"))}{tempStr}",
+                    Category = p.WildOnly ? "wild_only" : (canPot ? "pot" : "domestic"),
+                    Dlc = p.Dlc ?? "base",
+                    ExtraTag = string.Join(",", tags),
+                    SearchText = $"{p.Name} {p.EnName} {p.Category} {p.Dlc}"
+                };
+            }).ToList();
+        }
+
+        private static List<PickerOption> BuildGeyserPickerOptions(CatalogRepository catalog, List<string> dlcs)
+        {
+            return catalog.GetActiveGeysers(dlcs).Select(g =>
+            {
+                var tags = new List<string>();
+                if (g.OutputTempC > 130) tags.Add("hot");
+                if (g.TwoStageDrill != null) tags.Add("drill");
+                return new PickerOption
+                {
+                    Id = g.Id,
+                    Title = g.Name,
+                    Subtitle = $"{g.EnName} · {g.OutputTempC}°C · {g.DefaultEruptionRateGs}g/s",
+                    Category = g.Category ?? "water",
+                    Dlc = g.Dlc ?? "base",
+                    ExtraTag = string.Join(",", tags),
+                    SearchText = $"{g.Name} {g.EnName} {g.Category} {g.Dlc}"
+                };
+            }).ToList();
+        }
+
+        private static List<PickerCategoryFilter> BuildBuildingCategoryFilters()
+        {
+            return new List<PickerCategoryFilter>
+            {
+                new PickerCategoryFilter { Key = "all", Label = "全部类别" },
+                new PickerCategoryFilter { Key = "oxygen", Label = "制氧" },
+                new PickerCategoryFilter { Key = "power", Label = "电力" },
+                new PickerCategoryFilter { Key = "refining", Label = "精炼加工" },
+                new PickerCategoryFilter { Key = "thermal_phase", Label = "热力相变" },
+                new PickerCategoryFilter { Key = "food", Label = "烹饪食品" },
+                new PickerCategoryFilter { Key = "ranching_farm", Label = "养殖农业" },
+                new PickerCategoryFilter { Key = "science_rad", Label = "科研辐射" },
+                new PickerCategoryFilter { Key = "bionic", Label = "仿生" },
+                new PickerCategoryFilter { Key = "aquatic_prehistoric", Label = "水生/史前" },
+                new PickerCategoryFilter { Key = "logistics", Label = "物流泵送" },
+                new PickerCategoryFilter { Key = "utility", Label = "控温杂项" }
+            };
+        }
+
+        private static List<PickerCategoryFilter> BuildBuildingExtraFilters()
+        {
+            return new List<PickerCategoryFilter>
+            {
+                new PickerCategoryFilter { Key = "all", Label = "全部特性" },
+                new PickerCategoryFilter { Key = "gen", Label = "仅发电建筑" },
+                new PickerCategoryFilter { Key = "cons", Label = "仅耗电建筑" },
+                new PickerCategoryFilter { Key = "u60", Label = "支持U60加速" },
+                new PickerCategoryFilter { Key = "multi_recipe", Label = "多配方机器" },
+                new PickerCategoryFilter { Key = "logistics", Label = "物流输送设备" }
+            };
+        }
+
+        private static List<PickerCategoryFilter> BuildCritterHabitatFilters()
+        {
+            return new List<PickerCategoryFilter>
+            {
+                new PickerCategoryFilter { Key = "all", Label = "全部栖息" },
+                new PickerCategoryFilter { Key = "land", Label = "陆生" },
+                new PickerCategoryFilter { Key = "aquatic", Label = "水生" }
+            };
+        }
+
+        private static List<PickerCategoryFilter> BuildCritterExtraFilters()
+        {
+            return new List<PickerCategoryFilter>
+            {
+                new PickerCategoryFilter { Key = "all", Label = "全部特性" },
+                new PickerCategoryFilter { Key = "shear", Label = "有剪毛/挤奶副产" },
+                new PickerCategoryFilter { Key = "live_plant", Label = "啃食活体植物" },
+                new PickerCategoryFilter { Key = "meat", Label = "可产肉/鱼片" }
+            };
+        }
+
+        private static List<PickerCategoryFilter> BuildPlantModeFilters()
+        {
+            return new List<PickerCategoryFilter>
+            {
+                new PickerCategoryFilter { Key = "all", Label = "全部模式" },
+                new PickerCategoryFilter { Key = "domestic", Label = "常规培育" },
+                new PickerCategoryFilter { Key = "pot", Label = "支持花盆白嫖" },
+                new PickerCategoryFilter { Key = "wild_only", Label = "仅野生采集" }
+            };
+        }
+
+        private static List<PickerCategoryFilter> BuildPlantExtraFilters()
+        {
+            return new List<PickerCategoryFilter>
+            {
+                new PickerCategoryFilter { Key = "all", Label = "全部特性" },
+                new PickerCategoryFilter { Key = "no_input", Label = "零肥零水消耗" },
+                new PickerCategoryFilter { Key = "liquid_in", Label = "需液体灌溉" },
+                new PickerCategoryFilter { Key = "food", Label = "产食物/热值" }
+            };
+        }
+
+        private static List<PickerCategoryFilter> BuildGeyserCategoryFilters()
+        {
+            return new List<PickerCategoryFilter>
+            {
+                new PickerCategoryFilter { Key = "all", Label = "全部类别" },
+                new PickerCategoryFilter { Key = "water", Label = "水源/蒸汽" },
+                new PickerCategoryFilter { Key = "gas", Label = "气体喷孔" },
+                new PickerCategoryFilter { Key = "metal_volcano", Label = "金属火山" },
+                new PickerCategoryFilter { Key = "volcano_oil", Label = "油/硫/岩浆" }
+            };
+        }
+
+        private static List<PickerCategoryFilter> BuildGeyserExtraFilters()
+        {
+            return new List<PickerCategoryFilter>
+            {
+                new PickerCategoryFilter { Key = "all", Label = "全部特性" },
+                new PickerCategoryFilter { Key = "hot", Label = "高温可发电(>130°C)" },
+                new PickerCategoryFilter { Key = "drill", Label = "双阶段钻井泉" }
+            };
+        }
+
+        private static string DomainLabel(string domain)
+        {
+            switch (domain)
+            {
+                case "industrial": return "工业";
+                case "ranching": return "养殖";
+                case "farming": return "种植";
+                case "hybrid": return "混养";
+                default: return "工业";
+            }
+        }
+
+        private static string EggModeLabel(string mode)
+        {
+            switch (mode)
+            {
+                case "hatch_drown": return "蛋:孵肉(淹)";
+                case "hatch_starve": return "蛋:孵肉(饿)";
+                case "bin_heat_omelette": return "蛋:加热煎蛋";
+                case "crack_grill_omelette": return "蛋:敲蛋煎蛋";
+                default: return "蛋:孵肉";
+            }
+        }
+
+        private static string IncubationLabel(string mode)
+        {
+            switch (mode)
+            {
+                case "cuddle_pip": return "孵化:树鼠抱";
+                case "incubator_lullaby": return "孵化:摇篮曲";
+                default: return "孵化:自然";
+            }
+        }
+
+        private static string SeaquineMilkLabel(string mode)
+        {
+            switch (mode)
+            {
+                case "full_milk": return "海马:全挤奶";
+                case "none": return "海马:仅产蛋";
+                default: return "海马:续种挤奶";
+            }
+        }
+
+        private static string PlantBoostLabel(string boost)
+        {
+            switch (boost)
+            {
+                case "sweetle": return "虫增:甜素+5%";
+                case "mimika": return "虫增:拟态+25%";
+                case "grubgrub": return "虫增:蚜虫+50%";
+                default: return "虫增:无";
+            }
+        }
+
+        private static string FissureStageLabel(string mode)
+        {
+            switch (mode)
+            {
+                case "gas_only": return "阶段:仅气体";
+                case "drill_sulfur_only": return "阶段:仅钻硫";
+                default: return "阶段:双阶段";
+            }
+        }
+
+        private static string StateCnLabel(string state)
+        {
+            switch (state)
+            {
+                case "solid": return "固体";
+                case "liquid": return "液体";
+                case "gas": return "气体";
+                default: return "特殊";
+            }
+        }
+
+        private static string StateColorHex(string state)
+        {
+            switch (state)
+            {
+                case "solid": return "#FBBF24";
+                case "liquid": return "#38BDF8";
+                case "gas": return "#A78BFA";
+                default: return "#94A3B8";
+            }
+        }
+
+        private static string ShortLabel(string text, int maxLen)
+        {
+            if (string.IsNullOrEmpty(text) || text.Length <= maxLen)
+                return text ?? "";
+            return text.Substring(0, maxLen) + "…";
         }
     }
 }

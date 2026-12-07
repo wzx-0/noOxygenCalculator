@@ -169,11 +169,123 @@ namespace OniModulePlannerMod.Tests
                 {
                     Console.WriteLine($"  Checked [UserModuleStore.RoundTrip]: OK ({res.Message})");
                 }
+
+                // Verify SyncEnabledDlcs removes disabled DLCs and keeps "base"
+                store.SyncEnabledDlcs(new[] { "spaced_out" });
+                if (store.Document.EnabledDlcs.Count != 2 ||
+                    !store.Document.EnabledDlcs.Contains("base") ||
+                    !store.Document.EnabledDlcs.Contains("spaced_out"))
+                {
+                    Console.Error.WriteLine($"FAIL [SyncEnabledDlcs]: expected [base, spaced_out], got [{string.Join(", ", store.Document.EnabledDlcs)}]");
+                    _failures++;
+                }
+                else
+                {
+                    Console.WriteLine("  Checked [UserModuleStore.SyncEnabledDlcs]: OK");
+                }
+
+                // Verify MergeScannedGeysers deduplicates within same save and isolates across saves
+                var dedupMod = store.AddBlankModule("industrial", "GeyserDedupTest");
+                var gA1 = catalog.CreateDefaultGeyserInstance("cool_steam_vent", "A档泉1");
+                gA1.InstanceId = "save-gey-colony:SaveA-w0-c100";
+                gA1.SourceSaveId = "colony:SaveA";
+                var gA1SameId = catalog.CreateDefaultGeyserInstance("cool_steam_vent", "A档泉1重复");
+                gA1SameId.InstanceId = "save-gey-colony:SaveA-w0-c100";
+                gA1SameId.SourceSaveId = "colony:SaveA";
+                var gA1SameParams = catalog.CreateDefaultGeyserInstance("cool_steam_vent", "A档泉1同参");
+                gA1SameParams.InstanceId = "save-gey-old-timestamp";
+                gA1SameParams.SourceSaveId = "colony:SaveA";
+                var (added1, skipped1) = store.MergeScannedGeysers(dedupMod, new[] { gA1, gA1SameId, gA1SameParams }, "colony:SaveA");
+                if (added1 != 1 || skipped1 != 2 || dedupMod.Geysers.Count != 1)
+                {
+                    Console.Error.WriteLine($"FAIL [MergeScannedGeysers]: expected (1, 2), got ({added1}, {skipped1}), count={dedupMod.Geysers.Count}");
+                    _failures++;
+                }
+                else
+                {
+                    // Save B scans a geyser with identical params -> should NOT collide with Save A
+                    var gB1 = catalog.CreateDefaultGeyserInstance("cool_steam_vent", "B档泉1");
+                    gB1.InstanceId = "save-gey-colony:SaveB-w0-c100";
+                    gB1.SourceSaveId = "colony:SaveB";
+                    var (addedB, skippedB) = store.MergeScannedGeysers(dedupMod, new[] { gB1 }, "colony:SaveB");
+
+                    // Also add a generic manual geyser (SourceSaveId == null)
+                    var gGeneric = catalog.CreateDefaultGeyserInstance("natural_gas_geyser", "通用天然气泉");
+                    dedupMod.Geysers.Add(gGeneric);
+
+                    var visA = dedupMod.Geysers.Where(g => WorkbenchCalculator.IsGeyserVisibleForSave(g, "colony:SaveA")).ToList();
+                    var visB = dedupMod.Geysers.Where(g => WorkbenchCalculator.IsGeyserVisibleForSave(g, "colony:SaveB")).ToList();
+                    var visC = dedupMod.Geysers.Where(g => WorkbenchCalculator.IsGeyserVisibleForSave(g, "colony:SaveC")).ToList();
+
+                    var resA = WorkbenchCalculator.Analyze(catalog, dedupMod, new[] { "base" }, currentSaveId: "colony:SaveA");
+                    var resC = WorkbenchCalculator.Analyze(catalog, dedupMod, new[] { "base" }, currentSaveId: "colony:SaveC");
+
+                    var exportForB = store.ExportToWebCompatibleJson("colony:SaveB", filterForeignSaveGeysers: true);
+                    bool exportExcludesA = !exportForB.Contains("colony:SaveA") && exportForB.Contains("colony:SaveB") && exportForB.Contains("通用天然气泉");
+
+                    if (addedB != 1 || skippedB != 0 ||
+                        visA.Count != 2 || !visA.Any(g => g.SourceSaveId == "colony:SaveA") || visA.Any(g => g.SourceSaveId == "colony:SaveB") ||
+                        visB.Count != 2 || !visB.Any(g => g.SourceSaveId == "colony:SaveB") || visB.Any(g => g.SourceSaveId == "colony:SaveA") ||
+                        visC.Count != 1 ||
+                        !resA.NetOutputs.Any(r => r.MaterialId == "steam") ||
+                        resC.NetOutputs.Any(r => r.MaterialId == "steam") ||
+                        !resC.NetOutputs.Any(r => r.MaterialId == "natural_gas") ||
+                        !exportExcludesA)
+                    {
+                        Console.Error.WriteLine($"FAIL [SaveScopedGeyserIsolation]: addedB={addedB}, visA={visA.Count}, visB={visB.Count}, visC={visC.Count}, exportExcludesA={exportExcludesA}");
+                        _failures++;
+                    }
+                    else
+                    {
+                        Console.WriteLine("  Checked [UserModuleStore.MergeScannedGeysers & SaveIsolation]: OK");
+                    }
+
+                    // Test EnabledDlcs deduplication across save/reload (regression test for 24/6 DLC bug)
+                    store.Document.EnabledDlcs = new List<string> { "base", "spaced_out", "base", "spaced_out", "industrial_rev", "industrial_rev" };
+                    store.Save();
+                    var reloaded = new UserModuleStore(tmpStorePath, catalog, defaultKgPerCycle: true);
+                    AssertTrue("EnabledDlcs.DedupCount", reloaded.Document.EnabledDlcs.Count == 3, $"count={reloaded.Document.EnabledDlcs.Count}");
+                    reloaded.Save();
+                    var reloaded2 = new UserModuleStore(tmpStorePath, catalog, defaultKgPerCycle: true);
+                    AssertTrue("EnabledDlcs.StableReloadCount", reloaded2.Document.EnabledDlcs.Count == 3, $"count2={reloaded2.Document.EnabledDlcs.Count}");
+                    Console.WriteLine("  Checked [UserModuleStore.EnabledDlcsDeduplication]: OK");
+
+                    // Test Multi-Map switching & isolation
+                    reloaded2.Document.Duplicants.NormalCount = 10;
+                    var map1Id = reloaded2.ActiveMap.Id;
+                    var map2 = reloaded2.CreateMap("沼泽副星", worldId: 2);
+                    reloaded2.Document.Duplicants.NormalCount = 3;
+                    reloaded2.SwitchMap(map1Id);
+                    AssertTrue("MultiMap.SwitchBackRestoresPop", reloaded2.Document.Duplicants.NormalCount == 10, $"pop={reloaded2.Document.Duplicants.NormalCount}");
+                    reloaded2.SwitchMap(map2.Id);
+                    AssertTrue("MultiMap.SwitchForwardRestoresPop", reloaded2.Document.Duplicants.NormalCount == 3 && reloaded2.ActiveMap.WorldId == 2, $"pop={reloaded2.Document.Duplicants.NormalCount}");
+                    reloaded2.RenameMap(map2.Id, "沼泽星-2号");
+                    AssertTrue("MultiMap.Rename", reloaded2.ActiveMap.Name == "沼泽星-2号", $"name={reloaded2.ActiveMap.Name}");
+                    AssertTrue("MultiMap.Delete", reloaded2.DeleteMap(map2.Id) && reloaded2.Document.Maps.Count == 1, $"count={reloaded2.Document.Maps.Count}");
+                    Console.WriteLine("  Checked [UserModuleStore.MultiMapSwitchAndIsolation]: OK");
+
+                    // Test independent per-module Colony Loop attribution & toggling
+                    var modA = reloaded2.AddBlankModule("industrial", "高压制氧A");
+                    modA.Buildings.Add(new BuildingEntry { InstanceId = "ma-1", BuildingId = "electrolyzer", Count = 1, UptimePercent = 100 });
+                    reloaded2.IncludeModuleInColony(modA.Id, 2);
+                    var balWithMod = ColonyBalanceCalculator.ComputeColonyBalance(catalog, reloaded2.Document);
+                    var o2RowWithMod = balWithMod.Rows.FirstOrDefault(r => r.MaterialId == "oxygen");
+                    AssertTrue("ColonyModuleLink.Attributed", o2RowWithMod != null && o2RowWithMod.Sources.Any(s => s.Label.Contains("[模块] 高压制氧A ×2")),
+                        "expected per-module [模块] 高压制氧A ×2 source attribution");
+                    reloaded2.ToggleModuleInColony(modA.Id);
+                    var balDisabled = ColonyBalanceCalculator.ComputeColonyBalance(catalog, reloaded2.Document);
+                    var o2RowOff = balDisabled.Rows.FirstOrDefault(r => r.MaterialId == "oxygen");
+                    AssertTrue("ColonyModuleLink.ToggleOff", o2RowOff == null || !o2RowOff.Sources.Any(s => s.Label.Contains("高压制氧A")),
+                        "expected toggled-off module to be excluded");
+                    Console.WriteLine("  Checked [ColonyBalance.IndependentModuleLinks]: OK");
+                }
             }
             finally
             {
                 if (File.Exists(tmpStorePath)) File.Delete(tmpStorePath);
             }
+
+            RunExtendedEngineTests(catalog);
 
             if (_failures > 0)
             {
@@ -183,6 +295,208 @@ namespace OniModulePlannerMod.Tests
 
             Console.WriteLine("ALL PARITY TESTS PASSED!");
             return 0;
+        }
+
+        private static void AssertTrue(string ctx, bool condition, string detail = "")
+        {
+            if (!condition)
+            {
+                Console.Error.WriteLine($"FAIL [{ctx}]: {detail}");
+                _failures++;
+            }
+        }
+
+        private static void RunExtendedEngineTests(CatalogRepository catalog)
+        {
+            // 1. Industrial Revolution building overrides & active catalog filtering
+            var baseMap = catalog.GetActiveBuildingMap(new[] { "base" });
+            var irMap = catalog.GetActiveBuildingMap(new[] { "base", "industrial_rev" });
+            AssertTrue("IR.OverrideCount", irMap.Count > baseMap.Count, $"irMap={irMap.Count}, baseMap={baseMap.Count}");
+            AssertTrue("IR.SteelRefineryPresent", baseMap.ContainsKey("metal_refinery_steel") && irMap.ContainsKey("metal_refinery_steel"), "missing metal_refinery_steel");
+            var baseSteel = baseMap["metal_refinery_steel"];
+            var irSteel = irMap["metal_refinery_steel"];
+            bool overrideChanged = baseSteel.PowerW != irSteel.PowerW ||
+                baseSteel.Inputs.Count != irSteel.Inputs.Count ||
+                !string.Equals(JsonConvert.SerializeObject(baseSteel.Inputs), JsonConvert.SerializeObject(irSteel.Inputs));
+            AssertTrue("IR.SteelRefineryOverridden", overrideChanged, "IR override did not alter metal_refinery_steel");
+            Console.WriteLine("  Checked [Extended.IndustrialRevOverrides]: OK");
+
+            // 2. AutoDutyFromFlow iterative solver (electrolyzer -> hydrogen_generator + gas_pump)
+            var autoMod = new UserCustomModule
+            {
+                Id = "test-auto-duty",
+                Name = "AutoDutyTest",
+                Buildings = new List<BuildingEntry>
+                {
+                    new BuildingEntry { InstanceId = "b1", BuildingId = "electrolyzer", Count = 1, UptimePercent = 100 },
+                    new BuildingEntry { InstanceId = "b2", BuildingId = "hydrogen_generator", Count = 2, UptimePercent = 100, AutoDutyFromFlow = true },
+                    new BuildingEntry { InstanceId = "b3", BuildingId = "gas_pump", Count = 3, UptimePercent = 100, AutoDutyFromFlow = true }
+                }
+            };
+            var autoRes = WorkbenchCalculator.Analyze(catalog, autoMod, new[] { "base" });
+            // 1 electrolyzer produces 67.2 kg/cycle H2 (112 g/s); 2 H2 gens consume 120 kg/cycle at 100% -> auto duty = 56% -> 2 * 800 * 0.56 = 896 W
+            AssertNear("AutoDuty.PowerProducedW", 896.0, autoRes.PowerProducedW, 1.0);
+            AssertTrue("AutoDuty.HydrogenFullyConsumed", !autoRes.NetOutputs.Any(r => r.MaterialId == "hydrogen"), "expected hydrogen net output to be ~0");
+
+            // Overload check: 2 electrolyzers (134.4 kg/c H2) feeding 1 H2 gen (60 kg/c) -> 224% > 100%, RecommendedCount = 3
+            var overloadMod = new UserCustomModule
+            {
+                Id = "test-overload",
+                Name = "OverloadTest",
+                Buildings = new List<BuildingEntry>
+                {
+                    new BuildingEntry { InstanceId = "e1", BuildingId = "electrolyzer", Count = 2, UptimePercent = 100 },
+                    new BuildingEntry { InstanceId = "h1", BuildingId = "hydrogen_generator", Count = 1, UptimePercent = 100, AutoDutyFromFlow = true }
+                }
+            };
+            var ovRes = WorkbenchCalculator.Analyze(catalog, overloadMod, new[] { "base" });
+            var hDet = ovRes.BuildingDetails["h1"];
+            AssertTrue("Overload.Detected", hDet.Overloaded && hDet.AutoDutyMode == "supply" && hDet.RecommendedCount == 3 && !string.IsNullOrEmpty(hDet.OverloadReason),
+                $"overloaded={hDet.Overloaded}, mode={hDet.AutoDutyMode}, rec={hDet.RecommendedCount}");
+            AssertTrue("AutoDuty.GasPumpUnderPeak", autoRes.PowerConsumedW < autoRes.PowerConsumedPeakW, "expected flow-driven gas pump avg power < peak");
+            Console.WriteLine($"  Checked [Extended.AutoDutyFromFlow]: OK (Gen={autoRes.PowerProducedW:F1}W, Cons={autoRes.PowerConsumedW:F1}W)");
+
+            // 3. Two-stage drill geyser (thermal_gas_fissure)
+            if (catalog.AllGeysers.ContainsKey("thermal_gas_fissure"))
+            {
+                var gDual = catalog.CreateDefaultGeyserInstance("thermal_gas_fissure");
+                gDual.FissureStageMode = "dual_cycle";
+                gDual.GeotunerCount = 1;
+                var resDual = WorkbenchCalculator.Analyze(catalog, new UserCustomModule { Geysers = new List<GeyserInstance> { gDual } }, new[] { "base", "industrial_rev" });
+
+                var gGas = catalog.CreateDefaultGeyserInstance("thermal_gas_fissure");
+                gGas.FissureStageMode = "gas_only";
+                var resGas = WorkbenchCalculator.Analyze(catalog, new UserCustomModule { Geysers = new List<GeyserInstance> { gGas } }, new[] { "base", "industrial_rev" });
+
+                var gDrill = catalog.CreateDefaultGeyserInstance("thermal_gas_fissure");
+                gDrill.FissureStageMode = "drill_sulfur_only";
+                var resDrill = WorkbenchCalculator.Analyze(catalog, new UserCustomModule { Geysers = new List<GeyserInstance> { gDrill } }, new[] { "base", "industrial_rev" });
+
+                var spec = catalog.AllGeysers["thermal_gas_fissure"];
+                AssertTrue("TwoStage.DualHasBoth",
+                    resDual.NetOutputs.Any(r => r.MaterialId == spec.OutputMaterialId) &&
+                    resDual.NetOutputs.Any(r => r.MaterialId == spec.TwoStageDrill.DrillOutputMaterialId),
+                    "dual_cycle should emit both gas and drill output");
+                AssertTrue("TwoStage.GasOnlyNoDrill",
+                    resGas.NetOutputs.Any(r => r.MaterialId == spec.OutputMaterialId) &&
+                    !resGas.NetOutputs.Any(r => r.MaterialId == spec.TwoStageDrill.DrillOutputMaterialId),
+                    "gas_only should not emit drill output");
+                AssertTrue("TwoStage.DrillOnlyNoGas",
+                    !resDrill.NetOutputs.Any(r => r.MaterialId == spec.OutputMaterialId) &&
+                    resDrill.NetOutputs.Any(r => r.MaterialId == spec.TwoStageDrill.DrillOutputMaterialId),
+                    "drill_sulfur_only should not emit gas output");
+                AssertTrue("TwoStage.DualGeotunerPower", resDual.PowerConsumedW > resGas.PowerConsumedW, "dual_cycle with geotuner should consume more power than gas_only");
+                Console.WriteLine("  Checked [Extended.TwoStageDrillGeyser]: OK");
+            }
+
+            // 4. Plant CanPlantUseFlowerPot & CritterBoost
+            if (catalog.Plants.TryGetValue("plant_mealwood", out var mealwood) &&
+                catalog.Plants.TryGetValue("plant_bristle_blossom", out var bristle))
+            {
+                AssertTrue("Plant.MealwoodPottable", WorkbenchCalculator.CanPlantUseFlowerPot(catalog, mealwood), "mealwood should be pottable");
+                AssertTrue("Plant.BristleNotPottable", !WorkbenchCalculator.CanPlantUseFlowerPot(catalog, bristle), "bristle blossom needs water so not pottable");
+                var pModNormal = new UserCustomModule
+                {
+                    Plants = new List<ModulePlantItem> { new ModulePlantItem { Uid = "p1", PlantId = "plant_mealwood", Count = 4, Wild = false } }
+                };
+                var pModBoost = new UserCustomModule
+                {
+                    Plants = new List<ModulePlantItem> { new ModulePlantItem { Uid = "p2", PlantId = "plant_mealwood", Count = 4, Wild = false, CritterBoost = "grubgrub", FarmerTouch = true } }
+                };
+                var rNorm = WorkbenchCalculator.Analyze(catalog, pModNormal, new[] { "base" });
+                var rBoost = WorkbenchCalculator.Analyze(catalog, pModBoost, new[] { "base" });
+                AssertTrue("Plant.BoostIncreasesOutput", rBoost.NetOutputs[0].Net > rNorm.NetOutputs[0].Net * 2.4, "grubgrub + farmerTouch should scale output by 2.5x");
+                AssertTrue("Plant.FarmerTouchConsumesFertilizer", rBoost.NetInputs.Any(r => r.MaterialId == "fertilizer"), "farmerTouch should consume fertilizer");
+                Console.WriteLine("  Checked [Extended.PlantPotAndBoost]: OK");
+            }
+
+            // 5. ReverseBalancer (auto-ratio for oxygen & pearl->clampum)
+            var revO2 = ReverseBalancer.Solve(catalog, "oxygen", 480.0, new[] { "base" }, maxDepth: 2, roundUp: true);
+            AssertTrue("ReverseBalancer.O2HasElectrolyzer",
+                revO2.AggregatedUnits.Any(u => u.Candidate.EntityId == "electrolyzer" && u.AppliedUnits >= 1),
+                "expected electrolyzer for oxygen");
+            var revMod = new UserCustomModule { Id = "rev-test", Name = "RevTest" };
+            int applied = ReverseBalancer.ApplyToModule(catalog, revMod, revO2, new[] { "base" });
+            AssertTrue("ReverseBalancer.ApplyAddsUnits", applied > 0 && revMod.Buildings.Count > 0, "expected ApplyToModule to add buildings");
+            Console.WriteLine($"  Checked [Extended.ReverseBalancer]: OK ({revO2.AggregatedUnits.Count} unit types)");
+
+            // 6. ColonyBalanceCalculator (duplicants + geyser dormancy buffer + food conversion)
+            var colDoc = new PlannerExchangeDocument
+            {
+                EnabledDlcs = new List<string> { "base", "bionic" },
+                Duplicants = new DuplicantConfig { NormalCount = 6, BionicCount = 2, FlydoCount = 2, NormalOxygenModifier = 1.0, IncludeDupeFoodKcal = true },
+                Buildings = new List<BuildingEntry> { new BuildingEntry { InstanceId = "b1", BuildingId = "electrolyzer", Count = 1, UptimePercent = 100 } },
+                Ranches = new List<RanchEntry> { new RanchEntry { InstanceId = "r1", CritterId = "stone_hatch", DietId = "igneous", Count = 8, TameHappy = true, EggMode = "hatch_drown" } },
+                Geysers = new List<GeyserInstance> { catalog.CreateDefaultGeyserInstance("cool_steam_vent") },
+                IncludeRanchesInLoop = true,
+                IncludeGeysersInLoop = true
+            };
+            var gMetrics = ColonyBalanceCalculator.ComputeGeyserMetrics(catalog, colDoc.Geysers[0]);
+            AssertTrue("Colony.GeyserBufferPositive", gMetrics != null && gMetrics.DormancyBufferKg > 0 && gMetrics.RecommendedReservoirs > 0, "expected positive dormancy buffer");
+            var colBal = ColonyBalanceCalculator.ComputeColonyBalance(catalog, colDoc);
+            AssertTrue("Colony.HasRowsAndO2", colBal.Rows.Count > 0 && colBal.PowerConsumedW > 0, "expected colony balance rows and power");
+            var (_, foodSum) = ColonyBalanceCalculator.ComputeRanchingAndFarming(catalog, colDoc.Ranches, colDoc.Plants, colDoc.EnabledDlcs);
+            AssertTrue("Colony.FoodConversionPositive", foodSum.TotalKcalPerCycle > 1000 && foodSum.SupportedDuplicants > 1.0, "expected positive barbecue kcal from 8 stone hatches");
+            Console.WriteLine($"  Checked [Extended.ColonyBalanceAndFood]: OK (Food={foodSum.TotalKcalPerCycle:F0} kcal/cycle, Buffer={gMetrics.DormancyBufferKg:F0} kg)");
+
+            // 7. Extended catalog metadata (freezeTemp, boilTemp, plantEnvSpecs, buildingDetails)
+            AssertTrue("Catalog.WaterTemps", catalog.AllMaterials.TryGetValue("water", out var waterMat) && waterMat.FreezeTemp.HasValue && waterMat.BoilTemp.HasValue, "water should have freezeTemp and boilTemp");
+            AssertTrue("Catalog.PlantEnvSpecs", catalog.Raw.PlantEnvSpecs != null && catalog.Raw.PlantEnvSpecs.Count >= 30, $"expected >=30 plantEnvSpecs, got {catalog.Raw.PlantEnvSpecs?.Count ?? 0}");
+            AssertTrue("Engine.BuildingDetails", autoRes.BuildingDetails != null && autoRes.BuildingDetails.Count == 3, "expected 3 buildingDetails in autoMod");
+            AssertTrue("Catalog.NewExtendedCollections",
+                catalog.FoodRecipes.Count >= 5 &&
+                catalog.ColonyPresets.Count >= 4 &&
+                catalog.WikiSubgraphPresets.Count >= 5 &&
+                catalog.DlcRouteShortcuts.Count >= 5 &&
+                catalog.GraphExtraLinks.Count >= 30 &&
+                catalog.IrSubmodules.Count == 8,
+                $"Food={catalog.FoodRecipes.Count}, Presets={catalog.ColonyPresets.Count}, Subgraphs={catalog.WikiSubgraphPresets.Count}, Links={catalog.GraphExtraLinks.Count}, IRSub={catalog.IrSubmodules.Count}");
+            Console.WriteLine($"  Checked [Extended.CatalogMetadataAndDetails]: OK ({catalog.FoodRecipes.Count} food recipes, {catalog.ColonyPresets.Count} colony presets, {catalog.GraphExtraLinks.Count} graph extra links)");
+
+            // 8. Food processing chain & reverse ranching planner
+            var bbq = catalog.FoodRecipeMap["barbeque"];
+            var foodChain = FoodAndRanchPlanner.ComputeFoodProcessingChain(catalog, bbq, new Dictionary<string, double> { { "meat", 4.0 } });
+            AssertTrue("FoodChain.Barbeque", foodChain != null && Math.Abs(foodChain.PotentialKcalPerCycle - 8000.0) < 1.0 && foodChain.AllSupplied, "4kg meat -> 8000 kcal bbq");
+            var revPlan = FoodAndRanchPlanner.ComputeReverseRanchPlan(catalog, 12, "barbeque", true);
+            AssertTrue("ReverseRanch.12Dupes", revPlan != null && revPlan.CritterCount > 0 && revPlan.StablesCount96Tile > 0, "expected valid reverse ranch plan for 12 dupes");
+            Console.WriteLine($"  Checked [Extended.FoodChainAndReverseRanch]: OK (12 dupes bbq -> {revPlan.CritterName} x{revPlan.CritterCount})");
+
+            // 9. Critter startup simulation (1 egg -> steady state)
+            var shSpec = catalog.Critters["stone_hatch"];
+            var simNat = FoodAndRanchPlanner.SimulateCritterStartupToSteadyState(catalog, shSpec, 8, true, true, "hatch_drown", "natural");
+            var simInc = FoodAndRanchPlanner.SimulateCritterStartupToSteadyState(catalog, shSpec, 8, true, true, "hatch_drown", "incubator_lullaby");
+            AssertTrue("StartupSim.ValidAndFasterWithLullaby",
+                simNat.CanSimulate && simNat.SteadyStateCycle.HasValue && simInc.SteadyStateCycle.HasValue && simInc.SteadyStateCycle.Value < simNat.SteadyStateCycle.Value,
+                $"natural={simNat.SteadyStateCycle}, lullaby={simInc.SteadyStateCycle}");
+            Console.WriteLine($"  Checked [Extended.CritterStartupSim]: OK (natural={simNat.SteadyStateCycle}c vs lullaby={simInc.SteadyStateCycle}c)");
+
+            // 10. Full Data Audit Engine (base + all DLCs + IR should have 0 errors)
+            var auditAll = DataAuditEngine.RunFullDataAudit(catalog, new[] { "base", "spaced_out", "frosty", "bionic", "prehistoric", "aquatic", "industrial_rev" });
+            AssertTrue("DataAudit.ZeroErrors", auditAll.ErrorCount == 0 && auditAll.TotalChecks > 200, $"errors={auditAll.ErrorCount}, checks={auditAll.TotalChecks}");
+            Console.WriteLine($"  Checked [Extended.DataAuditEngine]: OK ({auditAll.TotalChecks} checks, {auditAll.PassCount} pass, {auditAll.InfoCount} info, {auditAll.WarnCount} warn, {auditAll.ErrorCount} error)");
+
+            // 11. ReverseBalancer per-tier override + replaceExisting + Markdown Report + Graph Export
+            var revWithOverride = ReverseBalancer.Solve(catalog, "oxygen", 600.0, new[] { "base" }, maxDepth: 2, roundUp: true,
+                producerOverrides: new Dictionary<string, string> { { "water", "__external__" } });
+            AssertTrue("ReverseBalancer.OverrideExternal", revWithOverride.Steps.Any(s => s.MaterialId == "water" && s.StoppedReason == "external"), "expected water overridden to external");
+            int replacedCount = ReverseBalancer.ApplyToModule(catalog, revMod, revWithOverride, new[] { "base" }, replaceExisting: true);
+            AssertTrue("ReverseBalancer.ReplaceMode", replacedCount > 0 && revMod.Buildings.Count == 1, $"expected 1 building after replace, got {revMod.Buildings.Count}");
+
+            // Per-entity attribution & Markdown report
+            AssertTrue("Colony.PerEntityAttribution", colBal.Rows.Any(r => r.Sources.Any(s => s.Label.Contains("电解")) || r.Sinks.Any(s => s.Label.Contains("复制人"))), "expected per-entity source/sink labels");
+            colDoc.Stockpiles["water"] = 12000;
+            string md = ColonyBalanceCalculator.GenerateMarkdownReport(catalog, colDoc, colBal);
+            AssertTrue("Colony.MarkdownReport", md.Contains("# 缺氧 ONI U60") && md.Contains("## 1. 物质收支汇总") && md.Contains("## 2. 生产建筑清单"), "invalid markdown report");
+
+            // Graph export (Mermaid & DOT)
+            var mmd = GraphExportEngine.ExportMermaid(
+                new[] { new ExportGraphNode { Id = "mat:water", Label = "水", Kind = "material" }, new ExportGraphNode { Id = "bld:electrolyzer", Label = "电解器", Kind = "building" } },
+                new[] { new ExportGraphEdge { Source = "mat:water", Target = "bld:electrolyzer", Label = "600 kg/c", Relation = "consumes" } });
+            var dot = GraphExportEngine.ExportDot(
+                new[] { new ExportGraphNode { Id = "mat:water", Label = "水", Kind = "material" } },
+                new ExportGraphEdge[0]);
+            AssertTrue("GraphExport.MermaidAndDot", mmd.StartsWith("flowchart LR") && dot.StartsWith("digraph ONI_ProductionGraph"), "invalid graph export output");
+            Console.WriteLine("  Checked [Extended.OverridesMarkdownAndGraphExport]: OK");
         }
     }
 }

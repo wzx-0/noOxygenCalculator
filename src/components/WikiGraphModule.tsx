@@ -4378,11 +4378,18 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                       均 {Math.round(bDetail.avgPowerW)}W / 峰 {Math.round(bDetail.peakPowerW)}W
                                     </span>
                                   )}
-                                  {bDetail?.overloaded && (
-                                    <span className="font-mono text-oni-heat">
-                                      ⚠{bDetail.autoDutyMode === 'supply' ? '产能不足' : '运力不足'}
-                                    </span>
-                                  )}
+                                  {bDetail?.overloaded && (() => {
+                                    const pct = Math.round(bDetail.flowSuggestedDutyPct || 0);
+                                    const recN = Math.max(Math.ceil(e.count) + 1, Math.ceil(e.count * ((bDetail.flowSuggestedDutyPct || 100) / 100) - 1e-6));
+                                    const reason = bDetail.autoDutyMode === 'supply'
+                                      ? `上游原料供给量达当前满载处理能力的 ${pct}%，建议增配至 ${recN} 台`
+                                      : `模块物流/冷却流量达当前满载运力的 ${pct}%，建议增配至 ${recN} 台`;
+                                    return (
+                                      <span title={reason} className="font-mono text-oni-heat">
+                                        ⚠{bDetail.autoDutyMode === 'supply' ? '产能不足' : '运力不足'}({pct}%·建议{recN}台)
+                                      </span>
+                                    );
+                                  })()}
                                   {bld.supportCategory && SUPPORT_TOOLS[bld.supportCategory] && (
                                     <button
                                       type="button"

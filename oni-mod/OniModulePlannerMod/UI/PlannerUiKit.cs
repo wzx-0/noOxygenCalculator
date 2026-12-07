@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using PeterHan.PLib.UI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace OniModulePlannerMod.UI
+{
+    public sealed class KpiTileData
+    {
+        public string Label;
+        public string Value;
+        public string ValueColor = "#F8FAFC";
+        public string Subtext;
+        public Color? BgOverride;
+    }
+
+    public static class PlannerUiKit
+    {
+        // High-contrast dark engineering dashboard palette
+        public static readonly Color BgWindow = new Color(0.05f, 0.07f, 0.11f, 0.98f);
+        public static readonly Color BgHeader = new Color(0.08f, 0.12f, 0.18f, 1.0f);
+        public static readonly Color BgTabBar = new Color(0.07f, 0.10f, 0.15f, 1.0f);
+        public static readonly Color BgWell = new Color(0.07f, 0.10f, 0.15f, 0.98f);
+        public static readonly Color BgToolbar = new Color(0.10f, 0.14f, 0.21f, 0.98f);
+        public static readonly Color BgCard = new Color(0.13f, 0.18f, 0.26f, 0.98f);
+        public static readonly Color BgKpiTile = new Color(0.09f, 0.13f, 0.20f, 0.98f);
+        public static readonly Color BgSectionHdr = new Color(0.10f, 0.16f, 0.25f, 0.98f);
+        public static readonly Color BgAlertCard = new Color(0.22f, 0.12f, 0.16f, 0.98f);
+        public static readonly Color BgSuccessCard = new Color(0.10f, 0.19f, 0.16f, 0.98f);
+        public static readonly Color BgWarnCard = new Color(0.21f, 0.17f, 0.10f, 0.98f);
+        public static readonly Color BgInput = new Color(0.06f, 0.09f, 0.14f, 1.0f);
+        public static readonly Color BgDialog = new Color(0.08f, 0.11f, 0.16f, 0.99f);
+        public static readonly Color BgRow = new Color(0.13f, 0.18f, 0.26f, 0.97f);
+        public static readonly Color BgRowActive = new Color(0.17f, 0.26f, 0.39f, 0.98f);
+
+        public static PTextField CreateDarkInput(
+            string name,
+            string text,
+            int minWidth,
+            Action<GameObject, string> onTextChanged,
+            PTextField.FieldType fieldType = PTextField.FieldType.Text,
+            bool flexRight = false)
+        {
+            var tf = new PTextField(name)
+            {
+                Text = text ?? "",
+                MinWidth = minWidth,
+                Type = fieldType,
+                BackColor = BgInput,
+                TextStyle = PUITuning.Fonts.TextLightStyle,
+                TextAlignment = TextAlignmentOptions.MidlineLeft,
+                FlexSize = flexRight ? Vector2.right : Vector2.zero,
+                OnTextChanged = onTextChanged != null
+                    ? new PUIDelegates.OnTextChanged((src, val) => onTextChanged(src, val))
+                    : null
+            };
+            tf.OnRealize += StyleInputGameObject;
+            return tf;
+        }
+
+        public static void StyleInputGameObject(GameObject go)
+        {
+            if (go == null) return;
+            var bg = go.GetComponent<Image>();
+            if (bg != null)
+                bg.color = BgInput;
+
+            var inp = go.GetComponentInChildren<TMP_InputField>(true);
+            if (inp != null)
+            {
+                inp.caretColor = new Color(0.22f, 0.74f, 0.97f, 1f);
+                inp.selectionColor = new Color(0.22f, 0.74f, 0.97f, 0.32f);
+                if (inp.textComponent != null)
+                    inp.textComponent.color = new Color(0.95f, 0.97f, 0.99f, 1f);
+            }
+        }
+
+        /// <summary>
+        /// Ensures a PPanel inside a PScrollPane anchors from the top and expands to exact preferred height
+        /// so the first and last items are never vertically clipped.
+        /// </summary>
+        public static void ConfigureScrollContent(GameObject contentGo)
+        {
+            if (contentGo == null) return;
+            var rt = contentGo.GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                rt.anchorMin = new Vector2(0f, 1f);
+                rt.anchorMax = new Vector2(1f, 1f);
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = Vector2.zero;
+            }
+            var fitter = contentGo.GetComponent<ContentSizeFitter>() ?? contentGo.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        }
+
+        public static void RebuildScrollLayout(GameObject contentGo, ScrollRect scrollRect = null, bool resetToTop = false)
+        {
+            if (contentGo != null)
+            {
+                var rt = contentGo.GetComponent<RectTransform>();
+                if (rt != null)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+            }
+            if (scrollRect != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                if (resetToTop)
+                    scrollRect.verticalNormalizedPosition = 1f;
+            }
+        }
+
+        public static PLabel MakeLeftLabel(string name, string text, string tooltip = null, bool wrap = true)
+        {
+            var lbl = new PLabel(name)
+            {
+                Text = text ?? "",
+                ToolTip = tooltip,
+                TextAlignment = TextAnchor.MiddleLeft,
+                TextStyle = PUITuning.Fonts.TextLightStyle,
+                FlexSize = Vector2.right
+            };
+            if (wrap)
+            {
+                lbl.OnRealize += go =>
+                {
+                    var lt = go.GetComponentInChildren<LocText>(true);
+                    if (lt != null)
+                    {
+                        lt.textWrappingMode = TextWrappingModes.Normal;
+                        lt.overflowMode = TextOverflowModes.Overflow;
+                    }
+                };
+            }
+            return lbl;
+        }
+
+        public static PPanel CreateCard(string name, Color? bgColor = null)
+        {
+            return new PPanel(name)
+            {
+                Direction = PanelDirection.Vertical,
+                Alignment = TextAnchor.UpperLeft,
+                Spacing = 4,
+                Margin = new RectOffset(10, 10, 7, 7),
+                BackColor = bgColor ?? BgCard,
+                FlexSize = Vector2.right
+            };
+        }
+
+        public static PPanel CreateToolbarCard(string name)
+        {
+            return new PPanel(name)
+            {
+                Direction = PanelDirection.Vertical,
+                Alignment = TextAnchor.UpperLeft,
+                Spacing = 4,
+                Margin = new RectOffset(8, 8, 6, 6),
+                BackColor = BgToolbar,
+                FlexSize = Vector2.right
+            };
+        }
+
+        public static PPanel CreateHRow(string name, int spacing = 5)
+        {
+            return new PPanel(name)
+            {
+                Direction = PanelDirection.Horizontal,
+                Alignment = TextAnchor.MiddleLeft,
+                Spacing = spacing,
+                FlexSize = Vector2.right
+            };
+        }
+
+        public static void AddKpiRow(GameObject parent, string name, IList<KpiTileData> tiles)
+        {
+            if (tiles == null || tiles.Count == 0) return;
+            var row = new PPanel(name)
+            {
+                Direction = PanelDirection.Horizontal,
+                Alignment = TextAnchor.UpperLeft,
+                Spacing = 6,
+                FlexSize = Vector2.right
+            };
+
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                var t = tiles[i];
+                var tile = new PPanel($"Tile_{i}")
+                {
+                    Direction = PanelDirection.Vertical,
+                    Alignment = TextAnchor.UpperLeft,
+                    Spacing = 2,
+                    Margin = new RectOffset(9, 9, 6, 6),
+                    BackColor = t.BgOverride ?? BgKpiTile,
+                    FlexSize = Vector2.one
+                };
+                tile.AddChild(MakeLeftLabel("Lbl", $"<color=#94A3B8>{t.Label}</color>", wrap: false));
+                tile.AddChild(MakeLeftLabel("Val", $"<b><color={t.ValueColor}>{t.Value}</color></b>", wrap: false));
+                if (!string.IsNullOrEmpty(t.Subtext))
+                    tile.AddChild(MakeLeftLabel("Sub", $"<color=#CBD5E1>{t.Subtext}</color>"));
+                row.AddChild(tile);
+            }
+
+            row.AddTo(parent);
+        }
+
+        public static string CleanCnName(string fullName, int maxLen = 14)
+        {
+            if (string.IsNullOrEmpty(fullName)) return "";
+            string clean = fullName.Split('(')[0].Split('（')[0].Trim();
+            if (clean.Length <= maxLen) return clean;
+            return clean.Substring(0, maxLen) + "…";
+        }
+
+        public static string BuildingCategoryCn(string cat)
+        {
+            switch (cat)
+            {
+                case "oxygen": return "制氧";
+                case "power": return "电力";
+                case "refining": return "精炼加工";
+                case "thermal_phase": return "热力相变";
+                case "food": return "烹饪食品";
+                case "ranching_farm": return "养殖农业";
+                case "science_rad": return "科研辐射";
+                case "bionic": return "仿生";
+                case "aquatic_prehistoric": return "水生/史前";
+                case "logistics": return "物流泵送";
+                case "utility": return "控温杂项";
+                default: return string.IsNullOrEmpty(cat) ? "通用" : cat;
+            }
+        }
+    }
+}

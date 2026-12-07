@@ -1218,11 +1218,46 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               [需全管道连通]
                             </span>
                           )}
-                          {detail?.overloaded && (
-                            <span className="text-[10px] font-mono text-oni-heat">
-                              ⚠ {detail.autoDutyMode === 'supply' ? '产能不足' : '运力不足'} ({Math.round(detail.flowSuggestedDutyPct || 0)}%)
-                            </span>
-                          )}
+                          {detail?.overloaded && (() => {
+                            const pct = Math.round(detail.flowSuggestedDutyPct || 0);
+                            const recCount = Math.max(
+                              Math.ceil(entry.count) + 1,
+                              Math.ceil(entry.count * ((detail.flowSuggestedDutyPct || 100) / 100) - 1e-6),
+                            );
+                            const kindLabel = detail.autoDutyMode === 'supply' ? '产能不足' : '运力不足';
+                            const explain =
+                              detail.autoDutyMode === 'supply'
+                                ? `上游原料供给量达到当前满载处理能力的 ${pct}%（单台最多处理 100%），建议增配至 ${recCount} 台以完全消化原料`
+                                : `模块对应物流/温控流量达到当前满载运力的 ${pct}%，建议增配至 ${recCount} 台避免管线堵塞`;
+                            return (
+                              <span
+                                title={explain}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-oni-heat/15 border border-oni-heat/40 text-[10px] font-mono text-oni-heat"
+                              >
+                                <span>
+                                  ⚠ {kindLabel} ({pct}% · 建议 {recCount} 台)
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    patchActiveModule((cur) => ({
+                                      ...cur,
+                                      buildings: cur.buildings.map((b) =>
+                                        b.instanceId === entry.instanceId
+                                          ? { ...b, count: recCount }
+                                          : b,
+                                      ),
+                                    }));
+                                  }}
+                                  className="px-1 rounded bg-oni-heat/25 hover:bg-oni-heat/40 text-oni-text-strong underline-offset-2"
+                                  title={`一键将数量增配至 ${recCount} 台`}
+                                >
+                                  补至{recCount}台
+                                </button>
+                              </span>
+                            );
+                          })()}
                         </div>
                         {showMachineDetails && r.vanillaOverrideSummary && (
                           <div className="text-[10px] text-oni-mod mt-0.5 leading-snug">

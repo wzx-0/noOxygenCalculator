@@ -4,7 +4,7 @@ using PeterHan.PLib.Options;
 namespace OniModulePlannerMod
 {
     [JsonObject(MemberSerialization.OptIn)]
-    [ModInfo("https://github.com/", "preview.png")]
+    [ModInfo("https://github.com/wzx-0/noOxygenCalculator")]
     [RestartRequired]
     public sealed class ModOptions : SingletonOptions<ModOptions>
     {

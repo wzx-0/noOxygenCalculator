@@ -29,6 +29,14 @@ namespace OniModulePlannerMod.Services
         public Dictionary<string, PlantSpec> Plants { get; private set; } = new Dictionary<string, PlantSpec>();
         public Dictionary<string, GeyserSpec> AllGeysers { get; private set; } = new Dictionary<string, GeyserSpec>();
         public List<ProductionModuleTemplate> AllTemplates { get; private set; } = new List<ProductionModuleTemplate>();
+        public List<FoodRecipe> FoodRecipes { get; private set; } = new List<FoodRecipe>();
+        public Dictionary<string, FoodRecipe> FoodRecipeMap { get; private set; } = new Dictionary<string, FoodRecipe>();
+        public List<ColonyPreset> ColonyPresets { get; private set; } = new List<ColonyPreset>();
+        public List<WikiSubgraphPreset> WikiSubgraphPresets { get; private set; } = new List<WikiSubgraphPreset>();
+        public List<DlcRouteShortcut> DlcRouteShortcuts { get; private set; } = new List<DlcRouteShortcut>();
+        public List<GraphExtraLink> GraphExtraLinks { get; private set; } = new List<GraphExtraLink>();
+        public List<string> IrSubmodules { get; private set; } = new List<string>();
+        public HashSet<string> IrIntentionalNonMassBuildings { get; private set; } = new HashSet<string>();
 
         public static CatalogRepository LoadFromFile(string jsonPath)
         {
@@ -79,6 +87,15 @@ namespace OniModulePlannerMod.Services
             AllTemplates = new List<ProductionModuleTemplate>(Raw.ProductionModules);
             if (Raw.IndustrialRev?.ProductionModules != null)
                 AllTemplates.AddRange(Raw.IndustrialRev.ProductionModules);
+
+            FoodRecipes = Raw.FoodRecipes ?? new List<FoodRecipe>();
+            FoodRecipeMap = FoodRecipes.ToDictionary(f => f.Id, f => f);
+            ColonyPresets = Raw.ColonyPresets ?? new List<ColonyPreset>();
+            WikiSubgraphPresets = Raw.WikiSubgraphPresets ?? new List<WikiSubgraphPreset>();
+            DlcRouteShortcuts = Raw.DlcRouteShortcuts ?? new List<DlcRouteShortcut>();
+            GraphExtraLinks = Raw.GraphExtraLinks ?? new List<GraphExtraLink>();
+            IrSubmodules = Raw.IndustrialRev?.Submodules ?? new List<string>();
+            IrIntentionalNonMassBuildings = new HashSet<string>(Raw.IndustrialRev?.IntentionalNonMassBuildings ?? new List<string>());
         }
 
         private Dictionary<string, BuildingRecipe> BuildIrMergedBuildings()
@@ -158,6 +175,37 @@ namespace OniModulePlannerMod.Services
             dlcSet.Add("base");
             return AllTemplates
                 .Where(t => t.DlcRequired == null || t.DlcRequired.All(d => dlcSet.Contains(d)))
+                .ToList();
+        }
+
+        public List<FoodRecipe> GetActiveFoodRecipes(IEnumerable<string> enabledDlcs)
+        {
+            var dlcSet = new HashSet<string>(enabledDlcs ?? new[] { "base" });
+            dlcSet.Add("base");
+            return FoodRecipes.Where(r => dlcSet.Contains(r.Dlc)).ToList();
+        }
+
+        public List<MaterialItem> GetActiveMaterials(IEnumerable<string> enabledDlcs)
+        {
+            bool ir = IsIndustrialRevEnabled(enabledDlcs);
+            return AllMaterials.Values
+                .Where(m => ir || m.Dlc != "industrial_rev")
+                .ToList();
+        }
+
+        public List<WikiSubgraphPreset> GetActiveWikiPresets(IEnumerable<string> enabledDlcs)
+        {
+            bool ir = IsIndustrialRevEnabled(enabledDlcs);
+            return WikiSubgraphPresets
+                .Where(p => p.DlcRequired == null || !p.DlcRequired.Contains("industrial_rev") || ir)
+                .ToList();
+        }
+
+        public List<DlcRouteShortcut> GetActiveDlcShortcuts(IEnumerable<string> enabledDlcs)
+        {
+            bool ir = IsIndustrialRevEnabled(enabledDlcs);
+            return DlcRouteShortcuts
+                .Where(s => s.DlcId != "industrial_rev" || ir)
                 .ToList();
         }
 

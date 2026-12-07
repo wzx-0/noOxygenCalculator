@@ -18,7 +18,8 @@ import {
 } from './data/wikiGraph';
 import {
   BuildingEntry,
-  ColonyPreset,
+  ColonyMapProfile,
+  ColonyModuleLink,
   DlcId,
   DuplicantConfig,
   GeyserInstance,
@@ -32,14 +33,18 @@ import {
   UserCustomModule,
   WikiGraphDataset,
 } from './types/oni';
-import { computeColonyBalance, generateMarkdownReport } from './utils/calculations';
+import {
+  LinkedModuleContribution,
+  computeColonyBalance,
+  generateMarkdownReport,
+} from './utils/calculations';
 import {
   applyResolvedTheme,
   loadThemePreference,
   resolveTheme,
   saveThemePreference,
 } from './utils/theme';
-import { createBlankCustomModule } from './utils/workbenchCalc';
+import { computeCustomModuleAnalysis, createBlankCustomModule } from './utils/workbenchCalc';
 
 const STORAGE_KEY = 'oni_u60_planner_state_v2';
 
@@ -54,9 +59,12 @@ interface SavedColonyState {
   geysers: GeyserInstance[];
   customModules: UserCustomModule[];
   activeCustomModuleId: string;
+  includedModules: ColonyModuleLink[];
   includeRanchesInLoop: boolean;
+  includePlantsInLoop: boolean;
   includeGeysersInLoop: boolean;
-  activePresetName: string | null;
+  activeMapId: string;
+  maps: ColonyMapProfile[];
 }
 
 const DEFAULT_PRESET = COLONY_PRESETS[0];
@@ -72,6 +80,27 @@ function defaultInitialCustomModules(): UserCustomModule[] {
   return [createBlankCustomModule('industrial', '我的自定义模块 #1')];
 }
 
+function ensureMapsFromState(
+  rawMaps: ColonyMapProfile[] | undefined,
+  rawActiveMapId: string | undefined,
+  fallback: Omit<ColonyMapProfile, 'id' | 'name'>,
+): { maps: ColonyMapProfile[]; activeMapId: string } {
+  if (Array.isArray(rawMaps) && rawMaps.length > 0) {
+    const validId =
+      rawActiveMapId && rawMaps.some((m) => m.id === rawActiveMapId)
+        ? rawActiveMapId
+        : rawMaps[0].id;
+    return { maps: rawMaps, activeMapId: validId };
+  }
+  const defMap: ColonyMapProfile = {
+    id: 'map-default',
+    name: '类地主星',
+    worldId: null,
+    ...fallback,
+  };
+  return { maps: [defMap], activeMapId: defMap.id };
+}
+
 function loadInitialState(): SavedColonyState {
   const fallbackMods = defaultInitialCustomModules();
   try {
@@ -83,9 +112,13 @@ function loadInitialState(): SavedColonyState {
         parsed.duplicants &&
         Array.isArray(parsed.buildings)
       ) {
-        const dlcs: DlcId[] = parsed.enabledDlcs.includes('base')
-          ? parsed.enabledDlcs
-          : ['base', ...parsed.enabledDlcs];
+        const dlcs: DlcId[] = Array.from(
+          new Set<DlcId>(
+            parsed.enabledDlcs.includes('base')
+              ? parsed.enabledDlcs
+              : ['base', ...parsed.enabledDlcs],
+          ),
+        );
         const loadedMods =
           Array.isArray(parsed.customModules) && parsed.customModules.length > 0
             ? parsed.customModules
@@ -95,47 +128,71 @@ function loadInitialState(): SavedColonyState {
           loadedMods.some((m) => m.id === parsed.activeCustomModuleId)
             ? parsed.activeCustomModuleId
             : loadedMods[0].id;
-        return {
-          enabledDlcs: dlcs,
-          timeUnit: parsed.timeUnit === 'g_per_sec' ? 'g_per_sec' : 'kg_per_cycle',
+        const baseColony = {
           duplicants: parsed.duplicants,
           buildings: parsed.buildings,
           stockpiles: parsed.stockpiles || {},
           ranches: Array.isArray(parsed.ranches) ? parsed.ranches : [],
           plants: Array.isArray(parsed.plants) ? parsed.plants : [],
           geysers: Array.isArray(parsed.geysers) ? parsed.geysers : defaultInitialGeysers(),
-          customModules: loadedMods,
-          activeCustomModuleId: activeModId,
+          includedModules: Array.isArray(parsed.includedModules) ? parsed.includedModules : [],
           includeRanchesInLoop:
             typeof parsed.includeRanchesInLoop === 'boolean'
               ? parsed.includeRanchesInLoop
-              : false,
+              : true,
+          includePlantsInLoop:
+            typeof parsed.includePlantsInLoop === 'boolean'
+              ? parsed.includePlantsInLoop
+              : typeof parsed.includeRanchesInLoop === 'boolean'
+                ? parsed.includeRanchesInLoop
+                : true,
           includeGeysersInLoop:
             typeof parsed.includeGeysersInLoop === 'boolean'
               ? parsed.includeGeysersInLoop
               : true,
-          activePresetName: parsed.activePresetName ?? null,
+        };
+        const { maps, activeMapId } = ensureMapsFromState(
+          parsed.maps,
+          parsed.activeMapId,
+          baseColony,
+        );
+        return {
+          enabledDlcs: dlcs,
+          timeUnit: parsed.timeUnit === 'g_per_sec' ? 'g_per_sec' : 'kg_per_cycle',
+          ...baseColony,
+          customModules: loadedMods,
+          activeCustomModuleId: activeModId,
+          maps,
+          activeMapId,
         };
       }
     }
   } catch {
-    // Fallback to default preset
+    // Fallback to initial default map
   }
 
-  return {
-    enabledDlcs: ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'],
-    timeUnit: 'kg_per_cycle',
+  const initColony = {
     duplicants: { ...DEFAULT_PRESET.duplicants },
     buildings: DEFAULT_PRESET.buildings.map((b) => ({ ...b })),
     stockpiles: { ...DEFAULT_PRESET.stockpiles },
     ranches: DEFAULT_PRESET.ranches.map((r) => ({ ...r })),
-    plants: [],
+    plants: [] as PlantEntry[],
     geysers: defaultInitialGeysers(),
+    includedModules: [] as ColonyModuleLink[],
+    includeRanchesInLoop: true,
+    includePlantsInLoop: true,
+    includeGeysersInLoop: true,
+  };
+  const { maps, activeMapId } = ensureMapsFromState(undefined, undefined, initColony);
+
+  return {
+    enabledDlcs: ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'],
+    timeUnit: 'kg_per_cycle',
+    ...initColony,
     customModules: fallbackMods,
     activeCustomModuleId: fallbackMods[0].id,
-    includeRanchesInLoop: false,
-    includeGeysersInLoop: true,
-    activePresetName: DEFAULT_PRESET.name,
+    maps,
+    activeMapId,
   };
 }
 
@@ -166,15 +223,20 @@ export default function App() {
   const [activeCustomModuleId, setActiveCustomModuleId] = useState<string>(
     initial.activeCustomModuleId,
   );
+  const [includedModules, setIncludedModules] = useState<ColonyModuleLink[]>(
+    initial.includedModules,
+  );
   const [includeRanchesInLoop, setIncludeRanchesInLoop] = useState<boolean>(
     initial.includeRanchesInLoop,
+  );
+  const [includePlantsInLoop, setIncludePlantsInLoop] = useState<boolean>(
+    initial.includePlantsInLoop,
   );
   const [includeGeysersInLoop, setIncludeGeysersInLoop] = useState<boolean>(
     initial.includeGeysersInLoop,
   );
-  const [activePresetName, setActivePresetName] = useState<string | null>(
-    initial.activePresetName,
-  );
+  const [maps, setMaps] = useState<ColonyMapProfile[]>(initial.maps);
+  const [activeMapId, setActiveMapId] = useState<string>(initial.activeMapId);
 
   const [themePref, setThemePref] = useState<ThemePreference>(() => loadThemePreference());
 
@@ -207,6 +269,41 @@ export default function App() {
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportModalTab, setExportModalTab] = useState<'markdown' | 'json'>('markdown');
 
+  const syncedMaps = useMemo(
+    () =>
+      maps.map((m) =>
+        m.id === activeMapId
+          ? {
+              ...m,
+              duplicants,
+              buildings,
+              stockpiles,
+              ranches,
+              plants,
+              geysers,
+              includedModules,
+              includeRanchesInLoop,
+              includePlantsInLoop,
+              includeGeysersInLoop,
+            }
+          : m,
+      ),
+    [
+      maps,
+      activeMapId,
+      duplicants,
+      buildings,
+      stockpiles,
+      ranches,
+      plants,
+      geysers,
+      includedModules,
+      includeRanchesInLoop,
+      includePlantsInLoop,
+      includeGeysersInLoop,
+    ],
+  );
+
   useEffect(() => {
     try {
       const payload: SavedColonyState = {
@@ -220,9 +317,12 @@ export default function App() {
         geysers,
         customModules,
         activeCustomModuleId,
+        includedModules,
         includeRanchesInLoop,
+        includePlantsInLoop,
         includeGeysersInLoop,
-        activePresetName,
+        activeMapId,
+        maps: syncedMaps,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -239,9 +339,12 @@ export default function App() {
     geysers,
     customModules,
     activeCustomModuleId,
+    includedModules,
     includeRanchesInLoop,
+    includePlantsInLoop,
     includeGeysersInLoop,
-    activePresetName,
+    activeMapId,
+    syncedMaps,
   ]);
 
   const handleToggleGraphStandalone = () => {
@@ -260,6 +363,34 @@ export default function App() {
     });
   };
 
+  const linkedModuleContributions = useMemo<LinkedModuleContribution[]>(() => {
+    if (!includedModules || includedModules.length === 0) return [];
+    const modMap = new Map(customModules.map((m) => [m.id, m]));
+    const list: LinkedModuleContribution[] = [];
+    for (const link of includedModules) {
+      if (!link.enabled || link.copies <= 0) continue;
+      const mod = modMap.get(link.moduleId);
+      if (!mod) continue;
+      const wb = computeCustomModuleAnalysis(mod, 1.0, enabledDlcs);
+      const foodKcal =
+        wb.critterSummary.meatKgPerCycle * 2000 +
+        wb.critterSummary.pacuFilletKgPerCycle * 1600 +
+        wb.critterSummary.rawEggKgPerCycle * 2800 +
+        wb.critterSummary.toughMeatKgPerCycle * 2400;
+      list.push({
+        moduleId: mod.id,
+        name: mod.name,
+        copies: link.copies,
+        powerProducedW: wb.powerProducedW,
+        powerConsumedW: wb.powerConsumedW,
+        netHeatKdtu: wb.netHeatKdtu,
+        foodKcalPerCycle: foodKcal,
+        rows: wb.allRows.map((r) => ({ materialId: r.materialId, net: r.net })),
+      });
+    }
+    return list;
+  }, [includedModules, customModules, enabledDlcs]);
+
   const balance = useMemo(
     () =>
       computeColonyBalance(
@@ -271,6 +402,8 @@ export default function App() {
         includeGeysersInLoop ? geysers : [],
         plants,
         WIKI_PLANT_MAP,
+        linkedModuleContributions,
+        includePlantsInLoop,
       ),
     [
       enabledDlcs,
@@ -279,8 +412,10 @@ export default function App() {
       ranches,
       plants,
       includeRanchesInLoop,
+      includePlantsInLoop,
       includeGeysersInLoop,
       geysers,
+      linkedModuleContributions,
     ],
   );
 
@@ -289,19 +424,67 @@ export default function App() {
     setEnabledDlcs((prev) =>
       prev.includes(dlc) ? prev.filter((d) => d !== dlc) : [...prev, dlc],
     );
-    setActivePresetName(null);
   };
 
-  const handleLoadPreset = (preset: ColonyPreset) => {
-    const mergedDlcs: DlcId[] = preset.dlcs.includes('base')
-      ? [...preset.dlcs]
-      : ['base', ...preset.dlcs];
-    setEnabledDlcs(mergedDlcs);
-    setDuplicants({ ...preset.duplicants });
-    setBuildings(preset.buildings.map((b) => ({ ...b })));
-    setStockpiles({ ...preset.stockpiles });
-    setRanches(preset.ranches.map((r) => ({ ...r })));
-    setActivePresetName(preset.name);
+  const applyMapState = (target: ColonyMapProfile) => {
+    setActiveMapId(target.id);
+    setDuplicants(target.duplicants || { normalCount: 0, bionicCount: 0, flydoCount: 0, normalOxygenModifier: 1, bionicPowerBankType: 'eco', includeDupeFoodKcal: true });
+    setBuildings(target.buildings || []);
+    setStockpiles(target.stockpiles || {});
+    setRanches(target.ranches || []);
+    setPlants(target.plants || []);
+    setGeysers(target.geysers || []);
+    setIncludedModules(target.includedModules || []);
+    setIncludeRanchesInLoop(target.includeRanchesInLoop ?? true);
+    setIncludePlantsInLoop(target.includePlantsInLoop ?? target.includeRanchesInLoop ?? true);
+    setIncludeGeysersInLoop(target.includeGeysersInLoop ?? true);
+  };
+
+  const handleSwitchMap = (mapId: string) => {
+    const target = syncedMaps.find((m) => m.id === mapId);
+    if (!target || target.id === activeMapId) return;
+    setMaps(syncedMaps);
+    applyMapState(target);
+  };
+
+  const handleCreateMap = (name: string) => {
+    const fresh: ColonyMapProfile = {
+      id: `map-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: name.trim() || `新地图 #${syncedMaps.length + 1}`,
+      worldId: null,
+      duplicants: {
+        normalCount: 0,
+        bionicCount: 0,
+        flydoCount: 0,
+        normalOxygenModifier: 1,
+        bionicPowerBankType: 'eco',
+        includeDupeFoodKcal: true,
+      },
+      buildings: [],
+      stockpiles: {},
+      ranches: [],
+      plants: [],
+      geysers: [],
+      includedModules: [],
+      includeRanchesInLoop: true,
+      includePlantsInLoop: true,
+      includeGeysersInLoop: true,
+    };
+    setMaps([...syncedMaps, fresh]);
+    applyMapState(fresh);
+  };
+
+  const handleRenameMap = (mapId: string, newName: string) => {
+    setMaps(syncedMaps.map((m) => (m.id === mapId ? { ...m, name: newName } : m)));
+  };
+
+  const handleDeleteMap = (mapId: string) => {
+    if (syncedMaps.length <= 1) return;
+    const remaining = syncedMaps.filter((m) => m.id !== mapId);
+    setMaps(remaining);
+    if (activeMapId === mapId && remaining[0]) {
+      applyMapState(remaining[0]);
+    }
   };
 
   const buildModuleItemsFromRanching = (
@@ -436,7 +619,6 @@ export default function App() {
       setGeysers((prev) => [...extra.geysers!, ...prev]);
       setIncludeGeysersInLoop(true);
     }
-    setActivePresetName(null);
   };
 
   const handleDesignModuleFromGeyser = (geyserId: string, count: number) => {
@@ -487,8 +669,12 @@ export default function App() {
           geysers,
           customModules,
           activeCustomModuleId,
+          includedModules,
           includeRanchesInLoop,
+          includePlantsInLoop,
           includeGeysersInLoop,
+          activeMapId,
+          maps: syncedMaps,
         },
         null,
         2,
@@ -504,8 +690,12 @@ export default function App() {
       geysers,
       customModules,
       activeCustomModuleId,
+      includedModules,
       includeRanchesInLoop,
+      includePlantsInLoop,
       includeGeysersInLoop,
+      activeMapId,
+      syncedMaps,
     ],
   );
 
@@ -553,10 +743,39 @@ export default function App() {
       if (typeof parsed.includeRanchesInLoop === 'boolean') {
         setIncludeRanchesInLoop(parsed.includeRanchesInLoop);
       }
+      if (typeof parsed.includePlantsInLoop === 'boolean') {
+        setIncludePlantsInLoop(parsed.includePlantsInLoop);
+      }
       if (typeof parsed.includeGeysersInLoop === 'boolean') {
         setIncludeGeysersInLoop(parsed.includeGeysersInLoop);
       }
-      setActivePresetName('已导入自定义配置');
+      if (Array.isArray(parsed.includedModules)) {
+        setIncludedModules(parsed.includedModules);
+      }
+      const importedColony = {
+        duplicants: parsed.duplicants,
+        buildings: parsed.buildings,
+        stockpiles: parsed.stockpiles || {},
+        ranches: Array.isArray(parsed.ranches) ? parsed.ranches : [],
+        plants: Array.isArray(parsed.plants) ? parsed.plants : [],
+        geysers: Array.isArray(parsed.geysers) ? parsed.geysers : geysers,
+        includedModules: Array.isArray(parsed.includedModules) ? parsed.includedModules : [],
+        includeRanchesInLoop:
+          typeof parsed.includeRanchesInLoop === 'boolean'
+            ? parsed.includeRanchesInLoop
+            : includeRanchesInLoop,
+        includeGeysersInLoop:
+          typeof parsed.includeGeysersInLoop === 'boolean'
+            ? parsed.includeGeysersInLoop
+            : includeGeysersInLoop,
+      };
+      const importedMaps = ensureMapsFromState(
+        parsed.maps,
+        parsed.activeMapId,
+        importedColony,
+      );
+      setMaps(importedMaps.maps);
+      setActiveMapId(importedMaps.activeMapId);
       return { ok: true };
     } catch (e) {
       return {
@@ -575,13 +794,17 @@ export default function App() {
         onChangeTimeUnit={setTimeUnit}
         themePref={themePref}
         onChangeThemePref={setThemePref}
-        onLoadPreset={handleLoadPreset}
+        maps={syncedMaps}
+        activeMapId={activeMapId}
+        onSwitchMap={handleSwitchMap}
+        onCreateMap={handleCreateMap}
+        onRenameMap={handleRenameMap}
+        onDeleteMap={handleDeleteMap}
         onOpenExportModal={(tab) => {
           setExportModalTab(tab);
           setExportModalOpen(true);
         }}
         onToggleMobileNav={() => setMobileNavOpen((o) => !o)}
-        activePresetName={activePresetName}
       />
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -658,15 +881,9 @@ export default function App() {
                 enabledDlcs={enabledDlcs}
                 timeUnit={timeUnit}
                 ranches={ranches}
-                onChangeRanches={(next) => {
-                  setRanches(next);
-                  setActivePresetName(null);
-                }}
+                onChangeRanches={setRanches}
                 plants={plants}
-                onChangePlants={(next) => {
-                  setPlants(next);
-                  setActivePresetName(null);
-                }}
+                onChangePlants={setPlants}
                 includeRanchesInLoop={includeRanchesInLoop}
                 onToggleIncludeRanches={setIncludeRanchesInLoop}
                 activeCustomModuleName={activeCustomModuleName}
@@ -680,25 +897,36 @@ export default function App() {
               <MaterialLoopModule
                 enabledDlcs={enabledDlcs}
                 timeUnit={timeUnit}
+                activeMapName={syncedMaps.find((m) => m.id === activeMapId)?.name || '当前地图'}
                 duplicants={duplicants}
-                onChangeDuplicants={(next) => {
-                  setDuplicants(next);
-                  setActivePresetName(null);
-                }}
+                onChangeDuplicants={setDuplicants}
                 buildings={buildings}
-                onChangeBuildings={(next) => {
-                  setBuildings(next);
-                  setActivePresetName(null);
+                onChangeBuildings={setBuildings}
+                ranches={ranches}
+                onChangeRanches={setRanches}
+                plants={plants}
+                onChangePlants={setPlants}
+                geysers={geysers}
+                customModules={customModules}
+                includedModules={includedModules}
+                onChangeIncludedModules={setIncludedModules}
+                onOpenModuleInWorkbench={(modId) => {
+                  setActiveCustomModuleId(modId);
+                  setActiveTab('production');
                 }}
                 stockpiles={stockpiles}
                 onChangeStockpile={handleChangeStockpile}
                 includeRanchesInLoop={includeRanchesInLoop}
                 onToggleIncludeRanches={setIncludeRanchesInLoop}
-                ranchCount={ranches.length + plants.length}
+                includePlantsInLoop={includePlantsInLoop}
+                onToggleIncludePlants={setIncludePlantsInLoop}
+                ranchCount={ranches.length}
+                plantCount={plants.length}
                 includeGeysersInLoop={includeGeysersInLoop}
                 onToggleIncludeGeysers={setIncludeGeysersInLoop}
                 geyserCount={geysers.reduce((sum, g) => sum + g.count, 0)}
                 balance={balance}
+                onNavigateTab={setActiveTab}
               />
             )}
 

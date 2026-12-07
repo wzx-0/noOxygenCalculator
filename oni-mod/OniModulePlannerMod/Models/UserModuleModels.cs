@@ -13,10 +13,7 @@ namespace OniModulePlannerMod.Models
         public string Version { get; set; } = "ONI-U60-Planner-1.1";
 
         [JsonProperty("enabledDlcs")]
-        public List<string> EnabledDlcs { get; set; } = new List<string>
-        {
-            "base", "spaced_out", "frosty", "bionic", "prehistoric", "aquatic"
-        };
+        public List<string> EnabledDlcs { get; set; } = new List<string>();
 
         [JsonProperty("timeUnit")]
         public string TimeUnit { get; set; } = "kg_per_cycle";
@@ -31,10 +28,10 @@ namespace OniModulePlannerMod.Models
         public Dictionary<string, double> Stockpiles { get; set; } = new Dictionary<string, double>();
 
         [JsonProperty("ranches")]
-        public JArray Ranches { get; set; } = new JArray();
+        public List<RanchEntry> Ranches { get; set; } = new List<RanchEntry>();
 
         [JsonProperty("plants")]
-        public JArray Plants { get; set; } = new JArray();
+        public List<PlantEntry> Plants { get; set; } = new List<PlantEntry>();
 
         [JsonProperty("geysers")]
         public List<GeyserInstance> Geysers { get; set; } = new List<GeyserInstance>();
@@ -47,6 +44,72 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("includeRanchesInLoop")]
         public bool IncludeRanchesInLoop { get; set; } = false;
+
+        [JsonProperty("includePlantsInLoop")]
+        public bool IncludePlantsInLoop { get; set; } = false;
+
+        [JsonProperty("includeGeysersInLoop")]
+        public bool IncludeGeysersInLoop { get; set; } = true;
+
+        [JsonProperty("activeMapId")]
+        public string ActiveMapId { get; set; }
+
+        [JsonProperty("includedModules")]
+        public List<ColonyModuleLink> IncludedModules { get; set; } = new List<ColonyModuleLink>();
+
+        [JsonProperty("maps")]
+        public List<ColonyMapProfile> Maps { get; set; } = new List<ColonyMapProfile>();
+    }
+
+    public class ColonyModuleLink
+    {
+        [JsonProperty("moduleId")]
+        public string ModuleId { get; set; }
+
+        [JsonProperty("copies")]
+        public double Copies { get; set; } = 1;
+
+        [JsonProperty("enabled")]
+        public bool Enabled { get; set; } = true;
+    }
+
+    public class ColonyMapProfile
+    {
+        [JsonProperty("id")]
+        public string Id { get; set; }
+
+        [JsonProperty("name")]
+        public string Name { get; set; }
+
+        [JsonProperty("worldId")]
+        public int? WorldId { get; set; }
+
+        [JsonProperty("duplicants")]
+        public DuplicantConfig Duplicants { get; set; } = new DuplicantConfig();
+
+        [JsonProperty("buildings")]
+        public List<BuildingEntry> Buildings { get; set; } = new List<BuildingEntry>();
+
+        [JsonProperty("stockpiles")]
+        public Dictionary<string, double> Stockpiles { get; set; } = new Dictionary<string, double>();
+
+        [JsonProperty("ranches")]
+        public List<RanchEntry> Ranches { get; set; } = new List<RanchEntry>();
+
+        [JsonProperty("plants")]
+        public List<PlantEntry> Plants { get; set; } = new List<PlantEntry>();
+
+        [JsonProperty("geysers")]
+        public List<GeyserInstance> Geysers { get; set; } = new List<GeyserInstance>();
+
+        [JsonProperty("includedModules")]
+        public List<ColonyModuleLink> IncludedModules { get; set; } = new List<ColonyModuleLink>();
+
+        [JsonProperty("includeRanchesInLoop")]
+        public bool IncludeRanchesInLoop { get; set; } = true;
+
+        [JsonProperty("includePlantsInLoop")]
+        public bool IncludePlantsInLoop { get; set; } = true;
 
         [JsonProperty("includeGeysersInLoop")]
         public bool IncludeGeysersInLoop { get; set; } = true;
@@ -131,6 +194,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("processingOptions")]
         public Dictionary<string, string> ProcessingOptions { get; set; }
+
+        [JsonProperty("includeInLoop")]
+        public bool? IncludeInLoop { get; set; }
     }
 
     public class ModulePlantItem
@@ -155,6 +221,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("farmerTouch")]
         public bool? FarmerTouch { get; set; }
+
+        [JsonProperty("includeInLoop")]
+        public bool? IncludeInLoop { get; set; }
     }
 
     public class GeyserInstance
@@ -197,6 +266,81 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("drillInputKgPerCycle")]
         public double? DrillInputKgPerCycle { get; set; }
+
+        [JsonProperty("sourceSaveId")]
+        public string SourceSaveId { get; set; }
+
+        [JsonProperty("includeInLoop")]
+        public bool? IncludeInLoop { get; set; }
+    }
+
+    public class RanchEntry
+    {
+        [JsonProperty("instanceId")]
+        public string InstanceId { get; set; }
+
+        [JsonProperty("critterId")]
+        public string CritterId { get; set; }
+
+        [JsonProperty("dietId")]
+        public string DietId { get; set; }
+
+        [JsonProperty("count")]
+        public double Count { get; set; } = 8;
+
+        [JsonProperty("tameHappy")]
+        public bool TameHappy { get; set; } = true;
+
+        [JsonProperty("aquaticGroomed")]
+        public bool AquaticGroomed { get; set; } = true;
+
+        [JsonProperty("plantMode")]
+        public string PlantMode { get; set; } = "domestic";
+
+        [JsonProperty("eggMode")]
+        public string EggMode { get; set; } = "hatch_meat";
+
+        [JsonProperty("incubationBoost")]
+        public string IncubationBoost { get; set; }
+
+        [JsonProperty("seaquineMilkMode")]
+        public string SeaquineMilkMode { get; set; }
+
+        [JsonProperty("happinessBonus")]
+        public double? HappinessBonus { get; set; }
+
+        [JsonProperty("processingOptions")]
+        public Dictionary<string, string> ProcessingOptions { get; set; }
+
+        [JsonProperty("includeInLoop")]
+        public bool? IncludeInLoop { get; set; }
+    }
+
+    public class PlantEntry
+    {
+        [JsonProperty("instanceId")]
+        public string InstanceId { get; set; }
+
+        [JsonProperty("plantId")]
+        public string PlantId { get; set; }
+
+        [JsonProperty("count")]
+        public double Count { get; set; } = 10;
+
+        [JsonProperty("wild")]
+        public bool Wild { get; set; }
+
+        [JsonProperty("flowerPot")]
+        public bool? FlowerPot { get; set; }
+
+        [JsonProperty("critterBoost")]
+        public string CritterBoost { get; set; }
+
+        [JsonProperty("farmerTouch")]
+        public bool? FarmerTouch { get; set; }
+
+        [JsonProperty("includeInLoop")]
+        public bool? IncludeInLoop { get; set; }
     }
 
     public class UserCustomModule

@@ -58,12 +58,28 @@ namespace OniModulePlannerMod.Engine
         public double AmountKg { get; set; }
     }
 
+    public class BuildingRuntimeDetail
+    {
+        public double EffectiveDutyPct { get; set; }
+        public bool AutoDutyActive { get; set; }
+        public string AutoDutyMode { get; set; } // "supply" | "logistics" | null
+        public double? FlowSuggestedDutyPct { get; set; }
+        public bool Overloaded { get; set; }
+        public int RecommendedCount { get; set; }
+        public string OverloadReason { get; set; }
+        public double AvgPowerW { get; set; }
+        public double PeakPowerW { get; set; }
+        public double EffectiveHeatKdtu { get; set; }
+        public bool IsGenerator { get; set; }
+    }
+
     public class WorkbenchAnalysis
     {
         public List<WorkbenchFlowRow> NetInputs { get; set; } = new List<WorkbenchFlowRow>();
         public List<WorkbenchFlowRow> NetOutputs { get; set; } = new List<WorkbenchFlowRow>();
         public List<WorkbenchFlowRow> InternalFlows { get; set; } = new List<WorkbenchFlowRow>();
         public List<WorkbenchFlowRow> AllRows { get; set; } = new List<WorkbenchFlowRow>();
+        public Dictionary<string, BuildingRuntimeDetail> BuildingDetails { get; set; } = new Dictionary<string, BuildingRuntimeDetail>();
         public double PowerProducedW { get; set; }
         public double PowerProducedPeakW { get; set; }
         public double PowerConsumedW { get; set; }
@@ -170,7 +186,17 @@ namespace OniModulePlannerMod.Engine
             }
         }
 
-        private static bool CanPlantUseFlowerPot(CatalogRepository catalog, PlantSpec plant)
+        public static CritterLifecycleSpec GetCritterLifecycle(CatalogRepository catalog, string critterId)
+        {
+            if (catalog?.CritterLifecycles != null && !string.IsNullOrEmpty(critterId) &&
+                catalog.CritterLifecycles.TryGetValue(critterId, out var lc) && lc != null)
+            {
+                return lc;
+            }
+            return DefaultLifecycle;
+        }
+
+        public static bool CanPlantUseFlowerPot(CatalogRepository catalog, PlantSpec plant)
         {
             if (plant.WildOnly || NonPottablePlants.Contains(plant.Id))
                 return false;
@@ -229,11 +255,23 @@ namespace OniModulePlannerMod.Engine
             return new WireTierRecommendation { Label = "高负荷导线 (50 kW)", MaxW = 50000, NeedTransformerHint = needTransformer };
         }
 
+        public static bool IsGeyserVisibleForSave(GeyserInstance geyser, string currentSaveId)
+        {
+            if (geyser == null)
+                return false;
+            if (string.IsNullOrEmpty(geyser.SourceSaveId))
+                return true;
+            if (string.IsNullOrEmpty(currentSaveId))
+                return false;
+            return string.Equals(geyser.SourceSaveId, currentSaveId, StringComparison.Ordinal);
+        }
+
         public static WorkbenchAnalysis Analyze(
             CatalogRepository catalog,
             UserCustomModule mod,
             IEnumerable<string> enabledDlcs = null,
-            double pipeWireFactor = 1.0)
+            double pipeWireFactor = 1.0,
+            string currentSaveId = null)
         {
             var bldMap = enabledDlcs != null
                 ? catalog.GetActiveBuildingMap(enabledDlcs)
@@ -540,6 +578,8 @@ namespace OniModulePlannerMod.Engine
             {
                 foreach (var g in mod.Geysers)
                 {
+                    if (!IsGeyserVisibleForSave(g, currentSaveId))
+                        continue;
                     if (!catalog.AllGeysers.TryGetValue(g.GeyserId, out var spec))
                         continue;
 
@@ -821,6 +861,7 @@ namespace OniModulePlannerMod.Engine
 
             // PASS 2: Per-building power & logistics heat
             double logisticsHeatKdtu = 0;
+            var buildingDetails = new Dictionary<string, BuildingRuntimeDetail>();
             if (mod.Buildings != null)
             {
                 foreach (var entry in mod.Buildings)
@@ -833,6 +874,7 @@ namespace OniModulePlannerMod.Engine
                     var spec = r.LogisticsSpec;
                     double? flowSuggested = null;
                     bool autoActive = false;
+                    string autoMode = null;
 
                     if (spec != null)
                     {
@@ -860,21 +902,55 @@ namespace OniModulePlannerMod.Engine
                         }
 
                         if ((entry.AutoDutyFromFlow ?? false) && flowSuggested.HasValue)
+                        {
                             autoActive = true;
+                            autoMode = "logistics";
+                        }
                     }
                     else if ((entry.AutoDutyFromFlow ?? false) && supplyAutoSuggestedPct.TryGetValue(entry.InstanceId, out var sPct))
                     {
                         flowSuggested = sPct;
                         autoActive = true;
+                        autoMode = "supply";
                     }
 
                     double effDutyPct = autoActive
                         ? Math.Min(100, Math.Max(0, flowSuggested.Value))
                         : Math.Min(100, Math.Max(0, entry.UptimePercent));
 
+                    bool overloaded = autoActive && flowSuggested.HasValue && flowSuggested.Value > 100.01;
+                    int recCount = overloaded
+                        ? Math.Max((int)Math.Ceiling(entry.Count) + 1, (int)Math.Ceiling(entry.Count * (flowSuggested.Value / 100.0) - 1e-6))
+                        : (int)Math.Ceiling(entry.Count);
+                    string overloadReason = null;
+                    if (overloaded)
+                    {
+                        overloadReason = autoMode == "supply"
+                            ? $"上游原料供给量达当前满载处理能力的 {Math.Round(flowSuggested.Value)}%，建议增配至 {recCount} 台以完全消化"
+                            : $"模块对应物流/温控流量达当前满载运力的 {Math.Round(flowSuggested.Value)}%，建议增配至 {recCount} 台避免堵塞";
+                    }
+
                     double avgW = peakW * (effDutyPct / 100.0);
                     double minW = (spec != null || effDutyPct < 95) ? 0 : peakW;
                     double effHeat = r.HeatKdtu * entry.Count * (effDutyPct / 100.0);
+
+                    if (!string.IsNullOrEmpty(entry.InstanceId))
+                    {
+                        buildingDetails[entry.InstanceId] = new BuildingRuntimeDetail
+                        {
+                            EffectiveDutyPct = effDutyPct,
+                            AutoDutyActive = autoActive,
+                            AutoDutyMode = autoMode,
+                            FlowSuggestedDutyPct = flowSuggested,
+                            Overloaded = overloaded,
+                            RecommendedCount = recCount,
+                            OverloadReason = overloadReason,
+                            AvgPowerW = avgW,
+                            PeakPowerW = peakW,
+                            EffectiveHeatKdtu = effHeat,
+                            IsGenerator = isGen
+                        };
+                    }
 
                     if (isGen)
                     {
@@ -984,6 +1060,7 @@ namespace OniModulePlannerMod.Engine
                 NetOutputs = netOutputs,
                 InternalFlows = internalFlows,
                 AllRows = allRows,
+                BuildingDetails = buildingDetails,
                 PowerProducedW = powerProducedW,
                 PowerProducedPeakW = powerProducedPeakW,
                 PowerConsumedW = powerConsumedW,

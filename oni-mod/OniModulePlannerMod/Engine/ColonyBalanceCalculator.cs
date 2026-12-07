@@ -1,0 +1,625 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using OniModulePlannerMod.Models;
+using OniModulePlannerMod.Services;
+
+namespace OniModulePlannerMod.Engine
+{
+    public class GeyserMetrics
+    {
+        public GeyserInstance Instance { get; set; }
+        public GeyserSpec Spec { get; set; }
+        public double ActiveAvgGs { get; set; }
+        public double OverallAvgGs { get; set; }
+        public double OverallKgPerCycle { get; set; }
+        public double DormantCycles { get; set; }
+        public double DormancyBufferKg { get; set; }
+        public int RecommendedReservoirs { get; set; }
+        public string ReservoirTypeLabel { get; set; }
+        public double TunedTempC { get; set; }
+        public double ExtractableHeatKdtu { get; set; }
+        public double PotentialTurbineW { get; set; }
+        public double GeotunerPowerW { get; set; }
+        public string GeotunerMaterialId { get; set; }
+        public double GeotunerConsumptionKgPerCycle { get; set; }
+        public string FissureStageMode { get; set; }
+        public string SecondaryOutputMaterialId { get; set; }
+        public double SecondaryOutputKgPerCycle { get; set; }
+        public string DrillInputMaterialId { get; set; }
+        public double DrillInputKgPerCycle { get; set; }
+        public double DrillAvgPowerW { get; set; }
+        public double DrillPeakPowerW { get; set; }
+        public string DownstreamAdvice { get; set; }
+    }
+
+    public class FoodConversionSummary
+    {
+        public double BarbecueKcalPerCycle { get; set; }
+        public double CookedFishKcalPerCycle { get; set; }
+        public double OmeletteKcalPerCycle { get; set; }
+        public double ToughMeatKcalPerCycle { get; set; }
+        public double PlantKcalPerCycle { get; set; }
+        public double TotalKcalPerCycle => BarbecueKcalPerCycle + CookedFishKcalPerCycle + OmeletteKcalPerCycle + ToughMeatKcalPerCycle + PlantKcalPerCycle;
+        public double SupportedDuplicants => TotalKcalPerCycle / 1000.0;
+    }
+
+    public class MaterialFlowEntry
+    {
+        public string Label { get; set; }
+        public double AmountPerCycle { get; set; }
+    }
+
+    public class ColonyMaterialRow
+    {
+        public string MaterialId { get; set; }
+        public double ProducedPerCycle { get; set; }
+        public double ConsumedPerCycle { get; set; }
+        public double NetPerCycle => ProducedPerCycle - ConsumedPerCycle;
+        public List<MaterialFlowEntry> Sources { get; set; } = new List<MaterialFlowEntry>();
+        public List<MaterialFlowEntry> Sinks { get; set; } = new List<MaterialFlowEntry>();
+    }
+
+    public class ColonyBalanceResult
+    {
+        public List<ColonyMaterialRow> Rows { get; set; } = new List<ColonyMaterialRow>();
+        public double PowerProducedW { get; set; }
+        public double PowerConsumedW { get; set; }
+        public double NetPowerW => PowerProducedW - PowerConsumedW;
+        public double NetHeatKdtu { get; set; }
+        public int DeficitCount { get; set; }
+        public double OxygenNetPerCycle { get; set; }
+        public double FoodKcalNetPerCycle { get; set; }
+    }
+
+    public static class ColonyBalanceCalculator
+    {
+        public static string GetDownstreamReference(string outputMaterialId, double overallKgPerCycle)
+        {
+            switch (outputMaterialId)
+            {
+                case "water":
+                    return $"约供 {overallKgPerCycle / 600.0:0.##} 台电解器（养活 {(overallKgPerCycle / 600.0) * 8.88:0.0} 人）或 {overallKgPerCycle / 600.0:0.##} 座油井";
+                case "steam":
+                    return $"冷凝得等量清水（供 {overallKgPerCycle / 600.0:0.##} 台电解器）；高温蒸汽可直接推动汽轮机";
+                case "salt_water":
+                    return $"脱盐可得 {overallKgPerCycle * 0.93:0} kg/c 清水 + {overallKgPerCycle * 0.07:0} kg/c 盐";
+                case "brine":
+                    return $"脱盐可得 {overallKgPerCycle * 0.7:0} kg/c 清水 + {overallKgPerCycle * 0.3:0} kg/c 盐";
+                case "polluted_water":
+                    return $"净水得 {overallKgPerCycle:0} kg/c 清水（耗沙 {overallKgPerCycle * 0.2:0} kg），或灌 {overallKgPerCycle / 160.0:0.0} 株芦苇 / {overallKgPerCycle / 70.0:0.0} 株乔木树";
+                case "polluted_oxygen":
+                    return $"净化得 {overallKgPerCycle * 0.9:0} kg/c 氧气（养 {overallKgPerCycle * 0.9 / 60.0:0.0} 人）+ {overallKgPerCycle * 1.43:0} kg 粘土";
+                case "natural_gas":
+                    return $"缓冲后全年满载 {overallKgPerCycle / 54.0:0.##} 台天然气发电机（约 {overallKgPerCycle / 54.0 * 800.0:0} W 稳定电力）";
+                case "hydrogen":
+                    return $"全年驱动 {overallKgPerCycle / 60.0:0.##} 台氢气发电机（约 {overallKgPerCycle / 60.0 * 800.0:0} W）或液氢燃料";
+                case "chlorine":
+                    return $"可供 {overallKgPerCycle / 0.5:0} 株释气草（液氯）或大规模盐藤 / 杀菌室";
+                case "carbon_dioxide":
+                case "liquid_co2":
+                    return $"可供 {overallKgPerCycle / 20.0:0.0} 只熔岩浮油产石油，或 {overallKgPerCycle / 1.2:0} 株气囊芦荟产氧石";
+                case "crude_oil":
+                    return $"热裂解 1:1 产 {overallKgPerCycle:0} kg/c 石油，可满载 {overallKgPerCycle / 1200.0:0.##} 台石油发电机";
+                case "sulfur":
+                    return $"冷却后可喂 {overallKgPerCycle / 50.0:0.0} 只甜素甲虫产 {overallKgPerCycle * 0.5:0} kg/c 蔗糖";
+                case "magma":
+                    return $"固化 {overallKgPerCycle:0} kg/c 火成岩，可喂 {overallKgPerCycle / 140.0:0.0} 只石壳哈奇产 {overallKgPerCycle * 0.5:0} kg/c 煤炭";
+                case "iron":
+                    return $"全量炼钢产 {overallKgPerCycle / 0.7:0} kg/c 精钢（配 {overallKgPerCycle * 20.0 / 70.0:0} kg 精炼碳 + {overallKgPerCycle * 10.0 / 70.0:0} kg 石灰）";
+                case "copper":
+                case "gold":
+                case "aluminum":
+                case "cobalt":
+                case "tungsten":
+                case "niobium":
+                case "nickel":
+                    return $"永久精炼金属源：每 100 周期累计产 {RateFormatter.FormatMassShort(overallKgPerCycle * 100.0)}，建议自冷蒸汽室驯服";
+                default:
+                    return $"全周期平均产出 {overallKgPerCycle:0.0} kg/周期";
+            }
+        }
+
+        public static GeyserMetrics ComputeGeyserMetrics(CatalogRepository catalog, GeyserInstance g)
+        {
+            if (g == null || !catalog.AllGeysers.TryGetValue(g.GeyserId, out var spec))
+                return null;
+
+            double count = Math.Max(1, g.Count);
+            int tuners = Math.Max(0, Math.Min(5, g.GeotunerCount ?? 0));
+            double boostMult = 1.0 + 0.2 * tuners;
+
+            string tunerMat = "phosphorite";
+            double tempBoost = 15;
+            if (spec.Category == "water") { tunerMat = "bleach_stone"; tempBoost = 20; }
+            else if (spec.Category == "metal_volcano") { tunerMat = "phosphorite"; tempBoost = 50; }
+            else if (spec.Category == "volcano_oil")
+            {
+                if (spec.Id == "sulfur_geyser") { tunerMat = "salt"; tempBoost = 50; }
+                else if (spec.Id == "leaky_oil_fissure") { tunerMat = "abyssalite"; tempBoost = 50; }
+                else { tunerMat = "abyssalite"; tempBoost = 75; }
+            }
+            else if (spec.OutputMaterialId == "chlorine") { tunerMat = "salt"; tempBoost = 15; }
+            else if (spec.OutputMaterialId == "hydrogen") { tunerMat = "abyssalite"; tempBoost = 15; }
+            else if (spec.OutputMaterialId == "carbon_dioxide" || spec.OutputMaterialId == "liquid_co2") { tunerMat = "bleach_stone"; tempBoost = 15; }
+
+            double tunedTempC = Math.Round(spec.OutputTempC + tuners * tempBoost, 1);
+            double erPeriod = Math.Max(1, g.EruptionPeriodSec);
+            double erDuty = Math.Min(1, Math.Max(0, g.EruptionDurationSec / erPeriod));
+            double totalPeriod = Math.Max(1, g.TotalPeriodCycles);
+            double actDuty = Math.Min(1, Math.Max(0, g.ActiveCycles / totalPeriod));
+            double dormantCycles = Math.Max(0, totalPeriod - g.ActiveCycles);
+
+            var drill = spec.TwoStageDrill;
+            string stageMode = drill != null ? (string.IsNullOrEmpty(g.FissureStageMode) ? "dual_cycle" : g.FissureStageMode) : null;
+            bool gasEnabled = drill == null || stageMode != "drill_sulfur_only";
+            bool drillEnabled = drill != null && stageMode != "gas_only";
+
+            double activeAvgGs = gasEnabled ? g.EruptionRateGs * erDuty * count * boostMult : 0;
+            double overallAvgGs = activeAvgGs * actDuty;
+            double overallKgPerCycle = (overallAvgGs * 600.0) / 1000.0;
+            double bufferKg = overallKgPerCycle * dormantCycles;
+
+            double tankCapKg = 5000.0;
+            string resLabel = "储液库 (5t)";
+            if (catalog.AllMaterials.TryGetValue(spec.OutputMaterialId, out var mat))
+            {
+                if (mat.State == "gas") { tankCapKg = 1000.0; resLabel = "储气库 (1t)"; }
+                else if (mat.State == "solid") { tankCapKg = 20000.0; resLabel = "存储箱 (20t)"; }
+            }
+            int reservoirs = bufferKg > 0 ? (int)Math.Ceiling(bufferKg / tankCapKg) : 0;
+
+            double shc = mat != null && mat.Shc > 0 ? mat.Shc : 0.45;
+            double deltaT = tunedTempC > 130 ? tunedTempC - 125 : 0;
+            double heatKdtu = (overallAvgGs * shc * deltaT) / 1000.0;
+            double turbineW = heatKdtu > 0 ? (heatKdtu / 877.6) * 850.0 : 0;
+            double tunerCons = (tuners > 0 && gasEnabled) ? 30.0 * erDuty * actDuty * tuners * count : 0;
+            double tunerPowerW = tunerCons > 0 ? 120.0 * tuners * count : 0;
+
+            string secMatId = null;
+            double secOutKg = 0;
+            string drillInMatId = null;
+            double drillInKg = 0;
+            double drillAvgW = 0;
+            double drillPeakW = 0;
+            if (drillEnabled && drill != null)
+            {
+                secMatId = drill.DrillOutputMaterialId;
+                secOutKg = (g.DrillOutputKgPerCycle ?? drill.DefaultDrillOutputKgPerCycle) * count;
+                drillInMatId = drill.DrillInputMaterialId;
+                drillInKg = (g.DrillInputKgPerCycle ?? drill.DefaultDrillInputKgPerCycle) * count;
+                drillPeakW = drill.DrillPeakPowerW * count;
+                drillAvgW = Math.Round(drill.DrillPeakPowerW * (stageMode == "drill_sulfur_only" ? 1.0 : drill.DefaultDrillDutyFraction) * count);
+            }
+
+            string advice;
+            if (drill != null)
+            {
+                var parts = new List<string>();
+                if (overallKgPerCycle > 0) parts.Add($"第1段：{GetDownstreamReference(spec.OutputMaterialId, overallKgPerCycle)}");
+                if (secOutKg > 0) parts.Add($"第2段钻破硫：可供 {secOutKg / 20.0:0.0} 株粘胶棕榈/管虫 或 {secOutKg / 50.0:0.0} 只甜素甲虫");
+                advice = string.Join("；", parts);
+            }
+            else
+            {
+                advice = GetDownstreamReference(spec.OutputMaterialId, overallKgPerCycle);
+            }
+
+            return new GeyserMetrics
+            {
+                Instance = g,
+                Spec = spec,
+                ActiveAvgGs = activeAvgGs,
+                OverallAvgGs = overallAvgGs,
+                OverallKgPerCycle = overallKgPerCycle,
+                DormantCycles = dormantCycles,
+                DormancyBufferKg = bufferKg,
+                RecommendedReservoirs = reservoirs,
+                ReservoirTypeLabel = resLabel,
+                TunedTempC = tunedTempC,
+                ExtractableHeatKdtu = heatKdtu,
+                PotentialTurbineW = turbineW,
+                GeotunerPowerW = tunerPowerW,
+                GeotunerMaterialId = tunerMat,
+                GeotunerConsumptionKgPerCycle = tunerCons,
+                FissureStageMode = stageMode,
+                SecondaryOutputMaterialId = secMatId,
+                SecondaryOutputKgPerCycle = secOutKg,
+                DrillInputMaterialId = drillInMatId,
+                DrillInputKgPerCycle = drillInKg,
+                DrillAvgPowerW = drillAvgW,
+                DrillPeakPowerW = drillPeakW,
+                DownstreamAdvice = advice
+            };
+        }
+
+        public static (WorkbenchAnalysis Analysis, FoodConversionSummary Food) ComputeRanchingAndFarming(
+            CatalogRepository catalog,
+            List<RanchEntry> ranches,
+            List<PlantEntry> plants,
+            IEnumerable<string> enabledDlcs)
+        {
+            var virtualMod = new UserCustomModule
+            {
+                Id = "colony-ranch-farm",
+                Name = "种养汇总",
+                Critters = (ranches ?? new List<RanchEntry>()).Select(r => new ModuleCritterItem
+                {
+                    Uid = r.InstanceId,
+                    CritterId = r.CritterId,
+                    DietId = r.DietId,
+                    Count = r.Count,
+                    TameHappy = r.TameHappy,
+                    AquaticGroomed = r.AquaticGroomed,
+                    EggMode = r.EggMode,
+                    IncubationBoost = r.IncubationBoost,
+                    SeaquineMilkMode = r.SeaquineMilkMode,
+                    HappinessBonus = r.HappinessBonus,
+                    ProcessingOptions = r.ProcessingOptions
+                }).ToList(),
+                Plants = (plants ?? new List<PlantEntry>()).Select(p => new ModulePlantItem
+                {
+                    Uid = p.InstanceId,
+                    PlantId = p.PlantId,
+                    Count = p.Count,
+                    Wild = p.Wild,
+                    FlowerPot = p.FlowerPot,
+                    CritterBoost = p.CritterBoost,
+                    FarmerTouch = p.FarmerTouch
+                }).ToList()
+            };
+
+            var analysis = WorkbenchCalculator.Analyze(catalog, virtualMod, enabledDlcs);
+            var food = new FoodConversionSummary
+            {
+                BarbecueKcalPerCycle = analysis.CritterSummary.MeatKgPerCycle * 2000.0,
+                CookedFishKcalPerCycle = analysis.CritterSummary.PacuFilletKgPerCycle * 1600.0,
+                OmeletteKcalPerCycle = analysis.CritterSummary.RawEggKgPerCycle * 2800.0,
+                ToughMeatKcalPerCycle = analysis.CritterSummary.ToughMeatKgPerCycle * 2400.0
+            };
+
+            foreach (var row in analysis.NetOutputs)
+            {
+                if (catalog.AllMaterials.TryGetValue(row.MaterialId, out var mat) && mat.UnitType == "kcal")
+                    food.PlantKcalPerCycle += row.Net;
+            }
+
+            return (analysis, food);
+        }
+
+        public static ColonyBalanceResult ComputeColonyBalance(
+            CatalogRepository catalog,
+            PlannerExchangeDocument doc,
+            string currentSaveId = null)
+        {
+            var res = new ColonyBalanceResult();
+            if (doc == null) return res;
+
+            var dlcs = doc.EnabledDlcs ?? new List<string> { "base" };
+            var dlcSet = new HashSet<string>(dlcs) { "base" };
+            var dupes = doc.Duplicants ?? new DuplicantConfig();
+            var bldMap = catalog.GetActiveBuildingMap(dlcSet);
+            var map = new Dictionary<string, ColonyMaterialRow>();
+
+            ColonyMaterialRow Ensure(string matId)
+            {
+                if (!map.TryGetValue(matId, out var row))
+                {
+                    row = new ColonyMaterialRow { MaterialId = matId };
+                    map[matId] = row;
+                }
+                return row;
+            }
+
+            void AddProd(string matId, double amt, string src)
+            {
+                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
+                var row = Ensure(matId);
+                row.ProducedPerCycle += amt;
+                row.Sources.Add(new MaterialFlowEntry { Label = src, AmountPerCycle = amt });
+            }
+
+            void AddCons(string matId, double amt, string sink)
+            {
+                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
+                var row = Ensure(matId);
+                row.ConsumedPerCycle += amt;
+                row.Sinks.Add(new MaterialFlowEntry { Label = sink, AmountPerCycle = amt });
+            }
+
+            // 1. Duplicants
+            if (dupes.NormalCount > 0)
+            {
+                AddCons("oxygen", 60.0 * dupes.NormalOxygenModifier * dupes.NormalCount, $"普通复制人 ×{dupes.NormalCount}");
+                AddProd("carbon_dioxide", 1.2 * dupes.NormalCount, $"普通复制人呼吸 ×{dupes.NormalCount}");
+                if (dupes.IncludeDupeFoodKcal)
+                    AddCons("food_kcal", 1000.0 * dupes.NormalCount, $"普通复制人饮食 ×{dupes.NormalCount}");
+            }
+            if (dlcSet.Contains("bionic") && dupes.BionicCount > 0)
+            {
+                AddCons("oxygen", 60.0 * dupes.BionicCount, $"仿生复制人氧气罐 ×{dupes.BionicCount}");
+                AddProd("carbon_dioxide", 1.2 * dupes.BionicCount, $"仿生复制人排气 ×{dupes.BionicCount}");
+                AddCons("power_bank", 1.0 * dupes.BionicCount, $"仿生复制人能耗 ×{dupes.BionicCount}");
+                AddCons("lubricant", 4.0 * dupes.BionicCount, $"仿生复制人润滑油 ×{dupes.BionicCount}");
+                AddProd("gunk", 4.0 * dupes.BionicCount, $"仿生复制人粘渣油 ×{dupes.BionicCount}");
+            }
+            if (dlcSet.Contains("bionic") && dupes.FlydoCount > 0)
+            {
+                AddCons("power_bank", 0.5 * dupes.FlydoCount, $"飞度机器人 ×{dupes.FlydoCount}");
+            }
+
+            double powerProducedW = 0;
+            double powerConsumedW = 0;
+            double netHeatKdtu = 0;
+
+            // 2. Buildings (per-building source/sink attribution, exact parity with web computeColonyBalance)
+            foreach (var entry in doc.Buildings ?? new List<BuildingEntry>())
+            {
+                if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId ?? "", out var recipe)) continue;
+                if (!dlcSet.Contains(recipe.Dlc)) continue;
+
+                double uptime = Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0;
+                double speedMult = WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, entry);
+                double activeScale = entry.Count * uptime;
+                double flowScale = activeScale * speedMult;
+
+                string suffix = speedMult > 1.001 ? $" ×{entry.Count:0.#} (+{(speedMult - 1) * 100:0}%)" : $" ×{entry.Count:0.#}";
+                string label = $"{recipe.Name}{suffix}";
+
+                if (recipe.PowerW < 0) powerProducedW += Math.Abs(recipe.PowerW) * activeScale;
+                else if (recipe.PowerW > 0) powerConsumedW += recipe.PowerW * activeScale;
+                netHeatKdtu += recipe.HeatKdtu * activeScale;
+
+                foreach (var inp in recipe.Inputs ?? new List<ResourceFlow>())
+                    AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale, label);
+                foreach (var o in recipe.Outputs ?? new List<ResourceFlow>())
+                    AddProd(o.MaterialId, o.AmountPerCycle * flowScale, label);
+            }
+
+            // 3. Optional Ranches & Plants (per-critter/per-plant attribution + live plant fertilizer)
+            if (doc.IncludeRanchesInLoop)
+            {
+                foreach (var r in doc.Ranches ?? new List<RanchEntry>())
+                {
+                    if (r.Count <= 0 || !catalog.Critters.TryGetValue(r.CritterId ?? "", out var spec)) continue;
+                    if (!dlcSet.Contains(spec.Dlc)) continue;
+                    var diet = spec.Diets.FirstOrDefault(d => d.Id == r.DietId) ?? spec.Diets.FirstOrDefault();
+                    if (diet == null) continue;
+
+                    double metMult = spec.IsAquatic
+                        ? (r.TameHappy && r.AquaticGroomed ? 1.0 : r.TameHappy ? 0.65 : 0.25)
+                        : (r.TameHappy ? 1.0 : 0.25);
+
+                    // Live plant grazing fertilizer (when plantMode == domestic)
+                    if (diet.LivePlant != null && (r.PlantMode ?? "domestic") == "domestic" && diet.LivePlant.PlantFertilizer != null)
+                    {
+                        double plantsNeeded = Math.Ceiling(diet.LivePlant.DomesticPerCritter * r.Count * metMult);
+                        AddCons(diet.LivePlant.PlantFertilizer.MaterialId, diet.LivePlant.PlantFertilizer.AmountPerCycle * plantsNeeded, $"{diet.LivePlant.PlantName}施肥 ({plantsNeeded:0}株)");
+                    }
+
+                    // Delegate single-ranch material flows to WorkbenchCalculator for exact formula parity
+                    var singleMod = new UserCustomModule
+                    {
+                        Critters = new List<ModuleCritterItem>
+                        {
+                            new ModuleCritterItem
+                            {
+                                Uid = r.InstanceId,
+                                CritterId = r.CritterId,
+                                DietId = r.DietId,
+                                Count = r.Count,
+                                TameHappy = r.TameHappy,
+                                AquaticGroomed = r.AquaticGroomed,
+                                EggMode = r.EggMode,
+                                IncubationBoost = r.IncubationBoost,
+                                SeaquineMilkMode = r.SeaquineMilkMode,
+                                HappinessBonus = r.HappinessBonus,
+                                ProcessingOptions = r.ProcessingOptions
+                            }
+                        }
+                    };
+                    var wbR = WorkbenchCalculator.Analyze(catalog, singleMod, dlcSet);
+                    string rLabel = $"{spec.Name}养殖 ×{r.Count:0.#}";
+                    foreach (var row in wbR.AllRows)
+                    {
+                        if (row.Produced > 0.0001) AddProd(row.MaterialId, row.Produced, rLabel);
+                        if (row.Consumed > 0.0001) AddCons(row.MaterialId, row.Consumed, rLabel);
+                    }
+
+                    double ranchKcal = wbR.CritterSummary.MeatKgPerCycle * 2000.0
+                        + wbR.CritterSummary.PacuFilletKgPerCycle * 1600.0
+                        + wbR.CritterSummary.RawEggKgPerCycle * 2800.0
+                        + wbR.CritterSummary.ToughMeatKgPerCycle * 2400.0;
+                    if (ranchKcal > 1)
+                        AddProd("food_kcal", ranchKcal, $"{spec.Name}肉蛋估算");
+                }
+            }
+
+            // 3B. Optional Plants (independent of Animals)
+            if (doc.IncludePlantsInLoop)
+            {
+                foreach (var p in doc.Plants ?? new List<PlantEntry>())
+                {
+                    if (p.Count <= 0 || !catalog.Plants.TryGetValue(p.PlantId ?? "", out var spec)) continue;
+                    if (!dlcSet.Contains(spec.Dlc)) continue;
+
+                    var singleMod = new UserCustomModule
+                    {
+                        Plants = new List<ModulePlantItem>
+                        {
+                            new ModulePlantItem
+                            {
+                                Uid = p.InstanceId,
+                                PlantId = p.PlantId,
+                                Count = p.Count,
+                                Wild = p.Wild,
+                                FlowerPot = p.FlowerPot,
+                                CritterBoost = p.CritterBoost,
+                                FarmerTouch = p.FarmerTouch
+                            }
+                        }
+                    };
+                    var wbP = WorkbenchCalculator.Analyze(catalog, singleMod, dlcSet);
+                    string modeLbl = (spec.WildOnly || p.Wild) ? "野生" : ((p.FlowerPot ?? false) ? "花盆" : "培育");
+                    string pLabel = $"{spec.Name.Split('(')[0].Trim()} {modeLbl} ×{p.Count:0.#}";
+                    foreach (var row in wbP.AllRows)
+                    {
+                        if (row.Produced > 0.0001) AddProd(row.MaterialId, row.Produced, pLabel);
+                        if (row.Consumed > 0.0001) AddCons(row.MaterialId, row.Consumed, pLabel);
+                    }
+                }
+            }
+
+            // 4. Optional Geysers (per-geyser attribution + two-stage drill + geotuner)
+            if (doc.IncludeGeysersInLoop)
+            {
+                foreach (var g in doc.Geysers ?? new List<GeyserInstance>())
+                {
+                    if (!WorkbenchCalculator.IsGeyserVisibleForSave(g, currentSaveId)) continue;
+                    var m = ComputeGeyserMetrics(catalog, g);
+                    if (m == null || !dlcSet.Contains(m.Spec.Dlc)) continue;
+
+                    string baseLabel = $"{(string.IsNullOrWhiteSpace(g.CustomLabel) ? m.Spec.Name : g.CustomLabel)}{(g.Count > 1 ? $" ×{g.Count:0.#}" : "")}";
+                    string tunerTag = (g.GeotunerCount ?? 0) > 0 ? $" · {g.GeotunerCount}台调谐" : "";
+
+                    if (m.OverallKgPerCycle > 0)
+                        AddProd(m.Spec.OutputMaterialId, m.OverallKgPerCycle, $"{baseLabel}{(m.Spec.TwoStageDrill != null ? " (第1段喷发)" : "")}{tunerTag}");
+                    if (!string.IsNullOrEmpty(m.SecondaryOutputMaterialId) && m.SecondaryOutputKgPerCycle > 0)
+                        AddProd(m.SecondaryOutputMaterialId, m.SecondaryOutputKgPerCycle, $"{baseLabel} (第2段钻机破除)");
+                    if (!string.IsNullOrEmpty(m.DrillInputMaterialId) && m.DrillInputKgPerCycle > 0)
+                        AddCons(m.DrillInputMaterialId, m.DrillInputKgPerCycle, $"{baseLabel} {m.Spec.TwoStageDrill?.DrillBuildingName ?? "海洋钻机"}");
+                    if (m.DrillAvgPowerW > 0)
+                        powerConsumedW += m.DrillAvgPowerW;
+                    if (m.GeotunerConsumptionKgPerCycle > 0)
+                    {
+                        AddCons(m.GeotunerMaterialId, m.GeotunerConsumptionKgPerCycle, $"{baseLabel} 地热调谐 ×{g.GeotunerCount}");
+                        powerConsumedW += m.GeotunerPowerW;
+                    }
+                    if (m.ExtractableHeatKdtu > 0)
+                        netHeatKdtu += m.ExtractableHeatKdtu;
+                }
+            }
+
+            // 5. Independent Custom Modules linked to Colony Loop (separate per-module attribution!)
+            if (doc.IncludedModules != null && doc.IncludedModules.Count > 0 && doc.CustomModules != null)
+            {
+                var modLookup = doc.CustomModules.GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First());
+                foreach (var link in doc.IncludedModules)
+                {
+                    if (link == null || !link.Enabled || link.Copies <= 0) continue;
+                    if (!modLookup.TryGetValue(link.ModuleId ?? "", out var mod)) continue;
+
+                    var wbM = WorkbenchCalculator.Analyze(catalog, mod, dlcSet, 1.0, currentSaveId);
+                    double copies = link.Copies;
+                    string mLabel = copies > 1.001 || copies < 0.999
+                        ? $"[模块] {mod.Name} ×{copies:0.#}"
+                        : $"[模块] {mod.Name}";
+
+                    powerProducedW += wbM.PowerProducedW * copies;
+                    powerConsumedW += wbM.PowerConsumedW * copies;
+                    netHeatKdtu += wbM.NetHeatKdtu * copies;
+
+                    foreach (var row in wbM.AllRows)
+                    {
+                        if (row.Net > 0.0001) AddProd(row.MaterialId, row.Net * copies, mLabel);
+                        else if (row.Net < -0.0001) AddCons(row.MaterialId, Math.Abs(row.Net) * copies, mLabel);
+                    }
+
+                    double modFoodKcal = (wbM.CritterSummary.MeatKgPerCycle * 2000.0
+                        + wbM.CritterSummary.PacuFilletKgPerCycle * 1600.0
+                        + wbM.CritterSummary.RawEggKgPerCycle * 2800.0
+                        + wbM.CritterSummary.ToughMeatKgPerCycle * 2400.0) * copies;
+                    if (modFoodKcal > 1)
+                        AddProd("food_kcal", modFoodKcal, $"{mLabel} 肉蛋估算");
+                }
+            }
+
+            res.PowerProducedW = powerProducedW;
+            res.PowerConsumedW = powerConsumedW;
+            res.NetHeatKdtu = netHeatKdtu;
+            res.Rows = map.Values
+                .OrderBy(r => r.NetPerCycle < -0.001 ? 0 : 1)
+                .ThenByDescending(r => Math.Abs(r.NetPerCycle))
+                .ToList();
+            res.DeficitCount = res.Rows.Count(r => r.NetPerCycle < -0.001);
+            res.OxygenNetPerCycle = map.TryGetValue("oxygen", out var o2Row) ? o2Row.NetPerCycle : 0;
+            res.FoodKcalNetPerCycle = map.TryGetValue("food_kcal", out var foodRow) ? foodRow.NetPerCycle : 0;
+
+            return res;
+        }
+
+        public static string GenerateMarkdownReport(
+            CatalogRepository catalog,
+            PlannerExchangeDocument doc,
+            ColonyBalanceResult balance,
+            string currentSaveId = null)
+        {
+            var dlcs = doc.EnabledDlcs ?? new List<string> { "base" };
+            var dlcNames = string.Join(" / ", catalog.Raw.Dlcs.Where(d => dlcs.Contains(d.Id)).Select(d => d.Name));
+            var dupes = doc.Duplicants ?? new DuplicantConfig();
+            var timeUnit = doc.TimeUnit ?? "kg_per_cycle";
+            var stockpiles = doc.Stockpiles ?? new Dictionary<string, double>();
+            var bldMap = catalog.GetActiveBuildingMap(dlcs);
+
+            var sb = new StringBuilder();
+            sb.AppendLine("# 缺氧 ONI U60 殖民地配比与数值报告");
+            sb.AppendLine();
+            sb.AppendLine($"- **启用版本/DLC**: {dlcNames}");
+            sb.AppendLine($"- **显示单位**: {(timeUnit == "kg_per_cycle" ? "kg/周期 (600s)" : "g/秒")}");
+            sb.AppendLine($"- **人口配置**: 普通复制人 {dupes.NormalCount} 名 · 仿生复制人 {dupes.BionicCount} 名 · 飞度机器人 {dupes.FlydoCount} 台");
+            sb.AppendLine($"- **净电力**: {(balance.NetPowerW >= 0 ? "+" : "")}{Math.Round(balance.NetPowerW)} W (发电 {Math.Round(balance.PowerProducedW)} W / 耗电 {Math.Round(balance.PowerConsumedW)} W)");
+            sb.AppendLine($"- **净产热**: {(balance.NetHeatKdtu >= 0 ? "+" : "")}{balance.NetHeatKdtu:0.0} kDTU/s");
+            sb.AppendLine();
+            sb.AppendLine("## 1. 物质收支汇总");
+            sb.AppendLine("| 物质 | 总产出 | 总消耗 | 净收支 | 状态 / 剩余周期 |");
+            sb.AppendLine("| :--- | ---: | ---: | ---: | :--- |");
+
+            foreach (var row in balance.Rows)
+            {
+                string name = catalog.GetMaterialName(row.MaterialId);
+                string prod = RateFormatter.FormatRate(catalog, row.ProducedPerCycle, row.MaterialId, timeUnit);
+                string cons = RateFormatter.FormatRate(catalog, row.ConsumedPerCycle, row.MaterialId, timeUnit);
+                string net = RateFormatter.FormatRate(catalog, row.NetPerCycle, row.MaterialId, timeUnit, true);
+                string status = "盈余";
+                if (row.NetPerCycle < -0.001)
+                {
+                    double stock = stockpiles.TryGetValue(row.MaterialId, out var sv) ? sv : 0;
+                    string left = stock > 0 ? (stock / Math.Abs(row.NetPerCycle)).ToString("0.0") : "0.0";
+                    status = $"赤字 (余 {left} 周期)";
+                }
+                else if (Math.Abs(row.NetPerCycle) <= 0.001)
+                {
+                    status = "平衡";
+                }
+                sb.AppendLine($"| {name} | {prod} | {cons} | {net} | {status} |");
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("## 2. 生产建筑清单");
+            foreach (var b in doc.Buildings ?? new List<BuildingEntry>())
+            {
+                if (!bldMap.TryGetValue(b.BuildingId ?? "", out var r) || !dlcs.Contains(r.Dlc)) continue;
+                double mult = WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, b);
+                string supStr = mult > 1.001 ? $" · U60 辅助加速 +{(mult - 1) * 100:0}%" : "";
+                sb.AppendLine($"- **{r.Name}** ×{b.Count:0.#} (稼动率 {b.UptimePercent:0}%{supStr})");
+            }
+
+            if (doc.Ranches != null && doc.Ranches.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("## 3. 畜牧养殖清单");
+                foreach (var r in doc.Ranches)
+                {
+                    if (!catalog.Critters.TryGetValue(r.CritterId ?? "", out var c) || !dlcs.Contains(c.Dlc)) continue;
+                    string st = c.IsAquatic
+                        ? (r.AquaticGroomed ? "驯化+水生梳理站" : r.TameHappy ? "驯化未梳理" : "野生")
+                        : (r.TameHappy ? "驯化快乐" : "野生");
+                    sb.AppendLine($"- **{c.Name}** ×{r.Count:0.#} ({st})");
+                }
+            }
+
+            return sb.ToString().TrimEnd();
+        }
+    }
+}

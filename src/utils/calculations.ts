@@ -114,6 +114,17 @@ export interface ColonyBalanceResult {
   deficitCount: number;
 }
 
+export interface LinkedModuleContribution {
+  moduleId: string;
+  name: string;
+  copies: number;
+  powerProducedW: number;
+  powerConsumedW: number;
+  netHeatKdtu: number;
+  foodKcalPerCycle: number;
+  rows: Array<{ materialId: string; net: number }>;
+}
+
 export function computeColonyBalance(
   enabledDlcs: DlcId[],
   duplicants: DuplicantConfig,
@@ -126,6 +137,8 @@ export function computeColonyBalance(
     string,
     { name: string; dlc: DlcId; inputs: ResourceFlow[]; outputs: ResourceFlow[] }
   >,
+  linkedModules: LinkedModuleContribution[] = [],
+  includePlantsInLoop: boolean = includeRanchesInLoop,
 ): ColonyBalanceResult {
   const map = new Map<string, MaterialBalanceRow>();
 
@@ -336,10 +349,11 @@ export function computeColonyBalance(
         addProduce(out.materialId, out.amountPerCycle, out.sourceTag);
       }
     }
+  }
 
-    // 5b. Linked Plant Cultivation (Domestic / Flower Pot Trick / Wild + Critter Pollination + Farmer's Touch)
-    if (plantSpecMap && plants.length > 0) {
-      for (const p of plants) {
+  // 5b. Linked Plant Cultivation (independent of Animals toggle)
+  if (includePlantsInLoop && plantSpecMap && plants.length > 0) {
+    for (const p of plants) {
         const spec = plantSpecMap[p.plantId];
         if (!spec || p.count <= 0 || !enabledDlcs.includes(spec.dlc)) continue;
         const rates = computePlantEffectiveRates(
@@ -361,7 +375,6 @@ export function computeColonyBalance(
         }
       }
     }
-  }
 
   // 6. Analyzed Geysers & Volcanoes (including Geotuner amplification & two-stage Marine Drill)
   for (const g of geysers) {
@@ -404,6 +417,26 @@ export function computeColonyBalance(
     }
     if (metrics.extractableHeatKdtu > 0) {
       netHeatKdtu += metrics.extractableHeatKdtu;
+    }
+  }
+
+  // 5. Independent Custom Modules linked to Colony Loop (separate per-module attribution)
+  for (const mod of linkedModules) {
+    if (!mod || mod.copies <= 0) continue;
+    const copies = mod.copies;
+    const mLabel =
+      Math.abs(copies - 1) > 0.001
+        ? `[模块] ${mod.name} ×${Number(copies.toFixed(1))}`
+        : `[模块] ${mod.name}`;
+    powerProducedW += mod.powerProducedW * copies;
+    powerConsumedW += mod.powerConsumedW * copies;
+    netHeatKdtu += mod.netHeatKdtu * copies;
+    for (const row of mod.rows) {
+      if (row.net > 0.0001) addProduce(row.materialId, row.net * copies, mLabel);
+      else if (row.net < -0.0001) addConsume(row.materialId, Math.abs(row.net) * copies, mLabel);
+    }
+    if (mod.foodKcalPerCycle * copies > 1) {
+      addProduce('food_kcal', mod.foodKcalPerCycle * copies, `${mLabel} 肉蛋估算`);
     }
   }
 

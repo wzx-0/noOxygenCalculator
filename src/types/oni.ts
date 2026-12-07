@@ -434,6 +434,28 @@ export interface ColonyPreset {
   ranches: RanchEntry[];
 }
 
+export interface ColonyModuleLink {
+  moduleId: string;
+  copies: number;
+  enabled: boolean;
+}
+
+export interface ColonyMapProfile {
+  id: string;
+  name: string;
+  worldId?: number | null;
+  duplicants: DuplicantConfig;
+  buildings: BuildingEntry[];
+  stockpiles: Record<string, number>;
+  ranches: RanchEntry[];
+  plants: PlantEntry[];
+  geysers: GeyserInstance[];
+  includedModules?: ColonyModuleLink[];
+  includeRanchesInLoop: boolean;
+  includePlantsInLoop?: boolean;
+  includeGeysersInLoop: boolean;
+}
+
 export interface MaterialBalanceRow {
   materialId: string;
   producedPerCycle: number;

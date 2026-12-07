@@ -44,7 +44,8 @@ namespace OniModulePlannerMod.Services
 
             var fresh = new PlannerExchangeDocument
             {
-                TimeUnit = defaultKgPerCycle ? "kg_per_cycle" : "g_per_sec"
+                TimeUnit = defaultKgPerCycle ? "kg_per_cycle" : "g_per_sec",
+                EnabledDlcs = new List<string> { "base", "spaced_out", "frosty", "bionic", "prehistoric", "aquatic" }
             };
 
             var defaultTpl = _catalog.AllTemplates.FirstOrDefault(t => t.Id == "spom_rodriguez")
@@ -55,15 +56,22 @@ namespace OniModulePlannerMod.Services
 
             fresh.CustomModules.Add(initialMod);
             fresh.ActiveCustomModuleId = initialMod.Id;
+            EnsureMapsValid(fresh);
             return fresh;
         }
 
         private void EnsureValid(PlannerExchangeDocument doc)
         {
-            if (doc.EnabledDlcs == null || doc.EnabledDlcs.Count == 0)
-                doc.EnabledDlcs = new List<string> { "base" };
-            else if (!doc.EnabledDlcs.Contains("base"))
-                doc.EnabledDlcs.Insert(0, "base");
+            var cleanedDlcs = new List<string> { "base" };
+            if (doc.EnabledDlcs != null)
+            {
+                foreach (var d in doc.EnabledDlcs)
+                {
+                    if (!string.IsNullOrWhiteSpace(d) && !cleanedDlcs.Contains(d))
+                        cleanedDlcs.Add(d);
+                }
+            }
+            doc.EnabledDlcs = cleanedDlcs;
 
             if (doc.TimeUnit != "g_per_sec" && doc.TimeUnit != "kg_per_cycle")
                 doc.TimeUnit = "kg_per_cycle";
@@ -76,6 +84,194 @@ namespace OniModulePlannerMod.Services
             {
                 doc.ActiveCustomModuleId = doc.CustomModules[0].Id;
             }
+
+            EnsureMapsValid(doc);
+        }
+
+        private static void EnsureMapsValid(PlannerExchangeDocument doc)
+        {
+            if (doc.Duplicants == null) doc.Duplicants = new DuplicantConfig();
+            if (doc.Buildings == null) doc.Buildings = new List<BuildingEntry>();
+            if (doc.Stockpiles == null) doc.Stockpiles = new Dictionary<string, double>();
+            if (doc.Ranches == null) doc.Ranches = new List<RanchEntry>();
+            if (doc.Plants == null) doc.Plants = new List<PlantEntry>();
+            if (doc.Geysers == null) doc.Geysers = new List<GeyserInstance>();
+            if (doc.IncludedModules == null) doc.IncludedModules = new List<ColonyModuleLink>();
+
+            if (doc.Maps == null || doc.Maps.Count == 0)
+            {
+                var defMap = new ColonyMapProfile
+                {
+                    Id = "map-default",
+                    Name = "主星",
+                    WorldId = null,
+                    Duplicants = doc.Duplicants,
+                    Buildings = doc.Buildings,
+                    Stockpiles = doc.Stockpiles,
+                    Ranches = doc.Ranches,
+                    Plants = doc.Plants,
+                    Geysers = doc.Geysers,
+                    IncludedModules = doc.IncludedModules,
+                    IncludeRanchesInLoop = doc.IncludeRanchesInLoop,
+                    IncludePlantsInLoop = doc.IncludePlantsInLoop,
+                    IncludeGeysersInLoop = doc.IncludeGeysersInLoop
+                };
+                doc.Maps = new List<ColonyMapProfile> { defMap };
+                doc.ActiveMapId = defMap.Id;
+                return;
+            }
+
+            if (string.IsNullOrEmpty(doc.ActiveMapId) || !doc.Maps.Any(m => m.Id == doc.ActiveMapId))
+                doc.ActiveMapId = doc.Maps[0].Id;
+        }
+
+        public ColonyMapProfile ActiveMap
+        {
+            get
+            {
+                EnsureMapsValid(Document);
+                return Document.Maps.FirstOrDefault(m => m.Id == Document.ActiveMapId) ?? Document.Maps[0];
+            }
+        }
+
+        public void SyncActiveMapFromDocument()
+        {
+            var cur = ActiveMap;
+            cur.Duplicants = Document.Duplicants ?? new DuplicantConfig();
+            cur.Buildings = Document.Buildings ?? new List<BuildingEntry>();
+            cur.Stockpiles = Document.Stockpiles ?? new Dictionary<string, double>();
+            cur.Ranches = Document.Ranches ?? new List<RanchEntry>();
+            cur.Plants = Document.Plants ?? new List<PlantEntry>();
+            cur.Geysers = Document.Geysers ?? new List<GeyserInstance>();
+            cur.IncludedModules = Document.IncludedModules ?? new List<ColonyModuleLink>();
+            cur.IncludeRanchesInLoop = Document.IncludeRanchesInLoop;
+            cur.IncludePlantsInLoop = Document.IncludePlantsInLoop;
+            cur.IncludeGeysersInLoop = Document.IncludeGeysersInLoop;
+        }
+
+        private void ApplyMapToDocument(ColonyMapProfile target)
+        {
+            Document.ActiveMapId = target.Id;
+            Document.Duplicants = target.Duplicants ?? (target.Duplicants = new DuplicantConfig());
+            Document.Buildings = target.Buildings ?? (target.Buildings = new List<BuildingEntry>());
+            Document.Stockpiles = target.Stockpiles ?? (target.Stockpiles = new Dictionary<string, double>());
+            Document.Ranches = target.Ranches ?? (target.Ranches = new List<RanchEntry>());
+            Document.Plants = target.Plants ?? (target.Plants = new List<PlantEntry>());
+            Document.Geysers = target.Geysers ?? (target.Geysers = new List<GeyserInstance>());
+            Document.IncludedModules = target.IncludedModules ?? (target.IncludedModules = new List<ColonyModuleLink>());
+            Document.IncludeRanchesInLoop = target.IncludeRanchesInLoop;
+            Document.IncludePlantsInLoop = target.IncludePlantsInLoop;
+            Document.IncludeGeysersInLoop = target.IncludeGeysersInLoop;
+        }
+
+        public bool SwitchMap(string mapId)
+        {
+            EnsureMapsValid(Document);
+            var target = Document.Maps.FirstOrDefault(m => m.Id == mapId);
+            if (target == null) return false;
+            SyncActiveMapFromDocument();
+            ApplyMapToDocument(target);
+            Save();
+            return true;
+        }
+
+        public ColonyMapProfile CreateMap(string name, int? worldId = null)
+        {
+            EnsureMapsValid(Document);
+            SyncActiveMapFromDocument();
+            var ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            var fresh = new ColonyMapProfile
+            {
+                Id = $"map-{ts}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
+                Name = string.IsNullOrWhiteSpace(name) ? $"新地图 #{Document.Maps.Count + 1}" : name.Trim(),
+                WorldId = worldId,
+                Duplicants = new DuplicantConfig { NormalCount = 0, BionicCount = 0, FlydoCount = 0 },
+                Buildings = new List<BuildingEntry>(),
+                Stockpiles = new Dictionary<string, double>(),
+                Ranches = new List<RanchEntry>(),
+                Plants = new List<PlantEntry>(),
+                Geysers = new List<GeyserInstance>(),
+                IncludedModules = new List<ColonyModuleLink>(),
+                IncludeRanchesInLoop = true,
+                IncludePlantsInLoop = true,
+                IncludeGeysersInLoop = true
+            };
+            Document.Maps.Add(fresh);
+            ApplyMapToDocument(fresh);
+            Save();
+            return fresh;
+        }
+
+        public ColonyMapProfile SwitchOrCreateWorldMap(string worldName, int? worldId)
+        {
+            EnsureMapsValid(Document);
+            SyncActiveMapFromDocument();
+            var existing = Document.Maps.FirstOrDefault(m => m.WorldId == worldId && string.Equals(m.Name, worldName, StringComparison.Ordinal))
+                ?? (worldId.HasValue ? Document.Maps.FirstOrDefault(m => m.WorldId == worldId) : null);
+            if (existing != null)
+            {
+                ApplyMapToDocument(existing);
+                Save();
+                return existing;
+            }
+            return CreateMap(worldName, worldId);
+        }
+
+        public void RenameMap(string mapId, string newName)
+        {
+            if (string.IsNullOrWhiteSpace(newName)) return;
+            EnsureMapsValid(Document);
+            var target = Document.Maps.FirstOrDefault(m => m.Id == mapId);
+            if (target == null) return;
+            target.Name = newName.Trim();
+            Save();
+        }
+
+        public bool DeleteMap(string mapId)
+        {
+            EnsureMapsValid(Document);
+            if (Document.Maps.Count <= 1) return false;
+            var target = Document.Maps.FirstOrDefault(m => m.Id == mapId);
+            if (target == null) return false;
+            SyncActiveMapFromDocument();
+            Document.Maps.Remove(target);
+            if (Document.ActiveMapId == mapId)
+                ApplyMapToDocument(Document.Maps[0]);
+            Save();
+            return true;
+        }
+
+        public bool IncludeModuleInColony(string moduleId, double copies = 1)
+        {
+            if (string.IsNullOrEmpty(moduleId)) return false;
+            if (Document.IncludedModules == null) Document.IncludedModules = new List<ColonyModuleLink>();
+            var existing = Document.IncludedModules.FirstOrDefault(x => x.ModuleId == moduleId);
+            if (existing != null)
+            {
+                existing.Enabled = true;
+                if (copies > 0 && existing.Copies <= 0) existing.Copies = copies;
+                Save();
+                return false;
+            }
+            Document.IncludedModules.Add(new ColonyModuleLink { ModuleId = moduleId, Copies = Math.Max(1, copies), Enabled = true });
+            Save();
+            return true;
+        }
+
+        public bool ToggleModuleInColony(string moduleId)
+        {
+            if (string.IsNullOrEmpty(moduleId)) return false;
+            if (Document.IncludedModules == null) Document.IncludedModules = new List<ColonyModuleLink>();
+            var existing = Document.IncludedModules.FirstOrDefault(x => x.ModuleId == moduleId);
+            if (existing == null)
+            {
+                Document.IncludedModules.Add(new ColonyModuleLink { ModuleId = moduleId, Copies = 1, Enabled = true });
+                Save();
+                return true;
+            }
+            existing.Enabled = !existing.Enabled;
+            Save();
+            return existing.Enabled;
         }
 
         public UserCustomModule ActiveModule
@@ -170,6 +366,126 @@ namespace OniModulePlannerMod.Services
             return true;
         }
 
+        public bool SyncEnabledDlcs(IEnumerable<string> detectedDlcs)
+        {
+            var next = new List<string> { "base" };
+            if (detectedDlcs != null)
+            {
+                foreach (var d in detectedDlcs)
+                {
+                    if (!string.IsNullOrWhiteSpace(d) && !next.Contains(d))
+                        next.Add(d);
+                }
+            }
+
+            var currentList = Document.EnabledDlcs ?? new List<string>();
+            var currentSet = new HashSet<string>(currentList);
+            var nextSet = new HashSet<string>(next);
+            if (currentList.Count == next.Count && currentSet.SetEquals(nextSet))
+                return false;
+
+            Document.EnabledDlcs = next;
+            Save();
+            return true;
+        }
+
+        public bool ToggleDlc(string dlcId)
+        {
+            if (string.IsNullOrWhiteSpace(dlcId) || dlcId == "base")
+                return false;
+            if (Document.EnabledDlcs == null)
+                Document.EnabledDlcs = new List<string> { "base" };
+            if (!Document.EnabledDlcs.Contains("base"))
+                Document.EnabledDlcs.Insert(0, "base");
+
+            bool enabledNow;
+            if (Document.EnabledDlcs.Contains(dlcId))
+            {
+                Document.EnabledDlcs.Remove(dlcId);
+                enabledNow = false;
+            }
+            else
+            {
+                Document.EnabledDlcs.Add(dlcId);
+                enabledNow = true;
+            }
+            Save();
+            return enabledNow;
+        }
+
+        public void ApplyColonyPreset(ColonyPreset preset)
+        {
+            if (preset == null) return;
+            var dlcs = new List<string> { "base" };
+            if (preset.Dlcs != null)
+            {
+                foreach (var d in preset.Dlcs)
+                    if (!string.IsNullOrWhiteSpace(d) && !dlcs.Contains(d)) dlcs.Add(d);
+            }
+            Document.EnabledDlcs = dlcs;
+            Document.Duplicants = JsonConvert.DeserializeObject<DuplicantConfig>(JsonConvert.SerializeObject(preset.Duplicants ?? new DuplicantConfig()));
+            Document.Buildings = JsonConvert.DeserializeObject<List<BuildingEntry>>(JsonConvert.SerializeObject(preset.Buildings ?? new List<BuildingEntry>()));
+            Document.Stockpiles = preset.Stockpiles != null
+                ? new Dictionary<string, double>(preset.Stockpiles)
+                : new Dictionary<string, double>();
+            Document.Ranches = JsonConvert.DeserializeObject<List<RanchEntry>>(JsonConvert.SerializeObject(preset.Ranches ?? new List<RanchEntry>()));
+            if (Document.Ranches.Count > 0)
+                Document.IncludeRanchesInLoop = true;
+            Save();
+        }
+
+        public (int Added, int Skipped) MergeScannedGeysers(UserCustomModule mod, IEnumerable<GeyserInstance> scanned, string currentSaveId = null)
+        {
+            if (mod == null || scanned == null)
+                return (0, 0);
+            if (mod.Geysers == null)
+                mod.Geysers = new List<GeyserInstance>();
+
+            int added = 0;
+            int skipped = 0;
+            foreach (var g in scanned)
+            {
+                if (g == null) continue;
+                string targetSaveId = !string.IsNullOrEmpty(g.SourceSaveId) ? g.SourceSaveId : currentSaveId;
+                if (!string.IsNullOrEmpty(targetSaveId) && string.IsNullOrEmpty(g.SourceSaveId))
+                    g.SourceSaveId = targetSaveId;
+
+                bool exists = mod.Geysers.Any(existing =>
+                {
+                    // Never deduplicate against a geyser belonging to a different save
+                    if (!string.IsNullOrEmpty(existing.SourceSaveId) &&
+                        !string.IsNullOrEmpty(targetSaveId) &&
+                        !string.Equals(existing.SourceSaveId, targetSaveId, StringComparison.Ordinal))
+                    {
+                        return false;
+                    }
+
+                    return (!string.IsNullOrEmpty(g.InstanceId) && string.Equals(existing.InstanceId, g.InstanceId, StringComparison.Ordinal)) ||
+                           (string.Equals(existing.GeyserId, g.GeyserId, StringComparison.Ordinal) &&
+                            Math.Abs(existing.EruptionRateGs - g.EruptionRateGs) < 0.15 &&
+                            Math.Abs(existing.EruptionDurationSec - g.EruptionDurationSec) < 0.15 &&
+                            Math.Abs(existing.EruptionPeriodSec - g.EruptionPeriodSec) < 0.15 &&
+                            Math.Abs(existing.ActiveCycles - g.ActiveCycles) < 0.15 &&
+                            Math.Abs(existing.TotalPeriodCycles - g.TotalPeriodCycles) < 0.15);
+                });
+
+                if (exists)
+                {
+                    skipped++;
+                }
+                else
+                {
+                    mod.Geysers.Add(g);
+                    added++;
+                }
+            }
+
+            if (added > 0)
+                Save();
+
+            return (added, skipped);
+        }
+
         public void Save()
         {
             try
@@ -187,13 +503,31 @@ namespace OniModulePlannerMod.Services
             }
         }
 
-        public string ExportToWebCompatibleJson()
+        public string ExportToWebCompatibleJson(string currentSaveId = null, bool filterForeignSaveGeysers = false)
         {
             Document.Version = "ONI-U60-Planner-1.1";
-            return JsonConvert.SerializeObject(Document, Formatting.Indented, new JsonSerializerSettings
+            EnsureValid(Document);
+            SyncActiveMapFromDocument();
+            var settings = new JsonSerializerSettings
             {
                 NullValueHandling = NullValueHandling.Ignore
-            });
+            };
+
+            if (!filterForeignSaveGeysers)
+                return JsonConvert.SerializeObject(Document, Formatting.Indented, settings);
+
+            var clone = JsonConvert.DeserializeObject<PlannerExchangeDocument>(JsonConvert.SerializeObject(Document, settings));
+            if (clone?.CustomModules != null)
+            {
+                foreach (var mod in clone.CustomModules)
+                {
+                    if (mod?.Geysers == null) continue;
+                    mod.Geysers = mod.Geysers
+                        .Where(g => OniModulePlannerMod.Engine.WorkbenchCalculator.IsGeyserVisibleForSave(g, currentSaveId))
+                        .ToList();
+                }
+            }
+            return JsonConvert.SerializeObject(clone, Formatting.Indented, settings);
         }
 
         /// <summary>
