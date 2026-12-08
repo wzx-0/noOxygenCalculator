@@ -478,6 +478,14 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                   const detail = analysis.buildingDetails[entry.instanceId];
                   const groupInfo = getBuildingRecipeGroupInfo(r.id, enabledDlcs);
                   const sup = r.supportCategory ? SUPPORT_TOOLS[r.supportCategory] : null;
+                  const isLogisticsAuto = Boolean(
+                    r.logisticsSpec &&
+                      ['pump', 'loader', 'sweeper', 'filter', 'shutoff', 'cooling'].includes(
+                        r.logisticsSpec.role,
+                      ),
+                  );
+                  const isSupplyAutoCapable = !r.logisticsSpec && r.inputs.length > 0;
+                  const canAutoDuty = isLogisticsAuto || isSupplyAutoCapable;
                   return (
                     <div key={entry.instanceId} className="py-3 space-y-2.5">
                       <div className="flex items-start gap-2.5">
@@ -556,7 +564,9 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                           />
                         </label>
                         <label className="flex items-center justify-between gap-2 rounded-lg border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs">
-                          <span className="text-oni-text-muted">运行%</span>
+                          <span className={entry.autoDutyFromFlow ? 'text-oni-oxygen font-medium' : 'text-oni-text-muted'}>
+                            {entry.autoDutyFromFlow ? '自动%' : '运行%'}
+                          </span>
                           <NumericInput
                             min={0}
                             max={100}
@@ -583,6 +593,61 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                       </div>
 
                       <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
+                        {canAutoDuty && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              patchActiveModule((cur) => ({
+                                ...cur,
+                                buildings: cur.buildings.map((x) =>
+                                  x.instanceId === entry.instanceId
+                                    ? {
+                                        ...x,
+                                        autoDutyFromFlow: !x.autoDutyFromFlow,
+                                        uptimePercent:
+                                          x.autoDutyFromFlow && detail
+                                            ? Math.round(detail.effectiveDutyPct)
+                                            : x.uptimePercent,
+                                      }
+                                    : x,
+                                ),
+                              }))
+                            }
+                            className={`px-2.5 py-1 rounded-lg border font-medium ${
+                              entry.autoDutyFromFlow
+                                ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen'
+                                : 'border-oni-border bg-oni-bg text-oni-text-muted'
+                            }`}
+                          >
+                            {entry.autoDutyFromFlow ? '自动效率 · 开' : '自动效率 · 关'}
+                          </button>
+                        )}
+                        {detail?.overloaded && (() => {
+                          const pct = Math.round(detail.flowSuggestedDutyPct || 0);
+                          const recCount = Math.max(
+                            Math.ceil(entry.count) + 1,
+                            Math.ceil(entry.count * ((detail.flowSuggestedDutyPct || 100) / 100) - 1e-6),
+                          );
+                          const kindLabel = detail.autoDutyMode === 'supply' ? '产能不足' : '运力不足';
+                          return (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  buildings: cur.buildings.map((x) =>
+                                    x.instanceId === entry.instanceId
+                                      ? { ...x, count: recCount }
+                                      : x,
+                                  ),
+                                }))
+                              }
+                              className="px-2 py-1 rounded-lg border border-oni-heat/40 bg-oni-heat/15 text-oni-heat font-mono text-[11px]"
+                            >
+                              ⚠ {kindLabel} {pct}% · 补至{recCount}台
+                            </button>
+                          );
+                        })()}
                         {sup && (
                           <button
                             type="button"
