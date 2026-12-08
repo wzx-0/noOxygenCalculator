@@ -140,6 +140,10 @@ interface WikiGraphModuleProps {
     direction: 'upstream' | 'downstream';
     nonce: number;
   } | null;
+  /** Optional host clipboard writer (e.g. Heybox hbSDK.device.setClipboard) */
+  onCopyText?: (text: string) => Promise<boolean> | boolean;
+  /** When true (e.g. Heybox Host WebView), replace blocked Blob downloads with clipboard copy */
+  hideFileDownload?: boolean;
 }
 
 const NODE_STYLE: Record<
@@ -306,6 +310,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
   onToggleStandalone,
   onImportBuildingsToColony,
   externalSeed,
+  onCopyText,
+  hideFileDownload = false,
 }) => {
   const [exploreMode, setExploreMode] = useState<'preset' | 'workbench' | 'solution' | 'ego'>('preset');
   const [presetDomainFilter, setPresetDomainFilter] = useState<'all' | ModuleDomain>('all');
@@ -315,7 +321,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
   const [showSidePanel, setShowSidePanel] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('oni_wiki_panel_visible');
-      return saved === null ? true : saved === 'true';
+      if (saved !== null) return saved === 'true';
+      return typeof window !== 'undefined' ? window.innerWidth >= 1024 : true;
     } catch {
       return true;
     }
@@ -323,7 +330,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
   const [panelDock, setPanelDock] = useState<'right' | 'bottom'>(() => {
     try {
       const saved = localStorage.getItem('oni_wiki_panel_dock');
-      return saved === 'bottom' ? 'bottom' : 'right';
+      if (saved === 'bottom' || saved === 'right') return saved;
+      return typeof window !== 'undefined' && window.innerWidth < 1024 ? 'bottom' : 'right';
     } catch {
       return 'right';
     }
@@ -1807,8 +1815,33 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
   }, [dataset.nodes, egoSearch]);
 
   // Export handlers
-  const handleDownloadExternalJson = () => {
-    const blob = new Blob([JSON.stringify(dataset, null, 2)], {
+  const handleDownloadExternalJson = async () => {
+    const serialized = JSON.stringify(dataset, null, 2);
+    if (hideFileDownload) {
+      let ok = false;
+      if (onCopyText) {
+        try {
+          ok = Boolean(await onCopyText(serialized));
+        } catch {
+          ok = false;
+        }
+      }
+      if (!ok && navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(serialized);
+          ok = true;
+        } catch {
+          ok = false;
+        }
+      }
+      setUploadStatus(
+        ok
+          ? '已复制图谱 JSON 到剪贴板（小黑盒宿主已禁用浏览器文件下载）'
+          : '复制图谱 JSON 失败，请通过顶部「导出与导入」面板复制配置',
+      );
+      return;
+    }
+    const blob = new Blob([serialized], {
       type: 'application/json;charset=utf-8',
     });
     const url = URL.createObjectURL(blob);
@@ -1848,12 +1881,25 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
   const handleCopyExport = async () => {
     if (!exportText) return;
-    try {
-      await navigator.clipboard.writeText(exportText);
+    let ok = false;
+    if (onCopyText) {
+      try {
+        ok = Boolean(await onCopyText(exportText));
+      } catch {
+        ok = false;
+      }
+    }
+    if (!ok && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(exportText);
+        ok = true;
+      } catch {
+        ok = false;
+      }
+    }
+    if (ok) {
       setCopiedFlag(true);
       setTimeout(() => setCopiedFlag(false), 1800);
-    } catch {
-      // Ignore clipboard failure
     }
   };
 
@@ -1992,6 +2038,107 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
     e.preventDefault();
     const delta = e.deltaY < 0 ? 0.1 : -0.1;
     setZoom((z) => Number(Math.max(0.25, Math.min(2.2, z + delta)).toFixed(2)));
+  };
+
+  // Native mobile touch gestures: 1-finger pan + 2-finger pinch zoom
+  const touchGestureRef = useRef<{
+    mode: 'none' | 'pan' | 'pinch';
+    startX: number;
+    startY: number;
+    startPanX: number;
+    startPanY: number;
+    startDist: number;
+    startZoom: number;
+  }>({
+    mode: 'none',
+    startX: 0,
+    startY: 0,
+    startPanX: 0,
+    startPanY: 0,
+    startDist: 0,
+    startZoom: 1,
+  });
+
+  const handleTouchStart = (e: React.TouchEvent<SVGSVGElement>) => {
+    if (e.touches.length === 2) {
+      const [t1, t2] = [e.touches[0], e.touches[1]];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      touchGestureRef.current = {
+        mode: 'pinch',
+        startX: (t1.clientX + t2.clientX) / 2,
+        startY: (t1.clientY + t2.clientY) / 2,
+        startPanX: pan.x,
+        startPanY: pan.y,
+        startDist: Math.max(10, dist),
+        startZoom: zoom,
+      };
+      setDragging(true);
+      return;
+    }
+    if (e.touches.length === 1) {
+      if ((e.target as HTMLElement).closest('[data-node-card="true"]')) return;
+      const t = e.touches[0];
+      didDragRef.current = false;
+      touchGestureRef.current = {
+        mode: 'pan',
+        startX: t.clientX,
+        startY: t.clientY,
+        startPanX: pan.x,
+        startPanY: pan.y,
+        startDist: 0,
+        startZoom: zoom,
+      };
+      setDragging(true);
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<SVGSVGElement>) => {
+    const g = touchGestureRef.current;
+    if (g.mode === 'pinch' && e.touches.length === 2) {
+      const [t1, t2] = [e.touches[0], e.touches[1]];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const scale = dist / g.startDist;
+      const nextZoom = Number(Math.max(0.25, Math.min(2.2, g.startZoom * scale)).toFixed(2));
+      const midX = (t1.clientX + t2.clientX) / 2;
+      const midY = (t1.clientY + t2.clientY) / 2;
+      setZoom(nextZoom);
+      setPan({
+        x: g.startPanX + (midX - g.startX),
+        y: g.startPanY + (midY - g.startY),
+      });
+      didDragRef.current = true;
+      return;
+    }
+    if (g.mode === 'pan' && e.touches.length === 1) {
+      const t = e.touches[0];
+      const dx = t.clientX - g.startX;
+      const dy = t.clientY - g.startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+        didDragRef.current = true;
+      }
+      setPan({
+        x: g.startPanX + dx,
+        y: g.startPanY + dy,
+      });
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<SVGSVGElement>) => {
+    if (e.touches.length === 0) {
+      touchGestureRef.current.mode = 'none';
+      setDragging(false);
+    } else if (e.touches.length === 1 && touchGestureRef.current.mode === 'pinch') {
+      const t = e.touches[0];
+      touchGestureRef.current = {
+        mode: 'pan',
+        startX: t.clientX,
+        startY: t.clientY,
+        startPanX: pan.x,
+        startPanY: pan.y,
+        startDist: 0,
+        startZoom: zoom,
+      };
+    }
   };
 
   const selectedTargetNode = nodeMap.get(ratioTargetId);
@@ -2136,13 +2283,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    handleDownloadExternalJson();
+                    void handleDownloadExternalJson();
                     setMoreMenuOpen(false);
                   }}
                   className="flex w-full items-center gap-2 px-3 py-2 text-left text-oni-text-body hover:bg-oni-surface-hover hover:text-oni-text-strong"
                 >
                   <Download className="w-3.5 h-3.5 text-oni-oxygen" />
-                  <span>导出图谱 JSON</span>
+                  <span>{hideFileDownload ? '复制图谱 JSON' : '导出图谱 JSON'}</span>
                 </button>
 
                 <button
@@ -3083,7 +3230,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
             <svg
               ref={svgRef}
-              className={`w-full select-none ${
+              className={`w-full select-none touch-none ${
                 isCanvasFullscreen
                   ? 'h-full'
                   : standaloneMode
@@ -3099,6 +3246,10 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
               onMouseUp={handleMouseUp}
               onMouseLeave={handleMouseUp}
               onWheel={handleWheelZoom}
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchEnd}
             >
               <defs>
                 <pattern id="oni-grid" width="28" height="28" patternUnits="userSpaceOnUse">

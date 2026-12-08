@@ -2,6 +2,7 @@ import { ALL_MATERIAL_MAP } from '../data/activeCatalog';
 import { DLC_LIST } from '../data/dlcs';
 import type { EcoConverterSpec } from '../data/wikiGraph';
 import { BuildingRecipe, CritterSpec, DlcId, GeyserSpec } from '../types/oni';
+import type { EntityIconCategory } from './entityIcons';
 
 export interface UnifiedEntityDisplay {
   dlc: DlcId;
@@ -13,6 +14,10 @@ export interface UnifiedEntityDisplay {
   purpose: string;
   /** Standardized <select> <option> string: "[DLC] 名称 · 用途" */
   optionLabel: string;
+  /** Unified icon metadata for <EntityIcon /> */
+  entityType?: EntityIconCategory;
+  entityId?: string;
+  iconKey?: string;
 }
 
 const DLC_COMPACT_LABELS: Record<DlcId, string> = {
@@ -114,6 +119,9 @@ export function getCritterDisplay(spec: CritterSpec): UnifiedEntityDisplay {
     name: cleanName,
     purpose,
     optionLabel,
+    entityType: 'critter',
+    entityId: spec.id,
+    iconKey: spec.iconKey,
   };
 }
 
@@ -148,6 +156,9 @@ export function getPlantDisplay(spec: EcoConverterSpec): UnifiedEntityDisplay {
     name: cleanName,
     purpose,
     optionLabel,
+    entityType: 'plant',
+    entityId: spec.id,
+    iconKey: spec.iconKey,
   };
 }
 
@@ -189,6 +200,9 @@ export function getBuildingDisplay(spec: BuildingRecipe): UnifiedEntityDisplay {
     name: cleanName,
     purpose,
     optionLabel,
+    entityType: 'building',
+    entityId: spec.machineGroup || spec.id,
+    iconKey: spec.iconKey,
   };
 }
 
@@ -213,5 +227,8 @@ export function getGeyserDisplay(spec: GeyserSpec): UnifiedEntityDisplay {
     name: cleanName,
     purpose,
     optionLabel,
+    entityType: 'geyser',
+    entityId: spec.id,
+    iconKey: spec.iconKey,
   };
 }

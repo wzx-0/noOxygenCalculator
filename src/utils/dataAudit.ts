@@ -114,7 +114,7 @@ const INTENTIONAL_NON_MASS_BUILDINGS = new Set<string>([
   'crafting_table_metal_power_bank', // ore -> metal power banks
   'crafting_table_uranium_power_bank', // uranium ore -> uranium power banks
   'molecular_forge_atomic_power_bank', // enriched uranium -> self-charging atomic power bank
-  'ice_kettle', // wood burned as fuel to melt ice -> water
+  'ice_kettle', // 2400 ice + 24 wood -> 2400 water + 3.36 CO2
   'aetn', // 10 g/s hydrogen burned for -80 kDTU/s cooling
   'experiment_52b', // kcal -> resin
   'diamond_press', // carbon + radbolts -> diamond
@@ -125,7 +125,6 @@ const INTENTIONAL_NON_MASS_BUILDINGS = new Set<string>([
   'lavatory', // 5 water -> 11.7 pwater (net +6.7 kg dupe waste)
   'outhouse', // 13 dirt -> 6.7 pdirt
   'dehydrator', // 12 NG + 12 plastic -> 3 CO2 + 1 water + dehydrated food pack
-  'ice_liquefier', // 2400 ice + 24 wood -> 2400 water + 3.36 CO2
   'radiation_lamp', // 10 uranium_ore -> 5 depleted_uranium + directional rads
   ...IR_INTENTIONAL_NON_MASS_BUILDINGS,
 ]);

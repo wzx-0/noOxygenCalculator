@@ -61,7 +61,7 @@ namespace OniModulePlannerMod.Engine
             "molecular_forge_atomic_power_bank", "ice_kettle", "aetn", "experiment_52b",
             "diamond_press", "molecular_forge_insulation", "molecular_forge_insulation_feather",
             "plant_pulverizer_brackene", "plant_pulverizer_latex",
-            "lavatory", "outhouse", "dehydrator", "ice_liquefier", "radiation_lamp"
+            "lavatory", "outhouse", "dehydrator", "radiation_lamp"
         };
 
         public static FullAuditReport RunFullDataAudit(CatalogRepository catalog, IEnumerable<string> enabledDlcs = null)

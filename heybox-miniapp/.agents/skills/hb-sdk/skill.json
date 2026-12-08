@@ -1,0 +1,16 @@
+{
+  "name": "hb-sdk",
+  "skillVersion": "0.10.1+skill.9c416dfff7f4",
+  "sdk": {
+    "package": "@heybox/hb-sdk",
+    "version": "0.10.1",
+    "compatibility": "0.10.1"
+  },
+  "distribution": {
+    "type": "npm",
+    "package": "@heybox/hb-sdk",
+    "version": "0.10.1",
+    "path": "skill"
+  },
+  "integrity": "sha256-9c416dfff7f4a6fe4435d6a9e94a62be150a26b64b23cdcd06931c73e7afc94c"
+}

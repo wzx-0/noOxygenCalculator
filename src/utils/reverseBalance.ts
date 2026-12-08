@@ -120,7 +120,11 @@ const PREFERRED_PRODUCER_BY_MATERIAL: Record<string, string> = {
   wood: 'plt:plant_arbor_tree',
   reed_fiber: 'plt:plant_thimble_reed',
   feather_fiber: 'crt:rhex:dartle_meat_rhex',
+  brine_ice: 'crt:rhex:dartle_meat_rhex',
+  dewdrip: 'plt:plant_dewdripper',
+  algae: 'crt:leafy_lumb:ovagro_leafy',
   meat: 'crt:stone_hatch:igneous',
+  tough_meat: 'crt:lumb:ovagro_lumb_base',
   pacu_fillet: 'crt:pacu:algae_pacu',
   nori: 'plt:plant_aquatic_kelp',
   amber: 'plt:plant_lura',
@@ -320,7 +324,13 @@ export function buildProducerIndex(enabledDlcs: DlcId[]): Map<string, ProducerCa
         outMap.set(matId, (outMap.get(matId) || 0) + amt);
       };
       for (const o of diet.outputs) addOut(o.materialId, o.amountPerCycle);
-      for (const sh of c.shearingOutputs || []) addOut(sh.materialId, sh.amountPerCycle);
+      for (const sh of c.shearingOutputs || []) {
+        if (c.id === 'seaquine' && sh.materialId === 'ovolene') {
+          if (metrics.seaquineOvoleneKgPerCycle > 0) addOut('ovolene', metrics.seaquineOvoleneKgPerCycle);
+        } else {
+          addOut(sh.materialId, sh.amountPerCycle);
+        }
+      }
       if (metrics.meatKgPerCycle > 0) addOut(metrics.meatMaterialId, metrics.meatKgPerCycle);
       if (metrics.eggShellKgPerCycle > 0) addOut('egg_shell', metrics.eggShellKgPerCycle);
 

@@ -44,6 +44,11 @@ import {
   resolveTheme,
   saveThemePreference,
 } from './utils/theme';
+import {
+  clonePlantsForDraft,
+  cloneRanchesForDraft,
+  mergeDraftIntoColonyLedger,
+} from './utils/ranchDraftMerge';
 import { computeCustomModuleAnalysis, createBlankCustomModule } from './utils/workbenchCalc';
 
 const STORAGE_KEY = 'oni_u60_planner_state_v2';
@@ -56,6 +61,8 @@ interface SavedColonyState {
   stockpiles: Record<string, number>;
   ranches: RanchEntry[];
   plants: PlantEntry[];
+  plannerRanches: RanchEntry[];
+  plannerPlants: PlantEntry[];
   geysers: GeyserInstance[];
   customModules: UserCustomModule[];
   activeCustomModuleId: string;
@@ -165,6 +172,12 @@ function loadInitialState(): SavedColonyState {
           enabledDlcs: dlcs,
           timeUnit: parsed.timeUnit === 'g_per_sec' ? 'g_per_sec' : 'kg_per_cycle',
           ...baseColony,
+          plannerRanches: Array.isArray(parsed.plannerRanches)
+            ? parsed.plannerRanches
+            : cloneRanchesForDraft(baseColony.ranches),
+          plannerPlants: Array.isArray(parsed.plannerPlants)
+            ? parsed.plannerPlants
+            : clonePlantsForDraft(baseColony.plants),
           customModules: loadedMods,
           activeCustomModuleId: activeModId,
           maps,
@@ -195,6 +208,8 @@ function loadInitialState(): SavedColonyState {
     enabledDlcs: ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'],
     timeUnit: 'kg_per_cycle',
     ...initColony,
+    plannerRanches: cloneRanchesForDraft(DEFAULT_PRESET.ranches),
+    plannerPlants: [],
     customModules: fallbackMods,
     activeCustomModuleId: fallbackMods[0].id,
     maps,
@@ -224,6 +239,8 @@ export default function App() {
   const [stockpiles, setStockpiles] = useState<Record<string, number>>(initial.stockpiles);
   const [ranches, setRanches] = useState<RanchEntry[]>(initial.ranches);
   const [plants, setPlants] = useState<PlantEntry[]>(initial.plants);
+  const [plannerRanches, setPlannerRanches] = useState<RanchEntry[]>(initial.plannerRanches);
+  const [plannerPlants, setPlannerPlants] = useState<PlantEntry[]>(initial.plannerPlants);
   const [geysers, setGeysers] = useState<GeyserInstance[]>(initial.geysers);
   const [customModules, setCustomModules] = useState<UserCustomModule[]>(initial.customModules);
   const [activeCustomModuleId, setActiveCustomModuleId] = useState<string>(
@@ -325,6 +342,8 @@ export default function App() {
         stockpiles,
         ranches,
         plants,
+        plannerRanches,
+        plannerPlants,
         geysers,
         customModules,
         activeCustomModuleId,
@@ -348,6 +367,8 @@ export default function App() {
     stockpiles,
     ranches,
     plants,
+    plannerRanches,
+    plannerPlants,
     geysers,
     customModules,
     activeCustomModuleId,
@@ -670,6 +691,35 @@ export default function App() {
     [enabledDlcs, timeUnit, duplicants, buildings, ranches, balance, stockpiles],
   );
 
+  const handleMergeDraftToLedger = (
+    draftRanches: RanchEntry[],
+    draftPlants: PlantEntry[],
+  ) => {
+    const res = mergeDraftIntoColonyLedger(ranches, plants, draftRanches, draftPlants);
+    if (res.ranchesAdded > 0 || res.ranchesUpdated > 0) {
+      setRanches(res.nextRanches);
+      setIncludeRanchesInLoop(true);
+    }
+    if (res.plantsAdded > 0 || res.plantsUpdated > 0) {
+      setPlants(res.nextPlants);
+      setIncludePlantsInLoop(true);
+    }
+    return {
+      ranchesAdded: res.ranchesAdded,
+      ranchesUpdated: res.ranchesUpdated,
+      plantsAdded: res.plantsAdded,
+      plantsUpdated: res.plantsUpdated,
+    };
+  };
+
+  const handleLoadDraftFromLedger = () => {
+    const nextRanches = cloneRanchesForDraft(ranches);
+    const nextPlants = clonePlantsForDraft(plants);
+    setPlannerRanches(nextRanches);
+    setPlannerPlants(nextPlants);
+    return { ranchCount: nextRanches.length, plantCount: nextPlants.length };
+  };
+
   const jsonConfig = useMemo(
     () =>
       JSON.stringify(
@@ -682,10 +732,13 @@ export default function App() {
           stockpiles,
           ranches,
           plants,
+          plannerRanches,
+          plannerPlants,
           geysers,
           customModules,
           activeCustomModuleId,
           includedModules,
+          includeBuildingsInLoop,
           includeRanchesInLoop,
           includePlantsInLoop,
           includeGeysersInLoop,
@@ -703,6 +756,8 @@ export default function App() {
       stockpiles,
       ranches,
       plants,
+      plannerRanches,
+      plannerPlants,
       geysers,
       customModules,
       activeCustomModuleId,
@@ -746,8 +801,20 @@ export default function App() {
       setDuplicants(parsed.duplicants);
       setBuildings(parsed.buildings);
       setStockpiles(parsed.stockpiles || {});
-      setRanches(Array.isArray(parsed.ranches) ? parsed.ranches : []);
-      setPlants(Array.isArray(parsed.plants) ? parsed.plants : []);
+      const importedRanches = Array.isArray(parsed.ranches) ? parsed.ranches : [];
+      const importedPlants = Array.isArray(parsed.plants) ? parsed.plants : [];
+      setRanches(importedRanches);
+      setPlants(importedPlants);
+      setPlannerRanches(
+        Array.isArray(parsed.plannerRanches)
+          ? parsed.plannerRanches
+          : cloneRanchesForDraft(importedRanches),
+      );
+      setPlannerPlants(
+        Array.isArray(parsed.plannerPlants)
+          ? parsed.plannerPlants
+          : clonePlantsForDraft(importedPlants),
+      );
       if (Array.isArray(parsed.geysers)) {
         setGeysers(parsed.geysers);
       }
@@ -788,6 +855,10 @@ export default function App() {
           typeof parsed.includeRanchesInLoop === 'boolean'
             ? parsed.includeRanchesInLoop
             : includeRanchesInLoop,
+        includePlantsInLoop:
+          typeof parsed.includePlantsInLoop === 'boolean'
+            ? parsed.includePlantsInLoop
+            : includePlantsInLoop,
         includeGeysersInLoop:
           typeof parsed.includeGeysersInLoop === 'boolean'
             ? parsed.includeGeysersInLoop
@@ -904,12 +975,16 @@ export default function App() {
               <RanchingModule
                 enabledDlcs={enabledDlcs}
                 timeUnit={timeUnit}
-                ranches={ranches}
-                onChangeRanches={setRanches}
-                plants={plants}
-                onChangePlants={setPlants}
-                includeRanchesInLoop={includeRanchesInLoop}
-                onToggleIncludeRanches={setIncludeRanchesInLoop}
+                ranches={plannerRanches}
+                onChangeRanches={setPlannerRanches}
+                plants={plannerPlants}
+                onChangePlants={setPlannerPlants}
+                activeMapName={syncedMaps.find((m) => m.id === activeMapId)?.name || '当前地图'}
+                ledgerRanchCount={ranches.length}
+                ledgerPlantCount={plants.length}
+                onMergeDraftToLedger={handleMergeDraftToLedger}
+                onLoadDraftFromLedger={handleLoadDraftFromLedger}
+                onJumpToLedger={() => setActiveTab('material_loop')}
                 activeCustomModuleName={activeCustomModuleName}
                 onPushRanchToCurrentModule={handlePushRanchToCurrentModule}
                 onCreateModuleFromRanch={handleCreateModuleFromRanch}

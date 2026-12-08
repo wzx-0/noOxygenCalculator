@@ -8,7 +8,9 @@ import {
   ChevronUp,
   Clock,
   Droplets,
+  Download,
   FolderPlus,
+  GitMerge,
   Leaf,
   Plus,
   Search,
@@ -66,12 +68,26 @@ import { useDisplayPrefs } from '../utils/uiPrefs';
 interface RanchingModuleProps {
   enabledDlcs: DlcId[];
   timeUnit: TimeUnit;
+  /** Independent draft workspace ranches (plannerRanches), isolated from colony ledger */
   ranches: RanchEntry[];
   onChangeRanches: (next: RanchEntry[]) => void;
+  /** Independent draft workspace plants (plannerPlants), isolated from colony ledger */
   plants: PlantEntry[];
   onChangePlants: (next: PlantEntry[]) => void;
-  includeRanchesInLoop: boolean;
-  onToggleIncludeRanches: (include: boolean) => void;
+  activeMapName: string;
+  ledgerRanchCount: number;
+  ledgerPlantCount: number;
+  onMergeDraftToLedger: (
+    draftRanches: RanchEntry[],
+    draftPlants: PlantEntry[],
+  ) => {
+    ranchesAdded: number;
+    ranchesUpdated: number;
+    plantsAdded: number;
+    plantsUpdated: number;
+  };
+  onLoadDraftFromLedger: () => { ranchCount: number; plantCount: number };
+  onJumpToLedger: () => void;
   activeCustomModuleName: string;
   onPushRanchToCurrentModule: (ranches: RanchEntry[], plants: PlantEntry[]) => string | null;
   onCreateModuleFromRanch: (ranches: RanchEntry[], plants: PlantEntry[]) => string | null;
@@ -200,8 +216,12 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
   onChangeRanches,
   plants,
   onChangePlants,
-  includeRanchesInLoop,
-  onToggleIncludeRanches,
+  activeMapName,
+  ledgerRanchCount,
+  ledgerPlantCount,
+  onMergeDraftToLedger,
+  onLoadDraftFromLedger,
+  onJumpToLedger,
   activeCustomModuleName,
   onPushRanchToCurrentModule,
   onCreateModuleFromRanch,
@@ -218,7 +238,10 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
   const [expandedTimelineById, setExpandedTimelineById] = useState<Record<string, boolean>>({});
   const [expandedAdvancedById, setExpandedAdvancedById] = useState<Record<string, boolean>>({});
   const [showQuickPresets, setShowQuickPresets] = useState<boolean>(false);
-  const [workbenchToast, setWorkbenchToast] = useState<string | null>(null);
+  const [actionToast, setActionToast] = useState<{
+    text: string;
+    target?: 'workbench' | 'ledger';
+  } | null>(null);
   const { showEnvSpecs, showMachineDetails } = useDisplayPrefs();
 
   // Reverse planner state
@@ -876,39 +899,76 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
         </div>
       </div>
 
-      {/* Sync Control & Workbench Handoff Bar */}
+      {/* Independent Draft Workspace & Handoff Bar (Parity with C# Mod PlannerRanches/PlannerPlants) */}
       <div className="rounded-md border border-oni-border bg-oni-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <label className="inline-flex items-center gap-2 cursor-pointer text-oni-text-body">
-          <input
-            type="checkbox"
-            checked={includeRanchesInLoop}
-            onChange={(e) => onToggleIncludeRanches(e.target.checked)}
-            className="accent-[#00E676]"
-          />
-          <span className="font-medium text-oni-text-strong">
-            同步计入「基地综合收支平衡表」
-          </span>
-          <span className="text-[11px] text-oni-text-subtle">
-            {includeRanchesInLoop
-              ? '（已开启：下方配比实时并入全局总账）'
-              : '（默认关闭：仅本页独立核算，不干扰基地总账）'}
-          </span>
-        </label>
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-oni-text-strong">
+              独立种养草稿区
+            </span>
+            <span className="text-[11px] font-mono text-oni-oxygen">
+              本页试算与清空不影响「{activeMapName}」基地总账
+            </span>
+          </div>
+          <div className="text-[11px] text-oni-text-subtle font-mono tabular-nums">
+            草稿区：{ranches.length} 组动物 / {plants.length} 组植物 · 当前总账：{ledgerRanchCount} 组动物 / {ledgerPlantCount} 组植物
+          </div>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             disabled={ranches.length === 0 && plants.length === 0}
             onClick={() => {
+              const res = onMergeDraftToLedger(ranches, plants);
+              const totalTouched =
+                res.ranchesAdded + res.ranchesUpdated + res.plantsAdded + res.plantsUpdated;
+              if (totalTouched > 0) {
+                setActionToast({
+                  text: `已合并入「${activeMapName}」总账（动物 +${res.ranchesAdded} / 更新 ${res.ranchesUpdated}，植物 +${res.plantsAdded} / 更新 ${res.plantsUpdated}），已保留原有总账条目`,
+                  target: 'ledger',
+                });
+              } else {
+                setActionToast({
+                  text: '草稿区暂无有效数量可合并入总账。',
+                });
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-oni-bio hover:bg-oni-bio-hover disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
+          >
+            <GitMerge className="w-3.5 h-3.5" />
+            合并入总账
+          </button>
+          <button
+            type="button"
+            disabled={ledgerRanchCount === 0 && ledgerPlantCount === 0}
+            onClick={() => {
+              const loaded = onLoadDraftFromLedger();
+              setActionToast({
+                text: `已从「${activeMapName}」总账载入 ${loaded.ranchCount} 组动物与 ${loaded.plantCount} 组植物到草稿区（独立副本）`,
+              });
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-oni-text-body hover:text-oni-text-strong disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium transition-colors whitespace-nowrap shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" />
+            从总账载入
+          </button>
+          <button
+            type="button"
+            disabled={ranches.length === 0 && plants.length === 0}
+            onClick={() => {
               const targetName = onPushRanchToCurrentModule(ranches, plants);
               if (targetName) {
-                setWorkbenchToast(`已按当前规则追加 ${ranches.length} 组小动物与 ${plants.length} 组植物至「${targetName}」`);
+                setActionToast({
+                  text: `已按当前规则追加 ${ranches.length} 组小动物与 ${plants.length} 组植物至「${targetName}」`,
+                  target: 'workbench',
+                });
               }
             }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium transition-colors whitespace-nowrap shrink-0"
           >
             <Wrench className="w-3.5 h-3.5" />
-            追加到当前模块 ({activeCustomModuleName})
+            追加到模块 ({activeCustomModuleName})
           </button>
           <button
             type="button"
@@ -916,35 +976,65 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
             onClick={() => {
               const createdName = onCreateModuleFromRanch(ranches, plants);
               if (createdName) {
-                setWorkbenchToast(`已新建独立养殖模块「${createdName}」（含全部食谱/蛋肉/孵化/海马抽卵规则）`);
+                setActionToast({
+                  text: `已新建独立养殖模块「${createdName}」（含全部食谱/蛋肉/孵化/海马抽卵规则）`,
+                  target: 'workbench',
+                });
               }
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-oni-bio hover:bg-oni-bio-hover disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-oni-bio/50 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/20 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium transition-colors whitespace-nowrap shrink-0"
           >
             <FolderPlus className="w-3.5 h-3.5" />
-            新建独立养殖模块
+            新建养殖模块
+          </button>
+          <button
+            type="button"
+            disabled={ranches.length === 0 && plants.length === 0}
+            onClick={() => {
+              onChangeRanches([]);
+              onChangePlants([]);
+              setActionToast({
+                text: `已清空种养草稿区（「${activeMapName}」基地总账未受影响）`,
+              });
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg hover:border-oni-heat/60 text-oni-text-muted hover:text-oni-heat disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors whitespace-nowrap shrink-0"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            清空草稿
           </button>
         </div>
       </div>
 
-      {workbenchToast && (
+      {actionToast && (
         <div className="rounded-md border border-oni-bio/40 bg-oni-bio/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-oni-text-strong">
           <span className="inline-flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-oni-bio shrink-0" />
-            {workbenchToast}
+            {actionToast.text}
           </span>
           <div className="flex items-center gap-2 shrink-0">
+            {actionToast.target === 'workbench' && (
+              <button
+                type="button"
+                onClick={onJumpToWorkbench}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-oni-bio text-oni-on-accent font-semibold hover:bg-oni-bio-hover whitespace-nowrap"
+              >
+                前往模块工作台
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {actionToast.target === 'ledger' && (
+              <button
+                type="button"
+                onClick={onJumpToLedger}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-oni-bio text-oni-on-accent font-semibold hover:bg-oni-bio-hover whitespace-nowrap"
+              >
+                前往基地总账
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button
               type="button"
-              onClick={onJumpToWorkbench}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-oni-bio text-oni-on-accent font-semibold hover:bg-oni-bio-hover whitespace-nowrap"
-            >
-              前往模块工作台
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setWorkbenchToast(null)}
+              onClick={() => setActionToast(null)}
               className="text-oni-text-muted hover:text-oni-text-strong text-[11px] px-1.5"
             >
               关闭

@@ -96,6 +96,10 @@ export interface MaterialItem {
   modSubmodule?: string;
   /** Hazard / handling warning (e.g. acid burn) */
   hazardNote?: string;
+  /** Unified 3-platform icon key, e.g. 'materials/water' */
+  iconKey?: string;
+  /** Suggested ONI Unity Prefab / SimHashes element ID for local sprite extraction */
+  gamePrefabId?: string;
 }
 
 export interface ResourceFlow {
@@ -177,6 +181,10 @@ export interface BuildingRecipe {
   machineName?: string;
   /** Short recipe label shown inside the in-row recipe switcher dropdown */
   recipeLabel?: string;
+  /** Unified 3-platform icon key, e.g. 'buildings/electrolyzer' */
+  iconKey?: string;
+  /** Suggested ONI BuildingDef / Prefab ID for local sprite extraction */
+  gamePrefabId?: string;
 }
 
 export interface BuildingEntry {
@@ -248,6 +256,10 @@ export interface CritterSpec {
   shearingOutputs?: ResourceFlow[];
   diets: CritterDietOption[];
   u60Note?: string;
+  /** Unified 3-platform icon key, e.g. 'critters/hatch' */
+  iconKey?: string;
+  /** Suggested ONI Critter Prefab ID for local sprite extraction */
+  gamePrefabId?: string;
 }
 
 export type EggOutputMode =
@@ -557,6 +569,10 @@ export interface GeyserSpec {
   twoStageDrill?: GeyserTwoStageDrillSpec;
   modSubmodule?: string;
   note: string;
+  /** Unified 3-platform icon key, e.g. 'geysers/salt_water_geyser' */
+  iconKey?: string;
+  /** Suggested ONI Geyser Prefab ID for local sprite extraction */
+  gamePrefabId?: string;
 }
 
 export interface GeyserInstance {

@@ -1,0 +1,59 @@
+{
+  "name": "oni-u60-heybox-miniapp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "heybox": {
+    "miniProgramId": "",
+    "name": "缺氧 ONI 规划器",
+    "desc": "面向《缺氧》U60 全版本及全 DLC、工业革命模组的离线殖民地规划与配比计算器，支持关系导图、模块工作台、动植物养殖、间歇泉计算与基地总账。",
+    "category": "tool",
+    "icon": "assets/heybox-placeholder.png",
+    "coverImages": [
+      "assets/heybox-placeholder.png"
+    ],
+    "platforms": [
+      "android",
+      "ios",
+      "ohos",
+      "windows",
+      "macos"
+    ],
+    "permissions": {
+      "clipboard": {
+        "enabled": true
+      }
+    },
+    "window": {
+      "defaultWidth": 1240,
+      "defaultHeight": 820,
+      "minWidth": 375,
+      "minHeight": 640,
+      "resizable": true
+    }
+  },
+  "scripts": {
+    "hb-sdk": "hb-sdk",
+    "dev": "hb-sdk dev",
+    "dev:web": "vite --port 3100 --host 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && hb-sdk build",
+    "deploy": "hb-sdk remote deploy"
+  },
+  "dependencies": {
+    "@heybox/hb-sdk": "^0.10.1",
+    "lucide-react": "^1.16.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.2.2",
+    "@types/node": "^25.5.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "tailwindcss": "^4.2.2",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.12"
+  }
+}

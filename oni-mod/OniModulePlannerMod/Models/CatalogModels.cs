@@ -191,6 +191,12 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("hazardNote")]
         public string HazardNote { get; set; }
+
+        [JsonProperty("iconKey")]
+        public string IconKey { get; set; }
+
+        [JsonProperty("gamePrefabId")]
+        public string GamePrefabId { get; set; }
     }
 
     public class EntityEnvSpec
@@ -320,6 +326,12 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("recipeLabel")]
         public string RecipeLabel { get; set; }
+
+        [JsonProperty("iconKey")]
+        public string IconKey { get; set; }
+
+        [JsonProperty("gamePrefabId")]
+        public string GamePrefabId { get; set; }
     }
 
     public class LivePlantGrazing
@@ -416,6 +428,12 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("u60Note")]
         public string U60Note { get; set; }
+
+        [JsonProperty("iconKey")]
+        public string IconKey { get; set; }
+
+        [JsonProperty("gamePrefabId")]
+        public string GamePrefabId { get; set; }
     }
 
     public class StarvationPassiveOutputSpec
@@ -524,6 +542,12 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("hazardNote")]
         public string HazardNote { get; set; }
+
+        [JsonProperty("iconKey")]
+        public string IconKey { get; set; }
+
+        [JsonProperty("gamePrefabId")]
+        public string GamePrefabId { get; set; }
     }
 
     public class GeyserTwoStageDrillSpec
@@ -605,6 +629,12 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("hazardNote")]
         public string HazardNote { get; set; }
+
+        [JsonProperty("iconKey")]
+        public string IconKey { get; set; }
+
+        [JsonProperty("gamePrefabId")]
+        public string GamePrefabId { get; set; }
     }
 
     public class TemplateBuildingItem

@@ -921,13 +921,13 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-oni-text-strong">
-                  散养动植物清单·来自养殖页未建模块 (
+                  散养动植物清单·总账独立管理 (
                   {includeRanchesInLoop ? `${ranches.length} 动物` : ''}
                   {includeRanchesInLoop && includePlantsInLoop ? ' · ' : ''}
                   {includePlantsInLoop ? `${plants.length} 植物` : ''})
                 </h2>
                 <p className="text-[11px] text-oni-text-subtle">
-                  仅展示已开启统计的未建模块散养条目，与上方已开启的工作台模块互不影响。
+                  与「动植物种养」草稿区隔离，可在本页直接维护，或在种养草稿区点击「合并入总账」导入。
                 </p>
               </div>
               <button
@@ -935,7 +935,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                 onClick={() => onNavigateTab('ranching')}
                 className="px-2.5 py-1 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-[11px] text-oni-oxygen shrink-0"
               >
-                前往种养页细调 →
+                打开种养草稿区 →
               </button>
             </div>
 

@@ -210,7 +210,13 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
   {
     groupId: 'prehistoric_smoker',
     machineName: '熏炉',
-    buildingIds: ['prehistoric_smoker', 'prehistoric_smoker_plywood', 'prehistoric_smoker_peat'],
+    buildingIds: [
+      'prehistoric_smoker',
+      'prehistoric_smoker_plywood',
+      'prehistoric_smoker_peat',
+      'prehistoric_smoker_tough_meat',
+      'prehistoric_smoker_tough_meat_peat',
+    ],
   },
   {
     groupId: 'polymer_press',
@@ -242,6 +248,7 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     machineName: '植物粉碎机',
     buildingIds: [
       'plant_pulverizer_brackene',
+      'plant_pulverizer_dewdrip',
       'plant_pulverizer_phyto',
       'plant_pulverizer_phyto_slime',
       'plant_pulverizer_latex',
