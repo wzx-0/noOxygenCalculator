@@ -28,7 +28,7 @@
       "enName": "Anti Entropy Thermo-Nullifier (AETN)",
       "dlc": "base",
       "gamePrefabId": "AntiEntropyThermoNullifier",
-      "relativePath": "icons/buildings/aetn.webp",
+      "relativePath": "i/0.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -40,7 +40,7 @@
       "enName": "Algae Distiller",
       "dlc": "base",
       "gamePrefabId": "AlgaeDistiller",
-      "relativePath": "icons/buildings/algae_distiller.webp",
+      "relativePath": "i/1.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -52,7 +52,7 @@
       "enName": "Algae Terrarium",
       "dlc": "base",
       "gamePrefabId": "AlgaeHabitat",
-      "relativePath": "icons/buildings/algae_terrarium.webp",
+      "relativePath": "i/2.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -75,7 +75,7 @@
       "enName": "Apothecary (Curative Tablet)",
       "dlc": "base",
       "gamePrefabId": "Apothecary",
-      "relativePath": "icons/buildings/apothecary.webp",
+      "relativePath": "i/3.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -87,7 +87,7 @@
       "enName": "Aquatic Grooming Station",
       "dlc": "base",
       "gamePrefabId": "AquaticGroomingStation",
-      "relativePath": "icons/buildings/aquatic_grooming_station.webp",
+      "relativePath": "i/4.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -99,7 +99,7 @@
       "enName": "Aquatic Milking Station",
       "dlc": "aquatic",
       "gamePrefabId": "AquaticMilkingStation",
-      "relativePath": "icons/buildings/aquatic_milking_station.webp",
+      "relativePath": "i/5.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -111,7 +111,7 @@
       "enName": "Aquatic Shearing Station",
       "dlc": "aquatic",
       "gamePrefabId": "AquaticShearingStation",
-      "relativePath": "icons/buildings/aquatic_shearing_station.webp",
+      "relativePath": "i/6.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -123,7 +123,7 @@
       "enName": "Auto-Sweeper",
       "dlc": "base",
       "gamePrefabId": "SolidTransferArm",
-      "relativePath": "icons/buildings/auto_sweeper.webp",
+      "relativePath": "i/7.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -135,7 +135,7 @@
       "enName": "Biodiesel Generator",
       "dlc": "base",
       "gamePrefabId": "BiodieselGenerator",
-      "relativePath": "icons/buildings/biodiesel_generator.webp",
+      "relativePath": "i/8.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -147,7 +147,7 @@
       "enName": "Bleach Stone Hopper",
       "dlc": "base",
       "gamePrefabId": "Chlorinator",
-      "relativePath": "icons/buildings/bleach_stone_hopper.webp",
+      "relativePath": "i/9.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -159,7 +159,7 @@
       "enName": "Bottle Emptier",
       "dlc": "base",
       "gamePrefabId": "BottleEmptier",
-      "relativePath": "icons/buildings/bottle_drainer.webp",
+      "relativePath": "i/10.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -193,7 +193,7 @@
       "enName": "Canister Emptier",
       "dlc": "base",
       "gamePrefabId": "CanisterEmptier",
-      "relativePath": "icons/buildings/canister_emptier.webp",
+      "relativePath": "i/11.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -205,7 +205,7 @@
       "enName": "Canister Filler",
       "dlc": "base",
       "gamePrefabId": "CanisterFiller",
-      "relativePath": "icons/buildings/canister_filler.webp",
+      "relativePath": "i/12.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -217,7 +217,7 @@
       "enName": "Carbon Skimmer",
       "dlc": "base",
       "gamePrefabId": "CO2Scrubber",
-      "relativePath": "icons/buildings/carbon_skimmer.webp",
+      "relativePath": "i/13.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -251,7 +251,7 @@
       "enName": "Coal Generator",
       "dlc": "base",
       "gamePrefabId": "Generator",
-      "relativePath": "icons/buildings/coal_generator.webp",
+      "relativePath": "i/14.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -263,7 +263,7 @@
       "enName": "Compost",
       "dlc": "base",
       "gamePrefabId": "Compost",
-      "relativePath": "icons/buildings/compost.webp",
+      "relativePath": "i/15.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -275,7 +275,7 @@
       "enName": "Conveyor Chute",
       "dlc": "base",
       "gamePrefabId": "ConveyorChute",
-      "relativePath": "icons/buildings/conveyor_chute.webp",
+      "relativePath": "i/16.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -287,7 +287,7 @@
       "enName": "Conveyor Loader",
       "dlc": "base",
       "gamePrefabId": "SolidConduitInbox",
-      "relativePath": "icons/buildings/conveyor_loader.webp",
+      "relativePath": "i/17.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -299,7 +299,7 @@
       "enName": "Conveyor Receptacle",
       "dlc": "base",
       "gamePrefabId": "ConveyorReceptacle",
-      "relativePath": "icons/buildings/conveyor_receptacle.webp",
+      "relativePath": "i/18.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -311,7 +311,7 @@
       "enName": "Conveyor Shutoff",
       "dlc": "base",
       "gamePrefabId": "ConveyorShutoff",
-      "relativePath": "icons/buildings/conveyor_shutoff.webp",
+      "relativePath": "i/19.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -323,7 +323,7 @@
       "enName": "Diamond Press (Coquina -> Pearl)",
       "dlc": "aquatic",
       "gamePrefabId": "DiamondPress",
-      "relativePath": "icons/buildings/coquina_pearl_press.webp",
+      "relativePath": "i/20.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -346,7 +346,7 @@
       "enName": "Crafting Table (Metal Power Bank)",
       "dlc": "bionic",
       "gamePrefabId": "CraftingTable",
-      "relativePath": "icons/buildings/crafting_table_metal_power_bank.webp",
+      "relativePath": "i/21.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -358,7 +358,7 @@
       "enName": "Crafting Table (Uranium Ore Power Bank)",
       "dlc": "bionic",
       "gamePrefabId": "CraftingTable",
-      "relativePath": "icons/buildings/crafting_table_uranium_power_bank.webp",
+      "relativePath": "i/22.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -370,7 +370,7 @@
       "enName": "Data Miner",
       "dlc": "bionic",
       "gamePrefabId": "DataMiner",
-      "relativePath": "icons/buildings/data_miner.webp",
+      "relativePath": "i/23.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -382,7 +382,7 @@
       "enName": "Dehydrator",
       "dlc": "base",
       "gamePrefabId": "Dehydrator",
-      "relativePath": "icons/buildings/dehydrator.webp",
+      "relativePath": "i/24.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -394,7 +394,7 @@
       "enName": "Deodorizer",
       "dlc": "base",
       "gamePrefabId": "AirFilter",
-      "relativePath": "icons/buildings/deodorizer.webp",
+      "relativePath": "i/25.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -406,7 +406,7 @@
       "enName": "Desalinator",
       "dlc": "base",
       "gamePrefabId": "Desalinator",
-      "relativePath": "icons/buildings/desalinator.webp",
+      "relativePath": "i/26.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -418,7 +418,7 @@
       "enName": "Diamond Press",
       "dlc": "spaced_out",
       "gamePrefabId": "DiamondPress",
-      "relativePath": "icons/buildings/diamond_press.webp",
+      "relativePath": "i/27.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -441,7 +441,7 @@
       "enName": "Egg Cracker",
       "dlc": "base",
       "gamePrefabId": "EggCracker",
-      "relativePath": "icons/buildings/egg_cracker.webp",
+      "relativePath": "i/28.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -453,7 +453,7 @@
       "enName": "Electric Grill",
       "dlc": "base",
       "gamePrefabId": "CookingStation",
-      "relativePath": "icons/buildings/electric_grill.webp",
+      "relativePath": "i/29.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -465,7 +465,7 @@
       "enName": "Electrolyzer",
       "dlc": "base",
       "gamePrefabId": "Electrolyzer",
-      "relativePath": "icons/buildings/electrolyzer.webp",
+      "relativePath": "i/30.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -477,7 +477,7 @@
       "enName": "Emulsifier (Biodiesel - Tallow)",
       "dlc": "base",
       "gamePrefabId": "Emulsifier",
-      "relativePath": "icons/buildings/emulsifier.webp",
+      "relativePath": "i/31.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -489,7 +489,7 @@
       "enName": "Emulsifier (Water + Salt -> Salt Water)",
       "dlc": "base",
       "gamePrefabId": "Emulsifier",
-      "relativePath": "icons/buildings/emulsifier_salt_water.webp",
+      "relativePath": "i/32.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -501,7 +501,7 @@
       "enName": "Ethanol Distiller",
       "dlc": "base",
       "gamePrefabId": "EthanolDistillery",
-      "relativePath": "icons/buildings/ethanol_distiller.webp",
+      "relativePath": "i/33.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -513,7 +513,7 @@
       "enName": "Exosuit Forge (Atmo Suit)",
       "dlc": "base",
       "gamePrefabId": "ExosuitForge",
-      "relativePath": "icons/buildings/exosuit_forge.webp",
+      "relativePath": "i/34.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -536,7 +536,7 @@
       "enName": "Fertilizer Synthesizer",
       "dlc": "base",
       "gamePrefabId": "FertilizerMaker",
-      "relativePath": "icons/buildings/fertilizer_synthesizer.webp",
+      "relativePath": "i/35.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -548,7 +548,7 @@
       "enName": "Gas Filter",
       "dlc": "base",
       "gamePrefabId": "GasFilter",
-      "relativePath": "icons/buildings/gas_filter.webp",
+      "relativePath": "i/36.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -560,7 +560,7 @@
       "enName": "Gas Pump",
       "dlc": "base",
       "gamePrefabId": "GasPump",
-      "relativePath": "icons/buildings/gas_pump.webp",
+      "relativePath": "i/37.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -572,7 +572,7 @@
       "enName": "Gas Range",
       "dlc": "base",
       "gamePrefabId": "GourmetCookingStation",
-      "relativePath": "icons/buildings/gas_range.webp",
+      "relativePath": "i/38.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -584,7 +584,7 @@
       "enName": "Gas Reservoir",
       "dlc": "base",
       "gamePrefabId": "GasReservoir",
-      "relativePath": "icons/buildings/gas_reservoir.webp",
+      "relativePath": "i/39.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -596,7 +596,7 @@
       "enName": "Gas Shutoff",
       "dlc": "base",
       "gamePrefabId": "GasShutoff",
-      "relativePath": "icons/buildings/gas_shutoff.webp",
+      "relativePath": "i/40.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -608,7 +608,7 @@
       "enName": "Geotuner",
       "dlc": "base",
       "gamePrefabId": "Geotuner",
-      "relativePath": "icons/buildings/geotuner.webp",
+      "relativePath": "i/41.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -620,7 +620,7 @@
       "enName": "Glass Forge",
       "dlc": "base",
       "gamePrefabId": "GlassForge",
-      "relativePath": "icons/buildings/glass_forge.webp",
+      "relativePath": "i/42.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -632,7 +632,7 @@
       "enName": "Gunk Refiner Loop",
       "dlc": "bionic",
       "gamePrefabId": "GunkRefinerLoop",
-      "relativePath": "icons/buildings/gunk_extractor.webp",
+      "relativePath": "i/43.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -644,7 +644,7 @@
       "enName": "Hand Sanitizer",
       "dlc": "base",
       "gamePrefabId": "HandSanitizer",
-      "relativePath": "icons/buildings/hand_sanitizer.webp",
+      "relativePath": "i/44.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -656,7 +656,7 @@
       "enName": "Hydrogen Generator",
       "dlc": "base",
       "gamePrefabId": "HydrogenGenerator",
-      "relativePath": "icons/buildings/hydrogen_generator.webp",
+      "relativePath": "i/45.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -668,7 +668,7 @@
       "enName": "Ice Liquefier",
       "dlc": "frosty",
       "gamePrefabId": "IceKettle",
-      "relativePath": "icons/buildings/ice_kettle.webp",
+      "relativePath": "i/46.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -680,7 +680,7 @@
       "enName": "Ice Maker",
       "dlc": "base",
       "gamePrefabId": "IceMaker",
-      "relativePath": "icons/buildings/ice_maker.webp",
+      "relativePath": "i/47.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -692,7 +692,7 @@
       "enName": "Incubator",
       "dlc": "base",
       "gamePrefabId": "Incubator",
-      "relativePath": "icons/buildings/incubator.webp",
+      "relativePath": "i/48.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -704,7 +704,7 @@
       "enName": "ABWR Nuclear Reactor",
       "dlc": "industrial_rev",
       "gamePrefabId": "ABWRNuclearReactor",
-      "relativePath": "icons/buildings/ir_abwr_reactor.webp",
+      "relativePath": "i/49.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -716,7 +716,7 @@
       "enName": "Advanced Metal Refinery (Iron)",
       "dlc": "industrial_rev",
       "gamePrefabId": "AdvancedMetalRefinery",
-      "relativePath": "icons/buildings/ir_adv_metal_refinery.webp",
+      "relativePath": "i/50.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -728,7 +728,7 @@
       "enName": "Advanced Kiln (Refined Carbon)",
       "dlc": "industrial_rev",
       "gamePrefabId": "AdvancedKiln",
-      "relativePath": "icons/buildings/ir_advanced_kiln.webp",
+      "relativePath": "i/51.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -740,7 +740,7 @@
       "enName": "Ammonia Cracker",
       "dlc": "industrial_rev",
       "gamePrefabId": "AmmoniaCracker",
-      "relativePath": "icons/buildings/ir_air_separator_o2.webp",
+      "relativePath": "i/52.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -752,7 +752,7 @@
       "enName": "Algae Growing Basin",
       "dlc": "industrial_rev",
       "gamePrefabId": "AlgaeGrowingBasin",
-      "relativePath": "icons/buildings/ir_algae_growing_basin.webp",
+      "relativePath": "i/53.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -764,7 +764,7 @@
       "enName": "Algae Photobioreactor",
       "dlc": "industrial_rev",
       "gamePrefabId": "AlgaePhotobioreactor",
-      "relativePath": "icons/buildings/ir_algae_photobioreactor.webp",
+      "relativePath": "i/54.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -776,7 +776,7 @@
       "enName": "Ammonia Compressor",
       "dlc": "industrial_rev",
       "gamePrefabId": "AmmoniaCompressor",
-      "relativePath": "icons/buildings/ir_ammonia_compressor.webp",
+      "relativePath": "i/55.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -788,7 +788,7 @@
       "enName": "Anaerobic Digester (Biomass)",
       "dlc": "industrial_rev",
       "gamePrefabId": "AnaerobicDigester",
-      "relativePath": "icons/buildings/ir_anaerobic_digester.webp",
+      "relativePath": "i/56.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -800,7 +800,7 @@
       "enName": "Selective Arc-Furnace (Steel)",
       "dlc": "industrial_rev",
       "gamePrefabId": "SelectiveArcFurnace",
-      "relativePath": "icons/buildings/ir_arc_furnace.webp",
+      "relativePath": "i/57.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -812,7 +812,7 @@
       "enName": "Asteroid Auger Drill (Basic)",
       "dlc": "industrial_rev",
       "gamePrefabId": "AsteroidAugerDrill",
-      "relativePath": "icons/buildings/ir_auger_drill.webp",
+      "relativePath": "i/58.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -824,7 +824,7 @@
       "enName": "Chemical Ball Crusher Mill (Sulfuric)",
       "dlc": "industrial_rev",
       "gamePrefabId": "ChemicalBallCrusherMill",
-      "relativePath": "icons/buildings/ir_ball_crusher_mill.webp",
+      "relativePath": "i/59.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -836,7 +836,7 @@
       "enName": "Phyto Oil Mixer",
       "dlc": "industrial_rev",
       "gamePrefabId": "PhytoOilMixer",
-      "relativePath": "icons/buildings/ir_bio_lubricant_mixer.webp",
+      "relativePath": "i/60.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -848,7 +848,7 @@
       "enName": "Eco-Friendly Biodiesel Generator",
       "dlc": "industrial_rev",
       "gamePrefabId": "EcoFriendlyBiodieselGenerator",
-      "relativePath": "icons/buildings/ir_biodiesel_generator.webp",
+      "relativePath": "i/61.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -860,7 +860,7 @@
       "enName": "Biodiesel Refinery",
       "dlc": "industrial_rev",
       "gamePrefabId": "BiodieselRefinery",
-      "relativePath": "icons/buildings/ir_biodiesel_refinery.webp",
+      "relativePath": "i/62.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -872,7 +872,7 @@
       "enName": "Bioplastic Printer",
       "dlc": "industrial_rev",
       "gamePrefabId": "BioplasticPrinter",
-      "relativePath": "icons/buildings/ir_bioplastic_extruder.webp",
+      "relativePath": "i/63.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -884,7 +884,7 @@
       "enName": "Ethanol Still",
       "dlc": "industrial_rev",
       "gamePrefabId": "EthanolStill",
-      "relativePath": "icons/buildings/ir_bioreactor_ethanol.webp",
+      "relativePath": "i/64.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -896,7 +896,7 @@
       "enName": "Brine Mixer",
       "dlc": "industrial_rev",
       "gamePrefabId": "BrineMixer",
-      "relativePath": "icons/buildings/ir_brine_mixer.webp",
+      "relativePath": "i/65.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -908,7 +908,7 @@
       "enName": "Carbon Recycler (Sabatier)",
       "dlc": "industrial_rev",
       "gamePrefabId": "CarbonRecycler",
-      "relativePath": "icons/buildings/ir_carbon_recycler.webp",
+      "relativePath": "i/66.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -920,7 +920,7 @@
       "enName": "Pyrolysis Kiln (Wood to Coal)",
       "dlc": "industrial_rev",
       "gamePrefabId": "PyrolysisKiln",
-      "relativePath": "icons/buildings/ir_charcoal_kiln.webp",
+      "relativePath": "i/67.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -932,7 +932,7 @@
       "enName": "Thermal Desalinator (Salt Water)",
       "dlc": "industrial_rev",
       "gamePrefabId": "ThermalDesalinator",
-      "relativePath": "icons/buildings/ir_chemical_desalinator.webp",
+      "relativePath": "i/68.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -944,7 +944,7 @@
       "enName": "Chemical Mixing Unit (Ammonium Salt)",
       "dlc": "industrial_rev",
       "gamePrefabId": "ChemicalMixingUnit",
-      "relativePath": "icons/buildings/ir_chemical_mixer.webp",
+      "relativePath": "i/69.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -956,7 +956,7 @@
       "enName": "Chlorine Compressor",
       "dlc": "industrial_rev",
       "gamePrefabId": "ChlorineCompressor",
-      "relativePath": "icons/buildings/ir_chlorine_compressor.webp",
+      "relativePath": "i/70.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -968,7 +968,7 @@
       "enName": "CO2 Compressor",
       "dlc": "industrial_rev",
       "gamePrefabId": "CO2Compressor",
-      "relativePath": "icons/buildings/ir_co2_compressor.webp",
+      "relativePath": "i/71.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -980,7 +980,7 @@
       "enName": "Refined Carbon Generator",
       "dlc": "industrial_rev",
       "gamePrefabId": "RefinedCarbonGenerator",
-      "relativePath": "icons/buildings/ir_coke_generator.webp",
+      "relativePath": "i/72.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -992,7 +992,7 @@
       "enName": "Coral Cultivator (Salt Water)",
       "dlc": "industrial_rev",
       "gamePrefabId": "CoralCultivator",
-      "relativePath": "icons/buildings/ir_coral_cultivator.webp",
+      "relativePath": "i/73.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1004,7 +1004,7 @@
       "enName": "Large Hi-Tech Refrigerator",
       "dlc": "industrial_rev",
       "gamePrefabId": "LargeHiTechRefrigerator",
-      "relativePath": "icons/buildings/ir_cryo_freezer.webp",
+      "relativePath": "i/74.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1016,7 +1016,7 @@
       "enName": "Small Gas Generator",
       "dlc": "industrial_rev",
       "gamePrefabId": "SmallGasGenerator",
-      "relativePath": "icons/buildings/ir_custom_gas_generator.webp",
+      "relativePath": "i/75.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1028,7 +1028,7 @@
       "enName": "Small Petroleum Generator",
       "dlc": "industrial_rev",
       "gamePrefabId": "SmallPetroleumGenerator",
-      "relativePath": "icons/buildings/ir_custom_petroleum_generator.webp",
+      "relativePath": "i/76.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1040,7 +1040,7 @@
       "enName": "CNC Machining Station (Basic Drillbit)",
       "dlc": "industrial_rev",
       "gamePrefabId": "CNCMachiningStation",
-      "relativePath": "icons/buildings/ir_drillbit_forge.webp",
+      "relativePath": "i/77.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1052,7 +1052,7 @@
       "enName": "Endothermic Unit",
       "dlc": "industrial_rev",
       "gamePrefabId": "EndothermicUnit",
-      "relativePath": "icons/buildings/ir_endothermic_unit.webp",
+      "relativePath": "i/78.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1064,7 +1064,7 @@
       "enName": "Ethanol Polymer Press",
       "dlc": "industrial_rev",
       "gamePrefabId": "EthanolPolymerPress",
-      "relativePath": "icons/buildings/ir_ethanol_polymer_press.webp",
+      "relativePath": "i/79.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1076,7 +1076,7 @@
       "enName": "Expeller Press (Sleet Wheat Grain)",
       "dlc": "industrial_rev",
       "gamePrefabId": "ExpellerPress",
-      "relativePath": "icons/buildings/ir_expeller_press.webp",
+      "relativePath": "i/80.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1088,7 +1088,7 @@
       "enName": "CO2 / Chlorine Micro Filter Pump",
       "dlc": "industrial_rev",
       "gamePrefabId": "CO2",
-      "relativePath": "icons/buildings/ir_filtered_gas_pump.webp",
+      "relativePath": "i/81.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1100,7 +1100,7 @@
       "enName": "Flocculation Sifter (Toxic Slurry)",
       "dlc": "industrial_rev",
       "gamePrefabId": "FlocculationSifter",
-      "relativePath": "icons/buildings/ir_flocculation.webp",
+      "relativePath": "i/82.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1112,7 +1112,7 @@
       "enName": "Industrial Glass Forge",
       "dlc": "industrial_rev",
       "gamePrefabId": "IndustrialGlassForge",
-      "relativePath": "icons/buildings/ir_glass_foundry.webp",
+      "relativePath": "i/83.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1124,7 +1124,7 @@
       "enName": "Heavy Duty Conveyor Filter",
       "dlc": "industrial_rev",
       "gamePrefabId": "HeavyDutyConveyorFilter",
-      "relativePath": "icons/buildings/ir_hp_conveyor_chute.webp",
+      "relativePath": "i/84.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1136,7 +1136,7 @@
       "enName": "Heavy Duty Conveyor Loader",
       "dlc": "industrial_rev",
       "gamePrefabId": "HeavyDutyConveyorLoader",
-      "relativePath": "icons/buildings/ir_hp_conveyor_loader.webp",
+      "relativePath": "i/85.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1148,7 +1148,7 @@
       "enName": "Decompressing Valve",
       "dlc": "industrial_rev",
       "gamePrefabId": "DecompressingValve",
-      "relativePath": "icons/buildings/ir_hp_decompress_valve.webp",
+      "relativePath": "i/86.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1160,7 +1160,7 @@
       "enName": "High Pressure Gas Filter",
       "dlc": "industrial_rev",
       "gamePrefabId": "HighPressureGasFilter",
-      "relativePath": "icons/buildings/ir_hp_gas_filter.webp",
+      "relativePath": "i/87.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1172,7 +1172,7 @@
       "enName": "High Pressure Gas Pump",
       "dlc": "industrial_rev",
       "gamePrefabId": "HighPressureGasPump",
-      "relativePath": "icons/buildings/ir_hp_gas_pump.webp",
+      "relativePath": "i/88.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1184,7 +1184,7 @@
       "enName": "High Pressure Gas Vent",
       "dlc": "industrial_rev",
       "gamePrefabId": "HighPressureGasVent",
-      "relativePath": "icons/buildings/ir_hp_gas_vent.webp",
+      "relativePath": "i/89.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1196,7 +1196,7 @@
       "enName": "High Pressure Liquid Filter",
       "dlc": "industrial_rev",
       "gamePrefabId": "HighPressureLiquidFilter",
-      "relativePath": "icons/buildings/ir_hp_liquid_filter.webp",
+      "relativePath": "i/90.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1208,7 +1208,7 @@
       "enName": "High Pressure Liquid Pump",
       "dlc": "industrial_rev",
       "gamePrefabId": "HighPressureLiquidPump",
-      "relativePath": "icons/buildings/ir_hp_liquid_pump.webp",
+      "relativePath": "i/91.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1220,7 +1220,7 @@
       "enName": "High Pressure Liquid Vent",
       "dlc": "industrial_rev",
       "gamePrefabId": "HighPressureLiquidVent",
-      "relativePath": "icons/buildings/ir_hp_liquid_vent.webp",
+      "relativePath": "i/92.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1232,7 +1232,7 @@
       "enName": "Hi-Tech Refrigerator",
       "dlc": "industrial_rev",
       "gamePrefabId": "HiTechRefrigerator",
-      "relativePath": "icons/buildings/ir_industrial_fridge.webp",
+      "relativePath": "i/93.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1244,7 +1244,7 @@
       "enName": "Logistics Auto-Sweeper",
       "dlc": "industrial_rev",
       "gamePrefabId": "LogisticsAutoSweeper",
-      "relativePath": "icons/buildings/ir_industrial_sweeper.webp",
+      "relativePath": "i/94.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1256,7 +1256,7 @@
       "enName": "Jaw Crusher (Rock to Crushed Rock)",
       "dlc": "industrial_rev",
       "gamePrefabId": "JawCrusher",
-      "relativePath": "icons/buildings/ir_jaw_crusher.webp",
+      "relativePath": "i/95.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1268,7 +1268,7 @@
       "enName": "Medium Gas Reservoir",
       "dlc": "industrial_rev",
       "gamePrefabId": "MediumGasReservoir",
-      "relativePath": "icons/buildings/ir_large_gas_reservoir.webp",
+      "relativePath": "i/96.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1280,7 +1280,7 @@
       "enName": "Medium Liquid Reservoir",
       "dlc": "industrial_rev",
       "gamePrefabId": "MediumLiquidReservoir",
-      "relativePath": "icons/buildings/ir_large_liquid_reservoir.webp",
+      "relativePath": "i/97.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1292,7 +1292,7 @@
       "enName": "Asteroid Auger Drill Mk II",
       "dlc": "industrial_rev",
       "gamePrefabId": "AsteroidAugerDrillMkII",
-      "relativePath": "icons/buildings/ir_laser_drill.webp",
+      "relativePath": "i/98.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1304,7 +1304,7 @@
       "enName": "Naphtha Reformer",
       "dlc": "industrial_rev",
       "gamePrefabId": "NaphthaReformer",
-      "relativePath": "icons/buildings/ir_naphtha_reformer.webp",
+      "relativePath": "i/99.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1316,7 +1316,7 @@
       "enName": "Nitric Acid Synthesizer (Ammonia)",
       "dlc": "industrial_rev",
       "gamePrefabId": "NitricAcidSynthesizer",
-      "relativePath": "icons/buildings/ir_nitric_acid.webp",
+      "relativePath": "i/100.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1328,7 +1328,7 @@
       "enName": "Crude Oil Refinery",
       "dlc": "industrial_rev",
       "gamePrefabId": "CrudeOilRefinery",
-      "relativePath": "icons/buildings/ir_oil_cracker.webp",
+      "relativePath": "i/101.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1340,7 +1340,7 @@
       "enName": "Plasma Furnace (Ore Smelting)",
       "dlc": "industrial_rev",
       "gamePrefabId": "PlasmaFurnace",
-      "relativePath": "icons/buildings/ir_plasma_furnace.webp",
+      "relativePath": "i/102.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1352,7 +1352,7 @@
       "enName": "Propane Reformer",
       "dlc": "industrial_rev",
       "gamePrefabId": "PropaneReformer",
-      "relativePath": "icons/buildings/ir_propane_reformer.webp",
+      "relativePath": "i/103.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1364,7 +1364,7 @@
       "enName": "Radiation Projector",
       "dlc": "industrial_rev",
       "gamePrefabId": "RadiationProjector",
-      "relativePath": "icons/buildings/ir_rad_projector.webp",
+      "relativePath": "i/104.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1387,7 +1387,7 @@
       "enName": "Sour Gas Sweetener",
       "dlc": "industrial_rev",
       "gamePrefabId": "SourGasSweetener",
-      "relativePath": "icons/buildings/ir_raw_gas_refinery.webp",
+      "relativePath": "i/105.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1399,7 +1399,7 @@
       "enName": "Raw Gas Refinery",
       "dlc": "industrial_rev",
       "gamePrefabId": "RawGasRefinery",
-      "relativePath": "icons/buildings/ir_raw_gas_refinery_raw.webp",
+      "relativePath": "i/106.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1411,7 +1411,7 @@
       "enName": "Rayon Loom (Wood)",
       "dlc": "industrial_rev",
       "gamePrefabId": "RayonLoom",
-      "relativePath": "icons/buildings/ir_rayon_loom.webp",
+      "relativePath": "i/107.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1423,7 +1423,7 @@
       "enName": "Slime Cultivator",
       "dlc": "industrial_rev",
       "gamePrefabId": "SlimeCultivator",
-      "relativePath": "icons/buildings/ir_slime_cultivator.webp",
+      "relativePath": "i/108.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1435,7 +1435,7 @@
       "enName": "Small Gas Reservoir",
       "dlc": "industrial_rev",
       "gamePrefabId": "SmallGasReservoir",
-      "relativePath": "icons/buildings/ir_small_gas_reservoir.webp",
+      "relativePath": "i/109.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1447,7 +1447,7 @@
       "enName": "Small Liquid Reservoir",
       "dlc": "industrial_rev",
       "gamePrefabId": "SmallLiquidReservoir",
-      "relativePath": "icons/buildings/ir_small_liquid_reservoir.webp",
+      "relativePath": "i/110.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1459,7 +1459,7 @@
       "enName": "Small Solar Panel",
       "dlc": "industrial_rev",
       "gamePrefabId": "SmallSolarPanel",
-      "relativePath": "icons/buildings/ir_small_solar_panel.webp",
+      "relativePath": "i/111.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1471,7 +1471,7 @@
       "enName": "Soil Mixer (Dirt)",
       "dlc": "industrial_rev",
       "gamePrefabId": "SoilMixer",
-      "relativePath": "icons/buildings/ir_soil_mixer.webp",
+      "relativePath": "i/112.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1483,7 +1483,7 @@
       "enName": "Sour Water Stripper",
       "dlc": "industrial_rev",
       "gamePrefabId": "SourWaterStripper",
-      "relativePath": "icons/buildings/ir_sour_water_stripper.webp",
+      "relativePath": "i/113.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1495,7 +1495,7 @@
       "enName": "Electric Steam Boiler",
       "dlc": "industrial_rev",
       "gamePrefabId": "ElectricSteamBoiler",
-      "relativePath": "icons/buildings/ir_steam_boiler.webp",
+      "relativePath": "i/114.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1507,7 +1507,7 @@
       "enName": "Small Steam Turbine",
       "dlc": "industrial_rev",
       "gamePrefabId": "SmallSteamTurbine",
-      "relativePath": "icons/buildings/ir_steam_engine_generator.webp",
+      "relativePath": "i/115.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1519,7 +1519,7 @@
       "enName": "Sulfuric Acid Synthesizer (Sulfur)",
       "dlc": "industrial_rev",
       "gamePrefabId": "SulfuricAcidSynthesizer",
-      "relativePath": "icons/buildings/ir_sulfuric_acid.webp",
+      "relativePath": "i/116.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1542,7 +1542,7 @@
       "enName": "Syngas Refinery (Wood)",
       "dlc": "industrial_rev",
       "gamePrefabId": "SyngasRefinery",
-      "relativePath": "icons/buildings/ir_syngas_reformer.webp",
+      "relativePath": "i/117.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1554,7 +1554,7 @@
       "enName": "Cooled Storage Cabinet",
       "dlc": "industrial_rev",
       "gamePrefabId": "CooledStorageCabinet",
-      "relativePath": "icons/buildings/ir_thermal_storage_cabinet.webp",
+      "relativePath": "i/118.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1566,7 +1566,7 @@
       "enName": "Voloxidation Calcinator (Uranium Ore)",
       "dlc": "industrial_rev",
       "gamePrefabId": "VoloxidationCalcinator",
-      "relativePath": "icons/buildings/ir_voloxidation.webp",
+      "relativePath": "i/119.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1578,7 +1578,7 @@
       "enName": "Zippe-type Centrifuge",
       "dlc": "industrial_rev",
       "gamePrefabId": "ZippeTypeCentrifuge",
-      "relativePath": "icons/buildings/ir_zippe_centrifuge.webp",
+      "relativePath": "i/120.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1590,7 +1590,7 @@
       "enName": "Kiln (Refined Carbon)",
       "dlc": "base",
       "gamePrefabId": "Kiln",
-      "relativePath": "icons/buildings/kiln.webp",
+      "relativePath": "i/121.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1613,7 +1613,7 @@
       "enName": "Lavatory",
       "dlc": "base",
       "gamePrefabId": "Lavatory",
-      "relativePath": "icons/buildings/lavatory.webp",
+      "relativePath": "i/122.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1625,7 +1625,7 @@
       "enName": "Liquid Bottler",
       "dlc": "base",
       "gamePrefabId": "LiquidBottler",
-      "relativePath": "icons/buildings/liquid_bottler.webp",
+      "relativePath": "i/123.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1637,7 +1637,7 @@
       "enName": "Liquid Filter",
       "dlc": "base",
       "gamePrefabId": "LiquidFilter",
-      "relativePath": "icons/buildings/liquid_filter.webp",
+      "relativePath": "i/124.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1671,7 +1671,7 @@
       "enName": "Liquid Pump",
       "dlc": "base",
       "gamePrefabId": "LiquidPump",
-      "relativePath": "icons/buildings/liquid_pump.webp",
+      "relativePath": "i/125.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1683,7 +1683,7 @@
       "enName": "Liquid Reservoir",
       "dlc": "base",
       "gamePrefabId": "LiquidReservoir",
-      "relativePath": "icons/buildings/liquid_reservoir.webp",
+      "relativePath": "i/126.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1695,7 +1695,7 @@
       "enName": "Liquid Shutoff",
       "dlc": "base",
       "gamePrefabId": "LiquidShutoff",
-      "relativePath": "icons/buildings/liquid_shutoff.webp",
+      "relativePath": "i/127.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1707,7 +1707,7 @@
       "enName": "Liquid Tepidizer",
       "dlc": "base",
       "gamePrefabId": "LiquidTepidizer",
-      "relativePath": "icons/buildings/liquid_tepidizer.webp",
+      "relativePath": "i/128.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1719,7 +1719,7 @@
       "enName": "Lubrication Station",
       "dlc": "bionic",
       "gamePrefabId": "LubricationStation",
-      "relativePath": "icons/buildings/lubrication_station.webp",
+      "relativePath": "i/129.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1731,7 +1731,7 @@
       "enName": "Manual Generator",
       "dlc": "base",
       "gamePrefabId": "ManualGenerator",
-      "relativePath": "icons/buildings/manual_generator.webp",
+      "relativePath": "i/130.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1743,7 +1743,7 @@
       "enName": "Marine Drill",
       "dlc": "aquatic",
       "gamePrefabId": "MarineDrill",
-      "relativePath": "icons/buildings/marine_drill.webp",
+      "relativePath": "i/131.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1755,7 +1755,7 @@
       "enName": "Materials Study Terminal",
       "dlc": "spaced_out",
       "gamePrefabId": "MaterialsStudyTerminal",
-      "relativePath": "icons/buildings/materials_study_terminal.webp",
+      "relativePath": "i/132.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1767,7 +1767,7 @@
       "enName": "Mechanized Airlock",
       "dlc": "base",
       "gamePrefabId": "MechanizedAirlock",
-      "relativePath": "icons/buildings/mechanized_airlock.webp",
+      "relativePath": "i/133.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1779,7 +1779,7 @@
       "enName": "Mercury Ceiling Light",
       "dlc": "frosty",
       "gamePrefabId": "MercuryCeilingLight",
-      "relativePath": "icons/buildings/mercury_ceiling_light.webp",
+      "relativePath": "i/134.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1791,7 +1791,7 @@
       "enName": "Metal Refinery (Steel)",
       "dlc": "base",
       "gamePrefabId": "MetalRefinery",
-      "relativePath": "icons/buildings/metal_refinery.webp",
+      "relativePath": "i/135.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1814,7 +1814,7 @@
       "enName": "Microbe Musher (Berry Sludge)",
       "dlc": "base",
       "gamePrefabId": "MicrobeMusher",
-      "relativePath": "icons/buildings/microbe_musher.webp",
+      "relativePath": "i/136.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1826,7 +1826,7 @@
       "enName": "Mini Gas Pump",
       "dlc": "base",
       "gamePrefabId": "GasMiniPump",
-      "relativePath": "icons/buildings/mini_gas_pump.webp",
+      "relativePath": "i/137.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1838,7 +1838,7 @@
       "enName": "Mini Liquid Pump",
       "dlc": "base",
       "gamePrefabId": "LiquidMiniPump",
-      "relativePath": "icons/buildings/mini_liquid_pump.webp",
+      "relativePath": "i/138.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1850,7 +1850,7 @@
       "enName": "Molecular Forge (Thermium)",
       "dlc": "base",
       "gamePrefabId": "SupermaterialRefinery",
-      "relativePath": "icons/buildings/molecular_forge.webp",
+      "relativePath": "i/139.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1862,7 +1862,7 @@
       "enName": "Molecular Forge (Atomic Power Bank)",
       "dlc": "bionic",
       "gamePrefabId": "MolecularForge",
-      "relativePath": "icons/buildings/molecular_forge_atomic_power_bank.webp",
+      "relativePath": "i/140.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1885,7 +1885,7 @@
       "enName": "Natural Gas Generator",
       "dlc": "base",
       "gamePrefabId": "MethaneGenerator",
-      "relativePath": "icons/buildings/natural_gas_generator.webp",
+      "relativePath": "i/141.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1897,7 +1897,7 @@
       "enName": "Oil Refinery",
       "dlc": "base",
       "gamePrefabId": "OilRefinery",
-      "relativePath": "icons/buildings/oil_refinery.webp",
+      "relativePath": "i/142.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1909,7 +1909,7 @@
       "enName": "Oil Well",
       "dlc": "base",
       "gamePrefabId": "OilWell",
-      "relativePath": "icons/buildings/oil_well.webp",
+      "relativePath": "i/143.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1921,7 +1921,7 @@
       "enName": "Ore Scrubber",
       "dlc": "base",
       "gamePrefabId": "OreScrubber",
-      "relativePath": "icons/buildings/ore_scrubber.webp",
+      "relativePath": "i/144.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1933,7 +1933,7 @@
       "enName": "Outhouse",
       "dlc": "base",
       "gamePrefabId": "Outhouse",
-      "relativePath": "icons/buildings/outhouse.webp",
+      "relativePath": "i/145.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1945,7 +1945,7 @@
       "enName": "Brackwax Separator (FishMilk -> Mucus + Caviar)",
       "dlc": "aquatic",
       "gamePrefabId": "BrackwaxSeparator",
-      "relativePath": "icons/buildings/ovolene_processor.webp",
+      "relativePath": "i/146.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1957,7 +1957,7 @@
       "enName": "Oxygen Diffuser",
       "dlc": "base",
       "gamePrefabId": "OxygenDiffuser",
-      "relativePath": "icons/buildings/oxygen_diffuser.webp",
+      "relativePath": "i/147.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1969,7 +1969,7 @@
       "enName": "Oxylite Refinery",
       "dlc": "base",
       "gamePrefabId": "OxyliteRefinery",
-      "relativePath": "icons/buildings/oxylite_refinery.webp",
+      "relativePath": "i/148.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1981,7 +1981,7 @@
       "enName": "Peat Burner",
       "dlc": "prehistoric",
       "gamePrefabId": "PeatBurner",
-      "relativePath": "icons/buildings/peat_burner.webp",
+      "relativePath": "i/149.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2004,7 +2004,7 @@
       "enName": "Petroleum Generator",
       "dlc": "base",
       "gamePrefabId": "PetroleumGenerator",
-      "relativePath": "icons/buildings/petroleum_generator.webp",
+      "relativePath": "i/150.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2038,7 +2038,7 @@
       "enName": "Plant Pulverizer (Brackene)",
       "dlc": "base",
       "gamePrefabId": "MilkPress",
-      "relativePath": "icons/buildings/plant_pulverizer.webp",
+      "relativePath": "i/151.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2061,7 +2061,7 @@
       "enName": "Plywood Press",
       "dlc": "base",
       "gamePrefabId": "PlywoodPress",
-      "relativePath": "icons/buildings/plywood_press.webp",
+      "relativePath": "i/152.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2084,7 +2084,7 @@
       "enName": "Polymer Press",
       "dlc": "base",
       "gamePrefabId": "Polymerizer",
-      "relativePath": "icons/buildings/polymer_press.webp",
+      "relativePath": "i/153.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2096,7 +2096,7 @@
       "enName": "Power Bank Charger",
       "dlc": "bionic",
       "gamePrefabId": "PowerBankCharger",
-      "relativePath": "icons/buildings/power_bank_charger.webp",
+      "relativePath": "i/154.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2108,7 +2108,7 @@
       "enName": "Large Power Transformer",
       "dlc": "base",
       "gamePrefabId": "LargePowerTransformer",
-      "relativePath": "icons/buildings/power_transformer.webp",
+      "relativePath": "i/155.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2120,7 +2120,7 @@
       "enName": "Smoker",
       "dlc": "prehistoric",
       "gamePrefabId": "Smoker",
-      "relativePath": "icons/buildings/prehistoric_smoker.webp",
+      "relativePath": "i/156.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2143,7 +2143,7 @@
       "enName": "Radbolt Generator",
       "dlc": "spaced_out",
       "gamePrefabId": "HighEnergyParticleSpawner",
-      "relativePath": "icons/buildings/radbolt_generator.webp",
+      "relativePath": "i/157.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2155,7 +2155,7 @@
       "enName": "Radbolt Reflector",
       "dlc": "spaced_out",
       "gamePrefabId": "RadboltReflector",
-      "relativePath": "icons/buildings/radbolt_reflector.webp",
+      "relativePath": "i/158.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2167,7 +2167,7 @@
       "enName": "Radiation Lamp",
       "dlc": "spaced_out",
       "gamePrefabId": "RadiationLamp",
-      "relativePath": "icons/buildings/radiation_lamp.webp",
+      "relativePath": "i/159.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2179,7 +2179,7 @@
       "enName": "Refrigerator",
       "dlc": "base",
       "gamePrefabId": "Refrigerator",
-      "relativePath": "icons/buildings/refrigerator.webp",
+      "relativePath": "i/160.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2202,7 +2202,7 @@
       "enName": "Rehydrator",
       "dlc": "base",
       "gamePrefabId": "Rehydrator",
-      "relativePath": "icons/buildings/rehydrator.webp",
+      "relativePath": "i/161.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2214,7 +2214,7 @@
       "enName": "Research Reactor",
       "dlc": "spaced_out",
       "gamePrefabId": "NuclearReactor",
-      "relativePath": "icons/buildings/research_reactor.webp",
+      "relativePath": "i/162.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2226,7 +2226,7 @@
       "enName": "Research Station",
       "dlc": "base",
       "gamePrefabId": "ResearchStation",
-      "relativePath": "icons/buildings/research_station.webp",
+      "relativePath": "i/163.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2249,7 +2249,7 @@
       "enName": "Robo-Miner",
       "dlc": "base",
       "gamePrefabId": "RoboMiner",
-      "relativePath": "icons/buildings/robo_miner.webp",
+      "relativePath": "i/164.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2261,7 +2261,7 @@
       "enName": "Rock Crusher (Lime)",
       "dlc": "base",
       "gamePrefabId": "RockCrusher",
-      "relativePath": "icons/buildings/rock_crusher.webp",
+      "relativePath": "i/165.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2273,7 +2273,7 @@
       "enName": "Rock Crusher (Fullerene -> Graphite)",
       "dlc": "spaced_out",
       "gamePrefabId": "RockCrusher",
-      "relativePath": "icons/buildings/rock_crusher_fullerene_graphite.webp",
+      "relativePath": "i/166.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2296,7 +2296,7 @@
       "enName": "Rust Deoxidizer",
       "dlc": "base",
       "gamePrefabId": "RustDeoxidizer",
-      "relativePath": "icons/buildings/rust_deoxidizer.webp",
+      "relativePath": "i/167.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2330,7 +2330,7 @@
       "enName": "Shower",
       "dlc": "base",
       "gamePrefabId": "Shower",
-      "relativePath": "icons/buildings/shower.webp",
+      "relativePath": "i/168.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2342,7 +2342,7 @@
       "enName": "Sink",
       "dlc": "base",
       "gamePrefabId": "Sink",
-      "relativePath": "icons/buildings/sink.webp",
+      "relativePath": "i/169.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2365,7 +2365,7 @@
       "enName": "Sludge Press",
       "dlc": "spaced_out",
       "gamePrefabId": "SludgePress",
-      "relativePath": "icons/buildings/sludge_press.webp",
+      "relativePath": "i/170.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2377,7 +2377,7 @@
       "enName": "Smart Storage Bin",
       "dlc": "base",
       "gamePrefabId": "SmartStorageBin",
-      "relativePath": "icons/buildings/smart_storage_bin.webp",
+      "relativePath": "i/171.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2389,7 +2389,7 @@
       "enName": "Solar Panel",
       "dlc": "base",
       "gamePrefabId": "SolarPanel",
-      "relativePath": "icons/buildings/solar_panel.webp",
+      "relativePath": "i/172.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2401,7 +2401,7 @@
       "enName": "Solid Filter",
       "dlc": "base",
       "gamePrefabId": "SolidFilter",
-      "relativePath": "icons/buildings/solid_filter.webp",
+      "relativePath": "i/173.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2435,7 +2435,7 @@
       "enName": "Space Heater",
       "dlc": "base",
       "gamePrefabId": "SpaceHeater",
-      "relativePath": "icons/buildings/space_heater.webp",
+      "relativePath": "i/174.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2447,7 +2447,7 @@
       "enName": "Spice Grinder (Freshener Spice)",
       "dlc": "base",
       "gamePrefabId": "SpiceGrinder",
-      "relativePath": "icons/buildings/spice_grinder.webp",
+      "relativePath": "i/175.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2470,7 +2470,7 @@
       "enName": "Steam Turbine",
       "dlc": "base",
       "gamePrefabId": "SteamTurbine2",
-      "relativePath": "icons/buildings/steam_turbine.webp",
+      "relativePath": "i/176.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2482,7 +2482,7 @@
       "enName": "Sublimation Station",
       "dlc": "spaced_out",
       "gamePrefabId": "SublimationStation",
-      "relativePath": "icons/buildings/sublimation_station.webp",
+      "relativePath": "i/177.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2494,7 +2494,7 @@
       "enName": "Super Computer",
       "dlc": "base",
       "gamePrefabId": "SuperComputer",
-      "relativePath": "icons/buildings/super_computer.webp",
+      "relativePath": "i/178.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2506,7 +2506,7 @@
       "enName": "Sushi Bar",
       "dlc": "aquatic",
       "gamePrefabId": "SushiBar",
-      "relativePath": "icons/buildings/sushi_bar.webp",
+      "relativePath": "i/179.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2518,7 +2518,7 @@
       "enName": "Sweepy Dock",
       "dlc": "base",
       "gamePrefabId": "SweepyDock",
-      "relativePath": "icons/buildings/sweepy_dock.webp",
+      "relativePath": "i/180.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2541,7 +2541,7 @@
       "enName": "Textile Loom",
       "dlc": "base",
       "gamePrefabId": "TextileLoom",
-      "relativePath": "icons/buildings/textile_loom.webp",
+      "relativePath": "i/181.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2564,7 +2564,7 @@
       "enName": "Thermo Aquatuner",
       "dlc": "base",
       "gamePrefabId": "LiquidConditioner",
-      "relativePath": "icons/buildings/thermo_aquatuner.webp",
+      "relativePath": "i/182.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2576,7 +2576,7 @@
       "enName": "Thermo Regulator",
       "dlc": "base",
       "gamePrefabId": "AirConditioner",
-      "relativePath": "icons/buildings/thermo_regulator.webp",
+      "relativePath": "i/183.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2588,7 +2588,7 @@
       "enName": "Tidal Turbine",
       "dlc": "aquatic",
       "gamePrefabId": "TidalTurbine",
-      "relativePath": "icons/buildings/tidal_turbine.webp",
+      "relativePath": "i/184.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2600,7 +2600,7 @@
       "enName": "Uranium Centrifuge",
       "dlc": "spaced_out",
       "gamePrefabId": "UraniumCentrifuge",
-      "relativePath": "icons/buildings/uranium_centrifuge.webp",
+      "relativePath": "i/185.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2612,7 +2612,7 @@
       "enName": "Virtual Planetarium",
       "dlc": "base",
       "gamePrefabId": "VirtualPlanetarium",
-      "relativePath": "icons/buildings/virtual_planetarium.webp",
+      "relativePath": "i/186.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2624,7 +2624,7 @@
       "enName": "Vulcanizer (Latex -> Rubber)",
       "dlc": "aquatic",
       "gamePrefabId": "Vulcanizer",
-      "relativePath": "icons/buildings/vulcanizer_rubber.webp",
+      "relativePath": "i/187.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2636,7 +2636,7 @@
       "enName": "Water Sieve",
       "dlc": "base",
       "gamePrefabId": "WaterPurifier",
-      "relativePath": "icons/buildings/water_sieve.webp",
+      "relativePath": "i/188.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2648,7 +2648,7 @@
       "enName": "Wood Burner",
       "dlc": "base",
       "gamePrefabId": "WoodBurner",
-      "relativePath": "icons/buildings/wood_burner.webp",
+      "relativePath": "i/189.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2660,7 +2660,7 @@
       "enName": "Wood Heater",
       "dlc": "frosty",
       "gamePrefabId": "WoodHeater",
-      "relativePath": "icons/buildings/wood_heater.webp",
+      "relativePath": "i/190.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2672,7 +2672,7 @@
       "enName": "Abyss Bug",
       "dlc": "base",
       "gamePrefabId": "AbyssBug",
-      "relativePath": "icons/critters/abyss_bug.webp",
+      "relativePath": "i/191.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2684,7 +2684,7 @@
       "enName": "Azure Bug",
       "dlc": "base",
       "gamePrefabId": "AzureBug",
-      "relativePath": "icons/critters/azure_bug.webp",
+      "relativePath": "i/192.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2696,7 +2696,7 @@
       "enName": "Bammoth",
       "dlc": "frosty",
       "gamePrefabId": "IceBelly",
-      "relativePath": "icons/critters/bammoth.webp",
+      "relativePath": "i/193.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2708,7 +2708,7 @@
       "enName": "Beakon",
       "dlc": "aquatic",
       "gamePrefabId": "Beakon",
-      "relativePath": "icons/critters/beakon.webp",
+      "relativePath": "i/194.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2720,7 +2720,7 @@
       "enName": "Beeta Hive",
       "dlc": "spaced_out",
       "gamePrefabId": "BeeHive",
-      "relativePath": "icons/critters/beeta.webp",
+      "relativePath": "i/195.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2732,7 +2732,7 @@
       "enName": "Blowter",
       "dlc": "aquatic",
       "gamePrefabId": "Blowter",
-      "relativePath": "icons/critters/blowter.webp",
+      "relativePath": "i/196.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2744,7 +2744,7 @@
       "enName": "Coral Bug",
       "dlc": "base",
       "gamePrefabId": "CoralBug",
-      "relativePath": "icons/critters/coral_bug.webp",
+      "relativePath": "i/197.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2756,7 +2756,7 @@
       "enName": "Cuddle Pip",
       "dlc": "base",
       "gamePrefabId": "SquirrelHug",
-      "relativePath": "icons/critters/cuddle_pip.webp",
+      "relativePath": "i/198.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2768,7 +2768,7 @@
       "enName": "Dartle",
       "dlc": "prehistoric",
       "gamePrefabId": "Dartle",
-      "relativePath": "icons/critters/dartle.webp",
+      "relativePath": "i/199.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2780,7 +2780,7 @@
       "enName": "Delecta Vole",
       "dlc": "base",
       "gamePrefabId": "DelectaVole",
-      "relativePath": "icons/critters/delecta_vole.webp",
+      "relativePath": "i/200.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2792,7 +2792,7 @@
       "enName": "Dense Puft",
       "dlc": "base",
       "gamePrefabId": "PuftOxylite",
-      "relativePath": "icons/critters/dense_puft.webp",
+      "relativePath": "i/201.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2804,7 +2804,7 @@
       "enName": "Drecko",
       "dlc": "base",
       "gamePrefabId": "Drecko",
-      "relativePath": "icons/critters/drecko.webp",
+      "relativePath": "i/202.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2816,7 +2816,7 @@
       "enName": "Flox",
       "dlc": "frosty",
       "gamePrefabId": "WoodDeer",
-      "relativePath": "icons/critters/flox.webp",
+      "relativePath": "i/203.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2828,7 +2828,7 @@
       "enName": "Gassy Moo",
       "dlc": "base",
       "gamePrefabId": "Moo",
-      "relativePath": "icons/critters/gassy_moo.webp",
+      "relativePath": "i/204.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2840,7 +2840,7 @@
       "enName": "Gildgo",
       "dlc": "aquatic",
       "gamePrefabId": "Gildgo",
-      "relativePath": "icons/critters/glidgo.webp",
+      "relativePath": "i/205.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2852,7 +2852,7 @@
       "enName": "Glo Squid",
       "dlc": "aquatic",
       "gamePrefabId": "GloSquid",
-      "relativePath": "icons/critters/glo_squid.webp",
+      "relativePath": "i/206.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2864,7 +2864,7 @@
       "enName": "Glossy Drecko",
       "dlc": "base",
       "gamePrefabId": "DreckoPlastic",
-      "relativePath": "icons/critters/glossy_drecko.webp",
+      "relativePath": "i/207.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2876,7 +2876,7 @@
       "enName": "Gnit",
       "dlc": "prehistoric",
       "gamePrefabId": "Gnit",
-      "relativePath": "icons/critters/gnit.webp",
+      "relativePath": "i/208.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2888,7 +2888,7 @@
       "enName": "Grubgrub",
       "dlc": "spaced_out",
       "gamePrefabId": "DivergentWorm",
-      "relativePath": "icons/critters/grubgrub.webp",
+      "relativePath": "i/209.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2900,7 +2900,7 @@
       "enName": "Gulp Fish",
       "dlc": "base",
       "gamePrefabId": "PacuCleaner",
-      "relativePath": "icons/critters/gulp_fish.webp",
+      "relativePath": "i/210.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2912,7 +2912,7 @@
       "enName": "Hatch",
       "dlc": "base",
       "gamePrefabId": "Hatch",
-      "relativePath": "icons/critters/hatch.webp",
+      "relativePath": "i/211.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2924,7 +2924,7 @@
       "enName": "Husky Moo",
       "dlc": "base",
       "gamePrefabId": "HuskyMoo",
-      "relativePath": "icons/critters/husky_moo.webp",
+      "relativePath": "i/212.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2936,7 +2936,7 @@
       "enName": "Jawbo",
       "dlc": "prehistoric",
       "gamePrefabId": "Jawbo",
-      "relativePath": "icons/critters/jawbo.webp",
+      "relativePath": "i/213.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2948,7 +2948,7 @@
       "enName": "Kelpole",
       "dlc": "aquatic",
       "gamePrefabId": "Kelpole",
-      "relativePath": "icons/critters/kelpole.webp",
+      "relativePath": "i/214.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2960,7 +2960,7 @@
       "enName": "Blum Lumb",
       "dlc": "prehistoric",
       "gamePrefabId": "LeafyLumb",
-      "relativePath": "icons/critters/leafy_lumb.webp",
+      "relativePath": "i/215.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2972,7 +2972,7 @@
       "enName": "Longhair Slickster",
       "dlc": "base",
       "gamePrefabId": "OilfloaterDecor",
-      "relativePath": "icons/critters/longhair_slickster.webp",
+      "relativePath": "i/216.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2984,7 +2984,7 @@
       "enName": "Lumb",
       "dlc": "prehistoric",
       "gamePrefabId": "Lumb",
-      "relativePath": "icons/critters/lumb.webp",
+      "relativePath": "i/217.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2996,7 +2996,7 @@
       "enName": "Merpip",
       "dlc": "aquatic",
       "gamePrefabId": "Merpip",
-      "relativePath": "icons/critters/merpip.webp",
+      "relativePath": "i/218.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3008,7 +3008,7 @@
       "enName": "Mimika",
       "dlc": "prehistoric",
       "gamePrefabId": "Mimika",
-      "relativePath": "icons/critters/mimika.webp",
+      "relativePath": "i/219.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3020,7 +3020,7 @@
       "enName": "Molten Slickster",
       "dlc": "base",
       "gamePrefabId": "OilfloaterHighTemp",
-      "relativePath": "icons/critters/molten_slickster.webp",
+      "relativePath": "i/220.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3032,7 +3032,7 @@
       "enName": "Morb",
       "dlc": "base",
       "gamePrefabId": "Morb",
-      "relativePath": "icons/critters/morb.webp",
+      "relativePath": "i/221.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3044,7 +3044,7 @@
       "enName": "Oakshell",
       "dlc": "base",
       "gamePrefabId": "CrabWood",
-      "relativePath": "icons/critters/oakshell.webp",
+      "relativePath": "i/222.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3056,7 +3056,7 @@
       "enName": "Orehull",
       "dlc": "aquatic",
       "gamePrefabId": "Orehull",
-      "relativePath": "icons/critters/orehull.webp",
+      "relativePath": "i/223.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3068,7 +3068,7 @@
       "enName": "Pacu",
       "dlc": "base",
       "gamePrefabId": "Pacu",
-      "relativePath": "icons/critters/pacu.webp",
+      "relativePath": "i/224.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3080,7 +3080,7 @@
       "enName": "Pip",
       "dlc": "base",
       "gamePrefabId": "Squirrel",
-      "relativePath": "icons/critters/pip.webp",
+      "relativePath": "i/225.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3092,7 +3092,7 @@
       "enName": "Plug Slug",
       "dlc": "spaced_out",
       "gamePrefabId": "Staterpillar",
-      "relativePath": "icons/critters/plug_slug.webp",
+      "relativePath": "i/226.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3104,7 +3104,7 @@
       "enName": "Pokeshell",
       "dlc": "base",
       "gamePrefabId": "Crab",
-      "relativePath": "icons/critters/pokeshell.webp",
+      "relativePath": "i/227.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3116,7 +3116,7 @@
       "enName": "Puft",
       "dlc": "base",
       "gamePrefabId": "Puft",
-      "relativePath": "icons/critters/puft.webp",
+      "relativePath": "i/228.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3128,7 +3128,7 @@
       "enName": "Puft Prince",
       "dlc": "base",
       "gamePrefabId": "PuftAlpha",
-      "relativePath": "icons/critters/puft_prince.webp",
+      "relativePath": "i/229.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3140,7 +3140,7 @@
       "enName": "Radiant Bug",
       "dlc": "base",
       "gamePrefabId": "RadiantBug",
-      "relativePath": "icons/critters/radiant_bug.webp",
+      "relativePath": "i/230.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3152,7 +3152,7 @@
       "enName": "Regal Bammoth",
       "dlc": "frosty",
       "gamePrefabId": "RegalBammoth",
-      "relativePath": "icons/critters/regal_bammoth.webp",
+      "relativePath": "i/231.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3164,7 +3164,7 @@
       "enName": "Rhex",
       "dlc": "prehistoric",
       "gamePrefabId": "Rhex",
-      "relativePath": "icons/critters/rhex.webp",
+      "relativePath": "i/232.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3176,7 +3176,7 @@
       "enName": "Royal Bug",
       "dlc": "base",
       "gamePrefabId": "RoyalBug",
-      "relativePath": "icons/critters/royal_bug.webp",
+      "relativePath": "i/233.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3188,7 +3188,7 @@
       "enName": "Sage Hatch",
       "dlc": "base",
       "gamePrefabId": "HatchVeggie",
-      "relativePath": "icons/critters/sage_hatch.webp",
+      "relativePath": "i/234.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3200,7 +3200,7 @@
       "enName": "Sanishell",
       "dlc": "base",
       "gamePrefabId": "CrabFreshWater",
-      "relativePath": "icons/critters/sanishell.webp",
+      "relativePath": "i/235.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3212,7 +3212,7 @@
       "enName": "Seaquine",
       "dlc": "aquatic",
       "gamePrefabId": "Seaquine",
-      "relativePath": "icons/critters/seaquine.webp",
+      "relativePath": "i/236.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3224,7 +3224,7 @@
       "enName": "Shatter Flox",
       "dlc": "frosty",
       "gamePrefabId": "ShatterFlox",
-      "relativePath": "icons/critters/shatter_flox.webp",
+      "relativePath": "i/237.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3236,7 +3236,7 @@
       "enName": "Shine Bug",
       "dlc": "base",
       "gamePrefabId": "LightBug",
-      "relativePath": "icons/critters/shine_bug.webp",
+      "relativePath": "i/238.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3248,7 +3248,7 @@
       "enName": "Shove Vole",
       "dlc": "base",
       "gamePrefabId": "ShoveVole",
-      "relativePath": "icons/critters/shove_vole.webp",
+      "relativePath": "i/239.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3260,7 +3260,7 @@
       "enName": "Slickster",
       "dlc": "base",
       "gamePrefabId": "Oilfloater",
-      "relativePath": "icons/critters/slickster.webp",
+      "relativePath": "i/240.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3272,7 +3272,7 @@
       "enName": "Slogo",
       "dlc": "aquatic",
       "gamePrefabId": "Slogo",
-      "relativePath": "icons/critters/slogo.webp",
+      "relativePath": "i/241.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3284,7 +3284,7 @@
       "enName": "Smog Slug",
       "dlc": "spaced_out",
       "gamePrefabId": "SmogSlug",
-      "relativePath": "icons/critters/smog_slug.webp",
+      "relativePath": "i/242.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3296,7 +3296,7 @@
       "enName": "Smooth Hatch",
       "dlc": "base",
       "gamePrefabId": "HatchMetal",
-      "relativePath": "icons/critters/smooth_hatch.webp",
+      "relativePath": "i/243.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3308,7 +3308,7 @@
       "enName": "Spigot Seal",
       "dlc": "frosty",
       "gamePrefabId": "SpigotSeal",
-      "relativePath": "icons/critters/spigot_seal.webp",
+      "relativePath": "i/244.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3320,7 +3320,7 @@
       "enName": "Sponge Slug",
       "dlc": "spaced_out",
       "gamePrefabId": "SpongeSlug",
-      "relativePath": "icons/critters/sponge_slug.webp",
+      "relativePath": "i/245.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3332,7 +3332,7 @@
       "enName": "Squeaky Puft",
       "dlc": "base",
       "gamePrefabId": "PuftBleachstone",
-      "relativePath": "icons/critters/squeaky_puft.webp",
+      "relativePath": "i/246.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3344,7 +3344,7 @@
       "enName": "Stone Hatch",
       "dlc": "base",
       "gamePrefabId": "HatchHard",
-      "relativePath": "icons/critters/stone_hatch.webp",
+      "relativePath": "i/247.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3356,7 +3356,7 @@
       "enName": "Sun Bug",
       "dlc": "base",
       "gamePrefabId": "SunBug",
-      "relativePath": "icons/critters/sun_bug.webp",
+      "relativePath": "i/248.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3368,7 +3368,7 @@
       "enName": "Sweetle",
       "dlc": "spaced_out",
       "gamePrefabId": "DivergentBeetle",
-      "relativePath": "icons/critters/sweetle.webp",
+      "relativePath": "i/249.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3380,7 +3380,7 @@
       "enName": "Tropical Pacu",
       "dlc": "base",
       "gamePrefabId": "PacuTropical",
-      "relativePath": "icons/critters/tropical_pacu.webp",
+      "relativePath": "i/250.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3392,7 +3392,7 @@
       "enName": "Aluminum Volcano",
       "dlc": "spaced_out",
       "gamePrefabId": "GeyserGeneric_molten_aluminum",
-      "relativePath": "icons/geysers/aluminum_volcano.webp",
+      "relativePath": "i/251.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3404,7 +3404,7 @@
       "enName": "Chlorine Gas Vent",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_chlorine_gas",
-      "relativePath": "icons/geysers/chlorine_gas_vent.webp",
+      "relativePath": "i/252.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3416,7 +3416,7 @@
       "enName": "Carbon Dioxide Geyser",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_co2_geyser",
-      "relativePath": "icons/geysers/co2_geyser.webp",
+      "relativePath": "i/253.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3428,7 +3428,7 @@
       "enName": "Carbon Dioxide Vent",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_co2_vent",
-      "relativePath": "icons/geysers/co2_vent.webp",
+      "relativePath": "i/254.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3440,7 +3440,7 @@
       "enName": "Cobalt Volcano",
       "dlc": "spaced_out",
       "gamePrefabId": "GeyserGeneric_molten_cobalt",
-      "relativePath": "icons/geysers/cobalt_volcano.webp",
+      "relativePath": "i/255.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3452,7 +3452,7 @@
       "enName": "Cool Chlorine Gas Vent",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_cool_chlorine_gas_vent",
-      "relativePath": "icons/geysers/cool_chlorine_gas_vent.webp",
+      "relativePath": "i/256.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3464,7 +3464,7 @@
       "enName": "Cool Salt Slush Geyser",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_slush_salt_water",
-      "relativePath": "icons/geysers/cool_salt_slush_geyser.webp",
+      "relativePath": "i/257.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3476,7 +3476,7 @@
       "enName": "Cool Slush Geyser",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_slush_water",
-      "relativePath": "icons/geysers/cool_slush_geyser.webp",
+      "relativePath": "i/258.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3488,7 +3488,7 @@
       "enName": "Cool Steam Vent",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_steam",
-      "relativePath": "icons/geysers/cool_steam_vent.webp",
+      "relativePath": "i/259.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3500,7 +3500,7 @@
       "enName": "Copper Volcano",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_molten_copper",
-      "relativePath": "icons/geysers/copper_volcano.webp",
+      "relativePath": "i/260.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3512,7 +3512,7 @@
       "enName": "Gold Volcano",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_molten_gold",
-      "relativePath": "icons/geysers/gold_volcano.webp",
+      "relativePath": "i/261.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3524,7 +3524,7 @@
       "enName": "Hot Polluted Oxygen Vent",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_hot_po2_vent",
-      "relativePath": "icons/geysers/hot_po2_vent.webp",
+      "relativePath": "i/262.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3536,7 +3536,7 @@
       "enName": "Hydrogen Vent",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_hot_hydrogen",
-      "relativePath": "icons/geysers/hydrogen_vent.webp",
+      "relativePath": "i/263.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3548,7 +3548,7 @@
       "enName": "Infectious Polluted Oxygen Vent",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_infectious_po2_vent",
-      "relativePath": "icons/geysers/infectious_po2_vent.webp",
+      "relativePath": "i/264.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3571,7 +3571,7 @@
       "enName": "Liquid Ammonia Geyser",
       "dlc": "industrial_rev",
       "gamePrefabId": "GeyserGeneric_liquid_ammonia_geyser",
-      "relativePath": "icons/geysers/ir_liquid_ammonia_geyser.webp",
+      "relativePath": "i/265.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3583,7 +3583,7 @@
       "enName": "Cool Nitrogen Vent",
       "dlc": "industrial_rev",
       "gamePrefabId": "GeyserGeneric_nitrogen_vent",
-      "relativePath": "icons/geysers/ir_nitrogen_vent.webp",
+      "relativePath": "i/266.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3617,7 +3617,7 @@
       "enName": "Iron Volcano",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_molten_iron",
-      "relativePath": "icons/geysers/iron_volcano.webp",
+      "relativePath": "i/267.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3629,7 +3629,7 @@
       "enName": "Leaky Oil Fissure",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_oil_drip",
-      "relativePath": "icons/geysers/leaky_oil_fissure.webp",
+      "relativePath": "i/268.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3641,7 +3641,7 @@
       "enName": "Volcano",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_major_volcano",
-      "relativePath": "icons/geysers/major_volcano.webp",
+      "relativePath": "i/269.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3653,7 +3653,7 @@
       "enName": "Minor Volcano",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_small_volcano",
-      "relativePath": "icons/geysers/minor_volcano.webp",
+      "relativePath": "i/270.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3665,7 +3665,7 @@
       "enName": "Natural Gas Geyser",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_methane",
-      "relativePath": "icons/geysers/natural_gas_geyser.webp",
+      "relativePath": "i/271.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3688,7 +3688,7 @@
       "enName": "Niobium Volcano",
       "dlc": "spaced_out",
       "gamePrefabId": "GeyserGeneric_molten_niobium",
-      "relativePath": "icons/geysers/niobium_volcano.webp",
+      "relativePath": "i/272.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3700,7 +3700,7 @@
       "enName": "Polluted Brine Vent",
       "dlc": "aquatic",
       "gamePrefabId": "GeyserGeneric_polluted_brine_vent",
-      "relativePath": "icons/geysers/polluted_brine_vent.webp",
+      "relativePath": "i/273.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3712,7 +3712,7 @@
       "enName": "Polluted Water Vent",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_filthy_water",
-      "relativePath": "icons/geysers/polluted_water_vent.webp",
+      "relativePath": "i/274.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3724,7 +3724,7 @@
       "enName": "Salt Water Geyser",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_salt_water",
-      "relativePath": "icons/geysers/salt_water_geyser.webp",
+      "relativePath": "i/275.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3736,7 +3736,7 @@
       "enName": "Steam Vent",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_hot_steam",
-      "relativePath": "icons/geysers/steam_vent.webp",
+      "relativePath": "i/276.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3748,7 +3748,7 @@
       "enName": "Liquid Sulfur Geyser",
       "dlc": "spaced_out",
       "gamePrefabId": "GeyserGeneric_sulfur_geyser",
-      "relativePath": "icons/geysers/sulfur_geyser.webp",
+      "relativePath": "i/277.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3782,7 +3782,7 @@
       "enName": "Tungsten Volcano",
       "dlc": "spaced_out",
       "gamePrefabId": "GeyserGeneric_molten_tungsten",
-      "relativePath": "icons/geysers/tungsten_volcano.webp",
+      "relativePath": "i/278.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3794,7 +3794,7 @@
       "enName": "Water Geyser",
       "dlc": "base",
       "gamePrefabId": "GeyserGeneric_hot_water",
-      "relativePath": "icons/geysers/water_geyser.webp",
+      "relativePath": "i/279.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3806,7 +3806,7 @@
       "enName": "Abyssalite",
       "dlc": "base",
       "gamePrefabId": "Abyssalite",
-      "relativePath": "icons/materials/abyssalite.webp",
+      "relativePath": "i/280.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3818,7 +3818,7 @@
       "enName": "Algae",
       "dlc": "base",
       "gamePrefabId": "Algae",
-      "relativePath": "icons/materials/algae.webp",
+      "relativePath": "i/281.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3830,7 +3830,7 @@
       "enName": "Aluminum",
       "dlc": "base",
       "gamePrefabId": "Aluminum",
-      "relativePath": "icons/materials/aluminum.webp",
+      "relativePath": "i/282.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3842,7 +3842,7 @@
       "enName": "Aluminum Ore",
       "dlc": "base",
       "gamePrefabId": "AluminumOre",
-      "relativePath": "icons/materials/aluminum_ore.webp",
+      "relativePath": "i/283.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3854,7 +3854,7 @@
       "enName": "Amber",
       "dlc": "prehistoric",
       "gamePrefabId": "Amber",
-      "relativePath": "icons/materials/amber.webp",
+      "relativePath": "i/284.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3866,7 +3866,7 @@
       "enName": "Ammonia Gas",
       "dlc": "industrial_rev",
       "gamePrefabId": "AmmoniaGas",
-      "relativePath": "icons/materials/ammonia_gas.webp",
+      "relativePath": "i/285.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3878,7 +3878,7 @@
       "enName": "Ammonium Water",
       "dlc": "industrial_rev",
       "gamePrefabId": "AmmoniumWater",
-      "relativePath": "icons/materials/ammonia_water.webp",
+      "relativePath": "i/286.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3890,7 +3890,7 @@
       "enName": "Asphalt",
       "dlc": "industrial_rev",
       "gamePrefabId": "Asphalt",
-      "relativePath": "icons/materials/asphalt.webp",
+      "relativePath": "i/287.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3902,7 +3902,7 @@
       "enName": "Balm Lily Flower",
       "dlc": "base",
       "gamePrefabId": "BalmLilyFlower",
-      "relativePath": "icons/materials/balm_lily_flower.webp",
+      "relativePath": "i/288.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3914,7 +3914,7 @@
       "enName": "Biodiesel",
       "dlc": "base",
       "gamePrefabId": "Biodiesel",
-      "relativePath": "icons/materials/biodiesel.webp",
+      "relativePath": "i/289.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3926,7 +3926,7 @@
       "enName": "Compressed Biomass",
       "dlc": "industrial_rev",
       "gamePrefabId": "CompressedBiomass",
-      "relativePath": "icons/materials/biomass.webp",
+      "relativePath": "i/290.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3938,7 +3938,7 @@
       "enName": "Bioplastic",
       "dlc": "industrial_rev",
       "gamePrefabId": "Bioplastic",
-      "relativePath": "icons/materials/bioplastic.webp",
+      "relativePath": "i/291.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3950,7 +3950,7 @@
       "enName": "Bleach Stone",
       "dlc": "base",
       "gamePrefabId": "BleachStone",
-      "relativePath": "icons/materials/bleach_stone.webp",
+      "relativePath": "i/292.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3962,7 +3962,7 @@
       "enName": "Bog Jelly",
       "dlc": "spaced_out",
       "gamePrefabId": "BogJelly",
-      "relativePath": "icons/materials/bog_jelly.webp",
+      "relativePath": "i/293.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3974,7 +3974,7 @@
       "enName": "Borax",
       "dlc": "industrial_rev",
       "gamePrefabId": "Borax",
-      "relativePath": "icons/materials/borax.webp",
+      "relativePath": "i/294.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3986,7 +3986,7 @@
       "enName": "Brackene",
       "dlc": "base",
       "gamePrefabId": "Brackene",
-      "relativePath": "icons/materials/brackene.webp",
+      "relativePath": "i/295.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -3998,7 +3998,7 @@
       "enName": "Brackwax",
       "dlc": "base",
       "gamePrefabId": "Brackwax",
-      "relativePath": "icons/materials/brackwax.webp",
+      "relativePath": "i/296.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4010,7 +4010,7 @@
       "enName": "Brass",
       "dlc": "industrial_rev",
       "gamePrefabId": "Brass",
-      "relativePath": "icons/materials/brass.webp",
+      "relativePath": "i/297.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4022,7 +4022,7 @@
       "enName": "Brine",
       "dlc": "base",
       "gamePrefabId": "Brine",
-      "relativePath": "icons/materials/brine.webp",
+      "relativePath": "i/298.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4034,7 +4034,7 @@
       "enName": "Brine Ice",
       "dlc": "prehistoric",
       "gamePrefabId": "BrineIce",
-      "relativePath": "icons/materials/brine_ice.webp",
+      "relativePath": "i/299.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4046,7 +4046,7 @@
       "enName": "Bristle Berry",
       "dlc": "base",
       "gamePrefabId": "BristleBerry",
-      "relativePath": "icons/materials/bristle_berry.webp",
+      "relativePath": "i/300.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4058,7 +4058,7 @@
       "enName": "Calamari",
       "dlc": "aquatic",
       "gamePrefabId": "Calamari",
-      "relativePath": "icons/materials/calamari.webp",
+      "relativePath": "i/301.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4070,7 +4070,7 @@
       "enName": "Carbon Dioxide",
       "dlc": "base",
       "gamePrefabId": "CarbonDioxide",
-      "relativePath": "icons/materials/carbon_dioxide.webp",
+      "relativePath": "i/302.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4082,7 +4082,7 @@
       "enName": "Carbon Fiber Composite",
       "dlc": "industrial_rev",
       "gamePrefabId": "CarbonFiberComposite",
-      "relativePath": "icons/materials/carbon_fiber.webp",
+      "relativePath": "i/303.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4094,7 +4094,7 @@
       "enName": "Caviar / Fish Roe",
       "dlc": "aquatic",
       "gamePrefabId": "Caviar",
-      "relativePath": "icons/materials/caviar.webp",
+      "relativePath": "i/304.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4106,7 +4106,7 @@
       "enName": "Ceramic",
       "dlc": "base",
       "gamePrefabId": "Ceramic",
-      "relativePath": "icons/materials/ceramic.webp",
+      "relativePath": "i/305.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4118,7 +4118,7 @@
       "enName": "Chlorine Gas",
       "dlc": "base",
       "gamePrefabId": "ChlorineGas",
-      "relativePath": "icons/materials/chlorine.webp",
+      "relativePath": "i/306.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4130,7 +4130,7 @@
       "enName": "Cinnabar Ore",
       "dlc": "frosty",
       "gamePrefabId": "CinnabarOre",
-      "relativePath": "icons/materials/cinnabar_ore.webp",
+      "relativePath": "i/307.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4142,7 +4142,7 @@
       "enName": "Clay",
       "dlc": "base",
       "gamePrefabId": "Clay",
-      "relativePath": "icons/materials/clay.webp",
+      "relativePath": "i/308.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4154,7 +4154,7 @@
       "enName": "Coal",
       "dlc": "base",
       "gamePrefabId": "Coal",
-      "relativePath": "icons/materials/coal.webp",
+      "relativePath": "i/309.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4166,7 +4166,7 @@
       "enName": "Cobalt",
       "dlc": "spaced_out",
       "gamePrefabId": "Cobalt",
-      "relativePath": "icons/materials/cobalt.webp",
+      "relativePath": "i/310.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4178,7 +4178,7 @@
       "enName": "Cobalt Ore",
       "dlc": "spaced_out",
       "gamePrefabId": "CobaltOre",
-      "relativePath": "icons/materials/cobalt_ore.webp",
+      "relativePath": "i/311.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4190,7 +4190,7 @@
       "enName": "Copper",
       "dlc": "base",
       "gamePrefabId": "Copper",
-      "relativePath": "icons/materials/copper.webp",
+      "relativePath": "i/312.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4202,7 +4202,7 @@
       "enName": "Copper Ore",
       "dlc": "base",
       "gamePrefabId": "CopperOre",
-      "relativePath": "icons/materials/copper_ore.webp",
+      "relativePath": "i/313.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4214,7 +4214,7 @@
       "enName": "Coquina",
       "dlc": "aquatic",
       "gamePrefabId": "Coquina",
-      "relativePath": "icons/materials/coquina.webp",
+      "relativePath": "i/314.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4226,7 +4226,7 @@
       "enName": "Crude Oil",
       "dlc": "base",
       "gamePrefabId": "CrudeOil",
-      "relativePath": "icons/materials/crude_oil.webp",
+      "relativePath": "i/315.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4238,7 +4238,7 @@
       "enName": "Crushed Rock",
       "dlc": "industrial_rev",
       "gamePrefabId": "CrushedRock",
-      "relativePath": "icons/materials/crushed_rock.webp",
+      "relativePath": "i/316.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4250,7 +4250,7 @@
       "enName": "Data Bank",
       "dlc": "base",
       "gamePrefabId": "DataBank",
-      "relativePath": "icons/materials/data_bank.webp",
+      "relativePath": "i/317.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4262,7 +4262,7 @@
       "enName": "Depleted Uranium",
       "dlc": "spaced_out",
       "gamePrefabId": "DepletedUranium",
-      "relativePath": "icons/materials/depleted_uranium.webp",
+      "relativePath": "i/318.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4274,7 +4274,7 @@
       "enName": "Dewdrip",
       "dlc": "prehistoric",
       "gamePrefabId": "Dewdrip",
-      "relativePath": "icons/materials/dewdrip.webp",
+      "relativePath": "i/319.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4286,7 +4286,7 @@
       "enName": "Diamond",
       "dlc": "base",
       "gamePrefabId": "Diamond",
-      "relativePath": "icons/materials/diamond.webp",
+      "relativePath": "i/320.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4298,7 +4298,7 @@
       "enName": "Dirt",
       "dlc": "base",
       "gamePrefabId": "Dirt",
-      "relativePath": "icons/materials/dirt.webp",
+      "relativePath": "i/321.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4310,7 +4310,7 @@
       "enName": "Basic Drillbit",
       "dlc": "industrial_rev",
       "gamePrefabId": "BasicDrillbit",
-      "relativePath": "icons/materials/drillbit_copper.webp",
+      "relativePath": "i/322.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4333,7 +4333,7 @@
       "enName": "Steel / Hard Drillbit",
       "dlc": "industrial_rev",
       "gamePrefabId": "Steel",
-      "relativePath": "icons/materials/drillbit_steel.webp",
+      "relativePath": "i/323.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4345,7 +4345,7 @@
       "enName": "Tungsten Drillbit",
       "dlc": "industrial_rev",
       "gamePrefabId": "TungstenDrillbit",
-      "relativePath": "icons/materials/drillbit_tungsten.webp",
+      "relativePath": "i/324.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4357,7 +4357,7 @@
       "enName": "Egg Shell",
       "dlc": "base",
       "gamePrefabId": "EggShell",
-      "relativePath": "icons/materials/egg_shell.webp",
+      "relativePath": "i/325.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4369,7 +4369,7 @@
       "enName": "Electrum",
       "dlc": "industrial_rev",
       "gamePrefabId": "Electrum",
-      "relativePath": "icons/materials/electrum.webp",
+      "relativePath": "i/326.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4381,7 +4381,7 @@
       "enName": "Enriched Uranium",
       "dlc": "spaced_out",
       "gamePrefabId": "EnrichedUranium",
-      "relativePath": "icons/materials/enriched_uranium.webp",
+      "relativePath": "i/327.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4393,7 +4393,7 @@
       "enName": "Ethanol",
       "dlc": "base",
       "gamePrefabId": "Ethanol",
-      "relativePath": "icons/materials/ethanol.webp",
+      "relativePath": "i/328.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4405,7 +4405,7 @@
       "enName": "Feather Fiber",
       "dlc": "prehistoric",
       "gamePrefabId": "FeatherFiber",
-      "relativePath": "icons/materials/feather_fiber.webp",
+      "relativePath": "i/329.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4417,7 +4417,7 @@
       "enName": "Fertilizer",
       "dlc": "base",
       "gamePrefabId": "Fertilizer",
-      "relativePath": "icons/materials/fertilizer.webp",
+      "relativePath": "i/330.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4440,7 +4440,7 @@
       "enName": "Fossil",
       "dlc": "base",
       "gamePrefabId": "Fossil",
-      "relativePath": "icons/materials/fossil.webp",
+      "relativePath": "i/331.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4452,7 +4452,7 @@
       "enName": "Fullerene",
       "dlc": "base",
       "gamePrefabId": "Fullerene",
-      "relativePath": "icons/materials/fullerene.webp",
+      "relativePath": "i/332.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4464,7 +4464,7 @@
       "enName": "Glass",
       "dlc": "base",
       "gamePrefabId": "Glass",
-      "relativePath": "icons/materials/glass.webp",
+      "relativePath": "i/333.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4476,7 +4476,7 @@
       "enName": "Glidgo Shell",
       "dlc": "aquatic",
       "gamePrefabId": "GlidgoShell",
-      "relativePath": "icons/materials/glidgo_shell.webp",
+      "relativePath": "i/334.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4488,7 +4488,7 @@
       "enName": "Gold",
       "dlc": "base",
       "gamePrefabId": "Gold",
-      "relativePath": "icons/materials/gold.webp",
+      "relativePath": "i/335.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4500,7 +4500,7 @@
       "enName": "Gold Amalgam",
       "dlc": "base",
       "gamePrefabId": "GoldAmalgam",
-      "relativePath": "icons/materials/gold_amalgam.webp",
+      "relativePath": "i/336.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4512,7 +4512,7 @@
       "enName": "Granite",
       "dlc": "base",
       "gamePrefabId": "Granite",
-      "relativePath": "icons/materials/granite.webp",
+      "relativePath": "i/337.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4524,7 +4524,7 @@
       "enName": "Graphite",
       "dlc": "spaced_out",
       "gamePrefabId": "Graphite",
-      "relativePath": "icons/materials/graphite.webp",
+      "relativePath": "i/338.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4536,7 +4536,7 @@
       "enName": "Grubfruit",
       "dlc": "spaced_out",
       "gamePrefabId": "Grubfruit",
-      "relativePath": "icons/materials/grubfruit.webp",
+      "relativePath": "i/339.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4548,7 +4548,7 @@
       "enName": "Gum Wood",
       "dlc": "aquatic",
       "gamePrefabId": "GumWood",
-      "relativePath": "icons/materials/gum_wood.webp",
+      "relativePath": "i/340.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4560,7 +4560,7 @@
       "enName": "Gunk",
       "dlc": "bionic",
       "gamePrefabId": "Gunk",
-      "relativePath": "icons/materials/gunk.webp",
+      "relativePath": "i/341.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4572,7 +4572,7 @@
       "enName": "High-Grade Metallic Sand",
       "dlc": "industrial_rev",
       "gamePrefabId": "HighGradeMetallicSand",
-      "relativePath": "icons/materials/high_grade_metallic_sand.webp",
+      "relativePath": "i/342.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4584,7 +4584,7 @@
       "enName": "Hydrogen Gas",
       "dlc": "base",
       "gamePrefabId": "HydrogenGas",
-      "relativePath": "icons/materials/hydrogen.webp",
+      "relativePath": "i/343.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4596,7 +4596,7 @@
       "enName": "Ice",
       "dlc": "base",
       "gamePrefabId": "Ice",
-      "relativePath": "icons/materials/ice.webp",
+      "relativePath": "i/344.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4608,7 +4608,7 @@
       "enName": "Igneous Rock",
       "dlc": "base",
       "gamePrefabId": "IgneousRock",
-      "relativePath": "icons/materials/igneous_rock.webp",
+      "relativePath": "i/345.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4620,7 +4620,7 @@
       "enName": "Insulite",
       "dlc": "base",
       "gamePrefabId": "Insulite",
-      "relativePath": "icons/materials/insulation.webp",
+      "relativePath": "i/346.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4632,7 +4632,7 @@
       "enName": "Iridium",
       "dlc": "prehistoric",
       "gamePrefabId": "Iridium",
-      "relativePath": "icons/materials/iridium.webp",
+      "relativePath": "i/347.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4644,7 +4644,7 @@
       "enName": "Iron",
       "dlc": "base",
       "gamePrefabId": "Iron",
-      "relativePath": "icons/materials/iron.webp",
+      "relativePath": "i/348.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4656,7 +4656,7 @@
       "enName": "Iron Ore",
       "dlc": "base",
       "gamePrefabId": "IronOre",
-      "relativePath": "icons/materials/iron_ore.webp",
+      "relativePath": "i/349.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4668,7 +4668,7 @@
       "enName": "Isoresin",
       "dlc": "base",
       "gamePrefabId": "Isoresin",
-      "relativePath": "icons/materials/isoresin.webp",
+      "relativePath": "i/350.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4680,7 +4680,7 @@
       "enName": "Latex",
       "dlc": "aquatic",
       "gamePrefabId": "Latex",
-      "relativePath": "icons/materials/latex.webp",
+      "relativePath": "i/351.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4692,7 +4692,7 @@
       "enName": "Lead",
       "dlc": "base",
       "gamePrefabId": "Lead",
-      "relativePath": "icons/materials/lead.webp",
+      "relativePath": "i/352.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4704,7 +4704,7 @@
       "enName": "Lettuce",
       "dlc": "base",
       "gamePrefabId": "Lettuce",
-      "relativePath": "icons/materials/lettuce.webp",
+      "relativePath": "i/353.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4716,7 +4716,7 @@
       "enName": "Lime",
       "dlc": "base",
       "gamePrefabId": "Lime",
-      "relativePath": "icons/materials/lime.webp",
+      "relativePath": "i/354.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4728,7 +4728,7 @@
       "enName": "Liquid Ammonia",
       "dlc": "industrial_rev",
       "gamePrefabId": "LiquidAmmonia",
-      "relativePath": "icons/materials/liquid_ammonia.webp",
+      "relativePath": "i/355.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4740,7 +4740,7 @@
       "enName": "Liquid Chlorine",
       "dlc": "base",
       "gamePrefabId": "LiquidChlorine",
-      "relativePath": "icons/materials/liquid_chlorine.webp",
+      "relativePath": "i/356.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4752,7 +4752,7 @@
       "enName": "Liquid Carbon Dioxide",
       "dlc": "base",
       "gamePrefabId": "LiquidCarbonDioxide",
-      "relativePath": "icons/materials/liquid_co2.webp",
+      "relativePath": "i/357.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4764,7 +4764,7 @@
       "enName": "Liquid Hydrogen",
       "dlc": "base",
       "gamePrefabId": "LiquidHydrogen",
-      "relativePath": "icons/materials/liquid_hydrogen.webp",
+      "relativePath": "i/358.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4776,7 +4776,7 @@
       "enName": "Liquid Methane",
       "dlc": "base",
       "gamePrefabId": "LiquidMethane",
-      "relativePath": "icons/materials/liquid_methane.webp",
+      "relativePath": "i/359.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4788,7 +4788,7 @@
       "enName": "Liquid Oxygen",
       "dlc": "base",
       "gamePrefabId": "LiquidOxygen",
-      "relativePath": "icons/materials/liquid_oxygen.webp",
+      "relativePath": "i/360.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4800,7 +4800,7 @@
       "enName": "Low-Grade Metallic Sand",
       "dlc": "industrial_rev",
       "gamePrefabId": "LowGradeMetallicSand",
-      "relativePath": "icons/materials/low_grade_metallic_sand.webp",
+      "relativePath": "i/361.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4812,7 +4812,7 @@
       "enName": "Gear Balm",
       "dlc": "bionic",
       "gamePrefabId": "GearBalm",
-      "relativePath": "icons/materials/lubricant.webp",
+      "relativePath": "i/362.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4824,7 +4824,7 @@
       "enName": "Mafic Rock",
       "dlc": "base",
       "gamePrefabId": "MaficRock",
-      "relativePath": "icons/materials/mafic_rock.webp",
+      "relativePath": "i/363.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4836,7 +4836,7 @@
       "enName": "Magma",
       "dlc": "base",
       "gamePrefabId": "Magma",
-      "relativePath": "icons/materials/magma.webp",
+      "relativePath": "i/364.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4848,7 +4848,7 @@
       "enName": "Meal Lice",
       "dlc": "base",
       "gamePrefabId": "MealLice",
-      "relativePath": "icons/materials/meal_lice.webp",
+      "relativePath": "i/365.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4860,7 +4860,7 @@
       "enName": "Meat",
       "dlc": "base",
       "gamePrefabId": "Meat",
-      "relativePath": "icons/materials/meat.webp",
+      "relativePath": "i/366.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4872,7 +4872,7 @@
       "enName": "Mercury",
       "dlc": "frosty",
       "gamePrefabId": "Mercury",
-      "relativePath": "icons/materials/mercury.webp",
+      "relativePath": "i/367.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4895,7 +4895,7 @@
       "enName": "Mucin",
       "dlc": "aquatic",
       "gamePrefabId": "Mucin",
-      "relativePath": "icons/materials/mucin.webp",
+      "relativePath": "i/368.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4907,7 +4907,7 @@
       "enName": "Mud",
       "dlc": "base",
       "gamePrefabId": "Mud",
-      "relativePath": "icons/materials/mud.webp",
+      "relativePath": "i/369.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4919,7 +4919,7 @@
       "enName": "Mushroom",
       "dlc": "base",
       "gamePrefabId": "Mushroom",
-      "relativePath": "icons/materials/mushroom.webp",
+      "relativePath": "i/370.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4931,7 +4931,7 @@
       "enName": "Liquid Naphtha",
       "dlc": "base",
       "gamePrefabId": "LiquidNaphtha",
-      "relativePath": "icons/materials/naphtha.webp",
+      "relativePath": "i/371.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4943,7 +4943,7 @@
       "enName": "Natural Gas",
       "dlc": "base",
       "gamePrefabId": "NaturalGas",
-      "relativePath": "icons/materials/natural_gas.webp",
+      "relativePath": "i/372.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4955,7 +4955,7 @@
       "enName": "Nectar",
       "dlc": "frosty",
       "gamePrefabId": "Nectar",
-      "relativePath": "icons/materials/nectar.webp",
+      "relativePath": "i/373.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4967,7 +4967,7 @@
       "enName": "Nickel",
       "dlc": "prehistoric",
       "gamePrefabId": "Nickel",
-      "relativePath": "icons/materials/nickel.webp",
+      "relativePath": "i/374.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4979,7 +4979,7 @@
       "enName": "Nickel Ore",
       "dlc": "prehistoric",
       "gamePrefabId": "NickelOre",
-      "relativePath": "icons/materials/nickel_ore.webp",
+      "relativePath": "i/375.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4991,7 +4991,7 @@
       "enName": "Niobium",
       "dlc": "base",
       "gamePrefabId": "Niobium",
-      "relativePath": "icons/materials/niobium.webp",
+      "relativePath": "i/376.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5003,7 +5003,7 @@
       "enName": "Ammonium Salt",
       "dlc": "industrial_rev",
       "gamePrefabId": "AmmoniumSalt",
-      "relativePath": "icons/materials/nitrate_crystal.webp",
+      "relativePath": "i/377.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5015,7 +5015,7 @@
       "enName": "Nitric Acid",
       "dlc": "industrial_rev",
       "gamePrefabId": "NitricAcid",
-      "relativePath": "icons/materials/nitric_acid.webp",
+      "relativePath": "i/378.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5027,7 +5027,7 @@
       "enName": "Nitrogen Gas",
       "dlc": "industrial_rev",
       "gamePrefabId": "NitrogenGas",
-      "relativePath": "icons/materials/nitrogen_gas.webp",
+      "relativePath": "i/379.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5039,7 +5039,7 @@
       "enName": "Nori",
       "dlc": "aquatic",
       "gamePrefabId": "Nori",
-      "relativePath": "icons/materials/nori.webp",
+      "relativePath": "i/380.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5051,7 +5051,7 @@
       "enName": "Nosh Bean",
       "dlc": "base",
       "gamePrefabId": "NoshBean",
-      "relativePath": "icons/materials/nosh_bean.webp",
+      "relativePath": "i/381.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5063,7 +5063,7 @@
       "enName": "Liquid Nuclear Waste",
       "dlc": "spaced_out",
       "gamePrefabId": "LiquidNuclearWaste",
-      "relativePath": "icons/materials/nuclear_waste.webp",
+      "relativePath": "i/382.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5075,7 +5075,7 @@
       "enName": "Oakshell Molt",
       "dlc": "base",
       "gamePrefabId": "OakshellMolt",
-      "relativePath": "icons/materials/oakshell_molt.webp",
+      "relativePath": "i/383.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5087,7 +5087,7 @@
       "enName": "Obsidian",
       "dlc": "base",
       "gamePrefabId": "Obsidian",
-      "relativePath": "icons/materials/obsidian.webp",
+      "relativePath": "i/384.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5099,7 +5099,7 @@
       "enName": "Ovagro Fig",
       "dlc": "prehistoric",
       "gamePrefabId": "OvagroFig",
-      "relativePath": "icons/materials/ovagro_fig.webp",
+      "relativePath": "i/385.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5111,7 +5111,7 @@
       "enName": "Ovolene",
       "dlc": "aquatic",
       "gamePrefabId": "Ovolene",
-      "relativePath": "icons/materials/ovolene.webp",
+      "relativePath": "i/386.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5123,7 +5123,7 @@
       "enName": "Oxygen",
       "dlc": "base",
       "gamePrefabId": "Oxygen",
-      "relativePath": "icons/materials/oxygen.webp",
+      "relativePath": "i/387.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5135,7 +5135,7 @@
       "enName": "Oxylite",
       "dlc": "base",
       "gamePrefabId": "Oxylite",
-      "relativePath": "icons/materials/oxylite.webp",
+      "relativePath": "i/388.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5147,7 +5147,7 @@
       "enName": "Pacu Fillet",
       "dlc": "base",
       "gamePrefabId": "PacuFillet",
-      "relativePath": "icons/materials/pacu_fillet.webp",
+      "relativePath": "i/389.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5159,7 +5159,7 @@
       "enName": "Pearl",
       "dlc": "aquatic",
       "gamePrefabId": "Pearl",
-      "relativePath": "icons/materials/pearl.webp",
+      "relativePath": "i/390.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5171,7 +5171,7 @@
       "enName": "Peat",
       "dlc": "prehistoric",
       "gamePrefabId": "Peat",
-      "relativePath": "icons/materials/peat.webp",
+      "relativePath": "i/391.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5183,7 +5183,7 @@
       "enName": "Petroleum",
       "dlc": "base",
       "gamePrefabId": "Petroleum",
-      "relativePath": "icons/materials/petroleum.webp",
+      "relativePath": "i/392.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5195,7 +5195,7 @@
       "enName": "Phosphorite",
       "dlc": "base",
       "gamePrefabId": "Phosphorite",
-      "relativePath": "icons/materials/phosphorite.webp",
+      "relativePath": "i/393.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5207,7 +5207,7 @@
       "enName": "Phyto Oil",
       "dlc": "base",
       "gamePrefabId": "PhytoOil",
-      "relativePath": "icons/materials/phyto_oil.webp",
+      "relativePath": "i/394.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5219,7 +5219,7 @@
       "enName": "Pikeapple",
       "dlc": "frosty",
       "gamePrefabId": "Pikeapple",
-      "relativePath": "icons/materials/pikeapple.webp",
+      "relativePath": "i/395.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5231,7 +5231,7 @@
       "enName": "Pincha Peppernut",
       "dlc": "base",
       "gamePrefabId": "PinchaPeppernut",
-      "relativePath": "icons/materials/pincha_peppernut.webp",
+      "relativePath": "i/396.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5243,7 +5243,7 @@
       "enName": "Pinpochi",
       "dlc": "aquatic",
       "gamePrefabId": "Pinpochi",
-      "relativePath": "icons/materials/pinpochi.webp",
+      "relativePath": "i/397.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5255,7 +5255,7 @@
       "enName": "Plant Husk",
       "dlc": "base",
       "gamePrefabId": "PlantHusk",
-      "relativePath": "icons/materials/plant_husk.webp",
+      "relativePath": "i/398.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5267,7 +5267,7 @@
       "enName": "Plastic",
       "dlc": "base",
       "gamePrefabId": "Plastic",
-      "relativePath": "icons/materials/plastic.webp",
+      "relativePath": "i/399.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5279,7 +5279,7 @@
       "enName": "Plastium",
       "dlc": "base",
       "gamePrefabId": "Plastium",
-      "relativePath": "icons/materials/plastium.webp",
+      "relativePath": "i/400.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5291,7 +5291,7 @@
       "enName": "Plume Squash",
       "dlc": "frosty",
       "gamePrefabId": "PlumeSquash",
-      "relativePath": "icons/materials/plume_squash_fruit.webp",
+      "relativePath": "i/401.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5314,7 +5314,7 @@
       "enName": "Plywood",
       "dlc": "base",
       "gamePrefabId": "Plywood",
-      "relativePath": "icons/materials/plywood.webp",
+      "relativePath": "i/402.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5326,7 +5326,7 @@
       "enName": "Pokeshell Molt",
       "dlc": "base",
       "gamePrefabId": "PokeshellMolt",
-      "relativePath": "icons/materials/pokeshell_molt.webp",
+      "relativePath": "i/403.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5338,7 +5338,7 @@
       "enName": "Polluted Brine",
       "dlc": "aquatic",
       "gamePrefabId": "PollutedBrine",
-      "relativePath": "icons/materials/polluted_brine.webp",
+      "relativePath": "i/404.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5350,7 +5350,7 @@
       "enName": "Polluted Dirt",
       "dlc": "base",
       "gamePrefabId": "PollutedDirt",
-      "relativePath": "icons/materials/polluted_dirt.webp",
+      "relativePath": "i/405.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5362,7 +5362,7 @@
       "enName": "Polluted Ice",
       "dlc": "base",
       "gamePrefabId": "PollutedIce",
-      "relativePath": "icons/materials/polluted_ice.webp",
+      "relativePath": "i/406.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5374,7 +5374,7 @@
       "enName": "Polluted Mud",
       "dlc": "base",
       "gamePrefabId": "PollutedMud",
-      "relativePath": "icons/materials/polluted_mud.webp",
+      "relativePath": "i/407.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5386,7 +5386,7 @@
       "enName": "Polluted Oxygen",
       "dlc": "base",
       "gamePrefabId": "PollutedOxygen",
-      "relativePath": "icons/materials/polluted_oxygen.webp",
+      "relativePath": "i/408.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5398,7 +5398,7 @@
       "enName": "Polluted Water",
       "dlc": "base",
       "gamePrefabId": "PollutedWater",
-      "relativePath": "icons/materials/polluted_water.webp",
+      "relativePath": "i/409.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5410,7 +5410,7 @@
       "enName": "Eco Power Bank (120 kJ)",
       "dlc": "bionic",
       "gamePrefabId": "EcoPowerBank",
-      "relativePath": "icons/materials/power_bank.webp",
+      "relativePath": "i/410.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5422,7 +5422,7 @@
       "enName": "Sodicane Pretzel",
       "dlc": "aquatic",
       "gamePrefabId": "SodicanePretzel",
-      "relativePath": "icons/materials/pretzel_root.webp",
+      "relativePath": "i/411.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5434,7 +5434,7 @@
       "enName": "Propane",
       "dlc": "industrial_rev",
       "gamePrefabId": "Propane",
-      "relativePath": "icons/materials/propane.webp",
+      "relativePath": "i/412.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5446,7 +5446,7 @@
       "enName": "Pyrite",
       "dlc": "industrial_rev",
       "gamePrefabId": "Pyrite",
-      "relativePath": "icons/materials/pyrite.webp",
+      "relativePath": "i/413.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5480,7 +5480,7 @@
       "enName": "Radium",
       "dlc": "industrial_rev",
       "gamePrefabId": "Radium",
-      "relativePath": "icons/materials/radium.webp",
+      "relativePath": "i/414.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5492,7 +5492,7 @@
       "enName": "Raw Egg",
       "dlc": "base",
       "gamePrefabId": "RawEgg",
-      "relativePath": "icons/materials/raw_egg.webp",
+      "relativePath": "i/415.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5504,7 +5504,7 @@
       "enName": "Raw Natural Gas",
       "dlc": "industrial_rev",
       "gamePrefabId": "RawNaturalGas",
-      "relativePath": "icons/materials/raw_natural_gas.webp",
+      "relativePath": "i/416.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5516,7 +5516,7 @@
       "enName": "Rayon Fiber",
       "dlc": "industrial_rev",
       "gamePrefabId": "RayonFiber",
-      "relativePath": "icons/materials/rayon_fiber.webp",
+      "relativePath": "i/417.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5528,7 +5528,7 @@
       "enName": "Reed Fiber",
       "dlc": "base",
       "gamePrefabId": "ReedFiber",
-      "relativePath": "icons/materials/reed_fiber.webp",
+      "relativePath": "i/418.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5540,7 +5540,7 @@
       "enName": "Refined Carbon",
       "dlc": "base",
       "gamePrefabId": "RefinedCarbon",
-      "relativePath": "icons/materials/refined_carbon.webp",
+      "relativePath": "i/419.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5563,7 +5563,7 @@
       "enName": "Refined Phosphorus",
       "dlc": "industrial_rev",
       "gamePrefabId": "RefinedPhosphorus",
-      "relativePath": "icons/materials/refined_phosphorus.webp",
+      "relativePath": "i/420.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5575,7 +5575,7 @@
       "enName": "Regolith",
       "dlc": "base",
       "gamePrefabId": "Regolith",
-      "relativePath": "icons/materials/regolith.webp",
+      "relativePath": "i/421.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5587,7 +5587,7 @@
       "enName": "Sap",
       "dlc": "base",
       "gamePrefabId": "Sap",
-      "relativePath": "icons/materials/resin.webp",
+      "relativePath": "i/422.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5599,7 +5599,7 @@
       "enName": "Rubber",
       "dlc": "aquatic",
       "gamePrefabId": "Rubber",
-      "relativePath": "icons/materials/rubber.webp",
+      "relativePath": "i/423.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5611,7 +5611,7 @@
       "enName": "Rust",
       "dlc": "base",
       "gamePrefabId": "Rust",
-      "relativePath": "icons/materials/rust.webp",
+      "relativePath": "i/424.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5623,7 +5623,7 @@
       "enName": "Salt",
       "dlc": "base",
       "gamePrefabId": "Salt",
-      "relativePath": "icons/materials/salt.webp",
+      "relativePath": "i/425.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5635,7 +5635,7 @@
       "enName": "Salt Water",
       "dlc": "base",
       "gamePrefabId": "SaltWater",
-      "relativePath": "icons/materials/salt_water.webp",
+      "relativePath": "i/426.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5647,7 +5647,7 @@
       "enName": "Sand",
       "dlc": "base",
       "gamePrefabId": "Sand",
-      "relativePath": "icons/materials/sand.webp",
+      "relativePath": "i/427.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5659,7 +5659,7 @@
       "enName": "Sandstone",
       "dlc": "base",
       "gamePrefabId": "Sandstone",
-      "relativePath": "icons/materials/sandstone.webp",
+      "relativePath": "i/428.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5671,7 +5671,7 @@
       "enName": "Seakomb Leaf",
       "dlc": "prehistoric",
       "gamePrefabId": "SeakombLeaf",
-      "relativePath": "icons/materials/seakomb_leaf.webp",
+      "relativePath": "i/429.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5683,7 +5683,7 @@
       "enName": "Sedimentary Rock",
       "dlc": "base",
       "gamePrefabId": "SedimentaryRock",
-      "relativePath": "icons/materials/sedimentary_rock.webp",
+      "relativePath": "i/430.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5695,7 +5695,7 @@
       "enName": "Shale",
       "dlc": "prehistoric",
       "gamePrefabId": "Shale",
-      "relativePath": "icons/materials/shale.webp",
+      "relativePath": "i/431.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5707,7 +5707,7 @@
       "enName": "Shed Exoskeleton",
       "dlc": "aquatic",
       "gamePrefabId": "ShedExoskeleton",
-      "relativePath": "icons/materials/shed_exoskeleton.webp",
+      "relativePath": "i/432.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5719,7 +5719,7 @@
       "enName": "Sherberry",
       "dlc": "frosty",
       "gamePrefabId": "Sherberry",
-      "relativePath": "icons/materials/sherberry.webp",
+      "relativePath": "i/433.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5731,7 +5731,7 @@
       "enName": "Refined Silver",
       "dlc": "industrial_rev",
       "gamePrefabId": "RefinedSilver",
-      "relativePath": "icons/materials/silver.webp",
+      "relativePath": "i/434.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5743,7 +5743,7 @@
       "enName": "Argentite / Silver Ore",
       "dlc": "industrial_rev",
       "gamePrefabId": "Argentite",
-      "relativePath": "icons/materials/silver_ore.webp",
+      "relativePath": "i/435.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5755,7 +5755,7 @@
       "enName": "Slag",
       "dlc": "industrial_rev",
       "gamePrefabId": "Slag",
-      "relativePath": "icons/materials/slag.webp",
+      "relativePath": "i/436.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5767,7 +5767,7 @@
       "enName": "Cement",
       "dlc": "industrial_rev",
       "gamePrefabId": "Cement",
-      "relativePath": "icons/materials/slag_cement.webp",
+      "relativePath": "i/437.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5779,7 +5779,7 @@
       "enName": "Sleet Wheat Grain",
       "dlc": "base",
       "gamePrefabId": "SleetWheatGrain",
-      "relativePath": "icons/materials/sleet_wheat_grain.webp",
+      "relativePath": "i/438.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5791,7 +5791,7 @@
       "enName": "Slime",
       "dlc": "base",
       "gamePrefabId": "Slime",
-      "relativePath": "icons/materials/slime.webp",
+      "relativePath": "i/439.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5803,7 +5803,7 @@
       "enName": "Slogo Shell",
       "dlc": "aquatic",
       "gamePrefabId": "SlogoShell",
-      "relativePath": "icons/materials/slogo_shell.webp",
+      "relativePath": "i/440.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5815,7 +5815,7 @@
       "enName": "Snac Fruit",
       "dlc": "prehistoric",
       "gamePrefabId": "SnacFruit",
-      "relativePath": "icons/materials/snac_fruit.webp",
+      "relativePath": "i/441.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5827,7 +5827,7 @@
       "enName": "Snow",
       "dlc": "frosty",
       "gamePrefabId": "Snow",
-      "relativePath": "icons/materials/snow.webp",
+      "relativePath": "i/442.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5839,7 +5839,7 @@
       "enName": "Sour Gas",
       "dlc": "base",
       "gamePrefabId": "SourGas",
-      "relativePath": "icons/materials/sour_gas.webp",
+      "relativePath": "i/443.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5851,7 +5851,7 @@
       "enName": "Sour Water",
       "dlc": "industrial_rev",
       "gamePrefabId": "SourWater",
-      "relativePath": "icons/materials/sour_water.webp",
+      "relativePath": "i/444.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5863,7 +5863,7 @@
       "enName": "Squid Ink",
       "dlc": "aquatic",
       "gamePrefabId": "SquidInk",
-      "relativePath": "icons/materials/squid_ink.webp",
+      "relativePath": "i/445.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5875,7 +5875,7 @@
       "enName": "Steam",
       "dlc": "base",
       "gamePrefabId": "Steam",
-      "relativePath": "icons/materials/steam.webp",
+      "relativePath": "i/446.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5887,7 +5887,7 @@
       "enName": "Steel",
       "dlc": "base",
       "gamePrefabId": "Steel",
-      "relativePath": "icons/materials/steel.webp",
+      "relativePath": "i/447.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5899,7 +5899,7 @@
       "enName": "Sucrose",
       "dlc": "base",
       "gamePrefabId": "Sucrose",
-      "relativePath": "icons/materials/sucrose.webp",
+      "relativePath": "i/448.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5911,7 +5911,7 @@
       "enName": "Sulfur",
       "dlc": "base",
       "gamePrefabId": "Sulfur",
-      "relativePath": "icons/materials/sulfur.webp",
+      "relativePath": "i/449.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5934,7 +5934,7 @@
       "enName": "Sulfuric Acid",
       "dlc": "industrial_rev",
       "gamePrefabId": "SulfuricAcid",
-      "relativePath": "icons/materials/sulfuric_acid.webp",
+      "relativePath": "i/450.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5946,7 +5946,7 @@
       "enName": "Super Coolant",
       "dlc": "base",
       "gamePrefabId": "SuperCoolant",
-      "relativePath": "icons/materials/super_coolant.webp",
+      "relativePath": "i/451.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5958,7 +5958,7 @@
       "enName": "Sweatcorn",
       "dlc": "prehistoric",
       "gamePrefabId": "Sweatcorn",
-      "relativePath": "icons/materials/sweatcorn.webp",
+      "relativePath": "i/452.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5970,7 +5970,7 @@
       "enName": "Syngas",
       "dlc": "industrial_rev",
       "gamePrefabId": "Syngas",
-      "relativePath": "icons/materials/syngas.webp",
+      "relativePath": "i/453.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5982,7 +5982,7 @@
       "enName": "Table Salt",
       "dlc": "base",
       "gamePrefabId": "TableSalt",
-      "relativePath": "icons/materials/table_salt.webp",
+      "relativePath": "i/454.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5994,7 +5994,7 @@
       "enName": "Tallow",
       "dlc": "base",
       "gamePrefabId": "Tallow",
-      "relativePath": "icons/materials/tallow.webp",
+      "relativePath": "i/455.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6006,7 +6006,7 @@
       "enName": "Thermium",
       "dlc": "base",
       "gamePrefabId": "Thermium",
-      "relativePath": "icons/materials/thermium.webp",
+      "relativePath": "i/456.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6018,7 +6018,7 @@
       "enName": "Tonic Root",
       "dlc": "base",
       "gamePrefabId": "TonicRoot",
-      "relativePath": "icons/materials/tonic_root.webp",
+      "relativePath": "i/457.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6030,7 +6030,7 @@
       "enName": "Tough Meat",
       "dlc": "prehistoric",
       "gamePrefabId": "ToughMeat",
-      "relativePath": "icons/materials/tough_meat.webp",
+      "relativePath": "i/458.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6042,7 +6042,7 @@
       "enName": "Toxic Slurry",
       "dlc": "industrial_rev",
       "gamePrefabId": "ToxicSlurry",
-      "relativePath": "icons/materials/toxic_slurry.webp",
+      "relativePath": "i/459.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6054,7 +6054,7 @@
       "enName": "Tungsten",
       "dlc": "base",
       "gamePrefabId": "Tungsten",
-      "relativePath": "icons/materials/tungsten.webp",
+      "relativePath": "i/460.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6066,7 +6066,7 @@
       "enName": "Uranium Ore",
       "dlc": "spaced_out",
       "gamePrefabId": "UraniumOre",
-      "relativePath": "icons/materials/uranium_ore.webp",
+      "relativePath": "i/461.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6078,7 +6078,7 @@
       "enName": "Vegetable Oil",
       "dlc": "industrial_rev",
       "gamePrefabId": "VegetableOil",
-      "relativePath": "icons/materials/vegetable_oil.webp",
+      "relativePath": "i/462.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6090,7 +6090,7 @@
       "enName": "Visco-Gel Fluid",
       "dlc": "base",
       "gamePrefabId": "ViscoGelFluid",
-      "relativePath": "icons/materials/visco_gel.webp",
+      "relativePath": "i/463.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6102,7 +6102,7 @@
       "enName": "Gasket / Vulcanized Rubber",
       "dlc": "industrial_rev",
       "gamePrefabId": "Gasket",
-      "relativePath": "icons/materials/vulcanized_rubber.webp",
+      "relativePath": "i/464.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6114,7 +6114,7 @@
       "enName": "Water",
       "dlc": "base",
       "gamePrefabId": "Water",
-      "relativePath": "icons/materials/water.webp",
+      "relativePath": "i/465.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6126,7 +6126,7 @@
       "enName": "Wolframite",
       "dlc": "base",
       "gamePrefabId": "Wolframite",
-      "relativePath": "icons/materials/wolframite.webp",
+      "relativePath": "i/466.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6138,7 +6138,7 @@
       "enName": "Wood",
       "dlc": "base",
       "gamePrefabId": "Wood",
-      "relativePath": "icons/materials/wood.webp",
+      "relativePath": "i/467.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6161,7 +6161,7 @@
       "enName": "Yellowcake",
       "dlc": "industrial_rev",
       "gamePrefabId": "Yellowcake",
-      "relativePath": "icons/materials/yellowcake.webp",
+      "relativePath": "i/468.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6173,7 +6173,7 @@
       "enName": "Refined Zinc",
       "dlc": "industrial_rev",
       "gamePrefabId": "RefinedZinc",
-      "relativePath": "icons/materials/zinc.webp",
+      "relativePath": "i/469.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6185,7 +6185,7 @@
       "enName": "Sphalerite / Zinc Ore",
       "dlc": "industrial_rev",
       "gamePrefabId": "Sphalerite",
-      "relativePath": "icons/materials/zinc_ore.webp",
+      "relativePath": "i/470.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6197,7 +6197,7 @@
       "enName": "Alveo Vera",
       "dlc": "frosty",
       "gamePrefabId": "BlueGrass",
-      "relativePath": "icons/plants/plant_alveo_vera.webp",
+      "relativePath": "i/471.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6209,7 +6209,7 @@
       "enName": "Tower Kelp",
       "dlc": "aquatic",
       "gamePrefabId": "TowerKelp",
-      "relativePath": "icons/plants/plant_aquatic_kelp.webp",
+      "relativePath": "i/472.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6221,7 +6221,7 @@
       "enName": "Arbor Tree",
       "dlc": "base",
       "gamePrefabId": "ForestTree",
-      "relativePath": "icons/plants/plant_arbor_tree.webp",
+      "relativePath": "i/473.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6233,7 +6233,7 @@
       "enName": "Balm Lily",
       "dlc": "base",
       "gamePrefabId": "SwampLily",
-      "relativePath": "icons/plants/plant_balm_lily.webp",
+      "relativePath": "i/474.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6245,7 +6245,7 @@
       "enName": "Bog Bucket",
       "dlc": "spaced_out",
       "gamePrefabId": "SwampHarvestPlant",
-      "relativePath": "icons/plants/plant_bog_bucket.webp",
+      "relativePath": "i/475.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6257,7 +6257,7 @@
       "enName": "Bonbon Tree",
       "dlc": "frosty",
       "gamePrefabId": "SpaceTree",
-      "relativePath": "icons/plants/plant_bonbon_tree.webp",
+      "relativePath": "i/476.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6269,7 +6269,7 @@
       "enName": "Bristle Blossom",
       "dlc": "base",
       "gamePrefabId": "PrickleFlower",
-      "relativePath": "icons/plants/plant_bristle_blossom.webp",
+      "relativePath": "i/477.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6281,7 +6281,7 @@
       "enName": "Clampum",
       "dlc": "aquatic",
       "gamePrefabId": "Clampum",
-      "relativePath": "icons/plants/plant_clampum.webp",
+      "relativePath": "i/478.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6293,7 +6293,7 @@
       "enName": "Dasha Saltvine",
       "dlc": "base",
       "gamePrefabId": "DashaSaltvine",
-      "relativePath": "icons/plants/plant_dasha_saltvine.webp",
+      "relativePath": "i/479.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6305,7 +6305,7 @@
       "enName": "Dew Dripper",
       "dlc": "prehistoric",
       "gamePrefabId": "DewDripper",
-      "relativePath": "icons/plants/plant_dewdripper.webp",
+      "relativePath": "i/480.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6317,7 +6317,7 @@
       "enName": "Dusk Cap",
       "dlc": "base",
       "gamePrefabId": "MushroomPlant",
-      "relativePath": "icons/plants/plant_dusk_cap.webp",
+      "relativePath": "i/481.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6329,7 +6329,7 @@
       "enName": "Flue Coral",
       "dlc": "aquatic",
       "gamePrefabId": "FlueCoral",
-      "relativePath": "icons/plants/plant_flue_coral.webp",
+      "relativePath": "i/482.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6341,7 +6341,7 @@
       "enName": "Gas Grass",
       "dlc": "base",
       "gamePrefabId": "GasGrass",
-      "relativePath": "icons/plants/plant_gas_grass.webp",
+      "relativePath": "i/483.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6353,7 +6353,7 @@
       "enName": "Grubfruit Plant",
       "dlc": "spaced_out",
       "gamePrefabId": "WormPlant",
-      "relativePath": "icons/plants/plant_grubfruit.webp",
+      "relativePath": "i/484.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6365,7 +6365,7 @@
       "enName": "Gum Palm",
       "dlc": "aquatic",
       "gamePrefabId": "GumPalm",
-      "relativePath": "icons/plants/plant_gum_palm.webp",
+      "relativePath": "i/485.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6377,7 +6377,7 @@
       "enName": "Lura Plant",
       "dlc": "prehistoric",
       "gamePrefabId": "LuraPlant",
-      "relativePath": "icons/plants/plant_lura.webp",
+      "relativePath": "i/486.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6389,7 +6389,7 @@
       "enName": "Mealwood",
       "dlc": "base",
       "gamePrefabId": "BasicSingleHarvestPlant",
-      "relativePath": "icons/plants/plant_mealwood.webp",
+      "relativePath": "i/487.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6401,7 +6401,7 @@
       "enName": "Megafrond",
       "dlc": "prehistoric",
       "gamePrefabId": "Megafrond",
-      "relativePath": "icons/plants/plant_megafrond.webp",
+      "relativePath": "i/488.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6413,7 +6413,7 @@
       "enName": "Mimika Bud",
       "dlc": "prehistoric",
       "gamePrefabId": "MimikaBud",
-      "relativePath": "icons/plants/plant_mimika_bud.webp",
+      "relativePath": "i/489.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6425,7 +6425,7 @@
       "enName": "Mussel Sprout",
       "dlc": "aquatic",
       "gamePrefabId": "MusselSprout",
-      "relativePath": "icons/plants/plant_mussel_sprout.webp",
+      "relativePath": "i/490.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6437,7 +6437,7 @@
       "enName": "Nosh Sprout",
       "dlc": "base",
       "gamePrefabId": "BeanPlant",
-      "relativePath": "icons/plants/plant_nosh_sprout.webp",
+      "relativePath": "i/491.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6449,7 +6449,7 @@
       "enName": "Ovagro Vine",
       "dlc": "prehistoric",
       "gamePrefabId": "OvagroVine",
-      "relativePath": "icons/plants/plant_ovagro_vine.webp",
+      "relativePath": "i/492.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6461,7 +6461,7 @@
       "enName": "Oxyfern",
       "dlc": "base",
       "gamePrefabId": "Oxyfern",
-      "relativePath": "icons/plants/plant_oxyfern.webp",
+      "relativePath": "i/493.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6473,7 +6473,7 @@
       "enName": "Pikeapple Bush",
       "dlc": "frosty",
       "gamePrefabId": "PikeappleBush",
-      "relativePath": "icons/plants/plant_pikeapple_bush.webp",
+      "relativePath": "i/494.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6485,7 +6485,7 @@
       "enName": "Pincha Pepperplant",
       "dlc": "base",
       "gamePrefabId": "SpiceVine",
-      "relativePath": "icons/plants/plant_pincha_pepper.webp",
+      "relativePath": "i/495.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6497,7 +6497,7 @@
       "enName": "Pinpoket",
       "dlc": "aquatic",
       "gamePrefabId": "Pinpoket",
-      "relativePath": "icons/plants/plant_pinpoket.webp",
+      "relativePath": "i/496.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6509,7 +6509,7 @@
       "enName": "Plume Squash Plant",
       "dlc": "frosty",
       "gamePrefabId": "CarrotPlant",
-      "relativePath": "icons/plants/plant_plume_squash.webp",
+      "relativePath": "i/497.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6521,7 +6521,7 @@
       "enName": "Saturn Critter Trap",
       "dlc": "spaced_out",
       "gamePrefabId": "CritterTrapPlant",
-      "relativePath": "icons/plants/plant_saturn_critter_trap.webp",
+      "relativePath": "i/498.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6533,7 +6533,7 @@
       "enName": "Seakomb",
       "dlc": "prehistoric",
       "gamePrefabId": "Seakomb",
-      "relativePath": "icons/plants/plant_seakomb.webp",
+      "relativePath": "i/499.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6545,7 +6545,7 @@
       "enName": "Sherberry Plant",
       "dlc": "frosty",
       "gamePrefabId": "SherberryPlant",
-      "relativePath": "icons/plants/plant_sherberry.webp",
+      "relativePath": "i/500.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6557,7 +6557,7 @@
       "enName": "Sleet Wheat",
       "dlc": "base",
       "gamePrefabId": "ColdWheat",
-      "relativePath": "icons/plants/plant_sleet_wheat.webp",
+      "relativePath": "i/501.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6569,7 +6569,7 @@
       "enName": "Snactus",
       "dlc": "prehistoric",
       "gamePrefabId": "Snactus",
-      "relativePath": "icons/plants/plant_snactus.webp",
+      "relativePath": "i/502.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6581,7 +6581,7 @@
       "enName": "Sodicane",
       "dlc": "aquatic",
       "gamePrefabId": "Sodicane",
-      "relativePath": "icons/plants/plant_sodicane.webp",
+      "relativePath": "i/503.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6593,7 +6593,7 @@
       "enName": "Spindly Grubfruit Plant",
       "dlc": "spaced_out",
       "gamePrefabId": "SpindlyGrubfruitPlant",
-      "relativePath": "icons/plants/plant_spindly_grubfruit.webp",
+      "relativePath": "i/504.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6605,7 +6605,7 @@
       "enName": "Starnacle",
       "dlc": "aquatic",
       "gamePrefabId": "Starnacle",
-      "relativePath": "icons/plants/plant_starnacle.webp",
+      "relativePath": "i/505.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6617,7 +6617,7 @@
       "enName": "Sweatcorn Stalk",
       "dlc": "prehistoric",
       "gamePrefabId": "SweatcornStalk",
-      "relativePath": "icons/plants/plant_sweatcorn.webp",
+      "relativePath": "i/506.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6629,7 +6629,7 @@
       "enName": "Thimble Reed",
       "dlc": "base",
       "gamePrefabId": "BasicFabricPlant",
-      "relativePath": "icons/plants/plant_thimble_reed.webp",
+      "relativePath": "i/507.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6641,7 +6641,7 @@
       "enName": "Tublia",
       "dlc": "aquatic",
       "gamePrefabId": "Tublia",
-      "relativePath": "icons/plants/plant_tublia.webp",
+      "relativePath": "i/508.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6653,7 +6653,7 @@
       "enName": "Waterweed",
       "dlc": "base",
       "gamePrefabId": "SeaLettuce",
-      "relativePath": "icons/plants/plant_waterweed.webp",
+      "relativePath": "i/509.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6665,7 +6665,7 @@
       "enName": "Wheezewort",
       "dlc": "base",
       "gamePrefabId": "Wheezewort",
-      "relativePath": "icons/plants/plant_wheezewort.webp",
+      "relativePath": "i/510.webp",
       "status": "ready",
       "fileExt": "webp"
     }

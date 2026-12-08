@@ -18,11 +18,11 @@ export default defineConfig({
     alias: [
       // Route shared JSON imports to synced local copies inside heybox-miniapp (zero symlinks)
       {
-        find: rootSharedCatalog,
+        find: /^.*(?:^|[\\/])shared[\\/]catalog\.json$/,
         replacement: path.join(localSharedDataDir, 'catalog.json'),
       },
       {
-        find: rootSharedIconsManifest,
+        find: /^.*(?:^|[\\/])shared[\\/]icons-manifest\.json$/,
         replacement: path.join(localSharedDataDir, 'icons-manifest.json'),
       },
       {

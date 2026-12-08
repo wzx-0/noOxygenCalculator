@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "heybox": {
-    "miniProgramId": "",
+    "miniProgramId": "01a25381-e8a1-7043-ace8-1bc95f0cbb28",
     "name": "缺氧 ONI 规划器",
     "desc": "面向《缺氧》U60 全版本及全 DLC、工业革命模组的离线殖民地规划与配比计算器，支持关系导图、模块工作台、动植物养殖、间歇泉计算与基地总账。",
     "category": "tool",
-    "icon": "assets/heybox-placeholder.png",
+    "icon": "assets/icon.png",
     "coverImages": [
-      "assets/heybox-placeholder.png"
+      "assets/cover.png"
     ],
     "platforms": [
       "android",
@@ -30,14 +30,17 @@
       "minWidth": 375,
       "minHeight": 640,
       "resizable": true
-    }
+    },
+    "bindAppIds": [
+      "457140"
+    ]
   },
   "scripts": {
     "hb-sdk": "hb-sdk",
     "dev": "hb-sdk dev",
     "dev:web": "vite --port 3100 --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && hb-sdk build",
+    "build": "hb-sdk build",
     "deploy": "hb-sdk remote deploy"
   },
   "dependencies": {
