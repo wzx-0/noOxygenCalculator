@@ -13,6 +13,8 @@ export const UI_PREF_KEYS = {
 
 export type DisplayPresetMode = 'focused' | 'detailed';
 
+const memoryPrefs = new Map<string, boolean>();
+
 export function readBooleanPref(key: string, fallback = false): boolean {
   try {
     const raw = window.localStorage.getItem(key);
@@ -21,15 +23,23 @@ export function readBooleanPref(key: string, fallback = false): boolean {
   } catch {
     // ignore storage errors
   }
+  if (memoryPrefs.has(key)) {
+    return memoryPrefs.get(key)!;
+  }
   return fallback;
 }
 
 export function writeBooleanPref(key: string, value: boolean): void {
+  memoryPrefs.set(key, value);
   try {
     window.localStorage.setItem(key, value ? '1' : '0');
-    window.dispatchEvent(new CustomEvent(UI_PREF_EVENT, { detail: { key, value } }));
   } catch {
     // ignore storage errors
+  }
+  try {
+    window.dispatchEvent(new CustomEvent(UI_PREF_EVENT, { detail: { key, value } }));
+  } catch {
+    // ignore event errors
   }
 }
 
@@ -58,6 +68,7 @@ export function usePersistedBoolean(
     };
     const onStorage = (e: StorageEvent) => {
       if (e.key === key) {
+        memoryPrefs.delete(key);
         setValue(readBooleanPref(key, defaultValue));
       }
     };
@@ -71,13 +82,12 @@ export function usePersistedBoolean(
 
   const update = useCallback(
     (next: boolean | ((prev: boolean) => boolean)) => {
-      setValue((prev) => {
-        const resolved = typeof next === 'function' ? next(prev) : next;
-        writeBooleanPref(key, resolved);
-        return resolved;
-      });
+      const current = readBooleanPref(key, defaultValue);
+      const resolved = typeof next === 'function' ? next(current) : next;
+      setValue(resolved);
+      writeBooleanPref(key, resolved);
     },
-    [key],
+    [key, defaultValue],
   );
 
   return [value, update];
