@@ -344,7 +344,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[100] flex items-end bg-black/55 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[130] flex items-end bg-black/55 backdrop-blur-[2px]"
             onClick={() => setOpen(false)}
           >
             <div
@@ -484,7 +484,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
               width: `${popoverPos.width}px`,
               maxHeight: `${popoverPos.maxHeight}px`,
             }}
-            className="z-[120] rounded-lg border border-oni-border-strong bg-oni-surface shadow-2xl flex flex-col overflow-hidden"
+            className="z-[130] rounded-lg border border-oni-border-strong bg-oni-surface shadow-2xl flex flex-col overflow-hidden"
           >
             {/* Sticky Search + Group Filter Header */}
             <div className="shrink-0 p-2 border-b border-oni-border bg-oni-surface-alt space-y-1.5">

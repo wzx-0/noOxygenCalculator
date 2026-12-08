@@ -2635,6 +2635,55 @@
       "note": "轨道数据收集仪、太空火箭或仿生数据挖掘仪产出的科研数据磁盘，供虚拟天象仪与自动化火箭使用。",
       "iconKey": "materials/data_bank",
       "gamePrefabId": "DataBank"
+    },
+    {
+      "id": "spindly_grubfruit",
+      "name": "贫瘠虫果",
+      "enName": "Spindly Grubfruit",
+      "state": "solid",
+      "dlc": "spaced_out",
+      "freezeTemp": null,
+      "boilTemp": 120,
+      "boilProduct": "泥土",
+      "shc": 1.2,
+      "tc": 0.4,
+      "category": "农作物产物 (眼冒金星)",
+      "note": "未经甜素甲虫/虫果果虫照料的虫果芽产出（800 kcal/份），电动烤炉可烤制为烤虫果坚果（1,200 kcal，+1）。",
+      "iconKey": "materials/grubfruit",
+      "gamePrefabId": "WormBasicFruit"
+    },
+    {
+      "id": "mush_bar",
+      "name": "软泥棒",
+      "enName": "Mush Bar",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": 120,
+      "boilProduct": "泥土",
+      "shc": 1.5,
+      "tc": 0.4,
+      "category": "食物原料",
+      "note": "食物压制器消耗 75 kg 泥土 + 75 kg 水压制的应急口粮（800 kcal，-1），可经电动烤炉油煎为炸软泥棒（1,050 kcal，0）。",
+      "iconKey": "materials/food_kcal",
+      "gamePrefabId": "MushBar"
+    },
+    {
+      "id": "gear_balm",
+      "name": "齿轮膏",
+      "enName": "Gear Balm",
+      "state": "solid",
+      "dlc": "bionic",
+      "freezeTemp": null,
+      "boilTemp": 200,
+      "boilProduct": "石油",
+      "shc": 1.5,
+      "tc": 0.4,
+      "category": "仿生耗材 (仿生增幅包)",
+      "note": "工作台由植物油或动物油脂合成的仿生复制人便携润滑膏，应急补充润滑油并免建润滑站。",
+      "iconKey": "materials/lubricant",
+      "gamePrefabId": "BionicBooster",
+      "unitType": "unit"
     }
   ],
   "buildings": [
@@ -4368,14 +4417,14 @@
     },
     {
       "id": "prehistoric_smoker_tough_meat",
-      "name": "熏炉 (硬肉·嫩熏牛腩 · 木材燃料)",
-      "enName": "Smoker (Tough Meat - Wood)",
-      "category": "aquatic_prehistoric",
+      "name": "熏炉 (嫩肋排 · 木材燃料)",
+      "enName": "Smoker (Tender Brisket - Wood)",
+      "recipeLabel": "嫩肋排 · 木材 (6kg硬肉+100kg木材 → 16,000 kcal / +3)",
+      "category": "food",
       "dlc": "prehistoric",
       "powerW": 0,
-      "heatKdtu": 9,
-      "defaultUptime": 0.4,
-      "supportCategory": "culinary",
+      "heatKdtu": 4,
+      "defaultUptime": 1,
       "inputs": [
         {
           "materialId": "tough_meat",
@@ -4383,42 +4432,41 @@
         },
         {
           "materialId": "wood",
-          "amountPerCycle": 30
+          "amountPerCycle": 100
         }
       ],
       "outputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 24000
+          "amountPerCycle": 16000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 12
         }
       ],
       "construction": [
         {
-          "materialId": "refined_metal",
-          "amountKg": 200
-        },
-        {
-          "materialId": "sand",
-          "amountKg": 200
+          "materialId": "copper_ore",
+          "amountKg": 400
         }
       ],
-      "note": "尖块兽/叶块兽/霸王鹦掉落的硬肉不可用烤炉烹饪，必须进熏炉慢熏成高士气嫩熏牛腩 (Tender Brisket，4,000 kcal/kg 硬肉)，受“烹饪工具”+25% 提速。",
+      "note": "史前熏炉 600s/批（1 周期/批，零耗电）：6 kg 硬肉 + 100 kg 木材 → 16,000 kcal 嫩肋排（品质 +3，约 2,667 kcal/kg）。",
       "machineGroup": "prehistoric_smoker",
       "machineName": "熏炉",
-      "recipeLabel": "硬肉·木材燃料 (硬肉+木材 → 嫩熏牛腩)",
       "iconKey": "buildings/prehistoric_smoker",
       "gamePrefabId": "Smoker"
     },
     {
       "id": "prehistoric_smoker_tough_meat_peat",
-      "name": "熏炉 (硬肉·嫩熏牛腩 · 泥炭燃料)",
-      "enName": "Smoker (Tough Meat - Peat)",
-      "category": "aquatic_prehistoric",
+      "name": "熏炉 (嫩肋排 · 泥炭燃料)",
+      "enName": "Smoker (Tender Brisket - Peat)",
+      "recipeLabel": "嫩肋排 · 泥炭 (6kg硬肉+100kg泥炭 → 16,000 kcal / +3)",
+      "category": "food",
       "dlc": "prehistoric",
       "powerW": 0,
-      "heatKdtu": 9,
-      "defaultUptime": 0.4,
-      "supportCategory": "culinary",
+      "heatKdtu": 4,
+      "defaultUptime": 1,
       "inputs": [
         {
           "materialId": "tough_meat",
@@ -4426,29 +4474,28 @@
         },
         {
           "materialId": "peat",
-          "amountPerCycle": 30
+          "amountPerCycle": 100
         }
       ],
       "outputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 24000
+          "amountPerCycle": 16000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 12
         }
       ],
       "construction": [
         {
-          "materialId": "refined_metal",
-          "amountKg": 200
-        },
-        {
-          "materialId": "sand",
-          "amountKg": 200
+          "materialId": "copper_ore",
+          "amountKg": 400
         }
       ],
-      "note": "史前全自给食物链：尖块兽产泥炭 + 硬肉直接送入熏炉慢熏成嫩熏牛腩 (4,000 kcal/kg 硬肉)，无需外调木材。",
+      "note": "史前熏炉 600s/批（尖块兽排泄泥炭自循环）：6 kg 硬肉 + 100 kg 泥炭 → 16,000 kcal 嫩肋排（品质 +3）。",
       "machineGroup": "prehistoric_smoker",
       "machineName": "熏炉",
-      "recipeLabel": "硬肉·泥炭燃料 (硬肉+泥炭 → 嫩熏牛腩)",
       "iconKey": "buildings/prehistoric_smoker",
       "gamePrefabId": "Smoker"
     },
@@ -8461,22 +8508,22 @@
       "supportCategory": "culinary",
       "inputs": [
         {
-          "materialId": "nori",
-          "amountPerCycle": 10
-        },
-        {
           "materialId": "pacu_fillet",
           "amountPerCycle": 8
         },
         {
+          "materialId": "nori",
+          "amountPerCycle": 16
+        },
+        {
           "materialId": "caviar",
-          "amountPerCycle": 6
+          "amountPerCycle": 8
         }
       ],
       "outputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 32000
+          "amountPerCycle": 28800
         }
       ],
       "construction": [
@@ -10401,6 +10448,1489 @@
       "note": "冰原遗迹设备：每周期仅消耗 6 kg 氢气（10 g/s）即可提供 -80 kDTU/s 稳定深冷（最低至 -173.15°C），适合液化氯气/天然气或给电解制氧降温。",
       "iconKey": "buildings/aetn",
       "gamePrefabId": "AntiEntropyThermoNullifier"
+    },
+    {
+      "id": "electric_grill_gristle_berry",
+      "name": "电动烤炉 (炙烤刺果)",
+      "enName": "Electric Grill (Gristle Berry)",
+      "recipeLabel": "炙烤刺果 (毛刺浆果 → 2,000 kcal/份)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 60,
+      "heatKdtu": 4.5,
+      "defaultUptime": 0.4,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "bristle_berry",
+          "amountPerCycle": 12
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 24000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 200
+        }
+      ],
+      "note": "1 份毛刺浆果 -> 2,000 kcal 炙烤刺果（+1 士气），满载 50 s/份（12 份/周期 -> 24,000 kcal/周期）。",
+      "u60Highlight": "支持烹饪工具 +25%",
+      "machineGroup": "electric_grill",
+      "machineName": "电动烤炉",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "CookingStation"
+    },
+    {
+      "id": "electric_grill_fried_mushroom",
+      "name": "电动烤炉 (烤蘑菇)",
+      "enName": "Electric Grill (Fried Mushroom)",
+      "recipeLabel": "烤蘑菇 (蘑菇 → 2,800 kcal/份)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 60,
+      "heatKdtu": 4.5,
+      "defaultUptime": 0.4,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "mushroom",
+          "amountPerCycle": 12
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 33600
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 200
+        }
+      ],
+      "note": "1 份蘑菇 -> 2,800 kcal 烤蘑菇（+1 士气），满载 12 份/周期 -> 33,600 kcal/周期。",
+      "u60Highlight": "支持烹饪工具 +25%",
+      "machineGroup": "electric_grill",
+      "machineName": "电动烤炉",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "CookingStation"
+    },
+    {
+      "id": "electric_grill_frost_bun",
+      "name": "电动烤炉 (霜面包)",
+      "enName": "Electric Grill (Frost Bun)",
+      "recipeLabel": "霜面包 (冰霜麦粒 → 1,200 kcal/份)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 60,
+      "heatKdtu": 4.5,
+      "defaultUptime": 0.4,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "sleet_wheat_grain",
+          "amountPerCycle": 36
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 14400
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 200
+        }
+      ],
+      "note": "3 粒冰霜麦粒 -> 1,200 kcal 霜面包（+2 士气），满载 12 份/周期 -> 14,400 kcal/周期。",
+      "u60Highlight": "支持烹饪工具 +25%",
+      "machineGroup": "electric_grill",
+      "machineName": "电动烤炉",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "CookingStation"
+    },
+    {
+      "id": "electric_grill_pickled_meal",
+      "name": "电动烤炉 (腌制米虱)",
+      "enName": "Electric Grill (Pickled Meal)",
+      "recipeLabel": "腌制米虱 (米虱 → 1,800 kcal/份)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 60,
+      "heatKdtu": 4.5,
+      "defaultUptime": 0.4,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "meal_lice",
+          "amountPerCycle": 36
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 21600
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 200
+        }
+      ],
+      "note": "3 份米虱 -> 1,800 kcal 腌制米虱（保质期 16 周期），满载 12 份/周期 -> 21,600 kcal/周期。",
+      "u60Highlight": "支持烹饪工具 +25%",
+      "machineGroup": "electric_grill",
+      "machineName": "电动烤炉",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "CookingStation"
+    },
+    {
+      "id": "electric_grill_grubfruit_preserve",
+      "name": "电动烤炉 (虫果蜜饯)",
+      "enName": "Electric Grill (Grubfruit Preserve)",
+      "recipeLabel": "虫果蜜饯 (虫果+蔗糖 → 2,400 kcal/份)",
+      "category": "food",
+      "dlc": "spaced_out",
+      "powerW": 60,
+      "heatKdtu": 4.5,
+      "defaultUptime": 0.4,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "grubfruit",
+          "amountPerCycle": 96
+        },
+        {
+          "materialId": "sucrose",
+          "amountPerCycle": 48
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 28800
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 200
+        }
+      ],
+      "note": "8 份虫果 + 4 kg 蔗糖 -> 2,400 kcal 虫果蜜饯（+3 士气，16 周期保质期），满载 12 份/周期 -> 28,800 kcal/周期。",
+      "u60Highlight": "支持烹饪工具 +25%",
+      "machineGroup": "electric_grill",
+      "machineName": "电动烤炉",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "CookingStation"
+    },
+    {
+      "id": "electric_grill_swampy_delights",
+      "name": "电动烤炉 (烤沼浆果冻)",
+      "enName": "Electric Grill (Swampy Delights)",
+      "recipeLabel": "烤沼浆果冻 (沼浆果冻 → 2,240 kcal/份)",
+      "category": "food",
+      "dlc": "spaced_out",
+      "powerW": 60,
+      "heatKdtu": 4.5,
+      "defaultUptime": 0.4,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "bog_jelly",
+          "amountPerCycle": 12
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 26880
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 200
+        }
+      ],
+      "note": "1 份沼浆果冻 -> 2,240 kcal 烤沼浆果冻（+1 士气），满载 12 份/周期 -> 26,880 kcal/周期。",
+      "u60Highlight": "支持烹饪工具 +25%",
+      "machineGroup": "electric_grill",
+      "machineName": "电动烤炉",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "CookingStation"
+    },
+    {
+      "id": "electric_grill_pikeapple_skewer",
+      "name": "电动烤炉 (烤刺壳果)",
+      "enName": "Electric Grill (Pikeapple Skewer)",
+      "recipeLabel": "烤刺壳果 (刺壳果 → 1,200 kcal/份)",
+      "category": "food",
+      "dlc": "frosty",
+      "powerW": 60,
+      "heatKdtu": 4.5,
+      "defaultUptime": 0.4,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "pikeapple",
+          "amountPerCycle": 12
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 14400
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 200
+        }
+      ],
+      "note": "1 个刺壳果 -> 1,200 kcal 烤刺壳果（+1 士气），满载 12 份/周期 -> 14,400 kcal/周期。",
+      "u60Highlight": "支持烹饪工具 +25%",
+      "machineGroup": "electric_grill",
+      "machineName": "电动烤炉",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "CookingStation"
+    },
+    {
+      "id": "microbe_musher_tofu",
+      "name": "食物压制器 (豆腐)",
+      "enName": "Microbe Musher (Tofu)",
+      "recipeLabel": "豆腐 (小吃豆+水 → 3,600 kcal/份)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 2.5,
+      "defaultUptime": 0.3,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "nosh_bean",
+          "amountPerCycle": 60
+        },
+        {
+          "materialId": "water",
+          "amountPerCycle": 500
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 36000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "6 粒小吃豆 + 50 kg 水 -> 3,600 kcal 豆腐（+2 士气），按 10 批/周期计 36,000 kcal。",
+      "machineGroup": "microbe_musher",
+      "machineName": "食物压制器",
+      "iconKey": "buildings/microbe_musher",
+      "gamePrefabId": "MicrobeMusher"
+    },
+    {
+      "id": "microbe_musher_mush_bar",
+      "name": "食物压制器 (软泥棒 · 应急)",
+      "enName": "Microbe Musher (Mush Bar)",
+      "recipeLabel": "软泥棒 (75kg泥土+75kg水 → 800 kcal / -1)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 1.5,
+      "defaultUptime": 0.5,
+      "inputs": [
+        {
+          "materialId": "dirt",
+          "amountPerCycle": 750
+        },
+        {
+          "materialId": "water",
+          "amountPerCycle": 750
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 8000
+        },
+        {
+          "materialId": "mush_bar",
+          "amountPerCycle": 10
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "前期紧急保命口粮：每份消耗 75 kg 泥土 + 75 kg 水产 800 kcal（品质 -1，易带食物中毒病菌），也可继续煎制成炸软泥棒。",
+      "machineGroup": "microbe_musher",
+      "machineName": "食物压制器",
+      "iconKey": "buildings/microbe_musher",
+      "gamePrefabId": "MicrobeMusher"
+    },
+    {
+      "id": "gas_range_mushroom_wrap",
+      "name": "燃气灶 (蘑菇卷 +4)",
+      "enName": "Gas Range (Mushroom Wrap)",
+      "recipeLabel": "蘑菇卷 (1烤蘑菇+4海生菜 → 4,800 kcal / +4)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 9,
+      "defaultUptime": 0.5,
+      "inputs": [
+        {
+          "materialId": "natural_gas",
+          "amountPerCycle": 60
+        },
+        {
+          "materialId": "mushroom",
+          "amountPerCycle": 5
+        },
+        {
+          "materialId": "lettuce",
+          "amountPerCycle": 20
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 24000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "按官方 Wiki 校准（5 份/周期基准）：1 份蘑菇（烤蘑菇 2,800 kcal）+ 4 份海生菜 (1,600 kcal) → 4,800 kcal（品质 +4）。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "iconKey": "buildings/gas_range",
+      "gamePrefabId": "GourmetCookingStation"
+    },
+    {
+      "id": "gas_range_mushroom_quiche",
+      "name": "燃气灶 (蘑菇乳蛋饼 +5)",
+      "enName": "Gas Range (Mushroom Quiche)",
+      "recipeLabel": "蘑菇乳蛋饼 +5 (生蛋+蘑菇+海生菜 → 6,400 kcal/份)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 9,
+      "defaultUptime": 0.3,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "natural_gas",
+          "amountPerCycle": 60
+        },
+        {
+          "materialId": "raw_egg",
+          "amountPerCycle": 5
+        },
+        {
+          "materialId": "mushroom",
+          "amountPerCycle": 5
+        },
+        {
+          "materialId": "lettuce",
+          "amountPerCycle": 5
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 32000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "1 kg 生蛋（煎蛋卷）+ 1 份蘑菇（烤蘑菇）+ 1 份海生菜 -> 6,400 kcal 蘑菇乳蛋饼（+5 士气），按 5 批/周期计 32,000 kcal。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "iconKey": "buildings/gas_range",
+      "gamePrefabId": "GourmetCookingStation"
+    },
+    {
+      "id": "gas_range_spicy_tofu",
+      "name": "燃气灶 (五香豆腐 +5)",
+      "enName": "Gas Range (Spicy Tofu)",
+      "recipeLabel": "五香豆腐 +5 (小吃豆+水+火椒粒 → 4,000 kcal/份)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 9,
+      "defaultUptime": 0.3,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "natural_gas",
+          "amountPerCycle": 60
+        },
+        {
+          "materialId": "nosh_bean",
+          "amountPerCycle": 30
+        },
+        {
+          "materialId": "water",
+          "amountPerCycle": 250
+        },
+        {
+          "materialId": "pincha_peppernut",
+          "amountPerCycle": 5
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 20000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "6 粒小吃豆 + 50 kg 水（先压为豆腐）+ 1 份火椒粒 -> 4,000 kcal 五香豆腐（+5 士气），按 5 批/周期计 20,000 kcal。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "iconKey": "buildings/gas_range",
+      "gamePrefabId": "GourmetCookingStation"
+    },
+    {
+      "id": "gas_range_curried_beans",
+      "name": "燃气灶 (咖喱豆 +4)",
+      "enName": "Gas Range (Curried Beans)",
+      "recipeLabel": "咖喱豆 (4小吃豆+4美味根果 → 5,000 kcal / +4)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 9,
+      "defaultUptime": 0.5,
+      "inputs": [
+        {
+          "materialId": "natural_gas",
+          "amountPerCycle": 60
+        },
+        {
+          "materialId": "nosh_bean",
+          "amountPerCycle": 20
+        },
+        {
+          "materialId": "tonic_root",
+          "amountPerCycle": 20
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 25000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "按官方 Wiki 校准（5 份/周期基准）：4 粒小吃豆 + 4 份美味根果（珍馐田鼠修剪产出）→ 5,000 kcal（+4，提供炽热抗寒增益）。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "iconKey": "buildings/gas_range",
+      "gamePrefabId": "GourmetCookingStation"
+    },
+    {
+      "id": "gas_range_mixed_berry_pie",
+      "name": "燃气灶 (混合浆果派 +5)",
+      "enName": "Gas Range (Mixed Berry Pie)",
+      "recipeLabel": "混合浆果派 (1炙烤刺果+4虫果+3麦粒 → 4,200 kcal / +5)",
+      "category": "food",
+      "dlc": "spaced_out",
+      "powerW": 240,
+      "heatKdtu": 9,
+      "defaultUptime": 0.5,
+      "inputs": [
+        {
+          "materialId": "natural_gas",
+          "amountPerCycle": 60
+        },
+        {
+          "materialId": "bristle_berry",
+          "amountPerCycle": 5
+        },
+        {
+          "materialId": "grubfruit",
+          "amountPerCycle": 20
+        },
+        {
+          "materialId": "sleet_wheat_grain",
+          "amountPerCycle": 15
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 21000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "按官方 Wiki 校准（5 份/周期基准）：1 份毛刺浆果（炙烤刺果 2,000 kcal）+ 4 份虫果 (1,000 kcal) + 3 粒冰霜麦粒 → 4,200 kcal（+5）。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "iconKey": "buildings/gas_range",
+      "gamePrefabId": "GourmetCookingStation"
+    },
+    {
+      "id": "gas_range_bammoth_stew",
+      "name": "燃气灶 (寒霜绒犸炖肉 +5)",
+      "enName": "Gas Range (Frost Bammoth Stew)",
+      "recipeLabel": "寒霜绒犸炖肉 +5 (肉+羽叶果薯 → 5,600 kcal/份)",
+      "category": "food",
+      "dlc": "frosty",
+      "powerW": 240,
+      "heatKdtu": 9,
+      "defaultUptime": 0.3,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "natural_gas",
+          "amountPerCycle": 60
+        },
+        {
+          "materialId": "meat",
+          "amountPerCycle": 10
+        },
+        {
+          "materialId": "plume_squash_fruit",
+          "amountPerCycle": 5
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 28000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "寒霜高士气炖菜：2 kg 肉 + 1 个羽叶果薯 -> 5,600 kcal（+5 士气），按 5 批/周期计 28,000 kcal。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "iconKey": "buildings/gas_range",
+      "gamePrefabId": "GourmetCookingStation"
+    },
+    {
+      "id": "gas_range_caviar_platter",
+      "name": "燃气灶 (海鲜鱼子酱拼盘 +5)",
+      "enName": "Gas Range (Caviar Seafood Platter)",
+      "recipeLabel": "海鲜鱼子酱拼盘 +5 (鱼片+鱼子酱 → 5,000 kcal/份)",
+      "category": "food",
+      "dlc": "aquatic",
+      "powerW": 240,
+      "heatKdtu": 9,
+      "defaultUptime": 0.3,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "natural_gas",
+          "amountPerCycle": 60
+        },
+        {
+          "materialId": "pacu_fillet",
+          "amountPerCycle": 7.5
+        },
+        {
+          "materialId": "caviar",
+          "amountPerCycle": 10
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 25000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "汪洋星高士气海鲜拼盘：2 kg 鱼片 + 1 kg 鱼子酱 -> 5,000 kcal（+5 士气），按 5 批/周期计 25,000 kcal。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "iconKey": "buildings/gas_range",
+      "gamePrefabId": "GourmetCookingStation"
+    },
+    {
+      "id": "prehistoric_smoker_fish",
+      "name": "熏炉 (熏鱼 · 木材燃料)",
+      "enName": "Smoker (Smoked Fish - Wood)",
+      "recipeLabel": "熏鱼 · 木材 (6kg鱼片+100kg木材 → 11,200 kcal / +3)",
+      "category": "food",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 4,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "pacu_fillet",
+          "amountPerCycle": 6
+        },
+        {
+          "materialId": "wood",
+          "amountPerCycle": 100
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 11200
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 12
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "史前熏炉 600s/批：6 kg 鱼片 (6,000 kcal) + 100 kg 木材 → 11,200 kcal 熏鱼（品质 +3，自带抗辐射增益）。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "iconKey": "buildings/prehistoric_smoker",
+      "gamePrefabId": "Smoker"
+    },
+    {
+      "id": "prehistoric_smoker_veggies",
+      "name": "熏炉 (烟熏时蔬 · 木材燃料)",
+      "enName": "Smoker (Smoked Vegetables - Wood)",
+      "recipeLabel": "烟熏时蔬 · 木材 (16漫花果+100kg木材 → 10,400 kcal / +3)",
+      "category": "food",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 4,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "ovagro_fig",
+          "amountPerCycle": 16
+        },
+        {
+          "materialId": "wood",
+          "amountPerCycle": 100
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 10400
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 12
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "史前熏炉 600s/批：16 个漫花果 + 100 kg 木材 → 10,400 kcal 烟熏时蔬（品质 +3，每 8 个漫花果折算 5,200 kcal）。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "iconKey": "buildings/prehistoric_smoker",
+      "gamePrefabId": "Smoker"
+    },
+    {
+      "id": "microbe_musher_liceloaf",
+      "name": "食物压制器 (米虱面包)",
+      "enName": "Microbe Musher (Liceloaf)",
+      "recipeLabel": "米虱面包 (2份米虱+50kg水 → 1,700 kcal / 0)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 1.5,
+      "defaultUptime": 0.5,
+      "inputs": [
+        {
+          "materialId": "meal_lice",
+          "amountPerCycle": 20
+        },
+        {
+          "materialId": "water",
+          "amountPerCycle": 500
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 17000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "按 10 份/周期满载基准：2 份米虱 (1,200 kcal) + 50 kg 水 → 1,700 kcal 品质 0（比生吃增产 41.7%，但耗水量大）。",
+      "machineGroup": "microbe_musher",
+      "machineName": "食物压制器",
+      "iconKey": "buildings/microbe_musher",
+      "gamePrefabId": "MicrobeMusher"
+    },
+    {
+      "id": "electric_grill_mush_fry",
+      "name": "电动烤炉 (炸软泥棒)",
+      "enName": "Electric Grill (Mush Fry)",
+      "recipeLabel": "炸软泥棒 (1份软泥棒 → 1,050 kcal / 0)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 60,
+      "heatKdtu": 4.5,
+      "defaultUptime": 0.5,
+      "inputs": [
+        {
+          "materialId": "mush_bar",
+          "amountPerCycle": 12
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 12600
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 200
+        }
+      ],
+      "note": "按 12 份/周期满载基准：将 1 份软泥棒高温油煎为 1,050 kcal 炸软泥棒（品质 0，彻底杀灭食物中毒菌）。",
+      "machineGroup": "electric_grill",
+      "machineName": "电动烤炉",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "CookingStation"
+    },
+    {
+      "id": "electric_grill_roast_grubfruit",
+      "name": "电动烤炉 (烤虫果坚果)",
+      "enName": "Electric Grill (Roast Grubfruit Nut)",
+      "recipeLabel": "烤虫果坚果 (1份贫瘠虫果 → 1,200 kcal / +1)",
+      "category": "food",
+      "dlc": "spaced_out",
+      "powerW": 60,
+      "heatKdtu": 4.5,
+      "defaultUptime": 0.5,
+      "inputs": [
+        {
+          "materialId": "spindly_grubfruit",
+          "amountPerCycle": 12
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 14400
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 200
+        }
+      ],
+      "note": "眼冒金星早期虫果方案：1 份贫瘠虫果 (800 kcal) → 1,200 kcal 烤虫果坚果（品质 +1，热量提升 50%）。",
+      "machineGroup": "electric_grill",
+      "machineName": "电动烤炉",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "CookingStation"
+    },
+    {
+      "id": "gas_range_stuffed_berry",
+      "name": "燃气灶 (酿浆果 +4)",
+      "enName": "Gas Range (Stuffed Berry)",
+      "recipeLabel": "酿浆果 (2炙烤刺果+2火椒粒 → 4,400 kcal / +4)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 9,
+      "defaultUptime": 0.5,
+      "inputs": [
+        {
+          "materialId": "natural_gas",
+          "amountPerCycle": 60
+        },
+        {
+          "materialId": "bristle_berry",
+          "amountPerCycle": 10
+        },
+        {
+          "materialId": "pincha_peppernut",
+          "amountPerCycle": 10
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 22000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "按 5 份/周期基准：2 份毛刺浆果（经烤炉炙烤刺果）+ 2 份火椒粒 → 4,400 kcal（品质 +4，纯水电种植高士气料理）。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "iconKey": "buildings/gas_range",
+      "gamePrefabId": "GourmetCookingStation"
+    },
+    {
+      "id": "deep_fryer_squash_fries",
+      "name": "油炸锅 (炸羽叶薯条 +3)",
+      "enName": "Deep Fryer (Squash Fries)",
+      "recipeLabel": "炸羽叶薯条 (1羽叶果薯+1kg油脂 → 5,400 kcal / +3)",
+      "category": "food",
+      "dlc": "frosty",
+      "powerW": 480,
+      "heatKdtu": 10,
+      "defaultUptime": 0.5,
+      "inputs": [
+        {
+          "materialId": "plume_squash_fruit",
+          "amountPerCycle": 10
+        },
+        {
+          "materialId": "tallow",
+          "amountPerCycle": 10
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 54000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "寒霜行星包专属油炸锅（480W · +10 kDTU/s，按 10 份/周期基准）：1 个羽叶果薯 (4,000 kcal) + 1 kg 动物油脂 → 5,400 kcal（品质 +3，还可喂皇犸兔产金汞齐）。",
+      "machineGroup": "deep_fryer",
+      "machineName": "油炸锅",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "Deepfryer"
+    },
+    {
+      "id": "deep_fryer_nosh_noms",
+      "name": "油炸锅 (油炸豆饼 +3)",
+      "enName": "Deep Fryer (Nosh Noms)",
+      "recipeLabel": "油炸豆饼 (6小吃豆+1kg油脂 → 5,000 kcal / +3)",
+      "category": "food",
+      "dlc": "frosty",
+      "powerW": 480,
+      "heatKdtu": 10,
+      "defaultUptime": 0.5,
+      "inputs": [
+        {
+          "materialId": "nosh_bean",
+          "amountPerCycle": 60
+        },
+        {
+          "materialId": "tallow",
+          "amountPerCycle": 10
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 50000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "寒霜行星包油炸锅配方（按 10 份/周期基准）：6 粒小吃豆 + 1 kg 动物油脂 → 5,000 kcal（品质 +3）。",
+      "machineGroup": "deep_fryer",
+      "machineName": "油炸锅",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "Deepfryer"
+    },
+    {
+      "id": "deep_fryer_fish_taco",
+      "name": "油炸锅 (鱼肉卷饼 +4)",
+      "enName": "Deep Fryer (Fish Taco)",
+      "recipeLabel": "鱼肉卷饼 (1kg鱼片+2麦粒+2.4kg油脂 → 4,200 kcal / +4)",
+      "category": "food",
+      "dlc": "frosty",
+      "powerW": 480,
+      "heatKdtu": 10,
+      "defaultUptime": 0.5,
+      "inputs": [
+        {
+          "materialId": "pacu_fillet",
+          "amountPerCycle": 10
+        },
+        {
+          "materialId": "sleet_wheat_grain",
+          "amountPerCycle": 20
+        },
+        {
+          "materialId": "tallow",
+          "amountPerCycle": 24
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 42000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "寒霜行星包油炸锅高阶海鲜配方（按 10 份/周期基准）：1 kg 鱼片 + 2 粒冰霜麦粒 + 2.4 kg 动物油脂 → 4,200 kcal（品质 +4）。",
+      "machineGroup": "deep_fryer",
+      "machineName": "油炸锅",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "Deepfryer"
+    },
+    {
+      "id": "deep_fryer_steak",
+      "name": "油炸锅 (油炸肉排 +3)",
+      "enName": "Deep Fryer (Deep Fried Steak)",
+      "recipeLabel": "油炸肉排 (2kg肉+1kg油脂 → 4,000 kcal / +3)",
+      "category": "food",
+      "dlc": "frosty",
+      "powerW": 480,
+      "heatKdtu": 10,
+      "defaultUptime": 0.5,
+      "inputs": [
+        {
+          "materialId": "meat",
+          "amountPerCycle": 20
+        },
+        {
+          "materialId": "tallow",
+          "amountPerCycle": 10
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 40000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "寒霜行星包油炸锅肉类配方（按 10 份/周期基准）：2 kg 肉 + 1 kg 动物油脂 → 4,000 kcal（品质 +3）。",
+      "machineGroup": "deep_fryer",
+      "machineName": "油炸锅",
+      "iconKey": "buildings/electric_grill",
+      "gamePrefabId": "Deepfryer"
+    },
+    {
+      "id": "prehistoric_smoker_fish_peat",
+      "name": "熏炉 (熏鱼 · 泥炭燃料)",
+      "enName": "Smoker (Smoked Fish - Peat)",
+      "recipeLabel": "熏鱼 · 泥炭 (6kg鱼片+100kg泥炭 → 11,200 kcal / +3)",
+      "category": "food",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 4,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "pacu_fillet",
+          "amountPerCycle": 6
+        },
+        {
+          "materialId": "peat",
+          "amountPerCycle": 100
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 11200
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 12
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "史前熏炉 600s/批（泥炭燃料）：6 kg 鱼片 + 100 kg 泥炭 → 11,200 kcal 熏鱼（品质 +3）。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "iconKey": "buildings/prehistoric_smoker",
+      "gamePrefabId": "Smoker"
+    },
+    {
+      "id": "prehistoric_smoker_veggie_poppers",
+      "name": "熏炉 (蔬菜爆米花 · 木材燃料)",
+      "enName": "Smoker (Veggie Poppers - Wood)",
+      "recipeLabel": "蔬菜爆米花 · 木材 (7份汗甜玉米+100kg木材 → 11,450 kcal / +2)",
+      "category": "food",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 4,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "sweatcorn",
+          "amountPerCycle": 7
+        },
+        {
+          "materialId": "wood",
+          "amountPerCycle": 100
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 11450
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 12
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "按官方 Wiki 校准（600s/批，熏炉制作）：7 份汗甜玉米 + 100 kg 木材 → 11,450 kcal 蔬菜爆米花（品质 +2）。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "iconKey": "buildings/prehistoric_smoker",
+      "gamePrefabId": "Smoker"
+    },
+    {
+      "id": "prehistoric_smoker_veggie_poppers_peat",
+      "name": "熏炉 (蔬菜爆米花 · 泥炭燃料)",
+      "enName": "Smoker (Veggie Poppers - Peat)",
+      "recipeLabel": "蔬菜爆米花 · 泥炭 (7份汗甜玉米+100kg泥炭 → 11,450 kcal / +2)",
+      "category": "food",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 4,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "sweatcorn",
+          "amountPerCycle": 7
+        },
+        {
+          "materialId": "peat",
+          "amountPerCycle": 100
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 11450
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 12
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "史前熏炉 600s/批（泥炭燃料）：7 份汗甜玉米 + 100 kg 泥炭 → 11,450 kcal 蔬菜爆米花（品质 +2）。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "iconKey": "buildings/prehistoric_smoker",
+      "gamePrefabId": "Smoker"
+    },
+    {
+      "id": "prehistoric_smoker_veggies_peat",
+      "name": "熏炉 (烟熏时蔬 · 泥炭燃料)",
+      "enName": "Smoker (Smoked Vegetables - Peat)",
+      "recipeLabel": "烟熏时蔬 · 泥炭 (16漫花果+100kg泥炭 → 10,400 kcal / +3)",
+      "category": "food",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 4,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "ovagro_fig",
+          "amountPerCycle": 16
+        },
+        {
+          "materialId": "peat",
+          "amountPerCycle": 100
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 10400
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 12
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "史前熏炉 600s/批（泥炭燃料）：16 个漫花果 + 100 kg 泥炭 → 10,400 kcal 烟熏时蔬（品质 +3）。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "iconKey": "buildings/prehistoric_smoker",
+      "gamePrefabId": "Smoker"
+    },
+    {
+      "id": "rock_crusher_wolframite",
+      "name": "碎石机 (黑钨矿提钨 50%)",
+      "enName": "Rock Crusher (Wolframite)",
+      "recipeLabel": "黑钨矿 → 50% 钨 + 50% 沙子",
+      "category": "refining",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 16,
+      "defaultUptime": 0.3,
+      "supportCategory": "workshop",
+      "inputs": [
+        {
+          "materialId": "wolframite",
+          "amountPerCycle": 1500
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "tungsten",
+          "amountPerCycle": 750
+        },
+        {
+          "materialId": "sand",
+          "amountPerCycle": 750
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "前期无冷却方案：40 s/批 100 kg 黑钨矿 → 50 kg 精炼钨 + 50 kg 沙子（50% 损耗，建议中后期改金属精炼器 100% 提炼）。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "iconKey": "buildings/rock_crusher",
+      "gamePrefabId": "RockCrusher"
+    },
+    {
+      "id": "rock_crusher_nickel",
+      "name": "碎石机 (镍矿提镍 50%)",
+      "enName": "Rock Crusher (Nickel Ore)",
+      "recipeLabel": "镍矿 → 50% 镍 + 50% 沙子",
+      "category": "refining",
+      "dlc": "prehistoric",
+      "powerW": 240,
+      "heatKdtu": 16,
+      "defaultUptime": 0.3,
+      "supportCategory": "workshop",
+      "inputs": [
+        {
+          "materialId": "nickel_ore",
+          "amountPerCycle": 1500
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "nickel",
+          "amountPerCycle": 750
+        },
+        {
+          "materialId": "sand",
+          "amountPerCycle": 750
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "史前行星包前期提炼：40 s/批 100 kg 镍矿 → 50 kg 精炼镍 + 50 kg 沙子（50% 损耗）。",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "iconKey": "buildings/rock_crusher",
+      "gamePrefabId": "RockCrusher"
+    },
+    {
+      "id": "exosuit_forge_jet",
+      "name": "太空服锻造台 (喷气服)",
+      "enName": "Exosuit Forge (Jet Suit)",
+      "recipeLabel": "喷气服 (钢 200kg + 石油 25kg)",
+      "category": "utility",
+      "dlc": "base",
+      "powerW": 480,
+      "heatKdtu": 2,
+      "defaultUptime": 0.1,
+      "inputs": [
+        {
+          "materialId": "steel",
+          "amountPerCycle": 200
+        },
+        {
+          "materialId": "petroleum",
+          "amountPerCycle": 25
+        }
+      ],
+      "outputs": [],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "按 480W · +2 kDTU/s：200 kg 钢 + 25 kg 石油制作 1 套喷气服（航天/高空施工飞行服）。",
+      "machineGroup": "exosuit_forge",
+      "machineName": "太空服锻造台",
+      "iconKey": "buildings/exosuit_forge",
+      "gamePrefabId": "ExosuitForge"
+    },
+    {
+      "id": "apothecary_immuno",
+      "name": "配药桌 (免疫增强剂)",
+      "enName": "Apothecary (Immuno Booster)",
+      "recipeLabel": "免疫增强剂 (煤炭 1kg + 水 1kg)",
+      "category": "utility",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 0.75,
+      "defaultUptime": 0.1,
+      "inputs": [
+        {
+          "materialId": "coal",
+          "amountPerCycle": 10
+        },
+        {
+          "materialId": "water",
+          "amountPerCycle": 10
+        }
+      ],
+      "outputs": [],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "按 10 粒/周期估算：1 kg 煤炭 + 1 kg 水合成免疫增强剂（+2 抗病力，预防粘液肺/食物中毒）。",
+      "machineGroup": "apothecary",
+      "machineName": "配药桌",
+      "iconKey": "buildings/apothecary",
+      "gamePrefabId": "Apothecary"
+    },
+    {
+      "id": "apothecary_allergy",
+      "name": "配药桌 (抗过敏药)",
+      "enName": "Apothecary (Allergy Medication)",
+      "recipeLabel": "抗过敏药 (香脂百合花 1 + 水 1kg)",
+      "category": "utility",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 0.75,
+      "defaultUptime": 0.1,
+      "inputs": [
+        {
+          "materialId": "balm_lily_flower",
+          "amountPerCycle": 10
+        },
+        {
+          "materialId": "water",
+          "amountPerCycle": 10
+        }
+      ],
+      "outputs": [],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "按 10 粒/周期估算：缓解花粉过敏复制人的喷嚏与压力惩罚。",
+      "machineGroup": "apothecary",
+      "machineName": "配药桌",
+      "iconKey": "buildings/apothecary",
+      "gamePrefabId": "Apothecary"
+    },
+    {
+      "id": "apothecary_serum",
+      "name": "配药桌 (血清瓶)",
+      "enName": "Apothecary (Serum Vial)",
+      "recipeLabel": "血清瓶 (钢 1kg + 水 10kg)",
+      "category": "utility",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 0.75,
+      "defaultUptime": 0.1,
+      "inputs": [
+        {
+          "materialId": "steel",
+          "amountPerCycle": 10
+        },
+        {
+          "materialId": "water",
+          "amountPerCycle": 100
+        }
+      ],
+      "outputs": [],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "用于病床治愈孢子兰引发的僵尸孢子感染（1 kg 钢 + 水）。",
+      "machineGroup": "apothecary",
+      "machineName": "配药桌",
+      "iconKey": "buildings/apothecary",
+      "gamePrefabId": "Apothecary"
+    },
+    {
+      "id": "crafting_table_gear_balm",
+      "name": "工作台 (齿轮膏 · 植物油)",
+      "enName": "Crafting Table (Gear Balm - Phyto Oil)",
+      "recipeLabel": "齿轮膏 (植物油 150kg/周期)",
+      "category": "bionic",
+      "dlc": "bionic",
+      "powerW": 60,
+      "heatKdtu": 1,
+      "defaultUptime": 0.25,
+      "supportCategory": "workshop",
+      "inputs": [
+        {
+          "materialId": "phyto_oil",
+          "amountPerCycle": 150
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "gear_balm",
+          "amountPerCycle": 1
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 200
+        }
+      ],
+      "note": "仿生增幅包便携润滑方案：150 kg 植物油合成 1 份齿轮膏（补充仿生复制人润滑值，适合外出太空任务）。",
+      "machineGroup": "crafting_table",
+      "machineName": "工作台",
+      "iconKey": "buildings/crafting_table_metal_power_bank",
+      "gamePrefabId": "CraftingTable"
+    },
+    {
+      "id": "crafting_table_gear_balm_tallow",
+      "name": "工作台 (齿轮膏 · 动物油脂)",
+      "enName": "Crafting Table (Gear Balm - Tallow)",
+      "recipeLabel": "齿轮膏 (动物油脂 150kg/周期)",
+      "category": "bionic",
+      "dlc": "bionic",
+      "powerW": 60,
+      "heatKdtu": 1,
+      "defaultUptime": 0.25,
+      "supportCategory": "workshop",
+      "inputs": [
+        {
+          "materialId": "tallow",
+          "amountPerCycle": 150
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "gear_balm",
+          "amountPerCycle": 1
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 200
+        }
+      ],
+      "note": "仿生增幅包 + 寒霜联动：150 kg 动物油脂合成 1 份齿轮膏，便携补充仿生人润滑值。",
+      "machineGroup": "crafting_table",
+      "machineName": "工作台",
+      "iconKey": "buildings/crafting_table_metal_power_bank",
+      "gamePrefabId": "CraftingTable"
     }
   ],
   "critters": [
@@ -13759,7 +15289,9 @@
       "otherIngredients": [],
       "ingredientsSummary": "2 kg 肉 -> 4,000 kcal（纯畜牧最经典供养方案）",
       "rawMeatKgPer1000Kcal": 0.5,
-      "cookedIn": "电动烤炉"
+      "cookedIn": "电动烤炉",
+      "primaryUnitLabel": "kg",
+      "buildingId": "electric_grill"
     },
     {
       "id": "omelette",
@@ -13775,7 +15307,9 @@
       "ingredientsSummary": "1 kg 生蛋 -> 2,800 kcal（敲蛋桌 50% 生蛋 + 50% 蛋壳；或 >70.85°C 无电热熟）",
       "rawMeatKgPer1000Kcal": 0.357,
       "plantSupplementNote": "无需等待孵化 20 周期，敲蛋桌即时出粮，非常适合前期过渡或做蘑菇乳蛋饼。",
-      "cookedIn": "电动烤炉"
+      "cookedIn": "电动烤炉",
+      "primaryUnitLabel": "kg",
+      "buildingId": "electric_grill_omelette"
     },
     {
       "id": "mushroom_quiche",
@@ -13814,7 +15348,9 @@
       "ingredientsSummary": "1 份煎蛋卷 (1 kg 生蛋) + 1 份煎蘑菇 (1 个蘑菇) + 1 份海生菜 -> 6,400 kcal",
       "rawMeatKgPer1000Kcal": 0.156,
       "plantSupplementNote": "打蛋路线终极料理！1 kg 生蛋可撑起 6,400 kcal (+5 士气)，需配套夜幕菇与水草。",
-      "cookedIn": "燃气灶"
+      "cookedIn": "燃气灶",
+      "primaryUnitLabel": "kg",
+      "buildingId": "gas_range_mushroom_quiche"
     },
     {
       "id": "surf_and_turf",
@@ -13846,7 +15382,9 @@
       "ingredientsSummary": "1 份烤肉串 (2 kg 肉) + 1 份烤海鲜 (1 kg 鱼片) -> 6,000 kcal",
       "rawMeatKgPer1000Kcal": 0.42,
       "plantSupplementNote": "建议按 2 畜舍哈奇 + 1 梳理池帕库鱼 比例同步供养。",
-      "cookedIn": "燃气灶"
+      "cookedIn": "燃气灶",
+      "primaryUnitLabel": "kg",
+      "buildingId": "gas_range"
     },
     {
       "id": "frost_burger",
@@ -13885,7 +15423,9 @@
       "ingredientsSummary": "1 份烤肉串 (2 kg 肉) + 1 份冰霜面包 (3 粒冰霜麦粒) + 1 份海生菜 -> 6,000 kcal (+6 顶级士气)",
       "rawMeatKgPer1000Kcal": 0.333,
       "plantSupplementNote": "每名复制人需配约 0.5 株冰霜小麦 + 0.17 株水草。",
-      "cookedIn": "燃气灶"
+      "cookedIn": "燃气灶",
+      "primaryUnitLabel": "kg",
+      "buildingId": "gas_range_frost_burger"
     },
     {
       "id": "cooked_fish",
@@ -13900,7 +15440,9 @@
       "otherIngredients": [],
       "ingredientsSummary": "1 kg 鱼片 -> 1,600 kcal（配合 U60 水生梳理站极省空间）",
       "rawMeatKgPer1000Kcal": 0.625,
-      "cookedIn": "电动烤炉"
+      "cookedIn": "电动烤炉",
+      "primaryUnitLabel": "kg",
+      "buildingId": "electric_grill_seafood"
     },
     {
       "id": "pemmican",
@@ -13925,7 +15467,9 @@
       "ingredientsSummary": "1 kg 肉 + 1 kg 动物油脂 (栓角海豹) -> 2,600 kcal 永不腐败太空粮",
       "rawMeatKgPer1000Kcal": 0.385,
       "plantSupplementNote": "零冷藏要求，火箭长途探索与寒霜行星完美主粮。",
-      "cookedIn": "食物压制器"
+      "cookedIn": "食物压制器",
+      "primaryUnitLabel": "kg",
+      "buildingId": "microbe_musher_pemmican"
     },
     {
       "id": "frost_bammoth_stew",
@@ -13956,56 +15500,61 @@
       "ingredientsSummary": "2 kg 肉 + 1 个羽叶果薯 -> 5,600 kcal（寒霜高士气主食）",
       "rawMeatKgPer1000Kcal": 0.357,
       "plantSupplementNote": "每做 1 份需 1 个羽叶果薯，约合 9 株培育羽叶果薯植株产 1 份/周期。",
-      "cookedIn": "燃气灶"
+      "cookedIn": "燃气灶",
+      "primaryUnitLabel": "kg",
+      "buildingId": "gas_range_bammoth_stew"
     },
     {
       "id": "smoked_dino_meat",
-      "name": "嫩肋排",
+      "name": "嫩肋排 (+3 史前熏炉)",
       "enName": "Tender Brisket",
       "dlc": "prehistoric",
-      "kcalPerUnit": 5000,
-      "quality": 4,
-      "recommendedCritterId": "leafy_lumb",
+      "kcalPerUnit": 16000,
+      "quality": 3,
+      "recommendedCritterId": "lumb",
       "primaryMaterialId": "tough_meat",
-      "primaryAmountPerUnit": 2,
+      "primaryAmountPerUnit": 6,
+      "primaryUnitLabel": "kg",
       "otherIngredients": [
         {
           "materialId": "wood",
-          "amountPerUnit": 5,
+          "amountPerUnit": 100,
           "unitLabel": "kg",
           "role": "fuel",
-          "suggestedPlantId": "plant_arbor_tree",
-          "note": "熏炉每份消耗 5 kg 木材"
+          "note": "每批 100 kg 木材或泥炭（熏炉 1 周期/批，零耗电）"
         }
       ],
-      "ingredientsSummary": "2 kg 硬肉 + 5 kg 木材 -> 5,000 kcal（超长保质期）",
-      "rawMeatKgPer1000Kcal": 0.4,
-      "plantSupplementNote": "叶块兽在提供高产肉量的同时，还会副产海量藻类。",
-      "cookedIn": "熏炉"
+      "ingredientsSummary": "6 kg 硬肉 + 100 kg 木材/泥炭 → 16,000 kcal (+3)",
+      "rawMeatKgPer1000Kcal": 0.375,
+      "plantSupplementNote": "官方 Wiki 精准配比：每批 6 kg 硬肉熏制 600s 产出 16,000 kcal 嫩肋排（2,667 kcal/kg 硬肉），零耗电且可用尖块兽排泄泥炭自循环！",
+      "cookedIn": "熏炉",
+      "buildingId": "prehistoric_smoker_tough_meat"
     },
     {
       "id": "smoked_jawbo",
-      "name": "熏鱼",
+      "name": "熏鱼 (+3 史前熏炉)",
       "enName": "Smoked Fish",
       "dlc": "prehistoric",
-      "kcalPerUnit": 2800,
-      "quality": 4,
+      "kcalPerUnit": 11200,
+      "quality": 3,
       "recommendedCritterId": "jawbo",
       "primaryMaterialId": "pacu_fillet",
-      "primaryAmountPerUnit": 2,
+      "primaryAmountPerUnit": 6,
+      "primaryUnitLabel": "kg",
       "otherIngredients": [
         {
           "materialId": "wood",
-          "amountPerUnit": 5,
+          "amountPerUnit": 100,
           "unitLabel": "kg",
           "role": "fuel",
-          "suggestedPlantId": "plant_arbor_tree",
-          "note": "熏炉每份消耗 5 kg 木材"
+          "note": "每批 100 kg 木材或泥炭（熏炉 1 周期/批）"
         }
       ],
-      "ingredientsSummary": "2 kg 鱼片/颚鱼片 + 5 kg 木材 -> 2,800 kcal",
-      "rawMeatKgPer1000Kcal": 0.714,
-      "cookedIn": "熏炉"
+      "ingredientsSummary": "6 kg 鱼片 + 100 kg 木材/泥炭 → 11,200 kcal (+3)",
+      "rawMeatKgPer1000Kcal": 0.5357,
+      "plantSupplementNote": "官方 Wiki 精准配比：6 kg 鱼片熏制 600s 产出 11,200 kcal 熏鱼（1,867 kcal/kg，高于电烤炉烤海鲜 1,600 kcal/kg），附带抗辐射增益。",
+      "cookedIn": "熏炉",
+      "buildingId": "prehistoric_smoker_fish"
     },
     {
       "id": "aquatic_caviar_platter",
@@ -14037,7 +15586,9 @@
       "ingredientsSummary": "1.5 kg 鱼片 + 2 kg 鱼子酱 -> 5,000 kcal（+5 顶级士气）",
       "rawMeatKgPer1000Kcal": 0.3,
       "plantSupplementNote": "树鼠鱼养殖链可同步收获壳灰岩用于压制珍珠与石灰。",
-      "cookedIn": "燃气灶"
+      "cookedIn": "燃气灶",
+      "primaryUnitLabel": "kg",
+      "buildingId": "gas_range_caviar_platter"
     },
     {
       "id": "aquatic_sushi_roll",
@@ -14069,7 +15620,701 @@
       "ingredientsSummary": "1 kg 鱼片 + 2 kg 海苔 (塔藻) + 1 kg 鱼子酱 -> 3,600 kcal (+5 品质)",
       "rawMeatKgPer1000Kcal": 0.278,
       "plantSupplementNote": "由塔藻供应海苔、海马产卵浆制鱼子酱，在寿司台批量烹制。",
-      "cookedIn": "寿司台"
+      "cookedIn": "寿司台",
+      "primaryUnitLabel": "kg",
+      "buildingId": "sushi_bar"
+    },
+    {
+      "id": "berry_sludge",
+      "name": "浆果糕 (永不腐败)",
+      "enName": "Berry Sludge",
+      "dlc": "base",
+      "kcalPerUnit": 4000,
+      "quality": 3,
+      "recommendedPlantId": "plant_bristle_blossom",
+      "primaryMaterialId": "bristle_berry",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [
+        {
+          "materialId": "sleet_wheat_grain",
+          "amountPerUnit": 5,
+          "unitLabel": "粒",
+          "role": "secondary",
+          "suggestedPlantId": "plant_sleet_wheat",
+          "note": "5 粒冰霜麦粒（1 株培育冰霜小麦产 1 粒/周期）"
+        }
+      ],
+      "ingredientsSummary": "1 份毛刺浆果 + 5 粒冰霜麦粒 → 4,000 kcal",
+      "rawMeatKgPer1000Kcal": 0.25,
+      "plantSupplementNote": "火箭远征与中后期神粮（永不腐败、+3 士气）：每 4 人（4,000 kcal/周期）需 6 株培育毛刺花 + 5 株培育冰霜小麦；8 人即 12 株毛刺花 + 10 株冰霜小麦。",
+      "cookedIn": "食物压制器",
+      "buildingId": "microbe_musher_berry_sludge"
+    },
+    {
+      "id": "pepper_bread",
+      "name": "火椒面包 (+5 素食)",
+      "enName": "Pepper Bread",
+      "dlc": "base",
+      "kcalPerUnit": 4000,
+      "quality": 5,
+      "recommendedPlantId": "plant_sleet_wheat",
+      "primaryMaterialId": "sleet_wheat_grain",
+      "primaryAmountPerUnit": 10,
+      "primaryUnitLabel": "粒",
+      "otherIngredients": [
+        {
+          "materialId": "pincha_peppernut",
+          "amountPerUnit": 1,
+          "unitLabel": "份",
+          "role": "secondary",
+          "suggestedPlantId": "plant_pincha_pepper"
+        },
+        {
+          "materialId": "natural_gas",
+          "amountPerUnit": 0.6,
+          "unitLabel": "kg",
+          "role": "fuel",
+          "note": "燃气灶燃料"
+        }
+      ],
+      "ingredientsSummary": "10 粒冰霜麦粒 + 1 份火椒粒 + 天然气",
+      "rawMeatKgPer1000Kcal": 2.5,
+      "plantSupplementNote": "纯植物 +5 高士气主食：冰霜小麦与火椒藤即可自给，适合不依赖畜牧的基地。",
+      "cookedIn": "燃气灶",
+      "buildingId": "gas_range_pepper_bread"
+    },
+    {
+      "id": "mushroom_wrap",
+      "name": "蘑菇卷 (+4 素食)",
+      "enName": "Mushroom Wrap",
+      "dlc": "base",
+      "kcalPerUnit": 4800,
+      "quality": 4,
+      "recommendedPlantId": "plant_dusk_cap",
+      "primaryMaterialId": "mushroom",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [
+        {
+          "materialId": "lettuce",
+          "amountPerUnit": 4,
+          "unitLabel": "份",
+          "role": "secondary",
+          "suggestedPlantId": "plant_waterweed",
+          "note": "4 份海生菜（1 株培育水草产 1 份/周期）"
+        },
+        {
+          "materialId": "natural_gas",
+          "amountPerUnit": 12,
+          "unitLabel": "kg",
+          "role": "fuel",
+          "note": "燃气灶燃料"
+        }
+      ],
+      "ingredientsSummary": "1 份蘑菇（烤蘑菇）+ 4 份海生菜 → 4,800 kcal",
+      "rawMeatKgPer1000Kcal": 0.2083,
+      "plantSupplementNote": "官方 Wiki 精准配比：1 份烤蘑菇 (2,800 kcal) + 4 份海生菜 (1,600 kcal) → 4,800 kcal (+4)；每 8 人需 13 株夜幕菇 + 7 株水草。",
+      "cookedIn": "燃气灶",
+      "buildingId": "gas_range_mushroom_wrap"
+    },
+    {
+      "id": "curried_beans",
+      "name": "咖喱豆 (+4 抗寒)",
+      "enName": "Curried Beans",
+      "dlc": "base",
+      "kcalPerUnit": 5000,
+      "quality": 4,
+      "recommendedPlantId": "plant_nosh_sprout",
+      "primaryMaterialId": "nosh_bean",
+      "primaryAmountPerUnit": 4,
+      "primaryUnitLabel": "粒",
+      "otherIngredients": [
+        {
+          "materialId": "tonic_root",
+          "amountPerUnit": 4,
+          "unitLabel": "份",
+          "role": "secondary",
+          "suggestedCritterId": "delecta_vole",
+          "note": "4 份美味根果（修剪珍馐田鼠产出 1.5 份/只/周期）"
+        },
+        {
+          "materialId": "natural_gas",
+          "amountPerUnit": 12,
+          "unitLabel": "kg",
+          "role": "fuel",
+          "note": "燃气灶燃料"
+        }
+      ],
+      "ingredientsSummary": "4 粒小吃豆 + 4 份美味根果 → 5,000 kcal",
+      "rawMeatKgPer1000Kcal": 0.8,
+      "plantSupplementNote": "官方 Wiki 配比：4 粒小吃豆 + 4 份美味根果（珍馐田鼠修剪）→ 5,000 kcal (+4)，附带 +3 力量/+3 运动炽热增益。",
+      "cookedIn": "燃气灶",
+      "buildingId": "gas_range_curried_beans"
+    },
+    {
+      "id": "spicy_tofu",
+      "name": "五香豆腐 (+5 素食)",
+      "enName": "Spicy Tofu",
+      "dlc": "base",
+      "kcalPerUnit": 4000,
+      "quality": 5,
+      "recommendedPlantId": "plant_nosh_sprout",
+      "primaryMaterialId": "nosh_bean",
+      "primaryAmountPerUnit": 6,
+      "primaryUnitLabel": "粒",
+      "otherIngredients": [
+        {
+          "materialId": "water",
+          "amountPerUnit": 50,
+          "unitLabel": "kg",
+          "role": "secondary",
+          "intermediateLabel": "先由食物压制器制为 1 份豆腐"
+        },
+        {
+          "materialId": "pincha_peppernut",
+          "amountPerUnit": 1,
+          "unitLabel": "份",
+          "role": "secondary",
+          "suggestedPlantId": "plant_pincha_pepper"
+        },
+        {
+          "materialId": "natural_gas",
+          "amountPerUnit": 0.6,
+          "unitLabel": "kg",
+          "role": "fuel",
+          "note": "燃气灶燃料"
+        }
+      ],
+      "ingredientsSummary": "1 份豆腐 (6 粒小吃豆 + 50 kg 水) + 1 份火椒粒 + 天然气",
+      "rawMeatKgPer1000Kcal": 1.5,
+      "plantSupplementNote": "纯素食 +5 顶级士气料理，适合乙醇富余的乔木林基地。",
+      "cookedIn": "燃气灶",
+      "buildingId": "gas_range_spicy_tofu"
+    },
+    {
+      "id": "tofu",
+      "name": "豆腐",
+      "enName": "Tofu",
+      "dlc": "base",
+      "kcalPerUnit": 3600,
+      "quality": 2,
+      "recommendedPlantId": "plant_nosh_sprout",
+      "primaryMaterialId": "nosh_bean",
+      "primaryAmountPerUnit": 6,
+      "primaryUnitLabel": "粒",
+      "otherIngredients": [
+        {
+          "materialId": "water",
+          "amountPerUnit": 50,
+          "unitLabel": "kg",
+          "role": "secondary"
+        }
+      ],
+      "ingredientsSummary": "6 粒小吃豆 + 50 kg 水",
+      "rawMeatKgPer1000Kcal": 1.667,
+      "plantSupplementNote": "五香豆腐的前置半成品，也可直接食用 (+2 士气)。",
+      "cookedIn": "食物压制器",
+      "buildingId": "microbe_musher_tofu"
+    },
+    {
+      "id": "fried_mushroom",
+      "name": "烤蘑菇",
+      "enName": "Fried Mushroom",
+      "dlc": "base",
+      "kcalPerUnit": 2800,
+      "quality": 1,
+      "recommendedPlantId": "plant_dusk_cap",
+      "primaryMaterialId": "mushroom",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [],
+      "ingredientsSummary": "1 份蘑菇",
+      "rawMeatKgPer1000Kcal": 0.357,
+      "plantSupplementNote": "前期高性价比主粮：仅需 CO2 + 菌泥种夜幕菇即可稳定产粮。",
+      "cookedIn": "电动烤炉",
+      "buildingId": "electric_grill_fried_mushroom"
+    },
+    {
+      "id": "gristle_berry",
+      "name": "炙烤刺果",
+      "enName": "Gristle Berry",
+      "dlc": "base",
+      "kcalPerUnit": 2000,
+      "quality": 1,
+      "recommendedPlantId": "plant_bristle_blossom",
+      "primaryMaterialId": "bristle_berry",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [],
+      "ingredientsSummary": "1 份毛刺浆果",
+      "rawMeatKgPer1000Kcal": 0.5,
+      "plantSupplementNote": "毛刺花基础烤制料理（1,600 → 2,000 kcal），后期可无缝升级浆果糕或混合浆果派。",
+      "cookedIn": "电动烤炉",
+      "buildingId": "electric_grill_gristle_berry"
+    },
+    {
+      "id": "frost_bun",
+      "name": "霜面包",
+      "enName": "Frost Bun",
+      "dlc": "base",
+      "kcalPerUnit": 1200,
+      "quality": 2,
+      "recommendedPlantId": "plant_sleet_wheat",
+      "primaryMaterialId": "sleet_wheat_grain",
+      "primaryAmountPerUnit": 3,
+      "primaryUnitLabel": "粒",
+      "otherIngredients": [],
+      "ingredientsSummary": "3 粒冰霜麦粒",
+      "rawMeatKgPer1000Kcal": 2.5,
+      "plantSupplementNote": "冰霜汉堡的前置面包坯，也可单吃 (+2 士气)。",
+      "cookedIn": "电动烤炉",
+      "buildingId": "electric_grill_frost_bun"
+    },
+    {
+      "id": "pickled_meal",
+      "name": "腌制米虱 (耐储存)",
+      "enName": "Pickled Meal",
+      "dlc": "base",
+      "kcalPerUnit": 1800,
+      "quality": -1,
+      "recommendedPlantId": "plant_mealwood",
+      "primaryMaterialId": "meal_lice",
+      "primaryAmountPerUnit": 3,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [],
+      "ingredientsSummary": "3 份米虱",
+      "rawMeatKgPer1000Kcal": 1.667,
+      "plantSupplementNote": "热量与 3 份生米虱一致，但保质期从 4 周期大幅延长至 16 周期，适合前期过渡或早期火箭。",
+      "cookedIn": "电动烤炉",
+      "buildingId": "electric_grill_pickled_meal"
+    },
+    {
+      "id": "mixed_berry_pie",
+      "name": "混合浆果派 (+5 眼冒金星)",
+      "enName": "Mixed Berry Pie",
+      "dlc": "spaced_out",
+      "kcalPerUnit": 4200,
+      "quality": 5,
+      "recommendedPlantId": "plant_bristle_blossom",
+      "primaryMaterialId": "bristle_berry",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [
+        {
+          "materialId": "grubfruit",
+          "amountPerUnit": 4,
+          "unitLabel": "份",
+          "role": "secondary",
+          "suggestedPlantId": "plant_grubfruit",
+          "note": "4 份虫果 (1,000 kcal；1 株培育虫果树产 1 份/周期)"
+        },
+        {
+          "materialId": "sleet_wheat_grain",
+          "amountPerUnit": 3,
+          "unitLabel": "粒",
+          "role": "secondary",
+          "suggestedPlantId": "plant_sleet_wheat",
+          "note": "3 粒冰霜麦粒（1 株培育冰霜小麦产 1 粒/周期）"
+        },
+        {
+          "materialId": "natural_gas",
+          "amountPerUnit": 12,
+          "unitLabel": "kg",
+          "role": "fuel",
+          "note": "燃气灶燃料"
+        }
+      ],
+      "ingredientsSummary": "1 份炙烤刺果 + 4 份虫果 + 3 粒冰霜麦粒 → 4,200 kcal",
+      "rawMeatKgPer1000Kcal": 0.2381,
+      "plantSupplementNote": "眼冒金星顶级素食 (+5)：需先烤炙烤刺果，再与 4 份虫果和 3 粒麦粒在燃气灶烘烤，8 人需 12 株毛刺花 + 8 株虫果树 + 6 株冰霜小麦。",
+      "cookedIn": "燃气灶",
+      "buildingId": "gas_range_mixed_berry_pie"
+    },
+    {
+      "id": "grubfruit_preserve",
+      "name": "虫果蜜饯 (长保质期)",
+      "enName": "Grubfruit Preserve",
+      "dlc": "spaced_out",
+      "kcalPerUnit": 2400,
+      "quality": 3,
+      "recommendedPlantId": "plant_grubfruit",
+      "primaryMaterialId": "grubfruit",
+      "primaryAmountPerUnit": 8,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [
+        {
+          "materialId": "sucrose",
+          "amountPerUnit": 4,
+          "unitLabel": "kg",
+          "role": "secondary",
+          "suggestedCritterId": "sweetle",
+          "note": "甜素甲虫 / 虫果果虫副产蔗糖"
+        }
+      ],
+      "ingredientsSummary": "8 份虫果 + 4 kg 蔗糖",
+      "rawMeatKgPer1000Kcal": 3.333,
+      "plantSupplementNote": "16 周期超长保质期，搭配甜素甲虫照料虫果树可形成硫→蔗糖+虫果闭环。",
+      "cookedIn": "电动烤炉",
+      "buildingId": "electric_grill_grubfruit_preserve"
+    },
+    {
+      "id": "swampy_delights",
+      "name": "烤沼浆果冻",
+      "enName": "Swampy Delights",
+      "dlc": "spaced_out",
+      "kcalPerUnit": 2240,
+      "quality": 1,
+      "recommendedPlantId": "plant_bog_bucket",
+      "primaryMaterialId": "bog_jelly",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [],
+      "ingredientsSummary": "1 份沼浆果冻",
+      "rawMeatKgPer1000Kcal": 0.446,
+      "plantSupplementNote": "沼泽小行星前期主力作物烤制（1,840 → 2,240 kcal，消除生吃 debuff）。",
+      "cookedIn": "电动烤炉",
+      "buildingId": "electric_grill_swampy_delights"
+    },
+    {
+      "id": "pikeapple_skewer",
+      "name": "烤刺壳果",
+      "enName": "Pikeapple Skewer",
+      "dlc": "frosty",
+      "kcalPerUnit": 1200,
+      "quality": 1,
+      "recommendedPlantId": "plant_pikeapple_bush",
+      "primaryMaterialId": "pikeapple",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "个",
+      "otherIngredients": [],
+      "ingredientsSummary": "1 个刺壳果",
+      "rawMeatKgPer1000Kcal": 0.833,
+      "plantSupplementNote": "寒霜行星开局主粮，磷矿种刺壳果灌木经电动烤炉即可直接提质增热。",
+      "cookedIn": "电动烤炉",
+      "buildingId": "electric_grill_pikeapple_skewer"
+    },
+    {
+      "id": "squash_fries",
+      "name": "炸羽叶薯条 (+3 寒霜)",
+      "enName": "Squash Fries",
+      "dlc": "frosty",
+      "kcalPerUnit": 5400,
+      "quality": 3,
+      "recommendedPlantId": "plant_plume_squash",
+      "primaryMaterialId": "plume_squash_fruit",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "个",
+      "otherIngredients": [
+        {
+          "materialId": "tallow",
+          "amountPerUnit": 1,
+          "unitLabel": "kg",
+          "role": "secondary",
+          "suggestedCritterId": "spigot_seal",
+          "note": "1 kg 动物油脂（栓角海豹产出）"
+        }
+      ],
+      "ingredientsSummary": "1 个羽叶果薯 + 1 kg 动物油脂 → 5,400 kcal (+3)",
+      "rawMeatKgPer1000Kcal": 0.1852,
+      "plantSupplementNote": "寒霜行星包油炸锅招牌主粮：1 株培育羽叶果薯 9 周期产 1 个，折合 600 kcal/株/周期，8 人仅需 14 株羽叶果薯 + 1 只栓角海豹！",
+      "cookedIn": "油炸锅",
+      "buildingId": "deep_fryer_squash_fries"
+    },
+    {
+      "id": "veggie_poppers",
+      "name": "蔬菜爆米花 (+2 史前熏炉)",
+      "enName": "Veggie Poppers",
+      "dlc": "prehistoric",
+      "kcalPerUnit": 11450,
+      "quality": 2,
+      "recommendedPlantId": "plant_sweatcorn",
+      "primaryMaterialId": "sweatcorn",
+      "primaryAmountPerUnit": 7,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [
+        {
+          "materialId": "wood",
+          "amountPerUnit": 100,
+          "unitLabel": "kg",
+          "role": "fuel",
+          "note": "每批 100 kg 木材或泥炭（熏炉 1 周期/批）"
+        }
+      ],
+      "ingredientsSummary": "7 份汗甜玉米 + 100 kg 木材/泥炭 → 11,450 kcal (+2)",
+      "rawMeatKgPer1000Kcal": 0.6114,
+      "plantSupplementNote": "官方 Wiki 精准配比（熏炉制作）：7 份汗甜玉米每批熏出 11,450 kcal（约 1,636 kcal/份），8 人约需 15 株培育汗甜玉米秆。",
+      "cookedIn": "熏炉",
+      "buildingId": "prehistoric_smoker_veggie_poppers"
+    },
+    {
+      "id": "smoked_veggies",
+      "name": "烟熏时蔬 (+3 史前熏炉)",
+      "enName": "Smoked Vegetables",
+      "dlc": "prehistoric",
+      "kcalPerUnit": 10400,
+      "quality": 3,
+      "recommendedPlantId": "plant_ovagro_vine",
+      "primaryMaterialId": "ovagro_fig",
+      "primaryAmountPerUnit": 16,
+      "primaryUnitLabel": "个",
+      "otherIngredients": [
+        {
+          "materialId": "wood",
+          "amountPerUnit": 100,
+          "unitLabel": "kg",
+          "role": "fuel",
+          "note": "每批 100 kg 木材或泥炭（熏炉 1 周期/批）"
+        }
+      ],
+      "ingredientsSummary": "16 个漫花果 + 100 kg 木材/泥炭 → 10,400 kcal (+3)",
+      "rawMeatKgPer1000Kcal": 1.5385,
+      "plantSupplementNote": "漫殖藤产出的漫花果直接入熏炉：满 24 格漫殖藤 1 株即可日产 8 个漫花果（5,200 kcal/株/周期，2 株养 10 人！）。",
+      "cookedIn": "熏炉",
+      "buildingId": "prehistoric_smoker_veggies"
+    },
+    {
+      "id": "stuffed_berry",
+      "name": "酿浆果 (+4 素食)",
+      "enName": "Stuffed Berry",
+      "dlc": "base",
+      "kcalPerUnit": 4400,
+      "quality": 4,
+      "recommendedPlantId": "plant_bristle_blossom",
+      "primaryMaterialId": "bristle_berry",
+      "primaryAmountPerUnit": 2,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [
+        {
+          "materialId": "pincha_peppernut",
+          "amountPerUnit": 2,
+          "unitLabel": "份",
+          "role": "secondary",
+          "suggestedPlantId": "plant_pincha_pepper",
+          "note": "2 份火椒粒（1 株培育火椒藤产 0.5 份/周期）"
+        },
+        {
+          "materialId": "natural_gas",
+          "amountPerUnit": 12,
+          "unitLabel": "kg",
+          "role": "fuel",
+          "note": "燃气灶燃料"
+        }
+      ],
+      "ingredientsSummary": "2 份炙烤刺果 (毛刺浆果) + 2 份火椒粒 → 4,400 kcal",
+      "rawMeatKgPer1000Kcal": 0.4545,
+      "plantSupplementNote": "本体高性价比素食 (+4)：只需水+光种毛刺花与污水+磷矿种火椒藤，无需冰霜小麦冷库即可稳定高士气。",
+      "cookedIn": "燃气灶",
+      "buildingId": "gas_range_stuffed_berry"
+    },
+    {
+      "id": "liceloaf",
+      "name": "米虱面包",
+      "enName": "Liceloaf",
+      "dlc": "base",
+      "kcalPerUnit": 1700,
+      "quality": 0,
+      "recommendedPlantId": "plant_mealwood",
+      "primaryMaterialId": "meal_lice",
+      "primaryAmountPerUnit": 2,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [
+        {
+          "materialId": "water",
+          "amountPerUnit": 50,
+          "unitLabel": "kg",
+          "role": "secondary",
+          "note": "每份消耗 50 kg 清水（缺水前期慎用，建议转腌制米虱或蘑菇）"
+        }
+      ],
+      "ingredientsSummary": "2 份米虱 (1,200 kcal) + 50 kg 水 → 1,700 kcal",
+      "rawMeatKgPer1000Kcal": 1.1765,
+      "plantSupplementNote": "前期增产口粮：将 2 份米虱增产至 1,700 kcal（品质从 -1 升到 0），8 人约需 29 株培育米虱木 + 235 kg/周期清水。",
+      "cookedIn": "食物压制器",
+      "buildingId": "microbe_musher_liceloaf"
+    },
+    {
+      "id": "mush_bar",
+      "name": "软泥棒 (应急)",
+      "enName": "Mush Bar",
+      "dlc": "base",
+      "kcalPerUnit": 800,
+      "quality": -1,
+      "primaryMaterialId": "dirt",
+      "primaryAmountPerUnit": 75,
+      "primaryUnitLabel": "kg",
+      "otherIngredients": [
+        {
+          "materialId": "water",
+          "amountPerUnit": 75,
+          "unitLabel": "kg",
+          "role": "secondary",
+          "note": "每份消耗 75 kg 泥土 + 75 kg 水"
+        }
+      ],
+      "ingredientsSummary": "75 kg 泥土 + 75 kg 水 → 800 kcal (-1)",
+      "rawMeatKgPer1000Kcal": 93.75,
+      "plantSupplementNote": "断粮应急保命粮（极耗水土且带食物中毒菌），建议尽快切换为米虱、蘑菇或烤肉。",
+      "cookedIn": "食物压制器",
+      "buildingId": "microbe_musher_mush_bar"
+    },
+    {
+      "id": "mush_fry",
+      "name": "炸软泥棒",
+      "enName": "Mush Fry",
+      "dlc": "base",
+      "kcalPerUnit": 1050,
+      "quality": 0,
+      "primaryMaterialId": "mush_bar",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [],
+      "ingredientsSummary": "1 份软泥棒 (800 kcal) → 1,050 kcal (杀菌)",
+      "rawMeatKgPer1000Kcal": 0.9524,
+      "plantSupplementNote": "将软泥棒在电动烤炉油煎至 1,050 kcal（品质 0），可彻底杀灭食物中毒菌。",
+      "cookedIn": "电动烤炉",
+      "buildingId": "electric_grill_mush_fry"
+    },
+    {
+      "id": "roast_grubfruit_nut",
+      "name": "烤虫果坚果 (眼冒金星)",
+      "enName": "Roast Grubfruit Nut",
+      "dlc": "spaced_out",
+      "kcalPerUnit": 1200,
+      "quality": 1,
+      "recommendedPlantId": "plant_spindly_grubfruit",
+      "primaryMaterialId": "spindly_grubfruit",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [],
+      "ingredientsSummary": "1 份贫瘠虫果 (800 kcal) → 1,200 kcal (+1)",
+      "rawMeatKgPer1000Kcal": 0.8333,
+      "plantSupplementNote": "眼冒金星未授粉虫果芽的早期烹饪方案：1 株培育芽每 4 周期产 1 份，烤制后 300 kcal/株/周期（8 人约需 27 株）。",
+      "cookedIn": "电动烤炉",
+      "buildingId": "electric_grill_roast_grubfruit"
+    },
+    {
+      "id": "deep_fried_nosh",
+      "name": "油炸豆饼 (+3 寒霜)",
+      "enName": "Nosh Noms",
+      "dlc": "frosty",
+      "kcalPerUnit": 5000,
+      "quality": 3,
+      "recommendedPlantId": "plant_nosh_sprout",
+      "primaryMaterialId": "nosh_bean",
+      "primaryAmountPerUnit": 6,
+      "primaryUnitLabel": "粒",
+      "otherIngredients": [
+        {
+          "materialId": "tallow",
+          "amountPerUnit": 1,
+          "unitLabel": "kg",
+          "role": "secondary",
+          "suggestedCritterId": "spigot_seal",
+          "note": "1 kg 动物油脂（栓角海豹产出）"
+        }
+      ],
+      "ingredientsSummary": "6 粒小吃豆 + 1 kg 动物油脂 → 5,000 kcal (+3)",
+      "rawMeatKgPer1000Kcal": 1.2,
+      "plantSupplementNote": "寒霜行星包油炸锅素食：无需消耗清水与天然气即可将小吃豆炸成 5,000 kcal (+3) 主粮。",
+      "cookedIn": "油炸锅",
+      "buildingId": "deep_fryer_nosh_noms"
+    },
+    {
+      "id": "fish_taco",
+      "name": "鱼肉卷饼 (+4 寒霜)",
+      "enName": "Fish Taco",
+      "dlc": "frosty",
+      "kcalPerUnit": 4200,
+      "quality": 4,
+      "recommendedCritterId": "pacu",
+      "primaryMaterialId": "pacu_fillet",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "kg",
+      "otherIngredients": [
+        {
+          "materialId": "sleet_wheat_grain",
+          "amountPerUnit": 2,
+          "unitLabel": "粒",
+          "role": "secondary",
+          "suggestedPlantId": "plant_sleet_wheat",
+          "note": "2 粒冰霜麦粒"
+        },
+        {
+          "materialId": "tallow",
+          "amountPerUnit": 2.4,
+          "unitLabel": "kg",
+          "role": "secondary",
+          "suggestedCritterId": "spigot_seal",
+          "note": "2.4 kg 动物油脂（栓角海豹产出）"
+        }
+      ],
+      "ingredientsSummary": "1 kg 鱼片 + 2 粒冰霜麦粒 + 2.4 kg 动物油脂 → 4,200 kcal (+4)",
+      "rawMeatKgPer1000Kcal": 0.2381,
+      "plantSupplementNote": "寒霜行星包油炸锅高阶海鲜料理 (+4)：1 kg 鱼片热量从 1,600 kcal 跃升至 4,200 kcal。",
+      "cookedIn": "油炸锅",
+      "buildingId": "deep_fryer_fish_taco"
+    },
+    {
+      "id": "deep_fried_steak",
+      "name": "油炸肉排 (+3 寒霜)",
+      "enName": "Deep Fried Steak",
+      "dlc": "frosty",
+      "kcalPerUnit": 4000,
+      "quality": 3,
+      "recommendedCritterId": "bammoth",
+      "primaryMaterialId": "meat",
+      "primaryAmountPerUnit": 2,
+      "primaryUnitLabel": "kg",
+      "otherIngredients": [
+        {
+          "materialId": "tallow",
+          "amountPerUnit": 1,
+          "unitLabel": "kg",
+          "role": "secondary",
+          "suggestedCritterId": "spigot_seal",
+          "note": "1 kg 动物油脂（栓角海豹产出）"
+        }
+      ],
+      "ingredientsSummary": "2 kg 肉 + 1 kg 动物油脂 → 4,000 kcal (+3)",
+      "rawMeatKgPer1000Kcal": 0.5,
+      "plantSupplementNote": "寒霜行星包油炸锅肉类主粮：配合绒犸兔肉与栓角海豹油脂快速供给。",
+      "cookedIn": "油炸锅",
+      "buildingId": "deep_fryer_steak"
+    },
+    {
+      "id": "sherberry_raw",
+      "name": "雪莓 (直食 · 永不腐败)",
+      "enName": "Sherberry (Raw)",
+      "dlc": "frosty",
+      "kcalPerUnit": 800,
+      "quality": -1,
+      "recommendedPlantId": "plant_sherberry",
+      "primaryMaterialId": "sherberry",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [],
+      "ingredientsSummary": "1 份雪莓 → 800 kcal（无需烹饪、永不腐败）",
+      "rawMeatKgPer1000Kcal": 1.25,
+      "plantSupplementNote": "寒霜永不腐败直食果：1 株培育雪莓 4 周期产 1 份（200 kcal/株/周期），适合无电力/应急冷库囤粮。",
+      "cookedIn": "直食 (免烹饪)"
+    },
+    {
+      "id": "snac_fruit_raw",
+      "name": "菌斑果 (直食 · 永不腐败)",
+      "enName": "Snac Fruit (Raw)",
+      "dlc": "prehistoric",
+      "kcalPerUnit": 800,
+      "quality": -1,
+      "recommendedPlantId": "plant_snactus",
+      "primaryMaterialId": "snac_fruit",
+      "primaryAmountPerUnit": 1,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [],
+      "ingredientsSummary": "1 份菌斑果 → 800 kcal（无需烹饪、永不腐败）",
+      "rawMeatKgPer1000Kcal": 1.25,
+      "plantSupplementNote": "史前永不腐败直食果：无需冷库和烹饪设备，4 周期/份（200 kcal/株/周期）。",
+      "cookedIn": "直食 (免烹饪)"
     }
   ],
   "colonyPresets": [
@@ -14559,7 +16804,7 @@
       "outputs": [
         {
           "materialId": "meal_lice",
-          "amountPerCycle": 0.333
+          "amountPerCycle": 0.3333
         },
         {
           "materialId": "plant_husk",
@@ -14588,7 +16833,7 @@
       "outputs": [
         {
           "materialId": "bristle_berry",
-          "amountPerCycle": 0.167
+          "amountPerCycle": 0.1667
         },
         {
           "materialId": "plant_husk",
@@ -14617,7 +16862,7 @@
       "outputs": [
         {
           "materialId": "mushroom",
-          "amountPerCycle": 0.133
+          "amountPerCycle": 0.1333
         }
       ],
       "note": "需 CO2 气体环境 + 4 kg/周期 菌泥，7.5 周期收获蘑菇 (2,400 kcal)，煎蘑菇 2,800 kcal。",
@@ -14708,7 +16953,7 @@
       "outputs": [
         {
           "materialId": "nosh_bean",
-          "amountPerCycle": 0.571
+          "amountPerCycle": 0.5714
         }
       ],
       "note": "0°C~30°C，20 kg 乙醇 + 5 kg 泥土/周期，21 周期产 12 粒小吃豆；植物粉碎机可压榨咸乳。",
@@ -14952,7 +17197,7 @@
       "outputs": [
         {
           "materialId": "bog_jelly",
-          "amountPerCycle": 0.15
+          "amountPerCycle": 0.1515
         }
       ],
       "note": "10°C~30°C，40 kg/周期 污染水，6.6 周期收获沼浆果冻 (1,840 kcal)，沼泽欢愉 2,240 kcal。",
@@ -15030,11 +17275,11 @@
       ],
       "outputs": [
         {
-          "materialId": "grubfruit",
+          "materialId": "spindly_grubfruit",
           "amountPerCycle": 0.25
         }
       ],
-      "note": "未受甜素甲虫/虫果果虫照料的虫果树形态：4 周期成熟结 1 份贫瘠虫果（800 kcal），经小动物照料后转为高产虫果树。",
+      "note": "未授粉虫果芽（4 周期产 1 份贫瘠虫果 = 800 kcal，0.25 份/周期 = 200 kcal/周期），可在电动烤炉烤成烤虫果坚果（1,200 kcal）。",
       "wildOnly": false,
       "iconKey": "plants/plant_spindly_grubfruit",
       "gamePrefabId": "SpindlyGrubfruitPlant"
@@ -15114,7 +17359,7 @@
       "outputs": [
         {
           "materialId": "plume_squash_fruit",
-          "amountPerCycle": 0.111
+          "amountPerCycle": 0.1111
         },
         {
           "materialId": "plant_husk",
@@ -15143,7 +17388,7 @@
       "outputs": [
         {
           "materialId": "pikeapple",
-          "amountPerCycle": 0.333
+          "amountPerCycle": 0.3333
         }
       ],
       "note": "寒霜开局作物：5 kg/周期 磷矿，3 周期结 1 个刺壳果 (800 kcal)，狐鹿主食。",
@@ -15316,7 +17561,7 @@
       "outputs": [
         {
           "materialId": "sweatcorn",
-          "amountPerCycle": 0.333
+          "amountPerCycle": 0.3333
         },
         {
           "materialId": "plant_husk",

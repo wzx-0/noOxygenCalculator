@@ -290,14 +290,22 @@ namespace OniModulePlannerMod.UI
             }
 
             // Right KPI Hero Row + Details Card
+            string scaleHeroVal = plan.IsPlantPrimary
+                ? $"{PlannerUiKit.CleanCnName(plan.CritterName, 10)} ×{plan.CritterCount} 株"
+                : $"{PlannerUiKit.CleanCnName(plan.CritterName, 10)} ×{plan.CritterCount} 只";
+            string scaleHeroSub = plan.IsPlantPrimary
+                ? $"共 {plan.RequiredPlants.Count} 种作物 · {plan.CookedIn}"
+                : $"{plan.StablesCount96Tile} 间 96 格畜舍 · 共 {plan.TotalTilesNeeded:0} 格";
+            string primUnit = string.IsNullOrEmpty(plan.PrimaryUnitLabel) ? "kg" : plan.PrimaryUnitLabel;
+
             PlannerUiKit.AddKpiRow(_rightContainer, "RevKpi", new[]
             {
                 new KpiTileData
                 {
                     Label = $"养活 {plan.TargetDupes} 人所需规模",
-                    Value = $"{PlannerUiKit.CleanCnName(plan.CritterName, 10)} ×{plan.CritterCount} 只",
+                    Value = scaleHeroVal,
                     ValueColor = "#FACC15",
-                    Subtext = $"{plan.StablesCount96Tile} 间 96 格畜舍 · 共 {plan.TotalTilesNeeded:0} 格",
+                    Subtext = scaleHeroSub,
                     BgOverride = PlannerUiKit.BgSuccessCard
                 },
                 new KpiTileData
@@ -305,37 +313,76 @@ namespace OniModulePlannerMod.UI
                     Label = "每日热值与主料",
                     Value = $"{plan.TotalKcalPerCycle:N0} kcal/c",
                     ValueColor = "#4ADE80",
-                    Subtext = $"成品 {plan.PortionsPerCycle:0.##} 份 · {catalog.GetMaterialName(plan.PrimaryMaterialId)} {plan.RawMeatKgPerCycle:0.##} kg"
+                    Subtext = $"成品 {plan.PortionsPerCycle:0.##} 份 · {catalog.GetMaterialName(plan.PrimaryMaterialId)} {plan.RawMeatKgPerCycle:0.##} {primUnit}"
                 }
             });
 
             var kpiCard = CreateCard("RevRanchResult");
-            kpiCard.AddChild(PlannerUiKit.MakeLeftLabel("T", $"<b><color=#4ADE80>{plan.RecipeName} 养殖方案详情</color></b>"));
-            kpiCard.AddChild(PlannerUiKit.MakeLeftLabel("L4", $"产蛋速率：<b>{plan.TotalEggsPerCycle:0.##} 枚/周期</b> · 推荐处理：{EggModeLabel(plan.EggMode)}"));
-            kpiCard.AddChild(PlannerUiKit.MakeLeftLabel("L5", $"饲料消耗：{plan.FeedSummary}"));
+            kpiCard.AddChild(PlannerUiKit.MakeLeftLabel("T", $"<b><color=#4ADE80>{plan.RecipeName} 完整种养方案详情</color></b>"));
+            foreach (var cNeed in plan.RequiredCritters)
+                kpiCard.AddChild(PlannerUiKit.MakeLeftLabel($"RC_{cNeed.CritterId}", $"• [动物] <b>{cNeed.CritterName} ×{cNeed.Count} 只</b>（{cNeed.StablesCount96Tile} 间96格畜舍 · 供 {catalog.GetMaterialName(cNeed.MaterialId)} {cNeed.RequiredPerCycle:0.##} kg）"));
+            foreach (var pNeed in plan.RequiredPlants)
+                kpiCard.AddChild(PlannerUiKit.MakeLeftLabel($"RP_{pNeed.PlantId}", $"• [作物] <b>{pNeed.PlantName}</b>：培育 <b>{pNeed.DomesticCount} 株</b> / 野生 <b>{pNeed.WildCount} 株</b>（供 {catalog.GetMaterialName(pNeed.MaterialId)} {pNeed.RequiredPerCycle:0.##} {pNeed.UnitLabel}）"));
+            if (!plan.IsPlantPrimary)
+                kpiCard.AddChild(PlannerUiKit.MakeLeftLabel("L4", $"产蛋速率：<b>{plan.TotalEggsPerCycle:0.##} 枚/周期</b> · 推荐处理：{EggModeLabel(plan.EggMode)}"));
+            kpiCard.AddChild(PlannerUiKit.MakeLeftLabel("L5", $"{(plan.IsPlantPrimary ? "主作物肥水" : "饲料消耗")}：{plan.FeedSummary}"));
             if (!string.IsNullOrEmpty(plan.LivePlantName))
                 kpiCard.AddChild(PlannerUiKit.MakeLeftLabel("L6", $"活体啃食植物：需培育 <b>{plan.LivePlantDomestic} 株</b> 或野生 <b>{plan.LivePlantWild} 株</b>「{plan.LivePlantName}」"));
             if (!string.IsNullOrEmpty(plan.Note))
                 kpiCard.AddChild(PlannerUiKit.MakeLeftLabel("L7", $"<color=#94A3B8>提示：{plan.Note}</color>"));
 
             var actRow = CreateHRow("RevAct");
-            actRow.AddChild(MakeSmallBtn("ApplyRevRanch", "+ 一键加入牧场设计区", () =>
+            actRow.AddChild(MakeSmallBtn("ApplyRevRanch", "+ 一键加入全部动植物到种养区", () =>
             {
-                catalog.Critters.TryGetValue(plan.CritterId, out var cSpec);
-                doc.PlannerRanches.Insert(0, new RanchEntry
+                long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                int idx = 0;
+                foreach (var cNeed in plan.RequiredCritters)
                 {
-                    InstanceId = $"rn-rev-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
-                    CritterId = plan.CritterId,
-                    DietId = plan.DietId,
-                    Count = plan.CritterCount,
-                    TameHappy = true,
-                    AquaticGroomed = cSpec != null && cSpec.IsAquatic && _revAquaticGroomed,
-                    PlantMode = "domestic",
-                    EggMode = plan.EggMode
-                });
+                    catalog.Critters.TryGetValue(cNeed.CritterId, out var cSpec);
+                    var exist = doc.PlannerRanches.FirstOrDefault(r => r.CritterId == cNeed.CritterId && r.DietId == cNeed.DietId);
+                    if (exist != null)
+                    {
+                        exist.Count = Math.Max(exist.Count, cNeed.Count);
+                        exist.EggMode = cNeed.EggMode;
+                    }
+                    else
+                    {
+                        doc.PlannerRanches.Insert(0, new RanchEntry
+                        {
+                            InstanceId = $"rn-rev-{ts}-{idx++}",
+                            CritterId = cNeed.CritterId,
+                            DietId = cNeed.DietId,
+                            Count = cNeed.Count,
+                            TameHappy = true,
+                            AquaticGroomed = cSpec != null && cSpec.IsAquatic && _revAquaticGroomed,
+                            PlantMode = "domestic",
+                            EggMode = cNeed.EggMode
+                        });
+                    }
+                }
+                foreach (var pNeed in plan.RequiredPlants)
+                {
+                    bool wild = pNeed.IsWildOnly;
+                    int cnt = wild ? pNeed.WildCount : pNeed.DomesticCount;
+                    var existP = doc.PlannerPlants.FirstOrDefault(p => p.PlantId == pNeed.PlantId && p.Wild == wild);
+                    if (existP != null)
+                    {
+                        existP.Count = Math.Max(existP.Count, cnt);
+                    }
+                    else
+                    {
+                        doc.PlannerPlants.Insert(0, new PlantEntry
+                        {
+                            InstanceId = $"pl-rev-{ts}-{idx++}",
+                            PlantId = pNeed.PlantId,
+                            Count = cnt,
+                            Wild = wild
+                        });
+                    }
+                }
                 store.Save();
                 _ranchMode = "forward";
-                SetStatus($"已将反推方案「{plan.CritterName} ×{plan.CritterCount} 只」加入种养设计区。");
+                SetStatus($"已按「{plan.RecipeName}」一键配齐 {plan.RequiredCritters.Count} 种动物 + {plan.RequiredPlants.Count} 种植物到种养设计区。");
                 RefreshAll(resetScroll: true);
             }));
             kpiCard.AddChild(actRow);

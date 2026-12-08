@@ -2142,13 +2142,14 @@ namespace OniModulePlannerMod.UI
             string selectedRecipeId,
             Action<string, int, bool> onQuickAddPlant)
         {
-            double rawTotal = 0;
-            foreach (var k in new[] { "meat", "pacu_fillet", "tough_meat", "raw_egg" })
-                if (availableMaterials.TryGetValue(k, out var v)) rawTotal += v;
-            if (rawTotal <= 0.001) return;
-
             var recipes = catalog.GetActiveFoodRecipes(dlcs);
             if (recipes.Count == 0) return;
+
+            bool hasAnyFoodMaterial = recipes.Any(r =>
+                !string.IsNullOrEmpty(r.PrimaryMaterialId) &&
+                availableMaterials.TryGetValue(r.PrimaryMaterialId, out var v) &&
+                v > 0.0001);
+            if (!hasAnyFoodMaterial) return;
 
             string curId = !string.IsNullOrEmpty(selectedRecipeId) && recipes.Any(r => r.Id == selectedRecipeId)
                 ? selectedRecipeId
@@ -2162,14 +2163,16 @@ namespace OniModulePlannerMod.UI
             var card = PlannerUiKit.CreateCard("FoodProcCard", !chain.AllSupplied && chain.PotentialPortionsPerCycle > 0.001 ? PlannerUiKit.BgWarnCard : PlannerUiKit.BgCard);
             var hdr = CreateHRow("FoodHdr");
             hdr.AddChild(PlannerUiKit.MakeLeftLabel("T", "<b><color=#FACC15>食物后续配方加工与配料缺口</color></b>"));
-            string recBtnLbl = recipe.Name.Contains("(+") ? $"{ShortLabel(recipe.Name, 16)} ▼" : $"{recipe.Name}(+{recipe.Quality}) ▼";
+            string qLbl = recipe.Quality >= 0 ? $"+{recipe.Quality}" : recipe.Quality.ToString();
+            string recBtnLbl = recipe.Name.Contains("(+") ? $"{ShortLabel(recipe.Name, 16)} ▼" : $"{recipe.Name}({qLbl}) ▼";
             hdr.AddChild(MakeTinyBtn("PickFoodRec", recBtnLbl, () =>
             {
                 var choices = recipes.Select(r =>
                 {
                     double avail = availableMaterials.TryGetValue(r.PrimaryMaterialId ?? "", out var av) ? av : 0;
-                    string mark = avail > 0.001 ? "[有主料] " : "";
-                    string rTitle = r.Name.Contains("(+") ? r.Name : $"{r.Name} (+{r.Quality})";
+                    string mark = avail > 0.0001 ? "[有主料] " : "";
+                    string rq = r.Quality >= 0 ? $"+{r.Quality}" : r.Quality.ToString();
+                    string rTitle = r.Name.Contains("(+") ? r.Name : $"{r.Name} ({rq})";
                     return new SelectChoice
                     {
                         Value = r.Id,
@@ -2187,8 +2190,9 @@ namespace OniModulePlannerMod.UI
             card.AddChild(hdr);
 
             string primName = catalog.GetMaterialName(recipe.PrimaryMaterialId);
+            string primUnit = string.IsNullOrEmpty(recipe.PrimaryUnitLabel) ? "kg" : recipe.PrimaryUnitLabel;
             card.AddChild(PlannerUiKit.MakeLeftLabel("F1",
-                $"成品 ({recipe.CookedIn})：<b>{chain.PotentialPortionsPerCycle:0.##} 份/周期</b> · 主料 {primName} {chain.PrimaryAvailable:0.##} kg"));
+                $"成品 ({recipe.CookedIn})：<b>{chain.PotentialPortionsPerCycle:0.##} 份/周期</b> · 主料 {primName} {chain.PrimaryAvailable:0.##} {primUnit}"));
             card.AddChild(PlannerUiKit.MakeLeftLabel("F2",
                 $"满额热量：<b><color=#4ADE80>{Math.Round(chain.PotentialKcalPerCycle):N0} kcal/周期</color></b>（养 <b><color=#FACC15>{chain.PotentialDupesFed:0.0} 人</color></b>）" +
                 (!chain.AllSupplied && chain.PotentialPortionsPerCycle > 0.001

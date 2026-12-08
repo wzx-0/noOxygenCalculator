@@ -35,6 +35,7 @@ namespace OniModulePlannerMod.Engine
         public ProducerCandidate SelectedProducer { get; set; }
         public double ExactUnits { get; set; }
         public double AppliedUnits { get; set; }
+        public double? SuggestedUptimePercent { get; set; }
         public double ActualOutputPerCycle { get; set; }
         public string StoppedReason { get; set; } // external | max_depth | cycle_guard | no_producer
     }
@@ -43,6 +44,7 @@ namespace OniModulePlannerMod.Engine
     {
         public string Label { get; set; }
         public string MaterialId { get; set; }
+        public string DishId { get; set; }
         public double AmountPerCycle { get; set; }
         public string DlcRequired { get; set; }
     }
@@ -52,6 +54,7 @@ namespace OniModulePlannerMod.Engine
         public ProducerCandidate Candidate { get; set; }
         public double ExactUnits { get; set; }
         public double AppliedUnits { get; set; }
+        public double? SuggestedUptimePercent { get; set; }
     }
 
     public class ReverseBalanceResult
@@ -69,8 +72,47 @@ namespace OniModulePlannerMod.Engine
         public double TotalCritterTiles { get; set; }
     }
 
+    public class FoodEnergySpec
+    {
+        public double KcalPerUnit { get; set; }
+        public string UnitLabel { get; set; }
+        public bool IsCookedEnergy { get; set; }
+        public string BasisLabel { get; set; }
+    }
+
     public static class ReverseBalancer
     {
+        private static readonly Dictionary<string, FoodEnergySpec> FoodEnergyByMaterial = new Dictionary<string, FoodEnergySpec>
+        {
+            { "food_kcal", new FoodEnergySpec { KcalPerUnit = 1, UnitLabel = "kcal", IsCookedEnergy = true, BasisLabel = "成品料理热量" } },
+            { "meat", new FoodEnergySpec { KcalPerUnit = 1600, UnitLabel = "kg", BasisLabel = "生肉 1,600 kcal/kg" } },
+            { "pacu_fillet", new FoodEnergySpec { KcalPerUnit = 1000, UnitLabel = "kg", BasisLabel = "生鱼片 1,000 kcal/kg" } },
+            { "tough_meat", new FoodEnergySpec { KcalPerUnit = 1600, UnitLabel = "kg", BasisLabel = "硬肉 1,600 kcal/kg" } },
+            { "raw_egg", new FoodEnergySpec { KcalPerUnit = 2800, UnitLabel = "kg", BasisLabel = "生蛋(煎蛋卷等效) 2,800 kcal/kg" } },
+            { "meal_lice", new FoodEnergySpec { KcalPerUnit = 600, UnitLabel = "份", BasisLabel = "米虱 600 kcal/份" } },
+            { "bristle_berry", new FoodEnergySpec { KcalPerUnit = 1600, UnitLabel = "份", BasisLabel = "毛刺浆果 1,600 kcal/份" } },
+            { "mushroom", new FoodEnergySpec { KcalPerUnit = 2400, UnitLabel = "份", BasisLabel = "蘑菇 2,400 kcal/份" } },
+            { "lettuce", new FoodEnergySpec { KcalPerUnit = 400, UnitLabel = "份", BasisLabel = "海生菜 400 kcal/份" } },
+            { "bog_jelly", new FoodEnergySpec { KcalPerUnit = 1840, UnitLabel = "份", BasisLabel = "沼浆果冻 1,840 kcal/份" } },
+            { "grubfruit", new FoodEnergySpec { KcalPerUnit = 250, UnitLabel = "份", BasisLabel = "虫果 250 kcal/份" } },
+            { "spindly_grubfruit", new FoodEnergySpec { KcalPerUnit = 800, UnitLabel = "份", BasisLabel = "贫瘠虫果 800 kcal/份" } },
+            { "pikeapple", new FoodEnergySpec { KcalPerUnit = 800, UnitLabel = "个", BasisLabel = "刺壳果 800 kcal/个" } },
+            { "plume_squash_fruit", new FoodEnergySpec { KcalPerUnit = 4000, UnitLabel = "个", BasisLabel = "羽叶果薯 4,000 kcal/个" } },
+            { "sherberry", new FoodEnergySpec { KcalPerUnit = 800, UnitLabel = "份", BasisLabel = "雪莓 800 kcal/份" } },
+            { "ovagro_fig", new FoodEnergySpec { KcalPerUnit = 325, UnitLabel = "颗", BasisLabel = "漫花果 325 kcal/颗" } },
+            { "sweatcorn", new FoodEnergySpec { KcalPerUnit = 800, UnitLabel = "份", BasisLabel = "汗甜玉米 800 kcal/份" } },
+            { "snac_fruit", new FoodEnergySpec { KcalPerUnit = 800, UnitLabel = "份", BasisLabel = "菌斑果 800 kcal/份" } },
+            { "pretzel_root", new FoodEnergySpec { KcalPerUnit = 600, UnitLabel = "个", BasisLabel = "盐棒 600 kcal/个" } },
+            { "mush_bar", new FoodEnergySpec { KcalPerUnit = 800, UnitLabel = "份", BasisLabel = "软泥棒 800 kcal/份" } },
+            { "tonic_root", new FoodEnergySpec { KcalPerUnit = 1200, UnitLabel = "份", BasisLabel = "美味根果 1,200 kcal/份" } }
+        };
+
+        public static FoodEnergySpec GetFoodEnergySpec(string materialId)
+        {
+            if (string.IsNullOrEmpty(materialId)) return null;
+            return FoodEnergyByMaterial.TryGetValue(materialId, out var spec) ? spec : null;
+        }
+
         private static readonly Dictionary<string, string> PreferredProducerByMaterial = new Dictionary<string, string>
         {
             { "oxygen", "bld:electrolyzer" },
@@ -123,6 +165,25 @@ namespace OniModulePlannerMod.Engine
             { "meat", "crt:stone_hatch:igneous" },
             { "tough_meat", "crt:lumb:ovagro_lumb_base" },
             { "pacu_fillet", "crt:pacu:algae_pacu" },
+            { "food_kcal", "bld:microbe_musher_berry_sludge" },
+            { "bristle_berry", "plt:plant_bristle_blossom" },
+            { "sleet_wheat_grain", "plt:plant_sleet_wheat" },
+            { "mushroom", "plt:plant_dusk_cap" },
+            { "meal_lice", "plt:plant_mealwood" },
+            { "pincha_peppernut", "plt:plant_pincha_pepper" },
+            { "nosh_bean", "plt:plant_nosh_sprout" },
+            { "lettuce", "plt:plant_waterweed" },
+            { "bog_jelly", "plt:plant_bog_bucket" },
+            { "grubfruit", "plt:plant_grubfruit" },
+            { "spindly_grubfruit", "plt:plant_spindly_grubfruit" },
+            { "plume_squash_fruit", "plt:plant_plume_squash" },
+            { "pikeapple", "plt:plant_pikeapple_bush" },
+            { "sweatcorn", "plt:plant_sweatcorn" },
+            { "sherberry", "plt:plant_sherberry" },
+            { "snac_fruit", "plt:plant_snactus" },
+            { "mush_bar", "bld:microbe_musher_mush_bar" },
+            { "tonic_root", "crt:delecta_vole:regolith_delecta" },
+            { "gear_balm", "bld:crafting_table_gear_balm" },
             { "nori", "plt:plant_aquatic_kelp" },
             { "amber", "plt:plant_lura" },
             { "resin", "bld:emulsifier_amber_resin" },
@@ -197,7 +258,7 @@ namespace OniModulePlannerMod.Engine
             "sandstone", "igneous_rock", "granite", "sedimentary_rock", "abyssalite",
             "iron_ore", "copper_ore", "gold_amalgam", "aluminum_ore", "cobalt_ore",
             "wolframite", "uranium_ore", "cinnabar_ore", "nickel_ore", "graphite",
-            "niobium", "regolith", "snow", "ice", "carbon_dioxide", "chlorine",
+            "niobium", "regolith", "snow", "ice", "dirt", "carbon_dioxide", "chlorine",
             "natural_gas", "sulfur"
         };
 
@@ -353,19 +414,12 @@ namespace OniModulePlannerMod.Engine
 
         public static readonly List<ReverseQuickTarget> QuickTargets = new List<ReverseQuickTarget>
         {
-            new ReverseQuickTarget { Label = "氧气 1200kg", MaterialId = "oxygen", AmountPerCycle = 1200 },
-            new ReverseQuickTarget { Label = "精钢 1500kg", MaterialId = "steel", AmountPerCycle = 1500 },
+            new ReverseQuickTarget { Label = "氧气 600kg", MaterialId = "oxygen", AmountPerCycle = 600 },
+            new ReverseQuickTarget { Label = "浆果糕 8000kcal", MaterialId = "food_kcal", DishId = "berry_sludge", AmountPerCycle = 8000 },
+            new ReverseQuickTarget { Label = "钢 1200kg", MaterialId = "steel", AmountPerCycle = 1200 },
             new ReverseQuickTarget { Label = "塑料 300kg", MaterialId = "plastic", AmountPerCycle = 300 },
-            new ReverseQuickTarget { Label = "胶合板 400kg", MaterialId = "plywood", AmountPerCycle = 400 },
-            new ReverseQuickTarget { Label = "陶瓷 1500kg", MaterialId = "ceramic", AmountPerCycle = 1500 },
-            new ReverseQuickTarget { Label = "导热质 1500kg", MaterialId = "thermium", AmountPerCycle = 1500 },
-            new ReverseQuickTarget { Label = "液氧 600kg", MaterialId = "liquid_oxygen", AmountPerCycle = 600 },
-            new ReverseQuickTarget { Label = "鱼子酱 60kg", MaterialId = "caviar", AmountPerCycle = 60, DlcRequired = "aquatic" },
-            new ReverseQuickTarget { Label = "橡胶 300kg", MaterialId = "rubber", AmountPerCycle = 300, DlcRequired = "aquatic" },
-            new ReverseQuickTarget { Label = "人造纤维 12份", MaterialId = "rayon_fiber", AmountPerCycle = 12, DlcRequired = "industrial_rev" },
-            new ReverseQuickTarget { Label = "碳纤维 3000kg", MaterialId = "carbon_fiber", AmountPerCycle = 3000, DlcRequired = "industrial_rev" },
-            new ReverseQuickTarget { Label = "硝酸 720kg", MaterialId = "nitric_acid", AmountPerCycle = 720, DlcRequired = "industrial_rev" },
-            new ReverseQuickTarget { Label = "生物柴油 1020kg", MaterialId = "biodiesel", AmountPerCycle = 1020, DlcRequired = "industrial_rev" }
+            new ReverseQuickTarget { Label = "石油 3000kg", MaterialId = "petroleum", AmountPerCycle = 3000 },
+            new ReverseQuickTarget { Label = "硫酸 1200kg", MaterialId = "sulfuric_acid", AmountPerCycle = 1200, DlcRequired = "industrial_rev" }
         };
 
         public static ReverseBalanceResult Solve(
@@ -511,7 +565,13 @@ namespace OniModulePlannerMod.Engine
                 double exact = needed / chosen.OutputPerUnitPerCycle;
                 double applied = roundUp ? Math.Ceiling(exact - 1e-6) : Math.Round(exact, 2);
                 if (applied < 1 && roundUp) applied = 1;
-                double actualOut = applied * chosen.OutputPerUnitPerCycle;
+                // Buildings can run at partial uptime (e.g. 1 Microbe Musher at 20% uptime for 8 dupes Berry Sludge);
+                // propagate exactUnits downstream so rounding up a machine never inflates upstream crops/inputs!
+                double downstreamScale = chosen.Kind == "building" ? exact : applied;
+                double actualOut = downstreamScale * chosen.OutputPerUnitPerCycle;
+                double? suggestedUptime = chosen.Kind == "building" && applied > 0
+                    ? (double?)Math.Min(100.0, Math.Max(1.0, Math.Round((exact / applied) * 100.0, 1)))
+                    : null;
 
                 result.Steps.Add(new ReverseChainStep
                 {
@@ -523,6 +583,7 @@ namespace OniModulePlannerMod.Engine
                     SelectedProducer = chosen,
                     ExactUnits = exact,
                     AppliedUnits = applied,
+                    SuggestedUptimePercent = suggestedUptime,
                     ActualOutputPerCycle = actualOut
                 });
 
@@ -536,9 +597,10 @@ namespace OniModulePlannerMod.Engine
 
                 var nextAncestors = new HashSet<string>(ancestors) { matId };
                 int internalPicked = 0;
+                bool isDishRootStep = depth == 0 && matId == "food_kcal" && chosen.Kind == "building";
                 foreach (var inp in chosen.InputsPerUnit)
                 {
-                    double childNeed = inp.AmountPerCycle * applied;
+                    double childNeed = inp.AmountPerCycle * downstreamScale;
                     bool forceExt = false;
                     if (isPrimaryOnly)
                     {
@@ -553,6 +615,11 @@ namespace OniModulePlannerMod.Engine
                             && childCands.Count > 0;
                         if (hasChildInternal)
                         {
+                            forceExt = false;
+                        }
+                        else if (isDishRootStep && canAutoExpand)
+                        {
+                            internalPicked++;
                             forceExt = false;
                         }
                         else if (internalPicked == 0 && canAutoExpand)
@@ -576,14 +643,17 @@ namespace OniModulePlannerMod.Engine
             {
                 if (roundUp)
                     u.AppliedUnits = Math.Max(1, Math.Ceiling(u.ExactUnits - 1e-6));
-                result.NetPowerW -= u.Candidate.PowerW * u.AppliedUnits; // PowerW > 0 is consumption, < 0 is generation
-                result.NetHeatKdtu += u.Candidate.HeatKdtu * u.AppliedUnits;
+                double effectiveScale = u.Candidate.Kind == "building" ? u.ExactUnits : u.AppliedUnits;
+                if (u.Candidate.Kind == "building" && u.AppliedUnits > 0)
+                    u.SuggestedUptimePercent = Math.Min(100.0, Math.Max(1.0, Math.Round((u.ExactUnits / u.AppliedUnits) * 100.0, 1)));
+                result.NetPowerW -= u.Candidate.PowerW * effectiveScale; // PowerW > 0 is consumption, < 0 is generation
+                result.NetHeatKdtu += u.Candidate.HeatKdtu * effectiveScale;
                 if (u.Candidate.Kind == "critter")
                     result.TotalCritterTiles += u.Candidate.TilesPerCritter * Math.Ceiling(u.AppliedUnits);
                 foreach (var o in u.Candidate.OutputsPerUnit)
-                    AddMap(totalProduced, o.MaterialId, o.AmountPerCycle * u.AppliedUnits);
+                    AddMap(totalProduced, o.MaterialId, o.AmountPerCycle * effectiveScale);
                 foreach (var inp in u.Candidate.InputsPerUnit)
-                    AddMap(totalConsumed, inp.MaterialId, inp.AmountPerCycle * u.AppliedUnits);
+                    AddMap(totalConsumed, inp.MaterialId, inp.AmountPerCycle * effectiveScale);
             }
 
             var allMats = new HashSet<string>(totalProduced.Keys);
@@ -632,6 +702,10 @@ namespace OniModulePlannerMod.Engine
 
                 if (c.Kind == "building")
                 {
+                    bldMap.TryGetValue(c.EntityId, out var spec);
+                    double uptimePct = unit.SuggestedUptimePercent.HasValue
+                        ? Math.Min(100.0, Math.Max(1.0, Math.Round(unit.SuggestedUptimePercent.Value, 1)))
+                        : (spec != null ? Math.Round(spec.DefaultUptime * 100) : 100);
                     var existing = mod.Buildings.FirstOrDefault(b => b.BuildingId == c.EntityId);
                     if (existing != null)
                     {
@@ -639,13 +713,12 @@ namespace OniModulePlannerMod.Engine
                     }
                     else
                     {
-                        bldMap.TryGetValue(c.EntityId, out var spec);
                         mod.Buildings.Add(new BuildingEntry
                         {
                             InstanceId = $"ub-{ts}-{addedCount}-{c.EntityId}",
                             BuildingId = c.EntityId,
                             Count = cnt,
-                            UptimePercent = spec != null ? Math.Round(spec.DefaultUptime * 100) : 100,
+                            UptimePercent = uptimePct,
                             SupportEnabled = false,
                             SupportStacks = 1
                         });

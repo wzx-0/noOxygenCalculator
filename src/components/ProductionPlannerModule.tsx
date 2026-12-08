@@ -3264,40 +3264,42 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               )}
 
               {/* PRIORITY 2 (Optional / Collapsible): Critter Summary & Food Processing */}
-              {analysis.critterSummary.totalCritters > 0 && (
+              {(analysis.critterSummary.totalCritters > 0 || activeModule.plants.length > 0) && (
                 <div className="space-y-3">
-                  <div className="rounded-md border border-oni-border bg-oni-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2">
-                      <Bug className="w-4 h-4 text-oni-bio shrink-0" />
-                      <span className="font-semibold text-oni-text-strong">模块养殖空间与蛋肉汇总</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums text-[11px] text-oni-text-muted">
-                      <span>
-                        总空间 <strong className="text-oni-oxygen">{analysis.critterSummary.totalTilesNeeded}</strong> 格 ({analysis.critterSummary.totalStables96} 间96格畜舍)
-                      </span>
-                      <span>
-                        总产蛋 <strong className="text-oni-power">{analysis.critterSummary.totalEggsPerCycle.toFixed(2)}</strong> 枚/周期
-                      </span>
-                      {(() => {
-                        const basicDupesFed =
-                          ((moduleProducedMaterials.meat || 0) * 2000 +
-                            (moduleProducedMaterials.pacu_fillet || 0) * 1600 +
-                            (moduleProducedMaterials.tough_meat || 0) * 2400 +
-                            (moduleProducedMaterials.raw_egg || 0) * 2800) /
-                          1000;
-                        return basicDupesFed > 0.001 ? (
-                          <span>
-                            基础可供给 <strong className="text-oni-bio">{basicDupesFed.toFixed(1)}</strong> 人
-                          </span>
-                        ) : null;
-                      })()}
-                      {analysis.critterSummary.eggShellKgPerCycle > 0 && (
+                  {analysis.critterSummary.totalCritters > 0 && (
+                    <div className="rounded-md border border-oni-border bg-oni-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2">
+                        <Bug className="w-4 h-4 text-oni-bio shrink-0" />
+                        <span className="font-semibold text-oni-text-strong">模块养殖空间与蛋肉汇总</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums text-[11px] text-oni-text-muted">
                         <span>
-                          蛋壳 <strong className="text-oni-text">{analysis.critterSummary.eggShellKgPerCycle.toFixed(2)}</strong> kg/周期
+                          总空间 <strong className="text-oni-oxygen">{analysis.critterSummary.totalTilesNeeded}</strong> 格 ({analysis.critterSummary.totalStables96} 间96格畜舍)
                         </span>
-                      )}
+                        <span>
+                          总产蛋 <strong className="text-oni-power">{analysis.critterSummary.totalEggsPerCycle.toFixed(2)}</strong> 枚/周期
+                        </span>
+                        {(() => {
+                          const basicDupesFed =
+                            ((moduleProducedMaterials.meat || 0) * 2000 +
+                              (moduleProducedMaterials.pacu_fillet || 0) * 1600 +
+                              (moduleProducedMaterials.tough_meat || 0) * 2400 +
+                              (moduleProducedMaterials.raw_egg || 0) * 2800) /
+                            1000;
+                          return basicDupesFed > 0.001 ? (
+                            <span>
+                              基础可供给 <strong className="text-oni-bio">{basicDupesFed.toFixed(1)}</strong> 人
+                            </span>
+                          ) : null;
+                        })()}
+                        {analysis.critterSummary.eggShellKgPerCycle > 0 && (
+                          <span>
+                            蛋壳 <strong className="text-oni-text">{analysis.critterSummary.eggShellKgPerCycle.toFixed(2)}</strong> kg/周期
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   <FoodProcessingPanel
                     enabledDlcs={enabledDlcs}

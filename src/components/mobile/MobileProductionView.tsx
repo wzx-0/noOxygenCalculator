@@ -2327,39 +2327,41 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
           )}
 
           {/* Critter Summary (including Basic Food Supply) & Food Processing Panel */}
-          {analysis.critterSummary.totalCritters > 0 && (
+          {(analysis.critterSummary.totalCritters > 0 || activeModule.plants.length > 0) && (
             <div className="space-y-3">
-              <section className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-2">
-                <div className="flex items-center gap-1.5 text-sm font-bold text-oni-text-strong">
-                  <Bug className="w-4 h-4 text-oni-bio" />
-                  模块养殖空间与蛋肉汇总
-                </div>
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-lg border border-oni-border bg-oni-bg p-2">
-                    <div className="text-[11px] text-oni-text-subtle">畜舍空间</div>
-                    <div className="text-sm font-mono font-bold text-oni-oxygen tabular-nums mt-0.5">
-                      {analysis.critterSummary.totalStables96} 间
+              {analysis.critterSummary.totalCritters > 0 && (
+                <section className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-2">
+                  <div className="flex items-center gap-1.5 text-sm font-bold text-oni-text-strong">
+                    <Bug className="w-4 h-4 text-oni-bio" />
+                    模块养殖空间与蛋肉汇总
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-lg border border-oni-border bg-oni-bg p-2">
+                      <div className="text-[11px] text-oni-text-subtle">畜舍空间</div>
+                      <div className="text-sm font-mono font-bold text-oni-oxygen tabular-nums mt-0.5">
+                        {analysis.critterSummary.totalStables96} 间
+                      </div>
+                      <div className="text-[10px] font-mono text-oni-text-subtle">
+                        {analysis.critterSummary.totalTilesNeeded} 格
+                      </div>
                     </div>
-                    <div className="text-[10px] font-mono text-oni-text-subtle">
-                      {analysis.critterSummary.totalTilesNeeded} 格
+                    <div className="rounded-lg border border-oni-border bg-oni-bg p-2">
+                      <div className="text-[11px] text-oni-text-subtle">总产蛋</div>
+                      <div className="text-sm font-mono font-bold text-oni-power tabular-nums mt-0.5">
+                        {analysis.critterSummary.totalEggsPerCycle.toFixed(2)}
+                      </div>
+                      <div className="text-[10px] text-oni-text-subtle">枚/周期</div>
+                    </div>
+                    <div className="rounded-lg border border-oni-border bg-oni-bg p-2">
+                      <div className="text-[11px] text-oni-text-subtle">基础可供给</div>
+                      <div className="text-sm font-mono font-bold text-oni-bio tabular-nums mt-0.5">
+                        {basicFoodDupesFed.toFixed(1)} 人
+                      </div>
+                      <div className="text-[10px] text-oni-text-subtle">烤肉/煎蛋</div>
                     </div>
                   </div>
-                  <div className="rounded-lg border border-oni-border bg-oni-bg p-2">
-                    <div className="text-[11px] text-oni-text-subtle">总产蛋</div>
-                    <div className="text-sm font-mono font-bold text-oni-power tabular-nums mt-0.5">
-                      {analysis.critterSummary.totalEggsPerCycle.toFixed(2)}
-                    </div>
-                    <div className="text-[10px] text-oni-text-subtle">枚/周期</div>
-                  </div>
-                  <div className="rounded-lg border border-oni-border bg-oni-bg p-2">
-                    <div className="text-[11px] text-oni-text-subtle">基础可供给</div>
-                    <div className="text-sm font-mono font-bold text-oni-bio tabular-nums mt-0.5">
-                      {basicFoodDupesFed.toFixed(1)} 人
-                    </div>
-                    <div className="text-[10px] text-oni-text-subtle">烤肉/煎蛋</div>
-                  </div>
-                </div>
-              </section>
+                </section>
+              )}
 
               <FoodProcessingPanel
                 enabledDlcs={enabledDlcs}

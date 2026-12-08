@@ -22,6 +22,7 @@ namespace OniModulePlannerMod.UI
             Action<ReverseBalanceResult, bool> onApply)
         {
             string targetMatId = string.IsNullOrEmpty(initialMaterialId) ? "oxygen" : initialMaterialId;
+            string selectedDishId = null;
             double targetAmountPerCycle = initialAmountPerCycle > 0 ? initialAmountPerCycle : 1200.0;
             int maxDepth = 2;
             bool roundUp = true;
@@ -38,14 +39,54 @@ namespace OniModulePlannerMod.UI
             GameObject previewContainer = null;
             bool suppressAmtEvent = false;
 
+            Models.FoodRecipe GetSelectedDish() =>
+                !string.IsNullOrEmpty(selectedDishId) && catalog.FoodRecipeMap.TryGetValue(selectedDishId, out var d) ? d : null;
+
+            bool IsFoodEnergyMaterial(string matId) => ReverseBalancer.GetFoodEnergySpec(matId) != null;
+
+            void SelectTargetKey(string nextKey, double? overrideAmount = null)
+            {
+                bool prevFood = IsFoodEnergyMaterial(targetMatId);
+                if (!string.IsNullOrEmpty(nextKey) && nextKey.StartsWith("dish:"))
+                {
+                    string dishId = nextKey.Substring(5);
+                    if (catalog.FoodRecipeMap.TryGetValue(dishId, out var recipe))
+                    {
+                        selectedDishId = recipe.Id;
+                        producerOverrides.Clear();
+                        if (!string.IsNullOrEmpty(recipe.BuildingId))
+                        {
+                            targetMatId = "food_kcal";
+                            producerOverrides["food_kcal"] = $"bld:{recipe.BuildingId}";
+                        }
+                        else
+                        {
+                            targetMatId = recipe.PrimaryMaterialId;
+                        }
+                        if (overrideAmount.HasValue) targetAmountPerCycle = overrideAmount.Value;
+                        else if (!prevFood) targetAmountPerCycle = 8000.0;
+                        return;
+                    }
+                }
+                bool nextFood = IsFoodEnergyMaterial(nextKey);
+                selectedDishId = null;
+                targetMatId = nextKey;
+                producerOverrides.Clear();
+                if (overrideAmount.HasValue) targetAmountPerCycle = overrideAmount.Value;
+                else if (nextFood && !prevFood) targetAmountPerCycle = 8000.0;
+                else if (!nextFood && prevFood) targetAmountPerCycle = 600.0;
+            }
+
             bool IsMassMaterial(string matId)
             {
+                if (IsFoodEnergyMaterial(matId)) return false;
                 if (!catalog.AllMaterials.TryGetValue(matId ?? "", out var m)) return true;
                 return string.IsNullOrEmpty(m.UnitType) || m.UnitType == "mass";
             }
 
             string GetRateUnitLabel(string matId)
             {
+                if (IsFoodEnergyMaterial(matId)) return "kcal/周期";
                 if (catalog.AllMaterials.TryGetValue(matId ?? "", out var m))
                 {
                     if (m.UnitType == "kcal") return "kcal/周期";
@@ -58,6 +99,8 @@ namespace OniModulePlannerMod.UI
 
             double GetDisplayRate()
             {
+                if (IsFoodEnergyMaterial(targetMatId))
+                    return Math.Round(targetAmountPerCycle, 0);
                 if (IsMassMaterial(targetMatId) && timeUnit == "g_per_sec")
                     return Math.Round((targetAmountPerCycle * 1000.0) / 600.0, 1);
                 return Math.Round(targetAmountPerCycle, 2);
@@ -86,8 +129,10 @@ namespace OniModulePlannerMod.UI
             {
                 if (matBtnGo != null)
                 {
+                    var dish = GetSelectedDish();
+                    string targetLabel = dish != null ? dish.Name : catalog.GetMaterialName(targetMatId);
                     var t = matBtnGo.GetComponentInChildren<LocText>();
-                    if (t != null) t.SetText($"目标: {catalog.GetMaterialName(targetMatId)} ▼");
+                    if (t != null) t.SetText($"目标: {targetLabel} ▼");
                 }
                 if (depthBtnGo != null)
                 {
@@ -114,7 +159,12 @@ namespace OniModulePlannerMod.UI
                     UnityEngine.Object.Destroy(child);
                 }
 
-                lastResult = ReverseBalancer.Solve(catalog, targetMatId, targetAmountPerCycle, enabledDlcs, maxDepth, roundUp, producerOverrides, expandMode);
+                var foodSpec = ReverseBalancer.GetFoodEnergySpec(targetMatId);
+                double solverTarget = foodSpec != null
+                    ? targetAmountPerCycle / Math.Max(1e-6, foodSpec.KcalPerUnit)
+                    : targetAmountPerCycle;
+
+                lastResult = ReverseBalancer.Solve(catalog, targetMatId, solverTarget, enabledDlcs, maxDepth, roundUp, producerOverrides, expandMode);
 
                 if (lastResult.Steps.Count == 0 || lastResult.AggregatedUnits.Count == 0)
                 {
@@ -127,9 +177,12 @@ namespace OniModulePlannerMod.UI
                 }
 
                 // Summary bar
+                string foodHint = foodSpec != null
+                    ? $" · <color=#4ADE80>供养约 {targetAmountPerCycle / 1000.0:0.#} 人</color>" + (!foodSpec.IsCookedEnergy ? $" ({solverTarget:0.##} {foodSpec.UnitLabel}/c)" : "")
+                    : "";
                 new PLabel("Summary")
                 {
-                    Text = $"<b><color=#38BDF8>配平汇总：</color></b> 合并 {lastResult.AggregatedUnits.Count} 类 · 净电力 {(lastResult.NetPowerW >= 0 ? "+" : "")}{lastResult.NetPowerW:0.#} W · 净产热 {(lastResult.NetHeatKdtu >= 0 ? "+" : "")}{lastResult.NetHeatKdtu:0.##} kDTU/s" +
+                    Text = $"<b><color=#38BDF8>配平汇总：</color></b> 合并 {lastResult.AggregatedUnits.Count} 类{foodHint} · 净电力 {(lastResult.NetPowerW >= 0 ? "+" : "")}{lastResult.NetPowerW:0.#} W · 净产热 {(lastResult.NetHeatKdtu >= 0 ? "+" : "")}{lastResult.NetHeatKdtu:0.##} kDTU/s" +
                            (lastResult.TotalCritterTiles > 0 ? $" · 需畜舍 {lastResult.TotalCritterTiles:0} 格" : ""),
                     TextAlignment = TextAnchor.MiddleLeft,
                     TextStyle = PUITuning.Fonts.TextLightStyle,
@@ -166,7 +219,10 @@ namespace OniModulePlannerMod.UI
                     if (st.SelectedProducer != null)
                     {
                         string pTag = st.SelectedProducer.Kind == "building" ? "[建筑]" : st.SelectedProducer.Kind == "critter" ? "[动物]" : "[植物]";
-                        desc = $"{indent}<color=#94A3B8>L{st.Depth + 1}</color> <b>{matNm}</b> ({reqStr}) ← <color=#4ADE80>{pTag}</color> {st.SelectedProducer.Label} <b>×{st.AppliedUnits:0.##}{st.SelectedProducer.UnitLabel}</b>";
+                        string uptimeNote = st.SelectedProducer.Kind == "building" && st.SuggestedUptimePercent.HasValue && st.SuggestedUptimePercent.Value < 99.9
+                            ? $" <color=#38BDF8>(稼动 {st.SuggestedUptimePercent.Value:0.#}%)</color>"
+                            : "";
+                        desc = $"{indent}<color=#94A3B8>L{st.Depth + 1}</color> <b>{matNm}</b> ({reqStr}) ← <color=#4ADE80>{pTag}</color> {st.SelectedProducer.Label} <b>×{st.AppliedUnits:0.##}{st.SelectedProducer.UnitLabel}</b>{uptimeNote}";
                     }
                     else
                     {
@@ -221,6 +277,13 @@ namespace OniModulePlannerMod.UI
                                 }
                                 OptionSelectDialog.Show(parent, $"选择「{matNm}」的产出路线", choices, capSt.SelectedKey ?? "__external__", ch =>
                                 {
+                                    if (capSt.MaterialId == "food_kcal")
+                                    {
+                                        var matched = !string.IsNullOrEmpty(ch.Value) && ch.Value.StartsWith("bld:")
+                                            ? catalog.GetActiveFoodRecipes(enabledDlcs).FirstOrDefault(r => $"bld:{r.BuildingId}" == ch.Value)
+                                            : null;
+                                        selectedDishId = matched?.Id;
+                                    }
                                     producerOverrides[capSt.MaterialId] = ch.Value;
                                     RebuildPreview();
                                 });
@@ -243,9 +306,12 @@ namespace OniModulePlannerMod.UI
                 foreach (var u in lastResult.AggregatedUnits)
                 {
                     string kindTag = u.Candidate.Kind == "building" ? "[建筑]" : u.Candidate.Kind == "critter" ? "[小动物]" : "[植物]";
+                    string uptimeHint = u.Candidate.Kind == "building" && u.SuggestedUptimePercent.HasValue && u.SuggestedUptimePercent.Value < 99.9
+                        ? $" · <color=#38BDF8>建议稼动 {u.SuggestedUptimePercent.Value:0.#}%</color>"
+                        : "";
                     new PLabel($"Agg_{u.Candidate.Key}")
                     {
-                        Text = $"• <color=#4ADE80>{kindTag}</color> {u.Candidate.Label}：<b>{u.AppliedUnits:0.##} {u.Candidate.UnitLabel}</b> <color=#94A3B8>(理论 {u.ExactUnits:0.##})</color>",
+                        Text = $"• <color=#4ADE80>{kindTag}</color> {u.Candidate.Label}：<b>{u.AppliedUnits:0.##} {u.Candidate.UnitLabel}</b> <color=#94A3B8>(理论 {u.ExactUnits:0.##})</color>{uptimeHint}",
                         TextAlignment = TextAnchor.MiddleLeft,
                         TextStyle = PUITuning.Fonts.TextLightStyle,
                         FlexSize = Vector2.right
@@ -309,15 +375,14 @@ namespace OniModulePlannerMod.UI
             foreach (var q in activeQuick)
             {
                 var capQ = q;
-                quickRow.AddChild(new PButton($"QT_{capQ.MaterialId}")
+                string qKey = !string.IsNullOrEmpty(capQ.DishId) ? $"dish:{capQ.DishId}" : capQ.MaterialId;
+                quickRow.AddChild(new PButton($"QT_{capQ.MaterialId}_{capQ.DishId ?? "mat"}")
                 {
                     Text = capQ.Label,
                     Margin = new RectOffset(5, 5, 2, 2),
                     OnClick = _ =>
                     {
-                        targetMatId = capQ.MaterialId;
-                        targetAmountPerCycle = capQ.AmountPerCycle;
-                        producerOverrides.Clear();
+                        SelectTargetKey(qKey, capQ.AmountPerCycle);
                         SyncAmountField();
                         RebuildPreview();
                     }
@@ -340,6 +405,16 @@ namespace OniModulePlannerMod.UI
                 Margin = new RectOffset(8, 8, 4, 4),
                 OnClick = _ =>
                 {
+                    var dishOpts = catalog.GetActiveFoodRecipes(enabledDlcs)
+                        .Select(r => new PickerOption
+                        {
+                            Id = $"dish:{r.Id}",
+                            Title = $"{r.Name} ({(r.Quality >= 0 ? "+" : "")}{r.Quality})",
+                            Subtitle = $"{r.KcalPerUnit} kcal/份 · {r.CookedIn} · {r.IngredientsSummary}",
+                            Category = "dish",
+                            Dlc = r.Dlc ?? "base",
+                            SearchText = $"{r.Name} {r.EnName} {r.CookedIn} {r.IngredientsSummary} 食物 食谱 料理 kcal"
+                        }).ToList();
                     var matOpts = catalog.GetActiveMaterials(enabledDlcs)
                         .OrderBy(m => m.Name)
                         .Select(m => new PickerOption
@@ -351,18 +426,19 @@ namespace OniModulePlannerMod.UI
                             Dlc = m.Dlc ?? "base",
                             SearchText = $"{m.Name} {m.EnName} {m.Id} {m.Dlc}"
                         }).ToList();
+                    var allOpts = dishOpts.Concat(matOpts).ToList();
                     var stateFilters = new List<PickerCategoryFilter>
                     {
-                        new PickerCategoryFilter { Key = "all", Label = "全部物态" },
+                        new PickerCategoryFilter { Key = "all", Label = "全部" },
+                        new PickerCategoryFilter { Key = "dish", Label = "成品食谱" },
                         new PickerCategoryFilter { Key = "solid", Label = "固体" },
                         new PickerCategoryFilter { Key = "liquid", Label = "液体" },
                         new PickerCategoryFilter { Key = "gas", Label = "气体" },
                         new PickerCategoryFilter { Key = "special", Label = "特殊" }
                     };
-                    EntityPickerDialog.Show(parent, "选择目标产出物质", matOpts, opt =>
+                    EntityPickerDialog.Show(parent, "选择目标菜品或物质", allOpts, opt =>
                     {
-                        targetMatId = opt.Id;
-                        producerOverrides.Clear();
+                        SelectTargetKey(opt.Id);
                         SyncAmountField();
                         RebuildPreview();
                     }, "选择", stateFilters);
@@ -442,6 +518,9 @@ namespace OniModulePlannerMod.UI
                 OnClick = _ =>
                 {
                     producerOverrides.Clear();
+                    var dish = GetSelectedDish();
+                    if (dish != null && !string.IsNullOrEmpty(dish.BuildingId))
+                        producerOverrides["food_kcal"] = $"bld:{dish.BuildingId}";
                     RebuildPreview();
                 }
             }.SetKleiBlueStyle());

@@ -18,6 +18,51 @@ import { computeCritterEggAndSpaceMetrics } from './calculations';
 
 export type ProducerKind = 'building' | 'critter' | 'plant';
 
+export interface FoodEnergySpec {
+  /** kcal per 1 material unit (1 for food_kcal, kcal/kg for meat/egg/fillet, kcal/份 for crops) */
+  kcalPerUnit: number;
+  unitLabel: string;
+  isCookedEnergy?: boolean;
+  basisLabel: string;
+}
+
+/**
+ * Food energy metadata for reverse balancing food targets in kcal/cycle.
+ * Covers both cooked dish energy (food_kcal) and raw edible food materials.
+ */
+export const FOOD_ENERGY_BY_MATERIAL: Record<string, FoodEnergySpec> = {
+  food_kcal: {
+    kcalPerUnit: 1,
+    unitLabel: 'kcal',
+    isCookedEnergy: true,
+    basisLabel: '成品料理热量',
+  },
+  meat: { kcalPerUnit: 1600, unitLabel: 'kg', basisLabel: '生肉 1,600 kcal/kg' },
+  pacu_fillet: { kcalPerUnit: 1000, unitLabel: 'kg', basisLabel: '生鱼片 1,000 kcal/kg' },
+  tough_meat: { kcalPerUnit: 1600, unitLabel: 'kg', basisLabel: '硬肉 1,600 kcal/kg' },
+  raw_egg: { kcalPerUnit: 2800, unitLabel: 'kg', basisLabel: '生蛋(煎蛋卷等效) 2,800 kcal/kg' },
+  meal_lice: { kcalPerUnit: 600, unitLabel: '份', basisLabel: '米虱 600 kcal/份' },
+  bristle_berry: { kcalPerUnit: 1600, unitLabel: '份', basisLabel: '毛刺浆果 1,600 kcal/份' },
+  mushroom: { kcalPerUnit: 2400, unitLabel: '份', basisLabel: '蘑菇 2,400 kcal/份' },
+  lettuce: { kcalPerUnit: 400, unitLabel: '份', basisLabel: '海生菜 400 kcal/份' },
+  bog_jelly: { kcalPerUnit: 1840, unitLabel: '份', basisLabel: '沼浆果冻 1,840 kcal/份' },
+  grubfruit: { kcalPerUnit: 250, unitLabel: '份', basisLabel: '虫果 250 kcal/份' },
+  spindly_grubfruit: { kcalPerUnit: 800, unitLabel: '份', basisLabel: '贫瘠虫果 800 kcal/份' },
+  pikeapple: { kcalPerUnit: 800, unitLabel: '个', basisLabel: '刺壳果 800 kcal/个' },
+  plume_squash_fruit: { kcalPerUnit: 4000, unitLabel: '个', basisLabel: '羽叶果薯 4,000 kcal/个' },
+  sherberry: { kcalPerUnit: 800, unitLabel: '份', basisLabel: '雪莓 800 kcal/份' },
+  ovagro_fig: { kcalPerUnit: 325, unitLabel: '颗', basisLabel: '漫花果 325 kcal/颗' },
+  sweatcorn: { kcalPerUnit: 800, unitLabel: '份', basisLabel: '汗甜玉米 800 kcal/份' },
+  snac_fruit: { kcalPerUnit: 800, unitLabel: '份', basisLabel: '菌斑果 800 kcal/份' },
+  pretzel_root: { kcalPerUnit: 600, unitLabel: '个', basisLabel: '盐棒 600 kcal/个' },
+  mush_bar: { kcalPerUnit: 800, unitLabel: '份', basisLabel: '软泥棒 800 kcal/份' },
+  tonic_root: { kcalPerUnit: 1200, unitLabel: '份', basisLabel: '美味根果 1,200 kcal/份' },
+};
+
+export function getFoodEnergySpec(materialId: string): FoodEnergySpec | null {
+  return FOOD_ENERGY_BY_MATERIAL[materialId] || null;
+}
+
 export interface ProducerCandidate {
   /** Unique key e.g. "bld:electrolyzer", "crt:stone_hatch:igneous", "plt:plant_clampum" */
   key: string;
@@ -51,6 +96,8 @@ export interface ReverseChainStep {
   candidates: ProducerCandidate[];
   exactUnits: number;
   appliedUnits: number;
+  /** Suggested operating uptime% when a building is rounded up above exactUnits */
+  suggestedUptimePercent?: number;
   actualOutputPerCycle: number;
   stoppedReason?: 'external' | 'max_depth' | 'cycle_guard' | 'no_producer';
 }
@@ -59,6 +106,7 @@ export interface AggregatedProducerUnit {
   candidate: ProducerCandidate;
   exactUnits: number;
   appliedUnits: number;
+  suggestedUptimePercent?: number;
 }
 
 export interface ReverseBalanceResult {
@@ -126,6 +174,25 @@ const PREFERRED_PRODUCER_BY_MATERIAL: Record<string, string> = {
   meat: 'crt:stone_hatch:igneous',
   tough_meat: 'crt:lumb:ovagro_lumb_base',
   pacu_fillet: 'crt:pacu:algae_pacu',
+  food_kcal: 'bld:microbe_musher_berry_sludge',
+  bristle_berry: 'plt:plant_bristle_blossom',
+  sleet_wheat_grain: 'plt:plant_sleet_wheat',
+  mushroom: 'plt:plant_dusk_cap',
+  meal_lice: 'plt:plant_mealwood',
+  pincha_peppernut: 'plt:plant_pincha_pepper',
+  nosh_bean: 'plt:plant_nosh_sprout',
+  lettuce: 'plt:plant_waterweed',
+  bog_jelly: 'plt:plant_bog_bucket',
+  grubfruit: 'plt:plant_grubfruit',
+  spindly_grubfruit: 'plt:plant_spindly_grubfruit',
+  plume_squash_fruit: 'plt:plant_plume_squash',
+  pikeapple: 'plt:plant_pikeapple_bush',
+  sweatcorn: 'plt:plant_sweatcorn',
+  sherberry: 'plt:plant_sherberry',
+  snac_fruit: 'plt:plant_snactus',
+  mush_bar: 'bld:microbe_musher_mush_bar',
+  tonic_root: 'crt:delecta_vole:regolith_delecta',
+  gear_balm: 'bld:crafting_table_gear_balm',
   nori: 'plt:plant_aquatic_kelp',
   amber: 'plt:plant_lura',
   resin: 'bld:emulsifier_amber_resin',
@@ -219,6 +286,7 @@ const NATURAL_LEAF_MATERIALS = new Set<string>([
   'regolith',
   'snow',
   'ice',
+  'dirt',
   'carbon_dioxide',
   'chlorine',
   'natural_gas',
@@ -552,7 +620,13 @@ export function solveReverseProductionChain(params: {
     const producer = candidates.find((c) => c.key === selectedKey) || candidates[0];
     const exactUnits = requiredPerCycle / producer.outputPerUnitPerCycle;
     const appliedUnits = roundUp ? Math.max(1, Math.ceil(exactUnits - 1e-6)) : Number(exactUnits.toFixed(2));
-    const actualOutputPerCycle = appliedUnits * producer.outputPerUnitPerCycle;
+    const suggestedUptimePercent =
+      producer.kind === 'building' && exactUnits < appliedUnits - 1e-4
+        ? Math.max(1, Math.min(100, Math.round((exactUnits / appliedUnits) * 100)))
+        : 100;
+    // Buildings throttle naturally to exact demand (uptime%); critters/plants run at integer headcount when rounded up
+    const effectiveScale = producer.kind === 'building' ? exactUnits : roundUp ? appliedUnits : exactUnits;
+    const actualOutputPerCycle = effectiveScale * producer.outputPerUnitPerCycle;
 
     steps.push({
       stepId,
@@ -564,6 +638,7 @@ export function solveReverseProductionChain(params: {
       candidates,
       exactUnits,
       appliedUnits,
+      suggestedUptimePercent: producer.kind === 'building' ? suggestedUptimePercent : undefined,
       actualOutputPerCycle,
     });
 
@@ -573,19 +648,30 @@ export function solveReverseProductionChain(params: {
       existing.appliedUnits = roundUp
         ? Math.max(1, Math.ceil(existing.exactUnits - 1e-6))
         : Number(existing.exactUnits.toFixed(2));
+      if (producer.kind === 'building') {
+        existing.suggestedUptimePercent =
+          existing.exactUnits < existing.appliedUnits - 1e-4
+            ? Math.max(1, Math.min(100, Math.round((existing.exactUnits / existing.appliedUnits) * 100)))
+            : 100;
+      }
     } else {
       aggregatedMap.set(producer.key, {
         candidate: producer,
         exactUnits,
         appliedUnits,
+        suggestedUptimePercent: producer.kind === 'building' ? suggestedUptimePercent : undefined,
       });
     }
 
-    // Recurse on upstream inputs using exactUnits (or appliedUnits when roundUp)
+    // Recurse on upstream inputs:
+    // Buildings ALWAYS propagate exact demand (exactUnits) so e.g. 0.20 Musher (8,000 kcal Berry Sludge)
+    // asks for 2 berries (12 Bristle Blossoms) + 10 grain (10 Sleet Wheat), NEVER 60 Bristle Blossoms!
     const nextAncestors = new Set(ancestors);
     nextAncestors.add(materialId);
-    const scaleForInputs = roundUp ? appliedUnits : exactUnits;
-    const isPrimaryOnly = expandMode === 'primary_only';
+    const scaleForInputs = effectiveScale;
+    // For multi-ingredient food dishes (depth 1 targeting food_kcal), expand ALL non-leaf culinary ingredients
+    const isFoodDishRoot = depth === 1 && materialId === 'food_kcal';
+    const isPrimaryOnly = expandMode === 'primary_only' && !isFoodDishRoot;
     let internalPicked = 0;
 
     for (const inp of producer.inputsPerUnit) {
@@ -627,20 +713,21 @@ export function solveReverseProductionChain(params: {
   let totalCritterTiles = 0;
 
   for (const item of aggregatedUnits) {
-    const count = item.appliedUnits;
-    netPowerW -= item.candidate.powerW * count; // negative building.powerW = generation -> positive netPowerW
-    netHeatKdtu += item.candidate.heatKdtu * count;
+    // Buildings operate at exact required throughput (count × uptime%); plants/critters run at applied count
+    const effectiveCount = item.candidate.kind === 'building' ? item.exactUnits : item.appliedUnits;
+    netPowerW -= item.candidate.powerW * effectiveCount; // negative building.powerW = generation -> positive netPowerW
+    netHeatKdtu += item.candidate.heatKdtu * effectiveCount;
     if (item.candidate.kind === 'critter' && item.candidate.tilesPerCritter) {
-      totalCritterTiles += Math.ceil(count) * item.candidate.tilesPerCritter;
+      totalCritterTiles += Math.ceil(item.appliedUnits) * item.candidate.tilesPerCritter;
     }
     for (const inp of item.candidate.inputsPerUnit) {
       const cur = flowMap.get(inp.materialId) || { prod: 0, cons: 0 };
-      cur.cons += inp.amountPerCycle * count;
+      cur.cons += inp.amountPerCycle * effectiveCount;
       flowMap.set(inp.materialId, cur);
     }
     for (const out of item.candidate.outputsPerUnit) {
       const cur = flowMap.get(out.materialId) || { prod: 0, cons: 0 };
-      cur.prod += out.amountPerCycle * count;
+      cur.prod += out.amountPerCycle * effectiveCount;
       flowMap.set(out.materialId, cur);
     }
   }
@@ -687,10 +774,10 @@ export function buildModuleEntitiesFromReverseResult(result: ReverseBalanceResul
     if (c.kind === 'building') {
       const bSpec = ALL_BUILDING_MAP[c.entityId];
       if (!bSpec) return;
-      // If exactUnits < count, suggest exact matching uptime% when fractional!
+      // Always match actual operating uptime% when exactUnits < count so e.g. 1 Musher at 20% uptime matches 8,000 kcal
       const suggestedUptime =
-        !result.roundUp && item.exactUnits < count
-          ? Math.max(5, Math.min(100, Math.round((item.exactUnits / count) * 100)))
+        item.exactUnits < count - 1e-4
+          ? Math.max(1, Math.min(100, Math.round((item.exactUnits / count) * 100)))
           : 100;
       buildings.push({
         instanceId: `ub-rev-${ts}-${idx}-${c.entityId}`,

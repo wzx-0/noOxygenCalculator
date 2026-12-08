@@ -373,21 +373,27 @@ export interface FoodRecipe {
   dlc: DlcId;
   kcalPerUnit: number;
   quality: number;
-  /** Primary critter ID that supplies this recipe */
-  recommendedCritterId: string;
-  /** Primary animal-derived raw material ID (meat, pacu_fillet, tough_meat, raw_egg) */
-  primaryMaterialId: 'meat' | 'pacu_fillet' | 'tough_meat' | 'raw_egg';
-  /** Primary material kg required per 1 cooked portion */
+  /** Primary critter ID that supplies this recipe (for meat/egg/fish recipes) */
+  recommendedCritterId?: string;
+  /** Primary plant ID that supplies this recipe (for crop-based recipes) */
+  recommendedPlantId?: string;
+  /** Primary raw material ID (animal meats/eggs OR crop harvests like bristle_berry, sleet_wheat_grain, mushroom, etc.) */
+  primaryMaterialId: string;
+  /** Primary material amount required per 1 cooked portion */
   primaryAmountPerUnit: number;
+  /** Display unit for primary material (defaults to 'kg') */
+  primaryUnitLabel?: 'kg' | '份' | '个' | '粒';
   /** Additional ingredients & fuels needed per 1 cooked portion */
   otherIngredients: FoodRecipeIngredient[];
   /** Alternative or secondary critter/plant notes */
   ingredientsSummary: string;
-  /** Required raw meat / fillet / egg kg per 1000 kcal of final cooked food */
+  /** Required primary raw material amount per 1000 kcal of final cooked food */
   rawMeatKgPer1000Kcal: number;
   /** Optional plant supplement per duplicant per cycle */
   plantSupplementNote?: string;
   cookedIn: string;
+  /** Linked cooking building recipe ID in catalog buildings[] */
+  buildingId?: string;
 }
 
 export interface ProductionModuleTemplate {

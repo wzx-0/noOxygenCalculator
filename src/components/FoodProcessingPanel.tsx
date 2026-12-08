@@ -1,434 +1,508 @@
 import React, { useMemo, useState } from 'react';
-import { Eye, EyeOff, Flame, Plus, Utensils } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Flame, Sprout, Utensils } from 'lucide-react';
+import { ALL_BUILDING_MAP } from '../data/activeCatalog';
 import { FOOD_RECIPES } from '../data/critters';
-import { ALL_MATERIAL_MAP as MATERIAL_MAP } from '../data/activeCatalog';
+import { MATERIAL_MAP } from '../data/materials';
 import { WIKI_PLANT_MAP } from '../data/wikiGraph';
 import { DlcId } from '../types/oni';
 import { computeFoodProcessingChain } from '../utils/calculations';
-import { UI_PREF_KEYS, usePersistedBoolean } from '../utils/uiPrefs';
-import { ResponsiveSelect, ResponsiveSelectOption } from './ResponsiveSelect';
+import { EntityPicker, EntityPickerOption } from './EntityPicker';
 
 interface FoodProcessingPanelProps {
   enabledDlcs: DlcId[];
-  /** Produced quantities per cycle of all materials from the current ranch or custom module */
+  /** Material rates available per cycle in the current ranch/module (including meats, eggs, crops & fuels) */
   availableMaterials: Record<string, number>;
-  /** Optional callback to 1-click add a missing secondary crop plant */
+  /** Optional quick action to add missing companion plants directly into the current ranch/module */
   onQuickAddPlant?: (plantId: string, count: number, wild: boolean) => void;
-  /** Compact heading context label */
+  /** Optional context label (e.g. active module name) */
   contextLabel?: string;
+  /** Compact mode for embedding inside Module Workbench summary card */
+  compact?: boolean;
 }
 
-function formatQty(val: number, unit: string): string {
-  if (unit === 'kg') {
-    if (val >= 100) return `${val.toFixed(1)} kg`;
-    return `${val.toFixed(2)} kg`;
-  }
-  return `${val.toFixed(2)} ${unit}`;
-}
+const ANIMAL_RAW_FOOD_IDS = new Set(['meat', 'pacu_fillet', 'tough_meat', 'raw_egg']);
 
 export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
   enabledDlcs,
   availableMaterials,
   onQuickAddPlant,
-  contextLabel,
+  contextLabel: _contextLabel,
+  compact = false,
 }) => {
   const availableRecipes = useMemo(
     () => FOOD_RECIPES.filter((r) => enabledDlcs.includes(r.dlc)),
     [enabledDlcs],
   );
 
-  // Pick a sensible default recipe matching whatever primary animal material is actually being produced
-  const autoRecipeId = useMemo(() => {
-    const meat = availableMaterials.meat || 0;
-    const rawEgg = availableMaterials.raw_egg || 0;
-    const fillet = availableMaterials.pacu_fillet || 0;
-    const tough = availableMaterials.tough_meat || 0;
-
-    const findIfEnabled = (id: string) =>
-      availableRecipes.some((r) => r.id === id) ? id : null;
-
-    if (rawEgg > 0.001 && rawEgg >= meat && rawEgg >= fillet && rawEgg >= tough) {
-      return findIfEnabled('mushroom_quiche') || findIfEnabled('omelette') || availableRecipes[0]?.id || 'barbeque';
+  // Detect ALL raw food materials currently produced (both meats/eggs AND farm crops!)
+  const availablePrimarySummary = useMemo(() => {
+    const seen = new Set<string>();
+    const items: Array<{ materialId: string; amount: number; unitLabel: string }> = [];
+    for (const r of availableRecipes) {
+      if (seen.has(r.primaryMaterialId)) continue;
+      seen.add(r.primaryMaterialId);
+      const amt = availableMaterials[r.primaryMaterialId] || 0;
+      if (amt > 0.0001) {
+        items.push({
+          materialId: r.primaryMaterialId,
+          amount: amt,
+          unitLabel: r.primaryUnitLabel || 'kg',
+        });
+      }
     }
-    if (tough > 0.001 && tough >= meat && tough >= fillet) {
-      return findIfEnabled('smoked_dino_meat') || availableRecipes[0]?.id || 'barbeque';
+    return items;
+  }, [availableRecipes, availableMaterials]);
+
+  const hasAnyFoodMaterial = availablePrimarySummary.length > 0;
+
+  // Smart default recipe: pick the best matching recipe based on whatever crops OR animals exist
+  const defaultRecipeId = useMemo(() => {
+    const avail = (id: string) => availableMaterials[id] || 0;
+    const has = (id: string) => availableRecipes.some((r) => r.id === id);
+
+    // 1. Check multi-ingredient high-value recipes whose primary + secondary are both present
+    const fullMatch = availableRecipes
+      .filter((r) => {
+        if (avail(r.primaryMaterialId) <= 0.0001) return false;
+        const secIngs = r.otherIngredients.filter((i) => i.role !== 'fuel');
+        return secIngs.length > 0 && secIngs.every((i) => avail(i.materialId) > 0.0001);
+      })
+      .sort((a, b) => b.quality - a.quality || b.kcalPerUnit - a.kcalPerUnit);
+    if (fullMatch.length > 0) return fullMatch[0].id;
+
+    // 2. Check animal raw foods
+    const meat = avail('meat');
+    const rawEgg = avail('raw_egg');
+    const fillet = avail('pacu_fillet');
+    const tough = avail('tough_meat');
+    if (rawEgg > 0.001 && rawEgg >= meat && rawEgg >= fillet && rawEgg >= tough) {
+      if (has('mushroom_quiche') && avail('mushroom') > 0) return 'mushroom_quiche';
+      if (has('omelette')) return 'omelette';
+    }
+    if (tough > 0.001 && tough >= meat && tough >= fillet && has('smoked_dino_meat')) {
+      return 'smoked_dino_meat';
     }
     if (fillet > 0.001 && fillet > meat) {
-      return (
-        findIfEnabled('aquatic_sushi_roll') ||
-        findIfEnabled('cooked_fish') ||
-        availableRecipes[0]?.id ||
-        'barbeque'
-      );
+      if (has('aquatic_sushi_roll') && avail('nori') > 0) return 'aquatic_sushi_roll';
+      if (has('cooked_fish')) return 'cooked_fish';
     }
-    if (meat > 0.001 && fillet > 0.001) {
-      return findIfEnabled('surf_and_turf') || findIfEnabled('barbeque') || availableRecipes[0]?.id || 'barbeque';
+    if (meat > 0.001 && fillet > 0.001 && has('surf_and_turf')) return 'surf_and_turf';
+    if (meat > 0.001 && has('barbeque')) return 'barbeque';
+
+    // 3. Check plant harvests (Berry Sludge, Pepper Bread, Mushroom Wrap, Spicy Tofu, Fried Mushroom, etc.)
+    if (avail('bristle_berry') > 0.001) {
+      if (avail('grubfruit') > 0.001 && avail('sleet_wheat_grain') > 0.001 && has('mixed_berry_pie')) {
+        return 'mixed_berry_pie';
+      }
+      if (has('berry_sludge')) return 'berry_sludge';
+      if (has('gristle_berry')) return 'gristle_berry';
     }
-    return findIfEnabled('frost_burger') || findIfEnabled('barbeque') || availableRecipes[0]?.id || 'barbeque';
+    if (avail('sleet_wheat_grain') > 0.001) {
+      if (avail('pincha_peppernut') > 0.001 && has('pepper_bread')) return 'pepper_bread';
+      if (has('berry_sludge')) return 'berry_sludge';
+      if (has('frost_bun')) return 'frost_bun';
+    }
+    if (avail('mushroom') > 0.001) {
+      if (avail('lettuce') > 0.001 && has('mushroom_wrap')) return 'mushroom_wrap';
+      if (has('fried_mushroom')) return 'fried_mushroom';
+    }
+    if (avail('nosh_bean') > 0.001) {
+      if (avail('pincha_peppernut') > 0.001 && has('curried_beans')) return 'curried_beans';
+      if (has('tofu')) return 'tofu';
+    }
+
+    // 4. Fallback to any recipe whose primary material is available
+    const anyMatch = availableRecipes
+      .filter((r) => avail(r.primaryMaterialId) > 0.0001)
+      .sort((a, b) => b.kcalPerUnit - a.kcalPerUnit);
+    if (anyMatch.length > 0) return anyMatch[0].id;
+
+    return availableRecipes[0]?.id || 'berry_sludge';
   }, [availableMaterials, availableRecipes]);
 
-  const [manualRecipeId, setManualRecipeId] = useState<string | null>(null);
-  const [isHidden, setIsHidden] = usePersistedBoolean(UI_PREF_KEYS.HIDE_FOOD_PROCESSING, false);
-  const selectedRecipeId =
-    manualRecipeId && availableRecipes.some((r) => r.id === manualRecipeId)
-      ? manualRecipeId
-      : autoRecipeId;
+  const [selectedRecipeId, setSelectedRecipeId] = useState<string>('');
+
+  const effectiveRecipeId = useMemo(() => {
+    if (selectedRecipeId && availableRecipes.some((r) => r.id === selectedRecipeId)) {
+      return selectedRecipeId;
+    }
+    return defaultRecipeId;
+  }, [selectedRecipeId, availableRecipes, defaultRecipeId]);
 
   const selectedRecipe = useMemo(
-    () => availableRecipes.find((r) => r.id === selectedRecipeId) || availableRecipes[0],
-    [availableRecipes, selectedRecipeId],
+    () => availableRecipes.find((r) => r.id === effectiveRecipeId) || availableRecipes[0],
+    [availableRecipes, effectiveRecipeId],
   );
 
-  const recipeSelectOptions = useMemo<ResponsiveSelectOption[]>(
-    () =>
-      availableRecipes.map((r) => {
+  // Build searchable EntityPicker options unified with critter/plant/building pickers
+  const recipeOptions = useMemo<EntityPickerOption[]>(() => {
+    return availableRecipes
+      .map((r) => {
         const pAvail = availableMaterials[r.primaryMaterialId] || 0;
-        const mark = pAvail > 0.001 ? '● ' : '';
+        const pUnit = r.primaryUnitLabel || 'kg';
+        const isAnimal = ANIMAL_RAW_FOOD_IDS.has(r.primaryMaterialId);
+        const qStr = r.quality >= 0 ? `+${r.quality}` : `${r.quality}`;
+        const pMat = MATERIAL_MAP[r.primaryMaterialId];
+        const bSpec = r.buildingId ? ALL_BUILDING_MAP[r.buildingId] : undefined;
         return {
           value: r.id,
-          label: `${mark}${r.name} (+${r.quality} · ${r.kcalPerUnit.toLocaleString('en-US')} kcal · ${r.cookedIn})`,
-          description: r.ingredientsSummary,
+          label: `${r.name} (${qStr})`,
+          subtitle: `${r.kcalPerUnit} kcal · ${r.cookedIn} · ${r.ingredientsSummary}${
+            pAvail > 0.0001
+              ? ` · 现有主料 ${pAvail.toFixed(2)} ${pUnit}`
+              : ''
+          }`,
+          badge: pAvail > 0.0001 ? '可加工' : `${r.kcalPerUnit} kcal`,
+          group: pAvail > 0.0001
+            ? '当前有主料可加工'
+            : isAnimal
+              ? '肉蛋与海鲜料理'
+              : '植物与素食料理',
+          iconCategory: (pMat ? 'material' : 'building') as 'material' | 'building',
+          iconEntityId: pMat ? r.primaryMaterialId : r.buildingId || 'electric_grill',
+          iconKey: pMat?.iconKey || bSpec?.iconKey,
+          keywords: `${r.enName || ''} ${r.cookedIn} ${r.ingredientsSummary} ${pMat?.name || ''} ${r.otherIngredients.map((o) => MATERIAL_MAP[o.materialId]?.name || o.materialId).join(' ')}`,
+          _hasAvail: pAvail > 0.0001 ? 1 : 0,
+          _quality: r.quality,
         };
-      }),
-    [availableRecipes, availableMaterials],
-  );
+      })
+      .sort((a, b) => b._hasAvail - a._hasAvail || b._quality - a._quality)
+      .map(({ _hasAvail: _h, _quality: _q, ...opt }) => opt);
+  }, [availableRecipes, availableMaterials]);
 
   const chain = useMemo(() => {
     if (!selectedRecipe) return null;
     return computeFoodProcessingChain(selectedRecipe, availableMaterials, WIKI_PLANT_MAP);
   }, [selectedRecipe, availableMaterials]);
 
-  const meatKg = availableMaterials.meat || 0;
-  const filletKg = availableMaterials.pacu_fillet || 0;
-  const toughKg = availableMaterials.tough_meat || 0;
-  const rawEggKg = availableMaterials.raw_egg || 0;
-  const shellKg = availableMaterials.egg_shell || 0;
-  const hasAnyAnimalFood = meatKg + filletKg + toughKg + rawEggKg > 0.001;
-
   if (!selectedRecipe || !chain) return null;
 
   const primaryMatName =
     MATERIAL_MAP[selectedRecipe.primaryMaterialId]?.name || selectedRecipe.primaryMaterialId;
-
-  const missingCount = chain.otherRequirements.filter((r) => r.deficitPerCycle > 0.001).length;
+  const primaryUnit = selectedRecipe.primaryUnitLabel || 'kg';
 
   return (
-    <div className="bg-oni-surface border border-oni-border rounded-lg p-3.5 sm:p-4 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
+    <div
+      className={`rounded-md border border-oni-border bg-oni-surface ${
+        compact ? 'p-3.5' : 'p-4'
+      } space-y-3`}
+    >
+      {/* Header + Unified EntityPicker Recipe Selector */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-oni-border pb-2.5">
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold text-oni-text-strong flex items-center gap-1.5">
             <Utensils className="w-4 h-4 text-oni-power shrink-0" />
-            <h3 className="text-sm font-semibold text-oni-text-strong">
-              食物后续配方加工与最终产出
-            </h3>
-            {contextLabel && (
-              <span className="text-[11px] text-oni-text-subtle">· {contextLabel}</span>
-            )}
-            {isHidden && (
-              <span className="text-[11px] font-mono tabular-nums text-oni-text-muted">
-                · {selectedRecipe.name} · 可养活 <strong className="text-oni-bio">{chain.potentialDupesFed.toFixed(1)}</strong> 人 ({Math.round(chain.potentialKcalPerCycle).toLocaleString('en-US')} kcal · {availableRecipes.length} 种食谱)
-              </span>
-            )}
-          </div>
-          {!isHidden && (
-            <p className="text-[11px] text-oni-text-subtle mt-0.5">
-              按当前动物肉类 / 生蛋产量，自动换算下游料理总热量及所需配套农作物与燃料缺口
-            </p>
-          )}
+            <span>食物后续加工配方与配料需求</span>
+          </h3>
+          <p className="text-[11px] text-oni-text-muted mt-0.5">
+            覆盖本体与全 DLC 共 {availableRecipes.length} 种料理（含浆果糕、烤肉串、火椒面包、炸羽叶薯条等），自动核算配料缺口。
+          </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 max-w-full w-full sm:w-auto">
-          {!isHidden && (
-            <ResponsiveSelect
-              title="选择后续食物加工配方"
-              ariaLabel="选择后续食物加工配方"
-              options={recipeSelectOptions}
-              value={selectedRecipe.id}
-              onChange={(val) => setManualRecipeId(val)}
-              className="flex-1 sm:flex-initial rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-power sm:max-w-xs"
-            />
-          )}
-          <button
-            type="button"
-            onClick={() => setIsHidden((v) => !v)}
-            title={isHidden ? '展开食物后续加工配方' : '隐藏食物后续加工配方'}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong transition-colors whitespace-nowrap shrink-0"
-          >
-            {isHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-            <span>{isHidden ? '展开' : '折叠'}</span>
-          </button>
+        <div className="w-full sm:w-auto sm:min-w-[260px] sm:max-w-[360px] shrink-0">
+          <EntityPicker
+            title="选择目标料理配方"
+            searchPlaceholder="搜索料理名、英文名、食材或烹饪设备（如：浆果糕、火椒面包）..."
+            value={effectiveRecipeId}
+            options={recipeOptions}
+            onChange={setSelectedRecipeId}
+            className="w-full"
+          />
         </div>
       </div>
 
-      {!isHidden && (
-        <>
-          {/* Raw animal outputs strip */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-oni-text-muted border-t border-oni-border pt-2.5">
-            <span className="text-oni-text-subtle">当前原始动物产出:</span>
-            {meatKg > 0.001 && (
-              <span className="font-mono tabular-nums text-oni-text">
-                肉 <strong className="text-oni-power">{meatKg.toFixed(2)}</strong> kg/周期
+      {/* Current available raw food ingredients summary */}
+      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+        <span className="text-oni-text-subtle">当前可用食材产出：</span>
+        {!hasAnyFoodMaterial ? (
+          <span className="text-oni-text-muted">
+            暂无肉蛋或农作物产出（添加动植物后自动换算可做份数与供养人数）
+          </span>
+        ) : (
+          availablePrimarySummary.slice(0, 8).map((item) => {
+            const mat = MATERIAL_MAP[item.materialId];
+            const isPrimary = item.materialId === selectedRecipe.primaryMaterialId;
+            return (
+              <span
+                key={item.materialId}
+                className={`px-2 py-0.5 rounded border font-mono tabular-nums ${
+                  isPrimary
+                    ? 'border-oni-power/60 bg-oni-power/10 text-oni-power font-semibold'
+                    : 'border-oni-border bg-oni-bg text-oni-text-muted'
+                }`}
+              >
+                {mat?.name || item.materialId}: {item.amount.toFixed(2)} {item.unitLabel}/周期
               </span>
-            )}
-            {filletKg > 0.001 && (
-              <span className="font-mono tabular-nums text-oni-text">
-                鱼片 <strong className="text-oni-oxygen">{filletKg.toFixed(2)}</strong> kg/周期
+            );
+          })
+        )}
+      </div>
+
+      {/* Main Output KPIs */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <div className="rounded border border-oni-border bg-oni-bg p-2.5">
+          <div className="text-[10px] text-oni-text-muted">目标料理 ({selectedRecipe.cookedIn})</div>
+          <div className="mt-1 font-bold text-oni-text-strong truncate">
+            {selectedRecipe.name}
+          </div>
+          <div className="text-[10px] font-mono text-oni-power mt-0.5 tabular-nums">
+            {selectedRecipe.quality >= 0 ? `+${selectedRecipe.quality}` : selectedRecipe.quality}{' '}
+            品质 · {selectedRecipe.kcalPerUnit} kcal/份
+          </div>
+        </div>
+
+        <div className="rounded border border-oni-border bg-oni-bg p-2.5">
+          <div className="text-[10px] text-oni-text-muted">主料满额可制成品</div>
+          <div className="mt-1 text-base font-mono font-bold text-oni-oxygen tabular-nums">
+            {chain.potentialPortionsPerCycle.toFixed(2)}
+            <span className="text-[10px] font-normal text-oni-text-muted ml-1">份/周期</span>
+          </div>
+          <div className="text-[10px] text-oni-text-subtle mt-0.5 font-mono tabular-nums">
+            主料 {primaryMatName} {chain.primaryAvailable.toFixed(2)} {primaryUnit}
+          </div>
+        </div>
+
+        <div className="rounded border border-oni-border bg-oni-bg p-2.5">
+          <div className="text-[10px] text-oni-text-muted">满额热量 &amp; 供养人数</div>
+          <div className="mt-1 text-base font-mono font-bold text-oni-bio tabular-nums">
+            {Math.round(chain.potentialKcalPerCycle).toLocaleString('en-US')}
+            <span className="text-[10px] font-normal text-oni-text-muted ml-1">kcal</span>
+          </div>
+          <div className="text-[10px] font-mono text-oni-bio mt-0.5 tabular-nums">
+            可养 {chain.potentialDupesFed.toFixed(1)} 名普通复制人
+          </div>
+        </div>
+
+        <div
+          className={`rounded border p-2.5 ${
+            chain.potentialPortionsPerCycle <= 0.0001
+              ? 'border-oni-border bg-oni-bg'
+              : chain.allSupplied
+                ? 'border-oni-bio/40 bg-oni-bio/5'
+                : 'border-oni-heat/50 bg-oni-heat/5'
+          }`}
+        >
+          <div className="text-[10px] text-oni-text-muted">当前配料实际可做</div>
+          <div
+            className={`mt-1 text-base font-mono font-bold tabular-nums ${
+              chain.potentialPortionsPerCycle <= 0.0001
+                ? 'text-oni-text-subtle'
+                : chain.allSupplied
+                  ? 'text-oni-bio'
+                  : 'text-oni-heat'
+            }`}
+          >
+            {Math.round(chain.constrainedKcalPerCycle).toLocaleString('en-US')}
+            <span className="text-[10px] font-normal text-oni-text-muted ml-1">kcal</span>
+          </div>
+          <div className="text-[10px] mt-0.5 flex items-center gap-1">
+            {chain.potentialPortionsPerCycle <= 0.0001 ? (
+              <span className="text-oni-text-subtle">暂无 {primaryMatName} 产出</span>
+            ) : chain.allSupplied ? (
+              <span className="text-oni-bio inline-flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3" />
+                配料齐全 ({chain.constrainedDupesFed.toFixed(1)} 人)
               </span>
-            )}
-            {toughKg > 0.001 && (
-              <span className="font-mono tabular-nums text-oni-text">
-                硬肉 <strong className="text-oni-power">{toughKg.toFixed(2)}</strong> kg/周期
+            ) : (
+              <span className="text-oni-heat inline-flex items-center gap-1 font-medium">
+                <AlertTriangle className="w-3 h-3" />
+                缺配料 · 仅够 {chain.constrainedDupesFed.toFixed(1)} 人
               </span>
-            )}
-            {rawEggKg > 0.001 && (
-              <span className="font-mono tabular-nums text-oni-text">
-                生蛋 <strong className="text-oni-bio">{rawEggKg.toFixed(2)}</strong> kg/周期
-              </span>
-            )}
-            {shellKg > 0.001 && (
-              <span className="font-mono tabular-nums text-oni-text-muted">
-                蛋壳 {shellKg.toFixed(2)} kg/周期
-              </span>
-            )}
-            {!hasAnyAnimalFood && (
-              <span className="text-oni-text-subtle">暂无肉类或生蛋产出（请先添加产蛋小动物或切换打蛋/孵化模式）</span>
             )}
           </div>
+        </div>
+      </div>
 
-          {/* Final product summary metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-oni-border pt-3">
-            <div>
-              <div className="text-[11px] text-oni-text-subtle">
-                最终成品产出 ({selectedRecipe.cookedIn})
-              </div>
-              <div className="text-lg font-bold font-mono tabular-nums text-oni-text-strong mt-0.5">
-                {chain.potentialPortionsPerCycle.toFixed(2)}{' '}
-                <span className="text-xs font-normal text-oni-text-muted">份/周期</span>
-              </div>
-              <div className="text-[11px] text-oni-text-subtle mt-0.5">
-                主料: {primaryMatName} {chain.primaryAvailable.toFixed(2)} kg ({selectedRecipe.primaryAmountPerUnit} kg/份 · 品质 +{selectedRecipe.quality})
-              </div>
+      {/* Primary + Secondary Ingredients Breakdown */}
+      <div className="rounded border border-oni-border bg-oni-bg overflow-hidden">
+        <div className="px-3 py-1.5 bg-oni-surface-alt border-b border-oni-border flex items-center justify-between text-[11px] font-semibold text-oni-text-muted">
+          <span>
+            完整配方原料链（1 份 = {selectedRecipe.primaryAmountPerUnit} {primaryUnit}{' '}
+            {primaryMatName}
+            {selectedRecipe.otherIngredients.length > 0
+              ? ` + ${selectedRecipe.otherIngredients
+                  .map(
+                    (i) =>
+                      `${i.amountPerUnit} ${i.unitLabel} ${
+                        MATERIAL_MAP[i.materialId]?.name || i.materialId
+                      }`,
+                  )
+                  .join(' + ')}`
+              : ''}
+            ）
+          </span>
+          <span className="font-mono text-[10px] text-oni-text-subtle">
+            {selectedRecipe.cookedIn}
+          </span>
+        </div>
+
+        <div className="divide-y divide-oni-border/60 text-xs">
+          {/* Primary Row */}
+          <div className="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="px-1.5 py-0.5 rounded bg-oni-power/15 text-oni-power text-[10px] font-semibold shrink-0">
+                主料
+              </span>
+              <span className="font-medium text-oni-text-strong">{primaryMatName}</span>
+              <span className="text-[11px] text-oni-text-subtle font-mono">
+                ({selectedRecipe.primaryAmountPerUnit} {primaryUnit}/份)
+              </span>
             </div>
-
-            <div>
-              <div className="text-[11px] text-oni-text-subtle">最终料理总热量</div>
-              <div className="text-lg font-bold font-mono tabular-nums text-oni-power mt-0.5">
-                {Math.round(chain.potentialKcalPerCycle).toLocaleString('en-US')}{' '}
-                <span className="text-xs font-normal text-oni-text-muted">kcal/周期</span>
-              </div>
-              {!chain.allSupplied && chain.potentialPortionsPerCycle > 0.001 ? (
-                <div className="text-[11px] text-oni-heat font-mono tabular-nums mt-0.5">
-                  按当前配料上限实际可产 {Math.round(chain.constrainedKcalPerCycle).toLocaleString('en-US')} kcal
-                </div>
+            <div className="flex items-center gap-3 font-mono tabular-nums text-[11px]">
+              {chain.primaryAvailable > 0.0001 ? (
+                <span className="text-oni-bio">
+                  现有 {chain.primaryAvailable.toFixed(2)} {primaryUnit}/周期 → 可做{' '}
+                  {chain.potentialPortionsPerCycle.toFixed(2)} 份
+                </span>
               ) : (
-                <div className="text-[11px] text-oni-text-subtle mt-0.5">
-                  每份 {selectedRecipe.kcalPerUnit.toLocaleString('en-US')} kcal
-                </div>
+                <span className="text-oni-text-subtle">
+                  当前无 {primaryMatName} 产出（
+                  {selectedRecipe.recommendedPlantId
+                    ? `需种植 ${WIKI_PLANT_MAP[selectedRecipe.recommendedPlantId]?.name.split('(')[0].trim() || '对应作物'}`
+                    : selectedRecipe.primaryMaterialId === 'raw_egg'
+                      ? '请将动物切为「直接打蛋」'
+                      : '请添加对应动物或切回「孵化产肉」'}
+                  ）
+                </span>
               )}
             </div>
-
-            <div>
-              <div className="text-[11px] text-oni-text-subtle">可稳定养活复制人</div>
-              <div className="text-lg font-bold font-mono tabular-nums text-oni-bio mt-0.5">
-                {chain.potentialDupesFed.toFixed(1)}{' '}
-                <span className="text-xs font-normal text-oni-text-muted">人</span>
-              </div>
-              <div className="text-[11px] mt-0.5">
-                {chain.potentialPortionsPerCycle <= 0.001 ? (
-                  <span className="text-oni-heat">
-                    当前无 {primaryMatName} 产出（{selectedRecipe.primaryMaterialId === 'raw_egg' ? '请将动物切为「直接打蛋」' : '请切换对应动物或切回「孵化产肉」'}）
-                  </span>
-                ) : missingCount === 0 ? (
-                  <span className="text-oni-bio">所有后续配料已满足</span>
-                ) : (
-                  <span className="text-oni-power">需额外补齐 {missingCount} 项配料 / 燃料</span>
-                )}
-              </div>
-            </div>
           </div>
 
-          {/* Other required materials */}
-          {chain.otherRequirements.length > 0 ? (
-            <div className="border-t border-oni-border pt-3">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-oni-text-body">
-                  <Flame className="w-3.5 h-3.5 text-oni-oxygen shrink-0" />
-                  <span>后续配方所需其他材料与燃料（按全量加工 {chain.potentialPortionsPerCycle.toFixed(2)} 份/周期）</span>
-                </div>
-              </div>
-
-              {/* Mobile Card List */}
-              <div className="sm:hidden space-y-2">
-                {chain.otherRequirements.map((req) => {
-                  const matName =
-                    MATERIAL_MAP[req.ingredient.materialId]?.name || req.ingredient.materialId;
-                  const unit = req.ingredient.unitLabel;
-                  const satisfied = req.deficitPerCycle <= 0.001;
-                  return (
-                    <div
-                      key={req.ingredient.materialId}
-                      className="rounded-lg border border-oni-border bg-oni-bg/60 p-2.5 space-y-1.5 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="font-semibold text-oni-text-strong min-w-0 truncate">
-                          {matName}
-                          <span className="text-[11px] font-normal text-oni-text-subtle ml-1.5">
-                            {req.ingredient.role === 'fuel' ? '烹饪燃料' : '配套食材'}
-                          </span>
-                        </div>
-                        {satisfied ? (
-                          <span className="font-mono text-oni-bio shrink-0">已满足</span>
-                        ) : (
-                          <span className="font-mono tabular-nums text-oni-heat shrink-0">
-                            缺 {formatQty(req.deficitPerCycle, unit)}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-oni-text-muted">
-                        <span>需 {formatQty(req.requiredPerCycle, unit)}</span>
-                        <span>已供 {formatQty(req.availablePerCycle, unit)}</span>
-                      </div>
-                      {(req.ingredient.intermediateLabel || req.ingredient.note) && (
-                        <div className="text-[11px] text-oni-text-subtle">
-                          {req.ingredient.intermediateLabel || req.ingredient.note}
-                        </div>
-                      )}
-                      {!satisfied && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-oni-border/60">
-                          {req.suggestedPlantName && req.suggestedPlantDomesticCount !== null ? (
-                            <span className="text-[11px] text-oni-teal">
-                              需 {req.suggestedPlantDomesticCount} 株培育{req.suggestedPlantName}
-                              {req.suggestedPlantWildCount !== null
-                                ? ` (野生 ${req.suggestedPlantWildCount} 株)`
-                                : ''}
-                            </span>
-                          ) : req.suggestedCritterName ? (
-                            <span className="text-[11px] text-oni-power">
-                              配套 {req.suggestedCritterName}
-                            </span>
-                          ) : (
-                            <span />
-                          )}
-                          {onQuickAddPlant &&
-                            req.suggestedPlantId &&
-                            req.suggestedPlantDomesticCount !== null &&
-                            req.suggestedPlantDomesticCount > 0 && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onQuickAddPlant(
-                                    req.suggestedPlantId!,
-                                    req.suggestedPlantDomesticCount!,
-                                    false,
-                                  )
-                                }
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-oni-teal/50 bg-oni-teal/10 text-oni-teal active:bg-oni-teal/20 text-xs font-medium whitespace-nowrap shrink-0"
-                              >
-                                <Plus className="w-3.5 h-3.5" />
-                                补种 {req.suggestedPlantDomesticCount} 株
-                              </button>
-                            )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Desktop Table */}
-              <div className="hidden sm:block overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-oni-border text-oni-text-subtle text-[11px] text-left">
-                      <th className="py-1.5 pr-2 font-medium">原料 / 燃料</th>
-                      <th className="py-1.5 px-2 font-medium text-right">每周期需求</th>
-                      <th className="py-1.5 px-2 font-medium text-right">当前已供</th>
-                      <th className="py-1.5 pl-2 font-medium text-right">缺口与配套建议</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-oni-border/60">
-                    {chain.otherRequirements.map((req) => {
-                      const matName =
-                        MATERIAL_MAP[req.ingredient.materialId]?.name || req.ingredient.materialId;
-                      const unit = req.ingredient.unitLabel;
-                      const satisfied = req.deficitPerCycle <= 0.001;
-                      return (
-                        <tr key={req.ingredient.materialId}>
-                          <td className="py-2 pr-2">
-                            <div className="font-medium text-oni-text-strong">
-                              {matName}
-                              <span className="text-[11px] font-normal text-oni-text-subtle ml-1.5">
-                                {req.ingredient.role === 'fuel' ? '烹饪燃料' : '配套食材'} · {req.ingredient.amountPerUnit} {unit}/份
-                              </span>
-                            </div>
-                            {(req.ingredient.intermediateLabel || req.ingredient.note) && (
-                              <div className="text-[11px] text-oni-text-subtle">
-                                {req.ingredient.intermediateLabel || req.ingredient.note}
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-2 px-2 text-right font-mono tabular-nums text-oni-text whitespace-nowrap">
-                            {formatQty(req.requiredPerCycle, unit)}
-                          </td>
-                          <td className="py-2 px-2 text-right font-mono tabular-nums text-oni-text-muted whitespace-nowrap">
-                            {formatQty(req.availablePerCycle, unit)}
-                          </td>
-                          <td className="py-2 pl-2 text-right">
-                            {satisfied ? (
-                              <span className="font-mono text-oni-bio">已满足</span>
-                            ) : (
-                              <div className="flex flex-wrap items-center justify-end gap-1.5">
-                                <span className="font-mono tabular-nums text-oni-heat">
-                                  缺 {formatQty(req.deficitPerCycle, unit)}
-                                </span>
-                                {req.suggestedPlantName && req.suggestedPlantDomesticCount !== null && (
-                                  <span className="text-[11px] text-oni-teal">
-                                    · 需 {req.suggestedPlantDomesticCount} 株培育{req.suggestedPlantName}
-                                    {req.suggestedPlantWildCount !== null
-                                      ? ` (野生 ${req.suggestedPlantWildCount} 株)`
-                                      : ''}
-                                  </span>
-                                )}
-                                {!req.suggestedPlantName && req.suggestedCritterName && (
-                                  <span className="text-[11px] text-oni-power">
-                                    · 配套 {req.suggestedCritterName}
-                                  </span>
-                                )}
-                                {onQuickAddPlant &&
-                                  req.suggestedPlantId &&
-                                  req.suggestedPlantDomesticCount !== null &&
-                                  req.suggestedPlantDomesticCount > 0 && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        onQuickAddPlant(
-                                          req.suggestedPlantId!,
-                                          req.suggestedPlantDomesticCount!,
-                                          false,
-                                        )
-                                      }
-                                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-oni-teal/50 bg-oni-teal/10 text-oni-teal hover:bg-oni-teal/20 text-[11px] whitespace-nowrap shrink-0"
-                                    >
-                                      <Plus className="w-3 h-3" />
-                                      补种 {req.suggestedPlantDomesticCount} 株
-                                    </button>
-                                  )}
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+          {/* Other Ingredients & Fuels */}
+          {chain.otherRequirements.length === 0 ? (
+            <div className="px-3 py-2 text-[11px] text-oni-bio flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              此配方无需额外农作物配料或燃气，仅需主料即可直接烹饪！
             </div>
           ) : (
-            <div className="border-t border-oni-border pt-2.5 text-[11px] text-oni-text-subtle">
-              配方说明：{selectedRecipe.ingredientsSummary}（{selectedRecipe.cookedIn} 直接烹制，无需其他农作物配料或燃气燃料）。
-            </div>
+            chain.otherRequirements.map((req) => {
+              const mat = MATERIAL_MAP[req.ingredient.materialId];
+              const isFuel = req.ingredient.role === 'fuel';
+              const isShort =
+                chain.potentialPortionsPerCycle > 0.0001 && req.deficitPerCycle > 0.0001;
+
+              return (
+                <div
+                  key={req.ingredient.materialId}
+                  className={`px-3 py-2 flex flex-wrap items-center justify-between gap-2 ${
+                    isShort ? 'bg-oni-heat/5' : ''
+                  }`}
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 inline-flex items-center gap-0.5 ${
+                          isFuel
+                            ? 'bg-oni-heat/15 text-oni-heat'
+                            : 'bg-oni-oxygen/15 text-oni-oxygen'
+                        }`}
+                      >
+                        {isFuel ? (
+                          <>
+                            <Flame className="w-2.5 h-2.5" />
+                            燃料
+                          </>
+                        ) : (
+                          <>
+                            <Sprout className="w-2.5 h-2.5" />
+                            配料
+                          </>
+                        )}
+                      </span>
+                      <span className="font-medium text-oni-text-strong">
+                        {mat?.name || req.ingredient.materialId}
+                      </span>
+                      <span className="text-[11px] text-oni-text-subtle font-mono">
+                        ({req.ingredient.amountPerUnit} {req.ingredient.unitLabel}/份)
+                      </span>
+                      {req.ingredient.intermediateLabel && (
+                        <span className="text-[10px] text-oni-text-muted">
+                          · {req.ingredient.intermediateLabel}
+                        </span>
+                      )}
+                    </div>
+                    {req.ingredient.note && (
+                      <div className="text-[10px] text-oni-text-subtle">{req.ingredient.note}</div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums text-[11px]">
+                    <span className="text-oni-text-body">
+                      需{' '}
+                      <strong className="text-oni-text-strong">
+                        {req.requiredPerCycle.toFixed(2)}
+                      </strong>{' '}
+                      {req.ingredient.unitLabel}/周期
+                    </span>
+                    <span className="text-oni-text-subtle">|</span>
+                    <span
+                      className={
+                        req.availablePerCycle >= req.requiredPerCycle - 0.0001 &&
+                        chain.potentialPortionsPerCycle > 0.0001
+                          ? 'text-oni-bio font-semibold'
+                          : isShort
+                            ? 'text-oni-heat font-semibold'
+                            : 'text-oni-text-muted'
+                      }
+                    >
+                      已有 {req.availablePerCycle.toFixed(2)}
+                      {isShort && ` (缺 ${req.deficitPerCycle.toFixed(2)})`}
+                    </span>
+
+                    {isShort &&
+                      req.suggestedPlantId &&
+                      req.suggestedPlantDomesticCount &&
+                      onQuickAddPlant && (
+                        <div className="flex items-center gap-1 ml-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onQuickAddPlant(
+                                req.suggestedPlantId!,
+                                req.suggestedPlantDomesticCount!,
+                                false,
+                              )
+                            }
+                            className="px-2 py-0.5 rounded bg-oni-bio/15 hover:bg-oni-bio/25 border border-oni-bio/40 text-[10px] font-sans font-semibold text-oni-bio transition-colors"
+                          >
+                            + 补齐培育 {req.suggestedPlantName?.split('(')[0].trim()}{' '}
+                            {req.suggestedPlantDomesticCount} 株
+                          </button>
+                          {req.suggestedPlantWildCount && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onQuickAddPlant(
+                                  req.suggestedPlantId!,
+                                  req.suggestedPlantWildCount!,
+                                  true,
+                                )
+                              }
+                              className="px-2 py-0.5 rounded bg-oni-oxygen/10 hover:bg-oni-oxygen/20 border border-oni-oxygen/40 text-[10px] font-sans font-semibold text-oni-oxygen transition-colors"
+                            >
+                              + 野生 {req.suggestedPlantWildCount} 株
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                    {isShort && req.suggestedCritterName && (
+                      <span className="text-[10px] font-sans text-oni-power">
+                        建议搭配养殖：{req.suggestedCritterName}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })
           )}
-        </>
+        </div>
+      </div>
+
+      {selectedRecipe.plantSupplementNote && (
+        <div className="text-[11px] text-oni-text-muted leading-relaxed">
+          配方说明：{selectedRecipe.plantSupplementNote}
+        </div>
       )}
     </div>
   );

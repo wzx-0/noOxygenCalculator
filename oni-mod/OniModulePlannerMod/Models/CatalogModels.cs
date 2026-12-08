@@ -816,11 +816,17 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("recommendedCritterId")]
         public string RecommendedCritterId { get; set; }
 
+        [JsonProperty("recommendedPlantId")]
+        public string RecommendedPlantId { get; set; }
+
         [JsonProperty("primaryMaterialId")]
         public string PrimaryMaterialId { get; set; }
 
         [JsonProperty("primaryAmountPerUnit")]
         public double PrimaryAmountPerUnit { get; set; }
+
+        [JsonProperty("primaryUnitLabel")]
+        public string PrimaryUnitLabel { get; set; }
 
         [JsonProperty("otherIngredients")]
         public List<FoodRecipeIngredient> OtherIngredients { get; set; } = new List<FoodRecipeIngredient>();
@@ -836,6 +842,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("cookedIn")]
         public string CookedIn { get; set; }
+
+        [JsonProperty("buildingId")]
+        public string BuildingId { get; set; }
     }
 
     public class ColonyPreset

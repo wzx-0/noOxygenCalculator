@@ -113,7 +113,7 @@ export const ResponsiveSelect: React.FC<ResponsiveSelectProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[110] flex items-end bg-black/55 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[130] flex items-end bg-black/55 backdrop-blur-[2px]"
             onClick={() => setOpen(false)}
           >
             <div

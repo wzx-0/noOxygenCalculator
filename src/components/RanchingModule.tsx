@@ -2579,7 +2579,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
               </div>
 
               {/* Downstream Food Processing Chain Simulator */}
-              {ranches.length > 0 && (
+              {(ranches.length > 0 || plants.length > 0) && (
                 <FoodProcessingPanel
                   enabledDlcs={enabledDlcs}
                   availableMaterials={forwardSummary.totalProducedByMaterial}
@@ -2958,33 +2958,53 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs text-oni-text-muted">选择主食料理配方</label>
-              <div className="space-y-1.5">
-                {availableRecipes.map((rec) => {
-                  const active = rec.id === effectiveRecipeId;
-                  return (
+              <label className="block text-xs text-oni-text-muted">
+                选择主食料理配方 ({availableRecipes.length} 种)
+              </label>
+              <EntityPicker
+                title="选择主食料理配方"
+                searchPlaceholder="搜索料理名、英文名、食材或设备（如：浆果糕、烤肉串、炸薯条）..."
+                value={effectiveRecipeId}
+                options={availableRecipes.map((rec) => {
+                  const qStr = rec.quality >= 0 ? `+${rec.quality}` : `${rec.quality}`;
+                  const pMat = MATERIAL_MAP[rec.primaryMaterialId];
+                  return {
+                    value: rec.id,
+                    label: `${rec.name} (${qStr})`,
+                    subtitle: `${rec.kcalPerUnit} kcal · ${rec.cookedIn} · ${rec.ingredientsSummary}`,
+                    badge: `${rec.kcalPerUnit} kcal`,
+                    group: rec.recommendedCritterId
+                      ? '肉蛋与海鲜料理'
+                      : rec.recommendedPlantId
+                        ? '植物与素食料理'
+                        : '应急料理',
+                    iconCategory: 'material' as const,
+                    iconEntityId: rec.primaryMaterialId,
+                    iconKey: pMat?.iconKey,
+                    keywords: `${rec.enName || ''} ${rec.cookedIn} ${rec.ingredientsSummary} ${pMat?.name || ''}`,
+                  };
+                })}
+                onChange={setSelectedRecipeId}
+                className="w-full"
+              />
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {['barbeque', 'berry_sludge', 'pepper_bread', 'mushroom_wrap', 'frost_burger', 'squash_fries', 'smoked_dino_meat']
+                  .map((id) => availableRecipes.find((r) => r.id === id))
+                  .filter((r): r is NonNullable<typeof r> => Boolean(r))
+                  .map((rec) => (
                     <button
                       key={rec.id}
                       type="button"
                       onClick={() => setSelectedRecipeId(rec.id)}
-                      className={`w-full text-left px-3 py-2.5 rounded border transition-colors ${
-                        active
-                          ? 'bg-oni-bg border-oni-oxygen text-oni-text-strong'
-                          : 'bg-oni-bg/40 border-oni-border text-oni-text-body hover:border-oni-border-strong'
+                      className={`px-2 py-1 rounded text-[11px] border transition-colors ${
+                        rec.id === effectiveRecipeId
+                          ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                          : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
                       }`}
                     >
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold">{rec.name}</span>
-                        <span className="font-mono text-oni-power">
-                          +{rec.quality} 品质 · {rec.kcalPerUnit} kcal/份
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-oni-text-subtle mt-0.5">
-                        {rec.ingredientsSummary} · {rec.cookedIn}
-                      </div>
+                      {rec.name.split('(')[0].trim()}
                     </button>
-                  );
-                })}
+                  ))}
               </div>
             </div>
 
@@ -3003,7 +3023,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
           <div className="lg:col-span-7 rounded-md border border-oni-border bg-oni-surface p-5 space-y-5">
             {reversePlan ? (
               <>
-                <div className="flex items-baseline justify-between border-b border-oni-border pb-3">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-oni-border pb-3">
                   <div>
                     <h2 className="text-base font-bold text-oni-text-strong">
                       逆向推算方案：{reversePlan.recipeName}
@@ -3013,63 +3033,162 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                       {reversePlan.totalKcalPerCycle.toLocaleString('en-US')} kcal ·{' '}
                       {reversePlan.portionsPerCycle.toFixed(2)} 份成品 · 需主料{' '}
                       {MATERIAL_MAP[reversePlan.primaryMaterialId]?.name || reversePlan.primaryMaterialId}{' '}
-                      {reversePlan.rawMeatKgPerCycle.toFixed(2)} kg/周期）
+                      {reversePlan.rawMeatKgPerCycle.toFixed(2)} {reversePlan.primaryUnitLabel}/周期）
                     </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ts = Date.now();
+                        if (reversePlan.requiredCritters.length > 0) {
+                          const nextRanches = [...ranches];
+                          reversePlan.requiredCritters.forEach((c, idx) => {
+                            const spec = CRITTER_MAP[c.critterId];
+                            if (!spec) return;
+                            const existIdx = nextRanches.findIndex(
+                              (r) => r.critterId === c.critterId && r.dietId === c.dietId,
+                            );
+                            if (existIdx >= 0) {
+                              nextRanches[existIdx] = {
+                                ...nextRanches[existIdx],
+                                count: Math.max(nextRanches[existIdx].count, c.count),
+                                eggMode: c.eggMode,
+                              };
+                            } else {
+                              nextRanches.unshift({
+                                instanceId: `rn-rev-${ts}-${idx}`,
+                                critterId: spec.id,
+                                dietId: c.dietId || spec.diets[0]?.id || '',
+                                count: c.count,
+                                tameHappy: true,
+                                aquaticGroomed: spec.isAquatic && reverseAquaticGroomed,
+                                plantMode: 'domestic',
+                                eggMode: c.eggMode,
+                              });
+                            }
+                          });
+                          onChangeRanches(nextRanches);
+                        }
+                        if (reversePlan.requiredPlants.length > 0) {
+                          const nextPlants = [...plants];
+                          reversePlan.requiredPlants.forEach((p, idx) => {
+                            const wild = p.isWildOnly;
+                            const count = wild ? p.wildCount : p.domesticCount;
+                            const existIdx = nextPlants.findIndex(
+                              (pl) => pl.plantId === p.plantId && pl.wild === wild,
+                            );
+                            if (existIdx >= 0) {
+                              nextPlants[existIdx] = {
+                                ...nextPlants[existIdx],
+                                count: Math.max(nextPlants[existIdx].count, count),
+                              };
+                            } else {
+                              nextPlants.unshift({
+                                instanceId: `pl-rev-${ts}-${idx}`,
+                                plantId: p.plantId,
+                                count,
+                                wild,
+                              });
+                            }
+                          });
+                          onChangePlants(nextPlants);
+                        }
+                        setMode('forward');
+                        setActionToast({
+                          text: `已按 ${reversePlan.targetDupes} 人「${reversePlan.recipeName}」一键配齐 ${reversePlan.requiredCritters.length} 种动物 + ${reversePlan.requiredPlants.length} 种植物到种养草稿区`,
+                        });
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-oni-bio hover:bg-oni-bio-hover text-xs font-semibold text-oni-on-accent transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      一键加入全部动植物
+                    </button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="rounded border border-oni-border bg-oni-bg p-3.5">
-                    <div className="text-xs text-oni-text-muted">所需核心动物</div>
-                    <div className="mt-1.5 text-2xl font-mono font-bold text-oni-bio tabular-nums">
-                      {reversePlan.critterCount}
-                      <span className="text-xs font-normal text-oni-text-muted ml-1.5">
-                        只 {reversePlan.critterName}
-                      </span>
-                    </div>
-                    <div className="text-[11px] font-mono text-oni-text-subtle mt-1 tabular-nums">
-                      {reversePlan.eggIntervalCycles !== null
-                        ? `每 ${reversePlan.eggIntervalCycles.toFixed(1)} 周期/枚 · 共 ${reversePlan.totalEggsPerCycle.toFixed(2)} 枚/周期`
-                        : '非产蛋生物'}
-                    </div>
-                  </div>
-                  <div className="rounded border border-oni-border bg-oni-bg p-3.5">
-                    <div className="text-xs text-oni-text-muted">需要空间 / 96 格畜舍</div>
-                    <div className="mt-1.5 text-2xl font-mono font-bold text-oni-oxygen tabular-nums">
-                      {reversePlan.stablesCount96Tile}
-                      <span className="text-xs font-normal text-oni-text-muted ml-1.5">
-                        间 (每间 {reversePlan.maxPerStable} 只)
-                      </span>
-                    </div>
-                    <div className="text-[11px] font-mono text-oni-text-subtle mt-1 tabular-nums">
-                      共 {reversePlan.totalTilesNeeded} 格 ({reversePlan.tilesPerCritter} 格/只)
-                    </div>
-                  </div>
-                  <div className="rounded border border-oni-border bg-oni-bg p-3.5">
-                    <div className="text-xs text-oni-text-muted">
-                      {reversePlan.eggMode === 'bin_heat_omelette' ||
-                      reversePlan.eggMode === 'crack_grill_omelette' ||
-                      reversePlan.eggMode === 'crack_egg'
-                        ? '每日多余生蛋原料 (已留补种蛋)'
-                        : '每日肉类原料 (孵化)'}
-                    </div>
-                    <div className="mt-1.5 text-2xl font-mono font-bold text-oni-text-strong tabular-nums">
-                      {reversePlan.rawMeatKgPerCycle.toFixed(2)}
-                      <span className="text-xs font-normal text-oni-text-muted ml-1.5">kg/周期</span>
-                    </div>
-                    <div className="text-[11px] text-oni-text-subtle mt-1">
-                      {reversePlan.eggMode === 'bin_heat_omelette' ||
-                      reversePlan.eggMode === 'crack_grill_omelette' ||
-                      reversePlan.eggMode === 'crack_egg'
-                        ? '多余蛋 50% 生蛋 + 50% 蛋壳 (含老死补种肉)'
-                        : '孵化产肉 + 蛋壳'}
-                    </div>
-                  </div>
+                {/* Required Critters + Plants Unified Summary */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {reversePlan.requiredCritters.map((c) => {
+                    const spec = CRITTER_MAP[c.critterId];
+                    return (
+                      <div
+                        key={`rc-${c.critterId}-${c.materialId}`}
+                        className="rounded border border-oni-border bg-oni-bg p-3.5 flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <EntityIcon
+                            category="critter"
+                            entityId={c.critterId}
+                            iconKey={spec?.iconKey}
+                            name={c.critterName}
+                            size={32}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[11px] text-oni-text-muted">
+                              {c.source === 'primary' ? '主料动物' : '配套动物'} · 供{' '}
+                              {MATERIAL_MAP[c.materialId]?.name || c.materialId}
+                            </div>
+                            <div className="text-sm font-bold text-oni-text-strong truncate">
+                              {c.critterName}
+                            </div>
+                            <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
+                              {c.stablesCount96Tile} 间96格畜舍 · 共 {c.totalTilesNeeded} 格
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right font-mono tabular-nums shrink-0">
+                          <div className="text-xl font-bold text-oni-power">{c.count}</div>
+                          <div className="text-[10px] text-oni-text-subtle">只</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {reversePlan.requiredPlants.map((p) => {
+                    const pSpec = WIKI_PLANT_MAP[p.plantId];
+                    return (
+                      <div
+                        key={`rp-${p.plantId}-${p.materialId}`}
+                        className="rounded border border-oni-border bg-oni-bg p-3.5 flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <EntityIcon
+                            category="plant"
+                            entityId={p.plantId}
+                            iconKey={pSpec?.iconKey}
+                            name={p.plantName}
+                            size={32}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[11px] text-oni-text-muted">
+                              {p.source === 'primary' ? '主料作物' : '配套作物'} · 供{' '}
+                              {MATERIAL_MAP[p.materialId]?.name || p.materialId}
+                            </div>
+                            <div className="text-sm font-bold text-oni-text-strong truncate">
+                              {p.plantName}
+                            </div>
+                            <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
+                              需 {p.requiredPerCycle.toFixed(2)} {p.unitLabel}/周期 · 野生{' '}
+                              {p.wildCount} 株
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right font-mono tabular-nums shrink-0">
+                          <div className="text-xl font-bold text-oni-bio">{p.domesticCount}</div>
+                          <div className="text-[10px] text-oni-text-subtle">株(培育)</div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="space-y-3 text-xs">
                   <div className="flex items-center justify-between py-2 border-b border-oni-border">
-                    <span className="text-oni-text-muted">饲料供应链需求</span>
+                    <span className="text-oni-text-muted">
+                      {reversePlan.isPlantPrimary ? '主作物肥水投入' : '核心动物饲料需求'}
+                    </span>
                     <span className="font-mono text-oni-text-strong">{reversePlan.feedSummary}</span>
                   </div>
 
@@ -3087,7 +3206,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   {reversePlan.otherRecipeIngredients.length > 0 && (
                     <div className="pt-1">
                       <div className="text-oni-text-muted mb-2">
-                        后续配方加工所需其他材料与燃料（供 {reversePlan.portionsPerCycle.toFixed(2)} 份/周期）
+                        配方所需全部配料与燃料（供 {reversePlan.portionsPerCycle.toFixed(2)} 份/周期）
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono tabular-nums">
                         {reversePlan.otherRecipeIngredients.map((ing) => (
@@ -3112,24 +3231,26 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                     </div>
                   )}
 
-                  <div className="pt-1">
-                    <div className="text-oni-text-muted mb-2">同步收获的副产物红利</div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono tabular-nums">
-                      {reversePlan.byproducts.map((bp) => (
-                        <div
-                          key={bp.materialId}
-                          className="flex items-center justify-between px-3 py-2 rounded bg-oni-bg border border-oni-border"
-                        >
-                          <span className="font-sans text-oni-text-body">
-                            {MATERIAL_MAP[bp.materialId]?.name || bp.materialId}
-                          </span>
-                          <span className="text-oni-bio">
-                            +{formatRate(bp.amountPerCycle, bp.materialId, timeUnit)}
-                          </span>
-                        </div>
-                      ))}
+                  {reversePlan.byproducts.length > 0 && (
+                    <div className="pt-1">
+                      <div className="text-oni-text-muted mb-2">同步收获的副产物红利</div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono tabular-nums">
+                        {reversePlan.byproducts.map((bp) => (
+                          <div
+                            key={bp.materialId}
+                            className="flex items-center justify-between px-3 py-2 rounded bg-oni-bg border border-oni-border"
+                          >
+                            <span className="font-sans text-oni-text-body">
+                              {MATERIAL_MAP[bp.materialId]?.name || bp.materialId}
+                            </span>
+                            <span className="text-oni-bio">
+                              +{formatRate(bp.amountPerCycle, bp.materialId, timeUnit)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {reversePlan.note && (
                     <p className="text-[11px] text-oni-text-muted pt-2 leading-relaxed">

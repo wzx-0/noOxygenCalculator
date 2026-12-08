@@ -607,7 +607,7 @@ export function runFullDataAudit(enabledDlcs?: DlcId[]): FullAuditReport {
   // ======================== 5. FOOD RECIPES, PROCESSORS & PRESET MODULES ========================
   for (const r of FOOD_RECIPES) {
     let hasIssue = false;
-    if (!CRITTER_MAP[r.recommendedCritterId]) {
+    if (r.recommendedCritterId && !CRITTER_MAP[r.recommendedCritterId]) {
       hasIssue = true;
       recipeModuleFindings.push({
         id: `food-crt-${r.id}`,
@@ -617,6 +617,30 @@ export function runFullDataAudit(enabledDlcs?: DlcId[]): FullAuditReport {
         severity: 'error',
         rule: '推荐动物引用缺失',
         detail: `recommendedCritterId=${r.recommendedCritterId}`,
+      });
+    }
+    if (r.recommendedPlantId && !WIKI_PLANT_MAP[r.recommendedPlantId]) {
+      hasIssue = true;
+      recipeModuleFindings.push({
+        id: `food-plt-${r.id}`,
+        domain: 'recipes_modules',
+        entityId: r.id,
+        entityName: `食谱 · ${r.name}`,
+        severity: 'error',
+        rule: '推荐植物引用缺失',
+        detail: `recommendedPlantId=${r.recommendedPlantId}`,
+      });
+    }
+    if (!r.recommendedCritterId && !r.recommendedPlantId && !r.buildingId) {
+      hasIssue = true;
+      recipeModuleFindings.push({
+        id: `food-src-${r.id}`,
+        domain: 'recipes_modules',
+        entityId: r.id,
+        entityName: `食谱 · ${r.name}`,
+        severity: 'error',
+        rule: '主料来源缺失',
+        detail: '需至少配置 recommendedCritterId、recommendedPlantId 或 buildingId',
       });
     }
     if (!MATERIAL_MAP[r.primaryMaterialId]) {
@@ -670,6 +694,7 @@ export function runFullDataAudit(enabledDlcs?: DlcId[]): FullAuditReport {
       }
     }
     if (!hasIssue) {
+      const unitLabel = r.primaryUnitLabel || 'kg';
       recipeModuleFindings.push({
         id: `food-ok-${r.id}`,
         domain: 'recipes_modules',
@@ -677,7 +702,7 @@ export function runFullDataAudit(enabledDlcs?: DlcId[]): FullAuditReport {
         entityName: `食谱 · ${r.name}`,
         severity: 'pass',
         rule: '食谱引用与热量口径校验通过',
-        detail: `${r.kcalPerUnit} kcal (+${r.quality}) · 主料 ${r.primaryAmountPerUnit} kg ${MATERIAL_MAP[r.primaryMaterialId]?.name}`,
+        detail: `${r.kcalPerUnit} kcal (${r.quality >= 0 ? `+${r.quality}` : r.quality}) · 主料 ${r.primaryAmountPerUnit} ${unitLabel} ${MATERIAL_MAP[r.primaryMaterialId]?.name}`,
       });
     }
   }

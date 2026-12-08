@@ -385,10 +385,20 @@ namespace OniModulePlannerMod.Engine
             foreach (var r in catalog.FoodRecipes)
             {
                 bool hasIssue = false;
-                if (!catalog.Critters.ContainsKey(r.RecommendedCritterId ?? ""))
+                if (!string.IsNullOrEmpty(r.RecommendedCritterId) && !catalog.Critters.ContainsKey(r.RecommendedCritterId))
                 {
                     hasIssue = true;
                     recFindings.Add(new AuditFinding { Id = $"food-crt-{r.Id}", Domain = "recipes_modules", EntityId = r.Id, EntityName = $"食谱 · {r.Name}", Severity = "error", Rule = "推荐动物引用缺失", Detail = r.RecommendedCritterId });
+                }
+                if (!string.IsNullOrEmpty(r.RecommendedPlantId) && !catalog.Plants.ContainsKey(r.RecommendedPlantId))
+                {
+                    hasIssue = true;
+                    recFindings.Add(new AuditFinding { Id = $"food-plt-{r.Id}", Domain = "recipes_modules", EntityId = r.Id, EntityName = $"食谱 · {r.Name}", Severity = "error", Rule = "推荐植物引用缺失", Detail = r.RecommendedPlantId });
+                }
+                if (string.IsNullOrEmpty(r.RecommendedCritterId) && string.IsNullOrEmpty(r.RecommendedPlantId) && string.IsNullOrEmpty(r.BuildingId))
+                {
+                    hasIssue = true;
+                    recFindings.Add(new AuditFinding { Id = $"food-src-{r.Id}", Domain = "recipes_modules", EntityId = r.Id, EntityName = $"食谱 · {r.Name}", Severity = "error", Rule = "主料来源缺失", Detail = "需至少配置推荐动物、推荐植物或加工建筑" });
                 }
                 if (!matMap.ContainsKey(r.PrimaryMaterialId ?? ""))
                 {
@@ -415,7 +425,9 @@ namespace OniModulePlannerMod.Engine
                 }
                 if (!hasIssue)
                 {
-                    recFindings.Add(new AuditFinding { Id = $"food-ok-{r.Id}", Domain = "recipes_modules", EntityId = r.Id, EntityName = $"食谱 · {r.Name}", Severity = "pass", Rule = "食谱引用与热量口径校验通过", Detail = $"{r.KcalPerUnit} kcal (+{r.Quality}) · 主料 {r.PrimaryAmountPerUnit} kg {catalog.GetMaterialName(r.PrimaryMaterialId)}" });
+                    string unitLbl = string.IsNullOrEmpty(r.PrimaryUnitLabel) ? "kg" : r.PrimaryUnitLabel;
+                    string qStr = r.Quality >= 0 ? $"+{r.Quality}" : r.Quality.ToString();
+                    recFindings.Add(new AuditFinding { Id = $"food-ok-{r.Id}", Domain = "recipes_modules", EntityId = r.Id, EntityName = $"食谱 · {r.Name}", Severity = "pass", Rule = "食谱引用与热量口径校验通过", Detail = $"{r.KcalPerUnit} kcal ({qStr}) · 主料 {r.PrimaryAmountPerUnit} {unitLbl} {catalog.GetMaterialName(r.PrimaryMaterialId)}" });
                 }
             }
 

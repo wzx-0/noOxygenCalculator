@@ -36,14 +36,46 @@ namespace OniModulePlannerMod.Engine
         public bool AllSupplied { get; set; }
     }
 
+    public class ReversePlanCritterNeed
+    {
+        public string CritterId { get; set; }
+        public string CritterName { get; set; }
+        public string DietId { get; set; }
+        public int Count { get; set; }
+        public int StablesCount96Tile { get; set; }
+        public int MaxPerStable { get; set; }
+        public double TilesPerCritter { get; set; }
+        public double TotalTilesNeeded { get; set; }
+        public string EggMode { get; set; }
+        public string MaterialId { get; set; }
+        public double RequiredPerCycle { get; set; }
+        public string Source { get; set; } // primary | secondary
+    }
+
+    public class ReversePlanPlantNeed
+    {
+        public string PlantId { get; set; }
+        public string PlantName { get; set; }
+        public string MaterialId { get; set; }
+        public double RequiredPerCycle { get; set; }
+        public string UnitLabel { get; set; }
+        public int DomesticCount { get; set; }
+        public int WildCount { get; set; }
+        public bool IsWildOnly { get; set; }
+        public string Source { get; set; } // primary | secondary
+    }
+
     public class ReverseRanchPlan
     {
         public string RecipeId { get; set; }
         public string RecipeName { get; set; }
+        public string CookedIn { get; set; }
         public int TargetDupes { get; set; }
         public double TotalKcalPerCycle { get; set; }
         public double RawMeatKgPerCycle { get; set; }
         public string PrimaryMaterialId { get; set; }
+        public string PrimaryUnitLabel { get; set; }
+        public bool IsPlantPrimary { get; set; }
         public string EggMode { get; set; }
         public double PortionsPerCycle { get; set; }
         public string CritterId { get; set; }
@@ -61,6 +93,8 @@ namespace OniModulePlannerMod.Engine
         public int? LivePlantDomestic { get; set; }
         public int? LivePlantWild { get; set; }
         public string LivePlantName { get; set; }
+        public List<ReversePlanCritterNeed> RequiredCritters { get; set; } = new List<ReversePlanCritterNeed>();
+        public List<ReversePlanPlantNeed> RequiredPlants { get; set; } = new List<ReversePlanPlantNeed>();
         public List<(FoodRecipeIngredient Ingredient, double RequiredPerCycle)> OtherRecipeIngredients { get; set; } = new List<(FoodRecipeIngredient, double)>();
         public List<ResourceFlow> Byproducts { get; set; } = new List<ResourceFlow>();
         public string Note { get; set; }
@@ -202,6 +236,18 @@ namespace OniModulePlannerMod.Engine
             double GetAmt(string id) => availableMaterials != null && availableMaterials.TryGetValue(id, out var v) ? v : 0;
             string FindIf(string id) => recipes.Any(r => r.Id == id) ? id : null;
 
+            // 1. Prefer recipes whose primary + non-fuel secondary ingredients are all available
+            var fullMatch = recipes
+                .Where(r => GetAmt(r.PrimaryMaterialId) > 0.0001 &&
+                            (r.OtherIngredients ?? new List<FoodRecipeIngredient>())
+                                .Where(i => i.Role != "fuel")
+                                .All(i => GetAmt(i.MaterialId) > 0.0001) &&
+                            (r.OtherIngredients ?? new List<FoodRecipeIngredient>()).Any(i => i.Role != "fuel"))
+                .OrderByDescending(r => r.Quality)
+                .ThenByDescending(r => r.KcalPerUnit)
+                .FirstOrDefault();
+            if (fullMatch != null) return fullMatch.Id;
+
             double meat = GetAmt("meat");
             double rawEgg = GetAmt("raw_egg");
             double fillet = GetAmt("pacu_fillet");
@@ -215,7 +261,26 @@ namespace OniModulePlannerMod.Engine
                 return FindIf("aquatic_sushi_roll") ?? FindIf("cooked_fish") ?? recipes[0].Id;
             if (meat > 0.001 && fillet > 0.001)
                 return FindIf("surf_and_turf") ?? FindIf("barbeque") ?? recipes[0].Id;
-            return FindIf("frost_burger") ?? FindIf("barbeque") ?? recipes[0].Id;
+            if (meat > 0.001)
+                return FindIf("barbeque") ?? recipes[0].Id;
+
+            // 2. Plant-primary recipes (Berry Sludge, Pepper Bread, Mushroom Wrap, etc.)
+            if (GetAmt("bristle_berry") > 0.001)
+                return FindIf("berry_sludge") ?? FindIf("gristle_berry") ?? recipes[0].Id;
+            if (GetAmt("sleet_wheat_grain") > 0.001)
+                return FindIf("pepper_bread") ?? FindIf("berry_sludge") ?? FindIf("frost_bun") ?? recipes[0].Id;
+            if (GetAmt("mushroom") > 0.001)
+                return FindIf("mushroom_wrap") ?? FindIf("fried_mushroom") ?? recipes[0].Id;
+            if (GetAmt("nosh_bean") > 0.001)
+                return FindIf("curried_beans") ?? FindIf("tofu") ?? recipes[0].Id;
+
+            var anyMatch = recipes
+                .Where(r => GetAmt(r.PrimaryMaterialId) > 0.0001)
+                .OrderByDescending(r => r.KcalPerUnit)
+                .FirstOrDefault();
+            if (anyMatch != null) return anyMatch.Id;
+
+            return FindIf("berry_sludge") ?? FindIf("barbeque") ?? recipes[0].Id;
         }
 
         public static FoodProcessingChainResult ComputeFoodProcessingChain(
@@ -313,112 +378,262 @@ namespace OniModulePlannerMod.Engine
         {
             if (string.IsNullOrEmpty(recipeId) || !catalog.FoodRecipeMap.TryGetValue(recipeId, out var recipe))
                 return null;
-            if (!catalog.Critters.TryGetValue(recipe.RecommendedCritterId ?? "", out var critter))
-                return null;
-
-            var diet = critter.Diets.FirstOrDefault();
-            if (diet == null) return null;
 
             int safeDupes = Math.Max(1, targetDupes);
             double totalKcal = safeDupes * 1000.0;
             double portions = totalKcal / Math.Max(1, recipe.KcalPerUnit);
-            double rawPrimaryKg = portions * recipe.PrimaryAmountPerUnit;
+            double rawPrimaryAmt = portions * recipe.PrimaryAmountPerUnit;
+            string primaryUnit = string.IsNullOrEmpty(recipe.PrimaryUnitLabel) ? "kg" : recipe.PrimaryUnitLabel;
 
-            bool isEggRecipe = recipe.PrimaryMaterialId == "raw_egg";
-            string eggMode = isEggRecipe ? "bin_heat_omelette" : "hatch_drown";
-
-            var oneMod = new UserCustomModule
-            {
-                Critters = new List<ModuleCritterItem>
-                {
-                    new ModuleCritterItem
-                    {
-                        Uid = "rev-1",
-                        CritterId = critter.Id,
-                        DietId = diet.Id,
-                        Count = 1,
-                        TameHappy = true,
-                        AquaticGroomed = aquaticGroomed,
-                        EggMode = eggMode,
-                        IncubationBoost = "natural",
-                        SeaquineMilkMode = "none"
-                    }
-                }
-            };
-            var oneAnalysis = WorkbenchCalculator.Analyze(catalog, oneMod, new[] { "base", critter.Dlc });
-            double perOnePrimary = isEggRecipe
-                ? oneAnalysis.CritterSummary.RawEggKgPerCycle
-                : (critter.MeatType == "pacu_fillet"
-                    ? oneAnalysis.CritterSummary.PacuFilletKgPerCycle
-                    : critter.MeatType == "tough_meat"
-                        ? oneAnalysis.CritterSummary.ToughMeatKgPerCycle
-                        : oneAnalysis.CritterSummary.MeatKgPerCycle);
-
-            double safePerOne = Math.Max(0.05, perOnePrimary);
-            int critterCount = (int)Math.Ceiling(rawPrimaryKg / safePerOne);
-
-            oneMod.Critters[0].Count = critterCount;
-            var groupAnalysis = WorkbenchCalculator.Analyze(catalog, oneMod, new[] { "base", critter.Dlc });
-
-            double metMult = critter.IsAquatic ? (aquaticGroomed ? 1.0 : 0.65) : 1.0;
-            int maxPerStable = critter.TilesPerCritter > 0 ? Math.Max(1, (int)Math.Floor(96.0 / critter.TilesPerCritter)) : 99;
-            int stablesCount = critter.TilesPerCritter > 0 ? (int)Math.Ceiling(critterCount / (double)maxPerStable) : 0;
-
+            var requiredCritters = new List<ReversePlanCritterNeed>();
+            var requiredPlants = new List<ReversePlanPlantNeed>();
             var byproducts = new List<ResourceFlow>();
-            if (diet.Outputs != null)
+
+            void AddPlantNeed(string plantId, string matId, double reqPerCycle, string unitLbl, string source)
             {
-                foreach (var o in diet.Outputs)
-                    byproducts.Add(new ResourceFlow { MaterialId = o.MaterialId, AmountPerCycle = o.AmountPerCycle * critterCount * metMult });
-            }
-            if (groupAnalysis.CritterSummary.EggShellKgPerCycle > 0)
-                byproducts.Add(new ResourceFlow { MaterialId = "egg_shell", AmountPerCycle = groupAnalysis.CritterSummary.EggShellKgPerCycle });
-            if (critter.ShearingOutputs != null)
-            {
-                foreach (var s in critter.ShearingOutputs)
-                    byproducts.Add(new ResourceFlow { MaterialId = s.MaterialId, AmountPerCycle = s.AmountPerCycle * critterCount * metMult });
+                if (string.IsNullOrEmpty(plantId) || !catalog.Plants.TryGetValue(plantId, out var pSpec)) return;
+                var outFlow = pSpec.Outputs?.FirstOrDefault(o => o.MaterialId == matId);
+                double rate = outFlow != null ? outFlow.AmountPerCycle : 0;
+                int domCount = rate > 0 ? Math.Max(1, (int)Math.Ceiling(reqPerCycle / rate)) : 1;
+                int wildCount = rate > 0 ? Math.Max(1, (int)Math.Ceiling(reqPerCycle / (rate * 0.25))) : domCount * 4;
+                var existing = requiredPlants.FirstOrDefault(p => p.PlantId == plantId && p.MaterialId == matId);
+                if (existing != null)
+                {
+                    existing.RequiredPerCycle += reqPerCycle;
+                    existing.DomesticCount += domCount;
+                    existing.WildCount += wildCount;
+                }
+                else
+                {
+                    requiredPlants.Add(new ReversePlanPlantNeed
+                    {
+                        PlantId = plantId,
+                        PlantName = pSpec.Name.Split('(')[0].Trim(),
+                        MaterialId = matId,
+                        RequiredPerCycle = reqPerCycle,
+                        UnitLabel = string.IsNullOrEmpty(unitLbl) ? "份" : unitLbl,
+                        DomesticCount = domCount,
+                        WildCount = wildCount,
+                        IsWildOnly = pSpec.WildOnly,
+                        Source = source
+                    });
+                }
             }
 
-            string feedSummary = diet.Label;
-            if (diet.Input != null)
+            (CritterSpec Critter, CritterDiet Diet, int Count, WorkbenchAnalysis GroupAnalysis, double MetMult, string EggMode)? AddCritterNeed(
+                string critterId, string matId, double reqPerCycle, string source)
             {
-                double totalFeed = diet.Input.AmountPerCycle * critterCount * metMult;
-                feedSummary = $"{catalog.GetMaterialName(diet.Input.MaterialId)} {totalFeed:0.#} kg/周期";
+                if (string.IsNullOrEmpty(critterId) || !catalog.Critters.TryGetValue(critterId, out var critter)) return null;
+                var diet = critter.Diets?.FirstOrDefault();
+                if (diet == null) return null;
+
+                bool isEgg = matId == "raw_egg";
+                string eggMode = isEgg ? "bin_heat_omelette" : "hatch_drown";
+
+                var oneMod = new UserCustomModule
+                {
+                    Critters = new List<ModuleCritterItem>
+                    {
+                        new ModuleCritterItem
+                        {
+                            Uid = "rev-1",
+                            CritterId = critter.Id,
+                            DietId = diet.Id,
+                            Count = 1,
+                            TameHappy = true,
+                            AquaticGroomed = aquaticGroomed,
+                            EggMode = eggMode,
+                            IncubationBoost = "natural",
+                            SeaquineMilkMode = "none"
+                        }
+                    }
+                };
+                var oneAnalysis = WorkbenchCalculator.Analyze(catalog, oneMod, new[] { "base", critter.Dlc });
+                double metMult = critter.IsAquatic ? (aquaticGroomed ? 1.0 : 0.65) : 1.0;
+
+                double perOneRate;
+                if (isEgg)
+                    perOneRate = oneAnalysis.CritterSummary.RawEggKgPerCycle;
+                else if (matId == "pacu_fillet" && critter.MeatType == "pacu_fillet")
+                    perOneRate = oneAnalysis.CritterSummary.PacuFilletKgPerCycle;
+                else if (matId == "tough_meat" && critter.MeatType == "tough_meat")
+                    perOneRate = oneAnalysis.CritterSummary.ToughMeatKgPerCycle;
+                else if (matId == "meat" && (string.IsNullOrEmpty(critter.MeatType) || critter.MeatType == "meat"))
+                    perOneRate = oneAnalysis.CritterSummary.MeatKgPerCycle;
+                else
+                {
+                    double dietOut = diet.Outputs?.Where(o => o.MaterialId == matId).Sum(o => o.AmountPerCycle) ?? 0;
+                    double shearOut = critter.ShearingOutputs?.Where(s => s.MaterialId == matId).Sum(s => s.AmountPerCycle) ?? 0;
+                    perOneRate = (dietOut + shearOut) * metMult;
+                }
+
+                double safePerOne = Math.Max(0.05, perOneRate);
+                int count = Math.Max(1, (int)Math.Ceiling(reqPerCycle / safePerOne));
+                oneMod.Critters[0].Count = count;
+                var groupAnalysis = WorkbenchCalculator.Analyze(catalog, oneMod, new[] { "base", critter.Dlc });
+
+                int maxPerStable = critter.TilesPerCritter > 0 ? Math.Max(1, (int)Math.Floor(96.0 / critter.TilesPerCritter)) : 99;
+                int stablesCount = critter.TilesPerCritter > 0 ? (int)Math.Ceiling(count / (double)maxPerStable) : 0;
+
+                var existing = requiredCritters.FirstOrDefault(c => c.CritterId == critter.Id && c.DietId == diet.Id);
+                if (existing != null)
+                {
+                    existing.Count += count;
+                    existing.RequiredPerCycle += reqPerCycle;
+                    existing.TotalTilesNeeded = existing.Count * existing.TilesPerCritter;
+                    existing.StablesCount96Tile = existing.MaxPerStable > 0 ? (int)Math.Ceiling(existing.Count / (double)existing.MaxPerStable) : 0;
+                }
+                else
+                {
+                    requiredCritters.Add(new ReversePlanCritterNeed
+                    {
+                        CritterId = critter.Id,
+                        CritterName = critter.Name,
+                        DietId = diet.Id,
+                        Count = count,
+                        StablesCount96Tile = stablesCount,
+                        MaxPerStable = maxPerStable,
+                        TilesPerCritter = critter.TilesPerCritter,
+                        TotalTilesNeeded = count * critter.TilesPerCritter,
+                        EggMode = eggMode,
+                        MaterialId = matId,
+                        RequiredPerCycle = reqPerCycle,
+                        Source = source
+                    });
+                }
+
+                if (diet.Outputs != null)
+                {
+                    foreach (var o in diet.Outputs)
+                        if (o.MaterialId != matId)
+                            byproducts.Add(new ResourceFlow { MaterialId = o.MaterialId, AmountPerCycle = o.AmountPerCycle * count * metMult });
+                }
+                if (groupAnalysis.CritterSummary.EggShellKgPerCycle > 0)
+                    byproducts.Add(new ResourceFlow { MaterialId = "egg_shell", AmountPerCycle = groupAnalysis.CritterSummary.EggShellKgPerCycle });
+                if (critter.ShearingOutputs != null)
+                {
+                    foreach (var s in critter.ShearingOutputs)
+                        if (s.MaterialId != matId)
+                            byproducts.Add(new ResourceFlow { MaterialId = s.MaterialId, AmountPerCycle = s.AmountPerCycle * count * metMult });
+                }
+
+                return (critter, diet, count, groupAnalysis, metMult, eggMode);
             }
 
-            var otherIngs = (recipe.OtherIngredients ?? new List<FoodRecipeIngredient>())
-                .Select(i => (i, portions * i.AmountPerUnit))
+            (CritterSpec Critter, CritterDiet Diet, int Count, WorkbenchAnalysis GroupAnalysis, double MetMult, string EggMode)? primaryCritterRes = null;
+            bool isPlantPrimary = false;
+
+            if (!string.IsNullOrEmpty(recipe.RecommendedCritterId) && catalog.Critters.ContainsKey(recipe.RecommendedCritterId))
+            {
+                primaryCritterRes = AddCritterNeed(recipe.RecommendedCritterId, recipe.PrimaryMaterialId, rawPrimaryAmt, "primary");
+            }
+            else if (!string.IsNullOrEmpty(recipe.RecommendedPlantId) && catalog.Plants.ContainsKey(recipe.RecommendedPlantId))
+            {
+                isPlantPrimary = true;
+                AddPlantNeed(recipe.RecommendedPlantId, recipe.PrimaryMaterialId, rawPrimaryAmt, primaryUnit, "primary");
+            }
+            else if (string.IsNullOrEmpty(recipe.BuildingId))
+            {
+                return null;
+            }
+
+            var otherIngs = new List<(FoodRecipeIngredient Ingredient, double RequiredPerCycle)>();
+            foreach (var ing in recipe.OtherIngredients ?? new List<FoodRecipeIngredient>())
+            {
+                double req = portions * ing.AmountPerUnit;
+                otherIngs.Add((ing, req));
+                if (!string.IsNullOrEmpty(ing.SuggestedPlantId))
+                    AddPlantNeed(ing.SuggestedPlantId, ing.MaterialId, req, ing.UnitLabel, "secondary");
+                else if (!string.IsNullOrEmpty(ing.SuggestedCritterId))
+                    AddCritterNeed(ing.SuggestedCritterId, ing.MaterialId, req, "secondary");
+            }
+
+            var mergedByproducts = byproducts
+                .GroupBy(b => b.MaterialId)
+                .Select(g => new ResourceFlow { MaterialId = g.Key, AmountPerCycle = g.Sum(x => x.AmountPerCycle) })
                 .ToList();
 
-            double eggsPerCritter = critterCount > 0 ? groupAnalysis.CritterSummary.TotalEggsPerCycle / critterCount : 0;
+            if (primaryCritterRes.HasValue)
+            {
+                var p = primaryCritterRes.Value;
+                int maxPerStable = p.Critter.TilesPerCritter > 0 ? Math.Max(1, (int)Math.Floor(96.0 / p.Critter.TilesPerCritter)) : 99;
+                int stablesCount = p.Critter.TilesPerCritter > 0 ? (int)Math.Ceiling(p.Count / (double)maxPerStable) : 0;
+                string feedSummary = p.Diet.Label;
+                if (p.Diet.Input != null)
+                {
+                    double totalFeed = p.Diet.Input.AmountPerCycle * p.Count * p.MetMult;
+                    feedSummary = $"{catalog.GetMaterialName(p.Diet.Input.MaterialId)} {totalFeed:0.#} kg/周期";
+                }
+                double eggsPerCritter = p.Count > 0 ? p.GroupAnalysis.CritterSummary.TotalEggsPerCycle / p.Count : 0;
+
+                return new ReverseRanchPlan
+                {
+                    RecipeId = recipe.Id,
+                    RecipeName = recipe.Name,
+                    CookedIn = recipe.CookedIn,
+                    TargetDupes = safeDupes,
+                    TotalKcalPerCycle = totalKcal,
+                    RawMeatKgPerCycle = rawPrimaryAmt,
+                    PrimaryMaterialId = recipe.PrimaryMaterialId,
+                    PrimaryUnitLabel = primaryUnit,
+                    IsPlantPrimary = false,
+                    EggMode = p.EggMode,
+                    PortionsPerCycle = portions,
+                    CritterId = p.Critter.Id,
+                    CritterName = p.Critter.Name,
+                    DietId = p.Diet.Id,
+                    CritterCount = p.Count,
+                    TilesPerCritter = p.Critter.TilesPerCritter,
+                    TotalTilesNeeded = p.Count * p.Critter.TilesPerCritter,
+                    StablesCount96Tile = stablesCount,
+                    MaxPerStable = maxPerStable,
+                    EggIntervalCycles = eggsPerCritter > 0.0001 ? 1.0 / eggsPerCritter : (double?)null,
+                    TotalEggsPerCycle = p.GroupAnalysis.CritterSummary.TotalEggsPerCycle,
+                    DietLabel = p.Diet.Label,
+                    FeedSummary = feedSummary,
+                    LivePlantDomestic = p.Diet.LivePlant != null ? (int)Math.Ceiling(p.Diet.LivePlant.DomesticPerCritter * p.Count * p.MetMult) : (int?)null,
+                    LivePlantWild = p.Diet.LivePlant != null ? (int)Math.Ceiling(p.Diet.LivePlant.WildPerCritter * p.Count * p.MetMult) : (int?)null,
+                    LivePlantName = p.Diet.LivePlant?.PlantName,
+                    RequiredCritters = requiredCritters,
+                    RequiredPlants = requiredPlants,
+                    OtherRecipeIngredients = otherIngs,
+                    Byproducts = mergedByproducts,
+                    Note = !string.IsNullOrEmpty(recipe.PlantSupplementNote) ? recipe.PlantSupplementNote : p.Critter.U60Note
+                };
+            }
+
+            var mainPlant = requiredPlants.FirstOrDefault();
+            catalog.Plants.TryGetValue(recipe.RecommendedPlantId ?? "", out var mainPlantSpec);
+            string plantFert = mainPlantSpec?.Inputs != null && mainPlantSpec.Inputs.Count > 0
+                ? string.Join(" · ", mainPlantSpec.Inputs.Select(i => $"{catalog.GetMaterialName(i.MaterialId)} {i.AmountPerCycle * (mainPlant?.DomesticCount ?? 1):0.#} kg/周期"))
+                : "零施肥 / 野生即可";
 
             return new ReverseRanchPlan
             {
                 RecipeId = recipe.Id,
                 RecipeName = recipe.Name,
+                CookedIn = recipe.CookedIn,
                 TargetDupes = safeDupes,
                 TotalKcalPerCycle = totalKcal,
-                RawMeatKgPerCycle = rawPrimaryKg,
+                RawMeatKgPerCycle = rawPrimaryAmt,
                 PrimaryMaterialId = recipe.PrimaryMaterialId,
-                EggMode = eggMode,
+                PrimaryUnitLabel = primaryUnit,
+                IsPlantPrimary = isPlantPrimary,
+                EggMode = "hatch_drown",
                 PortionsPerCycle = portions,
-                CritterId = critter.Id,
-                CritterName = critter.Name,
-                DietId = diet.Id,
-                CritterCount = critterCount,
-                TilesPerCritter = critter.TilesPerCritter,
-                TotalTilesNeeded = critterCount * critter.TilesPerCritter,
-                StablesCount96Tile = stablesCount,
-                MaxPerStable = maxPerStable,
-                EggIntervalCycles = eggsPerCritter > 0.0001 ? 1.0 / eggsPerCritter : (double?)null,
-                TotalEggsPerCycle = groupAnalysis.CritterSummary.TotalEggsPerCycle,
-                DietLabel = diet.Label,
-                FeedSummary = feedSummary,
-                LivePlantDomestic = diet.LivePlant != null ? (int)Math.Ceiling(diet.LivePlant.DomesticPerCritter * critterCount * metMult) : (int?)null,
-                LivePlantWild = diet.LivePlant != null ? (int)Math.Ceiling(diet.LivePlant.WildPerCritter * critterCount * metMult) : (int?)null,
-                LivePlantName = diet.LivePlant?.PlantName,
+                CritterId = null,
+                CritterName = mainPlant?.PlantName ?? recipe.CookedIn ?? "",
+                DietId = null,
+                CritterCount = mainPlant?.DomesticCount ?? 0,
+                DietLabel = isPlantPrimary ? "农作物种植" : "建筑加工 / 矿物原料",
+                FeedSummary = isPlantPrimary
+                    ? plantFert
+                    : $"{catalog.GetMaterialName(recipe.PrimaryMaterialId)} {rawPrimaryAmt:0.#} {primaryUnit}/周期",
+                RequiredCritters = requiredCritters,
+                RequiredPlants = requiredPlants,
                 OtherRecipeIngredients = otherIngs,
-                Byproducts = byproducts,
-                Note = !string.IsNullOrEmpty(recipe.PlantSupplementNote) ? recipe.PlantSupplementNote : critter.U60Note
+                Byproducts = mergedByproducts,
+                Note = !string.IsNullOrEmpty(recipe.PlantSupplementNote) ? recipe.PlantSupplementNote : mainPlantSpec?.Note
             };
         }
 
