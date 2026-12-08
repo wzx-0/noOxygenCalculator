@@ -7,8 +7,8 @@ interface EntityIconProps {
   iconKey?: string;
   name: string;
   accentColor?: string;
-  /** Pixel box size: 20 (compact row), 24 (standard label), 32 (card / sheet header) */
-  size?: 20 | 24 | 28 | 32 | 36;
+  /** Pixel box size: 20/24 (inline tag), 28/32 (row), 36/40 (card header), 48/56 (inspector detail) */
+  size?: 20 | 24 | 28 | 32 | 36 | 40 | 44 | 48 | 56;
   className?: string;
 }
 
@@ -116,7 +116,7 @@ export const EntityIcon: React.FC<EntityIconProps> = ({
   iconKey,
   name,
   accentColor = 'var(--oni-oxygen)',
-  size = 24,
+  size = 28,
   className = '',
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
@@ -138,7 +138,9 @@ export const EntityIcon: React.FC<EntityIconProps> = ({
           : `${name} · 图标占位 (${resolved.gamePrefabId || resolved.iconKey})`
       }
       style={boxStyle}
-      className={`inline-flex items-center justify-center rounded-sm border shrink-0 overflow-hidden select-none ${className}`}
+      className={`inline-flex items-center justify-center ${
+        size >= 36 ? 'rounded-md' : 'rounded-sm'
+      } border shrink-0 overflow-hidden select-none ${className}`}
     >
       {showImage && resolved.url ? (
         <img
@@ -147,7 +149,7 @@ export const EntityIcon: React.FC<EntityIconProps> = ({
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
-          className="w-full h-full object-contain p-0.5"
+          className="w-full h-full object-contain p-[1px]"
         />
       ) : (
         <CategoryGlyph category={category} color={accentColor} />

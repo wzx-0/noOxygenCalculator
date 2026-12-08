@@ -59,6 +59,7 @@ import {
   computePlantEffectiveRates,
 } from '../utils/plantGrowth';
 import { getCritterDisplay, getPlantDisplay } from '../utils/entityDisplay';
+import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
 import { EnvSpecLine } from './EnvSpecLine';
 import { FoodProcessingPanel } from './FoodProcessingPanel';
@@ -1190,7 +1191,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <div className="flex items-center gap-2 flex-wrap">
-                                <EntityLabel display={getCritterDisplay(critter)} size="md" />
+                                <EntityLabel display={getCritterDisplay(critter)} size="md" iconSize={48} />
                               </div>
                               <div className="text-[11px] text-oni-text-subtle font-mono tabular-nums mt-1">
                                 需空间 <strong className="text-oni-text">{metrics.tilesPerCritter}</strong> 格/只 (共{' '}
@@ -2356,7 +2357,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <div className="flex items-center gap-2 flex-wrap">
-                                <EntityLabel display={getPlantDisplay(spec)} size="md" />
+                                <EntityLabel display={getPlantDisplay(spec)} size="md" iconSize={48} />
                                 <span
                                   className={`font-mono text-[11px] font-semibold tabular-nums ${
                                     speedPct > 100
@@ -2915,11 +2916,17 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   ) : (
                     <div className="space-y-1.5 text-xs font-mono tabular-nums">
                       {forwardSummary.netInputs.map(([matId, amt]) => (
-                        <div key={matId} className="flex items-center justify-between">
-                          <span className="font-sans text-oni-text-body">
-                            {MATERIAL_MAP[matId]?.name || matId}
+                        <div key={matId} className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 min-w-0 font-sans text-oni-text-body">
+                            <EntityIcon
+                              category="material"
+                              entityId={matId}
+                              name={MATERIAL_MAP[matId]?.name || matId}
+                              size={24}
+                            />
+                            <span className="truncate">{MATERIAL_MAP[matId]?.name || matId}</span>
                           </span>
-                          <span className="text-oni-heat">-{formatRate(amt, matId, timeUnit)}</span>
+                          <span className="text-oni-heat shrink-0">-{formatRate(amt, matId, timeUnit)}</span>
                         </div>
                       ))}
                     </div>
@@ -2935,11 +2942,17 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   ) : (
                     <div className="space-y-1.5 text-xs font-mono tabular-nums">
                       {forwardSummary.netOutputs.map(([matId, amt]) => (
-                        <div key={matId} className="flex items-center justify-between">
-                          <span className="font-sans text-oni-text-body">
-                            {MATERIAL_MAP[matId]?.name || matId}
+                        <div key={matId} className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 min-w-0 font-sans text-oni-text-body">
+                            <EntityIcon
+                              category="material"
+                              entityId={matId}
+                              name={MATERIAL_MAP[matId]?.name || matId}
+                              size={24}
+                            />
+                            <span className="truncate">{MATERIAL_MAP[matId]?.name || matId}</span>
                           </span>
-                          <span className="text-oni-bio">+{formatRate(amt, matId, timeUnit)}</span>
+                          <span className="text-oni-bio shrink-0">+{formatRate(amt, matId, timeUnit)}</span>
                         </div>
                       ))}
                     </div>

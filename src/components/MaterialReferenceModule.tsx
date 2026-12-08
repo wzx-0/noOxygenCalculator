@@ -39,7 +39,16 @@ import {
   AuditSeverity,
   runFullDataAudit,
 } from '../utils/dataAudit';
+import type { EntityIconCategory } from '../utils/entityIcons';
+import { EntityIcon } from './EntityIcon';
 import { EnvSpecLine } from './EnvSpecLine';
+
+const AUDIT_DOMAIN_TO_ICON_CATEGORY: Partial<Record<AuditDomainId, EntityIconCategory>> = {
+  buildings: 'building',
+  critters: 'critter',
+  plants: 'plant',
+  geysers: 'geyser',
+};
 
 interface MaterialReferenceModuleProps {
   enabledDlcs: DlcId[];
@@ -165,6 +174,14 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
   const dlcNameMap = useMemo(
     () => Object.fromEntries(DLC_LIST.map((d) => [d.id, d.shortName])),
     [],
+  );
+  const dlcColorMap = useMemo(
+    () => Object.fromEntries(DLC_LIST.map((d) => [d.id, d.accentColor])),
+    [],
+  );
+  const activeBuildingById = useMemo(
+    () => Object.fromEntries(activeBuildings.map((b) => [b.id, b])),
+    [activeBuildings],
   );
 
   const auditReport = useMemo(() => runFullDataAudit(enabledDlcs), [enabledDlcs]);
@@ -408,24 +425,43 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
               <tr className="border-b border-oni-border text-[11px] text-oni-text-muted">
                 <th className="py-2 px-4 w-32 bg-oni-bg/60">对比维度</th>
                 {currentCompareIds.map((id) => {
-                  const title =
+                  const bItem = activeTab === 'buildings' ? activeBuildings.find((x) => x.id === id) : undefined;
+                  const cItem = activeTab === 'critters' ? CRITTERS.find((x) => x.id === id) : undefined;
+                  const pItem = activeTab === 'plants' ? WIKI_PLANTS.find((x) => x.id === id) : undefined;
+                  const gItem = activeTab === 'geysers' ? activeGeysers.find((x) => x.id === id) : undefined;
+                  const mItem = activeTab === 'materials' ? activeMaterials.find((x) => x.id === id) : undefined;
+                  const title = bItem?.name || cItem?.name || pItem?.name || gItem?.name || mItem?.name;
+                  const iconCat: EntityIconCategory =
                     activeTab === 'buildings'
-                      ? activeBuildings.find((x) => x.id === id)?.name
+                      ? 'building'
                       : activeTab === 'critters'
-                        ? CRITTERS.find((x) => x.id === id)?.name
+                        ? 'critter'
                         : activeTab === 'plants'
-                          ? WIKI_PLANTS.find((x) => x.id === id)?.name
+                          ? 'plant'
                           : activeTab === 'geysers'
-                            ? activeGeysers.find((x) => x.id === id)?.name
-                            : activeMaterials.find((x) => x.id === id)?.name;
+                            ? 'geyser'
+                            : 'material';
+                  const iconEntityId = bItem ? bItem.machineGroup || bItem.id : id;
+                  const iconKey = bItem?.iconKey || cItem?.iconKey || pItem?.iconKey || gItem?.iconKey || mItem?.iconKey;
+                  const accent = dlcColorMap[(bItem || cItem || pItem || gItem || mItem)?.dlc || 'base'];
                   return (
                     <th key={id} className="py-2 px-3 font-semibold text-oni-text-strong min-w-[180px]">
                       <div className="flex items-center justify-between gap-2">
-                        <span>{title || id}</span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <EntityIcon
+                            category={iconCat}
+                            entityId={iconEntityId}
+                            iconKey={iconKey}
+                            name={title || id}
+                            accentColor={accent}
+                            size={32}
+                          />
+                          <span className="truncate">{title || id}</span>
+                        </div>
                         <button
                           type="button"
                           onClick={() => toggleCompare(id)}
-                          className="text-oni-text-subtle hover:text-oni-heat"
+                          className="text-oni-text-subtle hover:text-oni-heat shrink-0"
                           aria-label={`移除对比 ${title}`}
                         >
                           <X className="w-3 h-3" />
@@ -1032,18 +1068,30 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                         />
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-oni-text-strong">{b.name}</span>
-                          {b.vanillaOverrideSummary && (
-                            <span className="text-[10px] font-mono text-oni-mod">[已改写]</span>
-                          )}
-                          {b.requiresAllPipes && (
-                            <span className="text-[10px] font-mono text-oni-power">[全管道]</span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-oni-text-subtle">
-                          {b.enName} · {dlcNameMap[b.dlc]}
-                          {b.modSubmodule ? ` · ${b.modSubmodule}` : ''} · {BUILDING_CATEGORY_LABELS[b.category] || b.category}
+                        <div className="flex items-center gap-2.5">
+                          <EntityIcon
+                            category="building"
+                            entityId={b.machineGroup || b.id}
+                            iconKey={b.iconKey}
+                            name={b.name}
+                            accentColor={dlcColorMap[b.dlc]}
+                            size={36}
+                          />
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-semibold text-oni-text-strong">{b.name}</span>
+                              {b.vanillaOverrideSummary && (
+                                <span className="text-[10px] font-mono text-oni-mod">[已改写]</span>
+                              )}
+                              {b.requiresAllPipes && (
+                                <span className="text-[10px] font-mono text-oni-power">[全管道]</span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-oni-text-subtle">
+                              {b.enName} · {dlcNameMap[b.dlc]}
+                              {b.modSubmodule ? ` · ${b.modSubmodule}` : ''} · {BUILDING_CATEGORY_LABELS[b.category] || b.category}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
@@ -1179,9 +1227,21 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                         />
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
-                        <div className="font-semibold text-oni-text-strong">{c.name}</div>
-                        <div className="text-[11px] text-oni-text-subtle">
-                          {c.enName} · {dlcNameMap[c.dlc]} · {c.isAquatic ? '水生' : '陆生'}
+                        <div className="flex items-center gap-2.5">
+                          <EntityIcon
+                            category="critter"
+                            entityId={c.id}
+                            iconKey={c.iconKey}
+                            name={c.name}
+                            accentColor={dlcColorMap[c.dlc]}
+                            size={36}
+                          />
+                          <div>
+                            <div className="font-semibold text-oni-text-strong">{c.name}</div>
+                            <div className="text-[11px] text-oni-text-subtle">
+                              {c.enName} · {dlcNameMap[c.dlc]} · {c.isAquatic ? '水生' : '陆生'}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
@@ -1297,9 +1357,21 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                         />
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
-                        <div className="font-semibold text-oni-text-strong">{p.name.split('(')[0].trim()}</div>
-                        <div className="text-[11px] text-oni-text-subtle">
-                          {p.enName} · {dlcNameMap[p.dlc]} · {p.category}
+                        <div className="flex items-center gap-2.5">
+                          <EntityIcon
+                            category="plant"
+                            entityId={p.id}
+                            iconKey={p.iconKey}
+                            name={p.name.split('(')[0].trim()}
+                            accentColor={dlcColorMap[p.dlc]}
+                            size={36}
+                          />
+                          <div>
+                            <div className="font-semibold text-oni-text-strong">{p.name.split('(')[0].trim()}</div>
+                            <div className="text-[11px] text-oni-text-subtle">
+                              {p.enName} · {dlcNameMap[p.dlc]} · {p.category}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap text-oni-text">
@@ -1403,15 +1475,35 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                         />
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
-                        <div className="font-semibold text-oni-text-strong">{spec.name}</div>
-                        <div className="text-[11px] text-oni-text-subtle">
-                          {spec.enName} · {dlcNameMap[spec.dlc]}
+                        <div className="flex items-center gap-2.5">
+                          <EntityIcon
+                            category="geyser"
+                            entityId={spec.id}
+                            iconKey={spec.iconKey}
+                            name={spec.name}
+                            accentColor={dlcColorMap[spec.dlc]}
+                            size={36}
+                          />
+                          <div>
+                            <div className="font-semibold text-oni-text-strong">{spec.name}</div>
+                            <div className="text-[11px] text-oni-text-subtle">
+                              {spec.enName} · {dlcNameMap[spec.dlc]}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap text-oni-oxygen font-medium">
-                        {MATERIAL_MAP[spec.outputMaterialId]?.name || spec.outputMaterialId}
+                        <div className="flex items-center gap-1.5">
+                          <EntityIcon
+                            category="material"
+                            entityId={spec.outputMaterialId}
+                            name={MATERIAL_MAP[spec.outputMaterialId]?.name || spec.outputMaterialId}
+                            size={24}
+                          />
+                          <span>{MATERIAL_MAP[spec.outputMaterialId]?.name || spec.outputMaterialId}</span>
+                        </div>
                         {spec.twoStageDrill && (
-                          <div className="text-[11px] text-oni-power font-normal">
+                          <div className="text-[11px] text-oni-power font-normal mt-1">
                             + 钻机破除产 {MATERIAL_MAP[spec.twoStageDrill.drillOutputMaterialId]?.name}
                           </div>
                         )}
@@ -1444,8 +1536,18 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                         )}
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap text-oni-text-body">
-                        {MATERIAL_MAP[tuner.materialId]?.name || tuner.materialId}
-                        <span className="text-oni-text-subtle font-mono"> (+{tuner.tempBoostPerTunerC}°C)</span>
+                        <div className="flex items-center gap-1.5">
+                          <EntityIcon
+                            category="material"
+                            entityId={tuner.materialId}
+                            name={MATERIAL_MAP[tuner.materialId]?.name || tuner.materialId}
+                            size={24}
+                          />
+                          <span>
+                            {MATERIAL_MAP[tuner.materialId]?.name || tuner.materialId}
+                            <span className="text-oni-text-subtle font-mono"> (+{tuner.tempBoostPerTunerC}°C)</span>
+                          </span>
+                        </div>
                       </td>
                       <td className="py-2.5 px-3 text-oni-text-muted max-w-md leading-snug">
                         {spec.note}
@@ -1561,9 +1663,21 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                         />
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
-                        <div className="font-semibold text-oni-text-strong">{m.name}</div>
-                        <div className="text-[11px] text-oni-text-subtle">
-                          {m.enName} · {dlcNameMap[m.dlc]}
+                        <div className="flex items-center gap-2.5">
+                          <EntityIcon
+                            category="material"
+                            entityId={m.id}
+                            iconKey={m.iconKey}
+                            name={m.name}
+                            accentColor={dlcColorMap[m.dlc]}
+                            size={36}
+                          />
+                          <div>
+                            <div className="font-semibold text-oni-text-strong">{m.name}</div>
+                            <div className="text-[11px] text-oni-text-subtle">
+                              {m.enName} · {dlcNameMap[m.dlc]}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
@@ -1757,7 +1871,25 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                           )}
                         </td>
                         <td className="py-2 px-3 whitespace-nowrap font-medium text-oni-text-strong">
-                          {f.entityName}
+                          {(() => {
+                            const iconCat = AUDIT_DOMAIN_TO_ICON_CATEGORY[f.domain];
+                            const bSpec = iconCat === 'building' ? activeBuildingById[f.entityId] : undefined;
+                            const iconEntityId = bSpec ? bSpec.machineGroup || bSpec.id : f.entityId;
+                            return (
+                              <div className="flex items-center gap-2">
+                                {iconCat && (
+                                  <EntityIcon
+                                    category={iconCat}
+                                    entityId={iconEntityId}
+                                    iconKey={bSpec?.iconKey}
+                                    name={f.entityName}
+                                    size={28}
+                                  />
+                                )}
+                                <span>{f.entityName}</span>
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="py-2 px-3 whitespace-nowrap text-oni-text-body">{f.rule}</td>
                         <td className="py-2 px-4 text-oni-text-muted font-mono tabular-nums">

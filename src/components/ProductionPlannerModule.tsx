@@ -84,6 +84,7 @@ import {
   canPlantUseFlowerPot,
   computePlantEffectiveRates,
 } from '../utils/plantGrowth';
+import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
 import { EnvSpecLine } from './EnvSpecLine';
 import { FoodProcessingPanel } from './FoodProcessingPanel';
@@ -1210,7 +1211,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <EntityLabel display={getBuildingDisplay(r)} size="sm" />
+                          <EntityLabel display={getBuildingDisplay(r)} size="sm" iconSize={40} />
                           {r.category === 'thermal_phase' && (
                             <span className="text-[10px] font-mono text-oni-mod">
                               [热力相变]
@@ -1573,7 +1574,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="space-y-0.5">
-                            <EntityLabel display={getCritterDisplay(spec)} size="sm" />
+                            <EntityLabel display={getCritterDisplay(spec)} size="sm" iconSize={40} />
                             {showEnvSpecs && <EnvSpecLine spec={getCritterEnvSpec(spec.id)} compact />}
                             {metrics && (
                               <div className="text-[11px] font-mono tabular-nums text-oni-text-subtle">
@@ -2336,7 +2337,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <EntityLabel display={getPlantDisplay(spec)} size="sm" />
+                            <EntityLabel display={getPlantDisplay(spec)} size="sm" iconSize={40} />
                             {rates.wildOnly ? (
                               <span className="text-[10px] font-medium text-oni-power whitespace-nowrap shrink-0">
                                 仅野生采集 · 零肥零水
@@ -2532,6 +2533,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             display={getGeyserDisplay(spec)}
                             nameOverride={g.customLabel}
                             size="sm"
+                            iconSize={40}
                           />
                           <span className="text-[11px] font-mono text-oni-heat">
                             ·{' '}
@@ -2777,8 +2779,16 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     <div className="space-y-1.5 font-mono text-xs tabular-nums">
                       {analysis.netInputs.map((f) => (
                         <div key={f.materialId} className="flex items-center justify-between gap-2">
-                          <span className="font-sans text-oni-text-body truncate">
-                            {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                          <span className="inline-flex items-center gap-2 min-w-0 font-sans text-oni-text-body">
+                            <EntityIcon
+                              category="material"
+                              entityId={f.materialId}
+                              name={MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                              size={24}
+                            />
+                            <span className="truncate">
+                              {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                            </span>
                           </span>
                           <span className="text-oni-heat shrink-0">
                             {formatRate(f.net, f.materialId, timeUnit, true)}
@@ -2799,8 +2809,16 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     <div className="space-y-1.5 font-mono text-xs tabular-nums">
                       {analysis.netOutputs.map((f) => (
                         <div key={f.materialId} className="flex items-center justify-between gap-2">
-                          <span className="font-sans text-oni-text-body truncate">
-                            {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                          <span className="inline-flex items-center gap-2 min-w-0 font-sans text-oni-text-body">
+                            <EntityIcon
+                              category="material"
+                              entityId={f.materialId}
+                              name={MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                              size={24}
+                            />
+                            <span className="truncate">
+                              {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                            </span>
                           </span>
                           <span className="text-oni-bio shrink-0">
                             {formatRate(f.net, f.materialId, timeUnit, true)}
@@ -2818,7 +2836,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     模块内部自循环 / 动植物生态流转 ({analysis.internalFlows.length + analysis.liveGrazingLoops.length})
                   </div>
                   {analysis.internalFlows.length > 0 && (
-                    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-mono tabular-nums">
+                    <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-mono tabular-nums">
                       {analysis.internalFlows.map((f) => {
                         const kindTag =
                           f.loopKind === 'eat_harvest'
@@ -2827,16 +2845,22 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               ? { label: '[排泄供植]', cls: 'text-oni-mod' }
                               : { label: '[闭环]', cls: 'text-oni-oxygen' };
                         return (
-                          <span key={f.materialId} className="text-oni-text-muted">
-                            <span className={`font-sans font-semibold mr-1 ${kindTag.cls}`}>
+                          <span key={f.materialId} className="inline-flex items-center gap-1.5 text-oni-text-muted">
+                            <EntityIcon
+                              category="material"
+                              entityId={f.materialId}
+                              name={MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                              size={24}
+                            />
+                            <span className={`font-sans font-semibold ${kindTag.cls}`}>
                               {kindTag.label}
                             </span>
-                            {MATERIAL_MAP[f.materialId]?.name || f.materialId}{' '}
+                            <span>{MATERIAL_MAP[f.materialId]?.name || f.materialId}</span>
                             <strong className="text-oni-oxygen">
                               ⇄ {formatRate(f.internalUsed, f.materialId, timeUnit)}
                             </strong>
                             {f.loopNote && (
-                              <span className="font-sans text-[11px] text-oni-text-subtle ml-1">
+                              <span className="font-sans text-[11px] text-oni-text-subtle">
                                 ({f.loopNote})
                               </span>
                             )}
@@ -3094,7 +3118,15 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           {analysis.allRows.map((r) => (
                             <tr key={r.materialId} className="hover:bg-oni-surface-hover">
                               <td className="py-2 px-4 font-sans text-oni-text-strong">
-                                {MATERIAL_MAP[r.materialId]?.name || r.materialId}
+                                <div className="flex items-center gap-2">
+                                  <EntityIcon
+                                    category="material"
+                                    entityId={r.materialId}
+                                    name={MATERIAL_MAP[r.materialId]?.name || r.materialId}
+                                    size={24}
+                                  />
+                                  <span>{MATERIAL_MAP[r.materialId]?.name || r.materialId}</span>
+                                </div>
                               </td>
                               <td className="py-2 px-3 text-right text-oni-text-body">
                                 {r.consumed > 0 ? formatRate(r.consumed, r.materialId, timeUnit) : '—'}

@@ -24,6 +24,7 @@ import { DlcId, FissureStageMode, GeyserInstance, TimeUnit } from '../types/oni'
 import { formatMassShort, formatRate } from '../utils/calculations';
 import { getGeyserDisplay } from '../utils/entityDisplay';
 import { useDisplayPrefs } from '../utils/uiPrefs';
+import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
 import { NumericInput } from './NumericInput';
 
@@ -342,9 +343,17 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
           <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums">
             <span className="font-sans text-oni-text-muted">总永续产能：</span>
             {summary.outputs.map((o) => (
-              <span key={o.materialId} className="text-oni-bio">
-                {MATERIAL_MAP[o.materialId]?.name || o.materialId}{' '}
-                +{formatRate(o.kgPerCycle, o.materialId, timeUnit)}
+              <span key={o.materialId} className="inline-flex items-center gap-1.5 text-oni-bio">
+                <EntityIcon
+                  category="material"
+                  entityId={o.materialId}
+                  name={MATERIAL_MAP[o.materialId]?.name || o.materialId}
+                  size={24}
+                />
+                <span>
+                  {MATERIAL_MAP[o.materialId]?.name || o.materialId}{' '}
+                  +{formatRate(o.kgPerCycle, o.materialId, timeUnit)}
+                </span>
               </span>
             ))}
           </div>

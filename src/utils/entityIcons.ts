@@ -82,3 +82,36 @@ export function resolveEntityIcon(
     gamePrefabId: entry?.gamePrefabId,
   };
 }
+
+/**
+ * Resolve category, canonical entityId, iconKey, and icon URL for any WikiGraph node
+ * (handles mat:, bld:, crt:, plt:, gey: prefixes and multi-recipe building machineGroup lookup).
+ */
+export function resolveWikiNodeIconMeta(
+  node: { id: string; type: EntityIconCategory },
+  buildingMap?: Record<string, { id: string; machineGroup?: string; iconKey?: string }>,
+): {
+  category: EntityIconCategory;
+  entityId: string;
+  iconKey?: string;
+  resolved: ResolvedEntityIcon;
+} {
+  const rawId = node.id.replace(/^(mat|bld|crt|plt|gey):/, '');
+  let entityId = rawId;
+  let iconKey: string | undefined;
+
+  if (node.type === 'building' && buildingMap) {
+    const bSpec = buildingMap[rawId];
+    if (bSpec) {
+      entityId = bSpec.machineGroup || bSpec.id;
+      iconKey = bSpec.iconKey;
+    }
+  }
+
+  return {
+    category: node.type,
+    entityId,
+    iconKey,
+    resolved: resolveEntityIcon(node.type, entityId, iconKey),
+  };
+}

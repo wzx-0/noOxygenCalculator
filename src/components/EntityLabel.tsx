@@ -6,8 +6,10 @@ interface EntityLabelProps {
   display: UnifiedEntityDisplay;
   /** Optional custom name override (e.g. user-renamed geyser label) */
   nameOverride?: string;
-  /** 'sm' for compact workbench/module rows, 'md' for primary card headers */
-  size?: 'sm' | 'md';
+  /** 'sm' (32px icon) for rows, 'md' (44px icon) for card headers, 'lg' (56px icon) for detail panels */
+  size?: 'sm' | 'md' | 'lg';
+  /** Optional explicit icon pixel box size override */
+  iconSize?: 20 | 24 | 28 | 32 | 36 | 40 | 44 | 48 | 56;
   /** Hide purpose subtitle if caller renders custom inline metadata */
   hidePurpose?: boolean;
   /** Hide icon when rendering inside ultra-narrow cells */
@@ -23,13 +25,15 @@ export const EntityLabel: React.FC<EntityLabelProps> = ({
   display,
   nameOverride,
   size = 'sm',
+  iconSize,
   hidePurpose = false,
   hideIcon = false,
   className = '',
 }) => {
   const nameText = nameOverride || display.name;
+  const resolvedIconSize = iconSize ?? (size === 'lg' ? 56 : size === 'md' ? 44 : 32);
   return (
-    <span className={`inline-flex items-center flex-wrap gap-x-1.5 gap-y-0.5 min-w-0 ${className}`}>
+    <span className={`inline-flex items-center flex-wrap gap-x-2 gap-y-0.5 min-w-0 ${className}`}>
       {!hideIcon && display.entityType && display.entityId && (
         <EntityIcon
           category={display.entityType}
@@ -37,7 +41,7 @@ export const EntityLabel: React.FC<EntityLabelProps> = ({
           iconKey={display.iconKey}
           name={nameText}
           accentColor={display.dlcColor}
-          size={size === 'md' ? 24 : 20}
+          size={resolvedIconSize}
         />
       )}
       <span
@@ -51,9 +55,11 @@ export const EntityLabel: React.FC<EntityLabelProps> = ({
       </span>
       <span
         className={
-          size === 'md'
-            ? 'text-sm font-semibold text-oni-text-strong'
-            : 'text-xs font-semibold text-oni-text-strong'
+          size === 'lg'
+            ? 'text-base font-bold text-oni-text-strong'
+            : size === 'md'
+              ? 'text-sm font-semibold text-oni-text-strong'
+              : 'text-xs font-semibold text-oni-text-strong'
         }
       >
         {nameText}

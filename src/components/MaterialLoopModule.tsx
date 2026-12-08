@@ -40,6 +40,7 @@ import {
   getSupportMultiplier,
 } from '../utils/calculations';
 import { getBuildingDisplay } from '../utils/entityDisplay';
+import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
 import { NumericInput } from './NumericInput';
 
@@ -1005,19 +1006,29 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                       key={r.instanceId}
                       className="flex items-center justify-between gap-2 px-2.5 py-2 rounded border border-oni-border bg-oni-bg/60 text-xs"
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium text-oni-text-strong truncate">
-                          <span className="text-oni-power mr-1">[动物]</span>
-                          {spec?.name || r.critterId}
-                          <span className="ml-1.5 text-[10px] text-oni-text-subtle">
-                            {r.tameHappy ? '驯化' : '野生'}
-                          </span>
-                        </div>
-                        {diet && (
-                          <div className="text-[10px] text-oni-text-subtle truncate">
-                            食谱：{diet.label}
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <EntityIcon
+                          category="critter"
+                          entityId={r.critterId}
+                          iconKey={spec?.iconKey}
+                          name={spec?.name || r.critterId}
+                          accentColor="var(--oni-bio)"
+                          size={32}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium text-oni-text-strong truncate">
+                            <span className="text-oni-power mr-1">[动物]</span>
+                            {spec?.name || r.critterId}
+                            <span className="ml-1.5 text-[10px] text-oni-text-subtle">
+                              {r.tameHappy ? '驯化' : '野生'}
+                            </span>
                           </div>
-                        )}
+                          {diet && (
+                            <div className="text-[10px] text-oni-text-subtle truncate">
+                              食谱：{diet.label}
+                            </div>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <NumericInput
@@ -1060,13 +1071,23 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                       key={p.instanceId}
                       className="flex items-center justify-between gap-2 px-2.5 py-2 rounded border border-oni-border bg-oni-bg/60 text-xs"
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium text-oni-text-strong truncate">
-                          <span className="text-oni-bio mr-1">[植物]</span>
-                          {spec?.name || p.plantId}
-                          <span className="ml-1.5 text-[10px] text-oni-text-subtle">
-                            {modeLabel}
-                          </span>
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <EntityIcon
+                          category="plant"
+                          entityId={p.plantId}
+                          iconKey={spec?.iconKey}
+                          name={spec?.name || p.plantId}
+                          accentColor="var(--oni-teal)"
+                          size={32}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium text-oni-text-strong truncate">
+                            <span className="text-oni-bio mr-1">[植物]</span>
+                            {spec?.name || p.plantId}
+                            <span className="ml-1.5 text-[10px] text-oni-text-subtle">
+                              {modeLabel}
+                            </span>
+                          </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -1163,13 +1184,23 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                         key={g.instanceId}
                         className="flex items-center justify-between gap-2 px-2.5 py-2 rounded border border-oni-border bg-oni-bg/60 text-xs"
                       >
-                        <div className="min-w-0 flex-1">
-                          <div className="font-medium text-oni-text-strong truncate">
-                            <span className="text-[#A78BFA] mr-1">[泉]</span>
-                            {g.customLabel || spec?.name || g.geyserId}
-                          </div>
-                          <div className="text-[10px] text-oni-text-subtle truncate">
-                            喷发 {g.eruptionRateGs} g/s · 调谐×{g.geotunerCount || 0}
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <EntityIcon
+                            category="geyser"
+                            entityId={g.geyserId}
+                            iconKey={spec?.iconKey}
+                            name={g.customLabel || spec?.name || g.geyserId}
+                            accentColor="var(--oni-mod)"
+                            size={32}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="font-medium text-oni-text-strong truncate">
+                              <span className="text-[#A78BFA] mr-1">[泉]</span>
+                              {g.customLabel || spec?.name || g.geyserId}
+                            </div>
+                            <div className="text-[10px] text-oni-text-subtle truncate">
+                              喷发 {g.eruptionRateGs} g/s · 调谐×{g.geotunerCount || 0}
+                            </div>
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -1304,6 +1335,13 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                               ) : (
                                 <ChevronRight className="w-3.5 h-3.5 text-oni-text-subtle shrink-0" />
                               )}
+                              <EntityIcon
+                                category="material"
+                                entityId={row.materialId}
+                                iconKey={mat?.iconKey}
+                                name={mat?.name || row.materialId}
+                                size={32}
+                              />
                               <div>
                                 <div className="font-medium text-oni-text-strong whitespace-nowrap">
                                   {mat?.name || row.materialId}

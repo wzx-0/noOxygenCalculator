@@ -7,9 +7,9 @@ import {
 } from '../types/oni';
 import { formatRate } from './calculations';
 
-export const GRAPH_NODE_W = 224;
-export const GRAPH_BASE_H = 66;
-export const GRAPH_COL_GAP = 428;
+export const GRAPH_NODE_W = 244;
+export const GRAPH_BASE_H = 72;
+export const GRAPH_COL_GAP = 440;
 export const GRAPH_VERT_GAP = 34;
 
 export interface InlineMaterialTag {

@@ -93,6 +93,8 @@ import {
   getGeyserDisplay,
   getPlantDisplay,
 } from '../utils/entityDisplay';
+import { resolveWikiNodeIconMeta } from '../utils/entityIcons';
+import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
 import { NumericInput } from './NumericInput';
 import {
@@ -2707,10 +2709,11 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   </div>
                 )}
 
-                <div className="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto">
+                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                   {egoSearchResults.map((n) => {
                     const active = egoNodeId === n.id;
                     const st = NODE_STYLE[n.type];
+                    const iconMeta = resolveWikiNodeIconMeta(n, activeBuildingMap);
                     return (
                       <button
                         key={n.id}
@@ -2720,16 +2723,21 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                           setSelectedNodeId(n.id);
                           setPan({ x: 0, y: 0 });
                         }}
-                        className={`px-2 py-1 rounded text-[11px] border transition-colors whitespace-nowrap ${
+                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] border transition-colors whitespace-nowrap ${
                           active
                             ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-text-strong'
                             : 'bg-oni-bg border-oni-border text-oni-text-body hover:border-oni-text-subtle'
                         }`}
                       >
-                        <span style={{ color: st.accent }} className="mr-1">
-                          ■
-                        </span>
-                        {n.label}
+                        <EntityIcon
+                          category={iconMeta.category}
+                          entityId={iconMeta.entityId}
+                          iconKey={iconMeta.iconKey}
+                          name={n.label}
+                          accentColor={st.accent}
+                          size={20}
+                        />
+                        <span>{n.label}</span>
                       </button>
                     );
                   })}
@@ -3522,29 +3530,65 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                           )
                         )}
 
-                        <text
-                          x={9}
-                          y={40}
-                          fill="var(--oni-text-strong)"
-                          fontSize="12.5"
-                          fontWeight="600"
-                          fontFamily="sans-serif"
-                        >
-                          {node.label.length > 14 ? `${node.label.slice(0, 13)}…` : node.label}
-                        </text>
-                        <text
-                          x={9}
-                          y={56}
-                          fill="var(--oni-text-muted)"
-                          fontSize="10"
-                          fontFamily="JetBrains Mono, monospace"
-                        >
-                          {node.powerW
-                            ? `${node.powerW < 0 ? '+' : '-'}${Math.abs(node.powerW)}W`
-                            : node.enLabel.length > 22
-                              ? `${node.enLabel.slice(0, 21)}…`
-                              : node.enLabel}
-                        </text>
+                        {(() => {
+                          const nodeIcon = resolveWikiNodeIconMeta(node, activeBuildingMap);
+                          const hasSprite = Boolean(nodeIcon.resolved.url);
+                          const textX = hasSprite ? 52 : 9;
+                          const maxTitleChars = hasSprite ? 11 : 14;
+                          const maxSubChars = hasSprite ? 19 : 22;
+                          return (
+                            <>
+                              {hasSprite && nodeIcon.resolved.url && (
+                                <g>
+                                  <rect
+                                    x={7}
+                                    y={27}
+                                    width={38}
+                                    height={38}
+                                    rx={5}
+                                    fill="var(--oni-bg)"
+                                    stroke={st.border}
+                                    strokeOpacity={0.35}
+                                    strokeWidth={1}
+                                  />
+                                  <image
+                                    href={nodeIcon.resolved.url}
+                                    x={8}
+                                    y={28}
+                                    width={36}
+                                    height={36}
+                                    preserveAspectRatio="xMidYMid meet"
+                                  />
+                                </g>
+                              )}
+                              <text
+                                x={textX}
+                                y={43}
+                                fill="var(--oni-text-strong)"
+                                fontSize="12.5"
+                                fontWeight="600"
+                                fontFamily="sans-serif"
+                              >
+                                {node.label.length > maxTitleChars
+                                  ? `${node.label.slice(0, maxTitleChars - 1)}…`
+                                  : node.label}
+                              </text>
+                              <text
+                                x={textX}
+                                y={60}
+                                fill="var(--oni-text-muted)"
+                                fontSize="10"
+                                fontFamily="JetBrains Mono, monospace"
+                              >
+                                {node.powerW
+                                  ? `${node.powerW < 0 ? '+' : '-'}${Math.abs(node.powerW)}W`
+                                  : node.enLabel.length > maxSubChars
+                                    ? `${node.enLabel.slice(0, maxSubChars - 1)}…`
+                                    : node.enLabel}
+                              </text>
+                            </>
+                          );
+                        })()}
 
                         {/* Inline Clickable Byproduct Row (click to reveal downstream uses + alternative sources) */}
                         {hasByproducts && (
@@ -3850,6 +3894,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
             <div className="shrink-0 px-3 py-2 border-t border-oni-border bg-oni-bg flex flex-wrap items-center justify-between gap-2 text-[11px] text-oni-text-subtle">
               {isCanvasFullscreen && selectedNode ? (
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  {(() => {
+                    const selIcon = resolveWikiNodeIconMeta(selectedNode, activeBuildingMap);
+                    return (
+                      <EntityIcon
+                        category={selIcon.category}
+                        entityId={selIcon.entityId}
+                        iconKey={selIcon.iconKey}
+                        name={selectedNode.label}
+                        accentColor={NODE_STYLE[selectedNode.type].accent}
+                        size={28}
+                      />
+                    );
+                  })()}
                   <span
                     className="font-semibold shrink-0"
                     style={{ color: NODE_STYLE[selectedNode.type].accent }}
@@ -3959,25 +4016,41 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
           {/* Selected Node Quick Inspector */}
           {selectedNode && (
             <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span
-                      className="text-xs font-semibold"
-                      style={{ color: NODE_STYLE[selectedNode.type].accent }}
-                    >
-                      {NODE_STYLE[selectedNode.type].label}
-                    </span>
-                    <span className="text-sm font-bold text-oni-text-strong">{selectedNode.label}</span>
-                    <span className="text-xs font-mono text-oni-text-subtle">
-                      {selectedNode.enLabel}
-                    </span>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  {(() => {
+                    const selIcon = resolveWikiNodeIconMeta(selectedNode, activeBuildingMap);
+                    return (
+                      <EntityIcon
+                        category={selIcon.category}
+                        entityId={selIcon.entityId}
+                        iconKey={selIcon.iconKey}
+                        name={selectedNode.label}
+                        accentColor={NODE_STYLE[selectedNode.type].accent}
+                        size={48}
+                        className="mt-0.5"
+                      />
+                    );
+                  })()}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span
+                        className="text-xs font-semibold"
+                        style={{ color: NODE_STYLE[selectedNode.type].accent }}
+                      >
+                        {NODE_STYLE[selectedNode.type].label}
+                      </span>
+                      <span className="text-sm font-bold text-oni-text-strong">{selectedNode.label}</span>
+                      <span className="text-xs font-mono text-oni-text-subtle">
+                        {selectedNode.enLabel}
+                      </span>
+                    </div>
+                    {selectedNode.wikiNote && (
+                      <p className="text-xs text-oni-text-muted mt-1 leading-relaxed">
+                        {selectedNode.wikiNote}
+                      </p>
+                    )}
                   </div>
-                  {selectedNode.wikiNote && (
-                    <p className="text-xs text-oni-text-muted mt-1 leading-relaxed">
-                      {selectedNode.wikiNote}
-                    </p>
-                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -4048,9 +4121,10 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   {selectedIncoming.length === 0 ? (
                     <div className="text-oni-text-subtle">原始开采 / 自然资源 / 起点源头</div>
                   ) : (
-                    <ul className="space-y-1 font-mono tabular-nums max-h-28 overflow-y-auto pr-1">
+                    <ul className="space-y-1.5 font-mono tabular-nums max-h-36 overflow-y-auto pr-1">
                       {selectedIncoming.map((e) => {
                         const src = nodeMap.get(e.source);
+                        const srcIcon = src ? resolveWikiNodeIconMeta(src, activeBuildingMap) : null;
                         return (
                           <li
                             key={e.id}
@@ -4077,9 +4151,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                   ? '点击在导图中展开该物质并探查其用途与其他来源'
                                   : '点击聚焦并展开该节点'
                               }
-                              className="font-sans text-left hover:text-oni-oxygen truncate"
+                              className="inline-flex items-center gap-2 min-w-0 font-sans text-left hover:text-oni-oxygen"
                             >
-                              {src?.label || e.source}
+                              {src && srcIcon && (
+                                <EntityIcon
+                                  category={srcIcon.category}
+                                  entityId={srcIcon.entityId}
+                                  iconKey={srcIcon.iconKey}
+                                  name={src.label}
+                                  accentColor={NODE_STYLE[src.type].accent}
+                                  size={24}
+                                />
+                              )}
+                              <span className="truncate">{src?.label || e.source}</span>
                             </button>
                             <span className="text-oni-oxygen shrink-0">
                               {e.note || formatRate(e.ratePerCycle, e.materialId, timeUnit)}
@@ -4098,9 +4182,10 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   {selectedOutgoing.length === 0 ? (
                     <div className="text-oni-text-subtle">终端产品 / 建筑材料</div>
                   ) : (
-                    <ul className="space-y-1 font-mono tabular-nums max-h-28 overflow-y-auto pr-1">
+                    <ul className="space-y-1.5 font-mono tabular-nums max-h-36 overflow-y-auto pr-1">
                       {selectedOutgoing.map((e) => {
                         const tgt = nodeMap.get(e.target);
+                        const tgtIcon = tgt ? resolveWikiNodeIconMeta(tgt, activeBuildingMap) : null;
                         return (
                           <li
                             key={e.id}
@@ -4127,9 +4212,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                   ? '点击在导图中展开该产物/副产物并探查其用途与其他来源'
                                   : '点击聚焦并展开该节点'
                               }
-                              className="font-sans text-left hover:text-oni-bio truncate"
+                              className="inline-flex items-center gap-2 min-w-0 font-sans text-left hover:text-oni-bio"
                             >
-                              {tgt?.label || e.target}
+                              {tgt && tgtIcon && (
+                                <EntityIcon
+                                  category={tgtIcon.category}
+                                  entityId={tgtIcon.entityId}
+                                  iconKey={tgtIcon.iconKey}
+                                  name={tgt.label}
+                                  accentColor={NODE_STYLE[tgt.type].accent}
+                                  size={24}
+                                />
+                              )}
+                              <span className="truncate">{tgt?.label || e.target}</span>
                             </button>
                             <span className="text-oni-bio shrink-0">
                               {e.note || formatRate(e.ratePerCycle, e.materialId, timeUnit)}
@@ -4388,7 +4483,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                 style={{ backgroundColor: st.border }}
                               />
                               {entityDisplay ? (
-                                <EntityLabel display={entityDisplay} size="sm" />
+                                <EntityLabel display={entityDisplay} size="sm" iconSize={36} />
                               ) : (
                                 <span className="font-medium text-oni-text-strong truncate">
                                   {node?.label || e.nodeId}
@@ -5312,11 +5407,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       {ratioAnalysis.rawInputs.length === 0 ? (
                         <div className="text-[11px] text-oni-bio">全链自给自足</div>
                       ) : (
-                        <div className="space-y-1 font-mono text-[11px] tabular-nums max-h-32 overflow-y-auto">
+                        <div className="space-y-1.5 font-mono text-[11px] tabular-nums max-h-36 overflow-y-auto">
                           {ratioAnalysis.rawInputs.map((f) => (
                             <div key={f.materialId} className="flex items-center justify-between gap-2">
-                              <span className="font-sans text-oni-text-body truncate">
-                                {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                              <span className="inline-flex items-center gap-1.5 min-w-0 font-sans text-oni-text-body">
+                                <EntityIcon
+                                  category="material"
+                                  entityId={f.materialId}
+                                  name={MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                                  size={24}
+                                />
+                                <span className="truncate">
+                                  {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                                </span>
                               </span>
                               <span className="text-oni-heat shrink-0">
                                 -{formatRate(f.amountPerCycle, f.materialId, timeUnit)}
@@ -5334,11 +5437,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       {ratioAnalysis.finalOutputs.length === 0 ? (
                         <div className="text-[11px] text-oni-text-subtle">无净盈余产出</div>
                       ) : (
-                        <div className="space-y-1 font-mono text-[11px] tabular-nums max-h-32 overflow-y-auto">
+                        <div className="space-y-1.5 font-mono text-[11px] tabular-nums max-h-36 overflow-y-auto">
                           {ratioAnalysis.finalOutputs.map((f) => (
                             <div key={f.materialId} className="flex items-center justify-between gap-2">
-                              <span className="font-sans text-oni-text-body truncate">
-                                {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                              <span className="inline-flex items-center gap-1.5 min-w-0 font-sans text-oni-text-body">
+                                <EntityIcon
+                                  category="material"
+                                  entityId={f.materialId}
+                                  name={MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                                  size={24}
+                                />
+                                <span className="truncate">
+                                  {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                                </span>
                               </span>
                               <span className="text-oni-bio shrink-0">
                                 +{formatRate(f.amountPerCycle, f.materialId, timeUnit)}
@@ -5369,7 +5480,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       </button>
                     </div>
 
-                    <div className="divide-y divide-oni-border rounded border border-oni-border bg-oni-bg max-h-52 overflow-y-auto">
+                    <div className="divide-y divide-oni-border rounded border border-oni-border bg-oni-bg max-h-60 overflow-y-auto">
                       {[
                         ...groupedStages.geysers,
                         ...groupedStages.plants,
@@ -5377,31 +5488,38 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         ...groupedStages.buildings,
                       ].map((st) => {
                         const style = NODE_STYLE[st.node.type];
+                        const stIcon = resolveWikiNodeIconMeta(st.node, activeBuildingMap);
                         return (
                           <div
                             key={st.node.id}
                             className="px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-oni-surface-alt cursor-pointer"
                             onClick={() => setSelectedNodeId(st.node.id)}
                           >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className="w-2 h-2 rounded-xs shrink-0"
-                                  style={{ backgroundColor: style.border }}
-                                />
-                                <span className="font-medium text-oni-text-strong truncate">
-                                  {st.node.label}
-                                </span>
-                                <span className="text-[10px] text-oni-text-subtle shrink-0">
-                                  {style.label}
-                                </span>
-                              </div>
-                              {st.powerW !== 0 && (
-                                <div className="text-[10px] font-mono text-oni-text-subtle pl-3.5 tabular-nums">
-                                  电力 {st.powerW >= 0 ? '+' : ''}
-                                  {Math.round(st.powerW)} W · 热量 {st.heatKdtu.toFixed(1)} kDTU/s
+                            <div className="flex items-center gap-2 min-w-0">
+                              <EntityIcon
+                                category={stIcon.category}
+                                entityId={stIcon.entityId}
+                                iconKey={stIcon.iconKey}
+                                name={st.node.label}
+                                accentColor={style.accent}
+                                size={28}
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-medium text-oni-text-strong truncate">
+                                    {st.node.label}
+                                  </span>
+                                  <span className="text-[10px] text-oni-text-subtle shrink-0">
+                                    {style.label}
+                                  </span>
                                 </div>
-                              )}
+                                {st.powerW !== 0 && (
+                                  <div className="text-[10px] font-mono text-oni-text-subtle tabular-nums">
+                                    电力 {st.powerW >= 0 ? '+' : ''}
+                                    {Math.round(st.powerW)} W · 热量 {st.heatKdtu.toFixed(1)} kDTU/s
+                                  </div>
+                                )}
+                              </div>
                             </div>
                             <div className="text-right font-mono tabular-nums shrink-0">
                               <div className="text-oni-power font-semibold">
