@@ -94,9 +94,12 @@ import {
   getPlantDisplay,
 } from '../utils/entityDisplay';
 import { resolveWikiNodeIconMeta } from '../utils/entityIcons';
+import { buildWikiNodePickerOptions } from '../utils/entityPickerOptions';
 import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
+import { EntityPicker } from './EntityPicker';
 import { NumericInput } from './NumericInput';
+import { ResponsiveSelect } from './ResponsiveSelect';
 import {
   GRAPH_BASE_H,
   GRAPH_NODE_W,
@@ -339,10 +342,10 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
     }
   });
   const [rightPanelMode, setRightPanelMode] = useState<'workbench' | 'solver'>('workbench');
-  const [workbenchAddSearch, setWorkbenchAddSearch] = useState<string>('');
   const [workbenchAddNodeId, setWorkbenchAddNodeId] = useState<string>('bld:electrolyzer');
   const [workbenchAddedToast, setWorkbenchAddedToast] = useState<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState<boolean>(false);
+  const [mobileLegendOpen, setMobileLegendOpen] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -412,7 +415,6 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
     WIKI_SUBGRAPH_PRESETS[0].defaultTargetRate,
   );
   const [routeOverrides, setRouteOverrides] = useState<Record<string, string>>({});
-  const [targetFilterText, setTargetFilterText] = useState<string>('');
 
   // Export & feedback UI state
   const [exportFormat, setExportFormat] = useState<'none' | 'mermaid' | 'dot'>('none');
@@ -1158,18 +1160,9 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
     [dataset.edges, selectedNode],
   );
 
-  // Target selector list (supports full Wiki or current subgraph, with quick search)
+  // Target selector list (supports full Wiki or current subgraph)
   const selectableTargets = useMemo(() => {
     const pool = ratioScope === 'full' ? fullDlcPool.nodes : visibleGraph.nodes;
-    const q = targetFilterText.trim().toLowerCase();
-    const filtered = q
-      ? pool.filter(
-          (n) =>
-            n.label.toLowerCase().includes(q) ||
-            n.enLabel.toLowerCase().includes(q) ||
-            n.category.toLowerCase().includes(q),
-        )
-      : pool;
     // Order: Materials -> Geysers -> Buildings -> Critters -> Plants
     const typeRank: Record<WikiNodeType, number> = {
       material: 0,
@@ -1178,10 +1171,15 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
       critter: 3,
       plant: 4,
     };
-    return [...filtered].sort(
+    return [...pool].sort(
       (a, b) => typeRank[a.type] - typeRank[b.type] || a.label.localeCompare(b.label, 'zh-CN'),
     );
-  }, [ratioScope, fullDlcPool.nodes, visibleGraph.nodes, targetFilterText]);
+  }, [ratioScope, fullDlcPool.nodes, visibleGraph.nodes]);
+
+  const targetNodeOptions = useMemo(
+    () => buildWikiNodePickerOptions(selectableTargets, activeBuildingMap),
+    [selectableTargets, activeBuildingMap],
+  );
 
   const flashMindMapNotice = (msg: string) => {
     setMindMapNotice(msg);
@@ -1762,18 +1760,9 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
     setTimeout(() => setSyncedToColony(false), 2200);
   };
 
-  // Searchable converter nodes for quick-add dropdown in Workbench
+  // Searchable converter nodes for quick-add picker in Workbench
   const workbenchConverterNodes = useMemo(() => {
-    const q = workbenchAddSearch.trim().toLowerCase();
     const list = dataset.nodes.filter((n) => n.type !== 'material');
-    const filtered = q
-      ? list.filter(
-          (n) =>
-            n.label.toLowerCase().includes(q) ||
-            n.enLabel.toLowerCase().includes(q) ||
-            n.category.toLowerCase().includes(q),
-        )
-      : list;
     const rank: Record<WikiNodeType, number> = {
       geyser: 0,
       building: 1,
@@ -1781,10 +1770,15 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
       plant: 3,
       material: 4,
     };
-    return [...filtered].sort(
+    return [...list].sort(
       (a, b) => rank[a.type] - rank[b.type] || a.label.localeCompare(b.label, 'zh-CN'),
     );
-  }, [dataset.nodes, workbenchAddSearch]);
+  }, [dataset.nodes]);
+
+  const workbenchNodeOptions = useMemo(
+    () => buildWikiNodePickerOptions(workbenchConverterNodes, activeBuildingMap),
+    [workbenchConverterNodes, activeBuildingMap],
+  );
 
   const handleSetAsDesignerTarget = (
     node: WikiGraphNode,
@@ -2179,7 +2173,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         </div>
 
         {/* Streamlined Action Toolbar (2 primary toggles + clean More menu) */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto max-w-full">
           <input
             ref={fileInputRef}
             type="file"
@@ -2403,18 +2397,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                <select
-                  value={highlightHops}
-                  onChange={(e) => setHighlightHops(Number(e.target.value))}
-                  aria-label="选中节点时高亮的关联链路层级"
-                  title="点击或悬停任意节点时，高亮显示的上下游链路跳数"
+                <ResponsiveSelect
+                  value={String(highlightHops)}
+                  onChange={(val) => setHighlightHops(Number(val))}
+                  title="选择关联链路高亮跳数"
+                  ariaLabel="选中节点时高亮的关联链路层级"
+                  options={[
+                    { value: '1', label: '高亮 1跳(直连)' },
+                    { value: '2', label: '高亮 2跳(1级)' },
+                    { value: '4', label: '高亮 4跳(2级)' },
+                    { value: '6', label: '高亮 全链路' },
+                  ]}
                   className="rounded border border-oni-border bg-oni-bg px-2 py-1 text-[11px] text-oni-text-body focus:outline-none focus:border-oni-oxygen"
-                >
-                  <option value={1}>高亮 1跳(直连)</option>
-                  <option value={2}>高亮 2跳(1级)</option>
-                  <option value={4}>高亮 4跳(2级)</option>
-                  <option value={6}>高亮 全链路</option>
-                </select>
+                />
                 <button
                   type="button"
                   onClick={() => setShowAllEdgeLabels((v) => !v)}
@@ -2539,18 +2534,18 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
+                  <ResponsiveSelect
                     value={activePreset.id}
-                    onChange={(e) => handleSelectPreset(e.target.value)}
-                    aria-label="选择专题关系导图"
-                    className="flex-1 min-w-[240px] rounded border border-oni-border bg-oni-bg px-3 py-1.5 text-xs font-medium text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
-                  >
-                    {filteredPresets.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={handleSelectPreset}
+                    title="选择专题关系导图"
+                    ariaLabel="选择专题关系导图"
+                    options={filteredPresets.map((p) => ({
+                      value: p.id,
+                      label: p.name,
+                      description: p.description,
+                    }))}
+                    className="flex-1 min-w-0 sm:min-w-[240px] rounded border border-oni-border bg-oni-bg px-3 py-1.5 text-xs font-medium text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
+                  />
                   <label className="inline-flex items-center gap-1.5 text-[11px] text-oni-text-muted cursor-pointer whitespace-nowrap">
                     <input
                       type="checkbox"
@@ -2606,29 +2601,33 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   当前画布展示自定义{' '}
                   <strong className="text-oni-bio">{workbenchEntries.length}</strong> 个模块单元及其上下游关联链路。
                 </span>
-                <div className="flex items-center gap-1.5">
-                  <select
-                    value={workbenchExtendHops}
-                    onChange={(e) => setWorkbenchExtendHops(Number(e.target.value))}
-                    aria-label="已搭模块链路延伸深度"
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ResponsiveSelect
+                    value={String(workbenchExtendHops)}
+                    onChange={(val) => setWorkbenchExtendHops(Number(val))}
+                    title="已搭模块链路延伸深度"
+                    ariaLabel="已搭模块链路延伸深度"
+                    options={[
+                      { value: '1', label: '直连输入输出 (1跳)' },
+                      { value: '2', label: '延伸上下游 (2跳)' },
+                      { value: '3', label: '延伸深层链路 (3跳)' },
+                      { value: '4', label: '延伸长链路 (4跳)' },
+                    ]}
                     className="rounded border border-oni-border bg-oni-bg px-2 py-1 text-[11px] text-oni-text-strong"
-                  >
-                    <option value={1}>直连输入输出 (1跳)</option>
-                    <option value={2}>延伸上下游 (2跳)</option>
-                    <option value={3}>延伸深层链路 (3跳)</option>
-                    <option value={4}>延伸长链路 (4跳)</option>
-                  </select>
+                  />
                   {workbenchExtendHops > 1 && (
-                    <select
+                    <ResponsiveSelect
                       value={workbenchDirection}
-                      onChange={(e) => setWorkbenchDirection(e.target.value as EgoDirection)}
-                      aria-label="延伸方向"
+                      onChange={(val) => setWorkbenchDirection(val as EgoDirection)}
+                      title="链路延伸方向"
+                      ariaLabel="延伸方向"
+                      options={[
+                        { value: 'both', label: '双向延伸' },
+                        { value: 'upstream', label: '仅溯源上游 ←' },
+                        { value: 'downstream', label: '仅推演下游 →' },
+                      ]}
                       className="rounded border border-oni-border bg-oni-bg px-2 py-1 text-[11px] text-oni-text-strong"
-                    >
-                      <option value="both">双向延伸</option>
-                      <option value="upstream">仅溯源上游 ←</option>
-                      <option value="downstream">仅推演下游 →</option>
-                    </select>
+                    />
                   )}
                 </div>
               </div>
@@ -2657,19 +2656,21 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       className="w-full rounded border border-oni-border bg-oni-bg pl-8 pr-3 py-1.5 text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
                     />
                   </div>
-                  <select
-                    value={egoDepth}
-                    onChange={(e) => setEgoDepth(Number(e.target.value))}
-                    aria-label="关联链路深度"
+                  <ResponsiveSelect
+                    value={String(egoDepth)}
+                    onChange={(val) => setEgoDepth(Number(val))}
+                    title="选择关联链路深度"
+                    ariaLabel="关联链路深度"
+                    options={[
+                      { value: '1', label: '1跳 · 直接相邻' },
+                      { value: '2', label: '2跳 · 1级完整工艺' },
+                      { value: '3', label: '3跳 · 1.5级扩展链' },
+                      { value: '4', label: '4跳 · 2级深层产线' },
+                      { value: '5', label: '5跳 · 2.5级长链路' },
+                      { value: '6', label: '6跳 · 3级全景深链' },
+                    ]}
                     className="rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
-                  >
-                    <option value={1}>1跳 · 直接相邻</option>
-                    <option value={2}>2跳 · 1级完整工艺</option>
-                    <option value={3}>3跳 · 1.5级扩展链</option>
-                    <option value={4}>4跳 · 2级深层产线</option>
-                    <option value={5}>5跳 · 2.5级长链路</option>
-                    <option value={6}>6跳 · 3级全景深链</option>
-                  </select>
+                  />
                   <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-[11px]">
                     {(
                       [
@@ -2794,60 +2795,65 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   </div>
 
                   {exploreMode === 'preset' && (
-                    <select
+                    <ResponsiveSelect
                       value={activePreset.id}
-                      onChange={(e) => handleSelectDlcFullRoute(e.target.value)}
-                      aria-label="全屏切换专题或DLC全路线"
-                      className="max-w-[280px] rounded border border-oni-border bg-oni-bg-deep px-2 py-1 text-[11px] text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
-                    >
-                      {availableSubgraphPresets.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={handleSelectDlcFullRoute}
+                      title="切换专题或DLC全路线"
+                      ariaLabel="全屏切换专题或DLC全路线"
+                      options={availableSubgraphPresets.map((p) => ({
+                        value: p.id,
+                        label: p.name,
+                      }))}
+                      className="max-w-full sm:max-w-[280px] rounded border border-oni-border bg-oni-bg-deep px-2 py-1 text-[11px] text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
+                    />
                   )}
 
                   {exploreMode === 'ego' && (
                     <>
-                      <select
-                        value={egoDepth}
-                        onChange={(e) => setEgoDepth(Number(e.target.value))}
-                        aria-label="全屏链路深度"
+                      <ResponsiveSelect
+                        value={String(egoDepth)}
+                        onChange={(val) => setEgoDepth(Number(val))}
+                        title="链路深度"
+                        ariaLabel="全屏链路深度"
+                        options={[
+                          { value: '1', label: '1跳 · 相邻' },
+                          { value: '2', label: '2跳 · 1级' },
+                          { value: '3', label: '3跳 · 1.5级' },
+                          { value: '4', label: '4跳 · 2级深链' },
+                          { value: '5', label: '5跳 · 2.5级' },
+                          { value: '6', label: '6跳 · 3级全链' },
+                        ]}
                         className="rounded border border-oni-border bg-oni-bg-deep px-2 py-1 text-[11px] text-oni-text-strong"
-                      >
-                        <option value={1}>1跳 · 相邻</option>
-                        <option value={2}>2跳 · 1级</option>
-                        <option value={3}>3跳 · 1.5级</option>
-                        <option value={4}>4跳 · 2级深链</option>
-                        <option value={5}>5跳 · 2.5级</option>
-                        <option value={6}>6跳 · 3级全链</option>
-                      </select>
-                      <select
+                      />
+                      <ResponsiveSelect
                         value={egoDirection}
-                        onChange={(e) => setEgoDirection(e.target.value as EgoDirection)}
-                        aria-label="全屏链路方向"
+                        onChange={(val) => setEgoDirection(val as EgoDirection)}
+                        title="链路方向"
+                        ariaLabel="全屏链路方向"
+                        options={[
+                          { value: 'both', label: '双向因果链' },
+                          { value: 'upstream', label: '仅溯源上游 ←' },
+                          { value: 'downstream', label: '仅推演下游 →' },
+                        ]}
                         className="rounded border border-oni-border bg-oni-bg-deep px-2 py-1 text-[11px] text-oni-text-strong"
-                      >
-                        <option value="both">双向因果链</option>
-                        <option value="upstream">仅溯源上游 ←</option>
-                        <option value="downstream">仅推演下游 →</option>
-                      </select>
+                      />
                     </>
                   )}
 
                   {exploreMode === 'workbench' && (
-                    <select
-                      value={workbenchExtendHops}
-                      onChange={(e) => setWorkbenchExtendHops(Number(e.target.value))}
-                      aria-label="全屏模块延伸跳数"
+                    <ResponsiveSelect
+                      value={String(workbenchExtendHops)}
+                      onChange={(val) => setWorkbenchExtendHops(Number(val))}
+                      title="模块延伸跳数"
+                      ariaLabel="全屏模块延伸跳数"
+                      options={[
+                        { value: '1', label: '直连 (1跳)' },
+                        { value: '2', label: '延伸 (2跳)' },
+                        { value: '3', label: '深链 (3跳)' },
+                        { value: '4', label: '长链 (4跳)' },
+                      ]}
                       className="rounded border border-oni-border bg-oni-bg-deep px-2 py-1 text-[11px] text-oni-text-strong"
-                    >
-                      <option value={1}>直连 (1跳)</option>
-                      <option value={2}>延伸 (2跳)</option>
-                      <option value={3}>深链 (3跳)</option>
-                      <option value={4}>长链 (4跳)</option>
-                    </select>
+                    />
                   )}
 
                   {exploreMode === 'preset' && (
@@ -2918,17 +2924,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     </span>
                   </button>
 
-                  <select
-                    value={highlightHops}
-                    onChange={(e) => setHighlightHops(Number(e.target.value))}
-                    aria-label="全屏高亮层级"
+                  <ResponsiveSelect
+                    value={String(highlightHops)}
+                    onChange={(val) => setHighlightHops(Number(val))}
+                    title="高亮层级"
+                    ariaLabel="全屏高亮层级"
+                    options={[
+                      { value: '1', label: '高亮 1跳' },
+                      { value: '2', label: '高亮 2跳' },
+                      { value: '4', label: '高亮 4跳' },
+                      { value: '6', label: '高亮 全链' },
+                    ]}
                     className="rounded border border-oni-border bg-oni-bg-deep px-2 py-1 text-[11px] text-oni-text-body"
-                  >
-                    <option value={1}>高亮 1跳</option>
-                    <option value={2}>高亮 2跳</option>
-                    <option value={4}>高亮 4跳</option>
-                    <option value={6}>高亮 全链</option>
-                  </select>
+                  />
 
                   <button
                     type="button"
@@ -2992,8 +3000,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
             {/* Normal-Mode Mind-Map Control Bar (always visible above canvas when not fullscreen) */}
             {!isCanvasFullscreen && (
-              <div className="shrink-0 border-b border-oni-border bg-oni-bg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div className="flex flex-wrap items-center gap-1.5">
+              <div className="shrink-0 border-b border-oni-border bg-oni-bg px-2.5 sm:px-3 py-2 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-[11px] max-w-full">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
                   {exploreMode === 'preset' && (
                     <div className="inline-flex items-center gap-0.5 rounded border border-oni-border bg-oni-bg-deep p-0.5">
                       <button
@@ -3020,7 +3028,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                             : 'text-oni-text-muted hover:text-oni-text-strong'
                         }`}
                       >
-                        全景展开 ({presetOrEgoSubgraph.nodes.length})
+                        全景 ({presetOrEgoSubgraph.nodes.length})
                       </button>
                     </div>
                   )}
@@ -3054,8 +3062,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         : 'border-oni-border bg-oni-bg-deep text-oni-text-muted hover:text-oni-text-strong'
                     }`}
                   >
-                    <Link2Off className="w-3 h-3" />
-                    <span>
+                    <Link2Off className="w-3 h-3 shrink-0" />
+                    <span className="sm:hidden">
+                      {portizeCommonMaterials
+                        ? `端口化${portizedHubIds.size > 0 ? ` (${portizedHubIds.size})` : ''}`
+                        : '显示公共物质'}
+                    </span>
+                    <span className="hidden sm:inline">
                       {portizeCommonMaterials
                         ? `公共物质端口化${portizedHubIds.size > 0 ? ` · 已缩略 ${portizedHubIds.size} 项` : ''}`
                         : '展开全部公共物质'}
@@ -3063,16 +3076,18 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 text-oni-text-muted">
+                <div className="flex flex-wrap items-center gap-1.5 text-oni-text-muted min-w-0 max-w-full">
                   {selectedNodeId && (
                     <button
                       type="button"
                       onClick={() => handleReRootMindMap(selectedNodeId)}
                       title="以当前选中节点为中心重构一张独立思维导图"
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-mod/45 bg-oni-mod/10 text-oni-mod-soft hover:bg-oni-mod/20 whitespace-nowrap transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-mod/45 bg-oni-mod/10 text-oni-mod-soft hover:bg-oni-mod/20 whitespace-nowrap transition-colors max-w-full"
                     >
-                      <Crosshair className="w-3 h-3" />
-                      <span>以「{getNodeLabelShort(selectedNodeId, nodeMap)}」为中心</span>
+                      <Crosshair className="w-3 h-3 shrink-0" />
+                      <span className="truncate max-w-[160px] sm:max-w-none">
+                        以「{getNodeLabelShort(selectedNodeId, nodeMap)}」为中心
+                      </span>
                     </button>
                   )}
                   <span className="font-mono tabular-nums text-oni-text-subtle">
@@ -3110,7 +3125,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     );
                   })}
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5 max-w-full">
                   {selectedNodeId && (cardMetaMap.get(selectedNodeId)?.unexpandedUpIds.length ?? 0) > 0 && (
                     <button
                       type="button"
@@ -3152,25 +3167,48 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
             {/* Canvas Body (relative wrapper so floating legend & controls stay cleanly positioned) */}
             <div className={isCanvasFullscreen ? 'relative flex-1 min-h-0' : 'relative'}>
-            {/* Floating Legend */}
-            <div className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-3 px-2.5 py-1.5 rounded bg-oni-bg/92 border border-oni-border text-[11px]">
-              {(Object.keys(NODE_STYLE) as WikiNodeType[]).map((t) => (
-                <span key={t} className="inline-flex items-center gap-1 text-oni-text-body">
-                  <span
-                    className="w-2 h-2 rounded-xs inline-block"
-                    style={{ backgroundColor: NODE_STYLE[t].border }}
-                  />
-                  {NODE_STYLE[t].label}
+            {/* Floating Legend — collapsible chip on mobile (< md), full strip on desktop (>= md) */}
+            <div className="absolute top-2.5 left-2.5 md:top-3 md:left-3 z-10 flex flex-col items-start gap-1.5 max-w-[calc(100%-20px)]">
+              <button
+                type="button"
+                onClick={() => setMobileLegendOpen((v) => !v)}
+                className="md:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-oni-bg/92 border border-oni-border text-[11px] font-medium text-oni-text-body shadow-sm"
+              >
+                <span className="flex items-center gap-0.5">
+                  <span className="w-1.5 h-1.5 rounded-xs bg-oni-oxygen" />
+                  <span className="w-1.5 h-1.5 rounded-xs bg-oni-power" />
+                  <span className="w-1.5 h-1.5 rounded-xs bg-oni-bio" />
                 </span>
-              ))}
-              <span className="inline-flex items-center gap-1 text-oni-mod border-l border-oni-border pl-2.5">
-                <span className="w-3 border-t border-dashed border-oni-mod inline-block" />
-                变种演化
-              </span>
+                <span>图例</span>
+                <ChevronDown
+                  className={`w-3 h-3 text-oni-text-muted transition-transform ${
+                    mobileLegendOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+              <div
+                className={`${
+                  mobileLegendOpen ? 'flex' : 'hidden'
+                } md:flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-2.5 py-1.5 rounded bg-oni-bg/92 border border-oni-border text-[11px] shadow-sm`}
+              >
+                {(Object.keys(NODE_STYLE) as WikiNodeType[]).map((t) => (
+                  <span key={t} className="inline-flex items-center gap-1 text-oni-text-body whitespace-nowrap">
+                    <span
+                      className="w-2 h-2 rounded-xs inline-block shrink-0"
+                      style={{ backgroundColor: NODE_STYLE[t].border }}
+                    />
+                    {NODE_STYLE[t].label}
+                  </span>
+                ))}
+                <span className="inline-flex items-center gap-1 text-oni-mod md:border-l md:border-oni-border md:pl-2.5 whitespace-nowrap">
+                  <span className="w-3 border-t border-dashed border-oni-mod inline-block shrink-0" />
+                  变种演化
+                </span>
+              </div>
             </div>
 
             {!isCanvasFullscreen && (
-              <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded bg-oni-bg/92 border border-oni-border p-1">
+              <div className="absolute bottom-2.5 right-2.5 md:bottom-auto md:top-3 md:right-3 z-10 flex items-center gap-0.5 sm:gap-1 rounded bg-oni-bg/92 border border-oni-border p-1 shadow-sm">
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.14).toFixed(2))))}
@@ -3179,7 +3217,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
                 </button>
-                <span className="px-1.5 font-mono text-[11px] text-oni-text-body tabular-nums">
+                <span className="px-1 font-mono text-[11px] text-oni-text-body tabular-nums">
                   {Math.round(zoom * 100)}%
                 </span>
                 <button
@@ -3213,7 +3251,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   type="button"
                   onClick={() => setShowSidePanel((v) => !v)}
                   title={showSidePanel ? '隐藏计算面板（导图全宽）' : '展开计算面板'}
-                  className={`p-1 border-l border-oni-border ml-0.5 pl-1.5 transition-colors ${
+                  className={`hidden lg:inline-flex p-1 border-l border-oni-border ml-0.5 pl-1.5 transition-colors ${
                     showSidePanel
                       ? 'text-oni-text-muted hover:text-oni-text-strong'
                       : 'text-oni-bio hover:text-oni-bio-hover'
@@ -4015,8 +4053,9 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
           {/* Selected Node Quick Inspector */}
           {selectedNode && (
-            <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+            <section className="rounded-md border border-oni-border bg-oni-surface p-3.5 sm:p-4 space-y-3 overflow-hidden">
+              {/* Header: Entity icon + Name + compact Wiki external link */}
+              <div className="flex items-start justify-between gap-2.5">
                 <div className="flex items-start gap-3 min-w-0 flex-1">
                   {(() => {
                     const selIcon = resolveWikiNodeIconMeta(selectedNode, activeBuildingMap);
@@ -4028,93 +4067,50 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         name={selectedNode.label}
                         accentColor={NODE_STYLE[selectedNode.type].accent}
                         size={48}
-                        className="mt-0.5"
+                        className="mt-0.5 shrink-0"
                       />
                     );
                   })()}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span
-                        className="text-xs font-semibold"
+                        className="text-[11px] font-semibold"
                         style={{ color: NODE_STYLE[selectedNode.type].accent }}
                       >
                         {NODE_STYLE[selectedNode.type].label}
                       </span>
-                      <span className="text-sm font-bold text-oni-text-strong">{selectedNode.label}</span>
-                      <span className="text-xs font-mono text-oni-text-subtle">
+                      <span className="text-sm font-bold text-oni-text-strong break-words">
+                        {selectedNode.label}
+                      </span>
+                      <span className="text-[11px] font-mono text-oni-text-subtle break-all">
                         {selectedNode.enLabel}
                       </span>
                     </div>
                     {selectedNode.wikiNote && (
-                      <p className="text-xs text-oni-text-muted mt-1 leading-relaxed">
+                      <p className="text-xs text-oni-text-muted mt-1 leading-relaxed break-words">
                         {selectedNode.wikiNote}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                  {selectedNode.type !== 'material' && (
-                    <button
-                      type="button"
-                      onClick={() => handleAddNodeToWorkbench(selectedNode)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-oni-bio hover:bg-oni-bio-hover text-oni-on-accent text-[11px] font-bold whitespace-nowrap transition-colors"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>
-                        {workbenchCountMap.has(selectedNode.id)
-                          ? `模块 +1 (已入 ${workbenchCountMap.get(selectedNode.id)})`
-                          : '加入模块计算'}
-                      </span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleReRootMindMap(selectedNode.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-oni-mod/60 bg-oni-mod/15 text-oni-mod-soft hover:bg-oni-mod/25 text-[11px] font-medium whitespace-nowrap"
-                    title="以该节点为中心生成全新思维导图（同时展示其用途与其他来源）"
+                {selectedNode.wikiUrl && (
+                  <a
+                    href={selectedNode.wikiUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border text-[11px] text-oni-text-muted hover:text-oni-text-strong whitespace-nowrap shrink-0"
+                    title="打开 Wiki 词条"
                   >
-                    <Crosshair className="w-3 h-3" />
-                    <span>以此为中心</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeepTraceNode(selectedNode, 4, 'both')}
-                    className="px-2.5 py-1 rounded border border-oni-border bg-oni-bg text-oni-text-body hover:text-oni-text-strong text-[11px] font-medium whitespace-nowrap"
-                    title="以该节点为中心展开 4 跳（2级深链）全库关联导图"
-                  >
-                    深挖链路 (4跳)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSetAsDesignerTarget(selectedNode, 'upstream')}
-                    className="px-2.5 py-1 rounded border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-[11px] font-medium whitespace-nowrap"
-                  >
-                    我要产出它
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSetAsDesignerTarget(selectedNode, 'downstream')}
-                    className="px-2.5 py-1 rounded border border-oni-bio/50 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/20 text-[11px] font-medium whitespace-nowrap"
-                  >
-                    我有它做输入
-                  </button>
-                  {selectedNode.wikiUrl && (
-                    <a
-                      href={selectedNode.wikiUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border text-[11px] text-oni-text-muted hover:text-oni-text-strong whitespace-nowrap"
-                    >
-                      <span>Wiki</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-                </div>
+                    <span>Wiki</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-2 border-t border-oni-border">
-                <div>
+              {/* Core Input / Output Rates first so key info is visible immediately */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-2.5 border-t border-oni-border">
+                <div className="min-w-0">
                   <div className="text-[11px] font-semibold text-oni-oxygen mb-1.5">
                     上游来源 / 消耗原料 ({selectedIncoming.length})
                   </div>
@@ -4128,7 +4124,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         return (
                           <li
                             key={e.id}
-                            className="flex items-center justify-between gap-2 text-oni-text-body"
+                            className="flex items-center justify-between gap-2 text-oni-text-body min-w-0"
                           >
                             <button
                               type="button"
@@ -4175,7 +4171,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                   )}
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <div className="text-[11px] font-semibold text-oni-bio mb-1.5">
                     下游去向 / 可转化产物 ({selectedOutgoing.length})
                   </div>
@@ -4189,7 +4185,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         return (
                           <li
                             key={e.id}
-                            className="flex items-center justify-between gap-2 text-oni-text-body"
+                            className="flex items-center justify-between gap-2 text-oni-text-body min-w-0"
                           >
                             <button
                               type="button"
@@ -4234,6 +4230,57 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       })}
                     </ul>
                   )}
+                </div>
+              </div>
+
+              {/* Action Block: Primary CTA + clean 2x2 mobile grid / inline desktop strip (never overflows) */}
+              <div className="pt-2.5 border-t border-oni-border flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+                {selectedNode.type !== 'material' && (
+                  <button
+                    type="button"
+                    onClick={() => handleAddNodeToWorkbench(selectedNode)}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded bg-oni-bio hover:bg-oni-bio-hover text-oni-on-accent text-xs font-bold whitespace-nowrap transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>
+                      {workbenchCountMap.has(selectedNode.id)
+                        ? `模块 +1 (已入 ${workbenchCountMap.get(selectedNode.id)})`
+                        : '加入模块计算'}
+                    </span>
+                  </button>
+                )}
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => handleReRootMindMap(selectedNode.id)}
+                    className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 sm:py-1 rounded border border-oni-mod/60 bg-oni-mod/15 text-oni-mod-soft hover:bg-oni-mod/25 text-xs sm:text-[11px] font-medium whitespace-nowrap"
+                    title="以该节点为中心生成全新思维导图（同时展示其用途与其他来源）"
+                  >
+                    <Crosshair className="w-3 h-3 shrink-0" />
+                    <span>以此为中心</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeepTraceNode(selectedNode, 4, 'both')}
+                    className="inline-flex items-center justify-center px-2.5 py-1.5 sm:py-1 rounded border border-oni-border bg-oni-bg text-oni-text-body hover:text-oni-text-strong text-xs sm:text-[11px] font-medium whitespace-nowrap"
+                    title="以该节点为中心展开 4 跳（2级深链）全库关联导图"
+                  >
+                    深挖链路 (4跳)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSetAsDesignerTarget(selectedNode, 'upstream')}
+                    className="inline-flex items-center justify-center px-2.5 py-1.5 sm:py-1 rounded border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-xs sm:text-[11px] font-medium whitespace-nowrap"
+                  >
+                    我要产出它
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSetAsDesignerTarget(selectedNode, 'downstream')}
+                    className="inline-flex items-center justify-center px-2.5 py-1.5 sm:py-1 rounded border border-oni-bio/50 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/20 text-xs sm:text-[11px] font-medium whitespace-nowrap"
+                  >
+                    我有它做输入
+                  </button>
                 </div>
               </div>
             </section>
@@ -4303,18 +4350,17 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
               {/* Saved Custom Module Switcher + New Blank + Inline Rename & Domain */}
               <div className="rounded border border-oni-border bg-oni-bg p-2.5 space-y-2">
                 <div className="flex items-center gap-1.5">
-                  <select
+                  <ResponsiveSelect
                     value={activeCustomModule.id}
-                    onChange={(e) => onSelectCustomModule(e.target.value)}
-                    aria-label="切换正在编辑的自定义模块"
+                    onChange={onSelectCustomModule}
+                    title="切换正在编辑的自定义模块"
+                    ariaLabel="切换正在编辑的自定义模块"
+                    options={customModules.map((m) => ({
+                      value: m.id,
+                      label: `${m.name} (${m.buildings.length + m.critters.length + m.plants.length + m.geysers.length}项)`,
+                    }))}
                     className="flex-1 min-w-0 rounded border border-oni-border bg-oni-surface px-2 py-1 text-xs font-medium text-oni-text-strong focus:outline-none focus:border-oni-bio"
-                  >
-                    {customModules.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name} ({m.buildings.length + m.critters.length + m.plants.length + m.geysers.length}项)
-                      </option>
-                    ))}
-                  </select>
+                  />
                   <button
                     type="button"
                     onClick={() => handleCreateNewBlankModule()}
@@ -4393,34 +4439,22 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
               </div>
 
               {/* Quick Add Any Building / Thermal Phase / Critter / Plant / Geyser */}
-              <div className="rounded border border-oni-border bg-oni-bg p-2.5 space-y-2">
+              <div className="rounded border border-oni-border bg-oni-bg p-2.5">
                 <div className="flex items-center gap-2">
-                  <Search className="w-3.5 h-3.5 text-oni-text-subtle shrink-0" />
-                  <input
-                    type="text"
-                    value={workbenchAddSearch}
-                    onChange={(e) => setWorkbenchAddSearch(e.target.value)}
-                    placeholder="搜索并添加建筑/热力相变/动物/植物/间歇泉（或在左侧导图直接双击节点）..."
-                    className="w-full bg-transparent text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none"
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <select
+                  <EntityPicker
+                    options={workbenchNodeOptions}
                     value={
                       workbenchConverterNodes.some((n) => n.id === workbenchAddNodeId)
                         ? workbenchAddNodeId
                         : workbenchConverterNodes[0]?.id || ''
                     }
-                    onChange={(e) => setWorkbenchAddNodeId(e.target.value)}
-                    aria-label="选择要加入模块的节点"
-                    className="flex-1 min-w-0 rounded border border-oni-border bg-oni-surface px-2 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-bio"
-                  >
-                    {workbenchConverterNodes.map((n) => (
-                      <option key={n.id} value={n.id}>
-                        [{NODE_STYLE[n.type].label}] {n.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setWorkbenchAddNodeId}
+                    title="选择要加入模块的实体"
+                    placeholder="选择建筑 / 动物 / 植物 / 间歇泉..."
+                    searchPlaceholder="搜建筑、热力相变、动物、植物、间歇泉..."
+                    ariaLabel="选择要加入模块的节点"
+                    className="flex-1 min-w-0"
+                  />
                   <button
                     type="button"
                     onClick={() => {
@@ -4432,7 +4466,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       const node = targetId ? nodeMap.get(targetId) : null;
                       if (node) handleAddNodeToWorkbench(node);
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-oni-bio hover:bg-oni-bio-hover text-oni-on-accent text-xs font-bold whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded bg-oni-bio hover:bg-oni-bio-hover text-oni-on-accent text-xs font-bold whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     加入
@@ -4541,22 +4575,21 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               return (
                                 <>
                                   {recipeGroup && (
-                                    <select
-                                      aria-label={`${recipeGroup.machineName} 配方切换`}
+                                    <ResponsiveSelect
+                                      title={`${recipeGroup.machineName} 配方切换`}
+                                      ariaLabel={`${recipeGroup.machineName} 配方切换`}
                                       value={bld.id}
-                                      onChange={(ev) =>
+                                      onChange={(val) =>
                                         handleUpdateWorkbenchEntry(e, {
-                                          nodeId: `bld:${ev.target.value}`,
+                                          nodeId: `bld:${val}`,
                                         })
                                       }
-                                      className="rounded border border-oni-border bg-oni-surface px-1.5 py-0.5 text-oni-text-body max-w-[190px]"
-                                    >
-                                      {recipeGroup.options.map((opt) => (
-                                        <option key={opt.buildingId} value={opt.buildingId}>
-                                          {opt.recipeLabel}
-                                        </option>
-                                      ))}
-                                    </select>
+                                      options={recipeGroup.options.map((opt) => ({
+                                        value: opt.buildingId,
+                                        label: opt.recipeLabel,
+                                      }))}
+                                      className="rounded border border-oni-border bg-oni-surface px-1.5 py-0.5 text-oni-text-body max-w-full sm:max-w-[190px]"
+                                    />
                                   )}
                                   {canAutoDuty && (
                                     <button
@@ -4671,19 +4704,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               );
                               return (
                                 <>
-                                  <select
+                                  <ResponsiveSelect
                                     value={e.dietId || crt.diets[0]?.id || ''}
-                                    onChange={(ev) =>
-                                      handleUpdateWorkbenchEntry(e, { dietId: ev.target.value })
+                                    onChange={(val) =>
+                                      handleUpdateWorkbenchEntry(e, { dietId: val })
                                     }
-                                    className="rounded border border-oni-border bg-oni-surface px-1.5 py-0.5 text-oni-text-body max-w-[160px]"
-                                  >
-                                    {crt.diets.map((d) => (
-                                      <option key={d.id} value={d.id}>
-                                        {d.label}
-                                      </option>
-                                    ))}
-                                  </select>
+                                    title={`${crt.name} 饮食方案`}
+                                    ariaLabel="选择动物饮食"
+                                    options={crt.diets.map((d) => ({
+                                      value: d.id,
+                                      label: d.label,
+                                    }))}
+                                    className="rounded border border-oni-border bg-oni-surface px-1.5 py-0.5 text-oni-text-body max-w-full sm:max-w-[160px]"
+                                  />
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -4797,21 +4830,21 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                       </button>
                                     </div>
                                   )}
-                                  <select
+                                  <ResponsiveSelect
                                     value={pRates.critterBoost}
-                                    onChange={(ev) =>
+                                    onChange={(val) =>
                                       handleUpdateWorkbenchEntry(e, {
-                                        plantCritterBoost: ev.target.value as PlantCritterBoost,
+                                        plantCritterBoost: val as PlantCritterBoost,
                                       })
                                     }
+                                    title="选择小动物授粉加成"
+                                    ariaLabel="小动物授粉加成"
+                                    options={PLANT_CRITTER_BOOST_OPTIONS.map((opt) => ({
+                                      value: opt.id,
+                                      label: opt.shortLabel,
+                                    }))}
                                     className="rounded border border-oni-border bg-oni-surface px-1 py-0.5 text-[10px] text-oni-text-strong"
-                                  >
-                                    {PLANT_CRITTER_BOOST_OPTIONS.map((opt) => (
-                                      <option key={opt.id} value={opt.id}>
-                                        {opt.shortLabel}
-                                      </option>
-                                    ))}
-                                  </select>
+                                  />
                                   {!pRates.effectiveWild && (
                                     <button
                                       type="button"
@@ -4839,35 +4872,38 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
                             {e.nodeType === 'geyser' && geySpec && geyMetrics && (
                               <>
-                                <select
-                                  value={e.geotunerCount || 0}
-                                  onChange={(ev) =>
+                                <ResponsiveSelect
+                                  value={String(e.geotunerCount || 0)}
+                                  onChange={(val) =>
                                     handleUpdateWorkbenchEntry(e, {
-                                      geotunerCount: Number(ev.target.value),
+                                      geotunerCount: Number(val),
                                     })
                                   }
+                                  title="地热调谐台数量"
+                                  ariaLabel="地热调谐台数量"
+                                  options={[0, 1, 2, 3, 4, 5].map((n) => ({
+                                    value: String(n),
+                                    label: n === 0 ? '地热调谐 0台' : `调谐 ${n}台 (+${n * 20}%)`,
+                                  }))}
                                   className="rounded border border-oni-power/50 bg-oni-surface px-1.5 py-0.5 font-mono text-oni-power"
-                                >
-                                  {[0, 1, 2, 3, 4, 5].map((n) => (
-                                    <option key={n} value={n}>
-                                      {n === 0 ? '地热调谐 0台' : `调谐 ${n}台 (+${n * 20}%)`}
-                                    </option>
-                                  ))}
-                                </select>
+                                />
                                 {geySpec.twoStageDrill && (
-                                  <select
+                                  <ResponsiveSelect
                                     value={geyMetrics.fissureStageMode || 'dual_cycle'}
-                                    onChange={(ev) =>
+                                    onChange={(val) =>
                                       handleUpdateWorkbenchEntry(e, {
-                                        fissureStageMode: ev.target.value as FissureStageMode,
+                                        fissureStageMode: val as FissureStageMode,
                                       })
                                     }
+                                    title="气脉开采阶段"
+                                    ariaLabel="气脉开采阶段"
+                                    options={[
+                                      { value: 'dual_cycle', label: '两段完整循环' },
+                                      { value: 'gas_only', label: '仅第1段天然气' },
+                                      { value: 'drill_sulfur_only', label: '仅第2段钻破产硫' },
+                                    ]}
                                     className="rounded border border-oni-bio/50 bg-oni-surface px-1.5 py-0.5 text-oni-bio"
-                                  >
-                                    <option value="dual_cycle">两段完整循环</option>
-                                    <option value="gas_only">仅第1段天然气</option>
-                                    <option value="drill_sulfur_only">仅第2段钻破产硫</option>
-                                  </select>
+                                  />
                                 )}
                                 <span className="font-mono text-oni-heat">
                                   {geyMetrics.tunedTempC}°C
@@ -5233,30 +5269,15 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
               {/* Target Node Picker + Amount */}
               <div className="space-y-2.5 rounded border border-oni-border bg-oni-bg p-3">
-                <div className="flex items-center gap-2">
-                  <Search className="w-3.5 h-3.5 text-oni-text-subtle shrink-0" />
-                  <input
-                    type="text"
-                    value={targetFilterText}
-                    onChange={(e) => setTargetFilterText(e.target.value)}
-                    placeholder={
-                      ratioDirection === 'upstream'
-                        ? '快速筛选目标产物（如 精钢、天然气、盐、导热质、煤炭）...'
-                        : '快速筛选已有原料或间歇泉（如 盐水泉、原油、石油、铁火山）...'
-                    }
-                    className="w-full bg-transparent text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none"
-                  />
-                </div>
-
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                  <div className="sm:col-span-7">
+                  <div className="sm:col-span-7 min-w-0">
                     <label className="block text-[11px] text-oni-text-muted mb-1">
                       {ratioDirection === 'upstream' ? '想要得到的目标产物 / 设备' : '手头已有的原料 / 间歇泉'}
                     </label>
-                    <select
+                    <EntityPicker
+                      options={targetNodeOptions}
                       value={ratioTargetId}
-                      onChange={(e) => {
-                        const id = e.target.value;
+                      onChange={(id) => {
                         setRatioTargetId(id);
                         setSelectedNodeId(id);
                         setRouteOverrides({});
@@ -5265,14 +5286,18 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                           setRatioTargetAmount(1);
                         }
                       }}
-                      className="w-full rounded border border-oni-border bg-oni-surface px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
-                    >
-                      {selectableTargets.map((n) => (
-                        <option key={n.id} value={n.id}>
-                          [{NODE_STYLE[n.type].label}] {n.label}
-                        </option>
-                      ))}
-                    </select>
+                      title={
+                        ratioDirection === 'upstream'
+                          ? '选择目标产物 / 设备'
+                          : '选择已有原料 / 间歇泉'
+                      }
+                      searchPlaceholder={
+                        ratioDirection === 'upstream'
+                          ? '搜目标产物（精钢、天然气、盐、导热质、煤炭）...'
+                          : '搜已有原料或间歇泉（盐水泉、原油、铁火山）...'
+                      }
+                      ariaLabel="选择推演目标"
+                    />
                   </div>
 
                   <div className="sm:col-span-5">
@@ -5348,27 +5373,31 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         <span className="text-oni-text-body whitespace-nowrap shrink-0">
                           {bc.materialLabel}
                         </span>
-                        <select
+                        <ResponsiveSelect
                           value={bc.selectedConverterId}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             setRouteOverrides((prev) => ({
                               ...prev,
-                              [bc.materialNodeId]: e.target.value,
+                              [bc.materialNodeId]: val,
                             }))
                           }
-                          className="flex-1 min-w-0 max-w-[260px] rounded border border-oni-border bg-oni-surface px-2 py-1 text-[11px] text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
-                        >
-                          <option value="__RAW__">
-                            {ratioDirection === 'upstream'
-                              ? '⏹ 直接作为外部原始输入（不展开）'
-                              : '⏹ 在此停止作为最终产物（不继续加工）'}
-                          </option>
-                          {bc.options.map((opt) => (
-                            <option key={opt.converterId} value={opt.converterId}>
-                              [{NODE_STYLE[opt.type].label}] {opt.label} ({opt.ratePerCycle.toFixed(1)}/周期)
-                            </option>
-                          ))}
-                        </select>
+                          title={`${bc.materialLabel} 工艺路线切换`}
+                          ariaLabel={`${bc.materialLabel} 工艺路线`}
+                          options={[
+                            {
+                              value: '__RAW__',
+                              label:
+                                ratioDirection === 'upstream'
+                                  ? '⏹ 直接作为外部原始输入（不展开）'
+                                  : '⏹ 在此停止作为最终产物（不继续加工）',
+                            },
+                            ...bc.options.map((opt) => ({
+                              value: opt.converterId,
+                              label: `[${NODE_STYLE[opt.type].label}] ${opt.label} (${opt.ratePerCycle.toFixed(1)}/周期)`,
+                            })),
+                          ]}
+                          className="flex-1 min-w-0 max-w-full sm:max-w-[260px] rounded border border-oni-border bg-oni-surface px-2 py-1 text-[11px] text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
+                        />
                       </div>
                     ))}
                   </div>

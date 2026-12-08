@@ -1,6 +1,8 @@
 import hbSDK from '@heybox/hb-sdk';
 import type { ResolvedTheme } from '@oni-src/types/oni';
 
+export type HeyboxHostPlatform = 'mobile' | 'desktop' | 'unknown';
+
 export interface HeyboxSessionState {
   /** Whether we successfully shook hands with Heybox Host runtime */
   isHeyboxHost: boolean;
@@ -10,11 +12,23 @@ export interface HeyboxSessionState {
   accountKey: string;
   /** Current mini-program foreground/background lifecycle state */
   lifecycle: 'active' | 'background';
+  /** Host platform category derived from official hbSDK.environment.getInfo() */
+  hostPlatform: HeyboxHostPlatform;
+  /** Raw operating system reported by Heybox Host (android/ios/ohos/windows/macos/unknown) */
+  hostOs: string;
 }
 
 export type HeyboxSessionListener = (state: HeyboxSessionState) => void;
 
 const GUEST_ACCOUNT_KEY = 'guest';
+
+function classifyOperatingSystem(osName: string | undefined | null): HeyboxHostPlatform {
+  if (!osName) return 'unknown';
+  const norm = osName.toLowerCase();
+  if (norm === 'android' || norm === 'ios' || norm === 'ohos') return 'mobile';
+  if (norm === 'windows' || norm === 'macos') return 'desktop';
+  return 'unknown';
+}
 
 /**
  * Derive an account-isolated localStorage key so switching Heybox accounts
@@ -72,6 +86,8 @@ class HeyboxRuntimeBridge {
     isLoggedIn: false,
     accountKey: GUEST_ACCOUNT_KEY,
     lifecycle: 'active',
+    hostPlatform: 'unknown',
+    hostOs: 'unknown',
   };
 
   private listeners = new Set<HeyboxSessionListener>();
@@ -98,7 +114,9 @@ class HeyboxRuntimeBridge {
       next.isHeyboxHost !== this.state.isHeyboxHost ||
       next.isLoggedIn !== this.state.isLoggedIn ||
       next.accountKey !== this.state.accountKey ||
-      next.lifecycle !== this.state.lifecycle;
+      next.lifecycle !== this.state.lifecycle ||
+      next.hostPlatform !== this.state.hostPlatform ||
+      next.hostOs !== this.state.hostOs;
     this.state = next;
     if (changed) {
       for (const listener of this.listeners) {
@@ -131,12 +149,14 @@ class HeyboxRuntimeBridge {
         this.emit({ isHeyboxHost: true, lifecycle: 'active' });
         void this.refreshAccountState();
         void this.refreshWindowInfo();
+        void this.refreshEnvironmentInfo();
       });
 
       const offShow = hbSDK.on('show', () => {
         this.emit({ isHeyboxHost: true, lifecycle: 'active' });
         void this.refreshAccountState();
         void this.refreshWindowInfo();
+        void this.refreshEnvironmentInfo();
       });
 
       const offHide = hbSDK.on('hide', () => {
@@ -158,8 +178,23 @@ class HeyboxRuntimeBridge {
       // Running in standalone browser outside Heybox Host: stay safely in guest mode
     }
 
+    void this.refreshEnvironmentInfo();
     void this.refreshAccountState();
     void this.refreshWindowInfo();
+  }
+
+  async refreshEnvironmentInfo(): Promise<void> {
+    try {
+      const info = await hbSDK.environment.getInfo();
+      const osName = info?.operatingSystem?.name || 'unknown';
+      this.emit({
+        isHeyboxHost: true,
+        hostOs: osName,
+        hostPlatform: classifyOperatingSystem(osName),
+      });
+    } catch {
+      // Outside Heybox Host or older Host without environment.getInfo -> keep 'unknown' for viewport fallback
+    }
   }
 
   async refreshAccountState(): Promise<HeyboxSessionState> {

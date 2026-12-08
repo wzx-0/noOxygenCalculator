@@ -1,0 +1,831 @@
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Flame,
+  Plus,
+  Trash2,
+  Users,
+  Zap,
+} from 'lucide-react';
+import {
+  ALL_MATERIAL_MAP as MATERIAL_MAP,
+  getActiveBuildingMap,
+  getActiveBuildings,
+} from '../../data/activeCatalog';
+import { CRITTERS, CRITTER_MAP } from '../../data/critters';
+import { GEYSERS, GEYSER_MAP, createDefaultGeyserInstance } from '../../data/geysers';
+import { WIKI_PLANT_MAP } from '../../data/wikiGraph';
+import type {
+  BuildingEntry,
+  ColonyModuleLink,
+  DlcId,
+  DuplicantConfig,
+  GeyserInstance,
+  MaterialState,
+  PlantEntry,
+  RanchEntry,
+  TimeUnit,
+  UserCustomModule,
+} from '../../types/oni';
+import { type ColonyBalanceResult, formatRate } from '../../utils/calculations';
+import { getBuildingDisplay } from '../../utils/entityDisplay';
+import {
+  buildBuildingPickerOptions,
+  buildCritterPickerOptions,
+  buildGeyserPickerOptions,
+  buildPlantPickerOptions,
+} from '../../utils/entityPickerOptions';
+import { EntityIcon } from '../EntityIcon';
+import { EntityPicker } from '../EntityPicker';
+import { NumericInput } from '../NumericInput';
+import { ResponsiveSelect } from '../ResponsiveSelect';
+
+interface MobileColonyLedgerViewProps {
+  enabledDlcs: DlcId[];
+  timeUnit: TimeUnit;
+  activeMapName: string;
+  duplicants: DuplicantConfig;
+  onChangeDuplicants: (next: DuplicantConfig) => void;
+  buildings: BuildingEntry[];
+  onChangeBuildings: (next: BuildingEntry[]) => void;
+  ranches: RanchEntry[];
+  onChangeRanches: (next: RanchEntry[]) => void;
+  plants: PlantEntry[];
+  onChangePlants: (next: PlantEntry[]) => void;
+  geysers: GeyserInstance[];
+  onChangeGeysers: (next: GeyserInstance[]) => void;
+  customModules: UserCustomModule[];
+  includedModules: ColonyModuleLink[];
+  onChangeIncludedModules: (next: ColonyModuleLink[]) => void;
+  onOpenModuleInWorkbench: (moduleId: string) => void;
+  stockpiles: Record<string, number>;
+  onChangeStockpile: (materialId: string, tons: number) => void;
+  includeBuildingsInLoop: boolean;
+  onToggleIncludeBuildings: (val: boolean) => void;
+  includeRanchesInLoop: boolean;
+  onToggleIncludeRanches: (val: boolean) => void;
+  includePlantsInLoop: boolean;
+  onToggleIncludePlants: (val: boolean) => void;
+  includeGeysersInLoop: boolean;
+  onToggleIncludeGeysers: (val: boolean) => void;
+  balance: ColonyBalanceResult;
+}
+
+export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
+  enabledDlcs,
+  timeUnit,
+  activeMapName,
+  duplicants,
+  onChangeDuplicants,
+  buildings,
+  onChangeBuildings,
+  ranches,
+  onChangeRanches,
+  plants,
+  onChangePlants,
+  geysers,
+  onChangeGeysers,
+  customModules,
+  includedModules,
+  onChangeIncludedModules,
+  onOpenModuleInWorkbench,
+  stockpiles,
+  onChangeStockpile,
+  includeBuildingsInLoop,
+  onToggleIncludeBuildings,
+  includeRanchesInLoop,
+  onToggleIncludeRanches,
+  includePlantsInLoop,
+  onToggleIncludePlants,
+  includeGeysersInLoop,
+  onToggleIncludeGeysers,
+  balance,
+}) => {
+  const [subTab, setSubTab] = useState<'overview' | 'population' | 'assets'>('overview');
+  const [filterMode, setFilterMode] = useState<'all' | 'deficit' | MaterialState>('all');
+  const [expandedMat, setExpandedMat] = useState<string | null>(null);
+
+  const [addModuleId, setAddModuleId] = useState('');
+  const [addBuildingId, setAddBuildingId] = useState('electrolyzer');
+  const [addCritterId, setAddCritterId] = useState('stone_hatch');
+  const [addPlantId, setAddPlantId] = useState('plant_mealwood');
+  const [addGeyserId, setAddGeyserId] = useState('cool_steam_vent');
+
+  const availableBuildings = useMemo(() => getActiveBuildings(enabledDlcs), [enabledDlcs]);
+  const activeBuildingMap = useMemo(() => getActiveBuildingMap(enabledDlcs), [enabledDlcs]);
+  const availableCritters = useMemo(
+    () => CRITTERS.filter((c) => enabledDlcs.includes(c.dlc)),
+    [enabledDlcs],
+  );
+  const availablePlants = useMemo(
+    () => Object.values(WIKI_PLANT_MAP).filter((p) => enabledDlcs.includes(p.dlc)),
+    [enabledDlcs],
+  );
+  const availableGeysers = useMemo(
+    () => GEYSERS.filter((g) => enabledDlcs.includes(g.dlc)),
+    [enabledDlcs],
+  );
+
+  const buildingOptions = useMemo(
+    () => buildBuildingPickerOptions(availableBuildings, true),
+    [availableBuildings],
+  );
+  const critterOptions = useMemo(
+    () => buildCritterPickerOptions(availableCritters),
+    [availableCritters],
+  );
+  const plantOptions = useMemo(
+    () => buildPlantPickerOptions(availablePlants),
+    [availablePlants],
+  );
+  const geyserOptions = useMemo(
+    () => buildGeyserPickerOptions(availableGeysers),
+    [availableGeysers],
+  );
+
+  const filteredRows = useMemo(() => {
+    return balance.rows.filter((r) => {
+      if (filterMode === 'deficit') return r.netPerCycle < -0.01;
+      if (filterMode === 'all') return true;
+      return MATERIAL_MAP[r.materialId]?.state === filterMode;
+    });
+  }, [balance.rows, filterMode]);
+
+  const unlinkedModules = useMemo(
+    () => customModules.filter((m) => !includedModules.some((l) => l.moduleId === m.id)),
+    [customModules, includedModules],
+  );
+
+  const effectiveAddModuleId = unlinkedModules.some((m) => m.id === addModuleId)
+    ? addModuleId
+    : unlinkedModules[0]?.id || '';
+
+  const totalDupes = duplicants.normalCount + duplicants.bionicCount;
+
+  return (
+    <div className="space-y-3 pb-4">
+      {/* 2x2 Colony KPI Dashboard */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="rounded-xl border border-oni-border bg-oni-surface p-3">
+          <div className="text-xs text-oni-text-subtle flex items-center gap-1">
+            <Zap className="w-3.5 h-3.5 text-oni-power" />
+            {activeMapName} · 净电力
+          </div>
+          <div
+            className={`text-lg font-mono font-bold tabular-nums mt-0.5 ${
+              balance.netPowerW >= 0 ? 'text-oni-bio' : 'text-oni-heat'
+            }`}
+          >
+            {balance.netPowerW >= 0 ? '+' : ''}
+            {Math.round(balance.netPowerW)} W
+          </div>
+        </div>
+        <div className="rounded-xl border border-oni-border bg-oni-surface p-3">
+          <div className="text-xs text-oni-text-subtle flex items-center gap-1">
+            <Flame className="w-3.5 h-3.5 text-oni-heat" />
+            净热量 / 缺口
+          </div>
+          <div className="text-sm font-mono font-bold tabular-nums mt-1 flex items-center gap-2">
+            <span className={balance.netHeatKdtu > 0 ? 'text-oni-heat' : 'text-oni-oxygen'}>
+              {balance.netHeatKdtu >= 0 ? '+' : ''}
+              {balance.netHeatKdtu.toFixed(1)}k
+            </span>
+            <span className={balance.deficitCount > 0 ? 'text-oni-heat' : 'text-oni-bio'}>
+              · {balance.deficitCount} 缺口
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* 3-Segment Tabs */}
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl border border-oni-border bg-oni-surface">
+        {[
+          { id: 'overview' as const, label: `收支 (${balance.rows.length})` },
+          { id: 'population' as const, label: `人口/模块 (${totalDupes})` },
+          { id: 'assets' as const, label: '散件台账' },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setSubTab(t.id)}
+            className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
+              subTab === t.id ? 'bg-oni-oxygen text-oni-on-accent' : 'text-oni-text-muted'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* TAB 1: Balance Overview */}
+      {subTab === 'overview' && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {[
+              { id: 'all' as const, label: '全部' },
+              { id: 'deficit' as const, label: `仅缺口 (${balance.deficitCount})` },
+              { id: 'gas' as const, label: '气体' },
+              { id: 'liquid' as const, label: '液体' },
+              { id: 'solid' as const, label: '固体' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilterMode(f.id)}
+                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 ${
+                  filterMode === f.id
+                    ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen'
+                    : 'border-oni-border bg-oni-surface text-oni-text-muted'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          {filteredRows.length === 0 ? (
+            <div className="rounded-xl border border-oni-border bg-oni-surface p-6 text-center space-y-1">
+              <CheckCircle2 className="w-7 h-7 text-oni-bio mx-auto" />
+              <div className="text-sm font-semibold text-oni-text-strong">当前筛选下无物质记录</div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {filteredRows.map((row) => {
+                const mat = MATERIAL_MAP[row.materialId];
+                const isDeficit = row.netPerCycle < -0.01;
+                const open = expandedMat === row.materialId;
+                const stockTons = stockpiles[row.materialId] || 0;
+                const daysLeft =
+                  isDeficit && stockTons > 0
+                    ? Math.floor((stockTons * 1000) / Math.abs(row.netPerCycle))
+                    : null;
+
+                return (
+                  <div
+                    key={row.materialId}
+                    className={`rounded-xl border bg-oni-surface overflow-hidden ${
+                      isDeficit ? 'border-oni-heat/40' : 'border-oni-border'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExpandedMat(open ? null : row.materialId)}
+                      className="w-full p-3 flex items-center gap-2.5 text-left"
+                    >
+                      <EntityIcon
+                        category="material"
+                        entityId={row.materialId}
+                        iconKey={mat?.iconKey}
+                        name={mat?.name || row.materialId}
+                        size={36}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm font-bold text-oni-text-strong truncate">
+                            {mat?.name || row.materialId}
+                          </span>
+                          {isDeficit && (
+                            <AlertTriangle className="w-3.5 h-3.5 text-oni-heat shrink-0" />
+                          )}
+                        </div>
+                        <div className="text-xs font-mono text-oni-text-subtle tabular-nums mt-0.5">
+                          产 {formatRate(row.producedPerCycle, row.materialId, timeUnit)} · 耗{' '}
+                          {formatRate(row.consumedPerCycle, row.materialId, timeUnit)}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div
+                          className={`text-sm font-mono font-bold tabular-nums ${
+                            isDeficit ? 'text-oni-heat' : 'text-oni-bio'
+                          }`}
+                        >
+                          {formatRate(row.netPerCycle, row.materialId, timeUnit, true)}
+                        </div>
+                        {daysLeft !== null && (
+                          <div className="text-[11px] font-mono text-oni-power tabular-nums">
+                            库存约 {daysLeft} 周期
+                          </div>
+                        )}
+                      </div>
+                      {open ? (
+                        <ChevronUp className="w-4 h-4 text-oni-text-subtle shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 text-oni-text-subtle shrink-0" />
+                      )}
+                    </button>
+
+                    {open && (
+                      <div className="px-3 pb-3 pt-2 border-t border-oni-border/70 bg-oni-bg/60 space-y-2 text-xs">
+                        {isDeficit && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-oni-text-muted">当前库存（吨）</span>
+                            <NumericInput
+                              min={0}
+                              max={99999}
+                              allowDecimal
+                              defaultValue={0}
+                              value={stockTons}
+                              onChange={(val) => onChangeStockpile(row.materialId, val)}
+                              ariaLabel="当前库存吨数"
+                              className="w-24 h-8 rounded-lg border border-oni-border bg-oni-surface px-2 text-right font-mono text-xs text-oni-text-strong tabular-nums"
+                            />
+                          </div>
+                        )}
+                        {row.sources.length > 0 && (
+                          <div className="space-y-1">
+                            <div className="font-semibold text-oni-bio">产出明细</div>
+                            {row.sources.map((s, i) => (
+                              <div key={i} className="flex justify-between gap-2 text-oni-text-body">
+                                <span className="truncate">{s.label}</span>
+                                <span className="font-mono tabular-nums shrink-0">
+                                  +{formatRate(s.amountPerCycle, row.materialId, timeUnit)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {row.sinks.length > 0 && (
+                          <div className="space-y-1">
+                            <div className="font-semibold text-oni-heat">消耗明细</div>
+                            {row.sinks.map((s, i) => (
+                              <div key={i} className="flex justify-between gap-2 text-oni-text-body">
+                                <span className="truncate">{s.label}</span>
+                                <span className="font-mono tabular-nums shrink-0">
+                                  -{formatRate(s.amountPerCycle, row.materialId, timeUnit)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: Population & Linked Modules */}
+      {subTab === 'population' && (
+        <div className="space-y-3">
+          <section className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-3">
+            <h3 className="text-sm font-bold text-oni-text-strong flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-oni-oxygen" />
+              殖民地人口配置
+            </h3>
+
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <label className="rounded-lg border border-oni-border bg-oni-bg p-2.5 space-y-1">
+                <div className="text-oni-text-subtle">普通复制人</div>
+                <NumericInput
+                  min={0}
+                  max={200}
+                  defaultValue={0}
+                  value={duplicants.normalCount}
+                  onChange={(v) => onChangeDuplicants({ ...duplicants, normalCount: v })}
+                  ariaLabel="普通复制人"
+                  className="w-full font-mono text-base font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
+                />
+              </label>
+              <label className="rounded-lg border border-oni-border bg-oni-bg p-2.5 space-y-1">
+                <div className="text-oni-text-subtle">仿生复制人</div>
+                <NumericInput
+                  min={0}
+                  max={200}
+                  defaultValue={0}
+                  value={duplicants.bionicCount}
+                  onChange={(v) => onChangeDuplicants({ ...duplicants, bionicCount: v })}
+                  ariaLabel="仿生复制人"
+                  className="w-full font-mono text-base font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
+                />
+              </label>
+              <label className="rounded-lg border border-oni-border bg-oni-bg p-2.5 space-y-1">
+                <div className="text-oni-text-subtle">飞行无人机</div>
+                <NumericInput
+                  min={0}
+                  max={200}
+                  defaultValue={0}
+                  value={duplicants.flydoCount}
+                  onChange={(v) => onChangeDuplicants({ ...duplicants, flydoCount: v })}
+                  ariaLabel="飞行无人机"
+                  className="w-full font-mono text-base font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
+                />
+              </label>
+            </div>
+
+            <ResponsiveSelect
+              mode="mobile"
+              title="耗氧特质系数"
+              value={String(duplicants.normalOxygenModifier)}
+              options={[
+                { value: '1', label: '标准耗氧 (100 g/s)' },
+                { value: '0.5', label: '潜水员之肺 (50 g/s)' },
+                { value: '1.5', label: '用嘴呼吸 (150 g/s)' },
+              ]}
+              onChange={(v) =>
+                onChangeDuplicants({ ...duplicants, normalOxygenModifier: Number(v) })
+              }
+              className="w-full"
+            />
+
+            <button
+              type="button"
+              onClick={() =>
+                onChangeDuplicants({
+                  ...duplicants,
+                  includeDupeFoodKcal: !duplicants.includeDupeFoodKcal,
+                })
+              }
+              className={`w-full min-h-[40px] rounded-lg border text-xs font-semibold px-3 flex items-center justify-between ${
+                duplicants.includeDupeFoodKcal
+                  ? 'border-oni-bio bg-oni-bio/12 text-oni-bio'
+                  : 'border-oni-border bg-oni-bg text-oni-text-muted'
+              }`}
+            >
+              <span>计入复制人每日卡路里消耗 (1000 kcal/人)</span>
+              <span>{duplicants.includeDupeFoodKcal ? '已计入' : '未计入'}</span>
+            </button>
+          </section>
+
+          {/* Linked Custom Modules */}
+          <section className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-3">
+            <h3 className="text-sm font-bold text-oni-text-strong">
+              已并入的自定义模块 ({includedModules.length})
+            </h3>
+
+            {unlinkedModules.length > 0 && (
+              <div className="flex items-center gap-2">
+                <ResponsiveSelect
+                  mode="mobile"
+                  title="选择要并入总账的模块"
+                  value={effectiveAddModuleId}
+                  options={unlinkedModules.map((m) => ({ value: m.id, label: m.name }))}
+                  onChange={setAddModuleId}
+                  className="flex-1 min-w-0"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!effectiveAddModuleId) return;
+                    onChangeIncludedModules([
+                      ...includedModules,
+                      { moduleId: effectiveAddModuleId, copies: 1, enabled: true },
+                    ]);
+                  }}
+                  className="min-h-[44px] px-3.5 rounded-lg bg-oni-oxygen text-oni-on-accent text-xs font-semibold shrink-0 flex items-center gap-1"
+                >
+                  <Plus className="w-4 h-4" />
+                  并入
+                </button>
+              </div>
+            )}
+
+            {includedModules.length === 0 ? (
+              <div className="text-xs text-oni-text-subtle py-2">暂未关联模块</div>
+            ) : (
+              <div className="divide-y divide-oni-border/70">
+                {includedModules.map((link) => {
+                  const mod = customModules.find((m) => m.id === link.moduleId);
+                  if (!mod) return null;
+                  return (
+                    <div key={link.moduleId} className="py-2.5 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onOpenModuleInWorkbench(mod.id)}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <div className="text-sm font-semibold text-oni-oxygen truncate">
+                          {mod.name}
+                        </div>
+                        <div className="text-xs text-oni-text-subtle">点击去工作台编辑</div>
+                      </button>
+                      <NumericInput
+                        min={1}
+                        max={50}
+                        defaultValue={1}
+                        value={link.copies}
+                        onChange={(v) =>
+                          onChangeIncludedModules(
+                            includedModules.map((x) =>
+                              x.moduleId === link.moduleId ? { ...x, copies: v } : x,
+                            ),
+                          )
+                        }
+                        ariaLabel="模块套数"
+                        className="w-12 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-sm font-bold text-center text-oni-text-strong tabular-nums"
+                      />
+                      <span className="text-xs text-oni-text-subtle">套</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChangeIncludedModules(
+                            includedModules.filter((x) => x.moduleId !== link.moduleId),
+                          )
+                        }
+                        aria-label="移除模块关联"
+                        className="p-2 text-oni-text-subtle active:text-oni-heat"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB 3: Independent Assets */}
+      {subTab === 'assets' && (
+        <div className="space-y-3">
+          {/* Source Toggle Bar */}
+          <div className="rounded-xl border border-oni-border bg-oni-surface p-3 grid grid-cols-2 gap-2 text-xs">
+            {[
+              { label: `独立建筑 (${buildings.length})`, on: includeBuildingsInLoop, toggle: () => onToggleIncludeBuildings(!includeBuildingsInLoop) },
+              { label: `散养动物 (${ranches.length})`, on: includeRanchesInLoop, toggle: () => onToggleIncludeRanches(!includeRanchesInLoop) },
+              { label: `散种植物 (${plants.length})`, on: includePlantsInLoop, toggle: () => onToggleIncludePlants(!includePlantsInLoop) },
+              { label: `独立间歇泉 (${geysers.length})`, on: includeGeysersInLoop, toggle: () => onToggleIncludeGeysers(!includeGeysersInLoop) },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={item.toggle}
+                className={`min-h-[38px] rounded-lg border font-semibold px-2.5 ${
+                  item.on
+                    ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen'
+                    : 'border-oni-border bg-oni-bg text-oni-text-subtle'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Independent Buildings */}
+          {includeBuildingsInLoop && (
+            <section className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2.5">
+              <div className="text-sm font-bold text-oni-text-strong">独立建筑</div>
+              <div className="flex items-center gap-2">
+                <EntityPicker
+                  mode="mobile"
+                  options={buildingOptions}
+                  value={addBuildingId}
+                  onChange={setAddBuildingId}
+                  title="添加独立建筑到总账"
+                  className="flex-1 min-w-0"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const spec = activeBuildingMap[addBuildingId] || availableBuildings[0];
+                    if (!spec) return;
+                    onChangeBuildings([
+                      {
+                        instanceId: `lb-${Date.now()}`,
+                        buildingId: spec.id,
+                        count: 1,
+                        uptimePercent: Math.round((spec.defaultUptime || 1) * 100),
+                        supportEnabled: false,
+                        supportStacks: 1,
+                      },
+                      ...buildings,
+                    ]);
+                  }}
+                  className="min-h-[44px] px-3 rounded-lg bg-oni-oxygen text-oni-on-accent text-xs font-semibold shrink-0"
+                >
+                  + 添加
+                </button>
+              </div>
+              {buildings.map((b) => {
+                const spec = activeBuildingMap[b.buildingId];
+                const name = spec ? getBuildingDisplay(spec).name : b.buildingId;
+                return (
+                  <div key={b.instanceId} className="flex items-center gap-2 pt-2 border-t border-oni-border/60">
+                    <EntityIcon
+                      category="building"
+                      entityId={spec?.machineGroup || b.buildingId}
+                      iconKey={spec?.iconKey}
+                      name={name}
+                      size={32}
+                    />
+                    <span className="text-sm font-medium text-oni-text-strong truncate flex-1">
+                      {name}
+                    </span>
+                    <NumericInput
+                      min={1}
+                      max={200}
+                      defaultValue={1}
+                      value={b.count}
+                      onChange={(v) =>
+                        onChangeBuildings(
+                          buildings.map((x) =>
+                            x.instanceId === b.instanceId ? { ...x, count: v } : x,
+                          ),
+                        )
+                      }
+                      ariaLabel="数量"
+                      className="w-12 h-8 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChangeBuildings(buildings.filter((x) => x.instanceId !== b.instanceId))
+                      }
+                      aria-label="删除"
+                      className="p-1.5 text-oni-text-subtle active:text-oni-heat"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+
+          {/* Independent Ranches & Plants */}
+          {(includeRanchesInLoop || includePlantsInLoop) && (
+            <section className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2.5">
+              <div className="text-sm font-bold text-oni-text-strong">散养动植物</div>
+              {includeRanchesInLoop && (
+                <div className="flex items-center gap-2">
+                  <EntityPicker
+                    mode="mobile"
+                    options={critterOptions}
+                    value={addCritterId}
+                    onChange={setAddCritterId}
+                    title="添加散养小动物"
+                    className="flex-1 min-w-0"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const spec = CRITTER_MAP[addCritterId] || availableCritters[0];
+                      if (!spec) return;
+                      onChangeRanches([
+                        {
+                          instanceId: `lr-${Date.now()}`,
+                          critterId: spec.id,
+                          dietId: spec.diets[0]?.id || '',
+                          count: 8,
+                          tameHappy: true,
+                          aquaticGroomed: spec.isAquatic,
+                          plantMode: 'domestic',
+                        },
+                        ...ranches,
+                      ]);
+                    }}
+                    className="min-h-[44px] px-3 rounded-lg bg-oni-bio text-oni-on-accent text-xs font-semibold shrink-0"
+                  >
+                    + 动物
+                  </button>
+                </div>
+              )}
+              {includePlantsInLoop && (
+                <div className="flex items-center gap-2">
+                  <EntityPicker
+                    mode="mobile"
+                    options={plantOptions}
+                    value={addPlantId}
+                    onChange={setAddPlantId}
+                    title="添加散种植物"
+                    className="flex-1 min-w-0"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const spec = WIKI_PLANT_MAP[addPlantId] || availablePlants[0];
+                      if (!spec) return;
+                      onChangePlants([
+                        {
+                          instanceId: `lp-${Date.now()}`,
+                          plantId: spec.id,
+                          count: 4,
+                          wild: false,
+                        },
+                        ...plants,
+                      ]);
+                    }}
+                    className="min-h-[44px] px-3 rounded-lg bg-oni-teal text-oni-on-accent text-xs font-semibold shrink-0"
+                  >
+                    + 植物
+                  </button>
+                </div>
+              )}
+              {includeRanchesInLoop &&
+                ranches.map((r) => {
+                  const spec = CRITTER_MAP[r.critterId];
+                  return (
+                    <div key={r.instanceId} className="flex items-center gap-2 pt-2 border-t border-oni-border/60">
+                      <EntityIcon category="critter" entityId={r.critterId} iconKey={spec?.iconKey} name={spec?.name || r.critterId} size={32} />
+                      <span className="text-sm font-medium text-oni-text-strong truncate flex-1">{spec?.name || r.critterId}</span>
+                      <NumericInput
+                        min={1}
+                        max={200}
+                        defaultValue={1}
+                        value={r.count}
+                        onChange={(v) =>
+                          onChangeRanches(ranches.map((x) => (x.instanceId === r.instanceId ? { ...x, count: v } : x)))
+                        }
+                        ariaLabel="只数"
+                        className="w-12 h-8 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onChangeRanches(ranches.filter((x) => x.instanceId !== r.instanceId))}
+                        aria-label="删除"
+                        className="p-1.5 text-oni-text-subtle active:text-oni-heat"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+              {includePlantsInLoop &&
+                plants.map((p) => {
+                  const spec = WIKI_PLANT_MAP[p.plantId];
+                  return (
+                    <div key={p.instanceId} className="flex items-center gap-2 pt-2 border-t border-oni-border/60">
+                      <EntityIcon category="plant" entityId={p.plantId} iconKey={spec?.iconKey} name={spec?.name || p.plantId} size={32} />
+                      <span className="text-sm font-medium text-oni-text-strong truncate flex-1">{spec?.name || p.plantId}</span>
+                      <NumericInput
+                        min={1}
+                        max={500}
+                        defaultValue={1}
+                        value={p.count}
+                        onChange={(v) =>
+                          onChangePlants(plants.map((x) => (x.instanceId === p.instanceId ? { ...x, count: v } : x)))
+                        }
+                        ariaLabel="株数"
+                        className="w-12 h-8 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onChangePlants(plants.filter((x) => x.instanceId !== p.instanceId))}
+                        aria-label="删除"
+                        className="p-1.5 text-oni-text-subtle active:text-oni-heat"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+            </section>
+          )}
+
+          {/* Independent Geysers */}
+          {includeGeysersInLoop && (
+            <section className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2.5">
+              <div className="text-sm font-bold text-oni-text-strong">独立间歇泉</div>
+              <div className="flex items-center gap-2">
+                <EntityPicker
+                  mode="mobile"
+                  options={geyserOptions}
+                  value={addGeyserId}
+                  onChange={setAddGeyserId}
+                  title="添加独立间歇泉"
+                  className="flex-1 min-w-0"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const spec = GEYSER_MAP[addGeyserId] || availableGeysers[0];
+                    if (!spec) return;
+                    onChangeGeysers([createDefaultGeyserInstance(spec.id), ...geysers]);
+                  }}
+                  className="min-h-[44px] px-3 rounded-lg bg-oni-mod text-oni-on-accent text-xs font-semibold shrink-0"
+                >
+                  + 添加
+                </button>
+              </div>
+              {geysers.map((g) => {
+                const spec = GEYSER_MAP[g.geyserId];
+                return (
+                  <div key={g.instanceId} className="flex items-center gap-2 pt-2 border-t border-oni-border/60">
+                    <EntityIcon category="geyser" entityId={g.geyserId} iconKey={spec?.iconKey} name={g.customLabel} size={32} />
+                    <span className="text-sm font-medium text-oni-text-strong truncate flex-1">
+                      {g.customLabel || spec?.name || g.geyserId}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onChangeGeysers(geysers.filter((x) => x.instanceId !== g.instanceId))}
+                      aria-label="删除"
+                      className="p-1.5 text-oni-text-subtle active:text-oni-heat"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

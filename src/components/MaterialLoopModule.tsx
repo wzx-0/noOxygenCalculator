@@ -40,8 +40,15 @@ import {
   getSupportMultiplier,
 } from '../utils/calculations';
 import { getBuildingDisplay } from '../utils/entityDisplay';
+import {
+  buildBuildingPickerOptions,
+  buildCritterPickerOptions,
+  buildGeyserPickerOptions,
+  buildPlantPickerOptions,
+} from '../utils/entityPickerOptions';
 import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
+import { EntityPicker } from './EntityPicker';
 import { NumericInput } from './NumericInput';
 
 interface MaterialLoopModuleProps {
@@ -78,20 +85,6 @@ interface MaterialLoopModuleProps {
   balance: ColonyBalanceResult;
   onNavigateTab: (tab: NavTab) => void;
 }
-
-const CATEGORY_LABELS: Record<string, string> = {
-  oxygen: '制氧与气体',
-  power: '能源发电',
-  refining: '精炼与化工',
-  thermal_phase: '热力相变与裂解',
-  food: '食物烹饪',
-  ranching_farm: '养殖辅助',
-  science_rad: '科研与核能',
-  bionic: '仿生设施',
-  aquatic_prehistoric: '水生与史前',
-  logistics: '传输运载与泵阀',
-  utility: '温控与通用辅助',
-};
 
 export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
   enabledDlcs,
@@ -154,6 +147,23 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
   const availableGeysers = useMemo(
     () => GEYSERS.filter((g) => enabledDlcs.includes(g.dlc)),
     [enabledDlcs],
+  );
+
+  const buildingPickerOptions = useMemo(
+    () => buildBuildingPickerOptions(availableBuildings, true),
+    [availableBuildings],
+  );
+  const critterPickerOptions = useMemo(
+    () => buildCritterPickerOptions(availableCritters),
+    [availableCritters],
+  );
+  const plantPickerOptions = useMemo(
+    () => buildPlantPickerOptions(availablePlants),
+    [availablePlants],
+  );
+  const geyserPickerOptions = useMemo(
+    () => buildGeyserPickerOptions(availableGeysers),
+    [availableGeysers],
   );
 
   const effectiveSelectedCritterId = availableCritters.some((c) => c.id === selectedCritterToAdd)
@@ -745,26 +755,17 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
 
             {/* Add Building Bar */}
             <div className="flex items-center gap-2">
-              <select
+              <EntityPicker
+                mode="desktop"
+                options={buildingPickerOptions}
                 value={effectiveSelectedId}
-                onChange={(e) => setSelectedBuildingToAdd(e.target.value)}
-                aria-label="选择要添加的建筑"
-                className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-3 py-2 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
-              >
-                {Object.entries(CATEGORY_LABELS).map(([catKey, catName]) => {
-                  const list = availableBuildings.filter((b) => b.category === catKey);
-                  if (list.length === 0) return null;
-                  return (
-                    <optgroup key={catKey} label={catName}>
-                      {list.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {getBuildingDisplay(b).optionLabel}
-                        </option>
-                      ))}
-                    </optgroup>
-                  );
-                })}
-              </select>
+                onChange={setSelectedBuildingToAdd}
+                title="选择要添加的独立建筑"
+                searchPlaceholder="搜建筑名称或原料/产出..."
+                ariaLabel="选择要添加的建筑"
+                accentClass="focus:border-oni-oxygen"
+                className="flex-1 min-w-0"
+              />
               <button
                 type="button"
                 onClick={handleAddBuilding}
@@ -942,22 +943,21 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
 
             {includeRanchesInLoop && availableCritters.length > 0 && (
               <div className="flex items-center gap-2">
-                <select
+                <EntityPicker
+                  mode="desktop"
+                  options={critterPickerOptions}
                   value={effectiveSelectedCritterId}
-                  onChange={(e) => setSelectedCritterToAdd(e.target.value)}
-                  aria-label="选择要添加的散养小动物"
-                  className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-power"
-                >
-                  {availableCritters.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.isAquatic ? '水生' : '陆生'} · {c.tilesPerCritter}格/只)
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedCritterToAdd}
+                  title="选择要添加的散养小动物"
+                  searchPlaceholder="搜动物名称或产出..."
+                  ariaLabel="选择要添加的散养小动物"
+                  accentClass="focus:border-oni-power"
+                  className="flex-1 min-w-0"
+                />
                 <button
                   type="button"
                   onClick={handleAddCritter}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-oni-power/20 hover:bg-oni-power/30 border border-oni-power/40 text-xs font-semibold text-oni-power whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded bg-oni-power/20 hover:bg-oni-power/30 border border-oni-power/40 text-xs font-semibold text-oni-power whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   添加动物
@@ -967,22 +967,21 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
 
             {includePlantsInLoop && availablePlants.length > 0 && (
               <div className="flex items-center gap-2">
-                <select
+                <EntityPicker
+                  mode="desktop"
+                  options={plantPickerOptions}
                   value={effectiveSelectedPlantId}
-                  onChange={(e) => setSelectedPlantToAdd(e.target.value)}
-                  aria-label="选择要添加的散种植物"
-                  className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-bio"
-                >
-                  {availablePlants.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedPlantToAdd}
+                  title="选择要添加的散种植物"
+                  searchPlaceholder="搜植物名称或产出..."
+                  ariaLabel="选择要添加的散种植物"
+                  accentClass="focus:border-oni-bio"
+                  className="flex-1 min-w-0"
+                />
                 <button
                   type="button"
                   onClick={handleAddPlant}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-oni-bio/20 hover:bg-oni-bio/30 border border-oni-bio/40 text-xs font-semibold text-oni-bio whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded bg-oni-bio/20 hover:bg-oni-bio/30 border border-oni-bio/40 text-xs font-semibold text-oni-bio whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   添加植物
@@ -1148,22 +1147,21 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
 
               {availableGeysers.length > 0 && (
                 <div className="flex items-center gap-2">
-                  <select
+                  <EntityPicker
+                    mode="desktop"
+                    options={geyserPickerOptions}
                     value={effectiveSelectedGeyserId}
-                    onChange={(e) => setSelectedGeyserToAdd(e.target.value)}
-                    aria-label="选择要添加的独立间歇泉"
-                    className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
-                  >
-                    {availableGeysers.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name} ({g.outputTempC}°C)
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSelectedGeyserToAdd}
+                    title="选择要添加的独立间歇泉"
+                    searchPlaceholder="搜间歇泉或产出物质..."
+                    ariaLabel="选择要添加的独立间歇泉"
+                    accentClass="focus:border-oni-oxygen"
+                    className="flex-1 min-w-0"
+                  />
                   <button
                     type="button"
                     onClick={handleAddGeyser}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-oni-oxygen/20 hover:bg-oni-oxygen/30 border border-oni-oxygen/40 text-xs font-semibold text-oni-oxygen whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded bg-oni-oxygen/20 hover:bg-oni-oxygen/30 border border-oni-oxygen/40 text-xs font-semibold text-oni-oxygen whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     添加间歇泉

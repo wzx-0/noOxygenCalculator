@@ -1,0 +1,820 @@
+import React, { useState } from 'react';
+import {
+  BookOpen,
+  Bug,
+  Check,
+  Clock,
+  Cog,
+  Download,
+  Factory,
+  Flame,
+  GitFork,
+  Globe2,
+  Monitor,
+  Moon,
+  Pencil,
+  Plus,
+  Repeat,
+  SlidersHorizontal,
+  Sun,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { DLC_LIST } from '../../data/dlcs';
+import type {
+  BuildingEntry,
+  ColonyMapProfile,
+  ColonyModuleLink,
+  DlcId,
+  DuplicantConfig,
+  GeyserInstance,
+  NavTab,
+  PlantEntry,
+  RanchEntry,
+  ThemePreference,
+  TimeUnit,
+  UserCustomModule,
+  WikiGraphDataset,
+} from '../../types/oni';
+import type { ColonyBalanceResult } from '../../utils/calculations';
+import { useDisplayPrefs } from '../../utils/uiPrefs';
+import { MobileColonyLedgerView } from './MobileColonyLedgerView';
+import { MobileGeyserView } from './MobileGeyserView';
+import { MobileProductionView } from './MobileProductionView';
+import { MobileRanchingView } from './MobileRanchingView';
+import { MobileReferenceView } from './MobileReferenceView';
+import { MobileWikiGraphView } from './MobileWikiGraphView';
+
+export interface MobileWorkspaceProps {
+  activeTab: NavTab;
+  onSelectTab: (tab: NavTab) => void;
+  hostSubtitle?: string;
+
+  // Global config
+  enabledDlcs: DlcId[];
+  onToggleDlc: (dlc: DlcId) => void;
+  timeUnit: TimeUnit;
+  onChangeTimeUnit: (unit: TimeUnit) => void;
+  themePref: ThemePreference;
+  onChangeThemePref: (pref: ThemePreference) => void;
+  maps: ColonyMapProfile[];
+  activeMapId: string;
+  activeMapName: string;
+  onSwitchMap: (mapId: string) => void;
+  onCreateMap: (name: string) => void;
+  onRenameMap: (mapId: string, newName: string) => void;
+  onDeleteMap: (mapId: string) => void;
+  onOpenExportModal: (tab: 'markdown' | 'json') => void;
+
+  // Graph & Modules
+  wikiGraphDataset: WikiGraphDataset;
+  customModules: UserCustomModule[];
+  activeCustomModuleId: string;
+  activeCustomModuleName: string;
+  onChangeCustomModules: (next: UserCustomModule[]) => void;
+  onSelectCustomModule: (id: string) => void;
+  onImportModuleToColony: (
+    entries: BuildingEntry[],
+    requiredDlcs: DlcId[],
+    extra?: { ranches?: RanchEntry[]; geysers?: GeyserInstance[] },
+  ) => void;
+  designerSeed?: { nodeId: string; amount: number; direction: 'upstream' | 'downstream'; nonce: number } | null;
+
+  // Ranching draft
+  plannerRanches: RanchEntry[];
+  onChangePlannerRanches: (next: RanchEntry[]) => void;
+  plannerPlants: PlantEntry[];
+  onChangePlannerPlants: (next: PlantEntry[]) => void;
+  onMergeDraftToLedger: (
+    draftRanches: RanchEntry[],
+    draftPlants: PlantEntry[],
+  ) => {
+    ranchesAdded: number;
+    ranchesUpdated: number;
+    plantsAdded: number;
+    plantsUpdated: number;
+  };
+  onLoadDraftFromLedger: () => { ranchCount: number; plantCount: number };
+  onPushRanchToCurrentModule: (ranches: RanchEntry[], plants: PlantEntry[]) => string | null;
+
+  // Colony ledger & geysers
+  duplicants: DuplicantConfig;
+  onChangeDuplicants: (next: DuplicantConfig) => void;
+  buildings: BuildingEntry[];
+  onChangeBuildings: (next: BuildingEntry[]) => void;
+  ranches: RanchEntry[];
+  onChangeRanches: (next: RanchEntry[]) => void;
+  plants: PlantEntry[];
+  onChangePlants: (next: PlantEntry[]) => void;
+  geysers: GeyserInstance[];
+  onChangeGeysers: (next: GeyserInstance[]) => void;
+  onDesignModuleFromGeyser: (geyserId: string, count: number) => void;
+  includedModules: ColonyModuleLink[];
+  onChangeIncludedModules: (next: ColonyModuleLink[]) => void;
+  stockpiles: Record<string, number>;
+  onChangeStockpile: (materialId: string, tons: number) => void;
+  includeBuildingsInLoop: boolean;
+  onToggleIncludeBuildings: (val: boolean) => void;
+  includeRanchesInLoop: boolean;
+  onToggleIncludeRanches: (val: boolean) => void;
+  includePlantsInLoop: boolean;
+  onToggleIncludePlants: (val: boolean) => void;
+  includeGeysersInLoop: boolean;
+  onToggleIncludeGeysers: (val: boolean) => void;
+  balance: ColonyBalanceResult;
+}
+
+const TAB_TITLE: Record<NavTab, string> = {
+  wiki_graph: '关系导图',
+  production: '模块配比',
+  ranching: '动植物种养',
+  material_loop: '殖民地总账',
+  geyser_calc: '间歇泉计算',
+  reference: '参数速查库',
+};
+
+const PRIMARY_TABS: Array<{
+  id: NavTab;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+}> = [
+  { id: 'wiki_graph', label: '导图', icon: GitFork },
+  { id: 'production', label: '配比', icon: Factory },
+  { id: 'ranching', label: '种养', icon: Bug },
+  { id: 'material_loop', label: '总账', icon: Repeat },
+];
+
+const QUICK_ASTEROID_NAMES = ['类地主星', '沼泽副星', '油质星', '寒霜星', '水生星'];
+
+export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
+  activeTab,
+  onSelectTab,
+  hostSubtitle = '移动端专属工作台',
+  enabledDlcs,
+  onToggleDlc,
+  timeUnit,
+  onChangeTimeUnit,
+  themePref,
+  onChangeThemePref,
+  maps,
+  activeMapId,
+  activeMapName,
+  onSwitchMap,
+  onCreateMap,
+  onRenameMap,
+  onDeleteMap,
+  onOpenExportModal,
+  wikiGraphDataset,
+  customModules,
+  activeCustomModuleId,
+  activeCustomModuleName,
+  onChangeCustomModules,
+  onSelectCustomModule,
+  onImportModuleToColony,
+  designerSeed,
+  plannerRanches,
+  onChangePlannerRanches,
+  plannerPlants,
+  onChangePlannerPlants,
+  onMergeDraftToLedger,
+  onLoadDraftFromLedger,
+  onPushRanchToCurrentModule,
+  duplicants,
+  onChangeDuplicants,
+  buildings,
+  onChangeBuildings,
+  ranches,
+  onChangeRanches,
+  plants,
+  onChangePlants,
+  geysers,
+  onChangeGeysers,
+  onDesignModuleFromGeyser,
+  includedModules,
+  onChangeIncludedModules,
+  stockpiles,
+  onChangeStockpile,
+  includeBuildingsInLoop,
+  onToggleIncludeBuildings,
+  includeRanchesInLoop,
+  onToggleIncludeRanches,
+  includePlantsInLoop,
+  onToggleIncludePlants,
+  includeGeysersInLoop,
+  onToggleIncludeGeysers,
+  balance,
+}) => {
+  const [configOpen, setConfigOpen] = useState(false);
+  const [newMapName, setNewMapName] = useState('');
+  const [editingMapId, setEditingMapId] = useState<string | null>(null);
+  const [editingMapName, setEditingMapName] = useState('');
+  const prefs = useDisplayPrefs();
+
+  const isSecondaryActive = activeTab === 'geyser_calc' || activeTab === 'reference';
+  const officialDlcs = DLC_LIST.filter((d) => !d.isMod);
+  const modPacks = DLC_LIST.filter((d) => d.isMod);
+
+  return (
+    <div className="h-[100dvh] w-full overflow-hidden bg-oni-bg text-oni-text flex flex-col">
+      {/* Compact Mobile Header */}
+      <header className="shrink-0 z-20 border-b border-oni-border bg-oni-bg/95 backdrop-blur-sm pt-safe-hb">
+        <div className="flex items-center justify-between gap-2 px-3.5 h-12">
+          <div className="min-w-0 flex items-baseline gap-2">
+            <span className="text-[15px] font-bold tracking-tight text-oni-text-strong truncate">
+              {TAB_TITLE[activeTab]}
+            </span>
+            <span className="text-xs text-oni-text-subtle truncate">
+              {activeMapName} · {timeUnit === 'kg_per_cycle' ? 'kg/周期' : 'g/秒'}
+            </span>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenExportModal('markdown')}
+              aria-label="导出与导入"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-lg text-oni-text-muted active:bg-oni-surface-hover active:text-oni-oxygen"
+            >
+              <Download className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfigOpen(true)}
+              aria-label="打开全局配置"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-lg text-oni-text-muted active:bg-oni-surface-hover active:text-oni-oxygen"
+            >
+              <SlidersHorizontal className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Scrollable Mobile Workspace Body (Guaranteed Zero Horizontal Overflow) */}
+      <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-y-contain px-3 pt-3 pb-4">
+        {activeTab === 'wiki_graph' && (
+          <MobileWikiGraphView
+            dataset={wikiGraphDataset}
+            enabledDlcs={enabledDlcs}
+            timeUnit={timeUnit}
+            analyzedGeysers={geysers}
+            customModules={customModules}
+            activeCustomModuleId={activeCustomModuleId}
+            onChangeCustomModules={onChangeCustomModules}
+            onSelectCustomModule={onSelectCustomModule}
+            onOpenPlannerForModule={(modId) => {
+              onSelectCustomModule(modId);
+              onSelectTab('production');
+            }}
+            externalSeed={
+              designerSeed
+                ? {
+                    nodeId: designerSeed.nodeId,
+                    count: designerSeed.amount,
+                    nonce: designerSeed.nonce,
+                  }
+                : null
+            }
+          />
+        )}
+
+        {activeTab === 'production' && (
+          <MobileProductionView
+            enabledDlcs={enabledDlcs}
+            timeUnit={timeUnit}
+            analyzedGeysers={geysers}
+            customModules={customModules}
+            activeCustomModuleId={activeCustomModuleId}
+            onChangeCustomModules={onChangeCustomModules}
+            onSelectCustomModule={onSelectCustomModule}
+            onImportModuleToColony={onImportModuleToColony}
+          />
+        )}
+
+        {activeTab === 'ranching' && (
+          <MobileRanchingView
+            enabledDlcs={enabledDlcs}
+            timeUnit={timeUnit}
+            ranches={plannerRanches}
+            onChangeRanches={onChangePlannerRanches}
+            plants={plannerPlants}
+            onChangePlants={onChangePlannerPlants}
+            activeMapName={activeMapName}
+            ledgerRanchCount={ranches.length}
+            ledgerPlantCount={plants.length}
+            onMergeDraftToLedger={onMergeDraftToLedger}
+            onLoadDraftFromLedger={onLoadDraftFromLedger}
+            onJumpToLedger={() => onSelectTab('material_loop')}
+            activeCustomModuleName={activeCustomModuleName}
+            onPushRanchToCurrentModule={onPushRanchToCurrentModule}
+            onJumpToWorkbench={() => onSelectTab('production')}
+          />
+        )}
+
+        {activeTab === 'geyser_calc' && (
+          <MobileGeyserView
+            enabledDlcs={enabledDlcs}
+            timeUnit={timeUnit}
+            geysers={geysers}
+            onChangeGeysers={onChangeGeysers}
+            onDesignModuleFromGeyser={onDesignModuleFromGeyser}
+          />
+        )}
+
+        {activeTab === 'material_loop' && (
+          <MobileColonyLedgerView
+            enabledDlcs={enabledDlcs}
+            timeUnit={timeUnit}
+            activeMapName={activeMapName}
+            duplicants={duplicants}
+            onChangeDuplicants={onChangeDuplicants}
+            buildings={buildings}
+            onChangeBuildings={onChangeBuildings}
+            ranches={ranches}
+            onChangeRanches={onChangeRanches}
+            plants={plants}
+            onChangePlants={onChangePlants}
+            geysers={geysers}
+            onChangeGeysers={onChangeGeysers}
+            customModules={customModules}
+            includedModules={includedModules}
+            onChangeIncludedModules={onChangeIncludedModules}
+            onOpenModuleInWorkbench={(modId) => {
+              onSelectCustomModule(modId);
+              onSelectTab('production');
+            }}
+            stockpiles={stockpiles}
+            onChangeStockpile={onChangeStockpile}
+            includeBuildingsInLoop={includeBuildingsInLoop}
+            onToggleIncludeBuildings={onToggleIncludeBuildings}
+            includeRanchesInLoop={includeRanchesInLoop}
+            onToggleIncludeRanches={onToggleIncludeRanches}
+            includePlantsInLoop={includePlantsInLoop}
+            onToggleIncludePlants={onToggleIncludePlants}
+            includeGeysersInLoop={includeGeysersInLoop}
+            onToggleIncludeGeysers={onToggleIncludeGeysers}
+            balance={balance}
+          />
+        )}
+
+        {activeTab === 'reference' && <MobileReferenceView enabledDlcs={enabledDlcs} />}
+      </main>
+
+      {/* Non-Overlapping Flex Footer 5-Tab Navigation Bar */}
+      <nav
+        aria-label="主导航栏"
+        className="shrink-0 z-30 border-t border-oni-border bg-oni-bg/95 backdrop-blur-md pb-safe-hb"
+      >
+        <div className="grid grid-cols-5 h-[56px]">
+          {PRIMARY_TABS.map((item) => {
+            const Icon = item.icon;
+            const active = !configOpen && activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setConfigOpen(false);
+                  onSelectTab(item.id);
+                }}
+                className={`relative flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors ${
+                  active
+                    ? 'text-oni-oxygen font-semibold'
+                    : 'text-oni-text-muted active:text-oni-text-strong'
+                }`}
+              >
+                <span className="relative inline-flex items-center justify-center">
+                  <Icon className="w-5 h-5" />
+                  {item.id === 'material_loop' && balance.deficitCount > 0 && (
+                    <span
+                      className="absolute -top-1.5 -right-3 text-[11px] font-mono tabular-nums font-bold text-oni-heat leading-none"
+                      aria-label={`${balance.deficitCount} 项赤字`}
+                    >
+                      {balance.deficitCount > 9 ? '9+' : balance.deficitCount}
+                    </span>
+                  )}
+                </span>
+                <span className="text-xs leading-none">{item.label}</span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setConfigOpen(true)}
+            className={`flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors ${
+              configOpen || isSecondaryActive
+                ? 'text-oni-oxygen font-semibold'
+                : 'text-oni-text-muted active:text-oni-text-strong'
+            }`}
+          >
+            <SlidersHorizontal className="w-5 h-5" />
+            <span className="text-xs leading-none">
+              {activeTab === 'geyser_calc'
+                ? '喷泉'
+                : activeTab === 'reference'
+                  ? '速查'
+                  : '更多'}
+            </span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Slide-Up Global Config & Secondary Modules Sheet */}
+      {configOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-[2px]"
+          onClick={() => setConfigOpen(false)}
+        >
+          <div
+            className="w-full max-h-[86dvh] rounded-t-2xl border-t border-oni-border bg-oni-surface shadow-2xl flex flex-col overflow-hidden pb-safe-hb"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 pt-2 pb-2.5 px-4 border-b border-oni-border">
+              <div className="w-10 h-1 rounded-full bg-oni-border-strong mx-auto mb-2.5" />
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-oni-text-strong">更多模块与全局配置</h2>
+                  <p className="text-xs text-oni-text-subtle mt-0.5">{hostSubtitle}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setConfigOpen(false)}
+                  aria-label="关闭配置面板"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-lg text-oni-text-muted active:bg-oni-surface-hover"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
+              {/* Secondary Modules */}
+              <section className="space-y-2.5">
+                <div className="text-sm font-semibold text-oni-text-muted">扩展工具模块</div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectTab('geyser_calc');
+                      setConfigOpen(false);
+                    }}
+                    className={`flex items-center gap-2.5 px-3 py-3 rounded-xl border text-left min-h-[56px] ${
+                      activeTab === 'geyser_calc'
+                        ? 'border-oni-oxygen bg-oni-oxygen/10 text-oni-oxygen'
+                        : 'border-oni-border bg-oni-bg text-oni-text-strong'
+                    }`}
+                  >
+                    <Flame className="w-5 h-5 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold truncate">间歇泉计算</div>
+                      <div className="text-xs text-oni-text-subtle truncate">火山均产与调谐</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectTab('reference');
+                      setConfigOpen(false);
+                    }}
+                    className={`flex items-center gap-2.5 px-3 py-3 rounded-xl border text-left min-h-[56px] ${
+                      activeTab === 'reference'
+                        ? 'border-oni-oxygen bg-oni-oxygen/10 text-oni-oxygen'
+                        : 'border-oni-border bg-oni-bg text-oni-text-strong'
+                    }`}
+                  >
+                    <BookOpen className="w-5 h-5 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold truncate">参数速查库</div>
+                      <div className="text-xs text-oni-text-subtle truncate">卡片速查与自检</div>
+                    </div>
+                  </button>
+                </div>
+              </section>
+
+              {/* Export / Import */}
+              <section className="space-y-2">
+                <div className="text-xs font-semibold text-oni-text-muted">报告与配置迁移</div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfigOpen(false);
+                      onOpenExportModal('markdown');
+                    }}
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] rounded-xl bg-oni-oxygen text-xs font-semibold text-oni-on-accent"
+                  >
+                    <Download className="w-4 h-4" />
+                    导出配比报告
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfigOpen(false);
+                      onOpenExportModal('json');
+                    }}
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] rounded-xl border border-oni-border bg-oni-bg text-xs font-semibold text-oni-text-strong"
+                  >
+                    导入 / 导出 JSON
+                  </button>
+                </div>
+              </section>
+
+              {/* Unit, Theme, Density */}
+              <section className="space-y-3">
+                <div className="text-xs font-semibold text-oni-text-muted">显示与计量单位</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onChangeTimeUnit('kg_per_cycle')}
+                    className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border text-xs font-mono ${
+                      timeUnit === 'kg_per_cycle'
+                        ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                        : 'border-oni-border bg-oni-bg text-oni-text-body'
+                    }`}
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    kg / 周期
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeTimeUnit('g_per_sec')}
+                    className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border text-xs font-mono ${
+                      timeUnit === 'g_per_sec'
+                        ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                        : 'border-oni-border bg-oni-bg text-oni-text-body'
+                    }`}
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    g / 秒
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: 'system', label: '跟随系统', icon: Monitor },
+                      { id: 'light', label: '浅色图纸', icon: Sun },
+                      { id: 'dark', label: '深色控制', icon: Moon },
+                    ] as const
+                  ).map((item) => {
+                    const Icon = item.icon;
+                    const active = themePref === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onChangeThemePref(item.id)}
+                        className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border text-xs ${
+                          active
+                            ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                            : 'border-oni-border bg-oni-bg text-oni-text-body'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => prefs.applyPreset('focused')}
+                    className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border text-xs ${
+                      prefs.enabledExtraCount === 0
+                        ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                        : 'border-oni-border bg-oni-bg text-oni-text-body'
+                    }`}
+                  >
+                    精简视图（推荐）
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => prefs.applyPreset('detailed')}
+                    className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border text-xs ${
+                      prefs.enabledExtraCount === prefs.totalExtraCount
+                        ? 'border-oni-bio bg-oni-bio/15 text-oni-bio font-semibold'
+                        : 'border-oni-border bg-oni-bg text-oni-text-body'
+                    }`}
+                  >
+                    全量参数明细
+                  </button>
+                </div>
+              </section>
+
+              {/* Multi-Map Switcher */}
+              <section className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-oni-text-muted flex items-center gap-1.5">
+                    <Globe2 className="w-3.5 h-3.5 text-oni-oxygen" />
+                    多地图 / 星球总账
+                  </span>
+                  <span className="text-xs font-mono tabular-nums text-oni-text-subtle">
+                    共 {maps.length} 张地图
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  {maps.map((m) => {
+                    const isCurrent = m.id === activeMapId;
+                    const isEditing = editingMapId === m.id;
+                    const pop = (m.duplicants?.normalCount || 0) + (m.duplicants?.bionicCount || 0);
+                    return (
+                      <div
+                        key={m.id}
+                        className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border ${
+                          isCurrent
+                            ? 'border-oni-oxygen bg-oni-oxygen/10'
+                            : 'border-oni-border bg-oni-bg'
+                        }`}
+                      >
+                        {isEditing ? (
+                          <div className="flex-1 flex items-center gap-1.5 min-w-0">
+                            <input
+                              type="text"
+                              value={editingMapName}
+                              onChange={(e) => setEditingMapName(e.target.value)}
+                              autoFocus
+                              className="flex-1 min-w-0 h-9 rounded-lg border border-oni-oxygen bg-oni-surface px-2.5 text-xs text-oni-text-strong focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const trimmed = editingMapName.trim();
+                                if (trimmed) onRenameMap(m.id, trimmed);
+                                setEditingMapId(null);
+                              }}
+                              className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-oni-oxygen text-oni-on-accent shrink-0"
+                              aria-label="保存名称"
+                            >
+                              <Check className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingMapId(null)}
+                              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-oni-border text-oni-text-muted shrink-0"
+                              aria-label="取消重命名"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSwitchMap(m.id);
+                                setConfigOpen(false);
+                              }}
+                              className="flex-1 min-w-0 text-left"
+                            >
+                              <div className="flex items-center gap-1.5">
+                                {isCurrent && <Check className="w-3.5 h-3.5 text-oni-oxygen shrink-0" />}
+                                <span className="text-xs font-semibold text-oni-text-strong truncate">
+                                  {m.name}
+                                </span>
+                              </div>
+                              <div className="text-xs font-mono tabular-nums text-oni-text-subtle mt-0.5">
+                                人口 {pop} · 建筑 {m.buildings?.length || 0} · 泉 {m.geysers?.length || 0}
+                              </div>
+                            </button>
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingMapId(m.id);
+                                  setEditingMapName(m.name);
+                                }}
+                                aria-label={`重命名 ${m.name}`}
+                                className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-oni-text-subtle active:text-oni-oxygen"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              {maps.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => onDeleteMap(m.id)}
+                                  aria-label={`删除 ${m.name}`}
+                                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-oni-text-subtle active:text-oni-heat"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newMapName}
+                    onChange={(e) => setNewMapName(e.target.value)}
+                    placeholder="输入新星球名..."
+                    className="flex-1 min-w-0 h-11 rounded-xl border border-oni-border bg-oni-bg px-3 text-xs text-oni-text-strong placeholder:text-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onCreateMap(newMapName.trim() || `星球 #${maps.length + 1}`);
+                      setNewMapName('');
+                    }}
+                    className="inline-flex items-center gap-1 h-11 px-3.5 rounded-xl bg-oni-oxygen text-xs font-semibold text-oni-on-accent shrink-0"
+                  >
+                    <Plus className="w-4 h-4" />
+                    新建
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_ASTEROID_NAMES.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => onCreateMap(preset)}
+                      className="px-2.5 py-1.5 rounded-lg border border-oni-border bg-oni-bg text-xs text-oni-text-muted active:border-oni-oxygen active:text-oni-text-strong"
+                    >
+                      + {preset}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              {/* DLC & Mod Toggles */}
+              <section className="space-y-2">
+                <div className="text-xs font-semibold text-oni-text-muted">版本 DLC 与扩展模组</div>
+                <div className="space-y-1.5">
+                  {officialDlcs.map((dlc) => {
+                    const active = enabledDlcs.includes(dlc.id);
+                    return (
+                      <button
+                        key={dlc.id}
+                        type="button"
+                        disabled={dlc.locked}
+                        onClick={() => !dlc.locked && onToggleDlc(dlc.id)}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 min-h-[46px] rounded-xl border text-left ${
+                          active
+                            ? 'border-oni-border-strong bg-oni-bg text-oni-text-strong'
+                            : 'border-oni-border/70 bg-oni-surface text-oni-text-muted'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="inline-block w-2.5 h-2.5 rounded-xs shrink-0"
+                            style={{
+                              backgroundColor: active ? dlc.accentColor : 'var(--oni-text-subtle)',
+                            }}
+                          />
+                          <span className="text-xs font-medium truncate">{dlc.name}</span>
+                        </div>
+                        <span className="text-xs font-mono shrink-0">
+                          {dlc.locked ? (
+                            <span className="text-oni-text-subtle">必选</span>
+                          ) : active ? (
+                            <Check className="w-4 h-4 text-oni-bio" />
+                          ) : (
+                            <span className="text-oni-text-subtle">关</span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+
+                  {modPacks.map((mod) => {
+                    const active = enabledDlcs.includes(mod.id);
+                    return (
+                      <button
+                        key={mod.id}
+                        type="button"
+                        onClick={() => onToggleDlc(mod.id)}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 min-h-[48px] rounded-xl border text-left ${
+                          active
+                            ? 'border-oni-mod/60 bg-oni-mod/12 text-oni-mod'
+                            : 'border-oni-border bg-oni-bg text-oni-text-body'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Cog className="w-4 h-4 shrink-0" />
+                          <span className="text-xs font-semibold truncate">{mod.name}</span>
+                        </div>
+                        {active ? (
+                          <Check className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <span className="text-xs text-oni-text-subtle shrink-0">关</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

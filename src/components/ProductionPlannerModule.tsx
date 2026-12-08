@@ -18,7 +18,6 @@ import {
   Network,
   Package,
   Plus,
-  Search,
   Sprout,
   Trash2,
   Truck,
@@ -77,6 +76,13 @@ import {
   getGeyserDisplay,
   getPlantDisplay,
 } from '../utils/entityDisplay';
+import {
+  buildBuildingPickerOptions,
+  buildCritterPickerOptions,
+  buildGeyserPickerOptions,
+  buildPlantPickerOptions,
+} from '../utils/entityPickerOptions';
+import { EntityPicker } from './EntityPicker';
 import {
   getCritterEnvSpec,
   getPlantEnvSpec,
@@ -148,11 +154,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   const [templateDomainFilter, setTemplateDomainFilter] = useState<'all' | ModuleDomain>('all');
 
   const [addGeyserChoice, setAddGeyserChoice] = useState<string>('wiki:salt_water_geyser');
-  const [buildingSearch, setBuildingSearch] = useState<string>('');
   const [addBuildingId, setAddBuildingId] = useState<string>('electrolyzer');
-  const [critterSearch, setCritterSearch] = useState<string>('');
   const [addCritterId, setAddCritterId] = useState<string>('stone_hatch');
-  const [plantSearch, setPlantSearch] = useState<string>('');
   const [addPlantId, setAddPlantId] = useState<string>('plant_sleet_wheat');
   const [pipeWireFactor, setPipeWireFactor] = useState<number>(1.0);
   const [pushedBanner, setPushedBanner] = useState<boolean>(false);
@@ -335,86 +338,26 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     }
   };
 
-  // Search-filtered dropdown options (multi-keyword + inputs/outputs + ONI player aliases)
-  const filteredBuildings = useMemo(() => {
-    const tokens = buildingSearch
-      .trim()
-      .toLowerCase()
-      .split(/[\s,，]+/)
-      .filter(Boolean);
-    if (tokens.length === 0) return activeBuildings;
-    return activeBuildings.filter((b) => {
-      let alias = '';
-      if (b.id.startsWith('plant_pulverizer')) alias = ' 榨油机 压榨 植物油 油 粉碎机';
-      else if (b.id.includes('ovolene') || b.id.includes('brackwax')) alias = ' 提炼器 分离器 卵浆 鱼子酱 粘蛋白 乳脂';
-      else if (b.id.includes('oil') || b.id.includes('petroleum')) alias = ' 油 原油 石油 炼油';
-      else if (b.id.includes('boiler') || b.category === 'thermal_phase') alias = ' 相变 蒸发 煮沸 沸腾 冷凝 裂解';
-      const haystack = [
-        b.id,
-        b.name,
-        b.enName,
-        b.machineName || '',
-        b.recipeLabel || '',
-        b.category,
-        b.modSubmodule || '',
-        b.note || '',
-        ...b.inputs.map((i) => `${i.materialId} ${MATERIAL_MAP[i.materialId]?.name || ''} ${MATERIAL_MAP[i.materialId]?.enName || ''}`),
-        ...b.outputs.map((o) => `${o.materialId} ${MATERIAL_MAP[o.materialId]?.name || ''} ${MATERIAL_MAP[o.materialId]?.enName || ''}`),
-        alias,
-      ]
-        .join(' ')
-        .toLowerCase();
-      return tokens.every((t) => haystack.includes(t));
-    });
-  }, [buildingSearch, activeBuildings]);
-
-  const logisticsBuildings = useMemo(
-    () =>
-      filteredBuildings.filter(
-        (b) => b.category === 'logistics' || Boolean(b.logisticsSpec),
-      ),
-    [filteredBuildings],
+  const buildingPickerOptions = useMemo(
+    () => buildBuildingPickerOptions(activeBuildings, true),
+    [activeBuildings],
   );
-  const thermalBuildings = useMemo(
-    () => filteredBuildings.filter((b) => b.category === 'thermal_phase'),
-    [filteredBuildings],
-  );
-  const regularBuildings = useMemo(
-    () =>
-      filteredBuildings.filter(
-        (b) =>
-          b.category !== 'thermal_phase' &&
-          b.category !== 'logistics' &&
-          !b.logisticsSpec,
-      ),
-    [filteredBuildings],
+  const critterPickerOptions = useMemo(() => buildCritterPickerOptions(CRITTERS), []);
+  const plantPickerOptions = useMemo(() => buildPlantPickerOptions(WIKI_PLANTS), []);
+  const geyserPickerOptions = useMemo(
+    () => buildGeyserPickerOptions(activeGeysers, analyzedGeysers, true),
+    [activeGeysers, analyzedGeysers],
   );
 
-  const filteredCritters = useMemo(() => {
-    const q = critterSearch.trim().toLowerCase();
-    if (!q) return CRITTERS;
-    return CRITTERS.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.enName.toLowerCase().includes(q),
-    );
-  }, [critterSearch]);
-
-  const filteredPlants = useMemo(() => {
-    const q = plantSearch.trim().toLowerCase();
-    if (!q) return WIKI_PLANTS;
-    return WIKI_PLANTS.filter(
-      (p) => p.name.toLowerCase().includes(q) || p.enName.toLowerCase().includes(q),
-    );
-  }, [plantSearch]);
-
-  const effectiveAddBuildingId = filteredBuildings.some((b) => b.id === addBuildingId)
+  const effectiveAddBuildingId = activeBuildings.some((b) => b.id === addBuildingId)
     ? addBuildingId
-    : filteredBuildings[0]?.id || '';
-  const effectiveAddCritterId = filteredCritters.some((c) => c.id === addCritterId)
+    : activeBuildings[0]?.id || '';
+  const effectiveAddCritterId = CRITTERS.some((c) => c.id === addCritterId)
     ? addCritterId
-    : filteredCritters[0]?.id || '';
-  const effectiveAddPlantId = filteredPlants.some((p) => p.id === addPlantId)
+    : CRITTERS[0]?.id || '';
+  const effectiveAddPlantId = WIKI_PLANTS.some((p) => p.id === addPlantId)
     ? addPlantId
-    : filteredPlants[0]?.id || '';
+    : WIKI_PLANTS[0]?.id || '';
 
   const handleAddBuilding = () => {
     const recipe = activeBuildingMap[effectiveAddBuildingId];
@@ -1299,62 +1242,26 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               </div>
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 rounded border border-oni-border bg-oni-bg px-2.5 py-1">
-                <Search className="w-3.5 h-3.5 text-oni-text-subtle shrink-0" />
-                <input
-                  type="text"
-                  value={buildingSearch}
-                  onChange={(e) => setBuildingSearch(e.target.value)}
-                  placeholder="搜设备或物质（净水器、气泵、液泵、运输装载器、清扫器、液温调节器、精炼器、污染水）..."
-                  className="w-full bg-transparent text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center gap-2">
-                <select
-                  value={effectiveAddBuildingId}
-                  onChange={(e) => setAddBuildingId(e.target.value)}
-                  aria-label="选择要添加的设备、传输机器或相变工艺"
-                  className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
-                >
-                  {logisticsBuildings.length > 0 && (
-                    <optgroup label="🚚 传输运载 / 气泵水泵 / 筛选与温控辅助">
-                      {logisticsBuildings.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {getBuildingDisplay(b).optionLabel}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {thermalBuildings.length > 0 && (
-                    <optgroup label="🔥 热力相变 / 升温沸腾 / 石油高硫气裂解工艺">
-                      {thermalBuildings.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {getBuildingDisplay(b).optionLabel}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {regularBuildings.length > 0 && (
-                    <optgroup label="⚙️ 常规工业 / 制氧 / 电力 / 科研设备">
-                      {regularBuildings.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {getBuildingDisplay(b).optionLabel}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
-                <button
-                  type="button"
-                  onClick={handleAddBuilding}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-oni-oxygen/60 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-xs font-medium whitespace-nowrap shrink-0"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  加设备
-                </button>
-              </div>
+            <div className="flex items-center gap-2">
+              <EntityPicker
+                mode="desktop"
+                options={buildingPickerOptions}
+                value={effectiveAddBuildingId}
+                onChange={setAddBuildingId}
+                title="选择设备、传输机器或相变工艺"
+                searchPlaceholder="搜设备或原料/产出（净水器、气泵、精炼器、相变）..."
+                ariaLabel="选择要添加的设备、传输机器或相变工艺"
+                accentClass="focus:border-oni-oxygen"
+                className="flex-1 min-w-0"
+              />
+              <button
+                type="button"
+                onClick={handleAddBuilding}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded border border-oni-oxygen/60 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-xs font-medium whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                加设备
+              </button>
             </div>
 
             {activeModule.buildings.length > 0 && (
@@ -1705,29 +1612,21 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               </div>
 
               <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={critterSearch}
-                  onChange={(e) => setCritterSearch(e.target.value)}
-                  placeholder="搜动物..."
-                  className="w-28 rounded border border-oni-border bg-oni-bg px-2 py-1.5 text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-bio"
-                />
-                <select
+                <EntityPicker
+                  mode="desktop"
+                  options={critterPickerOptions}
                   value={effectiveAddCritterId}
-                  onChange={(e) => setAddCritterId(e.target.value)}
-                  aria-label="向模块添加小动物"
-                  className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-2 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-bio"
-                >
-                  {filteredCritters.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {getCritterDisplay(c).optionLabel}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAddCritterId}
+                  title="选择养殖小动物"
+                  searchPlaceholder="搜动物名称、饲料或产出（哈奇、海马、毛鳞壁虎）..."
+                  ariaLabel="向模块添加小动物"
+                  accentClass="focus:border-oni-bio"
+                  className="flex-1 min-w-0"
+                />
                 <button
                   type="button"
                   onClick={handleAddCritter}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-oni-bio/50 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/20 text-xs font-medium whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded border border-oni-bio/50 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/20 text-xs font-medium whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   加动物
@@ -2460,29 +2359,21 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               </div>
 
               <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={plantSearch}
-                  onChange={(e) => setPlantSearch(e.target.value)}
-                  placeholder="搜植物..."
-                  className="w-28 rounded border border-oni-border bg-oni-bg px-2 py-1.5 text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-teal"
-                />
-                <select
+                <EntityPicker
+                  mode="desktop"
+                  options={plantPickerOptions}
                   value={effectiveAddPlantId}
-                  onChange={(e) => setAddPlantId(e.target.value)}
-                  aria-label="向模块添加植物"
-                  className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-2 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-teal"
-                >
-                  {filteredPlants.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {getPlantDisplay(p).optionLabel}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAddPlantId}
+                  title="选择种植植物"
+                  searchPlaceholder="搜植物名称或产出（冰霜小麦、巨钳蚌、乔木树）..."
+                  ariaLabel="向模块添加植物"
+                  accentClass="focus:border-oni-teal"
+                  className="flex-1 min-w-0"
+                />
                 <button
                   type="button"
                   onClick={handleAddPlant}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-oni-teal/50 bg-oni-teal/10 text-oni-teal hover:bg-oni-teal/20 text-xs font-medium whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded border border-oni-teal/50 bg-oni-teal/10 text-oni-teal hover:bg-oni-teal/20 text-xs font-medium whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   加植物
@@ -2663,39 +2554,21 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             </div>
 
             <div className="flex items-center gap-2">
-              <select
+              <EntityPicker
+                mode="desktop"
+                options={geyserPickerOptions}
                 value={addGeyserChoice}
-                onChange={(e) => setAddGeyserChoice(e.target.value)}
-                aria-label="选择要接入模块的间歇泉或火山"
-                className="flex-1 min-w-0 rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-mod"
-              >
-                {analyzedGeysers.length > 0 && (
-                  <optgroup label="已分析的间歇泉（来自间歇泉计算器）">
-                    {analyzedGeysers.map((ag) => {
-                      const m = calculateGeyserMetrics(ag);
-                      return (
-                        <option key={ag.instanceId} value={`user:${ag.instanceId}`}>
-                          [已分析] {ag.customLabel}
-                          {m
-                            ? ` (${m.overallAvgGs.toFixed(0)} g/s${m.geotunerCount > 0 ? ` · 调谐×${m.geotunerCount}` : ''})`
-                            : ''}
-                        </option>
-                      );
-                    })}
-                  </optgroup>
-                )}
-                <optgroup label="Wiki 标准间歇泉与火山">
-                  {activeGeysers.map((g) => (
-                    <option key={g.id} value={`wiki:${g.id}`}>
-                      {getGeyserDisplay(g).optionLabel}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
+                onChange={setAddGeyserChoice}
+                title="选择要接入模块的间歇泉或火山"
+                searchPlaceholder="搜间歇泉、火山或产出物质（盐水泉、天然气、铁火山）..."
+                ariaLabel="选择要接入模块的间歇泉或火山"
+                accentClass="focus:border-oni-mod"
+                className="flex-1 min-w-0"
+              />
               <button
                 type="button"
                 onClick={handleAddGeyserToModule}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-oni-mod/60 bg-oni-mod/12 text-oni-mod hover:bg-oni-mod/22 text-xs font-medium whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded border border-oni-mod/60 bg-oni-mod/12 text-oni-mod hover:bg-oni-mod/22 text-xs font-medium whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 接入泉源

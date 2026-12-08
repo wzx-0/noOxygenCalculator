@@ -23,9 +23,11 @@ import {
 import { DlcId, FissureStageMode, GeyserInstance, TimeUnit } from '../types/oni';
 import { formatMassShort, formatRate } from '../utils/calculations';
 import { getGeyserDisplay } from '../utils/entityDisplay';
+import { buildGeyserPickerOptions } from '../utils/entityPickerOptions';
 import { useDisplayPrefs } from '../utils/uiPrefs';
 import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
+import { EntityPicker } from './EntityPicker';
 import { NumericInput } from './NumericInput';
 
 interface GeyserCalculatorModuleProps {
@@ -210,30 +212,18 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
         </div>
 
         {/* Add Geyser Bar */}
-        <div className="flex items-center gap-2 shrink-0">
-          <select
+        <div className="flex items-center gap-2 shrink-0 w-full md:w-auto md:min-w-[360px]">
+          <EntityPicker
+            mode="desktop"
+            options={buildGeyserPickerOptions(availableSpecs)}
             value={effectiveAddId}
-            onChange={(e) => setSelectedAddId(e.target.value)}
-            aria-label="选择要添加的间歇泉或火山"
-            className="rounded border border-oni-border bg-oni-surface px-3 py-2 text-xs text-oni-text-strong focus:outline-none focus:border-oni-mod max-w-[340px]"
-          >
-            {Object.entries(GEYSER_CAT_LABELS).map(([catKey, catLabel]) => {
-              const items = availableSpecs.filter((g) => g.category === catKey);
-              if (items.length === 0) return null;
-              return (
-                <optgroup key={catKey} label={catLabel}>
-                  {items.map((g) => {
-                    const disp = getGeyserDisplay(g);
-                    return (
-                      <option key={g.id} value={g.id}>
-                        {disp.optionLabel}
-                      </option>
-                    );
-                  })}
-                </optgroup>
-              );
-            })}
-          </select>
+            onChange={setSelectedAddId}
+            title="选择要添加的间歇泉或火山"
+            searchPlaceholder="搜间歇泉、火山或产出物质..."
+            ariaLabel="选择要添加的间歇泉或火山"
+            accentClass="focus:border-oni-mod"
+            className="flex-1 min-w-0 bg-oni-surface"
+          />
           <button
             type="button"
             onClick={handleAddGeyser}

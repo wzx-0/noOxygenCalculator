@@ -8,6 +8,8 @@ import { RanchingModule } from './components/RanchingModule';
 import { Sidebar } from './components/Sidebar';
 import { TopControlBar } from './components/TopControlBar';
 import { WikiGraphModule } from './components/WikiGraphModule';
+import { MobileWorkspace } from './components/mobile/MobileWorkspace';
+import { usePlatformMode } from './utils/platformMode';
 import { CRITTER_MAP } from './data/critters';
 import { createDefaultGeyserInstance } from './data/geysers';
 import { COLONY_PRESETS } from './data/presets';
@@ -880,6 +882,89 @@ export default function App() {
     }
   };
 
+  const platformMode = usePlatformMode('unknown');
+  const activeMapName = syncedMaps.find((m) => m.id === activeMapId)?.name || '当前地图';
+
+  if (platformMode === 'mobile') {
+    return (
+      <>
+        <MobileWorkspace
+          activeTab={activeTab}
+          onSelectTab={(tab) => {
+            setGraphStandalone(false);
+            setActiveTab(tab);
+          }}
+          hostSubtitle="网页移动版 · 本地自动存档"
+          enabledDlcs={enabledDlcs}
+          onToggleDlc={handleToggleDlc}
+          timeUnit={timeUnit}
+          onChangeTimeUnit={setTimeUnit}
+          themePref={themePref}
+          onChangeThemePref={setThemePref}
+          maps={syncedMaps}
+          activeMapId={activeMapId}
+          activeMapName={activeMapName}
+          onSwitchMap={handleSwitchMap}
+          onCreateMap={handleCreateMap}
+          onRenameMap={handleRenameMap}
+          onDeleteMap={handleDeleteMap}
+          onOpenExportModal={(tab) => {
+            setExportModalTab(tab);
+            setExportModalOpen(true);
+          }}
+          wikiGraphDataset={activeWikiGraph}
+          customModules={customModules}
+          activeCustomModuleId={activeCustomModuleId}
+          activeCustomModuleName={activeCustomModuleName}
+          onChangeCustomModules={setCustomModules}
+          onSelectCustomModule={setActiveCustomModuleId}
+          onImportModuleToColony={handleImportModuleToColony}
+          designerSeed={designerSeed}
+          plannerRanches={plannerRanches}
+          onChangePlannerRanches={setPlannerRanches}
+          plannerPlants={plannerPlants}
+          onChangePlannerPlants={setPlannerPlants}
+          onMergeDraftToLedger={handleMergeDraftToLedger}
+          onLoadDraftFromLedger={handleLoadDraftFromLedger}
+          onPushRanchToCurrentModule={handlePushRanchToCurrentModule}
+          duplicants={duplicants}
+          onChangeDuplicants={setDuplicants}
+          buildings={buildings}
+          onChangeBuildings={setBuildings}
+          ranches={ranches}
+          onChangeRanches={setRanches}
+          plants={plants}
+          onChangePlants={setPlants}
+          geysers={geysers}
+          onChangeGeysers={setGeysers}
+          onDesignModuleFromGeyser={handleDesignModuleFromGeyser}
+          includedModules={includedModules}
+          onChangeIncludedModules={setIncludedModules}
+          stockpiles={stockpiles}
+          onChangeStockpile={handleChangeStockpile}
+          includeBuildingsInLoop={includeBuildingsInLoop}
+          onToggleIncludeBuildings={setIncludeBuildingsInLoop}
+          includeRanchesInLoop={includeRanchesInLoop}
+          onToggleIncludeRanches={setIncludeRanchesInLoop}
+          includePlantsInLoop={includePlantsInLoop}
+          onToggleIncludePlants={setIncludePlantsInLoop}
+          includeGeysersInLoop={includeGeysersInLoop}
+          onToggleIncludeGeysers={setIncludeGeysersInLoop}
+          balance={balance}
+        />
+
+        <ExportImportModal
+          open={exportModalOpen}
+          initialTab={exportModalTab}
+          markdownReport={markdownReport}
+          jsonConfig={jsonConfig}
+          onImportJson={handleImportJson}
+          onClose={() => setExportModalOpen(false)}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="h-screen overflow-hidden bg-oni-bg text-oni-text flex flex-col">
       <TopControlBar
@@ -917,7 +1002,7 @@ export default function App() {
           />
         )}
 
-        <main className="flex-1 min-w-0 h-full p-4 sm:p-6 lg:p-7 overflow-y-auto">
+        <main className="flex-1 min-w-0 h-full p-4 sm:p-6 lg:p-7 overflow-y-auto overflow-x-hidden">
           <div className={graphStandalone ? 'max-w-[1720px] mx-auto' : 'max-w-[1440px] mx-auto'}>
             {(activeTab === 'wiki_graph' || graphStandalone) && (
               <WikiGraphModule

@@ -22,6 +22,8 @@ import {
   getProducibleMaterialIds,
   solveReverseProductionChain,
 } from '../utils/reverseBalance';
+import { buildMaterialPickerOptions } from '../utils/entityPickerOptions';
+import { EntityPicker } from './EntityPicker';
 import { NumericInput } from './NumericInput';
 
 interface ReverseBalancerPanelProps {
@@ -68,7 +70,6 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
   onClose,
 }) => {
   const [targetMaterialId, setTargetMaterialId] = useState<string>('oxygen');
-  const [matSearch, setMatSearch] = useState<string>('');
   const [targetAmountPerCycle, setTargetAmountPerCycle] = useState<number>(1200);
   const [maxDepth, setMaxDepth] = useState<number>(2);
   const [roundUp, setRoundUp] = useState<boolean>(true);
@@ -86,26 +87,16 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
     [enabledDlcs],
   );
 
-  const filteredMaterialIds = useMemo(() => {
-    const q = matSearch.trim().toLowerCase();
-    if (!q) return producibleIds;
-    return producibleIds.filter((id) => {
-      const m = ALL_MATERIAL_MAP[id];
-      return (
-        id.toLowerCase().includes(q) ||
-        (m?.name || '').toLowerCase().includes(q) ||
-        (m?.enName || '').toLowerCase().includes(q) ||
-        (m?.note || '').toLowerCase().includes(q) ||
-        (producerSearchIndex[id] || '').includes(q)
-      );
-    });
-  }, [producibleIds, producerSearchIndex, matSearch]);
+  const materialPickerOptions = useMemo(() => {
+    const mats = producibleIds
+      .map((id) => ALL_MATERIAL_MAP[id])
+      .filter((m): m is NonNullable<typeof m> => Boolean(m));
+    return buildMaterialPickerOptions(mats, producerSearchIndex);
+  }, [producibleIds, producerSearchIndex]);
 
-  const hasNoSearchMatch = matSearch.trim().length > 0 && filteredMaterialIds.length === 0;
-
-  const effectiveTargetId = filteredMaterialIds.includes(targetMaterialId)
+  const effectiveTargetId = producibleIds.includes(targetMaterialId)
     ? targetMaterialId
-    : filteredMaterialIds[0] || targetMaterialId || 'oxygen';
+    : producibleIds[0] || targetMaterialId || 'oxygen';
 
   const handleSelectTargetMaterial = (nextId: string) => {
     const prevUnit = ALL_MATERIAL_MAP[effectiveTargetId]?.unitType || 'mass';
@@ -208,7 +199,6 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
               key={q.materialId}
               type="button"
               onClick={() => {
-                setMatSearch('');
                 setTargetMaterialId(q.materialId);
                 setTargetAmountPerCycle(q.amountPerCycle);
                 setOverrides({});
@@ -227,48 +217,20 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
 
         {/* Control Row */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end text-xs">
-          <div className="md:col-span-2">
+          <div className="md:col-span-5">
             <label className="block text-[11px] text-oni-text-muted mb-1">
-              筛选目标物质
-              {matSearch.trim() && (
-                <span className="ml-1 text-oni-oxygen font-mono">({filteredMaterialIds.length})</span>
-              )}
+              目标产物（支持搜物质名 / 英文 / 加工设备）
             </label>
-            <input
-              type="text"
-              value={matSearch}
-              onChange={(e) => setMatSearch(e.target.value)}
-              placeholder="如 人造纤维/液氧/钢..."
-              className="w-full rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+            <EntityPicker
+              options={materialPickerOptions}
+              value={effectiveTargetId}
+              onChange={handleSelectTargetMaterial}
+              title="选择反推目标产物"
+              searchPlaceholder="搜氧气、精钢、塑料、人造纤维、导热质..."
+              ariaLabel="选择目标产物"
+              accentClass="focus:border-oni-oxygen"
+              className="w-full"
             />
-          </div>
-
-          <div className="md:col-span-3">
-            <label className="block text-[11px] text-oni-text-muted mb-1">目标产物</label>
-            {hasNoSearchMatch ? (
-              <div className="flex items-center justify-between gap-2 rounded border border-oni-power/50 bg-oni-power/10 px-2.5 py-1.5 text-[11px] text-oni-power">
-                <span className="truncate">未找到匹配“{matSearch.trim()}”</span>
-                <button
-                  type="button"
-                  onClick={() => setMatSearch('')}
-                  className="underline shrink-0 hover:text-oni-text-strong"
-                >
-                  清空
-                </button>
-              </div>
-            ) : (
-              <select
-                value={effectiveTargetId}
-                onChange={(e) => handleSelectTargetMaterial(e.target.value)}
-                className="w-full rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
-              >
-                {filteredMaterialIds.map((id) => (
-                  <option key={id} value={id}>
-                    {ALL_MATERIAL_MAP[id]?.name || id} ({ALL_MATERIAL_MAP[id]?.enName || id})
-                  </option>
-                ))}
-              </select>
-            )}
           </div>
 
           <div className="md:col-span-3">

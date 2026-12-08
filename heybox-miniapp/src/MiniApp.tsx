@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, SlidersHorizontal } from 'lucide-react';
 import { ExportImportModal } from '@oni-src/components/ExportImportModal';
 import { GeyserCalculatorModule } from '@oni-src/components/GeyserCalculatorModule';
 import { MaterialLoopModule } from '@oni-src/components/MaterialLoopModule';
@@ -9,6 +8,8 @@ import { RanchingModule } from '@oni-src/components/RanchingModule';
 import { Sidebar } from '@oni-src/components/Sidebar';
 import { TopControlBar } from '@oni-src/components/TopControlBar';
 import { WikiGraphModule } from '@oni-src/components/WikiGraphModule';
+import { MobileWorkspace } from '@oni-src/components/mobile/MobileWorkspace';
+import { usePlatformMode } from '@oni-src/utils/platformMode';
 import { CRITTER_MAP } from '@oni-src/data/critters';
 import { createDefaultGeyserInstance } from '@oni-src/data/geysers';
 import { COLONY_PRESETS } from '@oni-src/data/presets';
@@ -46,8 +47,6 @@ import {
   mergeDraftIntoColonyLedger,
 } from '@oni-src/utils/ranchDraftMerge';
 import { computeCustomModuleAnalysis, createBlankCustomModule } from '@oni-src/utils/workbenchCalc';
-import { MobileBottomNav } from './components/MobileBottomNav';
-import { MobileConfigSheet } from './components/MobileConfigSheet';
 import {
   type HeyboxSessionState,
   heyboxBridge,
@@ -915,11 +914,20 @@ export default function MiniApp() {
     }
   };
 
-  return (
-    <div className="h-[100dvh] overflow-hidden bg-oni-bg text-oni-text flex flex-col">
-      {/* Desktop Header (Heybox PC Client / Wide Viewports) */}
-      <div className="hidden lg:block shrink-0">
-        <TopControlBar
+  const platformMode = usePlatformMode(session.hostPlatform);
+
+  if (platformMode === 'mobile') {
+    return (
+      <>
+        <MobileWorkspace
+          activeTab={activeTab}
+          onSelectTab={(tab) => {
+            setGraphStandalone(false);
+            setActiveTab(tab);
+          }}
+          hostSubtitle={`${session.isHeyboxHost ? '小黑盒工坊宿主' : '本地预览模式'} · ${
+            session.isLoggedIn ? '黑盒账号独立存档' : '游客本地存档'
+          }`}
           enabledDlcs={enabledDlcs}
           onToggleDlc={handleToggleDlc}
           timeUnit={timeUnit}
@@ -928,6 +936,7 @@ export default function MiniApp() {
           onChangeThemePref={setThemePref}
           maps={syncedMaps}
           activeMapId={activeMapId}
+          activeMapName={activeMapName}
           onSwitchMap={handleSwitchMap}
           onCreateMap={handleCreateMap}
           onRenameMap={handleRenameMap}
@@ -936,71 +945,101 @@ export default function MiniApp() {
             setExportModalTab(tab);
             setExportModalOpen(true);
           }}
-          onToggleMobileNav={() => setMobileConfigOpen(true)}
+          wikiGraphDataset={activeWikiGraph}
+          customModules={customModules}
+          activeCustomModuleId={activeCustomModuleId}
+          activeCustomModuleName={activeCustomModuleName}
+          onChangeCustomModules={setCustomModules}
+          onSelectCustomModule={setActiveCustomModuleId}
+          onImportModuleToColony={handleImportModuleToColony}
+          designerSeed={designerSeed}
+          plannerRanches={plannerRanches}
+          onChangePlannerRanches={setPlannerRanches}
+          plannerPlants={plannerPlants}
+          onChangePlannerPlants={setPlannerPlants}
+          onMergeDraftToLedger={handleMergeDraftToLedger}
+          onLoadDraftFromLedger={handleLoadDraftFromLedger}
+          onPushRanchToCurrentModule={handlePushRanchToCurrentModule}
+          duplicants={duplicants}
+          onChangeDuplicants={setDuplicants}
+          buildings={buildings}
+          onChangeBuildings={setBuildings}
+          ranches={ranches}
+          onChangeRanches={setRanches}
+          plants={plants}
+          onChangePlants={setPlants}
+          geysers={geysers}
+          onChangeGeysers={setGeysers}
+          onDesignModuleFromGeyser={handleDesignModuleFromGeyser}
+          includedModules={includedModules}
+          onChangeIncludedModules={setIncludedModules}
+          stockpiles={stockpiles}
+          onChangeStockpile={handleChangeStockpile}
+          includeBuildingsInLoop={includeBuildingsInLoop}
+          onToggleIncludeBuildings={setIncludeBuildingsInLoop}
+          includeRanchesInLoop={includeRanchesInLoop}
+          onToggleIncludeRanches={setIncludeRanchesInLoop}
+          includePlantsInLoop={includePlantsInLoop}
+          onToggleIncludePlants={setIncludePlantsInLoop}
+          includeGeysersInLoop={includeGeysersInLoop}
+          onToggleIncludeGeysers={setIncludeGeysersInLoop}
+          balance={balance}
         />
-      </div>
 
-      {/* Compact Mobile Header (<= 48px height + safe-area top) */}
-      <header className="lg:hidden shrink-0 z-20 border-b border-oni-border bg-oni-bg/95 backdrop-blur-sm pt-safe-hb">
-        <div className="flex items-center justify-between gap-2 px-3.5 h-12">
-          <div className="min-w-0 flex items-baseline gap-2">
-            <span className="text-[15px] font-bold tracking-tight text-oni-text-strong truncate">
-              {TAB_SHORT_TITLE[activeTab]}
-            </span>
-            <span className="text-xs text-oni-text-subtle truncate">
-              {activeMapName} · {timeUnit === 'kg_per_cycle' ? 'kg/周期' : 'g/秒'}
-            </span>
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setExportModalTab('markdown');
-                setExportModalOpen(true);
-              }}
-              aria-label="导出与导入"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-md text-oni-text-muted active:bg-oni-surface-hover active:text-oni-oxygen"
-            >
-              <Download className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileConfigOpen(true)}
-              aria-label="打开配置面板"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-md text-oni-text-muted active:bg-oni-surface-hover active:text-oni-oxygen"
-            >
-              <SlidersHorizontal className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      </header>
+        <ExportImportModal
+          open={exportModalOpen}
+          initialTab={exportModalTab}
+          markdownReport={markdownReport}
+          jsonConfig={jsonConfig}
+          onImportJson={handleImportJson}
+          onClose={() => setExportModalOpen(false)}
+          onCopyText={(text) => heyboxBridge.writeClipboard(text)}
+          hideFileDownload={session.isHeyboxHost}
+        />
+      </>
+    );
+  }
 
-      {/* Main Content Workspace */}
+  // Desktop / Heybox PC Client — 100% Parity with Web SPA Desktop
+  return (
+    <div className="h-[100dvh] overflow-hidden bg-oni-bg text-oni-text flex flex-col">
+      <TopControlBar
+        enabledDlcs={enabledDlcs}
+        onToggleDlc={handleToggleDlc}
+        timeUnit={timeUnit}
+        onChangeTimeUnit={setTimeUnit}
+        themePref={themePref}
+        onChangeThemePref={setThemePref}
+        maps={syncedMaps}
+        activeMapId={activeMapId}
+        onSwitchMap={handleSwitchMap}
+        onCreateMap={handleCreateMap}
+        onRenameMap={handleRenameMap}
+        onDeleteMap={handleDeleteMap}
+        onOpenExportModal={(tab) => {
+          setExportModalTab(tab);
+          setExportModalOpen(true);
+        }}
+        onToggleMobileNav={() => setMobileConfigOpen((v) => !v)}
+      />
+
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {!graphStandalone && (
-          <div className="hidden lg:flex shrink-0">
-            <Sidebar
-              activeTab={activeTab}
-              onSelectTab={setActiveTab}
-              netPowerW={balance.netPowerW}
-              netHeatKdtu={balance.netHeatKdtu}
-              deficitCount={balance.deficitCount}
-              enabledDlcCount={enabledDlcs.filter((d) => d !== 'industrial_rev').length}
-              industrialRevEnabled={enabledDlcs.includes('industrial_rev')}
-              mobileOpen={false}
-              onCloseMobile={() => {}}
-            />
-          </div>
+          <Sidebar
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            netPowerW={balance.netPowerW}
+            netHeatKdtu={balance.netHeatKdtu}
+            deficitCount={balance.deficitCount}
+            enabledDlcCount={enabledDlcs.filter((d) => d !== 'industrial_rev').length}
+            industrialRevEnabled={enabledDlcs.includes('industrial_rev')}
+            mobileOpen={mobileConfigOpen}
+            onCloseMobile={() => setMobileConfigOpen(false)}
+          />
         )}
 
-        <main className="hb-mobile-canvas flex-1 min-w-0 h-full px-3.5 pt-3.5 pb-4 sm:px-5 sm:pt-4 lg:p-6 overflow-y-auto overscroll-y-contain">
-          <div
-            className={
-              graphStandalone
-                ? 'max-w-[1720px] mx-auto pb-8 lg:pb-2'
-                : 'max-w-[1440px] mx-auto pb-8 lg:pb-2'
-            }
-          >
+        <main className="flex-1 min-w-0 h-full p-4 sm:p-6 lg:p-7 overflow-y-auto overflow-x-hidden">
+          <div className={graphStandalone ? 'max-w-[1720px] mx-auto' : 'max-w-[1440px] mx-auto'}>
             {(activeTab === 'wiki_graph' || graphStandalone) && (
               <WikiGraphModule
                 dataset={activeWikiGraph}
@@ -1123,48 +1162,6 @@ export default function MiniApp() {
         </main>
       </div>
 
-      {/* Mobile Bottom 5-Tab Bar */}
-      <MobileBottomNav
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setGraphStandalone(false);
-          setMobileConfigOpen(false);
-          setActiveTab(tab);
-        }}
-        configOpen={mobileConfigOpen}
-        onOpenConfig={() => setMobileConfigOpen(true)}
-        deficitCount={balance.deficitCount}
-      />
-
-      {/* Mobile Slide-Up Config & Secondary Modules Sheet */}
-      <MobileConfigSheet
-        open={mobileConfigOpen}
-        onClose={() => setMobileConfigOpen(false)}
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setGraphStandalone(false);
-          setActiveTab(tab);
-        }}
-        enabledDlcs={enabledDlcs}
-        onToggleDlc={handleToggleDlc}
-        timeUnit={timeUnit}
-        onChangeTimeUnit={setTimeUnit}
-        themePref={themePref}
-        onChangeThemePref={setThemePref}
-        maps={syncedMaps}
-        activeMapId={activeMapId}
-        onSwitchMap={handleSwitchMap}
-        onCreateMap={handleCreateMap}
-        onRenameMap={handleRenameMap}
-        onDeleteMap={handleDeleteMap}
-        onOpenExportModal={(tab) => {
-          setExportModalTab(tab);
-          setExportModalOpen(true);
-        }}
-        session={session}
-      />
-
-      {/* Export / Import Modal wired with Heybox native clipboard & Host-safe UI */}
       <ExportImportModal
         open={exportModalOpen}
         initialTab={exportModalTab}

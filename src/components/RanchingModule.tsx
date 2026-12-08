@@ -13,7 +13,6 @@ import {
   GitMerge,
   Leaf,
   Plus,
-  Search,
   Sparkles,
   Sprout,
   Trash2,
@@ -21,7 +20,6 @@ import {
   Wrench,
 } from 'lucide-react';
 import { CRITTERS, CRITTER_MAP, FOOD_RECIPES } from '../data/critters';
-import { DLC_LIST } from '../data/dlcs';
 import { ALL_MATERIAL_MAP as MATERIAL_MAP } from '../data/activeCatalog';
 import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
 import {
@@ -59,8 +57,13 @@ import {
   computePlantEffectiveRates,
 } from '../utils/plantGrowth';
 import { getCritterDisplay, getPlantDisplay } from '../utils/entityDisplay';
+import {
+  buildCritterPickerOptions,
+  buildPlantPickerOptions,
+} from '../utils/entityPickerOptions';
 import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
+import { EntityPicker } from './EntityPicker';
 import { EnvSpecLine } from './EnvSpecLine';
 import { FoodProcessingPanel } from './FoodProcessingPanel';
 import { NumericInput } from './NumericInput';
@@ -230,9 +233,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
 }) => {
   const [mode, setMode] = useState<'forward' | 'reverse'>('forward');
   const [selectedCritterId, setSelectedCritterId] = useState<string>('stone_hatch');
-  const [critterSearch, setCritterSearch] = useState<string>('');
   const [selectedPlantId, setSelectedPlantId] = useState<string>('plant_clampum');
-  const [plantSearch, setPlantSearch] = useState<string>('');
   const [selectedSupplierByCritter, setSelectedSupplierByCritter] = useState<
     Record<string, string>
   >({});
@@ -250,58 +251,38 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
   const [selectedRecipeId, setSelectedRecipeId] = useState<string>('barbeque');
   const [reverseAquaticGroomed, setReverseAquaticGroomed] = useState<boolean>(true);
 
-  const dlcNameMap = useMemo(
-    () => Object.fromEntries(DLC_LIST.map((d) => [d.id, d.shortName])),
-    [],
-  );
-
   const availableCritters = useMemo(
     () => CRITTERS.filter((c) => enabledDlcs.includes(c.dlc)),
     [enabledDlcs],
   );
-
-  const filteredCritters = useMemo(() => {
-    const q = critterSearch.trim().toLowerCase();
-    if (!q) return availableCritters;
-    return availableCritters.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.enName.toLowerCase().includes(q) ||
-        (dlcNameMap[c.dlc] || '').toLowerCase().includes(q),
-    );
-  }, [availableCritters, critterSearch, dlcNameMap]);
 
   const availablePlants = useMemo(
     () => WIKI_PLANTS.filter((p) => enabledDlcs.includes(p.dlc)),
     [enabledDlcs],
   );
 
-  const filteredPlants = useMemo(() => {
-    const q = plantSearch.trim().toLowerCase();
-    if (!q) return availablePlants;
-    return availablePlants.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.enName.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.outputs.some((o) =>
-          (MATERIAL_MAP[o.materialId]?.name || o.materialId).toLowerCase().includes(q),
-        ),
-    );
-  }, [availablePlants, plantSearch]);
+  const critterPickerOptions = useMemo(
+    () => buildCritterPickerOptions(availableCritters),
+    [availableCritters],
+  );
+
+  const plantPickerOptions = useMemo(
+    () => buildPlantPickerOptions(availablePlants),
+    [availablePlants],
+  );
 
   const availableRecipes = useMemo(
     () => FOOD_RECIPES.filter((r) => enabledDlcs.includes(r.dlc)),
     [enabledDlcs],
   );
 
-  const effectiveCritterId = filteredCritters.some((c) => c.id === selectedCritterId)
+  const effectiveCritterId = availableCritters.some((c) => c.id === selectedCritterId)
     ? selectedCritterId
-    : filteredCritters[0]?.id || availableCritters[0]?.id || 'stone_hatch';
+    : availableCritters[0]?.id || 'stone_hatch';
 
-  const effectivePlantId = filteredPlants.some((p) => p.id === selectedPlantId)
+  const effectivePlantId = availablePlants.some((p) => p.id === selectedPlantId)
     ? selectedPlantId
-    : filteredPlants[0]?.id || availablePlants[0]?.id || 'plant_mealwood';
+    : availablePlants[0]?.id || 'plant_mealwood';
 
   const effectiveRecipeId = availableRecipes.some((r) => r.id === selectedRecipeId)
     ? selectedRecipeId
@@ -1098,31 +1079,20 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                   <h2 className="text-sm font-semibold text-oni-text-strong">
                     小动物养殖清单 ({ranches.length})
                   </h2>
-                  <div className="relative w-44">
-                    <Search className="w-3.5 h-3.5 text-oni-text-subtle absolute left-2.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={critterSearch}
-                      onChange={(e) => setCritterSearch(e.target.value)}
-                      placeholder="筛选小动物（如 海马）"
-                      className="w-full rounded border border-oni-border bg-oni-bg pl-7 pr-2.5 py-1 text-[11px] text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-bio"
-                    />
-                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
+                <div className="flex items-center gap-2">
+                  <EntityPicker
+                    mode="desktop"
+                    options={critterPickerOptions}
                     value={effectiveCritterId}
-                    onChange={(e) => setSelectedCritterId(e.target.value)}
-                    aria-label="选择小动物"
-                    className="flex-1 min-w-[200px] rounded border border-oni-border bg-oni-bg px-3 py-2 text-xs text-oni-text-strong focus:outline-none focus:border-oni-bio"
-                  >
-                    {filteredCritters.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {getCritterDisplay(c).optionLabel}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSelectedCritterId}
+                    title="选择养殖小动物"
+                    searchPlaceholder="搜动物名称、饲料或产出（如 海马、哈奇、壁虎）..."
+                    ariaLabel="选择小动物"
+                    accentClass="focus:border-oni-bio"
+                    className="flex-1 min-w-0"
+                  />
                   <button
                     type="button"
                     onClick={handleAddRanch}
@@ -2247,31 +2217,20 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                       种植植物清单 ({plants.length})
                     </h2>
                   </div>
-                  <div className="relative w-48">
-                    <Search className="w-3.5 h-3.5 text-oni-text-subtle absolute left-2.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={plantSearch}
-                      onChange={(e) => setPlantSearch(e.target.value)}
-                      placeholder="筛选植物或产物（如 巨钳蚌/珍珠）"
-                      className="w-full rounded border border-oni-border bg-oni-bg pl-7 pr-2.5 py-1 text-[11px] text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-bio"
-                    />
-                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
+                <div className="flex items-center gap-2">
+                  <EntityPicker
+                    mode="desktop"
+                    options={plantPickerOptions}
                     value={effectivePlantId}
-                    onChange={(e) => setSelectedPlantId(e.target.value)}
-                    aria-label="选择种植植物"
-                    className="flex-1 min-w-[200px] rounded border border-oni-border bg-oni-bg px-3 py-2 text-xs text-oni-text-strong focus:outline-none focus:border-oni-bio"
-                  >
-                    {filteredPlants.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {getPlantDisplay(p).optionLabel}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSelectedPlantId}
+                    title="选择种植植物"
+                    searchPlaceholder="搜植物名称或产出（如 巨钳蚌、珍珠、冰霜小麦）..."
+                    ariaLabel="选择种植植物"
+                    accentClass="focus:border-oni-bio"
+                    className="flex-1 min-w-0"
+                  />
                   <button
                     type="button"
                     onClick={handleAddPlant}
