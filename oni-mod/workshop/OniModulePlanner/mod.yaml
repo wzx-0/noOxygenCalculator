@@ -1,0 +1,3 @@
+title: "ONI 模块产出规划器 (Module Planner)"
+description: "在游戏内通过 HUD 按钮或快捷键打开独立界面，查看预设模块与自由设计自定义产线模块（建筑/小动物/植物/间歇泉），实时计算物质净输入输出、电力、热量、物流负载与建材清单，并与网页端 noOxygenCalculator 共享数据结构（支持 JSON 双向导入导出）。"
+staticID: "OniModulePlanner"

@@ -1,0 +1,18 @@
+ONI 模块产出规划器 (OniModulePlanner) 本地安装说明
+================================================
+
+1. 解压本压缩包，确保得到完整的 `OniModulePlanner` 文件夹，内部包含：
+   - OniModulePlannerMod.dll（已内置合并 PLib，无需任何前置 Mod）
+   - mod.yaml
+   - mod_info.yaml
+   - data/catalog.json
+
+2. 将 `OniModulePlanner` 文件夹复制到《缺氧》本地模组目录：
+   Windows:  文档\Klei\OxygenNotIncluded\mods\local\OniModulePlanner
+   macOS:    ~/Library/Application Support/unity.Klei.Oxygen Not Included/mods/local/OniModulePlanner
+   Linux:    ~/.config/unity3d/Klei/Oxygen Not Included/mods/local/OniModulePlanner
+
+3. 启动游戏 → 主菜单「模组 (Mods)」→ 勾选启用「ONI 模块产出规划器」→ 重启游戏。
+
+4. 进入存档后点击左上角「模块规划」按钮，或按快捷键 Alt+P 即可打开独立界面。
+   支持通过「导入网页JSON / 复制JSON给网页」与网页端 noOxygenCalculator 双向互通。

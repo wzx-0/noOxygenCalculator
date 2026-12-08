@@ -90,6 +90,12 @@
     <Copy SourceFiles="$(ProjectDir)..\..\shared\catalog.json" DestinationFolder="$(_ReleaseStageMod)\data" SkipUnchangedFiles="false" Condition="Exists('$(ProjectDir)..\..\shared\catalog.json')" />
     <ZipDirectory SourceDirectory="$(_ReleaseStageRoot)" DestinationFile="$(_ReleaseZipPath)" Overwrite="true" />
     <Message Importance="high" Text="[OniModulePlannerMod] Packaged release zip: $(_ReleaseZipPath)" />
+    <!-- 同步解压版到 oni-mod/workshop（用于上传创意工坊；保留已有 preview 图片）。release 目录只保留 zip，不再解压。 -->
+    <ItemGroup>
+      <_WorkshopFiles Include="$(_ReleaseStageMod)\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_WorkshopFiles)" DestinationFiles="@(_WorkshopFiles->'$(ModReleaseDir)\..\workshop\OniModulePlanner\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
+    <Message Importance="high" Text="[OniModulePlannerMod] Synced workshop folder: $(ModReleaseDir)\..\workshop\OniModulePlanner" />
   </Target>
 
   <Target Name="DeployToOniDevMods" AfterTargets="ILRepackMerge" Condition="'$(SkipOniDeploy)' != 'true'">
