@@ -99,8 +99,8 @@ export const MobileConfigSheet: React.FC<MobileConfigSheetProps> = ({
           <div className="w-10 h-1 rounded-full bg-oni-border-strong mx-auto mb-2.5" />
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-oni-text-strong">更多模块与全局配置</h2>
-              <p className="text-[11px] text-oni-text-subtle mt-0.5">
+              <h2 className="text-base font-bold text-oni-text-strong">更多模块与全局配置</h2>
+              <p className="text-xs text-oni-text-subtle mt-0.5">
                 {session.isHeyboxHost ? '小黑盒工坊宿主' : '本地预览模式'} ·{' '}
                 {session.isLoggedIn ? '黑盒账号独立存档' : '游客本地存档'}
               </p>
@@ -119,38 +119,38 @@ export const MobileConfigSheet: React.FC<MobileConfigSheetProps> = ({
         {/* Scrollable Sheet Body */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
           {/* 1. Secondary Functional Modules */}
-          <section className="space-y-2">
-            <div className="text-xs font-semibold text-oni-text-muted">扩展工具模块</div>
+          <section className="space-y-2.5">
+            <div className="text-sm font-semibold text-oni-text-muted">扩展工具模块</div>
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => handleJumpSecondary('geyser_calc')}
-                className={`flex items-center gap-2.5 px-3 py-3 rounded-lg border text-left min-h-[52px] transition-colors ${
+                className={`flex items-center gap-2.5 px-3 py-3 rounded-lg border text-left min-h-[56px] transition-colors ${
                   activeTab === 'geyser_calc'
                     ? 'border-oni-oxygen bg-oni-oxygen/10 text-oni-oxygen'
                     : 'border-oni-border bg-oni-bg text-oni-text-strong'
                 }`}
               >
-                <Flame className="w-4 h-4 shrink-0" />
+                <Flame className="w-5 h-5 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">间歇泉计算</div>
-                  <div className="text-[10px] text-oni-text-subtle truncate">火山均产与配比</div>
+                  <div className="text-sm font-semibold truncate">间歇泉计算</div>
+                  <div className="text-xs text-oni-text-subtle truncate">火山均产与配比</div>
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleJumpSecondary('reference')}
-                className={`flex items-center gap-2.5 px-3 py-3 rounded-lg border text-left min-h-[52px] transition-colors ${
+                className={`flex items-center gap-2.5 px-3 py-3 rounded-lg border text-left min-h-[56px] transition-colors ${
                   activeTab === 'reference'
                     ? 'border-oni-oxygen bg-oni-oxygen/10 text-oni-oxygen'
                     : 'border-oni-border bg-oni-bg text-oni-text-strong'
                 }`}
               >
-                <BookOpen className="w-4 h-4 shrink-0" />
+                <BookOpen className="w-5 h-5 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">参数速查库</div>
-                  <div className="text-[10px] text-oni-text-subtle truncate">相变热容与导热</div>
+                  <div className="text-sm font-semibold truncate">参数速查库</div>
+                  <div className="text-xs text-oni-text-subtle truncate">相变热容与导热</div>
                 </div>
               </button>
             </div>

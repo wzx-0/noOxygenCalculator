@@ -5,6 +5,8 @@ import {
   BookOpen,
   Bug,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Droplets,
   Eye,
@@ -12,6 +14,7 @@ import {
   Flame,
   Gauge,
   GitBranch,
+  LayoutGrid,
   Network,
   Package,
   Plus,
@@ -139,6 +142,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   onImportModuleToColony,
 }) => {
   const [domainFilter, setDomainFilter] = useState<'all' | ModuleDomain>('all');
+  const [mobileModuleGridOpen, setMobileModuleGridOpen] = useState<boolean>(false);
   const [showTemplatesDrawer, setShowTemplatesDrawer] = useState<boolean>(false);
   const [showReverseBalancer, setShowReverseBalancer] = useState<boolean>(false);
   const [templateDomainFilter, setTemplateDomainFilter] = useState<'all' | ModuleDomain>('all');
@@ -728,11 +732,11 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => handleCreateBlank()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-oni-bio hover:bg-oni-bio-hover text-xs font-bold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded bg-oni-bio hover:bg-oni-bio-hover text-xs font-bold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>新建空白模块</span>
@@ -744,7 +748,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               setShowReverseBalancer((v) => !v);
               setShowTemplatesDrawer(false);
             }}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               showReverseBalancer
                 ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
                 : 'border-oni-border bg-oni-surface text-oni-text-body hover:text-oni-text-strong hover:border-oni-border-strong'
@@ -760,7 +764,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               setShowTemplatesDrawer((v) => !v);
               setShowReverseBalancer(false);
             }}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               showTemplatesDrawer
                 ? 'border-oni-power bg-oni-power/15 text-oni-power'
                 : 'border-oni-border bg-oni-surface text-oni-text-body hover:text-oni-text-strong hover:border-oni-border-strong'
@@ -774,7 +778,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             type="button"
             onClick={handlePushToColony}
             disabled={unitCount === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover disabled:opacity-40 text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover disabled:opacity-40 text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
           >
             {pushedBanner ? (
               <>
@@ -911,8 +915,177 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         </div>
       </div>
 
-      {/* My Saved Custom Modules Strip */}
-      <div className="flex flex-wrap items-stretch gap-2.5">
+      {/* My Saved Custom Modules: Mobile Dropdown + Optional 2-Col Grid */}
+      <div className="md:hidden rounded-lg border border-oni-border bg-oni-surface p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex items-center gap-1.5 text-xs">
+            <span style={{ color: activeDomMeta.accent }} className="font-semibold shrink-0">
+              {activeDomMeta.label}
+            </span>
+            <span className="text-oni-text-subtle">·</span>
+            <span className="font-mono text-oni-text-subtle tabular-nums truncate">
+              {unitCount === 0
+                ? '空白模块'
+                : `${activeModule.buildings.length}机 · ${activeModule.critters.length}兽 · ${activeModule.plants.length}植 · ${activeModule.geysers.length}泉`}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileModuleGridOpen((v) => !v)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-oni-border bg-oni-bg text-xs text-oni-text-body shrink-0 whitespace-nowrap"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>{mobileModuleGridOpen ? '收起列表' : `全部 (${filteredMyModules.length})`}</span>
+            {mobileModuleGridOpen ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
+
+        {filteredMyModules.length > 0 ? (
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="切换当前自定义模块"
+              value={
+                filteredMyModules.some((m) => m.id === activeModule.id)
+                  ? activeModule.id
+                  : filteredMyModules[0].id
+              }
+              onChange={(e) => {
+                onSelectCustomModule(e.target.value);
+                setPushedBanner(false);
+              }}
+              className="flex-1 min-w-0 rounded-md border border-oni-border-strong bg-oni-bg px-3 py-2 text-sm font-semibold text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
+            >
+              {filteredMyModules.map((mod) => {
+                const modUnits = getCustomModuleUnitCount(mod);
+                const summary =
+                  modUnits === 0
+                    ? '空白'
+                    : `${mod.buildings.length}机 ${mod.critters.length}兽 ${mod.plants.length}植 ${mod.geysers.length}泉`;
+                return (
+                  <option key={mod.id} value={mod.id}>
+                    [{DOMAIN_META_MAP[mod.domain].label.replace('模块', '')}] {mod.name} ({summary})
+                  </option>
+                );
+              })}
+            </select>
+            <button
+              type="button"
+              title="复制当前模块副本"
+              aria-label="复制当前模块副本"
+              onClick={() => handleDuplicateModule(activeModule)}
+              className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-oni-border bg-oni-bg text-oni-text-muted active:text-oni-text-strong shrink-0"
+            >
+              <Copy className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              title="删除当前模块"
+              aria-label="删除当前模块"
+              onClick={() => handleDeleteModule(activeModule.id)}
+              className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-oni-border bg-oni-bg text-oni-text-muted active:text-oni-heat shrink-0"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => handleCreateBlank()}
+            className="w-full rounded-md border border-dashed border-oni-border bg-oni-bg/60 px-3 py-2.5 text-xs text-oni-text-muted inline-flex items-center justify-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            <span>
+              当前分类暂无模块，点击新建
+              {domainFilter === 'all' ? '空白模块' : DOMAIN_META_MAP[domainFilter].label}
+            </span>
+          </button>
+        )}
+
+        {mobileModuleGridOpen && (
+          <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-oni-border">
+            {filteredMyModules.map((mod) => {
+              const active = mod.id === activeModule.id;
+              const domMeta = DOMAIN_META_MAP[mod.domain];
+              const modUnits = getCustomModuleUnitCount(mod);
+              return (
+                <div
+                  key={mod.id}
+                  style={active ? { borderColor: domMeta.accent } : undefined}
+                  className={`rounded-md border px-3 py-2.5 transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-oni-surface text-oni-text-strong ring-1 ring-inset ring-oni-border/30'
+                      : 'bg-oni-surface-alt border-oni-border text-oni-text-body'
+                  }`}
+                  onClick={() => {
+                    onSelectCustomModule(mod.id);
+                    setPushedBanner(false);
+                    setMobileModuleGridOpen(false);
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-1 text-[11px]">
+                    <span style={{ color: domMeta.accent }} className="font-semibold truncate">
+                      {domMeta.label}
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        title="复制副本"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDuplicateModule(mod);
+                        }}
+                        className="p-1 text-oni-text-subtle active:text-oni-text-strong"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="删除模块"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteModule(mod.id);
+                        }}
+                        className="p-1 text-oni-text-subtle active:text-oni-heat"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-1 text-xs font-semibold text-oni-text-strong truncate">
+                    {mod.name}
+                  </div>
+                  <div className="mt-0.5 text-[11px] font-mono text-oni-text-subtle tabular-nums truncate">
+                    {modUnits === 0
+                      ? '空白模块'
+                      : `${mod.buildings.length}机 · ${mod.critters.length}兽 · ${mod.plants.length}植 · ${mod.geysers.length}泉`}
+                  </div>
+                </div>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => {
+                handleCreateBlank();
+                setMobileModuleGridOpen(false);
+              }}
+              className="rounded-md border border-dashed border-oni-border hover:border-oni-bio bg-oni-bg/60 px-3 py-3 text-xs text-oni-text-muted hover:text-oni-bio transition-colors inline-flex items-center justify-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              <span>
+                新建{domainFilter === 'all' ? '空白模块' : DOMAIN_META_MAP[domainFilter].label}
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* My Saved Custom Modules Strip (Desktop / Tablet Symmetric Grid) */}
+      <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
         {filteredMyModules.map((mod) => {
           const active = mod.id === activeModule.id;
           const domMeta = DOMAIN_META_MAP[mod.domain];
@@ -921,7 +1094,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             <div
               key={mod.id}
               style={active ? { borderColor: domMeta.accent } : undefined}
-              className={`rounded-md border px-3 py-2.5 min-w-[210px] max-w-[280px] flex-1 transition-colors cursor-pointer ${
+              className={`rounded-md border px-3 py-2.5 transition-colors cursor-pointer ${
                 active
                   ? 'bg-oni-surface text-oni-text-strong'
                   : 'bg-oni-surface-alt border-oni-border text-oni-text-body hover:border-oni-border-strong'
@@ -973,7 +1146,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         <button
           type="button"
           onClick={() => handleCreateBlank()}
-          className="rounded-md border border-dashed border-oni-border hover:border-oni-bio bg-oni-bg/60 px-4 py-3 text-xs text-oni-text-muted hover:text-oni-bio transition-colors inline-flex items-center justify-center gap-1.5 min-w-[160px]"
+          className="rounded-md border border-dashed border-oni-border hover:border-oni-bio bg-oni-bg/60 px-4 py-3 text-xs text-oni-text-muted hover:text-oni-bio transition-colors inline-flex items-center justify-center gap-1.5"
         >
           <Plus className="w-4 h-4" />
           <span>
@@ -1207,9 +1380,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   return (
                     <div
                       key={entry.instanceId}
-                      className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      className="py-3 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
                     >
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <EntityLabel display={getBuildingDisplay(r)} size="sm" iconSize={40} />
                           {r.category === 'thermal_phase' && (
@@ -1371,7 +1544,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex flex-wrap items-center justify-end sm:justify-start gap-1.5 shrink-0">
                         <NumericInput
                           min={1}
                           max={100}
@@ -1570,14 +1743,51 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     return (
                       <div
                         key={c.uid}
-                        className="py-2.5 flex flex-wrap items-start justify-between gap-2 text-xs"
+                        className="py-3.5 sm:py-2.5 space-y-2.5 sm:space-y-2 text-xs"
                       >
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0 flex-1">
                             <EntityLabel display={getCritterDisplay(spec)} size="sm" iconSize={40} />
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <NumericInput
+                              min={1}
+                              max={200}
+                              defaultValue={1}
+                              value={c.count}
+                              onChange={(val) =>
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  critters: cur.critters.map((x) =>
+                                    x.uid === c.uid ? { ...x, count: val } : x,
+                                  ),
+                                }))
+                              }
+                              ariaLabel={`${spec.name}数量`}
+                              className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
+                            />
+                            <span className="text-oni-text-subtle">只</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  critters: cur.critters.filter((x) => x.uid !== c.uid),
+                                }))
+                              }
+                              aria-label={`移除${spec.name}`}
+                              className="p-1.5 text-oni-text-subtle hover:text-oni-heat"
+                            >
+                              <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="min-w-0 space-y-2 sm:space-y-1.5">
+                          <div className="space-y-1">
                             {showEnvSpecs && <EnvSpecLine spec={getCritterEnvSpec(spec.id)} compact />}
                             {metrics && (
-                              <div className="text-[11px] font-mono tabular-nums text-oni-text-subtle">
+                              <div className="text-xs sm:text-[11px] leading-relaxed font-mono tabular-nums text-oni-text-subtle">
                                 {metrics.tilesPerCritter} 格/只 · 共{' '}
                                 <strong className="text-oni-oxygen">{metrics.totalTilesNeeded}</strong> 格 ({metrics.roomsNeeded96} 间96格畜舍)
                                 {' · '}
@@ -1592,7 +1802,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               </div>
                             )}
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-2 sm:gap-1.5">
                             <select
                               value={c.dietId}
                               onChange={(e) =>
@@ -1603,7 +1813,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   ),
                                 }))
                               }
-                              className="rounded border border-oni-border bg-oni-bg px-1.5 py-0.5 text-[11px] text-oni-text-body max-w-[200px]"
+                              className="rounded border border-oni-border bg-oni-bg px-2 py-1 sm:px-1.5 sm:py-0.5 text-xs sm:text-[11px] text-oni-text-body max-w-full sm:max-w-[220px]"
                             >
                               {spec.diets.map((d) => (
                                 <option key={d.id} value={d.id}>
@@ -1814,7 +2024,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             );
                             if (specificGroups.length === 0) return null;
                             return (
-                              <div className="border-l-2 border-oni-oxygen/45 pl-2 py-0.5 space-y-1 text-[10px]">
+                              <div className="rounded-md border border-oni-border/80 bg-oni-bg/60 p-2.5 sm:p-2 space-y-2 sm:space-y-1.5 text-xs sm:text-[10px]">
                                 {specificGroups.map((grp) => {
                                   const rawMatName =
                                     MATERIAL_MAP[grp.inputMaterialId]?.name || grp.inputMaterialId;
@@ -1822,7 +2032,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   return (
                                     <div
                                       key={grp.inputMaterialId}
-                                      className="flex flex-wrap items-center gap-1"
+                                      className="flex flex-wrap items-center gap-1.5 sm:gap-1"
                                     >
                                       <span className="text-oni-text-muted font-mono tabular-nums shrink-0">
                                         {rawMatName} ({grp.rawAmountPerCycle.toFixed(1)}kg):
@@ -1953,8 +2163,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       : 0;
 
                                   return (
-                                    <div className="rounded border border-oni-border bg-oni-surface-alt p-2 space-y-1.5 text-[10px]">
-                                      <div className="flex flex-wrap items-center gap-1.5 text-oni-text-body">
+                                    <div className="rounded-md border border-oni-border bg-oni-surface-alt p-2.5 sm:p-2 space-y-2 sm:space-y-1.5 text-xs sm:text-[10px]">
+                                      <div className="flex flex-wrap items-center gap-1.5 text-oni-text-body leading-relaxed">
                                         <Sprout className="w-3 h-3 text-oni-bio shrink-0" />
                                         <span>
                                           配套种植：耗{' '}
@@ -2160,7 +2370,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           })()}
 
                           {metrics && (
-                            <div className="text-[10px] font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2.5 gap-y-0.5">
+                            <div className="text-xs sm:text-[10px] leading-relaxed font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2.5 gap-y-1">
                               {metrics.canLayEggs &&
                                 metrics.eggMode !== 'bin_heat_omelette' &&
                                 metrics.eggMode !== 'crack_grill_omelette' && (
@@ -2229,38 +2439,6 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               )}
                             </div>
                           )}
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <NumericInput
-                            min={1}
-                            max={200}
-                            defaultValue={1}
-                            value={c.count}
-                            onChange={(val) =>
-                              patchActiveModule((cur) => ({
-                                ...cur,
-                                critters: cur.critters.map((x) =>
-                                  x.uid === c.uid ? { ...x, count: val } : x,
-                                ),
-                              }))
-                            }
-                            ariaLabel={`${spec.name}数量`}
-                            className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
-                          />
-                          <span className="text-oni-text-subtle">只</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              patchActiveModule((cur) => ({
-                                ...cur,
-                                critters: cur.critters.filter((x) => x.uid !== c.uid),
-                              }))
-                            }
-                            className="p-1 text-oni-text-subtle hover:text-oni-heat"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
                         </div>
                       </div>
                     );
@@ -2333,11 +2511,41 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     return (
                       <div
                         key={p.uid}
-                        className="py-2 flex flex-wrap items-start justify-between gap-2 text-xs"
+                        className="py-3 sm:py-2 space-y-2 sm:space-y-1.5 text-xs"
                       >
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0 flex-1">
                             <EntityLabel display={getPlantDisplay(spec)} size="sm" iconSize={40} />
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <NumericInput
+                              min={1}
+                              max={500}
+                              defaultValue={1}
+                              value={p.count}
+                              onChange={(val) => patchThisPlant({ count: val })}
+                              ariaLabel={`${spec.name}株数`}
+                              className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
+                            />
+                            <span className="text-oni-text-subtle">株</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  plants: cur.plants.filter((x) => x.uid !== p.uid),
+                                }))
+                              }
+                              aria-label={`移除${spec.name}`}
+                              className="p-1.5 text-oni-text-subtle hover:text-oni-heat"
+                            >
+                              <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="min-w-0 space-y-1.5">
+                          <div className="flex items-center gap-2 sm:gap-1.5 flex-wrap">
                             {rates.wildOnly ? (
                               <span className="text-[10px] font-medium text-oni-power whitespace-nowrap shrink-0">
                                 仅野生采集 · 零肥零水
@@ -2432,31 +2640,6 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           </div>
                           {showEnvSpecs && <EnvSpecLine spec={getPlantEnvSpec(p.plantId)} compact />}
                         </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <NumericInput
-                            min={1}
-                            max={500}
-                            defaultValue={1}
-                            value={p.count}
-                            onChange={(val) => patchThisPlant({ count: val })}
-                            ariaLabel={`${spec.name}株数`}
-                            className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
-                          />
-                          <span className="text-oni-text-subtle">株</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              patchActiveModule((cur) => ({
-                                ...cur,
-                                plants: cur.plants.filter((x) => x.uid !== p.uid),
-                              }))
-                            }
-                            className="p-1 text-oni-text-subtle hover:text-oni-heat"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
                       </div>
                     );
                   })}
@@ -2526,8 +2709,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   const m = calculateGeyserMetrics(g);
                   if (!spec || !m) return null;
                   return (
-                    <div key={g.instanceId} className="py-2.5 flex flex-wrap items-start justify-between gap-2 text-xs">
-                      <div className="min-w-0 flex-1 space-y-1">
+                    <div key={g.instanceId} className="py-3 sm:py-2.5 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 text-xs">
+                      <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <EntityLabel
                             display={getGeyserDisplay(spec)}
@@ -2611,7 +2794,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex flex-wrap items-center justify-end sm:justify-start gap-1.5 shrink-0">
                         <select
                           value={g.geotunerCount || 0}
                           onChange={(e) =>

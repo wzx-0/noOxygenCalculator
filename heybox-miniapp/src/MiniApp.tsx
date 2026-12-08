@@ -940,14 +940,14 @@ export default function MiniApp() {
         />
       </div>
 
-      {/* Compact Mobile Header (<= 44px height + safe-area top) */}
+      {/* Compact Mobile Header (<= 48px height + safe-area top) */}
       <header className="lg:hidden shrink-0 z-20 border-b border-oni-border bg-oni-bg/95 backdrop-blur-sm pt-safe-hb">
-        <div className="flex items-center justify-between gap-2 px-3 h-11">
+        <div className="flex items-center justify-between gap-2 px-3.5 h-12">
           <div className="min-w-0 flex items-baseline gap-2">
-            <span className="text-sm font-bold tracking-tight text-oni-text-strong truncate">
+            <span className="text-[15px] font-bold tracking-tight text-oni-text-strong truncate">
               {TAB_SHORT_TITLE[activeTab]}
             </span>
-            <span className="text-[11px] text-oni-text-subtle truncate">
+            <span className="text-xs text-oni-text-subtle truncate">
               {activeMapName} · {timeUnit === 'kg_per_cycle' ? 'kg/周期' : 'g/秒'}
             </span>
           </div>
@@ -961,7 +961,7 @@ export default function MiniApp() {
               aria-label="导出与导入"
               className="inline-flex items-center justify-center w-10 h-10 rounded-md text-oni-text-muted active:bg-oni-surface-hover active:text-oni-oxygen"
             >
-              <Download className="w-[18px] h-[18px]" />
+              <Download className="w-5 h-5" />
             </button>
             <button
               type="button"
@@ -969,7 +969,7 @@ export default function MiniApp() {
               aria-label="打开配置面板"
               className="inline-flex items-center justify-center w-10 h-10 rounded-md text-oni-text-muted active:bg-oni-surface-hover active:text-oni-oxygen"
             >
-              <SlidersHorizontal className="w-[18px] h-[18px]" />
+              <SlidersHorizontal className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -993,8 +993,14 @@ export default function MiniApp() {
           </div>
         )}
 
-        <main className="flex-1 min-w-0 h-full px-3 pt-3 pb-[72px] sm:px-5 sm:pt-4 lg:p-6 overflow-y-auto overscroll-y-contain">
-          <div className={graphStandalone ? 'max-w-[1720px] mx-auto' : 'max-w-[1440px] mx-auto'}>
+        <main className="hb-mobile-canvas flex-1 min-w-0 h-full px-3.5 pt-3.5 pb-4 sm:px-5 sm:pt-4 lg:p-6 overflow-y-auto overscroll-y-contain">
+          <div
+            className={
+              graphStandalone
+                ? 'max-w-[1720px] mx-auto pb-8 lg:pb-2'
+                : 'max-w-[1440px] mx-auto pb-8 lg:pb-2'
+            }
+          >
             {(activeTab === 'wiki_graph' || graphStandalone) && (
               <WikiGraphModule
                 dataset={activeWikiGraph}

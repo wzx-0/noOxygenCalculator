@@ -33,9 +33,9 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav
       aria-label="主导航栏"
-      className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-oni-border bg-oni-bg/95 backdrop-blur-md pb-safe-hb"
+      className="lg:hidden shrink-0 z-30 border-t border-oni-border bg-oni-bg/95 backdrop-blur-md pb-safe-hb"
     >
-      <div className="grid grid-cols-5 h-[52px]">
+      <div className="grid grid-cols-5 h-[56px]">
         {PRIMARY_TABS.map((item) => {
           const Icon = item.icon;
           const active = !configOpen && activeTab === item.id;
@@ -44,24 +44,24 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               key={item.id}
               type="button"
               onClick={() => onSelectTab(item.id)}
-              className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
+              className={`relative flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors ${
                 active
                   ? 'text-oni-oxygen font-semibold'
                   : 'text-oni-text-muted active:text-oni-text-strong'
               }`}
             >
               <span className="relative inline-flex items-center justify-center">
-                <Icon className="w-[18px] h-[18px]" />
+                <Icon className="w-5 h-5" />
                 {item.id === 'material_loop' && deficitCount > 0 && (
                   <span
-                    className="absolute -top-1.5 -right-3 text-[10px] font-mono tabular-nums font-bold text-oni-heat leading-none"
+                    className="absolute -top-1.5 -right-3 text-[11px] font-mono tabular-nums font-bold text-oni-heat leading-none"
                     aria-label={`${deficitCount} 项赤字`}
                   >
                     {deficitCount > 9 ? '9+' : deficitCount}
                   </span>
                 )}
               </span>
-              <span className="text-[11px] leading-none">{item.label}</span>
+              <span className="text-xs leading-none">{item.label}</span>
             </button>
           );
         })}
@@ -69,14 +69,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         <button
           type="button"
           onClick={onOpenConfig}
-          className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
+          className={`flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors ${
             configOpen || isSecondaryActive
               ? 'text-oni-oxygen font-semibold'
               : 'text-oni-text-muted active:text-oni-text-strong'
           }`}
         >
-          <SlidersHorizontal className="w-[18px] h-[18px]" />
-          <span className="text-[11px] leading-none">
+          <SlidersHorizontal className="w-5 h-5" />
+          <span className="text-xs leading-none">
             {activeTab === 'geyser_calc'
               ? '喷泉'
               : activeTab === 'reference'
