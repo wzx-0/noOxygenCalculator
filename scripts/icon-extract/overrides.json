@@ -1,0 +1,234 @@
+{
+ "critters/stone_hatch": {
+  "kanim": "hatch",
+  "anim": "sym:hvy_ui"
+ },
+ "critters/smooth_hatch": {
+  "kanim": "hatch",
+  "anim": "sym:mtl_ui"
+ },
+ "critters/sage_hatch": {
+  "kanim": "hatch",
+  "anim": "sym:veg_ui"
+ },
+ "critters/glossy_drecko": {
+  "kanim": "drecko",
+  "anim": "sym:fbr_ui"
+ },
+ "critters/sanishell": {
+  "kanim": "pincher",
+  "anim": "sym:fresh_ui"
+ },
+ "geysers/cool_steam_vent": {
+  "kanim": "geyser_gas_steam",
+  "anim": "ui"
+ },
+ "geysers/steam_vent": {
+  "kanim": "geyser_gas_steam_hot",
+  "anim": "ui"
+ },
+ "geysers/water_geyser": {
+  "kanim": "geyser_liquid_water_hot",
+  "anim": "ui"
+ },
+ "geysers/cool_slush_geyser": {
+  "kanim": "geyser_liquid_water_slush",
+  "anim": "ui"
+ },
+ "geysers/polluted_water_vent": {
+  "kanim": "geyser_liquid_water_filthy",
+  "anim": "ui"
+ },
+ "geysers/cool_salt_slush_geyser": {
+  "kanim": "geyser_liquid_salt_water_cool_slush",
+  "anim": "ui"
+ },
+ "geysers/salt_water_geyser": {
+  "kanim": "geyser_liquid_salt_water",
+  "anim": "ui"
+ },
+ "geysers/minor_volcano": {
+  "kanim": "geyser_molten_volcano_small",
+  "anim": "ui"
+ },
+ "geysers/major_volcano": {
+  "kanim": "geyser_molten_volcano_big",
+  "anim": "ui"
+ },
+ "geysers/co2_geyser": {
+  "kanim": "geyser_liquid_co2",
+  "anim": "ui"
+ },
+ "geysers/co2_vent": {
+  "kanim": "geyser_gas_co2_hot",
+  "anim": "ui"
+ },
+ "geysers/hydrogen_vent": {
+  "kanim": "geyser_gas_hydrogen_hot",
+  "anim": "ui"
+ },
+ "geysers/hot_po2_vent": {
+  "kanim": "geyser_gas_po2_hot",
+  "anim": "ui"
+ },
+ "geysers/infectious_po2_vent": {
+  "kanim": "geyser_gas_po2_slimy",
+  "anim": "ui"
+ },
+ "geysers/chlorine_gas_vent": {
+  "kanim": "geyser_gas_chlorine",
+  "anim": "ui"
+ },
+ "geysers/cool_chlorine_gas_vent": {
+  "kanim": "geyser_gas_chlorine",
+  "anim": "ui"
+ },
+ "geysers/natural_gas_geyser": {
+  "kanim": "geyser_gas_methane",
+  "anim": "ui"
+ },
+ "geysers/copper_volcano": {
+  "kanim": "geyser_molten_copper",
+  "anim": "ui"
+ },
+ "geysers/iron_volcano": {
+  "kanim": "geyser_molten_iron",
+  "anim": "ui"
+ },
+ "geysers/gold_volcano": {
+  "kanim": "geyser_molten_gold",
+  "anim": "ui"
+ },
+ "geysers/aluminum_volcano": {
+  "kanim": "geyser_molten_aluminum",
+  "anim": "ui"
+ },
+ "geysers/tungsten_volcano": {
+  "kanim": "geyser_molten_tungsten",
+  "anim": "ui"
+ },
+ "geysers/niobium_volcano": {
+  "kanim": "geyser_molten_niobium",
+  "anim": "ui"
+ },
+ "geysers/cobalt_volcano": {
+  "kanim": "geyser_molten_cobalt",
+  "anim": "ui"
+ },
+ "geysers/leaky_oil_fissure": {
+  "kanim": "geyser_liquid_oil",
+  "anim": "ui"
+ },
+ "geysers/sulfur_geyser": {
+  "kanim": "geyser_liquid_sulfur",
+  "anim": "ui"
+ },
+ "geysers/polluted_brine_vent": {
+  "kanim": "geyser_liquid_murkybrine",
+  "anim": "ui"
+ },
+ "geysers/ir_liquid_ammonia_geyser": {
+  "kanim": "IR:geyser_ammonia",
+  "anim": "ui"
+ },
+ "geysers/ir_nitrogen_vent": {
+  "kanim": "IR:vent_hot_nitrogen",
+  "anim": "ui"
+ },
+ "materials/carbon_dioxide": {
+  "kanim": "gas_icons",
+  "anim": "sym:carbondioxide"
+ },
+ "materials/chlorine": {
+  "kanim": "gas_icons",
+  "anim": "sym:chlorinegas"
+ },
+ "materials/hydrogen": {
+  "kanim": "gas_icons",
+  "anim": "sym:hydrogen"
+ },
+ "materials/oxygen": {
+  "kanim": "gas_icons",
+  "anim": "sym:oxygen"
+ },
+ "materials/polluted_oxygen": {
+  "kanim": "gas_icons",
+  "anim": "sym:contaminatedoxygen"
+ },
+ "materials/steam": {
+  "kanim": "gas_icons",
+  "anim": "sym:steam"
+ },
+ "materials/propane": {
+  "kanim": "gas_icons",
+  "anim": "sym:propane"
+ },
+ "materials/mercury": {
+  "kanim": "liquid_icons",
+  "anim": "sym:mercury"
+ },
+ "materials/water": {
+  "kanim": "liquid_icons",
+  "anim": "sym:water"
+ },
+ "materials/polluted_water": {
+  "kanim": "liquid_icons",
+  "anim": "sym:dirtywater"
+ },
+ "materials/liquid_hydrogen": {
+  "kanim": "liquid_icons",
+  "anim": "sym:liquidhydrogen"
+ },
+ "materials/liquid_oxygen": {
+  "kanim": "liquid_icons",
+  "anim": "sym:liquidoxygen"
+ },
+ "materials/liquid_co2": {
+  "kanim": "liquid_icons",
+  "anim": "sym:liquidcarbondioxide"
+ },
+ "materials/liquid_chlorine": {
+  "kanim": "liquid_icons",
+  "anim": "sym:chlorine"
+ },
+ "materials/magma": {
+  "kanim": "liquid_icons",
+  "anim": "sym:magma"
+ },
+ "buildings/ir_hp_gas_filter": {
+  "kanim": "IR:hpa_filter_gas"
+ },
+ "buildings/ir_hp_liquid_filter": {
+  "kanim": "IR:hpa_filter_liquid"
+ },
+ "buildings/ir_hp_gas_vent": {
+  "kanim": "IR:hpa_vent_gas"
+ },
+ "buildings/ir_hp_liquid_vent": {
+  "kanim": "IR:hpa_vent_liquid"
+ },
+ "buildings/ir_hp_liquid_pump": {
+  "kanim": "IR:pressure_liquid_pump"
+ },
+ "buildings/spice_grinder": {
+  "kanim": "spice_grinder"
+ },
+ "buildings/electric_grill": {
+  "kanim": "cookstation"
+ },
+ "buildings/gas_range": {
+  "kanim": "cookstation_gourmet"
+ },
+ "buildings/sushi_bar": {
+  "kanim": "sushi_station"
+ },
+ "buildings/ir_filtered_gas_pump": {
+  "skip": true
+ },
+ "buildings/ir_hp_decompress_valve": {
+  "skip": true
+ },
+ "buildings/tidal_turbine": {
+  "skip": true
+ }
+}
