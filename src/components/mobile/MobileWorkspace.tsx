@@ -78,6 +78,7 @@ export interface MobileWorkspaceProps {
     requiredDlcs: DlcId[],
     extra?: { ranches?: RanchEntry[]; geysers?: GeyserInstance[] },
   ) => void;
+  onOpenModuleInGraph?: (moduleId: string) => void;
   designerSeed?: { nodeId: string; amount: number; direction: 'upstream' | 'downstream'; nonce: number } | null;
 
   // Ranching draft
@@ -96,6 +97,7 @@ export interface MobileWorkspaceProps {
   };
   onLoadDraftFromLedger: () => { ranchCount: number; plantCount: number };
   onPushRanchToCurrentModule: (ranches: RanchEntry[], plants: PlantEntry[]) => string | null;
+  onCreateModuleFromRanch?: (ranches: RanchEntry[], plants: PlantEntry[]) => string | null;
 
   // Colony ledger & geysers
   duplicants: DuplicantConfig;
@@ -171,6 +173,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   onChangeCustomModules,
   onSelectCustomModule,
   onImportModuleToColony,
+  onOpenModuleInGraph,
   designerSeed,
   plannerRanches,
   onChangePlannerRanches,
@@ -179,6 +182,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   onMergeDraftToLedger,
   onLoadDraftFromLedger,
   onPushRanchToCurrentModule,
+  onCreateModuleFromRanch,
   duplicants,
   onChangeDuplicants,
   buildings,
@@ -286,6 +290,13 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
             onChangeCustomModules={onChangeCustomModules}
             onSelectCustomModule={onSelectCustomModule}
             onImportModuleToColony={onImportModuleToColony}
+            onOpenModuleInGraph={
+              onOpenModuleInGraph ||
+              ((modId) => {
+                onSelectCustomModule(modId);
+                onSelectTab('wiki_graph');
+              })
+            }
           />
         )}
 
@@ -305,6 +316,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
             onJumpToLedger={() => onSelectTab('material_loop')}
             activeCustomModuleName={activeCustomModuleName}
             onPushRanchToCurrentModule={onPushRanchToCurrentModule}
+            onCreateModuleFromRanch={onCreateModuleFromRanch}
             onJumpToWorkbench={() => onSelectTab('production')}
           />
         )}
@@ -352,6 +364,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
             includeGeysersInLoop={includeGeysersInLoop}
             onToggleIncludeGeysers={onToggleIncludeGeysers}
             balance={balance}
+            onNavigateTab={onSelectTab}
           />
         )}
 
@@ -577,29 +590,102 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
                   })}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => prefs.applyPreset('focused')}
-                    className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border text-xs ${
-                      prefs.enabledExtraCount === 0
-                        ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
-                        : 'border-oni-border bg-oni-bg text-oni-text-body'
-                    }`}
-                  >
-                    精简视图（推荐）
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => prefs.applyPreset('detailed')}
-                    className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border text-xs ${
-                      prefs.enabledExtraCount === prefs.totalExtraCount
-                        ? 'border-oni-bio bg-oni-bio/15 text-oni-bio font-semibold'
-                        : 'border-oni-border bg-oni-bg text-oni-text-body'
-                    }`}
-                  >
-                    全量参数明细
-                  </button>
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-oni-text-muted">界面信息密度</span>
+                    <span className="font-mono text-oni-oxygen tabular-nums">
+                      {prefs.enabledExtraCount === 0
+                        ? '精简聚焦'
+                        : prefs.enabledExtraCount === prefs.totalExtraCount
+                          ? '全量明细'
+                          : `已开启 ${prefs.enabledExtraCount}/${prefs.totalExtraCount}`}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => prefs.applyPreset('focused')}
+                      className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border text-xs ${
+                        prefs.enabledExtraCount === 0
+                          ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                          : 'border-oni-border bg-oni-bg text-oni-text-body'
+                      }`}
+                    >
+                      精简视图（推荐）
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => prefs.applyPreset('detailed')}
+                      className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border text-xs ${
+                        prefs.enabledExtraCount === prefs.totalExtraCount
+                          ? 'border-oni-bio bg-oni-bio/15 text-oni-bio font-semibold'
+                          : 'border-oni-border bg-oni-bg text-oni-text-body'
+                      }`}
+                    >
+                      全量参数明细
+                    </button>
+                  </div>
+
+                  {/* Granular 5 Display Switches (100% Parity with Desktop TopControlBar) */}
+                  <div className="rounded-xl border border-oni-border bg-oni-bg divide-y divide-oni-border/70">
+                    {[
+                      {
+                        label: '环境温压与生态说明',
+                        desc: '动植物温压介质、间歇泉休眠储量与调谐耗材',
+                        checked: prefs.showEnvSpecs,
+                        onToggle: () => prefs.setShowEnvSpecs((v) => !v),
+                      },
+                      {
+                        label: '功率波动、热量与高级规则',
+                        desc: '展开设备峰谷/辅助加速、孵化加速、加工选项与实测参数',
+                        checked: prefs.showMachineDetails,
+                        onToggle: () => prefs.setShowMachineDetails((v) => !v),
+                      },
+                      {
+                        label: '配套传输机器预估',
+                        desc: '模块内气泵、液泵、清扫器数量与占空比估算',
+                        checked: !prefs.hideTransportEstimator,
+                        onToggle: () => prefs.setHideTransportEstimator((v) => !v),
+                      },
+                      {
+                        label: '食物后续加工配方',
+                        desc: '肉/蛋自动换算烤肉串、煎蛋卷与配料缺口',
+                        checked: !prefs.hideFoodProcessing,
+                        onToggle: () => prefs.setHideFoodProcessing((v) => !v),
+                      },
+                      {
+                        label: '全链路明细表与建造清单 BOM',
+                        desc: '在模块配比页展开完整物料表与建材总量',
+                        checked: prefs.showFullIoAndBom,
+                        onToggle: () => prefs.setShowFullIoAndBom((v) => !v),
+                      },
+                    ].map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={item.onToggle}
+                        className="w-full px-3 py-2.5 flex items-center justify-between gap-3 text-left active:bg-oni-surface-hover"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-oni-text-strong">
+                            {item.label}
+                          </div>
+                          <div className="text-[11px] text-oni-text-subtle leading-snug mt-0.5">
+                            {item.desc}
+                          </div>
+                        </div>
+                        <span
+                          className={`inline-flex items-center justify-center w-5 h-5 rounded-md border shrink-0 transition-colors ${
+                            item.checked
+                              ? 'border-oni-oxygen bg-oni-oxygen text-oni-on-accent'
+                              : 'border-oni-border-strong bg-oni-surface text-transparent'
+                          }`}
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </section>
 

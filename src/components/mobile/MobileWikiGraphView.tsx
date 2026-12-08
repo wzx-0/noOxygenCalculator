@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowDownLeft,
@@ -24,6 +24,7 @@ import {
   getActiveBuildingMap,
 } from '../../data/activeCatalog';
 import { CRITTER_MAP } from '../../data/critters';
+import { getCritterEnvSpec, getPlantEnvSpec } from '../../data/envSpecs';
 import { createDefaultGeyserInstance } from '../../data/geysers';
 import { WIKI_PLANT_MAP, WIKI_SUBGRAPH_PRESETS } from '../../data/wikiGraph';
 import type {
@@ -43,9 +44,11 @@ import { formatRate } from '../../utils/calculations';
 import { getDlcMeta, splitEntityNameAndParen } from '../../utils/entityDisplay';
 import { resolveWikiNodeIconMeta } from '../../utils/entityIcons';
 import { buildWikiNodePickerOptions } from '../../utils/entityPickerOptions';
+import { useDisplayPrefs } from '../../utils/uiPrefs';
 import { computeCustomModuleAnalysis, getCustomModuleUnitCount } from '../../utils/workbenchCalc';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
+import { EnvSpecLine } from '../EnvSpecLine';
 import { NumericInput } from '../NumericInput';
 import { ResponsiveSelect, type ResponsiveSelectOption } from '../ResponsiveSelect';
 import { ReverseBalancerPanel } from '../ReverseBalancerPanel';
@@ -104,6 +107,7 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
   onOpenPlannerForModule,
   externalSeed,
 }) => {
+  const { showEnvSpecs, showMachineDetails } = useDisplayPrefs();
   const [subTab, setSubTab] = useState<'cards' | 'draft' | 'reverse'>('cards');
   const [selectedNodeId, setSelectedNodeId] = useState<string>(
     externalSeed?.nodeId || 'mat:oxygen',
@@ -112,6 +116,13 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
   const [addedToast, setAddedToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (externalSeed?.nodeId) {
+      setSelectedNodeId(externalSeed.nodeId);
+      setSubTab('cards');
+    }
+  }, [externalSeed?.nonce, externalSeed?.nodeId]);
 
   // Fullscreen SVG pan/zoom state
   const [zoom, setZoom] = useState(1);
@@ -567,11 +578,33 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                     </div>
                   )}
 
-                  {(focusedClean.parenPurpose || focusedNode.wikiNote) && (
+                  {(focusedClean.parenPurpose || (showEnvSpecs && focusedNode.wikiNote)) && (
                     <p className="text-xs text-oni-text-muted leading-relaxed">
                       {focusedClean.parenPurpose || focusedNode.wikiNote}
                     </p>
                   )}
+
+                  {showEnvSpecs && focusedNode.type === 'material' && (() => {
+                    const matId = focusedNode.id.replace(/^mat:/, '');
+                    const mat = ALL_MATERIAL_MAP[matId];
+                    if (!mat) return null;
+                    return (
+                      <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums pt-0.5">
+                        凝点 {mat.freezeTemp !== null ? `${mat.freezeTemp}°C` : '—'} · 沸点{' '}
+                        {mat.boilTemp !== null ? `${mat.boilTemp}°C` : '—'} · SHC {mat.shc} · TC {mat.tc}
+                      </div>
+                    );
+                  })()}
+
+                  {showEnvSpecs && focusedNode.type === 'critter' && (() => {
+                    const env = getCritterEnvSpec(focusedNode.id.replace(/^crt:/, ''));
+                    return env ? <EnvSpecLine spec={env} compact /> : null;
+                  })()}
+
+                  {showEnvSpecs && focusedNode.type === 'plant' && (() => {
+                    const env = getPlantEnvSpec(focusedNode.id.replace(/^plt:/, ''));
+                    return env ? <EnvSpecLine spec={env} compact /> : null;
+                  })()}
                 </div>
               </div>
 
@@ -693,6 +726,19 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                           {mat && focusedNode?.type !== 'material' ? ` ${mat.name}` : ''}
                           {edge.note ? ` · ${edge.note}` : ''}
                         </div>
+                        {showMachineDetails && (src.powerW !== undefined || src.heatKdtu !== undefined) && (
+                          <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums mt-0.5">
+                            {src.powerW !== undefined
+                              ? src.powerW < 0
+                                ? `发电 +${Math.abs(src.powerW)}W`
+                                : `耗电 ${src.powerW}W`
+                              : ''}
+                            {src.powerW !== undefined && src.heatKdtu !== undefined ? ' · ' : ''}
+                            {src.heatKdtu !== undefined
+                              ? `${src.heatKdtu >= 0 ? '+' : ''}${src.heatKdtu} kDTU/s`
+                              : ''}
+                          </div>
+                        )}
                       </div>
                       <div className="text-right shrink-0">
                         <div className="text-xs font-mono font-semibold text-oni-oxygen tabular-nums">
@@ -765,6 +811,19 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                           {mat && focusedNode?.type !== 'material' ? ` ${mat.name}` : ''}
                           {edge.note ? ` · ${edge.note}` : ''}
                         </div>
+                        {showMachineDetails && (dst.powerW !== undefined || dst.heatKdtu !== undefined) && (
+                          <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums mt-0.5">
+                            {dst.powerW !== undefined
+                              ? dst.powerW < 0
+                                ? `发电 +${Math.abs(dst.powerW)}W`
+                                : `耗电 ${dst.powerW}W`
+                              : ''}
+                            {dst.powerW !== undefined && dst.heatKdtu !== undefined ? ' · ' : ''}
+                            {dst.heatKdtu !== undefined
+                              ? `${dst.heatKdtu >= 0 ? '+' : ''}${dst.heatKdtu} kDTU/s`
+                              : ''}
+                          </div>
+                        )}
                       </div>
                       <div className="text-right shrink-0">
                         <div className="text-xs font-mono font-semibold text-oni-bio tabular-nums">

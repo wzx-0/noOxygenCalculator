@@ -919,6 +919,11 @@ export default function App() {
           onChangeCustomModules={setCustomModules}
           onSelectCustomModule={setActiveCustomModuleId}
           onImportModuleToColony={handleImportModuleToColony}
+          onOpenModuleInGraph={(modId) => {
+            setActiveCustomModuleId(modId);
+            setGraphStandalone(false);
+            setActiveTab('wiki_graph');
+          }}
           designerSeed={designerSeed}
           plannerRanches={plannerRanches}
           onChangePlannerRanches={setPlannerRanches}
@@ -927,6 +932,7 @@ export default function App() {
           onMergeDraftToLedger={handleMergeDraftToLedger}
           onLoadDraftFromLedger={handleLoadDraftFromLedger}
           onPushRanchToCurrentModule={handlePushRanchToCurrentModule}
+          onCreateModuleFromRanch={handleCreateModuleFromRanch}
           duplicants={duplicants}
           onChangeDuplicants={setDuplicants}
           buildings={buildings}

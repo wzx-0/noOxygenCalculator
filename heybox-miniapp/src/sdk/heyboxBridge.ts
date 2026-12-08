@@ -24,9 +24,28 @@ const GUEST_ACCOUNT_KEY = 'guest';
 
 function classifyOperatingSystem(osName: string | undefined | null): HeyboxHostPlatform {
   if (!osName) return 'unknown';
-  const norm = osName.toLowerCase();
-  if (norm === 'android' || norm === 'ios' || norm === 'ohos') return 'mobile';
-  if (norm === 'windows' || norm === 'macos') return 'desktop';
+  const norm = osName.trim().toLowerCase();
+  if (
+    norm.includes('android') ||
+    norm.includes('ios') ||
+    norm.includes('ohos') ||
+    norm.includes('harmony') ||
+    norm.includes('iphone') ||
+    norm.includes('ipad') ||
+    norm.includes('mobile')
+  ) {
+    return 'mobile';
+  }
+  if (
+    norm.includes('win') ||
+    norm.includes('mac') ||
+    norm.includes('darwin') ||
+    norm.includes('linux') ||
+    norm.includes('pc') ||
+    norm.includes('desktop')
+  ) {
+    return 'desktop';
+  }
   return 'unknown';
 }
 

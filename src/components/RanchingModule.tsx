@@ -1558,7 +1558,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                     >
                                       {expandedAdvancedById[r.instanceId]
                                         ? '收起高级选项'
-                                        : '孵化/加工/配套 ▾'}
+                                        : '孵化/加工 ▾'}
                                     </button>
                                   )}
                                 </div>
@@ -1883,9 +1883,8 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             );
                           })()}
 
-                          {/* Automatic Plant-Supply Pairing Recommendation (shown in detailed mode or per-card expanded) */}
-                          {(showMachineDetails || expandedAdvancedById[r.instanceId]) &&
-                            activeSupplier &&
+                          {/* Automatic Plant-Supply Pairing Recommendation (always visible so one-click pairing is never hidden) */}
+                          {activeSupplier &&
                             feedMatId &&
                             feedRequired > 0 && (
                             <div className="rounded border border-oni-border bg-oni-surface-alt p-2.5 space-y-2 text-[11px]">

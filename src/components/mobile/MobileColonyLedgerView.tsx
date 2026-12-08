@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -8,14 +9,17 @@ import {
   Plus,
   Trash2,
   Users,
+  Wrench,
   Zap,
 } from 'lucide-react';
 import {
   ALL_MATERIAL_MAP as MATERIAL_MAP,
   getActiveBuildingMap,
   getActiveBuildings,
+  getBuildingRecipeGroupInfo,
 } from '../../data/activeCatalog';
 import { CRITTERS, CRITTER_MAP } from '../../data/critters';
+import { SUPPORT_TOOLS } from '../../data/dlcs';
 import { GEYSERS, GEYSER_MAP, createDefaultGeyserInstance } from '../../data/geysers';
 import { WIKI_PLANT_MAP } from '../../data/wikiGraph';
 import type {
@@ -25,6 +29,7 @@ import type {
   DuplicantConfig,
   GeyserInstance,
   MaterialState,
+  NavTab,
   PlantEntry,
   RanchEntry,
   TimeUnit,
@@ -38,6 +43,7 @@ import {
   buildGeyserPickerOptions,
   buildPlantPickerOptions,
 } from '../../utils/entityPickerOptions';
+import { useDisplayPrefs } from '../../utils/uiPrefs';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
 import { NumericInput } from '../NumericInput';
@@ -72,6 +78,7 @@ interface MobileColonyLedgerViewProps {
   includeGeysersInLoop: boolean;
   onToggleIncludeGeysers: (val: boolean) => void;
   balance: ColonyBalanceResult;
+  onNavigateTab?: (tab: NavTab) => void;
 }
 
 export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
@@ -103,10 +110,13 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
   includeGeysersInLoop,
   onToggleIncludeGeysers,
   balance,
+  onNavigateTab,
 }) => {
+  const { showEnvSpecs, showMachineDetails } = useDisplayPrefs();
   const [subTab, setSubTab] = useState<'overview' | 'population' | 'assets'>('overview');
   const [filterMode, setFilterMode] = useState<'all' | 'deficit' | MaterialState>('all');
-  const [expandedMat, setExpandedMat] = useState<string | null>(null);
+  const [matOverrides, setMatOverrides] = useState<Record<string, boolean>>({});
+  const [bldExpanded, setBldExpanded] = useState<Record<string, boolean>>({});
 
   const [addModuleId, setAddModuleId] = useState('');
   const [addBuildingId, setAddBuildingId] = useState('electrolyzer');
@@ -182,6 +192,11 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
             {balance.netPowerW >= 0 ? '+' : ''}
             {Math.round(balance.netPowerW)} W
           </div>
+          {showMachineDetails && (
+            <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums mt-0.5">
+              发 +{Math.round(balance.powerProducedW)} / 耗 -{Math.round(balance.powerConsumedW)}W
+            </div>
+          )}
         </div>
         <div className="rounded-xl border border-oni-border bg-oni-surface p-3">
           <div className="text-xs text-oni-text-subtle flex items-center gap-1">
@@ -256,7 +271,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
               {filteredRows.map((row) => {
                 const mat = MATERIAL_MAP[row.materialId];
                 const isDeficit = row.netPerCycle < -0.01;
-                const open = expandedMat === row.materialId;
+                const open = matOverrides[row.materialId] ?? showMachineDetails;
                 const stockTons = stockpiles[row.materialId] || 0;
                 const daysLeft =
                   isDeficit && stockTons > 0
@@ -272,7 +287,9 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                   >
                     <button
                       type="button"
-                      onClick={() => setExpandedMat(open ? null : row.materialId)}
+                      onClick={() =>
+                        setMatOverrides((prev) => ({ ...prev, [row.materialId]: !open }))
+                      }
                       className="w-full p-3 flex items-center gap-2.5 text-left"
                     >
                       <EntityIcon
@@ -602,46 +619,158 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                   + 添加
                 </button>
               </div>
+              {onNavigateTab && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {[
+                    { tab: 'production' as const, label: '去模块配比' },
+                    { tab: 'ranching' as const, label: '去动植物种养' },
+                    { tab: 'geyser_calc' as const, label: '去间歇泉计算' },
+                  ].map((nav) => (
+                    <button
+                      key={nav.tab}
+                      type="button"
+                      onClick={() => onNavigateTab(nav.tab)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-oni-border bg-oni-bg text-xs font-medium text-oni-oxygen"
+                    >
+                      {nav.label}
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {buildings.map((b) => {
                 const spec = activeBuildingMap[b.buildingId];
                 const name = spec ? getBuildingDisplay(spec).name : b.buildingId;
+                const recipeGroup = getBuildingRecipeGroupInfo(b.buildingId, enabledDlcs);
+                const supportTool = spec?.supportCategory
+                  ? SUPPORT_TOOLS[spec.supportCategory]
+                  : undefined;
+                const expanded = bldExpanded[b.instanceId] ?? showMachineDetails;
                 return (
-                  <div key={b.instanceId} className="flex items-center gap-2 pt-2 border-t border-oni-border/60">
-                    <EntityIcon
-                      category="building"
-                      entityId={spec?.machineGroup || b.buildingId}
-                      iconKey={spec?.iconKey}
-                      name={name}
-                      size={32}
-                    />
-                    <span className="text-sm font-medium text-oni-text-strong truncate flex-1">
-                      {name}
-                    </span>
-                    <NumericInput
-                      min={1}
-                      max={200}
-                      defaultValue={1}
-                      value={b.count}
-                      onChange={(v) =>
-                        onChangeBuildings(
-                          buildings.map((x) =>
-                            x.instanceId === b.instanceId ? { ...x, count: v } : x,
-                          ),
-                        )
-                      }
-                      ariaLabel="数量"
-                      className="w-12 h-8 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onChangeBuildings(buildings.filter((x) => x.instanceId !== b.instanceId))
-                      }
-                      aria-label="删除"
-                      className="p-1.5 text-oni-text-subtle active:text-oni-heat"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                  <div key={b.instanceId} className="pt-2.5 border-t border-oni-border/60 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <EntityIcon
+                        category="building"
+                        entityId={spec?.machineGroup || b.buildingId}
+                        iconKey={spec?.iconKey}
+                        name={name}
+                        size={32}
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBldExpanded((prev) => ({ ...prev, [b.instanceId]: !expanded }))
+                        }
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <div className="text-sm font-medium text-oni-text-strong truncate">
+                          {name}
+                        </div>
+                        <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
+                          {b.uptimePercent}% 运行
+                          {spec ? ` · ${spec.powerW < 0 ? `+${Math.abs(spec.powerW)}` : `-${spec.powerW}`}W` : ''}
+                          {b.supportEnabled && supportTool ? ` · ${supportTool.name}` : ''}
+                        </div>
+                      </button>
+                      <NumericInput
+                        min={1}
+                        max={200}
+                        defaultValue={1}
+                        value={b.count}
+                        onChange={(v) =>
+                          onChangeBuildings(
+                            buildings.map((x) =>
+                              x.instanceId === b.instanceId ? { ...x, count: v } : x,
+                            ),
+                          )
+                        }
+                        ariaLabel="数量"
+                        className="w-12 h-8 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChangeBuildings(buildings.filter((x) => x.instanceId !== b.instanceId))
+                        }
+                        aria-label="删除"
+                        className="p-1.5 text-oni-text-subtle active:text-oni-heat"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {expanded && (
+                      <div className="rounded-lg border border-oni-border/70 bg-oni-bg p-2.5 space-y-2 text-xs">
+                        {recipeGroup && recipeGroup.options.length > 1 && (
+                          <ResponsiveSelect
+                            mode="mobile"
+                            title="切换建筑配方"
+                            value={b.buildingId}
+                            options={recipeGroup.options.map((opt) => ({
+                              value: opt.buildingId,
+                              label: opt.recipeLabel,
+                            }))}
+                            onChange={(nextId) =>
+                              onChangeBuildings(
+                                buildings.map((x) =>
+                                  x.instanceId === b.instanceId ? { ...x, buildingId: nextId } : x,
+                                ),
+                              )
+                            }
+                            className="w-full"
+                          />
+                        )}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-oni-text-muted">运行时间占比 (%)</span>
+                          <NumericInput
+                            min={1}
+                            max={100}
+                            defaultValue={100}
+                            value={b.uptimePercent}
+                            onChange={(v) =>
+                              onChangeBuildings(
+                                buildings.map((x) =>
+                                  x.instanceId === b.instanceId ? { ...x, uptimePercent: v } : x,
+                                ),
+                              )
+                            }
+                            ariaLabel="运行时间占比"
+                            className="w-16 h-8 rounded-lg border border-oni-border bg-oni-surface px-2 font-mono text-xs text-center tabular-nums"
+                          />
+                        </div>
+                        {supportTool && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChangeBuildings(
+                                buildings.map((x) =>
+                                  x.instanceId === b.instanceId
+                                    ? { ...x, supportEnabled: !x.supportEnabled }
+                                    : x,
+                                ),
+                              )
+                            }
+                            className={`w-full min-h-[36px] rounded-lg border px-2.5 flex items-center justify-between text-xs font-medium ${
+                              b.supportEnabled
+                                ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen'
+                                : 'border-oni-border bg-oni-surface text-oni-text-muted'
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              <Wrench className="w-3.5 h-3.5" />
+                              {supportTool.name}（+{Math.round(supportTool.speedBonusPerUnit * 100)}%）
+                            </span>
+                            <span>{b.supportEnabled ? '已启用' : '未启用'}</span>
+                          </button>
+                        )}
+                        {showEnvSpecs && spec?.note && (
+                          <div className="text-[11px] text-oni-text-subtle leading-relaxed">
+                            {spec.note}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}

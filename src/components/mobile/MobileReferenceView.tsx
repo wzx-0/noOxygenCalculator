@@ -40,7 +40,9 @@ import {
   getPlantDisplay,
 } from '../../utils/entityDisplay';
 import type { EntityIconCategory } from '../../utils/entityIcons';
+import { useDisplayPrefs } from '../../utils/uiPrefs';
 import { EntityIcon } from '../EntityIcon';
+import { EnvSpecLine } from '../EnvSpecLine';
 
 interface MobileReferenceViewProps {
   enabledDlcs: DlcId[];
@@ -96,6 +98,7 @@ function fmtFlowCompact(list: Array<{ materialId: string; amountPerCycle: number
 }
 
 export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enabledDlcs }) => {
+  const { showEnvSpecs, showMachineDetails } = useDisplayPrefs();
   const [tab, setTab] = useState<RefTab>('buildings');
   const [search, setSearch] = useState('');
   const [onlyEnabledDlc, setOnlyEnabledDlc] = useState(true);
@@ -320,17 +323,37 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                 {(b.inputs.length > 0 || b.outputs.length > 0) && (
                   <div className="text-xs text-oni-text-body space-y-0.5">
                     {b.inputs.length > 0 && (
-                      <div className="truncate">
+                      <div className={showMachineDetails ? 'leading-relaxed' : 'truncate'}>
                         <span className="text-oni-text-subtle">输入：</span>
-                        {fmtFlowCompact(b.inputs)}
+                        {showMachineDetails
+                          ? b.inputs
+                              .map(
+                                (f) =>
+                                  `${MATERIAL_MAP[f.materialId]?.name || f.materialId} ${Number(f.amountPerCycle.toFixed(1))}`,
+                              )
+                              .join(' + ')
+                          : fmtFlowCompact(b.inputs)}
                       </div>
                     )}
                     {b.outputs.length > 0 && (
-                      <div className="truncate">
+                      <div className={showMachineDetails ? 'leading-relaxed' : 'truncate'}>
                         <span className="text-oni-text-subtle">输出：</span>
-                        {fmtFlowCompact(b.outputs)}
+                        {showMachineDetails
+                          ? b.outputs
+                              .map(
+                                (f) =>
+                                  `${MATERIAL_MAP[f.materialId]?.name || f.materialId} ${Number(f.amountPerCycle.toFixed(1))}`,
+                              )
+                              .join(' + ')
+                          : fmtFlowCompact(b.outputs)}
                       </div>
                     )}
+                  </div>
+                )}
+
+                {(showEnvSpecs || showMachineDetails) && b.note && (
+                  <div className="text-[11px] text-oni-text-subtle leading-relaxed pt-1 border-t border-oni-border/50">
+                    {b.note}
                   </div>
                 )}
               </div>
@@ -394,9 +417,21 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                   </div>
                 </div>
 
-                {env && (
+                {env && (showEnvSpecs ? (
+                  <EnvSpecLine spec={env} compact />
+                ) : (
                   <div className="text-xs text-oni-text-subtle">
                     适温 {formatTempRange(env.minTempC, env.maxTempC)} · {env.medium}
+                  </div>
+                ))}
+
+                {showMachineDetails && c.diets.length > 0 && (
+                  <div className="space-y-1 pt-1 border-t border-oni-border/50 text-[11px] text-oni-text-muted">
+                    {c.diets.map((diet) => (
+                      <div key={diet.id} className="leading-snug">
+                        • {diet.label}
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -451,13 +486,23 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                   </button>
                 </div>
 
-                {env && (
+                {env && (showEnvSpecs ? (
+                  <div className="pt-1 border-t border-oni-border/60">
+                    <EnvSpecLine spec={env} compact />
+                  </div>
+                ) : (
                   <div className="text-xs text-oni-text-body pt-1 border-t border-oni-border/60">
                     适温 {formatTempRange(env.minTempC, env.maxTempC)} · {env.medium}
                     {env.lightLux ? ` · ${env.lightLux}` : ''}
                   </div>
-                )}
+                ))}
                 <div className="text-xs text-oni-text-subtle">{d.purpose}</div>
+                {showMachineDetails && (p.inputs.length > 0 || p.outputs.length > 0) && (
+                  <div className="text-[11px] font-mono text-oni-text-muted space-y-0.5 pt-1 border-t border-oni-border/50">
+                    {p.inputs.length > 0 && <div>耗：{fmtFlowCompact(p.inputs)} kg/周期</div>}
+                    {p.outputs.length > 0 && <div>产：{fmtFlowCompact(p.outputs)} kg/周期</div>}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -516,7 +561,14 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                     典型均值：{m ? `${Math.round(m.overallAvgGs)} g/s` : '—'}
                   </div>
                 </div>
-                {g.note && <div className="text-xs text-oni-text-subtle leading-relaxed">{g.note}</div>}
+                {showMachineDetails && m && (
+                  <div className="text-[11px] font-mono text-oni-text-muted tabular-nums">
+                    喷发 {g.defaultEruptionRateGs}g/s ({g.defaultEruptionDurationSec}s/{g.defaultEruptionPeriodSec}s) · 活跃 {g.defaultActiveCycles}/{g.defaultTotalPeriodCycles} 周期
+                  </div>
+                )}
+                {(showEnvSpecs || showMachineDetails) && g.note && (
+                  <div className="text-xs text-oni-text-subtle leading-relaxed">{g.note}</div>
+                )}
               </div>
             );
           })}
@@ -587,9 +639,16 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                       <span className="text-oni-text-subtle ml-1">→ {m.boilProduct}</span>
                     )}
                   </div>
-                  <div className="text-oni-text-muted">SHC {m.shc}</div>
-                  <div className="text-oni-text-muted">TC {m.tc}</div>
+                  {showMachineDetails && (
+                    <>
+                      <div className="text-oni-text-muted">SHC {m.shc}</div>
+                      <div className="text-oni-text-muted">TC {m.tc}</div>
+                    </>
+                  )}
                 </div>
+                {showEnvSpecs && m.note && (
+                  <div className="text-[11px] text-oni-text-subtle leading-relaxed">{m.note}</div>
+                )}
               </div>
             );
           })}

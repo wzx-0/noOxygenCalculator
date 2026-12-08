@@ -113,7 +113,7 @@ export function useDisplayPrefs(): DisplayPrefsState {
   );
   const [hideFoodProcessing, setHideFoodProcessing] = usePersistedBoolean(
     UI_PREF_KEYS.HIDE_FOOD_PROCESSING,
-    true,
+    false,
   );
   const [showFullIoAndBom, setShowFullIoAndBom] = usePersistedBoolean(
     UI_PREF_KEYS.SHOW_FULL_IO_AND_BOM,

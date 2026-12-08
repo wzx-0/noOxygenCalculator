@@ -176,6 +176,10 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   const activeBuildingMap = useMemo(() => getActiveBuildingMap(enabledDlcs), [enabledDlcs]);
   const activeGeysers = useMemo(() => getActiveGeysers(enabledDlcs), [enabledDlcs]);
   const activeTemplates = useMemo(() => getActiveProductionModules(enabledDlcs), [enabledDlcs]);
+  const availableCritters = useMemo(
+    () => CRITTERS.filter((c) => enabledDlcs.includes(c.dlc)),
+    [enabledDlcs],
+  );
 
   const activeModule = useMemo(() => {
     return (
@@ -541,6 +545,119 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             count: targetCount,
             wild: effectiveWild,
             flowerPot: effectiveFlowerPot,
+          },
+        ],
+      };
+    });
+  };
+
+  const resolveLivePlantSpec = (
+    lp?: { plantId?: string; plantName: string; enPlantName: string },
+  ): EcoConverterSpec | undefined => {
+    if (!lp) return undefined;
+    if (lp.plantId && WIKI_PLANT_MAP[lp.plantId]) return WIKI_PLANT_MAP[lp.plantId];
+    return WIKI_PLANTS.find((p) => {
+      const pClean = p.name.split('(')[0].trim();
+      return (
+        p.name.includes(lp.plantName) ||
+        lp.plantName.includes(pClean) ||
+        p.enName.toLowerCase().includes(lp.enPlantName.toLowerCase())
+      );
+    });
+  };
+
+  const crittersByFeedMaterial = useMemo(() => {
+    const map = new Map<
+      string,
+      Array<{
+        critterId: string;
+        critterName: string;
+        dietId: string;
+        amountPerCycle: number;
+        isAquatic: boolean;
+      }>
+    >();
+    for (const c of availableCritters) {
+      for (const d of c.diets) {
+        if (!d.input || d.input.amountPerCycle <= 0) continue;
+        const list = map.get(d.input.materialId) || [];
+        list.push({
+          critterId: c.id,
+          critterName: c.name.split('(')[0].trim(),
+          dietId: d.id,
+          amountPerCycle: d.input.amountPerCycle,
+          isAquatic: c.isAquatic,
+        });
+        map.set(d.input.materialId, list);
+      }
+    }
+    return map;
+  }, [availableCritters]);
+
+  const crittersByLivePlantId = useMemo(() => {
+    const map = new Map<
+      string,
+      Array<{
+        critterId: string;
+        critterName: string;
+        dietId: string;
+        domesticPerCritter: number;
+        wildPerCritter: number;
+        isAquatic: boolean;
+      }>
+    >();
+    for (const c of availableCritters) {
+      for (const d of c.diets) {
+        if (!d.livePlant || d.livePlant.domesticPerCritter <= 0) continue;
+        const ps = resolveLivePlantSpec(d.livePlant);
+        if (!ps) continue;
+        const list = map.get(ps.id) || [];
+        list.push({
+          critterId: c.id,
+          critterName: c.name.split('(')[0].trim(),
+          dietId: d.id,
+          domesticPerCritter: d.livePlant.domesticPerCritter,
+          wildPerCritter: d.livePlant.wildPerCritter,
+          isAquatic: c.isAquatic,
+        });
+        map.set(ps.id, list);
+      }
+    }
+    return map;
+  }, [availableCritters]);
+
+  const upsertMatchingCritterInModule = (
+    critterId: string,
+    dietId: string,
+    count: number,
+    isAquatic: boolean,
+    _plantMode: 'domestic' | 'wild' = 'domestic',
+  ) => {
+    void _plantMode;
+    const targetCount = Math.max(1, Math.floor(count));
+    patchActiveModule((cur) => {
+      const existing = cur.critters.find(
+        (c) => c.critterId === critterId && c.dietId === dietId,
+      );
+      if (existing) {
+        return {
+          ...cur,
+          critters: cur.critters.map((c) =>
+            c.uid === existing.uid ? { ...c, count: targetCount } : c,
+          ),
+        };
+      }
+      return {
+        ...cur,
+        critters: [
+          ...cur.critters,
+          {
+            uid: `uc-match-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            critterId,
+            dietId,
+            count: targetCount,
+            tameHappy: true,
+            aquaticGroomed: isAquatic,
           },
         ],
       };
@@ -1993,8 +2110,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             );
                           })()}
 
-                          {/* Critter -> Plant Pairing & One-Click Balancing (mirrors RanchingModule) */}
-                          {(showMachineDetails || expandedCritterAdv[c.uid]) && (() => {
+                          {/* Critter -> Plant Pairing & One-Click Balancing (always visible, mirrors RanchingModule) */}
+                          {(() => {
                             const diet = spec.diets.find((d) => d.id === c.dietId) || spec.diets[0];
                             if (!diet) return null;
                             const mult = computeCritterMetabolismMult(
@@ -2227,43 +2344,132 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   );
                                 })()}
 
-                                {hasLivePlant && diet.livePlant && (
-                                  <div className="rounded border border-oni-border bg-oni-surface-alt px-2 py-1.5 text-[10px] text-oni-text-body flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                                    <span className="inline-flex items-center gap-1 text-oni-bio font-medium">
-                                      <Sprout className="w-3 h-3 shrink-0" />
-                                      畜舍活体直啃：{diet.livePlant.plantName}
-                                    </span>
-                                    <span className="font-mono tabular-nums text-oni-text-muted">
-                                      培育需{' '}
-                                      <strong className="text-oni-bio">
-                                        {(diet.livePlant.domesticPerCritter * c.count * mult).toFixed(1)}
-                                      </strong>{' '}
-                                      株 (建{' '}
-                                      {Math.ceil(diet.livePlant.domesticPerCritter * c.count * mult)}) ·
-                                      野生需{' '}
-                                      <strong className="text-oni-oxygen">
-                                        {(diet.livePlant.wildPerCritter * c.count * mult).toFixed(1)}
-                                      </strong>{' '}
-                                      株 (建{' '}
-                                      {Math.ceil(diet.livePlant.wildPerCritter * c.count * mult)})
-                                    </span>
-                                    {diet.livePlant.plantFertilizer && (
-                                      <span className="font-mono tabular-nums text-oni-warm">
-                                        培育施肥{' '}
-                                        {MATERIAL_MAP[diet.livePlant.plantFertilizer.materialId]
-                                          ?.name || diet.livePlant.plantFertilizer.materialId}{' '}
-                                        {formatRate(
-                                          diet.livePlant.plantFertilizer.amountPerCycle *
-                                            Math.ceil(
-                                              diet.livePlant.domesticPerCritter * c.count * mult,
-                                            ),
-                                          diet.livePlant.plantFertilizer.materialId,
-                                          timeUnit,
+                                {hasLivePlant && diet.livePlant && (() => {
+                                  const liveSpec = resolveLivePlantSpec(diet.livePlant);
+                                  const reqDomExact = diet.livePlant.domesticPerCritter * c.count * mult;
+                                  const reqWildExact = diet.livePlant.wildPerCritter * c.count * mult;
+                                  const reqDom = Math.ceil(reqDomExact);
+                                  const reqWild = Math.ceil(reqWildExact);
+                                  const liveWildOnly = liveSpec ? isWildOnlyPlant(liveSpec.id) : false;
+                                  const liveCanPot = liveSpec ? canPlantUseFlowerPot(liveSpec) : false;
+                                  const existingLive = liveSpec
+                                    ? activeModule.plants.find((mp) => mp.plantId === liveSpec.id)
+                                    : undefined;
+                                  const existingLiveRates =
+                                    existingLive && liveSpec
+                                      ? computePlantEffectiveRates(liveSpec, {
+                                          count: existingLive.count,
+                                          wild: existingLive.wild,
+                                          flowerPot: existingLive.flowerPot,
+                                          critterBoost: existingLive.critterBoost,
+                                          farmerTouch: existingLive.farmerTouch,
+                                        })
+                                      : null;
+                                  const hasCustomLiveSpeed =
+                                    Boolean(existingLiveRates) &&
+                                    existingLiveRates!.growthSpeedFraction > 0 &&
+                                    Math.abs(existingLiveRates!.growthSpeedFraction - 1) > 1e-4 &&
+                                    Math.abs(existingLiveRates!.growthSpeedFraction - 0.25) > 1e-4;
+                                  const reqBoosted =
+                                    hasCustomLiveSpeed && existingLiveRates
+                                      ? Math.ceil(reqDomExact / existingLiveRates.growthSpeedFraction)
+                                      : 0;
+
+                                  return (
+                                    <div className="rounded-md border border-oni-border bg-oni-surface-alt p-2.5 sm:p-2 space-y-1.5 text-xs sm:text-[10px]">
+                                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-oni-text-body">
+                                        <span className="inline-flex items-center gap-1 text-oni-bio font-medium">
+                                          <Sprout className="w-3 h-3 shrink-0" />
+                                          畜舍活体直啃：{diet.livePlant.plantName}
+                                        </span>
+                                        <span className="font-mono tabular-nums text-oni-text-muted">
+                                          培育需{' '}
+                                          <strong className="text-oni-bio">{reqDomExact.toFixed(1)}</strong>{' '}
+                                          株 (建 {reqDom}) · 野生需{' '}
+                                          <strong className="text-oni-oxygen">{reqWildExact.toFixed(1)}</strong>{' '}
+                                          株 (建 {reqWild})
+                                        </span>
+                                        {existingLive && (
+                                          <span className="font-mono tabular-nums text-oni-text-body">
+                                            · 模块已配 {existingLive.count} 株({existingLive.wild ? '野生' : existingLive.flowerPot ? '花盆' : '培育'})
+                                          </span>
                                         )}
-                                      </span>
-                                    )}
-                                  </div>
-                                )}
+                                        {diet.livePlant.plantFertilizer && (
+                                          <span className="font-mono tabular-nums text-oni-warm">
+                                            培育施肥{' '}
+                                            {MATERIAL_MAP[diet.livePlant.plantFertilizer.materialId]
+                                              ?.name || diet.livePlant.plantFertilizer.materialId}{' '}
+                                            {formatRate(
+                                              diet.livePlant.plantFertilizer.amountPerCycle * reqDom,
+                                              diet.livePlant.plantFertilizer.materialId,
+                                              timeUnit,
+                                            )}
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      {liveSpec && (
+                                        <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-oni-border">
+                                          {liveWildOnly ? (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                upsertMatchingPlantInModule(liveSpec.id, reqWild, { wild: true });
+                                              }}
+                                              className="px-1.5 py-0.5 rounded bg-oni-power/15 border border-oni-power/50 text-oni-power hover:bg-oni-power/25 font-medium whitespace-nowrap transition-colors"
+                                            >
+                                              + 配齐野生 ({reqWild}株)
+                                            </button>
+                                          ) : (
+                                            <>
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  upsertMatchingPlantInModule(liveSpec.id, reqDom, { wild: false, flowerPot: false });
+                                                }}
+                                                className="px-1.5 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-oni-bio hover:bg-oni-bio/25 font-medium whitespace-nowrap transition-colors"
+                                              >
+                                                + 配齐培育 ({reqDom}株)
+                                              </button>
+                                              {liveCanPot && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    upsertMatchingPlantInModule(liveSpec.id, reqDom, { wild: false, flowerPot: true });
+                                                  }}
+                                                  title="以花盆白嫖模式加入模块（免固体肥料且保持 100% 生长速度）"
+                                                  className="px-1.5 py-0.5 rounded bg-oni-teal/15 border border-oni-teal/50 text-oni-teal hover:bg-oni-teal/25 font-medium whitespace-nowrap transition-colors"
+                                                >
+                                                  + 花盆白嫖 ({reqDom}株)
+                                                </button>
+                                              )}
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  upsertMatchingPlantInModule(liveSpec.id, reqWild, { wild: true, flowerPot: false });
+                                                }}
+                                                className="px-1.5 py-0.5 rounded bg-oni-oxygen/10 border border-oni-oxygen/45 text-oni-oxygen hover:bg-oni-oxygen/20 font-medium whitespace-nowrap transition-colors"
+                                              >
+                                                + 野生 ({reqWild}株)
+                                              </button>
+                                            </>
+                                          )}
+                                          {hasCustomLiveSpeed && reqBoosted > 0 && (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                upsertMatchingPlantInModule(liveSpec.id, reqBoosted, { wild: false, keepExistingBoosts: true });
+                                              }}
+                                              className="px-1.5 py-0.5 rounded bg-oni-power/15 border border-oni-power/50 text-oni-power hover:bg-oni-power/25 font-medium whitespace-nowrap transition-colors"
+                                            >
+                                              按当前加成配平 ({reqBoosted}株)
+                                            </button>
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })()}
                               </div>
                             );
                           })()}
@@ -2529,6 +2735,119 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               </span>
                             )}
                           </div>
+
+                          {/* Plant Effective Inputs & Outputs Readout */}
+                          <div className="text-[11px] sm:text-[10px] font-mono tabular-nums flex flex-wrap gap-x-3 gap-y-0.5">
+                            {rates.wildOnly ? (
+                              <span className="text-oni-power">仅野生采集 · 零肥零水</span>
+                            ) : rates.effectiveWild ? (
+                              <span className="text-oni-oxygen">野生零肥无肥料/灌溉消耗</span>
+                            ) : (
+                              rates.inputs.map((inp) => (
+                                <span key={inp.materialId} className="text-oni-warm">
+                                  -耗 {MATERIAL_MAP[inp.materialId]?.name || inp.materialId}{' '}
+                                  {formatRate(inp.amountPerCycle, inp.materialId, timeUnit)}
+                                </span>
+                              ))
+                            )}
+                            {rates.outputs.map((out) => (
+                              <span key={out.materialId} className="text-oni-bio">
+                                +产 {MATERIAL_MAP[out.materialId]?.name || out.materialId}{' '}
+                                {formatRate(out.amountPerCycle, out.materialId, timeUnit)}
+                              </span>
+                            ))}
+                          </div>
+
+                          {/* Reverse Plant -> Critter 1-Click Pairing */}
+                          {(() => {
+                            const feedable: Array<{
+                              critterId: string;
+                              critterName: string;
+                              dietId: string;
+                              isAquatic: boolean;
+                              isLive: boolean;
+                              supportedCount: number;
+                            }> = [];
+                            const seen = new Set<string>();
+                            for (const lg of crittersByLivePlantId.get(p.plantId) || []) {
+                              const supported =
+                                (p.count * rates.growthSpeedFraction) / lg.domesticPerCritter;
+                              if (supported > 0.05) {
+                                const k = `${lg.critterId}:${lg.dietId}`;
+                                if (!seen.has(k)) {
+                                  seen.add(k);
+                                  feedable.push({
+                                    critterId: lg.critterId,
+                                    critterName: lg.critterName,
+                                    dietId: lg.dietId,
+                                    isAquatic: lg.isAquatic,
+                                    isLive: true,
+                                    supportedCount: supported,
+                                  });
+                                }
+                              }
+                            }
+                            for (const out of rates.outputs) {
+                              for (const cf of crittersByFeedMaterial.get(out.materialId) || []) {
+                                const supported = out.amountPerCycle / cf.amountPerCycle;
+                                if (supported > 0.05) {
+                                  const k = `${cf.critterId}:${cf.dietId}`;
+                                  if (!seen.has(k)) {
+                                    seen.add(k);
+                                    feedable.push({
+                                      critterId: cf.critterId,
+                                      critterName: cf.critterName,
+                                      dietId: cf.dietId,
+                                      isAquatic: cf.isAquatic,
+                                      isLive: false,
+                                      supportedCount: supported,
+                                    });
+                                  }
+                                }
+                              }
+                            }
+                            if (feedable.length === 0) return null;
+                            feedable.sort((a, b) => b.supportedCount - a.supportedCount);
+                            return (
+                              <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px] text-oni-text-muted">
+                                <span className="text-oni-text-subtle">可稳定供养：</span>
+                                {feedable.slice(0, 5).map((item) => (
+                                  <span
+                                    key={`${item.critterId}-${item.dietId}`}
+                                    className="inline-flex items-center gap-1 text-oni-text-body"
+                                  >
+                                    <span>
+                                      <strong className="text-oni-text-strong">{item.critterName}</strong>
+                                      {item.isLive && (
+                                        <span className="ml-0.5 text-oni-power">[活体]</span>
+                                      )}{' '}
+                                      <span className="font-mono text-oni-bio">
+                                        {item.supportedCount.toFixed(1)}只
+                                      </span>
+                                    </span>
+                                    {item.supportedCount >= 1 && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          upsertMatchingCritterInModule(
+                                            item.critterId,
+                                            item.dietId,
+                                            Math.floor(item.supportedCount),
+                                            item.isAquatic,
+                                            rates.effectiveWild ? 'wild' : 'domestic',
+                                          )
+                                        }
+                                        className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg hover:border-oni-bio/60 text-[10px] text-oni-bio whitespace-nowrap"
+                                      >
+                                        按此配 {Math.floor(item.supportedCount)} 只
+                                      </button>
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
+                            );
+                          })()}
+
                           {showEnvSpecs && <EnvSpecLine spec={getPlantEnvSpec(p.plantId)} compact />}
                         </div>
                       </div>
@@ -2959,6 +3278,19 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       <span>
                         总产蛋 <strong className="text-oni-power">{analysis.critterSummary.totalEggsPerCycle.toFixed(2)}</strong> 枚/周期
                       </span>
+                      {(() => {
+                        const basicDupesFed =
+                          ((moduleProducedMaterials.meat || 0) * 2000 +
+                            (moduleProducedMaterials.pacu_fillet || 0) * 1600 +
+                            (moduleProducedMaterials.tough_meat || 0) * 2400 +
+                            (moduleProducedMaterials.raw_egg || 0) * 2800) /
+                          1000;
+                        return basicDupesFed > 0.001 ? (
+                          <span>
+                            基础可供给 <strong className="text-oni-bio">{basicDupesFed.toFixed(1)}</strong> 人
+                          </span>
+                        ) : null;
+                      })()}
                       {analysis.critterSummary.eggShellKgPerCycle > 0 && (
                         <span>
                           蛋壳 <strong className="text-oni-text">{analysis.critterSummary.eggShellKgPerCycle.toFixed(2)}</strong> kg/周期
