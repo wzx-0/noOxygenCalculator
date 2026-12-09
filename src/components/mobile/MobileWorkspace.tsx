@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Atom,
   BookOpen,
   Bug,
   Check,
@@ -40,6 +41,7 @@ import type { ColonyBalanceResult } from '../../utils/calculations';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import { MobileColonyLedgerView } from './MobileColonyLedgerView';
 import { MobileGeyserView } from './MobileGeyserView';
+import { MobileNuclearView } from './MobileNuclearView';
 import { MobileProductionView } from './MobileProductionView';
 import { MobileRanchingView } from './MobileRanchingView';
 import { MobileReferenceView } from './MobileReferenceView';
@@ -130,6 +132,7 @@ const TAB_TITLE: Record<NavTab, string> = {
   wiki_graph: '关系导图',
   production: '模块配比',
   ranching: '动植物种养',
+  nuclear_calc: '核电设计',
   material_loop: '殖民地总账',
   geyser_calc: '间歇泉计算',
   reference: '参数速查库',
@@ -143,6 +146,7 @@ const PRIMARY_TABS: Array<{
   { id: 'wiki_graph', label: '导图', icon: GitFork },
   { id: 'production', label: '配比', icon: Factory },
   { id: 'ranching', label: '种养', icon: Bug },
+  { id: 'nuclear_calc', label: '核电', icon: Atom },
   { id: 'material_loop', label: '总账', icon: Repeat },
 ];
 
@@ -331,6 +335,10 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
           />
         )}
 
+        {activeTab === 'nuclear_calc' && (
+          <MobileNuclearView enabledDlcs={enabledDlcs} timeUnit={timeUnit} />
+        )}
+
         {activeTab === 'material_loop' && (
           <MobileColonyLedgerView
             enabledDlcs={enabledDlcs}
@@ -371,12 +379,12 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
         {activeTab === 'reference' && <MobileReferenceView enabledDlcs={enabledDlcs} />}
       </main>
 
-      {/* Non-Overlapping Flex Footer 5-Tab Navigation Bar */}
+      {/* Non-Overlapping Flex Footer 6-Tab Navigation Bar */}
       <nav
         aria-label="主导航栏"
         className="shrink-0 z-30 border-t border-oni-border bg-oni-bg/95 backdrop-blur-md pb-safe-hb"
       >
-        <div className="grid grid-cols-5 h-[56px]">
+        <div className="grid grid-cols-6 h-[56px]">
           {PRIMARY_TABS.map((item) => {
             const Icon = item.icon;
             const active = !configOpen && activeTab === item.id;

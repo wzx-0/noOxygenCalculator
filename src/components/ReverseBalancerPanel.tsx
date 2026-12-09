@@ -33,7 +33,6 @@ import {
 import { EntityIcon } from './EntityIcon';
 import { EntityPicker, EntityPickerOption } from './EntityPicker';
 import { NumericInput } from './NumericInput';
-import { ResponsiveSelect, ResponsiveSelectOption } from './ResponsiveSelect';
 
 interface ReverseBalancerPanelProps {
   enabledDlcs: DlcId[];
@@ -103,6 +102,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
   const [roundUp, setRoundUp] = useState<boolean>(true);
   const [expandMode, setExpandMode] = useState<'primary_only' | 'all'>('primary_only');
   const [producerOverrides, setProducerOverrides] = useState<Record<string, string>>({});
+  const [autoHeatOmelette, setAutoHeatOmelette] = useState<boolean>(false);
   const [appliedToast, setAppliedToast] = useState<string | null>(null);
 
   const activeFoodRecipes = useMemo(
@@ -208,6 +208,9 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
       const recipe = activeFoodRecipes.find((r) => r.id === dishId);
       if (recipe) {
         setSelectedDishId(recipe.id);
+        if (recipe.id !== 'omelette') {
+          setAutoHeatOmelette(false);
+        }
         if (recipe.buildingId) {
           setTargetMaterialId('food_kcal');
           setProducerOverrides({ food_kcal: `bld:${recipe.buildingId}` });
@@ -223,6 +226,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
     }
     const nextFood = getFoodEnergySpec(nextKey);
     setSelectedDishId(null);
+    setAutoHeatOmelette(false);
     setTargetMaterialId(nextKey);
     setProducerOverrides({});
     if (nextFood && !prevWasFood) {
@@ -251,6 +255,14 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
     return targetAmountPerCycle / Math.max(1e-6, foodEnergySpec.kcalPerUnit);
   }, [foodEnergySpec, targetAmountPerCycle]);
 
+  const isOmeletteTarget =
+    activeDish?.id === 'omelette' ||
+    (effectiveTarget === 'food_kcal' &&
+      (producerOverrides.food_kcal === 'bld:electric_grill_omelette' ||
+        Boolean(producerOverrides.food_kcal?.endsWith(':auto_omelette'))));
+
+  const effectiveAutoHeatOmelette = isOmeletteTarget && autoHeatOmelette;
+
   const result = useMemo(
     () =>
       solveReverseProductionChain({
@@ -261,6 +273,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
         producerOverrides,
         roundUp,
         expandMode,
+        autoHeatOmelette: effectiveAutoHeatOmelette,
       }),
     [
       effectiveTarget,
@@ -270,6 +283,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
       producerOverrides,
       roundUp,
       expandMode,
+      effectiveAutoHeatOmelette,
     ],
   );
 
@@ -291,28 +305,95 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
     return formatRate(amountPerCycle, materialId, timeUnit);
   };
 
-  const buildStepSelectOptions = (step: ReverseChainStep): ResponsiveSelectOption[] => {
-    const opts: ResponsiveSelectOption[] = [];
+  const buildStepPickerOptions = (step: ReverseChainStep): EntityPickerOption[] => {
+    const mat = activeMaterialMap[step.materialId];
+    const opts: EntityPickerOption[] = [];
     if (step.depth > 1) {
       opts.push({
         value: '__external__',
-        label: '外部原料直接供给（不继续反推）',
-        description: '由外部管道、储存或间歇泉直接供应此项',
+        label: '外部原料直接供给',
+        badge: '不反推',
+        subtitle: '由外部管道、储存或间歇泉直接供应此项',
+        group: '外部供给',
+        iconCategory: 'material',
+        iconEntityId: step.materialId,
+        iconKey: mat?.iconKey,
+        searchText: `外部供给 ${mat?.name || step.materialId} external`,
       });
     }
     for (const c of step.candidates) {
       const fSpec = getFoodEnergySpec(step.materialId);
       const rateDesc =
         fSpec && !fSpec.isCookedEnergy && step.materialId === effectiveTarget
-          ? `单${c.unitLabel}产出 ${Math.round(c.outputPerUnitPerCycle * fSpec.kcalPerUnit).toLocaleString('en-US')} kcal/周期 (${c.outputPerUnitPerCycle.toFixed(2)} ${fSpec.unitLabel})`
-          : `单${c.unitLabel}产出 ${formatRate(c.outputPerUnitPerCycle, step.materialId, timeUnit)}`;
+          ? `单${c.unitLabel} ${Math.round(c.outputPerUnitPerCycle * fSpec.kcalPerUnit).toLocaleString('en-US')} kcal/周期 (${c.outputPerUnitPerCycle.toFixed(2)} ${fSpec.unitLabel})`
+          : `单${c.unitLabel} ${formatRate(c.outputPerUnitPerCycle, step.materialId, timeUnit)}`;
+      const powerPart =
+        c.kind === 'building' && c.powerW !== 0
+          ? ` · ${c.powerW > 0 ? `-${c.powerW}W` : `+${Math.abs(c.powerW)}W`}`
+          : '';
+      const cleanName = c.displayName || c.label.replace(/^\[[^\]]+\]\s*/, '');
+      const kindBadge =
+        c.kind === 'building'
+          ? '建筑'
+          : c.kind === 'plant'
+            ? c.isWildOnly
+              ? '野生植物'
+              : '植物'
+            : c.eggMode === 'bin_heat_omelette'
+              ? '热室煎蛋'
+              : c.eggMode === 'crack_grill_omelette'
+                ? '动物产蛋'
+                : '动物';
+      const groupLabel =
+        c.kind === 'building'
+          ? '建筑生产'
+          : c.kind === 'plant'
+            ? '植物种植'
+            : c.eggMode === 'bin_heat_omelette'
+              ? '热室自动煎蛋 (0W)'
+              : c.eggMode === 'crack_grill_omelette'
+                ? '动物产蛋'
+                : '动物养殖';
       opts.push({
         value: c.key,
-        label: c.label,
-        description: rateDesc,
+        label: cleanName,
+        badge: kindBadge,
+        subtitle: `${c.routeTag ? `${c.routeTag} · ` : ''}${rateDesc}${powerPart}`,
+        group: groupLabel,
+        iconCategory: c.kind,
+        iconEntityId: c.entityId,
+        iconKey: c.iconKey,
+        searchText: `${cleanName} ${c.label} ${c.routeTag || ''} ${c.entityId} ${kindBadge}`,
       });
     }
     return opts;
+  };
+
+  const handleStepProducerChange = (step: ReverseChainStep, nextVal: string) => {
+    if (step.materialId === 'food_kcal') {
+      if (nextVal.endsWith(':auto_omelette')) {
+        setSelectedDishId('omelette');
+        setAutoHeatOmelette(true);
+      } else {
+        const matched = nextVal.startsWith('bld:')
+          ? activeFoodRecipes.find(
+              (r) =>
+                `bld:${r.buildingId}` === nextVal ||
+                (r.altBuildingIds || []).some((bid) => `bld:${bid}` === nextVal),
+            )
+          : undefined;
+        setSelectedDishId(matched ? matched.id : null);
+        if (matched?.id !== 'omelette') {
+          setAutoHeatOmelette(false);
+        } else if (nextVal === 'bld:electric_grill_omelette') {
+          setAutoHeatOmelette(false);
+        }
+      }
+    }
+    setProducerOverrides((prev) => ({
+      ...prev,
+      [step.materialId]: nextVal,
+    }));
   };
 
   const handleApply = (mode: 'replace' | 'append') => {
@@ -426,7 +507,52 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
           />
           {selectedDishId && (() => {
               const selectedDish = activeFoodRecipes.find((r) => r.id === selectedDishId);
-              if (!selectedDish?.buildingId || !selectedDish.altBuildingIds?.length) return null;
+              if (!selectedDish?.buildingId) return null;
+              if (selectedDish.id === 'omelette') {
+                return (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                    <span className="text-[10px] text-oni-text-subtle mr-0.5">配方原料:</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAutoHeatOmelette(false);
+                        setProducerOverrides((prev) => ({
+                          ...prev,
+                          food_kcal: 'bld:electric_grill_omelette',
+                        }));
+                      }}
+                      className={`px-2 py-0.5 rounded text-[11px] border transition-colors ${
+                        !effectiveAutoHeatOmelette
+                          ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
+                          : 'bg-oni-bg border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                      }`}
+                    >
+                      生蛋 (敲蛋 → 电动烤炉)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAutoHeatOmelette(true);
+                        setProducerOverrides((prev) => {
+                          const copy = { ...prev };
+                          if (copy.food_kcal === 'bld:electric_grill_omelette') {
+                            delete copy.food_kcal;
+                          }
+                          return copy;
+                        });
+                      }}
+                      className={`px-2 py-0.5 rounded text-[11px] border transition-colors ${
+                        effectiveAutoHeatOmelette
+                          ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
+                          : 'bg-oni-bg border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                      }`}
+                    >
+                      煎蛋卷 (动物产蛋失活加热 · 0W)
+                    </button>
+                  </div>
+                );
+              }
+              if (!selectedDish.altBuildingIds?.length) return null;
               const variantIds = [selectedDish.buildingId, ...selectedDish.altBuildingIds].filter(
                 (bid) => {
                   const spec = ALL_BUILDING_MAP[bid];
@@ -609,7 +735,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
           {result.steps.map((step) => {
             const mat = activeMaterialMap[step.materialId];
             const isExternal = !step.selectedProducer;
-            const selectOptions = buildStepSelectOptions(step);
+            const pickerOptions = buildStepPickerOptions(step);
             return (
               <div
                 key={`m-${step.stepId}`}
@@ -637,23 +763,13 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                 </div>
 
                 {step.candidates.length > 0 && step.stoppedReason !== 'cycle_guard' ? (
-                  <ResponsiveSelect
+                  <EntityPicker
                     mode="mobile"
                     title={`选择「${mat?.name || step.materialId}」产出方案`}
+                    searchPlaceholder="搜索建筑、动物、植物或食谱..."
                     value={step.selectedKey}
-                    options={selectOptions}
-                    onChange={(nextVal) => {
-                      if (step.materialId === 'food_kcal') {
-                        const matched = nextVal.startsWith('bld:')
-                          ? activeFoodRecipes.find((r) => `bld:${r.buildingId}` === nextVal)
-                          : undefined;
-                        setSelectedDishId(matched ? matched.id : null);
-                      }
-                      setProducerOverrides((prev) => ({
-                        ...prev,
-                        [step.materialId]: nextVal,
-                      }));
-                    }}
+                    options={pickerOptions}
+                    onChange={(nextVal) => handleStepProducerChange(step, nextVal)}
                     className="w-full"
                   />
                 ) : (
@@ -716,7 +832,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
               {result.steps.map((step) => {
                 const mat = activeMaterialMap[step.materialId];
                 const isExternal = !step.selectedProducer;
-                const selectOptions = buildStepSelectOptions(step);
+                const pickerOptions = buildStepPickerOptions(step);
                 return (
                   <tr
                     key={step.stepId}
@@ -748,25 +864,15 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                     <td className="py-2 px-3 text-right font-mono tabular-nums text-oni-text-body whitespace-nowrap">
                       {formatStepRate(step.requiredPerCycle, step.materialId)}
                     </td>
-                    <td className="py-2 px-3 min-w-[260px]">
+                    <td className="py-2 px-3 min-w-[280px] max-w-[380px]">
                       {step.candidates.length > 0 && step.stoppedReason !== 'cycle_guard' ? (
-                        <ResponsiveSelect
+                        <EntityPicker
                           mode="desktop"
                           title={`选择「${mat?.name || step.materialId}」产出方案`}
+                          searchPlaceholder="搜索建筑、动物、植物或食谱..."
                           value={step.selectedKey}
-                          options={selectOptions}
-                          onChange={(nextVal) => {
-                            if (step.materialId === 'food_kcal') {
-                              const matched = nextVal.startsWith('bld:')
-                                ? activeFoodRecipes.find((r) => `bld:${r.buildingId}` === nextVal)
-                                : undefined;
-                              setSelectedDishId(matched ? matched.id : null);
-                            }
-                            setProducerOverrides((prev) => ({
-                              ...prev,
-                              [step.materialId]: nextVal,
-                            }));
-                          }}
+                          options={pickerOptions}
+                          onChange={(nextVal) => handleStepProducerChange(step, nextVal)}
                           className="w-full"
                         />
                       ) : (
@@ -831,7 +937,23 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                   key={u.candidate.key}
                   className="flex items-center justify-between gap-2 text-[11px]"
                 >
-                  <span className="text-oni-text-strong truncate">{u.candidate.label}</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <EntityIcon
+                      category={u.candidate.kind}
+                      entityId={u.candidate.entityId}
+                      iconKey={u.candidate.iconKey}
+                      name={u.candidate.displayName || u.candidate.label}
+                      size={20}
+                    />
+                    <span className="text-oni-text-strong truncate">
+                      {u.candidate.displayName || u.candidate.label}
+                      {u.candidate.routeTag && (
+                        <span className="text-oni-text-subtle font-normal ml-1">
+                          · {u.candidate.routeTag}
+                        </span>
+                      )}
+                    </span>
+                  </div>
                   <span className="font-mono font-bold text-oni-oxygen tabular-nums shrink-0">
                     ×{Math.max(1, Math.ceil(u.appliedUnits))} {u.candidate.unitLabel}
                     {u.suggestedUptimePercent !== undefined && u.suggestedUptimePercent < 100 && (

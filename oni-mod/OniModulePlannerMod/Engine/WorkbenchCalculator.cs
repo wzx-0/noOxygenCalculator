@@ -500,8 +500,9 @@ namespace OniModulePlannerMod.Engine
                     }
                     if (rawEggKg > 0)
                     {
-                        AddProd("raw_egg", rawEggKg);
-                        AddStaticProd("raw_egg", rawEggKg);
+                        string eggMatId = resolvedMode == "bin_heat_omelette" ? "omelette" : "raw_egg";
+                        AddProd(eggMatId, rawEggKg);
+                        AddStaticProd(eggMatId, rawEggKg);
                         critterSummary.RawEggKgPerCycle += rawEggKg;
                     }
 

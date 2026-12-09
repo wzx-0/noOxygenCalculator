@@ -3284,7 +3284,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             ((moduleProducedMaterials.meat || 0) * 2000 +
                               (moduleProducedMaterials.pacu_fillet || 0) * 1600 +
                               (moduleProducedMaterials.tough_meat || 0) * 2400 +
-                              (moduleProducedMaterials.raw_egg || 0) * 2800) /
+                              ((moduleProducedMaterials.raw_egg || 0) +
+                                (moduleProducedMaterials.omelette || 0)) *
+                                2800) /
                             1000;
                           return basicDupesFed > 0.001 ? (
                             <span>

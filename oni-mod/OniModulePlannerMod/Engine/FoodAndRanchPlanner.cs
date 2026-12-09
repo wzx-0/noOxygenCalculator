@@ -249,7 +249,7 @@ namespace OniModulePlannerMod.Engine
             if (fullMatch != null) return fullMatch.Id;
 
             double meat = GetAmt("meat");
-            double rawEgg = GetAmt("raw_egg");
+            double rawEgg = GetAmt("raw_egg") + GetAmt("omelette");
             double fillet = GetAmt("pacu_fillet");
             double tough = GetAmt("tough_meat");
 

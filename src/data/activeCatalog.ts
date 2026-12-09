@@ -312,6 +312,7 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
       'gas_range_stuffed_berry',
       'gas_range_mushroom_wrap',
       'gas_range_mushroom_quiche',
+      'gas_range_mushroom_quiche_omelette',
       'gas_range_spicy_tofu',
       'gas_range_curried_beans',
       'gas_range_mixed_berry_pie',

@@ -423,8 +423,9 @@ export function computeCustomModuleAnalysis(
       else critterToughMeatKg += metrics.meatKgPerCycle;
     }
     if (metrics.rawEggKgPerCycle > 0) {
-      addProd('raw_egg', metrics.rawEggKgPerCycle);
-      addStaticProd('raw_egg', metrics.rawEggKgPerCycle);
+      const eggMatId = metrics.eggMode === 'bin_heat_omelette' ? 'omelette' : 'raw_egg';
+      addProd(eggMatId, metrics.rawEggKgPerCycle);
+      addStaticProd(eggMatId, metrics.rawEggKgPerCycle);
       critterRawEggKg += metrics.rawEggKgPerCycle;
     }
 

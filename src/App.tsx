@@ -3,6 +3,7 @@ import { ExportImportModal } from './components/ExportImportModal';
 import { GeyserCalculatorModule } from './components/GeyserCalculatorModule';
 import { MaterialLoopModule } from './components/MaterialLoopModule';
 import { MaterialReferenceModule } from './components/MaterialReferenceModule';
+import { NuclearPowerModule } from './components/NuclearPowerModule';
 import { ProductionPlannerModule } from './components/ProductionPlannerModule';
 import { RanchingModule } from './components/RanchingModule';
 import { Sidebar } from './components/Sidebar';
@@ -1060,6 +1061,10 @@ export default function App() {
                 onChangeGeysers={setGeysers}
                 onDesignModuleFromGeyser={handleDesignModuleFromGeyser}
               />
+            )}
+
+            {activeTab === 'nuclear_calc' && !graphStandalone && (
+              <NuclearPowerModule enabledDlcs={enabledDlcs} timeUnit={timeUnit} />
             )}
 
             {activeTab === 'ranching' && !graphStandalone && (

@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Flame, Sprout, Utensils } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Eye, EyeOff, Flame, Sprout, Utensils } from 'lucide-react';
 import { ALL_BUILDING_MAP } from '../data/activeCatalog';
 import { FOOD_RECIPES } from '../data/critters';
 import { MATERIAL_MAP } from '../data/materials';
 import { WIKI_PLANT_MAP } from '../data/wikiGraph';
 import { DlcId } from '../types/oni';
 import { computeFoodProcessingChain } from '../utils/calculations';
+import { useDisplayPrefs } from '../utils/uiPrefs';
 import { EntityPicker, EntityPickerOption } from './EntityPicker';
 
 interface FoodProcessingPanelProps {
@@ -20,7 +21,7 @@ interface FoodProcessingPanelProps {
   compact?: boolean;
 }
 
-const ANIMAL_RAW_FOOD_IDS = new Set(['meat', 'pacu_fillet', 'tough_meat', 'raw_egg']);
+const ANIMAL_RAW_FOOD_IDS = new Set(['meat', 'pacu_fillet', 'tough_meat', 'raw_egg', 'omelette']);
 
 export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
   enabledDlcs,
@@ -29,6 +30,7 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
   contextLabel: _contextLabel,
   compact = false,
 }) => {
+  const { hideFoodProcessing, setHideFoodProcessing } = useDisplayPrefs();
   const availableRecipes = useMemo(
     () => FOOD_RECIPES.filter((r) => enabledDlcs.includes(r.dlc)),
     [enabledDlcs],
@@ -39,15 +41,23 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
     const seen = new Set<string>();
     const items: Array<{ materialId: string; amount: number; unitLabel: string }> = [];
     for (const r of availableRecipes) {
-      if (seen.has(r.primaryMaterialId)) continue;
-      seen.add(r.primaryMaterialId);
-      const amt = availableMaterials[r.primaryMaterialId] || 0;
-      if (amt > 0.0001) {
-        items.push({
-          materialId: r.primaryMaterialId,
-          amount: amt,
-          unitLabel: r.primaryUnitLabel || 'kg',
-        });
+      const checkMat = (matId: string, unitLabel: string) => {
+        if (seen.has(matId)) return;
+        seen.add(matId);
+        const amt = availableMaterials[matId] || 0;
+        if (amt > 0.0001) {
+          items.push({ materialId: matId, amount: amt, unitLabel });
+        }
+      };
+      checkMat(r.primaryMaterialId, r.primaryUnitLabel || 'kg');
+      if (r.altBuildingIds?.length) {
+        for (const bid of r.altBuildingIds) {
+          const spec = ALL_BUILDING_MAP[bid];
+          const firstIn = spec?.inputs.find((i) => i.materialId !== 'natural_gas');
+          if (firstIn) {
+            checkMat(firstIn.materialId, firstIn.materialId === 'omelette' ? '份' : r.primaryUnitLabel || '份');
+          }
+        }
       }
     }
     return items;
@@ -73,10 +83,13 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
     // 2. Check animal raw foods
     const meat = avail('meat');
     const rawEgg = avail('raw_egg');
+    const omelette = avail('omelette');
+    const eggTotal = rawEgg + omelette;
     const fillet = avail('pacu_fillet');
     const tough = avail('tough_meat');
-    if (rawEgg > 0.001 && rawEgg >= meat && rawEgg >= fillet && rawEgg >= tough) {
+    if (eggTotal > 0.001 && eggTotal >= meat && eggTotal >= fillet && eggTotal >= tough) {
       if (has('mushroom_quiche') && avail('mushroom') > 0) return 'mushroom_quiche';
+      if (omelette > 0.001 && has('mushroom_quiche')) return 'mushroom_quiche';
       if (has('omelette')) return 'omelette';
     }
     if (tough > 0.001 && tough >= meat && tough >= fillet && has('smoked_dino_meat')) {
@@ -156,7 +169,7 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
       buildingId: bid,
       primaryMaterialId: primaryInput.materialId,
       primaryAmountPerUnit: primaryAmt,
-      primaryUnitLabel: r.primaryUnitLabel || '份',
+      primaryUnitLabel: primaryInput.materialId === 'omelette' ? '份' : r.primaryUnitLabel || '份',
       recommendedPlantId: altPlantMap[primaryInput.materialId] || r.recommendedPlantId,
     };
   };
@@ -243,6 +256,27 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
 
   if (!selectedRecipe || !chain) return null;
 
+  if (hideFoodProcessing) {
+    return (
+      <div className="rounded-md border border-oni-border bg-oni-surface px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Utensils className="w-4 h-4 text-oni-text-subtle shrink-0" />
+          <span className="text-xs font-medium text-oni-text-muted truncate">
+            食物后续加工配方与配料需求（已隐藏 · 与全局显示同步）
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setHideFoodProcessing(false)}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded border border-oni-border bg-oni-bg text-xs font-medium text-oni-oxygen hover:border-oni-oxygen/60 transition-colors shrink-0"
+        >
+          <Eye className="w-3.5 h-3.5" />
+          展开显示
+        </button>
+      </div>
+    );
+  }
+
   const primaryMatName =
     MATERIAL_MAP[selectedRecipe.primaryMaterialId]?.name || selectedRecipe.primaryMaterialId;
   const primaryUnit = selectedRecipe.primaryUnitLabel || 'kg';
@@ -255,11 +289,22 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
     >
       {/* Header + Unified EntityPicker Recipe Selector */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-oni-border pb-2.5">
-        <div className="min-w-0">
-          <h3 className="text-sm font-bold text-oni-text-strong flex items-center gap-1.5">
-            <Utensils className="w-4 h-4 text-oni-power shrink-0" />
-            <span>食物后续加工配方与配料需求</span>
-          </h3>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between sm:justify-start gap-2">
+            <h3 className="text-sm font-bold text-oni-text-strong flex items-center gap-1.5 min-w-0">
+              <Utensils className="w-4 h-4 text-oni-power shrink-0" />
+              <span className="truncate">食物后续加工配方与配料需求</span>
+            </h3>
+            <button
+              type="button"
+              onClick={() => setHideFoodProcessing(true)}
+              title="隐藏此面板（同步更新全局显示设置）"
+              className="inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded border border-oni-border bg-oni-bg text-[11px] font-medium text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong transition-colors shrink-0"
+            >
+              <EyeOff className="w-3.5 h-3.5" />
+              隐藏
+            </button>
+          </div>
           <p className="text-[11px] text-oni-text-muted mt-0.5">
             覆盖本体与全 DLC 共 {availableRecipes.length} 种料理（含浆果糕、烤肉串、火椒面包、炸羽叶薯条等），自动核算配料缺口。
           </p>
@@ -468,9 +513,11 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
                   当前无 {primaryMatName} 产出（
                   {selectedRecipe.recommendedPlantId
                     ? `需种植 ${WIKI_PLANT_MAP[selectedRecipe.recommendedPlantId]?.name.split('(')[0].trim() || '对应作物'}`
-                    : selectedRecipe.primaryMaterialId === 'raw_egg'
-                      ? '请将动物切为「直接打蛋」'
-                      : '请添加对应动物或切回「孵化产肉」'}
+                    : selectedRecipe.primaryMaterialId === 'omelette'
+                      ? '请将动物切为「箱子失活+加热煎蛋」'
+                      : selectedRecipe.primaryMaterialId === 'raw_egg'
+                        ? '请将动物切为「直接打蛋」'
+                        : '请添加对应动物或切回「孵化产肉」'}
                   ）
                 </span>
               )}

@@ -636,9 +636,10 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
         totalKcalRawMeat += metrics.meatKgPerCycle * kcalPerKg;
       }
       if (metrics.rawEggKgPerCycle > 0) {
-        critterOutputs['raw_egg'] =
-          (critterOutputs['raw_egg'] || 0) + metrics.rawEggKgPerCycle;
-        // 1 kg Raw Egg -> 2,800 kcal Omelette
+        const eggMatKey = metrics.eggMode === 'bin_heat_omelette' ? 'omelette' : 'raw_egg';
+        critterOutputs[eggMatKey] =
+          (critterOutputs[eggMatKey] || 0) + metrics.rawEggKgPerCycle;
+        // 1 kg Raw Egg / 1 portion Omelette -> 2,800 kcal
         totalKcalRawMeat += metrics.rawEggKgPerCycle * 2800;
       }
 

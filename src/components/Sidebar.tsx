@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Activity,
+  Atom,
   Bug,
   Boxes,
   Droplets,
@@ -52,6 +53,12 @@ const NAV_ITEMS: Array<{
     label: '间歇泉计算',
     desc: '全版本泉/火山 · 调谐增产与涡轮潜能',
     icon: Droplets,
+  },
+  {
+    id: 'nuclear_calc',
+    label: '核电设计',
+    desc: '限流水热电反算 · 蒸汽机与浓缩铀方案',
+    icon: Atom,
   },
   {
     id: 'material_loop',

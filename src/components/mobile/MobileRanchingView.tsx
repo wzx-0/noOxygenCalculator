@@ -1,22 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
   Bug,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Download,
+  Eye,
+  EyeOff,
   FolderPlus,
   GitMerge,
   Plus,
   Sprout,
   Trash2,
-  Utensils,
 } from 'lucide-react';
 import { ALL_MATERIAL_MAP as MATERIAL_MAP } from '../../data/activeCatalog';
-import { CRITTERS, CRITTER_MAP, FOOD_RECIPES } from '../../data/critters';
+import { CRITTERS, CRITTER_MAP } from '../../data/critters';
 import {
   getCritterEnvSpec,
   getPlantEnvSpec,
@@ -37,7 +37,6 @@ import {
   applyCritterByproductProcessing,
   computeCritterEggAndSpaceMetrics,
   computeCritterMetabolismMult,
-  computeReverseRanchPlan,
   formatRate,
 } from '../../utils/calculations';
 import {
@@ -115,6 +114,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
   const [selectedPlantId, setSelectedPlantId] = useState('plant_clampum');
   const [expandedAdv, setExpandedAdv] = useState<Record<string, boolean>>({});
   const [expandedTimeline, setExpandedTimeline] = useState<Record<string, boolean>>({});
+  const [hiddenCompanion, setHiddenCompanion] = useState<Record<string, boolean>>({});
   const [selectedSupplierByCritter, setSelectedSupplierByCritter] = useState<
     Record<string, string>
   >({});
@@ -122,9 +122,9 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
     null,
   );
 
-  // Reverse food calculator state
-  const [targetDupes, setTargetDupes] = useState(12);
-  const [selectedRecipeId, setSelectedRecipeId] = useState('barbeque');
+  const toggleCompanionHidden = (key: string) => {
+    setHiddenCompanion((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const availableCritters = useMemo(
     () => CRITTERS.filter((c) => enabledDlcs.includes(c.dlc)),
@@ -132,10 +132,6 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
   );
   const availablePlants = useMemo(
     () => WIKI_PLANTS.filter((p) => enabledDlcs.includes(p.dlc)),
-    [enabledDlcs],
-  );
-  const availableRecipes = useMemo(
-    () => FOOD_RECIPES.filter((r) => enabledDlcs.includes(r.dlc)),
     [enabledDlcs],
   );
 
@@ -154,9 +150,6 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
   const effectivePlantId = availablePlants.some((p) => p.id === selectedPlantId)
     ? selectedPlantId
     : availablePlants[0]?.id || 'plant_mealwood';
-  const effectiveRecipeId = availableRecipes.some((r) => r.id === selectedRecipeId)
-    ? selectedRecipeId
-    : availableRecipes[0]?.id || 'barbeque';
 
   const shortName = (name: string) => name.split('(')[0].trim();
 
@@ -336,7 +329,8 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
         totalKcalRawMeat += metrics.meatKgPerCycle * kcalPerKg;
       }
       if (metrics.rawEggKgPerCycle > 0) {
-        critterOutputs['raw_egg'] = (critterOutputs['raw_egg'] || 0) + metrics.rawEggKgPerCycle;
+        const eggMatKey = metrics.eggMode === 'bin_heat_omelette' ? 'omelette' : 'raw_egg';
+        critterOutputs[eggMatKey] = (critterOutputs[eggMatKey] || 0) + metrics.rawEggKgPerCycle;
         totalKcalRawMeat += metrics.rawEggKgPerCycle * 2800;
       }
 
@@ -509,11 +503,6 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
       surpluses,
     };
   }, [ranches, plants, enabledDlcs, plantsByOutputMaterial]);
-
-  const reversePlan = useMemo(
-    () => computeReverseRanchPlan(targetDupes, effectiveRecipeId, true),
-    [targetDupes, effectiveRecipeId],
-  );
 
   const flash = (text: string, action?: 'ledger' | 'workbench') => {
     setToast({ text, action });
@@ -1210,24 +1199,55 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                           ? feedRequired / existingPerPlantRate
                           : 0;
 
+                      const harvestCompKey = `harvest:${r.instanceId}`;
+                      if (hiddenCompanion[harvestCompKey]) {
+                        return (
+                          <div className="rounded-lg border border-oni-border/70 bg-oni-bg/50 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+                            <span className="inline-flex items-center gap-1.5 text-oni-text-muted truncate">
+                              <Sprout className="w-3.5 h-3.5 text-oni-bio shrink-0" />
+                              配套植物（已隐藏）
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => toggleCompanionHidden(harvestCompKey)}
+                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded border border-oni-border bg-oni-surface text-[11px] font-medium text-oni-oxygen shrink-0"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              展开
+                            </button>
+                          </div>
+                        );
+                      }
+
                       return (
                         <div className="rounded-lg border border-oni-border bg-oni-bg/70 p-2.5 space-y-2 text-xs">
-                          <div className="flex flex-wrap items-center gap-1.5 text-oni-text-body">
-                            <Sprout className="w-3.5 h-3.5 text-oni-bio shrink-0" />
-                            <span>
-                              配套种植：耗{' '}
-                              <strong className="text-oni-text-strong">
-                                {MATERIAL_MAP[feedMatId]?.name || feedMatId}
-                              </strong>{' '}
-                              <span className="font-mono text-oni-warm tabular-nums">
-                                {formatRate(feedRequired, feedMatId, timeUnit)}
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5 text-oni-text-body min-w-0">
+                              <Sprout className="w-3.5 h-3.5 text-oni-bio shrink-0" />
+                              <span>
+                                配套种植：耗{' '}
+                                <strong className="text-oni-text-strong">
+                                  {MATERIAL_MAP[feedMatId]?.name || feedMatId}
+                                </strong>{' '}
+                                <span className="font-mono text-oni-warm tabular-nums">
+                                  {formatRate(feedRequired, feedMatId, timeUnit)}
+                                </span>
                               </span>
-                            </span>
-                            {plantSuppliers.length === 1 && (
-                              <span className="text-oni-bio font-semibold">
-                                ← {shortName(supPlant.name)}
-                              </span>
-                            )}
+                              {plantSuppliers.length === 1 && (
+                                <span className="text-oni-bio font-semibold">
+                                  ← {shortName(supPlant.name)}
+                                </span>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => toggleCompanionHidden(harvestCompKey)}
+                              aria-label="隐藏配套植物模块"
+                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted shrink-0"
+                            >
+                              <EyeOff className="w-3 h-3" />
+                              隐藏
+                            </button>
                           </div>
 
                           {plantSuppliers.length > 1 && (
@@ -1374,35 +1394,66 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                           ? Math.ceil(reqDomExact / existingLiveRates.growthSpeedFraction)
                           : 0;
 
+                      const liveCompKey = `live:${r.instanceId}`;
+                      if (hiddenCompanion[liveCompKey]) {
+                        return (
+                          <div className="rounded-lg border border-oni-border/70 bg-oni-bg/50 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+                            <span className="inline-flex items-center gap-1.5 text-oni-text-muted truncate">
+                              <Sprout className="w-3.5 h-3.5 text-oni-bio shrink-0" />
+                              畜舍活体直啃：{diet.livePlant.plantName}（已隐藏）
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => toggleCompanionHidden(liveCompKey)}
+                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded border border-oni-border bg-oni-surface text-[11px] font-medium text-oni-oxygen shrink-0"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              展开
+                            </button>
+                          </div>
+                        );
+                      }
+
                       return (
                         <div className="rounded-lg border border-oni-border bg-oni-bg/70 p-2.5 space-y-2 text-xs">
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <span className="inline-flex items-center gap-1 text-oni-bio font-semibold">
+                            <span className="inline-flex items-center gap-1 text-oni-bio font-semibold min-w-0 truncate">
                               <Sprout className="w-3.5 h-3.5 shrink-0" />
                               畜舍活体直啃：{diet.livePlant.plantName}
                             </span>
-                            <div className="inline-flex rounded-md border border-oni-border bg-oni-surface p-0.5 text-[11px]">
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <div className="inline-flex rounded-md border border-oni-border bg-oni-surface p-0.5 text-[11px]">
+                                <button
+                                  type="button"
+                                  onClick={() => patchR({ plantMode: 'domestic' })}
+                                  className={`px-2 py-0.5 rounded-xs ${
+                                    (r.plantMode || 'domestic') === 'domestic'
+                                      ? 'bg-oni-bio/20 text-oni-bio font-semibold'
+                                      : 'text-oni-text-muted'
+                                  }`}
+                                >
+                                  培育
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => patchR({ plantMode: 'wild' })}
+                                  className={`px-2 py-0.5 rounded-xs ${
+                                    r.plantMode === 'wild'
+                                      ? 'bg-oni-oxygen/20 text-oni-oxygen font-semibold'
+                                      : 'text-oni-text-muted'
+                                  }`}
+                                >
+                                  野生
+                                </button>
+                              </div>
                               <button
                                 type="button"
-                                onClick={() => patchR({ plantMode: 'domestic' })}
-                                className={`px-2 py-0.5 rounded-xs ${
-                                  (r.plantMode || 'domestic') === 'domestic'
-                                    ? 'bg-oni-bio/20 text-oni-bio font-semibold'
-                                    : 'text-oni-text-muted'
-                                }`}
+                                onClick={() => toggleCompanionHidden(liveCompKey)}
+                                aria-label="隐藏活体直啃配套植物模块"
+                                className="inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted"
                               >
-                                培育
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => patchR({ plantMode: 'wild' })}
-                                className={`px-2 py-0.5 rounded-xs ${
-                                  r.plantMode === 'wild'
-                                    ? 'bg-oni-oxygen/20 text-oni-oxygen font-semibold'
-                                    : 'text-oni-text-muted'
-                                }`}
-                              >
-                                野生
+                                <EyeOff className="w-3 h-3" />
+                                隐藏
                               </button>
                             </div>
                           </div>
@@ -1752,36 +1803,68 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                       ))}
                     </div>
 
-                    {/* Reverse Plant -> Critter 1-Click Pairing */}
-                    {feedable.length > 0 && (
-                      <div className="rounded-lg border border-oni-border/70 bg-oni-bg/60 p-2 space-y-1.5 text-xs">
-                        <div className="text-[11px] text-oni-text-subtle">
-                          可稳定供养（一键配动物）：
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {feedable.slice(0, 4).map((item) => (
+                    {/* Reverse Plant -> Critter 1-Click Pairing (with manual hide/expand) */}
+                    {feedable.length > 0 && (() => {
+                      const plantCompKey = `plant:${p.instanceId}`;
+                      if (hiddenCompanion[plantCompKey]) {
+                        return (
+                          <div className="rounded-lg border border-oni-border/70 bg-oni-bg/50 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+                            <span className="inline-flex items-center gap-1.5 text-oni-text-muted truncate">
+                              <Bug className="w-3.5 h-3.5 text-oni-power shrink-0" />
+                              配套动物供养（已隐藏）
+                            </span>
                             <button
-                              key={`${item.critterId}-${item.dietId}`}
                               type="button"
-                              disabled={item.supportedCount < 1}
-                              onClick={() =>
-                                upsertMatchingCritter(
-                                  item.critterId,
-                                  item.dietId,
-                                  Math.floor(item.supportedCount),
-                                  item.isAquatic,
-                                  rates.effectiveWild ? 'wild' : 'domestic',
-                                )
-                              }
-                              className="px-2.5 py-1 rounded-md border border-oni-bio/40 bg-oni-bio/10 text-oni-bio text-xs font-medium disabled:opacity-50"
+                              onClick={() => toggleCompanionHidden(plantCompKey)}
+                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded border border-oni-border bg-oni-surface text-[11px] font-medium text-oni-oxygen shrink-0"
                             >
-                              {item.critterName}
-                              {item.isLive ? '[活体]' : ''} · 配 {Math.floor(item.supportedCount)} 只
+                              <Eye className="w-3.5 h-3.5" />
+                              展开
                             </button>
-                          ))}
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className="rounded-lg border border-oni-border/70 bg-oni-bg/60 p-2 space-y-1.5 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="text-[11px] text-oni-text-subtle">
+                              可稳定供养（一键配动物）：
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => toggleCompanionHidden(plantCompKey)}
+                              aria-label="隐藏配套动物模块"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 min-h-[28px] rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted shrink-0"
+                            >
+                              <EyeOff className="w-3 h-3" />
+                              隐藏
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {feedable.slice(0, 4).map((item) => (
+                              <button
+                                key={`${item.critterId}-${item.dietId}`}
+                                type="button"
+                                disabled={item.supportedCount < 1}
+                                onClick={() =>
+                                  upsertMatchingCritter(
+                                    item.critterId,
+                                    item.dietId,
+                                    Math.floor(item.supportedCount),
+                                    item.isAquatic,
+                                    rates.effectiveWild ? 'wild' : 'domestic',
+                                  )
+                                }
+                                className="px-2.5 py-1 rounded-md border border-oni-bio/40 bg-oni-bio/10 text-oni-bio text-xs font-medium disabled:opacity-50"
+                              >
+                                {item.critterName}
+                                {item.isLive ? '[活体]' : ''} · 配 {Math.floor(item.supportedCount)} 只
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      );
+                    })()}
                   </div>
                 );
               })}
@@ -2034,335 +2117,6 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                     </span>
                   </div>
                 ))}
-              </div>
-            )}
-          </section>
-
-          {/* Upgraded Reverse Duplicant Food -> Full Critters + Plants Planner */}
-          <section className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-oni-text-strong flex items-center gap-1.5">
-                <Utensils className="w-4 h-4 text-oni-power" />
-                按人口与食谱一键配齐种养
-              </h3>
-              <span className="text-[11px] font-mono text-oni-bio tabular-nums">
-                {(targetDupes * 1000).toLocaleString('en-US')} kcal/周期
-              </span>
-            </div>
-
-            <div className="grid grid-cols-12 gap-2 items-center">
-              <label className="col-span-5 flex items-center justify-between gap-1.5 rounded-lg border border-oni-border bg-oni-bg px-2.5 py-2 text-xs">
-                <span className="text-oni-text-muted shrink-0">人数</span>
-                <NumericInput
-                  min={1}
-                  max={200}
-                  defaultValue={12}
-                  value={targetDupes}
-                  onChange={setTargetDupes}
-                  ariaLabel="目标复制人数量"
-                  className="w-12 text-right font-mono text-sm font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
-                />
-              </label>
-              <div className="col-span-7">
-                <EntityPicker
-                  title="选择目标料理配方"
-                  searchPlaceholder="搜索料理名、食材或烹饪设备（如浆果糕、烤肉串）..."
-                  value={effectiveRecipeId}
-                  options={availableRecipes.map((rec) => {
-                    const qStr = rec.quality >= 0 ? `+${rec.quality}` : `${rec.quality}`;
-                    const pMat = MATERIAL_MAP[rec.primaryMaterialId];
-                    return {
-                      value: rec.id,
-                      label: `${rec.name} (${qStr})`,
-                      subtitle: `${rec.kcalPerUnit} kcal · ${rec.cookedIn} · ${rec.ingredientsSummary}`,
-                      badge: `${rec.kcalPerUnit} kcal`,
-                      group: rec.recommendedCritterId
-                        ? '肉蛋与海鲜料理'
-                        : rec.recommendedPlantId
-                          ? '植物与素食料理'
-                          : '应急料理',
-                      iconCategory: 'material' as const,
-                      iconEntityId: rec.iconKey ? rec.id : rec.primaryMaterialId,
-                      iconKey: rec.iconKey || pMat?.iconKey,
-                      keywords: `${rec.enName || ''} ${rec.cookedIn} ${rec.ingredientsSummary} ${pMat?.name || ''}`,
-                    };
-                  })}
-                  onChange={setSelectedRecipeId}
-                  className="w-full"
-                />
-              </div>
-            </div>
-
-            {/* Quick Duplicant Presets */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              {[8, 12, 16, 24, 32].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setTargetDupes(n)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-mono border shrink-0 transition-colors ${
-                    targetDupes === n
-                      ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
-                      : 'border-oni-border bg-oni-bg text-oni-text-muted'
-                  }`}
-                >
-                  {n}人
-                </button>
-              ))}
-            </div>
-
-            {reversePlan && (
-              <div className="rounded-lg border border-oni-border bg-oni-bg p-3 space-y-2.5 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-oni-text-muted pb-1.5 border-b border-oni-border/60">
-                  <span>
-                    {reversePlan.cookedIn} · 每日需{' '}
-                    <strong className="font-mono text-oni-text-strong">
-                      {reversePlan.portionsPerCycle.toFixed(2)} 份
-                    </strong>
-                  </span>
-                  <span className="font-mono text-oni-bio">
-                    {reversePlan.totalKcalPerCycle.toLocaleString('en-US')} kcal
-                  </span>
-                </div>
-
-                {/* Required Critters */}
-                {reversePlan.requiredCritters.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] font-semibold text-oni-power">
-                      所需小动物 ({reversePlan.requiredCritters.length} 种)
-                    </div>
-                    {reversePlan.requiredCritters.map((c) => {
-                      const spec = CRITTER_MAP[c.critterId];
-                      return (
-                        <div
-                          key={`${c.critterId}-${c.materialId}`}
-                          className="flex items-center justify-between gap-2 rounded-md border border-oni-border/70 bg-oni-surface px-2.5 py-1.5"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <EntityIcon
-                              category="critter"
-                              entityId={c.critterId}
-                              iconKey={spec?.iconKey}
-                              name={c.critterName}
-                              size={28}
-                            />
-                            <div className="min-w-0">
-                              <div className="font-semibold text-oni-text-strong truncate">
-                                {c.critterName}
-                              </div>
-                              <div className="text-[10px] text-oni-text-subtle font-mono">
-                                {c.stablesCount96Tile} 间96格畜舍 · 供{' '}
-                                {MATERIAL_MAP[c.materialId]?.name || c.materialId}{' '}
-                                {c.requiredPerCycle.toFixed(2)} kg
-                              </div>
-                            </div>
-                          </div>
-                          <span className="font-mono font-bold text-oni-power tabular-nums shrink-0">
-                            ×{c.count} 只
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Required Plants */}
-                {reversePlan.requiredPlants.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] font-semibold text-oni-bio">
-                      所需农作物 ({reversePlan.requiredPlants.length} 种)
-                    </div>
-                    {reversePlan.requiredPlants.map((p) => {
-                      const pSpec = WIKI_PLANT_MAP[p.plantId];
-                      return (
-                        <div
-                          key={`${p.plantId}-${p.materialId}`}
-                          className="flex items-center justify-between gap-2 rounded-md border border-oni-border/70 bg-oni-surface px-2.5 py-1.5"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <EntityIcon
-                              category="plant"
-                              entityId={p.plantId}
-                              iconKey={pSpec?.iconKey}
-                              name={p.plantName}
-                              size={28}
-                            />
-                            <div className="min-w-0">
-                              <div className="font-semibold text-oni-text-strong truncate">
-                                {p.plantName}
-                              </div>
-                              <div className="text-[10px] text-oni-text-subtle font-mono">
-                                供 {MATERIAL_MAP[p.materialId]?.name || p.materialId}{' '}
-                                {p.requiredPerCycle.toFixed(2)} {p.unitLabel}/周期
-                              </div>
-                            </div>
-                          </div>
-                          <div className="text-right font-mono tabular-nums shrink-0">
-                            <div className="font-bold text-oni-bio">
-                              培育 {p.domesticCount} 株
-                            </div>
-                            <div className="text-[10px] text-oni-text-subtle">
-                              野生 {p.wildCount} 株
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Other Fuels / Water */}
-                {reversePlan.otherRecipeIngredients.some(
-                  (i) => !i.suggestedPlantId && !i.suggestedCritterId,
-                ) && (
-                  <div className="text-[11px] text-oni-text-subtle flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
-                    <span>另需燃料/辅料：</span>
-                    {reversePlan.otherRecipeIngredients
-                      .filter((i) => !i.suggestedPlantId && !i.suggestedCritterId)
-                      .map((i) => (
-                        <span key={i.materialId} className="font-mono text-oni-text-body">
-                          {MATERIAL_MAP[i.materialId]?.name || i.materialId}{' '}
-                          {i.requiredPerCycle.toFixed(1)} {i.unitLabel}
-                        </span>
-                      ))}
-                  </div>
-                )}
-
-                {/* 1-click Apply All Critters + Plants */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const ts = Date.now();
-                      if (reversePlan.requiredCritters.length > 0) {
-                        const nextRanches = [...ranches];
-                        reversePlan.requiredCritters.forEach((c, idx) => {
-                          const spec = CRITTER_MAP[c.critterId];
-                          if (!spec) return;
-                          const existIdx = nextRanches.findIndex(
-                            (r) => r.critterId === c.critterId && r.dietId === c.dietId,
-                          );
-                          if (existIdx >= 0) {
-                            nextRanches[existIdx] = {
-                              ...nextRanches[existIdx],
-                              count: Math.max(nextRanches[existIdx].count, c.count),
-                              eggMode: c.eggMode,
-                            };
-                          } else {
-                            nextRanches.unshift({
-                              instanceId: `mr-rev-${ts}-${idx}`,
-                              critterId: spec.id,
-                              dietId: c.dietId || spec.diets[0]?.id || '',
-                              count: c.count,
-                              tameHappy: true,
-                              aquaticGroomed: spec.isAquatic,
-                              plantMode: 'domestic',
-                              eggMode: c.eggMode,
-                            });
-                          }
-                        });
-                        onChangeRanches(nextRanches);
-                      }
-                      if (reversePlan.requiredPlants.length > 0) {
-                        const nextPlants = [...plants];
-                        reversePlan.requiredPlants.forEach((p, idx) => {
-                          const wild = p.isWildOnly;
-                          const count = wild ? p.wildCount : p.domesticCount;
-                          const existIdx = nextPlants.findIndex(
-                            (pl) => pl.plantId === p.plantId && pl.wild === wild,
-                          );
-                          if (existIdx >= 0) {
-                            nextPlants[existIdx] = {
-                              ...nextPlants[existIdx],
-                              count: Math.max(nextPlants[existIdx].count, count),
-                            };
-                          } else {
-                            nextPlants.unshift({
-                              instanceId: `mp-rev-${ts}-${idx}`,
-                              plantId: p.plantId,
-                              count,
-                              wild,
-                            });
-                          }
-                        });
-                        onChangePlants(nextPlants);
-                      }
-                      setSubTab(reversePlan.requiredCritters.length > 0 ? 'critters' : 'plants');
-                      flash(
-                        `已按 ${targetDupes} 人「${reversePlan.recipeName}」配齐 ${reversePlan.requiredCritters.length} 种动物 + ${reversePlan.requiredPlants.length} 种植物`,
-                      );
-                    }}
-                    className="w-full min-h-[40px] rounded-lg bg-oni-bio/18 border border-oni-bio/45 text-oni-bio font-semibold flex items-center justify-center gap-1"
-                  >
-                    一键加入全部动植物（培育）
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-
-                  {reversePlan.requiredPlants.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const ts = Date.now();
-                        if (reversePlan.requiredCritters.length > 0) {
-                          const nextRanches = [...ranches];
-                          reversePlan.requiredCritters.forEach((c, idx) => {
-                            const spec = CRITTER_MAP[c.critterId];
-                            if (!spec) return;
-                            const existIdx = nextRanches.findIndex(
-                              (r) => r.critterId === c.critterId && r.dietId === c.dietId,
-                            );
-                            if (existIdx >= 0) {
-                              nextRanches[existIdx] = {
-                                ...nextRanches[existIdx],
-                                count: Math.max(nextRanches[existIdx].count, c.count),
-                                eggMode: c.eggMode,
-                              };
-                            } else {
-                              nextRanches.unshift({
-                                instanceId: `mr-revw-${ts}-${idx}`,
-                                critterId: spec.id,
-                                dietId: c.dietId || spec.diets[0]?.id || '',
-                                count: c.count,
-                                tameHappy: true,
-                                aquaticGroomed: spec.isAquatic,
-                                plantMode: 'wild',
-                                eggMode: c.eggMode,
-                              });
-                            }
-                          });
-                          onChangeRanches(nextRanches);
-                        }
-                        const nextPlants = [...plants];
-                        reversePlan.requiredPlants.forEach((p, idx) => {
-                          const existIdx = nextPlants.findIndex(
-                            (pl) => pl.plantId === p.plantId && pl.wild === true,
-                          );
-                          if (existIdx >= 0) {
-                            nextPlants[existIdx] = {
-                              ...nextPlants[existIdx],
-                              count: Math.max(nextPlants[existIdx].count, p.wildCount),
-                            };
-                          } else {
-                            nextPlants.unshift({
-                              instanceId: `mp-revw-${ts}-${idx}`,
-                              plantId: p.plantId,
-                              count: p.wildCount,
-                              wild: true,
-                            });
-                          }
-                        });
-                        onChangePlants(nextPlants);
-                        setSubTab('plants');
-                        flash(
-                          `已按 ${targetDupes} 人「${reversePlan.recipeName}」加入野生植物方案`,
-                        );
-                      }}
-                      className="w-full min-h-[40px] rounded-lg bg-oni-oxygen/12 border border-oni-oxygen/40 text-oni-oxygen font-semibold flex items-center justify-center gap-1"
-                    >
-                      按野生植物加入
-                    </button>
-                  )}
-                </div>
               </div>
             )}
           </section>

@@ -296,11 +296,11 @@ export function computeColonyBalance(
         addProduce(metrics.meatMaterialId, metrics.meatKgPerCycle, meatTag);
       }
       if (metrics.rawEggKgPerCycle > 0) {
-        const eggTag =
-          metrics.eggMode === 'bin_heat_omelette'
-            ? `${critter.name}箱子失活生蛋(>71℃自熟煎蛋)`
-            : `${critter.name}敲蛋桌生蛋`;
-        addProduce('raw_egg', metrics.rawEggKgPerCycle, eggTag);
+        const isAutoOmelette = metrics.eggMode === 'bin_heat_omelette';
+        const eggTag = isAutoOmelette
+          ? `${critter.name}箱子失活加热煎蛋(>71℃免烤炉)`
+          : `${critter.name}敲蛋桌生蛋`;
+        addProduce(isAutoOmelette ? 'omelette' : 'raw_egg', metrics.rawEggKgPerCycle, eggTag);
       }
 
       const rawByproducts: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];

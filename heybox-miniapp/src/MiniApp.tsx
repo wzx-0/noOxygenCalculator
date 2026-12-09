@@ -3,6 +3,7 @@ import { ExportImportModal } from '@oni-src/components/ExportImportModal';
 import { GeyserCalculatorModule } from '@oni-src/components/GeyserCalculatorModule';
 import { MaterialLoopModule } from '@oni-src/components/MaterialLoopModule';
 import { MaterialReferenceModule } from '@oni-src/components/MaterialReferenceModule';
+import { NuclearPowerModule } from '@oni-src/components/NuclearPowerModule';
 import { ProductionPlannerModule } from '@oni-src/components/ProductionPlannerModule';
 import { RanchingModule } from '@oni-src/components/RanchingModule';
 import { Sidebar } from '@oni-src/components/Sidebar';
@@ -86,6 +87,7 @@ const TAB_SHORT_TITLE: Record<NavTab, string> = {
   production: '模块配比',
   ranching: '动植物种养',
   geyser_calc: '间歇泉计算',
+  nuclear_calc: '核电设计',
   material_loop: '殖民地总账',
   reference: '参数速查',
 };
@@ -1098,6 +1100,10 @@ export default function MiniApp() {
                 onChangeGeysers={setGeysers}
                 onDesignModuleFromGeyser={handleDesignModuleFromGeyser}
               />
+            )}
+
+            {activeTab === 'nuclear_calc' && !graphStandalone && (
+              <NuclearPowerModule enabledDlcs={enabledDlcs} timeUnit={timeUnit} />
             )}
 
             {activeTab === 'ranching' && !graphStandalone && (

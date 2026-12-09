@@ -845,6 +845,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("buildingId")]
         public string BuildingId { get; set; }
+
+        [JsonProperty("altBuildingIds")]
+        public List<string> AltBuildingIds { get; set; } = new List<string>();
     }
 
     public class ColonyPreset

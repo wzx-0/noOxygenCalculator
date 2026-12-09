@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-09T01:56:31.722Z",
+  "exportedAt": "2026-12-09T08:55:14.873Z",
   "dlcs": [
     {
       "id": "base",
@@ -2052,6 +2052,22 @@
       "note": "敲蛋桌将小动物蛋按 50% / 50% 质量拆分为生蛋与蛋壳；1 kg 生蛋 = 1,600 kcal，在电动烤炉或 >70.85°C 下制成 2,800 kcal 煎蛋卷，亦可进一步制作 +5 品质蘑菇乳蛋饼。",
       "iconKey": "materials/raw_egg",
       "gamePrefabId": "RawEgg"
+    },
+    {
+      "id": "omelette",
+      "name": "煎蛋卷",
+      "enName": "Omelette",
+      "state": "solid",
+      "dlc": "base",
+      "unitType": "unit",
+      "freezeTemp": null,
+      "boilTemp": null,
+      "shc": 1,
+      "tc": 0.2,
+      "category": "食物原料",
+      "note": "1 份煎蛋卷 = 2,800 kcal（可由动物产蛋在存储箱失活后 >70.85°C 自动加热免电产出，或生蛋在电动烤炉煎制）；可直接作蘑菇乳蛋饼核心原料。",
+      "iconKey": "materials/omelette",
+      "gamePrefabId": "CookedEgg"
     },
     {
       "id": "tonic_root",
@@ -10876,6 +10892,53 @@
       "gamePrefabId": "GourmetCookingStation"
     },
     {
+      "id": "gas_range_mushroom_quiche_omelette",
+      "name": "燃气灶 (蘑菇乳蛋饼 +5 · 煎蛋卷)",
+      "enName": "Gas Range (Mushroom Quiche - Omelette)",
+      "recipeLabel": "蘑菇乳蛋饼 +5 (煎蛋卷+蘑菇+海生菜 → 6,400 kcal/份)",
+      "category": "food",
+      "dlc": "base",
+      "powerW": 240,
+      "heatKdtu": 9,
+      "defaultUptime": 0.3,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "natural_gas",
+          "amountPerCycle": 60
+        },
+        {
+          "materialId": "omelette",
+          "amountPerCycle": 5
+        },
+        {
+          "materialId": "mushroom",
+          "amountPerCycle": 5
+        },
+        {
+          "materialId": "lettuce",
+          "amountPerCycle": 5
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 32000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "直接使用煎蛋卷（推荐由动物产蛋在 >70.85°C 热室存储箱失活加热免电获取）+ 1 份蘑菇 + 1 份海生菜 -> 6,400 kcal 蘑菇乳蛋饼（+5 士气），按 5 批/周期计 32,000 kcal。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "iconKey": "buildings/gas_range",
+      "gamePrefabId": "GourmetCookingStation"
+    },
+    {
       "id": "gas_range_spicy_tofu",
       "name": "燃气灶 (五香豆腐 +5)",
       "enName": "Gas Range (Spicy Tofu)",
@@ -15478,7 +15541,10 @@
       "cookedIn": "燃气灶",
       "primaryUnitLabel": "kg",
       "buildingId": "gas_range_mushroom_quiche",
-      "iconKey": "materials/food_mushroom_quiche"
+      "iconKey": "materials/food_mushroom_quiche",
+      "altBuildingIds": [
+        "gas_range_mushroom_quiche_omelette"
+      ]
     },
     {
       "id": "surf_and_turf",

@@ -27,6 +27,7 @@ namespace OniModulePlannerMod.UI
             int maxDepth = 2;
             bool roundUp = true;
             string expandMode = "primary_only"; // primary_only | all
+            bool autoHeatOmelette = false;
             var producerOverrides = new Dictionary<string, string>();
             ReverseBalanceResult lastResult = null;
 
@@ -44,6 +45,17 @@ namespace OniModulePlannerMod.UI
 
             bool IsFoodEnergyMaterial(string matId) => ReverseBalancer.GetFoodEnergySpec(matId) != null;
 
+            bool IsOmeletteTarget()
+            {
+                if (selectedDishId == "omelette") return true;
+                if (targetMatId == "food_kcal" && producerOverrides.TryGetValue("food_kcal", out var ov))
+                {
+                    if (ov == "bld:electric_grill_omelette" || (!string.IsNullOrEmpty(ov) && ov.EndsWith(":auto_omelette")))
+                        return true;
+                }
+                return false;
+            }
+
             void SelectTargetKey(string nextKey, double? overrideAmount = null)
             {
                 bool prevFood = IsFoodEnergyMaterial(targetMatId);
@@ -53,6 +65,7 @@ namespace OniModulePlannerMod.UI
                     if (catalog.FoodRecipeMap.TryGetValue(dishId, out var recipe))
                     {
                         selectedDishId = recipe.Id;
+                        if (recipe.Id != "omelette") autoHeatOmelette = false;
                         producerOverrides.Clear();
                         if (!string.IsNullOrEmpty(recipe.BuildingId))
                         {
@@ -70,6 +83,7 @@ namespace OniModulePlannerMod.UI
                 }
                 bool nextFood = IsFoodEnergyMaterial(nextKey);
                 selectedDishId = null;
+                autoHeatOmelette = false;
                 targetMatId = nextKey;
                 producerOverrides.Clear();
                 if (overrideAmount.HasValue) targetAmountPerCycle = overrideAmount.Value;
@@ -164,7 +178,102 @@ namespace OniModulePlannerMod.UI
                     ? targetAmountPerCycle / Math.Max(1e-6, foodSpec.KcalPerUnit)
                     : targetAmountPerCycle;
 
-                lastResult = ReverseBalancer.Solve(catalog, targetMatId, solverTarget, enabledDlcs, maxDepth, roundUp, producerOverrides, expandMode);
+                var curDish = GetSelectedDish();
+                bool isOmelette = IsOmeletteTarget();
+                bool effectiveAutoHeat = isOmelette && autoHeatOmelette;
+
+                if (isOmelette)
+                {
+                    var varRow = new PPanel("OmeletteVariantRow")
+                    {
+                        Direction = PanelDirection.Horizontal,
+                        Alignment = TextAnchor.MiddleLeft,
+                        Spacing = 6,
+                        Margin = new RectOffset(6, 6, 4, 4),
+                        BackColor = new Color(0.12f, 0.16f, 0.23f, 0.95f),
+                        FlexSize = Vector2.right
+                    };
+                    varRow.AddChild(new PLabel("VarLbl")
+                    {
+                        Text = "<color=#94A3B8>配方原料:</color>",
+                        TextStyle = PUITuning.Fonts.TextLightStyle
+                    });
+                    varRow.AddChild(new PButton("OmRawEggBtn")
+                    {
+                        Text = !effectiveAutoHeat ? "<color=#38BDF8><b>[生蛋 (敲蛋 → 电动烤炉)]</b></color>" : "生蛋 (敲蛋 → 电动烤炉)",
+                        Margin = new RectOffset(8, 8, 3, 3),
+                        OnClick = _ =>
+                        {
+                            autoHeatOmelette = false;
+                            producerOverrides["food_kcal"] = "bld:electric_grill_omelette";
+                            RebuildPreview();
+                        }
+                    }.SetKleiBlueStyle());
+                    varRow.AddChild(new PButton("OmHeatBtn")
+                    {
+                        Text = effectiveAutoHeat ? "<color=#38BDF8><b>[煎蛋卷 (动物产蛋失活加热 · 0W)]</b></color>" : "煎蛋卷 (动物产蛋失活加热 · 0W)",
+                        Margin = new RectOffset(8, 8, 3, 3),
+                        OnClick = _ =>
+                        {
+                            autoHeatOmelette = true;
+                            producerOverrides.Remove("food_kcal");
+                            RebuildPreview();
+                        }
+                    }.SetKleiBlueStyle());
+                    varRow.AddTo(previewContainer);
+                }
+                else if (curDish != null && !string.IsNullOrEmpty(curDish.BuildingId) &&
+                         curDish.AltBuildingIds != null && curDish.AltBuildingIds.Count > 0)
+                {
+                    var activeBldMap = catalog.GetActiveBuildingMap(enabledDlcs);
+                    var variantIds = new List<string> { curDish.BuildingId };
+                    variantIds.AddRange(curDish.AltBuildingIds);
+                    variantIds = variantIds.Where(bid => activeBldMap.ContainsKey(bid)).Distinct().ToList();
+                    if (variantIds.Count > 1)
+                    {
+                        string activeKey = producerOverrides.TryGetValue("food_kcal", out var ovKey)
+                            ? ovKey
+                            : $"bld:{curDish.BuildingId}";
+                        var varRow = new PPanel("DishVariantRow")
+                        {
+                            Direction = PanelDirection.Horizontal,
+                            Alignment = TextAnchor.MiddleLeft,
+                            Spacing = 6,
+                            Margin = new RectOffset(6, 6, 4, 4),
+                            BackColor = new Color(0.12f, 0.16f, 0.23f, 0.95f),
+                            FlexSize = Vector2.right
+                        };
+                        varRow.AddChild(new PLabel("VarLbl")
+                        {
+                            Text = "<color=#94A3B8>配方原料:</color>",
+                            TextStyle = PUITuning.Fonts.TextLightStyle
+                        });
+                        foreach (var bid in variantIds)
+                        {
+                            string capKey = $"bld:{bid}";
+                            var bSpec = activeBldMap[bid];
+                            string ingLabel = string.Join(" + ",
+                                (bSpec.Inputs ?? new List<Models.ResourceFlow>())
+                                    .Where(i => i.MaterialId != "natural_gas")
+                                    .Select(i => catalog.GetMaterialName(i.MaterialId)));
+                            if (string.IsNullOrEmpty(ingLabel)) ingLabel = bSpec.Name;
+                            bool isAct = activeKey == capKey;
+                            varRow.AddChild(new PButton($"Var_{bid}")
+                            {
+                                Text = isAct ? $"<color=#38BDF8><b>[{ingLabel}]</b></color>" : ingLabel,
+                                Margin = new RectOffset(8, 8, 3, 3),
+                                OnClick = _ =>
+                                {
+                                    producerOverrides["food_kcal"] = capKey;
+                                    RebuildPreview();
+                                }
+                            }.SetKleiBlueStyle());
+                        }
+                        varRow.AddTo(previewContainer);
+                    }
+                }
+
+                lastResult = ReverseBalancer.Solve(catalog, targetMatId, solverTarget, enabledDlcs, maxDepth, roundUp, producerOverrides, expandMode, effectiveAutoHeat);
 
                 if (lastResult.Steps.Count == 0 || lastResult.AggregatedUnits.Count == 0)
                 {
@@ -279,10 +388,19 @@ namespace OniModulePlannerMod.UI
                                 {
                                     if (capSt.MaterialId == "food_kcal")
                                     {
-                                        var matched = !string.IsNullOrEmpty(ch.Value) && ch.Value.StartsWith("bld:")
-                                            ? catalog.GetActiveFoodRecipes(enabledDlcs).FirstOrDefault(r => $"bld:{r.BuildingId}" == ch.Value)
-                                            : null;
-                                        selectedDishId = matched?.Id;
+                                        if (!string.IsNullOrEmpty(ch.Value) && ch.Value.EndsWith(":auto_omelette"))
+                                        {
+                                            selectedDishId = "omelette";
+                                            autoHeatOmelette = true;
+                                        }
+                                        else
+                                        {
+                                            var matched = !string.IsNullOrEmpty(ch.Value) && ch.Value.StartsWith("bld:")
+                                                ? catalog.GetActiveFoodRecipes(enabledDlcs).FirstOrDefault(r => $"bld:{r.BuildingId}" == ch.Value)
+                                                : null;
+                                            selectedDishId = matched?.Id;
+                                            if (selectedDishId != "omelette") autoHeatOmelette = false;
+                                        }
                                     }
                                     producerOverrides[capSt.MaterialId] = ch.Value;
                                     RebuildPreview();

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-09T01:56:31.762Z",
+  "generatedAt": "2026-12-09T08:55:14.905Z",
   "baseDir": "public/icons",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -8,14 +8,14 @@
     "png"
   ],
   "summary": {
-    "total": 592,
+    "total": 593,
     "ready": 558,
-    "placeholder": 34,
+    "placeholder": 35,
     "byCategory": {
       "building": 225,
       "critter": 60,
       "plant": 40,
-      "material": 232,
+      "material": 233,
       "geyser": 35
     }
   },
@@ -5495,6 +5495,17 @@
       "relativePath": "icons/materials/obsidian.webp",
       "status": "ready",
       "fileExt": "webp"
+    },
+    {
+      "key": "materials/omelette",
+      "category": "material",
+      "id": "omelette",
+      "name": "煎蛋卷",
+      "enName": "Omelette",
+      "dlc": "base",
+      "gamePrefabId": "CookedEgg",
+      "relativePath": "icons/materials/omelette.png",
+      "status": "placeholder"
     },
     {
       "key": "materials/ovagro_fig",

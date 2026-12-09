@@ -18,7 +18,8 @@ namespace OniModulePlannerMod.UI
         Geysers = 2,
         ColonyLoop = 3,
         WikiGraph = 4,
-        Encyclopedia = 5
+        Encyclopedia = 5,
+        Nuclear = 6
     }
 
     public sealed partial class ModulePlannerScreen : KScreen
@@ -53,7 +54,8 @@ namespace OniModulePlannerMod.UI
         private bool _nameDirty;
         private bool _pausedByPlanner;
         private double _pipeWireFactor = 1.0;
-        private string _statusMessage = "就绪 · 全功能 6 标签页与网页端对齐，支持 JSON/Markdown 互通 (Alt+P 开关窗口)";
+        private string _statusMessage = "就绪 · 全功能 7 标签页与网页端对齐，支持 JSON/Markdown 互通 (Alt+P 开关窗口)";
+        private NuclearCalcInput _nuclearInput = new NuclearCalcInput();
 
         // Tab 1: Workbench food processing state
         private string _wbFoodRecipeId = null;
@@ -393,6 +395,7 @@ namespace OniModulePlannerMod.UI
             AddTabButton(tabBar, PlannerTab.ColonyLoop, "4. 基地总账");
             AddTabButton(tabBar, PlannerTab.WikiGraph, "5. 关系导图");
             AddTabButton(tabBar, PlannerTab.Encyclopedia, "6. 数据与自检");
+            AddTabButton(tabBar, PlannerTab.Nuclear, "7. 核电设计");
 
             window.AddChild(tabBar);
 
@@ -568,6 +571,7 @@ namespace OniModulePlannerMod.UI
                 case PlannerTab.ColonyLoop: return "4. 基地总账";
                 case PlannerTab.WikiGraph: return "5. 关系导图";
                 case PlannerTab.Encyclopedia: return "6. 数据与自检";
+                case PlannerTab.Nuclear: return "7. 核电设计";
                 default: return "模块";
             }
         }
@@ -639,6 +643,9 @@ namespace OniModulePlannerMod.UI
                     break;
                 case PlannerTab.Encyclopedia:
                     RenderEncyclopediaTab(catalog, dlcs, timeUnit);
+                    break;
+                case PlannerTab.Nuclear:
+                    RenderNuclearTab(catalog, dlcs, timeUnit);
                     break;
             }
 

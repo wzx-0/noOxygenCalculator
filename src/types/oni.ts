@@ -16,6 +16,7 @@ export type NavTab =
   | 'wiki_graph'
   | 'production'
   | 'geyser_calc'
+  | 'nuclear_calc'
   | 'ranching'
   | 'material_loop'
   | 'reference';

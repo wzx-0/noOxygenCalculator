@@ -615,6 +615,72 @@ namespace OniModulePlannerMod.Tests
                     "expected live grazing loop for drecko + plant_mealwood");
             }
             Console.WriteLine("  Checked [Extended.ParityFixes12]: OK");
+
+            // #13: Egg-based & Omelette-variant reverse balancing uses critters (never egg_cracker) & closes Workbench loop
+            var quicheOverrides = new Dictionary<string, string> { { "food_kcal", "bld:gas_range_mushroom_quiche" } };
+            var revQuiche = ReverseBalancer.Solve(catalog, "food_kcal", 6400.0, allDlcs, maxDepth: 3, roundUp: true, producerOverrides: quicheOverrides, expandMode: "all");
+            var rawEggStep = revQuiche.Steps.FirstOrDefault(s => s.MaterialId == "raw_egg");
+            AssertTrue("ReverseBalancer.QuicheRawEggUsesCritter",
+                rawEggStep != null && rawEggStep.SelectedProducer != null && rawEggStep.SelectedProducer.Kind == "critter" &&
+                !revQuiche.AggregatedUnits.Any(u => u.Candidate.EntityId == "egg_cracker"),
+                $"rawEggSelected={rawEggStep?.SelectedKey}");
+
+            var quicheOmOverrides = new Dictionary<string, string> { { "food_kcal", "bld:gas_range_mushroom_quiche_omelette" } };
+            var revQuicheOm = ReverseBalancer.Solve(catalog, "food_kcal", 6400.0, allDlcs, maxDepth: 3, roundUp: true, producerOverrides: quicheOmOverrides, expandMode: "all");
+            var omStep = revQuicheOm.Steps.FirstOrDefault(s => s.MaterialId == "omelette");
+            AssertTrue("ReverseBalancer.QuicheOmeletteUsesBinHeatCritter",
+                omStep != null && omStep.SelectedProducer != null && omStep.SelectedProducer.Kind == "critter" &&
+                omStep.SelectedProducer.EggMode == "bin_heat_omelette",
+                $"omSelected={omStep?.SelectedKey}, eggMode={omStep?.SelectedProducer?.EggMode}");
+            var quicheOmMod = new UserCustomModule { Id = "test-quiche-om", Name = "QuicheOmTest" };
+            ReverseBalancer.ApplyToModule(catalog, quicheOmMod, revQuicheOm, allDlcs);
+            var quicheOmAnalysis = WorkbenchCalculator.Analyze(catalog, quicheOmMod, allDlcs);
+            AssertTrue("Workbench.QuicheOmeletteClosesLoop",
+                quicheOmAnalysis.InternalFlows.Any(f => f.MaterialId == "omelette" && f.InternalUsed > 0.1),
+                "expected omelette internal loop closure between bin_heat_omelette critter and gas_range_mushroom_quiche_omelette");
+
+            var omeletteOverrides = new Dictionary<string, string> { { "food_kcal", "bld:electric_grill_omelette" } };
+            var revAutoOmelette = ReverseBalancer.Solve(catalog, "food_kcal", 8400.0, allDlcs, maxDepth: 3, roundUp: true, producerOverrides: omeletteOverrides, expandMode: "all", autoHeatOmelette: true);
+            AssertTrue("ReverseBalancer.AutoHeatOmeletteZeroPower",
+                revAutoOmelette.AggregatedUnits.Any(u => u.Candidate.Kind == "critter" && u.Candidate.EggMode == "bin_heat_omelette") &&
+                !revAutoOmelette.AggregatedUnits.Any(u => u.Candidate.EntityId == "electric_grill_omelette") &&
+                Math.Abs(revAutoOmelette.NetPowerW) < 1e-3,
+                $"units={revAutoOmelette.AggregatedUnits.Count}, power={revAutoOmelette.NetPowerW}");
+            Console.WriteLine("  Checked [Extended.CritterEggAndAutoOmelette]: OK");
+
+            // #14: NuclearPowerEngine (Official Wiki 4-temp calibration, 1,000 kg/c waste, 0 g/s makeup, Aquatuner 6/11/12 ratios, CLRR)
+            var nucWiki200 = NuclearPowerEngine.Compute(new NuclearCalcInput { ReactorType = "research_reactor", ReactorCount = 1, WaterFlowPerReactorGs = 5000, WaterInletTempC = 30, SteamRoomTempC = 200, UseAquatunerCooling = true, CoolantType = "polluted_water" }, allDlcs);
+            AssertTrue("Nuclear.WikiWasteAndZeroMakeup",
+                Math.Abs(nucWiki200.PerReactor.NuclearWasteKgPerCycle - 1000.0) < 0.1 &&
+                Math.Abs(nucWiki200.Total.NetWaterMakeupGs) < 1e-6,
+                $"waste={nucWiki200.PerReactor.NuclearWasteKgPerCycle}, makeup={nucWiki200.Total.NetWaterMakeupGs}");
+
+            var expectedWiki = new Dictionary<int, double> { { 250, 5.61 }, { 225, 6.97 }, { 200, 8.99 }, { 175, 12.26 } };
+            foreach (var row in nucWiki200.WikiCalibrationRows)
+            {
+                AssertNear($"Nuclear.WikiCalibration.{row.SteamTempC}C", expectedWiki[row.SteamTempC], row.PureVanillaTurbines, 0.05);
+            }
+
+            var aqPw = nucWiki200.Total.VanillaTurbine.AquatunerMatrix.First(m => m.Id == "polluted_water");
+            var aqNw = nucWiki200.Total.VanillaTurbine.AquatunerMatrix.First(m => m.Id == "nuclear_waste");
+            var aqSc = nucWiki200.Total.VanillaTurbine.AquatunerMatrix.First(m => m.Id == "super_coolant");
+            AssertTrue("Nuclear.AquatunerTurbineRatios200C",
+                aqPw.SafeTurbinesPerUnit == 6 && aqNw.SafeTurbinesPerUnit == 11 && aqSc.SafeTurbinesPerUnit == 12,
+                $"pw={aqPw.SafeTurbinesPerUnit}, nw={aqNw.SafeTurbinesPerUnit}, sc={aqSc.SafeTurbinesPerUnit}");
+
+            var nucClrr = NuclearPowerEngine.Compute(new NuclearCalcInput { ReactorType = "research_reactor", ReactorCount = 1, WaterFlowPerReactorGs = 1500, WaterInletTempC = 95, SteamRoomTempC = 200, UseAquatunerCooling = true, CoolantType = "nuclear_waste" }, allDlcs);
+            AssertTrue("Nuclear.ClrrBoostsHeatAndPower",
+                nucClrr.PerReactor.TotalHeatKdtu > nucWiki200.PerReactor.TotalHeatKdtu * 2.2 &&
+                nucClrr.Total.VanillaTurbine.NetPowerW > 18000.0 &&
+                nucClrr.Total.IrSmallTurbine.TotalWidthTiles < nucClrr.Total.VanillaTurbine.TotalWidthTiles,
+                $"clrrHeat={nucClrr.PerReactor.TotalHeatKdtu:F1}, clrrNet={nucClrr.Total.VanillaTurbine.NetPowerW:F1}");
+
+            var solvedInput = NuclearPowerEngine.SolveForTargetNetPower(18000.0, nucClrr.Input, allDlcs);
+            var solvedPlan = NuclearPowerEngine.Compute(solvedInput, allDlcs);
+            AssertTrue("Nuclear.ReversePowerSolverConverges",
+                Math.Abs(solvedPlan.Total.SelectedTurbine.NetPowerW - 18000.0) < 400.0,
+                $"target=18000, solved={solvedPlan.Total.SelectedTurbine.NetPowerW:F1} ({solvedInput.ReactorCount}x {solvedInput.WaterFlowPerReactorGs} g/s)");
+            Console.WriteLine($"  Checked [Extended.NuclearPowerEngine]: OK (Wiki200Pure={nucWiki200.Total.VanillaTurbine.PureCountByHeat:F2}, CLRR1500Net={nucClrr.Total.VanillaTurbine.NetPowerW:F0}W)");
         }
     }
 }

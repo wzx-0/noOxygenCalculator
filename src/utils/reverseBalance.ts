@@ -10,6 +10,7 @@ import { WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
 import {
   BuildingEntry,
   DlcId,
+  EggOutputMode,
   ModuleCritterItem,
   ModulePlantItem,
   ResourceFlow,
@@ -41,6 +42,7 @@ export const FOOD_ENERGY_BY_MATERIAL: Record<string, FoodEnergySpec> = {
   pacu_fillet: { kcalPerUnit: 1000, unitLabel: 'kg', basisLabel: '生鱼片 1,000 kcal/kg' },
   tough_meat: { kcalPerUnit: 1600, unitLabel: 'kg', basisLabel: '硬肉 1,600 kcal/kg' },
   raw_egg: { kcalPerUnit: 2800, unitLabel: 'kg', basisLabel: '生蛋(煎蛋卷等效) 2,800 kcal/kg' },
+  omelette: { kcalPerUnit: 2800, unitLabel: '份', basisLabel: '煎蛋卷(产蛋失活加热) 2,800 kcal/份' },
   meal_lice: { kcalPerUnit: 600, unitLabel: '份', basisLabel: '米虱 600 kcal/份' },
   bristle_berry: { kcalPerUnit: 1600, unitLabel: '份', basisLabel: '毛刺浆果 1,600 kcal/份' },
   mushroom: { kcalPerUnit: 2400, unitLabel: '份', basisLabel: '蘑菇 2,400 kcal/份' },
@@ -64,13 +66,21 @@ export function getFoodEnergySpec(materialId: string): FoodEnergySpec | null {
 }
 
 export interface ProducerCandidate {
-  /** Unique key e.g. "bld:electrolyzer", "crt:stone_hatch:igneous", "plt:plant_clampum" */
+  /** Unique key e.g. "bld:electrolyzer", "crt:stone_hatch:igneous", "crt:pacu:algae_pacu:egg", "plt:plant_clampum" */
   key: string;
   kind: ProducerKind;
   entityId: string;
   dietId?: string;
+  /** Egg handling mode applied when converting critter candidates into module entries */
+  eggMode?: EggOutputMode;
   dlc: DlcId;
   label: string;
+  /** Clean display title without bracket prefix for icon-based pickers */
+  displayName?: string;
+  /** Concise mode/route note for picker subtitle */
+  routeTag?: string;
+  /** Unified icon key for EntityIcon */
+  iconKey?: string;
   unitLabel: '台' | '只' | '株';
   /** Amount of the queried output material produced per 1 unit per cycle */
   outputPerUnitPerCycle: number;
@@ -174,6 +184,8 @@ const PREFERRED_PRODUCER_BY_MATERIAL: Record<string, string> = {
   meat: 'crt:stone_hatch:igneous',
   tough_meat: 'crt:lumb:ovagro_lumb_base',
   pacu_fillet: 'crt:pacu:algae_pacu',
+  raw_egg: 'crt:pacu:algae_pacu:egg',
+  omelette: 'crt:pacu:algae_pacu:omelette',
   food_kcal: 'bld:microbe_musher_berry_sludge',
   bristle_berry: 'plt:plant_bristle_blossom',
   sleet_wheat_grain: 'plt:plant_sleet_wheat',
@@ -293,8 +305,12 @@ const NATURAL_LEAF_MATERIALS = new Set<string>([
   'sulfur',
 ]);
 
-export function buildProducerIndex(enabledDlcs: DlcId[]): Map<string, ProducerCandidate[]> {
+export function buildProducerIndex(
+  enabledDlcs: DlcId[],
+  options?: { autoHeatOmelette?: boolean },
+): Map<string, ProducerCandidate[]> {
   const index = new Map<string, ProducerCandidate[]>();
+  const autoHeatOmelette = Boolean(options?.autoHeatOmelette);
 
   const pushCandidate = (materialId: string, cand: ProducerCandidate) => {
     if (cand.outputPerUnitPerCycle <= 0) return;
@@ -312,6 +328,8 @@ export function buildProducerIndex(enabledDlcs: DlcId[]): Map<string, ProducerCa
   for (const b of activeBuildings) {
     if (!enabledDlcs.includes(b.dlc)) continue;
     if (b.outputs.length === 0) continue;
+    // Egg Cracker has zero modeled inputs in catalog; raw_egg must be backed by real egg-laying critters
+    if (b.id === 'egg_cracker') continue;
     for (const out of b.outputs) {
       if (out.amountPerCycle <= 0) continue;
       const key = `bld:${b.id}`;
@@ -323,6 +341,9 @@ export function buildProducerIndex(enabledDlcs: DlcId[]): Map<string, ProducerCa
         entityId: b.id,
         dlc: b.dlc,
         label: `[建筑] ${b.name}${b.vanillaOverrideSummary ? ' (工业革命改版)' : ''}`,
+        displayName: b.name,
+        routeTag: b.vanillaOverrideSummary ? '工业革命改版' : undefined,
+        iconKey: b.iconKey,
         unitLabel: '台',
         outputPerUnitPerCycle: out.amountPerCycle,
         inputsPerUnit: b.inputs,
@@ -345,6 +366,7 @@ export function buildProducerIndex(enabledDlcs: DlcId[]): Map<string, ProducerCa
       materialId: o.materialId,
       amountPerCycle: o.amountPerCycle * mult,
     }));
+    const cleanPlantName = p.name.split('(')[0].trim();
 
     for (const out of effectiveOutputs) {
       if (out.amountPerCycle <= 0) continue;
@@ -355,7 +377,10 @@ export function buildProducerIndex(enabledDlcs: DlcId[]): Map<string, ProducerCa
         kind: 'plant',
         entityId: p.id,
         dlc: p.dlc,
-        label: `[植物] ${p.name.split('(')[0].trim()}${wildOnly ? ' (仅野生)' : ''}`,
+        label: `[植物] ${cleanPlantName}${wildOnly ? ' (仅野生)' : ''}`,
+        displayName: cleanPlantName,
+        routeTag: wildOnly ? '仅野生种植' : '人工栽培',
+        iconKey: p.iconKey,
         unitLabel: '株',
         outputPerUnitPerCycle: out.amountPerCycle,
         inputsPerUnit: effectiveInputs,
@@ -371,7 +396,16 @@ export function buildProducerIndex(enabledDlcs: DlcId[]): Map<string, ProducerCa
   // 3. Critters (tame & happy baseline, per diet)
   for (const c of CRITTERS) {
     if (!enabledDlcs.includes(c.dlc)) continue;
-    const metrics = computeCritterEggAndSpaceMetrics(c, 1, true, c.isAquatic, 'hatch_meat');
+    const meatMetrics = computeCritterEggAndSpaceMetrics(c, 1, true, c.isAquatic, 'hatch_meat');
+    const eggMetrics =
+      c.eggsPerCycleHappy > 0
+        ? computeCritterEggAndSpaceMetrics(c, 1, true, c.isAquatic, 'crack_grill_omelette')
+        : null;
+    const binHeatMetrics =
+      c.eggsPerCycleHappy > 0
+        ? computeCritterEggAndSpaceMetrics(c, 1, true, c.isAquatic, 'bin_heat_omelette')
+        : null;
+    const autoHeatMetrics = autoHeatOmelette ? binHeatMetrics : null;
 
     for (const diet of c.diets) {
       const inputs: ResourceFlow[] = [];
@@ -386,46 +420,182 @@ export function buildProducerIndex(enabledDlcs: DlcId[]): Map<string, ProducerCa
         });
       }
 
-      const outMap = new Map<string, number>();
-      const addOut = (matId: string, amt: number) => {
-        if (amt <= 0) return;
-        outMap.set(matId, (outMap.get(matId) || 0) + amt);
-      };
-      for (const o of diet.outputs) addOut(o.materialId, o.amountPerCycle);
-      for (const sh of c.shearingOutputs || []) {
-        if (c.id === 'seaquine' && sh.materialId === 'ovolene') {
-          if (metrics.seaquineOvoleneKgPerCycle > 0) addOut('ovolene', metrics.seaquineOvoleneKgPerCycle);
-        } else {
-          addOut(sh.materialId, sh.amountPerCycle);
+      const dietShort = diet.label.split('(')[0].trim();
+
+      const buildBaseOutMap = (m: typeof meatMetrics) => {
+        const map = new Map<string, number>();
+        const addOut = (matId: string, amt: number) => {
+          if (amt <= 0) return;
+          map.set(matId, (map.get(matId) || 0) + amt);
+        };
+        for (const o of diet.outputs) addOut(o.materialId, o.amountPerCycle);
+        for (const sh of c.shearingOutputs || []) {
+          if (c.id === 'seaquine' && sh.materialId === 'ovolene') {
+            if (m.seaquineOvoleneKgPerCycle > 0) addOut('ovolene', m.seaquineOvoleneKgPerCycle);
+          } else {
+            addOut(sh.materialId, sh.amountPerCycle);
+          }
         }
+        return { map, addOut };
+      };
+
+      // 3a. Standard hatch-for-meat ranching candidates
+      const { map: meatOutMap, addOut: addMeatOut } = buildBaseOutMap(meatMetrics);
+      if (meatMetrics.meatKgPerCycle > 0) {
+        addMeatOut(meatMetrics.meatMaterialId, meatMetrics.meatKgPerCycle);
       }
-      if (metrics.meatKgPerCycle > 0) addOut(metrics.meatMaterialId, metrics.meatKgPerCycle);
-      if (metrics.eggShellKgPerCycle > 0) addOut('egg_shell', metrics.eggShellKgPerCycle);
+      if (meatMetrics.eggShellKgPerCycle > 0) {
+        addMeatOut('egg_shell', meatMetrics.eggShellKgPerCycle);
+      }
+      const meatOutputs: ResourceFlow[] = Array.from(meatOutMap.entries()).map(
+        ([materialId, amountPerCycle]) => ({
+          materialId,
+          amountPerCycle,
+        }),
+      );
 
-      const outputs: ResourceFlow[] = Array.from(outMap.entries()).map(([materialId, amountPerCycle]) => ({
-        materialId,
-        amountPerCycle,
-      }));
-
-      for (const out of outputs) {
+      for (const out of meatOutputs) {
         const key = `crt:${c.id}:${diet.id}`;
         const isPreferred = getPreferredKey(out.materialId) === key;
-        const dietShort = diet.label.split('(')[0].trim();
         pushCandidate(out.materialId, {
           key,
           kind: 'critter',
           entityId: c.id,
           dietId: diet.id,
+          eggMode: 'hatch_meat',
           dlc: c.dlc,
           label: `[动物] ${c.name} · ${dietShort}`,
+          displayName: c.name,
+          routeTag: dietShort,
+          iconKey: c.iconKey,
           unitLabel: '只',
           outputPerUnitPerCycle: out.amountPerCycle,
           inputsPerUnit: inputs,
-          outputsPerUnit: outputs,
+          outputsPerUnit: meatOutputs,
           powerW: 0,
           heatKdtu: 0,
           tilesPerCritter: c.tilesPerCritter,
           priority: isPreferred ? 0 : 22,
+        });
+      }
+
+      // 3b. Dedicated egg-laying candidates for raw_egg (used by Mushroom Quiche, Omelette, etc.)
+      if (eggMetrics && eggMetrics.rawEggKgPerCycle > 1e-4) {
+        const { map: eggOutMap, addOut: addEggOut } = buildBaseOutMap(eggMetrics);
+        addEggOut('raw_egg', eggMetrics.rawEggKgPerCycle);
+        if (eggMetrics.eggShellKgPerCycle > 0) {
+          addEggOut('egg_shell', eggMetrics.eggShellKgPerCycle);
+        }
+        if (eggMetrics.meatKgPerCycle > 0) {
+          addEggOut(eggMetrics.meatMaterialId, eggMetrics.meatKgPerCycle);
+        }
+        const eggOutputs: ResourceFlow[] = Array.from(eggOutMap.entries()).map(
+          ([materialId, amountPerCycle]) => ({
+            materialId,
+            amountPerCycle,
+          }),
+        );
+        const eggKey = `crt:${c.id}:${diet.id}:egg`;
+        const isPreferredEgg = getPreferredKey('raw_egg') === eggKey;
+        pushCandidate('raw_egg', {
+          key: eggKey,
+          kind: 'critter',
+          entityId: c.id,
+          dietId: diet.id,
+          eggMode: 'crack_grill_omelette',
+          dlc: c.dlc,
+          label: `[动物产蛋] ${c.name} · ${dietShort}`,
+          displayName: c.name,
+          routeTag: `${dietShort} · 敲蛋产蛋液`,
+          iconKey: c.iconKey,
+          unitLabel: '只',
+          outputPerUnitPerCycle: eggMetrics.rawEggKgPerCycle,
+          inputsPerUnit: inputs,
+          outputsPerUnit: eggOutputs,
+          powerW: 0,
+          heatKdtu: 0,
+          tilesPerCritter: c.tilesPerCritter,
+          priority: isPreferredEgg ? 0 : 14,
+        });
+      }
+
+      // 3b-2. Dedicated bin-heat inactivation Omelette candidates (used by Mushroom Quiche Omelette route & direct omelette target)
+      if (binHeatMetrics && binHeatMetrics.rawEggKgPerCycle > 1e-4) {
+        const { map: omOutMap, addOut: addOmOut } = buildBaseOutMap(binHeatMetrics);
+        addOmOut('omelette', binHeatMetrics.rawEggKgPerCycle);
+        if (binHeatMetrics.eggShellKgPerCycle > 0) {
+          addOmOut('egg_shell', binHeatMetrics.eggShellKgPerCycle);
+        }
+        if (binHeatMetrics.meatKgPerCycle > 0) {
+          addOmOut(binHeatMetrics.meatMaterialId, binHeatMetrics.meatKgPerCycle);
+        }
+        const omOutputs: ResourceFlow[] = Array.from(omOutMap.entries()).map(
+          ([materialId, amountPerCycle]) => ({
+            materialId,
+            amountPerCycle,
+          }),
+        );
+        const omKey = `crt:${c.id}:${diet.id}:omelette`;
+        const isPreferredOm = getPreferredKey('omelette') === omKey;
+        pushCandidate('omelette', {
+          key: omKey,
+          kind: 'critter',
+          entityId: c.id,
+          dietId: diet.id,
+          eggMode: 'bin_heat_omelette',
+          dlc: c.dlc,
+          label: `[热室煎蛋] ${c.name} · ${dietShort}`,
+          displayName: c.name,
+          routeTag: `${dietShort} · 产蛋失活加热 (>70.85°C 免烤炉)`,
+          iconKey: c.iconKey,
+          unitLabel: '只',
+          outputPerUnitPerCycle: binHeatMetrics.rawEggKgPerCycle,
+          inputsPerUnit: inputs,
+          outputsPerUnit: omOutputs,
+          powerW: 0,
+          heatKdtu: 0,
+          tilesPerCritter: c.tilesPerCritter,
+          priority: isPreferredOm ? 0 : 12,
+        });
+      }
+
+      // 3c. Auto-heated Omelette candidates (>71.1°C thermal room, 0W no Electric Grill)
+      if (autoHeatMetrics && autoHeatMetrics.autoHeatedOmeletteKcalPerCycle > 1e-4) {
+        const { map: heatOutMap, addOut: addHeatOut } = buildBaseOutMap(autoHeatMetrics);
+        addHeatOut('food_kcal', autoHeatMetrics.autoHeatedOmeletteKcalPerCycle);
+        if (autoHeatMetrics.eggShellKgPerCycle > 0) {
+          addHeatOut('egg_shell', autoHeatMetrics.eggShellKgPerCycle);
+        }
+        if (autoHeatMetrics.meatKgPerCycle > 0) {
+          addHeatOut(autoHeatMetrics.meatMaterialId, autoHeatMetrics.meatKgPerCycle);
+        }
+        const heatOutputs: ResourceFlow[] = Array.from(heatOutMap.entries()).map(
+          ([materialId, amountPerCycle]) => ({
+            materialId,
+            amountPerCycle,
+          }),
+        );
+        const autoKey = `crt:${c.id}:${diet.id}:auto_omelette`;
+        const isPreferredAuto = getPreferredKey('raw_egg') === `crt:${c.id}:${diet.id}:egg`;
+        pushCandidate('food_kcal', {
+          key: autoKey,
+          kind: 'critter',
+          entityId: c.id,
+          dietId: diet.id,
+          eggMode: 'bin_heat_omelette',
+          dlc: c.dlc,
+          label: `[热室煎蛋] ${c.name} · ${dietShort}`,
+          displayName: `${c.name} · 热室自动煎蛋`,
+          routeTag: `${dietShort} · >71.1°C 箱子失活免烤炉`,
+          iconKey: c.iconKey,
+          unitLabel: '只',
+          outputPerUnitPerCycle: autoHeatMetrics.autoHeatedOmeletteKcalPerCycle,
+          inputsPerUnit: inputs,
+          outputsPerUnit: heatOutputs,
+          powerW: 0,
+          heatKdtu: 0,
+          tilesPerCritter: c.tilesPerCritter,
+          priority: isPreferredAuto ? 0 : 12,
         });
       }
     }
@@ -468,6 +638,8 @@ export function solveReverseProductionChain(params: {
   roundUp?: boolean;
   /** 'all' expands every non-leaf input; 'primary_only' expands only 1 primary internal input per layer and leaves others external unless overridden */
   expandMode?: 'all' | 'primary_only';
+  /** When true and targeting Omelette, bypass Electric Grill & raw_egg and use >71.1°C thermal room auto-omelette critters */
+  autoHeatOmelette?: boolean;
 }): ReverseBalanceResult {
   const {
     targetMaterialId,
@@ -477,9 +649,10 @@ export function solveReverseProductionChain(params: {
     producerOverrides = {},
     roundUp = true,
     expandMode = 'all',
+    autoHeatOmelette = false,
   } = params;
 
-  const index = buildProducerIndex(enabledDlcs);
+  const index = buildProducerIndex(enabledDlcs, { autoHeatOmelette });
   const steps: ReverseChainStep[] = [];
   const aggregatedMap = new Map<string, AggregatedProducerUnit>();
   let stepCounter = 0;
@@ -494,7 +667,20 @@ export function solveReverseProductionChain(params: {
     if (requiredPerCycle <= 1e-4) return;
     const candidates = index.get(materialId) || [];
     const stepId = `step-${++stepCounter}-${materialId}`;
-    const overrideKey = producerOverrides[materialId];
+    const rawOverrideKey = producerOverrides[materialId];
+    // When auto-heat omelette mode is active for Omelette root, automatically redirect electric_grill_omelette to preferred auto_omelette critter
+    let overrideKey = rawOverrideKey;
+    if (
+      autoHeatOmelette &&
+      depth === 1 &&
+      materialId === 'food_kcal' &&
+      (!rawOverrideKey || rawOverrideKey === 'bld:electric_grill_omelette')
+    ) {
+      const preferredAuto = candidates.find((c) => c.eggMode === 'bin_heat_omelette');
+      if (preferredAuto) {
+        overrideKey = preferredAuto.key;
+      }
+    }
     const hasExplicitProducer = Boolean(
       overrideKey && overrideKey !== '__external__' && candidates.some((c) => c.key === overrideKey),
     );
@@ -797,7 +983,7 @@ export function buildModuleEntitiesFromReverseResult(result: ReverseBalanceResul
         count,
         tameHappy: true,
         aquaticGroomed: crtSpec.isAquatic,
-        eggMode: 'hatch_meat',
+        eggMode: c.eggMode || 'hatch_meat',
       });
     } else if (c.kind === 'plant') {
       const pltSpec = WIKI_PLANT_MAP[c.entityId];

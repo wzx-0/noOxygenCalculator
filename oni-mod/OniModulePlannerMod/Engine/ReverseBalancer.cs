@@ -12,6 +12,7 @@ namespace OniModulePlannerMod.Engine
         public string Kind { get; set; } // building | critter | plant
         public string EntityId { get; set; }
         public string DietId { get; set; }
+        public string EggMode { get; set; } = "hatch_meat";
         public string Dlc { get; set; }
         public string Label { get; set; }
         public string UnitLabel { get; set; } // 台 | 只 | 株
@@ -89,6 +90,7 @@ namespace OniModulePlannerMod.Engine
             { "pacu_fillet", new FoodEnergySpec { KcalPerUnit = 1000, UnitLabel = "kg", BasisLabel = "生鱼片 1,000 kcal/kg" } },
             { "tough_meat", new FoodEnergySpec { KcalPerUnit = 1600, UnitLabel = "kg", BasisLabel = "硬肉 1,600 kcal/kg" } },
             { "raw_egg", new FoodEnergySpec { KcalPerUnit = 2800, UnitLabel = "kg", BasisLabel = "生蛋(煎蛋卷等效) 2,800 kcal/kg" } },
+            { "omelette", new FoodEnergySpec { KcalPerUnit = 2800, UnitLabel = "份", BasisLabel = "煎蛋卷(产蛋失活加热) 2,800 kcal/份" } },
             { "meal_lice", new FoodEnergySpec { KcalPerUnit = 600, UnitLabel = "份", BasisLabel = "米虱 600 kcal/份" } },
             { "bristle_berry", new FoodEnergySpec { KcalPerUnit = 1600, UnitLabel = "份", BasisLabel = "毛刺浆果 1,600 kcal/份" } },
             { "mushroom", new FoodEnergySpec { KcalPerUnit = 2400, UnitLabel = "份", BasisLabel = "蘑菇 2,400 kcal/份" } },
@@ -165,6 +167,8 @@ namespace OniModulePlannerMod.Engine
             { "meat", "crt:stone_hatch:igneous" },
             { "tough_meat", "crt:lumb:ovagro_lumb_base" },
             { "pacu_fillet", "crt:pacu:algae_pacu" },
+            { "raw_egg", "crt:pacu:algae_pacu:egg" },
+            { "omelette", "crt:pacu:algae_pacu:omelette" },
             { "food_kcal", "bld:microbe_musher_berry_sludge" },
             { "bristle_berry", "plt:plant_bristle_blossom" },
             { "sleet_wheat_grain", "plt:plant_sleet_wheat" },
@@ -265,7 +269,8 @@ namespace OniModulePlannerMod.Engine
         public static List<ProducerCandidate> FindProducersForMaterial(
             CatalogRepository catalog,
             string materialId,
-            IEnumerable<string> enabledDlcs)
+            IEnumerable<string> enabledDlcs,
+            bool autoHeatOmelette = false)
         {
             var dlcSet = new HashSet<string>(enabledDlcs ?? new[] { "base" });
             dlcSet.Add("base");
@@ -277,12 +282,18 @@ namespace OniModulePlannerMod.Engine
             else if (PreferredProducerByMaterial.TryGetValue(materialId, out var basePref))
                 preferredKey = basePref;
 
+            string preferredRawEggKey = PreferredProducerByMaterial.TryGetValue("raw_egg", out var rawEggPref)
+                ? rawEggPref
+                : "crt:pacu:algae_pacu:egg";
+
             var list = new List<ProducerCandidate>();
 
             // 1. Buildings
             foreach (var b in catalog.GetActiveBuildings(dlcSet))
             {
                 if (b.Outputs == null) continue;
+                // Egg Cracker has zero modeled inputs in catalog; raw_egg must come from egg-laying critters
+                if (b.Id == "egg_cracker") continue;
                 var match = b.Outputs.FirstOrDefault(o => o.MaterialId == materialId && o.AmountPerCycle > 0);
                 if (match == null) continue;
                 string key = $"bld:{b.Id}";
@@ -362,22 +373,9 @@ namespace OniModulePlannerMod.Engine
                     }
 
                     double effEggs = c.Id == "seaquine" ? Math.Min(slotEggs, reqRep) : slotEggs;
-                    if (effEggs > 0 && c.MeatKgPerDeath > 0)
-                    {
-                        string meatId = c.MeatType == "pacu_fillet" ? "pacu_fillet"
-                            : c.MeatType == "tough_meat" ? "tough_meat" : "meat";
-                        outputs.Add(new ResourceFlow { MaterialId = meatId, AmountPerCycle = effEggs * c.MeatKgPerDeath });
-                    }
-                    if (effEggs > 0 && c.EggShellKgPerEgg > 0)
-                    {
-                        outputs.Add(new ResourceFlow { MaterialId = "egg_shell", AmountPerCycle = effEggs * c.EggShellKgPerEgg });
-                    }
+                    string meatId = c.MeatType == "pacu_fillet" ? "pacu_fillet"
+                        : c.MeatType == "tough_meat" ? "tough_meat" : "meat";
 
-                    var matchedOut = outputs.Where(o => o.MaterialId == materialId && o.AmountPerCycle > 0).ToList();
-                    if (matchedOut.Count == 0) continue;
-
-                    double totalOut = matchedOut.Sum(o => o.AmountPerCycle);
-                    string key = $"crt:{c.Id}:{diet.Id}";
                     var inputs = new List<ResourceFlow>();
                     if (diet.Input != null && diet.Input.AmountPerCycle > 0)
                         inputs.Add(diet.Input);
@@ -388,21 +386,138 @@ namespace OniModulePlannerMod.Engine
                             inputs.Add(new ResourceFlow { MaterialId = diet.LivePlant.PlantFertilizer.MaterialId, AmountPerCycle = amt });
                     }
 
-                    list.Add(new ProducerCandidate
+                    // 3a. Standard hatch-for-meat ranching candidate
+                    var meatOutputs = new List<ResourceFlow>(outputs);
+                    if (effEggs > 0 && c.MeatKgPerDeath > 0)
+                        meatOutputs.Add(new ResourceFlow { MaterialId = meatId, AmountPerCycle = effEggs * c.MeatKgPerDeath });
+                    if (effEggs > 0 && c.EggShellKgPerEgg > 0)
+                        meatOutputs.Add(new ResourceFlow { MaterialId = "egg_shell", AmountPerCycle = effEggs * c.EggShellKgPerEgg });
+
+                    var matchedOut = meatOutputs.Where(o => o.MaterialId == materialId && o.AmountPerCycle > 0).ToList();
+                    if (matchedOut.Count > 0)
                     {
-                        Key = key,
-                        Kind = "critter",
-                        EntityId = c.Id,
-                        DietId = diet.Id,
-                        Dlc = c.Dlc,
-                        Label = $"{c.Name} [{diet.Label}]",
-                        UnitLabel = "只",
-                        OutputPerUnitPerCycle = totalOut,
-                        InputsPerUnit = inputs,
-                        OutputsPerUnit = outputs,
-                        TilesPerCritter = c.TilesPerCritter,
-                        Priority = key == preferredKey ? 0 : 20
-                    });
+                        double totalOut = matchedOut.Sum(o => o.AmountPerCycle);
+                        string key = $"crt:{c.Id}:{diet.Id}";
+                        list.Add(new ProducerCandidate
+                        {
+                            Key = key,
+                            Kind = "critter",
+                            EntityId = c.Id,
+                            DietId = diet.Id,
+                            EggMode = "hatch_meat",
+                            Dlc = c.Dlc,
+                            Label = $"{c.Name} [{diet.Label}]",
+                            UnitLabel = "只",
+                            OutputPerUnitPerCycle = totalOut,
+                            InputsPerUnit = inputs,
+                            OutputsPerUnit = meatOutputs,
+                            TilesPerCritter = c.TilesPerCritter,
+                            Priority = key == preferredKey ? 0 : 20
+                        });
+                    }
+
+                    // 3b & 3c. Egg-laying candidates for raw_egg & auto-heated omelette (>71.1°C, 0W)
+                    if (c.EggsPerCycleHappy > 0)
+                    {
+                        double repEggs = Math.Min(effEggs, reqRep);
+                        double excessEggs = Math.Max(0, effEggs - repEggs);
+                        double eggMassKg = c.EggShellKgPerEgg > 0 ? c.EggShellKgPerEgg * 2.0 : 2.0;
+                        double rawEggPerUnit = excessEggs * (eggMassKg * 0.5);
+                        double repMeatPerUnit = repEggs * c.MeatKgPerDeath;
+                        double eggShellPerUnit = repEggs * c.EggShellKgPerEgg + rawEggPerUnit;
+
+                        if (rawEggPerUnit > 1e-4 && materialId == "raw_egg")
+                        {
+                            var eggOutputs = new List<ResourceFlow>(outputs)
+                            {
+                                new ResourceFlow { MaterialId = "raw_egg", AmountPerCycle = rawEggPerUnit }
+                            };
+                            if (eggShellPerUnit > 0)
+                                eggOutputs.Add(new ResourceFlow { MaterialId = "egg_shell", AmountPerCycle = eggShellPerUnit });
+                            if (repMeatPerUnit > 0)
+                                eggOutputs.Add(new ResourceFlow { MaterialId = meatId, AmountPerCycle = repMeatPerUnit });
+
+                            string eggKey = $"crt:{c.Id}:{diet.Id}:egg";
+                            list.Add(new ProducerCandidate
+                            {
+                                Key = eggKey,
+                                Kind = "critter",
+                                EntityId = c.Id,
+                                DietId = diet.Id,
+                                EggMode = "crack_grill_omelette",
+                                Dlc = c.Dlc,
+                                Label = $"[产蛋] {c.Name} [{diet.Label}]",
+                                UnitLabel = "只",
+                                OutputPerUnitPerCycle = rawEggPerUnit,
+                                InputsPerUnit = inputs,
+                                OutputsPerUnit = eggOutputs,
+                                TilesPerCritter = c.TilesPerCritter,
+                                Priority = eggKey == preferredKey ? 0 : 14
+                            });
+                        }
+
+                        if (rawEggPerUnit > 1e-4 && materialId == "omelette")
+                        {
+                            var omOutputs = new List<ResourceFlow>(outputs)
+                            {
+                                new ResourceFlow { MaterialId = "omelette", AmountPerCycle = rawEggPerUnit }
+                            };
+                            if (eggShellPerUnit > 0)
+                                omOutputs.Add(new ResourceFlow { MaterialId = "egg_shell", AmountPerCycle = eggShellPerUnit });
+                            if (repMeatPerUnit > 0)
+                                omOutputs.Add(new ResourceFlow { MaterialId = meatId, AmountPerCycle = repMeatPerUnit });
+
+                            string omKey = $"crt:{c.Id}:{diet.Id}:omelette";
+                            list.Add(new ProducerCandidate
+                            {
+                                Key = omKey,
+                                Kind = "critter",
+                                EntityId = c.Id,
+                                DietId = diet.Id,
+                                EggMode = "bin_heat_omelette",
+                                Dlc = c.Dlc,
+                                Label = $"[热室煎蛋] {c.Name} [{diet.Label}] (>70.85°C 免烤炉)",
+                                UnitLabel = "只",
+                                OutputPerUnitPerCycle = rawEggPerUnit,
+                                InputsPerUnit = inputs,
+                                OutputsPerUnit = omOutputs,
+                                TilesPerCritter = c.TilesPerCritter,
+                                Priority = omKey == preferredKey ? 0 : 12
+                            });
+                        }
+
+                        if (autoHeatOmelette && rawEggPerUnit > 1e-4 && materialId == "food_kcal")
+                        {
+                            double autoKcal = rawEggPerUnit * 2800.0;
+                            var heatOutputs = new List<ResourceFlow>(outputs)
+                            {
+                                new ResourceFlow { MaterialId = "food_kcal", AmountPerCycle = autoKcal }
+                            };
+                            if (eggShellPerUnit > 0)
+                                heatOutputs.Add(new ResourceFlow { MaterialId = "egg_shell", AmountPerCycle = eggShellPerUnit });
+                            if (repMeatPerUnit > 0)
+                                heatOutputs.Add(new ResourceFlow { MaterialId = meatId, AmountPerCycle = repMeatPerUnit });
+
+                            string autoKey = $"crt:{c.Id}:{diet.Id}:auto_omelette";
+                            bool isPreferredAuto = $"crt:{c.Id}:{diet.Id}:egg" == preferredRawEggKey;
+                            list.Add(new ProducerCandidate
+                            {
+                                Key = autoKey,
+                                Kind = "critter",
+                                EntityId = c.Id,
+                                DietId = diet.Id,
+                                EggMode = "bin_heat_omelette",
+                                Dlc = c.Dlc,
+                                Label = $"[热室煎蛋] {c.Name} [{diet.Label}]",
+                                UnitLabel = "只",
+                                OutputPerUnitPerCycle = autoKcal,
+                                InputsPerUnit = inputs,
+                                OutputsPerUnit = heatOutputs,
+                                TilesPerCritter = c.TilesPerCritter,
+                                Priority = isPreferredAuto ? 0 : 12
+                            });
+                        }
+                    }
                 }
             }
 
@@ -430,7 +545,8 @@ namespace OniModulePlannerMod.Engine
             int maxDepth = 3,
             bool roundUp = true,
             Dictionary<string, string> producerOverrides = null,
-            string expandMode = "all")
+            string expandMode = "all",
+            bool autoHeatOmelette = false)
         {
             var result = new ReverseBalanceResult
             {
@@ -464,7 +580,17 @@ namespace OniModulePlannerMod.Engine
                 if (producerOverrides != null)
                     producerOverrides.TryGetValue(matId, out overrideKey);
 
-                var candidates = FindProducersForMaterial(catalog, matId, enabledDlcs);
+                var candidates = FindProducersForMaterial(catalog, matId, enabledDlcs, autoHeatOmelette);
+
+                // When targeting Omelette with auto-heat enabled, redirect bld:electric_grill_omelette to preferred :auto_omelette critter
+                if (autoHeatOmelette && depth == 0 && matId == "food_kcal" &&
+                    (string.IsNullOrEmpty(overrideKey) || overrideKey == "bld:electric_grill_omelette"))
+                {
+                    var autoCand = candidates.FirstOrDefault(c => c.Key.EndsWith(":auto_omelette"));
+                    if (autoCand != null)
+                        overrideKey = autoCand.Key;
+                }
+
                 bool hasExplicitProducer = !string.IsNullOrEmpty(overrideKey)
                     && overrideKey != "__external__"
                     && candidates.Any(c => c.Key == overrideKey);
@@ -606,7 +732,7 @@ namespace OniModulePlannerMod.Engine
                     {
                         string childOv = null;
                         if (producerOverrides != null) producerOverrides.TryGetValue(inp.MaterialId, out childOv);
-                        var childCands = FindProducersForMaterial(catalog, inp.MaterialId, enabledDlcs);
+                        var childCands = FindProducersForMaterial(catalog, inp.MaterialId, enabledDlcs, autoHeatOmelette);
                         bool hasChildInternal = !string.IsNullOrEmpty(childOv)
                             && childOv != "__external__"
                             && childCands.Any(c => c.Key == childOv);
@@ -727,7 +853,8 @@ namespace OniModulePlannerMod.Engine
                 }
                 else if (c.Kind == "critter")
                 {
-                    var existing = mod.Critters.FirstOrDefault(x => x.CritterId == c.EntityId && x.DietId == c.DietId);
+                    string eggMode = string.IsNullOrEmpty(c.EggMode) ? "hatch_meat" : c.EggMode;
+                    var existing = mod.Critters.FirstOrDefault(x => x.CritterId == c.EntityId && x.DietId == c.DietId && (x.EggMode ?? "hatch_meat") == eggMode);
                     if (existing != null)
                     {
                         existing.Count += cnt;
@@ -742,7 +869,7 @@ namespace OniModulePlannerMod.Engine
                             Count = cnt,
                             TameHappy = true,
                             AquaticGroomed = true,
-                            EggMode = "hatch_meat",
+                            EggMode = eggMode,
                             SeaquineMilkMode = c.EntityId == "seaquine" ? "sustain_milk" : null
                         });
                     }
