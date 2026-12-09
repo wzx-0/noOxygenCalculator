@@ -144,9 +144,9 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
           subtitle: `${r.kcalPerUnit} kcal/份 · ${r.cookedIn} · ${r.ingredientsSummary}`,
           badge: 'kcal 食谱',
           group: '成品食谱 (kcal/周期 逆向)',
-          iconCategory: (pMat ? 'material' : 'building') as 'material' | 'building',
-          iconEntityId: pMat ? r.primaryMaterialId : r.buildingId || 'electric_grill',
-          iconKey: pMat?.iconKey || bSpec?.iconKey,
+          iconCategory: (r.iconKey || pMat ? 'material' : 'building') as 'material' | 'building',
+          iconEntityId: r.iconKey ? r.id : pMat ? r.primaryMaterialId : r.buildingId || 'electric_grill',
+          iconKey: r.iconKey || pMat?.iconKey || bSpec?.iconKey,
           keywords: `${r.enName || ''} ${r.cookedIn} ${r.ingredientsSummary} ${pMat?.name || ''} 食物 料理 食谱 kcal`,
         };
       });
@@ -424,6 +424,46 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
             ariaLabel="目标产出菜品或物质"
             className="w-full"
           />
+          {selectedDishId && (() => {
+              const selectedDish = activeFoodRecipes.find((r) => r.id === selectedDishId);
+              if (!selectedDish?.buildingId || !selectedDish.altBuildingIds?.length) return null;
+              const variantIds = [selectedDish.buildingId, ...selectedDish.altBuildingIds].filter(
+                (bid) => {
+                  const spec = ALL_BUILDING_MAP[bid];
+                  return spec && enabledDlcs.includes(spec.dlc);
+                },
+              );
+              if (variantIds.length <= 1) return null;
+              const activeKey = producerOverrides.food_kcal || `bld:${selectedDish.buildingId}`;
+              return (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                  <span className="text-[10px] text-oni-text-subtle mr-0.5">配方原料:</span>
+                  {variantIds.map((bid) => {
+                    const spec = ALL_BUILDING_MAP[bid];
+                    const key = `bld:${bid}`;
+                    const isActive = activeKey === key;
+                    const inputNames = (spec?.inputs || [])
+                      .filter((i) => i.materialId !== 'natural_gas')
+                      .map((i) => activeMaterialMap[i.materialId]?.name || i.materialId)
+                      .join(' + ');
+                    return (
+                      <button
+                        key={bid}
+                        type="button"
+                        onClick={() => setProducerOverrides((prev) => ({ ...prev, food_kcal: key }))}
+                        className={`px-2 py-0.5 rounded text-[11px] border transition-colors ${
+                          isActive
+                            ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
+                            : 'bg-oni-bg border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                        }`}
+                      >
+                        {inputNames || spec?.name || bid}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
         </div>
 
         <div className="md:col-span-3">

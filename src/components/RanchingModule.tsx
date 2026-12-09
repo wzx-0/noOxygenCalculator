@@ -2979,8 +2979,8 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                         ? '植物与素食料理'
                         : '应急料理',
                     iconCategory: 'material' as const,
-                    iconEntityId: rec.primaryMaterialId,
-                    iconKey: pMat?.iconKey,
+                    iconEntityId: rec.iconKey ? rec.id : rec.primaryMaterialId,
+                    iconKey: rec.iconKey || pMat?.iconKey,
                     keywords: `${rec.enName || ''} ${rec.cookedIn} ${rec.ingredientsSummary} ${pMat?.name || ''}`,
                   };
                 })}

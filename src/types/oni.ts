@@ -391,6 +391,10 @@ export interface FoodRecipe {
   rawMeatKgPer1000Kcal: number;
   /** Optional plant supplement per duplicant per cycle */
   plantSupplementNote?: string;
+  /** Optional cooked dish icon key under shared/icons-manifest.json (e.g. 'materials/food_berry_sludge') */
+  iconKey?: string;
+  /** Optional alternate building recipe IDs for the same dish (e.g. Pikeapple variant of Berry Sludge) */
+  altBuildingIds?: string[];
   cookedIn: string;
   /** Linked cooking building recipe ID in catalog buildings[] */
   buildingId?: string;

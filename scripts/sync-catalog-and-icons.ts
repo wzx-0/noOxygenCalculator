@@ -348,14 +348,51 @@ function main() {
   };
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
 
-  // Sync to Heybox miniapp (real file copies, ZERO symlinks for hb-sdk build compliance)
+  // Sync to Heybox miniapp (real file copies, ZERO symlinks; flattened into public/i/<index>.<ext>)
   if (fs.existsSync(path.join(repoRoot, 'heybox-miniapp'))) {
     fs.mkdirSync(miniappSharedDir, { recursive: true });
     fs.copyFileSync(catalogPath, path.join(miniappSharedDir, 'catalog.json'));
-    fs.copyFileSync(manifestPath, path.join(miniappSharedDir, 'icons-manifest.json'));
-    const copiedIcons = syncDirectoryCopy(webIconsDir, miniappIconsDir);
+
+    const miniappFlatIconsDir = path.join(repoRoot, 'heybox-miniapp', 'public', 'i');
+    // Remove legacy nested icons/ folder if present so no duplicate icons bloat the bundle
+    if (fs.existsSync(miniappIconsDir)) {
+      fs.rmSync(miniappIconsDir, { recursive: true, force: true });
+    }
+    if (fs.existsSync(miniappFlatIconsDir)) {
+      fs.rmSync(miniappFlatIconsDir, { recursive: true, force: true });
+    }
+    fs.mkdirSync(miniappFlatIconsDir, { recursive: true });
+
+    let flatIdx = 0;
+    const miniappItems = items.map((item) => {
+      if (item.status === 'ready') {
+        const srcFile = path.join(repoRoot, 'public', item.relativePath);
+        if (fs.existsSync(srcFile)) {
+          const ext = item.fileExt || path.extname(srcFile).replace(/^\./, '') || 'webp';
+          const flatName = `${flatIdx}.${ext}`;
+          fs.copyFileSync(srcFile, path.join(miniappFlatIconsDir, flatName));
+          flatIdx += 1;
+          return {
+            ...item,
+            relativePath: `i/${flatName}`,
+          };
+        }
+      }
+      return item;
+    });
+
+    const miniappManifest = {
+      ...manifest,
+      baseDir: 'public/i',
+      items: miniappItems,
+    };
+    fs.writeFileSync(
+      path.join(miniappSharedDir, 'icons-manifest.json'),
+      JSON.stringify(miniappManifest, null, 2),
+      'utf8',
+    );
     console.log(
-      `[sync-catalog] Synced catalog.json + icons-manifest.json (+${copiedIcons} icon files) to heybox-miniapp`,
+      `[sync-catalog] Synced catalog.json + flattened icons-manifest.json (${flatIdx} icons -> heybox-miniapp/public/i/)`,
     );
   }
 

@@ -121,6 +121,7 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
   }, [availableMaterials, availableRecipes]);
 
   const [selectedRecipeId, setSelectedRecipeId] = useState<string>('');
+  const [selectedAltBuildingId, setSelectedAltBuildingId] = useState<string | null>(null);
 
   const effectiveRecipeId = useMemo(() => {
     if (selectedRecipeId && availableRecipes.some((r) => r.id === selectedRecipeId)) {
@@ -129,27 +130,92 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
     return defaultRecipeId;
   }, [selectedRecipeId, availableRecipes, defaultRecipeId]);
 
-  const selectedRecipe = useMemo(
+  const baseSelectedRecipe = useMemo(
     () => availableRecipes.find((r) => r.id === effectiveRecipeId) || availableRecipes[0],
     [availableRecipes, effectiveRecipeId],
   );
+
+  // Helper: build a FoodRecipe variant from an alternate building spec (e.g. Pikeapple Berry Sludge)
+  const buildVariantRecipe = (r: (typeof availableRecipes)[number], bid: string) => {
+    const bSpec = ALL_BUILDING_MAP[bid];
+    if (!bSpec || bid === r.buildingId) return r;
+    const kcalOut = bSpec.outputs.find((o) => o.materialId === 'food_kcal')?.amountPerCycle || 0;
+    const portionsPerCycle = kcalOut > 0 && r.kcalPerUnit > 0 ? kcalOut / r.kcalPerUnit : 10;
+    const nonFuelInputs = bSpec.inputs.filter((i) => i.materialId !== 'natural_gas');
+    const primaryInput = nonFuelInputs[0];
+    if (!primaryInput) return r;
+    const primaryAmt = Number((primaryInput.amountPerCycle / portionsPerCycle).toFixed(3));
+    const altPlantMap: Record<string, string> = {
+      pikeapple: 'plant_pikeapple_bush',
+      ovagro_fig: 'plant_ovagro_vine',
+      bristle_berry: 'plant_bristle_blossom',
+      sweatcorn: 'plant_sweatcorn',
+    };
+    return {
+      ...r,
+      buildingId: bid,
+      primaryMaterialId: primaryInput.materialId,
+      primaryAmountPerUnit: primaryAmt,
+      primaryUnitLabel: r.primaryUnitLabel || '份',
+      recommendedPlantId: altPlantMap[primaryInput.materialId] || r.recommendedPlantId,
+    };
+  };
+
+  // Resolve active recipe variant (auto-pick available alternate primary ingredient if default has 0)
+  const selectedRecipe = useMemo(() => {
+    if (!baseSelectedRecipe) return baseSelectedRecipe;
+    const altIds = (baseSelectedRecipe.altBuildingIds || []).filter((bid) => {
+      const spec = ALL_BUILDING_MAP[bid];
+      return spec && enabledDlcs.includes(spec.dlc);
+    });
+    if (altIds.length === 0) return baseSelectedRecipe;
+    if (selectedAltBuildingId) {
+      if (selectedAltBuildingId === baseSelectedRecipe.buildingId) return baseSelectedRecipe;
+      if (altIds.includes(selectedAltBuildingId)) {
+        return buildVariantRecipe(baseSelectedRecipe, selectedAltBuildingId);
+      }
+    }
+    const baseAvail = availableMaterials[baseSelectedRecipe.primaryMaterialId] || 0;
+    if (baseAvail > 0.0001) return baseSelectedRecipe;
+    for (const bid of altIds) {
+      const variant = buildVariantRecipe(baseSelectedRecipe, bid);
+      if ((availableMaterials[variant.primaryMaterialId] || 0) > 0.0001) {
+        return variant;
+      }
+    }
+    return baseSelectedRecipe;
+  }, [baseSelectedRecipe, selectedAltBuildingId, availableMaterials, enabledDlcs]);
 
   // Build searchable EntityPicker options unified with critter/plant/building pickers
   const recipeOptions = useMemo<EntityPickerOption[]>(() => {
     return availableRecipes
       .map((r) => {
-        const pAvail = availableMaterials[r.primaryMaterialId] || 0;
+        let pAvail = availableMaterials[r.primaryMaterialId] || 0;
+        let activePrimaryId = r.primaryMaterialId;
+        if (pAvail <= 0.0001 && r.altBuildingIds?.length) {
+          for (const bid of r.altBuildingIds) {
+            const spec = ALL_BUILDING_MAP[bid];
+            if (!spec || !enabledDlcs.includes(spec.dlc)) continue;
+            const variant = buildVariantRecipe(r, bid);
+            const vAvail = availableMaterials[variant.primaryMaterialId] || 0;
+            if (vAvail > 0.0001) {
+              pAvail = vAvail;
+              activePrimaryId = variant.primaryMaterialId;
+              break;
+            }
+          }
+        }
         const pUnit = r.primaryUnitLabel || 'kg';
-        const isAnimal = ANIMAL_RAW_FOOD_IDS.has(r.primaryMaterialId);
+        const isAnimal = ANIMAL_RAW_FOOD_IDS.has(activePrimaryId);
         const qStr = r.quality >= 0 ? `+${r.quality}` : `${r.quality}`;
-        const pMat = MATERIAL_MAP[r.primaryMaterialId];
+        const pMat = MATERIAL_MAP[activePrimaryId];
         const bSpec = r.buildingId ? ALL_BUILDING_MAP[r.buildingId] : undefined;
         return {
           value: r.id,
           label: `${r.name} (${qStr})`,
           subtitle: `${r.kcalPerUnit} kcal · ${r.cookedIn} · ${r.ingredientsSummary}${
             pAvail > 0.0001
-              ? ` · 现有主料 ${pAvail.toFixed(2)} ${pUnit}`
+              ? ` · 现有主料 ${pMat?.name || activePrimaryId} ${pAvail.toFixed(2)} ${pUnit}`
               : ''
           }`,
           badge: pAvail > 0.0001 ? '可加工' : `${r.kcalPerUnit} kcal`,
@@ -158,9 +224,9 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
             : isAnimal
               ? '肉蛋与海鲜料理'
               : '植物与素食料理',
-          iconCategory: (pMat ? 'material' : 'building') as 'material' | 'building',
-          iconEntityId: pMat ? r.primaryMaterialId : r.buildingId || 'electric_grill',
-          iconKey: pMat?.iconKey || bSpec?.iconKey,
+          iconCategory: (r.iconKey || pMat ? 'material' : 'building') as 'material' | 'building',
+          iconEntityId: r.iconKey ? r.id : pMat ? activePrimaryId : r.buildingId || 'electric_grill',
+          iconKey: r.iconKey || pMat?.iconKey || bSpec?.iconKey,
           keywords: `${r.enName || ''} ${r.cookedIn} ${r.ingredientsSummary} ${pMat?.name || ''} ${r.otherIngredients.map((o) => MATERIAL_MAP[o.materialId]?.name || o.materialId).join(' ')}`,
           _hasAvail: pAvail > 0.0001 ? 1 : 0,
           _quality: r.quality,
@@ -168,7 +234,7 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
       })
       .sort((a, b) => b._hasAvail - a._hasAvail || b._quality - a._quality)
       .map(({ _hasAvail: _h, _quality: _q, ...opt }) => opt);
-  }, [availableRecipes, availableMaterials]);
+  }, [availableRecipes, availableMaterials, enabledDlcs]);
 
   const chain = useMemo(() => {
     if (!selectedRecipe) return null;
@@ -205,9 +271,52 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
             searchPlaceholder="搜索料理名、英文名、食材或烹饪设备（如：浆果糕、火椒面包）..."
             value={effectiveRecipeId}
             options={recipeOptions}
-            onChange={setSelectedRecipeId}
+            onChange={(val) => {
+              setSelectedRecipeId(val);
+              setSelectedAltBuildingId(null);
+            }}
             className="w-full"
           />
+          {baseSelectedRecipe?.buildingId &&
+            baseSelectedRecipe.altBuildingIds &&
+            baseSelectedRecipe.altBuildingIds.length > 0 && (() => {
+              const variantIds = [
+                baseSelectedRecipe.buildingId,
+                ...baseSelectedRecipe.altBuildingIds,
+              ].filter((bid) => {
+                const spec = ALL_BUILDING_MAP[bid];
+                return spec && enabledDlcs.includes(spec.dlc);
+              });
+              if (variantIds.length <= 1) return null;
+              const activeBid = selectedRecipe.buildingId || baseSelectedRecipe.buildingId;
+              return (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                  <span className="text-[10px] text-oni-text-subtle mr-0.5">配方原料:</span>
+                  {variantIds.map((bid) => {
+                    const spec = ALL_BUILDING_MAP[bid];
+                    const isActive = activeBid === bid;
+                    const inputNames = (spec?.inputs || [])
+                      .filter((i) => i.materialId !== 'natural_gas')
+                      .map((i) => MATERIAL_MAP[i.materialId]?.name || i.materialId)
+                      .join(' + ');
+                    return (
+                      <button
+                        key={bid}
+                        type="button"
+                        onClick={() => setSelectedAltBuildingId(bid)}
+                        className={`px-2 py-0.5 rounded text-[11px] border transition-colors ${
+                          isActive
+                            ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
+                            : 'bg-oni-bg border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                        }`}
+                      >
+                        {inputNames || spec?.name || bid}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
         </div>
       </div>
 

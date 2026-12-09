@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-09T01:40:23.508Z",
+  "exportedAt": "2026-12-09T01:56:31.722Z",
   "dlcs": [
     {
       "id": "base",
@@ -11970,6 +11970,92 @@
       "recipeLabel": "永不腐败浆果糕 (刺壳果+冰霜麦粒 → 4,000 kcal)",
       "iconKey": "buildings/microbe_musher",
       "gamePrefabId": "MicrobeMusher"
+    },
+    {
+      "id": "gas_range_berry_pie_ovagro",
+      "name": "燃气灶 (混合浆果派 · 漫花果 +5)",
+      "enName": "Gas Range (Mixed Berry Pie - Ovagro)",
+      "category": "food",
+      "dlc": "prehistoric",
+      "powerW": 240,
+      "heatKdtu": 9,
+      "defaultUptime": 0.3,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "natural_gas",
+          "amountPerCycle": 60
+        },
+        {
+          "materialId": "sleet_wheat_grain",
+          "amountPerCycle": 25
+        },
+        {
+          "materialId": "grubfruit",
+          "amountPerCycle": 20
+        },
+        {
+          "materialId": "ovagro_fig",
+          "amountPerCycle": 8.33
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 21000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "5 冰霜麦粒（或巨蕨粒）+ 4 虫果 + 1.67 漫花果 -> 4,200 kcal 混合浆果派（+5 品质，漫花果替代毛刺浆果）。",
+      "machineGroup": "gas_range",
+      "machineName": "燃气灶",
+      "recipeLabel": "混合浆果派 +5 (麦粒+虫果+漫花果 → 4,200 kcal)",
+      "iconKey": "buildings/gas_range",
+      "gamePrefabId": "GourmetCookingStation"
+    },
+    {
+      "id": "prehistoric_smoker_veggies_pikeapple",
+      "name": "熏炉 (烟熏时蔬 · 刺壳果)",
+      "enName": "Smoker (Smoked Vegetables - Pikeapple)",
+      "category": "food",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 2,
+      "defaultUptime": 0.5,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "pikeapple",
+          "amountPerCycle": 7
+        },
+        {
+          "materialId": "wood",
+          "amountPerCycle": 100
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 16000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "7 份刺壳果 + 100 kg 木材/泥炭 -> 4 份烟熏时蔬（16,000 kcal，+3 品质）。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "recipeLabel": "烟熏时蔬 (刺壳果+木材 → 16,000 kcal)",
+      "iconKey": "buildings/prehistoric_smoker",
+      "gamePrefabId": "Smoker"
     }
   ],
   "critters": [
@@ -15576,7 +15662,10 @@
       "plantSupplementNote": "官方 Wiki 精准配比：每批 6 kg 硬肉熏制 600s 产出 16,000 kcal 嫩肋排（2,667 kcal/kg 硬肉），零耗电且可用尖块兽排泄泥炭自循环！",
       "cookedIn": "熏炉",
       "buildingId": "prehistoric_smoker_tough_meat",
-      "iconKey": "materials/food_smoked_dino_meat"
+      "iconKey": "materials/food_smoked_dino_meat",
+      "altBuildingIds": [
+        "prehistoric_smoker_tough_meat_peat"
+      ]
     },
     {
       "id": "smoked_jawbo",
@@ -15696,12 +15785,15 @@
           "note": "5 粒冰霜麦粒（1 株培育冰霜小麦产 1 粒/周期）"
         }
       ],
-      "ingredientsSummary": "1 份毛刺浆果 + 5 粒冰霜麦粒 → 4,000 kcal",
+      "ingredientsSummary": "1 份毛刺浆果（或 2 份刺壳果）+ 5 粒冰霜麦粒（或巨蕨粒）→ 4,000 kcal",
       "rawMeatKgPer1000Kcal": 0.25,
       "plantSupplementNote": "火箭远征与中后期神粮（永不腐败、+3 士气）：每 4 人（4,000 kcal/周期）需 6 株培育毛刺花 + 5 株培育冰霜小麦；8 人即 12 株毛刺花 + 10 株冰霜小麦。",
       "cookedIn": "食物压制器",
       "buildingId": "microbe_musher_berry_sludge",
-      "iconKey": "materials/food_berry_sludge"
+      "iconKey": "materials/food_berry_sludge",
+      "altBuildingIds": [
+        "microbe_musher_berry_sludge_pikeapple"
+      ]
     },
     {
       "id": "pepper_bread",
@@ -15991,7 +16083,10 @@
       "plantSupplementNote": "眼冒金星顶级素食 (+5)：需先烤炙烤刺果，再与 4 份虫果和 3 粒麦粒在燃气灶烘烤，8 人需 12 株毛刺花 + 8 株虫果树 + 6 株冰霜小麦。",
       "cookedIn": "燃气灶",
       "buildingId": "gas_range_mixed_berry_pie",
-      "iconKey": "materials/food_berry_pie"
+      "iconKey": "materials/food_berry_pie",
+      "altBuildingIds": [
+        "gas_range_berry_pie_ovagro"
+      ]
     },
     {
       "id": "grubfruit_preserve",
@@ -16139,7 +16234,10 @@
       "plantSupplementNote": "漫殖藤产出的漫花果直接入熏炉：满 24 格漫殖藤 1 株即可日产 8 个漫花果（5,200 kcal/株/周期，2 株养 10 人！）。",
       "cookedIn": "熏炉",
       "buildingId": "prehistoric_smoker_veggies",
-      "iconKey": "materials/food_smoked_vegetables"
+      "iconKey": "materials/food_smoked_vegetables",
+      "altBuildingIds": [
+        "prehistoric_smoker_veggies_pikeapple"
+      ]
     },
     {
       "id": "stuffed_berry",
@@ -16393,34 +16491,6 @@
       "plantSupplementNote": "史前永不腐败直食果：无需冷库和烹饪设备，4 周期/份（200 kcal/株/周期）。",
       "cookedIn": "直食 (免烹饪)",
       "iconKey": "materials/grubfruit"
-    },
-    {
-      "id": "berry_sludge_pikeapple",
-      "name": "浆果糕 (刺壳果 · 永不腐败)",
-      "enName": "Berry Sludge (Pikeapple)",
-      "dlc": "frosty",
-      "kcalPerUnit": 4000,
-      "quality": 3,
-      "recommendedPlantId": "plant_bristle_blossom",
-      "primaryMaterialId": "pikeapple",
-      "primaryAmountPerUnit": 2,
-      "primaryUnitLabel": "份",
-      "otherIngredients": [
-        {
-          "materialId": "sleet_wheat_grain",
-          "amountPerUnit": 5,
-          "unitLabel": "粒",
-          "role": "secondary",
-          "suggestedPlantId": "plant_sleet_wheat",
-          "note": "5 粒冰霜麦粒（1 株培育冰霜小麦产 1 粒/周期）"
-        }
-      ],
-      "ingredientsSummary": "2 刺壳果 + 5 冰霜麦粒（或巨蕨粒）-> 4,000 kcal（寒霜星永不腐败神粮）",
-      "rawMeatKgPer1000Kcal": 0.25,
-      "plantSupplementNote": "火箭远征与中后期神粮（永不腐败、+3 士气）：每 4 人（4,000 kcal/周期）需 6 株培育毛刺花 + 5 株培育冰霜小麦；8 人即 12 株毛刺花 + 10 株冰霜小麦。",
-      "cookedIn": "食物压制器",
-      "buildingId": "microbe_musher_berry_sludge",
-      "iconKey": "materials/food_berry_sludge"
     }
   ],
   "colonyPresets": [
