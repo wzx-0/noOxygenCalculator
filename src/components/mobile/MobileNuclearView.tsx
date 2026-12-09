@@ -81,8 +81,8 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
   const stab = getStabilityStyle(perReactor.stability);
   const StabIcon = stab.Icon;
 
-  const minWaterGs = input.reactorType === 'ir_abwr_reactor' ? 1200 : 800;
-  const maxWaterGs = input.reactorType === 'ir_abwr_reactor' ? 6000 : 5000;
+  const minWaterGs = 800;
+  const maxWaterGs = 5000;
 
   const formatFlow = (gs: number, kgCycle: number) =>
     timeUnit === 'g_per_sec' ? `${gs.toFixed(0)} g/s` : `${kgCycle.toFixed(1)} kg/周`;
