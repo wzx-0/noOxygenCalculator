@@ -9,10 +9,10 @@
       "name": "全满载高压制氧 SPOM (3 kg/s)",
       "domain": "industrial",
       "notes": "经典 4 电解器自供电制氧模块，支持接入调谐清水泉或盐水热力淡化直供，氢气自给发电并向外输送净盈余氢气与电力，搭配 U60 零耗电智能存储箱。\n• 4 台电解器消耗 2,400 kg/周期 (4 kg/s) 清水，产出 2,131 kg/周期氧气（稳定供养 30+ 复制人）。\n• 1 座标准清水泉开启 1 台地质调谐仪 (+20%) 即可全周期均值产出 ~2,160 kg/周期，接近 100% 喂饱整座 SPOM！\n• U60 更新：模块附属智能存储箱耗电 0 W，节省整套自动化供电负载。",
-      "updatedAt": "2026-12-08T03:24:33.406Z",
+      "updatedAt": "2026-12-09T01:40:23.800Z",
       "buildings": [
         {
-          "instanceId": "ub-1796700273406-0-electrolyzer",
+          "instanceId": "ub-1796780423800-0-electrolyzer",
           "buildingId": "electrolyzer",
           "count": 4,
           "uptimePercent": 100,
@@ -20,7 +20,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1796700273406-1-gas_pump",
+          "instanceId": "ub-1796780423800-1-gas_pump",
           "buildingId": "gas_pump",
           "count": 7,
           "uptimePercent": 85,
@@ -28,7 +28,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1796700273406-2-hydrogen_generator",
+          "instanceId": "ub-1796780423800-2-hydrogen_generator",
           "buildingId": "hydrogen_generator",
           "count": 4,
           "uptimePercent": 100,
@@ -36,7 +36,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1796700273406-3-smart_storage_bin",
+          "instanceId": "ub-1796780423800-3-smart_storage_bin",
           "buildingId": "smart_storage_bin",
           "count": 2,
           "uptimePercent": 100,
@@ -48,7 +48,7 @@
       "plants": [],
       "geysers": [
         {
-          "instanceId": "gey-1796700273408-mla7",
+          "instanceId": "gey-1796780423801-reu8",
           "geyserId": "water_geyser",
           "customLabel": "清水泉 (1台调谐 +20%)",
           "count": 1,
@@ -161,10 +161,10 @@
       "name": "石壳哈奇双牧场 · 火山火成岩采煤与烤肉串",
       "domain": "ranching",
       "notes": "标准 2 间 96 格自动化孵化/溺水牧场：喂食火成岩（可接入火山固化永动供应），稳定产出 1,120 kg/周期煤炭、烤肉串（养 10+ 复制人）与蛋壳石灰。\n• 16 只驯化快乐石壳哈奇每周期消耗 2,240 kg 火成岩，产出 1,120 kg 煤炭（可喂饱近 2 台满载煤炭发电机输出 1,200 W）。\n• 每周期稳定产出 ~5.33 kg 肉（烤肉串 10,660 kcal，供养 10 名复制人）+ 5.33 kg 蛋壳。",
-      "updatedAt": "2026-12-08T03:24:33.411Z",
+      "updatedAt": "2026-12-09T01:40:23.803Z",
       "buildings": [
         {
-          "instanceId": "ub-1796700273411-0-coal_generator",
+          "instanceId": "ub-1796780423803-0-coal_generator",
           "buildingId": "coal_generator",
           "count": 2,
           "uptimePercent": 90,
@@ -172,7 +172,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1796700273411-1-electric_grill",
+          "instanceId": "ub-1796780423803-1-electric_grill",
           "buildingId": "electric_grill",
           "count": 1,
           "uptimePercent": 25,
@@ -180,7 +180,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1796700273411-2-rock_crusher_lime",
+          "instanceId": "ub-1796780423803-2-rock_crusher_lime",
           "buildingId": "rock_crusher_lime",
           "count": 1,
           "uptimePercent": 15,
@@ -190,7 +190,7 @@
       ],
       "critters": [
         {
-          "uid": "uc-1796700273411-0-stone_hatch",
+          "uid": "uc-1796780423803-0-stone_hatch",
           "critterId": "stone_hatch",
           "dietId": "igneous",
           "count": 16,
@@ -202,7 +202,7 @@
       "plants": [],
       "geysers": [
         {
-          "instanceId": "gey-1796700273412-jm20",
+          "instanceId": "gey-1796780423804-1xcd",
           "geyserId": "major_volcano",
           "customLabel": "火山 (固化火成岩参考)",
           "count": 1,
@@ -346,10 +346,10 @@
       "name": "冰霜汉堡 (+6 士气) 核心农作物农场",
       "domain": "farming",
       "notes": "专为大后期 +6 士气顶级食物冰霜汉堡设计的双温区精准农场（低温区冰霜小麦 + 温水区水草），配套燃气灶（需外接烤肉串与少量天然气）。\n• 18 株培育冰霜小麦产出 18 粒/周期，6 株水草产出 6 份/周期海生菜，恰好匹配 12,000 kcal/周期（供养 12 名复制人）的冰霜汉堡配比。\n• 副产 324 kg/周期植物外壳可直接送往 U60 胶合板压机。",
-      "updatedAt": "2026-12-08T03:24:33.417Z",
+      "updatedAt": "2026-12-09T01:40:23.809Z",
       "buildings": [
         {
-          "instanceId": "ub-1796700273417-0-gas_range_frost_burger",
+          "instanceId": "ub-1796780423809-0-gas_range_frost_burger",
           "buildingId": "gas_range_frost_burger",
           "count": 1,
           "uptimePercent": 40,
@@ -360,13 +360,13 @@
       "critters": [],
       "plants": [
         {
-          "uid": "up-1796700273417-0-plant_sleet_wheat",
+          "uid": "up-1796780423809-0-plant_sleet_wheat",
           "plantId": "plant_sleet_wheat",
           "count": 18,
           "wild": false
         },
         {
-          "uid": "up-1796700273417-1-plant_waterweed",
+          "uid": "up-1796780423809-1-plant_waterweed",
           "plantId": "plant_waterweed",
           "count": 6,
           "wild": false
@@ -510,10 +510,10 @@
       "name": "U60 释气草 + 魁梧海牛生物柴油与胶合板混养模块",
       "domain": "hybrid",
       "notes": "U60 标志性动植物混养能源模块：液态氯灌溉 20 株释气草喂养 8 头魁梧海牛挤取生物柴油驱动 4,000 W 发电，同时用植物外壳压制低导热胶合板建材。\n• 20 株释气草刚好喂饱 8 头驯化魁梧海牛（2.5 株/头），海牛挤取生物柴油 + 排泄天然气双能源输出！\n• 20 株释气草副产 400 kg/周期植物外壳，恰好供应胶合板压机量产隔热胶合板。",
-      "updatedAt": "2026-12-08T03:24:33.418Z",
+      "updatedAt": "2026-12-09T01:40:23.809Z",
       "buildings": [
         {
-          "instanceId": "ub-1796700273418-0-biodiesel_generator",
+          "instanceId": "ub-1796780423809-0-biodiesel_generator",
           "buildingId": "biodiesel_generator",
           "count": 2,
           "uptimePercent": 100,
@@ -521,7 +521,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1796700273418-1-plywood_press",
+          "instanceId": "ub-1796780423809-1-plywood_press",
           "buildingId": "plywood_press",
           "count": 2,
           "uptimePercent": 60,
@@ -529,7 +529,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1796700273418-2-water_sieve",
+          "instanceId": "ub-1796780423809-2-water_sieve",
           "buildingId": "water_sieve",
           "count": 1,
           "uptimePercent": 30,
@@ -539,7 +539,7 @@
       ],
       "critters": [
         {
-          "uid": "uc-1796700273418-0-husky_moo",
+          "uid": "uc-1796780423809-0-husky_moo",
           "critterId": "husky_moo",
           "dietId": "gas_grass_husky",
           "count": 8,
@@ -550,7 +550,7 @@
       ],
       "plants": [
         {
-          "uid": "up-1796700273418-0-plant_gas_grass",
+          "uid": "up-1796780423809-0-plant_gas_grass",
           "plantId": "plant_gas_grass",
           "count": 20,
           "wild": false
@@ -558,7 +558,7 @@
       ],
       "geysers": [
         {
-          "instanceId": "gey-1796700273418-2qy6",
+          "instanceId": "gey-1796780423810-zeth",
           "geyserId": "chlorine_gas_vent",
           "customLabel": "氯气喷孔 (液化供草)",
           "count": 1,

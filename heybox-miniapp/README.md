@@ -1,39 +1,52 @@
-# heybox-miniapp
+# 缺氧 ONI 规划器 · 小黑盒工坊小程序（手机端 + PC 端）
 
-## 命令
+本目录是《缺氧 ONI 模块产出规划器》的**小黑盒工坊小程序**工程，基于 `@heybox/hb-sdk` + React 19 + Vite + Tailwind CSS 构建，同一份工程同时适配**小黑盒手机端**与**小黑盒 PC 端**。
 
-```bash
+> **开发顺序约束**：按根目录 [AGENTS.md](../AGENTS.md) 规范，所有业务功能与修复须**优先在仓库根目录 Web 端（`src/`）完成并验证**，再同步 Mod 端，随后同步本小程序的**手机端**与 **PC 端**。
+
+---
+
+## 架构与双端分流
+
+- **源码复用（`@oni-src`）**：`vite.config.ts` 将 `@oni-src` 指向仓库根目录 `../src`，直接复用核心计算引擎（`src/utils/*`）、数据类型、桌面组件（`src/components/*`）与移动端工作台（`src/components/mobile/*`）。
+- **宿主桥接（`src/sdk/heyboxBridge.ts`）**：封装小黑盒账号隔离本地存储（`readScopedJson` / `writeScopedJson`）、系统剪贴板、顶栏主题同步与宿主 OS 平台探测。
+- **手机端 vs PC 端分流（`src/MiniApp.tsx` + `usePlatformMode`）**：
+  - **手机端（Android / iOS / OHOS）**：`usePlatformMode(hostPlatform)` 返回 `'mobile'`，渲染 `MobileWorkspace`（底部导航 + 抽屉配置面板 + 6 个触控优化移动端视图）。
+  - **PC 端（Windows / macOS）**：`usePlatformMode(hostPlatform)` 返回 `'desktop'`，渲染桌面端 `Sidebar` + `TopControlBar` + 6 个宽屏业务模块，兼容可缩放窗口（`minWidth: 375` ~ `defaultWidth: 1240`）。
+- **数据与图标同步（零符号链接）**：`src/shared-data/` 与 `public/icons/` 为根目录 `shared/` 与 `public/icons/` 的实文件同步副本，**严禁手工修改**。数据或图标变更后请在仓库根目录运行：
+  ```powershell
+  npm run export:catalog
+  ```
+
+---
+
+## 常用命令
+
+```powershell
+# 在 heybox-miniapp/ 目录内执行
 npm install
-npm run hb-sdk -- login
-npm run hb-sdk -- remote create
-# 已有远端小程序时改用：npm run hb-sdk -- remote bind <mini-program-id>
-npm run dev
-npm run build
-npm run deploy -- --release-note "更新说明"
+npm run dev          # 启动 hb-sdk 调试台（可切换手机/PC 预览与宿主模拟）
+npm run dev:web      # 仅启动纯 Vite 本地预览 (http://localhost:3100)
+npm run typecheck    # TypeScript 类型检查 (tsc --noEmit)
+npm run build        # 类型检查并打包小程序 (tsc --noEmit && hb-sdk build)
 ```
 
-`package.json#heybox.category` 初始声明为 `other`（其他）。发布前请按实际用途选择 `tool`（工具）、`game`（游戏）或 `other`（其他）；该字段为必填，修改后需重新构建。
-
-发布前请补充 `package.json#heybox.desc`，描述已实现的主要功能和适用场景。模板不预填简介，以免占位文案被当作真实介绍发布。
-
-如果小程序服务于特定 PC 游戏，可运行 `npm run hb-sdk -- remote games search "游戏名" --json` 查询平台游戏 appid，核对结果后运行 `npm run hb-sdk -- remote games configure --app-id <appid>` 写回本地配置，或在调试台左侧“关联游戏”Tab中搜索并多选。关联后，已发布的小程序可在对应 PC 游戏工作区被发现，仍受适配平台等条件限制。工具类应主动检查，无需关联游戏时可保持为空，也可稍后设置。关联游戏随版本审核，修改后需重新构建；能否绑定以部署预检为准。
-
-`package.json#heybox.platforms` 默认声明全平台 `android`、`ios`、`ohos`、`windows`、`macos`，请按项目实际完成适配并验收的平台保留，未适配的平台务必删除。`linux` 目前没有客户端基线与 API 兼容声明，暂不建议声明。
-
-## 游戏资料（可选）
-
-需要读取游戏资料时，用下面的参数创建新项目；CLI 会把精确资源清单写入
-`package.json#heybox.permissions.user_game_data`，并生成带类型的示例与浏览器 Mock
-（已有项目请新开目录，或手工补充同样的清单）：
-
-```bash
-hb-sdk create my-miniapp --game ark --features profile,gacha --purpose "展示养成进度和抽卡统计"
-hb-sdk create my-miniapp --game black_myth_wukong --features save_analysis,save_files --purpose "根据存档进度推荐收集路线"
-hb-sdk create my-miniapp --resources game.ark.profile --purpose "规划干员培养顺序"
+在仓库根目录也可直接执行一键构建：
+```powershell
+npm run heybox:build
 ```
 
-`user_game_data` 是声明型权限：不需要 `remote permission apply`，也不会因此附加 `userInfo`、
-`network` 或 OAuth scopes；但每项资源仍需用户在本设备逐项许可。`resources` 以精确资源 key 为索引，每项必填 `purpose`，去除首尾空白后为 1～30 个 Unicode 码点；请按实际功能逐项调整。资源 key 精确匹配，不接受
-`*`、前缀或未开放的 key，目录新增资源也不会自动扩大已有声明。
+---
 
-更多内容见 [CLI 指南](https://docs.xiaoheihe.cn/hb_sdk/guide/cli) 和 [SDK 文档](https://docs.xiaoheihe.cn/hb_sdk/)。
+## 发布与配置核对清单
+
+提交小黑盒工坊审核前，请逐项核对 `heybox-miniapp/package.json` 中的 `heybox` 字段：
+
+1. **`miniProgramId`**：通过 `npm run hb-sdk -- remote create` 创建或 `npm run hb-sdk -- remote bind <id>` 绑定。
+2. **`icon` 与 `coverImages`**：确认已从占位图 `assets/heybox-placeholder.png` 切换为正式图标与运行截图（如 `assets/icon.png`、`assets/cover.png`）。
+3. **`category` 与 `desc`**：当前已配置为 `tool` 及完整功能简介，发版前可按需微调。
+4. **`platforms`**：当前声明 `android`、`ios`、`ohos`、`windows`、`macos`；仅保留已完成真机/PC 验收的平台。
+5. **关联游戏（推荐）**：通过 `npm run hb-sdk -- remote games search "缺氧" --json` 核对 appid 并执行 `npm run hb-sdk -- remote games configure --app-id <appid>`，便于在 PC 游戏工作区被发现。
+
+> 完整的登录、绑定、提审流程与游戏实体贴图提取说明见 [PUBLISH_AND_ICONS_GUIDE.md](./PUBLISH_AND_ICONS_GUIDE.md)。  
+> 更多官方指南见 [小黑盒 CLI 文档](https://docs.xiaoheihe.cn/hb_sdk/guide/cli) 与 [SDK 文档](https://docs.xiaoheihe.cn/hb_sdk/)。

@@ -289,6 +289,28 @@ function main() {
   for (const p of catalog.plants || []) registerEntity('plant', p);
   for (const g of catalog.geysers || []) registerEntity('geyser', g);
 
+  // Also register cooked food dish icons referenced by foodRecipes
+  for (const fr of catalog.foodRecipes || []) {
+    if (typeof fr.iconKey === 'string' && fr.iconKey.startsWith('materials/')) {
+      const iconFileBase = fr.iconKey.slice('materials/'.length);
+      const physical = resolvePhysicalIcon('materials', iconFileBase);
+      if (!entriesByKey.has(fr.iconKey)) {
+        entriesByKey.set(fr.iconKey, {
+          key: fr.iconKey,
+          category: 'material',
+          id: iconFileBase,
+          name: fr.name,
+          enName: fr.enName || fr.id,
+          dlc: fr.dlc || 'base',
+          gamePrefabId: fr.enName || fr.id,
+          relativePath: physical.relativePath,
+          status: physical.status,
+          ...(physical.fileExt ? { fileExt: physical.fileExt } : {}),
+        });
+      }
+    }
+  }
+
   if (catalog.industrialRev) {
     for (const m of catalog.industrialRev.materials || []) registerEntity('material', m);
     for (const b of catalog.industrialRev.buildings || []) registerEntity('building', b);

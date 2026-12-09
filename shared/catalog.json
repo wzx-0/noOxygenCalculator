@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-08T07:04:15.911Z",
+  "exportedAt": "2026-12-09T01:40:23.508Z",
   "dlcs": [
     {
       "id": "base",
@@ -2649,7 +2649,7 @@
       "tc": 0.4,
       "category": "农作物产物 (眼冒金星)",
       "note": "未经甜素甲虫/虫果果虫照料的虫果芽产出（800 kcal/份），电动烤炉可烤制为烤虫果坚果（1,200 kcal，+1）。",
-      "iconKey": "materials/grubfruit",
+      "iconKey": "materials/spindly_grubfruit",
       "gamePrefabId": "WormBasicFruit"
     },
     {
@@ -2665,7 +2665,7 @@
       "tc": 0.4,
       "category": "食物原料",
       "note": "食物压制器消耗 75 kg 泥土 + 75 kg 水压制的应急口粮（800 kcal，-1），可经电动烤炉油煎为炸软泥棒（1,050 kcal，0）。",
-      "iconKey": "materials/food_kcal",
+      "iconKey": "materials/mush_bar",
       "gamePrefabId": "MushBar"
     },
     {
@@ -2681,7 +2681,7 @@
       "tc": 0.4,
       "category": "仿生耗材 (仿生增幅包)",
       "note": "工作台由植物油或动物油脂合成的仿生复制人便携润滑膏，应急补充润滑油并免建润滑站。",
-      "iconKey": "materials/lubricant",
+      "iconKey": "materials/gear_balm",
       "gamePrefabId": "BionicBooster",
       "unitType": "unit"
     }
@@ -6843,7 +6843,7 @@
           "amountKg": 400
         }
       ],
-      "note": "1 份毛刺浆果 + 5 份冰霜麦粒 -> 4,000 kcal (+3 品质) 永不腐败火箭神粮！",
+      "note": "1 份毛刺浆果（或 2 份刺壳果）+ 5 份冰霜麦粒（或巨蕨粒）-> 4,000 kcal (+3 品质) 永不腐败火箭神粮！支持行内切换刺壳果配方。",
       "machineGroup": "microbe_musher",
       "machineName": "食物压制器",
       "recipeLabel": "永不腐败浆果糕 (毛刺浆果+冰霜麦粒 → 成品食物热量 (kcal))",
@@ -11363,7 +11363,7 @@
       "note": "寒霜行星包专属油炸锅（480W · +10 kDTU/s，按 10 份/周期基准）：1 个羽叶果薯 (4,000 kcal) + 1 kg 动物油脂 → 5,400 kcal（品质 +3，还可喂皇犸兔产金汞齐）。",
       "machineGroup": "deep_fryer",
       "machineName": "油炸锅",
-      "iconKey": "buildings/electric_grill",
+      "iconKey": "buildings/deep_fryer",
       "gamePrefabId": "Deepfryer"
     },
     {
@@ -11401,7 +11401,7 @@
       "note": "寒霜行星包油炸锅配方（按 10 份/周期基准）：6 粒小吃豆 + 1 kg 动物油脂 → 5,000 kcal（品质 +3）。",
       "machineGroup": "deep_fryer",
       "machineName": "油炸锅",
-      "iconKey": "buildings/electric_grill",
+      "iconKey": "buildings/deep_fryer",
       "gamePrefabId": "Deepfryer"
     },
     {
@@ -11443,7 +11443,7 @@
       "note": "寒霜行星包油炸锅高阶海鲜配方（按 10 份/周期基准）：1 kg 鱼片 + 2 粒冰霜麦粒 + 2.4 kg 动物油脂 → 4,200 kcal（品质 +4）。",
       "machineGroup": "deep_fryer",
       "machineName": "油炸锅",
-      "iconKey": "buildings/electric_grill",
+      "iconKey": "buildings/deep_fryer",
       "gamePrefabId": "Deepfryer"
     },
     {
@@ -11481,7 +11481,7 @@
       "note": "寒霜行星包油炸锅肉类配方（按 10 份/周期基准）：2 kg 肉 + 1 kg 动物油脂 → 4,000 kcal（品质 +3）。",
       "machineGroup": "deep_fryer",
       "machineName": "油炸锅",
-      "iconKey": "buildings/electric_grill",
+      "iconKey": "buildings/deep_fryer",
       "gamePrefabId": "Deepfryer"
     },
     {
@@ -11894,7 +11894,7 @@
       "note": "仿生增幅包便携润滑方案：150 kg 植物油合成 1 份齿轮膏（补充仿生复制人润滑值，适合外出太空任务）。",
       "machineGroup": "crafting_table",
       "machineName": "工作台",
-      "iconKey": "buildings/crafting_table_metal_power_bank",
+      "iconKey": "buildings/crafting_table",
       "gamePrefabId": "CraftingTable"
     },
     {
@@ -11929,8 +11929,47 @@
       "note": "仿生增幅包 + 寒霜联动：150 kg 动物油脂合成 1 份齿轮膏，便携补充仿生人润滑值。",
       "machineGroup": "crafting_table",
       "machineName": "工作台",
-      "iconKey": "buildings/crafting_table_metal_power_bank",
+      "iconKey": "buildings/crafting_table",
       "gamePrefabId": "CraftingTable"
+    },
+    {
+      "id": "microbe_musher_berry_sludge_pikeapple",
+      "name": "食物压制器 (永不腐败浆果糕 · 刺壳果)",
+      "enName": "Microbe Musher (Berry Sludge - Pikeapple)",
+      "category": "food",
+      "dlc": "frosty",
+      "powerW": 240,
+      "heatKdtu": 2,
+      "defaultUptime": 0.3,
+      "supportCategory": "culinary",
+      "inputs": [
+        {
+          "materialId": "pikeapple",
+          "amountPerCycle": 20
+        },
+        {
+          "materialId": "sleet_wheat_grain",
+          "amountPerCycle": 50
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 40000
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 400
+        }
+      ],
+      "note": "2 份刺壳果 + 5 份冰霜麦粒（或巨蕨粒）-> 4,000 kcal (+3 品质) 永不腐败浆果糕！寒霜星开局可用刺壳果替代毛刺浆果。",
+      "machineGroup": "microbe_musher",
+      "machineName": "食物压制器",
+      "recipeLabel": "永不腐败浆果糕 (刺壳果+冰霜麦粒 → 4,000 kcal)",
+      "iconKey": "buildings/microbe_musher",
+      "gamePrefabId": "MicrobeMusher"
     }
   ],
   "critters": [
@@ -15291,7 +15330,8 @@
       "rawMeatKgPer1000Kcal": 0.5,
       "cookedIn": "电动烤炉",
       "primaryUnitLabel": "kg",
-      "buildingId": "electric_grill"
+      "buildingId": "electric_grill",
+      "iconKey": "materials/food_barbeque"
     },
     {
       "id": "omelette",
@@ -15309,7 +15349,8 @@
       "plantSupplementNote": "无需等待孵化 20 周期，敲蛋桌即时出粮，非常适合前期过渡或做蘑菇乳蛋饼。",
       "cookedIn": "电动烤炉",
       "primaryUnitLabel": "kg",
-      "buildingId": "electric_grill_omelette"
+      "buildingId": "electric_grill_omelette",
+      "iconKey": "materials/food_omelette"
     },
     {
       "id": "mushroom_quiche",
@@ -15350,7 +15391,8 @@
       "plantSupplementNote": "打蛋路线终极料理！1 kg 生蛋可撑起 6,400 kcal (+5 士气)，需配套夜幕菇与水草。",
       "cookedIn": "燃气灶",
       "primaryUnitLabel": "kg",
-      "buildingId": "gas_range_mushroom_quiche"
+      "buildingId": "gas_range_mushroom_quiche",
+      "iconKey": "materials/food_mushroom_quiche"
     },
     {
       "id": "surf_and_turf",
@@ -15384,7 +15426,8 @@
       "plantSupplementNote": "建议按 2 畜舍哈奇 + 1 梳理池帕库鱼 比例同步供养。",
       "cookedIn": "燃气灶",
       "primaryUnitLabel": "kg",
-      "buildingId": "gas_range"
+      "buildingId": "gas_range",
+      "iconKey": "materials/food_surf_and_turf"
     },
     {
       "id": "frost_burger",
@@ -15425,7 +15468,8 @@
       "plantSupplementNote": "每名复制人需配约 0.5 株冰霜小麦 + 0.17 株水草。",
       "cookedIn": "燃气灶",
       "primaryUnitLabel": "kg",
-      "buildingId": "gas_range_frost_burger"
+      "buildingId": "gas_range_frost_burger",
+      "iconKey": "materials/food_frost_burger"
     },
     {
       "id": "cooked_fish",
@@ -15442,7 +15486,8 @@
       "rawMeatKgPer1000Kcal": 0.625,
       "cookedIn": "电动烤炉",
       "primaryUnitLabel": "kg",
-      "buildingId": "electric_grill_seafood"
+      "buildingId": "electric_grill_seafood",
+      "iconKey": "materials/food_cooked_fish"
     },
     {
       "id": "pemmican",
@@ -15469,7 +15514,8 @@
       "plantSupplementNote": "零冷藏要求，火箭长途探索与寒霜行星完美主粮。",
       "cookedIn": "食物压制器",
       "primaryUnitLabel": "kg",
-      "buildingId": "microbe_musher_pemmican"
+      "buildingId": "microbe_musher_pemmican",
+      "iconKey": "materials/food_pemmican"
     },
     {
       "id": "frost_bammoth_stew",
@@ -15502,7 +15548,8 @@
       "plantSupplementNote": "每做 1 份需 1 个羽叶果薯，约合 9 株培育羽叶果薯植株产 1 份/周期。",
       "cookedIn": "燃气灶",
       "primaryUnitLabel": "kg",
-      "buildingId": "gas_range_bammoth_stew"
+      "buildingId": "gas_range_bammoth_stew",
+      "iconKey": "materials/food_bammoth_stew"
     },
     {
       "id": "smoked_dino_meat",
@@ -15528,7 +15575,8 @@
       "rawMeatKgPer1000Kcal": 0.375,
       "plantSupplementNote": "官方 Wiki 精准配比：每批 6 kg 硬肉熏制 600s 产出 16,000 kcal 嫩肋排（2,667 kcal/kg 硬肉），零耗电且可用尖块兽排泄泥炭自循环！",
       "cookedIn": "熏炉",
-      "buildingId": "prehistoric_smoker_tough_meat"
+      "buildingId": "prehistoric_smoker_tough_meat",
+      "iconKey": "materials/food_smoked_dino_meat"
     },
     {
       "id": "smoked_jawbo",
@@ -15554,7 +15602,8 @@
       "rawMeatKgPer1000Kcal": 0.5357,
       "plantSupplementNote": "官方 Wiki 精准配比：6 kg 鱼片熏制 600s 产出 11,200 kcal 熏鱼（1,867 kcal/kg，高于电烤炉烤海鲜 1,600 kcal/kg），附带抗辐射增益。",
       "cookedIn": "熏炉",
-      "buildingId": "prehistoric_smoker_fish"
+      "buildingId": "prehistoric_smoker_fish",
+      "iconKey": "materials/food_smoked_fish"
     },
     {
       "id": "aquatic_caviar_platter",
@@ -15588,7 +15637,8 @@
       "plantSupplementNote": "树鼠鱼养殖链可同步收获壳灰岩用于压制珍珠与石灰。",
       "cookedIn": "燃气灶",
       "primaryUnitLabel": "kg",
-      "buildingId": "gas_range_caviar_platter"
+      "buildingId": "gas_range_caviar_platter",
+      "iconKey": "materials/food_caviar_platter"
     },
     {
       "id": "aquatic_sushi_roll",
@@ -15622,7 +15672,8 @@
       "plantSupplementNote": "由塔藻供应海苔、海马产卵浆制鱼子酱，在寿司台批量烹制。",
       "cookedIn": "寿司台",
       "primaryUnitLabel": "kg",
-      "buildingId": "sushi_bar"
+      "buildingId": "sushi_bar",
+      "iconKey": "materials/food_sushi_roll"
     },
     {
       "id": "berry_sludge",
@@ -15649,7 +15700,8 @@
       "rawMeatKgPer1000Kcal": 0.25,
       "plantSupplementNote": "火箭远征与中后期神粮（永不腐败、+3 士气）：每 4 人（4,000 kcal/周期）需 6 株培育毛刺花 + 5 株培育冰霜小麦；8 人即 12 株毛刺花 + 10 株冰霜小麦。",
       "cookedIn": "食物压制器",
-      "buildingId": "microbe_musher_berry_sludge"
+      "buildingId": "microbe_musher_berry_sludge",
+      "iconKey": "materials/food_berry_sludge"
     },
     {
       "id": "pepper_bread",
@@ -15682,7 +15734,8 @@
       "rawMeatKgPer1000Kcal": 2.5,
       "plantSupplementNote": "纯植物 +5 高士气主食：冰霜小麦与火椒藤即可自给，适合不依赖畜牧的基地。",
       "cookedIn": "燃气灶",
-      "buildingId": "gas_range_pepper_bread"
+      "buildingId": "gas_range_pepper_bread",
+      "iconKey": "materials/food_pepper_bread"
     },
     {
       "id": "mushroom_wrap",
@@ -15716,7 +15769,8 @@
       "rawMeatKgPer1000Kcal": 0.2083,
       "plantSupplementNote": "官方 Wiki 精准配比：1 份烤蘑菇 (2,800 kcal) + 4 份海生菜 (1,600 kcal) → 4,800 kcal (+4)；每 8 人需 13 株夜幕菇 + 7 株水草。",
       "cookedIn": "燃气灶",
-      "buildingId": "gas_range_mushroom_wrap"
+      "buildingId": "gas_range_mushroom_wrap",
+      "iconKey": "materials/food_mushroom_wrap"
     },
     {
       "id": "curried_beans",
@@ -15750,7 +15804,8 @@
       "rawMeatKgPer1000Kcal": 0.8,
       "plantSupplementNote": "官方 Wiki 配比：4 粒小吃豆 + 4 份美味根果（珍馐田鼠修剪）→ 5,000 kcal (+4)，附带 +3 力量/+3 运动炽热增益。",
       "cookedIn": "燃气灶",
-      "buildingId": "gas_range_curried_beans"
+      "buildingId": "gas_range_curried_beans",
+      "iconKey": "materials/food_deep_fried_nosh"
     },
     {
       "id": "spicy_tofu",
@@ -15790,7 +15845,8 @@
       "rawMeatKgPer1000Kcal": 1.5,
       "plantSupplementNote": "纯素食 +5 顶级士气料理，适合乙醇富余的乔木林基地。",
       "cookedIn": "燃气灶",
-      "buildingId": "gas_range_spicy_tofu"
+      "buildingId": "gas_range_spicy_tofu",
+      "iconKey": "materials/food_spicy_tofu"
     },
     {
       "id": "tofu",
@@ -15815,7 +15871,8 @@
       "rawMeatKgPer1000Kcal": 1.667,
       "plantSupplementNote": "五香豆腐的前置半成品，也可直接食用 (+2 士气)。",
       "cookedIn": "食物压制器",
-      "buildingId": "microbe_musher_tofu"
+      "buildingId": "microbe_musher_tofu",
+      "iconKey": "materials/food_spicy_tofu"
     },
     {
       "id": "fried_mushroom",
@@ -15833,7 +15890,8 @@
       "rawMeatKgPer1000Kcal": 0.357,
       "plantSupplementNote": "前期高性价比主粮：仅需 CO2 + 菌泥种夜幕菇即可稳定产粮。",
       "cookedIn": "电动烤炉",
-      "buildingId": "electric_grill_fried_mushroom"
+      "buildingId": "electric_grill_fried_mushroom",
+      "iconKey": "materials/food_fried_mushroom"
     },
     {
       "id": "gristle_berry",
@@ -15851,7 +15909,8 @@
       "rawMeatKgPer1000Kcal": 0.5,
       "plantSupplementNote": "毛刺花基础烤制料理（1,600 → 2,000 kcal），后期可无缝升级浆果糕或混合浆果派。",
       "cookedIn": "电动烤炉",
-      "buildingId": "electric_grill_gristle_berry"
+      "buildingId": "electric_grill_gristle_berry",
+      "iconKey": "materials/food_gristle_berry"
     },
     {
       "id": "frost_bun",
@@ -15869,7 +15928,8 @@
       "rawMeatKgPer1000Kcal": 2.5,
       "plantSupplementNote": "冰霜汉堡的前置面包坯，也可单吃 (+2 士气)。",
       "cookedIn": "电动烤炉",
-      "buildingId": "electric_grill_frost_bun"
+      "buildingId": "electric_grill_frost_bun",
+      "iconKey": "materials/food_frost_bun"
     },
     {
       "id": "pickled_meal",
@@ -15887,7 +15947,8 @@
       "rawMeatKgPer1000Kcal": 1.667,
       "plantSupplementNote": "热量与 3 份生米虱一致，但保质期从 4 周期大幅延长至 16 周期，适合前期过渡或早期火箭。",
       "cookedIn": "电动烤炉",
-      "buildingId": "electric_grill_pickled_meal"
+      "buildingId": "electric_grill_pickled_meal",
+      "iconKey": "materials/food_pickled_meal"
     },
     {
       "id": "mixed_berry_pie",
@@ -15929,7 +15990,8 @@
       "rawMeatKgPer1000Kcal": 0.2381,
       "plantSupplementNote": "眼冒金星顶级素食 (+5)：需先烤炙烤刺果，再与 4 份虫果和 3 粒麦粒在燃气灶烘烤，8 人需 12 株毛刺花 + 8 株虫果树 + 6 株冰霜小麦。",
       "cookedIn": "燃气灶",
-      "buildingId": "gas_range_mixed_berry_pie"
+      "buildingId": "gas_range_mixed_berry_pie",
+      "iconKey": "materials/food_berry_pie"
     },
     {
       "id": "grubfruit_preserve",
@@ -15956,7 +16018,8 @@
       "rawMeatKgPer1000Kcal": 3.333,
       "plantSupplementNote": "16 周期超长保质期，搭配甜素甲虫照料虫果树可形成硫→蔗糖+虫果闭环。",
       "cookedIn": "电动烤炉",
-      "buildingId": "electric_grill_grubfruit_preserve"
+      "buildingId": "electric_grill_grubfruit_preserve",
+      "iconKey": "materials/food_roast_grubfruit"
     },
     {
       "id": "swampy_delights",
@@ -15974,7 +16037,8 @@
       "rawMeatKgPer1000Kcal": 0.446,
       "plantSupplementNote": "沼泽小行星前期主力作物烤制（1,840 → 2,240 kcal，消除生吃 debuff）。",
       "cookedIn": "电动烤炉",
-      "buildingId": "electric_grill_swampy_delights"
+      "buildingId": "electric_grill_swampy_delights",
+      "iconKey": "materials/food_swamp_delights"
     },
     {
       "id": "pikeapple_skewer",
@@ -15992,7 +16056,8 @@
       "rawMeatKgPer1000Kcal": 0.833,
       "plantSupplementNote": "寒霜行星开局主粮，磷矿种刺壳果灌木经电动烤炉即可直接提质增热。",
       "cookedIn": "电动烤炉",
-      "buildingId": "electric_grill_pikeapple_skewer"
+      "buildingId": "electric_grill_pikeapple_skewer",
+      "iconKey": "materials/pikeapple"
     },
     {
       "id": "squash_fries",
@@ -16019,7 +16084,8 @@
       "rawMeatKgPer1000Kcal": 0.1852,
       "plantSupplementNote": "寒霜行星包油炸锅招牌主粮：1 株培育羽叶果薯 9 周期产 1 个，折合 600 kcal/株/周期，8 人仅需 14 株羽叶果薯 + 1 只栓角海豹！",
       "cookedIn": "油炸锅",
-      "buildingId": "deep_fryer_squash_fries"
+      "buildingId": "deep_fryer_squash_fries",
+      "iconKey": "materials/food_fries_carrot"
     },
     {
       "id": "veggie_poppers",
@@ -16045,7 +16111,8 @@
       "rawMeatKgPer1000Kcal": 0.6114,
       "plantSupplementNote": "官方 Wiki 精准配比（熏炉制作）：7 份汗甜玉米每批熏出 11,450 kcal（约 1,636 kcal/份），8 人约需 15 株培育汗甜玉米秆。",
       "cookedIn": "熏炉",
-      "buildingId": "prehistoric_smoker_veggie_poppers"
+      "buildingId": "prehistoric_smoker_veggie_poppers",
+      "iconKey": "materials/food_smoked_vegetables"
     },
     {
       "id": "smoked_veggies",
@@ -16071,7 +16138,8 @@
       "rawMeatKgPer1000Kcal": 1.5385,
       "plantSupplementNote": "漫殖藤产出的漫花果直接入熏炉：满 24 格漫殖藤 1 株即可日产 8 个漫花果（5,200 kcal/株/周期，2 株养 10 人！）。",
       "cookedIn": "熏炉",
-      "buildingId": "prehistoric_smoker_veggies"
+      "buildingId": "prehistoric_smoker_veggies",
+      "iconKey": "materials/food_smoked_vegetables"
     },
     {
       "id": "stuffed_berry",
@@ -16105,7 +16173,8 @@
       "rawMeatKgPer1000Kcal": 0.4545,
       "plantSupplementNote": "本体高性价比素食 (+4)：只需水+光种毛刺花与污水+磷矿种火椒藤，无需冰霜小麦冷库即可稳定高士气。",
       "cookedIn": "燃气灶",
-      "buildingId": "gas_range_stuffed_berry"
+      "buildingId": "gas_range_stuffed_berry",
+      "iconKey": "materials/food_gristle_berry"
     },
     {
       "id": "liceloaf",
@@ -16131,7 +16200,8 @@
       "rawMeatKgPer1000Kcal": 1.1765,
       "plantSupplementNote": "前期增产口粮：将 2 份米虱增产至 1,700 kcal（品质从 -1 升到 0），8 人约需 29 株培育米虱木 + 235 kg/周期清水。",
       "cookedIn": "食物压制器",
-      "buildingId": "microbe_musher_liceloaf"
+      "buildingId": "microbe_musher_liceloaf",
+      "iconKey": "materials/food_liceloaf"
     },
     {
       "id": "mush_bar",
@@ -16156,7 +16226,8 @@
       "rawMeatKgPer1000Kcal": 93.75,
       "plantSupplementNote": "断粮应急保命粮（极耗水土且带食物中毒菌），建议尽快切换为米虱、蘑菇或烤肉。",
       "cookedIn": "食物压制器",
-      "buildingId": "microbe_musher_mush_bar"
+      "buildingId": "microbe_musher_mush_bar",
+      "iconKey": "materials/food_mush_bar"
     },
     {
       "id": "mush_fry",
@@ -16173,7 +16244,8 @@
       "rawMeatKgPer1000Kcal": 0.9524,
       "plantSupplementNote": "将软泥棒在电动烤炉油煎至 1,050 kcal（品质 0），可彻底杀灭食物中毒菌。",
       "cookedIn": "电动烤炉",
-      "buildingId": "electric_grill_mush_fry"
+      "buildingId": "electric_grill_mush_fry",
+      "iconKey": "materials/food_mush_bar"
     },
     {
       "id": "roast_grubfruit_nut",
@@ -16191,7 +16263,8 @@
       "rawMeatKgPer1000Kcal": 0.8333,
       "plantSupplementNote": "眼冒金星未授粉虫果芽的早期烹饪方案：1 株培育芽每 4 周期产 1 份，烤制后 300 kcal/株/周期（8 人约需 27 株）。",
       "cookedIn": "电动烤炉",
-      "buildingId": "electric_grill_roast_grubfruit"
+      "buildingId": "electric_grill_roast_grubfruit",
+      "iconKey": "materials/food_roast_grubfruit"
     },
     {
       "id": "deep_fried_nosh",
@@ -16218,7 +16291,8 @@
       "rawMeatKgPer1000Kcal": 1.2,
       "plantSupplementNote": "寒霜行星包油炸锅素食：无需消耗清水与天然气即可将小吃豆炸成 5,000 kcal (+3) 主粮。",
       "cookedIn": "油炸锅",
-      "buildingId": "deep_fryer_nosh_noms"
+      "buildingId": "deep_fryer_nosh_noms",
+      "iconKey": "materials/food_deep_fried_nosh"
     },
     {
       "id": "fish_taco",
@@ -16253,7 +16327,8 @@
       "rawMeatKgPer1000Kcal": 0.2381,
       "plantSupplementNote": "寒霜行星包油炸锅高阶海鲜料理 (+4)：1 kg 鱼片热量从 1,600 kcal 跃升至 4,200 kcal。",
       "cookedIn": "油炸锅",
-      "buildingId": "deep_fryer_fish_taco"
+      "buildingId": "deep_fryer_fish_taco",
+      "iconKey": "materials/food_deep_fried_fish"
     },
     {
       "id": "deep_fried_steak",
@@ -16280,7 +16355,8 @@
       "rawMeatKgPer1000Kcal": 0.5,
       "plantSupplementNote": "寒霜行星包油炸锅肉类主粮：配合绒犸兔肉与栓角海豹油脂快速供给。",
       "cookedIn": "油炸锅",
-      "buildingId": "deep_fryer_steak"
+      "buildingId": "deep_fryer_steak",
+      "iconKey": "materials/food_bammoth_stew"
     },
     {
       "id": "sherberry_raw",
@@ -16297,7 +16373,8 @@
       "ingredientsSummary": "1 份雪莓 → 800 kcal（无需烹饪、永不腐败）",
       "rawMeatKgPer1000Kcal": 1.25,
       "plantSupplementNote": "寒霜永不腐败直食果：1 株培育雪莓 4 周期产 1 份（200 kcal/株/周期），适合无电力/应急冷库囤粮。",
-      "cookedIn": "直食 (免烹饪)"
+      "cookedIn": "直食 (免烹饪)",
+      "iconKey": "materials/sherberry"
     },
     {
       "id": "snac_fruit_raw",
@@ -16314,7 +16391,36 @@
       "ingredientsSummary": "1 份菌斑果 → 800 kcal（无需烹饪、永不腐败）",
       "rawMeatKgPer1000Kcal": 1.25,
       "plantSupplementNote": "史前永不腐败直食果：无需冷库和烹饪设备，4 周期/份（200 kcal/株/周期）。",
-      "cookedIn": "直食 (免烹饪)"
+      "cookedIn": "直食 (免烹饪)",
+      "iconKey": "materials/grubfruit"
+    },
+    {
+      "id": "berry_sludge_pikeapple",
+      "name": "浆果糕 (刺壳果 · 永不腐败)",
+      "enName": "Berry Sludge (Pikeapple)",
+      "dlc": "frosty",
+      "kcalPerUnit": 4000,
+      "quality": 3,
+      "recommendedPlantId": "plant_bristle_blossom",
+      "primaryMaterialId": "pikeapple",
+      "primaryAmountPerUnit": 2,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [
+        {
+          "materialId": "sleet_wheat_grain",
+          "amountPerUnit": 5,
+          "unitLabel": "粒",
+          "role": "secondary",
+          "suggestedPlantId": "plant_sleet_wheat",
+          "note": "5 粒冰霜麦粒（1 株培育冰霜小麦产 1 粒/周期）"
+        }
+      ],
+      "ingredientsSummary": "2 刺壳果 + 5 冰霜麦粒（或巨蕨粒）-> 4,000 kcal（寒霜星永不腐败神粮）",
+      "rawMeatKgPer1000Kcal": 0.25,
+      "plantSupplementNote": "火箭远征与中后期神粮（永不腐败、+3 士气）：每 4 人（4,000 kcal/周期）需 6 株培育毛刺花 + 5 株培育冰霜小麦；8 人即 12 株毛刺花 + 10 株冰霜小麦。",
+      "cookedIn": "食物压制器",
+      "buildingId": "microbe_musher_berry_sludge",
+      "iconKey": "materials/food_berry_sludge"
     }
   ],
   "colonyPresets": [

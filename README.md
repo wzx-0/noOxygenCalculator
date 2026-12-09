@@ -1,46 +1,98 @@
-# ONI 缺氧模块产出规划器 (Web + 游戏内独立 Mod)
+# ONI 缺氧模块产出规划器（Web + 游戏内 Mod + 小黑盒小程序手机/PC）
 
-本仓库以**网页端为根目录**（兼容平台根目录直接执行 `npm run dev` / `npm run build` / `npm run lint` 与实时预览），同时在 `oni-mod/` 目录维护独立的《缺氧》游戏内 C# Mod，双方通过 `shared/` 数据契约实现配方单源同步与 JSON 双向互通。
+面向《缺氧》（Oxygen Not Included）U60 全版本、全官方 DLC 及 Ronivan 工业革命（Ronivan's Legacy）模组的离线殖民地规划与配比计算器，涵盖关系导图、模块配比工作台、动植物种养计算、间歇泉计算、殖民地总账与参数速查。
+
+本仓库采用**单一权威数据源（SSOT）+ Web 主开发端优先**架构，同时交付 4 种运行形态：
+1. **Web 网页端**（仓库根目录 `src/`）：核心开发与优先验证入口，支持桌面端与窄屏移动端视图。
+2. **游戏内独立 C# Mod**（`oni-mod/`）：`net48` + `Harmony` + `PLib.UI` + `ILRepack` 单包免前置，在游戏内直接打开规划器并与 Web/小程序 JSON 互通。
+3. **小黑盒小程序 · 手机端**（`heybox-miniapp/` + `src/components/mobile/`）：适配 Android / iOS / OHOS，提供移动端底部导航、抽屉配置面板与触控优化工作台。
+4. **小黑盒小程序 · PC 端**（`heybox-miniapp/` + `src/components/`）：适配 Windows / macOS，复用桌面端宽屏工作台并集成小黑盒账号隔离存储、剪贴板与顶栏主题同步。
+
+---
 
 ## 目录结构
 
 | 路径 | 说明 |
 | --- | --- |
-| `./` (`src/`, `public/`, `package.json`, `metadata.json`, `index.html`, `vite.config.ts`) | React + TypeScript 网页端完整应用（Wiki 拓扑图、产线工作台、间歇泉计算、养殖/种植与全殖民地闭环） |
-| `scripts/export-shared-catalog.ts` | 从网页端 `src/data/*.ts` 导出共享目录 `shared/catalog.json` 与校验基线 |
-| `oni-mod/OniModulePlannerMod/` | 独立《缺氧》C# 游戏内 Mod（`net48` + `Harmony` + `PLib.UI` + `ILRepack` 单包免前置），通过左上角 HUD 按钮或 `Alt+P` 打开模块规划窗口 |
-| `oni-mod/OniModulePlannerMod.Tests/` | 双端数值一致性校验套件（比对 C# 引擎与网页端 TS 基线误差 `< 0.02`） |
-| `shared/` | 共享数据契约（`catalog.json`、`parity-fixtures.json`、`schema-contract.md`） |
+| `./` (`src/`, `public/`, `package.json`, `index.html`, `vite.config.ts`) | **Web 端（主开发端）**：React 19 + TypeScript + Vite + Tailwind CSS，包含核心计算引擎（`src/utils/`）、桌面端模块（`src/components/`）与移动端工作台（`src/components/mobile/`） |
+| `shared/` | **全端共享数据契约（SSOT）**：唯一静态百科与配方目录 `catalog.json`、实体图标清单 `icons-manifest.json`、双端数值校验基线 `parity-fixtures.json` 与契约说明 `schema-contract.md` |
+| `scripts/` | 同步与提取脚本：`export-shared-catalog.ts`（同步数据/图标并刷新校验基线）、`sync-catalog-and-icons.ts`（三端实文件同步）、`icon-extract/`（游戏贴图提取脚本） |
+| `oni-mod/OniModulePlannerMod/` | **游戏内独立 Mod**：C# 计算引擎（`Engine/`）、模型（`Models/`）、存档桥接（`Services/`）与游戏内 UI（`UI/`），支持左上角 HUD 按钮或 `Alt+P` 打开 |
+| `oni-mod/OniModulePlannerMod.Tests/` | **双端数值一致性测试套件**：比对 C# 引擎与 `shared/parity-fixtures.json` 基线，校验误差 `< 0.02` |
+| `heybox-miniapp/` | **小黑盒工坊小程序（手机 + PC）**：基于 `@heybox/hb-sdk`，通过 `@oni-src` 复用根目录 `src/` 业务代码与移动端工作台，壳层位于 `src/MiniApp.tsx` 与 `src/sdk/heyboxBridge.ts` |
 | `wiki/` | 从游戏本体、全 DLC 与工业革命 Mod 提取整理的 Wiki 参考文档与 JSON 数据 |
+| `AGENTS.md` / `GEMINI.md` | AI 开发准则与四端协同 SOP（**优先 Web 端 → 同步 Mod → 同步小程序手机 → 同步小程序 PC**） |
+
+---
 
 ## 快速开始
 
-### 1. 运行网页端（根目录）
+### 1. 运行与构建 Web 端（根目录）
 ```powershell
 npm install
-npm run dev
+npm run dev       # 启动本地开发服务器 (http://localhost:3000)
+npm run lint      # TypeScript 类型检查 (tsc --noEmit)
+npm run build     # 生产构建输出至 dist/
 ```
 
-### 2. 网页端检查与生产构建（根目录）
-```powershell
-npm run lint
-npm run build
-```
-
-### 3. 从网页端同步共享目录到 Mod
+### 2. 同步共享数据源与图标到全端（SSOT）
+修改 `shared/catalog.json` 或更新 `public/icons/` 贴图后，在仓库根目录执行：
 ```powershell
 npm run export:catalog
 ```
+该命令会自动完成：
+1. 补齐 `shared/catalog.json` 中的 `iconKey` / `gamePrefabId`；
+2. 扫描 `public/icons/` 更新 `shared/icons-manifest.json`（当前已就绪 511/558 张 96×96 WebP 贴图）；
+3. 以实文件复制（零符号链接）同步数据与图标至 `heybox-miniapp/src/shared-data/`、`heybox-miniapp/public/icons/` 与 `oni-mod/workshop/OniModulePlanner/data/catalog.json`；
+4. 重新生成 `shared/parity-fixtures.json` 供 Mod 端数值一致性校验。
 
-### 4. 编译、打包完成版压缩包并部署到本地 `mods/dev`
+> 若仅需同步目录与图标、不重新生成 `parity-fixtures.json`，可运行 `npm run sync:catalog`。
+
+### 3. 编译、打包与校验游戏内 Mod（`oni-mod/`）
 ```powershell
+# 运行 C# 与 Web 端数值一致性校验（误差 < 0.02）
+dotnet run --project oni-mod/OniModulePlannerMod.Tests/OniModulePlannerMod.Tests.csproj
+
+# Release 编译、ILRepack 合并 PLib.dll、生成安装包并同步到本地开发目录
 dotnet build oni-mod/OniModulePlannerMod/OniModulePlannerMod.csproj -c Release
 ```
-> 默认引用 `C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded`，编译完成后自动合并 `PLib.dll`：
-> - 生成完成版安装包：`oni-mod/release/OniModulePlanner-v0.1.0.zip`（解压到游戏 `mods/local/` 即用）
+> 默认引用 `C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded`，编译完成后：
+> - 生成压缩包：`oni-mod/release/OniModulePlanner-v0.1.0.zip`（解压到游戏 `mods/local/` 即用）
 > - 自动同步部署到本机开发目录：`%USERPROFILE%\Documents\Klei\OxygenNotIncluded\mods\dev\OniModulePlanner\`
 
-### 5. 运行双端计算一致性校验
+### 4. 开发与构建小黑盒小程序（手机 + PC）
 ```powershell
-dotnet run --project oni-mod/OniModulePlannerMod.Tests/OniModulePlannerMod.Tests.csproj
+# 在仓库根目录一键类型检查并构建小黑盒小程序
+npm run heybox:build
+
+# 或进入小程序目录进行真机/PC 调试台联调
+cd heybox-miniapp
+npm install
+npm run dev       # 启动 hb-sdk 调试台（可切换手机/PC 视图）
+npm run build     # 执行 tsc --noEmit && hb-sdk build
 ```
+> 上架登录、绑定小程序、关联《缺氧》游戏与提交审核步骤详见 [小黑盒小程序发布与图标指南](./heybox-miniapp/PUBLISH_AND_ICONS_GUIDE.md)。
+
+---
+
+## 多端协同开发顺序
+
+本仓库所有迭代、修复与调整默认遵循以下顺序（详见 [AGENTS.md](./AGENTS.md)）：
+
+1. **Web 端优先**：在 `src/` 与 `shared/` 完成功能实现、修复与验证（`npm run lint && npm run build`），涉及数据时运行 `npm run export:catalog`。
+2. **同步 Mod 端**：对齐 `oni-mod/OniModulePlannerMod/` 的引擎、模型与 UI，通过 `OniModulePlannerMod.Tests` 与 `Release` 编译。
+3. **同步小程序手机端**：对齐 `src/components/mobile/` 与 `heybox-miniapp/src/MiniApp.tsx` 的移动端路径，核对触控热区与窄屏表现。
+4. **同步小程序 PC 端**：核对 `heybox-miniapp/src/MiniApp.tsx` 桌面分支与 `src/App.tsx` 状态/回调一致，最后通过 `npm run heybox:build`。
+
+---
+
+## 文档索引
+
+| 文档 | 说明 |
+| --- | --- |
+| [AGENTS.md](./AGENTS.md) | 全仓 AI 开发准则、四端同步顺序、改动对照表与校验门禁 |
+| [GEMINI.md](./GEMINI.md) | Antigravity / Gemini 快捷入口约束（继承 `AGENTS.md`） |
+| [shared/schema-contract.md](./shared/schema-contract.md) | 共享百科目录、实体图标清单与跨端 JSON 互通协议（`ONI-U60-Planner-1.1`） |
+| [heybox-miniapp/README.md](./heybox-miniapp/README.md) | 小黑盒小程序（手机 + PC）架构、平台分流与日常命令 |
+| [heybox-miniapp/PUBLISH_AND_ICONS_GUIDE.md](./heybox-miniapp/PUBLISH_AND_ICONS_GUIDE.md) | 小黑盒工坊上架流程与实体贴图提取/同步指南 |
+| [wiki/README.md](./wiki/README.md) | 游戏本体 / 全 DLC / 工业革命 Wiki 参考数据说明 |

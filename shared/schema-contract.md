@@ -1,14 +1,20 @@
-# ONI 三端共享数据契约（Web 网页端 / 小黑盒小程序 / 游戏内 C# Mod）
+# ONI 四端共享数据契约（Web 网页端 / 游戏内 C# Mod / 小黑盒小程序手机端 & PC 端）
 
-本目录维护三端之间的**单一权威数据源（SSOT）**与互通数据结构协议：
-1. **Web 网页端**（根目录 `src/`）：直接导入 `shared/catalog.json` 与 `shared/icons-manifest.json`
-2. **小黑盒小程序端**（`heybox-miniapp/`）：构建同步同一份 `catalog.json`、`icons-manifest.json` 与 `public/icons/`（实文件复制，零符号链接，满足 `hb-sdk build` 规范）
-3. **游戏内 C# Unity Mod**（`oni-mod/`）：直接反序列化 `shared/catalog.json`（兼容可选 `iconKey` / `gamePrefabId` 字段）
+本目录维护全仓各端之间的**单一权威数据源（SSOT）**与互通数据结构协议：
+1. **Web 网页端（主开发端，根目录 `src/`）**：直接导入 `shared/catalog.json` 与 `shared/icons-manifest.json`，图标从 `public/icons/` 提供。
+2. **游戏内 C# Unity Mod（`oni-mod/`）**：直接反序列化 `shared/catalog.json`（构建/打包产物同步至 `oni-mod/workshop/OniModulePlanner/data/catalog.json`，兼容可选 `iconKey` / `gamePrefabId` 字段），并通过 `shared/parity-fixtures.json` 校验双端数值一致性。
+3. **小黑盒小程序 · 手机端 & PC 端（`heybox-miniapp/`）**：通过同步脚本将 `catalog.json`、`icons-manifest.json` 与 `public/icons/` 以**实文件复制（零符号链接）**同步至 `heybox-miniapp/src/shared-data/` 与 `heybox-miniapp/public/icons/`，满足 `hb-sdk build` 规范。
+
+> **修改原则**：严禁直接编辑下游同步副本（`heybox-miniapp/src/shared-data/*`、`oni-mod/workshop/.../catalog.json`）。所有静态数据变更只改根目录 `shared/catalog.json`，随后运行 `npm run export:catalog` 一键同步。
+
+---
 
 ## 1. 唯一静态百科与配方目录 (`shared/catalog.json`)
 
 - **唯一维护源（SSOT）**：`shared/catalog.json`
-- **同步与校验命令**：在仓库根目录执行 `npm run export:catalog`（自动补齐 `iconKey`/`gamePrefabId`、刷新 `shared/icons-manifest.json`、生成 `shared/parity-fixtures.json` 并同步到 `heybox-miniapp/` 与 `oni-mod/workshop/`）
+- **同步与校验命令**：
+  - `npm run export:catalog`：执行 `scripts/sync-catalog-and-icons.ts`（补齐 `iconKey`/`gamePrefabId`、刷新 `shared/icons-manifest.json`、实文件同步到 `heybox-miniapp/` 与 `oni-mod/workshop/`）并重新生成 `shared/parity-fixtures.json`。
+  - `npm run sync:catalog`：仅执行目录与图标同步，不重新生成 `parity-fixtures.json`。
 - **顶层结构**：
   - `schemaVersion`: `"ONI-U60-Catalog-1.1"`
   - `plannerVersion`: `"ONI-U60-Planner-1.1"`
@@ -28,14 +34,33 @@
   - `wikiSubgraphPresets` / `dlcRouteShortcuts` / `graphExtraLinks`: 关系导图主题子图预设、DLC 全路线快捷入口与扩展关系边
   - `industrialRev`: 工业革命（Ronivan's Legacy）子模块表、非守恒白名单、扩展材料、建筑、间歇泉、预设模块与原版配方覆写表
 
+---
+
 ## 2. 实体图标清单协议 (`shared/icons-manifest.json`)
 
-- 列出全部原版 + 全 DLC + 工业革命的唯一实体图标键（建筑按 `machineGroup` 去重，避免同一台机器多配方重复存图）。
-- 本地提取后的透明 PNG/WebP 放入 `public/icons/<category>/<id>.(webp|png)` 后，运行 `npm run export:catalog` 即自动标记为 `status: "ready"` 并同步至小黑盒小程序。
+- `schemaVersion`: `"ONI-Icon-Manifest-1.0"`
+- 列出全部原版 + 全 DLC + 工业革命的唯一实体图标键（共 558 项；建筑按 `machineGroup` 去重，避免同一台机器多配方重复存图）。
+- **根目录图标路径规范（复数子目录）**：
+  - 建筑：`public/icons/buildings/<id>.(webp|png)`
+  - 动物：`public/icons/critters/<id>.(webp|png)`
+  - 植物：`public/icons/plants/<id>.(webp|png)`
+  - 物质：`public/icons/materials/<id>.(webp|png)`
+  - 间歇泉：`public/icons/geysers/<id>.(webp|png)`
+- 放入或更新贴图后，在根目录运行 `npm run export:catalog`（或 `npm run sync:catalog`），脚本会自动检测文件存在性，将对应条目标记为 `status: "ready"`、`fileExt: "webp" | "png"` 并同步至 `heybox-miniapp/public/icons/`。
+- 缺失贴图的条目保持 `status: "placeholder"`，运行时自动降级为内置几何 SVG 图标。
 
-## 3. 用户自定义模块与殖民地配置互通协议 (`ONI-U60-Planner-1.1`)
+---
 
-Web 网页端、小黑盒小程序与游戏内 Mod 的 JSON 导入导出完全互通（camelCase）：
+## 3. 双端数值校验基线 (`shared/parity-fixtures.json`)
+
+- 由 `npm run export:catalog` 基于 `src/utils/workbenchCalc.ts` 从 4 个典型领域模板（`industrial` / `ranching` / `farming` / `hybrid`）生成。
+- `oni-mod/OniModulePlannerMod.Tests` 读取此文件并校验 C# 引擎的发电、耗电、净热量、潜在涡轮功率、导线等级、净输入输出、内部流与 BOM，误差阈值 `< 0.02`。
+
+---
+
+## 4. 用户自定义模块与殖民地配置互通协议 (`ONI-U60-Planner-1.1`)
+
+Web 网页端、游戏内 Mod、小黑盒小程序手机端与 PC 端的 JSON 导入导出完全互通（camelCase）：
 
 ```json
 {

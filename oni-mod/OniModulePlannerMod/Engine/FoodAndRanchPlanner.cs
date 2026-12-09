@@ -420,7 +420,7 @@ namespace OniModulePlannerMod.Engine
                 }
             }
 
-            (CritterSpec Critter, CritterDiet Diet, int Count, WorkbenchAnalysis GroupAnalysis, double MetMult, string EggMode)? AddCritterNeed(
+            (CritterSpec Critter, CritterDietOption Diet, int Count, WorkbenchAnalysis GroupAnalysis, double MetMult, string EggMode)? AddCritterNeed(
                 string critterId, string matId, double reqPerCycle, string source)
             {
                 if (string.IsNullOrEmpty(critterId) || !catalog.Critters.TryGetValue(critterId, out var critter)) return null;
@@ -520,7 +520,7 @@ namespace OniModulePlannerMod.Engine
                 return (critter, diet, count, groupAnalysis, metMult, eggMode);
             }
 
-            (CritterSpec Critter, CritterDiet Diet, int Count, WorkbenchAnalysis GroupAnalysis, double MetMult, string EggMode)? primaryCritterRes = null;
+            (CritterSpec Critter, CritterDietOption Diet, int Count, WorkbenchAnalysis GroupAnalysis, double MetMult, string EggMode)? primaryCritterRes = null;
             bool isPlantPrimary = false;
 
             if (!string.IsNullOrEmpty(recipe.RecommendedCritterId) && catalog.Critters.ContainsKey(recipe.RecommendedCritterId))

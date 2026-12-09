@@ -230,5 +230,81 @@
  },
  "buildings/tidal_turbine": {
   "skip": true
+ },
+ "buildings/deepfryer": {
+  "kanim": "deepfryer",
+  "anim": "ui"
+ },
+ "buildings/experiment_52b": {
+  "kanim": "gravitas_sap_tree",
+  "anim": "idle"
+ },
+ "buildings/roe_collector": {
+  "kanim": "caviarshaker",
+  "anim": "ui"
+ },
+ "buildings/coral_calcifier": {
+  "kanim": "corallium",
+  "anim": "ui"
+ },
+ "buildings/ir_radfuel_press": {
+  "kanim": "IR:hep_centrifuge",
+  "anim": "ui"
+ },
+ "buildings/steam_condenser_cycle": {
+  "kanim": "steam_turbine",
+  "anim": "ui"
+ },
+ "geysers/nickel_volcano": {
+  "kanim": "geyser_molten_iron",
+  "anim": "ui"
+ },
+ "geysers/tidal_spring": {
+  "kanim": "geyser_reef",
+  "anim": "ui"
+ },
+ "geysers/thermal_gas_fissure": {
+  "kanim": "geyser_side_steam",
+  "anim": "ui"
+ },
+ "geysers/ir_deep_mineral_deposit": {
+  "kanim": "IR:auger_drill",
+  "anim": "ui"
+ },
+ "geysers/ir_sulfuric_acid_geyser": {
+  "kanim": "IR:geyser_sour_water",
+  "anim": "ui"
+ },
+ "geysers/ir_toxic_slurry_geyser": {
+  "kanim": "IR:geyser_ammonium_water",
+  "anim": "ui"
+ },
+ "materials/radbolt": {
+  "kanim": "hep_impact",
+  "anim": "ui"
+ },
+ "materials/drillbit_diamond": {
+  "kanim": "IR:drillbits_tungsten",
+  "anim": "ui"
+ },
+ "materials/metallurgical_coke": {
+  "kanim": "carbon",
+  "anim": "ui"
+ },
+ "materials/plutonium": {
+  "kanim": "enriched_uranium",
+  "anim": "ui"
+ },
+ "materials/radfuel_pellet": {
+  "kanim": "uranium",
+  "anim": "ui"
+ },
+ "materials/sulfur_dioxide": {
+  "kanim": "IR:mixer_sulfuric",
+  "anim": "ui"
+ },
+ "materials/wood_gas": {
+  "kanim": "IR:custom_gas_generator",
+  "anim": "ui"
  }
 }
