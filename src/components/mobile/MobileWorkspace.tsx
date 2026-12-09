@@ -146,7 +146,6 @@ const PRIMARY_TABS: Array<{
   { id: 'wiki_graph', label: '导图', icon: GitFork },
   { id: 'production', label: '配比', icon: Factory },
   { id: 'ranching', label: '种养', icon: Bug },
-  { id: 'nuclear_calc', label: '核电', icon: Atom },
   { id: 'material_loop', label: '总账', icon: Repeat },
 ];
 
@@ -218,7 +217,8 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   const [editingMapName, setEditingMapName] = useState('');
   const prefs = useDisplayPrefs();
 
-  const isSecondaryActive = activeTab === 'geyser_calc' || activeTab === 'reference';
+  const isSecondaryActive =
+    activeTab === 'nuclear_calc' || activeTab === 'geyser_calc' || activeTab === 'reference';
   const officialDlcs = DLC_LIST.filter((d) => !d.isMod);
   const modPacks = DLC_LIST.filter((d) => d.isMod);
 
@@ -379,12 +379,12 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
         {activeTab === 'reference' && <MobileReferenceView enabledDlcs={enabledDlcs} />}
       </main>
 
-      {/* Non-Overlapping Flex Footer 6-Tab Navigation Bar */}
+      {/* Non-Overlapping Flex Footer 5-Tab Navigation Bar */}
       <nav
         aria-label="主导航栏"
         className="shrink-0 z-30 border-t border-oni-border bg-oni-bg/95 backdrop-blur-md pb-safe-hb"
       >
-        <div className="grid grid-cols-6 h-[56px]">
+        <div className="grid grid-cols-5 h-[56px]">
           {PRIMARY_TABS.map((item) => {
             const Icon = item.icon;
             const active = !configOpen && activeTab === item.id;
@@ -429,11 +429,13 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
           >
             <SlidersHorizontal className="w-5 h-5" />
             <span className="text-xs leading-none">
-              {activeTab === 'geyser_calc'
-                ? '喷泉'
-                : activeTab === 'reference'
-                  ? '速查'
-                  : '更多'}
+              {activeTab === 'nuclear_calc'
+                ? '核电'
+                : activeTab === 'geyser_calc'
+                  ? '喷泉'
+                  : activeTab === 'reference'
+                    ? '速查'
+                    : '更多'}
             </span>
           </button>
         </div>
@@ -472,6 +474,25 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
               <section className="space-y-2.5">
                 <div className="text-sm font-semibold text-oni-text-muted">扩展工具模块</div>
                 <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectTab('nuclear_calc');
+                      setConfigOpen(false);
+                    }}
+                    className={`flex items-center gap-2.5 px-3 py-3 rounded-xl border text-left min-h-[56px] ${
+                      activeTab === 'nuclear_calc'
+                        ? 'border-oni-oxygen bg-oni-oxygen/10 text-oni-oxygen'
+                        : 'border-oni-border bg-oni-bg text-oni-text-strong'
+                    }`}
+                  >
+                    <Atom className="w-5 h-5 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold truncate">核电设计</div>
+                      <div className="text-xs text-oni-text-subtle truncate">反应堆与燃料循环</div>
+                    </div>
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => {

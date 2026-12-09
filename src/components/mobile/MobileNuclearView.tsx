@@ -24,6 +24,7 @@ import {
   NuclearTurbineType,
   REACTOR_OVERPRESSURE_KG,
   solveNuclearInputForTargetPower,
+  UraniumSupplyRoute,
   WASTE_BOILING_TEMP_C,
 } from '../../utils/nuclearCalc';
 import { EntityIcon } from '../EntityIcon';
@@ -64,6 +65,9 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
 }) => {
   const hasIR = enabledDlcs.includes('industrial_rev');
   const [subTab, setSubTab] = useState<'calc' | 'turbines' | 'uranium' | 'guide'>('calc');
+  const [selectedRouteId, setSelectedRouteId] = useState<UraniumSupplyRoute['id']>(
+    hasIR ? 'ir_hybrid_loop' : 'beeta',
+  );
   const [input, setInput] = useState<NuclearCalcInput>({
     reactorType: 'research_reactor',
     reactorCount: 1,
@@ -78,6 +82,14 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
   const plan = useMemo(() => computeNuclearPlan(input, enabledDlcs), [input, enabledDlcs]);
   const { perReactor, total, uraniumRoutes, curvePoints, wikiCalibrationRows } = plan;
   const activeTurbine = total.selectedTurbine;
+  const availableRoutes = useMemo(
+    () => uraniumRoutes.filter((r) => r.availableWithDlcs),
+    [uraniumRoutes],
+  );
+  const activeRoute =
+    availableRoutes.find((r) => r.id === selectedRouteId) ||
+    availableRoutes[0] ||
+    uraniumRoutes[0];
   const stab = getStabilityStyle(perReactor.stability);
   const StabIcon = stab.Icon;
 
@@ -675,70 +687,159 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
         </div>
       )}
 
-      {/* SUBTAB 3: Enriched Uranium 4 Routes */}
+      {/* SUBTAB 3: Enriched Uranium Supply Selector & Machine Efficiency (Aligned with Web) */}
       {subTab === 'uranium' && (
-        <div className="space-y-2.5">
-          <div className="rounded-xl border border-oni-border bg-oni-surface px-3.5 py-2.5 flex items-center justify-between text-xs">
-            <span className="font-semibold text-oni-text-strong flex items-center gap-1.5">
-              <Atom className="w-4 h-4 text-oni-rad" />
-              浓缩铀总需求 / 自产废料
-            </span>
-            <span className="font-mono font-bold text-oni-rad tabular-nums">
-              {total.enrichedUraniumKgPerCycle.toFixed(1)} / {total.nuclearWasteKgPerCycle.toFixed(0)} kg/周
-            </span>
-          </div>
+        <div className="space-y-3">
+          {/* Header & Route Dropdown */}
+          <div className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-oni-text-strong flex items-center gap-1.5">
+                <Atom className="w-4 h-4 text-oni-rad" />
+                浓缩铀供给方案
+              </span>
+              <span className="font-mono font-bold text-oni-rad tabular-nums">
+                需 {total.enrichedUraniumKgPerCycle.toFixed(1)} kg/周
+              </span>
+            </div>
 
-          {uraniumRoutes.map((route) => (
-            <div
-              key={route.id}
-              className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-2"
+            <select
+              value={activeRoute.id}
+              onChange={(e) =>
+                setSelectedRouteId(e.target.value as UraniumSupplyRoute['id'])
+              }
+              aria-label="选择浓缩铀燃料供给方案"
+              className="w-full h-10 px-3 text-xs font-medium rounded-lg border border-oni-border-strong bg-oni-bg text-oni-text-strong"
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <EntityIcon
-                    category={route.primaryBuildingIconCategory}
-                    entityId={route.primaryBuildingId}
-                    name={route.name}
-                    size={28}
-                  />
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-oni-text-strong truncate">
-                      {route.name}
-                    </div>
-                    <div className="text-[11px] text-oni-oxygen">{route.yieldLabel}</div>
-                  </div>
-                </div>
-                <span className="text-xs font-mono font-semibold text-oni-text-strong tabular-nums shrink-0">
-                  {Math.round(route.avgPowerW)} W
-                </span>
-              </div>
+              {availableRoutes.map((route) => (
+                <option key={route.id} value={route.id}>
+                  {route.name}
+                </option>
+              ))}
+            </select>
 
-              <div className="text-xs font-mono text-oni-bio tabular-nums">
-                {route.exactUnitsText}
-              </div>
-
-              <div className="space-y-1 pt-1.5 border-t border-oni-border/70 text-[11px]">
-                <div className="font-mono text-oni-heat tabular-nums">
-                  铀矿：
-                  {route.uraniumOreKgPerCycle > 0
-                    ? `${route.uraniumOreKgPerCycle.toFixed(1)} kg/周期`
-                    : '0 kg（免采矿）'}
+            {/* 4-cell Summary Strip */}
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded-lg border border-oni-border bg-oni-bg p-2.5">
+                <div className="text-[11px] text-oni-text-muted">铀矿净消耗</div>
+                <div className="font-mono font-bold text-oni-text-strong mt-0.5 tabular-nums">
+                  {activeRoute.uraniumOreKgPerCycle.toFixed(2)} kg/周
                 </div>
-                {route.extraInputs.map((ei) => (
-                  <div key={ei.name} className="text-oni-text-body">
-                    {ei.name}：<span className="font-mono tabular-nums">{ei.amountText}</span>
-                  </div>
-                ))}
-                {route.byproducts.map((bp) => (
-                  <div key={bp.name} className="text-oni-bio">
-                    副产 {bp.name}：<span className="font-mono tabular-nums">{bp.amountText}</span>
-                  </div>
-                ))}
-                <div className="text-oni-text-subtle">建造：{route.constructionMats}</div>
-                <p className="text-oni-text-muted leading-relaxed pt-0.5">{route.highlights}</p>
+              </div>
+              <div className="rounded-lg border border-oni-border bg-oni-bg p-2.5">
+                <div className="text-[11px] text-oni-text-muted">黄饼总吞吐</div>
+                <div className="font-mono font-bold text-oni-oxygen mt-0.5 tabular-nums">
+                  {activeRoute.yellowcakeKgPerCycle > 0
+                    ? `${activeRoute.yellowcakeKgPerCycle.toFixed(2)} kg/周`
+                    : '—'}
+                </div>
+              </div>
+              <div className="rounded-lg border border-oni-border bg-oni-bg p-2.5">
+                <div className="text-[11px] text-oni-text-muted">贫铀内部循环</div>
+                <div className="font-mono font-bold text-oni-bio mt-0.5 tabular-nums">
+                  {activeRoute.recycledDepletedKgPerCycle > 0
+                    ? `${activeRoute.recycledDepletedKgPerCycle.toFixed(2)} kg/周`
+                    : '未循环'}
+                </div>
+              </div>
+              <div className="rounded-lg border border-oni-border bg-oni-bg p-2.5">
+                <div className="text-[11px] text-oni-text-muted">平均 / 峰值功耗</div>
+                <div className="font-mono font-bold text-oni-power mt-0.5 tabular-nums">
+                  {Math.round(activeRoute.avgPowerW)} / {Math.round(activeRoute.peakPowerW)} W
+                </div>
               </div>
             </div>
-          ))}
+          </div>
+
+          {/* Machine Efficiency / Duty Cycle Cards */}
+          <div className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-2.5">
+            <div className="text-xs font-bold text-oni-text-strong">
+              机器配置与工作效率（稼动率）
+            </div>
+            {activeRoute.machines.map((m) => (
+              <div
+                key={m.name}
+                className="rounded-lg border border-oni-border bg-oni-bg p-2.5 space-y-1.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <EntityIcon
+                      category={m.iconCategory}
+                      entityId={m.buildingId}
+                      name={m.name}
+                      size={24}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-oni-text-strong truncate">
+                        {m.name}
+                      </div>
+                      <div className="text-[11px] text-oni-text-subtle leading-snug">
+                        {m.recipeNote}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right font-mono tabular-nums shrink-0">
+                    <div className="text-xs font-bold text-oni-oxygen">
+                      建 {m.count} 台 · {m.dutyCyclePercent.toFixed(1)}%
+                    </div>
+                    <div className="text-[10px] text-oni-text-subtle">
+                      实需 {m.exactUnits.toFixed(2)} 台 · {Math.round(m.avgPowerW)} W
+                    </div>
+                  </div>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-oni-surface overflow-hidden">
+                  <div
+                    className="h-full bg-oni-oxygen rounded-full"
+                    style={{ width: `${Math.max(2, Math.min(100, m.dutyCyclePercent))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Material Loop Flow */}
+          <div className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-1.5">
+            <div className="text-xs font-bold text-oni-text-strong">物料流向与闭环说明</div>
+            {activeRoute.flowSteps.map((step, idx) => (
+              <div key={idx} className="text-xs text-oni-text-body font-mono leading-relaxed">
+                {step}
+              </div>
+            ))}
+            <p className="text-[11px] text-oni-text-subtle pt-1.5 border-t border-oni-border/60 leading-relaxed">
+              {activeRoute.highlights}
+            </p>
+          </div>
+
+          {/* Extra Inputs & Byproducts */}
+          {(activeRoute.extraInputs.length > 0 || activeRoute.byproducts.length > 0) && (
+            <div className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-2 text-xs">
+              {activeRoute.extraInputs.length > 0 && (
+                <div className="space-y-1">
+                  <div className="text-[11px] font-semibold text-oni-text-muted">其他投入</div>
+                  {activeRoute.extraInputs.map((item) => (
+                    <div key={item.name} className="flex justify-between gap-2">
+                      <span className="text-oni-text-muted">{item.name}</span>
+                      <span className="font-mono text-oni-text-strong tabular-nums">
+                        {item.amountText}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {activeRoute.byproducts.length > 0 && (
+                <div className="space-y-1 pt-1.5 border-t border-oni-border/60">
+                  <div className="text-[11px] font-semibold text-oni-text-muted">副产物 / 结余</div>
+                  {activeRoute.byproducts.map((item) => (
+                    <div key={item.name} className="flex justify-between gap-2">
+                      <span className="text-oni-text-muted">{item.name}</span>
+                      <span className="font-mono text-oni-bio tabular-nums">
+                        {item.amountText}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
