@@ -151,12 +151,12 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
   };
 
   // Interactive SVG chart geometry
-  const svgW = 600;
-  const svgH = 220;
+  const svgW = 680;
+  const svgH = 210;
   const padL = 48;
   const padR = 50;
-  const padT = 18;
-  const padB = 32;
+  const padT = 22;
+  const padB = 30;
   const plotW = svgW - padL - padR;
   const plotH = svgH - padT - padB;
 
@@ -271,10 +271,11 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
         </div>
       </div>
 
-      {/* Main Engineering Console: 4 cols Controls | 8 cols Live Readout & Draggable Curve */}
+      {/* Main Engineering Dashboard: 5 cols Left (Controls + Aquatuner) | 7 cols Right (KPI + Curve + Fuel) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        {/* Left: Compact Controls */}
-        <div className="xl:col-span-4 rounded-md border border-oni-border bg-oni-surface p-3.5 space-y-3.5">
+        {/* Left Column: Controls + Aquatuner Matrix */}
+        <div className="xl:col-span-5 space-y-4">
+          <div className="rounded-md border border-oni-border bg-oni-surface p-3.5 space-y-3.5">
           {/* Reactor Type */}
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-oni-text-strong">反应堆型号</label>
@@ -494,10 +495,81 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
               )}
             </div>
           </div>
+          </div>
+
+          {/* Left Bottom: Aquatuner Cooling Matrix */}
+          <div className="rounded-md border border-oni-border bg-oni-surface p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <h2 className="text-xs font-bold text-oni-text-strong flex items-center gap-1.5">
+                <Snowflake className="w-4 h-4 text-oni-oxygen shrink-0" />
+                液冷机带载核算（1 台液冷带{activeTurbine.turbineId === 'steam_turbine' ? '原版' : '小型'}蒸汽机）
+              </h2>
+              <span className="text-[11px] font-mono text-oni-text-subtle">
+                单台自热 {activeTurbine.selfHeatPerUnitKdtu.toFixed(1)} kDTU/s
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-oni-border text-left text-[11px] text-oni-text-muted">
+                    <th className="py-1.5 pr-2">冷却液</th>
+                    <th className="py-1.5 px-2 text-right">单台制冷</th>
+                    <th className="py-1.5 px-2 text-right">1带N台</th>
+                    <th className="py-1.5 pl-2 text-right">本案需液冷</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-oni-border/60 font-mono tabular-nums">
+                  {activeTurbine.aquatunerMatrix.map((row) => {
+                    const isSelected = row.id === input.coolantType;
+                    return (
+                      <tr
+                        key={row.id}
+                        onClick={() =>
+                          setInput((prev) => ({
+                            ...prev,
+                            useAquatunerCooling: true,
+                            coolantType: row.id,
+                          }))
+                        }
+                        className={`cursor-pointer transition-colors ${
+                          isSelected ? 'bg-oni-oxygen/10 text-oni-text-strong font-semibold' : 'hover:bg-oni-bg'
+                        }`}
+                      >
+                        <td className="py-2 pr-2 font-sans">{row.shortName}</td>
+                        <td className="py-2 px-2 text-right">{row.coolingKdtuPerUnit.toFixed(0)} kDTU</td>
+                        <td className="py-2 px-2 text-right text-oni-oxygen">
+                          {row.safeTurbinesPerUnit} 台 ({row.maxTurbinesPerUnit.toFixed(1)})
+                        </td>
+                        <td className="py-2 pl-2 text-right">
+                          {row.unitsNeededCeil} 台 ({row.unitsNeededExact.toFixed(2)})
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="pt-2 border-t border-oni-border grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded border border-oni-border bg-oni-bg p-2">
+                <div className="text-[11px] text-oni-text-muted">反应堆总废料产出</div>
+                <div className="font-mono font-semibold text-oni-rad mt-0.5">
+                  {total.nuclearWasteKgPerCycle.toLocaleString('en-US')} kg/周期
+                </div>
+              </div>
+              <div className="rounded border border-oni-border bg-oni-bg p-2">
+                <div className="text-[11px] text-oni-text-muted">95°C 闭环净补水</div>
+                <div className="font-mono font-semibold text-oni-bio mt-0.5">
+                  0 g/s（100% 蒸汽回水）
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Right: KPI Strip + Status + Draggable Curve */}
-        <div className="xl:col-span-8 space-y-3">
+        {/* Right Column: KPI Strip + Status + Draggable Curve + Fuel Supply */}
+        <div className="xl:col-span-7 space-y-4">
           {/* 4 KPI Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div className="rounded-md border border-oni-border bg-oni-surface p-3">
@@ -592,7 +664,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
               onPointerMove={handleChartPointerMove}
               onPointerUp={handleChartPointerUp}
               onPointerCancel={handleChartPointerUp}
-              className={`w-full h-auto select-none touch-none ${
+              className={`w-full max-h-[250px] h-auto select-none touch-none ${
                 isDraggingChart ? 'cursor-grabbing' : 'cursor-crosshair'
               }`}
               role="slider"
@@ -680,7 +752,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                   />
                   <text
                     x={mapX(perReactor.fullWaterFlowGs) - 4}
-                    y={padT + 11}
+                    y={padT + plotH - 6}
                     textAnchor="end"
                     fill="var(--oni-bio)"
                     fontSize="9"
@@ -749,83 +821,9 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
               </text>
             </svg>
           </div>
-        </div>
-      </div>
 
-      {/* Bottom Split: Left = Aquatuner & Turbine Matrix | Right = Uranium Fuel Supply Dropdown & Loop */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        {/* Left: Aquatuner Cooling Matrix */}
-        <div className="xl:col-span-5 rounded-md border border-oni-border bg-oni-surface p-3.5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold text-oni-text-strong flex items-center gap-1.5">
-              <Snowflake className="w-4 h-4 text-oni-oxygen" />
-              液冷机带载核算（1 台液冷负责几台{activeTurbine.turbineId === 'steam_turbine' ? '原版' : '小型'}蒸汽机）
-            </h2>
-            <span className="text-[11px] font-mono text-oni-text-subtle">
-              单台自热 {activeTurbine.selfHeatPerUnitKdtu.toFixed(1)} kDTU/s
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-oni-border text-left text-[11px] text-oni-text-muted">
-                  <th className="py-1.5 pr-2">冷却液</th>
-                  <th className="py-1.5 px-2 text-right">单台制冷</th>
-                  <th className="py-1.5 px-2 text-right">1带N台</th>
-                  <th className="py-1.5 pl-2 text-right">本案需液冷</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-oni-border/60 font-mono tabular-nums">
-                {activeTurbine.aquatunerMatrix.map((row) => {
-                  const isSelected = row.id === input.coolantType;
-                  return (
-                    <tr
-                      key={row.id}
-                      onClick={() =>
-                        setInput((prev) => ({
-                          ...prev,
-                          useAquatunerCooling: true,
-                          coolantType: row.id,
-                        }))
-                      }
-                      className={`cursor-pointer transition-colors ${
-                        isSelected ? 'bg-oni-oxygen/10 text-oni-text-strong font-semibold' : 'hover:bg-oni-bg'
-                      }`}
-                    >
-                      <td className="py-2 pr-2 font-sans">{row.shortName}</td>
-                      <td className="py-2 px-2 text-right">{row.coolingKdtuPerUnit.toFixed(0)} kDTU</td>
-                      <td className="py-2 px-2 text-right text-oni-oxygen">
-                        {row.safeTurbinesPerUnit} 台 ({row.maxTurbinesPerUnit.toFixed(1)})
-                      </td>
-                      <td className="py-2 pl-2 text-right">
-                        {row.unitsNeededCeil} 台 ({row.unitsNeededExact.toFixed(2)})
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="pt-2 border-t border-oni-border grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded border border-oni-border bg-oni-bg p-2">
-              <div className="text-[11px] text-oni-text-muted">反应堆总废料产出</div>
-              <div className="font-mono font-semibold text-oni-rad mt-0.5">
-                {total.nuclearWasteKgPerCycle.toLocaleString('en-US')} kg/周期
-              </div>
-            </div>
-            <div className="rounded border border-oni-border bg-oni-bg p-2">
-              <div className="text-[11px] text-oni-text-muted">95°C 闭环净补水</div>
-              <div className="font-mono font-semibold text-oni-bio mt-0.5">
-                0 g/s（100% 蒸汽回水）
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Redesigned Uranium Fuel Supply Selector & Machine Efficiency */}
-        <div className="xl:col-span-7 rounded-md border border-oni-border bg-oni-surface p-3.5 space-y-3">
+          {/* Right Bottom: Uranium Fuel Supply Selector & Machine Efficiency */}
+          <div className="rounded-md border border-oni-border bg-oni-surface p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-bold text-oni-text-strong flex items-center gap-1.5">
               <RefreshCw className="w-4 h-4 text-oni-rad" />
@@ -964,6 +962,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
               </div>
             </div>
           )}
+          </div>
         </div>
       </div>
     </div>
