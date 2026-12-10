@@ -181,6 +181,7 @@ namespace OniModulePlannerMod.UI
                 ToolTip = tooltip,
                 TextAlignment = alignment,
                 TextStyle = textStyle ?? PUITuning.Fonts.TextLightStyle,
+                DynamicSize = false,
                 FlexSize = Vector2.right
             };
             lbl.OnRealize += go =>
@@ -189,6 +190,7 @@ namespace OniModulePlannerMod.UI
                 var lt = go.GetComponentInChildren<LocText>(true);
                 if (lt != null)
                 {
+                    lt.alignment = ToTmpAlignment(alignment);
                     if (wrap)
                     {
                         lt.textWrappingMode = TextWrappingModes.Normal;
@@ -205,8 +207,29 @@ namespace OniModulePlannerMod.UI
                 le.minWidth = 0f;
                 le.preferredWidth = 0f;
                 le.flexibleWidth = 1f;
+                if (wrap && lt != null)
+                {
+                    var helper = go.GetComponent<AutoWrapLabelHelper>() ?? go.AddComponent<AutoWrapLabelHelper>();
+                    helper.Bind(lt, le);
+                }
             };
             return lbl;
+        }
+
+        private static TextAlignmentOptions ToTmpAlignment(TextAnchor anchor)
+        {
+            switch (anchor)
+            {
+                case TextAnchor.UpperLeft: return TextAlignmentOptions.TopLeft;
+                case TextAnchor.UpperCenter: return TextAlignmentOptions.Top;
+                case TextAnchor.UpperRight: return TextAlignmentOptions.TopRight;
+                case TextAnchor.MiddleCenter: return TextAlignmentOptions.Center;
+                case TextAnchor.MiddleRight: return TextAlignmentOptions.MidlineRight;
+                case TextAnchor.LowerLeft: return TextAlignmentOptions.BottomLeft;
+                case TextAnchor.LowerCenter: return TextAlignmentOptions.Bottom;
+                case TextAnchor.LowerRight: return TextAlignmentOptions.BottomRight;
+                default: return TextAlignmentOptions.MidlineLeft;
+            }
         }
 
         public static PLabel MakeLeftLabel(string name, string text, string tooltip = null, bool wrap = true)
@@ -315,8 +338,17 @@ namespace OniModulePlannerMod.UI
                     le.preferredWidth = 0f;
                     le.flexibleWidth = 1f;
                 };
+                tile.OnRealize += tgo =>
+                {
+                    if (tgo == null) return;
+                    var tle = tgo.GetComponent<LayoutElement>() ?? tgo.AddComponent<LayoutElement>();
+                    tle.layoutPriority = 10;
+                    tle.minWidth = 0f;
+                    tle.preferredWidth = 0f;
+                    tle.flexibleWidth = 1f;
+                };
                 tile.AddChild(MakeLeftLabel("Lbl", $"<color=#94A3B8>{t.Label}</color>", wrap: false));
-                tile.AddChild(MakeLeftLabel("Val", $"<b><color={t.ValueColor}>{t.Value}</color></b>", wrap: false));
+                tile.AddChild(MakeLeftLabel("Val", $"<size=15><b><color={t.ValueColor}>{t.Value}</color></b></size>", wrap: false));
                 if (!string.IsNullOrEmpty(t.Subtext))
                     tile.AddChild(MakeLeftLabel("Sub", $"<color=#CBD5E1>{t.Subtext}</color>"));
                 row.AddChild(tile);
@@ -358,6 +390,81 @@ namespace OniModulePlannerMod.UI
             fitter.MaxWidthFraction = maxWidthFraction;
             fitter.MaxHeightFraction = maxHeightFraction;
             fitter.FitNow();
+        }
+    }
+
+    /// <summary>
+    /// Forces PLib PLabel LocText to wrap cleanly within its actual realized column width
+    /// and updates LayoutElement preferredHeight so multi-line text never clips horizontally or vertically.
+    /// </summary>
+    internal sealed class AutoWrapLabelHelper : MonoBehaviour
+    {
+        private LocText _lt;
+        private LayoutElement _le;
+        private RectTransform _rt;
+        private float _lastWidth = -1f;
+        private string _lastText = null;
+
+        public void Bind(LocText lt, LayoutElement le)
+        {
+            _lt = lt;
+            _le = le;
+            _rt = GetComponent<RectTransform>();
+            UpdateWrapHeight(force: true);
+        }
+
+        private void OnEnable()
+        {
+            UpdateWrapHeight(force: true);
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            UpdateWrapHeight(force: false);
+        }
+
+        private void LateUpdate()
+        {
+            UpdateWrapHeight(force: false);
+        }
+
+        private void UpdateWrapHeight(bool force)
+        {
+            if (_lt == null || _le == null) return;
+            if (_rt == null) _rt = GetComponent<RectTransform>();
+            if (_rt == null) return;
+
+            float w = _rt.rect.width;
+            if (w < 24f) return;
+
+            string curText = _lt.text ?? "";
+            if (!force && Mathf.Abs(w - _lastWidth) < 1.5f && curText == _lastText)
+                return;
+
+            _lastWidth = w;
+            _lastText = curText;
+
+            _lt.textWrappingMode = TextWrappingModes.Normal;
+            _lt.overflowMode = TextOverflowModes.Overflow;
+
+            var ltRt = _lt.rectTransform;
+            if (ltRt != null && ltRt != _rt)
+            {
+                ltRt.anchorMin = Vector2.zero;
+                ltRt.anchorMax = Vector2.one;
+                ltRt.offsetMin = Vector2.zero;
+                ltRt.offsetMax = Vector2.zero;
+            }
+
+            Vector2 pref = _lt.GetPreferredValues(curText, w, 0f);
+            float h = Mathf.Max(18f, Mathf.Ceil(pref.y) + 2f);
+            if (Mathf.Abs(_le.preferredHeight - h) > 0.5f)
+            {
+                _le.minHeight = h;
+                _le.preferredHeight = h;
+                if (_rt.parent is RectTransform parentRt)
+                    LayoutRebuilder.MarkLayoutForRebuild(parentRt);
+            }
         }
     }
 

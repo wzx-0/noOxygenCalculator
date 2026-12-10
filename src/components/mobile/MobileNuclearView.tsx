@@ -29,6 +29,7 @@ import {
 } from '../../utils/nuclearCalc';
 import { EntityIcon } from '../EntityIcon';
 import { NumericInput } from '../NumericInput';
+import { ResponsiveSelect } from '../ResponsiveSelect';
 
 interface MobileNuclearViewProps {
   enabledDlcs: DlcId[];
@@ -728,20 +729,19 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
               </span>
             </div>
 
-            <select
+            <ResponsiveSelect
+              mode="mobile"
+              title="选择浓缩铀供给方案"
+              ariaLabel="选择浓缩铀燃料供给方案"
               value={activeRoute.id}
-              onChange={(e) =>
-                setSelectedRouteId(e.target.value as UraniumSupplyRoute['id'])
-              }
-              aria-label="选择浓缩铀燃料供给方案"
-              className="w-full h-10 px-3 text-xs font-medium rounded-lg border border-oni-border-strong bg-oni-bg text-oni-text-strong"
-            >
-              {availableRoutes.map((route) => (
-                <option key={route.id} value={route.id}>
-                  {route.name}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedRouteId(val as UraniumSupplyRoute['id'])}
+              options={availableRoutes.map((route) => ({
+                value: route.id,
+                label: route.name,
+                description: `${route.yieldLabel} · 铀矿 ${route.uraniumOreKgPerCycle.toFixed(1)} kg/周 · 平均 ${Math.round(route.avgPowerW)} W`,
+              }))}
+              className="w-full h-11 text-xs font-semibold"
+            />
 
             {/* 4-cell Summary Strip */}
             <div className="grid grid-cols-2 gap-2 text-xs">

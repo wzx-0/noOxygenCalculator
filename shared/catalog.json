@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-10T02:06:45.575Z",
+  "exportedAt": "2026-12-10T02:39:17.245Z",
   "dlcs": [
     {
       "id": "base",
@@ -3222,7 +3222,7 @@
       "category": "logistics",
       "dlc": "base",
       "powerW": 240,
-      "heatKdtu": 2,
+      "heatKdtu": 0,
       "defaultUptime": 0.8,
       "logisticsSpec": {
         "medium": "gas",
@@ -4439,7 +4439,7 @@
       "category": "food",
       "dlc": "prehistoric",
       "powerW": 0,
-      "heatKdtu": 4,
+      "heatKdtu": 9,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -4481,7 +4481,7 @@
       "category": "food",
       "dlc": "prehistoric",
       "powerW": 0,
-      "heatKdtu": 4,
+      "heatKdtu": 9,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -6319,7 +6319,7 @@
       "category": "bionic",
       "dlc": "bionic",
       "powerW": 480,
-      "heatKdtu": 1,
+      "heatKdtu": 8,
       "defaultUptime": 0.4,
       "supportCategory": "workshop",
       "inputs": [
@@ -6834,7 +6834,7 @@
       "category": "food",
       "dlc": "base",
       "powerW": 240,
-      "heatKdtu": 2,
+      "heatKdtu": 2.5,
       "defaultUptime": 0.3,
       "supportCategory": "culinary",
       "inputs": [
@@ -6873,7 +6873,7 @@
       "category": "food",
       "dlc": "frosty",
       "powerW": 240,
-      "heatKdtu": 2,
+      "heatKdtu": 2.5,
       "defaultUptime": 0.3,
       "supportCategory": "culinary",
       "inputs": [
@@ -7798,7 +7798,7 @@
       "category": "logistics",
       "dlc": "base",
       "powerW": 60,
-      "heatKdtu": 0,
+      "heatKdtu": 0.5,
       "defaultUptime": 0.6,
       "logisticsSpec": {
         "medium": "liquid",
@@ -9357,8 +9357,8 @@
       "recipeLabel": "治疗药片 (煤炭 1kg + 水 1kg)",
       "category": "utility",
       "dlc": "base",
-      "powerW": 240,
-      "heatKdtu": 0.75,
+      "powerW": 0,
+      "heatKdtu": 0.625,
       "defaultUptime": 0.1,
       "inputs": [
         {
@@ -9390,8 +9390,8 @@
       "recipeLabel": "医疗包 (香脂百合花 1 + 磷矿 1kg)",
       "category": "utility",
       "dlc": "base",
-      "powerW": 240,
-      "heatKdtu": 0.75,
+      "powerW": 0,
+      "heatKdtu": 0.625,
       "defaultUptime": 0.1,
       "inputs": [
         {
@@ -9423,8 +9423,8 @@
       "recipeLabel": "基础抗辐射药丸 (煤炭 1kg + 火椒粒 1kg)",
       "category": "utility",
       "dlc": "spaced_out",
-      "powerW": 240,
-      "heatKdtu": 0.75,
+      "powerW": 0,
+      "heatKdtu": 0.625,
       "defaultUptime": 0.15,
       "inputs": [
         {
@@ -10343,7 +10343,7 @@
       "enName": "Crafting Table (Uranium Ore Power Bank)",
       "category": "bionic",
       "dlc": "bionic",
-      "powerW": 0,
+      "powerW": 60,
       "heatKdtu": 0.5,
       "defaultUptime": 0.25,
       "supportCategory": "workshop",
@@ -10768,7 +10768,7 @@
       "category": "food",
       "dlc": "base",
       "powerW": 240,
-      "heatKdtu": 1.5,
+      "heatKdtu": 2.5,
       "defaultUptime": 0.5,
       "inputs": [
         {
@@ -11167,7 +11167,7 @@
       "category": "food",
       "dlc": "prehistoric",
       "powerW": 0,
-      "heatKdtu": 4,
+      "heatKdtu": 9,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -11209,7 +11209,7 @@
       "category": "food",
       "dlc": "prehistoric",
       "powerW": 0,
-      "heatKdtu": 4,
+      "heatKdtu": 9,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -11251,7 +11251,7 @@
       "category": "food",
       "dlc": "base",
       "powerW": 240,
-      "heatKdtu": 1.5,
+      "heatKdtu": 2.5,
       "defaultUptime": 0.5,
       "inputs": [
         {
@@ -11555,7 +11555,7 @@
       "category": "food",
       "dlc": "prehistoric",
       "powerW": 0,
-      "heatKdtu": 4,
+      "heatKdtu": 9,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -11597,7 +11597,7 @@
       "category": "food",
       "dlc": "prehistoric",
       "powerW": 0,
-      "heatKdtu": 4,
+      "heatKdtu": 9,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -11639,7 +11639,7 @@
       "category": "food",
       "dlc": "prehistoric",
       "powerW": 0,
-      "heatKdtu": 4,
+      "heatKdtu": 9,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -11681,7 +11681,7 @@
       "category": "food",
       "dlc": "prehistoric",
       "powerW": 0,
-      "heatKdtu": 4,
+      "heatKdtu": 9,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -11833,8 +11833,8 @@
       "recipeLabel": "免疫增强剂 (煤炭 1kg + 水 1kg)",
       "category": "utility",
       "dlc": "base",
-      "powerW": 240,
-      "heatKdtu": 0.75,
+      "powerW": 0,
+      "heatKdtu": 0.625,
       "defaultUptime": 0.1,
       "inputs": [
         {
@@ -11866,8 +11866,8 @@
       "recipeLabel": "抗过敏药 (香脂百合花 1 + 水 1kg)",
       "category": "utility",
       "dlc": "base",
-      "powerW": 240,
-      "heatKdtu": 0.75,
+      "powerW": 0,
+      "heatKdtu": 0.625,
       "defaultUptime": 0.1,
       "inputs": [
         {
@@ -11899,8 +11899,8 @@
       "recipeLabel": "血清瓶 (钢 1kg + 水 10kg)",
       "category": "utility",
       "dlc": "base",
-      "powerW": 240,
-      "heatKdtu": 0.75,
+      "powerW": 0,
+      "heatKdtu": 0.625,
       "defaultUptime": 0.1,
       "inputs": [
         {
@@ -12002,7 +12002,7 @@
       "category": "food",
       "dlc": "frosty",
       "powerW": 240,
-      "heatKdtu": 2,
+      "heatKdtu": 2.5,
       "defaultUptime": 0.3,
       "supportCategory": "culinary",
       "inputs": [
@@ -12088,7 +12088,7 @@
       "category": "food",
       "dlc": "prehistoric",
       "powerW": 0,
-      "heatKdtu": 2,
+      "heatKdtu": 9,
       "defaultUptime": 0.5,
       "supportCategory": "culinary",
       "inputs": [
@@ -25827,7 +25827,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 0,
-        "heatKdtu": 6,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -25866,7 +25866,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 0,
-        "heatKdtu": 6,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -25905,7 +25905,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 0,
-        "heatKdtu": 6,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -25944,7 +25944,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "生物化学",
         "powerW": 0,
-        "heatKdtu": 6,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -25984,7 +25984,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 480,
-        "heatKdtu": 8,
+        "heatKdtu": 32.5,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -26028,7 +26028,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 480,
-        "heatKdtu": 8,
+        "heatKdtu": 32.5,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -26072,7 +26072,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 480,
-        "heatKdtu": 8,
+        "heatKdtu": 32.5,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -26116,7 +26116,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 480,
-        "heatKdtu": 8,
+        "heatKdtu": 32.5,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -26845,7 +26845,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 800,
-        "heatKdtu": 14,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -26880,7 +26880,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 800,
-        "heatKdtu": 14,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -26915,7 +26915,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 800,
-        "heatKdtu": 14,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -26950,7 +26950,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 800,
-        "heatKdtu": 14,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -26985,7 +26985,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 800,
-        "heatKdtu": 14,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27020,7 +27020,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 800,
-        "heatKdtu": 14,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27059,7 +27059,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 800,
-        "heatKdtu": 14,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27094,7 +27094,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 800,
-        "heatKdtu": 14,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27129,7 +27129,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 800,
-        "heatKdtu": 14,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27176,7 +27176,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 800,
-        "heatKdtu": 14,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27223,7 +27223,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 800,
-        "heatKdtu": 14,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27308,7 +27308,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 2,
+        "heatKdtu": 1.01,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27758,7 +27758,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 60,
-        "heatKdtu": 6,
+        "heatKdtu": 1.25,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27799,7 +27799,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 240,
-        "heatKdtu": 8,
+        "heatKdtu": 4,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27840,7 +27840,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27880,7 +27880,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27920,7 +27920,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27960,7 +27960,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28000,7 +28000,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28040,7 +28040,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28080,7 +28080,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28120,7 +28120,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28160,7 +28160,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28200,7 +28200,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28240,7 +28240,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28280,7 +28280,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28320,7 +28320,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28364,7 +28364,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28400,7 +28400,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28448,7 +28448,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28496,7 +28496,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28544,7 +28544,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28592,7 +28592,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28640,7 +28640,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28688,7 +28688,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28736,7 +28736,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28784,7 +28784,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28832,7 +28832,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28880,7 +28880,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 4,
+        "heatKdtu": 3.2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29650,7 +29650,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 480,
-        "heatKdtu": 6,
+        "heatKdtu": 10,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29698,7 +29698,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 480,
-        "heatKdtu": 6,
+        "heatKdtu": 10,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29746,7 +29746,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 480,
-        "heatKdtu": 6,
+        "heatKdtu": 10,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29794,7 +29794,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 480,
-        "heatKdtu": 6,
+        "heatKdtu": 10,
         "defaultUptime": 1,
         "inputs": [
           {

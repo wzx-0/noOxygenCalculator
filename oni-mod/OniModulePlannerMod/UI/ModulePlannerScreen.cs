@@ -67,6 +67,7 @@ namespace OniModulePlannerMod.UI
         private double _pipeWireFactor = 1.0;
         private string _statusMessage = "就绪 · 全功能 7 标签页与网页端对齐，支持 JSON/Markdown 互通 (Alt+P 开关窗口)";
         private NuclearCalcInput _nuclearInput = new NuclearCalcInput();
+        private string _selectedNuclearRouteId = "";
 
         // Tab 1: Workbench food processing state
         private string _wbFoodRecipeId = null;

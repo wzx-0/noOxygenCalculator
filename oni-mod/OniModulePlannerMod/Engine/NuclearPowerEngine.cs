@@ -75,6 +75,12 @@ namespace OniModulePlannerMod.Engine
         public double TotalHeatKdtu { get; set; }
         public double MeltdownMarginC { get; set; }
         public bool WasteBoilingWarning { get; set; }
+        public double CoolantBufferSeconds { get; set; }
+        public string Footprint { get; set; }
+        public double CoolantCapacityKg { get; set; }
+        public double FuelCapacityKg { get; set; }
+        public int VentCellCount { get; set; }
+        public double EmissionRads { get; set; }
         public string Stability { get; set; } // safe | caution | clrr_optimal | high_risk | meltdown
         public string StabilityLabel { get; set; }
         public string StabilityAdvice { get; set; }
@@ -186,7 +192,7 @@ namespace OniModulePlannerMod.Engine
         private const double SuperCoolantShc = 8.44;
         private const double TurbineReturnTempC = 95.0;
         private const double SecondsPerCycle = 600.0;
-        private const double ResearchReactorFissionKdtu = 5882.0;
+        private const double ResearchReactorFissionKdtu = 5975.0;
         private const double ResearchReactorWasteKgPerCycle = 1000.0;
         private const double ResearchReactorWasteGs = (ResearchReactorWasteKgPerCycle * 1000.0) / SecondsPerCycle;
 
@@ -195,8 +201,8 @@ namespace OniModulePlannerMod.Engine
             new NuclearPreset
             {
                 Id = "wiki_30c_full",
-                Label = "Wiki基准(30°C)",
-                Subtitle = "30°C满水(~3,804 g/s)·裸堆8.99台/闭环10台",
+                Label = "30°C 满水基准",
+                Subtitle = "30°C满水(~3,864 g/s)·裸堆9.07台/含液冷11台",
                 ReactorType = "research_reactor",
                 ReactorCount = 1,
                 WaterFlowPerReactorGs = 4000,
@@ -208,8 +214,8 @@ namespace OniModulePlannerMod.Engine
             new NuclearPreset
             {
                 Id = "closed_loop_95c",
-                Label = "95°C闭环满水",
-                Subtitle = "95°C回水(~4,615 g/s,净补水0)·约12台蒸汽机",
+                Label = "95°C 闭环满水",
+                Subtitle = "95°C回水(~4,688 g/s,净补水0)·约12台蒸汽机",
                 ReactorType = "research_reactor",
                 ReactorCount = 1,
                 WaterFlowPerReactorGs = 5000,
@@ -221,8 +227,8 @@ namespace OniModulePlannerMod.Engine
             new NuclearPreset
             {
                 Id = "clrr_safe",
-                Label = "稳健CLRR",
-                Subtitle = "95°C回水1,500 g/s·堆芯~1,393°C·~20kW净",
+                Label = "稳健 CLRR",
+                Subtitle = "95°C回水1,500 g/s·堆芯~1,400°C·~22.6kW毛",
                 ReactorType = "research_reactor",
                 ReactorCount = 1,
                 WaterFlowPerReactorGs = 1500,
@@ -234,8 +240,8 @@ namespace OniModulePlannerMod.Engine
             new NuclearPreset
             {
                 Id = "clrr_high",
-                Label = "高压CLRR",
-                Subtitle = "95°C回水1,050 g/s·堆芯~2,130°C·~28kW净",
+                Label = "高压 CLRR",
+                Subtitle = "95°C回水1,050 g/s·堆芯~2,150°C·~32.6kW毛",
                 ReactorType = "research_reactor",
                 ReactorCount = 1,
                 WaterFlowPerReactorGs = 1050,
@@ -247,15 +253,15 @@ namespace OniModulePlannerMod.Engine
             new NuclearPreset
             {
                 Id = "ir_abwr_compact",
-                Label = "ABWR 堆",
-                Subtitle = "6,000 g/s · 工业革命紧凑型",
+                Label = "ABWR 满水",
+                Subtitle = "2×6悬空堆(同原版热力学·36kg水箱/2排气格)·95°C闭环",
                 ReactorType = "ir_abwr_reactor",
                 ReactorCount = 1,
-                WaterFlowPerReactorGs = 6000,
+                WaterFlowPerReactorGs = 5000,
                 WaterInletTempC = 95,
                 SteamRoomTempC = 200,
                 UseAquatunerCooling = true,
-                CoolantType = "polluted_water",
+                CoolantType = "nuclear_waste",
                 TurbineType = "ir_steam_engine_generator"
             }
         };
@@ -309,47 +315,19 @@ namespace OniModulePlannerMod.Engine
         {
             double inlet = Clamp(waterInletTempC, 5.0, 95.0);
             double tRoom = Clamp(steamRoomTempC, 125.0, 350.0);
+            bool isAbwr = reactorType == "ir_abwr_reactor";
 
-            if (reactorType == "ir_abwr_reactor")
-            {
-                double w = Clamp(waterFlowGsRaw, 1200.0, 6000.0);
-                double reactedWaterGs = 100.0;
-                double steamOutGs = Math.Max(0.0, w - reactedWaterGs);
-                double nuclearWasteGs = 70000.0 / SecondsPerCycle;
-                double loadRatio = (6000.0 - w) / (6000.0 - 1200.0);
-                double coreTempC = 385.0 + 195.0 * loadRatio + (inlet - 30.0) * 0.25;
-                double steamExhaustTempC = 345.0 + 145.0 * loadRatio + (inlet - 30.0) * 0.2;
-                double steamHeatKdtu = (steamOutGs * WaterShc * Math.Max(0.0, steamExhaustTempC - TurbineReturnTempC)) / 1000.0;
-                double wasteHeatKdtu = (nuclearWasteGs * WasteShc * Math.Max(0.0, coreTempC - tRoom)) / 1000.0;
-                double totalHeatKdtu = steamHeatKdtu + wasteHeatKdtu + 120.0;
+            string footprint = isAbwr ? "2×6 (悬空)" : "5×6";
+            double coolantCapKg = isAbwr ? 36.0 : 90.0;
+            double fuelCapKg = isAbwr ? 72.0 : 180.0;
+            int ventCells = isAbwr ? 2 : 10;
+            double emissionRads = isAbwr ? 105.0 : 2400.0;
 
-                return new NuclearPerReactorResult
-                {
-                    EnrichedUraniumKgPerCycle = 10.0,
-                    WaterSetGs = w,
-                    FullWaterFlowGs = 6000.0,
-                    WaterInGs = w,
-                    WaterInKgPerCycle = (w * SecondsPerCycle) / 1000.0,
-                    IsPipeBackedUp = false,
-                    ReactedWaterGs = reactedWaterGs,
-                    SteamOutGs = steamOutGs,
-                    SteamOutKgPerCycle = (steamOutGs * SecondsPerCycle) / 1000.0,
-                    NuclearWasteGs = nuclearWasteGs,
-                    NuclearWasteKgPerCycle = 70.0,
-                    CoreTempC = coreTempC,
-                    SteamExhaustTempC = steamExhaustTempC,
-                    SteamHeatKdtu = steamHeatKdtu,
-                    WasteHeatKdtu = wasteHeatKdtu,
-                    TotalHeatKdtu = totalHeatKdtu,
-                    MeltdownMarginC = MeltdownTempC - coreTempC,
-                    WasteBoilingWarning = coreTempC > WasteBoilingTempC,
-                    Stability = "safe",
-                    StabilityLabel = "加压稳态（安全）",
-                    StabilityAdvice = "ABWR 沸水堆自带加压稳态控温，无需限流卡温；供水越接近 6,000 g/s 总发热量与蒸汽产量越高。"
-                };
-            }
-
-            // Official ONI Wiki Research Reactor First-Law Model
+            // Both Vanilla Research Reactor (`NuclearReactor`) and IR ABWR (`LightReactor : Reactor`)
+            // execute the exact same `Reactor.cs` fission/coolant/waste physics:
+            // - Fuel burn: 10 kg/cycle -> 1,000 kg/cycle Liquid Nuclear Waste
+            // - Fission heat: 5,975 kDTU/s steady-state average
+            // - Coolant water: 100% converts to Steam (0 g/s net makeup in 95°C closed return loop)
             double waterSetGs = Clamp(waterFlowGsRaw, 700.0, 5000.0);
             double fullWaterGs = GetResearchReactorFullWaterGs(inlet);
             double waterInGs = Math.Min(waterSetGs, fullWaterGs);
@@ -362,6 +340,10 @@ namespace OniModulePlannerMod.Engine
             double rSteamHeat = (rSteamOut * WaterShc * Math.Max(0.0, rSteamTemp - TurbineReturnTempC)) / 1000.0;
             double rWasteHeat = (ResearchReactorWasteGs * WasteShc * Math.Max(0.0, rCoreTemp - tRoom)) / 1000.0;
             double rTotalHeat = rSteamHeat + rWasteHeat;
+            double coolantBufferSec = (coolantCapKg * 1000.0) / Math.Max(1.0, waterInGs);
+            string abwrNote = isAbwr
+                ? $" [ABWR 注意：水箱仅 36kg（断水缓冲 {coolantBufferSec:0.0}s）且仅 2 排气格，严控气压 <{ReactorOverpressureKg:0} kg/格]"
+                : "";
 
             string stability;
             string stabilityLabel;
@@ -370,31 +352,31 @@ namespace OniModulePlannerMod.Engine
             {
                 stability = "meltdown";
                 stabilityLabel = "熔毁红线（禁止直连）";
-                stabilityAdvice = $"堆芯温度已触及 2,726.85°C (3000K) 熔毁阈值！在 {inlet:0}°C 进水下须将供水提至 ≥{GetSafeMinClrrWaterGs(inlet):0} g/s，并防止周围气压 >{ReactorOverpressureKg:0} kg/格。";
+                stabilityAdvice = $"堆芯温度已触及 2,726.85°C (3000K) 熔毁阈值！在 {inlet:0}°C 进水下须将供水提至 ≥{GetSafeMinClrrWaterGs(inlet):0} g/s，并防止周围气压 >{ReactorOverpressureKg:0} kg/格。{abwrNote}";
             }
             else if (rCoreTemp >= 2300.0)
             {
                 stability = "high_risk";
                 stabilityLabel = "极限高压限流（需双液库防断水）";
-                stabilityAdvice = $"堆芯裕度不足 430°C，断水或气压 >{ReactorOverpressureKg:0} kg/格易熔毁；核废料 {rCoreTemp:0}°C 远超 526.85°C 沸点，须落入蒸汽室速冷防气化。";
+                stabilityAdvice = $"堆芯裕度不足 430°C，断水或气压 >{ReactorOverpressureKg:0} kg/格易熔毁；核废料 {rCoreTemp:0}°C 远超 526.85°C 沸点，须落入蒸汽室速冷防气化。{abwrNote}";
             }
             else if (rCoreTemp >= 1100.0)
             {
                 stability = "clrr_optimal";
                 stabilityLabel = "限流高效区（CLRR 推荐）";
-                stabilityAdvice = $"处于限流水热倍增高效区（实耗 {waterInGs:0} g/s），1,667 g/s 高比热容核废料携出 {rWasteHeat / 1000.0:0.0} MDTU/s 热能；底部用网格砖悬空滴入蒸汽室防废料气化。";
+                stabilityAdvice = $"处于限流水热倍增高效区（实耗 {waterInGs:0} g/s），1,667 g/s 高比热容核废料携出 {rWasteHeat / 1000.0:0.00} MDTU/s 热能；底部用网格砖悬空滴入蒸汽室防废料气化。{abwrNote}";
             }
             else if (!isBackedUp && ratio < 0.96)
             {
                 stability = "caution";
                 stabilityLabel = "轻度限流（稳健增益）";
-                stabilityAdvice = $"堆芯安全裕度 >1,600°C，95°C 蒸汽机回水闭环净补水 0 g/s。保持周围气压 <{ReactorOverpressureKg:0} kg/格。";
+                stabilityAdvice = $"堆芯安全裕度 >1,600°C，95°C 蒸汽机回水闭环净补水 0 g/s。保持周围气压 <{ReactorOverpressureKg:0} kg/格。{abwrNote}";
             }
             else
             {
                 stability = "safe";
-                stabilityLabel = "标准满水稳态（官方 Wiki 基准）";
-                stabilityAdvice = $"{inlet:0}°C 进水已达满水自平衡（实耗 {fullWaterGs:0} g/s{(isBackedUp ? "，超出流量在管内背压排队" : "")}），堆芯恒定约 445°C、核废料不气化，容错率最高。";
+                stabilityLabel = isAbwr ? "ABWR 满水稳态（同原版热力学）" : "标准满水稳态（源码精确基准）";
+                stabilityAdvice = $"{inlet:0}°C 进水已达满水自平衡（实耗 {fullWaterGs:0} g/s{(isBackedUp ? "，超出流量在管内背压排队" : "")}），堆芯恒定约 445°C、核废料不气化，容错率最高。{abwrNote}";
             }
 
             return new NuclearPerReactorResult
@@ -417,6 +399,12 @@ namespace OniModulePlannerMod.Engine
                 TotalHeatKdtu = rTotalHeat,
                 MeltdownMarginC = MeltdownTempC - rCoreTemp,
                 WasteBoilingWarning = rCoreTemp > WasteBoilingTempC,
+                CoolantBufferSeconds = coolantBufferSec,
+                Footprint = footprint,
+                CoolantCapacityKg = coolantCapKg,
+                FuelCapacityKg = fuelCapKg,
+                VentCellCount = ventCells,
+                EmissionRads = emissionRads,
                 Stability = stability,
                 StabilityLabel = stabilityLabel,
                 StabilityAdvice = stabilityAdvice

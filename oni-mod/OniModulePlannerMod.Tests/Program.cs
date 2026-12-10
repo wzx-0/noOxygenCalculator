@@ -655,7 +655,7 @@ namespace OniModulePlannerMod.Tests
                 Math.Abs(nucWiki200.Total.NetWaterMakeupGs) < 1e-6,
                 $"waste={nucWiki200.PerReactor.NuclearWasteKgPerCycle}, makeup={nucWiki200.Total.NetWaterMakeupGs}");
 
-            var expectedWiki = new Dictionary<int, double> { { 250, 5.61 }, { 225, 6.97 }, { 200, 8.99 }, { 175, 12.26 } };
+            var expectedWiki = new Dictionary<int, double> { { 250, 5.66 }, { 225, 7.04 }, { 200, 9.07 }, { 175, 12.38 } };
             foreach (var row in nucWiki200.WikiCalibrationRows)
             {
                 AssertNear($"Nuclear.WikiCalibration.{row.SteamTempC}C", expectedWiki[row.SteamTempC], row.PureVanillaTurbines, 0.05);
