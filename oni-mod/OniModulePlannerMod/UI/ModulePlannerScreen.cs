@@ -39,14 +39,25 @@ namespace OniModulePlannerMod.UI
         private PlannerTab _activeTab = PlannerTab.Workbench;
         private readonly Dictionary<PlannerTab, GameObject> _tabBtnGos = new Dictionary<PlannerTab, GameObject>();
 
+        private const float WindowBaseWidth = 1300f;
+        private const float WindowBaseHeight = 750f;
+        private const float WindowHorizontalMargin = 20f;
+        private const float SplitLeftRatio = 0.515f;
+        private const float SplitHalfGap = 5f;
+        private const float LeftColumnWidth = 654f;
+        private const float RightColumnWidth = 616f;
+
         private GameObject _splitBodyGo;
         private GameObject _fullBodyGo;
+        private GameObject _leftScrollGo;
+        private GameObject _rightScrollGo;
         private GameObject _leftContainer;
         private GameObject _rightContainer;
         private ScrollRect _leftScrollRect;
         private ScrollRect _rightScrollRect;
         private float? _pendingLeftScroll;
         private float? _pendingRightScroll;
+        private bool _layoutRebuildPending;
         private GameObject _unitBtnGo;
         private GameObject _dlcBtnGo;
         private GameObject _mapBtnGo;
@@ -228,11 +239,10 @@ namespace OniModulePlannerMod.UI
                 }
             }
 
-            if (_pendingLeftScroll.HasValue || _pendingRightScroll.HasValue)
+            if (_layoutRebuildPending || _pendingLeftScroll.HasValue || _pendingRightScroll.HasValue)
             {
-                if (_leftContainer != null) LayoutRebuilder.ForceRebuildLayoutImmediate(_leftContainer.GetComponent<RectTransform>());
-                if (_rightContainer != null) LayoutRebuilder.ForceRebuildLayoutImmediate(_rightContainer.GetComponent<RectTransform>());
-                Canvas.ForceUpdateCanvases();
+                _layoutRebuildPending = false;
+                RebuildSplitLayoutNow();
                 if (_pendingLeftScroll.HasValue && _leftScrollRect != null)
                 {
                     _leftScrollRect.verticalNormalizedPosition = Mathf.Clamp01(_pendingLeftScroll.Value);
@@ -305,13 +315,13 @@ namespace OniModulePlannerMod.UI
             };
             header.OnRealize += go => _headerBarGo = go;
 
-            header.AddChild(new PLabel("Title")
-            {
-                Text = "<b><color=#38BDF8>ONI 缺氧全功能规划器</color></b>",
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.UILightStyle,
-                FlexSize = Vector2.right
-            });
+            header.AddChild(PlannerUiKit.MakeFlexLabel(
+                "Title",
+                "<b><color=#38BDF8>ONI 缺氧全功能规划器</color></b>",
+                TextAnchor.MiddleLeft,
+                null,
+                wrap: false,
+                textStyle: PUITuning.Fonts.UILightStyle));
 
             var dlcBtn = MakeSmallBtn("DlcBtn", "6/6 DLC·工业革命 ▼", () =>
             {
@@ -428,11 +438,15 @@ namespace OniModulePlannerMod.UI
                 ScrollHorizontal = false,
                 ScrollVertical = true,
                 AlwaysShowVertical = true,
-                FlexSize = new Vector2(1.02f, 1f),
+                FlexSize = Vector2.one,
                 TrackSize = 8f,
                 BackColor = BgCard
             };
-            leftScroll.OnRealize += go => _leftScrollRect = go.GetComponent<ScrollRect>() ?? go.GetComponentInChildren<ScrollRect>();
+            leftScroll.OnRealize += go =>
+            {
+                _leftScrollGo = go;
+                _leftScrollRect = go.GetComponent<ScrollRect>() ?? go.GetComponentInChildren<ScrollRect>();
+            };
             body.AddChild(leftScroll);
 
             var rightContent = new PPanel("RightContent")
@@ -455,11 +469,15 @@ namespace OniModulePlannerMod.UI
                 ScrollHorizontal = false,
                 ScrollVertical = true,
                 AlwaysShowVertical = true,
-                FlexSize = new Vector2(0.98f, 1f),
+                FlexSize = Vector2.one,
                 TrackSize = 8f,
                 BackColor = BgCard
             };
-            rightScroll.OnRealize += go => _rightScrollRect = go.GetComponent<ScrollRect>() ?? go.GetComponentInChildren<ScrollRect>();
+            rightScroll.OnRealize += go =>
+            {
+                _rightScrollGo = go;
+                _rightScrollRect = go.GetComponent<ScrollRect>() ?? go.GetComponentInChildren<ScrollRect>();
+            };
             body.AddChild(rightScroll);
 
             window.AddChild(body);
@@ -488,13 +506,10 @@ namespace OniModulePlannerMod.UI
                 Margin = new RectOffset(10, 10, 4, 4),
                 FlexSize = Vector2.right
             };
-            var statusLbl = new PLabel("StatusBanner")
-            {
-                Text = $"<color=#94A3B8>{_statusMessage}</color>",
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            };
+            var statusLbl = PlannerUiKit.MakeLeftLabel(
+                "StatusBanner",
+                $"<color=#94A3B8>{_statusMessage}</color>",
+                wrap: false);
             statusLbl.OnRealize += go => _statusLabelGo = go;
             statusFooter.AddChild(statusLbl);
             window.AddChild(statusFooter);
@@ -507,6 +522,95 @@ namespace OniModulePlannerMod.UI
             winRt.anchoredPosition = Vector2.zero;
             _windowRt = winRt;
             FitWindowToViewport();
+            LockSplitColumns();
+        }
+
+        private void LockSplitColumns()
+        {
+            if (_splitBodyGo != null)
+            {
+                // Disable horizontal BoxLayoutGroup on BodySplit so dynamic child preferredWidth
+                // can never cause LeftScroll and RightScroll to drift or steal width from each other.
+                foreach (var beh in _splitBodyGo.GetComponents<Behaviour>())
+                {
+                    if (beh is ILayoutGroup)
+                        beh.enabled = false;
+                }
+
+                var bodyLe = _splitBodyGo.GetComponent<LayoutElement>() ?? _splitBodyGo.AddComponent<LayoutElement>();
+                bodyLe.layoutPriority = 10;
+                bodyLe.minWidth = WindowBaseWidth - WindowHorizontalMargin;
+                bodyLe.preferredWidth = WindowBaseWidth - WindowHorizontalMargin;
+                bodyLe.flexibleWidth = 1f;
+                bodyLe.minHeight = 200f;
+                bodyLe.flexibleHeight = 1f;
+            }
+
+            if (_leftScrollGo != null)
+            {
+                ApplyFixedColumnRect(_leftScrollGo, 0f, SplitLeftRatio, 0f, -SplitHalfGap, LeftColumnWidth);
+                PlannerUiKit.SyncScrollPaneGeometry(_leftScrollGo, _leftScrollRect, _leftContainer);
+            }
+
+            if (_rightScrollGo != null)
+            {
+                ApplyFixedColumnRect(_rightScrollGo, SplitLeftRatio, 1f, SplitHalfGap, 0f, RightColumnWidth);
+                PlannerUiKit.SyncScrollPaneGeometry(_rightScrollGo, _rightScrollRect, _rightContainer);
+            }
+        }
+
+        private static void ApplyFixedColumnRect(
+            GameObject scrollGo,
+            float anchorMinX,
+            float anchorMaxX,
+            float offsetLeft,
+            float offsetRight,
+            float fixedWidth)
+        {
+            if (scrollGo == null) return;
+            var rt = scrollGo.GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                rt.anchorMin = new Vector2(anchorMinX, 0f);
+                rt.anchorMax = new Vector2(anchorMaxX, 1f);
+                rt.pivot = new Vector2(0f, 1f);
+                rt.offsetMin = new Vector2(offsetLeft, 0f);
+                rt.offsetMax = new Vector2(offsetRight, 0f);
+            }
+
+            var le = scrollGo.GetComponent<LayoutElement>() ?? scrollGo.AddComponent<LayoutElement>();
+            le.layoutPriority = 10;
+            le.minWidth = fixedWidth;
+            le.preferredWidth = fixedWidth;
+            le.flexibleWidth = 0f;
+            le.minHeight = 200f;
+            le.flexibleHeight = 1f;
+
+            if (scrollGo.GetComponent<RectMask2D>() == null)
+                scrollGo.AddComponent<RectMask2D>();
+        }
+
+        private void RebuildSplitLayoutNow()
+        {
+            if (_splitBodyGo == null || !_splitBodyGo.activeInHierarchy) return;
+            LockSplitColumns();
+            Canvas.ForceUpdateCanvases();
+            if (_leftScrollGo != null)
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_leftScrollGo.GetComponent<RectTransform>());
+            if (_rightScrollGo != null)
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_rightScrollGo.GetComponent<RectTransform>());
+            PlannerUiKit.SyncScrollPaneGeometry(_leftScrollGo, _leftScrollRect, _leftContainer);
+            PlannerUiKit.SyncScrollPaneGeometry(_rightScrollGo, _rightScrollRect, _rightContainer);
+            if (_leftContainer != null)
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_leftContainer.GetComponent<RectTransform>());
+            if (_rightContainer != null)
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_rightContainer.GetComponent<RectTransform>());
+            // Second pass settles multi-line wrapped LocText heights after widths are locked
+            Canvas.ForceUpdateCanvases();
+            if (_leftContainer != null)
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_leftContainer.GetComponent<RectTransform>());
+            if (_rightContainer != null)
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_rightContainer.GetComponent<RectTransform>());
         }
 
         private void FitWindowToViewport()
@@ -524,15 +628,14 @@ namespace OniModulePlannerMod.UI
             // Keep internal layout at a safe 1300x750 design size so header buttons and
             // dual-column cards never crowd or clip text; uniformly scale via localScale
             // whenever ONI's UI Scale makes the canvas viewport smaller than 1300x750.
-            const float baseW = 1300f;
-            const float baseH = 750f;
-            _windowRt.sizeDelta = new Vector2(baseW, baseH);
+            _windowRt.sizeDelta = new Vector2(WindowBaseWidth, WindowBaseHeight);
 
             float availW = pw * 0.95f;
             float availH = ph * 0.92f;
-            float scale = Mathf.Min(1f, availW / baseW, availH / baseH);
+            float scale = Mathf.Min(1f, availW / WindowBaseWidth, availH / WindowBaseHeight);
             scale = Mathf.Clamp(scale, 0.45f, 1f);
             _windowRt.localScale = new Vector3(scale, scale, 1f);
+            LockSplitColumns();
         }
 
         private void AddTabButton(PPanel tabBar, PlannerTab tab, string label)
@@ -648,6 +751,9 @@ namespace OniModulePlannerMod.UI
                     RenderNuclearTab(catalog, dlcs, timeUnit);
                     break;
             }
+
+            RebuildSplitLayoutNow();
+            _layoutRebuildPending = true;
 
             if (resetScroll)
             {
@@ -921,14 +1027,11 @@ namespace OniModulePlannerMod.UI
 
                 var card = PlannerUiKit.CreateCard($"Bld_{cap.InstanceId}", rtDetail != null && rtDetail.Overloaded ? PlannerUiKit.BgWarnCard : (Color?)null);
                 var r1 = CreateHRow("R1");
-                r1.AddChild(new PLabel("Nm")
-                {
-                    Text = $"<b>{title}</b>",
-                    ToolTip = spec?.Name ?? cap.BuildingId,
-                    TextAlignment = TextAnchor.MiddleLeft,
-                    TextStyle = PUITuning.Fonts.TextLightStyle,
-                    FlexSize = Vector2.right
-                });
+                r1.AddChild(PlannerUiKit.MakeLeftLabel(
+                    "Nm",
+                    $"<b>{title}</b>",
+                    spec?.Name ?? cap.BuildingId,
+                    wrap: false));
                 r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
                 r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}台", () =>
                 {
@@ -1417,13 +1520,9 @@ namespace OniModulePlannerMod.UI
                 {
                     var capRow = row;
                     var line = CreateHRow($"In_{capRow.MaterialId}");
-                    line.AddChild(new PLabel("Lbl")
-                    {
-                        Text = $"<color=#F87171>▼</color> {catalog.GetMaterialName(capRow.MaterialId)}：<b><color=#FCA5A5>{RateFormatter.FormatRate(catalog, capRow.Net, capRow.MaterialId, timeUnit, true)}</color></b>",
-                        TextAlignment = TextAnchor.MiddleLeft,
-                        TextStyle = PUITuning.Fonts.TextLightStyle,
-                        FlexSize = Vector2.right
-                    });
+                    line.AddChild(PlannerUiKit.MakeLeftLabel(
+                        "Lbl",
+                        $"<color=#F87171>▼</color> {catalog.GetMaterialName(capRow.MaterialId)}：<b><color=#FCA5A5>{RateFormatter.FormatRate(catalog, capRow.Net, capRow.MaterialId, timeUnit, true)}</color></b>"));
                     line.AddChild(MakeTinyBtn("AutoFill", "+自动补齐", () =>
                     {
                         double deficit = Math.Abs(capRow.Net);
@@ -1509,13 +1608,7 @@ namespace OniModulePlannerMod.UI
             {
                 var logCard = CreateCard("LogisticsCard");
                 var logHdr = CreateHRow("LogHdr");
-                logHdr.AddChild(new PLabel("Title")
-                {
-                    Text = "<b><color=#E2E8F0>物流与运载诊断</color></b>",
-                    TextAlignment = TextAnchor.MiddleLeft,
-                    TextStyle = PUITuning.Fonts.TextLightStyle,
-                    FlexSize = Vector2.right
-                });
+                logHdr.AddChild(PlannerUiKit.MakeLeftLabel("Title", "<b><color=#E2E8F0>物流与运载诊断</color></b>", wrap: false));
                 var missingChannels = activeChannels.Where(c => c.MissingCount > 0).ToList();
                 if (missingChannels.Count > 0)
                 {
@@ -1558,13 +1651,9 @@ namespace OniModulePlannerMod.UI
                         : c.Status == "missing"
                             ? $"<color=#FACC15>[缺 {c.MissingCount} 台]</color>"
                             : $"<color=#F87171>[运力不足 +{c.MissingCount}]</color>";
-                    logCard.AddChild(new PLabel($"Log_{c.Id}")
-                    {
-                        Text = $"{statusTag} {c.Label}：已配 {c.InstalledCount:0} / 建议 {c.RecommendedCount} 台 (均值 {c.AvgPowerW:0}W)",
-                        TextAlignment = TextAnchor.MiddleLeft,
-                        TextStyle = PUITuning.Fonts.TextLightStyle,
-                        FlexSize = Vector2.right
-                    });
+                    logCard.AddChild(PlannerUiKit.MakeLeftLabel(
+                        $"Log_{c.Id}",
+                        $"{statusTag} {c.Label}：已配 {c.InstalledCount:0} / 建议 {c.RecommendedCount} 台 (均值 {c.AvgPowerW:0}W)"));
                 }
                 logCard.AddTo(_rightContainer);
             }
@@ -1574,13 +1663,7 @@ namespace OniModulePlannerMod.UI
             {
                 var bomCard = CreateCard("BomCard");
                 var bomHdr = CreateHRow("BomHdr");
-                bomHdr.AddChild(new PLabel("Title")
-                {
-                    Text = $"<b><color=#E2E8F0>建造材料 BOM ({analysis.Bom.Count}种)</color></b>",
-                    TextAlignment = TextAnchor.MiddleLeft,
-                    TextStyle = PUITuning.Fonts.TextLightStyle,
-                    FlexSize = Vector2.right
-                });
+                bomHdr.AddChild(PlannerUiKit.MakeLeftLabel("Title", $"<b><color=#E2E8F0>建造材料 BOM ({analysis.Bom.Count}种)</color></b>", wrap: false));
                 bomHdr.AddChild(MakeTinyBtn("PipeFactor", $"管线×{_pipeWireFactor:0.##} ▼", () =>
                 {
                     var choices = new List<SelectChoice>
@@ -1614,23 +1697,15 @@ namespace OniModulePlannerMod.UI
                 const int maxBomVisible = 14;
                 foreach (var b in analysis.Bom.Take(maxBomVisible))
                 {
-                    bomCard.AddChild(new PLabel($"Bom_{b.MaterialId}")
-                    {
-                        Text = $"• {catalog.GetMaterialName(b.MaterialId)}：<b>{RateFormatter.FormatMassShort(b.AmountKg)}</b>",
-                        TextAlignment = TextAnchor.MiddleLeft,
-                        TextStyle = PUITuning.Fonts.TextLightStyle,
-                        FlexSize = Vector2.right
-                    });
+                    bomCard.AddChild(PlannerUiKit.MakeLeftLabel(
+                        $"Bom_{b.MaterialId}",
+                        $"• {catalog.GetMaterialName(b.MaterialId)}：<b>{RateFormatter.FormatMassShort(b.AmountKg)}</b>"));
                 }
                 if (analysis.Bom.Count > maxBomVisible)
                 {
-                    bomCard.AddChild(new PLabel("BomMore")
-                    {
-                        Text = $"<color=#94A3B8>… 其余 {analysis.Bom.Count - maxBomVisible} 种材料已省略</color>",
-                        TextAlignment = TextAnchor.MiddleLeft,
-                        TextStyle = PUITuning.Fonts.TextLightStyle,
-                        FlexSize = Vector2.right
-                    });
+                    bomCard.AddChild(PlannerUiKit.MakeLeftLabel(
+                        "BomMore",
+                        $"<color=#94A3B8>… 其余 {analysis.Bom.Count - maxBomVisible} 种材料已省略</color>"));
                 }
                 bomCard.AddTo(_rightContainer);
             }
@@ -1651,14 +1726,11 @@ namespace OniModulePlannerMod.UI
             var r1 = CreateHRow("R1");
             string cleanCrtName = PlannerUiKit.CleanCnName(spec?.Name ?? cap.CritterId, 10);
             string crtTag = spec != null ? $" <color=#94A3B8>[{(spec.IsAquatic ? "水生" : "陆生")}·{spec.TilesPerCritter}格]</color>" : "";
-            r1.AddChild(new PLabel("Nm")
-            {
-                Text = $"<b>{cleanCrtName}</b>{crtTag}",
-                ToolTip = $"{spec?.Name ?? cap.CritterId}\n食谱：{diet?.Label ?? "-"}",
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            });
+            r1.AddChild(PlannerUiKit.MakeLeftLabel(
+                "Nm",
+                $"<b>{cleanCrtName}</b>{crtTag}",
+                $"{spec?.Name ?? cap.CritterId}\n食谱：{diet?.Label ?? "-"}",
+                wrap: false));
             r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
             r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}只", () =>
             {
@@ -1844,21 +1916,7 @@ namespace OniModulePlannerMod.UI
                     ShowCritterStartupModal(catalog, spec, cap.Count, cap.TameHappy, cap.AquaticGroomed, cap.EggMode, cap.IncubationBoost, cap.SeaquineMilkMode, cap.HappinessBonus ?? 0);
                 }));
             }
-            if (r3Btns.Count > 0)
-            {
-                for (int idx = 0; idx < r3Btns.Count; idx += 3)
-                {
-                    var r3Row = CreateHRow(idx == 0 ? "R3" : $"R3_{idx}");
-                    r3Row.AddChild(new PLabel($"CrtR3Lbl_{idx}")
-                    {
-                        Text = idx == 0 ? "<color=#94A3B8>产出:</color>" : "<color=#94A3B8>      </color>",
-                        TextStyle = PUITuning.Fonts.TextLightStyle
-                    });
-                    for (int k = idx; k < Math.Min(idx + 3, r3Btns.Count); k++)
-                        r3Row.AddChild(r3Btns[k]);
-                    card.AddChild(r3Row);
-                }
-            }
+            PlannerUiKit.AddWrappedButtonRows(card, "R3", "<color=#94A3B8>产出:</color>", r3Btns, maxPerRow: 3);
 
             // Row 4: Smart Auto-Add Matching Plant (exact parity with web upsertMatchingPlantInModule!)
             if (mod != null && spec != null && diet != null)
@@ -1971,14 +2029,11 @@ namespace OniModulePlannerMod.UI
 
             var card = CreateCard($"Plt_{cap.Uid}");
             var r1 = CreateHRow("R1");
-            r1.AddChild(new PLabel("Nm")
-            {
-                Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 14)}</b>",
-                ToolTip = spec?.Name ?? cap.PlantId,
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            });
+            r1.AddChild(PlannerUiKit.MakeLeftLabel(
+                "Nm",
+                $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 14)}</b>",
+                spec?.Name ?? cap.PlantId,
+                wrap: false));
             r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
             r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}株", () =>
             {
@@ -2064,14 +2119,11 @@ namespace OniModulePlannerMod.UI
             var card = CreateCard($"Gey_{cap.InstanceId}");
             var r1 = CreateHRow("R1");
             string fullName = string.IsNullOrWhiteSpace(cap.CustomLabel) ? (spec?.Name ?? cap.GeyserId) : cap.CustomLabel;
-            r1.AddChild(new PLabel("Nm")
-            {
-                Text = $"<b>{ShortLabel(fullName, 20)}</b>",
-                ToolTip = fullName,
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            });
+            r1.AddChild(PlannerUiKit.MakeLeftLabel(
+                "Nm",
+                $"<b>{ShortLabel(fullName, 20)}</b>",
+                fullName,
+                wrap: false));
             r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
             r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}座", () =>
             {
@@ -2304,13 +2356,7 @@ namespace OniModulePlannerMod.UI
                 Margin = new RectOffset(8, 8, 5, 5),
                 FlexSize = Vector2.right
             };
-            row.AddChild(new PLabel("SecLbl")
-            {
-                Text = $"<b><color=#38BDF8>| {title}</color></b>",
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            });
+            row.AddChild(PlannerUiKit.MakeLeftLabel("SecLbl", $"<b><color=#38BDF8>| {title}</color></b>", title, wrap: false));
             if (!string.IsNullOrEmpty(btnText))
                 row.AddChild(MakeSmallBtn("SecAdd", btnText, onClick));
             row.AddTo(parent);

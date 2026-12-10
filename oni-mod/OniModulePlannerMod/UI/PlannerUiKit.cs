@@ -90,8 +90,8 @@ namespace OniModulePlannerMod.UI
         }
 
         /// <summary>
-        /// Ensures a PPanel inside a PScrollPane anchors from the top and expands to exact preferred height
-        /// so the first and last items are never vertically clipped.
+        /// Ensures a PPanel inside a PScrollPane anchors from top-left and matches viewport width exactly
+        /// while expanding vertically to exact preferred height so items are never horizontally or vertically clipped.
         /// </summary>
         public static void ConfigureScrollContent(GameObject contentGo)
         {
@@ -101,12 +101,49 @@ namespace OniModulePlannerMod.UI
             {
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(1f, 1f);
-                rt.pivot = new Vector2(0.5f, 1f);
+                rt.pivot = new Vector2(0f, 1f);
+                rt.sizeDelta = new Vector2(0f, rt.sizeDelta.y);
                 rt.anchoredPosition = Vector2.zero;
             }
             var fitter = contentGo.GetComponent<ContentSizeFitter>() ?? contentGo.AddComponent<ContentSizeFitter>();
             fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        }
+
+        /// <summary>
+        /// Re-applies scroll clipping masks and forces scroll content width to match its viewport width
+        /// after PLib PScrollPane finishes building or after a layout refresh.
+        /// </summary>
+        public static void SyncScrollPaneGeometry(GameObject scrollGo, ScrollRect scrollRect, GameObject contentGo)
+        {
+            if (scrollGo != null && scrollGo.GetComponent<RectMask2D>() == null)
+                scrollGo.AddComponent<RectMask2D>();
+
+            if (scrollRect != null)
+            {
+                scrollRect.horizontal = false;
+                scrollRect.vertical = true;
+                if (scrollRect.viewport != null && scrollRect.viewport.GetComponent<RectMask2D>() == null)
+                    scrollRect.viewport.gameObject.AddComponent<RectMask2D>();
+            }
+
+            if (contentGo != null)
+            {
+                var rt = contentGo.GetComponent<RectTransform>();
+                if (rt != null)
+                {
+                    float curY = rt.anchoredPosition.y;
+                    float curH = rt.sizeDelta.y;
+                    rt.anchorMin = new Vector2(0f, 1f);
+                    rt.anchorMax = new Vector2(1f, 1f);
+                    rt.pivot = new Vector2(0f, 1f);
+                    rt.sizeDelta = new Vector2(0f, curH);
+                    rt.anchoredPosition = new Vector2(0f, curY);
+                }
+                var fitter = contentGo.GetComponent<ContentSizeFitter>() ?? contentGo.AddComponent<ContentSizeFitter>();
+                fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+                fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            }
         }
 
         public static void RebuildScrollLayout(GameObject contentGo, ScrollRect scrollRect = null, bool resetToTop = false)
@@ -125,29 +162,56 @@ namespace OniModulePlannerMod.UI
             }
         }
 
-        public static PLabel MakeLeftLabel(string name, string text, string tooltip = null, bool wrap = true)
+        /// <summary>
+        /// Creates a flexible label whose horizontal LayoutElement reports minWidth=0, preferredWidth=0,
+        /// flexibleWidth=1 at high priority so long text can never inflate column width or push sibling
+        /// buttons off the right edge. Vertical height remains unconstrained so wrapped multi-line height works.
+        /// </summary>
+        public static PLabel MakeFlexLabel(
+            string name,
+            string text,
+            TextAnchor alignment = TextAnchor.MiddleLeft,
+            string tooltip = null,
+            bool wrap = true,
+            TextStyleSetting textStyle = null)
         {
             var lbl = new PLabel(name)
             {
                 Text = text ?? "",
                 ToolTip = tooltip,
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
+                TextAlignment = alignment,
+                TextStyle = textStyle ?? PUITuning.Fonts.TextLightStyle,
                 FlexSize = Vector2.right
             };
-            if (wrap)
+            lbl.OnRealize += go =>
             {
-                lbl.OnRealize += go =>
+                if (go == null) return;
+                var lt = go.GetComponentInChildren<LocText>(true);
+                if (lt != null)
                 {
-                    var lt = go.GetComponentInChildren<LocText>(true);
-                    if (lt != null)
+                    if (wrap)
                     {
                         lt.textWrappingMode = TextWrappingModes.Normal;
                         lt.overflowMode = TextOverflowModes.Overflow;
                     }
-                };
-            }
+                    else
+                    {
+                        lt.textWrappingMode = TextWrappingModes.NoWrap;
+                        lt.overflowMode = TextOverflowModes.Ellipsis;
+                    }
+                }
+                var le = go.GetComponent<LayoutElement>() ?? go.AddComponent<LayoutElement>();
+                le.layoutPriority = 10;
+                le.minWidth = 0f;
+                le.preferredWidth = 0f;
+                le.flexibleWidth = 1f;
+            };
             return lbl;
+        }
+
+        public static PLabel MakeLeftLabel(string name, string text, string tooltip = null, bool wrap = true)
+        {
+            return MakeFlexLabel(name, text, TextAnchor.MiddleLeft, tooltip, wrap);
         }
 
         public static PPanel CreateCard(string name, Color? bgColor = null)
@@ -187,6 +251,38 @@ namespace OniModulePlannerMod.UI
             };
         }
 
+        /// <summary>
+        /// Adds a list of action buttons to a vertical card, automatically wrapping them into
+        /// multiple horizontal rows (at most <paramref name="maxPerRow"/> buttons per row) so
+        /// horizontal rows never exceed the fixed column width.
+        /// </summary>
+        public static void AddWrappedButtonRows(
+            PPanel card,
+            string baseName,
+            string prefixLabel,
+            IList<PButton> buttons,
+            int maxPerRow = 3)
+        {
+            if (card == null || buttons == null || buttons.Count == 0) return;
+            int step = Math.Max(1, maxPerRow);
+            for (int idx = 0; idx < buttons.Count; idx += step)
+            {
+                var row = CreateHRow(idx == 0 ? baseName : $"{baseName}_{idx}");
+                if (!string.IsNullOrEmpty(prefixLabel))
+                {
+                    row.AddChild(new PLabel($"{baseName}_Lbl_{idx}")
+                    {
+                        Text = idx == 0 ? prefixLabel : "<color=#94A3B8>      </color>",
+                        TextStyle = PUITuning.Fonts.TextLightStyle
+                    });
+                }
+                int limit = Math.Min(idx + step, buttons.Count);
+                for (int k = idx; k < limit; k++)
+                    row.AddChild(buttons[k]);
+                card.AddChild(row);
+            }
+        }
+
         public static void AddKpiRow(GameObject parent, string name, IList<KpiTileData> tiles)
         {
             if (tiles == null || tiles.Count == 0) return;
@@ -209,6 +305,15 @@ namespace OniModulePlannerMod.UI
                     Margin = new RectOffset(9, 9, 6, 6),
                     BackColor = t.BgOverride ?? BgKpiTile,
                     FlexSize = Vector2.one
+                };
+                tile.OnRealize += go =>
+                {
+                    if (go == null) return;
+                    var le = go.GetComponent<LayoutElement>() ?? go.AddComponent<LayoutElement>();
+                    le.layoutPriority = 10;
+                    le.minWidth = 0f;
+                    le.preferredWidth = 0f;
+                    le.flexibleWidth = 1f;
                 };
                 tile.AddChild(MakeLeftLabel("Lbl", $"<color=#94A3B8>{t.Label}</color>", wrap: false));
                 tile.AddChild(MakeLeftLabel("Val", $"<b><color={t.ValueColor}>{t.Value}</color></b>", wrap: false));

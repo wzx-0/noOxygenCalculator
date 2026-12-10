@@ -33,13 +33,12 @@ namespace OniModulePlannerMod.UI
 
             // ---------------- LEFT COLUMN: PRESETS + BI-DIRECTIONAL PARAMETERS ----------------
             var presetCard = PlannerUiKit.CreateToolbarCard("NucPresets");
-            var presetRow = CreateHRow("NucPresetRow");
-            presetRow.AddChild(new PLabel("PLbl") { Text = "<color=#94A3B8>方案:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+            var presetBtns = new List<PButton>();
             foreach (var p in NuclearPowerEngine.Presets)
             {
                 if (p.ReactorType == "ir_abwr_reactor" && !hasIr) continue;
                 var capP = p;
-                presetRow.AddChild(MakeTinyBtn($"NP_{capP.Id}", capP.Label, () =>
+                presetBtns.Add(MakeTinyBtn($"NP_{capP.Id}", capP.Label, () =>
                 {
                     _nuclearInput.ReactorType = capP.ReactorType;
                     _nuclearInput.ReactorCount = capP.ReactorCount;
@@ -56,7 +55,7 @@ namespace OniModulePlannerMod.UI
                     RefreshAll();
                 }));
             }
-            presetCard.AddChild(presetRow);
+            PlannerUiKit.AddWrappedButtonRows(presetCard, "NucPresetRow", "<color=#94A3B8>方案:</color>", presetBtns, maxPerRow: 3);
             presetCard.AddTo(_leftContainer);
 
             // Bi-directional Solver Card
@@ -67,7 +66,7 @@ namespace OniModulePlannerMod.UI
             var rTypeRow = CreateHRow("NucRTypeRow");
             rTypeRow.AddChild(new PLabel("RTLbl") { Text = "<color=#94A3B8>反应堆:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
             rTypeRow.AddChild(MakeTinyBtn("RT_Research",
-                _nuclearInput.ReactorType == "research_reactor" ? "<color=#FACC15><b>[研究性反应堆 (1,000kg废料/周)]</b></color>" : "研究性反应堆", () =>
+                _nuclearInput.ReactorType == "research_reactor" ? "<color=#FACC15><b>[研究性反应堆]</b></color>" : "研究性反应堆", () =>
                 {
                     _nuclearInput.ReactorType = "research_reactor";
                     _nuclearInput.WaterFlowPerReactorGs = Math.Min(5000.0, _nuclearInput.WaterFlowPerReactorGs);
@@ -142,19 +141,23 @@ namespace OniModulePlannerMod.UI
                 _nuclearInput.WaterFlowPerReactorGs = Math.Min(maxWater, _nuclearInput.WaterFlowPerReactorGs + 200.0);
                 RefreshAll();
             }));
+            paramCard.AddChild(waterRow);
+
             if (_nuclearInput.ReactorType == "research_reactor")
             {
+                var waterQuickRow = CreateHRow("NucWaterQuickRow");
+                waterQuickRow.AddChild(new PLabel("WQLbl") { Text = "<color=#94A3B8>快捷供水:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                 foreach (double presetW in new[] { 1050.0, 1500.0, 4000.0, 5000.0 })
                 {
                     double capW = presetW;
-                    waterRow.AddChild(MakeTinyBtn($"QW_{capW}", $"{capW:0}", () =>
+                    waterQuickRow.AddChild(MakeTinyBtn($"QW_{capW}", $"{capW:0} g/s", () =>
                     {
                         _nuclearInput.WaterFlowPerReactorGs = capW;
                         RefreshAll();
                     }));
                 }
+                paramCard.AddChild(waterQuickRow);
             }
-            paramCard.AddChild(waterRow);
 
             // Count + Temps row
             var envRow = CreateHRow("NucEnvRow");
@@ -202,9 +205,10 @@ namespace OniModulePlannerMod.UI
                 PTextField.FieldType.Float));
             paramCard.AddChild(envRow);
 
-            // Turbine + Aquatuner cooling toggle + 3 coolants
-            var optRow = CreateHRow("NucOptRow");
-            optRow.AddChild(MakeTinyBtn("TurbSel",
+            // Turbine + Aquatuner cooling toggle (own row)
+            var turbRow = CreateHRow("NucTurbRow");
+            turbRow.AddChild(new PLabel("OptLbl") { Text = "<color=#94A3B8>配置:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+            turbRow.AddChild(MakeTinyBtn("TurbSel",
                 _nuclearInput.TurbineType == "steam_turbine" ? "汽轮机:原版5×3" : "汽轮机:IR小型1×5", () =>
                 {
                     _nuclearInput.TurbineType = _nuclearInput.TurbineType == "steam_turbine"
@@ -212,26 +216,31 @@ namespace OniModulePlannerMod.UI
                         : "steam_turbine";
                     RefreshAll();
                 }));
-            optRow.AddChild(MakeTinyBtn("AqToggle",
+            turbRow.AddChild(MakeTinyBtn("AqToggle",
                 _nuclearInput.UseAquatunerCooling ? "<color=#4ADE80><b>[液冷闭环:开]</b></color>" : "液冷闭环:关(纯裸堆)", () =>
                 {
                     _nuclearInput.UseAquatunerCooling = !_nuclearInput.UseAquatunerCooling;
                     RefreshAll();
                 }));
+            paramCard.AddChild(turbRow);
+
+            // 3 Coolants (own row so buttons never clip right)
+            var coolRow = CreateHRow("NucCoolRow");
+            coolRow.AddChild(new PLabel("CoolLbl") { Text = "<color=#94A3B8>介质:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
             foreach (var cid in new[] { "polluted_water", "nuclear_waste", "super_coolant" })
             {
                 string capCid = cid;
                 var mSpec = selT.AquatunerMatrix.FirstOrDefault(m => m.Id == capCid);
                 string lbl = $"{mSpec?.ShortName ?? capCid}(1带{mSpec?.SafeTurbinesPerUnit ?? 1})";
                 bool act = _nuclearInput.UseAquatunerCooling && _nuclearInput.CoolantType == capCid;
-                optRow.AddChild(MakeTinyBtn($"Cool_{capCid}", act ? $"<color=#38BDF8><b>[{lbl}]</b></color>" : lbl, () =>
+                coolRow.AddChild(MakeTinyBtn($"Cool_{capCid}", act ? $"<color=#38BDF8><b>[{lbl}]</b></color>" : lbl, () =>
                 {
                     _nuclearInput.UseAquatunerCooling = true;
                     _nuclearInput.CoolantType = capCid;
                     RefreshAll();
                 }));
             }
-            paramCard.AddChild(optRow);
+            paramCard.AddChild(coolRow);
             paramCard.AddTo(_leftContainer);
 
             // Stability & Mass-Energy Balance Card

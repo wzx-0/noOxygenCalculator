@@ -165,13 +165,7 @@ namespace OniModulePlannerMod.UI
 
             // Duplicants Config Card
             var dupeCard = CreateCard("DupeCard");
-            dupeCard.AddChild(new PLabel("DupeTitle")
-            {
-                Text = "<b><color=#38BDF8>复制人与仿生体配置</color></b>",
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            });
+            dupeCard.AddChild(PlannerUiKit.MakeLeftLabel("DupeTitle", "<b><color=#38BDF8>复制人与仿生体配置</color></b>", wrap: false));
 
             AddCounterRow(dupeCard, "普通复制人", dupes.NormalCount, "名", v => { dupes.NormalCount = Math.Max(0, v); store.Save(); RefreshAll(); });
             if (dlcs.Contains("bionic"))
@@ -229,31 +223,32 @@ namespace OniModulePlannerMod.UI
                     var mCard = PlannerUiKit.CreateCard($"CL_Mod_{capLink.ModuleId}", capLink.Enabled ? PlannerUiKit.BgCard : PlannerUiKit.BgToolbar);
                     var r1 = CreateHRow("R1");
                     string copiesSuffix = capLink.Copies > 1.001 ? $" <color=#FDE047>×{capLink.Copies:0.#}套</color>" : "";
-                    r1.AddChild(new PLabel("Nm")
-                    {
-                        Text = capLink.Enabled
-                            ? $"<b><color=#38BDF8>[模块]</color> {ShortLabel(mod.Name, 14)}{copiesSuffix}</b>"
-                            : $"<color=#94A3B8>[已暂停] {ShortLabel(mod.Name, 14)}</color>",
-                        ToolTip = $"{mod.Name} ({DomainLabel(mod.Domain)})",
-                        TextAlignment = TextAnchor.MiddleLeft,
-                        TextStyle = PUITuning.Fonts.TextLightStyle,
-                        FlexSize = Vector2.right
-                    });
-                    r1.AddChild(MakeTinyBtn("Tog", capLink.Enabled ? "<color=#4ADE80>计入:开</color>" : "计入:关", () =>
+                    r1.AddChild(PlannerUiKit.MakeLeftLabel(
+                        "Nm",
+                        capLink.Enabled
+                            ? $"<b><color=#38BDF8>[模块]</color> {ShortLabel(mod.Name, 18)}{copiesSuffix}</b>"
+                            : $"<color=#94A3B8>[已暂停] {ShortLabel(mod.Name, 18)}</color>",
+                        $"{mod.Name} ({DomainLabel(mod.Domain)})",
+                        wrap: false));
+                    r1.AddChild(MakeTinyBtn("Ed", "编辑", () => { store.SetActiveModule(mod.Id); SwitchTab(PlannerTab.Workbench); }));
+                    r1.AddChild(MakeTinyBtn("Del", "移出", () => { doc.IncludedModules.Remove(capLink); store.Save(); RefreshAll(); }, true));
+                    mCard.AddChild(r1);
+
+                    var r2 = CreateHRow("R2");
+                    r2.AddChild(new PLabel("ModCtrlLbl") { Text = "<color=#94A3B8>总账:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                    r2.AddChild(MakeTinyBtn("Tog", capLink.Enabled ? "<color=#4ADE80>计入:开</color>" : "计入:关", () =>
                     {
                         capLink.Enabled = !capLink.Enabled;
                         store.Save();
                         RefreshAll();
                     }));
-                    r1.AddChild(MakeTinyBtn("M", "-", () => { capLink.Copies = Math.Max(1, capLink.Copies - 1); store.Save(); RefreshAll(); }));
-                    r1.AddChild(MakeTinyBtn("C", $"{capLink.Copies:0.#}套", () =>
+                    r2.AddChild(MakeTinyBtn("M", "-", () => { capLink.Copies = Math.Max(1, capLink.Copies - 1); store.Save(); RefreshAll(); }));
+                    r2.AddChild(MakeTinyBtn("C", $"{capLink.Copies:0.#}套", () =>
                     {
                         NumberInputDialog.Show(gameObject, "设置模块套数", $"「{mod.Name}」计入总账的套数：", capLink.Copies, 0.1, 99, v => { capLink.Copies = v; store.Save(); RefreshAll(); });
                     }));
-                    r1.AddChild(MakeTinyBtn("P", "+", () => { capLink.Copies += 1; store.Save(); RefreshAll(); }));
-                    r1.AddChild(MakeTinyBtn("Ed", "编辑", () => { store.SetActiveModule(mod.Id); SwitchTab(PlannerTab.Workbench); }));
-                    r1.AddChild(MakeTinyBtn("Del", "移出", () => { doc.IncludedModules.Remove(capLink); store.Save(); RefreshAll(); }, true));
-                    mCard.AddChild(r1);
+                    r2.AddChild(MakeTinyBtn("P", "+", () => { capLink.Copies += 1; store.Save(); RefreshAll(); }));
+                    mCard.AddChild(r2);
 
                     var parts = new List<string>();
                     if (mod.Buildings != null && mod.Buildings.Count > 0)
@@ -304,13 +299,11 @@ namespace OniModulePlannerMod.UI
                     bldMap.TryGetValue(cap.BuildingId, out var spec);
                     var card = CreateCard($"CB_{cap.InstanceId}");
                     var r1 = CreateHRow("R1");
-                    r1.AddChild(new PLabel("Nm")
-                    {
-                        Text = $"<b>{ShortLabel(spec?.Name ?? cap.BuildingId, 20)}</b>",
-                        TextAlignment = TextAnchor.MiddleLeft,
-                        TextStyle = PUITuning.Fonts.TextLightStyle,
-                        FlexSize = Vector2.right
-                    });
+                    r1.AddChild(PlannerUiKit.MakeLeftLabel(
+                        "Nm",
+                        $"<b>{ShortLabel(spec?.Name ?? cap.BuildingId, 20)}</b>",
+                        spec?.Name ?? cap.BuildingId,
+                        wrap: false));
                     r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
                     r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}台", () =>
                     {
@@ -444,14 +437,11 @@ namespace OniModulePlannerMod.UI
                         var diet = spec?.Diets.FirstOrDefault(d => d.Id == cap.DietId) ?? spec?.Diets.FirstOrDefault();
                         var card = CreateCard($"CL_Rn_{cap.InstanceId}");
                         var row = CreateHRow("R1");
-                        row.AddChild(new PLabel("Nm")
-                        {
-                            Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.CritterId, 11)}</b> <color=#94A3B8>[{(cap.TameHappy ? "驯化" : "野生")}]</color>",
-                            ToolTip = $"{spec?.Name ?? cap.CritterId}\n食谱：{diet?.Label ?? "-"}",
-                            TextAlignment = TextAnchor.MiddleLeft,
-                            TextStyle = PUITuning.Fonts.TextLightStyle,
-                            FlexSize = Vector2.right
-                        });
+                        row.AddChild(PlannerUiKit.MakeLeftLabel(
+                            "Nm",
+                            $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.CritterId, 11)}</b> <color=#94A3B8>[{(cap.TameHappy ? "驯化" : "野生")}]</color>",
+                            $"{spec?.Name ?? cap.CritterId}\n食谱：{diet?.Label ?? "-"}",
+                            wrap: false));
                         row.AddChild(MakeTinyBtn("M", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
                         row.AddChild(MakeTinyBtn("C", $"{cap.Count:0.#}只", () => NumberInputDialog.Show(gameObject, "设置小动物数量", $"{spec?.Name ?? cap.CritterId} 数量：", cap.Count, 1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); })));
                         row.AddChild(MakeTinyBtn("P", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
@@ -501,14 +491,11 @@ namespace OniModulePlannerMod.UI
                         string pMode = (spec != null && spec.WildOnly) || cap.Wild ? "野生" : ((cap.FlowerPot ?? false) ? "花盆白嫖" : "培育");
                         var card = CreateCard($"CL_Pl_{cap.InstanceId}");
                         var row = CreateHRow("R1");
-                        row.AddChild(new PLabel("Nm")
-                        {
-                            Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 11)}</b> <color=#94A3B8>[{pMode}]</color>",
-                            ToolTip = spec?.Name ?? cap.PlantId,
-                            TextAlignment = TextAnchor.MiddleLeft,
-                            TextStyle = PUITuning.Fonts.TextLightStyle,
-                            FlexSize = Vector2.right
-                        });
+                        row.AddChild(PlannerUiKit.MakeLeftLabel(
+                            "Nm",
+                            $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 11)}</b> <color=#94A3B8>[{pMode}]</color>",
+                            spec?.Name ?? cap.PlantId,
+                            wrap: false));
                         row.AddChild(MakeTinyBtn("M", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
                         row.AddChild(MakeTinyBtn("C", $"{cap.Count:0.#}株", () => NumberInputDialog.Show(gameObject, "设置植物株数", $"{spec?.Name ?? cap.PlantId} 株数：", cap.Count, 1, 999, v => { cap.Count = v; store.Save(); RefreshAll(); })));
                         row.AddChild(MakeTinyBtn("P", "+", () => { cap.Count += 1; store.Save(); RefreshAll(); }));
@@ -629,13 +616,11 @@ namespace OniModulePlannerMod.UI
 
                 var rCard = PlannerUiKit.CreateCard($"CRow_{capRow.MaterialId}", isDeficit ? PlannerUiKit.BgAlertCard : (Color?)null);
                 var top = CreateHRow("Top");
-                top.AddChild(new PLabel("Nm")
-                {
-                    Text = $"{arrow} <b>{ShortLabel(mName, 14)}</b>  <color={netColor}><b>{RateFormatter.FormatRate(catalog, capRow.NetPerCycle, capRow.MaterialId, timeUnit, true)}</b></color>",
-                    TextAlignment = TextAnchor.MiddleLeft,
-                    TextStyle = PUITuning.Fonts.TextLightStyle,
-                    FlexSize = Vector2.right
-                });
+                top.AddChild(PlannerUiKit.MakeLeftLabel(
+                    "Nm",
+                    $"{arrow} <b>{ShortLabel(mName, 14)}</b>  <color={netColor}><b>{RateFormatter.FormatRate(catalog, capRow.NetPerCycle, capRow.MaterialId, timeUnit, true)}</b></color>",
+                    mName,
+                    wrap: false));
 
                 if (isDeficit)
                 {
@@ -687,14 +672,7 @@ namespace OniModulePlannerMod.UI
         private void AddCounterRow(PPanel card, string label, int count, string unit, Action<int> onChange, string tooltip = null)
         {
             var r = CreateHRow($"Cnt_{label}");
-            r.AddChild(new PLabel("L")
-            {
-                Text = label,
-                ToolTip = tooltip,
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            });
+            r.AddChild(PlannerUiKit.MakeLeftLabel("L", label, tooltip, wrap: false));
             r.AddChild(MakeTinyBtn("M", "-", () => onChange(count - 1)));
             r.AddChild(MakeTinyBtn("V", $"{count} {unit}", () =>
             {
@@ -877,13 +855,11 @@ namespace OniModulePlannerMod.UI
                 });
             }));
 
-            row2.AddChild(new PLabel("Hint")
-            {
-                Text = "<color=#94A3B8>拖拽平移 · 滚轮缩放 · <color=#FACC15>黄线=相变</color> · <color=#C084FC>紫线=变异</color> · <color=#2DD4BF>青线=啃食</color></color>",
-                TextAlignment = TextAnchor.MiddleRight,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            });
+            row2.AddChild(PlannerUiKit.MakeFlexLabel(
+                "Hint",
+                "<color=#94A3B8>拖拽平移 · 滚轮缩放 · <color=#FACC15>黄线=相变</color> · <color=#C084FC>紫线=变异</color> · <color=#2DD4BF>青线=啃食</color></color>",
+                TextAnchor.MiddleRight,
+                wrap: false));
             bar.AddChild(row2);
             bar.AddTo(_fullBodyGo);
 
@@ -1287,13 +1263,10 @@ namespace OniModulePlannerMod.UI
             if (cmpList.Count > 0)
             {
                 var cmpRow = CreateHRow("CmpRow");
-                cmpRow.AddChild(new PLabel("CmpLbl")
-                {
-                    Text = $"<color=#38BDF8><b>横向对比已选 ({cmpList.Count}/4)</b></color>",
-                    TextAlignment = TextAnchor.MiddleLeft,
-                    TextStyle = PUITuning.Fonts.TextLightStyle,
-                    FlexSize = Vector2.right
-                });
+                cmpRow.AddChild(PlannerUiKit.MakeLeftLabel(
+                    "CmpLbl",
+                    $"<color=#38BDF8><b>横向对比已选 ({cmpList.Count}/4)</b></color>",
+                    wrap: false));
                 cmpRow.AddChild(MakeTinyBtn("OpenCmp", "打开并排对比", () => ShowCompareModal(catalog, dlcs, _encyCategory, cmpList)));
                 cmpRow.AddChild(MakeTinyBtn("ClrCmp", "清空对比", () => { cmpList.Clear(); RefreshAll(); }, true));
                 filterCard.AddChild(cmpRow);
@@ -1321,13 +1294,11 @@ namespace OniModulePlannerMod.UI
                     bool inCmp = cmpList.Contains(opt.Id);
                     var card = PlannerUiKit.CreateCard($"Enc_{i}", isSelected ? PlannerUiKit.BgRowActive : (Color?)null);
                     var r = CreateHRow("R");
-                    r.AddChild(new PLabel("T")
-                    {
-                        Text = isSelected ? $"<color=#FACC15><b>{opt.Title}</b></color>" : $"<b>{opt.Title}</b>",
-                        TextAlignment = TextAnchor.MiddleLeft,
-                        TextStyle = PUITuning.Fonts.TextLightStyle,
-                        FlexSize = Vector2.right
-                    });
+                    r.AddChild(PlannerUiKit.MakeLeftLabel(
+                        "T",
+                        isSelected ? $"<color=#FACC15><b>{opt.Title}</b></color>" : $"<b>{opt.Title}</b>",
+                        opt.Title,
+                        wrap: false));
                     r.AddChild(MakeTinyBtn("Cmp", inCmp ? "<color=#FACC15>已选</color>" : "+对比", () =>
                     {
                         if (inCmp) cmpList.Remove(opt.Id);
@@ -1339,13 +1310,7 @@ namespace OniModulePlannerMod.UI
                     card.AddChild(r);
                     if (!string.IsNullOrEmpty(opt.Subtitle))
                     {
-                        card.AddChild(new PLabel("S")
-                        {
-                            Text = $"<color=#94A3B8>{opt.Subtitle}</color>",
-                            TextAlignment = TextAnchor.MiddleLeft,
-                            TextStyle = PUITuning.Fonts.TextLightStyle,
-                            FlexSize = Vector2.right
-                        });
+                        card.AddChild(PlannerUiKit.MakeLeftLabel("S", $"<color=#94A3B8>{opt.Subtitle}</color>"));
                     }
                     card.AddTo(_leftContainer);
                 }
@@ -1354,13 +1319,11 @@ namespace OniModulePlannerMod.UI
             var pg = CreateHRow("EncyPage");
             pg.AddChild(MakeTinyBtn("PFirst", "首页", () => { if (_encyPage != 0) { _encyPage = 0; RefreshAll(resetScroll: true); } }));
             pg.AddChild(MakeTinyBtn("PPrev", "上一页", () => { if (_encyPage > 0) { _encyPage--; RefreshAll(resetScroll: true); } }));
-            pg.AddChild(new PLabel("PLbl")
-            {
-                Text = $"第 <b>{_encyPage + 1}/{totalPages}</b> 页 ({items.Count}条)",
-                TextAlignment = TextAnchor.MiddleCenter,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            });
+            pg.AddChild(PlannerUiKit.MakeFlexLabel(
+                "PLbl",
+                $"第 <b>{_encyPage + 1}/{totalPages}</b> 页 ({items.Count}条)",
+                TextAnchor.MiddleCenter,
+                wrap: false));
             pg.AddChild(MakeTinyBtn("PNext", "下一页", () => { if (_encyPage + 1 < totalPages) { _encyPage++; RefreshAll(resetScroll: true); } }));
             pg.AddChild(MakeTinyBtn("PLast", "末页", () => { if (_encyPage != totalPages - 1) { _encyPage = totalPages - 1; RefreshAll(resetScroll: true); } }));
             pg.AddTo(_leftContainer);
@@ -1383,13 +1346,13 @@ namespace OniModulePlannerMod.UI
             }
             fCard.AddChild(r1);
 
-            var r2 = CreateHRow("AR2");
+            var sevBtns = new List<PButton>();
             foreach (var pair in new[] { ("all", "全部状态"), ("issues", "仅警告/错误"), ("error", $"错误({report.ErrorCount})"), ("warn", $"警告({report.WarnCount})"), ("info", $"说明({report.InfoCount})"), ("pass", $"通过({report.PassCount})") })
             {
                 var sk = pair.Item1;
-                r2.AddChild(MakeTinyBtn($"AS_{sk}", _encyAuditSeverity == sk ? $"<color=#FACC15><b>[{pair.Item2}]</b></color>" : pair.Item2, () => { _encyAuditSeverity = sk; _encyPage = 0; RefreshAll(resetScroll: true); }));
+                sevBtns.Add(MakeTinyBtn($"AS_{sk}", _encyAuditSeverity == sk ? $"<color=#FACC15><b>[{pair.Item2}]</b></color>" : pair.Item2, () => { _encyAuditSeverity = sk; _encyPage = 0; RefreshAll(resetScroll: true); }));
             }
-            fCard.AddChild(r2);
+            PlannerUiKit.AddWrappedButtonRows(fCard, "AR2", null, sevBtns, maxPerRow: 3);
 
             var r3 = CreateHRow("AR3");
             r3.AddChild(PlannerUiKit.CreateDarkInput("AuditSearch", _encyQuery, 150, (_, txt) =>
@@ -1439,7 +1402,11 @@ namespace OniModulePlannerMod.UI
             var pg = CreateHRow("AuditPage");
             pg.AddChild(MakeTinyBtn("AP1", "首页", () => { _encyPage = 0; RefreshAll(resetScroll: true); }));
             pg.AddChild(MakeTinyBtn("APP", "上一页", () => { if (_encyPage > 0) { _encyPage--; RefreshAll(resetScroll: true); } }));
-            pg.AddChild(new PLabel("APL") { Text = $"第 <b>{_encyPage + 1}/{totalPages}</b> 页 ({filtered.Count}条)", TextAlignment = TextAnchor.MiddleCenter, TextStyle = PUITuning.Fonts.TextLightStyle, FlexSize = Vector2.right });
+            pg.AddChild(PlannerUiKit.MakeFlexLabel(
+                "APL",
+                $"第 <b>{_encyPage + 1}/{totalPages}</b> 页 ({filtered.Count}条)",
+                TextAnchor.MiddleCenter,
+                wrap: false));
             pg.AddChild(MakeTinyBtn("APN", "下一页", () => { if (_encyPage + 1 < totalPages) { _encyPage++; RefreshAll(resetScroll: true); } }));
             pg.AddChild(MakeTinyBtn("APLast", "末页", () => { _encyPage = totalPages - 1; RefreshAll(resetScroll: true); }));
             pg.AddTo(_leftContainer);

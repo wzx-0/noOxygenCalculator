@@ -34,13 +34,10 @@ namespace OniModulePlannerMod.UI
                 _ranchMode = "reverse";
                 RefreshAll(resetScroll: true);
             }));
-            mr.AddChild(new PLabel("IsoHint")
-            {
-                Text = "<color=#38BDF8>独立设计区 (删改不影响总账)</color>",
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            });
+            mr.AddChild(PlannerUiKit.MakeLeftLabel(
+                "IsoHint",
+                "<color=#38BDF8>独立设计区 (删改不影响总账)</color>",
+                wrap: false));
             bar.AddChild(mr);
 
             if (_ranchMode == "reverse")
@@ -643,14 +640,11 @@ namespace OniModulePlannerMod.UI
             var r1 = CreateHRow("R1");
             string cleanRnName = PlannerUiKit.CleanCnName(spec?.Name ?? cap.CritterId, 12);
             string rnTag = spec != null ? $" <color=#94A3B8>[{(spec.IsAquatic ? "水生" : "陆生")}·{spec.TilesPerCritter}格]</color>" : "";
-            r1.AddChild(new PLabel("Nm")
-            {
-                Text = $"<b>{cleanRnName}</b>{rnTag}",
-                ToolTip = $"{spec?.Name ?? cap.CritterId}\n食谱：{diet?.Label ?? "-"}",
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            });
+            r1.AddChild(PlannerUiKit.MakeLeftLabel(
+                "Nm",
+                $"<b>{cleanRnName}</b>{rnTag}",
+                $"{spec?.Name ?? cap.CritterId}\n食谱：{diet?.Label ?? "-"}",
+                wrap: false));
             r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
             r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}只", () =>
             {
@@ -663,6 +657,7 @@ namespace OniModulePlannerMod.UI
             if (diet != null)
                 card.AddChild(PlannerUiKit.MakeLeftLabel("DietSub", $"<color=#94A3B8>食谱：{diet.Label}</color>", diet.Label));
 
+            // Row 2A: Diet + Tame/Wild + Aquatic + LivePlant Mode
             var r2 = CreateHRow("R2");
             r2.AddChild(new PLabel("RnR2Lbl") { Text = "<color=#94A3B8>养殖:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
             if (spec != null && spec.Diets.Count > 1)
@@ -681,64 +676,67 @@ namespace OniModulePlannerMod.UI
                 bool wildMode = (cap.PlantMode ?? "domestic") == "wild";
                 r2.AddChild(MakeTinyBtn("PmBtn", wildMode ? "啃食:野生" : "啃食:培育", () => { cap.PlantMode = wildMode ? "domestic" : "wild"; store.Save(); RefreshAll(); }));
             }
-            if (cap.TameHappy && (spec == null || !spec.IsAquatic || cap.AquaticGroomed))
-            {
-                int curBonus = (int)Math.Round(Math.Max(0, Math.Min(8, cap.HappinessBonus ?? 0)));
-                r2.AddChild(MakeTinyBtn("HappyBtn", $"幸福+{curBonus} ▼", () =>
-                {
-                    var choices = new List<SelectChoice>
-                    {
-                        new SelectChoice { Value = "0", Label = "幸福 +0 (总计 +4 · 10×)", Description = "标准梳毛/水生照料" },
-                        new SelectChoice { Value = "1", Label = "幸福 +1 (总计 +5 · 12.25×)", Description = "公寓/空气增益" },
-                        new SelectChoice { Value = "3", Label = "幸福 +3 (总计 +7 · 16.75×)", Description = "直饮器墨汁 (+3)" },
-                        new SelectChoice { Value = "5", Label = "幸福 +5 (总计 +9 · 21.25×)", Description = "直饮器咸乳 (+5)" },
-                        new SelectChoice { Value = "6", Label = "幸福 +6 (总计 +10 · 23.5×)", Description = "咸乳+公寓" },
-                        new SelectChoice { Value = "8", Label = "幸福 +8 (总计 +12 · 28×)", Description = "极限满加成" }
-                    };
-                    OptionSelectDialog.Show(gameObject, "选择额外幸福度加成", choices, curBonus.ToString(), ch => { cap.HappinessBonus = int.Parse(ch.Value); store.Save(); RefreshAll(); });
-                }));
-            }
-            if (canLayEggs)
-            {
-                string curEggMode = string.IsNullOrEmpty(cap.EggMode) || cap.EggMode == "hatch_meat"
-                    ? (lifecycle.CanDrown ? "hatch_drown" : "hatch_starve")
-                    : (cap.EggMode == "crack_egg" ? "crack_grill_omelette" : cap.EggMode);
-                r2.AddChild(MakeTinyBtn("EggBtn", $"{EggModeLabel(curEggMode)} ▼", () =>
-                {
-                    var choices = new List<SelectChoice>();
-                    if (lifecycle.CanDrown) choices.Add(new SelectChoice { Value = "hatch_drown", Label = "孵肉 (水淹室)", Description = "孵化后水淹取肉+蛋壳" });
-                    choices.Add(new SelectChoice { Value = "hatch_starve", Label = "孵肉 (饿死房)", Description = "孵化后饿死取肉" });
-                    choices.Add(new SelectChoice { Value = "bin_heat_omelette", Label = "存储箱加热煎蛋", Description = "蛋直接受热变煎蛋" });
-                    choices.Add(new SelectChoice { Value = "crack_grill_omelette", Label = "敲蛋器 + 烤炉煎蛋", Description = "敲取蛋液+蛋壳后煎蛋" });
-                    OptionSelectDialog.Show(gameObject, "选择多余蛋处理方式", choices, curEggMode, ch => { cap.EggMode = ch.Value; store.Save(); RefreshAll(); });
-                }));
-            }
             card.AddChild(r2);
 
-            // Row 3: Incubation + Seaquine milk + Byproduct Processors + Startup Timeline
-            var r3 = CreateHRow("R3");
-            r3.AddChild(new PLabel("RnR3Lbl") { Text = "<color=#94A3B8>产出:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
-            bool hasR3 = false;
-            if (canLayEggs)
+            // Row 2B: Happiness + EggMode + Incubation (own clean row so buttons never clip right)
+            bool showHappy = cap.TameHappy && (spec == null || !spec.IsAquatic || cap.AquaticGroomed);
+            if (showHappy || canLayEggs)
             {
-                hasR3 = true;
-                string curInc = string.IsNullOrEmpty(cap.IncubationBoost) ? "natural" : cap.IncubationBoost;
-                r3.AddChild(MakeTinyBtn("IncBtn", $"{IncubationLabel(curInc)} ▼", () =>
+                var r2b = CreateHRow("R2B_Egg");
+                r2b.AddChild(new PLabel("RnR2bLbl") { Text = "<color=#94A3B8>产蛋:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                if (showHappy)
                 {
-                    var choices = new List<SelectChoice>
+                    int curBonus = (int)Math.Round(Math.Max(0, Math.Min(8, cap.HappinessBonus ?? 0)));
+                    r2b.AddChild(MakeTinyBtn("HappyBtn", $"幸福+{curBonus} ▼", () =>
                     {
-                        new SelectChoice { Value = "natural", Label = "自然孵化 (100%)", Description = "无加速" },
-                        new SelectChoice { Value = "cuddle_pip", Label = "毛绒树鼠拥抱 (+100%)", Description = "2 倍孵化速度" },
-                        new SelectChoice { Value = "incubator_lullaby", Label = "孵化器摇篮曲 (+400%)", Description = "5 倍孵化速度" }
-                    };
-                    OptionSelectDialog.Show(gameObject, "选择孵化加速方式", choices, curInc, ch => { cap.IncubationBoost = ch.Value; store.Save(); RefreshAll(); });
-                }));
+                        var choices = new List<SelectChoice>
+                        {
+                            new SelectChoice { Value = "0", Label = "幸福 +0 (总计 +4 · 10×)", Description = "标准梳毛/水生照料" },
+                            new SelectChoice { Value = "1", Label = "幸福 +1 (总计 +5 · 12.25×)", Description = "公寓/空气增益" },
+                            new SelectChoice { Value = "3", Label = "幸福 +3 (总计 +7 · 16.75×)", Description = "直饮器墨汁 (+3)" },
+                            new SelectChoice { Value = "5", Label = "幸福 +5 (总计 +9 · 21.25×)", Description = "直饮器咸乳 (+5)" },
+                            new SelectChoice { Value = "6", Label = "幸福 +6 (总计 +10 · 23.5×)", Description = "咸乳+公寓" },
+                            new SelectChoice { Value = "8", Label = "幸福 +8 (总计 +12 · 28×)", Description = "极限满加成" }
+                        };
+                        OptionSelectDialog.Show(gameObject, "选择额外幸福度加成", choices, curBonus.ToString(), ch => { cap.HappinessBonus = int.Parse(ch.Value); store.Save(); RefreshAll(); });
+                    }));
+                }
+                if (canLayEggs)
+                {
+                    string curEggMode = string.IsNullOrEmpty(cap.EggMode) || cap.EggMode == "hatch_meat"
+                        ? (lifecycle.CanDrown ? "hatch_drown" : "hatch_starve")
+                        : (cap.EggMode == "crack_egg" ? "crack_grill_omelette" : cap.EggMode);
+                    r2b.AddChild(MakeTinyBtn("EggBtn", $"{EggModeLabel(curEggMode)} ▼", () =>
+                    {
+                        var choices = new List<SelectChoice>();
+                        if (lifecycle.CanDrown) choices.Add(new SelectChoice { Value = "hatch_drown", Label = "孵肉 (水淹室)", Description = "孵化后水淹取肉+蛋壳" });
+                        choices.Add(new SelectChoice { Value = "hatch_starve", Label = "孵肉 (饿死房)", Description = "孵化后饿死取肉" });
+                        choices.Add(new SelectChoice { Value = "bin_heat_omelette", Label = "存储箱加热煎蛋", Description = "蛋直接受热变煎蛋" });
+                        choices.Add(new SelectChoice { Value = "crack_grill_omelette", Label = "敲蛋器 + 烤炉煎蛋", Description = "敲取蛋液+蛋壳后煎蛋" });
+                        OptionSelectDialog.Show(gameObject, "选择多余蛋处理方式", choices, curEggMode, ch => { cap.EggMode = ch.Value; store.Save(); RefreshAll(); });
+                    }));
+
+                    string curInc = string.IsNullOrEmpty(cap.IncubationBoost) ? "natural" : cap.IncubationBoost;
+                    r2b.AddChild(MakeTinyBtn("IncBtn", $"{IncubationLabel(curInc)} ▼", () =>
+                    {
+                        var choices = new List<SelectChoice>
+                        {
+                            new SelectChoice { Value = "natural", Label = "自然孵化 (100%)", Description = "无加速" },
+                            new SelectChoice { Value = "cuddle_pip", Label = "毛绒树鼠拥抱 (+100%)", Description = "2 倍孵化速度" },
+                            new SelectChoice { Value = "incubator_lullaby", Label = "孵化器摇篮曲 (+400%)", Description = "5 倍孵化速度" }
+                        };
+                        OptionSelectDialog.Show(gameObject, "选择孵化加速方式", choices, curInc, ch => { cap.IncubationBoost = ch.Value; store.Save(); RefreshAll(); });
+                    }));
+                }
+                card.AddChild(r2b);
             }
+
+            // Row 3: Seaquine milk + Byproduct Processors + Startup Timeline (auto-wrapped max 3 buttons/row)
+            var r3Btns = new List<PButton>();
             if (spec != null && spec.Id == "seaquine")
             {
-                hasR3 = true;
                 string milkMode = string.IsNullOrEmpty(cap.SeaquineMilkMode) ? "sustain_milk" : cap.SeaquineMilkMode;
-                r3.AddChild(MakeTinyBtn("MilkBtn", $"{SeaquineMilkLabel(milkMode)} ▼", () =>
+                r3Btns.Add(MakeTinyBtn("MilkBtn", $"{SeaquineMilkLabel(milkMode)} ▼", () =>
                 {
                     var choices = new List<SelectChoice>
                     {
@@ -759,14 +757,13 @@ namespace OniModulePlannerMod.UI
             {
                 var procs = catalog.ByproductProcessors.Values.Where(p => p.InputMaterialId == matId).ToList();
                 if (procs.Count == 0) continue;
-                hasR3 = true;
                 string capMatId = matId;
                 string chosenId = null;
                 cap.ProcessingOptions?.TryGetValue(capMatId, out chosenId);
                 var activeProc = !string.IsNullOrEmpty(chosenId) && chosenId != "raw" ? procs.FirstOrDefault(p => p.Id == chosenId) : null;
                 string matFull = catalog.GetMaterialName(capMatId);
                 string matName = ShortLabel(matFull, 4);
-                r3.AddChild(MakeTinyBtn($"RProc_{capMatId}", activeProc != null ? $"{matName}→{ShortLabel(activeProc.Label, 5)} ▼" : $"{matName}:原样 ▼", () =>
+                r3Btns.Add(MakeTinyBtn($"RProc_{capMatId}", activeProc != null ? $"{matName}→{ShortLabel(activeProc.Label, 5)} ▼" : $"{matName}:原样 ▼", () =>
                 {
                     var choices = new List<SelectChoice> { new SelectChoice { Value = "raw", Label = $"保持原样 ({matFull})", Description = "不进行下游深加工" } };
                     foreach (var pr in procs)
@@ -784,13 +781,12 @@ namespace OniModulePlannerMod.UI
 
             if (canLayEggs && spec != null)
             {
-                hasR3 = true;
-                r3.AddChild(MakeTinyBtn("StartupBtn", "启动时间线", () =>
+                r3Btns.Add(MakeTinyBtn("StartupBtn", "启动时间线", () =>
                 {
                     ShowCritterStartupModal(catalog, spec, cap.Count, cap.TameHappy, cap.AquaticGroomed, cap.EggMode, cap.IncubationBoost, cap.SeaquineMilkMode, cap.HappinessBonus ?? 0);
                 }));
             }
-            if (hasR3) card.AddChild(r3);
+            PlannerUiKit.AddWrappedButtonRows(card, "R3", "<color=#94A3B8>产出:</color>", r3Btns, maxPerRow: 3);
 
             // Row 4: Smart matching plant auto-pairing for Ranching Tab (both harvest-feed AND live-plant grazing!)
             if (spec != null && diet != null)
@@ -888,14 +884,11 @@ namespace OniModulePlannerMod.UI
 
             var card = CreateCard($"Pl_{cap.InstanceId}");
             var r1 = CreateHRow("R1");
-            r1.AddChild(new PLabel("Nm")
-            {
-                Text = $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 14)}</b>",
-                ToolTip = spec?.Name ?? cap.PlantId,
-                TextAlignment = TextAnchor.MiddleLeft,
-                TextStyle = PUITuning.Fonts.TextLightStyle,
-                FlexSize = Vector2.right
-            });
+            r1.AddChild(PlannerUiKit.MakeLeftLabel(
+                "Nm",
+                $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 14)}</b>",
+                spec?.Name ?? cap.PlantId,
+                wrap: false));
             r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
             r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}株", () =>
             {
