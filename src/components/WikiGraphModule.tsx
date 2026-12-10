@@ -601,6 +601,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         count: b.count,
         uptimePercent: b.uptimePercent,
         autoDutyFromFlow: b.autoDutyFromFlow,
+        autoDutyBasis: b.autoDutyBasis,
+        autoDutyMaterialId: b.autoDutyMaterialId,
         supportEnabled: b.supportEnabled,
       });
     }
@@ -1577,6 +1579,12 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       : patch.uptimePercent !== undefined
                         ? false
                         : b.autoDutyFromFlow,
+                  autoDutyBasis:
+                    patch.autoDutyBasis !== undefined ? patch.autoDutyBasis : b.autoDutyBasis,
+                  autoDutyMaterialId:
+                    patch.autoDutyMaterialId !== undefined
+                      ? patch.autoDutyMaterialId
+                      : b.autoDutyMaterialId,
                   supportEnabled:
                     patch.supportEnabled !== undefined ? patch.supportEnabled : b.supportEnabled,
                 }
@@ -4566,8 +4574,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               );
                               const isSupplyAutoCapable = !bld.logisticsSpec && bld.inputs.length > 0;
                               const canAutoDuty = isLogisticsAuto || isSupplyAutoCapable;
-                              const fmtPct = (v: number) =>
-                                v <= 0.05 ? '0' : v < 10 ? Number(v.toFixed(1)).toString() : Math.round(v).toString();
+                              const fmtPct = (v: number) => {
+                                if (!Number.isFinite(v) || v <= 1e-6) return '0';
+                                if (v < 0.001) return '<0.001';
+                                if (v < 0.01) return Number(v.toFixed(3)).toString();
+                                if (v < 1) return Number(v.toFixed(2)).toString();
+                                if (v < 10) return Number(v.toFixed(1)).toString();
+                                return Math.round(v).toString();
+                              };
                               const limMatName = bDetail?.limitingMaterialId
                                 ? MATERIAL_MAP[bDetail.limitingMaterialId]?.name || bDetail.limitingMaterialId
                                 : null;
@@ -4625,10 +4639,12 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                   )}
                                   {bDetail?.autoDutyActive ? (
                                     <span className="font-mono text-oni-oxygen">
-                                      {bDetail.autoDutyMode === 'supply'
+                                      {bDetail.autoDutyMode === 'supply' || bDetail.autoDutyMode === 'demand'
                                         ? limMatName
                                           ? `按${limMatName} ${fmtPct(bDetail.effectiveDutyPct)}%`
-                                          : '无内供 0%'
+                                          : bDetail.autoDutyMode === 'demand'
+                                            ? '无内耗 0%'
+                                            : '无内供 0%'
                                         : `自动 ${fmtPct(bDetail.effectiveDutyPct)}% (${bDetail.dutyRangePct[0]}%~${bDetail.dutyRangePct[1]}%)`}
                                     </span>
                                   ) : (

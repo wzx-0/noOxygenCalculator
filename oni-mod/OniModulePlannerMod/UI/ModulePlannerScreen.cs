@@ -1052,20 +1052,32 @@ namespace OniModulePlannerMod.UI
                 // Live runtime stats subtitle (effective duty %, avg W, heat, unlimited phase-change, conflict hint)
                 if (rtDetail != null)
                 {
+                    string limMatName = !string.IsNullOrEmpty(rtDetail.LimitingMaterialId)
+                        ? catalog.GetMaterialName(rtDetail.LimitingMaterialId)
+                        : null;
                     if (rtDetail.IsUnlimitedPhaseChange)
                     {
+                        string phaseDir = rtDetail.AutoDutyMode == "demand" ? "按输出需求" : "按输入流量";
                         string phaseTxt = rtDetail.AutoDutyActive
-                            ? $"<color=#38BDF8>相变直算 (无速率上限)</color> · 按当前流量折算倍率 <b>{rtDetail.EffectiveDutyPct:0.#}%</b>"
-                            : $"<color=#38BDF8>相变直算 (手动定额)</color> · 基准倍率 <b>{rtDetail.EffectiveDutyPct:0.#}%</b>" +
-                              (rtDetail.FlowSuggestedDutyPct.HasValue ? $" <color=#FACC15>(上游流量相当于 {rtDetail.FlowSuggestedDutyPct.Value:0.#}%)</color>" : "");
+                            ? $"<color=#38BDF8>相变直算 (无速率上限)</color> · {phaseDir}折算倍率 <b>{FormatDutyPct(rtDetail.EffectiveDutyPct)}%</b>"
+                            : $"<color=#38BDF8>相变直算 (手动定额)</color> · 基准倍率 <b>{FormatDutyPct(rtDetail.EffectiveDutyPct)}%</b>" +
+                              (rtDetail.FlowSuggestedDutyPct.HasValue ? $" <color=#FACC15>(参考流量 {FormatDutyPct(rtDetail.FlowSuggestedDutyPct.Value)}%)</color>" : "");
                         card.AddChild(PlannerUiKit.MakeLeftLabel("RtInfo", phaseTxt));
                     }
                     else
                     {
-                        string pStr = rtDetail.IsGenerator ? $"+{rtDetail.AvgPowerW:0.#}W" : $"-{rtDetail.AvgPowerW:0.#}W";
-                        string dutySrc = rtDetail.AutoDutyActive ? $"自动 {rtDetail.EffectiveDutyPct:0.#}%" : $"{rtDetail.EffectiveDutyPct:0.#}%";
+                        string pStr = rtDetail.IsGenerator ? $"+{FormatAvgPowerW(rtDetail.AvgPowerW)}W" : $"-{FormatAvgPowerW(rtDetail.AvgPowerW)}W";
+                        string dutySrc = rtDetail.AutoDutyActive
+                            ? (rtDetail.AutoDutyMode == "demand"
+                                ? $"按输出{(limMatName != null ? $"「{limMatName}」" : "")} {FormatDutyPct(rtDetail.EffectiveDutyPct)}%"
+                                : rtDetail.AutoDutyMode == "supply"
+                                    ? $"按输入{(limMatName != null ? $"「{limMatName}」" : "")} {FormatDutyPct(rtDetail.EffectiveDutyPct)}%"
+                                    : $"自动 {FormatDutyPct(rtDetail.EffectiveDutyPct)}%")
+                            : $"{FormatDutyPct(rtDetail.EffectiveDutyPct)}%";
                         string sugHint = !rtDetail.AutoDutyActive && rtDetail.FlowSuggestedDutyPct.HasValue
-                            ? $" <color=#FACC15>(上游可支持 {rtDetail.FlowSuggestedDutyPct.Value:0.#}%)</color>"
+                            ? (rtDetail.AutoDutyBasis == "demand"
+                                ? $" <color=#FACC15>(下游需产出 {FormatDutyPct(rtDetail.FlowSuggestedDutyPct.Value)}%)</color>"
+                                : $" <color=#FACC15>(上游可支持 {FormatDutyPct(rtDetail.FlowSuggestedDutyPct.Value)}%)</color>")
                             : "";
                         card.AddChild(PlannerUiKit.MakeLeftLabel("RtInfo",
                             $"<color=#94A3B8>实际占空:{dutySrc}{sugHint} · 均电:{pStr} · 热:{(rtDetail.EffectiveHeatKdtu >= 0 ? "+" : "")}{rtDetail.EffectiveHeatKdtu:0.##} kDTU/s</color>"));
@@ -1082,7 +1094,7 @@ namespace OniModulePlannerMod.UI
                     {
                         int pct = (int)Math.Round(rtDetail.FlowSuggestedDutyPct ?? 100);
                         int recN = rtDetail.RecommendedCount;
-                        string kindTxt = rtDetail.AutoDutyMode == "supply" ? "产能不足" : "运力不足";
+                        string kindTxt = (rtDetail.AutoDutyMode == "supply" || rtDetail.AutoDutyMode == "demand") ? "产能不足" : "运力不足";
                         var warnRow = CreateHRow("OverloadWarn");
                         warnRow.AddChild(PlannerUiKit.MakeLeftLabel("WarnTxt",
                             $"<color=#FB923C><b>[!] {kindTxt} ({pct}%)：</b></color><color=#FDE68A>{rtDetail.OverloadReason}</color>",
@@ -1101,12 +1113,18 @@ namespace OniModulePlannerMod.UI
                 // Row 2: Duty controls (auto-wraps by realized pixel width)
                 var r2 = CreateFlowRow("R2");
                 bool isAuto = cap.AutoDutyFromFlow ?? false;
+                bool isFlowAutoCapable = spec != null && spec.LogisticsSpec == null &&
+                    ((spec.Inputs != null && spec.Inputs.Count > 0) || (spec.Outputs != null && spec.Outputs.Count > 0));
+                string effBasis = isFlowAutoCapable ? WorkbenchCalculator.ResolveEffectiveAutoDutyBasis(cap, spec) : null;
+                string effTargetMat = isFlowAutoCapable ? WorkbenchCalculator.ResolveEffectiveAutoDutyMaterialId(cap, effBasis, spec) : null;
                 if (isUnlimitedPhase)
                 {
                     r2.AddChild(new PLabel("DutyLbl") { Text = "<color=#94A3B8>相变:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                     r2.AddChild(MakeTinyBtn("AutoBtn", isAuto ? "<color=#38BDF8>自动跟随流量</color>" : "切自动直算", () =>
                     {
                         cap.AutoDutyFromFlow = !isAuto;
+                        if (cap.AutoDutyFromFlow == true && string.IsNullOrEmpty(cap.AutoDutyBasis))
+                            cap.AutoDutyBasis = (spec?.Inputs != null && spec.Inputs.Count > 0) ? "supply" : "demand";
                         store.Save();
                         RefreshAll();
                     }));
@@ -1139,7 +1157,66 @@ namespace OniModulePlannerMod.UI
                         });
                     }));
                     r2.AddChild(MakeTinyBtn("DutyUp", "+10%", () => { cap.AutoDutyFromFlow = false; cap.UptimePercent = Math.Min(100, cap.UptimePercent + 10); store.Save(); RefreshAll(); }));
-                    r2.AddChild(MakeTinyBtn("AutoBtn", isAuto ? "切手动" : "切自动", () => { cap.AutoDutyFromFlow = !isAuto; store.Save(); RefreshAll(); }));
+                    r2.AddChild(MakeTinyBtn("AutoBtn", isAuto ? "切手动" : "切自动", () =>
+                    {
+                        cap.AutoDutyFromFlow = !isAuto;
+                        if (cap.AutoDutyFromFlow == true && isFlowAutoCapable && string.IsNullOrEmpty(cap.AutoDutyBasis))
+                            cap.AutoDutyBasis = (spec.Inputs != null && spec.Inputs.Count > 0) ? "supply" : "demand";
+                        store.Save();
+                        RefreshAll();
+                    }));
+                }
+                if (isAuto && isFlowAutoCapable && !string.IsNullOrEmpty(effBasis))
+                {
+                    bool hasIns = spec.Inputs != null && spec.Inputs.Count > 0;
+                    bool hasOuts = spec.Outputs != null && spec.Outputs.Count > 0;
+                    if (hasIns && hasOuts)
+                    {
+                        string basisLabel = effBasis == "demand" ? "<color=#4ADE80>按输出满足</color>" : "<color=#38BDF8>按输入消化</color>";
+                        r2.AddChild(MakeTinyBtn("AutoBasisBtn", basisLabel, () =>
+                        {
+                            cap.AutoDutyBasis = effBasis == "demand" ? "supply" : "demand";
+                            cap.AutoDutyMaterialId = null;
+                            store.Save();
+                            RefreshAll();
+                        }));
+                    }
+                    var basisMats = (effBasis == "demand" ? spec.Outputs : spec.Inputs)?
+                        .Select(io => io.MaterialId).Distinct().ToList() ?? new List<string>();
+                    if (basisMats.Count > 1)
+                    {
+                        string matBtnTxt = string.IsNullOrEmpty(effTargetMat)
+                            ? (effBasis == "demand" ? "物质:全部(最大) ▼" : "物质:全部(瓶颈) ▼")
+                            : $"物质:{ShortLabel(catalog.GetMaterialName(effTargetMat), 6)} ▼";
+                        r2.AddChild(MakeTinyBtn("AutoMatBtn", matBtnTxt, () =>
+                        {
+                            var choices = new List<SelectChoice>
+                            {
+                                new SelectChoice
+                                {
+                                    Value = "",
+                                    Label = effBasis == "demand" ? "全部输出（取最大缺口）" : "全部输入（取瓶颈最小）",
+                                    Description = effBasis == "demand" ? "满足该设备所有在模块内被消耗的产出需求" : "按模块内最短缺的原料供给决定消化效率"
+                                }
+                            };
+                            foreach (var mId in basisMats)
+                            {
+                                string mName = catalog.GetMaterialName(mId);
+                                choices.Add(new SelectChoice
+                                {
+                                    Value = mId,
+                                    Label = $"仅按「{mName}」",
+                                    Description = effBasis == "demand" ? $"按模块内对「{mName}」的消耗缺口计算效率" : $"按模块内「{mName}」的可用供给计算效率"
+                                });
+                            }
+                            OptionSelectDialog.Show(gameObject, $"选择「{spec.Name}」自动效率目标物质", choices, effTargetMat ?? "", ch =>
+                            {
+                                cap.AutoDutyMaterialId = string.IsNullOrEmpty(ch.Value) ? null : ch.Value;
+                                store.Save();
+                                RefreshAll();
+                            });
+                        }));
+                    }
                 }
                 card.AddChild(r2);
 
@@ -1176,6 +1253,12 @@ namespace OniModulePlannerMod.UI
                             OptionSelectDialog.Show(gameObject, $"切换「{spec.MachineName ?? spec.Name}」配方", choices, cap.BuildingId, ch =>
                             {
                                 cap.BuildingId = ch.Value;
+                                if (bldMap.TryGetValue(ch.Value, out var nextSpec))
+                                {
+                                    string nextBasis = WorkbenchCalculator.ResolveEffectiveAutoDutyBasis(cap, nextSpec);
+                                    cap.AutoDutyBasis = nextBasis;
+                                    cap.AutoDutyMaterialId = WorkbenchCalculator.ResolveEffectiveAutoDutyMaterialId(cap, nextBasis, nextSpec);
+                                }
                                 store.Save();
                                 RefreshAll();
                             });
@@ -1348,7 +1431,9 @@ namespace OniModulePlannerMod.UI
                     InstanceId = $"imp-b-{ts}-{i}",
                     BuildingId = b.BuildingId,
                     Count = b.Count,
-                    UptimePercent = detail != null && detail.AutoDutyActive ? Math.Round(detail.EffectiveDutyPct, 1) : b.UptimePercent,
+                    UptimePercent = detail != null && detail.AutoDutyActive
+                        ? Math.Round(detail.EffectiveDutyPct, detail.EffectiveDutyPct < 0.01 ? 3 : detail.EffectiveDutyPct < 1 ? 2 : 1)
+                        : b.UptimePercent,
                     SupportEnabled = b.SupportEnabled,
                     SupportStacks = b.SupportStacks
                 });
@@ -2777,6 +2862,28 @@ namespace OniModulePlannerMod.UI
             if (string.IsNullOrEmpty(text) || text.Length <= maxLen)
                 return text ?? "";
             return text.Substring(0, maxLen) + "…";
+        }
+
+        private static string FormatDutyPct(double pct)
+        {
+            if (double.IsNaN(pct) || double.IsInfinity(pct) || pct <= 1e-6) return "0";
+            if (pct < 0.001) return "<0.001";
+            if (pct < 0.01) return pct.ToString("0.###");
+            if (pct < 1) return pct.ToString("0.##");
+            if (pct >= 100) return Math.Round(pct).ToString("0");
+            return Math.Abs(pct - Math.Round(pct)) < 0.05
+                ? Math.Round(pct).ToString("0")
+                : pct.ToString("0.#");
+        }
+
+        private static string FormatAvgPowerW(double w)
+        {
+            if (double.IsNaN(w) || double.IsInfinity(w) || Math.Abs(w) <= 1e-6) return "0";
+            double abs = Math.Abs(w);
+            if (abs < 0.01) return w < 0 ? ">-0.01" : "<0.01";
+            if (abs < 1) return w.ToString("0.##");
+            if (abs < 10) return w.ToString("0.#");
+            return Math.Round(w).ToString("0");
         }
     }
 }

@@ -77,9 +77,13 @@ namespace OniModulePlannerMod.Engine
     {
         public double EffectiveDutyPct { get; set; }
         public bool AutoDutyActive { get; set; }
-        public string AutoDutyMode { get; set; } // "supply" | "logistics" | null
+        public string AutoDutyMode { get; set; } // "supply" | "demand" | "logistics" | null
+        public string AutoDutyBasis { get; set; } // "supply" | "demand" | null
+        public string AutoDutyTargetMaterialId { get; set; }
         public bool IsUnlimitedPhaseChange { get; set; }
         public double? FlowSuggestedDutyPct { get; set; }
+        public double? DemandSuggestedDutyPct { get; set; }
+        public string DemandLimitingMaterialId { get; set; }
         public string LimitingMaterialId { get; set; }
         public string ByproductConflictHint { get; set; }
         public bool Overloaded { get; set; }
@@ -141,6 +145,38 @@ namespace OniModulePlannerMod.Engine
                 && r.LogisticsSpec == null
                 && r.Inputs != null && r.Inputs.Count > 0
                 && r.Outputs != null && r.Outputs.Count > 0;
+        }
+
+        public static string ResolveEffectiveAutoDutyBasis(BuildingEntry entry, BuildingRecipe r)
+        {
+            if (r == null || r.LogisticsSpec != null)
+                return null;
+            bool hasIn = r.Inputs != null && r.Inputs.Count > 0;
+            bool hasOut = r.Outputs != null && r.Outputs.Count > 0;
+            if (string.Equals(entry?.AutoDutyBasis, "demand", StringComparison.OrdinalIgnoreCase))
+            {
+                if (hasOut) return "demand";
+                return hasIn ? "supply" : null;
+            }
+            if (string.Equals(entry?.AutoDutyBasis, "supply", StringComparison.OrdinalIgnoreCase))
+            {
+                if (hasIn) return "supply";
+                return hasOut ? "demand" : null;
+            }
+            if (hasIn) return "supply";
+            if (hasOut) return "demand";
+            return null;
+        }
+
+        public static string ResolveEffectiveAutoDutyMaterialId(BuildingEntry entry, string basis, BuildingRecipe r)
+        {
+            if (r == null || string.IsNullOrEmpty(basis) || string.IsNullOrEmpty(entry?.AutoDutyMaterialId))
+                return null;
+            var list = basis == "demand" ? r.Outputs : r.Inputs;
+            if (list == null) return null;
+            return list.Any(io => io.MaterialId == entry.AutoDutyMaterialId)
+                ? entry.AutoDutyMaterialId
+                : null;
         }
 
         public static double GetSupportMultiplier(CatalogRepository catalog, Dictionary<string, BuildingRecipe> bldMap, BuildingEntry entry)
@@ -722,7 +758,7 @@ namespace OniModulePlannerMod.Engine
             }
 
             // PASS 1B: Manual non-logistics buildings
-            var supplyAutoEntries = new List<BuildingEntry>();
+            var flowAutoEntries = new List<(BuildingEntry Entry, string Basis, string TargetMaterialId)>();
             if (mod.Buildings != null)
             {
                 foreach (var entry in mod.Buildings)
@@ -730,10 +766,15 @@ namespace OniModulePlannerMod.Engine
                     if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var r) || r.LogisticsSpec != null)
                         continue;
 
-                    if ((entry.AutoDutyFromFlow ?? false) && r.Inputs != null && r.Inputs.Count > 0)
+                    if (entry.AutoDutyFromFlow ?? false)
                     {
-                        supplyAutoEntries.Add(entry);
-                        continue;
+                        string basis = ResolveEffectiveAutoDutyBasis(entry, r);
+                        if (!string.IsNullOrEmpty(basis))
+                        {
+                            string targetMat = ResolveEffectiveAutoDutyMaterialId(entry, basis, r);
+                            flowAutoEntries.Add((entry, basis, targetMat));
+                            continue;
+                        }
                     }
 
                     double uptime = Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0;
@@ -759,98 +800,181 @@ namespace OniModulePlannerMod.Engine
                 }
             }
 
-            // PASS 1C: Supply-driven auto-duty non-logistics buildings
-            var supplyAutoDutyPct = new Dictionary<string, double>();
-            var supplyAutoSuggestedPct = new Dictionary<string, double>();
-            var supplyAutoLimitingMat = new Dictionary<string, string>();
-            if (supplyAutoEntries.Count > 0)
+            // PASS 1C: Bidirectional supply/demand auto-duty non-logistics buildings
+            var flowAutoDutyPct = new Dictionary<string, double>();
+            var flowAutoSuggestedPct = new Dictionary<string, double>();
+            var flowAutoLimitingMat = new Dictionary<string, string>();
+            var flowAutoResolvedBasis = new Dictionary<string, string>();
+            var flowAutoResolvedTargetMat = new Dictionary<string, string>();
+            if (flowAutoEntries.Count > 0)
             {
-                var totalAutoFullDemand = new Dictionary<string, double>();
-                foreach (var entry in supplyAutoEntries)
+                var totalSupplyAutoFullDemand = new Dictionary<string, double>();
+                var totalDemandAutoFullSupply = new Dictionary<string, double>();
+                foreach (var item in flowAutoEntries)
                 {
+                    var entry = item.Entry;
+                    string basis = item.Basis;
+                    string targetMat = item.TargetMaterialId;
                     string keyId = entry.InstanceId ?? "";
-                    supplyAutoDutyPct[keyId] = 0;
-                    supplyAutoSuggestedPct[keyId] = 0;
+                    flowAutoDutyPct[keyId] = 0;
+                    flowAutoSuggestedPct[keyId] = 0;
+                    flowAutoResolvedBasis[keyId] = basis;
+                    flowAutoResolvedTargetMat[keyId] = targetMat;
                     var r = bldMap[entry.BuildingId];
                     double mult = GetSupportMultiplier(catalog, bldMap, entry);
-                    foreach (var inp in r.Inputs)
+                    if (basis == "supply")
                     {
-                        double fullDemand = inp.AmountPerCycle * entry.Count * mult;
-                        if (fullDemand > 0)
-                            totalAutoFullDemand[inp.MaterialId] = totalAutoFullDemand.TryGetValue(inp.MaterialId, out var cur) ? cur + fullDemand : fullDemand;
+                        foreach (var inp in r.Inputs)
+                        {
+                            if (!string.IsNullOrEmpty(targetMat) && inp.MaterialId != targetMat) continue;
+                            double fullDemand = inp.AmountPerCycle * entry.Count * mult;
+                            if (fullDemand > 0)
+                                totalSupplyAutoFullDemand[inp.MaterialId] = totalSupplyAutoFullDemand.TryGetValue(inp.MaterialId, out var cur) ? cur + fullDemand : fullDemand;
+                        }
+                    }
+                    else
+                    {
+                        foreach (var o in r.Outputs)
+                        {
+                            if (!string.IsNullOrEmpty(targetMat) && o.MaterialId != targetMat) continue;
+                            double fullSupply = o.AmountPerCycle * entry.Count * mult;
+                            if (fullSupply > 0)
+                                totalDemandAutoFullSupply[o.MaterialId] = totalDemandAutoFullSupply.TryGetValue(o.MaterialId, out var cur) ? cur + fullSupply : fullSupply;
+                        }
                     }
                 }
 
-                for (int iter = 0; iter < 6; iter++)
+                for (int iter = 0; iter < 8; iter++)
                 {
                     var currentProd = new Dictionary<string, double>(staticProd);
+                    var currentCons = new Dictionary<string, double>(staticCons);
+                    var participatingSupplyCons = new Dictionary<string, double>();
+                    var participatingDemandProd = new Dictionary<string, double>();
                     var selfProd = new Dictionary<string, Dictionary<string, double>>();
-                    foreach (var entry in supplyAutoEntries)
+                    var selfCons = new Dictionary<string, Dictionary<string, double>>();
+                    foreach (var item in flowAutoEntries)
                     {
+                        var entry = item.Entry;
+                        string basis = item.Basis;
+                        string targetMat = item.TargetMaterialId;
                         string keyId = entry.InstanceId ?? "";
                         var r = bldMap[entry.BuildingId];
-                        double dutyFrac = supplyAutoDutyPct[keyId] / 100.0;
+                        double dutyFrac = flowAutoDutyPct[keyId] / 100.0;
                         double flowScale = entry.Count * dutyFrac * GetSupportMultiplier(catalog, bldMap, entry);
-                        var sm = new Dictionary<string, double>();
+                        var smP = new Dictionary<string, double>();
                         foreach (var o in r.Outputs)
                         {
                             double amt = o.AmountPerCycle * flowScale;
                             if (amt > 0)
                             {
                                 currentProd[o.MaterialId] = currentProd.TryGetValue(o.MaterialId, out var cp) ? cp + amt : amt;
-                                sm[o.MaterialId] = sm.TryGetValue(o.MaterialId, out var sp) ? sp + amt : amt;
+                                smP[o.MaterialId] = smP.TryGetValue(o.MaterialId, out var sp) ? sp + amt : amt;
+                                if (basis == "demand" && (string.IsNullOrEmpty(targetMat) || targetMat == o.MaterialId))
+                                    participatingDemandProd[o.MaterialId] = participatingDemandProd.TryGetValue(o.MaterialId, out var pdp) ? pdp + amt : amt;
                             }
                         }
-                        selfProd[keyId] = sm;
+                        selfProd[keyId] = smP;
+
+                        var smC = new Dictionary<string, double>();
+                        foreach (var inp in r.Inputs)
+                        {
+                            double amt = inp.AmountPerCycle * flowScale;
+                            if (amt > 0)
+                            {
+                                currentCons[inp.MaterialId] = currentCons.TryGetValue(inp.MaterialId, out var cc) ? cc + amt : amt;
+                                smC[inp.MaterialId] = smC.TryGetValue(inp.MaterialId, out var sc) ? sc + amt : amt;
+                                if (basis == "supply" && (string.IsNullOrEmpty(targetMat) || targetMat == inp.MaterialId))
+                                    participatingSupplyCons[inp.MaterialId] = participatingSupplyCons.TryGetValue(inp.MaterialId, out var psc) ? psc + amt : amt;
+                            }
+                        }
+                        selfCons[keyId] = smC;
                     }
 
                     double maxDelta = 0;
-                    foreach (var entry in supplyAutoEntries)
+                    foreach (var item in flowAutoEntries)
                     {
+                        var entry = item.Entry;
+                        string basis = item.Basis;
+                        string targetMat = item.TargetMaterialId;
                         string keyId = entry.InstanceId ?? "";
                         var r = bldMap[entry.BuildingId];
                         double mult = GetSupportMultiplier(catalog, bldMap, entry);
-                        var sm = selfProd[keyId];
-                        double? minRatio = null;
-                        string limMat = null;
+                        var smP = selfProd[keyId];
+                        var smC = selfCons[keyId];
+                        double? chosenRatio = null;
+                        string limMat = targetMat;
 
-                        foreach (var inp in r.Inputs)
+                        if (basis == "supply")
                         {
-                            double fullDemand = inp.AmountPerCycle * entry.Count * mult;
-                            if (fullDemand <= 0) continue;
-                            double selfOut = sm.TryGetValue(inp.MaterialId, out var so) ? so : 0;
-                            double totalP = currentProd.TryGetValue(inp.MaterialId, out var tp) ? tp : 0;
-                            double otherProd = Math.Max(0, totalP - selfOut);
-                            if (otherProd <= 1e-6) continue;
-
-                            double sCons = staticCons.TryGetValue(inp.MaterialId, out var sc) ? sc : 0;
-                            double netAvail = Math.Max(0, otherProd - sCons);
-                            double totDem = totalAutoFullDemand.TryGetValue(inp.MaterialId, out var td) ? td : fullDemand;
-                            double ratioPct = totDem > 0 ? (netAvail / totDem) * 100.0 : 0;
-                            if (!minRatio.HasValue || ratioPct < minRatio.Value)
+                            foreach (var inp in r.Inputs)
                             {
-                                minRatio = ratioPct;
-                                limMat = inp.MaterialId;
+                                if (!string.IsNullOrEmpty(targetMat) && inp.MaterialId != targetMat) continue;
+                                double fullDemand = inp.AmountPerCycle * entry.Count * mult;
+                                if (fullDemand <= 0) continue;
+                                double selfOut = smP.TryGetValue(inp.MaterialId, out var so) ? so : 0;
+                                double totalP = currentProd.TryGetValue(inp.MaterialId, out var tp) ? tp : 0;
+                                double otherProd = Math.Max(0, totalP - selfOut);
+                                if (string.IsNullOrEmpty(targetMat) && otherProd <= 1e-6) continue;
+
+                                double curC = currentCons.TryGetValue(inp.MaterialId, out var cc) ? cc : 0;
+                                double partC = participatingSupplyCons.TryGetValue(inp.MaterialId, out var pc) ? pc : 0;
+                                double nonCompeteCons = Math.Max(0, curC - partC);
+                                double netAvail = Math.Max(0, otherProd - nonCompeteCons);
+                                double totDem = totalSupplyAutoFullDemand.TryGetValue(inp.MaterialId, out var td) ? td : fullDemand;
+                                double ratioPct = totDem > 0 ? (netAvail / totDem) * 100.0 : 0;
+                                if (!chosenRatio.HasValue || ratioPct < chosenRatio.Value)
+                                {
+                                    chosenRatio = ratioPct;
+                                    limMat = inp.MaterialId;
+                                }
+                            }
+                        }
+                        else
+                        {
+                            foreach (var o in r.Outputs)
+                            {
+                                if (!string.IsNullOrEmpty(targetMat) && o.MaterialId != targetMat) continue;
+                                double fullSupply = o.AmountPerCycle * entry.Count * mult;
+                                if (fullSupply <= 0) continue;
+                                double selfIn = smC.TryGetValue(o.MaterialId, out var si) ? si : 0;
+                                double totalC = currentCons.TryGetValue(o.MaterialId, out var tc) ? tc : 0;
+                                double otherCons = Math.Max(0, totalC - selfIn);
+                                if (string.IsNullOrEmpty(targetMat) && otherCons <= 1e-6) continue;
+
+                                double curP = currentProd.TryGetValue(o.MaterialId, out var cp) ? cp : 0;
+                                double partP = participatingDemandProd.TryGetValue(o.MaterialId, out var pp) ? pp : 0;
+                                double nonCompeteProd = Math.Max(0, curP - partP);
+                                double netNeeded = Math.Max(0, otherCons - nonCompeteProd);
+                                double totSup = totalDemandAutoFullSupply.TryGetValue(o.MaterialId, out var ts) ? ts : fullSupply;
+                                double ratioPct = totSup > 0 ? (netNeeded / totSup) * 100.0 : 0;
+                                if (!chosenRatio.HasValue || ratioPct > chosenRatio.Value)
+                                {
+                                    chosenRatio = ratioPct;
+                                    limMat = o.MaterialId;
+                                }
                             }
                         }
 
-                        double suggested = minRatio ?? 0;
+                        double suggested = chosenRatio ?? 0;
                         bool unlimitedPhase = IsUnlimitedPhaseChange(r);
                         double clamped = unlimitedPhase ? Math.Max(0, suggested) : Math.Min(100, Math.Max(0, suggested));
-                        maxDelta = Math.Max(maxDelta, Math.Abs(clamped - supplyAutoDutyPct[keyId]));
-                        supplyAutoDutyPct[keyId] = clamped;
-                        supplyAutoSuggestedPct[keyId] = suggested;
+                        maxDelta = Math.Max(maxDelta, Math.Abs(clamped - flowAutoDutyPct[keyId]));
+                        flowAutoDutyPct[keyId] = clamped;
+                        flowAutoSuggestedPct[keyId] = suggested;
                         if (limMat != null)
-                            supplyAutoLimitingMat[keyId] = limMat;
+                            flowAutoLimitingMat[keyId] = limMat;
+                        else
+                            flowAutoLimitingMat.Remove(keyId);
                     }
 
                     if (maxDelta < 1e-4) break;
                 }
 
-                foreach (var entry in supplyAutoEntries)
+                foreach (var item in flowAutoEntries)
                 {
+                    var entry = item.Entry;
                     var r = bldMap[entry.BuildingId];
-                    double uptime = supplyAutoDutyPct[entry.InstanceId] / 100.0;
+                    double uptime = flowAutoDutyPct[entry.InstanceId ?? ""] / 100.0;
                     double mult = GetSupportMultiplier(catalog, bldMap, entry);
                     double activeScale = entry.Count * uptime;
                     double flowScale = entry.Count * uptime * mult;
@@ -962,6 +1086,11 @@ namespace OniModulePlannerMod.Engine
                     string limitingMatId = null;
                     string conflictHint = null;
 
+                    string autoBasis = null;
+                    string autoTargetMat = null;
+                    double? demandSuggested = null;
+                    string demandLimMat = null;
+
                     if (spec != null)
                     {
                         if (spec.Medium == "gas" && spec.Role == "pump")
@@ -993,48 +1122,116 @@ namespace OniModulePlannerMod.Engine
                             autoMode = "logistics";
                         }
                     }
-                    else if (r.Inputs != null && r.Inputs.Count > 0)
+                    else if ((r.Inputs != null && r.Inputs.Count > 0) || (r.Outputs != null && r.Outputs.Count > 0))
                     {
-                        if ((entry.AutoDutyFromFlow ?? false) && supplyAutoSuggestedPct.TryGetValue(entry.InstanceId ?? "", out var sPct))
+                        autoBasis = ResolveEffectiveAutoDutyBasis(entry, r);
+                        autoTargetMat = ResolveEffectiveAutoDutyMaterialId(entry, autoBasis, r);
+                        string keyId = entry.InstanceId ?? "";
+
+                        if ((entry.AutoDutyFromFlow ?? false) && flowAutoSuggestedPct.TryGetValue(keyId, out var sPct))
                         {
+                            string resBasis = flowAutoResolvedBasis.TryGetValue(keyId, out var rb) ? rb : (autoBasis ?? "supply");
                             flowSuggested = sPct;
                             autoActive = true;
-                            autoMode = "supply";
-                            if (supplyAutoLimitingMat.TryGetValue(entry.InstanceId ?? "", out var sLim))
+                            autoMode = resBasis;
+                            autoBasis = resBasis;
+                            if (flowAutoResolvedTargetMat.TryGetValue(keyId, out var rt))
+                                autoTargetMat = rt;
+                            if (flowAutoLimitingMat.TryGetValue(keyId, out var sLim))
                                 limitingMatId = sLim;
+                            if (resBasis == "demand")
+                            {
+                                demandSuggested = sPct;
+                                demandLimMat = limitingMatId;
+                            }
                         }
                         else
                         {
-                            // Read-only utilization suggestion for manual production buildings
+                            // Read-only utilization suggestion for manual production buildings (both supply & demand)
                             double mult = GetSupportMultiplier(catalog, bldMap, entry);
                             double curFlowScale = entry.Count * (Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0) * mult;
-                            double? minRatioPct = null;
-                            foreach (var inp in r.Inputs)
-                            {
-                                double fullDemand = inp.AmountPerCycle * entry.Count * mult;
-                                if (fullDemand <= 0) continue;
-                                double selfOut = (r.Outputs ?? new List<ResourceFlow>())
-                                    .Where(o => o.MaterialId == inp.MaterialId)
-                                    .Sum(o => o.AmountPerCycle * curFlowScale);
-                                double totalP = prodMap.TryGetValue(inp.MaterialId, out var pv) ? Math.Max(0, pv - selfOut) : 0;
-                                if (totalP <= 1e-6) continue;
 
-                                double selfCons = inp.AmountPerCycle * curFlowScale;
-                                double otherCons = consMap.TryGetValue(inp.MaterialId, out var cv) ? Math.Max(0, cv - selfCons) : 0;
-                                double availForMe = Math.Max(0, totalP - otherCons);
-                                double ratioPct = (availForMe / fullDemand) * 100.0;
-                                if (!minRatioPct.HasValue || ratioPct < minRatioPct.Value)
+                            double? minRatioPct = null;
+                            string limInMat = null;
+                            if (r.Inputs != null && r.Inputs.Count > 0)
+                            {
+                                string targetIn = autoBasis == "supply" ? autoTargetMat : null;
+                                foreach (var inp in r.Inputs)
                                 {
-                                    minRatioPct = ratioPct;
-                                    limitingMatId = inp.MaterialId;
+                                    if (!string.IsNullOrEmpty(targetIn) && inp.MaterialId != targetIn) continue;
+                                    double fullDemand = inp.AmountPerCycle * entry.Count * mult;
+                                    if (fullDemand <= 0) continue;
+                                    double selfOut = (r.Outputs ?? new List<ResourceFlow>())
+                                        .Where(o => o.MaterialId == inp.MaterialId)
+                                        .Sum(o => o.AmountPerCycle * curFlowScale);
+                                    double totalP = prodMap.TryGetValue(inp.MaterialId, out var pv) ? Math.Max(0, pv - selfOut) : 0;
+                                    if (string.IsNullOrEmpty(targetIn) && totalP <= 1e-6) continue;
+
+                                    double selfCons = inp.AmountPerCycle * curFlowScale;
+                                    double otherCons = consMap.TryGetValue(inp.MaterialId, out var cv) ? Math.Max(0, cv - selfCons) : 0;
+                                    double availForMe = Math.Max(0, totalP - otherCons);
+                                    double ratioPct = (availForMe / fullDemand) * 100.0;
+                                    if (!minRatioPct.HasValue || ratioPct < minRatioPct.Value)
+                                    {
+                                        minRatioPct = ratioPct;
+                                        limInMat = inp.MaterialId;
+                                    }
                                 }
                             }
-                            if (minRatioPct.HasValue)
+
+                            double? maxDemPct = null;
+                            string limOutMat = null;
+                            if (r.Outputs != null && r.Outputs.Count > 0)
+                            {
+                                string targetOut = autoBasis == "demand" ? autoTargetMat : null;
+                                foreach (var o in r.Outputs)
+                                {
+                                    if (!string.IsNullOrEmpty(targetOut) && o.MaterialId != targetOut) continue;
+                                    double fullSupply = o.AmountPerCycle * entry.Count * mult;
+                                    if (fullSupply <= 0) continue;
+                                    double selfIn = (r.Inputs ?? new List<ResourceFlow>())
+                                        .Where(i => i.MaterialId == o.MaterialId)
+                                        .Sum(i => i.AmountPerCycle * curFlowScale);
+                                    double totalC = consMap.TryGetValue(o.MaterialId, out var cv) ? Math.Max(0, cv - selfIn) : 0;
+                                    if (string.IsNullOrEmpty(targetOut) && totalC <= 1e-6) continue;
+
+                                    double selfProd = o.AmountPerCycle * curFlowScale;
+                                    double otherProd = prodMap.TryGetValue(o.MaterialId, out var pv) ? Math.Max(0, pv - selfProd) : 0;
+                                    double needForMe = Math.Max(0, totalC - otherProd);
+                                    double ratioPct = (needForMe / fullSupply) * 100.0;
+                                    if (!maxDemPct.HasValue || ratioPct > maxDemPct.Value)
+                                    {
+                                        maxDemPct = ratioPct;
+                                        limOutMat = o.MaterialId;
+                                    }
+                                }
+                            }
+
+                            if (maxDemPct.HasValue)
+                            {
+                                demandSuggested = maxDemPct.Value;
+                                demandLimMat = limOutMat;
+                            }
+
+                            if (autoBasis == "demand" && maxDemPct.HasValue)
+                            {
+                                flowSuggested = maxDemPct.Value;
+                                limitingMatId = limOutMat;
+                            }
+                            else if (minRatioPct.HasValue)
+                            {
                                 flowSuggested = minRatioPct.Value;
+                                limitingMatId = limInMat;
+                            }
+                            else if (maxDemPct.HasValue)
+                            {
+                                flowSuggested = maxDemPct.Value;
+                                limitingMatId = limOutMat;
+                            }
                         }
 
                         // Detect conflict where an upstream critter already intercepted this input via built-in byproduct processing (e.g. Seaquine Ovolene)
-                        if ((!flowSuggested.HasValue || flowSuggested.Value <= 0.01) && mod.Critters != null)
+                        if (autoMode != "demand" && (!flowSuggested.HasValue || flowSuggested.Value <= 0.01) && mod.Critters != null && r.Inputs != null)
                         {
                             foreach (var inp in r.Inputs)
                             {
@@ -1068,7 +1265,9 @@ namespace OniModulePlannerMod.Engine
                     {
                         overloadReason = autoMode == "supply"
                             ? $"上游原料供给量达当前满载处理能力的 {Math.Round(flowSuggested.Value)}%，建议增配至 {recCount} 台以完全消化"
-                            : $"模块对应物流/温控流量达当前满载运力的 {Math.Round(flowSuggested.Value)}%，建议增配至 {recCount} 台避免堵塞";
+                            : autoMode == "demand"
+                                ? $"下游消耗需求达当前满载产出的 {Math.Round(flowSuggested.Value)}%，建议增配至 {recCount} 台以满足全部消耗"
+                                : $"模块对应物流/温控流量达当前满载运力的 {Math.Round(flowSuggested.Value)}%，建议增配至 {recCount} 台避免堵塞";
                     }
 
                     double avgW = peakW * (effDutyPct / 100.0);
@@ -1082,8 +1281,12 @@ namespace OniModulePlannerMod.Engine
                             EffectiveDutyPct = effDutyPct,
                             AutoDutyActive = autoActive,
                             AutoDutyMode = autoMode,
+                            AutoDutyBasis = autoBasis,
+                            AutoDutyTargetMaterialId = autoTargetMat,
                             IsUnlimitedPhaseChange = unlimitedPhase,
                             FlowSuggestedDutyPct = flowSuggested,
+                            DemandSuggestedDutyPct = demandSuggested,
+                            DemandLimitingMaterialId = demandLimMat,
                             LimitingMaterialId = limitingMatId,
                             ByproductConflictHint = conflictHint,
                             Overloaded = overloaded,

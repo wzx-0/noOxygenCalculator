@@ -165,6 +165,12 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("autoDutyFromFlow")]
         public bool? AutoDutyFromFlow { get; set; }
 
+        [JsonProperty("autoDutyBasis")]
+        public string AutoDutyBasis { get; set; }
+
+        [JsonProperty("autoDutyMaterialId")]
+        public string AutoDutyMaterialId { get; set; }
+
         [JsonProperty("supportEnabled")]
         public bool SupportEnabled { get; set; }
 

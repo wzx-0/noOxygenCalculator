@@ -188,14 +188,20 @@ export interface BuildingRecipe {
   gamePrefabId?: string;
 }
 
+export type AutoDutyBasis = 'supply' | 'demand';
+
 export interface BuildingEntry {
   instanceId: string;
   buildingId: string;
   count: number;
   /** Active duty cycle percentage (0 - 100) */
   uptimePercent: number;
-  /** When true, duty cycle is auto-estimated from module transport flow (logistics) or module-internal input supply (production) */
+  /** When true, duty cycle is auto-estimated from module transport flow (logistics) or module-internal supply/demand (production) */
   autoDutyFromFlow?: boolean;
+  /** Direction for non-logistics auto-duty: 'supply' (consume module inputs) or 'demand' (satisfy module outputs). Defaults to 'supply' if inputs exist else 'demand'. */
+  autoDutyBasis?: AutoDutyBasis;
+  /** Optional specific input/output materialId driving auto-duty; null/undefined uses automatic bottleneck (supply) or max gap (demand). */
+  autoDutyMaterialId?: string | null;
   /** Whether covered by U60 Support Building */
   supportEnabled: boolean;
   /** Stack count for stackable Research Tools (1 - 4) */
@@ -613,8 +619,12 @@ export interface WorkbenchEntry {
   count: number;
   /** Building uptime (0..100) */
   uptimePercent?: number;
-  /** Building auto-duty from logistics flow or module-internal input supply */
+  /** Building auto-duty from logistics flow or module-internal supply/demand */
   autoDutyFromFlow?: boolean;
+  /** Direction for non-logistics auto-duty */
+  autoDutyBasis?: AutoDutyBasis;
+  /** Optional specific materialId driving auto-duty */
+  autoDutyMaterialId?: string | null;
   /** Building U60 support tool enabled */
   supportEnabled?: boolean;
   /** Critter dietId */

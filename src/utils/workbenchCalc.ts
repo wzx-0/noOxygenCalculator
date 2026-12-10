@@ -11,6 +11,7 @@ import {
 } from '../data/geysers';
 import { WIKI_PLANT_MAP } from '../data/wikiGraph';
 import {
+  AutoDutyBasis,
   BuildingEntry,
   DlcId,
   GeyserInstance,
@@ -57,11 +58,15 @@ export interface BuildingPowerDutyDetail {
   isLogistics: boolean;
   isUnlimitedPhaseChange: boolean;
   autoDutyActive: boolean;
-  autoDutyMode: 'logistics' | 'supply' | null;
+  autoDutyMode: 'logistics' | 'supply' | 'demand' | null;
+  autoDutyBasis?: AutoDutyBasis | null;
+  autoDutyTargetMaterialId?: string | null;
   limitingMaterialId: string | null;
   byproductConflictHint?: string;
   effectiveDutyPct: number;
   flowSuggestedDutyPct: number | null;
+  demandSuggestedDutyPct?: number | null;
+  demandLimitingMaterialId?: string | null;
   dutyRangePct: [number, number];
   overloaded: boolean;
   minPowerW: number;
@@ -69,6 +74,63 @@ export interface BuildingPowerDutyDetail {
   peakPowerW: number;
   effectiveHeatKdtu: number;
   isGenerator: boolean;
+}
+
+export function resolveEffectiveAutoDutyBasis(
+  entry: Pick<BuildingEntry, 'autoDutyBasis'>,
+  r: { logisticsSpec?: unknown; inputs: unknown[]; outputs: unknown[] } | undefined,
+): AutoDutyBasis | null {
+  if (!r || r.logisticsSpec) return null;
+  if (entry.autoDutyBasis === 'demand') {
+    if (r.outputs.length > 0) return 'demand';
+    return r.inputs.length > 0 ? 'supply' : null;
+  }
+  if (entry.autoDutyBasis === 'supply') {
+    if (r.inputs.length > 0) return 'supply';
+    return r.outputs.length > 0 ? 'demand' : null;
+  }
+  if (r.inputs.length > 0) return 'supply';
+  if (r.outputs.length > 0) return 'demand';
+  return null;
+}
+
+export function resolveEffectiveAutoDutyMaterialId(
+  entry: Pick<BuildingEntry, 'autoDutyMaterialId'>,
+  basis: AutoDutyBasis | null,
+  r: { inputs: Array<{ materialId: string }>; outputs: Array<{ materialId: string }> } | undefined,
+): string | null {
+  if (!r || !basis || !entry.autoDutyMaterialId) return null;
+  const list = basis === 'supply' ? r.inputs : r.outputs;
+  return list.some((io) => io.materialId === entry.autoDutyMaterialId)
+    ? entry.autoDutyMaterialId
+    : null;
+}
+
+export function formatDutyPct(pct: number): string {
+  if (!Number.isFinite(pct) || pct <= 1e-6) return '0';
+  if (pct < 0.001) return '<0.001';
+  if (pct < 0.01) return Number(pct.toFixed(3)).toString();
+  if (pct < 1) return Number(pct.toFixed(2)).toString();
+  if (pct >= 100) return Math.round(pct).toString();
+  return Math.abs(pct - Math.round(pct)) < 0.05
+    ? Math.round(pct).toString()
+    : Number(pct.toFixed(1)).toString();
+}
+
+export function roundDutyPctForInput(pct: number): number {
+  if (!Number.isFinite(pct) || pct <= 1e-6) return 0;
+  if (pct < 0.01) return Number(pct.toFixed(3));
+  if (pct < 1) return Number(pct.toFixed(2));
+  return Number(pct.toFixed(1));
+}
+
+export function formatAvgPowerW(w: number): string {
+  if (!Number.isFinite(w) || Math.abs(w) <= 1e-6) return '0';
+  const abs = Math.abs(w);
+  if (abs < 0.01) return w < 0 ? '>-0.01' : '<0.01';
+  if (abs < 1) return Number(w.toFixed(2)).toString();
+  if (abs < 10) return Number(w.toFixed(1)).toString();
+  return Math.round(w).toString();
 }
 
 export function isUnlimitedPhaseChangeRecipe(
@@ -561,14 +623,22 @@ export function computeCustomModuleAnalysis(
   }
 
   // PASS 1B: Manual non-logistics buildings (fixed uptime)
-  const supplyAutoEntries: BuildingEntry[] = [];
+  const flowAutoEntries: Array<{
+    entry: BuildingEntry;
+    basis: AutoDutyBasis;
+    targetMaterialId: string | null;
+  }> = [];
   for (const entry of mod.buildings) {
     const r = bldMap[entry.buildingId];
     if (!r || entry.count <= 0 || r.logisticsSpec) continue;
 
-    if (entry.autoDutyFromFlow && r.inputs.length > 0) {
-      supplyAutoEntries.push(entry);
-      continue;
+    if (entry.autoDutyFromFlow) {
+      const basis = resolveEffectiveAutoDutyBasis(entry, r);
+      if (basis) {
+        const targetMaterialId = resolveEffectiveAutoDutyMaterialId(entry, basis, r);
+        flowAutoEntries.push({ entry, basis, targetMaterialId });
+        continue;
+      }
     }
 
     const uptime = Math.max(0, Math.min(100, entry.uptimePercent)) / 100;
@@ -592,102 +662,188 @@ export function computeCustomModuleAnalysis(
     baseHeatKdtu += r.heatKdtu * activeScale;
   }
 
-  // PASS 1C: Supply-driven auto-duty non-logistics buildings (fixed-point propagation for multi-stage chains)
-  const supplyAutoDutyPct = new Map<string, number>();
-  const supplyAutoSuggestedPct = new Map<string, number>();
-  const supplyAutoLimitingMat = new Map<string, string | null>();
+  // PASS 1C: Bidirectional supply/demand auto-duty non-logistics buildings (fixed-point propagation for multi-stage chains)
+  const flowAutoDutyPct = new Map<string, number>();
+  const flowAutoSuggestedPct = new Map<string, number>();
+  const flowAutoLimitingMat = new Map<string, string | null>();
+  const flowAutoResolvedBasis = new Map<string, AutoDutyBasis>();
+  const flowAutoResolvedTargetMat = new Map<string, string | null>();
 
-  if (supplyAutoEntries.length > 0) {
-    for (const entry of supplyAutoEntries) {
-      supplyAutoDutyPct.set(entry.instanceId, 0);
-      supplyAutoSuggestedPct.set(entry.instanceId, 0);
-      supplyAutoLimitingMat.set(entry.instanceId, null);
+  if (flowAutoEntries.length > 0) {
+    for (const item of flowAutoEntries) {
+      const id = item.entry.instanceId;
+      flowAutoDutyPct.set(id, 0);
+      flowAutoSuggestedPct.set(id, 0);
+      flowAutoLimitingMat.set(id, null);
+      flowAutoResolvedBasis.set(id, item.basis);
+      flowAutoResolvedTargetMat.set(id, item.targetMaterialId);
     }
 
-    const totalAutoFullDemandByMat = new Map<string, number>();
-    for (const entry of supplyAutoEntries) {
+    const totalSupplyAutoFullDemandByMat = new Map<string, number>();
+    const totalDemandAutoFullSupplyByMat = new Map<string, number>();
+
+    for (const { entry, basis, targetMaterialId } of flowAutoEntries) {
       const r = bldMap[entry.buildingId];
       if (!r) continue;
       const mult = getSupportMultiplier(entry);
-      for (const inp of r.inputs) {
-        const fullDemand = inp.amountPerCycle * entry.count * mult;
-        if (fullDemand > 0) {
-          totalAutoFullDemandByMat.set(
-            inp.materialId,
-            (totalAutoFullDemandByMat.get(inp.materialId) || 0) + fullDemand,
-          );
+      if (basis === 'supply') {
+        for (const inp of r.inputs) {
+          if (targetMaterialId && inp.materialId !== targetMaterialId) continue;
+          const fullDemand = inp.amountPerCycle * entry.count * mult;
+          if (fullDemand > 0) {
+            totalSupplyAutoFullDemandByMat.set(
+              inp.materialId,
+              (totalSupplyAutoFullDemandByMat.get(inp.materialId) || 0) + fullDemand,
+            );
+          }
+        }
+      } else {
+        for (const out of r.outputs) {
+          if (targetMaterialId && out.materialId !== targetMaterialId) continue;
+          const fullSupply = out.amountPerCycle * entry.count * mult;
+          if (fullSupply > 0) {
+            totalDemandAutoFullSupplyByMat.set(
+              out.materialId,
+              (totalDemandAutoFullSupplyByMat.get(out.materialId) || 0) + fullSupply,
+            );
+          }
         }
       }
     }
 
-    for (let iter = 0; iter < 6; iter++) {
+    for (let iter = 0; iter < 8; iter++) {
       const currentProdByMat = new Map<string, number>(staticProd);
+      const currentConsByMat = new Map<string, number>(staticCons);
+      const participatingSupplyConsByMat = new Map<string, number>();
+      const participatingDemandProdByMat = new Map<string, number>();
       const selfProdByEntry = new Map<string, Map<string, number>>();
+      const selfConsByEntry = new Map<string, Map<string, number>>();
 
-      for (const entry of supplyAutoEntries) {
+      for (const { entry, basis, targetMaterialId } of flowAutoEntries) {
         const r = bldMap[entry.buildingId];
         if (!r) continue;
-        const dutyFrac = (supplyAutoDutyPct.get(entry.instanceId) || 0) / 100;
+        const dutyFrac = (flowAutoDutyPct.get(entry.instanceId) || 0) / 100;
         const flowScale = entry.count * dutyFrac * getSupportMultiplier(entry);
-        const selfMap = new Map<string, number>();
+
+        const selfP = new Map<string, number>();
         for (const out of r.outputs) {
           const amt = out.amountPerCycle * flowScale;
           if (amt > 0) {
             currentProdByMat.set(out.materialId, (currentProdByMat.get(out.materialId) || 0) + amt);
-            selfMap.set(out.materialId, (selfMap.get(out.materialId) || 0) + amt);
+            selfP.set(out.materialId, (selfP.get(out.materialId) || 0) + amt);
+            if (basis === 'demand' && (!targetMaterialId || targetMaterialId === out.materialId)) {
+              participatingDemandProdByMat.set(
+                out.materialId,
+                (participatingDemandProdByMat.get(out.materialId) || 0) + amt,
+              );
+            }
           }
         }
-        selfProdByEntry.set(entry.instanceId, selfMap);
+        selfProdByEntry.set(entry.instanceId, selfP);
+
+        const selfC = new Map<string, number>();
+        for (const inp of r.inputs) {
+          const amt = inp.amountPerCycle * flowScale;
+          if (amt > 0) {
+            currentConsByMat.set(inp.materialId, (currentConsByMat.get(inp.materialId) || 0) + amt);
+            selfC.set(inp.materialId, (selfC.get(inp.materialId) || 0) + amt);
+            if (basis === 'supply' && (!targetMaterialId || targetMaterialId === inp.materialId)) {
+              participatingSupplyConsByMat.set(
+                inp.materialId,
+                (participatingSupplyConsByMat.get(inp.materialId) || 0) + amt,
+              );
+            }
+          }
+        }
+        selfConsByEntry.set(entry.instanceId, selfC);
       }
 
       let maxDelta = 0;
-      for (const entry of supplyAutoEntries) {
+      for (const { entry, basis, targetMaterialId } of flowAutoEntries) {
         const r = bldMap[entry.buildingId];
         if (!r) continue;
         const mult = getSupportMultiplier(entry);
-        const selfMap = selfProdByEntry.get(entry.instanceId);
+        const selfP = selfProdByEntry.get(entry.instanceId);
+        const selfC = selfConsByEntry.get(entry.instanceId);
 
-        let minRatioPct: number | null = null;
-        let limitingMat: string | null = null;
+        let chosenRatioPct: number | null = null;
+        let limitingMat: string | null = targetMaterialId;
 
-        for (const inp of r.inputs) {
-          const fullDemand = inp.amountPerCycle * entry.count * mult;
-          if (fullDemand <= 0) continue;
-          const selfOut = selfMap?.get(inp.materialId) || 0;
-          const otherProd = Math.max(0, (currentProdByMat.get(inp.materialId) || 0) - selfOut);
-          // Only inputs actually produced inside this module constrain supply-driven auto-duty;
-          // purely external raw materials (e.g. sand for Water Sieve) remain external inputs.
-          if (otherProd <= 1e-6) continue;
+        if (basis === 'supply') {
+          const candidateInputs = targetMaterialId
+            ? r.inputs.filter((inp) => inp.materialId === targetMaterialId)
+            : r.inputs;
 
-          const netAvailable = Math.max(0, otherProd - (staticCons.get(inp.materialId) || 0));
-          const totalAutoDemand = totalAutoFullDemandByMat.get(inp.materialId) || fullDemand;
-          const ratioPct = totalAutoDemand > 0 ? (netAvailable / totalAutoDemand) * 100 : 0;
+          for (const inp of candidateInputs) {
+            const fullDemand = inp.amountPerCycle * entry.count * mult;
+            if (fullDemand <= 0) continue;
+            const selfOut = selfP?.get(inp.materialId) || 0;
+            const otherProd = Math.max(0, (currentProdByMat.get(inp.materialId) || 0) - selfOut);
+            // Without an explicit target material, purely external raw materials (e.g. sand for Water Sieve) do not block supply-driven auto-duty.
+            if (!targetMaterialId && otherProd <= 1e-6) continue;
 
-          if (minRatioPct === null || ratioPct < minRatioPct) {
-            minRatioPct = ratioPct;
-            limitingMat = inp.materialId;
+            const nonCompeteCons = Math.max(
+              0,
+              (currentConsByMat.get(inp.materialId) || 0) -
+                (participatingSupplyConsByMat.get(inp.materialId) || 0),
+            );
+            const netAvailable = Math.max(0, otherProd - nonCompeteCons);
+            const totalAutoDemand = totalSupplyAutoFullDemandByMat.get(inp.materialId) || fullDemand;
+            const ratioPct = totalAutoDemand > 0 ? (netAvailable / totalAutoDemand) * 100 : 0;
+
+            if (chosenRatioPct === null || ratioPct < chosenRatioPct) {
+              chosenRatioPct = ratioPct;
+              limitingMat = inp.materialId;
+            }
+          }
+        } else {
+          const candidateOutputs = targetMaterialId
+            ? r.outputs.filter((out) => out.materialId === targetMaterialId)
+            : r.outputs;
+
+          for (const out of candidateOutputs) {
+            const fullSupply = out.amountPerCycle * entry.count * mult;
+            if (fullSupply <= 0) continue;
+            const selfIn = selfC?.get(out.materialId) || 0;
+            const otherCons = Math.max(0, (currentConsByMat.get(out.materialId) || 0) - selfIn);
+            // Without an explicit target material, outputs with no module-internal consumption do not drive demand-mode auto-duty.
+            if (!targetMaterialId && otherCons <= 1e-6) continue;
+
+            const nonCompeteProd = Math.max(
+              0,
+              (currentProdByMat.get(out.materialId) || 0) -
+                (participatingDemandProdByMat.get(out.materialId) || 0),
+            );
+            const netNeeded = Math.max(0, otherCons - nonCompeteProd);
+            const totalAutoSupply = totalDemandAutoFullSupplyByMat.get(out.materialId) || fullSupply;
+            const ratioPct = totalAutoSupply > 0 ? (netNeeded / totalAutoSupply) * 100 : 0;
+
+            if (chosenRatioPct === null || ratioPct > chosenRatioPct) {
+              chosenRatioPct = ratioPct;
+              limitingMat = out.materialId;
+            }
           }
         }
 
-        const suggested = minRatioPct !== null ? minRatioPct : 0;
+        const suggested = chosenRatioPct !== null ? chosenRatioPct : 0;
         const unlimited = isUnlimitedPhaseChangeRecipe(r);
         const clamped = unlimited ? Math.max(0, suggested) : Math.min(100, Math.max(0, suggested));
-        const prev = supplyAutoDutyPct.get(entry.instanceId) || 0;
+        const prev = flowAutoDutyPct.get(entry.instanceId) || 0;
         maxDelta = Math.max(maxDelta, Math.abs(clamped - prev));
 
-        supplyAutoDutyPct.set(entry.instanceId, clamped);
-        supplyAutoSuggestedPct.set(entry.instanceId, suggested);
-        supplyAutoLimitingMat.set(entry.instanceId, limitingMat);
+        flowAutoDutyPct.set(entry.instanceId, clamped);
+        flowAutoSuggestedPct.set(entry.instanceId, suggested);
+        flowAutoLimitingMat.set(entry.instanceId, limitingMat);
       }
 
       if (maxDelta < 1e-4) break;
     }
 
-    // Apply converged supply-auto building flows & heat into module totals
-    for (const entry of supplyAutoEntries) {
+    // Apply converged auto-duty building flows & heat into module totals
+    for (const { entry } of flowAutoEntries) {
       const r = bldMap[entry.buildingId];
       if (!r) continue;
-      const uptime = (supplyAutoDutyPct.get(entry.instanceId) || 0) / 100;
+      const uptime = (flowAutoDutyPct.get(entry.instanceId) || 0) / 100;
       const mult = getSupportMultiplier(entry);
       const activeScale = entry.count * uptime;
       const flowScale = entry.count * uptime * mult;
@@ -807,8 +963,12 @@ export function computeCustomModuleAnalysis(
     const spec = r.logisticsSpec;
 
     let flowSuggestedDutyPct: number | null = null;
+    let demandSuggestedDutyPct: number | null = null;
+    let demandLimitingMaterialId: string | null = null;
     let limitingMaterialId: string | null = null;
-    let autoDutyMode: 'logistics' | 'supply' | null = null;
+    let autoDutyMode: 'logistics' | 'supply' | 'demand' | null = null;
+    let autoDutyBasis: AutoDutyBasis | null = null;
+    let autoDutyTargetMaterialId: string | null = null;
     let overloaded = false;
 
     const unlimitedPhase = isUnlimitedPhaseChangeRecipe(r);
@@ -858,46 +1018,109 @@ export function computeCustomModuleAnalysis(
       if (entry.autoDutyFromFlow && flowSuggestedDutyPct !== null) {
         autoDutyMode = 'logistics';
       }
-    } else if (r.inputs.length > 0) {
-      if (entry.autoDutyFromFlow && supplyAutoSuggestedPct.has(entry.instanceId)) {
-        flowSuggestedDutyPct = supplyAutoSuggestedPct.get(entry.instanceId) ?? 0;
-        limitingMaterialId = supplyAutoLimitingMat.get(entry.instanceId) ?? null;
-        autoDutyMode = 'supply';
+    } else if (r.inputs.length > 0 || r.outputs.length > 0) {
+      autoDutyBasis = resolveEffectiveAutoDutyBasis(entry, r);
+      autoDutyTargetMaterialId = resolveEffectiveAutoDutyMaterialId(entry, autoDutyBasis, r);
+
+      if (entry.autoDutyFromFlow && flowAutoSuggestedPct.has(entry.instanceId)) {
+        const resolvedBasis = flowAutoResolvedBasis.get(entry.instanceId) || autoDutyBasis || 'supply';
+        flowSuggestedDutyPct = flowAutoSuggestedPct.get(entry.instanceId) ?? 0;
+        limitingMaterialId = flowAutoLimitingMat.get(entry.instanceId) ?? null;
+        autoDutyMode = resolvedBasis;
+        autoDutyBasis = resolvedBasis;
+        autoDutyTargetMaterialId = flowAutoResolvedTargetMat.get(entry.instanceId) ?? null;
         overloaded = !unlimitedPhase && flowSuggestedDutyPct > 100.5;
+        if (resolvedBasis === 'demand') {
+          demandSuggestedDutyPct = flowSuggestedDutyPct;
+          demandLimitingMaterialId = limitingMaterialId;
+        }
       } else {
-        // Read-only suggestion preview for manual buildings whose inputs are produced inside this module
+        // Read-only suggestion preview for manual buildings (both upstream supply & downstream demand)
         const mult = getSupportMultiplier(entry);
         const curFlowScale =
           entry.count * (Math.max(0, Math.min(100, entry.uptimePercent)) / 100) * mult;
-        let minRatioPct: number | null = null;
-        let limMat: string | null = null;
-        for (const inp of r.inputs) {
-          const fullDemand = inp.amountPerCycle * entry.count * mult;
-          if (fullDemand <= 0) continue;
-          const selfOut =
-            r.outputs
-              .filter((o) => o.materialId === inp.materialId)
-              .reduce((s, o) => s + o.amountPerCycle * curFlowScale, 0);
-          const totalProd = Math.max(0, (flows.get(inp.materialId)?.prod || 0) - selfOut);
-          if (totalProd <= 1e-6) continue;
 
-          const selfCons = inp.amountPerCycle * curFlowScale;
-          const otherCons = Math.max(0, (flows.get(inp.materialId)?.cons || 0) - selfCons);
-          const availForMe = Math.max(0, totalProd - otherCons);
-          const ratioPct = (availForMe / fullDemand) * 100;
-          if (minRatioPct === null || ratioPct < minRatioPct) {
-            minRatioPct = ratioPct;
-            limMat = inp.materialId;
+        let minRatioPct: number | null = null;
+        let limInMat: string | null = null;
+        if (r.inputs.length > 0) {
+          const targetIn =
+            autoDutyBasis === 'supply' ? autoDutyTargetMaterialId : null;
+          const candIns = targetIn
+            ? r.inputs.filter((inp) => inp.materialId === targetIn)
+            : r.inputs;
+          for (const inp of candIns) {
+            const fullDemand = inp.amountPerCycle * entry.count * mult;
+            if (fullDemand <= 0) continue;
+            const selfOut =
+              r.outputs
+                .filter((o) => o.materialId === inp.materialId)
+                .reduce((s, o) => s + o.amountPerCycle * curFlowScale, 0);
+            const totalProd = Math.max(0, (flows.get(inp.materialId)?.prod || 0) - selfOut);
+            if (!targetIn && totalProd <= 1e-6) continue;
+
+            const selfCons = inp.amountPerCycle * curFlowScale;
+            const otherCons = Math.max(0, (flows.get(inp.materialId)?.cons || 0) - selfCons);
+            const availForMe = Math.max(0, totalProd - otherCons);
+            const ratioPct = (availForMe / fullDemand) * 100;
+            if (minRatioPct === null || ratioPct < minRatioPct) {
+              minRatioPct = ratioPct;
+              limInMat = inp.materialId;
+            }
           }
         }
-        if (minRatioPct !== null) {
+
+        let maxDemPct: number | null = null;
+        let limOutMat: string | null = null;
+        if (r.outputs.length > 0) {
+          const targetOut =
+            autoDutyBasis === 'demand' ? autoDutyTargetMaterialId : null;
+          const candOuts = targetOut
+            ? r.outputs.filter((out) => out.materialId === targetOut)
+            : r.outputs;
+          for (const out of candOuts) {
+            const fullSupply = out.amountPerCycle * entry.count * mult;
+            if (fullSupply <= 0) continue;
+            const selfIn =
+              r.inputs
+                .filter((i) => i.materialId === out.materialId)
+                .reduce((s, i) => s + i.amountPerCycle * curFlowScale, 0);
+            const totalCons = Math.max(0, (flows.get(out.materialId)?.cons || 0) - selfIn);
+            if (!targetOut && totalCons <= 1e-6) continue;
+
+            const selfProd = out.amountPerCycle * curFlowScale;
+            const otherProd = Math.max(0, (flows.get(out.materialId)?.prod || 0) - selfProd);
+            const needForMe = Math.max(0, totalCons - otherProd);
+            const ratioPct = (needForMe / fullSupply) * 100;
+            if (maxDemPct === null || ratioPct > maxDemPct) {
+              maxDemPct = ratioPct;
+              limOutMat = out.materialId;
+            }
+          }
+        }
+
+        if (maxDemPct !== null) {
+          demandSuggestedDutyPct = maxDemPct;
+          demandLimitingMaterialId = limOutMat;
+        }
+
+        if (autoDutyBasis === 'demand' && maxDemPct !== null) {
+          flowSuggestedDutyPct = maxDemPct;
+          limitingMaterialId = limOutMat;
+        } else if (minRatioPct !== null) {
           flowSuggestedDutyPct = minRatioPct;
-          limitingMaterialId = limMat;
+          limitingMaterialId = limInMat;
+        } else if (maxDemPct !== null) {
+          flowSuggestedDutyPct = maxDemPct;
+          limitingMaterialId = limOutMat;
         }
       }
 
       // Check if an upstream critter already intercepted this building's input via built-in byproduct processing
-      if ((flowSuggestedDutyPct === null || flowSuggestedDutyPct <= 0.01) && mod.critters.length > 0) {
+      if (
+        autoDutyMode !== 'demand' &&
+        (flowSuggestedDutyPct === null || flowSuggestedDutyPct <= 0.01) &&
+        mod.critters.length > 0
+      ) {
         for (const inp of r.inputs) {
           const conflictingCritter = mod.critters.find(
             (c) =>
@@ -953,10 +1176,14 @@ export function computeCustomModuleAnalysis(
       isUnlimitedPhaseChange: unlimitedPhase,
       autoDutyActive,
       autoDutyMode,
+      autoDutyBasis,
+      autoDutyTargetMaterialId,
       limitingMaterialId,
       byproductConflictHint,
       effectiveDutyPct,
       flowSuggestedDutyPct,
+      demandSuggestedDutyPct,
+      demandLimitingMaterialId,
       dutyRangePct,
       overloaded,
       minPowerW: minW,
@@ -1455,6 +1682,9 @@ export function computeWorkbenchAnalysis(
         buildingId: id,
         count: e.count,
         uptimePercent: e.uptimePercent ?? (r ? Math.round(r.defaultUptime * 100) : 100),
+        autoDutyFromFlow: e.autoDutyFromFlow,
+        autoDutyBasis: e.autoDutyBasis,
+        autoDutyMaterialId: e.autoDutyMaterialId,
         supportEnabled: Boolean(e.supportEnabled),
         supportStacks: 1,
       });

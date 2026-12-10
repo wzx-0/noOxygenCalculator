@@ -45,6 +45,7 @@ import { calculateGeyserMetrics, createDefaultGeyserInstance } from '../../data/
 import { MODULE_DOMAIN_META } from '../../data/modules';
 import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../../data/wikiGraph';
 import type {
+  AutoDutyBasis,
   BuildingEntry,
   DlcId,
   FissureStageMode,
@@ -65,6 +66,7 @@ import {
   computeCritterMetabolismMult,
   formatMassShort,
   formatRate,
+  getSupportMultiplier,
 } from '../../utils/calculations';
 import {
   HAPPINESS_BONUS_OPTIONS,
@@ -95,7 +97,12 @@ import {
   createBlankCustomModule,
   createCustomModuleFromTemplate,
   duplicateCustomModule,
+  formatAvgPowerW,
+  formatDutyPct,
   getCustomModuleUnitCount,
+  resolveEffectiveAutoDutyBasis,
+  resolveEffectiveAutoDutyMaterialId,
+  roundDutyPctForInput,
 } from '../../utils/workbenchCalc';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
@@ -154,6 +161,9 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   const [selectedSupplierByCritter, setSelectedSupplierByCritter] = useState<
     Record<string, string>
   >({});
+  const [hiddenCompanion, setHiddenCompanion] = useState<Record<string, boolean>>({});
+  const toggleCompanionHidden = (key: string) =>
+    setHiddenCompanion((prev) => ({ ...prev, [key]: !prev[key] }));
   const [pipeWireFactor, setPipeWireFactor] = useState<number>(1.2);
 
   const [addBuildingId, setAddBuildingId] = useState('electrolyzer');
@@ -518,7 +528,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
       return {
         ...b,
         uptimePercent: detail?.autoDutyActive
-          ? Number(detail.effectiveDutyPct.toFixed(1))
+          ? roundDutyPctForInput(detail.effectiveDutyPct)
           : b.uptimePercent,
       };
     });
@@ -812,14 +822,32 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                   const detail = analysis.buildingDetails[entry.instanceId];
                   const groupInfo = getBuildingRecipeGroupInfo(r.id, enabledDlcs);
                   const sup = r.supportCategory ? SUPPORT_TOOLS[r.supportCategory] : null;
+                  const mult = getSupportMultiplier(entry);
                   const isLogisticsAuto = Boolean(
                     r.logisticsSpec &&
                       ['pump', 'loader', 'sweeper', 'filter', 'shutoff', 'cooling'].includes(
                         r.logisticsSpec.role,
                       ),
                   );
-                  const isSupplyAutoCapable = !r.logisticsSpec && r.inputs.length > 0;
-                  const canAutoDuty = isLogisticsAuto || isSupplyAutoCapable;
+                  const isFlowAutoCapable =
+                    !r.logisticsSpec && (r.inputs.length > 0 || r.outputs.length > 0);
+                  const canAutoDuty = isLogisticsAuto || isFlowAutoCapable;
+                  const effectiveBasis = resolveEffectiveAutoDutyBasis(entry, r);
+                  const effectiveTargetMatId = resolveEffectiveAutoDutyMaterialId(
+                    entry,
+                    effectiveBasis,
+                    r,
+                  );
+                  const uniqueBasisMats = Array.from(
+                    new Set(
+                      (effectiveBasis === 'demand' ? r.outputs : r.inputs).map(
+                        (io) => io.materialId,
+                      ),
+                    ),
+                  );
+                  const limMatName = detail?.limitingMaterialId
+                    ? MATERIAL_MAP[detail.limitingMaterialId]?.name || detail.limitingMaterialId
+                    : null;
                   return (
                     <div key={entry.instanceId} className="py-3 space-y-2.5">
                       <div className="flex items-start gap-2.5">
@@ -866,16 +894,27 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             value: opt.buildingId,
                             label: opt.recipeLabel,
                           }))}
-                          onChange={(nextId) =>
+                          onChange={(nextId) => {
+                            const nextRecipe = activeBuildingMap[nextId];
                             patchActiveModule((cur) => ({
                               ...cur,
-                              buildings: cur.buildings.map((x) =>
-                                x.instanceId === entry.instanceId
-                                  ? { ...x, buildingId: nextId }
-                                  : x,
-                              ),
-                            }))
-                          }
+                              buildings: cur.buildings.map((x) => {
+                                if (x.instanceId !== entry.instanceId) return x;
+                                const nextBasis = resolveEffectiveAutoDutyBasis(x, nextRecipe);
+                                const nextMat = resolveEffectiveAutoDutyMaterialId(
+                                  x,
+                                  nextBasis,
+                                  nextRecipe,
+                                );
+                                return {
+                                  ...x,
+                                  buildingId: nextId,
+                                  autoDutyBasis: nextBasis ?? undefined,
+                                  autoDutyMaterialId: nextMat,
+                                };
+                              }),
+                            }));
+                          }}
                           className="w-full"
                         />
                       )}
@@ -914,9 +953,10 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             min={0}
                             max={100}
                             defaultValue={100}
+                            allowDecimal
                             value={
                               entry.autoDutyFromFlow && detail
-                                ? Math.round(detail.effectiveDutyPct)
+                                ? roundDutyPctForInput(detail.effectiveDutyPct)
                                 : entry.uptimePercent
                             }
                             onChange={(val) =>
@@ -947,9 +987,12 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                     ? {
                                         ...x,
                                         autoDutyFromFlow: !x.autoDutyFromFlow,
+                                        autoDutyBasis:
+                                          x.autoDutyBasis ??
+                                          (r.inputs.length > 0 ? 'supply' : 'demand'),
                                         uptimePercent:
                                           x.autoDutyFromFlow && detail
-                                            ? Math.round(detail.effectiveDutyPct)
+                                            ? roundDutyPctForInput(detail.effectiveDutyPct)
                                             : x.uptimePercent,
                                       }
                                     : x,
@@ -974,7 +1017,9 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             ),
                           );
                           const kindLabel =
-                            detail.autoDutyMode === 'supply' ? '产能不足' : '运力不足';
+                            detail.autoDutyMode === 'supply' || detail.autoDutyMode === 'demand'
+                              ? '产能不足'
+                              : '运力不足';
                           return (
                             <button
                               type="button"
@@ -1019,18 +1064,120 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         {detail && (
                           <span className="font-mono text-oni-text-muted tabular-nums ml-auto">
                             {detail.isGenerator ? '发电 ' : '耗电 '}
-                            {Math.round(Math.abs(detail.avgPowerW))} W
+                            {formatAvgPowerW(Math.abs(detail.avgPowerW))} W
                             {showMachineDetails && (
                               <>
                                 {' '}
                                 (峰 {Math.round(Math.abs(detail.peakPowerW))}W) ·{' '}
                                 {detail.effectiveHeatKdtu >= 0 ? '+' : ''}
-                                {detail.effectiveHeatKdtu.toFixed(1)} kDTU/s
+                                {detail.effectiveHeatKdtu.toFixed(2)} kDTU/s
                               </>
                             )}
                           </span>
                         )}
                       </div>
+
+                      {entry.autoDutyFromFlow && isFlowAutoCapable && effectiveBasis && (
+                        <div className="rounded-lg border border-oni-oxygen/30 bg-oni-oxygen/5 p-2 space-y-2 text-xs">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-[11px] text-oni-text-subtle">
+                              自动效率依据
+                              {limMatName
+                                ? ` · ${effectiveBasis === 'demand' ? '按输出' : '按输入'}「${limMatName}」${
+                                    detail ? ` ${formatDutyPct(detail.effectiveDutyPct)}%` : ''
+                                  }`
+                                : ''}
+                            </span>
+                            <div className="inline-flex rounded-lg border border-oni-border bg-oni-bg overflow-hidden">
+                              {r.inputs.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    patchActiveModule((cur) => ({
+                                      ...cur,
+                                      buildings: cur.buildings.map((x) =>
+                                        x.instanceId === entry.instanceId
+                                          ? {
+                                              ...x,
+                                              autoDutyBasis: 'supply' as AutoDutyBasis,
+                                              autoDutyMaterialId: null,
+                                            }
+                                          : x,
+                                      ),
+                                    }))
+                                  }
+                                  className={`px-2.5 py-1 min-h-[32px] text-[11px] font-medium ${
+                                    effectiveBasis === 'supply'
+                                      ? 'bg-oni-oxygen/20 text-oni-oxygen'
+                                      : 'text-oni-text-muted'
+                                  }`}
+                                >
+                                  按输入消化
+                                </button>
+                              )}
+                              {r.outputs.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    patchActiveModule((cur) => ({
+                                      ...cur,
+                                      buildings: cur.buildings.map((x) =>
+                                        x.instanceId === entry.instanceId
+                                          ? {
+                                              ...x,
+                                              autoDutyBasis: 'demand' as AutoDutyBasis,
+                                              autoDutyMaterialId: null,
+                                            }
+                                          : x,
+                                      ),
+                                    }))
+                                  }
+                                  className={`px-2.5 py-1 min-h-[32px] text-[11px] font-medium ${
+                                    r.inputs.length > 0 ? 'border-l border-oni-border' : ''
+                                  } ${
+                                    effectiveBasis === 'demand'
+                                      ? 'bg-oni-bio/20 text-oni-bio'
+                                      : 'text-oni-text-muted'
+                                  }`}
+                                >
+                                  按输出满足
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          {uniqueBasisMats.length > 1 && (
+                            <ResponsiveSelect
+                              mode="mobile"
+                              title={`选择「${disp.name}」自动效率目标物质`}
+                              value={effectiveTargetMatId || ''}
+                              options={[
+                                {
+                                  value: '',
+                                  label:
+                                    effectiveBasis === 'demand'
+                                      ? '全部输出（取最大缺口）'
+                                      : '全部输入（取瓶颈最小）',
+                                },
+                                ...uniqueBasisMats.map((matId) => ({
+                                  value: matId,
+                                  label: `仅按「${MATERIAL_MAP[matId]?.name || matId}」`,
+                                })),
+                              ]}
+                              onChange={(val) =>
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  buildings: cur.buildings.map((x) =>
+                                    x.instanceId === entry.instanceId
+                                      ? { ...x, autoDutyMaterialId: val || null }
+                                      : x,
+                                  ),
+                                }))
+                              }
+                              className="w-full"
+                            />
+                          )}
+                        </div>
+                      )}
 
                       {showMachineDetails && (r.inputs.length > 0 || r.outputs.length > 0) && (
                         <div className="rounded-lg border border-oni-border/70 bg-oni-bg/50 px-2.5 py-1.5 text-[11px] font-mono tabular-nums flex flex-wrap gap-x-3 gap-y-1">
@@ -1038,7 +1185,8 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             const eff =
                               inp.amountPerCycle *
                               entry.count *
-                              ((detail ? detail.effectiveDutyPct : entry.uptimePercent) / 100);
+                              ((detail ? detail.effectiveDutyPct : entry.uptimePercent) / 100) *
+                              mult;
                             return (
                               <span key={inp.materialId} className="text-oni-warm">
                                 -耗 {MATERIAL_MAP[inp.materialId]?.name || inp.materialId}{' '}
@@ -1050,7 +1198,8 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             const eff =
                               out.amountPerCycle *
                               entry.count *
-                              ((detail ? detail.effectiveDutyPct : entry.uptimePercent) / 100);
+                              ((detail ? detail.effectiveDutyPct : entry.uptimePercent) / 100) *
+                              mult;
                             return (
                               <span key={out.materialId} className="text-oni-bio">
                                 +产 {MATERIAL_MAP[out.materialId]?.name || out.materialId}{' '}
@@ -1421,24 +1570,55 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                 ? feedRequired / existingPerPlantRate
                                 : 0;
 
+                            const harvestCompKey = `harvest:${c.uid}`;
+                            if (hiddenCompanion[harvestCompKey]) {
+                              return (
+                                <div className="rounded-lg border border-oni-border/70 bg-oni-bg/50 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+                                  <span className="inline-flex items-center gap-1.5 text-oni-text-muted truncate">
+                                    <Sprout className="w-3.5 h-3.5 text-oni-bio shrink-0" />
+                                    配套植物（已隐藏）
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleCompanionHidden(harvestCompKey)}
+                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded border border-oni-border bg-oni-surface text-[11px] font-medium text-oni-oxygen shrink-0"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    展开
+                                  </button>
+                                </div>
+                              );
+                            }
+
                             return (
                               <div className="rounded-lg border border-oni-border bg-oni-bg/70 p-2.5 space-y-2 text-xs">
-                                <div className="flex flex-wrap items-center gap-1.5 text-oni-text-body">
-                                  <Sprout className="w-3.5 h-3.5 text-oni-bio shrink-0" />
-                                  <span>
-                                    配套种植：耗{' '}
-                                    <strong className="text-oni-text-strong">
-                                      {MATERIAL_MAP[feedMatId]?.name || feedMatId}
-                                    </strong>{' '}
-                                    <span className="font-mono text-oni-warm tabular-nums">
-                                      {formatRate(feedRequired, feedMatId, timeUnit)}
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex flex-wrap items-center gap-1.5 text-oni-text-body min-w-0">
+                                    <Sprout className="w-3.5 h-3.5 text-oni-bio shrink-0" />
+                                    <span>
+                                      配套种植：耗{' '}
+                                      <strong className="text-oni-text-strong">
+                                        {MATERIAL_MAP[feedMatId]?.name || feedMatId}
+                                      </strong>{' '}
+                                      <span className="font-mono text-oni-warm tabular-nums">
+                                        {formatRate(feedRequired, feedMatId, timeUnit)}
+                                      </span>
                                     </span>
-                                  </span>
-                                  {plantSuppliers.length === 1 && (
-                                    <span className="text-oni-bio font-semibold">
-                                      ← {shortPlantName(supPlant.name)}
-                                    </span>
-                                  )}
+                                    {plantSuppliers.length === 1 && (
+                                      <span className="text-oni-bio font-semibold">
+                                        ← {shortPlantName(supPlant.name)}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleCompanionHidden(harvestCompKey)}
+                                    aria-label="隐藏配套植物模块"
+                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted shrink-0"
+                                  >
+                                    <EyeOff className="w-3 h-3" />
+                                    隐藏
+                                  </button>
                                 </div>
 
                                 {plantSuppliers.length > 1 && (
@@ -1594,18 +1774,49 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                 ? Math.ceil(reqDomExact / existingLiveRates.growthSpeedFraction)
                                 : 0;
 
+                            const liveCompKey = `live:${c.uid}`;
+                            if (hiddenCompanion[liveCompKey]) {
+                              return (
+                                <div className="rounded-lg border border-oni-border/70 bg-oni-bg/50 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+                                  <span className="inline-flex items-center gap-1.5 text-oni-text-muted truncate">
+                                    <Sprout className="w-3.5 h-3.5 text-oni-bio shrink-0" />
+                                    畜舍活体直啃：{diet.livePlant.plantName}（已隐藏）
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleCompanionHidden(liveCompKey)}
+                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded border border-oni-border bg-oni-surface text-[11px] font-medium text-oni-oxygen shrink-0"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    展开
+                                  </button>
+                                </div>
+                              );
+                            }
+
                             return (
                               <div className="rounded-lg border border-oni-border bg-oni-bg/70 p-2.5 space-y-2 text-xs">
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-oni-text-body">
-                                  <span className="inline-flex items-center gap-1 text-oni-bio font-semibold">
-                                    <Sprout className="w-3.5 h-3.5 shrink-0" />
-                                    活体直啃：{diet.livePlant.plantName}
-                                  </span>
-                                  {existingLive && (
-                                    <span className="font-mono text-[11px] text-oni-text-muted">
-                                      (已配 {existingLive.count} 株)
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-oni-text-body min-w-0">
+                                    <span className="inline-flex items-center gap-1 text-oni-bio font-semibold">
+                                      <Sprout className="w-3.5 h-3.5 shrink-0" />
+                                      畜舍活体直啃：{diet.livePlant.plantName}
                                     </span>
-                                  )}
+                                    {existingLive && (
+                                      <span className="font-mono text-[11px] text-oni-text-muted">
+                                        (已配 {existingLive.count} 株)
+                                      </span>
+                                    )}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleCompanionHidden(liveCompKey)}
+                                    aria-label="隐藏活体直啃配套植物模块"
+                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted shrink-0"
+                                  >
+                                    <EyeOff className="w-3 h-3" />
+                                    隐藏
+                                  </button>
                                 </div>
                                 <div className="text-[11px] font-mono tabular-nums text-oni-text-muted">
                                   培育需 <strong className="text-oni-bio">{reqDomExact.toFixed(1)}</strong> 株 (建 {reqDom}) · 野生需{' '}
@@ -1994,36 +2205,68 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         ))}
                       </div>
 
-                      {/* Reverse Plant -> Critter 1-Click Pairing */}
-                      {feedable.length > 0 && (
-                        <div className="rounded-lg border border-oni-border/70 bg-oni-bg/60 p-2 space-y-1.5 text-xs">
-                          <div className="text-[11px] text-oni-text-subtle">
-                            当前株数可稳定供养（一键配动物）：
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {feedable.slice(0, 4).map((item) => (
+                      {/* Reverse Plant -> Critter 1-Click Pairing (with manual hide/expand) */}
+                      {feedable.length > 0 && (() => {
+                        const plantCompKey = `plant:${p.uid}`;
+                        if (hiddenCompanion[plantCompKey]) {
+                          return (
+                            <div className="rounded-lg border border-oni-border/70 bg-oni-bg/50 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+                              <span className="inline-flex items-center gap-1.5 text-oni-text-muted truncate">
+                                <Bug className="w-3.5 h-3.5 text-oni-power shrink-0" />
+                                配套动物供养（已隐藏）
+                              </span>
                               <button
-                                key={`${item.critterId}-${item.dietId}`}
                                 type="button"
-                                disabled={item.supportedCount < 1}
-                                onClick={() =>
-                                  upsertMatchingCritterInModule(
-                                    item.critterId,
-                                    item.dietId,
-                                    Math.floor(item.supportedCount),
-                                    item.isAquatic,
-                                    rates.effectiveWild ? 'wild' : 'domestic',
-                                  )
-                                }
-                                className="px-2.5 py-1 rounded-md border border-oni-bio/40 bg-oni-bio/10 text-oni-bio text-xs font-medium disabled:opacity-50"
+                                onClick={() => toggleCompanionHidden(plantCompKey)}
+                                className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded border border-oni-border bg-oni-surface text-[11px] font-medium text-oni-oxygen shrink-0"
                               >
-                                {item.critterName}
-                                {item.isLive ? '[活体]' : ''} · 配 {Math.floor(item.supportedCount)} 只
+                                <Eye className="w-3.5 h-3.5" />
+                                展开
                               </button>
-                            ))}
+                            </div>
+                          );
+                        }
+                        return (
+                          <div className="rounded-lg border border-oni-border/70 bg-oni-bg/60 p-2 space-y-1.5 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="text-[11px] text-oni-text-subtle">
+                                当前株数可稳定供养（一键配动物）：
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => toggleCompanionHidden(plantCompKey)}
+                                aria-label="隐藏配套动物模块"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 min-h-[28px] rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted shrink-0"
+                              >
+                                <EyeOff className="w-3 h-3" />
+                                隐藏
+                              </button>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {feedable.slice(0, 4).map((item) => (
+                                <button
+                                  key={`${item.critterId}-${item.dietId}`}
+                                  type="button"
+                                  disabled={item.supportedCount < 1}
+                                  onClick={() =>
+                                    upsertMatchingCritterInModule(
+                                      item.critterId,
+                                      item.dietId,
+                                      Math.floor(item.supportedCount),
+                                      item.isAquatic,
+                                      rates.effectiveWild ? 'wild' : 'domestic',
+                                    )
+                                  }
+                                  className="px-2.5 py-1 rounded-md border border-oni-bio/40 bg-oni-bio/10 text-oni-bio text-xs font-medium disabled:opacity-50"
+                                >
+                                  {item.critterName}
+                                  {item.isLive ? '[活体]' : ''} · 配 {Math.floor(item.supportedCount)} 只
+                                </button>
+                              ))}
+                            </div>
                           </div>
-                        </div>
-                      )}
+                        );
+                      })()}
                     </div>
                   );
                 })}

@@ -43,6 +43,7 @@ import { MODULE_DOMAIN_META } from '../data/modules';
 import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
 import { useDisplayPrefs } from '../utils/uiPrefs';
 import {
+  AutoDutyBasis,
   BuildingEntry,
   DlcId,
   FissureStageMode,
@@ -105,8 +106,13 @@ import {
   createBlankCustomModule,
   createCustomModuleFromTemplate,
   duplicateCustomModule,
+  formatAvgPowerW,
+  formatDutyPct,
   getCustomModuleUnitCount,
   isUnlimitedPhaseChangeRecipe,
+  resolveEffectiveAutoDutyBasis,
+  resolveEffectiveAutoDutyMaterialId,
+  roundDutyPctForInput,
 } from '../utils/workbenchCalc';
 
 interface ProductionPlannerModuleProps {
@@ -128,13 +134,6 @@ interface ProductionPlannerModuleProps {
 const DOMAIN_META_MAP = Object.fromEntries(
   MODULE_DOMAIN_META.map((d) => [d.id, d]),
 ) as Record<ModuleDomain, (typeof MODULE_DOMAIN_META)[number]>;
-
-function formatDutyPct(pct: number): string {
-  if (pct <= 0.05) return '0';
-  if (pct >= 100) return Math.round(pct).toString();
-  if (pct < 10) return Number(pct.toFixed(1)).toString();
-  return Math.abs(pct - Math.round(pct)) < 0.05 ? Math.round(pct).toString() : pct.toFixed(1);
-}
 
 export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = ({
   enabledDlcs,
@@ -738,7 +737,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
       return {
         ...b,
         uptimePercent: detail?.autoDutyActive
-          ? Number(detail.effectiveDutyPct.toFixed(1))
+          ? roundDutyPctForInput(detail.effectiveDutyPct)
           : b.uptimePercent,
         instanceId: `imp-${Date.now()}-${i}`,
       };
@@ -1395,8 +1394,20 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                         r.logisticsSpec.role,
                       ),
                   );
-                  const isSupplyAutoCapable = !r.logisticsSpec && r.inputs.length > 0;
-                  const canAutoDuty = isLogisticsAuto || isSupplyAutoCapable;
+                  const isFlowAutoCapable =
+                    !r.logisticsSpec && (r.inputs.length > 0 || r.outputs.length > 0);
+                  const canAutoDuty = isLogisticsAuto || isFlowAutoCapable;
+                  const effectiveBasis = resolveEffectiveAutoDutyBasis(entry, r);
+                  const effectiveTargetMatId = resolveEffectiveAutoDutyMaterialId(
+                    entry,
+                    effectiveBasis,
+                    r,
+                  );
+                  const basisIoList =
+                    effectiveBasis === 'demand' ? r.outputs : r.inputs;
+                  const uniqueBasisMats = Array.from(
+                    new Set(basisIoList.map((io) => io.materialId)),
+                  );
                   const limMatName = detail?.limitingMaterialId
                     ? MATERIAL_MAP[detail.limitingMaterialId]?.name || detail.limitingMaterialId
                     : null;
@@ -1404,304 +1415,476 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   return (
                     <div
                       key={entry.instanceId}
-                      className="py-3 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                      className="py-3 sm:py-2.5 space-y-2 text-xs"
                     >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <EntityLabel display={getBuildingDisplay(r)} size="sm" iconSize={40} />
-                          {r.category === 'thermal_phase' && (
-                            <span className="text-[10px] font-mono text-oni-mod">
-                              [热力相变]
-                            </span>
-                          )}
-                          {r.logisticsSpec && (
-                            <span className="text-[10px] font-mono text-oni-oxygen">
-                              [传输/辅助]
-                            </span>
-                          )}
-                          {r.vanillaOverrideSummary && (
-                            <span className="text-[10px] font-mono text-oni-mod">
-                              [工业革命已改写]
-                            </span>
-                          )}
-                          {r.requiresAllPipes && (
-                            <span className="text-[10px] font-mono text-oni-power">
-                              [需全管道连通]
-                            </span>
-                          )}
-                          {detail?.overloaded && (() => {
-                            const pct = Math.round(detail.flowSuggestedDutyPct || 0);
-                            const recCount = Math.max(
-                              Math.ceil(entry.count) + 1,
-                              Math.ceil(entry.count * ((detail.flowSuggestedDutyPct || 100) / 100) - 1e-6),
-                            );
-                            const kindLabel = detail.autoDutyMode === 'supply' ? '产能不足' : '运力不足';
-                            const explain =
-                              detail.autoDutyMode === 'supply'
-                                ? `上游原料供给量达到当前满载处理能力的 ${pct}%（单台最多处理 100%），建议增配至 ${recCount} 台以完全消化原料`
-                                : `模块对应物流/温控流量达到当前满载运力的 ${pct}%，建议增配至 ${recCount} 台避免管线堵塞`;
-                            return (
-                              <span
-                                title={explain}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-oni-heat/15 border border-oni-heat/40 text-[10px] font-mono text-oni-heat"
-                              >
-                                <span>
-                                  ⚠ {kindLabel} ({pct}% · 建议 {recCount} 台)
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    patchActiveModule((cur) => ({
-                                      ...cur,
-                                      buildings: cur.buildings.map((b) =>
-                                        b.instanceId === entry.instanceId
-                                          ? { ...b, count: recCount }
-                                          : b,
-                                      ),
-                                    }));
-                                  }}
-                                  className="px-1 rounded bg-oni-heat/25 hover:bg-oni-heat/40 text-oni-text-strong underline-offset-2"
-                                  title={`一键将数量增配至 ${recCount} 台`}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <EntityLabel display={getBuildingDisplay(r)} size="sm" iconSize={40} />
+                            {r.category === 'thermal_phase' && (
+                              <span className="text-[10px] font-mono text-oni-mod">
+                                [热力相变]
+                              </span>
+                            )}
+                            {r.logisticsSpec && (
+                              <span className="text-[10px] font-mono text-oni-oxygen">
+                                [传输/辅助]
+                              </span>
+                            )}
+                            {r.vanillaOverrideSummary && (
+                              <span className="text-[10px] font-mono text-oni-mod">
+                                [工业革命已改写]
+                              </span>
+                            )}
+                            {r.requiresAllPipes && (
+                              <span className="text-[10px] font-mono text-oni-power">
+                                [需全管道连通]
+                              </span>
+                            )}
+                            {detail?.overloaded && (() => {
+                              const pct = Math.round(detail.flowSuggestedDutyPct || 0);
+                              const recCount = Math.max(
+                                Math.ceil(entry.count) + 1,
+                                Math.ceil(entry.count * ((detail.flowSuggestedDutyPct || 100) / 100) - 1e-6),
+                              );
+                              const kindLabel =
+                                detail.autoDutyMode === 'supply' || detail.autoDutyMode === 'demand'
+                                  ? '产能不足'
+                                  : '运力不足';
+                              const explain =
+                                detail.autoDutyMode === 'supply'
+                                  ? `上游原料供给量达到当前满载处理能力的 ${pct}%（单台最多处理 100%），建议增配至 ${recCount} 台以完全消化原料`
+                                  : detail.autoDutyMode === 'demand'
+                                    ? `下游消耗需求达到当前满载产出的 ${pct}%（单台最多产出 100%），建议增配至 ${recCount} 台以满足全部消耗`
+                                    : `模块对应物流/温控流量达到当前满载运力的 ${pct}%，建议增配至 ${recCount} 台避免管线堵塞`;
+                              return (
+                                <span
+                                  title={explain}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-oni-heat/15 border border-oni-heat/40 text-[10px] font-mono text-oni-heat"
                                 >
-                                  补至{recCount}台
-                                </button>
+                                  <span>
+                                    ⚠ {kindLabel} ({pct}% · 建议 {recCount} 台)
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      patchActiveModule((cur) => ({
+                                        ...cur,
+                                        buildings: cur.buildings.map((b) =>
+                                          b.instanceId === entry.instanceId
+                                            ? { ...b, count: recCount }
+                                            : b,
+                                        ),
+                                      }));
+                                    }}
+                                    className="px-1 rounded bg-oni-heat/25 hover:bg-oni-heat/40 text-oni-text-strong underline-offset-2"
+                                    title={`一键将数量增配至 ${recCount} 台`}
+                                  >
+                                    补至{recCount}台
+                                  </button>
+                                </span>
+                              );
+                            })()}
+                          </div>
+                          {showMachineDetails && r.vanillaOverrideSummary && (
+                            <div className="text-[10px] text-oni-mod mt-0.5 leading-snug">
+                              模组改写：{r.vanillaOverrideSummary}
+                            </div>
+                          )}
+                          {recipeGroup && (
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              <span className="text-[10px] font-mono text-oni-text-subtle">配方</span>
+                              <select
+                                aria-label={`${recipeGroup.machineName} 配方切换`}
+                                value={entry.buildingId}
+                                onChange={(e) => {
+                                  const nextBuildingId = e.target.value;
+                                  const nextRecipe = activeBuildingMap[nextBuildingId];
+                                  patchActiveModule((cur) => ({
+                                    ...cur,
+                                    buildings: cur.buildings.map((b) => {
+                                      if (b.instanceId !== entry.instanceId) return b;
+                                      const nextBasis = resolveEffectiveAutoDutyBasis(b, nextRecipe);
+                                      const nextMat = resolveEffectiveAutoDutyMaterialId(
+                                        b,
+                                        nextBasis,
+                                        nextRecipe,
+                                      );
+                                      return {
+                                        ...b,
+                                        buildingId: nextBuildingId,
+                                        autoDutyBasis: nextBasis ?? undefined,
+                                        autoDutyMaterialId: nextMat,
+                                      };
+                                    }),
+                                  }));
+                                }}
+                                className="rounded border border-oni-border bg-oni-bg px-1.5 py-0.5 text-[11px] text-oni-text-body max-w-[260px]"
+                              >
+                                {recipeGroup.options.map((opt) => (
+                                  <option key={opt.buildingId} value={opt.buildingId}>
+                                    {opt.recipeLabel}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
+                          {detail?.byproductConflictHint && (
+                            <div className="mt-1 rounded border border-oni-heat/50 bg-oni-heat/10 px-2 py-1 text-[11px] text-oni-heat leading-snug">
+                              <strong>重复加工冲突：</strong>
+                              {detail.byproductConflictHint}
+                            </div>
+                          )}
+                          <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums flex flex-wrap items-center gap-x-2">
+                            {detail?.isUnlimitedPhaseChange ? (
+                              <span className="text-oni-oxygen">
+                                {detail.autoDutyActive
+                                  ? `相变直算（无速率上限）· ${
+                                      detail.autoDutyMode === 'demand' ? '按输出需求' : '按输入流量'
+                                    }折算倍率 ${formatDutyPct(detail.effectiveDutyPct)}%`
+                                  : `相变直算（无速率上限）· 手动设定倍率 ${formatDutyPct(detail.effectiveDutyPct)}%`}
                               </span>
-                            );
-                          })()}
-                        </div>
-                        {showMachineDetails && r.vanillaOverrideSummary && (
-                          <div className="text-[10px] text-oni-mod mt-0.5 leading-snug">
-                            模组改写：{r.vanillaOverrideSummary}
-                          </div>
-                        )}
-                        {recipeGroup && (
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                            <span className="text-[10px] font-mono text-oni-text-subtle">配方</span>
-                            <select
-                              aria-label={`${recipeGroup.machineName} 配方切换`}
-                              value={entry.buildingId}
-                              onChange={(e) => {
-                                const nextBuildingId = e.target.value;
-                                patchActiveModule((cur) => ({
-                                  ...cur,
-                                  buildings: cur.buildings.map((b) =>
-                                    b.instanceId === entry.instanceId
-                                      ? { ...b, buildingId: nextBuildingId }
-                                      : b,
-                                  ),
-                                }));
-                              }}
-                              className="rounded border border-oni-border bg-oni-bg px-1.5 py-0.5 text-[11px] text-oni-text-body max-w-[260px]"
-                            >
-                              {recipeGroup.options.map((opt) => (
-                                <option key={opt.buildingId} value={opt.buildingId}>
-                                  {opt.recipeLabel}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
-                        {detail?.byproductConflictHint && (
-                          <div className="mt-1 rounded border border-oni-heat/50 bg-oni-heat/10 px-2 py-1 text-[11px] text-oni-heat leading-snug">
-                            <strong>重复加工冲突：</strong>
-                            {detail.byproductConflictHint}
-                          </div>
-                        )}
-                        <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums flex flex-wrap items-center gap-x-2">
-                          {detail?.isUnlimitedPhaseChange ? (
-                            <span className="text-oni-oxygen">
-                              {detail.autoDutyActive
-                                ? `相变直算（无速率上限）· 按当前流量折算倍率 ${formatDutyPct(detail.effectiveDutyPct)}%`
-                                : `相变直算（无速率上限）· 手动设定倍率 ${formatDutyPct(detail.effectiveDutyPct)}%`}
-                            </span>
-                          ) : (
-                            <>
-                              <span>
-                                {r.powerW < 0
-                                  ? `发电 +${Math.abs(r.powerW)}W`
-                                  : r.powerW === 0
-                                    ? '0 W'
-                                    : detail
-                                      ? `均耗 ${Math.round(detail.avgPowerW)}W`
-                                      : `额定 ${r.powerW}W`}
-                              </span>
-                              {showMachineDetails && detail && r.powerW > 0 && (
-                                <span className="text-oni-power">
-                                  (额定 {r.powerW}W · 范围 {Math.round(detail.minPowerW)}~
-                                  {Math.round(detail.peakPowerW)}W)
+                            ) : (
+                              <>
+                                <span>
+                                  {r.powerW < 0
+                                    ? `发电 +${Math.abs(r.powerW)}W`
+                                    : r.powerW === 0
+                                      ? '0 W'
+                                      : detail
+                                        ? `均耗 ${formatAvgPowerW(detail.avgPowerW)}W`
+                                        : `额定 ${r.powerW}W`}
                                 </span>
-                              )}
-                              {showMachineDetails && detail && r.logisticsSpec && detail.flowSuggestedDutyPct !== null && (
-                                <span className="text-oni-text-muted">
-                                  · 使用率 {formatDutyPct(detail.effectiveDutyPct)}% (波动{' '}
-                                  {detail.dutyRangePct[0]}%~{detail.dutyRangePct[1]}%)
-                                </span>
-                              )}
-                              {detail && detail.autoDutyMode === 'supply' && (
-                                <span className="text-oni-oxygen">
-                                  ·{' '}
-                                  {limMatName
-                                    ? `按「${limMatName}」自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
-                                    : '模块内暂无原料 (0%)'}
-                                </span>
-                              )}
-                              {detail &&
-                                !detail.autoDutyActive &&
-                                !r.logisticsSpec &&
-                                detail.flowSuggestedDutyPct !== null && (
+                                {showMachineDetails && detail && r.powerW > 0 && (
                                   <span className="text-oni-power">
-                                    · 上游可支持 {formatDutyPct(detail.flowSuggestedDutyPct)}%
+                                    (额定 {r.powerW}W · 范围 {Math.round(detail.minPowerW)}~
+                                    {Math.round(detail.peakPowerW)}W)
                                   </span>
                                 )}
-                              {showMachineDetails && r.heatKdtu !== 0 && (
-                                <span>
-                                  ·{' '}
-                                  {detail && detail.effectiveDutyPct < 99.5
-                                    ? `均 ${Number(detail.effectiveHeatKdtu.toFixed(2))} kDTU/s (满载 ${r.heatKdtu})`
-                                    : `${r.heatKdtu} kDTU/s`}
-                                </span>
-                              )}
-                              {mult > 1 && <span>· 加速 ×{mult.toFixed(2)}</span>}
-                            </>
-                          )}
+                                {showMachineDetails && detail && r.logisticsSpec && detail.flowSuggestedDutyPct !== null && (
+                                  <span className="text-oni-text-muted">
+                                    · 使用率 {formatDutyPct(detail.effectiveDutyPct)}% (波动{' '}
+                                    {detail.dutyRangePct[0]}%~{detail.dutyRangePct[1]}%)
+                                  </span>
+                                )}
+                                {detail && detail.autoDutyMode === 'supply' && (
+                                  <span className="text-oni-oxygen">
+                                    ·{' '}
+                                    {limMatName
+                                      ? `按输入「${limMatName}」自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
+                                      : '模块内暂无对应原料供给 (0%)'}
+                                  </span>
+                                )}
+                                {detail && detail.autoDutyMode === 'demand' && (
+                                  <span className="text-oni-bio">
+                                    ·{' '}
+                                    {limMatName
+                                      ? `按输出「${limMatName}」自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
+                                      : '模块内暂无对应产出需求 (0%)'}
+                                  </span>
+                                )}
+                                {detail &&
+                                  !detail.autoDutyActive &&
+                                  !r.logisticsSpec &&
+                                  detail.flowSuggestedDutyPct !== null && (
+                                    <span className="text-oni-power">
+                                      ·{' '}
+                                      {detail.autoDutyBasis === 'demand' ||
+                                      (r.inputs.length === 0 && detail.demandSuggestedDutyPct !== null)
+                                        ? `下游需产出 ${formatDutyPct(detail.flowSuggestedDutyPct)}%`
+                                        : `上游可支持 ${formatDutyPct(detail.flowSuggestedDutyPct)}%`}
+                                    </span>
+                                  )}
+                                {showMachineDetails && r.heatKdtu !== 0 && (
+                                  <span>
+                                    ·{' '}
+                                    {detail && detail.effectiveDutyPct < 99.5
+                                      ? `均 ${Number(detail.effectiveHeatKdtu.toFixed(2))} kDTU/s (满载 ${r.heatKdtu})`
+                                      : `${r.heatKdtu} kDTU/s`}
+                                  </span>
+                                )}
+                                {mult > 1 && <span>· 加速 ×{mult.toFixed(2)}</span>}
+                              </>
+                            )}
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="flex flex-wrap items-center justify-end sm:justify-start gap-1.5 shrink-0">
-                        <NumericInput
-                          min={1}
-                          max={100}
-                          defaultValue={1}
-                          value={entry.count}
-                          onChange={(val) =>
-                            patchActiveModule((cur) => ({
-                              ...cur,
-                              buildings: cur.buildings.map((b) =>
-                                b.instanceId === entry.instanceId
-                                  ? { ...b, count: val }
-                                  : b,
-                              ),
-                            }))
-                          }
-                          ariaLabel={`${r.name}数量`}
-                          className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
-                        />
-                        <span className="text-oni-text-subtle">台</span>
-
-                        {canAutoDuty && (
-                          <button
-                            type="button"
-                            title={
-                              isLogisticsAuto
-                                ? '开启后将根据本模块实际气体/液体/固体吞吐量自动推算使用率与平均功耗'
-                                : detail?.flowSuggestedDutyPct !== null && detail?.flowSuggestedDutyPct !== undefined
-                                  ? `开启后将根据本模块内「${limMatName || '原料'}」产出自动计算运行效率（当前匹配 ${formatDutyPct(detail.isUnlimitedPhaseChange ? detail.flowSuggestedDutyPct : Math.min(100, detail.flowSuggestedDutyPct))}%）`
-                                  : '开启后将根据本模块内已有原料产出自动计算运行效率'
-                            }
-                            onClick={() =>
+                        <div className="flex flex-wrap items-center justify-end sm:justify-start gap-1.5 shrink-0">
+                          <NumericInput
+                            min={1}
+                            max={100}
+                            defaultValue={1}
+                            value={entry.count}
+                            onChange={(val) =>
                               patchActiveModule((cur) => ({
                                 ...cur,
                                 buildings: cur.buildings.map((b) =>
                                   b.instanceId === entry.instanceId
-                                    ? { ...b, autoDutyFromFlow: !b.autoDutyFromFlow }
+                                    ? { ...b, count: val }
                                     : b,
                                 ),
                               }))
                             }
-                            className={`px-1.5 py-1 rounded border text-[10px] font-mono transition-colors whitespace-nowrap shrink-0 ${
-                              entry.autoDutyFromFlow
-                                ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
-                                : isSupplyAutoCapable &&
-                                    detail?.flowSuggestedDutyPct !== null &&
-                                    detail?.flowSuggestedDutyPct !== undefined
-                                  ? 'border-oni-oxygen/50 text-oni-oxygen hover:bg-oni-oxygen/10'
-                                  : 'border-oni-border text-oni-text-muted hover:text-oni-text-strong'
-                            }`}
-                          >
-                            {entry.autoDutyFromFlow
-                              ? '自动%'
-                              : isSupplyAutoCapable &&
-                                  detail?.flowSuggestedDutyPct !== null &&
-                                  detail?.flowSuggestedDutyPct !== undefined
-                                ? `按产出 ${formatDutyPct(detail.isUnlimitedPhaseChange ? detail.flowSuggestedDutyPct : Math.min(100, detail.flowSuggestedDutyPct))}%`
-                                : '手动%'}
-                          </button>
-                        )}
+                            ariaLabel={`${r.name}数量`}
+                            className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
+                          />
+                          <span className="text-oni-text-subtle">台</span>
 
-                        {detail?.autoDutyActive ? (
-                          <span className="min-w-14 text-center rounded border border-oni-oxygen/40 bg-oni-oxygen/10 px-1.5 py-1 font-mono text-xs text-oni-oxygen tabular-nums whitespace-nowrap">
-                            {formatDutyPct(detail.effectiveDutyPct)}%
-                          </span>
-                        ) : (
-                          <>
-                            <NumericInput
-                              min={0}
-                              max={100}
-                              step={5}
-                              defaultValue={100}
-                              allowDecimal
-                              value={entry.uptimePercent}
-                              onChange={(val) =>
+                          {canAutoDuty && (
+                            <button
+                              type="button"
+                              title={
+                                isLogisticsAuto
+                                  ? '开启后将根据本模块实际气体/液体/固体吞吐量自动推算使用率与平均功耗'
+                                  : '开启后可选择按输入供给消化或按输出消耗需求自动计算运行效率'
+                              }
+                              onClick={() =>
                                 patchActiveModule((cur) => ({
                                   ...cur,
                                   buildings: cur.buildings.map((b) =>
                                     b.instanceId === entry.instanceId
                                       ? {
                                           ...b,
-                                          autoDutyFromFlow: false,
-                                          uptimePercent: val,
+                                          autoDutyFromFlow: !b.autoDutyFromFlow,
+                                          autoDutyBasis:
+                                            b.autoDutyBasis ??
+                                            (r.inputs.length > 0 ? 'supply' : 'demand'),
                                         }
                                       : b,
                                   ),
                                 }))
                               }
-                              ariaLabel={`${r.name}稼动率`}
-                              className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
-                            />
-                            <span className="text-oni-text-subtle">%</span>
-                          </>
-                        )}
+                              className={`px-1.5 py-1 rounded border text-[10px] font-mono transition-colors whitespace-nowrap shrink-0 ${
+                                entry.autoDutyFromFlow
+                                  ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
+                                  : isFlowAutoCapable &&
+                                      detail?.flowSuggestedDutyPct !== null &&
+                                      detail?.flowSuggestedDutyPct !== undefined
+                                    ? 'border-oni-oxygen/50 text-oni-oxygen hover:bg-oni-oxygen/10'
+                                    : 'border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                              }`}
+                            >
+                              {entry.autoDutyFromFlow
+                                ? '自动%'
+                                : isFlowAutoCapable &&
+                                    detail?.flowSuggestedDutyPct !== null &&
+                                    detail?.flowSuggestedDutyPct !== undefined
+                                  ? `${
+                                      detail.autoDutyBasis === 'demand' || r.inputs.length === 0
+                                        ? '按输出'
+                                        : '按输入'
+                                    } ${formatDutyPct(
+                                      detail.isUnlimitedPhaseChange
+                                        ? detail.flowSuggestedDutyPct
+                                        : Math.min(100, detail.flowSuggestedDutyPct),
+                                    )}%`
+                                  : '手动%'}
+                            </button>
+                          )}
 
-                        {sup && (
+                          {detail?.autoDutyActive ? (
+                            <span className="min-w-14 text-center rounded border border-oni-oxygen/40 bg-oni-oxygen/10 px-1.5 py-1 font-mono text-xs text-oni-oxygen tabular-nums whitespace-nowrap">
+                              {formatDutyPct(detail.effectiveDutyPct)}%
+                            </span>
+                          ) : (
+                            <>
+                              <NumericInput
+                                min={0}
+                                max={100}
+                                step={5}
+                                defaultValue={100}
+                                allowDecimal
+                                value={entry.uptimePercent}
+                                onChange={(val) =>
+                                  patchActiveModule((cur) => ({
+                                    ...cur,
+                                    buildings: cur.buildings.map((b) =>
+                                      b.instanceId === entry.instanceId
+                                        ? {
+                                            ...b,
+                                            autoDutyFromFlow: false,
+                                            uptimePercent: val,
+                                          }
+                                        : b,
+                                    ),
+                                  }))
+                                }
+                                ariaLabel={`${r.name}稼动率`}
+                                className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
+                              />
+                              <span className="text-oni-text-subtle">%</span>
+                            </>
+                          )}
+
+                          {sup && (
+                            <button
+                              type="button"
+                              title={`切换 ${sup.name}`}
+                              onClick={() =>
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  buildings: cur.buildings.map((b) =>
+                                    b.instanceId === entry.instanceId
+                                      ? { ...b, supportEnabled: !b.supportEnabled }
+                                      : b,
+                                  ),
+                                }))
+                              }
+                              className={`p-1 rounded border transition-colors ${
+                                entry.supportEnabled
+                                  ? 'border-oni-bio bg-oni-bio/15 text-oni-bio'
+                                  : 'border-oni-border text-oni-text-subtle hover:text-oni-text-strong'
+                              }`}
+                            >
+                              <Wrench className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
                             type="button"
-                            title={`切换 ${sup.name}`}
                             onClick={() =>
                               patchActiveModule((cur) => ({
                                 ...cur,
-                                buildings: cur.buildings.map((b) =>
-                                  b.instanceId === entry.instanceId
-                                    ? { ...b, supportEnabled: !b.supportEnabled }
-                                    : b,
+                                buildings: cur.buildings.filter(
+                                  (b) => b.instanceId !== entry.instanceId,
                                 ),
                               }))
                             }
-                            className={`p-1 rounded border transition-colors ${
-                              entry.supportEnabled
-                                ? 'border-oni-bio bg-oni-bio/15 text-oni-bio'
-                                : 'border-oni-border text-oni-text-subtle hover:text-oni-text-strong'
-                            }`}
+                            aria-label="移除设备"
+                            className="p-1 text-oni-text-subtle hover:text-oni-heat"
                           >
-                            <Wrench className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            patchActiveModule((cur) => ({
-                              ...cur,
-                              buildings: cur.buildings.filter(
-                                (b) => b.instanceId !== entry.instanceId,
-                              ),
-                            }))
-                          }
-                          aria-label="移除设备"
-                          className="p-1 text-oni-text-subtle hover:text-oni-heat"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </div>
                       </div>
+
+                      {entry.autoDutyFromFlow && isFlowAutoCapable && effectiveBasis && (
+                        <div className="flex flex-wrap items-center gap-2 rounded border border-oni-oxygen/25 bg-oni-oxygen/5 px-2.5 py-1.5 text-[11px]">
+                          <span className="text-oni-text-subtle shrink-0">自动效率依据：</span>
+                          <div className="inline-flex rounded border border-oni-border bg-oni-bg overflow-hidden">
+                            {r.inputs.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  patchActiveModule((cur) => ({
+                                    ...cur,
+                                    buildings: cur.buildings.map((b) =>
+                                      b.instanceId === entry.instanceId
+                                        ? {
+                                            ...b,
+                                            autoDutyBasis: 'supply' as AutoDutyBasis,
+                                            autoDutyMaterialId: null,
+                                          }
+                                        : b,
+                                    ),
+                                  }))
+                                }
+                                className={`px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                  effectiveBasis === 'supply'
+                                    ? 'bg-oni-oxygen/20 text-oni-oxygen'
+                                    : 'text-oni-text-muted hover:text-oni-text-strong'
+                                }`}
+                              >
+                                按输入消化
+                              </button>
+                            )}
+                            {r.outputs.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  patchActiveModule((cur) => ({
+                                    ...cur,
+                                    buildings: cur.buildings.map((b) =>
+                                      b.instanceId === entry.instanceId
+                                        ? {
+                                            ...b,
+                                            autoDutyBasis: 'demand' as AutoDutyBasis,
+                                            autoDutyMaterialId: null,
+                                          }
+                                        : b,
+                                    ),
+                                  }))
+                                }
+                                className={`px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                  r.inputs.length > 0 ? 'border-l border-oni-border' : ''
+                                } ${
+                                  effectiveBasis === 'demand'
+                                    ? 'bg-oni-bio/20 text-oni-bio'
+                                    : 'text-oni-text-muted hover:text-oni-text-strong'
+                                }`}
+                              >
+                                按输出满足
+                              </button>
+                            )}
+                          </div>
+                          {uniqueBasisMats.length > 1 ? (
+                            <select
+                              aria-label={`${r.name} 自动效率目标物质`}
+                              value={effectiveTargetMatId || ''}
+                              onChange={(e) => {
+                                const nextMat = e.target.value || null;
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  buildings: cur.buildings.map((b) =>
+                                    b.instanceId === entry.instanceId
+                                      ? { ...b, autoDutyMaterialId: nextMat }
+                                      : b,
+                                  ),
+                                }));
+                              }}
+                              className="rounded border border-oni-border bg-oni-bg px-1.5 py-0.5 text-[11px] text-oni-text-body max-w-[200px]"
+                            >
+                              <option value="">
+                                {effectiveBasis === 'demand'
+                                  ? '全部输出（取最大缺口）'
+                                  : '全部输入（取瓶颈最小）'}
+                              </option>
+                              {uniqueBasisMats.map((matId) => (
+                                <option key={matId} value={matId}>
+                                  仅按「{MATERIAL_MAP[matId]?.name || matId}」
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            uniqueBasisMats.length === 1 && (
+                              <span className="text-[10px] font-mono text-oni-text-muted">
+                                对应物质：{MATERIAL_MAP[uniqueBasisMats[0]]?.name || uniqueBasisMats[0]}
+                              </span>
+                            )
+                          )}
+                        </div>
+                      )}
+
+                      {showMachineDetails && (r.inputs.length > 0 || r.outputs.length > 0) && (
+                        <div className="rounded border border-oni-border/70 bg-oni-bg/50 px-2.5 py-1.5 text-[11px] font-mono tabular-nums flex flex-wrap gap-x-3 gap-y-1">
+                          {r.inputs.map((inp) => {
+                            const eff =
+                              inp.amountPerCycle *
+                              entry.count *
+                              ((detail ? detail.effectiveDutyPct : entry.uptimePercent) / 100) *
+                              mult;
+                            return (
+                              <span key={inp.materialId} className="text-oni-warm">
+                                -耗 {MATERIAL_MAP[inp.materialId]?.name || inp.materialId}{' '}
+                                {formatRate(eff, inp.materialId, timeUnit)}
+                              </span>
+                            );
+                          })}
+                          {r.outputs.map((out) => {
+                            const eff =
+                              out.amountPerCycle *
+                              entry.count *
+                              ((detail ? detail.effectiveDutyPct : entry.uptimePercent) / 100) *
+                              mult;
+                            return (
+                              <span key={out.materialId} className="text-oni-bio">
+                                +产 {MATERIAL_MAP[out.materialId]?.name || out.materialId}{' '}
+                                {formatRate(eff, out.materialId, timeUnit)}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

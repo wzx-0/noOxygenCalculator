@@ -86,3 +86,9 @@ Web 网页端、游戏内 Mod、小黑盒小程序手机端与 PC 端的 JSON �
   "includeGeysersInLoop": true
 }
 ```
+
+- `BuildingEntry` 可选自动效率字段（均向后兼容，缺省时沿用按输入瓶颈自动计算）：
+  - `autoDutyFromFlow?: boolean`：是否开启自动效率计算；
+  - `autoDutyBasis?: "supply" | "demand"`：非物流设备的自动效率方向，`"supply"` 为按输入供给消化、`"demand"` 为按输出消耗需求满足；
+  - `autoDutyMaterialId?: string | null`：可选指定某一种输入/输出物质 ID 驱动占空比；为 `null` 或省略时自动按输入瓶颈最小值或输出最大需求缺口计算。
+

@@ -338,6 +338,23 @@ namespace OniModulePlannerMod.Tests
             AssertNear("AutoDuty.PowerProducedW", 896.0, autoRes.PowerProducedW, 1.0);
             AssertTrue("AutoDuty.HydrogenFullyConsumed", !autoRes.NetOutputs.Any(r => r.MaterialId == "hydrogen"), "expected hydrogen net output to be ~0");
 
+            // 2b. Demand-driven auto-duty & specific material target:
+            // 1 Electrolyzer (demand on hydrogen) feeding 1 Hydrogen Generator at 100% (consumes 60 kg/c H2 vs 67.2 kg/c produced -> 89.2857%)
+            var demandMod = new UserCustomModule
+            {
+                Id = "test-auto-duty-demand",
+                Name = "AutoDutyDemandTest",
+                Buildings = new List<BuildingEntry>
+                {
+                    new BuildingEntry { InstanceId = "d1", BuildingId = "electrolyzer", Count = 1, UptimePercent = 100, AutoDutyFromFlow = true, AutoDutyBasis = "demand", AutoDutyMaterialId = "hydrogen" },
+                    new BuildingEntry { InstanceId = "d2", BuildingId = "hydrogen_generator", Count = 1, UptimePercent = 100 }
+                }
+            };
+            var demandRes = WorkbenchCalculator.Analyze(catalog, demandMod, new[] { "base" });
+            AssertTrue("AutoDutyDemand.DetailExists", demandRes.BuildingDetails.TryGetValue("d1", out var d1Det) && d1Det.AutoDutyMode == "demand", "expected demand mode on d1");
+            AssertNear("AutoDutyDemand.EffectiveDutyPct", 60.0 / 67.2 * 100.0, demandRes.BuildingDetails["d1"].EffectiveDutyPct, 0.05);
+            AssertTrue("AutoDutyDemand.HydrogenBalanced", !demandRes.NetOutputs.Any(r => r.MaterialId == "hydrogen") && !demandRes.NetInputs.Any(r => r.MaterialId == "hydrogen"), "expected hydrogen balanced to ~0");
+
             // Overload check: 2 electrolyzers (134.4 kg/c H2) feeding 1 H2 gen (60 kg/c) -> 224% > 100%, RecommendedCount = 3
             var overloadMod = new UserCustomModule
             {

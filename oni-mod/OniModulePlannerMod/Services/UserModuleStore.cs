@@ -547,6 +547,8 @@ namespace OniModulePlannerMod.Services
                         Count = inc.Count,
                         UptimePercent = inc.UptimePercent,
                         AutoDutyFromFlow = inc.AutoDutyFromFlow,
+                        AutoDutyBasis = inc.AutoDutyBasis,
+                        AutoDutyMaterialId = inc.AutoDutyMaterialId,
                         SupportEnabled = inc.SupportEnabled,
                         SupportStacks = inc.SupportStacks
                     });
