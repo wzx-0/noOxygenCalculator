@@ -72,11 +72,11 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
     reactorType: 'research_reactor',
     reactorCount: 1,
     waterFlowPerReactorGs: 4000,
-    waterInletTempC: 30,
+    waterInletTempC: 95,
     steamRoomTempC: 200,
     turbineType: 'steam_turbine',
     useAquatunerCooling: true,
-    coolantType: 'polluted_water',
+    coolantType: 'nuclear_waste',
   });
 
   const plan = useMemo(() => computeNuclearPlan(input, enabledDlcs), [input, enabledDlcs]);
@@ -132,37 +132,56 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
 
   return (
     <div className="space-y-3 pb-2">
-      {/* Live 3-Column Headline KPIs */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* Live 4-Card KPI Grid (Aligned with Desktop NuclearPowerModule) */}
+      <div className="grid grid-cols-2 gap-2">
         <div className="rounded-xl border border-oni-border bg-oni-surface p-2.5">
-          <div className="text-[11px] text-oni-text-subtle">净发电量</div>
-          <div className="text-base font-mono font-bold text-oni-power tabular-nums mt-0.5">
-            {(activeTurbine.netPowerW / 1000).toFixed(2)} kW
+          <div className="text-[11px] text-oni-text-muted">系统净发电（扣液冷）</div>
+          <div className="mt-0.5 text-lg font-mono font-bold text-oni-power tabular-nums">
+            {(activeTurbine.netPowerW / 1000).toFixed(2)}{' '}
+            <span className="text-xs font-normal text-oni-text-subtle">kW</span>
           </div>
-          <div className="text-[10px] font-mono text-oni-text-subtle tabular-nums">
-            毛 {(activeTurbine.grossPowerW / 1000).toFixed(1)} kW
+          <div className="mt-0.5 text-[10px] font-mono text-oni-text-subtle tabular-nums leading-snug">
+            毛发 {(activeTurbine.grossPowerW / 1000).toFixed(2)} kW · 液冷 -
+            {(activeTurbine.aquatunerAvgPowerW / 1000).toFixed(2)} kW
           </div>
         </div>
+
         <div className="rounded-xl border border-oni-border bg-oni-surface p-2.5">
-          <div className="text-[11px] text-oni-text-subtle">堆芯 / 发热</div>
-          <div className="text-base font-mono font-bold text-oni-oxygen tabular-nums mt-0.5">
-            {(total.totalHeatKdtu / 1000).toFixed(1)} M
+          <div className="text-[11px] text-oni-text-muted">
+            推荐{activeTurbine.turbineId === 'steam_turbine' ? '原版蒸汽机' : '小型蒸汽机'}
           </div>
-          <div className="text-[10px] font-mono text-oni-text-subtle tabular-nums">
-            堆芯 {Math.round(perReactor.coreTempC)}°C
+          <div className="mt-0.5 text-lg font-mono font-bold text-oni-bio tabular-nums">
+            {activeTurbine.recommendedCount}{' '}
+            <span className="text-[11px] font-normal text-oni-text-subtle">
+              台 (裸堆 {activeTurbine.pureCountByHeat.toFixed(1)})
+            </span>
           </div>
-        </div>
-        <div className="rounded-xl border border-oni-border bg-oni-surface p-2.5">
-          <div className="text-[11px] text-oni-text-subtle">
-            {activeTurbine.turbineId === 'steam_turbine' ? '原版涡轮' : '小型蒸汽机'}
-          </div>
-          <div className="text-base font-mono font-bold text-oni-bio tabular-nums mt-0.5">
-            {activeTurbine.recommendedCount} 台
-          </div>
-          <div className="text-[10px] font-mono text-oni-text-subtle tabular-nums">
+          <div className="mt-0.5 text-[10px] font-mono text-oni-text-subtle tabular-nums leading-snug">
             {input.useAquatunerCooling
-              ? `液冷 ${activeTurbine.aquatunerCount}台(1带${activeTurbine.safeTurbinesPerAquatuner})`
-              : `裸堆 ${activeTurbine.pureCountByHeat.toFixed(1)}`}
+              ? `液冷 ${activeTurbine.aquatunerCount} 台 (1带${activeTurbine.safeTurbinesPerAquatuner}台)`
+              : '未含液冷热回灌'}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-oni-border bg-oni-surface p-2.5">
+          <div className="text-[11px] text-oni-text-muted">堆芯温度 / 总发热</div>
+          <div className={`mt-0.5 text-lg font-mono font-bold tabular-nums ${stab.text}`}>
+            {Math.round(perReactor.coreTempC)}°C
+          </div>
+          <div className="mt-0.5 text-[10px] font-mono text-oni-text-subtle tabular-nums leading-snug">
+            总热 {(total.totalHeatKdtu / 1000).toFixed(2)} MDTU/s · 裕度{' '}
+            {Math.round(perReactor.meltdownMarginC)}°C
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-oni-border bg-oni-surface p-2.5">
+          <div className="text-[11px] text-oni-text-muted">实际进水 / 断水缓冲</div>
+          <div className="mt-0.5 text-lg font-mono font-bold text-oni-oxygen tabular-nums">
+            {formatFlow(total.waterInGs, total.waterInKgPerCycle)}
+          </div>
+          <div className="mt-0.5 text-[10px] font-mono text-oni-text-subtle tabular-nums leading-snug">
+            缓冲 {perReactor.coolantBufferSeconds.toFixed(1)}s · 排气 {perReactor.ventCellCount}格 ·{' '}
+            {perReactor.emissionRads} rads
           </div>
         </div>
       </div>
@@ -256,33 +275,36 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
-                  { id: 'research_reactor', name: '研究性反应堆', sub: '1,000kg废料/周' },
-                  { id: 'ir_abwr_reactor', name: 'ABWR 沸水堆', sub: '工业革命·6kg/s' },
+                  { id: 'research_reactor', name: '研究性反应堆', sub: '5×5 · 水箱90kg' },
+                  { id: 'ir_abwr_reactor', name: 'ABWR 沸水堆', sub: '工业革命 · 水箱180kg' },
                 ] as Array<{ id: NuclearReactorType; name: string; sub: string }>
-              ).map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() =>
-                    setInput((prev) => ({
-                      ...prev,
-                      reactorType: r.id,
-                      waterFlowPerReactorGs: r.id === 'ir_abwr_reactor' ? 6000 : 4000,
-                    }))
-                  }
-                  className={`flex items-center gap-2 p-2.5 min-h-[50px] rounded-xl border text-left ${
-                    input.reactorType === r.id
-                      ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-text-strong'
-                      : 'border-oni-border bg-oni-bg text-oni-text-muted'
-                  }`}
-                >
-                  <EntityIcon category="building" entityId={r.id} name={r.name} size={28} />
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate">{r.name}</div>
-                    <div className="text-[10px] text-oni-text-subtle truncate">{r.sub}</div>
-                  </div>
-                </button>
-              ))}
+              ).map((r) => {
+                const disabled = r.id === 'ir_abwr_reactor' && !hasIR;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() =>
+                      setInput((prev) => ({
+                        ...prev,
+                        reactorType: r.id,
+                      }))
+                    }
+                    className={`flex items-center gap-2 p-2.5 min-h-[50px] rounded-xl border text-left ${
+                      input.reactorType === r.id
+                        ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-text-strong'
+                        : 'border-oni-border bg-oni-bg text-oni-text-muted'
+                    } ${disabled ? 'opacity-45 cursor-not-allowed' : ''}`}
+                  >
+                    <EntityIcon category="building" entityId={r.id} name={r.name} size={28} />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold truncate">{r.name}</div>
+                      <div className="text-[10px] text-oni-text-subtle truncate">{r.sub}</div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Target Power Bi-directional */}
@@ -383,7 +405,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                   min={5}
                   max={95}
                   allowDecimal={false}
-                  defaultValue={30}
+                  defaultValue={95}
                   value={input.waterInletTempC}
                   onChange={(v) => setInput((prev) => ({ ...prev, waterInletTempC: v }))}
                   className="w-full h-10 rounded-lg border border-oni-border bg-oni-bg px-2.5 text-sm font-mono font-bold text-oni-text-strong tabular-nums"
@@ -410,20 +432,24 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                   { id: 'steam_turbine', label: '原版蒸汽涡轮机' },
                   { id: 'ir_steam_engine_generator', label: '工业革命小型机' },
                 ] as Array<{ id: NuclearTurbineType; label: string }>
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setInput((prev) => ({ ...prev, turbineType: t.id }))}
-                  className={`min-h-[36px] rounded text-xs font-semibold ${
-                    input.turbineType === t.id
-                      ? 'bg-oni-oxygen/15 text-oni-oxygen'
-                      : 'text-oni-text-muted'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+              ).map((t) => {
+                const disabled = t.id === 'ir_steam_engine_generator' && !hasIR;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => setInput((prev) => ({ ...prev, turbineType: t.id }))}
+                    className={`min-h-[36px] rounded text-xs font-semibold ${
+                      input.turbineType === t.id
+                        ? 'bg-oni-oxygen/15 text-oni-oxygen'
+                        : 'text-oni-text-muted'
+                    } ${disabled ? 'opacity-45 cursor-not-allowed' : ''}`}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
             </div>
 
             {/* Aquatuner Cooling Toggle & 3 Coolants */}

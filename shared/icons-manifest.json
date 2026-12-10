@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-09T08:55:14.905Z",
+  "generatedAt": "2026-12-10T02:06:45.609Z",
   "baseDir": "public/icons",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -8,11 +8,11 @@
     "png"
   ],
   "summary": {
-    "total": 593,
-    "ready": 558,
+    "total": 595,
+    "ready": 560,
     "placeholder": 35,
     "byCategory": {
-      "building": 225,
+      "building": 227,
       "critter": 60,
       "plant": 40,
       "material": 233,
@@ -1021,6 +1021,18 @@
       "fileExt": "webp"
     },
     {
+      "key": "buildings/ir_crude_oil_refinery_staged",
+      "category": "building",
+      "id": "ir_crude_oil_refinery_staged",
+      "name": "多级原油精炼厂（两级联运·原油+氢→石油）",
+      "enName": "Multi-Stage Crude Oil Refinery",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Chemical_CrudeOilRefineryStaged",
+      "relativePath": "icons/buildings/ir_crude_oil_refinery_staged.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
       "key": "buildings/ir_cryo_freezer",
       "category": "building",
       "id": "ir_cryo_freezer",
@@ -1425,6 +1437,18 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "RawGasRefinery",
       "relativePath": "icons/buildings/ir_raw_gas_refinery_raw.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "buildings/ir_raw_gas_refinery_staged",
+      "category": "building",
+      "id": "ir_raw_gas_refinery_staged",
+      "name": "多级原料气精炼厂（三级联运·原料气→天然气+氨+硫）",
+      "enName": "Multi-Stage Raw Gas Refinery",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Chemical_RawGasRefineryStaged",
+      "relativePath": "icons/buildings/ir_raw_gas_refinery_staged.webp",
       "status": "ready",
       "fileExt": "webp"
     },

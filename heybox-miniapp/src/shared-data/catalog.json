@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-09T08:55:14.873Z",
+  "exportedAt": "2026-12-10T02:06:45.575Z",
   "dlcs": [
     {
       "id": "base",
@@ -22192,7 +22192,9 @@
         "bld:ir_chemical_desalinator_brine",
         "bld:ir_oil_cracker",
         "bld:ir_naphtha_reformer",
+        "bld:ir_crude_oil_refinery_staged",
         "bld:ir_raw_gas_refinery_raw",
+        "bld:ir_raw_gas_refinery_staged",
         "bld:ir_propane_reformer",
         "bld:ir_sour_water_stripper",
         "bld:ir_raw_gas_refinery",
@@ -23537,6 +23539,7 @@
       "ir_liquid_boiler",
       "ir_carbon_recycler_bosch",
       "ir_naphtha_reformer",
+      "ir_crude_oil_refinery_staged",
       "ir_sour_water_stripper",
       "ir_rayon_loom",
       "ir_rayon_loom_seakomb",
@@ -25197,7 +25200,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 480,
-        "heatKdtu": 14,
+        "heatKdtu": 10,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -25241,7 +25244,7 @@
             "amountKg": 100
           }
         ],
-        "note": "[原油精炼厂 4×5 · 480W]：原油 9.5kg/s + 蒸汽 0.5kg/s → 50% 石油 + 25% 石脑油 + 10% 天然气 + 10% 酸水 + 5% 沥青。必须连接所有接口！",
+        "note": "[原油精炼厂 4×5 · 480W · 10 kDTU/s]：最新版工业革命已将单级产耗与多级原油精炼厂第一阶段完全对齐：原油 9.5kg/s + 蒸汽 0.5kg/s → 石油 5kg/s (50%) + 石脑油 2.5kg/s (25%) + 天然气 1kg/s (10%) + 酸水 1kg/s (10%) + 沥青 0.5kg/s (5%)。串联 1 台石脑油重整器后总产量与多级原油精炼厂完全一致（总功耗 840W < 多级 960W）。须全接口连通！",
         "iconKey": "buildings/ir_oil_cracker",
         "gamePrefabId": "CrudeOilRefinery"
       },
@@ -25254,7 +25257,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 360,
-        "heatKdtu": 12,
+        "heatKdtu": 8,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -25290,9 +25293,66 @@
             "amountKg": 100
           }
         ],
-        "note": "[石脑油重整器 4×7 · 360W]：石脑油 2500g/s + 氢气 210g/s → 石油 1125g/s + 天然气 250g/s + 沥青 1125g/s。须全接口连通。",
+        "note": "[石脑油重整器 4×7 · 360W · 8 kDTU/s]：与多级原油精炼厂第二阶段产耗完全一致：石脑油 2.5kg/s + 氢气 210g/s → 石油 1.125kg/s + 天然气 250g/s + 沥青 1.125kg/s。可叠建在精炼厂上方，须全接口连通。",
         "iconKey": "buildings/ir_naphtha_reformer",
         "gamePrefabId": "NaphthaReformer"
+      },
+      {
+        "id": "ir_crude_oil_refinery_staged",
+        "name": "多级原油精炼厂（两级联运·原油+氢→石油）",
+        "enName": "Multi-Stage Crude Oil Refinery",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化工工业改版",
+        "requiresAllPipes": true,
+        "powerW": 960,
+        "heatKdtu": 18,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "crude_oil",
+            "amountPerCycle": 5700
+          },
+          {
+            "materialId": "steam",
+            "amountPerCycle": 300
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 126
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 3675
+          },
+          {
+            "materialId": "natural_gas",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "asphalt",
+            "amountPerCycle": 975
+          },
+          {
+            "materialId": "sour_water",
+            "amountPerCycle": 600
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 750
+          },
+          {
+            "materialId": "steel",
+            "amountKg": 250
+          }
+        ],
+        "note": "[多级原油精炼厂 6×5 · 960W · 18 kDTU/s]：内置两阶段可分别或同步运行：①原油 9.5kg/s + 蒸汽 0.5kg/s → 石油 5kg/s + 石脑油 2.5kg/s + 天然气 1kg/s + 沥青 0.5kg/s + 酸水 1kg/s；②石脑油 2.5kg/s + 氢气 210g/s → 石油 1.125kg/s + 天然气 0.25kg/s + 沥青 1.125kg/s。两级全开净产石油 6.125kg/s，与最新版单级原油精炼厂+石脑油重整器串联产量完全一致，省去中间管道且占地更紧凑。",
+        "iconKey": "buildings/ir_crude_oil_refinery_staged",
+        "gamePrefabId": "Chemical_CrudeOilRefineryStaged"
       },
       {
         "id": "ir_raw_gas_refinery_raw",
@@ -25303,7 +25363,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 420,
-        "heatKdtu": 10,
+        "heatKdtu": 18,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -25339,9 +25399,70 @@
             "amountKg": 100
           }
         ],
-        "note": "[原料气精炼厂 4×5 · 420W]：原料天然气 1000g/s + 蒸汽 500g/s → 天然气 750g/s + 丙烷 525g/s + 酸水 225g/s。须全接口连通。",
+        "note": "[原料气精炼厂 4×5 · 420W · 18 kDTU/s]：原料天然气 1000g/s + 蒸汽 500g/s → 天然气 750g/s + 丙烷 525g/s + 酸水 225g/s。须全接口连通。",
         "iconKey": "buildings/ir_raw_gas_refinery_raw",
         "gamePrefabId": "RawGasRefinery"
+      },
+      {
+        "id": "ir_raw_gas_refinery_staged",
+        "name": "多级原料气精炼厂（三级联运·原料气→天然气+氨+硫）",
+        "enName": "Multi-Stage Raw Gas Refinery",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化工工业改版",
+        "requiresAllPipes": true,
+        "powerW": 640,
+        "heatKdtu": 18,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "raw_natural_gas",
+            "amountPerCycle": 600
+          },
+          {
+            "materialId": "steam",
+            "amountPerCycle": 300
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          },
+          {
+            "materialId": "nitric_acid",
+            "amountPerCycle": 90
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "natural_gas",
+            "amountPerCycle": 600
+          },
+          {
+            "materialId": "water",
+            "amountPerCycle": 210
+          },
+          {
+            "materialId": "ammonia_gas",
+            "amountPerCycle": 90
+          },
+          {
+            "materialId": "sulfur",
+            "amountPerCycle": 150
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 500
+          },
+          {
+            "materialId": "steel",
+            "amountKg": 200
+          }
+        ],
+        "note": "[多级原料气精炼厂 8×5 · 640W · 18 kDTU/s]：内置三阶段可按需分段供料：①原料天然气 1kg/s + 蒸汽 0.5kg/s → 天然气 0.5kg/s + 丙烷 0.4kg/s + 高硫气 0.6kg/s；②丙烷 0.4kg/s + 氢气 0.1kg/s → 天然气 0.5kg/s；③高硫气 0.6kg/s + 硝酸 0.15kg/s → 水 0.35kg/s + 氨气 0.15kg/s + 硫 0.25kg/s。三级联运质量 100% 守恒。",
+        "iconKey": "buildings/ir_raw_gas_refinery_staged",
+        "gamePrefabId": "Chemical_RawGasRefineryStaged"
       },
       {
         "id": "ir_propane_reformer",
@@ -25352,7 +25473,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 320,
-        "heatKdtu": 10,
+        "heatKdtu": 18,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -25388,7 +25509,7 @@
             "amountKg": 100
           }
         ],
-        "note": "[丙烷重整器 4×7 · 320W]：丙烷 525g/s + 蒸汽 200g/s → 氢气 435g/s (60%) + 污染水 217.5g/s (30%) + CO₂ 72.5g/s (10%)。",
+        "note": "[丙烷重整器 4×7 · 320W · 18 kDTU/s]：丙烷 525g/s + 蒸汽 200g/s → 氢气 435g/s (60%) + 污染水 217.5g/s (30%) + CO₂ 72.5g/s (10%)。可叠建在精炼厂上方，须全接口连通。",
         "iconKey": "buildings/ir_propane_reformer",
         "gamePrefabId": "PropaneReformer"
       },
@@ -25401,7 +25522,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 360,
-        "heatKdtu": 10,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -25445,7 +25566,7 @@
             "amountKg": 200
           }
         ],
-        "note": "[酸水脱硫器 6×4 · 360W]：酸水 5kg/s + 蒸汽 250g/s + 过滤介质 100g/s → 水 4250g/s + 高硫气 750g/s + 氨气 500g/s + 污染土 350g/s。须全接口连通。",
+        "note": "[酸水脱硫器 6×4 · 360W · 20 kDTU/s]：酸水 5kg/s + 蒸汽 250g/s + 过滤介质 100g/s → 水 4250g/s + 高硫气 750g/s + 氨气 500g/s + 污染土 350g/s。须全接口连通。",
         "iconKey": "buildings/ir_sour_water_stripper",
         "gamePrefabId": "SourWaterStripper"
       },
@@ -25458,7 +25579,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 8,
+        "heatKdtu": 3,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -25494,7 +25615,7 @@
             "amountKg": 400
           }
         ],
-        "note": "[高硫天然气脱硫塔 3×4 · 120W]：高硫天然气 1000g/s + 精炼碳 100g/s → 天然气 600g/s (62°C) + 硫 400g/s (72°C) + 煤炭 100g/s。",
+        "note": "[高硫天然气脱硫塔 3×4 · 120W · 3 kDTU/s]：高硫天然气 1000g/s + 精炼碳 100g/s → 天然气 600g/s (62°C) + 硫 400g/s (72°C) + 煤炭 100g/s。",
         "iconKey": "buildings/ir_raw_gas_refinery",
         "gamePrefabId": "SourGasSweetener"
       },
