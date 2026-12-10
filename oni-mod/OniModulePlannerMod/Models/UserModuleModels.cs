@@ -361,6 +361,21 @@ namespace OniModulePlannerMod.Models
         public bool? IncludeInLoop { get; set; }
     }
 
+    public class ModulePresetFlow
+    {
+        [JsonProperty("id")]
+        public string Id { get; set; }
+
+        [JsonProperty("direction")]
+        public string Direction { get; set; } = "input"; // "input" | "output"
+
+        [JsonProperty("materialId")]
+        public string MaterialId { get; set; }
+
+        [JsonProperty("amountPerCycle")]
+        public double AmountPerCycle { get; set; }
+    }
+
     public class UserCustomModule
     {
         [JsonProperty("id")]
@@ -392,5 +407,8 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("extraBom")]
         public List<ConstructionMaterial> ExtraBom { get; set; } = new List<ConstructionMaterial>();
+
+        [JsonProperty("presetFlows")]
+        public List<ModulePresetFlow> PresetFlows { get; set; } = new List<ModulePresetFlow>();
     }
 }

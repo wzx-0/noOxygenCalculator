@@ -2,21 +2,24 @@ import {
   ALL_BUILDING_MAP,
   ALL_MATERIAL_MAP,
   getActiveBuildingMap,
+  getActiveBuildings,
 } from '../data/activeCatalog';
-import { CRITTER_MAP } from '../data/critters';
+import { CRITTERS, CRITTER_MAP } from '../data/critters';
 import { computePlantEffectiveRates } from './plantGrowth';
 import {
   calculateGeyserMetrics,
   createDefaultGeyserInstance,
 } from '../data/geysers';
-import { WIKI_PLANT_MAP } from '../data/wikiGraph';
+import { WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
 import {
   AutoDutyBasis,
   BuildingEntry,
   DlcId,
   GeyserInstance,
   ModuleDomain,
+  PresetFlowDirection,
   ProductionModuleTemplate,
+  TimeUnit,
   UserCustomModule,
   WorkbenchEntry,
 } from '../types/oni';
@@ -206,12 +209,25 @@ export interface ModuleCritterSummary {
   perCritterProcessing: Record<string, AppliedByproductProcessingResult>;
 }
 
+export interface PresetFlowStatus {
+  id: string;
+  direction: PresetFlowDirection;
+  materialId: string;
+  targetPerCycle: number;
+  /** Real net external intake (for 'input') or real net export (for 'output') from real units */
+  actualPerCycle: number;
+  /** targetPerCycle - actualPerCycle (>0 means remaining/shortfall; <0 means exceeded/surplus) */
+  remainingPerCycle: number;
+  status: 'met' | 'under' | 'over';
+}
+
 export interface WorkbenchAnalysis {
   netInputs: WorkbenchFlowRow[];
   netOutputs: WorkbenchFlowRow[];
   internalFlows: WorkbenchFlowRow[];
   liveGrazingLoops: LiveGrazingLoopRow[];
   allRows: WorkbenchFlowRow[];
+  presetFlowStatuses: PresetFlowStatus[];
   powerProducedW: number;
   powerProducedPeakW: number;
   powerConsumedW: number;
@@ -251,6 +267,7 @@ export function createBlankCustomModule(
     plants: [],
     geysers: [],
     extraBom: [],
+    presetFlows: [],
   };
 }
 
@@ -300,6 +317,7 @@ export function createCustomModuleFromTemplate(
       return { ...inst, count: Math.max(1, g.count) };
     }),
     extraBom: (tpl.extraBom || []).map((e) => ({ ...e })),
+    presetFlows: [],
   };
 }
 
@@ -319,6 +337,7 @@ export function duplicateCustomModule(mod: UserCustomModule): UserCustomModule {
     plants: mod.plants.map((p, i) => ({ ...p, uid: `up-${ts}-${i}` })),
     geysers: mod.geysers.map((g, i) => ({ ...g, instanceId: `ug-${ts}-${i}` })),
     extraBom: mod.extraBom.map((e) => ({ ...e })),
+    presetFlows: (mod.presetFlows || []).map((pf, i) => ({ ...pf, id: `pf-${ts}-${i}` })),
   };
 }
 
@@ -407,6 +426,18 @@ export function computeCustomModuleAnalysis(
 
   for (const ex of mod.extraBom) {
     bomMap.set(ex.materialId, (bomMap.get(ex.materialId) || 0) + ex.amountKg * pipeWireFactor);
+  }
+
+  // Collect external boundary preset flows (used ONLY as solver supply/demand boundary & progress tracking, never mutating real net flows)
+  const presetInputByMat = new Map<string, number>();
+  const presetOutputByMat = new Map<string, number>();
+  for (const pf of mod.presetFlows || []) {
+    if (!pf || !pf.materialId || !(pf.amountPerCycle > 0)) continue;
+    if (pf.direction === 'input') {
+      presetInputByMat.set(pf.materialId, (presetInputByMat.get(pf.materialId) || 0) + pf.amountPerCycle);
+    } else if (pf.direction === 'output') {
+      presetOutputByMat.set(pf.materialId, (presetOutputByMat.get(pf.materialId) || 0) + pf.amountPerCycle);
+    }
   }
 
   // PASS 1A: Collect BOM, flags, Critters, Plants, Geysers, and Manual Non-Logistics Buildings
@@ -711,9 +742,18 @@ export function computeCustomModuleAnalysis(
       }
     }
 
+    const solverStaticProd = new Map<string, number>(staticProd);
+    for (const [mId, amt] of presetInputByMat.entries()) {
+      solverStaticProd.set(mId, (solverStaticProd.get(mId) || 0) + amt);
+    }
+    const solverStaticCons = new Map<string, number>(staticCons);
+    for (const [mId, amt] of presetOutputByMat.entries()) {
+      solverStaticCons.set(mId, (solverStaticCons.get(mId) || 0) + amt);
+    }
+
     for (let iter = 0; iter < 8; iter++) {
-      const currentProdByMat = new Map<string, number>(staticProd);
-      const currentConsByMat = new Map<string, number>(staticCons);
+      const currentProdByMat = new Map<string, number>(solverStaticProd);
+      const currentConsByMat = new Map<string, number>(solverStaticCons);
       const participatingSupplyConsByMat = new Map<string, number>();
       const participatingDemandProdByMat = new Map<string, number>();
       const selfProdByEntry = new Map<string, Map<string, number>>();
@@ -1055,7 +1095,12 @@ export function computeCustomModuleAnalysis(
               r.outputs
                 .filter((o) => o.materialId === inp.materialId)
                 .reduce((s, o) => s + o.amountPerCycle * curFlowScale, 0);
-            const totalProd = Math.max(0, (flows.get(inp.materialId)?.prod || 0) - selfOut);
+            const totalProd = Math.max(
+              0,
+              (flows.get(inp.materialId)?.prod || 0) +
+                (presetInputByMat.get(inp.materialId) || 0) -
+                selfOut,
+            );
             if (!targetIn && totalProd <= 1e-6) continue;
 
             const selfCons = inp.amountPerCycle * curFlowScale;
@@ -1084,7 +1129,12 @@ export function computeCustomModuleAnalysis(
               r.inputs
                 .filter((i) => i.materialId === out.materialId)
                 .reduce((s, i) => s + i.amountPerCycle * curFlowScale, 0);
-            const totalCons = Math.max(0, (flows.get(out.materialId)?.cons || 0) - selfIn);
+            const totalCons = Math.max(
+              0,
+              (flows.get(out.materialId)?.cons || 0) +
+                (presetOutputByMat.get(out.materialId) || 0) -
+                selfIn,
+            );
             if (!targetOut && totalCons <= 1e-6) continue;
 
             const selfProd = out.amountPerCycle * curFlowScale;
@@ -1617,12 +1667,43 @@ export function computeCustomModuleAnalysis(
     .map(([materialId, amountKg]) => ({ materialId, amountKg }))
     .sort((a, b) => b.amountKg - a.amountKg);
 
+  const presetFlowStatuses: PresetFlowStatus[] = (mod.presetFlows || [])
+    .filter((pf) => pf && pf.materialId)
+    .map((pf) => {
+      const target = Math.max(0, Number(pf.amountPerCycle) || 0);
+      const row = flows.get(pf.materialId);
+      const actual =
+        pf.direction === 'input'
+          ? Math.max(0, (row?.cons || 0) - (row?.prod || 0))
+          : Math.max(0, (row?.prod || 0) - (row?.cons || 0));
+      const remaining = target - actual;
+      const tol = Math.max(0.05, target * 0.002);
+      let status: PresetFlowStatus['status'] = 'met';
+      if (target > 0) {
+        if (remaining > tol) status = 'under';
+        else if (remaining < -tol) status = 'over';
+        else status = 'met';
+      } else if (actual > 0.05) {
+        status = 'over';
+      }
+      return {
+        id: pf.id,
+        direction: pf.direction,
+        materialId: pf.materialId,
+        targetPerCycle: target,
+        actualPerCycle: actual,
+        remainingPerCycle: remaining,
+        status,
+      };
+    });
+
   return {
     netInputs,
     netOutputs,
     internalFlows,
     liveGrazingLoops,
     allRows,
+    presetFlowStatuses,
     powerProducedW,
     powerProducedPeakW,
     powerConsumedW,
@@ -1639,6 +1720,243 @@ export function computeCustomModuleAnalysis(
     logistics,
     critterSummary,
   };
+}
+
+export type PresetUnitKind = 'building' | 'critter' | 'plant';
+
+export interface PresetUnitCandidate {
+  key: string;
+  kind: PresetUnitKind;
+  id: string;
+  name: string;
+  subtitle: string;
+  dlc: DlcId;
+  /** Matched rate per 1 unit per cycle in canonical material units */
+  ratePerUnitPerCycle: number;
+  /** Suggested count to match targetPerCycle (at least 1) */
+  suggestedCount: number;
+  /** Building-specific metadata */
+  powerW?: number;
+  isMultiIoForDirection?: boolean;
+  /** Critter-specific metadata */
+  dietId?: string;
+  dietLabel?: string;
+  /** Plant-specific metadata */
+  wildOnly?: boolean;
+}
+
+export function isMassMaterial(materialId: string): boolean {
+  const ut = ALL_MATERIAL_MAP[materialId]?.unitType;
+  return !ut || ut === 'mass';
+}
+
+export function getPresetUnitLabel(materialId: string, timeUnit: TimeUnit): string {
+  const mat = ALL_MATERIAL_MAP[materialId];
+  if (mat?.unitType === 'power_bank') return '块/周期';
+  if (mat?.unitType === 'radbolt') return '颗/周期';
+  if (mat?.unitType === 'kcal') return 'kcal/周期';
+  if (mat?.unitType === 'unit') return '个/周期';
+  return timeUnit === 'g_per_sec' ? 'g/s' : 'kg/周期';
+}
+
+export function presetAmountToDisplay(
+  amountPerCycle: number,
+  materialId: string,
+  timeUnit: TimeUnit,
+): number {
+  if (!Number.isFinite(amountPerCycle)) return 0;
+  if (timeUnit === 'g_per_sec' && isMassMaterial(materialId)) {
+    return Number(((amountPerCycle * 1000) / 600).toFixed(2));
+  }
+  return Number(amountPerCycle.toFixed(2));
+}
+
+export function displayToPresetAmount(
+  displayValue: number,
+  materialId: string,
+  timeUnit: TimeUnit,
+): number {
+  if (!Number.isFinite(displayValue) || displayValue < 0) return 0;
+  if (timeUnit === 'g_per_sec' && isMassMaterial(materialId)) {
+    return (displayValue * 600) / 1000;
+  }
+  return displayValue;
+}
+
+/**
+ * Find matching non-logistics Buildings, Critters, and Plants that consume (for preset 'input')
+ * or produce (for preset 'output') a specific material.
+ */
+export function findPresetFlowCandidates(
+  direction: PresetFlowDirection,
+  materialId: string,
+  targetPerCycle: number,
+  enabledDlcs?: DlcId[],
+): PresetUnitCandidate[] {
+  if (!materialId) return [];
+  const enabledSet = enabledDlcs ? new Set<DlcId>(['base', ...enabledDlcs]) : null;
+  const target = Math.max(0, targetPerCycle || 0);
+  const calcCount = (rate: number) =>
+    target > 0 && rate > 1e-6 ? Math.max(1, Math.ceil(target / rate - 1e-6)) : 1;
+
+  const buildings: PresetUnitCandidate[] = [];
+  for (const b of getActiveBuildings(enabledDlcs)) {
+    if (b.logisticsSpec) continue;
+    if (enabledSet && !enabledSet.has(b.dlc)) continue;
+    const ios = direction === 'input' ? b.inputs : b.outputs;
+    let rate = 0;
+    for (const io of ios) {
+      if (io.materialId === materialId && io.amountPerCycle > 0) {
+        rate += io.amountPerCycle;
+      }
+    }
+    if (rate <= 1e-6) continue;
+    const powerTag =
+      b.powerW < 0
+        ? `发电 ${Math.abs(b.powerW)}W`
+        : b.powerW > 0
+          ? `耗电 ${b.powerW}W`
+          : '零耗电';
+    buildings.push({
+      key: `bld:${b.id}`,
+      kind: 'building',
+      id: b.id,
+      name: b.name,
+      subtitle: b.recipeLabel ? `${b.recipeLabel} · ${powerTag}` : powerTag,
+      dlc: b.dlc,
+      ratePerUnitPerCycle: rate,
+      suggestedCount: calcCount(rate),
+      powerW: b.powerW,
+      isMultiIoForDirection: ios.length > 1,
+    });
+  }
+  buildings.sort((a, b) => b.ratePerUnitPerCycle - a.ratePerUnitPerCycle);
+
+  const critters: PresetUnitCandidate[] = [];
+  for (const c of CRITTERS) {
+    if (enabledSet && !enabledSet.has(c.dlc)) continue;
+    if (direction === 'input') {
+      for (const diet of c.diets) {
+        if (diet.input && diet.input.materialId === materialId && diet.input.amountPerCycle > 0) {
+          const rate = diet.input.amountPerCycle;
+          critters.push({
+            key: `crt:${c.id}:${diet.id}`,
+            kind: 'critter',
+            id: c.id,
+            name: c.name,
+            subtitle: `食谱：${diet.label}`,
+            dlc: c.dlc,
+            ratePerUnitPerCycle: rate,
+            suggestedCount: calcCount(rate),
+            dietId: diet.id,
+            dietLabel: diet.label,
+          });
+        }
+      }
+    } else {
+      const metrics = computeCritterEggAndSpaceMetrics(
+        c,
+        1,
+        true,
+        Boolean(c.isAquatic),
+        'hatch_meat',
+      );
+      let passiveRate = 0;
+      if (c.shearingOutputs) {
+        for (const sh of c.shearingOutputs) {
+          if (sh.materialId !== materialId) continue;
+          if (c.id === 'seaquine' && sh.materialId === 'ovolene') {
+            passiveRate += metrics.seaquineOvoleneKgPerCycle;
+          } else if (sh.amountPerCycle > 0) {
+            passiveRate += sh.amountPerCycle;
+          }
+        }
+      }
+      if (metrics.meatKgPerCycle > 0 && metrics.meatMaterialId === materialId) {
+        passiveRate += metrics.meatKgPerCycle;
+      }
+      if (metrics.eggShellKgPerCycle > 0 && materialId === 'egg_shell') {
+        passiveRate += metrics.eggShellKgPerCycle;
+      }
+      if (
+        metrics.starvationPassiveOutput &&
+        metrics.starvationPassiveOutput.materialId === materialId &&
+        metrics.starvationPassiveOutput.amountPerCycle > 0
+      ) {
+        passiveRate += metrics.starvationPassiveOutput.amountPerCycle;
+      }
+
+      let matchedDietSpecific = false;
+      for (const diet of c.diets) {
+        let dietOut = 0;
+        for (const out of diet.outputs) {
+          if (out.materialId === materialId && out.amountPerCycle > 0) {
+            dietOut += out.amountPerCycle;
+          }
+        }
+        if (dietOut > 1e-6) {
+          matchedDietSpecific = true;
+          const totalRate = dietOut + passiveRate;
+          critters.push({
+            key: `crt:${c.id}:${diet.id}`,
+            kind: 'critter',
+            id: c.id,
+            name: c.name,
+            subtitle: `食谱：${diet.label}`,
+            dlc: c.dlc,
+            ratePerUnitPerCycle: totalRate,
+            suggestedCount: calcCount(totalRate),
+            dietId: diet.id,
+            dietLabel: diet.label,
+          });
+        }
+      }
+      if (!matchedDietSpecific && passiveRate > 1e-6 && c.diets[0]) {
+        const d0 = c.diets[0];
+        critters.push({
+          key: `crt:${c.id}:${d0.id}`,
+          kind: 'critter',
+          id: c.id,
+          name: c.name,
+          subtitle: `养殖副产/修剪 · 默认食谱：${d0.label}`,
+          dlc: c.dlc,
+          ratePerUnitPerCycle: passiveRate,
+          suggestedCount: calcCount(passiveRate),
+          dietId: d0.id,
+          dietLabel: d0.label,
+        });
+      }
+    }
+  }
+  critters.sort((a, b) => b.ratePerUnitPerCycle - a.ratePerUnitPerCycle);
+
+  const plants: PresetUnitCandidate[] = [];
+  for (const p of WIKI_PLANTS) {
+    if (enabledSet && !enabledSet.has(p.dlc)) continue;
+    const rates = computePlantEffectiveRates(p, { count: 1, wild: false });
+    const list = direction === 'input' ? rates.inputs : rates.outputs;
+    let rate = 0;
+    for (const io of list) {
+      if (io.materialId === materialId && io.amountPerCycle > 0) {
+        rate += io.amountPerCycle;
+      }
+    }
+    if (rate <= 1e-6) continue;
+    plants.push({
+      key: `plt:${p.id}`,
+      kind: 'plant',
+      id: p.id,
+      name: p.name,
+      subtitle: `${rates.wildOnly ? '仅野生' : '人工培育'} · ${p.enName}`,
+      dlc: p.dlc,
+      ratePerUnitPerCycle: rate,
+      suggestedCount: calcCount(rate),
+      wildOnly: rates.wildOnly,
+    });
+  }
+  plants.sort((a, b) => b.ratePerUnitPerCycle - a.ratePerUnitPerCycle);
+
+  return [...buildings, ...critters, ...plants];
 }
 
 /** Build BuildingEntry list for all missing/underpowered logistics channels so user can 1-click add them */

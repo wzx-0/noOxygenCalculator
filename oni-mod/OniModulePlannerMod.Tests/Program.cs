@@ -355,6 +355,63 @@ namespace OniModulePlannerMod.Tests
             AssertNear("AutoDutyDemand.EffectiveDutyPct", 60.0 / 67.2 * 100.0, demandRes.BuildingDetails["d1"].EffectiveDutyPct, 0.05);
             AssertTrue("AutoDutyDemand.HydrogenBalanced", !demandRes.NetOutputs.Any(r => r.MaterialId == "hydrogen") && !demandRes.NetInputs.Any(r => r.MaterialId == "hydrogen"), "expected hydrogen balanced to ~0");
 
+            // 2c. Preset boundary input drives supply-auto building while keeping real netInputs intact
+            var presetInMod = new UserCustomModule
+            {
+                Id = "test-preset-in",
+                Name = "PresetInputTest",
+                PresetFlows = new List<ModulePresetFlow>
+                {
+                    new ModulePresetFlow { Id = "pf1", Direction = "input", MaterialId = "polluted_water", AmountPerCycle = 1500.0 }
+                },
+                Buildings = new List<BuildingEntry>
+                {
+                    new BuildingEntry { InstanceId = "ws1", BuildingId = "water_sieve", Count = 1, UptimePercent = 100, AutoDutyFromFlow = true, AutoDutyBasis = "supply" }
+                }
+            };
+            var presetInRes = WorkbenchCalculator.Analyze(catalog, presetInMod, new[] { "base" });
+            AssertNear("PresetIn.WaterSieveDuty", 50.0, presetInRes.BuildingDetails["ws1"].EffectiveDutyPct, 0.1);
+            var realPwNet = presetInRes.NetInputs.FirstOrDefault(r => r.MaterialId == "polluted_water");
+            AssertTrue("PresetIn.RealNetInputPreserved", realPwNet != null && Math.Abs(realPwNet.Net - (-1500.0)) < 0.2,
+                $"expected real polluted_water net -1500, got {realPwNet?.Net}");
+            var pfInSt = presetInRes.PresetFlowStatuses.FirstOrDefault(s => s.Id == "pf1");
+            AssertTrue("PresetIn.StatusMet", pfInSt != null && pfInSt.Status == "met" && Math.Abs(pfInSt.ActualPerCycle - 1500.0) < 0.2,
+                $"expected met status, got {pfInSt?.Status} actual={pfInSt?.ActualPerCycle}");
+
+            // 2d. Preset target output drives multi-stage demand-auto chain while keeping real netOutputs intact
+            var presetOutMod = new UserCustomModule
+            {
+                Id = "test-preset-out",
+                Name = "PresetOutputTest",
+                PresetFlows = new List<ModulePresetFlow>
+                {
+                    new ModulePresetFlow { Id = "pf2", Direction = "output", MaterialId = "oxygen", AmountPerCycle = 532.8 }
+                },
+                Buildings = new List<BuildingEntry>
+                {
+                    new BuildingEntry { InstanceId = "el1", BuildingId = "electrolyzer", Count = 1, UptimePercent = 100, AutoDutyFromFlow = true, AutoDutyBasis = "demand", AutoDutyMaterialId = "oxygen" },
+                    new BuildingEntry { InstanceId = "ws2", BuildingId = "water_sieve", Count = 1, UptimePercent = 100, AutoDutyFromFlow = true, AutoDutyBasis = "demand" }
+                }
+            };
+            var presetOutRes = WorkbenchCalculator.Analyze(catalog, presetOutMod, new[] { "base" });
+            AssertNear("PresetOut.ElectrolyzerDuty", 100.0, presetOutRes.BuildingDetails["el1"].EffectiveDutyPct, 0.1);
+            AssertNear("PresetOut.WaterSieveChainedDuty", 20.0, presetOutRes.BuildingDetails["ws2"].EffectiveDutyPct, 0.1);
+            var realO2Out = presetOutRes.NetOutputs.FirstOrDefault(r => r.MaterialId == "oxygen");
+            AssertTrue("PresetOut.RealNetOutputPreserved", realO2Out != null && Math.Abs(realO2Out.Net - 532.8) < 0.2,
+                $"expected real oxygen net +532.8, got {realO2Out?.Net}");
+            var pfOutSt = presetOutRes.PresetFlowStatuses.FirstOrDefault(s => s.Id == "pf2");
+            AssertTrue("PresetOut.StatusMet", pfOutSt != null && pfOutSt.Status == "met", $"expected met status, got {pfOutSt?.Status}");
+
+            // 2e. FindPresetFlowCandidates returns buildings, critters, and plants
+            var pwCands = WorkbenchCalculator.FindPresetFlowCandidates(catalog, "input", "polluted_water", 1500.0, new[] { "base" });
+            AssertTrue("PresetCandidates.HasBuildingsAndPlants",
+                pwCands.Any(c => c.Kind == "building") && pwCands.Any(c => c.Kind == "plant"),
+                $"expected buildings & plants for polluted_water input, count={pwCands.Count}");
+            var coalCands = WorkbenchCalculator.FindPresetFlowCandidates(catalog, "output", "coal", 140.0, new[] { "base" });
+            AssertTrue("PresetCandidates.HasCritters",
+                coalCands.Any(c => c.Kind == "critter"),
+                $"expected critters for coal output, count={coalCands.Count}");
+
             // Overload check: 2 electrolyzers (134.4 kg/c H2) feeding 1 H2 gen (60 kg/c) -> 224% > 100%, RecommendedCount = 3
             var overloadMod = new UserCustomModule
             {
@@ -371,7 +428,7 @@ namespace OniModulePlannerMod.Tests
             AssertTrue("Overload.Detected", hDet.Overloaded && hDet.AutoDutyMode == "supply" && hDet.RecommendedCount == 3 && !string.IsNullOrEmpty(hDet.OverloadReason),
                 $"overloaded={hDet.Overloaded}, mode={hDet.AutoDutyMode}, rec={hDet.RecommendedCount}");
             AssertTrue("AutoDuty.GasPumpUnderPeak", autoRes.PowerConsumedW < autoRes.PowerConsumedPeakW, "expected flow-driven gas pump avg power < peak");
-            Console.WriteLine($"  Checked [Extended.AutoDutyFromFlow]: OK (Gen={autoRes.PowerProducedW:F1}W, Cons={autoRes.PowerConsumedW:F1}W)");
+            Console.WriteLine($"  Checked [Extended.AutoDutyFromFlow+PresetFlows]: OK (Gen={autoRes.PowerProducedW:F1}W, Cons={autoRes.PowerConsumedW:F1}W)");
 
             // 3. Two-stage drill geyser (thermal_gas_fissure)
             if (catalog.AllGeysers.ContainsKey("thermal_gas_fissure"))

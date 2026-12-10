@@ -69,8 +69,11 @@ namespace OniModulePlannerMod.UI
         private NuclearCalcInput _nuclearInput = new NuclearCalcInput();
         private string _selectedNuclearRouteId = "";
 
-        // Tab 1: Workbench food processing state
+        // Tab 1: Workbench food processing & preset boundary state
         private string _wbFoodRecipeId = null;
+        private bool _hidePresetSection = false;
+        private bool _hidePresetFilter = false;
+        private string _selectedPresetFilterId = null;
 
         // Tab 2: Ranching & Farming state (Forward / Reverse + Food Processing)
         private string _ranchMode = "forward"; // forward | reverse
@@ -959,6 +962,16 @@ namespace OniModulePlannerMod.UI
                     RefreshAll();
                 }));
             }
+            int pfCnt = mod.PresetFlows != null ? mod.PresetFlows.Count : 0;
+            string pfSuffix = pfCnt > 0 ? $"({pfCnt})" : "";
+            string pfToggleTxt = _hidePresetSection
+                ? $"显示预设栏{pfSuffix}"
+                : $"<color=#FACC15>隐藏预设栏{pfSuffix}</color>";
+            actionRow2.AddChild(MakeTinyBtn("TogglePresetSecTopBtn", pfToggleTxt, () =>
+            {
+                _hidePresetSection = !_hidePresetSection;
+                RefreshAll();
+            }));
             modToolbar.AddChild(actionRow2);
 
             // Subtle dark-themed module notes row
@@ -971,6 +984,10 @@ namespace OniModulePlannerMod.UI
             }, PTextField.FieldType.Text, flexRight: true));
             modToolbar.AddChild(noteRow);
             modToolbar.AddTo(_leftContainer);
+
+            // --- Section 0: Preset External Input / Target Output & Hideable Related Units Filter ---
+            if (mod.PresetFlows == null) mod.PresetFlows = new List<ModulePresetFlow>();
+            RenderPresetFlowsSection(catalog, store, mod, analysis, bldMap, dlcs, timeUnit);
 
             // --- Section 1: Buildings ---
             AddSectionHeader(_leftContainer, $"建筑 ({mod.Buildings.Count})", "+ 添加建筑", () =>
@@ -993,6 +1010,17 @@ namespace OniModulePlannerMod.UI
                             {
                                 var prodRow = analysis.AllRows.FirstOrDefault(r => r.MaterialId == inp.MaterialId);
                                 double produced = prodRow != null ? prodRow.Produced : 0;
+                                if (mod.PresetFlows != null)
+                                {
+                                    foreach (var pf in mod.PresetFlows)
+                                    {
+                                        if (pf != null && string.Equals(pf.Direction, "input", StringComparison.OrdinalIgnoreCase) &&
+                                            pf.MaterialId == inp.MaterialId && pf.AmountPerCycle > 0)
+                                        {
+                                            produced += pf.AmountPerCycle;
+                                        }
+                                    }
+                                }
                                 if (produced > 1e-6 && inp.AmountPerCycle > 0)
                                 {
                                     double ratio = produced / inp.AmountPerCycle;
@@ -2671,6 +2699,350 @@ namespace OniModulePlannerMod.UI
                     SearchText = BuildGeyserSearchText(catalog, g)
                 };
             }).ToList();
+        }
+
+        private static bool IsPresetMassMaterial(CatalogRepository catalog, string materialId)
+        {
+            if (catalog == null || string.IsNullOrEmpty(materialId)) return true;
+            if (!catalog.AllMaterials.TryGetValue(materialId, out var mat)) return true;
+            return string.IsNullOrEmpty(mat.UnitType) || mat.UnitType == "mass";
+        }
+
+        private static string GetPresetUnitLabel(CatalogRepository catalog, string materialId, string timeUnit)
+        {
+            if (catalog != null && !string.IsNullOrEmpty(materialId) && catalog.AllMaterials.TryGetValue(materialId, out var mat))
+            {
+                if (mat.UnitType == "power_bank") return "个/周期";
+                if (mat.UnitType == "radbolt") return "粒子/周期";
+                if (mat.UnitType == "kcal") return "kcal/周期";
+                if (mat.UnitType == "unit") return "个/周期";
+            }
+            return timeUnit == "g_per_sec" ? "g/s" : "kg/周期";
+        }
+
+        private static double PresetAmountToDisplay(CatalogRepository catalog, double amountPerCycle, string materialId, string timeUnit)
+        {
+            if (timeUnit == "g_per_sec" && IsPresetMassMaterial(catalog, materialId))
+                return Math.Round((amountPerCycle * 1000.0) / 600.0, 2);
+            return Math.Round(amountPerCycle, 2);
+        }
+
+        private static double DisplayToPresetAmount(CatalogRepository catalog, double displayVal, string materialId, string timeUnit)
+        {
+            if (displayVal <= 0) return 0;
+            if (timeUnit == "g_per_sec" && IsPresetMassMaterial(catalog, materialId))
+                return (displayVal * 600.0) / 1000.0;
+            return displayVal;
+        }
+
+        private static List<PickerOption> BuildMaterialPickerOptions(CatalogRepository catalog, List<string> dlcs)
+        {
+            return catalog.GetActiveMaterials(dlcs).Select(m =>
+            {
+                string stateCat = string.IsNullOrEmpty(m.State) ? "special" : m.State;
+                string stateLabel = stateCat == "gas" ? "气体" : stateCat == "liquid" ? "液体" : stateCat == "solid" ? "固体" : "特殊";
+                return new PickerOption
+                {
+                    Id = m.Id,
+                    Title = m.Name,
+                    Subtitle = $"{m.EnName} · {stateLabel}{(string.IsNullOrEmpty(m.Category) ? "" : $" · {m.Category}")}",
+                    Category = stateCat,
+                    Dlc = m.Dlc ?? "base",
+                    ExtraTag = m.UnitType ?? "mass",
+                    SearchText = $"{m.Name} {m.EnName} {m.Id} {m.Category} {stateLabel}"
+                };
+            }).ToList();
+        }
+
+        private static List<PickerCategoryFilter> BuildMaterialCategoryFilters()
+        {
+            return new List<PickerCategoryFilter>
+            {
+                new PickerCategoryFilter { Id = "all", Label = "全部物质" },
+                new PickerCategoryFilter { Id = "gas", Label = "气体" },
+                new PickerCategoryFilter { Id = "liquid", Label = "液体" },
+                new PickerCategoryFilter { Id = "solid", Label = "固体" },
+                new PickerCategoryFilter { Id = "special", Label = "特殊/食物" }
+            };
+        }
+
+        private void RenderPresetFlowsSection(
+            CatalogRepository catalog,
+            UserModuleStore store,
+            UserCustomModule mod,
+            WorkbenchAnalysis analysis,
+            Dictionary<string, BuildingRecipe> bldMap,
+            List<string> dlcs,
+            string timeUnit)
+        {
+            if (_hidePresetSection)
+                return;
+
+            var presetCard = PlannerUiKit.CreateCard("PresetFlowsCard");
+            var hdrRow = CreateFlowRow("PresetHdrRow");
+            hdrRow.AddChild(new PLabel("PresetTitle")
+            {
+                Text = $"<b>预设外部输入/输出 ({mod.PresetFlows.Count})</b>",
+                TextStyle = PUITuning.Fonts.TextLightStyle
+            });
+
+            void OpenAddPresetFlow(string dir)
+            {
+                string dirLabel = dir == "input" ? "预设输入" : "目标输出";
+                var matOpts = BuildMaterialPickerOptions(catalog, dlcs);
+                EntityPickerDialog.Show(gameObject, $"添加{dirLabel}物质", matOpts, opt =>
+                {
+                    string unitLbl = GetPresetUnitLabel(catalog, opt.Id, timeUnit);
+                    double defaultDisplay = timeUnit == "g_per_sec" && IsPresetMassMaterial(catalog, opt.Id) ? 1000 : 600;
+                    NumberInputDialog.Show(
+                        gameObject,
+                        $"设置{dirLabel}速率",
+                        $"{opt.Title} ({unitLbl})：",
+                        defaultDisplay,
+                        0.01,
+                        1000000,
+                        val =>
+                        {
+                            double canonical = DisplayToPresetAmount(catalog, val, opt.Id, timeUnit);
+                            var created = new ModulePresetFlow
+                            {
+                                Id = $"pf-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
+                                Direction = dir,
+                                MaterialId = opt.Id,
+                                AmountPerCycle = canonical
+                            };
+                            mod.PresetFlows.Add(created);
+                            _selectedPresetFilterId = created.Id;
+                            _hidePresetSection = false;
+                            store.Save();
+                            SetStatus($"已添加{dirLabel}：{opt.Title} {RateFormatter.FormatRate(catalog, canonical, opt.Id, timeUnit)}。");
+                            RefreshAll();
+                        });
+                }, "下一步", BuildMaterialCategoryFilters());
+            }
+
+            hdrRow.AddChild(MakeTinyBtn("AddPresetInBtn", "+预设输入", () => OpenAddPresetFlow("input")));
+            hdrRow.AddChild(MakeTinyBtn("AddPresetOutBtn", "+目标输出", () => OpenAddPresetFlow("output")));
+            hdrRow.AddChild(MakeTinyBtn("TogglePresetSecBtn", "隐藏此栏", () =>
+            {
+                _hidePresetSection = true;
+                RefreshAll();
+            }));
+            presetCard.AddChild(hdrRow);
+
+            presetCard.AddChild(PlannerUiKit.MakeLeftLabel(
+                "PresetHint",
+                "<color=#94A3B8>作为外部边界目标驱动自动效率/功耗与进度；最终净收支与基地总账仍按真实建筑/动植物核算。</color>",
+                wrap: true));
+
+            foreach (var pf in mod.PresetFlows.ToList())
+            {
+                var capPf = pf;
+                bool isIn = string.Equals(capPf.Direction, "input", StringComparison.OrdinalIgnoreCase);
+                string matName = catalog.GetMaterialName(capPf.MaterialId);
+                string rateTxt = RateFormatter.FormatRate(catalog, capPf.AmountPerCycle, capPf.MaterialId, timeUnit);
+                var st = analysis.PresetFlowStatuses?.FirstOrDefault(x => x.Id == capPf.Id);
+                bool isSelected = string.Equals(_selectedPresetFilterId, capPf.Id, StringComparison.Ordinal) ||
+                    (string.IsNullOrEmpty(_selectedPresetFilterId) && capPf == mod.PresetFlows.LastOrDefault());
+
+                var rowWrap = CreateFlowRow($"PfRow_{capPf.Id}");
+                rowWrap.AddChild(new PLabel($"PfTag_{capPf.Id}")
+                {
+                    Text = isIn
+                        ? $"<color=#FACC15>[入]</color> <b>{ShortLabel(matName, 10)}</b>"
+                        : $"<color=#4ADE80>[出]</color> <b>{ShortLabel(matName, 10)}</b>",
+                    TextStyle = PUITuning.Fonts.TextLightStyle
+                });
+                rowWrap.AddChild(MakeTinyBtn($"PfVal_{capPf.Id}", rateTxt, () =>
+                {
+                    string unitLbl = GetPresetUnitLabel(catalog, capPf.MaterialId, timeUnit);
+                    double curDisp = PresetAmountToDisplay(catalog, capPf.AmountPerCycle, capPf.MaterialId, timeUnit);
+                    NumberInputDialog.Show(
+                        gameObject,
+                        $"修改{(isIn ? "预设输入" : "目标输出")}",
+                        $"{matName} ({unitLbl})：",
+                        curDisp,
+                        0,
+                        1000000,
+                        val =>
+                        {
+                            capPf.AmountPerCycle = DisplayToPresetAmount(catalog, val, capPf.MaterialId, timeUnit);
+                            store.Save();
+                            RefreshAll();
+                        });
+                }));
+                rowWrap.AddChild(MakeTinyBtn(
+                    $"PfFlt_{capPf.Id}",
+                    isSelected && !_hidePresetFilter ? "<color=#38BDF8>筛选中</color>" : "筛选单位",
+                    () =>
+                    {
+                        _selectedPresetFilterId = capPf.Id;
+                        _hidePresetFilter = false;
+                        RefreshAll();
+                    }));
+                rowWrap.AddChild(MakeTinyBtn($"PfDel_{capPf.Id}", "删", () =>
+                {
+                    mod.PresetFlows.Remove(capPf);
+                    if (_selectedPresetFilterId == capPf.Id) _selectedPresetFilterId = null;
+                    store.Save();
+                    RefreshAll();
+                }, true));
+                presetCard.AddChild(rowWrap);
+
+                if (st != null)
+                {
+                    string actTxt = RateFormatter.FormatRate(catalog, st.ActualPerCycle, capPf.MaterialId, timeUnit);
+                    string remTxt = RateFormatter.FormatRate(catalog, Math.Abs(st.RemainingPerCycle), capPf.MaterialId, timeUnit);
+                    string stColor = st.Status == "met" ? "#4ADE80" : (st.Status == "over" ? (isIn ? "#F87171" : "#38BDF8") : "#FACC15");
+                    string stDesc = isIn
+                        ? (st.Status == "met" ? $"已消化 {actTxt} · 已消化完" : st.Status == "under" ? $"已消化 {actTxt} · 剩余未消化 {remTxt}" : $"已消耗 {actTxt} · 超出预设 {remTxt}")
+                        : (st.Status == "met" ? $"已产出 {actTxt} · 已达标" : st.Status == "under" ? $"已产出 {actTxt} · 仍缺口 {remTxt}" : $"已产出 {actTxt} · 超产 +{remTxt}");
+                    presetCard.AddChild(PlannerUiKit.MakeLeftLabel(
+                        $"PfSt_{capPf.Id}",
+                        $"<color={stColor}>  └ {stDesc}</color>",
+                        wrap: true));
+                }
+            }
+
+            // Independently hideable Related Units Filter Bar (Buildings + Critters + Plants)
+            if (mod.PresetFlows.Count > 0)
+            {
+                var activePf = mod.PresetFlows.FirstOrDefault(x => x.Id == _selectedPresetFilterId) ?? mod.PresetFlows.Last();
+                bool isIn = string.Equals(activePf.Direction, "input", StringComparison.OrdinalIgnoreCase);
+                string fMatName = catalog.GetMaterialName(activePf.MaterialId);
+                var candidates = WorkbenchCalculator.FindPresetFlowCandidates(
+                    catalog,
+                    activePf.Direction,
+                    activePf.MaterialId,
+                    activePf.AmountPerCycle,
+                    dlcs);
+                int bldCnt = candidates.Count(c => c.Kind == "building");
+                int crtCnt = candidates.Count(c => c.Kind == "critter");
+                int pltCnt = candidates.Count(c => c.Kind == "plant");
+
+                var filterHdr = CreateFlowRow("PresetFilterHdr");
+                filterHdr.AddChild(new PLabel("PfFilterTitle")
+                {
+                    Text = $"<color=#38BDF8>关联单位筛选</color> <color=#94A3B8>({(isIn ? "消耗" : "产出")}「{ShortLabel(fMatName, 8)}」共{candidates.Count}项)</color>",
+                    TextStyle = PUITuning.Fonts.TextLightStyle
+                });
+                filterHdr.AddChild(MakeTinyBtn("TogglePfFilterBtn", _hidePresetFilter ? "展开筛选栏" : "隐藏筛选栏", () =>
+                {
+                    _hidePresetFilter = !_hidePresetFilter;
+                    RefreshAll();
+                }));
+                presetCard.AddChild(filterHdr);
+
+                if (!_hidePresetFilter)
+                {
+                    void OpenCandidatePicker(string kindFilter, string titlePrefix)
+                    {
+                        var subset = kindFilter == "all"
+                            ? candidates
+                            : candidates.Where(c => c.Kind == kindFilter).ToList();
+                        if (subset.Count == 0)
+                        {
+                            SetStatus($"当前 DLC 下暂无{(isIn ? "消耗" : "产出")}「{fMatName}」的{titlePrefix}。");
+                            return;
+                        }
+                        var candByKey = subset.ToDictionary(c => c.Key, c => c);
+                        var pickerOpts = subset.Select(c =>
+                        {
+                            string kindTag = c.Kind == "building" ? "建筑" : c.Kind == "critter" ? "动物" : "植物";
+                            string uUnit = c.Kind == "building" ? "台" : c.Kind == "critter" ? "只" : "株";
+                            string perRate = RateFormatter.FormatRate(catalog, c.RatePerUnitPerCycle, activePf.MaterialId, timeUnit);
+                            return new PickerOption
+                            {
+                                Id = c.Key,
+                                Title = $"[{kindTag}] {c.Name}",
+                                Subtitle = $"单{uUnit}{(isIn ? "耗" : "产")} {perRate} · 建议×{c.SuggestedCount}{uUnit} · {c.Subtitle}",
+                                Category = c.Kind,
+                                Dlc = c.Dlc ?? "base",
+                                ExtraTag = c.Kind,
+                                SearchText = $"{c.Name} {c.Subtitle} {kindTag} {c.Id}"
+                            };
+                        }).ToList();
+
+                        var catFilters = kindFilter == "all"
+                            ? new List<PickerCategoryFilter>
+                            {
+                                new PickerCategoryFilter { Id = "all", Label = $"全部 ({subset.Count})" },
+                                new PickerCategoryFilter { Id = "building", Label = $"建筑 ({bldCnt})" },
+                                new PickerCategoryFilter { Id = "critter", Label = $"动物 ({crtCnt})" },
+                                new PickerCategoryFilter { Id = "plant", Label = $"植物 ({pltCnt})" }
+                            }
+                            : null;
+
+                        EntityPickerDialog.Show(
+                            gameObject,
+                            $"{(isIn ? "消耗" : "产出")}「{fMatName}」的{titlePrefix}",
+                            pickerOpts,
+                            opt =>
+                            {
+                                if (!candByKey.TryGetValue(opt.Id, out var cand)) return;
+                                long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                                string rand = Guid.NewGuid().ToString("N").Substring(0, 4);
+                                if (cand.Kind == "building" && bldMap.TryGetValue(cand.Id, out var bSpec))
+                                {
+                                    mod.Buildings.Add(new BuildingEntry
+                                    {
+                                        InstanceId = $"ub-{ts}-{rand}",
+                                        BuildingId = bSpec.Id,
+                                        Count = cand.SuggestedCount,
+                                        UptimePercent = Math.Round(bSpec.DefaultUptime * 100),
+                                        AutoDutyFromFlow = true,
+                                        AutoDutyBasis = isIn ? "supply" : "demand",
+                                        AutoDutyMaterialId = cand.IsMultiIoForDirection ? activePf.MaterialId : null,
+                                        SupportEnabled = false,
+                                        SupportStacks = 1
+                                    });
+                                    SetStatus($"已加入关联建筑：{bSpec.Name} ×{cand.SuggestedCount}（已自动开启{(isIn ? "按输入消化" : "按输出满足")}）。");
+                                }
+                                else if (cand.Kind == "critter" && catalog.Critters.TryGetValue(cand.Id, out var cSpec))
+                                {
+                                    mod.Critters.Add(new ModuleCritterItem
+                                    {
+                                        Uid = $"uc-{ts}-{rand}",
+                                        CritterId = cSpec.Id,
+                                        DietId = !string.IsNullOrEmpty(cand.DietId) ? cand.DietId : (cSpec.Diets?.FirstOrDefault()?.Id ?? ""),
+                                        Count = cand.SuggestedCount,
+                                        TameHappy = true,
+                                        AquaticGroomed = cSpec.IsAquatic,
+                                        EggMode = "hatch_meat"
+                                    });
+                                    SetStatus($"已加入关联动物：{cSpec.Name} ×{cand.SuggestedCount}。");
+                                }
+                                else if (cand.Kind == "plant" && catalog.Plants.TryGetValue(cand.Id, out var pSpec))
+                                {
+                                    mod.Plants.Add(new ModulePlantItem
+                                    {
+                                        Uid = $"up-{ts}-{rand}",
+                                        PlantId = pSpec.Id,
+                                        Count = cand.SuggestedCount,
+                                        Wild = cand.WildOnly
+                                    });
+                                    SetStatus($"已加入关联植物：{pSpec.Name} ×{cand.SuggestedCount}。");
+                                }
+                                store.Save();
+                                RefreshAll();
+                            },
+                            "+ 加入",
+                            catFilters);
+                    }
+
+                    var filterBtns = CreateFlowRow("PresetFilterBtns");
+                    filterBtns.AddChild(MakeTinyBtn("PfPickAll", $"+ 全部关联({candidates.Count}) ▼", () => OpenCandidatePicker("all", "建筑/动物/植物")));
+                    if (bldCnt > 0)
+                        filterBtns.AddChild(MakeTinyBtn("PfPickBld", $"+ 建筑({bldCnt}) ▼", () => OpenCandidatePicker("building", "建筑")));
+                    if (crtCnt > 0)
+                        filterBtns.AddChild(MakeTinyBtn("PfPickCrt", $"+ 动物({crtCnt}) ▼", () => OpenCandidatePicker("critter", "动物")));
+                    if (pltCnt > 0)
+                        filterBtns.AddChild(MakeTinyBtn("PfPickPlt", $"+ 植物({pltCnt}) ▼", () => OpenCandidatePicker("plant", "植物")));
+                    presetCard.AddChild(filterBtns);
+                }
+            }
+
+            presetCard.AddTo(_leftContainer);
         }
 
         private static List<PickerCategoryFilter> BuildBuildingCategoryFilters()

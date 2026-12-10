@@ -95,6 +95,34 @@ namespace OniModulePlannerMod.Engine
         public bool IsGenerator { get; set; }
     }
 
+    public class PresetFlowStatus
+    {
+        public string Id { get; set; }
+        public string Direction { get; set; } // "input" | "output"
+        public string MaterialId { get; set; }
+        public double TargetPerCycle { get; set; }
+        public double ActualPerCycle { get; set; }
+        public double RemainingPerCycle { get; set; }
+        public string Status { get; set; } // "met" | "under" | "over"
+    }
+
+    public class PresetUnitCandidate
+    {
+        public string Key { get; set; }
+        public string Kind { get; set; } // "building" | "critter" | "plant"
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Subtitle { get; set; }
+        public string Dlc { get; set; }
+        public double RatePerUnitPerCycle { get; set; }
+        public int SuggestedCount { get; set; }
+        public double PowerW { get; set; }
+        public bool IsMultiIoForDirection { get; set; }
+        public string DietId { get; set; }
+        public string DietLabel { get; set; }
+        public bool WildOnly { get; set; }
+    }
+
     public class WorkbenchAnalysis
     {
         public List<WorkbenchFlowRow> NetInputs { get; set; } = new List<WorkbenchFlowRow>();
@@ -102,6 +130,7 @@ namespace OniModulePlannerMod.Engine
         public List<WorkbenchFlowRow> InternalFlows { get; set; } = new List<WorkbenchFlowRow>();
         public List<LiveGrazingLoopRow> LiveGrazingLoops { get; set; } = new List<LiveGrazingLoopRow>();
         public List<WorkbenchFlowRow> AllRows { get; set; } = new List<WorkbenchFlowRow>();
+        public List<PresetFlowStatus> PresetFlowStatuses { get; set; } = new List<PresetFlowStatus>();
         public Dictionary<string, BuildingRuntimeDetail> BuildingDetails { get; set; } = new Dictionary<string, BuildingRuntimeDetail>();
         public double PowerProducedW { get; set; }
         public double PowerProducedPeakW { get; set; }
@@ -411,6 +440,21 @@ namespace OniModulePlannerMod.Engine
             {
                 foreach (var ex in mod.ExtraBom)
                     AddBom(ex.MaterialId, ex.AmountKg * pipeWireFactor);
+            }
+
+            // Collect external boundary preset flows (used ONLY as solver supply/demand boundary & progress tracking, never mutating real net flows)
+            var presetInputByMat = new Dictionary<string, double>();
+            var presetOutputByMat = new Dictionary<string, double>();
+            if (mod.PresetFlows != null)
+            {
+                foreach (var pf in mod.PresetFlows)
+                {
+                    if (pf == null || string.IsNullOrEmpty(pf.MaterialId) || pf.AmountPerCycle <= 0) continue;
+                    if (string.Equals(pf.Direction, "input", StringComparison.OrdinalIgnoreCase))
+                        presetInputByMat[pf.MaterialId] = presetInputByMat.TryGetValue(pf.MaterialId, out var cur) ? cur + pf.AmountPerCycle : pf.AmountPerCycle;
+                    else if (string.Equals(pf.Direction, "output", StringComparison.OrdinalIgnoreCase))
+                        presetOutputByMat[pf.MaterialId] = presetOutputByMat.TryGetValue(pf.MaterialId, out var cur) ? cur + pf.AmountPerCycle : pf.AmountPerCycle;
+                }
             }
 
             if (mod.Buildings != null)
@@ -844,10 +888,17 @@ namespace OniModulePlannerMod.Engine
                     }
                 }
 
+                var solverStaticProd = new Dictionary<string, double>(staticProd);
+                foreach (var kv in presetInputByMat)
+                    solverStaticProd[kv.Key] = solverStaticProd.TryGetValue(kv.Key, out var cur) ? cur + kv.Value : kv.Value;
+                var solverStaticCons = new Dictionary<string, double>(staticCons);
+                foreach (var kv in presetOutputByMat)
+                    solverStaticCons[kv.Key] = solverStaticCons.TryGetValue(kv.Key, out var cur) ? cur + kv.Value : kv.Value;
+
                 for (int iter = 0; iter < 8; iter++)
                 {
-                    var currentProd = new Dictionary<string, double>(staticProd);
-                    var currentCons = new Dictionary<string, double>(staticCons);
+                    var currentProd = new Dictionary<string, double>(solverStaticProd);
+                    var currentCons = new Dictionary<string, double>(solverStaticCons);
                     var participatingSupplyCons = new Dictionary<string, double>();
                     var participatingDemandProd = new Dictionary<string, double>();
                     var selfProd = new Dictionary<string, Dictionary<string, double>>();
@@ -1164,7 +1215,9 @@ namespace OniModulePlannerMod.Engine
                                     double selfOut = (r.Outputs ?? new List<ResourceFlow>())
                                         .Where(o => o.MaterialId == inp.MaterialId)
                                         .Sum(o => o.AmountPerCycle * curFlowScale);
-                                    double totalP = prodMap.TryGetValue(inp.MaterialId, out var pv) ? Math.Max(0, pv - selfOut) : 0;
+                                    double baseP = prodMap.TryGetValue(inp.MaterialId, out var pv) ? pv : 0;
+                                    double presetP = presetInputByMat.TryGetValue(inp.MaterialId, out var ppv) ? ppv : 0;
+                                    double totalP = Math.Max(0, baseP + presetP - selfOut);
                                     if (string.IsNullOrEmpty(targetIn) && totalP <= 1e-6) continue;
 
                                     double selfCons = inp.AmountPerCycle * curFlowScale;
@@ -1192,7 +1245,9 @@ namespace OniModulePlannerMod.Engine
                                     double selfIn = (r.Inputs ?? new List<ResourceFlow>())
                                         .Where(i => i.MaterialId == o.MaterialId)
                                         .Sum(i => i.AmountPerCycle * curFlowScale);
-                                    double totalC = consMap.TryGetValue(o.MaterialId, out var cv) ? Math.Max(0, cv - selfIn) : 0;
+                                    double baseC = consMap.TryGetValue(o.MaterialId, out var cv) ? cv : 0;
+                                    double presetC = presetOutputByMat.TryGetValue(o.MaterialId, out var pcv) ? pcv : 0;
+                                    double totalC = Math.Max(0, baseC + presetC - selfIn);
                                     if (string.IsNullOrEmpty(targetOut) && totalC <= 1e-6) continue;
 
                                     double selfProd = o.AmountPerCycle * curFlowScale;
@@ -1513,6 +1568,43 @@ namespace OniModulePlannerMod.Engine
                 .OrderByDescending(b => b.AmountKg)
                 .ToList();
 
+            var presetFlowStatuses = new List<PresetFlowStatus>();
+            if (mod.PresetFlows != null)
+            {
+                foreach (var pf in mod.PresetFlows)
+                {
+                    if (pf == null || string.IsNullOrEmpty(pf.MaterialId)) continue;
+                    double target = Math.Max(0, pf.AmountPerCycle);
+                    double realProd = prodMap.TryGetValue(pf.MaterialId, out var rp) ? rp : 0;
+                    double realCons = consMap.TryGetValue(pf.MaterialId, out var rc) ? rc : 0;
+                    bool isInput = string.Equals(pf.Direction, "input", StringComparison.OrdinalIgnoreCase);
+                    double actual = isInput ? Math.Max(0, realCons - realProd) : Math.Max(0, realProd - realCons);
+                    double remaining = target - actual;
+                    double tol = Math.Max(0.05, target * 0.002);
+                    string status = "met";
+                    if (target > 0)
+                    {
+                        if (remaining > tol) status = "under";
+                        else if (remaining < -tol) status = "over";
+                        else status = "met";
+                    }
+                    else if (actual > 0.05)
+                    {
+                        status = "over";
+                    }
+                    presetFlowStatuses.Add(new PresetFlowStatus
+                    {
+                        Id = pf.Id,
+                        Direction = isInput ? "input" : "output",
+                        MaterialId = pf.MaterialId,
+                        TargetPerCycle = target,
+                        ActualPerCycle = actual,
+                        RemainingPerCycle = remaining,
+                        Status = status
+                    });
+                }
+            }
+
             return new WorkbenchAnalysis
             {
                 NetInputs = netInputs,
@@ -1520,6 +1612,7 @@ namespace OniModulePlannerMod.Engine
                 InternalFlows = internalFlows,
                 LiveGrazingLoops = liveGrazingLoops,
                 AllRows = allRows,
+                PresetFlowStatuses = presetFlowStatuses,
                 BuildingDetails = buildingDetails,
                 PowerProducedW = powerProducedW,
                 PowerProducedPeakW = powerProducedPeakW,
@@ -1536,6 +1629,209 @@ namespace OniModulePlannerMod.Engine
                 CritterSummary = critterSummary,
                 Bom = bom
             };
+        }
+
+        public static List<PresetUnitCandidate> FindPresetFlowCandidates(
+            CatalogRepository catalog,
+            string direction,
+            string materialId,
+            double targetPerCycle,
+            IEnumerable<string> enabledDlcs = null)
+        {
+            var results = new List<PresetUnitCandidate>();
+            if (catalog == null || string.IsNullOrEmpty(materialId)) return results;
+
+            bool isInput = string.Equals(direction, "input", StringComparison.OrdinalIgnoreCase);
+            double target = Math.Max(0, targetPerCycle);
+            int CalcCount(double rate) => target > 0 && rate > 1e-6 ? Math.Max(1, (int)Math.Ceiling(target / rate - 1e-6)) : 1;
+
+            var blds = new List<PresetUnitCandidate>();
+            var activeBuildings = enabledDlcs != null ? catalog.GetActiveBuildings(enabledDlcs) : catalog.IrMergedBuildings.Values.ToList();
+            foreach (var b in activeBuildings)
+            {
+                if (b.LogisticsSpec != null) continue;
+                var ios = isInput ? b.Inputs : b.Outputs;
+                if (ios == null || ios.Count == 0) continue;
+                double rate = 0;
+                foreach (var io in ios)
+                {
+                    if (io.MaterialId == materialId && io.AmountPerCycle > 0)
+                        rate += io.AmountPerCycle;
+                }
+                if (rate <= 1e-6) continue;
+                string powerTag = b.PowerW < 0 ? $"发电 {Math.Abs(b.PowerW):0.#}W" : b.PowerW > 0 ? $"耗电 {b.PowerW:0.#}W" : "零耗电";
+                blds.Add(new PresetUnitCandidate
+                {
+                    Key = $"bld:{b.Id}",
+                    Kind = "building",
+                    Id = b.Id,
+                    Name = b.Name,
+                    Subtitle = !string.IsNullOrEmpty(b.RecipeLabel) ? $"{b.RecipeLabel} · {powerTag}" : powerTag,
+                    Dlc = b.Dlc ?? "base",
+                    RatePerUnitPerCycle = rate,
+                    SuggestedCount = CalcCount(rate),
+                    PowerW = b.PowerW,
+                    IsMultiIoForDirection = ios.Count > 1
+                });
+            }
+            blds.Sort((a, b) => b.RatePerUnitPerCycle.CompareTo(a.RatePerUnitPerCycle));
+
+            var crts = new List<PresetUnitCandidate>();
+            var activeCritters = enabledDlcs != null ? catalog.GetActiveCritters(enabledDlcs) : catalog.Critters.Values.ToList();
+            foreach (var c in activeCritters)
+            {
+                if (c.Diets == null || c.Diets.Count == 0) continue;
+                if (isInput)
+                {
+                    foreach (var diet in c.Diets)
+                    {
+                        if (diet.Input != null && diet.Input.MaterialId == materialId && diet.Input.AmountPerCycle > 0)
+                        {
+                            double rate = diet.Input.AmountPerCycle;
+                            crts.Add(new PresetUnitCandidate
+                            {
+                                Key = $"crt:{c.Id}:{diet.Id}",
+                                Kind = "critter",
+                                Id = c.Id,
+                                Name = c.Name,
+                                Subtitle = $"食谱：{diet.Label}",
+                                Dlc = c.Dlc ?? "base",
+                                RatePerUnitPerCycle = rate,
+                                SuggestedCount = CalcCount(rate),
+                                DietId = diet.Id,
+                                DietLabel = diet.Label
+                            });
+                        }
+                    }
+                }
+                else
+                {
+                    var lifecycle = GetCritterLifecycle(catalog, c.Id);
+                    bool canLayEggs = c.EggsPerCycleHappy > 0;
+                    double adultLifespan = Math.Max(1, lifecycle.LifespanCycles - lifecycle.BabyCycles);
+                    double adultFraction = lifecycle.LifespanCycles > 0 && lifecycle.LifespanCycles < 999
+                        ? adultLifespan / lifecycle.LifespanCycles
+                        : 1.0;
+                    double slotEggs = ComputeEggsPerCycle(c, true, c.IsAquatic, 0) * adultFraction;
+                    double reqRep = canLayEggs && lifecycle.LifespanCycles > 0 && lifecycle.LifespanCycles < 999
+                        ? 1.0 / lifecycle.LifespanCycles
+                        : 0.0;
+                    double seaquineOvolene = 0;
+                    double eggsForHatch = slotEggs;
+                    if (c.Id == "seaquine")
+                    {
+                        double reserved = Math.Min(slotEggs, reqRep);
+                        double milkable = Math.Max(0, slotEggs - reserved);
+                        eggsForHatch = reserved;
+                        seaquineOvolene = milkable * 200.0;
+                    }
+
+                    double passiveRate = 0;
+                    if (c.ShearingOutputs != null)
+                    {
+                        foreach (var sh in c.ShearingOutputs)
+                        {
+                            if (sh.MaterialId != materialId) continue;
+                            if (c.Id == "seaquine" && sh.MaterialId == "ovolene") passiveRate += seaquineOvolene;
+                            else if (sh.AmountPerCycle > 0) passiveRate += sh.AmountPerCycle;
+                        }
+                    }
+                    string meatMatId = c.MeatType == "pacu_fillet" ? "pacu_fillet" : c.MeatType == "tough_meat" ? "tough_meat" : "meat";
+                    if (materialId == meatMatId && eggsForHatch > 0 && c.MeatKgPerDeath > 0)
+                        passiveRate += eggsForHatch * c.MeatKgPerDeath;
+                    if (materialId == "egg_shell" && eggsForHatch > 0 && c.EggShellKgPerEgg > 0)
+                        passiveRate += eggsForHatch * c.EggShellKgPerEgg;
+
+                    bool matchedDietSpecific = false;
+                    foreach (var diet in c.Diets)
+                    {
+                        double dietOut = 0;
+                        if (diet.Outputs != null)
+                        {
+                            foreach (var o in diet.Outputs)
+                                if (o.MaterialId == materialId && o.AmountPerCycle > 0) dietOut += o.AmountPerCycle;
+                        }
+                        if (dietOut > 1e-6)
+                        {
+                            matchedDietSpecific = true;
+                            double totalRate = dietOut + passiveRate;
+                            crts.Add(new PresetUnitCandidate
+                            {
+                                Key = $"crt:{c.Id}:{diet.Id}",
+                                Kind = "critter",
+                                Id = c.Id,
+                                Name = c.Name,
+                                Subtitle = $"食谱：{diet.Label}",
+                                Dlc = c.Dlc ?? "base",
+                                RatePerUnitPerCycle = totalRate,
+                                SuggestedCount = CalcCount(totalRate),
+                                DietId = diet.Id,
+                                DietLabel = diet.Label
+                            });
+                        }
+                    }
+                    if (!matchedDietSpecific && passiveRate > 1e-6)
+                    {
+                        var d0 = c.Diets[0];
+                        crts.Add(new PresetUnitCandidate
+                        {
+                            Key = $"crt:{c.Id}:{d0.Id}",
+                            Kind = "critter",
+                            Id = c.Id,
+                            Name = c.Name,
+                            Subtitle = $"养殖副产/修剪 · 默认食谱：{d0.Label}",
+                            Dlc = c.Dlc ?? "base",
+                            RatePerUnitPerCycle = passiveRate,
+                            SuggestedCount = CalcCount(passiveRate),
+                            DietId = d0.Id,
+                            DietLabel = d0.Label
+                        });
+                    }
+                }
+            }
+            crts.Sort((a, b) => b.RatePerUnitPerCycle.CompareTo(a.RatePerUnitPerCycle));
+
+            var plts = new List<PresetUnitCandidate>();
+            var activePlants = enabledDlcs != null ? catalog.GetActivePlants(enabledDlcs) : catalog.Plants.Values.ToList();
+            foreach (var p in activePlants)
+            {
+                double rate = 0;
+                if (isInput)
+                {
+                    if (!p.WildOnly && p.Inputs != null)
+                    {
+                        foreach (var inp in p.Inputs)
+                            if (inp.MaterialId == materialId && inp.AmountPerCycle > 0) rate += inp.AmountPerCycle;
+                    }
+                }
+                else
+                {
+                    if (p.Outputs != null)
+                    {
+                        foreach (var o in p.Outputs)
+                            if (o.MaterialId == materialId && o.AmountPerCycle > 0) rate += o.AmountPerCycle;
+                    }
+                }
+                if (rate <= 1e-6) continue;
+                plts.Add(new PresetUnitCandidate
+                {
+                    Key = $"plt:{p.Id}",
+                    Kind = "plant",
+                    Id = p.Id,
+                    Name = p.Name,
+                    Subtitle = $"{(p.WildOnly ? "仅野生" : "人工培育")} · {p.EnName}",
+                    Dlc = p.Dlc ?? "base",
+                    RatePerUnitPerCycle = rate,
+                    SuggestedCount = CalcCount(rate),
+                    WildOnly = p.WildOnly
+                });
+            }
+            plts.Sort((a, b) => b.RatePerUnitPerCycle.CompareTo(a.RatePerUnitPerCycle));
+
+            results.AddRange(blds);
+            results.AddRange(crts);
+            results.AddRange(plts);
+            return results;
         }
 
         private static LogisticsChannelEstimate BuildThroughputChannel(

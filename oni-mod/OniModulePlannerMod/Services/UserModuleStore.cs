@@ -79,6 +79,12 @@ namespace OniModulePlannerMod.Services
             if (doc.CustomModules == null || doc.CustomModules.Count == 0)
                 doc.CustomModules = new List<UserCustomModule> { CreateBlankModule("industrial", "我的自定义模块 #1") };
 
+            foreach (var mod in doc.CustomModules)
+            {
+                if (mod != null && mod.PresetFlows == null)
+                    mod.PresetFlows = new List<ModulePresetFlow>();
+            }
+
             if (string.IsNullOrEmpty(doc.ActiveCustomModuleId) ||
                 !doc.CustomModules.Any(m => m.Id == doc.ActiveCustomModuleId))
             {
@@ -385,6 +391,10 @@ namespace OniModulePlannerMod.Services
                 clone.Plants[i].Uid = $"up-{ts}-{i}";
             for (int i = 0; i < clone.Geysers.Count; i++)
                 clone.Geysers[i].InstanceId = $"ug-{ts}-{i}";
+            if (clone.PresetFlows == null)
+                clone.PresetFlows = new List<ModulePresetFlow>();
+            for (int i = 0; i < clone.PresetFlows.Count; i++)
+                clone.PresetFlows[i].Id = $"pf-{ts}-{i}";
 
             Document.CustomModules.Insert(0, clone);
             Document.ActiveCustomModuleId = clone.Id;

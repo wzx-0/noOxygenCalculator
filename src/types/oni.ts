@@ -681,6 +681,16 @@ export interface ModulePlantItem {
   farmerTouch?: boolean;
 }
 
+export type PresetFlowDirection = 'input' | 'output';
+
+export interface ModulePresetFlow {
+  id: string;
+  direction: PresetFlowDirection;
+  materialId: string;
+  /** Canonical rate per cycle (kg/周期 for mass, kcal/周期 for food, 个/周期 for unit) */
+  amountPerCycle: number;
+}
+
 export interface UserCustomModule {
   id: string;
   name: string;
@@ -692,4 +702,6 @@ export interface UserCustomModule {
   plants: ModulePlantItem[];
   geysers: GeyserInstance[];
   extraBom: ConstructionMaterial[];
+  /** Optional external boundary input supply / target output flows used to drive auto-duty & track fulfillment */
+  presetFlows?: ModulePresetFlow[];
 }

@@ -31,6 +31,7 @@ import {
   getActiveBuildingMap,
   getActiveBuildings,
   getActiveGeysers,
+  getActiveMaterials,
   getActiveProductionModules,
   getBuildingRecipeGroupInfo,
 } from '../../data/activeCatalog';
@@ -54,7 +55,9 @@ import type {
   ModuleCritterItem,
   ModuleDomain,
   ModulePlantItem,
+  ModulePresetFlow,
   PlantCritterBoost,
+  PresetFlowDirection,
   ProductionModuleTemplate,
   RanchEntry,
   ResolvedEggOutputMode,
@@ -83,6 +86,7 @@ import {
   buildBuildingPickerOptions,
   buildCritterPickerOptions,
   buildGeyserPickerOptions,
+  buildMaterialPickerOptions,
   buildPlantPickerOptions,
 } from '../../utils/entityPickerOptions';
 import {
@@ -92,14 +96,20 @@ import {
 } from '../../utils/plantGrowth';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import {
+  PresetUnitCandidate,
+  PresetUnitKind,
   buildMissingLogisticsEntries,
   computeCustomModuleAnalysis,
   createBlankCustomModule,
   createCustomModuleFromTemplate,
+  displayToPresetAmount,
   duplicateCustomModule,
+  findPresetFlowCandidates,
   formatAvgPowerW,
   formatDutyPct,
   getCustomModuleUnitCount,
+  getPresetUnitLabel,
+  presetAmountToDisplay,
   resolveEffectiveAutoDutyBasis,
   resolveEffectiveAutoDutyMaterialId,
   roundDutyPctForInput,
@@ -170,9 +180,21 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   const [addCritterId, setAddCritterId] = useState('stone_hatch');
   const [addPlantId, setAddPlantId] = useState('plant_sleet_wheat');
   const [addGeyserChoice, setAddGeyserChoice] = useState('wiki:salt_water_geyser');
+  const [presetSectionHidden, setPresetSectionHidden] = useState(false);
+  const [presetFilterHidden, setPresetFilterHidden] = useState(false);
+  const [addPresetDir, setAddPresetDir] = useState<PresetFlowDirection>('input');
+  const [addPresetMatId, setAddPresetMatId] = useState('polluted_water');
+  const [addPresetDisplayVal, setAddPresetDisplayVal] = useState<number>(600);
+  const [selectedFilterPresetId, setSelectedFilterPresetId] = useState<string>('');
+  const [presetFilterKind, setPresetFilterKind] = useState<'all' | PresetUnitKind>('all');
+  const [presetFilterSearch, setPresetFilterSearch] = useState<string>('');
 
   const activeBuildings = useMemo(() => getActiveBuildings(enabledDlcs), [enabledDlcs]);
   const activeBuildingMap = useMemo(() => getActiveBuildingMap(enabledDlcs), [enabledDlcs]);
+  const activeMaterials = useMemo(
+    () => getActiveMaterials(enabledDlcs).filter((m) => enabledDlcs.includes(m.dlc)),
+    [enabledDlcs],
+  );
   const activeGeysers = useMemo(() => getActiveGeysers(enabledDlcs), [enabledDlcs]);
   const activeTemplates = useMemo(() => getActiveProductionModules(enabledDlcs), [enabledDlcs]);
   const availableCritters = useMemo(
@@ -187,6 +209,10 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   const buildingOptions = useMemo(
     () => buildBuildingPickerOptions(activeBuildings, true),
     [activeBuildings],
+  );
+  const materialOptions = useMemo(
+    () => buildMaterialPickerOptions(activeMaterials),
+    [activeMaterials],
   );
   const critterOptions = useMemo(
     () => buildCritterPickerOptions(availableCritters),
@@ -331,8 +357,71 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
     for (const row of analysis.allRows) {
       if (row.produced > 0) map[row.materialId] = row.produced;
     }
+    for (const pf of activeModule?.presetFlows || []) {
+      if (pf.direction === 'input' && pf.amountPerCycle > 0) {
+        map[pf.materialId] = (map[pf.materialId] || 0) + pf.amountPerCycle;
+      }
+    }
     return map;
-  }, [analysis]);
+  }, [analysis, activeModule]);
+
+  const effectiveAddPresetMatId = activeMaterials.some((m) => m.id === addPresetMatId)
+    ? addPresetMatId
+    : activeMaterials[0]?.id || 'water';
+  const activePresetFlows = activeModule?.presetFlows || [];
+  const activeFilterPreset: ModulePresetFlow | null = useMemo(() => {
+    if (activePresetFlows.length === 0) return null;
+    return (
+      activePresetFlows.find((pf) => pf.id === selectedFilterPresetId) ||
+      activePresetFlows[activePresetFlows.length - 1]
+    );
+  }, [activePresetFlows, selectedFilterPresetId]);
+
+  const filterTargetDir: PresetFlowDirection = activeFilterPreset
+    ? activeFilterPreset.direction
+    : addPresetDir;
+  const filterTargetMatId: string = activeFilterPreset
+    ? activeFilterPreset.materialId
+    : effectiveAddPresetMatId;
+  const filterTargetAmountPerCycle: number = activeFilterPreset
+    ? activeFilterPreset.amountPerCycle
+    : displayToPresetAmount(addPresetDisplayVal, effectiveAddPresetMatId, timeUnit);
+
+  const presetCandidatesAll = useMemo(
+    () =>
+      findPresetFlowCandidates(
+        filterTargetDir,
+        filterTargetMatId,
+        filterTargetAmountPerCycle,
+        enabledDlcs,
+      ),
+    [filterTargetDir, filterTargetMatId, filterTargetAmountPerCycle, enabledDlcs],
+  );
+
+  const presetCandidateCounts = useMemo(() => {
+    let building = 0;
+    let critter = 0;
+    let plant = 0;
+    for (const c of presetCandidatesAll) {
+      if (c.kind === 'building') building++;
+      else if (c.kind === 'critter') critter++;
+      else plant++;
+    }
+    return { all: presetCandidatesAll.length, building, critter, plant };
+  }, [presetCandidatesAll]);
+
+  const filteredPresetCandidates = useMemo(() => {
+    const q = presetFilterSearch.trim().toLowerCase();
+    return presetCandidatesAll.filter((c) => {
+      if (presetFilterKind !== 'all' && c.kind !== presetFilterKind) return false;
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        c.subtitle.toLowerCase().includes(q) ||
+        c.id.toLowerCase().includes(q)
+      );
+    });
+  }, [presetCandidatesAll, presetFilterKind, presetFilterSearch]);
 
   const basicFoodDupesFed = useMemo(() => {
     return (
@@ -375,6 +464,94 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
           : m,
       ),
     );
+  };
+
+  const handleAddPresetFlow = () => {
+    const matId = effectiveAddPresetMatId;
+    if (!matId) return;
+    const canonicalAmount = displayToPresetAmount(addPresetDisplayVal, matId, timeUnit);
+    if (canonicalAmount <= 0) return;
+    const newId = `pf-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+    patchActiveModule((cur) => ({
+      ...cur,
+      presetFlows: [
+        ...(cur.presetFlows || []),
+        {
+          id: newId,
+          direction: addPresetDir,
+          materialId: matId,
+          amountPerCycle: canonicalAmount,
+        },
+      ],
+    }));
+    setSelectedFilterPresetId(newId);
+    const matName = MATERIAL_MAP[matId]?.name || matId;
+    flash(`已添加${addPresetDir === 'input' ? '预设输入' : '目标输出'}：${matName}`);
+  };
+
+  const handleAddPresetCandidate = (cand: PresetUnitCandidate) => {
+    const ts = Date.now();
+    const rand = Math.random().toString(36).slice(2, 5);
+    if (cand.kind === 'building') {
+      const recipe = activeBuildingMap[cand.id];
+      if (!recipe) return;
+      const basis: AutoDutyBasis = filterTargetDir === 'input' ? 'supply' : 'demand';
+      patchActiveModule((cur) => ({
+        ...cur,
+        buildings: [
+          ...cur.buildings,
+          {
+            instanceId: `ub-${ts}-${rand}`,
+            buildingId: recipe.id,
+            count: cand.suggestedCount,
+            uptimePercent: Math.round(recipe.defaultUptime * 100),
+            autoDutyFromFlow: true,
+            autoDutyBasis: basis,
+            autoDutyMaterialId: cand.isMultiIoForDirection ? filterTargetMatId : undefined,
+            supportEnabled: false,
+            supportStacks: 1,
+          },
+        ],
+      }));
+      flash(`已加入建筑：${recipe.name} ×${cand.suggestedCount}`);
+      return;
+    }
+    if (cand.kind === 'critter') {
+      const spec = CRITTER_MAP[cand.id];
+      if (!spec) return;
+      patchActiveModule((cur) => ({
+        ...cur,
+        critters: [
+          ...cur.critters,
+          {
+            uid: `uc-${ts}-${rand}`,
+            critterId: spec.id,
+            dietId: cand.dietId || spec.diets[0]?.id || '',
+            count: cand.suggestedCount,
+            tameHappy: true,
+            aquaticGroomed: spec.isAquatic,
+            eggMode: 'hatch_meat',
+          },
+        ],
+      }));
+      flash(`已加入动物：${spec.name} ×${cand.suggestedCount}`);
+      return;
+    }
+    const pSpec = WIKI_PLANT_MAP[cand.id];
+    if (!pSpec) return;
+    patchActiveModule((cur) => ({
+      ...cur,
+      plants: [
+        ...cur.plants,
+        {
+          uid: `up-${ts}-${rand}`,
+          plantId: pSpec.id,
+          count: cand.suggestedCount,
+          wild: Boolean(cand.wildOnly),
+        },
+      ],
+    }));
+    flash(`已加入植物：${pSpec.name} ×${cand.suggestedCount}`);
   };
 
   const upsertMatchingPlantInModule = (
@@ -779,7 +956,409 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                 />
               </div>
             </div>
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-oni-border/60">
+              <span className="text-[11px] text-oni-text-subtle truncate">
+                预设外部输入 / 目标输出
+                {activePresetFlows.length > 0 ? ` (${activePresetFlows.length} 条生效)` : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPresetSectionHidden((v) => !v)}
+                className={`min-h-[32px] px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
+                  !presetSectionHidden
+                    ? 'border-oni-power/50 bg-oni-power/10 text-oni-power'
+                    : 'border-oni-border bg-oni-bg text-oni-text-muted active:text-oni-text-strong'
+                }`}
+              >
+                {presetSectionHidden ? (
+                  <>
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>显示预设栏</span>
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="w-3.5 h-3.5" />
+                    <span>隐藏预设栏</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
+
+          {/* 0. Preset External Input / Target Output & Hideable Related Units Filter Bar */}
+          {!presetSectionHidden && (
+          <section className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h3 className="text-sm font-bold text-oni-text-strong truncate">
+                  预设外部输入 / 目标输出
+                </h3>
+                <span className="text-[11px] font-mono text-oni-text-subtle shrink-0">
+                  {activePresetFlows.length} 条
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPresetSectionHidden(true)}
+                className="min-h-[32px] px-2.5 rounded-lg border border-oni-border bg-oni-bg text-xs text-oni-text-muted active:text-oni-text-strong inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+              >
+                <EyeOff className="w-3.5 h-3.5" />
+                <span>隐藏此栏</span>
+              </button>
+            </div>
+
+            <p className="text-[11px] text-oni-text-subtle leading-relaxed">
+              作为外部边界目标驱动自动效率、功耗与进度；最终净收支与总账仍按真实建筑/动植物核算。
+            </p>
+
+                {/* Direction toggle + Material Picker + Amount + Add */}
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg border border-oni-border bg-oni-bg">
+                    <button
+                      type="button"
+                      onClick={() => setAddPresetDir('input')}
+                      className={`min-h-[36px] rounded-md text-xs font-semibold transition-colors ${
+                        addPresetDir === 'input'
+                          ? 'bg-oni-power/20 text-oni-power border border-oni-power/40'
+                          : 'text-oni-text-muted border border-transparent'
+                      }`}
+                    >
+                      预设输入 (外部供给)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAddPresetDir('output')}
+                      className={`min-h-[36px] rounded-md text-xs font-semibold transition-colors ${
+                        addPresetDir === 'output'
+                          ? 'bg-oni-bio/20 text-oni-bio border border-oni-bio/40'
+                          : 'text-oni-text-muted border border-transparent'
+                      }`}
+                    >
+                      目标输出 (外部需求)
+                    </button>
+                  </div>
+
+                  <EntityPicker
+                    mode="mobile"
+                    options={materialOptions}
+                    value={effectiveAddPresetMatId}
+                    onChange={setAddPresetMatId}
+                    title="选择预设物质"
+                    searchPlaceholder="搜物质（污染水、氧气、煤炭、石油）..."
+                    className="w-full"
+                  />
+
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                      <NumericInput
+                        min={0}
+                        step={timeUnit === 'g_per_sec' ? 50 : 10}
+                        value={addPresetDisplayVal}
+                        onChange={setAddPresetDisplayVal}
+                        className="flex-1 min-w-0 h-10 rounded-lg border border-oni-border bg-oni-bg px-2.5 text-sm font-mono text-oni-text-strong text-right"
+                      />
+                      <span className="text-xs font-mono text-oni-text-subtle whitespace-nowrap shrink-0">
+                        {getPresetUnitLabel(effectiveAddPresetMatId, timeUnit)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddPresetFlow}
+                      className="min-h-[40px] px-3.5 rounded-lg bg-oni-oxygen text-oni-on-accent text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1"
+                    >
+                      <Plus className="w-4 h-4" />
+                      添加预设
+                    </button>
+                  </div>
+                </div>
+
+                {/* Active Presets List */}
+                {activePresetFlows.length > 0 && (
+                  <div className="divide-y divide-oni-border/70 rounded-lg border border-oni-border bg-oni-bg/40">
+                    {activePresetFlows.map((pf) => {
+                      const mat = MATERIAL_MAP[pf.materialId];
+                      const st = analysis.presetFlowStatuses.find((x) => x.id === pf.id);
+                      const isIn = pf.direction === 'input';
+                      const isSelected = activeFilterPreset?.id === pf.id;
+                      const unitLabel = getPresetUnitLabel(pf.materialId, timeUnit);
+                      const displayAmt = presetAmountToDisplay(
+                        pf.amountPerCycle,
+                        pf.materialId,
+                        timeUnit,
+                      );
+                      const actualFmt = formatRate(st?.actualPerCycle || 0, pf.materialId, timeUnit);
+                      const remAbsFmt = formatRate(
+                        Math.abs(st?.remainingPerCycle || 0),
+                        pf.materialId,
+                        timeUnit,
+                      );
+                      const statusText = !st
+                        ? ''
+                        : isIn
+                          ? st.status === 'met'
+                            ? `已消化 ${actualFmt} · 已消化完`
+                            : st.status === 'under'
+                              ? `已消化 ${actualFmt} · 剩余未消化 ${remAbsFmt}`
+                              : `已消耗 ${actualFmt} · 超出预设 ${remAbsFmt}`
+                          : st.status === 'met'
+                            ? `已产出 ${actualFmt} · 已达标`
+                            : st.status === 'under'
+                              ? `已产出 ${actualFmt} · 仍缺口 ${remAbsFmt}`
+                              : `已产出 ${actualFmt} · 超产 +${remAbsFmt}`;
+                      const statusColorClass =
+                        st?.status === 'met'
+                          ? 'border-oni-bio/40 bg-oni-bio/10 text-oni-bio'
+                          : st?.status === 'over'
+                            ? isIn
+                              ? 'border-oni-heat/40 bg-oni-heat/10 text-oni-heat'
+                              : 'border-oni-oxygen/40 bg-oni-oxygen/10 text-oni-oxygen'
+                            : 'border-oni-power/40 bg-oni-power/10 text-oni-power';
+
+                      return (
+                        <div
+                          key={pf.id}
+                          className={`p-2.5 space-y-1.5 ${isSelected ? 'bg-oni-oxygen/5' : ''}`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                              <span
+                                className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold shrink-0 ${
+                                  isIn
+                                    ? 'border-oni-power/40 bg-oni-power/10 text-oni-power'
+                                    : 'border-oni-bio/40 bg-oni-bio/10 text-oni-bio'
+                                }`}
+                              >
+                                {isIn ? '入' : '出'}
+                              </span>
+                              <EntityIcon
+                                category="material"
+                                entityId={pf.materialId}
+                                iconKey={mat?.iconKey}
+                                name={mat?.name || pf.materialId}
+                                size={20}
+                              />
+                              <span className="text-xs font-semibold text-oni-text-strong truncate">
+                                {mat?.name || pf.materialId}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedFilterPresetId(pf.id);
+                                  setPresetFilterHidden(false);
+                                }}
+                                className={`min-h-[30px] px-2 rounded border text-[11px] whitespace-nowrap ${
+                                  isSelected && !presetFilterHidden
+                                    ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                                    : 'border-oni-border bg-oni-surface text-oni-text-muted'
+                                }`}
+                              >
+                                筛选
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  patchActiveModule((cur) => ({
+                                    ...cur,
+                                    presetFlows: (cur.presetFlows || []).filter(
+                                      (x) => x.id !== pf.id,
+                                    ),
+                                  }))
+                                }
+                                aria-label="删除此预设"
+                                className="w-8 h-8 rounded border border-oni-border bg-oni-surface flex items-center justify-center text-oni-text-subtle active:text-oni-heat"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <NumericInput
+                              min={0}
+                              step={timeUnit === 'g_per_sec' ? 50 : 10}
+                              value={displayAmt}
+                              onChange={(val) => {
+                                const nextCanonical = displayToPresetAmount(
+                                  val,
+                                  pf.materialId,
+                                  timeUnit,
+                                );
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  presetFlows: (cur.presetFlows || []).map((x) =>
+                                    x.id === pf.id ? { ...x, amountPerCycle: nextCanonical } : x,
+                                  ),
+                                }));
+                              }}
+                              className="w-20 h-8 rounded border border-oni-border bg-oni-bg px-2 text-xs font-mono text-oni-text-strong text-right"
+                            />
+                            <span className="text-[11px] font-mono text-oni-text-subtle">
+                              {unitLabel}
+                            </span>
+                            {statusText && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded border text-[10px] font-mono ${statusColorClass}`}
+                              >
+                                {statusText}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Independently Hideable Related Units Filter Bar (Buildings + Critters + Plants) */}
+                <div className="rounded-lg border border-oni-border bg-oni-bg/50 p-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-semibold text-oni-text-strong truncate">
+                        关联单位筛选栏 ({presetCandidateCounts.all})
+                      </div>
+                      <div className="text-[10px] text-oni-text-subtle truncate">
+                        {filterTargetDir === 'input' ? '消耗' : '产出'}「
+                        {MATERIAL_MAP[filterTargetMatId]?.name || filterTargetMatId}」的建筑 / 动物 / 植物
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPresetFilterHidden((v) => !v)}
+                      className="min-h-[32px] px-2.5 rounded-lg border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted active:text-oni-text-strong inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                    >
+                      {presetFilterHidden ? (
+                        <>
+                          <Eye className="w-3 h-3" />
+                          <span>展开</span>
+                        </>
+                      ) : (
+                        <>
+                          <EyeOff className="w-3 h-3" />
+                          <span>隐藏</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {!presetFilterHidden && (
+                    <>
+                      <div className="grid grid-cols-4 gap-1">
+                        {(
+                          [
+                            { id: 'all', label: `全部 ${presetCandidateCounts.all}` },
+                            { id: 'building', label: `建筑 ${presetCandidateCounts.building}` },
+                            { id: 'critter', label: `动物 ${presetCandidateCounts.critter}` },
+                            { id: 'plant', label: `植物 ${presetCandidateCounts.plant}` },
+                          ] as const
+                        ).map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setPresetFilterKind(tab.id)}
+                            className={`min-h-[32px] px-1 rounded border text-[11px] transition-colors whitespace-nowrap ${
+                              presetFilterKind === tab.id
+                                ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                                : 'border-oni-border bg-oni-surface text-oni-text-muted'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {presetCandidatesAll.length > 6 && (
+                        <input
+                          type="text"
+                          value={presetFilterSearch}
+                          onChange={(e) => setPresetFilterSearch(e.target.value)}
+                          placeholder="快速筛选名称..."
+                          className="w-full h-8 rounded border border-oni-border bg-oni-surface px-2.5 text-xs text-oni-text-body placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+                        />
+                      )}
+
+                      {filteredPresetCandidates.length === 0 ? (
+                        <div className="text-[11px] text-oni-text-subtle py-2 text-center">
+                          当前启用的 DLC / 分类下暂无匹配单位。
+                        </div>
+                      ) : (
+                        <div className="space-y-1.5 max-h-56 overflow-y-auto">
+                          {filteredPresetCandidates.map((cand) => {
+                            const kindBadge =
+                              cand.kind === 'building'
+                                ? {
+                                    text: '建筑',
+                                    cls: 'border-oni-oxygen/40 bg-oni-oxygen/10 text-oni-oxygen',
+                                    unit: '台',
+                                  }
+                                : cand.kind === 'critter'
+                                  ? {
+                                      text: '动物',
+                                      cls: 'border-oni-power/40 bg-oni-power/10 text-oni-power',
+                                      unit: '只',
+                                    }
+                                  : {
+                                      text: '植物',
+                                      cls: 'border-oni-bio/40 bg-oni-bio/10 text-oni-bio',
+                                      unit: '株',
+                                    };
+                            return (
+                              <div
+                                key={cand.key}
+                                className="rounded-lg border border-oni-border bg-oni-surface p-2 flex items-center justify-between gap-2"
+                              >
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span
+                                      className={`px-1 rounded border text-[10px] font-medium shrink-0 ${kindBadge.cls}`}
+                                    >
+                                      {kindBadge.text}
+                                    </span>
+                                    <EntityIcon
+                                      category={cand.kind}
+                                      entityId={cand.id}
+                                      name={cand.name}
+                                      size={20}
+                                    />
+                                    <span className="text-xs font-semibold text-oni-text-strong truncate">
+                                      {cand.name}
+                                    </span>
+                                  </div>
+                                  <div className="text-[10px] text-oni-text-subtle truncate">
+                                    {cand.subtitle}
+                                  </div>
+                                  <div className="text-[10px] font-mono text-oni-text-muted">
+                                    单{kindBadge.unit}
+                                    {filterTargetDir === 'input' ? '耗' : '产'}{' '}
+                                    {formatRate(cand.ratePerUnitPerCycle, filterTargetMatId, timeUnit)}
+                                    {filterTargetAmountPerCycle > 0 && (
+                                      <span className="text-oni-oxygen ml-1.5">
+                                        建议 ×{cand.suggestedCount}
+                                        {kindBadge.unit}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleAddPresetCandidate(cand)}
+                                  className="min-h-[34px] px-2.5 rounded-lg border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen text-xs font-semibold whitespace-nowrap shrink-0"
+                                >
+                                  + 加入
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+          </section>
+          )}
 
           {/* 1. Buildings */}
           <section className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-3">
