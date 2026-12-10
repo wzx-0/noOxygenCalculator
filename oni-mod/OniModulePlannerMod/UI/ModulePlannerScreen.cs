@@ -844,7 +844,7 @@ namespace OniModulePlannerMod.UI
             }));
             modToolbar.AddChild(switchRow);
 
-            var actionRow1 = CreateHRow("ActionRow1");
+            var actionRow1 = CreateFlowRow("ActionRow1");
             actionRow1.AddChild(new PLabel("ActRowLbl") { Text = "<color=#94A3B8>操作:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
             actionRow1.AddChild(MakeTinyBtn("NewBtn", "+新建", () =>
             {
@@ -916,7 +916,7 @@ namespace OniModulePlannerMod.UI
             }));
             modToolbar.AddChild(actionRow1);
 
-            var actionRow2 = CreateHRow("ActionRow2");
+            var actionRow2 = CreateFlowRow("ActionRow2");
             actionRow2.AddChild(new PLabel("ColRowLbl") { Text = "<color=#94A3B8>总账:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
             var modColonyLink = store.Document.IncludedModules?.FirstOrDefault(x => x.ModuleId == mod.Id);
             bool isLinkedActive = modColonyLink != null && modColonyLink.Enabled;
@@ -1098,8 +1098,8 @@ namespace OniModulePlannerMod.UI
                     }
                 }
 
-                // Row 2: Duty controls only (prevents right-side clipping)
-                var r2 = CreateHRow("R2");
+                // Row 2: Duty controls (auto-wraps by realized pixel width)
+                var r2 = CreateFlowRow("R2");
                 bool isAuto = cap.AutoDutyFromFlow ?? false;
                 if (isUnlimitedPhase)
                 {
@@ -1151,7 +1151,7 @@ namespace OniModulePlannerMod.UI
                 bool hasSup = spec != null && !string.IsNullOrEmpty(spec.SupportCategory);
                 if (hasSwap || hasSup)
                 {
-                    var r3 = CreateHRow("R3_Cfg");
+                    var r3 = CreateFlowRow("R3_Cfg");
                     r3.AddChild(new PLabel("CfgLbl") { Text = "<color=#94A3B8>配置:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                     if (hasSwap)
                     {
@@ -1744,8 +1744,8 @@ namespace OniModulePlannerMod.UI
             if (diet != null)
                 card.AddChild(PlannerUiKit.MakeLeftLabel("DietSub", $"<color=#94A3B8>食谱：{diet.Label}</color>", diet.Label));
 
-            // Row 2A: Diet + Tame/Wild + Aquatic Grooming
-            var r2 = CreateHRow("R2");
+            // Row 2A: Diet + Tame/Wild + Aquatic Grooming (auto-wraps by pixel width)
+            var r2 = CreateFlowRow("R2");
             r2.AddChild(new PLabel("CrtR2Lbl") { Text = "<color=#94A3B8>养殖:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
             if (spec != null && spec.Diets.Count > 1)
             {
@@ -1776,7 +1776,7 @@ namespace OniModulePlannerMod.UI
             bool showHappy = cap.TameHappy && (spec == null || !spec.IsAquatic || cap.AquaticGroomed);
             if (showHappy || canLayEggs)
             {
-                var r2b = CreateHRow("R2B_Egg");
+                var r2b = CreateFlowRow("R2B_Egg");
                 r2b.AddChild(new PLabel("CrtR2bLbl") { Text = "<color=#94A3B8>产蛋:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                 if (showHappy)
                 {
@@ -1959,7 +1959,7 @@ namespace OniModulePlannerMod.UI
 
                 if (matchedPlant != null && (domPlants > 0 || wildPlants > 0))
                 {
-                    var r4 = CreateHRow("R4_MatchPlt");
+                    var r4 = CreateFlowRow("R4_MatchPlt");
                     r4.AddChild(new PLabel("CrtR4Lbl") { Text = "<color=#94A3B8>配套:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                     string pShort = PlannerUiKit.CleanCnName(matchedPlant.Name, 6);
                     if (domPlants > 0 && !matchedPlant.WildOnly)
@@ -2044,7 +2044,7 @@ namespace OniModulePlannerMod.UI
             r1.AddChild(MakeTinyBtn("Del", "删", onRemove, true));
             card.AddChild(r1);
 
-            var r2 = CreateHRow("R2");
+            var r2 = CreateFlowRow("R2");
             r2.AddChild(new PLabel("PltR2Lbl") { Text = "<color=#94A3B8>培育:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
             if (wildOnly)
             {
@@ -2145,7 +2145,7 @@ namespace OniModulePlannerMod.UI
                     gm.PhaseChangeNote ?? splitTxt));
             }
 
-            var r2 = CreateHRow("R2");
+            var r2 = CreateFlowRow("R2");
             r2.AddChild(new PLabel("GeyR2Lbl") { Text = "<color=#94A3B8>参数:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
             int tuners = cap.GeotunerCount ?? 0;
             r2.AddChild(MakeTinyBtn("TunerBtn", $"调谐:{tuners}台 ▼", () =>
@@ -2346,6 +2346,8 @@ namespace OniModulePlannerMod.UI
 
         private static PPanel CreateHRow(string name) => PlannerUiKit.CreateHRow(name);
 
+        private static PPanel CreateFlowRow(string name) => PlannerUiKit.CreateFlowRow(name);
+
         private void AddSectionHeader(GameObject parent, string title, string btnText, System.Action onClick)
         {
             var row = new PPanel($"Sec_{title}")
@@ -2357,6 +2359,7 @@ namespace OniModulePlannerMod.UI
                 Margin = new RectOffset(8, 8, 5, 5),
                 FlexSize = Vector2.right
             };
+            row.OnRealize += PlannerUiKit.LockHorizontalFlex;
             row.AddChild(PlannerUiKit.MakeLeftLabel("SecLbl", $"<b><color=#38BDF8>| {title}</color></b>", title, wrap: false));
             if (!string.IsNullOrEmpty(btnText))
                 row.AddChild(MakeSmallBtn("SecAdd", btnText, onClick));

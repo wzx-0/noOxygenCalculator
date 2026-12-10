@@ -47,7 +47,7 @@ namespace OniModulePlannerMod.UI
                 return;
             }
 
-            var r1 = CreateHRow("R1");
+            var r1 = CreateFlowRow("R1");
             r1.AddChild(new PLabel("R1Lbl") { Text = "<color=#94A3B8>工具:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
             r1.AddChild(MakeTinyBtn("MixPresetBtn", "混养速配 ▼", () =>
             {
@@ -657,8 +657,8 @@ namespace OniModulePlannerMod.UI
             if (diet != null)
                 card.AddChild(PlannerUiKit.MakeLeftLabel("DietSub", $"<color=#94A3B8>食谱：{diet.Label}</color>", diet.Label));
 
-            // Row 2A: Diet + Tame/Wild + Aquatic + LivePlant Mode
-            var r2 = CreateHRow("R2");
+            // Row 2A: Diet + Tame/Wild + Aquatic + LivePlant Mode (auto-wraps by pixel width)
+            var r2 = CreateFlowRow("R2");
             r2.AddChild(new PLabel("RnR2Lbl") { Text = "<color=#94A3B8>养殖:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
             if (spec != null && spec.Diets.Count > 1)
             {
@@ -682,7 +682,7 @@ namespace OniModulePlannerMod.UI
             bool showHappy = cap.TameHappy && (spec == null || !spec.IsAquatic || cap.AquaticGroomed);
             if (showHappy || canLayEggs)
             {
-                var r2b = CreateHRow("R2B_Egg");
+                var r2b = CreateFlowRow("R2B_Egg");
                 r2b.AddChild(new PLabel("RnR2bLbl") { Text = "<color=#94A3B8>产蛋:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                 if (showHappy)
                 {
@@ -823,7 +823,7 @@ namespace OniModulePlannerMod.UI
                 {
                     var capPlt = pltCand;
                     bool canPot = WorkbenchCalculator.CanPlantUseFlowerPot(catalog, capPlt);
-                    var r4 = CreateHRow("R4_PairPlt");
+                    var r4 = CreateFlowRow("R4_PairPlt");
                     r4.AddChild(new PLabel("RnR4Lbl") { Text = isLiveGrazing ? "<color=#FB923C>啃植:</color>" : "<color=#94A3B8>配套:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                     string pShort = PlannerUiKit.CleanCnName(capPlt.Name, 6);
                     if (domN > 0)
@@ -898,7 +898,7 @@ namespace OniModulePlannerMod.UI
             r1.AddChild(MakeTinyBtn("Del", "删", onRemove, true));
             card.AddChild(r1);
 
-            var r2 = CreateHRow("R2");
+            var r2 = CreateFlowRow("R2");
             r2.AddChild(new PLabel("PltR2Lbl") { Text = "<color=#94A3B8>培育:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
             if (wildOnly)
             {
