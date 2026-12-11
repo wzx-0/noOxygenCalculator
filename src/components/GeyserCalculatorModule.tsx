@@ -12,7 +12,10 @@ import {
   Zap,
 } from 'lucide-react';
 import {
+  DEFAULT_COOLING_TARGET_TEMP_C,
+  aggregateGeysersCoolingAnalysis,
   calculateGeyserMetrics,
+  computeGeyserCoolingLoad,
   createDefaultGeyserInstance,
 } from '../data/geysers';
 import {
@@ -25,6 +28,7 @@ import { formatMassShort, formatRate } from '../utils/calculations';
 import { getGeyserDisplay } from '../utils/entityDisplay';
 import { buildGeyserPickerOptions } from '../utils/entityPickerOptions';
 import { useDisplayPrefs } from '../utils/uiPrefs';
+import { CoolingAnalysisCard } from './CoolingAnalysisCard';
 import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
 import { EntityPicker } from './EntityPicker';
@@ -101,6 +105,8 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
   const [selectedAddId, setSelectedAddId] = useState<string>('water_geyser');
   const [catFilter, setCatFilter] = useState<'all' | 'water' | 'gas' | 'metal_volcano' | 'volcano_oil'>('all');
   const [expandedParamsById, setExpandedParamsById] = useState<Record<string, boolean>>({});
+  const [coolingTargetTempC, setCoolingTargetTempC] = useState<number>(DEFAULT_COOLING_TARGET_TEMP_C);
+  const [hideCoolingCard, setHideCoolingCard] = useState<boolean>(false);
   const { showEnvSpecs, showMachineDetails } = useDisplayPrefs();
 
   const availableSpecs = useMemo(
@@ -188,6 +194,14 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
 
     return { outputs, totalHeatKdtu, totalTurbineW, totalGeotunerW, totalGeotuners, activeCount };
   }, [geysers, enabledDlcs]);
+
+  const geysersCoolingAnalysis = useMemo(() => {
+    const activeList = geysers.filter((inst) => {
+      const spec = GEYSER_MAP[inst.geyserId];
+      return Boolean(spec && enabledDlcs.includes(spec.dlc));
+    });
+    return aggregateGeysersCoolingAnalysis(activeList, coolingTargetTempC);
+  }, [geysers, enabledDlcs, coolingTargetTempC]);
 
   const filteredGeysers = useMemo(() => {
     return geysers.filter((inst) => {
@@ -301,6 +315,19 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
           </div>
         </div>
       </div>
+
+      {/* High-Temperature Volcano & Geyser Steam Chamber Cooling Analysis */}
+      {geysersCoolingAnalysis.hasHotSources && (
+        <CoolingAnalysisCard
+          analysis={geysersCoolingAnalysis}
+          timeUnit={timeUnit}
+          onChangeTargetTempC={(next) => setCoolingTargetTempC(Math.max(0, Math.min(300, next)))}
+          hidden={hideCoolingCard}
+          onToggleHidden={() => setHideCoolingCard((v) => !v)}
+          title="高温火山 / 间歇泉蒸汽室降温分析"
+          subtitle="汇总当前已接入高温间歇泉与火山的全周期平均喷发排热量（含地质调谐升温与相变产物），估算冷却至目标使用温度所需蒸汽机与低温段液冷机。"
+        />
+      )}
 
       {/* Category Filter + Output Totals Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -779,17 +806,41 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                   </div>
 
                   <div>
-                    <div className="text-[10px] font-sans text-oni-text-subtle">热量 / 涡轮潜能</div>
-                    <div className="text-sm font-semibold text-oni-power mt-0.5">
-                      {metrics.estimatedTurbineW > 5
-                        ? `+${Math.round(metrics.estimatedTurbineW)} W`
-                        : '低温冷源'}
+                    <div className="text-[10px] font-sans text-oni-text-subtle">
+                      热量 / 降温至 {coolingTargetTempC}°C
                     </div>
-                    <div className="text-[10px] text-oni-text-subtle">
-                      {metrics.extractableHeatKdtu > 0
-                        ? `${metrics.extractableHeatKdtu.toFixed(1)} kDTU/s`
-                        : `${metrics.tunedTempC}°C 无需删热`}
-                    </div>
+                    {(() => {
+                      const singleCool = computeGeyserCoolingLoad(metrics, coolingTargetTempC);
+                      if (singleCool.totalHeatKdtu > 0.5) {
+                        return (
+                          <>
+                            <div className="text-sm font-semibold text-oni-heat mt-0.5">
+                              {singleCool.totalHeatKdtu.toFixed(1)} kDTU/s
+                            </div>
+                            <div className="text-[10px] text-oni-text-subtle">
+                              建议 {singleCool.recommendedTurbines} 台蒸汽机
+                              {metrics.estimatedTurbineW > 5
+                                ? ` · 潜能 +${Math.round(metrics.estimatedTurbineW)}W`
+                                : ''}
+                            </div>
+                          </>
+                        );
+                      }
+                      return (
+                        <>
+                          <div className="text-sm font-semibold text-oni-power mt-0.5">
+                            {metrics.estimatedTurbineW > 5
+                              ? `+${Math.round(metrics.estimatedTurbineW)} W`
+                              : '低温冷源'}
+                          </div>
+                          <div className="text-[10px] text-oni-text-subtle">
+                            {metrics.extractableHeatKdtu > 0
+                              ? `${metrics.extractableHeatKdtu.toFixed(1)} kDTU/s`
+                              : `${metrics.tunedTempC}°C 无需删热`}
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 

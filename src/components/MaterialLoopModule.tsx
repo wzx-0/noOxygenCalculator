@@ -32,6 +32,7 @@ import {
   NavTab,
   PlantEntry,
   RanchEntry,
+  StochasticYieldMode,
   TimeUnit,
   UserCustomModule,
 } from '../types/oni';
@@ -39,6 +40,7 @@ import {
   ColonyBalanceResult,
   formatRate,
   getSupportMultiplier,
+  isStochasticBuilding,
   resolveBuildingEffectiveRecipe,
 } from '../utils/calculations';
 import { getBuildingDisplay } from '../utils/entityDisplay';
@@ -49,15 +51,20 @@ import {
   buildPlantPickerOptions,
   buildRecipeGroupPickerOptions,
 } from '../utils/entityPickerOptions';
+import { BuildingFuelSelector } from './BuildingFuelSelector';
 import { BuildingStagesToggle } from './BuildingStagesToggle';
+import { BuildingStochasticTable } from './BuildingStochasticTable';
 import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
 import { EntityPicker } from './EntityPicker';
 import { NumericInput } from './NumericInput';
+import { StochasticYieldModeSwitch } from './StochasticYieldModeSwitch';
 
 interface MaterialLoopModuleProps {
   enabledDlcs: DlcId[];
   timeUnit: TimeUnit;
+  stochasticYieldMode?: StochasticYieldMode;
+  onChangeStochasticYieldMode?: (mode: StochasticYieldMode) => void;
   activeMapName: string;
   duplicants: DuplicantConfig;
   onChangeDuplicants: (next: DuplicantConfig) => void;
@@ -93,6 +100,8 @@ interface MaterialLoopModuleProps {
 export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
   enabledDlcs,
   timeUnit,
+  stochasticYieldMode = 'expected',
+  onChangeStochasticYieldMode,
   activeMapName,
   duplicants,
   onChangeDuplicants,
@@ -322,6 +331,15 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             />
             <span>计入散种植物 ({plantCount} 组)</span>
           </label>
+          {onChangeStochasticYieldMode &&
+            (enabledDlcs.includes('industrial_rev') ||
+              balance.rows.some((r) => r.hasStochasticSource) ||
+              buildings.some((b) => isStochasticBuilding(activeBuildingMap[b.buildingId]))) && (
+              <StochasticYieldModeSwitch
+                mode={stochasticYieldMode}
+                onChange={onChangeStochasticYieldMode}
+              />
+            )}
         </div>
       </div>
 
@@ -790,7 +808,9 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                 {buildings.map((entry) => {
                   const rawRecipe = activeBuildingMap[entry.buildingId];
                   if (!rawRecipe) return null;
-                  const recipe = resolveBuildingEffectiveRecipe(rawRecipe, entry) || rawRecipe;
+                  const recipe =
+                    resolveBuildingEffectiveRecipe(rawRecipe, entry, stochasticYieldMode) ||
+                    rawRecipe;
                   const dlcActive = enabledDlcs.includes(recipe.dlc);
                   const supportInfo = recipe.supportCategory
                     ? SUPPORT_TOOLS[recipe.supportCategory]
@@ -853,6 +873,16 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                               />
                             </div>
                           )}
+                          {rawRecipe.fuelOptions && rawRecipe.fuelOptions.length > 1 && (
+                            <BuildingFuelSelector
+                              recipe={rawRecipe}
+                              selectedFuelId={entry.selectedFuelId}
+                              onChange={(nextFuelId) =>
+                                updateBuilding(entry.instanceId, { selectedFuelId: nextFuelId })
+                              }
+                              className="mt-1.5"
+                            />
+                          )}
                           {rawRecipe.stages && rawRecipe.stages.length > 0 && (
                             <BuildingStagesToggle
                               recipe={rawRecipe}
@@ -862,6 +892,12 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                               }
                             />
                           )}
+                          <BuildingStochasticTable
+                            recipe={rawRecipe}
+                            yieldMode={stochasticYieldMode}
+                            timeUnit={timeUnit}
+                            flowScale={entry.count * (entry.uptimePercent / 100) * mult}
+                          />
                         </div>
 
                         <button
@@ -1390,9 +1426,19 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           </td>
 
                           <td className="py-2.5 px-3 text-right font-mono tabular-nums text-oni-bio whitespace-nowrap">
-                            {row.producedPerCycle > 0
-                              ? formatRate(row.producedPerCycle, row.materialId, timeUnit)
-                              : '—'}
+                            <div>
+                              {row.producedPerCycle > 0
+                                ? formatRate(row.producedPerCycle, row.materialId, timeUnit)
+                                : '—'}
+                            </div>
+                            {row.hasStochasticSource &&
+                              row.minProducedPerCycle !== undefined &&
+                              row.maxProducedPerCycle !== undefined && (
+                                <div className="text-[10px] text-oni-text-subtle">
+                                  {formatRate(row.minProducedPerCycle, row.materialId, timeUnit)}~
+                                  {formatRate(row.maxProducedPerCycle, row.materialId, timeUnit)}
+                                </div>
+                              )}
                           </td>
 
                           <td className="py-2.5 px-3 text-right font-mono tabular-nums text-oni-text-body whitespace-nowrap">

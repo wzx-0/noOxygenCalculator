@@ -68,7 +68,8 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const [popoverPos, setPopoverPos] = useState<{
-    top: number;
+    top?: number;
+    bottom?: number;
     left: number;
     width: number;
     maxHeight: number;
@@ -133,16 +134,25 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const desiredWidth = Math.min(Math.max(rect.width, 340), Math.min(480, vw - 24));
-        const spaceBelow = vh - rect.bottom - 14;
-        const spaceAbove = rect.top - 14;
-        const flipped = spaceBelow < 240 && spaceAbove > spaceBelow;
-        const maxHeight = Math.max(200, Math.min(380, flipped ? spaceAbove : spaceBelow));
+        const spaceBelow = Math.max(0, vh - rect.bottom - 14);
+        const spaceAbove = Math.max(0, rect.top - 14);
+        const headerHeight = groups.length > 1 ? 82 : 52;
+        const estimatedHeight = Math.min(380, headerHeight + Math.max(1, options.length) * 56);
+        const flipThreshold = Math.min(240, estimatedHeight);
+        const flipped = spaceBelow < flipThreshold && spaceAbove > spaceBelow;
+        const availSpace = flipped ? spaceAbove : spaceBelow;
+        const maxHeight = Math.max(120, Math.min(380, availSpace - 6));
         let left = rect.left;
         if (left + desiredWidth > vw - 12) {
           left = Math.max(12, vw - desiredWidth - 12);
         }
-        const top = flipped ? Math.max(12, rect.top - maxHeight - 6) : rect.bottom + 6;
-        setPopoverPos({ top, left, width: desiredWidth, maxHeight, flipped });
+        if (flipped) {
+          const bottom = Math.max(12, vh - rect.top + 6);
+          setPopoverPos({ bottom, left, width: desiredWidth, maxHeight, flipped: true });
+        } else {
+          const top = Math.min(vh - 132, rect.bottom + 6);
+          setPopoverPos({ top, left, width: desiredWidth, maxHeight, flipped: false });
+        }
       };
       updatePosition();
       window.addEventListener('resize', updatePosition);
@@ -161,7 +171,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [open, isMobile, options, value]);
+  }, [open, isMobile, options, groups.length, value]);
 
   // Close desktop popover on outside click / Escape
   useEffect(() => {
@@ -494,7 +504,9 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
             aria-label={title}
             style={{
               position: 'fixed',
-              top: `${popoverPos.top}px`,
+              ...(popoverPos.flipped
+                ? { bottom: `${popoverPos.bottom ?? 12}px` }
+                : { top: `${popoverPos.top ?? 0}px` }),
               left: `${popoverPos.left}px`,
               width: `${popoverPos.width}px`,
               maxHeight: `${popoverPos.maxHeight}px`,

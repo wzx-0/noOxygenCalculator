@@ -808,7 +808,8 @@ namespace OniModulePlannerMod.Services
                     AutoDutyBasis = hasInternalSupply ? "supply" : null,
                     SupportEnabled = entry.SupportEnabled,
                     SupportStacks = entry.SupportStacks,
-                    EnabledStages = entry.EnabledStages
+                    EnabledStages = entry.EnabledStages,
+                    SelectedFuelId = entry.SelectedFuelId
                 });
             }
 

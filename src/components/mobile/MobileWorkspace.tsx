@@ -32,6 +32,7 @@ import type {
   NavTab,
   PlantEntry,
   RanchEntry,
+  StochasticYieldMode,
   ThemePreference,
   TimeUnit,
   UserCustomModule,
@@ -57,6 +58,8 @@ export interface MobileWorkspaceProps {
   onToggleDlc: (dlc: DlcId) => void;
   timeUnit: TimeUnit;
   onChangeTimeUnit: (unit: TimeUnit) => void;
+  stochasticYieldMode?: StochasticYieldMode;
+  onChangeStochasticYieldMode?: (mode: StochasticYieldMode) => void;
   themePref: ThemePreference;
   onChangeThemePref: (pref: ThemePreference) => void;
   maps: ColonyMapProfile[];
@@ -159,6 +162,8 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   onToggleDlc,
   timeUnit,
   onChangeTimeUnit,
+  stochasticYieldMode = 'expected',
+  onChangeStochasticYieldMode,
   themePref,
   onChangeThemePref,
   maps,
@@ -263,6 +268,8 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
             dataset={wikiGraphDataset}
             enabledDlcs={enabledDlcs}
             timeUnit={timeUnit}
+            stochasticYieldMode={stochasticYieldMode}
+            onChangeStochasticYieldMode={onChangeStochasticYieldMode}
             analyzedGeysers={geysers}
             customModules={customModules}
             activeCustomModuleId={activeCustomModuleId}
@@ -288,6 +295,8 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
           <MobileProductionView
             enabledDlcs={enabledDlcs}
             timeUnit={timeUnit}
+            stochasticYieldMode={stochasticYieldMode}
+            onChangeStochasticYieldMode={onChangeStochasticYieldMode}
             analyzedGeysers={geysers}
             customModules={customModules}
             activeCustomModuleId={activeCustomModuleId}
@@ -343,6 +352,8 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
           <MobileColonyLedgerView
             enabledDlcs={enabledDlcs}
             timeUnit={timeUnit}
+            stochasticYieldMode={stochasticYieldMode}
+            onChangeStochasticYieldMode={onChangeStochasticYieldMode}
             activeMapName={activeMapName}
             duplicants={duplicants}
             onChangeDuplicants={onChangeDuplicants}

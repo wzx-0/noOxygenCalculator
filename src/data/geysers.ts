@@ -318,3 +318,190 @@ export function createDefaultGeyserInstance(
       : {}),
   };
 }
+
+export const COOLING_TARGET_PRESETS = [30, 45, 95, 125] as const;
+export const DEFAULT_COOLING_TARGET_TEMP_C = 35;
+export const HOT_SOURCE_THRESHOLD_C = 60;
+/** Single 200°C Steam Turbine max heat deletion (2 kg/s * 4.179 * 105°C = 877.59 kDTU/s, 850 W) */
+export const STEAM_TURBINE_MAX_HEAT_KDTU = 877.59;
+/** Single Polluted Water / Water Thermo Aquatuner heat transfer (10 kg/s * 4.179 * 14°C = 585.06 kDTU/s, 1200 W) */
+export const AQUATUNER_PWATER_HEAT_KDTU = 585.06;
+
+export interface CoolingHeatItem {
+  sourceKind: 'building' | 'geyser';
+  sourceId: string;
+  sourceName: string;
+  materialId: string;
+  amountPerCycle: number;
+  massGs: number;
+  shc: number;
+  outputTempC: number;
+  targetTempC: number;
+  /** Total sensible heat rejection from outputTempC -> targetTempC (kDTU/s) */
+  heatKdtu: number;
+  /** Portion above 125°C directly absorbed by steam chamber (kDTU/s) */
+  highTempHeatKdtu: number;
+  /** Portion below 125°C requiring Aquatuner active cooling loop (kDTU/s) */
+  lowTempHeatKdtu: number;
+}
+
+export interface ModuleCoolingAnalysis {
+  targetTempC: number;
+  hasHotSources: boolean;
+  totalHeatKdtu: number;
+  highTempHeatKdtu: number;
+  lowTempHeatKdtu: number;
+  exactTurbines: number;
+  recommendedTurbines: number;
+  estimatedTurbinePowerW: number;
+  exactAquatuners: number;
+  recommendedAquatuners: number;
+  existingTurbines: number;
+  existingAquatuners: number;
+  items: CoolingHeatItem[];
+}
+
+export function buildCoolingHeatItem(params: {
+  sourceKind: 'building' | 'geyser';
+  sourceId: string;
+  sourceName: string;
+  materialId: string;
+  amountPerCycle: number;
+  outputTempC: number;
+  targetTempC: number;
+  shcOverride?: number;
+}): CoolingHeatItem | null {
+  const mat = COMBINED_MATERIAL_MAP[params.materialId];
+  if (mat?.unitType && mat.unitType !== 'mass') return null;
+  if (!(params.amountPerCycle > 0) || !Number.isFinite(params.outputTempC)) return null;
+
+  const shc =
+    params.shcOverride && params.shcOverride > 0
+      ? params.shcOverride
+      : mat?.shc && mat.shc > 0
+        ? mat.shc
+        : 0.45;
+  const massGs = (params.amountPerCycle * 1000) / 600;
+  const deltaT = Math.max(0, params.outputTempC - params.targetTempC);
+  const heatKdtu = (massGs * shc * deltaT) / 1000;
+  const lowDeltaT =
+    params.targetTempC < 125
+      ? Math.max(0, Math.min(params.outputTempC, 125) - params.targetTempC)
+      : 0;
+  const lowTempHeatKdtu = (massGs * shc * lowDeltaT) / 1000;
+  const highTempHeatKdtu = Math.max(0, heatKdtu - lowTempHeatKdtu);
+
+  return {
+    sourceKind: params.sourceKind,
+    sourceId: params.sourceId,
+    sourceName: params.sourceName,
+    materialId: params.materialId,
+    amountPerCycle: params.amountPerCycle,
+    massGs,
+    shc,
+    outputTempC: params.outputTempC,
+    targetTempC: params.targetTempC,
+    heatKdtu,
+    highTempHeatKdtu,
+    lowTempHeatKdtu,
+  };
+}
+
+export function finalizeCoolingAnalysis(
+  items: CoolingHeatItem[],
+  targetTempC: number,
+  hasHotSources: boolean,
+  existingTurbines = 0,
+  existingAquatuners = 0,
+): ModuleCoolingAnalysis {
+  const sorted = [...items].sort((a, b) => b.heatKdtu - a.heatKdtu);
+  const totalHeatKdtu = sorted.reduce((s, it) => s + it.heatKdtu, 0);
+  const highTempHeatKdtu = sorted.reduce((s, it) => s + it.highTempHeatKdtu, 0);
+  const lowTempHeatKdtu = sorted.reduce((s, it) => s + it.lowTempHeatKdtu, 0);
+  const exactTurbines = totalHeatKdtu / STEAM_TURBINE_MAX_HEAT_KDTU;
+  const recommendedTurbines = totalHeatKdtu > 0.5 ? Math.ceil(exactTurbines) : 0;
+  const estimatedTurbinePowerW = exactTurbines * 850;
+  const exactAquatuners = lowTempHeatKdtu / AQUATUNER_PWATER_HEAT_KDTU;
+  const recommendedAquatuners = lowTempHeatKdtu > 0.5 ? Math.ceil(exactAquatuners) : 0;
+
+  return {
+    targetTempC,
+    hasHotSources: hasHotSources || sorted.length > 0,
+    totalHeatKdtu,
+    highTempHeatKdtu,
+    lowTempHeatKdtu,
+    exactTurbines,
+    recommendedTurbines,
+    estimatedTurbinePowerW,
+    exactAquatuners,
+    recommendedAquatuners,
+    existingTurbines,
+    existingAquatuners,
+    items: sorted,
+  };
+}
+
+export function computeGeyserCoolingLoad(
+  metrics: GeyserCalcMetrics,
+  targetTempC: number = DEFAULT_COOLING_TARGET_TEMP_C,
+  sourceName?: string,
+  sourceId?: string,
+): ModuleCoolingAnalysis {
+  const safeTarget = Math.max(-50, Math.min(300, Number.isFinite(targetTempC) ? targetTempC : DEFAULT_COOLING_TARGET_TEMP_C));
+  const hasHotSources = metrics.tunedTempC >= HOT_SOURCE_THRESHOLD_C && metrics.overallKgPerCycle > 0;
+  const items: CoolingHeatItem[] = [];
+  if (hasHotSources && metrics.tunedTempC > safeTarget) {
+    for (const eff of metrics.effectiveOutputs) {
+      if (eff.amountPerCycle <= 0) continue;
+      const item = buildCoolingHeatItem({
+        sourceKind: 'geyser',
+        sourceId: sourceId || metrics.spec.id,
+        sourceName: sourceName || metrics.spec.name,
+        materialId: eff.materialId,
+        amountPerCycle: eff.amountPerCycle,
+        outputTempC: metrics.tunedTempC,
+        targetTempC: safeTarget,
+      });
+      if (item && item.heatKdtu > 0.01) {
+        items.push(item);
+      }
+    }
+  }
+  return finalizeCoolingAnalysis(items, safeTarget, hasHotSources, 0, 0);
+}
+
+export function aggregateGeysersCoolingAnalysis(
+  geysers: GeyserInstance[],
+  targetTempC: number = DEFAULT_COOLING_TARGET_TEMP_C,
+): ModuleCoolingAnalysis {
+  const safeTarget = Math.max(-50, Math.min(300, Number.isFinite(targetTempC) ? targetTempC : DEFAULT_COOLING_TARGET_TEMP_C));
+  let hasHotSources = false;
+  const items: CoolingHeatItem[] = [];
+  for (const g of geysers) {
+    const metrics = calculateGeyserMetrics(g);
+    if (!metrics) continue;
+    const label = `${g.customLabel || metrics.spec.name}${g.count > 1 ? ` ×${g.count}` : ''}`;
+    if (metrics.tunedTempC >= HOT_SOURCE_THRESHOLD_C && metrics.overallKgPerCycle > 0) {
+      hasHotSources = true;
+      if (metrics.tunedTempC > safeTarget) {
+        for (const eff of metrics.effectiveOutputs) {
+          if (eff.amountPerCycle <= 0) continue;
+          const item = buildCoolingHeatItem({
+            sourceKind: 'geyser',
+            sourceId: g.instanceId,
+            sourceName: label,
+            materialId: eff.materialId,
+            amountPerCycle: eff.amountPerCycle,
+            outputTempC: metrics.tunedTempC,
+            targetTempC: safeTarget,
+          });
+          if (item && item.heatKdtu > 0.01) {
+            items.push(item);
+          }
+        }
+      }
+    }
+  }
+  return finalizeCoolingAnalysis(items, safeTarget, hasHotSources, 0, 0);
+}
+

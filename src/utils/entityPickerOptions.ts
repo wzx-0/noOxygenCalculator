@@ -128,6 +128,12 @@ export function buildBuildingPickerOptions(
       for (const inp of it.inputs) {
         searchParts.add(ALL_MATERIAL_MAP[inp.materialId]?.name || inp.materialId);
       }
+      if (it.fuelOptions) {
+        for (const f of it.fuelOptions) {
+          searchParts.add(f.label || ALL_MATERIAL_MAP[f.materialId]?.name || f.materialId);
+          searchParts.add(f.materialId);
+        }
+      }
       for (const out of it.outputs) {
         searchParts.add(ALL_MATERIAL_MAP[out.materialId]?.name || out.materialId);
       }
@@ -159,9 +165,15 @@ export function buildRecipeGroupPickerOptions(
   return recipeGroup.options.map((opt) => {
     const b = opt.building;
     const disp = getBuildingDisplay(b);
-    const inSummary = b.inputs
-      .map((i) => ALL_MATERIAL_MAP[i.materialId]?.name || i.materialId)
-      .join(' + ');
+    const fuelMatSet = new Set((b.fuelOptions || []).map((f) => f.materialId));
+    const hasFuelOptions = Boolean(b.fuelOptions && b.fuelOptions.length > 1);
+    const inSummaryParts = b.inputs
+      .filter((i) => !(hasFuelOptions && fuelMatSet.has(i.materialId)))
+      .map((i) => ALL_MATERIAL_MAP[i.materialId]?.name || i.materialId);
+    if (hasFuelOptions) {
+      inSummaryParts.push('可选燃料');
+    }
+    const inSummary = inSummaryParts.join(' + ');
     const outSummary = b.outputs
       .map((o) => ALL_MATERIAL_MAP[o.materialId]?.name || o.materialId)
       .join(' + ');
@@ -200,6 +212,10 @@ export function buildRecipeGroupPickerOptions(
       ...b.inputs.flatMap((i) => {
         const m = ALL_MATERIAL_MAP[i.materialId];
         return m ? [m.name, m.enName, m.id] : [i.materialId];
+      }),
+      ...(b.fuelOptions || []).flatMap((f) => {
+        const m = ALL_MATERIAL_MAP[f.materialId];
+        return m ? [f.label || '', m.name, m.enName, m.id] : [f.label || '', f.materialId];
       }),
       ...b.outputs.flatMap((o) => {
         const m = ALL_MATERIAL_MAP[o.materialId];

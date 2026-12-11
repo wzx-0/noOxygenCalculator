@@ -103,10 +103,44 @@ export interface MaterialItem {
   gamePrefabId?: string;
 }
 
+export type StochasticYieldMode = 'conservative' | 'expected' | 'optimistic';
+
+export type StochasticOutputKind =
+  | 'guaranteed_range'
+  | 'probabilistic'
+  | 'weighted_pool';
+
 export interface ResourceFlow {
   materialId: string;
-  /** Base rate in kg per cycle (600s), or native unit per cycle for special items like radbolt/power_bank/unit */
+  /** Base rate in kg per cycle (600s), or native unit per cycle for special items like radbolt/power_bank/unit. For stochastic outputs, this is always the mathematical expectation. */
   amountPerCycle: number;
+  /** Optional stochastic output classification for random mining/beneficiation outputs */
+  stochasticKind?: StochasticOutputKind;
+  /** Per-batch trigger chance or pool probability weight (0..1) */
+  chance?: number;
+  /** Per-batch minimum mass in kg (for read-only loot table display) */
+  batchMinKg?: number;
+  /** Per-batch maximum mass in kg (for read-only loot table display) */
+  batchMaxKg?: number;
+  /** Conservative per-cycle yield estimate (used in 'conservative' mode) */
+  minPerCycle?: number;
+  /** Optimistic per-cycle yield estimate (used in 'optimistic' mode) */
+  maxPerCycle?: number;
+  /** Short mechanism label shown in read-only loot tables */
+  poolNote?: string;
+  /** Optional output temperature in °C (overrides recipe-level outputTempC for this specific output flow) */
+  outputTempC?: number;
+}
+
+export interface BuildingStochasticMeta {
+  /** Batch duration in seconds */
+  batchSeconds: number;
+  /** Short summary of the stochastic extraction/sorting model */
+  modelLabel: string;
+  /** Detailed read-only explanation of the random range behavior */
+  note: string;
+  /** Optional hazard/occurrence note (e.g. Mk II drill underground events) */
+  hazardNote?: string;
 }
 
 export interface ConstructionMaterial {
@@ -151,6 +185,15 @@ export interface BuildingStageSpec {
   note?: string;
 }
 
+export interface BuildingFuelOption {
+  /** Fuel materialId (e.g. 'petroleum', 'biodiesel', 'ethanol') */
+  materialId: string;
+  /** Optional short Chinese label shown on fuel selector buttons */
+  label?: string;
+  /** Fuel consumption per cycle at 100% uptime */
+  amountPerCycle: number;
+}
+
 export interface BuildingRecipe {
   id: string;
   name: string;
@@ -181,6 +224,12 @@ export interface BuildingRecipe {
   outputs: ResourceFlow[];
   /** Optional independent operating stages (e.g. Multi-Stage Raw Gas / Crude Oil Refineries, built-in filters) */
   stages?: BuildingStageSpec[];
+  /** Optional selectable fuel options (e.g. Mk II Asteroid Auger Drill: petroleum / biodiesel / ethanol); swaps matching fuel input */
+  fuelOptions?: BuildingFuelOption[];
+  /** Optional stochastic output metadata for mining/metallurgy recipes with probabilistic/range outputs */
+  stochasticMeta?: BuildingStochasticMeta;
+  /** Optional default output temperature in °C for high-temperature building products (used in Steam Chamber cooling analysis) */
+  outputTempC?: number;
   construction: ConstructionMaterial[];
   note?: string;
   u60Highlight?: string;
@@ -218,6 +267,8 @@ export interface BuildingEntry {
   autoDutyMaterialId?: string | null;
   /** Optional enabled stage IDs for multi-stage buildings (omitted => use each stage's defaultEnabled) */
   enabledStages?: string[];
+  /** Optional selected fuel materialId for buildings with fuelOptions (omitted => fuelOptions[0]) */
+  selectedFuelId?: string;
   /** Whether covered by U60 Support Building */
   supportEnabled: boolean;
   /** Stack count for stackable Research Tools (1 - 4) */
@@ -511,6 +562,11 @@ export interface MaterialBalanceRow {
   netPerCycle: number;
   sources: Array<{ label: string; amountPerCycle: number }>;
   sinks: Array<{ label: string; amountPerCycle: number }>;
+  /** True if at least one contributing source has probabilistic/range mining output */
+  hasStochasticSource?: boolean;
+  minProducedPerCycle?: number;
+  expectedProducedPerCycle?: number;
+  maxProducedPerCycle?: number;
 }
 
 export type WikiNodeType = 'material' | 'building' | 'critter' | 'plant' | 'geyser';
@@ -643,6 +699,8 @@ export interface WorkbenchEntry {
   autoDutyMaterialId?: string | null;
   /** Optional enabled stage IDs for multi-stage buildings */
   enabledStages?: string[];
+  /** Optional selected fuel materialId for buildings with fuelOptions */
+  selectedFuelId?: string;
   /** Building U60 support tool enabled */
   supportEnabled?: boolean;
   /** Critter dietId */
@@ -722,4 +780,6 @@ export interface UserCustomModule {
   extraBom: ConstructionMaterial[];
   /** Optional external boundary input supply / target output flows used to drive auto-duty & track fulfillment */
   presetFlows?: ModulePresetFlow[];
+  /** Optional target cooling temperature in °C for high-temperature output cooling analysis (default 35°C) */
+  coolingTargetTempC?: number;
 }

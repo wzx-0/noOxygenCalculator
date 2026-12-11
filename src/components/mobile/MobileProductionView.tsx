@@ -62,6 +62,7 @@ import type {
   RanchEntry,
   ResolvedEggOutputMode,
   SeaquineMilkMode,
+  StochasticYieldMode,
   TimeUnit,
   UserCustomModule,
 } from '../../types/oni';
@@ -70,6 +71,7 @@ import {
   formatMassShort,
   formatRate,
   getSupportMultiplier,
+  isStochasticBuilding,
   resolveBuildingEffectiveRecipe,
 } from '../../utils/calculations';
 import {
@@ -100,6 +102,7 @@ import { useDisplayPrefs } from '../../utils/uiPrefs';
 import {
   PresetUnitCandidate,
   PresetUnitKind,
+  applyCoolingEquipmentToModule,
   buildMissingLogisticsEntries,
   computeCustomModuleAnalysis,
   createBlankCustomModule,
@@ -116,7 +119,10 @@ import {
   resolveEffectiveAutoDutyMaterialId,
   roundDutyPctForInput,
 } from '../../utils/workbenchCalc';
+import { BuildingFuelSelector } from '../BuildingFuelSelector';
 import { BuildingStagesToggle } from '../BuildingStagesToggle';
+import { BuildingStochasticTable } from '../BuildingStochasticTable';
+import { CoolingAnalysisCard } from '../CoolingAnalysisCard';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
 import { EnvSpecLine } from '../EnvSpecLine';
@@ -124,10 +130,13 @@ import { FoodProcessingPanel } from '../FoodProcessingPanel';
 import { NumericInput } from '../NumericInput';
 import { ResponsiveSelect, type ResponsiveSelectOption } from '../ResponsiveSelect';
 import { ReverseBalancerPanel } from '../ReverseBalancerPanel';
+import { StochasticYieldModeSwitch } from '../StochasticYieldModeSwitch';
 
 interface MobileProductionViewProps {
   enabledDlcs: DlcId[];
   timeUnit: TimeUnit;
+  stochasticYieldMode?: StochasticYieldMode;
+  onChangeStochasticYieldMode?: (mode: StochasticYieldMode) => void;
   analyzedGeysers: GeyserInstance[];
   customModules: UserCustomModule[];
   activeCustomModuleId: string;
@@ -148,6 +157,8 @@ const DOMAIN_META_MAP = Object.fromEntries(
 export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   enabledDlcs,
   timeUnit,
+  stochasticYieldMode = 'expected',
+  onChangeStochasticYieldMode,
   analyzedGeysers,
   customModules,
   activeCustomModuleId,
@@ -178,6 +189,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   const toggleCompanionHidden = (key: string) =>
     setHiddenCompanion((prev) => ({ ...prev, [key]: !prev[key] }));
   const [pipeWireFactor, setPipeWireFactor] = useState<number>(1.2);
+  const [hideCoolingCard, setHideCoolingCard] = useState<boolean>(false);
 
   const [addBuildingId, setAddBuildingId] = useState('electrolyzer');
   const [addCritterId, setAddCritterId] = useState('stone_hatch');
@@ -332,9 +344,9 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   const analysis = useMemo(
     () =>
       activeModule
-        ? computeCustomModuleAnalysis(activeModule, pipeWireFactor, enabledDlcs)
+        ? computeCustomModuleAnalysis(activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode)
         : null,
-    [activeModule, pipeWireFactor, enabledDlcs],
+    [activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode],
   );
 
   const modulePlantOutputs = useMemo(() => {
@@ -812,6 +824,24 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
     }
   };
 
+  const handleChangeCoolingTargetTempC = (tempC: number) => {
+    patchActiveModule((cur) => ({ ...cur, coolingTargetTempC: tempC }));
+  };
+
+  const handleAddCoolingTurbines = (targetCount: number, exactRatioCount?: number) => {
+    patchActiveModule((cur) =>
+      applyCoolingEquipmentToModule(cur, 'steam_turbine', targetCount, exactRatioCount),
+    );
+    flash(`已按蒸汽室需求补齐闭环蒸汽涡轮机至 ${targetCount} 台`);
+  };
+
+  const handleAddCoolingAquatuners = (targetCount: number, exactRatioCount?: number) => {
+    patchActiveModule((cur) =>
+      applyCoolingEquipmentToModule(cur, 'thermo_aquatuner', targetCount, exactRatioCount),
+    );
+    flash(`已补齐液冷机至 ${targetCount} 台`);
+  };
+
   const filteredTemplates =
     templateFilter === 'all'
       ? activeTemplates
@@ -906,6 +936,21 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
           <span>{pushedToast}</span>
         </div>
       )}
+
+      {onChangeStochasticYieldMode &&
+        (enabledDlcs.includes('industrial_rev') || analysis.hasStochasticBuildings) && (
+          <div className="rounded-xl border border-oni-border bg-oni-surface px-3 py-2 flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-oni-text-muted whitespace-nowrap">
+              随机矿业产出
+            </span>
+            <StochasticYieldModeSwitch
+              mode={stochasticYieldMode}
+              onChange={onChangeStochasticYieldMode}
+              compact
+              touchFriendly
+            />
+          </div>
+        )}
 
       {/* 2-Segment Tabs */}
       <div className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-oni-border bg-oni-surface">
@@ -1401,7 +1446,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                 {activeModule.buildings.map((entry) => {
                   const r = activeBuildingMap[entry.buildingId];
                   if (!r) return null;
-                  const effR = resolveBuildingEffectiveRecipe(r, entry) ?? r;
+                  const effR = resolveBuildingEffectiveRecipe(r, entry, stochasticYieldMode) ?? r;
                   const disp = getBuildingDisplay(r);
                   const detail = analysis.buildingDetails[entry.instanceId];
                   const groupInfo = getBuildingRecipeGroupInfo(r.id, enabledDlcs);
@@ -1444,8 +1489,13 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                           size={44}
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-bold text-oni-text-strong leading-snug">
-                            {disp.name}
+                          <div className="text-sm font-bold text-oni-text-strong leading-snug flex flex-wrap items-center gap-1.5">
+                            <span>{disp.name}</span>
+                            {r.outputTempC !== undefined && r.outputTempC >= 60 && (
+                              <span className="text-[11px] font-mono font-semibold text-oni-heat tabular-nums">
+                                出料 {Math.round(r.outputTempC)}°C
+                              </span>
+                            )}
                           </div>
                           <div className="text-xs text-oni-text-subtle mt-0.5">
                             <span style={{ color: disp.dlcColor }}>{disp.dlcShort}</span> ·{' '}
@@ -1503,6 +1553,24 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         />
                       )}
 
+                      {r.fuelOptions && r.fuelOptions.length > 1 && (
+                        <BuildingFuelSelector
+                          recipe={r}
+                          selectedFuelId={entry.selectedFuelId}
+                          touchFriendly
+                          onChange={(nextFuelId) =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              buildings: cur.buildings.map((x) =>
+                                x.instanceId === entry.instanceId
+                                  ? { ...x, selectedFuelId: nextFuelId }
+                                  : x,
+                              ),
+                            }))
+                          }
+                        />
+                      )}
+
                       {r.stages && r.stages.length > 0 && (
                         <BuildingStagesToggle
                           recipe={r}
@@ -1518,6 +1586,25 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               ),
                             }))
                           }
+                        />
+                      )}
+
+                      {isStochasticBuilding(r) && (
+                        <BuildingStochasticTable
+                          recipe={r}
+                          yieldMode={stochasticYieldMode}
+                          timeUnit={timeUnit}
+                          flowScale={
+                            entry.count *
+                            ((detail ? detail.effectiveDutyPct : entry.uptimePercent) / 100) *
+                            mult
+                          }
+                          autoDutyTargetMaterialId={
+                            entry.autoDutyFromFlow && effectiveBasis === 'demand'
+                              ? effectiveTargetMatId
+                              : undefined
+                          }
+                          touchFriendly
                         />
                       )}
 
@@ -3039,6 +3126,12 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
               <div className="text-[11px] text-oni-text-subtle mt-0.5 truncate">
                 线缆建议：{analysis.wireTier.label}
               </div>
+              {analysis.coolingAnalysis.totalHeatKdtu > 1 && (
+                <div className="text-[11px] font-mono text-oni-warm tabular-nums mt-0.5 truncate">
+                  出料降温 +{analysis.coolingAnalysis.totalHeatKdtu.toFixed(0)} kDTU/s (≈
+                  {analysis.coolingAnalysis.recommendedTurbines} 蒸汽机)
+                </div>
+              )}
             </div>
           </div>
 
@@ -3103,9 +3196,20 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         {MATERIAL_MAP[row.materialId]?.name || row.materialId}
                       </span>
                     </div>
-                    <span className="text-sm font-mono font-bold text-oni-bio tabular-nums shrink-0">
-                      +{formatRate(row.net, row.materialId, timeUnit)}
-                    </span>
+                    <div className="text-right shrink-0">
+                      <div className="text-sm font-mono font-bold text-oni-bio tabular-nums">
+                        +{formatRate(row.net, row.materialId, timeUnit)}
+                      </div>
+                      {row.hasStochasticSource &&
+                        row.minProduced !== undefined &&
+                        row.maxProduced !== undefined &&
+                        Math.abs(row.maxProduced - row.minProduced) > 0.001 && (
+                          <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
+                            产区间 {formatRate(row.minProduced, row.materialId, timeUnit)}~
+                            {formatRate(row.maxProduced, row.materialId, timeUnit)}
+                          </div>
+                        )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -3216,6 +3320,20 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                 contextLabel={activeModule.name}
               />
             </div>
+          )}
+
+          {/* Steam Chamber Cooling Analysis Card */}
+          {analysis.coolingAnalysis.hasHotSources && (
+            <CoolingAnalysisCard
+              analysis={analysis.coolingAnalysis}
+              timeUnit={timeUnit}
+              onChangeTargetTempC={handleChangeCoolingTargetTempC}
+              onAddTurbines={handleAddCoolingTurbines}
+              onAddAquatuners={handleAddCoolingAquatuners}
+              hidden={hideCoolingCard}
+              onToggleHidden={() => setHideCoolingCard((v) => !v)}
+              touchFriendly
+            />
           )}
 
           {/* Full Transport Estimator Panel (synced with hideTransportEstimator pref) */}

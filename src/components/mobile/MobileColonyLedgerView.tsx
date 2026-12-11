@@ -32,12 +32,15 @@ import type {
   NavTab,
   PlantEntry,
   RanchEntry,
+  StochasticYieldMode,
   TimeUnit,
   UserCustomModule,
 } from '../../types/oni';
 import {
   type ColonyBalanceResult,
   formatRate,
+  getSupportMultiplier,
+  isStochasticBuilding,
   resolveBuildingEffectiveRecipe,
 } from '../../utils/calculations';
 import { getBuildingDisplay } from '../../utils/entityDisplay';
@@ -49,15 +52,20 @@ import {
   buildRecipeGroupPickerOptions,
 } from '../../utils/entityPickerOptions';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
+import { BuildingFuelSelector } from '../BuildingFuelSelector';
 import { BuildingStagesToggle } from '../BuildingStagesToggle';
+import { BuildingStochasticTable } from '../BuildingStochasticTable';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
 import { NumericInput } from '../NumericInput';
 import { ResponsiveSelect } from '../ResponsiveSelect';
+import { StochasticYieldModeSwitch } from '../StochasticYieldModeSwitch';
 
 interface MobileColonyLedgerViewProps {
   enabledDlcs: DlcId[];
   timeUnit: TimeUnit;
+  stochasticYieldMode?: StochasticYieldMode;
+  onChangeStochasticYieldMode?: (mode: StochasticYieldMode) => void;
   activeMapName: string;
   duplicants: DuplicantConfig;
   onChangeDuplicants: (next: DuplicantConfig) => void;
@@ -90,6 +98,8 @@ interface MobileColonyLedgerViewProps {
 export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
   enabledDlcs,
   timeUnit,
+  stochasticYieldMode = 'expected',
+  onChangeStochasticYieldMode,
   activeMapName,
   duplicants,
   onChangeDuplicants,
@@ -224,6 +234,22 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
         </div>
       </div>
 
+      {onChangeStochasticYieldMode &&
+        (enabledDlcs.includes('industrial_rev') ||
+          balance.rows.some((r) => r.hasStochasticSource)) && (
+          <div className="rounded-xl border border-oni-border bg-oni-surface px-3 py-2 flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-oni-text-muted whitespace-nowrap">
+              随机矿业产出
+            </span>
+            <StochasticYieldModeSwitch
+              mode={stochasticYieldMode}
+              onChange={onChangeStochasticYieldMode}
+              compact
+              touchFriendly
+            />
+          </div>
+        )}
+
       {/* 3-Segment Tabs */}
       <div className="grid grid-cols-3 gap-1 p-1 rounded-xl border border-oni-border bg-oni-surface">
         {[
@@ -321,6 +347,15 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           产 {formatRate(row.producedPerCycle, row.materialId, timeUnit)} · 耗{' '}
                           {formatRate(row.consumedPerCycle, row.materialId, timeUnit)}
                         </div>
+                        {row.hasStochasticSource &&
+                          row.minProducedPerCycle !== undefined &&
+                          row.maxProducedPerCycle !== undefined &&
+                          Math.abs(row.maxProducedPerCycle - row.minProducedPerCycle) > 0.001 && (
+                            <div className="text-[11px] font-mono text-oni-text-subtle/90 tabular-nums mt-0.5">
+                              产区间 {formatRate(row.minProducedPerCycle, row.materialId, timeUnit)}~
+                              {formatRate(row.maxProducedPerCycle, row.materialId, timeUnit)}
+                            </div>
+                          )}
                       </div>
                       <div className="text-right shrink-0">
                         <div
@@ -650,7 +685,9 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
 
               {buildings.map((b) => {
                 const spec = activeBuildingMap[b.buildingId];
-                const effSpec = spec ? resolveBuildingEffectiveRecipe(spec, b) : undefined;
+                const effSpec = spec
+                  ? resolveBuildingEffectiveRecipe(spec, b, stochasticYieldMode)
+                  : undefined;
                 const name = spec ? getBuildingDisplay(spec).name : b.buildingId;
                 const recipeGroup = getBuildingRecipeGroupInfo(b.buildingId, enabledDlcs);
                 const supportTool = spec?.supportCategory
@@ -733,6 +770,23 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                       />
                     )}
 
+                    {spec?.fuelOptions && spec.fuelOptions.length > 1 && (
+                      <BuildingFuelSelector
+                        recipe={spec}
+                        selectedFuelId={b.selectedFuelId}
+                        touchFriendly
+                        onChange={(nextFuelId) =>
+                          onChangeBuildings(
+                            buildings.map((x) =>
+                              x.instanceId === b.instanceId
+                                ? { ...x, selectedFuelId: nextFuelId }
+                                : x,
+                            ),
+                          )
+                        }
+                      />
+                    )}
+
                     {spec?.stages && spec.stages.length > 0 && (
                       <BuildingStagesToggle
                         recipe={spec}
@@ -747,6 +801,16 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                             ),
                           )
                         }
+                      />
+                    )}
+
+                    {spec && isStochasticBuilding(spec) && (
+                      <BuildingStochasticTable
+                        recipe={spec}
+                        yieldMode={stochasticYieldMode}
+                        timeUnit={timeUnit}
+                        flowScale={b.count * (b.uptimePercent / 100) * getSupportMultiplier(b)}
+                        touchFriendly
                       />
                     )}
 

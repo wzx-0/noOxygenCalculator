@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-11T02:37:49.651Z",
+  "generatedAt": "2026-12-11T08:52:11.980Z",
   "baseDir": "public/i",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -8,14 +8,14 @@
     "png"
   ],
   "summary": {
-    "total": 606,
+    "total": 607,
     "ready": 554,
-    "placeholder": 52,
+    "placeholder": 53,
     "byCategory": {
       "building": 200,
       "critter": 60,
       "plant": 40,
-      "material": 271,
+      "material": 272,
       "geyser": 35
     }
   },
@@ -1210,8 +1210,8 @@
       "key": "buildings/ir_laser_drill",
       "category": "building",
       "id": "ir_laser_drill",
-      "name": "Mk II 型小行星旋钻机（钨钻头·燃油驱动）",
-      "enName": "Asteroid Auger Drill Mk II",
+      "name": "Mk II 型小行星旋钻机（钨钻头 · 常规深层）",
+      "enName": "Asteroid Auger Drill Mk II (Tungsten / Petroleum)",
       "dlc": "industrial_rev",
       "gamePrefabId": "AsteroidAugerDrillMkII",
       "relativePath": "i/97.webp",
@@ -4055,6 +4055,17 @@
       "relativePath": "i/328.webp",
       "status": "ready",
       "fileExt": "webp"
+    },
+    {
+      "key": "materials/drill_guidance",
+      "category": "material",
+      "id": "drill_guidance",
+      "name": "钻井引导设备",
+      "enName": "Drill Guidance Device",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "DrillGuidanceDevice",
+      "relativePath": "icons/materials/drill_guidance.png",
+      "status": "placeholder"
     },
     {
       "key": "materials/drillbit_copper",

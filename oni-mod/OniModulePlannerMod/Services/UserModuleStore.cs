@@ -76,13 +76,26 @@ namespace OniModulePlannerMod.Services
             if (doc.TimeUnit != "g_per_sec" && doc.TimeUnit != "kg_per_cycle")
                 doc.TimeUnit = "kg_per_cycle";
 
+            if (doc.StochasticYieldMode != "conservative" &&
+                doc.StochasticYieldMode != "expected" &&
+                doc.StochasticYieldMode != "optimistic")
+            {
+                doc.StochasticYieldMode = "expected";
+            }
+
             if (doc.CustomModules == null || doc.CustomModules.Count == 0)
                 doc.CustomModules = new List<UserCustomModule> { CreateBlankModule("industrial", "我的自定义模块 #1") };
 
             foreach (var mod in doc.CustomModules)
             {
-                if (mod != null && mod.PresetFlows == null)
+                if (mod == null) continue;
+                if (mod.PresetFlows == null)
                     mod.PresetFlows = new List<ModulePresetFlow>();
+                if (mod.Buildings != null)
+                {
+                    foreach (var b in mod.Buildings)
+                        WorkbenchCalculator.NormalizeLegacyBuildingEntry(b);
+                }
             }
 
             if (string.IsNullOrEmpty(doc.ActiveCustomModuleId) ||
@@ -98,6 +111,8 @@ namespace OniModulePlannerMod.Services
         {
             if (doc.Duplicants == null) doc.Duplicants = new DuplicantConfig();
             if (doc.Buildings == null) doc.Buildings = new List<BuildingEntry>();
+            foreach (var b in doc.Buildings)
+                WorkbenchCalculator.NormalizeLegacyBuildingEntry(b);
             if (doc.Stockpiles == null) doc.Stockpiles = new Dictionary<string, double>();
             if (doc.Ranches == null) doc.Ranches = new List<RanchEntry>();
             if (doc.Plants == null) doc.Plants = new List<PlantEntry>();
@@ -561,7 +576,8 @@ namespace OniModulePlannerMod.Services
                         AutoDutyMaterialId = inc.AutoDutyMaterialId,
                         SupportEnabled = inc.SupportEnabled,
                         SupportStacks = inc.SupportStacks,
-                        EnabledStages = inc.EnabledStages != null ? new List<string>(inc.EnabledStages) : null
+                        EnabledStages = inc.EnabledStages != null ? new List<string>(inc.EnabledStages) : null,
+                        SelectedFuelId = inc.SelectedFuelId
                     });
                     added++;
                 }

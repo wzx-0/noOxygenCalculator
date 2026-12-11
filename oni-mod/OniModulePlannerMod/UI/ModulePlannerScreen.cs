@@ -74,6 +74,7 @@ namespace OniModulePlannerMod.UI
         private bool _hidePresetSection = true;
         private bool _hidePresetFilter = false;
         private string _selectedPresetFilterId = null;
+        private bool _hideCoolingCard = false;
 
         // Tab 2: Ranching & Farming state (Forward / Reverse + Food Processing)
         private string _ranchMode = "forward"; // forward | reverse
@@ -82,8 +83,10 @@ namespace OniModulePlannerMod.UI
         private bool _revAquaticGroomed = true;
         private string _ranchFoodRecipeId = null;
 
-        // Tab 3: Geyser filter
+        // Tab 3: Geyser filter & cooling analysis state
         private string _geyserCatFilter = "all"; // all | water | gas | metal_volcano | volcano_oil
+        private double _geyserCoolingTargetTempC = WorkbenchCalculator.DefaultCoolingTargetTempC;
+        private bool _hideGeyserCoolingCard = false;
 
         // Tab 4: Colony loop filter & expanded row
         private string _colonyRowFilter = "all"; // all | deficit | gas | liquid | solid | special
@@ -225,7 +228,8 @@ namespace OniModulePlannerMod.UI
                                 AutoDutyMaterialId = b.AutoDutyMaterialId,
                                 SupportEnabled = b.SupportEnabled,
                                 SupportStacks = b.SupportStacks,
-                                EnabledStages = b.EnabledStages != null ? new List<string>(b.EnabledStages) : null
+                                EnabledStages = b.EnabledStages != null ? new List<string>(b.EnabledStages) : null,
+                                SelectedFuelId = b.SelectedFuelId
                             });
                         }
 
@@ -894,12 +898,117 @@ namespace OniModulePlannerMod.UI
             RefreshAll(resetScroll: true);
         }
 
+        private PButton MakeStochasticModeButton(UserModuleStore store)
+        {
+            string curMode = WorkbenchCalculator.NormalizeStochasticYieldMode(store.Document.StochasticYieldMode);
+            string curLbl = WorkbenchCalculator.GetStochasticYieldModeLabel(curMode);
+            string col = curMode == "conservative" ? "#38BDF8" : curMode == "optimistic" ? "#4ADE80" : "#F59E0B";
+            return MakeTinyBtn("StochasticModeBtn", $"随机:<color={col}>{curLbl}</color> ▼", () =>
+            {
+                var choices = new List<SelectChoice>
+                {
+                    new SelectChoice { Value = "conservative", Label = "保守（保底）", Description = "必掉取区间下限，概率掉落按 0 计，适合防断料规划" },
+                    new SelectChoice { Value = "expected", Label = "期望（推荐）", Description = "按长期数学期望统计，与逆向配平 / 自动占空一致" },
+                    new SelectChoice { Value = "optimistic", Label = "乐观（上限）", Description = "必掉取区间上限，概率掉落按 100% 触发上限计" }
+                };
+                OptionSelectDialog.Show(gameObject, "选择随机矿业产出统计口径", choices, curMode, ch =>
+                {
+                    store.Document.StochasticYieldMode = WorkbenchCalculator.NormalizeStochasticYieldMode(ch.Value);
+                    store.Save();
+                    SetStatus($"随机矿业产出统计口径已切换为「{WorkbenchCalculator.GetStochasticYieldModeLabel(store.Document.StochasticYieldMode)}」。");
+                    RefreshAll();
+                });
+            });
+        }
+
+        private void AddStochasticCardSummary(
+            PPanel card,
+            CatalogRepository catalog,
+            BuildingRecipe spec,
+            string yieldMode,
+            string timeUnit,
+            double flowScale,
+            bool showDemandNote = false)
+        {
+            if (spec == null || !WorkbenchCalculator.IsStochasticBuilding(spec)) return;
+            string normMode = WorkbenchCalculator.NormalizeStochasticYieldMode(yieldMode);
+            string modeLbl = WorkbenchCalculator.GetStochasticYieldModeLabel(normMode);
+            int stCnt = spec.Outputs != null ? spec.Outputs.Count(o => WorkbenchCalculator.IsStochasticFlow(o)) : 0;
+
+            var stRow = CreateFlowRow("R2C_Stochastic");
+            stRow.AddChild(new PLabel("StLbl")
+            {
+                Text = $"<color=#F59E0B>[随机矿产]</color> <color=#94A3B8>{stCnt}项随机产出 · 当前:{modeLbl}</color>",
+                TextStyle = PUITuning.Fonts.TextLightStyle
+            });
+            stRow.AddChild(MakeTinyBtn("StochasticTblBtn", "概率表 ▼", () =>
+            {
+                var choices = new List<SelectChoice>();
+                if (spec.StochasticMeta != null)
+                {
+                    string metaTitle = !string.IsNullOrEmpty(spec.StochasticMeta.BatchLabel)
+                        ? $"机制：{spec.StochasticMeta.BatchLabel}"
+                        : "随机矿业产出说明（只读）";
+                    string metaDesc = spec.StochasticMeta.Summary ?? "";
+                    if (showDemandNote)
+                        metaDesc = (string.IsNullOrEmpty(metaDesc) ? "" : metaDesc + " · ") + "按输出自动占空固定按期望值反推";
+                    choices.Add(new SelectChoice
+                    {
+                        Value = "__meta__",
+                        Label = metaTitle,
+                        Description = string.IsNullOrEmpty(metaDesc) ? "只读概率表：切换全局保守/期望/乐观口径即时生效" : metaDesc
+                    });
+                }
+
+                if (spec.Outputs != null)
+                {
+                    foreach (var flow in spec.Outputs)
+                    {
+                        string matName = catalog.GetMaterialName(flow.MaterialId);
+                        string kindTag = flow.StochasticKind == "guaranteed_range" ? "区间必掉"
+                            : flow.StochasticKind == "prob_drop" ? "概率掉落"
+                            : flow.StochasticKind == "weighted_pool" ? "加权随机池"
+                            : "固定产出";
+                        string chanceStr = flow.Chance.HasValue
+                            ? $"{flow.Chance.Value * 100.0:0.#}%"
+                            : (flow.StochasticKind == "guaranteed_range" || string.IsNullOrEmpty(flow.StochasticKind) ? "100%" : "-");
+                        string batchStr = (flow.BatchMinKg.HasValue && flow.BatchMaxKg.HasValue)
+                            ? (Math.Abs(flow.BatchMaxKg.Value - flow.BatchMinKg.Value) < 1e-4
+                                ? $"{flow.BatchMinKg.Value:0.##} kg/批"
+                                : $"{flow.BatchMinKg.Value:0.##}~{flow.BatchMaxKg.Value:0.##} kg/批")
+                            : "";
+
+                        double cRate = WorkbenchCalculator.ResolveStochasticFlowAmount(flow, "conservative") * flowScale;
+                        double eRate = WorkbenchCalculator.ResolveStochasticFlowAmount(flow, "expected") * flowScale;
+                        double oRate = WorkbenchCalculator.ResolveStochasticFlowAmount(flow, "optimistic") * flowScale;
+
+                        string cTxt = RateFormatter.FormatRate(catalog, cRate, flow.MaterialId, timeUnit);
+                        string eTxt = RateFormatter.FormatRate(catalog, eRate, flow.MaterialId, timeUnit);
+                        string oTxt = RateFormatter.FormatRate(catalog, oRate, flow.MaterialId, timeUnit);
+
+                        string head = $"{matName} [{kindTag} · 概率 {chanceStr}" + (string.IsNullOrEmpty(batchStr) ? "]" : $" · {batchStr}]");
+                        string desc = $"保守 {cTxt} | 期望 {eTxt} | 乐观 {oTxt}" +
+                            (!string.IsNullOrEmpty(flow.PoolNote) ? $" · {flow.PoolNote}" : "");
+                        choices.Add(new SelectChoice
+                        {
+                            Value = flow.MaterialId,
+                            Label = head,
+                            Description = desc
+                        });
+                    }
+                }
+
+                OptionSelectDialog.Show(gameObject, $"「{spec.Name}」随机产出概率表（只读）", choices, "__meta__", _ => { });
+            }));
+            card.AddChild(stRow);
+        }
+
         // ==================== TAB 1: WORKBENCH (FULL PARITY WITH WEB) ====================
         private void RenderWorkbenchTab(CatalogRepository catalog, UserCustomModule mod, List<string> dlcs, string timeUnit, string currentSaveId)
         {
             var store = ModEntry.Store;
             var bldMap = catalog.GetActiveBuildingMap(dlcs);
-            var analysis = WorkbenchCalculator.Analyze(catalog, mod, dlcs, _pipeWireFactor, currentSaveId);
+            var analysis = WorkbenchCalculator.Analyze(catalog, mod, dlcs, _pipeWireFactor, currentSaveId, store.Document.StochasticYieldMode);
             int modIdx = store.Document.CustomModules.FindIndex(m => m.Id == mod.Id) + 1;
 
             // Compact Module Switcher & Toolbar Card (2 clean action rows + dark note bar)
@@ -1087,6 +1196,21 @@ namespace OniModulePlannerMod.UI
             {
                 StartRegionDragCapture();
             }));
+            if (dlcs.Contains("industrial_rev") || analysis.HasStochasticBuildings)
+            {
+                actionRow2.AddChild(MakeStochasticModeButton(store));
+            }
+            if (analysis.CoolingAnalysis != null && analysis.CoolingAnalysis.HasHotSources)
+            {
+                string coolToggleTxt = _hideCoolingCard
+                    ? "<color=#FB923C>显示降温分析</color>"
+                    : "隐藏降温分析";
+                actionRow2.AddChild(MakeTinyBtn("ToggleCoolingTopBtn", coolToggleTxt, () =>
+                {
+                    _hideCoolingCard = !_hideCoolingCard;
+                    RefreshAll();
+                }));
+            }
             modToolbar.AddChild(actionRow2);
 
             // Subtle dark-themed module notes row
@@ -1364,6 +1488,28 @@ namespace OniModulePlannerMod.UI
                 }
                 card.AddChild(r2);
 
+                // Row 2F: Independent fuel selector (e.g. Mk II Asteroid Auger Drill: petroleum / biodiesel / ethanol)
+                if (spec?.FuelOptions != null && spec.FuelOptions.Count > 1)
+                {
+                    var chosenFuel = WorkbenchCalculator.ResolveSelectedFuelOption(spec, cap);
+                    var fRow = CreateFlowRow("R2F_Fuel");
+                    fRow.AddChild(new PLabel("FuelLbl") { Text = "<color=#94A3B8>燃料:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                    foreach (var fo in spec.FuelOptions)
+                    {
+                        var capFuel = fo;
+                        bool isSelected = chosenFuel != null && chosenFuel.MaterialId == capFuel.MaterialId;
+                        string flbl = !string.IsNullOrEmpty(capFuel.Label) ? capFuel.Label : catalog.GetMaterialName(capFuel.MaterialId);
+                        string fTxt = isSelected ? $"<color=#F59E0B>[●]{flbl}</color>" : $"<color=#94A3B8>{flbl}</color>";
+                        fRow.AddChild(MakeTinyBtn($"Fuel_{capFuel.MaterialId}", fTxt, () =>
+                        {
+                            cap.SelectedFuelId = capFuel.MaterialId;
+                            store.Save();
+                            RefreshAll();
+                        }));
+                    }
+                    card.AddChild(fRow);
+                }
+
                 // Row 2B: Multi-stage toggles (e.g. Staged Raw Gas Refinery Stage 3 Nitric Acid toggle, optional filter stages)
                 if (spec?.Stages != null && spec.Stages.Count > 0)
                 {
@@ -1384,6 +1530,14 @@ namespace OniModulePlannerMod.UI
                         }));
                     }
                     card.AddChild(stRow);
+                }
+
+                // Row 2C: Read-only stochastic loot table summary for random mining buildings
+                if (spec != null && WorkbenchCalculator.IsStochasticBuilding(spec))
+                {
+                    double effDutyFrac = (rtDetail != null ? rtDetail.EffectiveDutyPct : cap.UptimePercent) / 100.0;
+                    double stFlowScale = cap.Count * effDutyFrac * WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, cap);
+                    AddStochasticCardSummary(card, catalog, spec, store.Document.StochasticYieldMode, timeUnit, stFlowScale, isAuto && effBasis == "demand");
                 }
 
                 // Row 3: Recipe switcher + U60 Support (own row so never clipped on left pane!)
@@ -1708,6 +1862,9 @@ namespace OniModulePlannerMod.UI
                     ValueColor = "#FACC15",
                     Subtext = $"净热 <color={heatColor}>{(analysis.NetHeatKdtu >= 0 ? "+" : "")}{analysis.NetHeatKdtu:0.##} kDTU/s</color>" +
                               (analysis.PotentialTurbineW > 1 ? $" · 汽轮~{analysis.PotentialTurbineW:0}W" : "") +
+                              (analysis.CoolingAnalysis != null && analysis.CoolingAnalysis.TotalHeatKdtu > 1
+                                  ? $" · <color=#FB923C>出料降温 {analysis.CoolingAnalysis.TotalHeatKdtu:0} kDTU/s({analysis.CoolingAnalysis.RecommendedTurbines}台)</color>"
+                                  : "") +
                               (analysis.WireTier.NeedTransformerHint ? " · 建议变压器" : "")
                 }
             });
@@ -1801,7 +1958,13 @@ namespace OniModulePlannerMod.UI
             var outLines = analysis.NetOutputs.Count == 0
                 ? new[] { "<color=#94A3B8>无净对外产出</color>" }
                 : analysis.NetOutputs.Select(r =>
-                    $"<color=#4ADE80>▲</color> {catalog.GetMaterialName(r.MaterialId)}：<b><color=#86EFAC>{RateFormatter.FormatRate(catalog, r.Net, r.MaterialId, timeUnit, true)}</color></b>").ToArray();
+                {
+                    string rangeHint = (r.HasStochasticSource && r.MinProduced.HasValue && r.MaxProduced.HasValue &&
+                        Math.Abs(r.MaxProduced.Value - r.MinProduced.Value) > 0.001)
+                        ? $" <color=#94A3B8>(产区间 {RateFormatter.FormatRate(catalog, r.MinProduced.Value, r.MaterialId, timeUnit)}~{RateFormatter.FormatRate(catalog, r.MaxProduced.Value, r.MaterialId, timeUnit)})</color>"
+                        : "";
+                    return $"<color=#4ADE80>▲</color> {catalog.GetMaterialName(r.MaterialId)}：<b><color=#86EFAC>{RateFormatter.FormatRate(catalog, r.Net, r.MaterialId, timeUnit, true)}</color></b>{rangeHint}";
+                }).ToArray();
             AddInfoCard(_rightContainer, $"净产出 / 对外输出 ({analysis.NetOutputs.Count})", outLines,
                 analysis.NetOutputs.Count > 0 ? PlannerUiKit.BgSuccessCard : (Color?)null, "#86EFAC");
 
@@ -1910,6 +2073,46 @@ namespace OniModulePlannerMod.UI
                         $"{statusTag} {c.Label}：已配 {c.InstalledCount:0} / 建议 {c.RecommendedCount} 台 (均值 {c.AvgPowerW:0}W)"));
                 }
                 logCard.AddTo(_rightContainer);
+            }
+
+            // High-Temperature Output & Steam Chamber Cooling Analysis Card (with Hide/Show toggle)
+            if (analysis.CoolingAnalysis != null && analysis.CoolingAnalysis.HasHotSources)
+            {
+                RenderCoolingAnalysisCard(
+                    _rightContainer,
+                    catalog,
+                    analysis.CoolingAnalysis,
+                    timeUnit,
+                    _hideCoolingCard,
+                    () => { _hideCoolingCard = !_hideCoolingCard; RefreshAll(); },
+                    nextTemp =>
+                    {
+                        mod.CoolingTargetTempC = Math.Max(0, Math.Min(300, nextTemp));
+                        store.Save();
+                        SetStatus($"模块「{mod.Name}」高温出料降温目标温度已设为 {mod.CoolingTargetTempC:0.#}°C。");
+                        RefreshAll();
+                    },
+                    (recTurbines, exactTurbines) =>
+                    {
+                        int added = WorkbenchCalculator.ApplyCoolingEquipmentToModule(mod, "steam_turbine", recTurbines, exactTurbines);
+                        if (added > 0)
+                        {
+                            store.Save();
+                            SetStatus($"已向模块「{mod.Name}」补齐 {added} 台闭环蒸汽涡轮机（共建议 {recTurbines} 台）。");
+                            RefreshAll();
+                        }
+                    },
+                    (recAt, exactAt) =>
+                    {
+                        int added = WorkbenchCalculator.ApplyCoolingEquipmentToModule(mod, "thermo_aquatuner", recAt, exactAt);
+                        if (added > 0)
+                        {
+                            store.Save();
+                            SetStatus($"已向模块「{mod.Name}」补齐 {added} 台液温调节器（共建议 {recAt} 台）。");
+                            RefreshAll();
+                        }
+                    },
+                    "高温出料与蒸汽室降温分析");
             }
 
             // BOM Card with pipe/wire factor & Clear ExtraBom

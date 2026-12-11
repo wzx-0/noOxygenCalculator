@@ -15,12 +15,19 @@ import {
   ALL_MATERIAL_MAP as MATERIAL_MAP,
   getActiveGeysers,
 } from '../../data/activeCatalog';
-import { calculateGeyserMetrics, createDefaultGeyserInstance } from '../../data/geysers';
+import {
+  DEFAULT_COOLING_TARGET_TEMP_C,
+  aggregateGeysersCoolingAnalysis,
+  calculateGeyserMetrics,
+  computeGeyserCoolingLoad,
+  createDefaultGeyserInstance,
+} from '../../data/geysers';
 import type { DlcId, FissureStageMode, GeyserInstance, TimeUnit } from '../../types/oni';
 import { formatRate } from '../../utils/calculations';
 import { getGeyserDisplay } from '../../utils/entityDisplay';
 import { buildGeyserPickerOptions } from '../../utils/entityPickerOptions';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
+import { CoolingAnalysisCard } from '../CoolingAnalysisCard';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
 import { NumericInput } from '../NumericInput';
@@ -53,6 +60,10 @@ export const MobileGeyserView: React.FC<MobileGeyserViewProps> = ({
   const [selectedAddId, setSelectedAddId] = useState('salt_water_geyser');
   const [catFilter, setCatFilter] = useState<string>('all');
   const [expandedMeasured, setExpandedMeasured] = useState<Record<string, boolean>>({});
+  const [coolingTargetTempC, setCoolingTargetTempC] = useState<number>(
+    DEFAULT_COOLING_TARGET_TEMP_C,
+  );
+  const [hideCoolingCard, setHideCoolingCard] = useState<boolean>(false);
 
   const availableSpecs = useMemo(() => getActiveGeysers(enabledDlcs), [enabledDlcs]);
   const pickerOptions = useMemo(() => buildGeyserPickerOptions(availableSpecs), [availableSpecs]);
@@ -88,6 +99,11 @@ export const MobileGeyserView: React.FC<MobileGeyserViewProps> = ({
       .sort((a, b) => b.amountPerCycle - a.amountPerCycle);
     return { totalCount, totalTurbineW, totalHeatKdtu, totalGeotunerW, materialTotals };
   }, [geysers]);
+
+  const geysersCoolingAnalysis = useMemo(
+    () => aggregateGeysersCoolingAnalysis(geysers, coolingTargetTempC),
+    [geysers, coolingTargetTempC],
+  );
 
   const filteredGeysers = useMemo(
     () =>
@@ -155,6 +171,19 @@ export const MobileGeyserView: React.FC<MobileGeyserViewProps> = ({
         </div>
       </div>
 
+      {/* Steam Chamber Cooling Analysis Card */}
+      {geysersCoolingAnalysis.hasHotSources && (
+        <CoolingAnalysisCard
+          analysis={geysersCoolingAnalysis}
+          timeUnit={timeUnit}
+          onChangeTargetTempC={setCoolingTargetTempC}
+          hidden={hideCoolingCard}
+          onToggleHidden={() => setHideCoolingCard((v) => !v)}
+          title="高温泉源 / 火山蒸汽室降温分析"
+          touchFriendly
+        />
+      )}
+
       {/* Aggregate Produced Materials Strip */}
       {summary.materialTotals.length > 0 && (
         <div className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2">
@@ -218,6 +247,12 @@ export const MobileGeyserView: React.FC<MobileGeyserViewProps> = ({
             if (!spec || !m) return null;
             const disp = getGeyserDisplay(spec);
             const matName = MATERIAL_MAP[spec.outputMaterialId]?.name || spec.outputMaterialId;
+            const singleCool = computeGeyserCoolingLoad(
+              m,
+              coolingTargetTempC,
+              g.customLabel || disp.name,
+              g.instanceId,
+            );
 
             return (
               <section
@@ -277,11 +312,19 @@ export const MobileGeyserView: React.FC<MobileGeyserViewProps> = ({
                   <div>
                     <div className="text-oni-text-subtle flex items-center gap-1">
                       <Flame className="w-3 h-3 text-oni-warm" />
-                      可提热 / 涡轮
+                      {singleCool.totalHeatKdtu > 0.5
+                        ? `降温至 ${Math.round(coolingTargetTempC)}°C`
+                        : '可提热 / 涡轮'}
                     </div>
-                    <div className="text-sm font-mono font-bold text-oni-text-strong tabular-nums mt-0.5">
-                      {Math.round(m.extractableHeatKdtu)} kDTU · {Math.round(m.estimatedTurbineW)}W
-                    </div>
+                    {singleCool.totalHeatKdtu > 0.5 ? (
+                      <div className="text-sm font-mono font-bold text-oni-heat tabular-nums mt-0.5">
+                        {Math.round(singleCool.totalHeatKdtu)} kDTU · {singleCool.recommendedTurbines} 蒸汽机
+                      </div>
+                    ) : (
+                      <div className="text-sm font-mono font-bold text-oni-text-strong tabular-nums mt-0.5">
+                        {Math.round(m.extractableHeatKdtu)} kDTU · {Math.round(m.estimatedTurbineW)}W
+                      </div>
+                    )}
                   </div>
                 </div>
 

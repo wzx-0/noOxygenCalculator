@@ -15,7 +15,11 @@ import {
   ModulePlantItem,
   ResourceFlow,
 } from '../types/oni';
-import { computeCritterEggAndSpaceMetrics } from './calculations';
+import {
+  computeCritterEggAndSpaceMetrics,
+  isStochasticBuilding,
+  isStochasticFlow,
+} from './calculations';
 
 export type ProducerKind = 'building' | 'critter' | 'plant';
 
@@ -92,6 +96,8 @@ export interface ProducerCandidate {
   heatKdtu: number;
   tilesPerCritter?: number;
   isWildOnly?: boolean;
+  /** True when the candidate produces probabilistic/range mining outputs (reverse solver always uses expected yield) */
+  isStochastic?: boolean;
   /** Ranking hint (lower = preferred default) */
   priority: number;
 }
@@ -330,19 +336,28 @@ export function buildProducerIndex(
     if (b.outputs.length === 0) continue;
     // Egg Cracker has zero modeled inputs in catalog; raw_egg must be backed by real egg-laying critters
     if (b.id === 'egg_cracker') continue;
+    const isStochastic = isStochasticBuilding(b);
     for (const out of b.outputs) {
       if (out.amountPerCycle <= 0) continue;
       const key = `bld:${b.id}`;
       const isPreferred = getPreferredKey(out.materialId) === key;
       const isThermal = b.category === 'thermal_phase';
+      const outIsStochastic = isStochasticFlow(out);
+      const routeTag = outIsStochastic
+        ? '随机产出 · 按期望反推'
+        : isStochastic
+          ? '含随机伴生 · 期望口径'
+          : b.vanillaOverrideSummary
+            ? '工业革命改版'
+            : undefined;
       pushCandidate(out.materialId, {
         key,
         kind: 'building',
         entityId: b.id,
         dlc: b.dlc,
-        label: `[建筑] ${b.name}${b.vanillaOverrideSummary ? ' (工业革命改版)' : ''}`,
+        label: `[建筑] ${b.name}${outIsStochastic ? ' (随机期望)' : b.vanillaOverrideSummary ? ' (工业革命改版)' : ''}`,
         displayName: b.name,
-        routeTag: b.vanillaOverrideSummary ? '工业革命改版' : undefined,
+        routeTag,
         iconKey: b.iconKey,
         unitLabel: '台',
         outputPerUnitPerCycle: out.amountPerCycle,
@@ -350,7 +365,8 @@ export function buildProducerIndex(
         outputsPerUnit: b.outputs,
         powerW: b.powerW,
         heatKdtu: b.heatKdtu,
-        priority: isPreferred ? 0 : isThermal ? 25 : 10,
+        isStochastic: outIsStochastic || isStochastic,
+        priority: isPreferred ? 0 : isThermal ? 25 : outIsStochastic ? 16 : 10,
       });
     }
   }
@@ -965,11 +981,20 @@ export function buildModuleEntitiesFromReverseResult(result: ReverseBalanceResul
         item.exactUnits < count - 1e-4
           ? Math.max(1, Math.min(100, Math.round((item.exactUnits / count) * 100)))
           : 100;
+      // For stochastic multi-output drills/mills, pre-bind autoDutyBasis='demand' to the driving target mineral
+      const drivingStep = result.steps.find((s) => s.selectedKey === c.key);
+      const isStoch = isStochasticBuilding(bSpec);
       buildings.push({
         instanceId: `ub-rev-${ts}-${idx}-${c.entityId}`,
         buildingId: c.entityId,
         count,
         uptimePercent: suggestedUptime,
+        ...(isStoch && drivingStep
+          ? {
+              autoDutyBasis: 'demand' as const,
+              autoDutyMaterialId: drivingStep.materialId,
+            }
+          : {}),
         supportEnabled: false,
         supportStacks: 1,
       });

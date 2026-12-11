@@ -23,6 +23,7 @@ namespace OniModulePlannerMod.Engine
         public double HeatKdtu { get; set; }
         public double TilesPerCritter { get; set; }
         public bool IsWildOnly { get; set; }
+        public bool IsStochastic { get; set; }
         public int Priority { get; set; }
     }
 
@@ -297,19 +298,21 @@ namespace OniModulePlannerMod.Engine
                 var match = b.Outputs.FirstOrDefault(o => o.MaterialId == materialId && o.AmountPerCycle > 0);
                 if (match == null) continue;
                 string key = $"bld:{b.Id}";
+                bool isStochastic = WorkbenchCalculator.IsStochasticBuilding(b) || WorkbenchCalculator.IsStochasticFlow(match);
                 list.Add(new ProducerCandidate
                 {
                     Key = key,
                     Kind = "building",
                     EntityId = b.Id,
                     Dlc = b.Dlc,
-                    Label = b.Name,
+                    Label = isStochastic ? $"{b.Name} [随机期望]" : b.Name,
                     UnitLabel = "台",
                     OutputPerUnitPerCycle = match.AmountPerCycle,
                     InputsPerUnit = b.Inputs != null ? b.Inputs.ToList() : new List<ResourceFlow>(),
                     OutputsPerUnit = b.Outputs.ToList(),
                     PowerW = b.PowerW,
                     HeatKdtu = b.HeatKdtu,
+                    IsStochastic = isStochastic,
                     Priority = key == preferredKey ? 0 : (b.Category == "thermal_phase" ? 25 : 10)
                 });
             }
@@ -839,12 +842,16 @@ namespace OniModulePlannerMod.Engine
                     }
                     else
                     {
+                        var drivingStep = result.Steps?.FirstOrDefault(st => st.SelectedKey == c.Key);
+                        bool bindStochasticDemand = c.IsStochastic && drivingStep != null && !string.IsNullOrEmpty(drivingStep.MaterialId);
                         mod.Buildings.Add(new BuildingEntry
                         {
                             InstanceId = $"ub-{ts}-{addedCount}-{c.EntityId}",
                             BuildingId = c.EntityId,
                             Count = cnt,
                             UptimePercent = uptimePct,
+                            AutoDutyBasis = bindStochasticDemand ? "demand" : null,
+                            AutoDutyMaterialId = bindStochasticDemand ? drivingStep.MaterialId : null,
                             SupportEnabled = false,
                             SupportStacks = 1
                         });

@@ -31,6 +31,7 @@ import {
   NavTab,
   PlantEntry,
   RanchEntry,
+  StochasticYieldMode,
   ThemePreference,
   TimeUnit,
   UserCustomModule,
@@ -40,6 +41,7 @@ import {
   LinkedModuleContribution,
   computeColonyBalance,
   generateMarkdownReport,
+  normalizeLegacyBuildingEntry,
 } from './utils/calculations';
 import {
   applyResolvedTheme,
@@ -59,6 +61,7 @@ const STORAGE_KEY = 'oni_u60_planner_state_v2';
 interface SavedColonyState {
   enabledDlcs: DlcId[];
   timeUnit: TimeUnit;
+  stochasticYieldMode?: StochasticYieldMode;
   duplicants: DuplicantConfig;
   buildings: BuildingEntry[];
   stockpiles: Record<string, number>;
@@ -132,7 +135,12 @@ function loadInitialState(): SavedColonyState {
         );
         const loadedMods =
           Array.isArray(parsed.customModules) && parsed.customModules.length > 0
-            ? parsed.customModules
+            ? parsed.customModules.map((m) => ({
+                ...m,
+                buildings: Array.isArray(m.buildings)
+                  ? m.buildings.map(normalizeLegacyBuildingEntry)
+                  : [],
+              }))
             : fallbackMods;
         const activeModId =
           parsed.activeCustomModuleId &&
@@ -141,7 +149,7 @@ function loadInitialState(): SavedColonyState {
             : loadedMods[0].id;
         const baseColony = {
           duplicants: parsed.duplicants,
-          buildings: parsed.buildings,
+          buildings: parsed.buildings.map(normalizeLegacyBuildingEntry),
           stockpiles: parsed.stockpiles || {},
           ranches: Array.isArray(parsed.ranches) ? parsed.ranches : [],
           plants: Array.isArray(parsed.plants) ? parsed.plants : [],
@@ -171,9 +179,15 @@ function loadInitialState(): SavedColonyState {
           parsed.activeMapId,
           baseColony,
         );
+        const parsedStochasticMode: StochasticYieldMode =
+          parsed.stochasticYieldMode === 'conservative' ||
+          parsed.stochasticYieldMode === 'optimistic'
+            ? parsed.stochasticYieldMode
+            : 'expected';
         return {
           enabledDlcs: dlcs,
           timeUnit: parsed.timeUnit === 'g_per_sec' ? 'g_per_sec' : 'kg_per_cycle',
+          stochasticYieldMode: parsedStochasticMode,
           ...baseColony,
           plannerRanches: Array.isArray(parsed.plannerRanches)
             ? parsed.plannerRanches
@@ -210,6 +224,7 @@ function loadInitialState(): SavedColonyState {
   return {
     enabledDlcs: ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'],
     timeUnit: 'kg_per_cycle',
+    stochasticYieldMode: 'expected',
     ...initColony,
     plannerRanches: cloneRanchesForDraft(DEFAULT_PRESET.ranches),
     plannerPlants: [],
@@ -237,6 +252,9 @@ export default function App() {
 
   const [enabledDlcs, setEnabledDlcs] = useState<DlcId[]>(initial.enabledDlcs);
   const [timeUnit, setTimeUnit] = useState<TimeUnit>(initial.timeUnit);
+  const [stochasticYieldMode, setStochasticYieldMode] = useState<StochasticYieldMode>(
+    initial.stochasticYieldMode ?? 'expected',
+  );
   const [duplicants, setDuplicants] = useState<DuplicantConfig>(initial.duplicants);
   const [buildings, setBuildings] = useState<BuildingEntry[]>(initial.buildings);
   const [stockpiles, setStockpiles] = useState<Record<string, number>>(initial.stockpiles);
@@ -340,6 +358,7 @@ export default function App() {
       const payload: SavedColonyState = {
         enabledDlcs,
         timeUnit,
+        stochasticYieldMode,
         duplicants,
         buildings,
         stockpiles,
@@ -365,6 +384,7 @@ export default function App() {
   }, [
     enabledDlcs,
     timeUnit,
+    stochasticYieldMode,
     duplicants,
     buildings,
     stockpiles,
@@ -408,7 +428,7 @@ export default function App() {
       if (!link.enabled || link.copies <= 0) continue;
       const mod = modMap.get(link.moduleId);
       if (!mod) continue;
-      const wb = computeCustomModuleAnalysis(mod, 1.0, enabledDlcs);
+      const wb = computeCustomModuleAnalysis(mod, 1.0, enabledDlcs, stochasticYieldMode);
       const foodKcal =
         wb.critterSummary.meatKgPerCycle * 2000 +
         wb.critterSummary.pacuFilletKgPerCycle * 1600 +
@@ -426,7 +446,7 @@ export default function App() {
       });
     }
     return list;
-  }, [includedModules, customModules, enabledDlcs]);
+  }, [includedModules, customModules, enabledDlcs, stochasticYieldMode]);
 
   const balance = useMemo(
     () =>
@@ -441,6 +461,7 @@ export default function App() {
         WIKI_PLANT_MAP,
         linkedModuleContributions,
         includePlantsInLoop,
+        stochasticYieldMode,
       ),
     [
       enabledDlcs,
@@ -454,6 +475,7 @@ export default function App() {
       includeGeysersInLoop,
       geysers,
       linkedModuleContributions,
+      stochasticYieldMode,
     ],
   );
 
@@ -730,6 +752,7 @@ export default function App() {
           version: 'ONI-U60-Planner-1.1',
           enabledDlcs,
           timeUnit,
+          stochasticYieldMode,
           duplicants,
           buildings,
           stockpiles,
@@ -754,6 +777,7 @@ export default function App() {
     [
       enabledDlcs,
       timeUnit,
+      stochasticYieldMode,
       duplicants,
       buildings,
       stockpiles,
@@ -801,8 +825,15 @@ export default function App() {
       if (parsed.timeUnit === 'g_per_sec' || parsed.timeUnit === 'kg_per_cycle') {
         setTimeUnit(parsed.timeUnit);
       }
+      if (
+        parsed.stochasticYieldMode === 'conservative' ||
+        parsed.stochasticYieldMode === 'expected' ||
+        parsed.stochasticYieldMode === 'optimistic'
+      ) {
+        setStochasticYieldMode(parsed.stochasticYieldMode);
+      }
       setDuplicants(parsed.duplicants);
-      setBuildings(parsed.buildings);
+      setBuildings(parsed.buildings.map(normalizeLegacyBuildingEntry));
       setStockpiles(parsed.stockpiles || {});
       const importedRanches = Array.isArray(parsed.ranches) ? parsed.ranches : [];
       const importedPlants = Array.isArray(parsed.plants) ? parsed.plants : [];
@@ -822,9 +853,15 @@ export default function App() {
         setGeysers(parsed.geysers);
       }
       if (Array.isArray(parsed.customModules) && parsed.customModules.length > 0) {
-        setCustomModules(parsed.customModules);
+        const normalizedMods = parsed.customModules.map((m: UserCustomModule) => ({
+          ...m,
+          buildings: Array.isArray(m.buildings)
+            ? m.buildings.map(normalizeLegacyBuildingEntry)
+            : [],
+        }));
+        setCustomModules(normalizedMods);
         setActiveCustomModuleId(
-          parsed.activeCustomModuleId || parsed.customModules[0].id,
+          parsed.activeCustomModuleId || normalizedMods[0].id,
         );
       }
       if (typeof parsed.includeBuildingsInLoop === 'boolean') {
@@ -900,6 +937,8 @@ export default function App() {
           onToggleDlc={handleToggleDlc}
           timeUnit={timeUnit}
           onChangeTimeUnit={setTimeUnit}
+          stochasticYieldMode={stochasticYieldMode}
+          onChangeStochasticYieldMode={setStochasticYieldMode}
           themePref={themePref}
           onChangeThemePref={setThemePref}
           maps={syncedMaps}
@@ -1019,6 +1058,8 @@ export default function App() {
                 onResetDataset={() => setCustomExternalGraph(null)}
                 enabledDlcs={enabledDlcs}
                 timeUnit={timeUnit}
+                stochasticYieldMode={stochasticYieldMode}
+                onChangeStochasticYieldMode={setStochasticYieldMode}
                 analyzedGeysers={geysers}
                 customModules={customModules}
                 activeCustomModuleId={activeCustomModuleId}
@@ -1040,6 +1081,8 @@ export default function App() {
               <ProductionPlannerModule
                 enabledDlcs={enabledDlcs}
                 timeUnit={timeUnit}
+                stochasticYieldMode={stochasticYieldMode}
+                onChangeStochasticYieldMode={setStochasticYieldMode}
                 analyzedGeysers={geysers}
                 customModules={customModules}
                 activeCustomModuleId={activeCustomModuleId}
@@ -1092,6 +1135,8 @@ export default function App() {
               <MaterialLoopModule
                 enabledDlcs={enabledDlcs}
                 timeUnit={timeUnit}
+                stochasticYieldMode={stochasticYieldMode}
+                onChangeStochasticYieldMode={setStochasticYieldMode}
                 activeMapName={syncedMaps.find((m) => m.id === activeMapId)?.name || '当前地图'}
                 duplicants={duplicants}
                 onChangeDuplicants={setDuplicants}

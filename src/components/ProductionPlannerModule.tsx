@@ -60,6 +60,7 @@ import {
   RanchEntry,
   ResolvedEggOutputMode,
   SeaquineMilkMode,
+  StochasticYieldMode,
   TimeUnit,
   UserCustomModule,
 } from '../types/oni';
@@ -70,7 +71,11 @@ import {
   getSupportMultiplier,
   resolveBuildingEffectiveRecipe,
 } from '../utils/calculations';
+import { BuildingFuelSelector } from './BuildingFuelSelector';
 import { BuildingStagesToggle } from './BuildingStagesToggle';
+import { BuildingStochasticTable } from './BuildingStochasticTable';
+import { CoolingAnalysisCard } from './CoolingAnalysisCard';
+import { StochasticYieldModeSwitch } from './StochasticYieldModeSwitch';
 import {
   HAPPINESS_BONUS_OPTIONS,
   getEggModeShortLabel,
@@ -110,6 +115,7 @@ import { ReverseBalancerPanel } from './ReverseBalancerPanel';
 import {
   PresetUnitCandidate,
   PresetUnitKind,
+  applyCoolingEquipmentToModule,
   buildMissingLogisticsEntries,
   computeCustomModuleAnalysis,
   createBlankCustomModule,
@@ -131,6 +137,8 @@ import {
 interface ProductionPlannerModuleProps {
   enabledDlcs: DlcId[];
   timeUnit: TimeUnit;
+  stochasticYieldMode?: StochasticYieldMode;
+  onChangeStochasticYieldMode?: (mode: StochasticYieldMode) => void;
   analyzedGeysers: GeyserInstance[];
   customModules: UserCustomModule[];
   activeCustomModuleId: string;
@@ -151,6 +159,8 @@ const DOMAIN_META_MAP = Object.fromEntries(
 export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = ({
   enabledDlcs,
   timeUnit,
+  stochasticYieldMode = 'expected',
+  onChangeStochasticYieldMode,
   analyzedGeysers,
   customModules,
   activeCustomModuleId,
@@ -179,6 +189,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   const [presetFilterSearch, setPresetFilterSearch] = useState<string>('');
   const [pipeWireFactor, setPipeWireFactor] = useState<number>(1.0);
   const [pushedBanner, setPushedBanner] = useState<boolean>(false);
+  const [hideCoolingCard, setHideCoolingCard] = useState<boolean>(false);
   const [expandedCritterAdv, setExpandedCritterAdv] = useState<Record<string, boolean>>({});
   const [selectedSupplierByCritter, setSelectedSupplierByCritter] = useState<
     Record<string, string>
@@ -597,6 +608,25 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     });
   };
 
+  const handleChangeCoolingTargetTempC = (nextTempC: number) => {
+    patchActiveModule((cur) => ({
+      ...cur,
+      coolingTargetTempC: Math.max(0, Math.min(300, nextTempC)),
+    }));
+  };
+
+  const handleAddCoolingTurbines = (targetCount: number, exactCount: number) => {
+    patchActiveModule((cur) =>
+      applyCoolingEquipmentToModule(cur, 'steam_turbine', targetCount, exactCount),
+    );
+  };
+
+  const handleAddCoolingAquatuners = (targetCount: number, exactCount: number) => {
+    patchActiveModule((cur) =>
+      applyCoolingEquipmentToModule(cur, 'thermo_aquatuner', targetCount, exactCount),
+    );
+  };
+
   const handleAddCritter = () => {
     const spec = CRITTER_MAP[effectiveAddCritterId];
     if (!spec) return;
@@ -884,8 +914,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   };
 
   const analysis = useMemo(
-    () => computeCustomModuleAnalysis(activeModule, pipeWireFactor, enabledDlcs),
-    [activeModule, pipeWireFactor, enabledDlcs],
+    () =>
+      computeCustomModuleAnalysis(
+        activeModule,
+        pipeWireFactor,
+        enabledDlcs,
+        stochasticYieldMode,
+      ),
+    [activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode],
   );
 
   const dlcNameMap = useMemo(
@@ -1147,6 +1183,13 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             );
           })}
         </div>
+        {onChangeStochasticYieldMode &&
+          (enabledDlcs.includes('industrial_rev') || analysis.hasStochasticBuildings) && (
+            <StochasticYieldModeSwitch
+              mode={stochasticYieldMode}
+              onChange={onChangeStochasticYieldMode}
+            />
+          )}
       </div>
 
       {/* My Saved Custom Modules: Mobile Dropdown + Optional 2-Col Grid */}
@@ -1989,7 +2032,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 {activeModule.buildings.map((entry) => {
                   const rawR = activeBuildingMap[entry.buildingId];
                   if (!rawR) return null;
-                  const r = resolveBuildingEffectiveRecipe(rawR, entry) || rawR;
+                  const r =
+                    resolveBuildingEffectiveRecipe(rawR, entry, stochasticYieldMode) || rawR;
                   const sup = r.supportCategory ? SUPPORT_TOOLS[r.supportCategory] : null;
                   const mult = getSupportMultiplier(entry);
                   const detail = analysis.buildingDetails[entry.instanceId];
@@ -2046,6 +2090,20 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 [需全管道连通]
                               </span>
                             )}
+                            {(() => {
+                              const maxOutTemp = Math.max(
+                                r.outputTempC ?? -999,
+                                ...r.outputs.map((o) => o.outputTempC ?? -999),
+                              );
+                              return maxOutTemp >= 60 ? (
+                                <span
+                                  title="高温出料默认温度（可在右侧蒸汽室降温分析卡中调整降温目标温度）"
+                                  className="text-[10px] font-mono tabular-nums text-oni-heat"
+                                >
+                                  [出料 {Math.round(maxOutTemp)}°C]
+                                </span>
+                              ) : null;
+                            })()}
                             {detail?.overloaded && (() => {
                               const pct = Math.round(detail.flowSuggestedDutyPct || 0);
                               const recCount = Math.max(
@@ -2136,6 +2194,23 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               />
                             </div>
                           )}
+                          {rawR.fuelOptions && rawR.fuelOptions.length > 1 && (
+                            <BuildingFuelSelector
+                              recipe={rawR}
+                              selectedFuelId={entry.selectedFuelId}
+                              onChange={(nextFuelId) =>
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  buildings: cur.buildings.map((b) =>
+                                    b.instanceId === entry.instanceId
+                                      ? { ...b, selectedFuelId: nextFuelId }
+                                      : b,
+                                  ),
+                                }))
+                              }
+                              className="mt-1.5"
+                            />
+                          )}
                           {rawR.stages && rawR.stages.length > 0 && (
                             <BuildingStagesToggle
                               recipe={rawR}
@@ -2152,6 +2227,21 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               }
                             />
                           )}
+                          <BuildingStochasticTable
+                            recipe={rawR}
+                            yieldMode={stochasticYieldMode}
+                            timeUnit={timeUnit}
+                            flowScale={
+                              entry.count *
+                              ((detail?.effectiveDutyPct ?? entry.uptimePercent) / 100) *
+                              mult
+                            }
+                            autoDutyTargetMaterialId={
+                              detail?.autoDutyMode === 'demand'
+                                ? detail.autoDutyTargetMaterialId
+                                : null
+                            }
+                          />
                           {detail?.byproductConflictHint && (
                             <div className="mt-1 rounded border border-oni-heat/50 bg-oni-heat/10 px-2 py-1 text-[11px] text-oni-heat leading-snug">
                               <strong>重复加工冲突：</strong>
@@ -3915,6 +4005,15 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   (均耗 {Math.round(Math.min(1, analysis.netHeatKdtu / 585.06) * 1200)} W)
                 </div>
               )}
+              {analysis.coolingAnalysis.totalHeatKdtu > 1 && (
+                <div className="text-[11px] font-mono text-oni-heat tabular-nums">
+                  高温出料降温至 {analysis.coolingAnalysis.targetTempC}°C：
+                  <strong className="ml-1">{analysis.coolingAnalysis.totalHeatKdtu.toFixed(1)} kDTU/s</strong>
+                  {analysis.coolingAnalysis.recommendedTurbines > 0
+                    ? ` · 建议 ${analysis.coolingAnalysis.recommendedTurbines} 台蒸汽机`
+                    : ''}
+                </div>
+              )}
             </div>
           </div>
 
@@ -3988,21 +4087,38 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   ) : (
                     <div className="space-y-1.5 font-mono text-xs tabular-nums">
                       {analysis.netOutputs.map((f) => (
-                        <div key={f.materialId} className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 min-w-0 font-sans text-oni-text-body">
-                            <EntityIcon
-                              category="material"
-                              entityId={f.materialId}
-                              name={MATERIAL_MAP[f.materialId]?.name || f.materialId}
-                              size={24}
-                            />
-                            <span className="truncate">
-                              {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                        <div key={f.materialId} className="space-y-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-2 min-w-0 font-sans text-oni-text-body">
+                              <EntityIcon
+                                category="material"
+                                entityId={f.materialId}
+                                name={MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                                size={24}
+                              />
+                              <span className="truncate">
+                                {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                              </span>
                             </span>
-                          </span>
-                          <span className="text-oni-bio shrink-0">
-                            {formatRate(f.net, f.materialId, timeUnit, true)}
-                          </span>
+                            <span className="text-oni-bio shrink-0">
+                              {formatRate(f.net, f.materialId, timeUnit, true)}
+                            </span>
+                          </div>
+                          {f.hasStochasticSource &&
+                            f.minProduced !== undefined &&
+                            f.maxProduced !== undefined && (
+                              <div className="pl-8 text-[10px] font-mono tabular-nums text-oni-text-subtle">
+                                区间 {formatRate(f.minProduced, f.materialId, timeUnit)} ~{' '}
+                                {formatRate(f.maxProduced, f.materialId, timeUnit)}
+                                {f.expectedProduced !== undefined &&
+                                  stochasticYieldMode !== 'expected' && (
+                                    <span>
+                                      {' '}
+                                      · 期望 {formatRate(f.expectedProduced, f.materialId, timeUnit)}
+                                    </span>
+                                  )}
+                              </div>
+                            )}
                         </div>
                       ))}
                     </div>
@@ -4115,6 +4231,19 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     contextLabel={activeModule.name}
                   />
                 </div>
+              )}
+
+              {/* High-Temperature Output & Steam Chamber Cooling Analysis Card */}
+              {analysis.coolingAnalysis.hasHotSources && (
+                <CoolingAnalysisCard
+                  analysis={analysis.coolingAnalysis}
+                  timeUnit={timeUnit}
+                  onChangeTargetTempC={handleChangeCoolingTargetTempC}
+                  onAddTurbines={handleAddCoolingTurbines}
+                  onAddAquatuners={handleAddCoolingAquatuners}
+                  hidden={hideCoolingCard}
+                  onToggleHidden={() => setHideCoolingCard((v) => !v)}
+                />
               )}
 
               {/* OPTIONAL: Logistics & Utility Auto-Estimator Panel */}

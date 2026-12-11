@@ -18,6 +18,9 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("timeUnit")]
         public string TimeUnit { get; set; } = "kg_per_cycle";
 
+        [JsonProperty("stochasticYieldMode")]
+        public string StochasticYieldMode { get; set; } = "expected";
+
         [JsonProperty("duplicants")]
         public DuplicantConfig Duplicants { get; set; } = new DuplicantConfig();
 
@@ -179,6 +182,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("enabledStages")]
         public List<string> EnabledStages { get; set; }
+
+        [JsonProperty("selectedFuelId")]
+        public string SelectedFuelId { get; set; }
     }
 
     public class ModuleCritterItem
@@ -413,5 +419,8 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("presetFlows")]
         public List<ModulePresetFlow> PresetFlows { get; set; } = new List<ModulePresetFlow>();
+
+        [JsonProperty("coolingTargetTempC")]
+        public double? CoolingTargetTempC { get; set; }
     }
 }

@@ -542,7 +542,7 @@ namespace OniModulePlannerMod.UI
             Transform headerParent, out string centerId)
         {
             centerId = null;
-            var analysis = WorkbenchCalculator.Analyze(catalog, mod, dlcs);
+            var analysis = WorkbenchCalculator.Analyze(catalog, mod, dlcs, 1.0, null, ModEntry.Store?.Document?.StochasticYieldMode);
             var bldMap = catalog.GetActiveBuildingMap(dlcs);
 
             var inMats = analysis.NetInputs.Take(10).ToList();

@@ -286,6 +286,11 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     buildingIds: ['petroleum_generator', 'petroleum_generator_ethanol', 'petroleum_generator_biodiesel'],
   },
   {
+    groupId: 'steam_turbine',
+    machineName: '蒸汽涡轮机',
+    buildingIds: ['steam_turbine', 'steam_turbine_closed_loop', 'steam_condenser_cycle'],
+  },
+  {
     groupId: 'electric_grill',
     machineName: '电动烤炉',
     buildingIds: [
@@ -592,7 +597,11 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
   {
     groupId: 'ir_ball_crusher_mill',
     machineName: '球磨机 - 化学型',
-    buildingIds: ['ir_ball_crusher_mill_low', 'ir_ball_crusher_mill_high'],
+    buildingIds: [
+      'ir_ball_crusher_mill_low',
+      'ir_ball_crusher_mill_high',
+      'ir_ball_crusher_mill_crushed_rock',
+    ],
   },
   {
     groupId: 'ir_arc_furnace',
@@ -635,6 +644,17 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     buildingIds: ['ir_auger_drill_copper', 'ir_auger_drill'],
   },
   {
+    groupId: 'ir_laser_drill',
+    machineName: 'Mk II 型小行星旋钻机',
+    buildingIds: [
+      'ir_laser_drill',
+      'ir_laser_drill_diamond',
+      'ir_laser_drill_guided_metals',
+      'ir_laser_drill_guided_rare',
+      'ir_laser_drill_guided_chemical',
+    ],
+  },
+  {
     groupId: 'ir_drillbit_forge',
     machineName: '数控加工站',
     buildingIds: [
@@ -642,6 +662,7 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
       'ir_drillbit_forge_steel',
       'ir_drillbit_forge_tungsten',
       'ir_drillbit_forge_diamond_bit',
+      'ir_cnc_drill_guidance',
       'ir_drillbit_forge_diamond',
       'ir_drillbit_forge_gasket_bioplastic',
       'ir_drillbit_forge_gasket_rubber',

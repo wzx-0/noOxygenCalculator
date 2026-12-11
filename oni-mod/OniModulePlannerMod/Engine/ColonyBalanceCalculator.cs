@@ -62,6 +62,10 @@ namespace OniModulePlannerMod.Engine
         public double NetPerCycle => ProducedPerCycle - ConsumedPerCycle;
         public List<MaterialFlowEntry> Sources { get; set; } = new List<MaterialFlowEntry>();
         public List<MaterialFlowEntry> Sinks { get; set; } = new List<MaterialFlowEntry>();
+        public bool HasStochasticSource { get; set; }
+        public double? MinProducedPerCycle { get; set; }
+        public double? ExpectedProducedPerCycle { get; set; }
+        public double? MaxProducedPerCycle { get; set; }
     }
 
     public class ColonyBalanceResult
@@ -388,6 +392,7 @@ namespace OniModulePlannerMod.Engine
 
             var dlcs = doc.EnabledDlcs ?? new List<string> { "base" };
             var dlcSet = new HashSet<string>(dlcs) { "base" };
+            string yieldMode = WorkbenchCalculator.NormalizeStochasticYieldMode(doc.StochasticYieldMode);
             var dupes = doc.Duplicants ?? new DuplicantConfig();
             var bldMap = catalog.GetActiveBuildingMap(dlcSet);
             var map = new Dictionary<string, ColonyMaterialRow>();
@@ -402,12 +407,20 @@ namespace OniModulePlannerMod.Engine
                 return row;
             }
 
-            void AddProd(string matId, double amt, string src)
+            void AddProd(string matId, double amt, string src, double? minAmt = null, double? expAmt = null, double? maxAmt = null, bool isStochastic = false)
             {
-                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
+                if (string.IsNullOrEmpty(matId)) return;
+                if (amt <= 0 && !isStochastic) return;
                 var row = Ensure(matId);
-                row.ProducedPerCycle += amt;
-                row.Sources.Add(new MaterialFlowEntry { Label = src, AmountPerCycle = amt });
+                if (amt > 0)
+                {
+                    row.ProducedPerCycle += amt;
+                    row.Sources.Add(new MaterialFlowEntry { Label = src, AmountPerCycle = amt });
+                }
+                row.MinProducedPerCycle = (row.MinProducedPerCycle ?? 0) + (minAmt ?? amt);
+                row.ExpectedProducedPerCycle = (row.ExpectedProducedPerCycle ?? 0) + (expAmt ?? amt);
+                row.MaxProducedPerCycle = (row.MaxProducedPerCycle ?? 0) + (maxAmt ?? amt);
+                if (isStochastic) row.HasStochasticSource = true;
             }
 
             void AddCons(string matId, double amt, string sink)
@@ -450,7 +463,7 @@ namespace OniModulePlannerMod.Engine
                 {
                     if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId ?? "", out var rawRecipe)) continue;
                     if (!dlcSet.Contains(rawRecipe.Dlc)) continue;
-                    var recipe = WorkbenchCalculator.ResolveEffectiveRecipe(rawRecipe, entry);
+                    var recipe = WorkbenchCalculator.ResolveEffectiveRecipe(rawRecipe, entry, "expected");
 
                     double uptime = Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0;
                     double speedMult = WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, entry);
@@ -467,7 +480,14 @@ namespace OniModulePlannerMod.Engine
                     foreach (var inp in recipe.Inputs ?? new List<ResourceFlow>())
                         AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale, label);
                     foreach (var o in recipe.Outputs ?? new List<ResourceFlow>())
-                        AddProd(o.MaterialId, o.AmountPerCycle * flowScale, label);
+                    {
+                        bool st = WorkbenchCalculator.IsStochasticFlow(o);
+                        double act = WorkbenchCalculator.ResolveStochasticFlowAmount(o, yieldMode) * flowScale;
+                        double lo = WorkbenchCalculator.ResolveStochasticFlowAmount(o, "conservative") * flowScale;
+                        double ex = o.AmountPerCycle * flowScale;
+                        double hi = WorkbenchCalculator.ResolveStochasticFlowAmount(o, "optimistic") * flowScale;
+                        AddProd(o.MaterialId, act, label, lo, ex, hi, st);
+                    }
                 }
             }
 
@@ -620,7 +640,7 @@ namespace OniModulePlannerMod.Engine
                     if (link == null || !link.Enabled || link.Copies <= 0) continue;
                     if (!modLookup.TryGetValue(link.ModuleId ?? "", out var mod)) continue;
 
-                    var wbM = WorkbenchCalculator.Analyze(catalog, mod, dlcSet, 1.0, currentSaveId);
+                    var wbM = WorkbenchCalculator.Analyze(catalog, mod, dlcSet, 1.0, currentSaveId, yieldMode);
                     double copies = link.Copies;
                     string mLabel = copies > 1.001 || copies < 0.999
                         ? $"[模块] {mod.Name} ×{copies:0.#}"
@@ -632,8 +652,24 @@ namespace OniModulePlannerMod.Engine
 
                     foreach (var row in wbM.AllRows)
                     {
-                        if (row.Net > 0.0001) AddProd(row.MaterialId, row.Net * copies, mLabel);
-                        else if (row.Net < -0.0001) AddCons(row.MaterialId, Math.Abs(row.Net) * copies, mLabel);
+                        if (row.Net > 0.0001)
+                        {
+                            if (row.HasStochasticSource && row.MinProduced.HasValue && row.MaxProduced.HasValue)
+                            {
+                                double lo = Math.Max(0, row.MinProduced.Value - row.Consumed) * copies;
+                                double ex = Math.Max(0, (row.ExpectedProduced ?? row.Produced) - row.Consumed) * copies;
+                                double hi = Math.Max(0, row.MaxProduced.Value - row.Consumed) * copies;
+                                AddProd(row.MaterialId, row.Net * copies, mLabel, lo, ex, hi, true);
+                            }
+                            else
+                            {
+                                AddProd(row.MaterialId, row.Net * copies, mLabel);
+                            }
+                        }
+                        else if (row.Net < -0.0001)
+                        {
+                            AddCons(row.MaterialId, Math.Abs(row.Net) * copies, mLabel);
+                        }
                     }
 
                     double modFoodKcal = (wbM.CritterSummary.MeatKgPerCycle * 2000.0

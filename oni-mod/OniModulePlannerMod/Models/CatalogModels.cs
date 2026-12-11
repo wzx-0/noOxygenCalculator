@@ -233,6 +233,45 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("amountPerCycle")]
         public double AmountPerCycle { get; set; }
+
+        [JsonProperty("stochasticKind")]
+        public string StochasticKind { get; set; } // guaranteed_range | prob_drop | weighted_pool
+
+        [JsonProperty("chance")]
+        public double? Chance { get; set; }
+
+        [JsonProperty("batchMinKg")]
+        public double? BatchMinKg { get; set; }
+
+        [JsonProperty("batchMaxKg")]
+        public double? BatchMaxKg { get; set; }
+
+        [JsonProperty("minPerCycle")]
+        public double? MinPerCycle { get; set; }
+
+        [JsonProperty("maxPerCycle")]
+        public double? MaxPerCycle { get; set; }
+
+        [JsonProperty("poolNote")]
+        public string PoolNote { get; set; }
+
+        [JsonProperty("outputTempC")]
+        public double? OutputTempC { get; set; }
+    }
+
+    public class BuildingStochasticMeta
+    {
+        [JsonProperty("modelLabel")]
+        public string ModelLabel { get; set; }
+
+        [JsonProperty("batchSeconds")]
+        public double BatchSeconds { get; set; }
+
+        [JsonProperty("note")]
+        public string Note { get; set; }
+
+        [JsonProperty("hazardNote")]
+        public string HazardNote { get; set; }
     }
 
     public class ConstructionMaterial
@@ -315,6 +354,9 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("heatKdtu")]
         public double HeatKdtu { get; set; }
 
+        [JsonProperty("outputTempC")]
+        public double? OutputTempC { get; set; }
+
         [JsonProperty("defaultUptime")]
         public double DefaultUptime { get; set; }
 
@@ -332,6 +374,12 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("stages")]
         public List<BuildingStageSpec> Stages { get; set; }
+
+        [JsonProperty("fuelOptions")]
+        public List<BuildingFuelOption> FuelOptions { get; set; }
+
+        [JsonProperty("stochasticMeta")]
+        public BuildingStochasticMeta StochasticMeta { get; set; }
 
         [JsonProperty("construction")]
         public List<ConstructionMaterial> Construction { get; set; } = new List<ConstructionMaterial>();
@@ -365,6 +413,18 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("gamePrefabId")]
         public string GamePrefabId { get; set; }
+    }
+
+    public class BuildingFuelOption
+    {
+        [JsonProperty("materialId")]
+        public string MaterialId { get; set; }
+
+        [JsonProperty("label")]
+        public string Label { get; set; }
+
+        [JsonProperty("amountPerCycle")]
+        public double AmountPerCycle { get; set; }
     }
 
     public class LivePlantGrazing

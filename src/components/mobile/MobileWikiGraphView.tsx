@@ -34,6 +34,7 @@ import type {
   GeyserInstance,
   ModuleCritterItem,
   ModulePlantItem,
+  StochasticYieldMode,
   TimeUnit,
   UserCustomModule,
   WikiGraphDataset,
@@ -41,7 +42,11 @@ import type {
   WikiGraphNode,
   WikiNodeType,
 } from '../../types/oni';
-import { formatRate } from '../../utils/calculations';
+import {
+  formatRate,
+  getSupportMultiplier,
+  isStochasticBuilding,
+} from '../../utils/calculations';
 import { getDlcMeta, splitEntityNameAndParen } from '../../utils/entityDisplay';
 import { resolveWikiNodeIconMeta } from '../../utils/entityIcons';
 import {
@@ -50,18 +55,23 @@ import {
 } from '../../utils/entityPickerOptions';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import { computeCustomModuleAnalysis, getCustomModuleUnitCount } from '../../utils/workbenchCalc';
+import { BuildingFuelSelector } from '../BuildingFuelSelector';
 import { BuildingStagesToggle } from '../BuildingStagesToggle';
+import { BuildingStochasticTable } from '../BuildingStochasticTable';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
 import { EnvSpecLine } from '../EnvSpecLine';
 import { NumericInput } from '../NumericInput';
 import { ResponsiveSelect, type ResponsiveSelectOption } from '../ResponsiveSelect';
 import { ReverseBalancerPanel } from '../ReverseBalancerPanel';
+import { StochasticYieldModeSwitch } from '../StochasticYieldModeSwitch';
 
 interface MobileWikiGraphViewProps {
   dataset: WikiGraphDataset;
   enabledDlcs: DlcId[];
   timeUnit: TimeUnit;
+  stochasticYieldMode?: StochasticYieldMode;
+  onChangeStochasticYieldMode?: (mode: StochasticYieldMode) => void;
   analyzedGeysers: GeyserInstance[];
   customModules: UserCustomModule[];
   activeCustomModuleId: string;
@@ -104,6 +114,8 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
   dataset,
   enabledDlcs,
   timeUnit,
+  stochasticYieldMode = 'expected',
+  onChangeStochasticYieldMode,
   analyzedGeysers,
   customModules,
   activeCustomModuleId,
@@ -178,8 +190,11 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
   );
 
   const moduleAnalysis = useMemo(
-    () => (activeModule ? computeCustomModuleAnalysis(activeModule, 1.0, enabledDlcs) : null),
-    [activeModule, enabledDlcs],
+    () =>
+      activeModule
+        ? computeCustomModuleAnalysis(activeModule, 1.0, enabledDlcs, stochasticYieldMode)
+        : null,
+    [activeModule, enabledDlcs, stochasticYieldMode],
   );
 
   const availablePresets = useMemo(
@@ -898,11 +913,20 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
 
           {/* Units in Active Module */}
           <div className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <h3 className="text-sm font-bold text-oni-text-strong flex items-center gap-1.5">
                 <Layers className="w-4 h-4 text-oni-oxygen" />
                 已加入单元 ({moduleUnitCount})
               </h3>
+              {onChangeStochasticYieldMode &&
+                (enabledDlcs.includes('industrial_rev') || moduleAnalysis.hasStochasticBuildings) && (
+                  <StochasticYieldModeSwitch
+                    mode={stochasticYieldMode}
+                    onChange={onChangeStochasticYieldMode}
+                    compact
+                    touchFriendly
+                  />
+                )}
             </div>
 
             {moduleUnitCount === 0 ? (
@@ -983,6 +1007,23 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                           className="w-full"
                         />
                       )}
+                      {spec?.fuelOptions && spec.fuelOptions.length > 1 && (
+                        <BuildingFuelSelector
+                          recipe={spec}
+                          selectedFuelId={b.selectedFuelId}
+                          touchFriendly
+                          onChange={(nextFuelId) =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              buildings: cur.buildings.map((x) =>
+                                x.instanceId === b.instanceId
+                                  ? { ...x, selectedFuelId: nextFuelId }
+                                  : x,
+                              ),
+                            }))
+                          }
+                        />
+                      )}
                       {spec?.stages && spec.stages.length > 0 && (
                         <BuildingStagesToggle
                           recipe={spec}
@@ -999,6 +1040,22 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                               ),
                             }))
                           }
+                        />
+                      )}
+                      {spec && isStochasticBuilding(spec) && (
+                        <BuildingStochasticTable
+                          recipe={spec}
+                          yieldMode={stochasticYieldMode}
+                          timeUnit={timeUnit}
+                          flowScale={
+                            b.count *
+                            ((moduleAnalysis.buildingDetails[b.instanceId]?.effectiveDutyPct ??
+                              b.uptimePercent) /
+                              100) *
+                            getSupportMultiplier(b)
+                          }
+                          compact
+                          touchFriendly
                         />
                       )}
                     </div>
@@ -1191,9 +1248,20 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                           {ALL_MATERIAL_MAP[row.materialId]?.name || row.materialId}
                         </span>
                       </div>
-                      <span className="font-mono font-semibold text-oni-bio tabular-nums shrink-0">
-                        +{formatRate(row.net, row.materialId, timeUnit)}
-                      </span>
+                      <div className="text-right shrink-0">
+                        <div className="font-mono font-semibold text-oni-bio tabular-nums">
+                          +{formatRate(row.net, row.materialId, timeUnit)}
+                        </div>
+                        {row.hasStochasticSource &&
+                          row.minProduced !== undefined &&
+                          row.maxProduced !== undefined &&
+                          Math.abs(row.maxProduced - row.minProduced) > 0.001 && (
+                            <div className="text-[10px] font-mono text-oni-text-subtle tabular-nums">
+                              产区间 {formatRate(row.minProduced, row.materialId, timeUnit)}~
+                              {formatRate(row.maxProduced, row.materialId, timeUnit)}
+                            </div>
+                          )}
+                      </div>
                     </div>
                   ))}
                 </div>

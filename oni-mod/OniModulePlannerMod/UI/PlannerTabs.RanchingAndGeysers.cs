@@ -1194,6 +1194,27 @@ namespace OniModulePlannerMod.UI
                     PlannerUiKit.BgSuccessCard, "#86EFAC");
             }
 
+            var geysersCooling = WorkbenchCalculator.AggregateGeysersCoolingAnalysis(catalog, metricsList, _geyserCoolingTargetTempC);
+            if (geysersCooling.HasHotSources)
+            {
+                RenderCoolingAnalysisCard(
+                    _rightContainer,
+                    catalog,
+                    geysersCooling,
+                    timeUnit,
+                    _hideGeyserCoolingCard,
+                    () => { _hideGeyserCoolingCard = !_hideGeyserCoolingCard; RefreshAll(); },
+                    nextTemp =>
+                    {
+                        _geyserCoolingTargetTempC = Math.Max(0, Math.Min(300, nextTemp));
+                        SetStatus($"间歇泉/火山降温目标温度已设为 {_geyserCoolingTargetTempC:0.#}°C。");
+                        RefreshAll();
+                    },
+                    null,
+                    null,
+                    "高温火山 / 间歇泉蒸汽室降温分析");
+            }
+
             foreach (var m in metricsList.Where(x => _geyserCatFilter == "all" || x.Spec.Category == _geyserCatFilter))
             {
                 var capM = m;
@@ -1232,13 +1253,140 @@ namespace OniModulePlannerMod.UI
                 }
                 card.AddChild(PlannerUiKit.MakeLeftLabel("L2", $"活跃期均速：{capM.ActiveAvgGs:0.#} g/s · 休眠 {capM.DormantCycles:0.#} 周期 · 最小缓冲：<b><color=#FACC15>{RateFormatter.FormatMassShort(capM.DormancyBufferKg)}</color></b> (约 {capM.RecommendedReservoirs} 座{capM.ReservoirTypeLabel})"));
                 if (capM.ExtractableHeatKdtu > 0.1)
-                    card.AddChild(PlannerUiKit.MakeLeftLabel("L3", $"可提取热量：+{capM.ExtractableHeatKdtu:0.##} kDTU/s（约 {capM.PotentialTurbineW:0} W 汽轮机，约 {capM.PotentialTurbineW / 850.0:0.##} 台）"));
+                    card.AddChild(PlannerUiKit.MakeLeftLabel("L3", $"可提取热量(>125°C)：+{capM.ExtractableHeatKdtu:0.##} kDTU/s（约 {capM.PotentialTurbineW:0} W 汽轮机，约 {capM.PotentialTurbineW / 850.0:0.##} 台）"));
+                var singleCool = WorkbenchCalculator.ComputeGeyserCoolingLoad(catalog, capM, _geyserCoolingTargetTempC);
+                if (singleCool.TotalHeatKdtu > 0.5)
+                {
+                    string atNote = _geyserCoolingTargetTempC < 125.0 && singleCool.RecommendedAquatuners > 0
+                        ? $" · 低温段需 {singleCool.RecommendedAquatuners} 台液冷机"
+                        : "";
+                    card.AddChild(PlannerUiKit.MakeLeftLabel("L3c", $"<color=#FB923C>降温至 {_geyserCoolingTargetTempC:0.#}°C 排热：{singleCool.TotalHeatKdtu:0.#} kDTU/s · 建议 {singleCool.RecommendedTurbines} 台蒸汽机 (精确 {singleCool.ExactTurbines:0.##}){atNote}</color>"));
+                }
                 if (capM.GeotunerConsumptionKgPerCycle > 0)
                     card.AddChild(PlannerUiKit.MakeLeftLabel("L4", $"调谐耗材：{catalog.GetMaterialName(capM.GeotunerMaterialId)} -{capM.GeotunerConsumptionKgPerCycle:0.#} kg/c ({capM.GeotunerPowerW:0} W)"));
                 if (!string.IsNullOrEmpty(capM.DownstreamAdvice))
                     card.AddChild(PlannerUiKit.MakeLeftLabel("L5", $"<color=#38BDF8>工程建议：</color>{capM.DownstreamAdvice}"));
                 card.AddTo(_rightContainer);
             }
+        }
+
+        private void RenderCoolingAnalysisCard(
+            GameObject parent,
+            CatalogRepository catalog,
+            ModuleCoolingAnalysis cooling,
+            string timeUnit,
+            bool isHidden,
+            Action onToggleHidden,
+            Action<double> onChangeTargetTempC,
+            Action<int, double> onAddTurbines,
+            Action<int, double> onAddAquatuners,
+            string title)
+        {
+            if (cooling == null || !cooling.HasHotSources) return;
+
+            var card = PlannerUiKit.CreateCard("CoolingAnalysisCard", PlannerUiKit.BgWarnCard);
+            var hdr = CreateFlowRow("CoolHdr");
+            if (isHidden)
+            {
+                hdr.AddChild(PlannerUiKit.MakeLeftLabel("CoolTitle",
+                    $"<b><color=#FB923C>{title}</color></b> <color=#94A3B8>· 目标 {cooling.TargetTempC:0.#}°C · 总排热 {cooling.TotalHeatKdtu:0.#} kDTU/s · 建议 {cooling.RecommendedTurbines} 台蒸汽机</color>"));
+                hdr.AddChild(MakeTinyBtn("ExpandCoolBtn", "<color=#38BDF8>展开</color>", onToggleHidden));
+                card.AddChild(hdr);
+                card.AddTo(parent);
+                return;
+            }
+
+            hdr.AddChild(PlannerUiKit.MakeLeftLabel("CoolTitle",
+                $"<b><color=#FB923C>{title}</color></b>"));
+            hdr.AddChild(MakeTinyBtn("CoolTargetBtn", $"目标:<color=#FACC15>{cooling.TargetTempC:0.#}°C</color> ▼", () =>
+            {
+                var choices = new List<SelectChoice>
+                {
+                    new SelectChoice { Value = "30", Label = "30°C（基地常温）", Description = "将高温产物降至常温，需配合低温段液冷循环" },
+                    new SelectChoice { Value = "45", Label = "45°C（工业区温度）", Description = "适合工业区传送带直接使用，减少低温段液冷负载" },
+                    new SelectChoice { Value = "95", Label = "95°C（涡轮排水温）", Description = "与蒸汽涡轮机排水同温，适合次级热回收" },
+                    new SelectChoice { Value = "125", Label = "125°C（蒸汽室直出）", Description = "仅靠蒸汽室自然降温，无需低温段液冷机" },
+                    new SelectChoice { Value = "custom", Label = "自定义温度...", Description = "手动输入 0 ~ 300°C 目标温度" }
+                };
+                OptionSelectDialog.Show(gameObject, "选择降温目标温度", choices, cooling.TargetTempC.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), ch =>
+                {
+                    if (ch.Value == "custom")
+                    {
+                        NumberInputDialog.Show(gameObject, "自定义降温目标温度", "目标使用温度 (0 ~ 300°C)：", cooling.TargetTempC, 0, 300, v =>
+                        {
+                            onChangeTargetTempC?.Invoke(v);
+                        });
+                    }
+                    else if (double.TryParse(ch.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+                    {
+                        onChangeTargetTempC?.Invoke(parsed);
+                    }
+                });
+            }));
+            if (cooling.Items != null && cooling.Items.Count > 0)
+            {
+                hdr.AddChild(MakeTinyBtn("CoolDetailBtn", $"明细({cooling.Items.Count})", () =>
+                {
+                    var choices = cooling.Items.Select(it => new SelectChoice
+                    {
+                        Value = $"{it.SourceId}_{it.MaterialId}",
+                        Label = $"{catalog.GetMaterialName(it.MaterialId)} · {it.HeatKdtu:0.#} kDTU/s",
+                        Description = $"{it.SourceName} | {RateFormatter.FormatRate(catalog, it.AmountPerCycle, it.MaterialId, timeUnit)} | {it.OutputTempC:0}°C → {it.TargetTempC:0.#}°C (SHC {it.Shc:0.##})"
+                    }).ToList();
+                    OptionSelectDialog.Show(gameObject, $"{title} · 高温源排热明细 (按排热降序)", choices, "", _ => { });
+                }));
+            }
+            hdr.AddChild(MakeTinyBtn("HideCoolBtn", "隐藏", onToggleHidden));
+            card.AddChild(hdr);
+
+            string splitNote = cooling.TargetTempC < 125.0 && cooling.HighTempHeatKdtu > 0.1
+                ? $"（>125°C 高温段 {cooling.HighTempHeatKdtu:0.#} + <125°C 低温段 {cooling.LowTempHeatKdtu:0.#}）"
+                : "";
+            card.AddChild(PlannerUiKit.MakeLeftLabel("CoolSum1",
+                $"总降温排热：<b><color=#FB923C>{cooling.TotalHeatKdtu:0.#} kDTU/s</color></b> {splitNote}"));
+            card.AddChild(PlannerUiKit.MakeLeftLabel("CoolSum2",
+                $"推荐蒸汽机：<b><color=#E2E8F0>{cooling.RecommendedTurbines} 台</color></b> (精确 {cooling.ExactTurbines:0.##} 台 · 参考回电 <color=#FACC15>+{cooling.EstimatedTurbinePowerW:0} W</color>)" +
+                (onAddTurbines != null && cooling.ExistingTurbines > 0 ? $" · 已配 {cooling.ExistingTurbines:0.#} 台" : "")));
+
+            if (cooling.TargetTempC < 125.0 && cooling.RecommendedAquatuners > 0)
+            {
+                card.AddChild(PlannerUiKit.MakeLeftLabel("CoolSum3",
+                    $"低温段液冷机 (<125°C)：<b><color=#38BDF8>{cooling.RecommendedAquatuners} 台</color></b> (精确 {cooling.ExactAquatuners:0.##} 台 · 污水 585 kDTU/s)" +
+                    (onAddAquatuners != null && cooling.ExistingAquatuners > 0 ? $" · 已配 {cooling.ExistingAquatuners:0.#} 台" : "")));
+            }
+
+            if (onAddTurbines != null || onAddAquatuners != null)
+            {
+                var btnRow = CreateFlowRow("CoolActRow");
+                if (onAddTurbines != null && cooling.RecommendedTurbines > 0)
+                {
+                    bool met = cooling.ExistingTurbines >= cooling.RecommendedTurbines;
+                    btnRow.AddChild(MakeTinyBtn("AddCoolTurbineBtn",
+                        met ? $"<color=#4ADE80>蒸汽机已配齐({cooling.ExistingTurbines:0.#}/{cooling.RecommendedTurbines})</color>" : $"<color=#38BDF8>+补齐至 {cooling.RecommendedTurbines} 台蒸汽机(闭环)</color>",
+                        () => { if (!met) onAddTurbines(cooling.RecommendedTurbines, cooling.ExactTurbines); }));
+                }
+                if (onAddAquatuners != null && cooling.TargetTempC < 125.0 && cooling.RecommendedAquatuners > 0)
+                {
+                    bool metAt = cooling.ExistingAquatuners >= cooling.RecommendedAquatuners;
+                    btnRow.AddChild(MakeTinyBtn("AddCoolAtBtn",
+                        metAt ? $"<color=#4ADE80>液冷机已配齐({cooling.ExistingAquatuners:0.#}/{cooling.RecommendedAquatuners})</color>" : $"+补齐至 {cooling.RecommendedAquatuners} 台液冷机",
+                        () => { if (!metAt) onAddAquatuners(cooling.RecommendedAquatuners, cooling.ExactAquatuners); }));
+                }
+                card.AddChild(btnRow);
+            }
+
+            // Show top 3 hottest sources inline
+            if (cooling.Items != null && cooling.Items.Count > 0)
+            {
+                int topN = Math.Min(3, cooling.Items.Count);
+                for (int i = 0; i < topN; i++)
+                {
+                    var it = cooling.Items[i];
+                    card.AddChild(PlannerUiKit.MakeLeftLabel($"CoolTop_{i}",
+                        $"<color=#94A3B8>• {it.SourceName} · {catalog.GetMaterialName(it.MaterialId)} ({it.OutputTempC:0}°C→{it.TargetTempC:0.#}°C)：</color><color=#FB923C>{it.HeatKdtu:0.#} kDTU/s</color>"));
+                }
+            }
+            card.AddTo(parent);
         }
     }
 }

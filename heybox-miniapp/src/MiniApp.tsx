@@ -31,6 +31,7 @@ import type {
   NavTab,
   PlantEntry,
   RanchEntry,
+  StochasticYieldMode,
   ThemePreference,
   TimeUnit,
   UserCustomModule,
@@ -40,6 +41,7 @@ import {
   type LinkedModuleContribution,
   computeColonyBalance,
   generateMarkdownReport,
+  normalizeLegacyBuildingEntry,
 } from '@oni-src/utils/calculations';
 import { applyResolvedTheme, resolveTheme } from '@oni-src/utils/theme';
 import {
@@ -61,6 +63,7 @@ const THEME_BUCKET = 'theme_pref_v1';
 interface SavedColonyState {
   enabledDlcs: DlcId[];
   timeUnit: TimeUnit;
+  stochasticYieldMode?: StochasticYieldMode;
   duplicants: DuplicantConfig;
   buildings: BuildingEntry[];
   stockpiles: Record<string, number>;
@@ -144,6 +147,7 @@ function createDefaultState(): SavedColonyState {
   return {
     enabledDlcs: ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'],
     timeUnit: 'kg_per_cycle',
+    stochasticYieldMode: 'expected',
     ...initColony,
     plannerRanches: cloneRanchesForDraft(DEFAULT_PRESET.ranches),
     plannerPlants: [],
@@ -170,7 +174,12 @@ function loadStateForAccount(accountKey: string): SavedColonyState {
     );
     const loadedMods =
       Array.isArray(parsed.customModules) && parsed.customModules.length > 0
-        ? parsed.customModules
+        ? parsed.customModules.map((m) => ({
+            ...m,
+            buildings: Array.isArray(m.buildings)
+              ? m.buildings.map(normalizeLegacyBuildingEntry)
+              : [],
+          }))
         : fallbackMods;
     const activeModId =
       parsed.activeCustomModuleId && loadedMods.some((m) => m.id === parsed.activeCustomModuleId)
@@ -178,7 +187,7 @@ function loadStateForAccount(accountKey: string): SavedColonyState {
         : loadedMods[0].id;
     const baseColony = {
       duplicants: parsed.duplicants,
-      buildings: parsed.buildings,
+      buildings: parsed.buildings.map(normalizeLegacyBuildingEntry),
       stockpiles: parsed.stockpiles || {},
       ranches: Array.isArray(parsed.ranches) ? parsed.ranches : [],
       plants: Array.isArray(parsed.plants) ? parsed.plants : [],
@@ -205,6 +214,10 @@ function loadStateForAccount(accountKey: string): SavedColonyState {
     return {
       enabledDlcs: dlcs,
       timeUnit: parsed.timeUnit === 'g_per_sec' ? 'g_per_sec' : 'kg_per_cycle',
+      stochasticYieldMode:
+        parsed.stochasticYieldMode === 'conservative' || parsed.stochasticYieldMode === 'optimistic'
+          ? parsed.stochasticYieldMode
+          : 'expected',
       ...baseColony,
       plannerRanches: Array.isArray(parsed.plannerRanches)
         ? parsed.plannerRanches
@@ -238,6 +251,9 @@ export default function MiniApp() {
 
   const [enabledDlcs, setEnabledDlcs] = useState<DlcId[]>(initial.enabledDlcs);
   const [timeUnit, setTimeUnit] = useState<TimeUnit>(initial.timeUnit);
+  const [stochasticYieldMode, setStochasticYieldMode] = useState<StochasticYieldMode>(
+    initial.stochasticYieldMode ?? 'expected',
+  );
   const [duplicants, setDuplicants] = useState<DuplicantConfig>(initial.duplicants);
   const [buildings, setBuildings] = useState<BuildingEntry[]>(initial.buildings);
   const [stockpiles, setStockpiles] = useState<Record<string, number>>(initial.stockpiles);
@@ -285,6 +301,7 @@ export default function MiniApp() {
     const next = loadStateForAccount(session.accountKey);
     setEnabledDlcs(next.enabledDlcs);
     setTimeUnit(next.timeUnit);
+    setStochasticYieldMode(next.stochasticYieldMode ?? 'expected');
     setDuplicants(next.duplicants);
     setBuildings(next.buildings);
     setStockpiles(next.stockpiles);
@@ -385,6 +402,7 @@ export default function MiniApp() {
     const payload: SavedColonyState = {
       enabledDlcs,
       timeUnit,
+      stochasticYieldMode,
       duplicants,
       buildings,
       stockpiles,
@@ -408,6 +426,7 @@ export default function MiniApp() {
     session.accountKey,
     enabledDlcs,
     timeUnit,
+    stochasticYieldMode,
     duplicants,
     buildings,
     stockpiles,
@@ -435,7 +454,7 @@ export default function MiniApp() {
       if (!link.enabled || link.copies <= 0) continue;
       const mod = modMap.get(link.moduleId);
       if (!mod) continue;
-      const wb = computeCustomModuleAnalysis(mod, 1.0, enabledDlcs);
+      const wb = computeCustomModuleAnalysis(mod, 1.0, enabledDlcs, stochasticYieldMode);
       const foodKcal =
         wb.critterSummary.meatKgPerCycle * 2000 +
         wb.critterSummary.pacuFilletKgPerCycle * 1600 +
@@ -453,7 +472,7 @@ export default function MiniApp() {
       });
     }
     return list;
-  }, [includedModules, customModules, enabledDlcs]);
+  }, [includedModules, customModules, enabledDlcs, stochasticYieldMode]);
 
   const balance = useMemo(
     () =>
@@ -468,6 +487,7 @@ export default function MiniApp() {
         WIKI_PLANT_MAP,
         linkedModuleContributions,
         includePlantsInLoop,
+        stochasticYieldMode,
       ),
     [
       enabledDlcs,
@@ -481,6 +501,7 @@ export default function MiniApp() {
       includeGeysersInLoop,
       geysers,
       linkedModuleContributions,
+      stochasticYieldMode,
     ],
   );
 
@@ -770,6 +791,7 @@ export default function MiniApp() {
           version: 'ONI-U60-Planner-1.1',
           enabledDlcs,
           timeUnit,
+          stochasticYieldMode,
           duplicants,
           buildings,
           stockpiles,
@@ -794,6 +816,7 @@ export default function MiniApp() {
     [
       enabledDlcs,
       timeUnit,
+      stochasticYieldMode,
       duplicants,
       buildings,
       stockpiles,
@@ -841,8 +864,15 @@ export default function MiniApp() {
       if (parsed.timeUnit === 'g_per_sec' || parsed.timeUnit === 'kg_per_cycle') {
         setTimeUnit(parsed.timeUnit);
       }
+      if (
+        parsed.stochasticYieldMode === 'conservative' ||
+        parsed.stochasticYieldMode === 'expected' ||
+        parsed.stochasticYieldMode === 'optimistic'
+      ) {
+        setStochasticYieldMode(parsed.stochasticYieldMode);
+      }
       setDuplicants(parsed.duplicants);
-      setBuildings(parsed.buildings);
+      setBuildings(parsed.buildings.map(normalizeLegacyBuildingEntry));
       setStockpiles(parsed.stockpiles || {});
       const importedRanches = Array.isArray(parsed.ranches) ? parsed.ranches : [];
       const importedPlants = Array.isArray(parsed.plants) ? parsed.plants : [];
@@ -860,8 +890,14 @@ export default function MiniApp() {
       );
       if (Array.isArray(parsed.geysers)) setGeysers(parsed.geysers);
       if (Array.isArray(parsed.customModules) && parsed.customModules.length > 0) {
-        setCustomModules(parsed.customModules);
-        setActiveCustomModuleId(parsed.activeCustomModuleId || parsed.customModules[0].id);
+        const normalizedMods = parsed.customModules.map((m: UserCustomModule) => ({
+          ...m,
+          buildings: Array.isArray(m.buildings)
+            ? m.buildings.map(normalizeLegacyBuildingEntry)
+            : [],
+        }));
+        setCustomModules(normalizedMods);
+        setActiveCustomModuleId(parsed.activeCustomModuleId || normalizedMods[0].id);
       }
       if (typeof parsed.includeBuildingsInLoop === 'boolean') {
         setIncludeBuildingsInLoop(parsed.includeBuildingsInLoop);
@@ -934,6 +970,8 @@ export default function MiniApp() {
           onToggleDlc={handleToggleDlc}
           timeUnit={timeUnit}
           onChangeTimeUnit={setTimeUnit}
+          stochasticYieldMode={stochasticYieldMode}
+          onChangeStochasticYieldMode={setStochasticYieldMode}
           themePref={themePref}
           onChangeThemePref={setThemePref}
           maps={syncedMaps}
@@ -1056,6 +1094,8 @@ export default function MiniApp() {
                 onResetDataset={() => setCustomExternalGraph(null)}
                 enabledDlcs={enabledDlcs}
                 timeUnit={timeUnit}
+                stochasticYieldMode={stochasticYieldMode}
+                onChangeStochasticYieldMode={setStochasticYieldMode}
                 analyzedGeysers={geysers}
                 customModules={customModules}
                 activeCustomModuleId={activeCustomModuleId}
@@ -1079,6 +1119,8 @@ export default function MiniApp() {
               <ProductionPlannerModule
                 enabledDlcs={enabledDlcs}
                 timeUnit={timeUnit}
+                stochasticYieldMode={stochasticYieldMode}
+                onChangeStochasticYieldMode={setStochasticYieldMode}
                 analyzedGeysers={geysers}
                 customModules={customModules}
                 activeCustomModuleId={activeCustomModuleId}
@@ -1131,6 +1173,8 @@ export default function MiniApp() {
               <MaterialLoopModule
                 enabledDlcs={enabledDlcs}
                 timeUnit={timeUnit}
+                stochasticYieldMode={stochasticYieldMode}
+                onChangeStochasticYieldMode={setStochasticYieldMode}
                 activeMapName={activeMapName}
                 duplicants={duplicants}
                 onChangeDuplicants={setDuplicants}

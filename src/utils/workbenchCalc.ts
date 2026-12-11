@@ -7,9 +7,27 @@ import {
 import { CRITTERS, CRITTER_MAP } from '../data/critters';
 import { computePlantEffectiveRates } from './plantGrowth';
 import {
+  AQUATUNER_PWATER_HEAT_KDTU,
+  COOLING_TARGET_PRESETS,
+  CoolingHeatItem,
+  DEFAULT_COOLING_TARGET_TEMP_C,
+  HOT_SOURCE_THRESHOLD_C,
+  ModuleCoolingAnalysis,
+  STEAM_TURBINE_MAX_HEAT_KDTU,
+  buildCoolingHeatItem,
   calculateGeyserMetrics,
   createDefaultGeyserInstance,
+  finalizeCoolingAnalysis,
 } from '../data/geysers';
+
+export {
+  AQUATUNER_PWATER_HEAT_KDTU,
+  COOLING_TARGET_PRESETS,
+  DEFAULT_COOLING_TARGET_TEMP_C,
+  HOT_SOURCE_THRESHOLD_C,
+  STEAM_TURBINE_MAX_HEAT_KDTU,
+};
+export type { CoolingHeatItem, ModuleCoolingAnalysis };
 import { WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
 import {
   AutoDutyBasis,
@@ -19,6 +37,7 @@ import {
   ModuleDomain,
   PresetFlowDirection,
   ProductionModuleTemplate,
+  StochasticYieldMode,
   TimeUnit,
   UserCustomModule,
   WorkbenchEntry,
@@ -30,7 +49,11 @@ import {
   computeCritterEggAndSpaceMetrics,
   computeCritterMetabolismMult,
   getSupportMultiplier,
+  isStochasticBuilding,
+  isStochasticFlow,
+  normalizeLegacyBuildingEntry,
   resolveBuildingEffectiveRecipe,
+  resolveStochasticFlowAmount,
 } from './calculations';
 
 export interface WorkbenchFlowRow {
@@ -42,6 +65,11 @@ export interface WorkbenchFlowRow {
   /** Bio-loop classification for animal/plant internal exchange */
   loopKind?: 'eat_harvest' | 'fertilize_plant' | 'industrial';
   loopNote?: string;
+  /** True if at least one contributing building has probabilistic/range mining output */
+  hasStochasticSource?: boolean;
+  minProduced?: number;
+  expectedProduced?: number;
+  maxProduced?: number;
 }
 
 export interface LiveGrazingLoopRow {
@@ -78,6 +106,7 @@ export interface BuildingPowerDutyDetail {
   peakPowerW: number;
   effectiveHeatKdtu: number;
   isGenerator: boolean;
+  isStochastic?: boolean;
 }
 
 export function resolveEffectiveAutoDutyBasis(
@@ -244,6 +273,8 @@ export interface WorkbenchAnalysis {
   wireTier: WireTierRecommendation;
   logistics: LogisticsSummary;
   critterSummary: ModuleCritterSummary;
+  hasStochasticBuildings: boolean;
+  coolingAnalysis: ModuleCoolingAnalysis;
 }
 
 const DOMAIN_DEFAULT_PREFIX: Record<ModuleDomain, string> = {
@@ -391,9 +422,14 @@ export function computeCustomModuleAnalysis(
   mod: UserCustomModule,
   pipeWireFactor = 1.0,
   enabledDlcs?: DlcId[],
+  stochasticYieldMode: StochasticYieldMode = 'expected',
 ): WorkbenchAnalysis {
   const bldMap = enabledDlcs ? getActiveBuildingMap(enabledDlcs) : ALL_BUILDING_MAP;
   const flows = new Map<string, { prod: number; cons: number }>();
+  const stochasticRanges = new Map<
+    string,
+    { hasStochastic: boolean; min: number; expected: number; max: number }
+  >();
   const bomMap = new Map<string, number>();
   const dlcs = new Set<DlcId>(['base']);
 
@@ -407,6 +443,7 @@ export function computeCustomModuleAnalysis(
   let smartStorageCount = 0;
 
   let hasSteamTurbine = false;
+  let hasStochasticBuildings = false;
   let solidHandlingBuildings = 0;
   let totalCritters = 0;
   let totalPlants = 0;
@@ -418,11 +455,43 @@ export function computeCustomModuleAnalysis(
     flows.set(matId, cur);
   };
 
-  const addProd = (matId: string, amt: number) => {
-    if (amt <= 0) return;
+  const addProd = (
+    matId: string,
+    amt: number,
+    stochBounds?: { min: number; expected: number; max: number },
+  ) => {
+    if (amt <= 0 && !stochBounds) return;
     const cur = flows.get(matId) || { prod: 0, cons: 0 };
-    cur.prod += amt;
-    flows.set(matId, cur);
+    const prevProd = cur.prod;
+    if (amt > 0) {
+      cur.prod += amt;
+      flows.set(matId, cur);
+    } else if (!flows.has(matId)) {
+      flows.set(matId, cur);
+    }
+    if (stochBounds) {
+      const existing = stochasticRanges.get(matId);
+      if (!existing) {
+        stochasticRanges.set(matId, {
+          hasStochastic: true,
+          min: prevProd + stochBounds.min,
+          expected: prevProd + stochBounds.expected,
+          max: prevProd + stochBounds.max,
+        });
+      } else {
+        existing.hasStochastic = true;
+        existing.min += stochBounds.min;
+        existing.expected += stochBounds.expected;
+        existing.max += stochBounds.max;
+      }
+    } else if (amt > 0) {
+      const existing = stochasticRanges.get(matId);
+      if (existing) {
+        existing.min += amt;
+        existing.expected += amt;
+        existing.max += amt;
+      }
+    }
   };
 
   for (const ex of mod.extraBom) {
@@ -457,8 +526,15 @@ export function computeCustomModuleAnalysis(
     const r = bldMap[entry.buildingId];
     if (!r || entry.count <= 0) continue;
     dlcs.add(r.dlc);
+    if (isStochasticBuilding(r)) hasStochasticBuildings = true;
     if (r.id === 'smart_storage_bin') smartStorageCount += entry.count;
-    if (r.id === 'steam_turbine' || r.id === 'steam_condenser_cycle') hasSteamTurbine = true;
+    if (
+      r.id === 'steam_turbine' ||
+      r.id === 'steam_turbine_closed_loop' ||
+      r.id === 'steam_condenser_cycle'
+    ) {
+      hasSteamTurbine = true;
+    }
 
     const ceilCount = Math.ceil(entry.count);
     for (const c of r.construction) {
@@ -654,8 +730,14 @@ export function computeCustomModuleAnalysis(
     potentialTurbineW += m.estimatedTurbineW;
   }
 
-  const getEffRecipe = (entry: BuildingEntry) =>
-    resolveBuildingEffectiveRecipe(bldMap[entry.buildingId], entry);
+  const getEffRecipe = (rawEntry: BuildingEntry) => {
+    const entry = normalizeLegacyBuildingEntry(rawEntry);
+    return resolveBuildingEffectiveRecipe(bldMap[entry.buildingId], entry, stochasticYieldMode);
+  };
+  const getExpectedRecipe = (rawEntry: BuildingEntry) => {
+    const entry = normalizeLegacyBuildingEntry(rawEntry);
+    return resolveBuildingEffectiveRecipe(bldMap[entry.buildingId], entry, 'expected');
+  };
 
   // PASS 1B: Manual non-logistics buildings (fixed uptime)
   const flowAutoEntries: Array<{
@@ -665,12 +747,13 @@ export function computeCustomModuleAnalysis(
   }> = [];
   for (const entry of mod.buildings) {
     const r = getEffRecipe(entry);
-    if (!r || entry.count <= 0 || r.logisticsSpec) continue;
+    const expR = getExpectedRecipe(entry);
+    if (!r || !expR || entry.count <= 0 || r.logisticsSpec) continue;
 
     if (entry.autoDutyFromFlow) {
-      const basis = resolveEffectiveAutoDutyBasis(entry, r);
+      const basis = resolveEffectiveAutoDutyBasis(entry, expR);
       if (basis) {
-        const targetMaterialId = resolveEffectiveAutoDutyMaterialId(entry, basis, r);
+        const targetMaterialId = resolveEffectiveAutoDutyMaterialId(entry, basis, expR);
         flowAutoEntries.push({ entry, basis, targetMaterialId });
         continue;
       }
@@ -687,8 +770,18 @@ export function computeCustomModuleAnalysis(
       addStaticCons(inp.materialId, inp.amountPerCycle * flowScale);
       if (ALL_MATERIAL_MAP[inp.materialId]?.state === 'solid') touchesSolid = true;
     }
-    for (const out of r.outputs) {
-      addProd(out.materialId, out.amountPerCycle * flowScale);
+    for (let i = 0; i < r.outputs.length; i++) {
+      const out = r.outputs[i];
+      const expOut = expR.outputs[i] || out;
+      if (isStochasticFlow(expOut)) {
+        addProd(out.materialId, out.amountPerCycle * flowScale, {
+          min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
+          expected: expOut.amountPerCycle * flowScale,
+          max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
+        });
+      } else {
+        addProd(out.materialId, out.amountPerCycle * flowScale);
+      }
       addStaticProd(out.materialId, out.amountPerCycle * flowScale);
       if (ALL_MATERIAL_MAP[out.materialId]?.state === 'solid') touchesSolid = true;
     }
@@ -718,7 +811,7 @@ export function computeCustomModuleAnalysis(
     const totalDemandAutoFullSupplyByMat = new Map<string, number>();
 
     for (const { entry, basis, targetMaterialId } of flowAutoEntries) {
-      const r = getEffRecipe(entry);
+      const r = basis === 'demand' ? getExpectedRecipe(entry) : getEffRecipe(entry);
       if (!r) continue;
       const mult = getSupportMultiplier(entry);
       if (basis === 'supply') {
@@ -764,7 +857,9 @@ export function computeCustomModuleAnalysis(
       const selfConsByEntry = new Map<string, Map<string, number>>();
 
       for (const { entry, basis, targetMaterialId } of flowAutoEntries) {
-        const r = getEffRecipe(entry);
+        // Demand-mode stochastic producers solve duty on expected output so switching conservative/optimistic
+        // reveals shortfall/surplus without shifting duty or dividing by zero on 0-min rare drops.
+        const r = basis === 'demand' ? getExpectedRecipe(entry) : getEffRecipe(entry);
         if (!r) continue;
         const dutyFrac = (flowAutoDutyPct.get(entry.instanceId) || 0) / 100;
         const flowScale = entry.count * dutyFrac * getSupportMultiplier(entry);
@@ -804,7 +899,7 @@ export function computeCustomModuleAnalysis(
 
       let maxDelta = 0;
       for (const { entry, basis, targetMaterialId } of flowAutoEntries) {
-        const r = getEffRecipe(entry);
+        const r = basis === 'demand' ? getExpectedRecipe(entry) : getEffRecipe(entry);
         if (!r) continue;
         const mult = getSupportMultiplier(entry);
         const selfP = selfProdByEntry.get(entry.instanceId);
@@ -883,10 +978,11 @@ export function computeCustomModuleAnalysis(
       if (maxDelta < 1e-4) break;
     }
 
-    // Apply converged auto-duty building flows & heat into module totals
+    // Apply converged auto-duty building flows & heat into module totals (using active stochasticYieldMode)
     for (const { entry } of flowAutoEntries) {
       const r = getEffRecipe(entry);
-      if (!r) continue;
+      const expR = getExpectedRecipe(entry);
+      if (!r || !expR) continue;
       const uptime = (flowAutoDutyPct.get(entry.instanceId) || 0) / 100;
       const mult = getSupportMultiplier(entry);
       const activeScale = entry.count * uptime;
@@ -897,8 +993,18 @@ export function computeCustomModuleAnalysis(
         addCons(inp.materialId, inp.amountPerCycle * flowScale);
         if (ALL_MATERIAL_MAP[inp.materialId]?.state === 'solid') touchesSolid = true;
       }
-      for (const out of r.outputs) {
-        addProd(out.materialId, out.amountPerCycle * flowScale);
+      for (let i = 0; i < r.outputs.length; i++) {
+        const out = r.outputs[i];
+        const expOut = expR.outputs[i] || out;
+        if (isStochasticFlow(expOut)) {
+          addProd(out.materialId, out.amountPerCycle * flowScale, {
+            min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
+            expected: expOut.amountPerCycle * flowScale,
+            max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
+          });
+        } else {
+          addProd(out.materialId, out.amountPerCycle * flowScale);
+        }
         if (ALL_MATERIAL_MAP[out.materialId]?.state === 'solid') touchesSolid = true;
       }
       if (touchesSolid) solidHandlingBuildings += entry.count;
@@ -1120,12 +1226,13 @@ export function computeCustomModuleAnalysis(
 
         let maxDemPct: number | null = null;
         let limOutMat: string | null = null;
-        if (r.outputs.length > 0) {
+        const expR = getExpectedRecipe(entry) || r;
+        if (expR.outputs.length > 0) {
           const targetOut =
             autoDutyBasis === 'demand' ? autoDutyTargetMaterialId : null;
           const candOuts = targetOut
-            ? r.outputs.filter((out) => out.materialId === targetOut)
-            : r.outputs;
+            ? expR.outputs.filter((out) => out.materialId === targetOut)
+            : expR.outputs;
           for (const out of candOuts) {
             const fullSupply = out.amountPerCycle * entry.count * mult;
             if (fullSupply <= 0) continue;
@@ -1245,6 +1352,7 @@ export function computeCustomModuleAnalysis(
       peakPowerW: peakW,
       effectiveHeatKdtu,
       isGenerator,
+      isStochastic: isStochasticBuilding(bldMap[entry.buildingId]),
     };
   }
 
@@ -1645,6 +1753,7 @@ export function computeCustomModuleAnalysis(
           loopKind = 'industrial';
         }
       }
+      const stoch = stochasticRanges.get(materialId);
       return {
         materialId,
         produced: v.prod,
@@ -1653,6 +1762,14 @@ export function computeCustomModuleAnalysis(
         internalUsed,
         loopKind,
         loopNote,
+        ...(stoch?.hasStochastic
+          ? {
+              hasStochasticSource: true,
+              minProduced: stoch.min,
+              expectedProduced: stoch.expected,
+              maxProduced: stoch.max,
+            }
+          : {}),
       };
     })
     .sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
@@ -1701,6 +1818,105 @@ export function computeCustomModuleAnalysis(
       };
     });
 
+  // PASS 4: High-temperature output sensible heat & Steam Chamber cooling analysis (independent of netHeatKdtu)
+  const coolingTargetTempC = Math.max(
+    -50,
+    Math.min(
+      300,
+      Number.isFinite(mod.coolingTargetTempC as number)
+        ? (mod.coolingTargetTempC as number)
+        : DEFAULT_COOLING_TARGET_TEMP_C,
+    ),
+  );
+  const coolingItems: CoolingHeatItem[] = [];
+  let hasHotCoolingSources = false;
+  let existingTurbines = 0;
+  let existingAquatuners = 0;
+
+  for (const entry of mod.buildings) {
+    if (entry.count <= 0) continue;
+    if (
+      entry.buildingId === 'steam_turbine' ||
+      entry.buildingId === 'steam_turbine_closed_loop' ||
+      entry.buildingId === 'steam_condenser_cycle'
+    ) {
+      existingTurbines += entry.count;
+    } else if (entry.buildingId === 'thermo_aquatuner') {
+      existingAquatuners += entry.count;
+    }
+
+    const normEntry = normalizeLegacyBuildingEntry(entry);
+    const rawRecipe = bldMap[normEntry.buildingId];
+    const effRecipe = getEffRecipe(entry);
+    if (!rawRecipe || !effRecipe) continue;
+    const detail = buildingDetails[entry.instanceId];
+    const effDutyFrac = (detail ? detail.effectiveDutyPct : Math.max(0, Math.min(100, entry.uptimePercent))) / 100;
+    const flowScale = entry.count * effDutyFrac * getSupportMultiplier(entry);
+    if (flowScale <= 0) continue;
+
+    const sourceLabel = `${rawRecipe.name}${entry.count > 1 ? ` ×${entry.count}` : ''}`;
+    for (const out of effRecipe.outputs) {
+      const outTemp = out.outputTempC ?? rawRecipe.outputTempC ?? effRecipe.outputTempC;
+      if (outTemp === undefined || !Number.isFinite(outTemp)) continue;
+      const mat = ALL_MATERIAL_MAP[out.materialId];
+      if (mat?.unitType && mat.unitType !== 'mass') continue;
+      const totalAmount = out.amountPerCycle * flowScale;
+      if (totalAmount <= 0) continue;
+      if (outTemp >= HOT_SOURCE_THRESHOLD_C) {
+        hasHotCoolingSources = true;
+      }
+      if (outTemp > coolingTargetTempC) {
+        const item = buildCoolingHeatItem({
+          sourceKind: 'building',
+          sourceId: entry.instanceId,
+          sourceName: sourceLabel,
+          materialId: out.materialId,
+          amountPerCycle: totalAmount,
+          outputTempC: outTemp,
+          targetTempC: coolingTargetTempC,
+          shcOverride: mat?.shc,
+        });
+        if (item && item.heatKdtu > 0.01) {
+          coolingItems.push(item);
+        }
+      }
+    }
+  }
+
+  for (const g of mod.geysers) {
+    const m = calculateGeyserMetrics(g);
+    if (!m || m.overallKgPerCycle <= 0) continue;
+    if (m.tunedTempC >= HOT_SOURCE_THRESHOLD_C) {
+      hasHotCoolingSources = true;
+    }
+    if (m.tunedTempC > coolingTargetTempC) {
+      const sourceLabel = `${g.customLabel || m.spec.name}${g.count > 1 ? ` ×${g.count}` : ''}`;
+      for (const eff of m.effectiveOutputs) {
+        if (eff.amountPerCycle <= 0) continue;
+        const item = buildCoolingHeatItem({
+          sourceKind: 'geyser',
+          sourceId: g.instanceId,
+          sourceName: sourceLabel,
+          materialId: eff.materialId,
+          amountPerCycle: eff.amountPerCycle,
+          outputTempC: m.tunedTempC,
+          targetTempC: coolingTargetTempC,
+        });
+        if (item && item.heatKdtu > 0.01) {
+          coolingItems.push(item);
+        }
+      }
+    }
+  }
+
+  const coolingAnalysis = finalizeCoolingAnalysis(
+    coolingItems,
+    coolingTargetTempC,
+    hasHotCoolingSources,
+    existingTurbines,
+    existingAquatuners,
+  );
+
   return {
     netInputs,
     netOutputs,
@@ -1723,6 +1939,72 @@ export function computeCustomModuleAnalysis(
     wireTier,
     logistics,
     critterSummary,
+    hasStochasticBuildings,
+    coolingAnalysis,
+  };
+}
+
+/**
+ * Add or top-up closed-loop Steam Turbines or Thermo Aquatuners into a module
+ * based on its coolingAnalysis recommendation without duplicating entries.
+ */
+export function applyCoolingEquipmentToModule(
+  mod: UserCustomModule,
+  kind: 'steam_turbine' | 'thermo_aquatuner',
+  targetCount: number,
+  exactRatioCount?: number,
+): UserCustomModule {
+  const desired = Math.max(1, Math.ceil(targetCount));
+  const turbineIds = new Set([
+    'steam_turbine_closed_loop',
+    'steam_turbine',
+    'steam_condenser_cycle',
+  ]);
+
+  const matching = mod.buildings.filter((b) =>
+    kind === 'steam_turbine' ? turbineIds.has(b.buildingId) : b.buildingId === 'thermo_aquatuner',
+  );
+  const currentTotal = matching.reduce((s, b) => s + Math.max(0, b.count), 0);
+  if (desired <= currentTotal) return mod;
+
+  const delta = desired - currentTotal;
+  const dutyPct =
+    exactRatioCount && exactRatioCount > 0
+      ? Math.max(5, Math.min(100, Math.round((exactRatioCount / desired) * 100)))
+      : kind === 'steam_turbine'
+        ? 100
+        : 50;
+
+  if (matching.length > 0) {
+    // Prefer topping up closed-loop turbine if present, otherwise first matching entry
+    const preferred =
+      (kind === 'steam_turbine'
+        ? matching.find((b) => b.buildingId === 'steam_turbine_closed_loop')
+        : matching[0]) || matching[0];
+    return {
+      ...mod,
+      updatedAt: new Date().toISOString(),
+      buildings: mod.buildings.map((b) =>
+        b.instanceId === preferred.instanceId ? { ...b, count: b.count + delta } : b,
+      ),
+    };
+  }
+
+  const buildingId = kind === 'steam_turbine' ? 'steam_turbine_closed_loop' : 'thermo_aquatuner';
+  const newEntry: BuildingEntry = {
+    instanceId: `ub-cool-${Date.now()}-${kind}-${Math.random().toString(36).slice(2, 5)}`,
+    buildingId,
+    count: desired,
+    uptimePercent: dutyPct,
+    autoDutyFromFlow: false,
+    supportEnabled: false,
+    supportStacks: 1,
+  };
+
+  return {
+    ...mod,
+    updatedAt: new Date().toISOString(),
+    buildings: [...mod.buildings, newEntry],
   };
 }
 
@@ -1992,21 +2274,28 @@ export function computeWorkbenchAnalysis(
   entries: WorkbenchEntry[],
   analyzedGeysers: GeyserInstance[],
   enabledDlcs?: DlcId[],
+  stochasticYieldMode: StochasticYieldMode = 'expected',
 ): WorkbenchAnalysis {
   const bldMap = enabledDlcs ? getActiveBuildingMap(enabledDlcs) : ALL_BUILDING_MAP;
   const mod = createBlankCustomModule('industrial', 'temp');
   for (const e of entries) {
     if (e.nodeType === 'building') {
-      const id = e.nodeId.replace(/^bld:/, '');
-      const r = bldMap[id];
+      const rawId = e.nodeId.replace(/^bld:/, '');
+      const norm = normalizeLegacyBuildingEntry({
+        buildingId: rawId,
+        selectedFuelId: e.selectedFuelId,
+      });
+      const r = bldMap[norm.buildingId];
       mod.buildings.push({
         instanceId: e.uid,
-        buildingId: id,
+        buildingId: norm.buildingId,
         count: e.count,
         uptimePercent: e.uptimePercent ?? (r ? Math.round(r.defaultUptime * 100) : 100),
         autoDutyFromFlow: e.autoDutyFromFlow,
         autoDutyBasis: e.autoDutyBasis,
         autoDutyMaterialId: e.autoDutyMaterialId,
+        enabledStages: e.enabledStages,
+        selectedFuelId: norm.selectedFuelId,
         supportEnabled: Boolean(e.supportEnabled),
         supportStacks: 1,
       });
@@ -2050,7 +2339,7 @@ export function computeWorkbenchAnalysis(
       });
     }
   }
-  return computeCustomModuleAnalysis(mod, 1.0);
+  return computeCustomModuleAnalysis(mod, 1.0, enabledDlcs, stochasticYieldMode);
 }
 
 export function getCustomModuleUnitCount(mod: UserCustomModule): number {

@@ -15,6 +15,10 @@ namespace OniModulePlannerMod.Engine
         public double InternalUsed { get; set; }
         public string LoopKind { get; set; } // "eat_harvest" | "fertilize_plant" | "industrial"
         public string LoopNote { get; set; }
+        public bool HasStochasticSource { get; set; }
+        public double? MinProduced { get; set; }
+        public double? ExpectedProduced { get; set; }
+        public double? MaxProduced { get; set; }
     }
 
     public class LiveGrazingLoopRow
@@ -93,6 +97,7 @@ namespace OniModulePlannerMod.Engine
         public double PeakPowerW { get; set; }
         public double EffectiveHeatKdtu { get; set; }
         public bool IsGenerator { get; set; }
+        public bool IsStochastic { get; set; }
     }
 
     public class PresetFlowStatus
@@ -146,10 +151,50 @@ namespace OniModulePlannerMod.Engine
         public double MissingExtraPeakW { get; set; }
         public ModuleCritterSummary CritterSummary { get; set; } = new ModuleCritterSummary();
         public List<BomRow> Bom { get; set; } = new List<BomRow>();
+        public bool HasStochasticBuildings { get; set; }
+        public ModuleCoolingAnalysis CoolingAnalysis { get; set; } = new ModuleCoolingAnalysis();
+    }
+
+    public class CoolingHeatItem
+    {
+        public string SourceKind { get; set; } // "building" | "geyser"
+        public string SourceId { get; set; }
+        public string SourceName { get; set; }
+        public string MaterialId { get; set; }
+        public double AmountPerCycle { get; set; }
+        public double MassGs { get; set; }
+        public double Shc { get; set; }
+        public double OutputTempC { get; set; }
+        public double TargetTempC { get; set; }
+        public double HeatKdtu { get; set; }
+        public double HighTempHeatKdtu { get; set; }
+        public double LowTempHeatKdtu { get; set; }
+    }
+
+    public class ModuleCoolingAnalysis
+    {
+        public double TargetTempC { get; set; } = 35.0;
+        public bool HasHotSources { get; set; }
+        public double TotalHeatKdtu { get; set; }
+        public double HighTempHeatKdtu { get; set; }
+        public double LowTempHeatKdtu { get; set; }
+        public double ExactTurbines { get; set; }
+        public int RecommendedTurbines { get; set; }
+        public double EstimatedTurbinePowerW { get; set; }
+        public double ExactAquatuners { get; set; }
+        public int RecommendedAquatuners { get; set; }
+        public double ExistingTurbines { get; set; }
+        public double ExistingAquatuners { get; set; }
+        public List<CoolingHeatItem> Items { get; set; } = new List<CoolingHeatItem>();
     }
 
     public static class WorkbenchCalculator
     {
+        public const double DefaultCoolingTargetTempC = 35.0;
+        public const double HotSourceThresholdC = 60.0;
+        public const double SteamTurbineMaxHeatKdtu = 877.59;
+        public const double AquatunerPwaterHeatKdtu = 585.06;
+
         private static readonly HashSet<string> NonPottablePlants = new HashSet<string>
         {
             "plant_bonbon_tree",
@@ -237,20 +282,227 @@ namespace OniModulePlannerMod.Engine
             return ordered.Count > 0 ? ordered : current;
         }
 
-        public static BuildingRecipe ResolveEffectiveRecipe(BuildingRecipe recipe, BuildingEntry entry = null)
+        public static string NormalizeStochasticYieldMode(string mode)
+        {
+            if (string.Equals(mode, "conservative", StringComparison.OrdinalIgnoreCase))
+                return "conservative";
+            if (string.Equals(mode, "optimistic", StringComparison.OrdinalIgnoreCase))
+                return "optimistic";
+            return "expected";
+        }
+
+        public static string GetStochasticYieldModeLabel(string mode)
+        {
+            switch (NormalizeStochasticYieldMode(mode))
+            {
+                case "conservative": return "保守";
+                case "optimistic": return "乐观";
+                default: return "期望";
+            }
+        }
+
+        public static bool IsStochasticFlow(ResourceFlow flow)
+        {
+            return flow != null
+                && (!string.IsNullOrEmpty(flow.StochasticKind)
+                    || flow.MinPerCycle.HasValue
+                    || flow.MaxPerCycle.HasValue);
+        }
+
+        public static bool IsStochasticBuilding(BuildingRecipe recipe)
+        {
+            if (recipe == null) return false;
+            if (recipe.StochasticMeta != null) return true;
+            return recipe.Outputs != null && recipe.Outputs.Any(IsStochasticFlow);
+        }
+
+        public static double ResolveStochasticFlowAmount(ResourceFlow flow, string yieldMode = "expected")
+        {
+            if (flow == null) return 0;
+            string mode = NormalizeStochasticYieldMode(yieldMode);
+            if (mode == "conservative" && flow.MinPerCycle.HasValue)
+                return flow.MinPerCycle.Value;
+            if (mode == "optimistic" && flow.MaxPerCycle.HasValue)
+                return flow.MaxPerCycle.Value;
+            return flow.AmountPerCycle;
+        }
+
+        private static BuildingRecipe ApplyStochasticModeToRecipe(BuildingRecipe recipe, string yieldMode)
+        {
+            string mode = NormalizeStochasticYieldMode(yieldMode);
+            if (recipe == null || mode == "expected" || !IsStochasticBuilding(recipe))
+                return recipe;
+
+            var scaledOutputs = (recipe.Outputs ?? new List<ResourceFlow>())
+                .Select(o => new ResourceFlow
+                {
+                    MaterialId = o.MaterialId,
+                    AmountPerCycle = ResolveStochasticFlowAmount(o, mode),
+                    StochasticKind = o.StochasticKind,
+                    Chance = o.Chance,
+                    BatchMinKg = o.BatchMinKg,
+                    BatchMaxKg = o.BatchMaxKg,
+                    MinPerCycle = o.MinPerCycle,
+                    MaxPerCycle = o.MaxPerCycle,
+                    PoolNote = o.PoolNote,
+                    OutputTempC = o.OutputTempC
+                })
+                .ToList();
+
+            return new BuildingRecipe
+            {
+                Id = recipe.Id,
+                Name = recipe.Name,
+                EnName = recipe.EnName,
+                Category = recipe.Category,
+                Dlc = recipe.Dlc,
+                PowerW = recipe.PowerW,
+                HeatKdtu = recipe.HeatKdtu,
+                OutputTempC = recipe.OutputTempC,
+                DefaultUptime = recipe.DefaultUptime,
+                SupportCategory = recipe.SupportCategory,
+                LogisticsSpec = recipe.LogisticsSpec,
+                Inputs = recipe.Inputs,
+                Outputs = scaledOutputs,
+                Stages = recipe.Stages,
+                FuelOptions = recipe.FuelOptions,
+                StochasticMeta = recipe.StochasticMeta,
+                Construction = recipe.Construction,
+                Note = recipe.Note,
+                U60Highlight = recipe.U60Highlight,
+                ModSubmodule = recipe.ModSubmodule,
+                VanillaOverrideSummary = recipe.VanillaOverrideSummary,
+                RequiresAllPipes = recipe.RequiresAllPipes,
+                MachineGroup = recipe.MachineGroup,
+                MachineName = recipe.MachineName,
+                RecipeLabel = recipe.RecipeLabel,
+                IconKey = recipe.IconKey,
+                GamePrefabId = recipe.GamePrefabId
+            };
+        }
+
+        private static readonly Dictionary<string, KeyValuePair<string, string>> LegacyBuildingFuelMap =
+            new Dictionary<string, KeyValuePair<string, string>>(StringComparer.Ordinal)
+            {
+                { "ir_laser_drill_tungsten_biodiesel", new KeyValuePair<string, string>("ir_laser_drill", "biodiesel") },
+                { "ir_laser_drill_tungsten_ethanol", new KeyValuePair<string, string>("ir_laser_drill", "ethanol") },
+                { "ir_laser_drill_diamond_petroleum", new KeyValuePair<string, string>("ir_laser_drill_diamond", "petroleum") },
+                { "ir_laser_drill_diamond_biodiesel", new KeyValuePair<string, string>("ir_laser_drill_diamond", "biodiesel") },
+                { "ir_laser_drill_diamond_ethanol", new KeyValuePair<string, string>("ir_laser_drill_diamond", "ethanol") },
+                { "ir_laser_drill_guided_rare_biodiesel", new KeyValuePair<string, string>("ir_laser_drill_guided_rare", "biodiesel") },
+            };
+
+        public static void NormalizeLegacyBuildingEntry(BuildingEntry entry)
+        {
+            if (entry == null || string.IsNullOrEmpty(entry.BuildingId)) return;
+            if (LegacyBuildingFuelMap.TryGetValue(entry.BuildingId, out var mapped))
+            {
+                entry.BuildingId = mapped.Key;
+                if (string.IsNullOrEmpty(entry.SelectedFuelId))
+                    entry.SelectedFuelId = mapped.Value;
+            }
+        }
+
+        public static BuildingFuelOption ResolveSelectedFuelOption(BuildingRecipe recipe, BuildingEntry entry = null)
+        {
+            if (recipe?.FuelOptions == null || recipe.FuelOptions.Count == 0)
+                return null;
+            if (!string.IsNullOrEmpty(entry?.SelectedFuelId))
+            {
+                var found = recipe.FuelOptions.FirstOrDefault(f => f != null && f.MaterialId == entry.SelectedFuelId);
+                if (found != null) return found;
+            }
+            return recipe.FuelOptions[0];
+        }
+
+        private static BuildingRecipe ApplySelectedFuelToRecipe(BuildingRecipe recipe, BuildingEntry entry)
+        {
+            if (recipe == null || recipe.FuelOptions == null || recipe.FuelOptions.Count == 0)
+                return recipe;
+            var chosen = ResolveSelectedFuelOption(recipe, entry);
+            if (chosen == null || string.IsNullOrEmpty(chosen.MaterialId))
+                return recipe;
+
+            var fuelMats = new HashSet<string>(
+                recipe.FuelOptions.Where(f => f != null && !string.IsNullOrEmpty(f.MaterialId)).Select(f => f.MaterialId));
+            bool replaced = false;
+            bool changed = false;
+            var nextInputs = new List<ResourceFlow>();
+            if (recipe.Inputs != null)
+            {
+                foreach (var inp in recipe.Inputs)
+                {
+                    if (inp == null) continue;
+                    if (!replaced && fuelMats.Contains(inp.MaterialId))
+                    {
+                        replaced = true;
+                        if (inp.MaterialId != chosen.MaterialId || Math.Abs(inp.AmountPerCycle - chosen.AmountPerCycle) > 1e-6)
+                            changed = true;
+                        nextInputs.Add(new ResourceFlow { MaterialId = chosen.MaterialId, AmountPerCycle = chosen.AmountPerCycle });
+                    }
+                    else
+                    {
+                        nextInputs.Add(inp);
+                    }
+                }
+            }
+            if (!replaced)
+            {
+                changed = true;
+                nextInputs.Add(new ResourceFlow { MaterialId = chosen.MaterialId, AmountPerCycle = chosen.AmountPerCycle });
+            }
+            if (!changed) return recipe;
+
+            return new BuildingRecipe
+            {
+                Id = recipe.Id,
+                Name = recipe.Name,
+                EnName = recipe.EnName,
+                Category = recipe.Category,
+                Dlc = recipe.Dlc,
+                PowerW = recipe.PowerW,
+                HeatKdtu = recipe.HeatKdtu,
+                OutputTempC = recipe.OutputTempC,
+                DefaultUptime = recipe.DefaultUptime,
+                SupportCategory = recipe.SupportCategory,
+                LogisticsSpec = recipe.LogisticsSpec,
+                Inputs = nextInputs,
+                Outputs = recipe.Outputs,
+                Stages = recipe.Stages,
+                FuelOptions = recipe.FuelOptions,
+                StochasticMeta = recipe.StochasticMeta,
+                Construction = recipe.Construction,
+                Note = recipe.Note,
+                U60Highlight = recipe.U60Highlight,
+                ModSubmodule = recipe.ModSubmodule,
+                VanillaOverrideSummary = recipe.VanillaOverrideSummary,
+                RequiresAllPipes = recipe.RequiresAllPipes,
+                MachineGroup = recipe.MachineGroup,
+                MachineName = recipe.MachineName,
+                RecipeLabel = recipe.RecipeLabel,
+                IconKey = recipe.IconKey,
+                GamePrefabId = recipe.GamePrefabId
+            };
+        }
+
+        public static BuildingRecipe ResolveEffectiveRecipe(
+            BuildingRecipe recipe,
+            BuildingEntry entry = null,
+            string stochasticYieldMode = "expected")
         {
             if (recipe == null || recipe.Stages == null || recipe.Stages.Count == 0)
-                return recipe;
+                return ApplySelectedFuelToRecipe(ApplyStochasticModeToRecipe(recipe, stochasticYieldMode), entry);
 
             var activeIds = new HashSet<string>(ResolveEnabledStageIds(recipe, entry));
             var activeStages = recipe.Stages.Where(s => s != null && !string.IsNullOrEmpty(s.Id) && activeIds.Contains(s.Id)).ToList();
             if (activeStages.Count == 0)
-                return recipe;
+                return ApplySelectedFuelToRecipe(ApplyStochasticModeToRecipe(recipe, stochasticYieldMode), entry);
 
             double powerW = 0;
             double heatKdtu = 0;
             var rawIn = new Dictionary<string, double>();
             var rawOut = new Dictionary<string, double>();
+            var rawOutTemp = new Dictionary<string, double>();
             var inOrder = new List<string>();
             var outOrder = new List<string>();
 
@@ -274,6 +526,13 @@ namespace OniModulePlannerMod.Engine
                         if (o == null || string.IsNullOrEmpty(o.MaterialId) || o.AmountPerCycle <= 0) continue;
                         if (!rawOut.ContainsKey(o.MaterialId)) outOrder.Add(o.MaterialId);
                         rawOut[o.MaterialId] = rawOut.TryGetValue(o.MaterialId, out var cur) ? cur + o.AmountPerCycle : o.AmountPerCycle;
+                        double? t = o.OutputTempC ?? recipe.OutputTempC;
+                        if (t.HasValue)
+                        {
+                            rawOutTemp[o.MaterialId] = rawOutTemp.TryGetValue(o.MaterialId, out var prevT)
+                                ? Math.Max(prevT, t.Value)
+                                : t.Value;
+                        }
                     }
                 }
             }
@@ -301,7 +560,14 @@ namespace OniModulePlannerMod.Engine
             foreach (var matId in outOrder)
             {
                 if (rawOut.TryGetValue(matId, out var amt) && amt > 1e-6)
-                    effOutputs.Add(new ResourceFlow { MaterialId = matId, AmountPerCycle = Math.Round(amt, 4) });
+                {
+                    effOutputs.Add(new ResourceFlow
+                    {
+                        MaterialId = matId,
+                        AmountPerCycle = Math.Round(amt, 4),
+                        OutputTempC = rawOutTemp.TryGetValue(matId, out var ot) ? (double?)ot : null
+                    });
+                }
             }
 
             return new BuildingRecipe
@@ -313,12 +579,14 @@ namespace OniModulePlannerMod.Engine
                 Dlc = recipe.Dlc,
                 PowerW = Math.Round(powerW, 2),
                 HeatKdtu = Math.Round(heatKdtu, 3),
+                OutputTempC = recipe.OutputTempC,
                 DefaultUptime = recipe.DefaultUptime,
                 SupportCategory = recipe.SupportCategory,
                 LogisticsSpec = recipe.LogisticsSpec,
                 Inputs = effInputs,
                 Outputs = effOutputs,
                 Stages = recipe.Stages,
+                StochasticMeta = recipe.StochasticMeta,
                 Construction = recipe.Construction,
                 Note = recipe.Note,
                 U60Highlight = recipe.U60Highlight,
@@ -542,22 +810,37 @@ namespace OniModulePlannerMod.Engine
             UserCustomModule mod,
             IEnumerable<string> enabledDlcs = null,
             double pipeWireFactor = 1.0,
-            string currentSaveId = null)
+            string currentSaveId = null,
+            string stochasticYieldMode = "expected")
         {
+            string yieldMode = NormalizeStochasticYieldMode(stochasticYieldMode);
             var bldMap = enabledDlcs != null
                 ? catalog.GetActiveBuildingMap(enabledDlcs)
                 : catalog.IrMergedBuildings;
 
             var prodMap = new Dictionary<string, double>();
             var consMap = new Dictionary<string, double>();
+            var prodMinMap = new Dictionary<string, double>();
+            var prodExpMap = new Dictionary<string, double>();
+            var prodMaxMap = new Dictionary<string, double>();
+            var stochasticMatSet = new HashSet<string>();
             var staticProd = new Dictionary<string, double>();
             var staticCons = new Dictionary<string, double>();
             var bomMap = new Dictionary<string, double>();
+            bool hasStochasticBuildings = false;
 
-            void AddProd(string matId, double amt)
+            void AddProd(string matId, double amt, double? minAmt = null, double? expAmt = null, double? maxAmt = null, bool isStochastic = false)
             {
-                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
-                prodMap[matId] = prodMap.TryGetValue(matId, out var cur) ? cur + amt : amt;
+                if (string.IsNullOrEmpty(matId)) return;
+                if (amt > 0)
+                    prodMap[matId] = prodMap.TryGetValue(matId, out var cur) ? cur + amt : amt;
+                double lo = minAmt ?? amt;
+                double ex = expAmt ?? amt;
+                double hi = maxAmt ?? amt;
+                if (lo > 0) prodMinMap[matId] = prodMinMap.TryGetValue(matId, out var cLo) ? cLo + lo : lo;
+                if (ex > 0) prodExpMap[matId] = prodExpMap.TryGetValue(matId, out var cEx) ? cEx + ex : ex;
+                if (hi > 0) prodMaxMap[matId] = prodMaxMap.TryGetValue(matId, out var cHi) ? cHi + hi : hi;
+                if (isStochastic) stochasticMatSet.Add(matId);
             }
             void AddCons(string matId, double amt)
             {
@@ -620,7 +903,7 @@ namespace OniModulePlannerMod.Engine
                 {
                     if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var r))
                         continue;
-                    if (r.Id == "steam_turbine" || r.Id == "steam_condenser_cycle")
+                    if (r.Id == "steam_turbine" || r.Id == "steam_turbine_closed_loop" || r.Id == "steam_condenser_cycle")
                         hasSteamTurbine = true;
 
                     double ceilCount = Math.Ceiling(entry.Count);
@@ -966,14 +1249,16 @@ namespace OniModulePlannerMod.Engine
                 {
                     if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var rawR) || rawR.LogisticsSpec != null)
                         continue;
-                    var r = ResolveEffectiveRecipe(rawR, entry);
+                    if (IsStochasticBuilding(rawR)) hasStochasticBuildings = true;
+                    var rExp = ResolveEffectiveRecipe(rawR, entry, "expected");
+                    var r = ResolveEffectiveRecipe(rawR, entry, yieldMode);
 
                     if (entry.AutoDutyFromFlow ?? false)
                     {
-                        string basis = ResolveEffectiveAutoDutyBasis(entry, r);
+                        string basis = ResolveEffectiveAutoDutyBasis(entry, rExp);
                         if (!string.IsNullOrEmpty(basis))
                         {
-                            string targetMat = ResolveEffectiveAutoDutyMaterialId(entry, basis, r);
+                            string targetMat = ResolveEffectiveAutoDutyMaterialId(entry, basis, rExp);
                             flowAutoEntries.Add((entry, basis, targetMat));
                             continue;
                         }
@@ -991,10 +1276,15 @@ namespace OniModulePlannerMod.Engine
                         AddStaticCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
                         if (catalog.AllMaterials.TryGetValue(inp.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
                     }
-                    foreach (var o in r.Outputs)
+                    foreach (var o in rExp.Outputs)
                     {
-                        AddProd(o.MaterialId, o.AmountPerCycle * flowScale);
-                        AddStaticProd(o.MaterialId, o.AmountPerCycle * flowScale);
+                        bool st = IsStochasticFlow(o);
+                        double actAmt = ResolveStochasticFlowAmount(o, yieldMode) * flowScale;
+                        double minAmt = ResolveStochasticFlowAmount(o, "conservative") * flowScale;
+                        double expAmt = o.AmountPerCycle * flowScale;
+                        double maxAmt = ResolveStochasticFlowAmount(o, "optimistic") * flowScale;
+                        AddProd(o.MaterialId, actAmt, minAmt, expAmt, maxAmt, st);
+                        AddStaticProd(o.MaterialId, expAmt);
                         if (catalog.AllMaterials.TryGetValue(o.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
                     }
                     if (touchesSolid) solidHandlingBuildings += entry.Count;
@@ -1182,24 +1472,29 @@ namespace OniModulePlannerMod.Engine
                 foreach (var item in flowAutoEntries)
                 {
                     var entry = item.Entry;
-                    var r = ResolveEffectiveRecipe(bldMap[entry.BuildingId], entry);
+                    var rExp = ResolveEffectiveRecipe(bldMap[entry.BuildingId], entry, "expected");
                     double uptime = flowAutoDutyPct[entry.InstanceId ?? ""] / 100.0;
                     double mult = GetSupportMultiplier(catalog, bldMap, entry);
                     double activeScale = entry.Count * uptime;
                     double flowScale = entry.Count * uptime * mult;
                     bool touchesSolid = false;
-                    foreach (var inp in r.Inputs)
+                    foreach (var inp in rExp.Inputs)
                     {
                         AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
                         if (catalog.AllMaterials.TryGetValue(inp.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
                     }
-                    foreach (var o in r.Outputs)
+                    foreach (var o in rExp.Outputs)
                     {
-                        AddProd(o.MaterialId, o.AmountPerCycle * flowScale);
+                        bool st = IsStochasticFlow(o);
+                        double actAmt = ResolveStochasticFlowAmount(o, yieldMode) * flowScale;
+                        double minAmt = ResolveStochasticFlowAmount(o, "conservative") * flowScale;
+                        double expAmt = o.AmountPerCycle * flowScale;
+                        double maxAmt = ResolveStochasticFlowAmount(o, "optimistic") * flowScale;
+                        AddProd(o.MaterialId, actAmt, minAmt, expAmt, maxAmt, st);
                         if (catalog.AllMaterials.TryGetValue(o.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
                     }
                     if (touchesSolid) solidHandlingBuildings += entry.Count;
-                    baseHeatKdtu += r.HeatKdtu * activeScale;
+                    baseHeatKdtu += rExp.HeatKdtu * activeScale;
                 }
             }
 
@@ -1509,7 +1804,8 @@ namespace OniModulePlannerMod.Engine
                             AvgPowerW = avgW,
                             PeakPowerW = peakW,
                             EffectiveHeatKdtu = effHeat,
-                            IsGenerator = isGen
+                            IsGenerator = isGen,
+                            IsStochastic = IsStochasticBuilding(rawR)
                         };
                     }
 
@@ -1705,6 +2001,7 @@ namespace OniModulePlannerMod.Engine
                             loopKind = "industrial";
                         }
                     }
+                    bool isStoch = stochasticMatSet.Contains(matId);
                     return new WorkbenchFlowRow
                     {
                         MaterialId = matId,
@@ -1713,7 +2010,11 @@ namespace OniModulePlannerMod.Engine
                         Net = prod - cons,
                         InternalUsed = internalUsed,
                         LoopKind = loopKind,
-                        LoopNote = loopNote
+                        LoopNote = loopNote,
+                        HasStochasticSource = isStoch,
+                        MinProduced = isStoch ? (double?)(prodMinMap.TryGetValue(matId, out var pMin) ? pMin : 0) : null,
+                        ExpectedProduced = isStoch ? (double?)(prodExpMap.TryGetValue(matId, out var pExp) ? pExp : 0) : null,
+                        MaxProduced = isStoch ? (double?)(prodMaxMap.TryGetValue(matId, out var pMax) ? pMax : 0) : null
                     };
                 })
                 .OrderByDescending(r => Math.Abs(r.Net))
@@ -1764,6 +2065,81 @@ namespace OniModulePlannerMod.Engine
                 }
             }
 
+            // PASS 4: High-temperature output sensible heat & Steam Chamber cooling analysis (independent of NetHeatKdtu)
+            double coolingTargetTempC = mod.CoolingTargetTempC.HasValue
+                ? Math.Max(-50.0, Math.Min(300.0, mod.CoolingTargetTempC.Value))
+                : DefaultCoolingTargetTempC;
+            var coolingItems = new List<CoolingHeatItem>();
+            bool hasHotCoolingSources = false;
+            double existingTurbines = 0;
+            double existingAquatuners = 0;
+
+            if (mod.Buildings != null)
+            {
+                foreach (var entry in mod.Buildings)
+                {
+                    if (entry == null || entry.Count <= 0) continue;
+                    if (entry.BuildingId == "steam_turbine" || entry.BuildingId == "steam_turbine_closed_loop" || entry.BuildingId == "steam_condenser_cycle")
+                        existingTurbines += entry.Count;
+                    else if (entry.BuildingId == "thermo_aquatuner")
+                        existingAquatuners += entry.Count;
+
+                    if (!bldMap.TryGetValue(entry.BuildingId ?? "", out var rawRec)) continue;
+                    var effRec = ResolveEffectiveRecipe(rawRec, entry, yieldMode);
+                    if (effRec == null || effRec.Outputs == null) continue;
+
+                    double effDutyPct = buildingDetails.TryGetValue(entry.InstanceId ?? "", out var bd)
+                        ? bd.EffectiveDutyPct
+                        : Math.Max(0, Math.Min(100, entry.UptimePercent));
+                    double flowScale = entry.Count * (effDutyPct / 100.0) * GetSupportMultiplier(catalog, rawRec, entry);
+                    if (flowScale <= 0) continue;
+
+                    string sourceLabel = entry.Count > 1 ? $"{rawRec.Name} ×{entry.Count:0.#}" : rawRec.Name;
+                    foreach (var o in effRec.Outputs)
+                    {
+                        if (o == null || string.IsNullOrEmpty(o.MaterialId)) continue;
+                        double? outTemp = o.OutputTempC ?? rawRec.OutputTempC ?? effRec.OutputTempC;
+                        if (!outTemp.HasValue) continue;
+                        double totalAmt = o.AmountPerCycle * flowScale;
+                        if (totalAmt <= 0) continue;
+                        if (outTemp.Value >= HotSourceThresholdC)
+                            hasHotCoolingSources = true;
+                        if (outTemp.Value > coolingTargetTempC)
+                        {
+                            var item = BuildCoolingHeatItem(catalog, "building", entry.InstanceId ?? rawRec.Id, sourceLabel, o.MaterialId, totalAmt, outTemp.Value, coolingTargetTempC);
+                            if (item != null && item.HeatKdtu > 0.01)
+                                coolingItems.Add(item);
+                        }
+                    }
+                }
+            }
+
+            if (mod.Geysers != null)
+            {
+                foreach (var g in mod.Geysers)
+                {
+                    if (!IsGeyserVisibleForSave(g, currentSaveId)) continue;
+                    var m = ColonyBalanceCalculator.ComputeGeyserMetrics(catalog, g);
+                    if (m == null || m.OverallKgPerCycle <= 0) continue;
+                    if (m.TunedTempC >= HotSourceThresholdC)
+                        hasHotCoolingSources = true;
+                    if (m.TunedTempC > coolingTargetTempC && m.EffectiveOutputs != null)
+                    {
+                        string baseLbl = string.IsNullOrWhiteSpace(g.CustomLabel) ? m.Spec.Name : g.CustomLabel;
+                        string sourceLabel = g.Count > 1 ? $"{baseLbl} ×{g.Count:0.#}" : baseLbl;
+                        foreach (var eo in m.EffectiveOutputs)
+                        {
+                            if (eo.AmountPerCycle <= 0) continue;
+                            var item = BuildCoolingHeatItem(catalog, "geyser", g.InstanceId ?? m.Spec.Id, sourceLabel, eo.MaterialId, eo.AmountPerCycle, m.TunedTempC, coolingTargetTempC);
+                            if (item != null && item.HeatKdtu > 0.01)
+                                coolingItems.Add(item);
+                        }
+                    }
+                }
+            }
+
+            var coolingAnalysis = FinalizeCoolingAnalysis(coolingItems, coolingTargetTempC, hasHotCoolingSources, existingTurbines, existingAquatuners);
+
             return new WorkbenchAnalysis
             {
                 NetInputs = netInputs,
@@ -1786,8 +2162,187 @@ namespace OniModulePlannerMod.Engine
                 MissingExtraAvgW = channels.Sum(c => c.MissingAvgPowerW),
                 MissingExtraPeakW = channels.Sum(c => c.MissingPeakPowerW),
                 CritterSummary = critterSummary,
-                Bom = bom
+                Bom = bom,
+                HasStochasticBuildings = hasStochasticBuildings,
+                CoolingAnalysis = coolingAnalysis
             };
+        }
+
+        public static CoolingHeatItem BuildCoolingHeatItem(
+            CatalogRepository catalog,
+            string sourceKind,
+            string sourceId,
+            string sourceName,
+            string materialId,
+            double amountPerCycle,
+            double outputTempC,
+            double targetTempC)
+        {
+            if (amountPerCycle <= 0 || string.IsNullOrEmpty(materialId)) return null;
+            MaterialItem mat = null;
+            catalog?.AllMaterials?.TryGetValue(materialId, out mat);
+            if (mat != null && !string.IsNullOrEmpty(mat.UnitType) && mat.UnitType != "mass")
+                return null;
+
+            double shc = (mat != null && mat.Shc > 0) ? mat.Shc : 0.45;
+            double massGs = (amountPerCycle * 1000.0) / 600.0;
+            double deltaT = Math.Max(0.0, outputTempC - targetTempC);
+            double heatKdtu = (massGs * shc * deltaT) / 1000.0;
+            double lowDeltaT = targetTempC < 125.0
+                ? Math.Max(0.0, Math.Min(outputTempC, 125.0) - targetTempC)
+                : 0.0;
+            double lowTempHeatKdtu = (massGs * shc * lowDeltaT) / 1000.0;
+            double highTempHeatKdtu = Math.Max(0.0, heatKdtu - lowTempHeatKdtu);
+
+            return new CoolingHeatItem
+            {
+                SourceKind = sourceKind,
+                SourceId = sourceId,
+                SourceName = sourceName,
+                MaterialId = materialId,
+                AmountPerCycle = amountPerCycle,
+                MassGs = massGs,
+                Shc = shc,
+                OutputTempC = outputTempC,
+                TargetTempC = targetTempC,
+                HeatKdtu = heatKdtu,
+                HighTempHeatKdtu = highTempHeatKdtu,
+                LowTempHeatKdtu = lowTempHeatKdtu
+            };
+        }
+
+        public static ModuleCoolingAnalysis FinalizeCoolingAnalysis(
+            List<CoolingHeatItem> items,
+            double targetTempC,
+            bool hasHotSources,
+            double existingTurbines = 0,
+            double existingAquatuners = 0)
+        {
+            var sorted = (items ?? new List<CoolingHeatItem>()).OrderByDescending(i => i.HeatKdtu).ToList();
+            double totalHeat = sorted.Sum(i => i.HeatKdtu);
+            double highHeat = sorted.Sum(i => i.HighTempHeatKdtu);
+            double lowHeat = sorted.Sum(i => i.LowTempHeatKdtu);
+            double exactTurbines = totalHeat / SteamTurbineMaxHeatKdtu;
+            int recTurbines = totalHeat > 0.5 ? (int)Math.Ceiling(exactTurbines) : 0;
+            double estPowerW = exactTurbines * 850.0;
+            double exactAt = lowHeat / AquatunerPwaterHeatKdtu;
+            int recAt = lowHeat > 0.5 ? (int)Math.Ceiling(exactAt) : 0;
+
+            return new ModuleCoolingAnalysis
+            {
+                TargetTempC = targetTempC,
+                HasHotSources = hasHotSources || sorted.Count > 0,
+                TotalHeatKdtu = totalHeat,
+                HighTempHeatKdtu = highHeat,
+                LowTempHeatKdtu = lowHeat,
+                ExactTurbines = exactTurbines,
+                RecommendedTurbines = recTurbines,
+                EstimatedTurbinePowerW = estPowerW,
+                ExactAquatuners = exactAt,
+                RecommendedAquatuners = recAt,
+                ExistingTurbines = existingTurbines,
+                ExistingAquatuners = existingAquatuners,
+                Items = sorted
+            };
+        }
+
+        public static ModuleCoolingAnalysis ComputeGeyserCoolingLoad(
+            CatalogRepository catalog,
+            GeyserMetrics m,
+            double targetTempC = DefaultCoolingTargetTempC)
+        {
+            double safeTarget = Math.Max(-50.0, Math.Min(300.0, targetTempC));
+            if (m == null) return FinalizeCoolingAnalysis(new List<CoolingHeatItem>(), safeTarget, false);
+            bool hasHot = m.TunedTempC >= HotSourceThresholdC && m.OverallKgPerCycle > 0;
+            var items = new List<CoolingHeatItem>();
+            if (hasHot && m.TunedTempC > safeTarget && m.EffectiveOutputs != null)
+            {
+                string baseLbl = string.IsNullOrWhiteSpace(m.Instance?.CustomLabel) ? m.Spec.Name : m.Instance.CustomLabel;
+                string label = (m.Instance != null && m.Instance.Count > 1) ? $"{baseLbl} ×{m.Instance.Count:0.#}" : baseLbl;
+                foreach (var eo in m.EffectiveOutputs)
+                {
+                    if (eo.AmountPerCycle <= 0) continue;
+                    var item = BuildCoolingHeatItem(catalog, "geyser", m.Instance?.InstanceId ?? m.Spec.Id, label, eo.MaterialId, eo.AmountPerCycle, m.TunedTempC, safeTarget);
+                    if (item != null && item.HeatKdtu > 0.01) items.Add(item);
+                }
+            }
+            return FinalizeCoolingAnalysis(items, safeTarget, hasHot);
+        }
+
+        public static ModuleCoolingAnalysis AggregateGeysersCoolingAnalysis(
+            CatalogRepository catalog,
+            IEnumerable<GeyserMetrics> metricsList,
+            double targetTempC = DefaultCoolingTargetTempC)
+        {
+            double safeTarget = Math.Max(-50.0, Math.Min(300.0, targetTempC));
+            bool hasHot = false;
+            var items = new List<CoolingHeatItem>();
+            if (metricsList != null)
+            {
+                foreach (var m in metricsList)
+                {
+                    if (m == null || m.OverallKgPerCycle <= 0) continue;
+                    if (m.TunedTempC >= HotSourceThresholdC)
+                    {
+                        hasHot = true;
+                        if (m.TunedTempC > safeTarget && m.EffectiveOutputs != null)
+                        {
+                            string baseLbl = string.IsNullOrWhiteSpace(m.Instance?.CustomLabel) ? m.Spec.Name : m.Instance.CustomLabel;
+                            string label = (m.Instance != null && m.Instance.Count > 1) ? $"{baseLbl} ×{m.Instance.Count:0.#}" : baseLbl;
+                            foreach (var eo in m.EffectiveOutputs)
+                            {
+                                if (eo.AmountPerCycle <= 0) continue;
+                                var item = BuildCoolingHeatItem(catalog, "geyser", m.Instance?.InstanceId ?? m.Spec.Id, label, eo.MaterialId, eo.AmountPerCycle, m.TunedTempC, safeTarget);
+                                if (item != null && item.HeatKdtu > 0.01) items.Add(item);
+                            }
+                        }
+                    }
+                }
+            }
+            return FinalizeCoolingAnalysis(items, safeTarget, hasHot);
+        }
+
+        public static int ApplyCoolingEquipmentToModule(
+            UserCustomModule mod,
+            string kind,
+            int targetCount,
+            double exactRatioCount = 0)
+        {
+            if (mod == null) return 0;
+            if (mod.Buildings == null) mod.Buildings = new List<BuildingEntry>();
+            int desired = Math.Max(1, targetCount);
+            bool isTurbine = string.Equals(kind, "steam_turbine", StringComparison.OrdinalIgnoreCase);
+
+            var matching = mod.Buildings.Where(b => isTurbine
+                ? (b.BuildingId == "steam_turbine_closed_loop" || b.BuildingId == "steam_turbine" || b.BuildingId == "steam_condenser_cycle")
+                : b.BuildingId == "thermo_aquatuner").ToList();
+
+            double curTotal = matching.Sum(b => Math.Max(0, b.Count));
+            int delta = (int)Math.Ceiling(desired - curTotal);
+            if (delta <= 0) return 0;
+
+            if (matching.Count > 0)
+            {
+                var preferred = (isTurbine ? matching.FirstOrDefault(b => b.BuildingId == "steam_turbine_closed_loop") : matching[0]) ?? matching[0];
+                preferred.Count += delta;
+                return delta;
+            }
+
+            double dutyPct = exactRatioCount > 0
+                ? Math.Max(5, Math.Min(100, Math.Round((exactRatioCount / desired) * 100.0)))
+                : (isTurbine ? 100.0 : 50.0);
+
+            mod.Buildings.Add(new BuildingEntry
+            {
+                InstanceId = $"ub-cool-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{kind}",
+                BuildingId = isTurbine ? "steam_turbine_closed_loop" : "thermo_aquatuner",
+                Count = desired,
+                UptimePercent = dutyPct,
+                AutoDutyFromFlow = false,
+                SupportEnabled = false,
+                SupportStacks = 1
+            });
+            return desired;
         }
 
         public static List<PresetUnitCandidate> FindPresetFlowCandidates(

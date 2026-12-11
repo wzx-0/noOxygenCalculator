@@ -21,7 +21,7 @@
   - `dlcs`: `DlcInfo[]`
   - `supportTools`: `Record<SupportToolType, SupportToolInfo>`
   - `materials`: `MaterialItem[]`（含可选 `iconKey`、`gamePrefabId`）
-  - `buildings`: `BuildingRecipe[]`（含可选 `iconKey`、`gamePrefabId` 与多阶段链路定义 `stages?: BuildingStageSpec[]`）
+  - `buildings`: `BuildingRecipe[]`（含可选 `iconKey`、`gamePrefabId`、默认出料温度 `outputTempC?: number`（°C）、多阶段链路定义 `stages?: BuildingStageSpec[]` 与随机矿业产出元信息 `stochasticMeta?: BuildingStochasticMeta`；单条输出 `ResourceFlow` 可携带 `outputTempC?: number`（覆盖建筑默认出料温度）、`stochasticKind?: "guaranteed_range" | "prob_drop" | "weighted_pool"`、`chance?: number`、`batchMinKg?: number`、`batchMaxKg?: number`、`minPerCycle?: number`、`maxPerCycle?: number`、`poolNote?: string`，`amountPerCycle` 恒为长期数学期望；另内置 `steam_turbine_closed_loop` 闭环蒸汽涡轮机条目供蒸汽室降温一键配置使用）
   - `critters`: `CritterSpec[]`（含可选 `iconKey`、`gamePrefabId`）
   - `critterLifecycles`: `Record<string, CritterLifecycleSpec>`
   - `byproductProcessors`: `CritterByproductProcessor[]`
@@ -39,7 +39,7 @@
 ## 2. 实体图标清单协议 (`shared/icons-manifest.json`)
 
 - `schemaVersion`: `"ONI-Icon-Manifest-1.0"`
-- 列出全部原版 + 全 DLC + 工业革命的唯一实体图标键（共 558 项；建筑按 `machineGroup` 去重，避免同一台机器多配方重复存图）。
+- 列出全部原版 + 全 DLC + 工业革命的唯一实体图标键（共 607 项；建筑按 `machineGroup` 去重，避免同一台机器多配方重复存图）。
 - **根目录图标路径规范（复数子目录）**：
   - 建筑：`public/icons/buildings/<id>.(webp|png)`
   - 动物：`public/icons/critters/<id>.(webp|png)`
@@ -93,6 +93,12 @@ Web 网页端、游戏内 Mod、小黑盒小程序手机端与 PC 端的 JSON �
   - `autoDutyMaterialId?: string | null`：可选指定某一种输入/输出物质 ID 驱动占空比；为 `null` 或省略时自动按输入瓶颈最小值或输出最大需求缺口计算。
 - `BuildingEntry` 可选多阶段开关字段（向后兼容，缺省时按各 `BuildingStageSpec.defaultEnabled` 启用）：
   - `enabledStages?: string[]`：针对定义有 `stages` 的多阶段/可选过滤模块建筑（如多级原料气精炼厂、多级原油精炼厂、藻类光生物反应器、菌泥/珊瑚培养器），记录当前勾选启用的阶段 ID 列表；计算引擎按启用阶段累加功率/热量并自动抵消阶段间中间产物。
+- `BuildingEntry` 可选独立燃料选择字段（向后兼容，缺省取 `fuelOptions[0]`）：
+  - `selectedFuelId?: string`：配合 `BuildingRecipe.fuelOptions?: Array<{ materialId: string; label?: string; amountPerCycle: number }>` 使用（如 Mk II 型小行星旋钻机拆分为 5 种钻探任务配方 + 独立的 `石油 / 生物柴油 / 乙醇` 燃料切换），计算引擎自动替换输入中的燃料项；旧版含燃料后缀的建筑 ID（如 `ir_laser_drill_tungsten_biodiesel`）加载时自动迁移。
 - `UserCustomModule` 可选外部边界预设字段（向后兼容，缺省为空数组）：
   - `presetFlows?: Array<{ id: string; direction: "input" | "output"; materialId: string; amountPerCycle: number }>`：模块的外部供给预设输入（`"input"`）或目标产出（`"output"`），`amountPerCycle` 统一按周期规范单位存储（质量为 `kg/周期`、热量食物为 `kcal/周期`、计数为 `个/周期`）。仅作为求解器边界驱动自动效率、功率分析与达标进度统计，不篡改真实单位的净收支与殖民地总账。
+- `UserCustomModule` 可选蒸汽室降温目标温度字段（向后兼容，缺省为 `35`°C）：
+  - `coolingTargetTempC?: number`：高温建筑出料与高温泉源/火山的降温目标使用温度（°C），用于显热公式 `Q = (kg/s) × SHC × (T_out - T_target)` 计算总排热量（`kDTU/s`）、推荐闭环蒸汽涡轮机台数与液冷机参考台数（不篡改既有 `netHeatKdtu` 口径）。
+- 顶层可选随机矿业统计口径字段（向后兼容，缺省为 `"expected"`）：
+  - `stochasticYieldMode?: "conservative" | "expected" | "optimistic"`：控制工业革命随机矿业设备（旋钻、Mk II 激光钻机、球磨破碎机、选择性电弧炉）的汇总统计口径；`"conservative"` 取保底区间下限（概率掉落按 0），`"expected"` 取数学期望（默认），`"optimistic"` 取上限。按输出自动占空与逆向配平始终锁定按 `"expected"` 期望值反推目标矿物。
 

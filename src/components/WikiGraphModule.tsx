@@ -72,13 +72,17 @@ import {
   RanchEntry,
   TimeUnit,
   UserCustomModule,
+  StochasticYieldMode,
   WikiGraphDataset,
   WikiGraphEdge,
   WikiGraphNode,
   WikiNodeType,
   WorkbenchEntry,
 } from '../types/oni';
+import { BuildingFuelSelector } from './BuildingFuelSelector';
 import { BuildingStagesToggle } from './BuildingStagesToggle';
+import { BuildingStochasticTable } from './BuildingStochasticTable';
+import { StochasticYieldModeSwitch } from './StochasticYieldModeSwitch';
 import {
   computeCritterEggAndSpaceMetrics,
   formatMassShort,
@@ -130,6 +134,8 @@ interface WikiGraphModuleProps {
   onResetDataset: () => void;
   enabledDlcs: DlcId[];
   timeUnit: TimeUnit;
+  stochasticYieldMode?: StochasticYieldMode;
+  onChangeStochasticYieldMode?: (mode: StochasticYieldMode) => void;
   analyzedGeysers: GeyserInstance[];
   customModules: UserCustomModule[];
   activeCustomModuleId: string;
@@ -309,6 +315,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
   onResetDataset,
   enabledDlcs,
   timeUnit,
+  stochasticYieldMode = 'expected',
+  onChangeStochasticYieldMode,
   analyzedGeysers,
   customModules,
   activeCustomModuleId,
@@ -608,6 +616,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         autoDutyBasis: b.autoDutyBasis,
         autoDutyMaterialId: b.autoDutyMaterialId,
         enabledStages: b.enabledStages,
+        selectedFuelId: b.selectedFuelId,
         supportEnabled: b.supportEnabled,
       });
     }
@@ -641,8 +650,14 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
 
   // Compute Custom Module Workbench live math directly from activeCustomModule
   const workbenchAnalysis = useMemo(
-    () => computeCustomModuleAnalysis(activeCustomModule, 1.0, enabledDlcs),
-    [activeCustomModule, enabledDlcs],
+    () =>
+      computeCustomModuleAnalysis(
+        activeCustomModule,
+        1.0,
+        enabledDlcs,
+        stochasticYieldMode,
+      ),
+    [activeCustomModule, enabledDlcs, stochasticYieldMode],
   );
 
   const workbenchCountMap = useMemo(
@@ -1592,6 +1607,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       : b.autoDutyMaterialId,
                   enabledStages:
                     patch.enabledStages !== undefined ? patch.enabledStages : b.enabledStages,
+                  selectedFuelId:
+                    patch.selectedFuelId !== undefined ? patch.selectedFuelId : b.selectedFuelId,
                   supportEnabled:
                     patch.supportEnabled !== undefined ? patch.supportEnabled : b.supportEnabled,
                 }
@@ -4449,7 +4466,18 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       </button>
                     ))}
                   </div>
-                  <span className="text-[10px] text-oni-bio">已自动保存</span>
+                  <div className="flex items-center gap-2">
+                    {onChangeStochasticYieldMode &&
+                      (enabledDlcs.includes('industrial_rev') ||
+                        workbenchAnalysis.hasStochasticBuildings) && (
+                        <StochasticYieldModeSwitch
+                          mode={stochasticYieldMode}
+                          onChange={onChangeStochasticYieldMode}
+                          compact
+                        />
+                      )}
+                    <span className="text-[10px] text-oni-bio">已自动保存</span>
+                  </div>
                 </div>
               </div>
 
@@ -4710,6 +4738,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                       {SUPPORT_TOOLS[bld.supportCategory].name}
                                     </button>
                                   )}
+                                  {bld.fuelOptions && bld.fuelOptions.length > 1 && (
+                                    <div className="w-full basis-full">
+                                      <BuildingFuelSelector
+                                        recipe={bld}
+                                        selectedFuelId={e.selectedFuelId}
+                                        onChange={(nextFuelId) =>
+                                          handleUpdateWorkbenchEntry(e, {
+                                            selectedFuelId: nextFuelId,
+                                          })
+                                        }
+                                      />
+                                    </div>
+                                  )}
                                   {bld.stages && bld.stages.length > 0 && (
                                     <div className="w-full basis-full">
                                       <BuildingStagesToggle
@@ -4720,6 +4761,27 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                           handleUpdateWorkbenchEntry(e, {
                                             enabledStages: nextStages,
                                           })
+                                        }
+                                      />
+                                    </div>
+                                  )}
+                                  {bld.stochasticMeta && (
+                                    <div className="w-full basis-full">
+                                      <BuildingStochasticTable
+                                        recipe={bld}
+                                        yieldMode={stochasticYieldMode}
+                                        timeUnit={timeUnit}
+                                        compact
+                                        flowScale={
+                                          e.count *
+                                          ((bDetail?.effectiveDutyPct ?? e.uptimePercent ?? 100) /
+                                            100) *
+                                          (e.supportEnabled ? 1.5 : 1)
+                                        }
+                                        autoDutyTargetMaterialId={
+                                          bDetail?.autoDutyMode === 'demand'
+                                            ? bDetail.autoDutyTargetMaterialId
+                                            : null
                                         }
                                       />
                                     </div>
@@ -4993,6 +5055,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       {workbenchAnalysis.netHeatKdtu > 10 && (
                         <div className="text-[10px] font-mono text-oni-text-muted tabular-nums mt-0.5">
                           约需水冷机 {Math.min(100, (workbenchAnalysis.netHeatKdtu / 585.06) * 100).toFixed(0)}% 使用率
+                        </div>
+                      )}
+                      {workbenchAnalysis.coolingAnalysis.totalHeatKdtu > 1 && (
+                        <div className="text-[10px] font-mono text-oni-heat tabular-nums mt-0.5">
+                          出料降温({workbenchAnalysis.coolingAnalysis.targetTempC}°C)：
+                          {workbenchAnalysis.coolingAnalysis.totalHeatKdtu.toFixed(0)} kDTU/s ·{' '}
+                          {workbenchAnalysis.coolingAnalysis.recommendedTurbines}台蒸汽机
                         </div>
                       )}
                     </div>

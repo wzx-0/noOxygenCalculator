@@ -134,6 +134,15 @@ namespace OniModulePlannerMod.UI
                 store.Save();
                 RefreshAll();
             }));
+            bool hasColonyStochastic = dlcs.Contains("industrial_rev")
+                || doc.Buildings.Any(b => bldMap.TryGetValue(b.BuildingId ?? "", out var bs) && WorkbenchCalculator.IsStochasticBuilding(bs))
+                || (doc.IncludedModules != null && doc.CustomModules != null && doc.IncludedModules.Any(l =>
+                    l.Enabled && doc.CustomModules.Any(m => m.Id == l.ModuleId && m.Buildings != null &&
+                        m.Buildings.Any(b => bldMap.TryGetValue(b.BuildingId ?? "", out var bs) && WorkbenchCalculator.IsStochasticBuilding(bs)))));
+            if (hasColonyStochastic)
+            {
+                togRow.AddChild(MakeStochasticModeButton(store));
+            }
             scanCard.AddChild(togRow);
 
             var dupeOptRow = CreateHRow("DupeOptRow");
@@ -220,7 +229,7 @@ namespace OniModulePlannerMod.UI
                 {
                     var capLink = link;
                     var mod = modById[capLink.ModuleId];
-                    var wbM = WorkbenchCalculator.Analyze(catalog, mod, dlcs, 1.0, currentSaveId);
+                    var wbM = WorkbenchCalculator.Analyze(catalog, mod, dlcs, 1.0, currentSaveId, doc.StochasticYieldMode);
                     double netW = wbM.NetPowerW * capLink.Copies;
                     string wCol = netW >= 0 ? "#4ADE80" : "#FCA5A5";
 
@@ -327,6 +336,27 @@ namespace OniModulePlannerMod.UI
                     r2.AddChild(MakeTinyBtn("DUp", "+10%", () => { cap.UptimePercent = Math.Min(100, cap.UptimePercent + 10); store.Save(); RefreshAll(); }));
                     card.AddChild(r2);
 
+                    if (spec?.FuelOptions != null && spec.FuelOptions.Count > 1)
+                    {
+                        var chosenFuel = WorkbenchCalculator.ResolveSelectedFuelOption(spec, cap);
+                        var fRow = CreateFlowRow("R2F_Fuel");
+                        fRow.AddChild(new PLabel("CbFuelLbl") { Text = "<color=#94A3B8>燃料:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                        foreach (var fo in spec.FuelOptions)
+                        {
+                            var capFuel = fo;
+                            bool isSelected = chosenFuel != null && chosenFuel.MaterialId == capFuel.MaterialId;
+                            string flbl = !string.IsNullOrEmpty(capFuel.Label) ? capFuel.Label : catalog.GetMaterialName(capFuel.MaterialId);
+                            string fTxt = isSelected ? $"<color=#F59E0B>[●]{flbl}</color>" : $"<color=#94A3B8>{flbl}</color>";
+                            fRow.AddChild(MakeTinyBtn($"CbFuel_{capFuel.MaterialId}", fTxt, () =>
+                            {
+                                cap.SelectedFuelId = capFuel.MaterialId;
+                                store.Save();
+                                RefreshAll();
+                            }));
+                        }
+                        card.AddChild(fRow);
+                    }
+
                     if (spec?.Stages != null && spec.Stages.Count > 0)
                     {
                         var activeStageIds = new HashSet<string>(WorkbenchCalculator.ResolveEnabledStageIds(spec, cap));
@@ -346,6 +376,12 @@ namespace OniModulePlannerMod.UI
                             }));
                         }
                         card.AddChild(stRow);
+                    }
+
+                    if (spec != null && WorkbenchCalculator.IsStochasticBuilding(spec))
+                    {
+                        double cbFlowScale = cap.Count * (cap.UptimePercent / 100.0) * WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, cap);
+                        AddStochasticCardSummary(card, catalog, spec, doc.StochasticYieldMode, timeUnit, cbFlowScale, showDemandNote: false);
                     }
 
                     var cbSiblings = (spec != null && !string.IsNullOrEmpty(spec.MachineGroup))
@@ -674,8 +710,12 @@ namespace OniModulePlannerMod.UI
                 }));
                 rCard.AddChild(top);
 
+                string subRangeHint = (capRow.HasStochasticSource && capRow.MinProducedPerCycle.HasValue && capRow.MaxProducedPerCycle.HasValue &&
+                    Math.Abs(capRow.MaxProducedPerCycle.Value - capRow.MinProducedPerCycle.Value) > 0.001)
+                    ? $" · 产区间 {RateFormatter.FormatRate(catalog, capRow.MinProducedPerCycle.Value, capRow.MaterialId, timeUnit)}~{RateFormatter.FormatRate(catalog, capRow.MaxProducedPerCycle.Value, capRow.MaterialId, timeUnit)}"
+                    : "";
                 rCard.AddChild(PlannerUiKit.MakeLeftLabel("Sub",
-                    $"<color=#94A3B8>产出 {RateFormatter.FormatRate(catalog, capRow.ProducedPerCycle, capRow.MaterialId, timeUnit)} · 消耗 {RateFormatter.FormatRate(catalog, capRow.ConsumedPerCycle, capRow.MaterialId, timeUnit)}</color>"));
+                    $"<color=#94A3B8>产出 {RateFormatter.FormatRate(catalog, capRow.ProducedPerCycle, capRow.MaterialId, timeUnit)}{subRangeHint} · 消耗 {RateFormatter.FormatRate(catalog, capRow.ConsumedPerCycle, capRow.MaterialId, timeUnit)}</color>"));
 
                 if (isExpanded)
                 {

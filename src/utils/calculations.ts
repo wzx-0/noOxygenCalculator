@@ -11,6 +11,7 @@ import { SHARED_CATALOG } from '../data/sharedCatalog';
 import { computePlantEffectiveRates } from './plantGrowth';
 import {
   BuildingEntry,
+  BuildingFuelOption,
   BuildingRecipe,
   CritterByproductProcessor,
   CritterLifecycleSpec,
@@ -28,6 +29,7 @@ import {
   ResolvedEggOutputMode,
   ResourceFlow,
   SeaquineMilkMode,
+  StochasticYieldMode,
   TimeUnit,
 } from '../types/oni';
 import {
@@ -140,16 +142,162 @@ export function toggleBuildingStageId(
   return (recipe.stages || []).filter((s) => current.has(s.id)).map((s) => s.id);
 }
 
+export function isStochasticFlow(flow: ResourceFlow | undefined): boolean {
+  if (!flow) return false;
+  return Boolean(
+    flow.stochasticKind ||
+      flow.minPerCycle !== undefined ||
+      flow.maxPerCycle !== undefined ||
+      flow.chance !== undefined,
+  );
+}
+
+export function isStochasticBuilding(recipe: BuildingRecipe | undefined): boolean {
+  if (!recipe) return false;
+  return Boolean(recipe.stochasticMeta || recipe.outputs.some((o) => isStochasticFlow(o)));
+}
+
+export function resolveStochasticFlowAmount(
+  flow: ResourceFlow,
+  yieldMode: StochasticYieldMode = 'expected',
+): number {
+  if (yieldMode === 'conservative' && flow.minPerCycle !== undefined) {
+    return flow.minPerCycle;
+  }
+  if (yieldMode === 'optimistic' && flow.maxPerCycle !== undefined) {
+    return flow.maxPerCycle;
+  }
+  return flow.amountPerCycle;
+}
+
+export function getStochasticYieldModeLabel(mode: StochasticYieldMode): string {
+  if (mode === 'conservative') return '保守';
+  if (mode === 'optimistic') return '乐观';
+  return '期望';
+}
+
+function applyStochasticYieldToOutputs(
+  outputs: ResourceFlow[],
+  yieldMode: StochasticYieldMode,
+): ResourceFlow[] {
+  if (yieldMode === 'expected') return outputs;
+  let changed = false;
+  const mapped = outputs.map((out) => {
+    const resolved = resolveStochasticFlowAmount(out, yieldMode);
+    if (resolved !== out.amountPerCycle) {
+      changed = true;
+      return { ...out, amountPerCycle: resolved };
+    }
+    return out;
+  });
+  return changed ? mapped : outputs;
+}
+
 /**
- * Resolve effective inputs, outputs, powerW, and heatKdtu for a building entry with optional stages.
+ * Legacy buildingId -> canonical (buildingId, selectedFuelId) migration map
+ * after consolidating fuel-crossed Mk II Asteroid Auger Drill recipes into separate fuelOptions.
+ */
+export const LEGACY_BUILDING_FUEL_MAP: Record<
+  string,
+  { buildingId: string; selectedFuelId: string }
+> = {
+  ir_laser_drill_tungsten_biodiesel: { buildingId: 'ir_laser_drill', selectedFuelId: 'biodiesel' },
+  ir_laser_drill_tungsten_ethanol: { buildingId: 'ir_laser_drill', selectedFuelId: 'ethanol' },
+  ir_laser_drill_diamond_petroleum: {
+    buildingId: 'ir_laser_drill_diamond',
+    selectedFuelId: 'petroleum',
+  },
+  ir_laser_drill_diamond_biodiesel: {
+    buildingId: 'ir_laser_drill_diamond',
+    selectedFuelId: 'biodiesel',
+  },
+  ir_laser_drill_diamond_ethanol: {
+    buildingId: 'ir_laser_drill_diamond',
+    selectedFuelId: 'ethanol',
+  },
+  ir_laser_drill_guided_rare_biodiesel: {
+    buildingId: 'ir_laser_drill_guided_rare',
+    selectedFuelId: 'biodiesel',
+  },
+};
+
+export function normalizeLegacyBuildingEntry<
+  T extends { buildingId: string; selectedFuelId?: string },
+>(entry: T): T {
+  const mig = LEGACY_BUILDING_FUEL_MAP[entry.buildingId];
+  if (!mig) return entry;
+  return {
+    ...entry,
+    buildingId: mig.buildingId,
+    selectedFuelId: entry.selectedFuelId || mig.selectedFuelId,
+  };
+}
+
+export function resolveSelectedFuelOption(
+  recipe: BuildingRecipe | undefined,
+  entry?: Pick<BuildingEntry, 'selectedFuelId'>,
+): BuildingFuelOption | undefined {
+  if (!recipe?.fuelOptions || recipe.fuelOptions.length === 0) return undefined;
+  if (entry?.selectedFuelId) {
+    const match = recipe.fuelOptions.find((f) => f.materialId === entry.selectedFuelId);
+    if (match) return match;
+  }
+  return recipe.fuelOptions[0];
+}
+
+function applySelectedFuelToInputs(
+  recipe: BuildingRecipe,
+  inputs: ResourceFlow[],
+  entry?: Pick<BuildingEntry, 'selectedFuelId'>,
+): ResourceFlow[] {
+  const chosen = resolveSelectedFuelOption(recipe, entry);
+  if (!chosen || !recipe.fuelOptions || recipe.fuelOptions.length === 0) return inputs;
+  const fuelMatSet = new Set(recipe.fuelOptions.map((f) => f.materialId));
+  let replaced = false;
+  let changed = false;
+  const next = inputs.map((inp) => {
+    if (!replaced && fuelMatSet.has(inp.materialId)) {
+      replaced = true;
+      if (
+        inp.materialId !== chosen.materialId ||
+        Math.abs(inp.amountPerCycle - chosen.amountPerCycle) > 1e-6
+      ) {
+        changed = true;
+        return { ...inp, materialId: chosen.materialId, amountPerCycle: chosen.amountPerCycle };
+      }
+    }
+    return inp;
+  });
+  if (!replaced) {
+    changed = true;
+    next.push({ materialId: chosen.materialId, amountPerCycle: chosen.amountPerCycle });
+  }
+  return changed ? next : inputs;
+}
+
+/**
+ * Resolve effective inputs, outputs, powerW, and heatKdtu for a building entry with optional stages,
+ * optional selectable fuel (fuelOptions), and optional stochastic yield tier ('conservative' | 'expected' | 'optimistic').
  * Intermediate materials produced by an active stage and consumed by another active stage cancel internally,
  * while disabled downstream stages expose upstream intermediates as net outputs.
  */
 export function resolveBuildingEffectiveRecipe(
   recipe: BuildingRecipe | undefined,
-  entry?: Pick<BuildingEntry, 'enabledStages'>,
+  entry?: Pick<BuildingEntry, 'enabledStages' | 'selectedFuelId'>,
+  yieldMode: StochasticYieldMode = 'expected',
 ): BuildingRecipe | undefined {
-  if (!recipe || !recipe.stages || recipe.stages.length === 0) return recipe;
+  if (!recipe) return recipe;
+
+  if (!recipe.stages || recipe.stages.length === 0) {
+    const nextInputs = applySelectedFuelToInputs(recipe, recipe.inputs, entry);
+    const nextOutputs = applyStochasticYieldToOutputs(recipe.outputs, yieldMode);
+    if (nextInputs === recipe.inputs && nextOutputs === recipe.outputs) return recipe;
+    return {
+      ...recipe,
+      inputs: nextInputs,
+      outputs: nextOutputs,
+    };
+  }
 
   const activeIds = new Set(resolveEnabledStageIds(recipe, entry));
   const activeStages = recipe.stages.filter((s) => activeIds.has(s.id));
@@ -166,6 +314,7 @@ export function resolveBuildingEffectiveRecipe(
 
   const rawIn = new Map<string, number>();
   const rawOut = new Map<string, number>();
+  const rawOutTemp = new Map<string, number>();
   let totalPowerW = 0;
   let totalHeatKdtu = 0;
   let hasStagePower = false;
@@ -176,7 +325,15 @@ export function resolveBuildingEffectiveRecipe(
       rawIn.set(inp.materialId, (rawIn.get(inp.materialId) || 0) + inp.amountPerCycle);
     }
     for (const out of st.outputs) {
-      rawOut.set(out.materialId, (rawOut.get(out.materialId) || 0) + out.amountPerCycle);
+      rawOut.set(
+        out.materialId,
+        (rawOut.get(out.materialId) || 0) + resolveStochasticFlowAmount(out, yieldMode),
+      );
+      const t = out.outputTempC ?? recipe.outputTempC;
+      if (t !== undefined) {
+        const prevT = rawOutTemp.get(out.materialId);
+        rawOutTemp.set(out.materialId, prevT !== undefined ? Math.max(prevT, t) : t);
+      }
     }
     if (st.powerW !== undefined) {
       totalPowerW += st.powerW;
@@ -199,7 +356,12 @@ export function resolveBuildingEffectiveRecipe(
     if (diff < -1e-6) {
       netInputs.push({ materialId: matId, amountPerCycle: Number((-diff).toFixed(4)) });
     } else if (diff > 1e-6) {
-      netOutputs.push({ materialId: matId, amountPerCycle: Number(diff.toFixed(4)) });
+      const outTemp = rawOutTemp.get(matId);
+      netOutputs.push({
+        materialId: matId,
+        amountPerCycle: Number(diff.toFixed(4)),
+        ...(outTemp !== undefined ? { outputTempC: outTemp } : {}),
+      });
     }
   }
 
@@ -246,6 +408,7 @@ export function computeColonyBalance(
   >,
   linkedModules: LinkedModuleContribution[] = [],
   includePlantsInLoop: boolean = includeRanchesInLoop,
+  stochasticYieldMode: StochasticYieldMode = 'expected',
 ): ColonyBalanceResult {
   const map = new Map<string, MaterialBalanceRow>();
 
@@ -265,11 +428,36 @@ export function computeColonyBalance(
     return row;
   };
 
-  const addProduce = (materialId: string, amount: number, label: string) => {
-    if (amount <= 0) return;
+  const addProduce = (
+    materialId: string,
+    amount: number,
+    label: string,
+    stochasticBounds?: { min: number; expected: number; max: number },
+  ) => {
+    if (amount <= 0 && !stochasticBounds) return;
     const row = ensureRow(materialId);
-    row.producedPerCycle += amount;
-    row.sources.push({ label, amountPerCycle: amount });
+    if (amount > 0) {
+      row.producedPerCycle += amount;
+      row.sources.push({ label, amountPerCycle: amount });
+    }
+    if (stochasticBounds) {
+      const prevBase = row.producedPerCycle - amount;
+      if (!row.hasStochasticSource) {
+        row.hasStochasticSource = true;
+        row.minProducedPerCycle = prevBase + stochasticBounds.min;
+        row.expectedProducedPerCycle = prevBase + stochasticBounds.expected;
+        row.maxProducedPerCycle = prevBase + stochasticBounds.max;
+      } else {
+        row.minProducedPerCycle = (row.minProducedPerCycle ?? prevBase) + stochasticBounds.min;
+        row.expectedProducedPerCycle =
+          (row.expectedProducedPerCycle ?? prevBase) + stochasticBounds.expected;
+        row.maxProducedPerCycle = (row.maxProducedPerCycle ?? prevBase) + stochasticBounds.max;
+      }
+    } else if (row.hasStochasticSource && amount > 0) {
+      row.minProducedPerCycle = (row.minProducedPerCycle ?? 0) + amount;
+      row.expectedProducedPerCycle = (row.expectedProducedPerCycle ?? 0) + amount;
+      row.maxProducedPerCycle = (row.maxProducedPerCycle ?? 0) + amount;
+    }
   };
 
   const addConsume = (materialId: string, amount: number, label: string) => {
@@ -319,11 +507,13 @@ export function computeColonyBalance(
   let netHeatKdtu = 0;
 
   const activeBuildingMap = getActiveBuildingMap(enabledDlcs);
-  for (const entry of buildings) {
+  for (const rawEntry of buildings) {
+    const entry = normalizeLegacyBuildingEntry(rawEntry);
     const rawRecipe = activeBuildingMap[entry.buildingId];
     if (!rawRecipe || entry.count <= 0) continue;
     if (!enabledDlcs.includes(rawRecipe.dlc)) continue;
-    const recipe = resolveBuildingEffectiveRecipe(rawRecipe, entry) || rawRecipe;
+    const recipe = resolveBuildingEffectiveRecipe(rawRecipe, entry, stochasticYieldMode) || rawRecipe;
+    const expectedRecipe = resolveBuildingEffectiveRecipe(rawRecipe, entry, 'expected') || rawRecipe;
 
     const uptime = Math.max(0, Math.min(1, entry.uptimePercent / 100));
     const speedMult = getSupportMultiplier(entry);
@@ -349,8 +539,18 @@ export function computeColonyBalance(
     for (const inp of recipe.inputs) {
       addConsume(inp.materialId, inp.amountPerCycle * flowScale, label);
     }
-    for (const out of recipe.outputs) {
-      addProduce(out.materialId, out.amountPerCycle * flowScale, label);
+    for (let i = 0; i < recipe.outputs.length; i++) {
+      const out = recipe.outputs[i];
+      const expOut = expectedRecipe.outputs[i] || out;
+      if (isStochasticFlow(expOut)) {
+        addProduce(out.materialId, out.amountPerCycle * flowScale, label, {
+          min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
+          expected: expOut.amountPerCycle * flowScale,
+          max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
+        });
+      } else {
+        addProduce(out.materialId, out.amountPerCycle * flowScale, label);
+      }
     }
   }
 
