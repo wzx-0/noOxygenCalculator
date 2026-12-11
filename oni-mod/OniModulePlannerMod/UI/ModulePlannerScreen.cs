@@ -71,7 +71,7 @@ namespace OniModulePlannerMod.UI
 
         // Tab 1: Workbench food processing & preset boundary state
         private string _wbFoodRecipeId = null;
-        private bool _hidePresetSection = false;
+        private bool _hidePresetSection = true;
         private bool _hidePresetFilter = false;
         private string _selectedPresetFilterId = null;
 
@@ -173,6 +173,117 @@ namespace OniModulePlannerMod.UI
         {
             if (Instance != null && Instance.gameObject.activeSelf)
                 Instance.gameObject.SetActive(false);
+        }
+
+        public void StartRegionDragCapture()
+        {
+            var catalog = ModEntry.Catalog;
+            var store = ModEntry.Store;
+            if (catalog == null || store == null) return;
+
+            var dlcs = store.Document.EnabledDlcs ?? new List<string> { "base" };
+            gameObject.SetActive(false);
+
+            bool started = RegionScanDragTool.BeginSelection(
+                onSelected: (worldId, minX, maxX, minY, maxY) =>
+                {
+                    gameObject.SetActive(true);
+                    var snap = SaveGameBridge.ScanRegionSnapshot(catalog, dlcs, worldId, minX, maxX, minY, maxY);
+                    int totalFound = snap.ScannedBuildings.Count + snap.ScannedCritters.Count + snap.Plants.Count + snap.Geysers.Count;
+                    if (totalFound == 0)
+                    {
+                        SetStatus($"框选区域 ({snap.RegionWidth}×{snap.RegionHeight} 格) 内未检测到可收录的建筑、小动物、植物或已分析间歇泉。");
+                        RefreshAll();
+                        return;
+                    }
+
+                    SaveImportDialog.ShowRegionModuleDialog(gameObject, catalog, dlcs, snap, result =>
+                    {
+                        int chosenTotal = result.Buildings.Count + result.Ranches.Count + result.Plants.Count + result.Geysers.Count;
+                        if (chosenTotal == 0)
+                        {
+                            SetStatus("未勾选任何项目，未创建模块。");
+                            RefreshAll();
+                            return;
+                        }
+
+                        var newMod = store.AddBlankModule(result.Domain, result.ModuleName);
+                        newMod.Notes = $"由游戏内框选导入 ({snap.RegionWidth}×{snap.RegionHeight} 格)";
+                        long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                        int idx = 0;
+
+                        foreach (var b in result.Buildings)
+                        {
+                            newMod.Buildings.Add(new BuildingEntry
+                            {
+                                InstanceId = $"ub-reg-{ts}-{idx++}",
+                                BuildingId = b.BuildingId,
+                                Count = b.Count,
+                                UptimePercent = b.UptimePercent,
+                                AutoDutyFromFlow = b.AutoDutyFromFlow,
+                                AutoDutyBasis = b.AutoDutyBasis,
+                                AutoDutyMaterialId = b.AutoDutyMaterialId,
+                                SupportEnabled = b.SupportEnabled,
+                                SupportStacks = b.SupportStacks,
+                                EnabledStages = b.EnabledStages != null ? new List<string>(b.EnabledStages) : null
+                            });
+                        }
+
+                        foreach (var r in result.Ranches)
+                        {
+                            newMod.Critters.Add(new ModuleCritterItem
+                            {
+                                Uid = $"uc-reg-{ts}-{idx++}",
+                                CritterId = r.CritterId,
+                                DietId = r.DietId,
+                                Count = r.Count,
+                                TameHappy = r.TameHappy,
+                                AquaticGroomed = r.AquaticGroomed,
+                                EggMode = string.IsNullOrEmpty(r.EggMode) ? "hatch_meat" : r.EggMode,
+                                SeaquineMilkMode = r.SeaquineMilkMode
+                            });
+                        }
+
+                        foreach (var p in result.Plants)
+                        {
+                            newMod.Plants.Add(new ModulePlantItem
+                            {
+                                Uid = $"up-reg-{ts}-{idx++}",
+                                PlantId = p.PlantId,
+                                Count = p.Count,
+                                Wild = p.Wild,
+                                FlowerPot = p.FlowerPot,
+                                FarmerTouch = p.FarmerTouch
+                            });
+                        }
+
+                        foreach (var g in result.Geysers)
+                            newMod.Geysers.Add(g);
+
+                        if (result.IncludeInColonyLedger)
+                            store.IncludeModuleInColony(newMod.Id, 1);
+                        else
+                            store.Save();
+
+                        SetStatus(result.IncludeInColonyLedger
+                            ? $"已从框选区域创建模块「{newMod.Name}」（建筑{newMod.Buildings.Count}/动物{newMod.Critters.Count}/植物{newMod.Plants.Count}）并计入当前地图总账。"
+                            : $"已从框选区域创建模块「{newMod.Name}」（已保存至工作台）。");
+                        RefreshAll(resetScroll: true);
+                    });
+                },
+                onCancelled: () =>
+                {
+                    gameObject.SetActive(true);
+                    SetStatus("已取消地图框选。");
+                    RefreshAll();
+                });
+
+            if (!started)
+            {
+                gameObject.SetActive(true);
+                SetStatus("无法启动地图框选工具，请确认已进入存档主界面。");
+                RefreshAll();
+            }
         }
 
         public override float GetSortKey() => 25f;
@@ -972,6 +1083,10 @@ namespace OniModulePlannerMod.UI
                 _hidePresetSection = !_hidePresetSection;
                 RefreshAll();
             }));
+            actionRow2.AddChild(MakeTinyBtn("WbRegionCaptureBtn", "<color=#38BDF8>框选地图建模块</color>", () =>
+            {
+                StartRegionDragCapture();
+            }));
             modToolbar.AddChild(actionRow2);
 
             // Subtle dark-themed module notes row
@@ -1140,11 +1255,12 @@ namespace OniModulePlannerMod.UI
 
                 // Row 2: Duty controls (auto-wraps by realized pixel width)
                 var r2 = CreateFlowRow("R2");
+                var effSpec = WorkbenchCalculator.ResolveEffectiveRecipe(spec, cap);
                 bool isAuto = cap.AutoDutyFromFlow ?? false;
-                bool isFlowAutoCapable = spec != null && spec.LogisticsSpec == null &&
-                    ((spec.Inputs != null && spec.Inputs.Count > 0) || (spec.Outputs != null && spec.Outputs.Count > 0));
-                string effBasis = isFlowAutoCapable ? WorkbenchCalculator.ResolveEffectiveAutoDutyBasis(cap, spec) : null;
-                string effTargetMat = isFlowAutoCapable ? WorkbenchCalculator.ResolveEffectiveAutoDutyMaterialId(cap, effBasis, spec) : null;
+                bool isFlowAutoCapable = effSpec != null && effSpec.LogisticsSpec == null &&
+                    ((effSpec.Inputs != null && effSpec.Inputs.Count > 0) || (effSpec.Outputs != null && effSpec.Outputs.Count > 0));
+                string effBasis = isFlowAutoCapable ? WorkbenchCalculator.ResolveEffectiveAutoDutyBasis(cap, effSpec) : null;
+                string effTargetMat = isFlowAutoCapable ? WorkbenchCalculator.ResolveEffectiveAutoDutyMaterialId(cap, effBasis, effSpec) : null;
                 if (isUnlimitedPhase)
                 {
                     r2.AddChild(new PLabel("DutyLbl") { Text = "<color=#94A3B8>相变:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
@@ -1152,7 +1268,7 @@ namespace OniModulePlannerMod.UI
                     {
                         cap.AutoDutyFromFlow = !isAuto;
                         if (cap.AutoDutyFromFlow == true && string.IsNullOrEmpty(cap.AutoDutyBasis))
-                            cap.AutoDutyBasis = (spec?.Inputs != null && spec.Inputs.Count > 0) ? "supply" : "demand";
+                            cap.AutoDutyBasis = (effSpec?.Inputs != null && effSpec.Inputs.Count > 0) ? "supply" : "demand";
                         store.Save();
                         RefreshAll();
                     }));
@@ -1189,15 +1305,15 @@ namespace OniModulePlannerMod.UI
                     {
                         cap.AutoDutyFromFlow = !isAuto;
                         if (cap.AutoDutyFromFlow == true && isFlowAutoCapable && string.IsNullOrEmpty(cap.AutoDutyBasis))
-                            cap.AutoDutyBasis = (spec.Inputs != null && spec.Inputs.Count > 0) ? "supply" : "demand";
+                            cap.AutoDutyBasis = (effSpec.Inputs != null && effSpec.Inputs.Count > 0) ? "supply" : "demand";
                         store.Save();
                         RefreshAll();
                     }));
                 }
                 if (isAuto && isFlowAutoCapable && !string.IsNullOrEmpty(effBasis))
                 {
-                    bool hasIns = spec.Inputs != null && spec.Inputs.Count > 0;
-                    bool hasOuts = spec.Outputs != null && spec.Outputs.Count > 0;
+                    bool hasIns = effSpec.Inputs != null && effSpec.Inputs.Count > 0;
+                    bool hasOuts = effSpec.Outputs != null && effSpec.Outputs.Count > 0;
                     if (hasIns && hasOuts)
                     {
                         string basisLabel = effBasis == "demand" ? "<color=#4ADE80>按输出满足</color>" : "<color=#38BDF8>按输入消化</color>";
@@ -1209,7 +1325,7 @@ namespace OniModulePlannerMod.UI
                             RefreshAll();
                         }));
                     }
-                    var basisMats = (effBasis == "demand" ? spec.Outputs : spec.Inputs)?
+                    var basisMats = (effBasis == "demand" ? effSpec.Outputs : effSpec.Inputs)?
                         .Select(io => io.MaterialId).Distinct().ToList() ?? new List<string>();
                     if (basisMats.Count > 1)
                     {
@@ -1248,6 +1364,28 @@ namespace OniModulePlannerMod.UI
                 }
                 card.AddChild(r2);
 
+                // Row 2B: Multi-stage toggles (e.g. Staged Raw Gas Refinery Stage 3 Nitric Acid toggle, optional filter stages)
+                if (spec?.Stages != null && spec.Stages.Count > 0)
+                {
+                    var activeStageIds = new HashSet<string>(WorkbenchCalculator.ResolveEnabledStageIds(spec, cap));
+                    var stRow = CreateFlowRow("R2B_Stages");
+                    stRow.AddChild(new PLabel("StgLbl") { Text = "<color=#94A3B8>阶段:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                    foreach (var st in spec.Stages)
+                    {
+                        var capStage = st;
+                        bool isOn = activeStageIds.Contains(capStage.Id);
+                        string lbl = !string.IsNullOrEmpty(capStage.ShortLabel) ? capStage.ShortLabel : capStage.Name;
+                        string btnTxt = isOn ? $"<color=#4ADE80>[✓]{lbl}</color>" : $"<color=#94A3B8>[ ]{lbl}</color>";
+                        stRow.AddChild(MakeTinyBtn($"Stg_{capStage.Id}", btnTxt, () =>
+                        {
+                            cap.EnabledStages = WorkbenchCalculator.ToggleBuildingStageId(spec, cap, capStage.Id);
+                            store.Save();
+                            RefreshAll();
+                        }));
+                    }
+                    card.AddChild(stRow);
+                }
+
                 // Row 3: Recipe switcher + U60 Support (own row so never clipped on left pane!)
                 var siblings = (spec != null && !string.IsNullOrEmpty(spec.MachineGroup))
                     ? bldMap.Values.Where(b => b.MachineGroup == spec.MachineGroup && dlcs.Contains(b.Dlc)).ToList()
@@ -1275,12 +1413,14 @@ namespace OniModulePlannerMod.UI
                                 {
                                     Value = s.Id,
                                     Label = string.IsNullOrEmpty(s.RecipeLabel) ? s.Name : $"{s.MachineName ?? s.Name} · {s.RecipeLabel}",
-                                    Description = $"{inTxt} → {outTxt} ({(s.PowerW < 0 ? $"+{Math.Abs(s.PowerW)}W" : $"{s.PowerW}W")})"
+                                    Description = $"{inTxt} → {outTxt} ({(s.PowerW < 0 ? $"+{Math.Abs(s.PowerW)}W" : $"{s.PowerW}W")})",
+                                    SearchText = BuildBuildingSearchText(catalog, s)
                                 };
                             }).ToList();
                             OptionSelectDialog.Show(gameObject, $"切换「{spec.MachineName ?? spec.Name}」配方", choices, cap.BuildingId, ch =>
                             {
                                 cap.BuildingId = ch.Value;
+                                cap.EnabledStages = null;
                                 if (bldMap.TryGetValue(ch.Value, out var nextSpec))
                                 {
                                     string nextBasis = WorkbenchCalculator.ResolveEffectiveAutoDutyBasis(cap, nextSpec);
@@ -2613,25 +2753,78 @@ namespace OniModulePlannerMod.UI
 
         private static List<PickerOption> BuildBuildingPickerOptions(CatalogRepository catalog, List<string> dlcs)
         {
-            return catalog.GetActiveBuildings(dlcs).Select(b =>
+            // Collapse multi-recipe buildings by MachineGroup so each physical machine (or thermal phase class)
+            // appears once in the picker; users choose the specific recipe on the card after adding.
+            var buckets = new List<List<BuildingRecipe>>();
+            var bucketMap = new Dictionary<string, List<BuildingRecipe>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var b in catalog.GetActiveBuildings(dlcs))
             {
-                var tags = new List<string>();
-                if (b.PowerW < 0) tags.Add("gen");
-                else if (b.PowerW > 0) tags.Add("cons");
-                if (!string.IsNullOrEmpty(b.SupportCategory)) tags.Add("u60");
-                if (b.LogisticsSpec != null) tags.Add("logistics");
-                if (!string.IsNullOrEmpty(b.MachineGroup)) tags.Add("multi_recipe");
-                return new PickerOption
+                string key = !string.IsNullOrEmpty(b.MachineGroup) ? "grp:" + b.MachineGroup : "id:" + b.Id;
+                if (!bucketMap.TryGetValue(key, out var list))
                 {
-                    Id = b.Id,
-                    Title = b.Name,
-                    Subtitle = $"{b.EnName} · {(b.PowerW < 0 ? $"发电+{Math.Abs(b.PowerW)}W" : $"{b.PowerW}W")} · {b.HeatKdtu:0.#}kDTU",
-                    Category = b.Category ?? "utility",
-                    Dlc = b.Dlc ?? "base",
+                    list = new List<BuildingRecipe>();
+                    bucketMap[key] = list;
+                    buckets.Add(list);
+                }
+                list.Add(b);
+            }
+
+            var result = new List<PickerOption>(buckets.Count);
+            foreach (var items in buckets)
+            {
+                var rep = items[0];
+                bool isMulti = items.Count > 1;
+                var tags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var searchSb = new System.Text.StringBuilder();
+                foreach (var it in items)
+                {
+                    if (it.PowerW < 0) tags.Add("gen");
+                    else if (it.PowerW > 0) tags.Add("cons");
+                    if (!string.IsNullOrEmpty(it.SupportCategory)) tags.Add("u60");
+                    if (it.LogisticsSpec != null) tags.Add("logistics");
+                    if (!string.IsNullOrEmpty(it.MachineGroup)) tags.Add("multi_recipe");
+                    searchSb.Append(BuildBuildingSearchText(catalog, it)).Append(' ');
+                }
+
+                string title;
+                string subtitle;
+                if (isMulti)
+                {
+                    string machineName = !string.IsNullOrEmpty(rep.MachineName)
+                        ? rep.MachineName
+                        : PlannerUiKit.CleanCnName(rep.Name, 24);
+                    title = $"{machineName} [{items.Count}配方]";
+                    var preview = items.Take(3)
+                        .Select(it =>
+                        {
+                            string lbl = !string.IsNullOrEmpty(it.RecipeLabel) ? it.RecipeLabel : it.Name;
+                            int pIdx = lbl.IndexOf('(');
+                            if (pIdx > 0) lbl = lbl.Substring(0, pIdx).Trim();
+                            return ShortLabel(lbl, 12);
+                        })
+                        .Where(s => !string.IsNullOrEmpty(s));
+                    string previewStr = string.Join(" / ", preview);
+                    string ellipsis = items.Count > 3 ? " 等" : "";
+                    subtitle = $"加入后在卡片切换配方 · {previewStr}{ellipsis}";
+                }
+                else
+                {
+                    title = rep.Name;
+                    subtitle = $"{rep.EnName} · {(rep.PowerW < 0 ? $"发电+{Math.Abs(rep.PowerW)}W" : $"{rep.PowerW}W")} · {rep.HeatKdtu:0.#}kDTU";
+                }
+
+                result.Add(new PickerOption
+                {
+                    Id = rep.Id,
+                    Title = title,
+                    Subtitle = subtitle,
+                    Category = rep.Category ?? "utility",
+                    Dlc = rep.Dlc ?? "base",
                     ExtraTag = string.Join(",", tags),
-                    SearchText = BuildBuildingSearchText(catalog, b)
-                };
-            }).ToList();
+                    SearchText = searchSb.ToString()
+                });
+            }
+            return result;
         }
 
         private static List<PickerOption> BuildCritterPickerOptions(CatalogRepository catalog, List<string> dlcs)

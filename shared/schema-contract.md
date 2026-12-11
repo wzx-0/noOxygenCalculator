@@ -21,7 +21,7 @@
   - `dlcs`: `DlcInfo[]`
   - `supportTools`: `Record<SupportToolType, SupportToolInfo>`
   - `materials`: `MaterialItem[]`（含可选 `iconKey`、`gamePrefabId`）
-  - `buildings`: `BuildingRecipe[]`（含可选 `iconKey`、`gamePrefabId`）
+  - `buildings`: `BuildingRecipe[]`（含可选 `iconKey`、`gamePrefabId` 与多阶段链路定义 `stages?: BuildingStageSpec[]`）
   - `critters`: `CritterSpec[]`（含可选 `iconKey`、`gamePrefabId`）
   - `critterLifecycles`: `Record<string, CritterLifecycleSpec>`
   - `byproductProcessors`: `CritterByproductProcessor[]`
@@ -91,6 +91,8 @@ Web 网页端、游戏内 Mod、小黑盒小程序手机端与 PC 端的 JSON �
   - `autoDutyFromFlow?: boolean`：是否开启自动效率计算；
   - `autoDutyBasis?: "supply" | "demand"`：非物流设备的自动效率方向，`"supply"` 为按输入供给消化、`"demand"` 为按输出消耗需求满足；
   - `autoDutyMaterialId?: string | null`：可选指定某一种输入/输出物质 ID 驱动占空比；为 `null` 或省略时自动按输入瓶颈最小值或输出最大需求缺口计算。
+- `BuildingEntry` 可选多阶段开关字段（向后兼容，缺省时按各 `BuildingStageSpec.defaultEnabled` 启用）：
+  - `enabledStages?: string[]`：针对定义有 `stages` 的多阶段/可选过滤模块建筑（如多级原料气精炼厂、多级原油精炼厂、藻类光生物反应器、菌泥/珊瑚培养器），记录当前勾选启用的阶段 ID 列表；计算引擎按启用阶段累加功率/热量并自动抵消阶段间中间产物。
 - `UserCustomModule` 可选外部边界预设字段（向后兼容，缺省为空数组）：
   - `presetFlows?: Array<{ id: string; direction: "input" | "output"; materialId: string; amountPerCycle: number }>`：模块的外部供给预设输入（`"input"`）或目标产出（`"output"`），`amountPerCycle` 统一按周期规范单位存储（质量为 `kg/周期`、热量食物为 `kcal/周期`、计数为 `个/周期`）。仅作为求解器边界驱动自动效率、功率分析与达标进度统计，不篡改真实单位的净收支与殖民地总账。
 

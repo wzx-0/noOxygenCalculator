@@ -16,6 +16,7 @@ import {
   ALL_MATERIAL_MAP as MATERIAL_MAP,
   getActiveBuildingMap,
   getActiveBuildings,
+  getBuildingRecipeGroupInfo,
 } from '../data/activeCatalog';
 import { CRITTERS, CRITTER_MAP } from '../data/critters';
 import { GEYSERS, GEYSER_MAP, createDefaultGeyserInstance } from '../data/geysers';
@@ -38,6 +39,7 @@ import {
   ColonyBalanceResult,
   formatRate,
   getSupportMultiplier,
+  resolveBuildingEffectiveRecipe,
 } from '../utils/calculations';
 import { getBuildingDisplay } from '../utils/entityDisplay';
 import {
@@ -45,7 +47,9 @@ import {
   buildCritterPickerOptions,
   buildGeyserPickerOptions,
   buildPlantPickerOptions,
+  buildRecipeGroupPickerOptions,
 } from '../utils/entityPickerOptions';
+import { BuildingStagesToggle } from './BuildingStagesToggle';
 import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
 import { EntityPicker } from './EntityPicker';
@@ -219,10 +223,10 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
     onChangeGeysers([fresh, ...geysers]);
   };
 
-  // Ensure selectedBuildingToAdd stays valid when DLC changes
-  const effectiveSelectedId = availableBuildings.some((b) => b.id === selectedBuildingToAdd)
+  // Ensure selectedBuildingToAdd stays valid when DLC changes or list is compressed by machine
+  const effectiveSelectedId = buildingPickerOptions.some((o) => o.value === selectedBuildingToAdd)
     ? selectedBuildingToAdd
-    : availableBuildings[0]?.id || 'electrolyzer';
+    : buildingPickerOptions[0]?.value || availableBuildings[0]?.id || 'electrolyzer';
 
   const handleAddBuilding = () => {
     const recipe = activeBuildingMap[effectiveSelectedId];
@@ -784,13 +788,15 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             ) : (
               <div className="divide-y divide-oni-border max-h-[600px] overflow-y-auto pr-1">
                 {buildings.map((entry) => {
-                  const recipe = activeBuildingMap[entry.buildingId];
-                  if (!recipe) return null;
+                  const rawRecipe = activeBuildingMap[entry.buildingId];
+                  if (!rawRecipe) return null;
+                  const recipe = resolveBuildingEffectiveRecipe(rawRecipe, entry) || rawRecipe;
                   const dlcActive = enabledDlcs.includes(recipe.dlc);
                   const supportInfo = recipe.supportCategory
                     ? SUPPORT_TOOLS[recipe.supportCategory]
                     : null;
                   const mult = getSupportMultiplier(entry);
+                  const recipeGroup = getBuildingRecipeGroupInfo(entry.buildingId, enabledDlcs);
 
                   return (
                     <div
@@ -824,6 +830,38 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                               </span>
                             )}
                           </div>
+                          {recipeGroup && (
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              <span className="text-[10px] font-mono text-oni-text-subtle shrink-0">
+                                配方
+                              </span>
+                              <EntityPicker
+                                mode="desktop"
+                                compact
+                                options={buildRecipeGroupPickerOptions(recipeGroup)}
+                                value={entry.buildingId}
+                                onChange={(nextId) =>
+                                  updateBuilding(entry.instanceId, {
+                                    buildingId: nextId,
+                                    enabledStages: undefined,
+                                  })
+                                }
+                                title={`切换「${recipeGroup.machineName}」配方`}
+                                searchPlaceholder="搜配方、原料、产出或英文名..."
+                                ariaLabel={`${recipeGroup.machineName} 配方切换`}
+                                className="min-w-[180px] max-w-[300px] flex-1"
+                              />
+                            </div>
+                          )}
+                          {rawRecipe.stages && rawRecipe.stages.length > 0 && (
+                            <BuildingStagesToggle
+                              recipe={rawRecipe}
+                              enabledStages={entry.enabledStages}
+                              onChange={(nextStages) =>
+                                updateBuilding(entry.instanceId, { enabledStages: nextStages })
+                              }
+                            />
+                          )}
                         </div>
 
                         <button

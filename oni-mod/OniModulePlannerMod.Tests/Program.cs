@@ -755,6 +755,74 @@ namespace OniModulePlannerMod.Tests
                 Math.Abs(solvedPlan.Total.SelectedTurbine.NetPowerW - 18000.0) < 400.0,
                 $"target=18000, solved={solvedPlan.Total.SelectedTurbine.NetPowerW:F1} ({solvedInput.ReactorCount}x {solvedInput.WaterFlowPerReactorGs} g/s)");
             Console.WriteLine($"  Checked [Extended.NuclearPowerEngine]: OK (Wiki200Pure={nucWiki200.Total.VanillaTurbine.PureCountByHeat:F2}, CLRR1500Net={nucClrr.Total.VanillaTurbine.NetPowerW:F0}W)");
+
+            // #15: Multi-fuel IR generators, solid-to-liquid thermal melters, and multi-stage building toggles
+            AssertTrue("Catalog.SmallPetGenEthanolExists", irMap.ContainsKey("ir_custom_petroleum_generator_ethanol") && irMap.ContainsKey("ir_custom_petroleum_generator_biodiesel"),
+                "missing ethanol/biodiesel recipes for ir_custom_petroleum_generator");
+            AssertTrue("Catalog.SolidToLiquidMeltersExist",
+                baseMap.ContainsKey("brine_ice_melter") && baseMap.ContainsKey("solid_co2_melter") && baseMap.ContainsKey("copper_ore_melter"),
+                "missing solid-to-liquid thermal_phase melter recipes");
+            AssertTrue("Catalog.BrineIceMelterUnlimited", WorkbenchCalculator.IsUnlimitedPhaseChange(baseMap["brine_ice_melter"]),
+                "brine_ice_melter must be unlimited thermal_phase");
+
+            var rawGasFullMod = new UserCustomModule
+            {
+                Id = "test-raw-gas-full",
+                Name = "RawGasFull",
+                Buildings = new List<BuildingEntry>
+                {
+                    new BuildingEntry { InstanceId = "rg1", BuildingId = "ir_raw_gas_refinery_staged", Count = 1, UptimePercent = 100 }
+                }
+            };
+            var rawGasFullRes = WorkbenchCalculator.Analyze(catalog, rawGasFullMod, allDlcs);
+            AssertNear("Stages.RawGasFull.Power", 640.0, rawGasFullRes.PowerConsumedW, 0.5);
+            AssertTrue("Stages.RawGasFull.ConsumesNitricAcid", rawGasFullRes.NetInputs.Any(r => r.MaterialId == "nitric_acid" && Math.Abs(r.Net - (-120.0)) < 0.2),
+                "expected full 3-stage raw gas refinery to consume 120 kg/c nitric_acid");
+
+            var rawGasNoS3Mod = new UserCustomModule
+            {
+                Id = "test-raw-gas-no-s3",
+                Name = "RawGasNoStage3",
+                Buildings = new List<BuildingEntry>
+                {
+                    new BuildingEntry
+                    {
+                        InstanceId = "rg2",
+                        BuildingId = "ir_raw_gas_refinery_staged",
+                        Count = 1,
+                        UptimePercent = 100,
+                        EnabledStages = new List<string> { "stage_1", "stage_2" }
+                    }
+                }
+            };
+            var rawGasNoS3Res = WorkbenchCalculator.Analyze(catalog, rawGasNoS3Mod, allDlcs);
+            AssertNear("Stages.RawGasNoS3.Power", 430.0, rawGasNoS3Res.PowerConsumedW, 0.5);
+            AssertTrue("Stages.RawGasNoS3.NoNitricAcid", !rawGasNoS3Res.NetInputs.Any(r => r.MaterialId == "nitric_acid"),
+                "expected Stage 3 OFF to stop consuming nitric_acid");
+            AssertTrue("Stages.RawGasNoS3.OutputsSourGas", rawGasNoS3Res.NetOutputs.Any(r => r.MaterialId == "sour_gas" && Math.Abs(r.Net - 60.0) < 0.2),
+                "expected Stage 3 OFF to expose 60 kg/c sour_gas output");
+
+            var crudeStage1Mod = new UserCustomModule
+            {
+                Id = "test-crude-s1",
+                Name = "CrudeOilStage1Only",
+                Buildings = new List<BuildingEntry>
+                {
+                    new BuildingEntry
+                    {
+                        InstanceId = "co1",
+                        BuildingId = "ir_crude_oil_refinery_staged",
+                        Count = 1,
+                        UptimePercent = 100,
+                        EnabledStages = new List<string> { "stage_1" }
+                    }
+                }
+            };
+            var crudeStage1Res = WorkbenchCalculator.Analyze(catalog, crudeStage1Mod, allDlcs);
+            AssertNear("Stages.CrudeS1.Power", 480.0, crudeStage1Res.PowerConsumedW, 0.5);
+            AssertTrue("Stages.CrudeS1.OutputsNaphtha", crudeStage1Res.NetOutputs.Any(r => r.MaterialId == "naphtha" && Math.Abs(r.Net - 480.0) < 0.5),
+                "expected Crude Oil Refinery Stage 1 only to expose 480 kg/c naphtha");
+            Console.WriteLine("  Checked [Extended.MultiFuelMeltersAndStages]: OK");
         }
     }
 }

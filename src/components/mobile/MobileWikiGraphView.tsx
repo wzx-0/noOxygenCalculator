@@ -22,6 +22,7 @@ import {
   ALL_GEYSER_MAP,
   ALL_MATERIAL_MAP,
   getActiveBuildingMap,
+  getBuildingRecipeGroupInfo,
 } from '../../data/activeCatalog';
 import { CRITTER_MAP } from '../../data/critters';
 import { getCritterEnvSpec, getPlantEnvSpec } from '../../data/envSpecs';
@@ -43,9 +44,13 @@ import type {
 import { formatRate } from '../../utils/calculations';
 import { getDlcMeta, splitEntityNameAndParen } from '../../utils/entityDisplay';
 import { resolveWikiNodeIconMeta } from '../../utils/entityIcons';
-import { buildWikiNodePickerOptions } from '../../utils/entityPickerOptions';
+import {
+  buildRecipeGroupPickerOptions,
+  buildWikiNodePickerOptions,
+} from '../../utils/entityPickerOptions';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import { computeCustomModuleAnalysis, getCustomModuleUnitCount } from '../../utils/workbenchCalc';
+import { BuildingStagesToggle } from '../BuildingStagesToggle';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
 import { EnvSpecLine } from '../EnvSpecLine';
@@ -908,52 +913,94 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
               <div className="divide-y divide-oni-border/70">
                 {activeModule.buildings.map((b) => {
                   const spec = activeBuildingMap[b.buildingId];
+                  const recipeGroup = getBuildingRecipeGroupInfo(b.buildingId, enabledDlcs);
                   return (
-                    <div key={b.instanceId} className="py-2.5 flex items-center gap-2.5">
-                      <EntityIcon
-                        category="building"
-                        entityId={spec?.machineGroup || b.buildingId}
-                        iconKey={spec?.iconKey}
-                        name={spec?.name || b.buildingId}
-                        size={36}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-oni-text-strong truncate">
-                          {spec ? splitEntityNameAndParen(spec.name, spec.enName).cleanName : b.buildingId}
+                    <div key={b.instanceId} className="py-2.5 space-y-1.5">
+                      <div className="flex items-center gap-2.5">
+                        <EntityIcon
+                          category="building"
+                          entityId={spec?.machineGroup || b.buildingId}
+                          iconKey={spec?.iconKey}
+                          name={spec?.name || b.buildingId}
+                          size={36}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold text-oni-text-strong truncate">
+                            {spec ? splitEntityNameAndParen(spec.name, spec.enName).cleanName : b.buildingId}
+                          </div>
+                          <div className="text-xs text-oni-text-subtle">
+                            建筑 · 运行 {b.uptimePercent}%
+                          </div>
                         </div>
-                        <div className="text-xs text-oni-text-subtle">
-                          建筑 · 运行 {b.uptimePercent}%
-                        </div>
+                        <NumericInput
+                          min={1}
+                          max={200}
+                          defaultValue={1}
+                          value={b.count}
+                          onChange={(val) =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              buildings: cur.buildings.map((x) =>
+                                x.instanceId === b.instanceId ? { ...x, count: val } : x,
+                              ),
+                            }))
+                          }
+                          ariaLabel="设备数量"
+                          className="w-14 h-9 rounded-lg border border-oni-border bg-oni-bg px-2 font-mono text-sm text-center text-oni-text-strong tabular-nums"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              buildings: cur.buildings.filter((x) => x.instanceId !== b.instanceId),
+                            }))
+                          }
+                          aria-label="删除设备"
+                          className="p-2 text-oni-text-subtle active:text-oni-heat"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
-                      <NumericInput
-                        min={1}
-                        max={200}
-                        defaultValue={1}
-                        value={b.count}
-                        onChange={(val) =>
-                          patchActiveModule((cur) => ({
-                            ...cur,
-                            buildings: cur.buildings.map((x) =>
-                              x.instanceId === b.instanceId ? { ...x, count: val } : x,
-                            ),
-                          }))
-                        }
-                        ariaLabel="设备数量"
-                        className="w-14 h-9 rounded-lg border border-oni-border bg-oni-bg px-2 font-mono text-sm text-center text-oni-text-strong tabular-nums"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          patchActiveModule((cur) => ({
-                            ...cur,
-                            buildings: cur.buildings.filter((x) => x.instanceId !== b.instanceId),
-                          }))
-                        }
-                        aria-label="删除设备"
-                        className="p-2 text-oni-text-subtle active:text-oni-heat"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {recipeGroup && recipeGroup.options.length > 1 && (
+                        <EntityPicker
+                          mode="mobile"
+                          compact
+                          title={`切换「${recipeGroup.machineName}」配方`}
+                          searchPlaceholder="搜配方、原料、产出或温度..."
+                          value={b.buildingId}
+                          options={buildRecipeGroupPickerOptions(recipeGroup)}
+                          onChange={(nextId) =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              buildings: cur.buildings.map((x) =>
+                                x.instanceId === b.instanceId
+                                  ? { ...x, buildingId: nextId, enabledStages: undefined }
+                                  : x,
+                              ),
+                            }))
+                          }
+                          className="w-full"
+                        />
+                      )}
+                      {spec?.stages && spec.stages.length > 0 && (
+                        <BuildingStagesToggle
+                          recipe={spec}
+                          enabledStages={b.enabledStages}
+                          compact
+                          touchFriendly
+                          onChange={(nextStages) =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              buildings: cur.buildings.map((x) =>
+                                x.instanceId === b.instanceId
+                                  ? { ...x, enabledStages: nextStages }
+                                  : x,
+                              ),
+                            }))
+                          }
+                        />
+                      )}
                     </div>
                   );
                 })}

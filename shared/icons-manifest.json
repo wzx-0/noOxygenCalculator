@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-10T02:39:17.262Z",
+  "generatedAt": "2026-12-11T02:37:49.651Z",
   "baseDir": "public/icons",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -8,14 +8,14 @@
     "png"
   ],
   "summary": {
-    "total": 595,
-    "ready": 560,
-    "placeholder": 35,
+    "total": 606,
+    "ready": 554,
+    "placeholder": 52,
     "byCategory": {
-      "building": 227,
+      "building": 200,
       "critter": 60,
       "plant": 40,
-      "material": 233,
+      "material": 271,
       "geyser": 35
     }
   },
@@ -55,17 +55,6 @@
       "relativePath": "icons/buildings/algae_terrarium.webp",
       "status": "ready",
       "fileExt": "webp"
-    },
-    {
-      "key": "buildings/amber_thermal_melter",
-      "category": "building",
-      "id": "amber_thermal_melter",
-      "name": "琥珀高温热解分离树液 (>98°C 相变)",
-      "enName": "Amber Thermal Melter",
-      "dlc": "prehistoric",
-      "gamePrefabId": "AmberThermalMelter",
-      "relativePath": "icons/buildings/amber_thermal_melter.png",
-      "status": "placeholder"
     },
     {
       "key": "buildings/apothecary",
@@ -164,28 +153,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/brackwax_boiler",
-      "category": "building",
-      "id": "brackwax_boiler",
-      "name": "咸乳加热相变煮沸 (>82°C 提咸乳蜡)",
-      "enName": "Brackene Boiler (Brackwax)",
-      "dlc": "base",
-      "gamePrefabId": "BrackeneBoiler",
-      "relativePath": "icons/buildings/brackwax_boiler.png",
-      "status": "placeholder"
-    },
-    {
-      "key": "buildings/brine_boiler",
-      "category": "building",
-      "id": "brine_boiler",
-      "name": "浓盐水加热蒸发淡化 (>102.7°C 相变)",
-      "enName": "Brine Thermal Boiler",
-      "dlc": "base",
-      "gamePrefabId": "BrineThermalBoiler",
-      "relativePath": "icons/buildings/brine_boiler.png",
-      "status": "placeholder"
-    },
-    {
       "key": "buildings/canister_emptier",
       "category": "building",
       "id": "canister_emptier",
@@ -220,28 +187,6 @@
       "relativePath": "icons/buildings/carbon_skimmer.webp",
       "status": "ready",
       "fileExt": "webp"
-    },
-    {
-      "key": "buildings/chlorine_condenser",
-      "category": "building",
-      "id": "chlorine_condenser",
-      "name": "热相变：液氯冷凝（<-34.6°C）",
-      "enName": "Thermal Phase: Liquid Chlorine Condenser",
-      "dlc": "base",
-      "gamePrefabId": "ThermalPhaseLiquidChlorineCondenser",
-      "relativePath": "icons/buildings/chlorine_condenser.png",
-      "status": "placeholder"
-    },
-    {
-      "key": "buildings/coal_carbon_cooker",
-      "category": "building",
-      "id": "coal_carbon_cooker",
-      "name": "煤炭高温烘烤精炼碳 (>276.9°C 相变)",
-      "enName": "Coal Thermal Cooker",
-      "dlc": "base",
-      "gamePrefabId": "CoalThermalCooker",
-      "relativePath": "icons/buildings/coal_carbon_cooker.png",
-      "status": "placeholder"
     },
     {
       "key": "buildings/coal_generator",
@@ -316,18 +261,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/coquina_pearl_press",
-      "category": "building",
-      "id": "coquina_pearl_press",
-      "name": "钻石压机 (壳灰岩压制珍珠)",
-      "enName": "Diamond Press (Coquina -> Pearl)",
-      "dlc": "aquatic",
-      "gamePrefabId": "DiamondPress",
-      "relativePath": "icons/buildings/coquina_pearl_press.webp",
-      "status": "ready",
-      "fileExt": "webp"
-    },
-    {
       "key": "buildings/coral_calcifier",
       "category": "building",
       "id": "coral_calcifier",
@@ -343,36 +276,12 @@
       "key": "buildings/crafting_table",
       "category": "building",
       "id": "crafting_table",
-      "name": "工作台 (齿轮膏 · 植物油)",
-      "enName": "Crafting Table (Gear Balm - Phyto Oil)",
-      "dlc": "bionic",
-      "gamePrefabId": "CraftingTable",
-      "relativePath": "icons/buildings/crafting_table.png",
-      "status": "placeholder"
-    },
-    {
-      "key": "buildings/crafting_table_metal_power_bank",
-      "category": "building",
-      "id": "crafting_table_metal_power_bank",
       "name": "工作台 (金属一次性电池/能量块)",
       "enName": "Crafting Table (Metal Power Bank)",
       "dlc": "bionic",
       "gamePrefabId": "CraftingTable",
-      "relativePath": "icons/buildings/crafting_table_metal_power_bank.webp",
-      "status": "ready",
-      "fileExt": "webp"
-    },
-    {
-      "key": "buildings/crafting_table_uranium_power_bank",
-      "category": "building",
-      "id": "crafting_table_uranium_power_bank",
-      "name": "工作台 (铀矿能量块)",
-      "enName": "Crafting Table (Uranium Ore Power Bank)",
-      "dlc": "bionic",
-      "gamePrefabId": "CraftingTable",
-      "relativePath": "icons/buildings/crafting_table_uranium_power_bank.webp",
-      "status": "ready",
-      "fileExt": "webp"
+      "relativePath": "icons/buildings/crafting_table.png",
+      "status": "placeholder"
     },
     {
       "key": "buildings/data_miner",
@@ -446,17 +355,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/dirt_sand_cooker",
-      "category": "building",
-      "id": "dirt_sand_cooker",
-      "name": "泥土/藻类高温烤沙 (>326.9°C 相变)",
-      "enName": "Dirt to Sand Cooker",
-      "dlc": "base",
-      "gamePrefabId": "DirtToSandCooker",
-      "relativePath": "icons/buildings/dirt_sand_cooker.png",
-      "status": "placeholder"
-    },
-    {
       "key": "buildings/egg_cracker",
       "category": "building",
       "id": "egg_cracker",
@@ -501,18 +399,6 @@
       "dlc": "base",
       "gamePrefabId": "Emulsifier",
       "relativePath": "icons/buildings/emulsifier.webp",
-      "status": "ready",
-      "fileExt": "webp"
-    },
-    {
-      "key": "buildings/emulsifier_salt_water",
-      "category": "building",
-      "id": "emulsifier_salt_water",
-      "name": "乳化器 (水+盐制盐水)",
-      "enName": "Emulsifier (Water + Salt -> Salt Water)",
-      "dlc": "base",
-      "gamePrefabId": "Emulsifier",
-      "relativePath": "icons/buildings/emulsifier_salt_water.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1048,7 +934,7 @@
       "key": "buildings/ir_custom_gas_generator",
       "category": "building",
       "id": "ir_custom_gas_generator",
-      "name": "小型气体发电机（267W 全管道）",
+      "name": "小型气体发电机（天然气 · 267W 全管道）",
       "enName": "Small Gas Generator",
       "dlc": "industrial_rev",
       "gamePrefabId": "SmallGasGenerator",
@@ -1060,7 +946,7 @@
       "key": "buildings/ir_custom_petroleum_generator",
       "category": "building",
       "id": "ir_custom_petroleum_generator",
-      "name": "小型燃油发电机（667W 全管道）",
+      "name": "小型燃油发电机（石油 · 667W 全管道）",
       "enName": "Small Petroleum Generator",
       "dlc": "industrial_rev",
       "gamePrefabId": "SmallPetroleumGenerator",
@@ -1573,17 +1459,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/ir_sulfuric_acid_boiler",
-      "category": "building",
-      "id": "ir_sulfuric_acid_boiler",
-      "name": "热相变：硫酸沸腾气化（>337°C → 二氧化硫）",
-      "enName": "Thermal Phase: Sulfuric Acid Boiler (SO2)",
-      "dlc": "industrial_rev",
-      "gamePrefabId": "ThermalPhaseSulfuricAcidBoiler",
-      "relativePath": "icons/buildings/ir_sulfuric_acid_boiler.png",
-      "status": "placeholder"
-    },
-    {
       "key": "buildings/ir_syngas_reformer",
       "category": "building",
       "id": "ir_syngas_reformer",
@@ -1644,17 +1519,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/latex_plastic_cooker",
-      "category": "building",
-      "id": "latex_plastic_cooker",
-      "name": "乳胶高温固化制塑料 (>140°C 相变)",
-      "enName": "Latex to Plastic Cooker",
-      "dlc": "aquatic",
-      "gamePrefabId": "LatexToPlasticCooker",
-      "relativePath": "icons/buildings/latex_plastic_cooker.png",
-      "status": "placeholder"
-    },
-    {
       "key": "buildings/lavatory",
       "category": "building",
       "id": "lavatory",
@@ -1689,28 +1553,6 @@
       "relativePath": "icons/buildings/liquid_filter.webp",
       "status": "ready",
       "fileExt": "webp"
-    },
-    {
-      "key": "buildings/liquid_hydrogen_condenser",
-      "category": "building",
-      "id": "liquid_hydrogen_condenser",
-      "name": "热相变：液氢冷凝（<-252.2°C）",
-      "enName": "Thermal Phase: Liquid Hydrogen Condenser",
-      "dlc": "base",
-      "gamePrefabId": "ThermalPhaseLiquidHydrogenCondenser",
-      "relativePath": "icons/buildings/liquid_hydrogen_condenser.png",
-      "status": "placeholder"
-    },
-    {
-      "key": "buildings/liquid_oxygen_condenser",
-      "category": "building",
-      "id": "liquid_oxygen_condenser",
-      "name": "热相变：液氧冷凝（<-183°C）",
-      "enName": "Thermal Phase: Liquid Oxygen Condenser",
-      "dlc": "base",
-      "gamePrefabId": "ThermalPhaseLiquidOxygenCondenser",
-      "relativePath": "icons/buildings/liquid_oxygen_condenser.png",
-      "status": "placeholder"
     },
     {
       "key": "buildings/liquid_pump",
@@ -1845,17 +1687,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/methane_condenser",
-      "category": "building",
-      "id": "methane_condenser",
-      "name": "热相变：天然气液化（<-161.5°C）",
-      "enName": "Thermal Phase: Liquid Methane Condenser",
-      "dlc": "base",
-      "gamePrefabId": "ThermalPhaseLiquidMethaneCondenser",
-      "relativePath": "icons/buildings/methane_condenser.png",
-      "status": "placeholder"
-    },
-    {
       "key": "buildings/microbe_musher",
       "category": "building",
       "id": "microbe_musher",
@@ -1902,29 +1733,6 @@
       "relativePath": "icons/buildings/molecular_forge.webp",
       "status": "ready",
       "fileExt": "webp"
-    },
-    {
-      "key": "buildings/molecular_forge_atomic_power_bank",
-      "category": "building",
-      "id": "molecular_forge_atomic_power_bank",
-      "name": "分子熔炉 (浓缩铀制原子能能量块)",
-      "enName": "Molecular Forge (Atomic Power Bank)",
-      "dlc": "bionic",
-      "gamePrefabId": "MolecularForge",
-      "relativePath": "icons/buildings/molecular_forge_atomic_power_bank.webp",
-      "status": "ready",
-      "fileExt": "webp"
-    },
-    {
-      "key": "buildings/mucin_boiler",
-      "category": "building",
-      "id": "mucin_boiler",
-      "name": "粘蛋白加热相变煮沸 (>100°C)",
-      "enName": "Mucin Thermal Boiler",
-      "dlc": "aquatic",
-      "gamePrefabId": "MucinThermalBoiler",
-      "relativePath": "icons/buildings/mucin_boiler.png",
-      "status": "placeholder"
     },
     {
       "key": "buildings/natural_gas_generator",
@@ -2035,17 +1843,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/peat_coal_cooker",
-      "category": "building",
-      "id": "peat_coal_cooker",
-      "name": "泥炭高温热解制煤 (>229.9°C 相变)",
-      "enName": "Peat Thermal Coal Cooker",
-      "dlc": "prehistoric",
-      "gamePrefabId": "PeatThermalCoalCooker",
-      "relativePath": "icons/buildings/peat_coal_cooker.png",
-      "status": "placeholder"
-    },
-    {
       "key": "buildings/petroleum_generator",
       "category": "building",
       "id": "petroleum_generator",
@@ -2056,28 +1853,6 @@
       "relativePath": "icons/buildings/petroleum_generator.webp",
       "status": "ready",
       "fileExt": "webp"
-    },
-    {
-      "key": "buildings/petroleum_sour_gas_cracker",
-      "category": "building",
-      "id": "petroleum_sour_gas_cracker",
-      "name": "石油高温裂解高硫气 (>538.9°C 相变)",
-      "enName": "Petroleum to Sour Gas Cracker",
-      "dlc": "base",
-      "gamePrefabId": "PetroleumToSourGasCracker",
-      "relativePath": "icons/buildings/petroleum_sour_gas_cracker.png",
-      "status": "placeholder"
-    },
-    {
-      "key": "buildings/phyto_oil_algae_boiler",
-      "category": "building",
-      "id": "phyto_oil_algae_boiler",
-      "name": "植物油高温热解产藻 (>78°C 相变)",
-      "enName": "Phyto Oil Algae Boiler",
-      "dlc": "bionic",
-      "gamePrefabId": "PhytoOilAlgaeBoiler",
-      "relativePath": "icons/buildings/phyto_oil_algae_boiler.png",
-      "status": "placeholder"
     },
     {
       "key": "buildings/plant_pulverizer",
@@ -2092,17 +1867,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/plastic_naphtha_melter",
-      "category": "building",
-      "id": "plastic_naphtha_melter",
-      "name": "塑料高温熔化制石脑油 (>160°C 相变)",
-      "enName": "Plastic to Naphtha Melter",
-      "dlc": "base",
-      "gamePrefabId": "PlasticToNaphthaMelter",
-      "relativePath": "icons/buildings/plastic_naphtha_melter.png",
-      "status": "placeholder"
-    },
-    {
       "key": "buildings/plywood_press",
       "category": "building",
       "id": "plywood_press",
@@ -2113,17 +1877,6 @@
       "relativePath": "icons/buildings/plywood_press.webp",
       "status": "ready",
       "fileExt": "webp"
-    },
-    {
-      "key": "buildings/polluted_brine_boiler",
-      "category": "building",
-      "id": "polluted_brine_boiler",
-      "name": "污染浓盐水蒸发淡化 (>103.5°C 相变)",
-      "enName": "Polluted Brine Thermal Boiler",
-      "dlc": "aquatic",
-      "gamePrefabId": "PollutedBrineThermalBoiler",
-      "relativePath": "icons/buildings/polluted_brine_boiler.png",
-      "status": "placeholder"
     },
     {
       "key": "buildings/polymer_press",
@@ -2174,17 +1927,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/pwater_boiler",
-      "category": "building",
-      "id": "pwater_boiler",
-      "name": "污染水加热蒸发提纯 (>119.3°C 相变)",
-      "enName": "Polluted Water Thermal Boiler",
-      "dlc": "base",
-      "gamePrefabId": "PollutedWaterThermalBoiler",
-      "relativePath": "icons/buildings/pwater_boiler.png",
-      "status": "placeholder"
-    },
-    {
       "key": "buildings/radbolt_generator",
       "category": "building",
       "id": "radbolt_generator",
@@ -2233,17 +1975,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/regolith_melter",
-      "category": "building",
-      "id": "regolith_melter",
-      "name": "浮土火山熔融炉 (>1410°C 5×增热)",
-      "enName": "Regolith Melter (Thermal)",
-      "dlc": "base",
-      "gamePrefabId": "RegolithMelter",
-      "relativePath": "icons/buildings/regolith_melter.png",
-      "status": "placeholder"
-    },
-    {
       "key": "buildings/rehydrator",
       "category": "building",
       "id": "rehydrator",
@@ -2280,17 +2011,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/resin_isoresin_boiler",
-      "category": "building",
-      "id": "resin_isoresin_boiler",
-      "name": "树液加热沸腾提纯异构树液 (>125°C)",
-      "enName": "Resin Thermal Boiler",
-      "dlc": "spaced_out",
-      "gamePrefabId": "ResinThermalBoiler",
-      "relativePath": "icons/buildings/resin_isoresin_boiler.png",
-      "status": "placeholder"
-    },
-    {
       "key": "buildings/robo_miner",
       "category": "building",
       "id": "robo_miner",
@@ -2311,18 +2031,6 @@
       "dlc": "base",
       "gamePrefabId": "RockCrusher",
       "relativePath": "icons/buildings/rock_crusher.webp",
-      "status": "ready",
-      "fileExt": "webp"
-    },
-    {
-      "key": "buildings/rock_crusher_fullerene_graphite",
-      "category": "building",
-      "id": "rock_crusher_fullerene_graphite",
-      "name": "碎石机 (富勒烯碎石墨)",
-      "enName": "Rock Crusher (Fullerene -> Graphite)",
-      "dlc": "spaced_out",
-      "gamePrefabId": "RockCrusher",
-      "relativePath": "icons/buildings/rock_crusher_fullerene_graphite.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2351,28 +2059,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/rust_iron_melter",
-      "category": "building",
-      "id": "rust_iron_melter",
-      "name": "铁锈高温熔炼精炼铁 (>1535°C 相变)",
-      "enName": "Rust to Iron Melter",
-      "dlc": "base",
-      "gamePrefabId": "RustToIronMelter",
-      "relativePath": "icons/buildings/rust_iron_melter.png",
-      "status": "placeholder"
-    },
-    {
-      "key": "buildings/salt_water_boiler",
-      "category": "building",
-      "id": "salt_water_boiler",
-      "name": "盐水加热蒸发淡化 (>99.7°C 相变)",
-      "enName": "Salt Water Thermal Boiler",
-      "dlc": "base",
-      "gamePrefabId": "SaltWaterThermalBoiler",
-      "relativePath": "icons/buildings/salt_water_boiler.png",
-      "status": "placeholder"
-    },
-    {
       "key": "buildings/shower",
       "category": "building",
       "id": "shower",
@@ -2395,17 +2081,6 @@
       "relativePath": "icons/buildings/sink.webp",
       "status": "ready",
       "fileExt": "webp"
-    },
-    {
-      "key": "buildings/slime_dirt_cooker",
-      "category": "building",
-      "id": "slime_dirt_cooker",
-      "name": "菌泥高温烤制泥土 (>125°C 相变)",
-      "enName": "Slime to Dirt Cooker",
-      "dlc": "base",
-      "gamePrefabId": "SlimeToDirtCooker",
-      "relativePath": "icons/buildings/slime_dirt_cooker.png",
-      "status": "placeholder"
     },
     {
       "key": "buildings/sludge_press",
@@ -2454,28 +2129,6 @@
       "relativePath": "icons/buildings/solid_filter.webp",
       "status": "ready",
       "fileExt": "webp"
-    },
-    {
-      "key": "buildings/sour_gas_boiler",
-      "category": "building",
-      "id": "sour_gas_boiler",
-      "name": "高硫气全套深冷裂变塔 (原油→天然气+硫)",
-      "enName": "Sour Gas Boiler & Condenser",
-      "dlc": "base",
-      "gamePrefabId": "SourGasBoilerCondenser",
-      "relativePath": "icons/buildings/sour_gas_boiler.png",
-      "status": "placeholder"
-    },
-    {
-      "key": "buildings/sour_gas_condenser",
-      "category": "building",
-      "id": "sour_gas_condenser",
-      "name": "高硫气深冷冷凝裂变 (<-161.5°C)",
-      "enName": "Sour Gas Cryo Condenser",
-      "dlc": "base",
-      "gamePrefabId": "SourGasCryoCondenser",
-      "relativePath": "icons/buildings/sour_gas_condenser.png",
-      "status": "placeholder"
     },
     {
       "key": "buildings/space_heater",
@@ -2574,17 +2227,6 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/tallow_biodiesel_melter",
-      "category": "building",
-      "id": "tallow_biodiesel_melter",
-      "name": "动物油脂高温熔化制生物柴油 (>83°C 相变)",
-      "enName": "Tallow to Biodiesel Melter",
-      "dlc": "frosty",
-      "gamePrefabId": "TallowToBiodieselMelter",
-      "relativePath": "icons/buildings/tallow_biodiesel_melter.png",
-      "status": "placeholder"
-    },
-    {
       "key": "buildings/textile_loom",
       "category": "building",
       "id": "textile_loom",
@@ -2597,14 +2239,69 @@
       "fileExt": "webp"
     },
     {
-      "key": "buildings/thermal_oil_boiler",
+      "key": "buildings/thermal_cryo_melter",
       "category": "building",
-      "id": "thermal_oil_boiler",
+      "id": "thermal_cryo_melter",
+      "name": "热相变：干冰融化制液态二氧化碳 (>-56.55°C)",
+      "enName": "Thermal Melt: Solid CO2 to Liquid CO2",
+      "dlc": "base",
+      "gamePrefabId": "ThermalMeltSolidCO2ToLiquidCO2",
+      "relativePath": "icons/buildings/thermal_cryo_melter.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "buildings/thermal_gas_condenser",
+      "category": "building",
+      "id": "thermal_gas_condenser",
+      "name": "高硫气深冷冷凝裂变 (<-161.5°C)",
+      "enName": "Sour Gas Cryo Condenser",
+      "dlc": "base",
+      "gamePrefabId": "SourGasCryoCondenser",
+      "relativePath": "icons/buildings/thermal_gas_condenser.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "buildings/thermal_ice_melter",
+      "category": "building",
+      "id": "thermal_ice_melter",
+      "name": "热相变：冰融化制水 (>-0.65°C)",
+      "enName": "Thermal Melt: Ice to Water",
+      "dlc": "base",
+      "gamePrefabId": "ThermalMeltIceToWater",
+      "relativePath": "icons/buildings/thermal_ice_melter.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "buildings/thermal_liquid_boiler",
+      "category": "building",
+      "id": "thermal_liquid_boiler",
       "name": "原油热裂解塔 (>400°C 1:1 石油)",
       "enName": "Petroleum Boiler (Thermal)",
       "dlc": "base",
       "gamePrefabId": "PetroleumBoiler",
-      "relativePath": "icons/buildings/thermal_oil_boiler.png",
+      "relativePath": "icons/buildings/thermal_liquid_boiler.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "buildings/thermal_metal_melter",
+      "category": "building",
+      "id": "thermal_metal_melter",
+      "name": "浮土火山熔融炉 (>1410°C 5×增热)",
+      "enName": "Regolith Melter (Thermal)",
+      "dlc": "base",
+      "gamePrefabId": "RegolithMelter",
+      "relativePath": "icons/buildings/thermal_metal_melter.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "buildings/thermal_organic_phase",
+      "category": "building",
+      "id": "thermal_organic_phase",
+      "name": "塑料高温熔化制石脑油 (>160°C 相变)",
+      "enName": "Plastic to Naphtha Melter",
+      "dlc": "base",
+      "gamePrefabId": "PlasticToNaphthaMelter",
+      "relativePath": "icons/buildings/thermal_organic_phase.png",
       "status": "placeholder"
     },
     {
@@ -4851,6 +4548,61 @@
       "fileExt": "webp"
     },
     {
+      "key": "materials/frozen_brackene",
+      "category": "material",
+      "id": "frozen_brackene",
+      "name": "凝冻咸乳",
+      "enName": "Frozen Brackene",
+      "dlc": "base",
+      "gamePrefabId": "MilkIce",
+      "relativePath": "icons/materials/frozen_brackene.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/frozen_mucin",
+      "category": "material",
+      "id": "frozen_mucin",
+      "name": "凝冻粘蛋白",
+      "enName": "Frozen Mucin",
+      "dlc": "aquatic",
+      "gamePrefabId": "SolidMucus",
+      "relativePath": "icons/materials/frozen_mucin.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/frozen_ovolene",
+      "category": "material",
+      "id": "frozen_ovolene",
+      "name": "凝冻卵浆",
+      "enName": "Frozen Ovolene",
+      "dlc": "aquatic",
+      "gamePrefabId": "FishMilkIce",
+      "relativePath": "icons/materials/frozen_ovolene.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/frozen_phyto_oil",
+      "category": "material",
+      "id": "frozen_phyto_oil",
+      "name": "凝冻植物润滑油",
+      "enName": "Frozen Phyto Oil",
+      "dlc": "base",
+      "gamePrefabId": "FrozenPhytoOil",
+      "relativePath": "icons/materials/frozen_phyto_oil.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/frozen_squid_ink",
+      "category": "material",
+      "id": "frozen_squid_ink",
+      "name": "凝冻鱿鱼墨汁",
+      "enName": "Frozen Squid Ink",
+      "dlc": "aquatic",
+      "gamePrefabId": "FrozenInk",
+      "relativePath": "icons/materials/frozen_squid_ink.png",
+      "status": "placeholder"
+    },
+    {
       "key": "materials/fullerene",
       "category": "material",
       "id": "fullerene",
@@ -5210,6 +4962,28 @@
       "fileExt": "webp"
     },
     {
+      "key": "materials/liquid_phosphorus",
+      "category": "material",
+      "id": "liquid_phosphorus",
+      "name": "液态磷",
+      "enName": "Liquid Phosphorus",
+      "dlc": "base",
+      "gamePrefabId": "LiquidPhosphorus",
+      "relativePath": "icons/materials/liquid_phosphorus.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/liquid_sulfur",
+      "category": "material",
+      "id": "liquid_sulfur",
+      "name": "液态硫",
+      "enName": "Liquid Sulfur",
+      "dlc": "spaced_out",
+      "gamePrefabId": "LiquidSulfur",
+      "relativePath": "icons/materials/liquid_sulfur.png",
+      "status": "placeholder"
+    },
+    {
       "key": "materials/low_grade_metallic_sand",
       "category": "material",
       "id": "low_grade_metallic_sand",
@@ -5304,6 +5078,171 @@
       "relativePath": "icons/materials/metallurgical_coke.webp",
       "status": "ready",
       "fileExt": "webp"
+    },
+    {
+      "key": "materials/molten_aluminum",
+      "category": "material",
+      "id": "molten_aluminum",
+      "name": "熔融铝",
+      "enName": "Molten Aluminum",
+      "dlc": "base",
+      "gamePrefabId": "MoltenAluminum",
+      "relativePath": "icons/materials/molten_aluminum.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_cobalt",
+      "category": "material",
+      "id": "molten_cobalt",
+      "name": "熔融钴",
+      "enName": "Molten Cobalt",
+      "dlc": "spaced_out",
+      "gamePrefabId": "MoltenCobalt",
+      "relativePath": "icons/materials/molten_cobalt.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_copper",
+      "category": "material",
+      "id": "molten_copper",
+      "name": "熔融铜",
+      "enName": "Molten Copper",
+      "dlc": "base",
+      "gamePrefabId": "MoltenCopper",
+      "relativePath": "icons/materials/molten_copper.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_glass",
+      "category": "material",
+      "id": "molten_glass",
+      "name": "熔融玻璃",
+      "enName": "Molten Glass",
+      "dlc": "base",
+      "gamePrefabId": "MoltenGlass",
+      "relativePath": "icons/materials/molten_glass.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_gold",
+      "category": "material",
+      "id": "molten_gold",
+      "name": "熔融金",
+      "enName": "Molten Gold",
+      "dlc": "base",
+      "gamePrefabId": "MoltenGold",
+      "relativePath": "icons/materials/molten_gold.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_iridium",
+      "category": "material",
+      "id": "molten_iridium",
+      "name": "熔融铱",
+      "enName": "Molten Iridium",
+      "dlc": "prehistoric",
+      "gamePrefabId": "MoltenIridium",
+      "relativePath": "icons/materials/molten_iridium.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_iron",
+      "category": "material",
+      "id": "molten_iron",
+      "name": "熔融铁",
+      "enName": "Molten Iron",
+      "dlc": "base",
+      "gamePrefabId": "MoltenIron",
+      "relativePath": "icons/materials/molten_iron.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_lead",
+      "category": "material",
+      "id": "molten_lead",
+      "name": "熔融铅",
+      "enName": "Molten Lead",
+      "dlc": "base",
+      "gamePrefabId": "MoltenLead",
+      "relativePath": "icons/materials/molten_lead.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_nickel",
+      "category": "material",
+      "id": "molten_nickel",
+      "name": "熔融镍",
+      "enName": "Molten Nickel",
+      "dlc": "prehistoric",
+      "gamePrefabId": "MoltenNickel",
+      "relativePath": "icons/materials/molten_nickel.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_niobium",
+      "category": "material",
+      "id": "molten_niobium",
+      "name": "熔融铌",
+      "enName": "Molten Niobium",
+      "dlc": "spaced_out",
+      "gamePrefabId": "MoltenNiobium",
+      "relativePath": "icons/materials/molten_niobium.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_salt",
+      "category": "material",
+      "id": "molten_salt",
+      "name": "熔融盐",
+      "enName": "Molten Salt",
+      "dlc": "base",
+      "gamePrefabId": "MoltenSalt",
+      "relativePath": "icons/materials/molten_salt.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_steel",
+      "category": "material",
+      "id": "molten_steel",
+      "name": "熔融钢",
+      "enName": "Molten Steel",
+      "dlc": "base",
+      "gamePrefabId": "MoltenSteel",
+      "relativePath": "icons/materials/molten_steel.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_sucrose",
+      "category": "material",
+      "id": "molten_sucrose",
+      "name": "熔融蔗糖",
+      "enName": "Liquid Sucrose",
+      "dlc": "spaced_out",
+      "gamePrefabId": "MoltenSucrose",
+      "relativePath": "icons/materials/molten_sucrose.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_tungsten",
+      "category": "material",
+      "id": "molten_tungsten",
+      "name": "熔融钨",
+      "enName": "Molten Tungsten",
+      "dlc": "base",
+      "gamePrefabId": "MoltenTungsten",
+      "relativePath": "icons/materials/molten_tungsten.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/molten_uranium",
+      "category": "material",
+      "id": "molten_uranium",
+      "name": "熔融铀",
+      "enName": "Liquid Uranium",
+      "dlc": "spaced_out",
+      "gamePrefabId": "MoltenUranium",
+      "relativePath": "icons/materials/molten_uranium.png",
+      "status": "placeholder"
     },
     {
       "key": "materials/mucin",
@@ -5782,6 +5721,17 @@
       "relativePath": "icons/materials/polluted_brine.webp",
       "status": "ready",
       "fileExt": "webp"
+    },
+    {
+      "key": "materials/polluted_brine_ice",
+      "category": "material",
+      "id": "polluted_brine_ice",
+      "name": "污染浓盐冰",
+      "enName": "Polluted Brine Ice",
+      "dlc": "aquatic",
+      "gamePrefabId": "MurkyBrineIce",
+      "relativePath": "icons/materials/polluted_brine_ice.png",
+      "status": "placeholder"
     },
     {
       "key": "materials/polluted_dirt",
@@ -6273,6 +6223,171 @@
       "relativePath": "icons/materials/snow.webp",
       "status": "ready",
       "fileExt": "webp"
+    },
+    {
+      "key": "materials/solid_chlorine",
+      "category": "material",
+      "id": "solid_chlorine",
+      "name": "固态氯",
+      "enName": "Solid Chlorine",
+      "dlc": "base",
+      "gamePrefabId": "SolidChlorine",
+      "relativePath": "icons/materials/solid_chlorine.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_co2",
+      "category": "material",
+      "id": "solid_co2",
+      "name": "固态二氧化碳 (干冰)",
+      "enName": "Solid Carbon Dioxide",
+      "dlc": "base",
+      "gamePrefabId": "SolidCarbonDioxide",
+      "relativePath": "icons/materials/solid_co2.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_crude_oil",
+      "category": "material",
+      "id": "solid_crude_oil",
+      "name": "固态原油",
+      "enName": "Solid Crude Oil",
+      "dlc": "base",
+      "gamePrefabId": "SolidCrudeOil",
+      "relativePath": "icons/materials/solid_crude_oil.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_ethanol",
+      "category": "material",
+      "id": "solid_ethanol",
+      "name": "固态乙醇",
+      "enName": "Solid Ethanol",
+      "dlc": "base",
+      "gamePrefabId": "SolidEthanol",
+      "relativePath": "icons/materials/solid_ethanol.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_gunk",
+      "category": "material",
+      "id": "solid_gunk",
+      "name": "固态粘渣油",
+      "enName": "Solid Gunk",
+      "dlc": "bionic",
+      "gamePrefabId": "Gunk",
+      "relativePath": "icons/materials/solid_gunk.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_hydrogen",
+      "category": "material",
+      "id": "solid_hydrogen",
+      "name": "固态氢",
+      "enName": "Solid Hydrogen",
+      "dlc": "base",
+      "gamePrefabId": "SolidHydrogen",
+      "relativePath": "icons/materials/solid_hydrogen.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_mercury",
+      "category": "material",
+      "id": "solid_mercury",
+      "name": "固态汞",
+      "enName": "Solid Mercury",
+      "dlc": "frosty",
+      "gamePrefabId": "SolidMercury",
+      "relativePath": "icons/materials/solid_mercury.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_methane",
+      "category": "material",
+      "id": "solid_methane",
+      "name": "固态甲烷",
+      "enName": "Solid Methane",
+      "dlc": "base",
+      "gamePrefabId": "SolidMethane",
+      "relativePath": "icons/materials/solid_methane.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_naphtha",
+      "category": "material",
+      "id": "solid_naphtha",
+      "name": "固态石脑油",
+      "enName": "Solid Naphtha",
+      "dlc": "base",
+      "gamePrefabId": "SolidNaphtha",
+      "relativePath": "icons/materials/solid_naphtha.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_nuclear_waste",
+      "category": "material",
+      "id": "solid_nuclear_waste",
+      "name": "固态核废料",
+      "enName": "Solid Nuclear Waste",
+      "dlc": "spaced_out",
+      "gamePrefabId": "SolidNuclearWaste",
+      "relativePath": "icons/materials/solid_nuclear_waste.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_oxygen",
+      "category": "material",
+      "id": "solid_oxygen",
+      "name": "固态氧",
+      "enName": "Solid Oxygen",
+      "dlc": "base",
+      "gamePrefabId": "SolidOxygen",
+      "relativePath": "icons/materials/solid_oxygen.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_petroleum",
+      "category": "material",
+      "id": "solid_petroleum",
+      "name": "固态石油",
+      "enName": "Solid Petroleum",
+      "dlc": "base",
+      "gamePrefabId": "SolidPetroleum",
+      "relativePath": "icons/materials/solid_petroleum.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_resin",
+      "category": "material",
+      "id": "solid_resin",
+      "name": "固态树液",
+      "enName": "Solid Sap",
+      "dlc": "spaced_out",
+      "gamePrefabId": "SolidResin",
+      "relativePath": "icons/materials/solid_resin.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_super_coolant",
+      "category": "material",
+      "id": "solid_super_coolant",
+      "name": "固态超级冷却剂",
+      "enName": "Solid Super Coolant",
+      "dlc": "base",
+      "gamePrefabId": "SolidSuperCoolant",
+      "relativePath": "icons/materials/solid_super_coolant.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/solid_visco_gel",
+      "category": "material",
+      "id": "solid_visco_gel",
+      "name": "固态粘性凝胶",
+      "enName": "Solid Visco-Gel",
+      "dlc": "base",
+      "gamePrefabId": "SolidViscoGel",
+      "relativePath": "icons/materials/solid_visco_gel.png",
+      "status": "placeholder"
     },
     {
       "key": "materials/sour_gas",

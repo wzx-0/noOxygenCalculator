@@ -102,6 +102,10 @@ namespace OniModulePlannerMod.UI
                         RefreshAll(resetScroll: true);
                     });
             }));
+            sr.AddChild(MakeSmallBtn("ScanRegionMod", "<color=#38BDF8>框选区域建模块</color>", () =>
+            {
+                StartRegionDragCapture();
+            }));
             scanCard.AddChild(sr);
 
             var togRow = CreateHRow("TogRow");
@@ -323,6 +327,27 @@ namespace OniModulePlannerMod.UI
                     r2.AddChild(MakeTinyBtn("DUp", "+10%", () => { cap.UptimePercent = Math.Min(100, cap.UptimePercent + 10); store.Save(); RefreshAll(); }));
                     card.AddChild(r2);
 
+                    if (spec?.Stages != null && spec.Stages.Count > 0)
+                    {
+                        var activeStageIds = new HashSet<string>(WorkbenchCalculator.ResolveEnabledStageIds(spec, cap));
+                        var stRow = CreateFlowRow("R2B_Stages");
+                        stRow.AddChild(new PLabel("CbStgLbl") { Text = "<color=#94A3B8>阶段:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                        foreach (var st in spec.Stages)
+                        {
+                            var capStage = st;
+                            bool isOn = activeStageIds.Contains(capStage.Id);
+                            string lbl = !string.IsNullOrEmpty(capStage.ShortLabel) ? capStage.ShortLabel : capStage.Name;
+                            string btnTxt = isOn ? $"<color=#4ADE80>[✓]{lbl}</color>" : $"<color=#94A3B8>[ ]{lbl}</color>";
+                            stRow.AddChild(MakeTinyBtn($"CbStg_{capStage.Id}", btnTxt, () =>
+                            {
+                                cap.EnabledStages = WorkbenchCalculator.ToggleBuildingStageId(spec, cap, capStage.Id);
+                                store.Save();
+                                RefreshAll();
+                            }));
+                        }
+                        card.AddChild(stRow);
+                    }
+
                     var cbSiblings = (spec != null && !string.IsNullOrEmpty(spec.MachineGroup))
                         ? bldMap.Values.Where(b => b.MachineGroup == spec.MachineGroup && dlcs.Contains(b.Dlc)).ToList()
                         : null;
@@ -349,12 +374,14 @@ namespace OniModulePlannerMod.UI
                                     {
                                         Value = s.Id,
                                         Label = string.IsNullOrEmpty(s.RecipeLabel) ? s.Name : $"{s.MachineName ?? s.Name} · {s.RecipeLabel}",
-                                        Description = $"{inTxt} → {outTxt} ({(s.PowerW < 0 ? $"+{Math.Abs(s.PowerW)}W" : $"{s.PowerW}W")})"
+                                        Description = $"{inTxt} → {outTxt} ({(s.PowerW < 0 ? $"+{Math.Abs(s.PowerW)}W" : $"{s.PowerW}W")})",
+                                        SearchText = BuildBuildingSearchText(catalog, s)
                                     };
                                 }).ToList();
                                 OptionSelectDialog.Show(gameObject, $"切换「{spec.MachineName ?? spec.Name}」配方", choices, cap.BuildingId, ch =>
                                 {
                                     cap.BuildingId = ch.Value;
+                                    cap.EnabledStages = null;
                                     store.Save();
                                     RefreshAll();
                                 });

@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-10T02:39:17.245Z",
+  "exportedAt": "2026-12-11T02:37:49.629Z",
   "dlcs": [
     {
       "id": "base",
@@ -2700,6 +2700,631 @@
       "iconKey": "materials/gear_balm",
       "gamePrefabId": "BionicBooster",
       "unitType": "unit"
+    },
+    {
+      "id": "polluted_brine_ice",
+      "name": "污染浓盐冰",
+      "enName": "Polluted Brine Ice",
+      "state": "solid",
+      "dlc": "aquatic",
+      "freezeTemp": null,
+      "boilTemp": -25.5,
+      "boilProduct": "污染浓盐水",
+      "shc": 3.6,
+      "tc": 2.18,
+      "category": "冰与雪",
+      "note": "污染浓盐水冻结产物，>-25.5°C 融化为污染浓盐水。",
+      "gamePrefabId": "MurkyBrineIce",
+      "iconKey": "materials/polluted_brine_ice"
+    },
+    {
+      "id": "frozen_brackene",
+      "name": "凝冻咸乳",
+      "enName": "Frozen Brackene",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -16.5,
+      "boilProduct": "咸乳",
+      "shc": 3.4,
+      "tc": 2.18,
+      "category": "冰与雪",
+      "note": "咸乳冻结产物，>-16.5°C 融化为液态咸乳。",
+      "gamePrefabId": "MilkIce",
+      "iconKey": "materials/frozen_brackene"
+    },
+    {
+      "id": "frozen_ovolene",
+      "name": "凝冻卵浆",
+      "enName": "Frozen Ovolene",
+      "state": "solid",
+      "dlc": "aquatic",
+      "freezeTemp": null,
+      "boilTemp": -16.5,
+      "boilProduct": "卵浆",
+      "shc": 3.4,
+      "tc": 2.18,
+      "category": "冰与雪",
+      "note": "卵浆冻结产物，>-16.5°C 融化为液态卵浆。",
+      "gamePrefabId": "FishMilkIce",
+      "iconKey": "materials/frozen_ovolene"
+    },
+    {
+      "id": "frozen_squid_ink",
+      "name": "凝冻鱿鱼墨汁",
+      "enName": "Frozen Squid Ink",
+      "state": "solid",
+      "dlc": "aquatic",
+      "freezeTemp": null,
+      "boilTemp": -20.65,
+      "boilProduct": "鱿鱼墨汁",
+      "shc": 2,
+      "tc": 2,
+      "category": "冰与雪",
+      "note": "鱿鱼墨汁冻结产物，>-20.65°C 融化为液态鱿鱼墨汁。",
+      "gamePrefabId": "FrozenInk",
+      "iconKey": "materials/frozen_squid_ink"
+    },
+    {
+      "id": "frozen_phyto_oil",
+      "name": "凝冻植物润滑油",
+      "enName": "Frozen Phyto Oil",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -33.15,
+      "boilProduct": "植物润滑油",
+      "shc": 0.9,
+      "tc": 2,
+      "category": "冰与雪",
+      "note": "植物润滑油冻结产物，>-33.15°C 融化为植物润滑油。",
+      "gamePrefabId": "FrozenPhytoOil",
+      "iconKey": "materials/frozen_phyto_oil"
+    },
+    {
+      "id": "frozen_mucin",
+      "name": "凝冻粘蛋白",
+      "enName": "Frozen Mucin",
+      "state": "solid",
+      "dlc": "aquatic",
+      "freezeTemp": null,
+      "boilTemp": -10,
+      "boilProduct": "粘蛋白",
+      "shc": 3.05,
+      "tc": 1,
+      "category": "冰与雪",
+      "note": "粘蛋白冻结产物，>-10°C 融化为液态粘蛋白。",
+      "gamePrefabId": "SolidMucus",
+      "iconKey": "materials/frozen_mucin"
+    },
+    {
+      "id": "solid_gunk",
+      "name": "固态粘渣油",
+      "enName": "Solid Gunk",
+      "state": "solid",
+      "dlc": "bionic",
+      "freezeTemp": null,
+      "boilTemp": -8.15,
+      "boilProduct": "粘渣油",
+      "shc": 1.2,
+      "tc": 1.5,
+      "category": "冰与雪",
+      "note": "仿生粘渣油冻结态，>-8.15°C 融化为液态粘渣油。",
+      "gamePrefabId": "Gunk",
+      "iconKey": "materials/solid_gunk"
+    },
+    {
+      "id": "solid_resin",
+      "name": "固态树液",
+      "enName": "Solid Sap",
+      "state": "solid",
+      "dlc": "spaced_out",
+      "freezeTemp": null,
+      "boilTemp": 20,
+      "boilProduct": "树液",
+      "shc": 1.3,
+      "tc": 0.17,
+      "category": "冰与雪",
+      "note": "树液低温固化态，>20°C 融化为液态树液。",
+      "gamePrefabId": "SolidResin",
+      "iconKey": "materials/solid_resin"
+    },
+    {
+      "id": "solid_nuclear_waste",
+      "name": "固态核废料",
+      "enName": "Solid Nuclear Waste",
+      "state": "solid",
+      "dlc": "spaced_out",
+      "freezeTemp": null,
+      "boilTemp": 26.85,
+      "boilProduct": "液态核废料",
+      "shc": 7.44,
+      "tc": 6,
+      "category": "核能与辐射",
+      "note": "核废料低温凝固态，>26.85°C 融化为液态核废料。",
+      "gamePrefabId": "SolidNuclearWaste",
+      "iconKey": "materials/solid_nuclear_waste"
+    },
+    {
+      "id": "solid_co2",
+      "name": "固态二氧化碳 (干冰)",
+      "enName": "Solid Carbon Dioxide",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -56.55,
+      "boilProduct": "液态二氧化碳",
+      "shc": 0.846,
+      "tc": 1.46,
+      "category": "冰与雪",
+      "note": "极寒干冰，>-56.55°C 融化为液态二氧化碳。",
+      "gamePrefabId": "SolidCarbonDioxide",
+      "iconKey": "materials/solid_co2"
+    },
+    {
+      "id": "solid_chlorine",
+      "name": "固态氯",
+      "enName": "Solid Chlorine",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -100.98,
+      "boilProduct": "液态氯",
+      "shc": 0.48,
+      "tc": 0.75,
+      "category": "冰与雪",
+      "note": "深冷固态氯，>-100.98°C 融化为液态氯。",
+      "gamePrefabId": "SolidChlorine",
+      "iconKey": "materials/solid_chlorine"
+    },
+    {
+      "id": "solid_oxygen",
+      "name": "固态氧",
+      "enName": "Solid Oxygen",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -218.79,
+      "boilProduct": "液态氧",
+      "shc": 1.01,
+      "tc": 1,
+      "category": "冰与雪",
+      "note": "极低温固态氧，>-218.79°C 融化为液态氧。",
+      "gamePrefabId": "SolidOxygen",
+      "iconKey": "materials/solid_oxygen"
+    },
+    {
+      "id": "solid_hydrogen",
+      "name": "固态氢",
+      "enName": "Solid Hydrogen",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -259.15,
+      "boilProduct": "液态氢",
+      "shc": 2.4,
+      "tc": 1,
+      "category": "冰与雪",
+      "note": "极低温固态氢，>-259.15°C 融化为液态氢。",
+      "gamePrefabId": "SolidHydrogen",
+      "iconKey": "materials/solid_hydrogen"
+    },
+    {
+      "id": "solid_methane",
+      "name": "固态甲烷",
+      "enName": "Solid Methane",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -182.6,
+      "boilProduct": "液态甲烷",
+      "shc": 2.191,
+      "tc": 0.03,
+      "category": "冰与雪",
+      "note": "极低温固态甲烷，>-182.6°C 融化为液态甲烷。",
+      "gamePrefabId": "SolidMethane",
+      "iconKey": "materials/solid_methane"
+    },
+    {
+      "id": "solid_ethanol",
+      "name": "固态乙醇",
+      "enName": "Solid Ethanol",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -114.05,
+      "boilProduct": "乙醇",
+      "shc": 2.46,
+      "tc": 20,
+      "category": "冰与雪",
+      "note": "低温固态乙醇，>-114.05°C 融化为液态乙醇。",
+      "gamePrefabId": "SolidEthanol",
+      "iconKey": "materials/solid_ethanol"
+    },
+    {
+      "id": "solid_crude_oil",
+      "name": "固态原油",
+      "enName": "Solid Crude Oil",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -40.15,
+      "boilProduct": "原油",
+      "shc": 1.69,
+      "tc": 2,
+      "category": "冰与雪",
+      "note": "低温凝固原油，>-40.15°C 融化为液态原油。",
+      "gamePrefabId": "SolidCrudeOil",
+      "iconKey": "materials/solid_crude_oil"
+    },
+    {
+      "id": "solid_petroleum",
+      "name": "固态石油",
+      "enName": "Solid Petroleum",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -57.15,
+      "boilProduct": "石油",
+      "shc": 1.76,
+      "tc": 2,
+      "category": "冰与雪",
+      "note": "低温凝固石油，>-57.15°C 融化为液态石油。",
+      "gamePrefabId": "SolidPetroleum",
+      "iconKey": "materials/solid_petroleum"
+    },
+    {
+      "id": "solid_naphtha",
+      "name": "固态石脑油",
+      "enName": "Solid Naphtha",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -50.15,
+      "boilProduct": "液态石脑油",
+      "shc": 2.191,
+      "tc": 0.2,
+      "category": "冰与雪",
+      "note": "低温凝固石脑油，>-50.15°C 融化为液态石脑油。",
+      "gamePrefabId": "SolidNaphtha",
+      "iconKey": "materials/solid_naphtha"
+    },
+    {
+      "id": "solid_mercury",
+      "name": "固态汞",
+      "enName": "Solid Mercury",
+      "state": "solid",
+      "dlc": "frosty",
+      "freezeTemp": null,
+      "boilTemp": -38.85,
+      "boilProduct": "汞",
+      "shc": 0.14,
+      "tc": 8.3,
+      "category": "金属与矿石",
+      "note": "低温凝固水银，>-38.85°C 融化为液态汞。",
+      "gamePrefabId": "SolidMercury",
+      "iconKey": "materials/solid_mercury"
+    },
+    {
+      "id": "solid_super_coolant",
+      "name": "固态超级冷却剂",
+      "enName": "Solid Super Coolant",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -271.15,
+      "boilProduct": "超级冷却剂",
+      "shc": 8.44,
+      "tc": 9.46,
+      "category": "太空材料",
+      "note": "近绝对零度凝固态，>-271.15°C 融化为超级冷却剂。",
+      "gamePrefabId": "SolidSuperCoolant",
+      "iconKey": "materials/solid_super_coolant"
+    },
+    {
+      "id": "solid_visco_gel",
+      "name": "固态粘性凝胶",
+      "enName": "Solid Visco-Gel",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": -30.65,
+      "boilProduct": "粘性凝胶流体",
+      "shc": 1.55,
+      "tc": 0.45,
+      "category": "太空材料",
+      "note": "低温凝固凝胶，>-30.65°C 融化为粘性凝胶流体。",
+      "gamePrefabId": "SolidViscoGel",
+      "iconKey": "materials/solid_visco_gel"
+    },
+    {
+      "id": "liquid_sulfur",
+      "name": "液态硫",
+      "enName": "Liquid Sulfur",
+      "state": "liquid",
+      "dlc": "spaced_out",
+      "freezeTemp": 115.2,
+      "freezeProduct": "硫",
+      "boilTemp": 336.85,
+      "boilProduct": "硫气",
+      "shc": 0.7,
+      "tc": 0.2,
+      "category": "液体与热媒",
+      "note": "硫在 >115.2°C 熔融形成，可由液硫泉喷出或加热固态硫制得。",
+      "gamePrefabId": "LiquidSulfur",
+      "iconKey": "materials/liquid_sulfur"
+    },
+    {
+      "id": "molten_sucrose",
+      "name": "熔融蔗糖",
+      "enName": "Liquid Sucrose",
+      "state": "liquid",
+      "dlc": "spaced_out",
+      "freezeTemp": 185.85,
+      "freezeProduct": "蔗糖",
+      "boilTemp": 230,
+      "boilProduct": "二氧化碳",
+      "shc": 1.255,
+      "tc": 0.15,
+      "category": "液体与热媒",
+      "note": "蔗糖 >185.85°C 熔融形成的液态糖浆。",
+      "gamePrefabId": "MoltenSucrose",
+      "iconKey": "materials/molten_sucrose"
+    },
+    {
+      "id": "liquid_phosphorus",
+      "name": "液态磷",
+      "enName": "Liquid Phosphorus",
+      "state": "liquid",
+      "dlc": "base",
+      "freezeTemp": 44.15,
+      "freezeProduct": "精炼磷",
+      "boilTemp": 280.45,
+      "boilProduct": "磷气",
+      "shc": 0.7697,
+      "tc": 0.236,
+      "category": "液体与热媒",
+      "note": "磷矿 >243.85°C 或精炼磷 >44.15°C 熔融产出，冷却凝固 1:1 得精炼磷。",
+      "gamePrefabId": "LiquidPhosphorus",
+      "iconKey": "materials/liquid_phosphorus"
+    },
+    {
+      "id": "molten_salt",
+      "name": "熔融盐",
+      "enName": "Molten Salt",
+      "state": "liquid",
+      "dlc": "base",
+      "freezeTemp": 799.85,
+      "freezeProduct": "盐",
+      "boilTemp": 1464.85,
+      "boilProduct": "盐气",
+      "shc": 0.7,
+      "tc": 0.444,
+      "category": "高温熔融",
+      "note": "盐 >799.85°C 熔融形成的高温熔盐。",
+      "gamePrefabId": "MoltenSalt",
+      "iconKey": "materials/molten_salt"
+    },
+    {
+      "id": "molten_glass",
+      "name": "熔融玻璃",
+      "enName": "Molten Glass",
+      "state": "liquid",
+      "dlc": "base",
+      "freezeTemp": 1126.85,
+      "freezeProduct": "玻璃",
+      "boilTemp": 2356.85,
+      "boilProduct": "岩浆",
+      "shc": 0.2,
+      "tc": 1,
+      "category": "高温熔融",
+      "note": "玻璃 >1426.85°C 或沙子 >1712.85°C 熔融产出，冷却固化为玻璃。",
+      "gamePrefabId": "MoltenGlass",
+      "iconKey": "materials/molten_glass"
+    },
+    {
+      "id": "molten_copper",
+      "name": "熔融铜",
+      "enName": "Molten Copper",
+      "state": "liquid",
+      "dlc": "base",
+      "freezeTemp": 1083.85,
+      "freezeProduct": "精炼铜",
+      "boilTemp": 2561.85,
+      "boilProduct": "铜气",
+      "shc": 0.386,
+      "tc": 60,
+      "category": "高温熔融",
+      "note": "铜矿/精炼铜 >1083.85°C 熔融，冷却 100% 得精炼铜。",
+      "gamePrefabId": "MoltenCopper",
+      "iconKey": "materials/molten_copper"
+    },
+    {
+      "id": "molten_iron",
+      "name": "熔融铁",
+      "enName": "Molten Iron",
+      "state": "liquid",
+      "dlc": "base",
+      "freezeTemp": 1534.85,
+      "freezeProduct": "精炼铁",
+      "boilTemp": 2750,
+      "boilProduct": "铁气",
+      "shc": 0.449,
+      "tc": 55,
+      "category": "高温熔融",
+      "note": "铁矿/精炼铁/铁锈 >1534.85°C 或黄铁矿 >1083.85°C 熔融，冷却 100% 得精炼铁。",
+      "gamePrefabId": "MoltenIron",
+      "iconKey": "materials/molten_iron"
+    },
+    {
+      "id": "molten_gold",
+      "name": "熔融金",
+      "enName": "Molten Gold",
+      "state": "liquid",
+      "dlc": "base",
+      "freezeTemp": 1063.85,
+      "freezeProduct": "精炼金",
+      "boilTemp": 2855.85,
+      "boilProduct": "金气",
+      "shc": 0.129,
+      "tc": 60,
+      "category": "高温熔融",
+      "note": "金汞齐/精炼金 >1063.85°C 熔融，冷却 100% 得精炼金。",
+      "gamePrefabId": "MoltenGold",
+      "iconKey": "materials/molten_gold"
+    },
+    {
+      "id": "molten_aluminum",
+      "name": "熔融铝",
+      "enName": "Molten Aluminum",
+      "state": "liquid",
+      "dlc": "base",
+      "freezeTemp": 660.3,
+      "freezeProduct": "精炼铝",
+      "boilTemp": 2469.85,
+      "boilProduct": "铝气",
+      "shc": 0.91,
+      "tc": 205,
+      "category": "高温熔融",
+      "note": "铝矿/精炼铝 >660.3°C 熔融，冷却 100% 得精炼铝。",
+      "gamePrefabId": "MoltenAluminum",
+      "iconKey": "materials/molten_aluminum"
+    },
+    {
+      "id": "molten_cobalt",
+      "name": "熔融钴",
+      "enName": "Molten Cobalt",
+      "state": "liquid",
+      "dlc": "spaced_out",
+      "freezeTemp": 1494.85,
+      "freezeProduct": "精炼钴",
+      "boilTemp": 2926.85,
+      "boilProduct": "钴气",
+      "shc": 0.42,
+      "tc": 100,
+      "category": "高温熔融",
+      "note": "钴矿/精炼钴 >1494.85°C 熔融，冷却 100% 得精炼钴。",
+      "gamePrefabId": "MoltenCobalt",
+      "iconKey": "materials/molten_cobalt"
+    },
+    {
+      "id": "molten_tungsten",
+      "name": "熔融钨",
+      "enName": "Molten Tungsten",
+      "state": "liquid",
+      "dlc": "base",
+      "freezeTemp": 3421.85,
+      "freezeProduct": "精炼钨",
+      "boilTemp": 5929.85,
+      "boilProduct": "钨气",
+      "shc": 0.134,
+      "tc": 60,
+      "category": "高温熔融",
+      "note": "黑钨矿 >2926.85°C、深渊晶石/精炼钨 >3421.85°C 熔融，冷却 100% 得精炼钨。",
+      "gamePrefabId": "MoltenTungsten",
+      "iconKey": "materials/molten_tungsten"
+    },
+    {
+      "id": "molten_lead",
+      "name": "熔融铅",
+      "enName": "Molten Lead",
+      "state": "liquid",
+      "dlc": "base",
+      "freezeTemp": 327.5,
+      "freezeProduct": "铅",
+      "boilTemp": 1748.85,
+      "boilProduct": "铅气",
+      "shc": 0.128,
+      "tc": 35,
+      "category": "高温熔融",
+      "note": "精炼铅 >327.5°C 熔融，低熔点优良高温热媒。",
+      "gamePrefabId": "MoltenLead",
+      "iconKey": "materials/molten_lead"
+    },
+    {
+      "id": "molten_steel",
+      "name": "熔融钢",
+      "enName": "Molten Steel",
+      "state": "liquid",
+      "dlc": "base",
+      "freezeTemp": 2426.85,
+      "freezeProduct": "钢",
+      "boilTemp": 3826.85,
+      "boilProduct": "铁气",
+      "shc": 0.49,
+      "tc": 54,
+      "category": "高温熔融",
+      "note": "钢 >2426.85°C 熔融形成的高温钢液。",
+      "gamePrefabId": "MoltenSteel",
+      "iconKey": "materials/molten_steel"
+    },
+    {
+      "id": "molten_niobium",
+      "name": "熔融铌",
+      "enName": "Molten Niobium",
+      "state": "liquid",
+      "dlc": "spaced_out",
+      "freezeTemp": 2476.85,
+      "freezeProduct": "精炼铌",
+      "boilTemp": 4743.85,
+      "boilProduct": "铌气",
+      "shc": 0.265,
+      "tc": 54,
+      "category": "高温熔融",
+      "note": "精炼铌 >2476.85°C 熔融，冷却凝固得精炼铌。",
+      "gamePrefabId": "MoltenNiobium",
+      "iconKey": "materials/molten_niobium"
+    },
+    {
+      "id": "molten_iridium",
+      "name": "熔融铱",
+      "enName": "Molten Iridium",
+      "state": "liquid",
+      "dlc": "prehistoric",
+      "freezeTemp": 2445.85,
+      "freezeProduct": "精炼铱",
+      "boilTemp": 4427.85,
+      "boilProduct": "铱气",
+      "shc": 0.131,
+      "tc": 170,
+      "category": "高温熔融",
+      "note": "精炼铱 >2445.85°C 熔融形成的高温铱液。",
+      "gamePrefabId": "MoltenIridium",
+      "iconKey": "materials/molten_iridium"
+    },
+    {
+      "id": "molten_nickel",
+      "name": "熔融镍",
+      "enName": "Molten Nickel",
+      "state": "liquid",
+      "dlc": "prehistoric",
+      "freezeTemp": 1454.85,
+      "freezeProduct": "精炼镍",
+      "boilTemp": 2912.85,
+      "boilProduct": "镍气",
+      "shc": 0.44,
+      "tc": 91,
+      "category": "高温熔融",
+      "note": "镍矿/精炼镍 >1454.85°C 熔融，冷却 100% 得精炼镍。",
+      "gamePrefabId": "MoltenNickel",
+      "iconKey": "materials/molten_nickel"
+    },
+    {
+      "id": "molten_uranium",
+      "name": "熔融铀",
+      "enName": "Liquid Uranium",
+      "state": "liquid",
+      "dlc": "spaced_out",
+      "freezeTemp": 132.85,
+      "freezeProduct": "贫铀",
+      "boilTemp": 4131.85,
+      "boilProduct": "铀气",
+      "shc": 1,
+      "tc": 20,
+      "category": "高温熔融",
+      "note": "铀矿 >132.85°C 熔融，低温冷却得贫铀（常用超低熔点液态金属）。",
+      "gamePrefabId": "MoltenUranium",
+      "iconKey": "materials/molten_uranium"
     }
   ],
   "buildings": [
@@ -4111,7 +4736,10 @@
       ],
       "note": "100 kg 精炼碳 + 100 辐射粒子 -> 100 kg 钻石，供太空钻头采矿。",
       "iconKey": "buildings/diamond_press",
-      "gamePrefabId": "DiamondPress"
+      "gamePrefabId": "DiamondPress",
+      "machineGroup": "diamond_press",
+      "machineName": "钻石压机",
+      "recipeLabel": "精炼碳压制钻石"
     },
     {
       "id": "wood_heater",
@@ -4549,8 +5177,11 @@
       ],
       "note": "每批 80 秒消耗 200 kg 壳灰岩 + 1000 辐射粒子产出 100 kg 珍珠（满载 1500 → 750 kg/周期），受工坊工具 +25% 提速。",
       "u60Highlight": "DLC5 钻石压机：壳灰岩 + 辐射粒子 → 珍珠",
-      "iconKey": "buildings/coquina_pearl_press",
-      "gamePrefabId": "DiamondPress"
+      "iconKey": "buildings/diamond_press",
+      "gamePrefabId": "DiamondPress",
+      "machineGroup": "diamond_press",
+      "machineName": "钻石压机",
+      "recipeLabel": "壳灰岩压制珍珠"
     },
     {
       "id": "coral_calcifier",
@@ -4689,8 +5320,11 @@
         }
       ],
       "note": "利用火山/岩浆/导热质将原油加热至 >400°C 实现 100% 无损 1:1 裂解为石油（10 kg/s 可供 5 台石油发电机 = 10 kW）。",
-      "iconKey": "buildings/thermal_oil_boiler",
-      "gamePrefabId": "PetroleumBoiler"
+      "iconKey": "buildings/thermal_liquid_boiler",
+      "gamePrefabId": "PetroleumBoiler",
+      "machineGroup": "thermal_liquid_boiler",
+      "machineName": "热相变 · 液体蒸发与高温裂解",
+      "recipeLabel": "原油热裂解塔 (>400°C 1:1 石油)"
     },
     {
       "id": "rust_deoxidizer",
@@ -5971,9 +6605,55 @@
       "gamePrefabId": "PetroleumGenerator"
     },
     {
-      "id": "sour_gas_boiler",
+      "id": "crude_oil_sour_gas_boiler",
       "name": "高硫气全套深冷裂变塔 (原油→天然气+硫)",
-      "enName": "Sour Gas Boiler & Condenser",
+      "enName": "Crude Oil Sour Gas Boiler (Full Cryo)",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 2400,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "crude_oil",
+          "amountPerCycle": 6000
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "natural_gas",
+          "amountPerCycle": 4020
+        },
+        {
+          "materialId": "sulfur",
+          "amountPerCycle": 1980
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "thermium",
+          "amountKg": 1200
+        },
+        {
+          "materialId": "super_coolant",
+          "amountKg": 800
+        },
+        {
+          "materialId": "insulation",
+          "amountKg": 1600
+        }
+      ],
+      "note": "原油直通裂变塔：10 kg/s 原油先加热 >400°C 转石油再 >538.85°C 成高硫气，深冷至 -161.5°C 得 6.7 kg/s 天然气（可驱动 74 台天然气发电机 ≈ 59 kW!）+ 3.3 kg/s 硫！",
+      "iconKey": "buildings/thermal_liquid_boiler",
+      "gamePrefabId": "SourGasBoilerCondenser",
+      "machineGroup": "thermal_liquid_boiler",
+      "machineName": "热相变 · 液体蒸发与高温裂解",
+      "recipeLabel": "高硫气深冷裂变塔 (原油→天然气+硫)"
+    },
+    {
+      "id": "sour_gas_boiler",
+      "name": "高硫气全套深冷裂变塔 (石油→天然气+硫)",
+      "enName": "Petroleum Sour Gas Boiler (Full Cryo)",
       "category": "thermal_phase",
       "dlc": "base",
       "powerW": 2400,
@@ -6010,8 +6690,11 @@
         }
       ],
       "note": "终极能源神迹：10 kg/s 石油加热 >538.85°C 成酸气，深冷至 -161.5°C 得 6.7 kg/s 天然气（可驱动 74 台天然气发电机 ≈ 59 kW!）+ 3.3 kg/s 硫！",
-      "iconKey": "buildings/sour_gas_boiler",
-      "gamePrefabId": "SourGasBoilerCondenser"
+      "iconKey": "buildings/thermal_liquid_boiler",
+      "gamePrefabId": "SourGasBoilerCondenser",
+      "machineGroup": "thermal_liquid_boiler",
+      "machineName": "热相变 · 液体蒸发与高温裂解",
+      "recipeLabel": "高硫气深冷裂变塔 (石油→天然气+硫)"
     },
     {
       "id": "plant_pulverizer_brackene",
@@ -6196,8 +6879,11 @@
         }
       ],
       "note": "将咸乳加热至 >82°C 沸腾分离为 90% 浓盐水 + 10% 咸乳蜡（制造塑钢的核心原料）。",
-      "iconKey": "buildings/brackwax_boiler",
-      "gamePrefabId": "BrackeneBoiler"
+      "iconKey": "buildings/thermal_liquid_boiler",
+      "gamePrefabId": "BrackeneBoiler",
+      "machineGroup": "thermal_liquid_boiler",
+      "machineName": "热相变 · 液体蒸发与高温裂解",
+      "recipeLabel": "咸乳煮沸提咸乳蜡 (>82°C)"
     },
     {
       "id": "polymer_press_brackwax",
@@ -7027,8 +7713,11 @@
         }
       ],
       "note": "热力相变淡化：将盐水通入蒸汽室/火山加热至 >99.7°C 直接沸腾为 93% 蒸汽 + 7% 盐，零耗电免人工除盐，配合蒸汽涡轮直出 95°C 清水！",
-      "iconKey": "buildings/salt_water_boiler",
-      "gamePrefabId": "SaltWaterThermalBoiler"
+      "iconKey": "buildings/thermal_liquid_boiler",
+      "gamePrefabId": "SaltWaterThermalBoiler",
+      "machineGroup": "thermal_liquid_boiler",
+      "machineName": "热相变 · 液体蒸发与高温裂解",
+      "recipeLabel": "盐水蒸发淡化 (>99.7°C)"
     },
     {
       "id": "brine_boiler",
@@ -7062,8 +7751,11 @@
         }
       ],
       "note": "热力相变淡化：浓盐水升温至 >102.7°C 沸腾为 70% 蒸汽 + 30% 盐，适合配液温调节器废热或 5 调谐盐泥泉自动产盐+清水。",
-      "iconKey": "buildings/brine_boiler",
-      "gamePrefabId": "BrineThermalBoiler"
+      "iconKey": "buildings/thermal_liquid_boiler",
+      "gamePrefabId": "BrineThermalBoiler",
+      "machineGroup": "thermal_liquid_boiler",
+      "machineName": "热相变 · 液体蒸发与高温裂解",
+      "recipeLabel": "浓盐水蒸发淡化 (>102.7°C)"
     },
     {
       "id": "pwater_boiler",
@@ -7097,8 +7789,11 @@
         }
       ],
       "note": "热力相变净水：污染水升温至 >119.3°C 蒸发成 99% 无菌蒸汽 + 1% 泥土，无需消耗滤沙，同时彻底灭菌！",
-      "iconKey": "buildings/pwater_boiler",
-      "gamePrefabId": "PollutedWaterThermalBoiler"
+      "iconKey": "buildings/thermal_liquid_boiler",
+      "gamePrefabId": "PollutedWaterThermalBoiler",
+      "machineGroup": "thermal_liquid_boiler",
+      "machineName": "热相变 · 液体蒸发与高温裂解",
+      "recipeLabel": "污染水蒸发提纯 (>119.3°C)"
     },
     {
       "id": "steam_condenser_cycle",
@@ -7167,8 +7862,11 @@
         }
       ],
       "note": "分步石油裂解：将石油/原油用岩浆或导热质液温调节器加热至 >538.9°C，1:1 汽化裂解为高硫天然气。",
-      "iconKey": "buildings/petroleum_sour_gas_cracker",
-      "gamePrefabId": "PetroleumToSourGasCracker"
+      "iconKey": "buildings/thermal_liquid_boiler",
+      "gamePrefabId": "PetroleumToSourGasCracker",
+      "machineGroup": "thermal_liquid_boiler",
+      "machineName": "热相变 · 液体蒸发与高温裂解",
+      "recipeLabel": "石油裂解高硫气 (>538.9°C)"
     },
     {
       "id": "sour_gas_condenser",
@@ -7206,8 +7904,11 @@
         }
       ],
       "note": "深冷相变裂变：高硫气冷却至 -164.5°C 析出 67% 液态甲烷（回温成天然气）+ 33% 固体硫，配合 1 台超冷液温调节器可驱动十余台天然气发电机！",
-      "iconKey": "buildings/sour_gas_condenser",
-      "gamePrefabId": "SourGasCryoCondenser"
+      "iconKey": "buildings/thermal_gas_condenser",
+      "gamePrefabId": "SourGasCryoCondenser",
+      "machineGroup": "thermal_gas_condenser",
+      "machineName": "热相变 · 气体深冷液化",
+      "recipeLabel": "高硫气深冷裂变 (<-161.5°C)"
     },
     {
       "id": "plastic_naphtha_melter",
@@ -7237,8 +7938,11 @@
         }
       ],
       "note": "热力熔化相变：塑料在 >160°C 熔化为 1:1 石脑油（SHC 2.191，极佳水门液体与粘性凝胶核心原料）。",
-      "iconKey": "buildings/plastic_naphtha_melter",
-      "gamePrefabId": "PlasticToNaphthaMelter"
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "PlasticToNaphthaMelter",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "塑料 → 石脑油 (>160°C)"
     },
     {
       "id": "amber_thermal_melter",
@@ -7272,8 +7976,11 @@
         }
       ],
       "note": "史前行星包官方相变：琥珀在 95°C（触发点 >98°C）直接热解为 80% 树液 + 20% 化石（质量 100% 守恒），树液收率远高于植物粉碎机（50%）；控温在 100~124°C 可直接液泵输出树液供聚合物压塑器或胶合板压机。",
-      "iconKey": "buildings/amber_thermal_melter",
-      "gamePrefabId": "AmberThermalMelter"
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "AmberThermalMelter",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "琥珀 → 树液 (>98°C)"
     },
     {
       "id": "peat_coal_cooker",
@@ -7303,8 +8010,11 @@
         }
       ],
       "note": "史前 DLC 官方相变：泥炭在 226.85°C（触发点 >229.9°C）1:1 直接热解为煤炭，再送窑炉炼精炼碳可得 80% 收率（远超直接窑炉泥炭炼碳的 33.3%！）。",
-      "iconKey": "buildings/peat_coal_cooker",
-      "gamePrefabId": "PeatThermalCoalCooker"
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "PeatThermalCoalCooker",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "泥炭 → 煤炭 (>229.9°C)"
     },
     {
       "id": "phyto_oil_algae_boiler",
@@ -7338,8 +8048,11 @@
         }
       ],
       "note": "仿生 DLC 官方相变：植物润滑油在 75°C（触发点 >78°C）分解为 66.7% 藻类 + 33.3% CO2；串联“菌泥→植物油→热解”菌泥产藻率高达 46.6%，超越藻类蒸馏器（33.3%）！",
-      "iconKey": "buildings/phyto_oil_algae_boiler",
-      "gamePrefabId": "PhytoOilAlgaeBoiler"
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "PhytoOilAlgaeBoiler",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "植物油 → 藻类 (>78°C)"
     },
     {
       "id": "tallow_biodiesel_melter",
@@ -7369,8 +8082,11 @@
         }
       ],
       "note": "寒霜/U60 官方相变：动物油脂在 80°C（触发点 >83°C）直接 1:1 熔化为生物柴油，免乙醇直出再生液体燃料！",
-      "iconKey": "buildings/tallow_biodiesel_melter",
-      "gamePrefabId": "TallowToBiodieselMelter"
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "TallowToBiodieselMelter",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "动物油脂 → 生物柴油 (>83°C)"
     },
     {
       "id": "latex_plastic_cooker",
@@ -7400,8 +8116,11 @@
         }
       ],
       "note": "水生 DLC 相变：粘胶木材榨取的胶乳加热至 >140°C 直接 1:1 固化为塑料，无需石油井与聚合物压塑器即可量产塑料！",
-      "iconKey": "buildings/latex_plastic_cooker",
-      "gamePrefabId": "LatexToPlasticCooker"
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "LatexToPlasticCooker",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "乳胶 → 塑料 (>140°C)"
     },
     {
       "id": "resin_isoresin_boiler",
@@ -7435,8 +8154,11 @@
         }
       ],
       "note": "实验体 52B 或史前琥珀产出的树液加热至 >125°C（触发点 >128°C）沸腾，精确产出 25% 异构树液（分子熔炉制隔热质/黏性凝胶）+ 75% 蒸汽。",
-      "iconKey": "buildings/resin_isoresin_boiler",
-      "gamePrefabId": "ResinThermalBoiler"
+      "iconKey": "buildings/thermal_liquid_boiler",
+      "gamePrefabId": "ResinThermalBoiler",
+      "machineGroup": "thermal_liquid_boiler",
+      "machineName": "热相变 · 液体蒸发与高温裂解",
+      "recipeLabel": "树液提纯异构树液 (>125°C)"
     },
     {
       "id": "coal_carbon_cooker",
@@ -7466,8 +8188,11 @@
         }
       ],
       "note": "无损相变工艺：煤炭直接加热至 >276.9°C 100% 转化为精炼碳，比窑炉 (125:100) 节省 20% 煤炭且免人工！",
-      "iconKey": "buildings/coal_carbon_cooker",
-      "gamePrefabId": "CoalThermalCooker"
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "CoalThermalCooker",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "煤炭 → 精炼碳 (>276.9°C)"
     },
     {
       "id": "dirt_sand_cooker",
@@ -7497,8 +8222,11 @@
         }
       ],
       "note": "泥土加热至 >326.9°C（或藻类/菌泥/肥料高温相变）1:1 转化为沙子，永动净水/除臭滤料来源。",
-      "iconKey": "buildings/dirt_sand_cooker",
-      "gamePrefabId": "DirtToSandCooker"
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "DirtToSandCooker",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "泥土/藻类 → 沙子 (>326.9°C)"
     },
     {
       "id": "slime_dirt_cooker",
@@ -7528,8 +8256,11 @@
         }
       ],
       "note": "菌泥在蒸汽室 (>125°C) 直接 100% 相变为无菌泥土，解决缺土问题且不耗电。",
-      "iconKey": "buildings/slime_dirt_cooker",
-      "gamePrefabId": "SlimeToDirtCooker"
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "SlimeToDirtCooker",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "菌泥 → 泥土 (>125°C)"
     },
     {
       "id": "regolith_melter",
@@ -7567,8 +8298,11 @@
         }
       ],
       "note": "ONI 传奇能量倍增器：浮土 (SHC 0.2) 熔化为岩浆再固化为火成岩 (SHC 1.0)，比热容暴涨 5 倍！2 kg/s 浮土可白嫖 ~6,800 W 蒸汽涡轮电力 + 喂石壳哈奇的火成岩。",
-      "iconKey": "buildings/regolith_melter",
-      "gamePrefabId": "RegolithMelter"
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "RegolithMelter",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "浮土 → 岩浆 (>1410°C 5×增热)"
     },
     {
       "id": "rust_iron_melter",
@@ -7602,8 +8336,11 @@
         }
       ],
       "note": "利用火山/金属精炼器废热将铁锈升温至 >1535°C，100% 熔炼出精炼铁（免去铁锈脱氧机 40% 铁损耗）。",
-      "iconKey": "buildings/rust_iron_melter",
-      "gamePrefabId": "RustToIronMelter"
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "RustToIronMelter",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "铁锈 → 精炼铁 (>1535°C)"
     },
     {
       "id": "mini_gas_pump",
@@ -8782,8 +9519,11 @@
         }
       ],
       "note": "水生热力相变：将缓螺分泌的粘蛋白加热沸腾，分解为 70% 污染水 + 30% 菌泥（进而蒸馏藻类或烤泥土）！",
-      "iconKey": "buildings/mucin_boiler",
-      "gamePrefabId": "MucinThermalBoiler"
+      "iconKey": "buildings/thermal_liquid_boiler",
+      "gamePrefabId": "MucinThermalBoiler",
+      "machineGroup": "thermal_liquid_boiler",
+      "machineName": "热相变 · 液体蒸发与高温裂解",
+      "recipeLabel": "粘蛋白煮沸 (>100°C)"
     },
     {
       "id": "polluted_brine_boiler",
@@ -8821,8 +9561,11 @@
         }
       ],
       "note": "水生深渊热力淡化：将污染浓盐水喷孔产出加热至 >103.5°C，直接分馏出无菌蒸汽 + 盐 + 污染土！",
-      "iconKey": "buildings/polluted_brine_boiler",
-      "gamePrefabId": "PollutedBrineThermalBoiler"
+      "iconKey": "buildings/thermal_liquid_boiler",
+      "gamePrefabId": "PollutedBrineThermalBoiler",
+      "machineGroup": "thermal_liquid_boiler",
+      "machineName": "热相变 · 液体蒸发与高温裂解",
+      "recipeLabel": "污染浓盐水蒸发淡化 (>103.5°C)"
     },
     {
       "id": "crafting_table_metal_power_bank",
@@ -8853,8 +9596,11 @@
         }
       ],
       "note": "仿生增幅包前期应急方案：用 200 kg 金属矿石合成一次性金属能量块（120 kJ/块），无需充电电网即可养仿生人。",
-      "iconKey": "buildings/crafting_table_metal_power_bank",
-      "gamePrefabId": "CraftingTable"
+      "iconKey": "buildings/crafting_table",
+      "gamePrefabId": "CraftingTable",
+      "machineGroup": "crafting_table",
+      "machineName": "工作台",
+      "recipeLabel": "金属一次性电池/能量块"
     },
     {
       "id": "lavatory",
@@ -10173,8 +10919,11 @@
         }
       ],
       "note": "相变液化路线：将氯气冷却至 -34.6°C 以下 1:1 冷凝为液态氯（释气草唯一灌溉液，基准 1 kg/s = 600 kg/周期）。",
-      "iconKey": "buildings/chlorine_condenser",
-      "gamePrefabId": "ThermalPhaseLiquidChlorineCondenser"
+      "iconKey": "buildings/thermal_gas_condenser",
+      "gamePrefabId": "ThermalPhaseLiquidChlorineCondenser",
+      "machineGroup": "thermal_gas_condenser",
+      "machineName": "热相变 · 气体深冷液化",
+      "recipeLabel": "液氯冷凝 (<-34.6°C)"
     },
     {
       "id": "liquid_oxygen_condenser",
@@ -10204,8 +10953,11 @@
         }
       ],
       "note": "深冷火箭氧化剂路线：超冷液温调节器将氧气冷却至 -183°C 以下 1:1 冷凝为液态氧（基准 1 kg/s = 600 kg/周期）。",
-      "iconKey": "buildings/liquid_oxygen_condenser",
-      "gamePrefabId": "ThermalPhaseLiquidOxygenCondenser"
+      "iconKey": "buildings/thermal_gas_condenser",
+      "gamePrefabId": "ThermalPhaseLiquidOxygenCondenser",
+      "machineGroup": "thermal_gas_condenser",
+      "machineName": "热相变 · 气体深冷液化",
+      "recipeLabel": "液氧冷凝 (<-183°C)"
     },
     {
       "id": "liquid_hydrogen_condenser",
@@ -10235,8 +10987,11 @@
         }
       ],
       "note": "深冷火箭燃料路线：超冷液温调节器将氢气冷却至 -252.2°C 以下 1:1 冷凝为液态氢（基准 1 kg/s = 600 kg/周期）。",
-      "iconKey": "buildings/liquid_hydrogen_condenser",
-      "gamePrefabId": "ThermalPhaseLiquidHydrogenCondenser"
+      "iconKey": "buildings/thermal_gas_condenser",
+      "gamePrefabId": "ThermalPhaseLiquidHydrogenCondenser",
+      "machineGroup": "thermal_gas_condenser",
+      "machineName": "热相变 · 气体深冷液化",
+      "recipeLabel": "液氢冷凝 (<-252.2°C)"
     },
     {
       "id": "methane_condenser",
@@ -10266,8 +11021,11 @@
         }
       ],
       "note": "相变液化路线：将天然气冷却至 -161.5°C 以下 1:1 冷凝为液态甲烷（基准 1 kg/s = 600 kg/周期）。",
-      "iconKey": "buildings/methane_condenser",
-      "gamePrefabId": "ThermalPhaseLiquidMethaneCondenser"
+      "iconKey": "buildings/thermal_gas_condenser",
+      "gamePrefabId": "ThermalPhaseLiquidMethaneCondenser",
+      "machineGroup": "thermal_gas_condenser",
+      "machineName": "热相变 · 气体深冷液化",
+      "recipeLabel": "天然气液化 (<-161.5°C)"
     },
     {
       "id": "emulsifier_salt_water",
@@ -10302,8 +11060,11 @@
         }
       ],
       "note": "每批 40 秒消耗 93 kg 水 + 7 kg 盐产出 100 kg 盐水（满载 1500 kg/周期），适合无盐水泉时人工配制盐水（供水草/盐藤/水生生态）。",
-      "iconKey": "buildings/emulsifier_salt_water",
-      "gamePrefabId": "Emulsifier"
+      "iconKey": "buildings/emulsifier",
+      "gamePrefabId": "Emulsifier",
+      "machineGroup": "emulsifier",
+      "machineName": "乳化器",
+      "recipeLabel": "水+盐制盐水"
     },
     {
       "id": "molecular_forge_atomic_power_bank",
@@ -10334,8 +11095,11 @@
         }
       ],
       "note": "每批 80 秒消耗 10 kg 浓缩铀产出 1 枚自充电原子能能量块（满载 7.5 枚/周期，需同时启用仿生与眼冒金星）。",
-      "iconKey": "buildings/molecular_forge_atomic_power_bank",
-      "gamePrefabId": "MolecularForge"
+      "iconKey": "buildings/molecular_forge",
+      "gamePrefabId": "MolecularForge",
+      "machineGroup": "molecular_forge",
+      "machineName": "分子熔炉",
+      "recipeLabel": "原子能能量块 (浓缩铀)"
     },
     {
       "id": "crafting_table_uranium_power_bank",
@@ -10366,8 +11130,11 @@
         }
       ],
       "note": "每批 20 秒消耗 10 kg 铀矿产出 1 枚一次性铀矿能量块（满载 30 枚/周期，需同时启用仿生与眼冒金星）。",
-      "iconKey": "buildings/crafting_table_uranium_power_bank",
-      "gamePrefabId": "CraftingTable"
+      "iconKey": "buildings/crafting_table",
+      "gamePrefabId": "CraftingTable",
+      "machineGroup": "crafting_table",
+      "machineName": "工作台",
+      "recipeLabel": "铀矿能量块"
     },
     {
       "id": "rock_crusher_fullerene_graphite",
@@ -10402,8 +11169,11 @@
         }
       ],
       "note": "每批 40 秒将 100 kg 富勒烯粉碎为 90 kg 石墨 + 10 kg 沙子。",
-      "iconKey": "buildings/rock_crusher_fullerene_graphite",
-      "gamePrefabId": "RockCrusher"
+      "iconKey": "buildings/rock_crusher",
+      "gamePrefabId": "RockCrusher",
+      "machineGroup": "rock_crusher",
+      "machineName": "碎石机",
+      "recipeLabel": "富勒烯碎石墨"
     },
     {
       "id": "ice_kettle",
@@ -12119,6 +12889,1601 @@
       "recipeLabel": "烟熏时蔬 (刺壳果+木材 → 16,000 kcal)",
       "iconKey": "buildings/prehistoric_smoker",
       "gamePrefabId": "Smoker"
+    },
+    {
+      "id": "ice_melter",
+      "name": "热相变：冰融化制水 (>-0.65°C)",
+      "enName": "Thermal Melt: Ice to Water",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "ice",
+          "amountPerCycle": 1000
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "water",
+          "amountPerCycle": 1000
+        }
+      ],
+      "construction": [],
+      "note": "零耗电热力融冰：冰在 >-0.65°C（常规 >0°C）吸热 1:1 融化为液态水，支持模块内无限吞吐自动配平。",
+      "iconKey": "buildings/thermal_ice_melter",
+      "gamePrefabId": "ThermalMeltIceToWater",
+      "machineGroup": "thermal_ice_melter",
+      "machineName": "热相变 · 冰/雪/凝冻物融化",
+      "recipeLabel": "冰 → 水 (>-0.65°C)"
+    },
+    {
+      "id": "snow_melter",
+      "name": "热相变：雪融化制水 (>-0.65°C)",
+      "enName": "Thermal Melt: Snow to Water",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "snow",
+          "amountPerCycle": 1000
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "water",
+          "amountPerCycle": 1000
+        }
+      ],
+      "construction": [],
+      "note": "零耗电热力融雪：雪/紧压雪在 >-0.65°C 吸热 1:1 融化为液态水。",
+      "iconKey": "buildings/thermal_ice_melter",
+      "gamePrefabId": "ThermalMeltSnowToWater",
+      "machineGroup": "thermal_ice_melter",
+      "machineName": "热相变 · 冰/雪/凝冻物融化",
+      "recipeLabel": "雪 → 水 (>-0.65°C)"
+    },
+    {
+      "id": "polluted_ice_melter",
+      "name": "热相变：污染冰融化制污染水 (>-20.65°C)",
+      "enName": "Thermal Melt: Polluted Ice to Polluted Water",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "polluted_ice",
+          "amountPerCycle": 1000
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "polluted_water",
+          "amountPerCycle": 1000
+        }
+      ],
+      "construction": [],
+      "note": "零耗电热力融冰：污染冰在 >-20.65°C 吸热 1:1 融化为液态污染水。",
+      "iconKey": "buildings/thermal_ice_melter",
+      "gamePrefabId": "ThermalMeltPollutedIceToPollutedWater",
+      "machineGroup": "thermal_ice_melter",
+      "machineName": "热相变 · 冰/雪/凝冻物融化",
+      "recipeLabel": "污染冰 → 污染水 (>-20.65°C)"
+    },
+    {
+      "id": "brine_ice_melter",
+      "name": "热相变：浓盐冰融化制浓盐水 (>-16.5°C)",
+      "enName": "Thermal Melt: Brine Ice to Brine",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "brine_ice",
+          "amountPerCycle": 1000
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "brine",
+          "amountPerCycle": 1000
+        }
+      ],
+      "construction": [],
+      "note": "零耗电热力融冰：浓盐冰（如霸王鹦排泄或冰原开采）在 >-16.5°C 吸热 1:1 融化为液态浓盐水，可直接接入脱盐器或蒸发淡化。",
+      "iconKey": "buildings/thermal_ice_melter",
+      "gamePrefabId": "ThermalMeltBrineIceToBrine",
+      "machineGroup": "thermal_ice_melter",
+      "machineName": "热相变 · 冰/雪/凝冻物融化",
+      "recipeLabel": "浓盐冰 → 浓盐水 (>-16.5°C)"
+    },
+    {
+      "id": "polluted_brine_ice_melter",
+      "name": "热相变：污染浓盐冰融化制污染浓盐水 (>-25.5°C)",
+      "enName": "Thermal Melt: Polluted Brine Ice to Polluted Brine",
+      "category": "thermal_phase",
+      "dlc": "aquatic",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "polluted_brine_ice",
+          "amountPerCycle": 1000
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "polluted_brine",
+          "amountPerCycle": 1000
+        }
+      ],
+      "construction": [],
+      "note": "水生 DLC 热力融冰：污染浓盐冰在 >-25.5°C 吸热 1:1 融化为污染浓盐水。",
+      "iconKey": "buildings/thermal_ice_melter",
+      "gamePrefabId": "ThermalMeltPollutedBrineIceToPollutedBrine",
+      "machineGroup": "thermal_ice_melter",
+      "machineName": "热相变 · 冰/雪/凝冻物融化",
+      "recipeLabel": "污染浓盐冰 → 污染浓盐水 (>-25.5°C)"
+    },
+    {
+      "id": "brackwax_naphtha_melter",
+      "name": "热相变：咸乳蜡高温熔化制石脑油 (>159.85°C)",
+      "enName": "Thermal Melt: Brackwax to Naphtha",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "brackwax",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "naphtha",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "咸乳蜡在 >159.85°C 吸热 1:1 熔化为液态石脑油（可作液门封液或进重整器）。",
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "ThermalMeltBrackwaxToNaphtha",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "咸乳蜡 → 石脑油 (>159.85°C)"
+    },
+    {
+      "id": "isoresin_naphtha_melter",
+      "name": "热相变：异构树液高温熔化制石脑油 (>200°C)",
+      "enName": "Thermal Melt: Isosap to Naphtha",
+      "category": "thermal_phase",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "isoresin",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "naphtha",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "异构树液在 >200°C 吸热 1:1 熔化为液态石脑油。",
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "ThermalMeltIsosapToNaphtha",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "异构树液 → 石脑油 (>200°C)"
+    },
+    {
+      "id": "sulfur_melter",
+      "name": "热相变：硫熔化制液态硫 (>115.2°C)",
+      "enName": "Thermal Melt: Sulfur to Liquid Sulfur",
+      "category": "thermal_phase",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "sulfur",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "liquid_sulfur",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态硫在 >115.2°C 吸热 1:1 熔化为液态硫。",
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "ThermalMeltSulfurToLiquidSulfur",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "硫 → 液态硫 (>115.2°C)"
+    },
+    {
+      "id": "sucrose_melter",
+      "name": "热相变：蔗糖熔化制熔融蔗糖 (>185.85°C)",
+      "enName": "Thermal Melt: Sucrose to Liquid Sucrose",
+      "category": "thermal_phase",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "sucrose",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_sucrose",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态蔗糖在 >185.85°C 吸热 1:1 熔化为熔融蔗糖。",
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "ThermalMeltSucroseToLiquidSucrose",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "蔗糖 → 熔融蔗糖 (>185.85°C)"
+    },
+    {
+      "id": "phosphorite_melter",
+      "name": "热相变：磷矿熔化制液态磷 (>243.85°C)",
+      "enName": "Thermal Melt: Phosphorite to Liquid Phosphorus",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "phosphorite",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "liquid_phosphorus",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "磷矿在 >243.85°C 1:1 熔化为液态磷，冷却后即为精炼磷（比热容更高）。",
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "ThermalMeltPhosphoriteToLiquidPhosphorus",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "磷矿 → 液态磷 (>243.85°C)"
+    },
+    {
+      "id": "phosphorus_melter",
+      "name": "热相变：精炼磷熔化制液态磷 (>44.15°C)",
+      "enName": "Thermal Melt: Refined Phosphorus to Liquid Phosphorus",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "refined_phosphorus",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "liquid_phosphorus",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "精炼磷在 >44.15°C 吸热 1:1 熔化为液态磷。",
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "ThermalMeltRefinedPhosphorusToLiquidPhosphorus",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "精炼磷 → 液态磷 (>44.15°C)"
+    },
+    {
+      "id": "frozen_brackene_melter",
+      "name": "热相变：凝冻咸乳融化制咸乳 (>-16.5°C)",
+      "enName": "Thermal Melt: Frozen Brackene to Brackene",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "frozen_brackene",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "brackene",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "凝冻咸乳在 >-16.5°C 1:1 融化为液态咸乳。",
+      "iconKey": "buildings/thermal_ice_melter",
+      "gamePrefabId": "ThermalMeltFrozenBrackeneToBrackene",
+      "machineGroup": "thermal_ice_melter",
+      "machineName": "热相变 · 冰/雪/凝冻物融化",
+      "recipeLabel": "凝冻咸乳 → 咸乳 (>-16.5°C)"
+    },
+    {
+      "id": "frozen_ovolene_melter",
+      "name": "热相变：凝冻卵浆融化制卵浆 (>-16.5°C)",
+      "enName": "Thermal Melt: Frozen Ovolene to Ovolene",
+      "category": "thermal_phase",
+      "dlc": "aquatic",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "frozen_ovolene",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "ovolene",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "水生 DLC 凝冻卵浆在 >-16.5°C 1:1 融化为液态卵浆。",
+      "iconKey": "buildings/thermal_ice_melter",
+      "gamePrefabId": "ThermalMeltFrozenOvoleneToOvolene",
+      "machineGroup": "thermal_ice_melter",
+      "machineName": "热相变 · 冰/雪/凝冻物融化",
+      "recipeLabel": "凝冻卵浆 → 卵浆 (>-16.5°C)"
+    },
+    {
+      "id": "frozen_squid_ink_melter",
+      "name": "热相变：凝冻鱿鱼墨汁融化制墨汁 (>-20.65°C)",
+      "enName": "Thermal Melt: Frozen Squid Ink to Squid Ink",
+      "category": "thermal_phase",
+      "dlc": "aquatic",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "frozen_squid_ink",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "squid_ink",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "水生 DLC 凝冻鱿鱼墨汁在 >-20.65°C 1:1 融化为液态鱿鱼墨汁。",
+      "iconKey": "buildings/thermal_ice_melter",
+      "gamePrefabId": "ThermalMeltFrozenSquidInkToSquidInk",
+      "machineGroup": "thermal_ice_melter",
+      "machineName": "热相变 · 冰/雪/凝冻物融化",
+      "recipeLabel": "凝冻鱿鱼墨汁 → 墨汁 (>-20.65°C)"
+    },
+    {
+      "id": "frozen_phyto_oil_melter",
+      "name": "热相变：凝冻植物润滑油融化 (>-33.15°C)",
+      "enName": "Thermal Melt: Frozen Phyto Oil to Phyto Oil",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "frozen_phyto_oil",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "phyto_oil",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "凝冻植物润滑油在 >-33.15°C 1:1 融化为液态植物润滑油。",
+      "iconKey": "buildings/thermal_ice_melter",
+      "gamePrefabId": "ThermalMeltFrozenPhytoOilToPhytoOil",
+      "machineGroup": "thermal_ice_melter",
+      "machineName": "热相变 · 冰/雪/凝冻物融化",
+      "recipeLabel": "凝冻植物润滑油 → 植物润滑油 (>-33.15°C)"
+    },
+    {
+      "id": "frozen_mucin_melter",
+      "name": "热相变：凝冻粘蛋白融化制粘蛋白 (>-10°C)",
+      "enName": "Thermal Melt: Frozen Mucin to Mucin",
+      "category": "thermal_phase",
+      "dlc": "aquatic",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "frozen_mucin",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "mucin",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "水生 DLC 凝冻粘蛋白在 >-10°C 1:1 融化为液态粘蛋白。",
+      "iconKey": "buildings/thermal_ice_melter",
+      "gamePrefabId": "ThermalMeltFrozenMucinToMucin",
+      "machineGroup": "thermal_ice_melter",
+      "machineName": "热相变 · 冰/雪/凝冻物融化",
+      "recipeLabel": "凝冻粘蛋白 → 粘蛋白 (>-10°C)"
+    },
+    {
+      "id": "solid_gunk_melter",
+      "name": "热相变：固态粘渣油融化制粘渣油 (>-8.15°C)",
+      "enName": "Thermal Melt: Solid Gunk to Liquid Gunk",
+      "category": "thermal_phase",
+      "dlc": "bionic",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_gunk",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "gunk",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "仿生 DLC 固态粘渣油在 >-8.15°C 1:1 融化为液态粘渣油。",
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "ThermalMeltSolidGunkToLiquidGunk",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "固态粘渣油 → 粘渣油 (>-8.15°C)"
+    },
+    {
+      "id": "solid_resin_melter",
+      "name": "热相变：固态树液融化制树液 (>20°C)",
+      "enName": "Thermal Melt: Solid Sap to Sap",
+      "category": "thermal_phase",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_resin",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态树液在 >20°C 1:1 融化为液态树液。",
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "ThermalMeltSolidSapToSap",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "固态树液 → 树液 (>20°C)"
+    },
+    {
+      "id": "solid_nuclear_waste_melter",
+      "name": "热相变：固态核废料融化制液态核废料 (>26.85°C)",
+      "enName": "Thermal Melt: Solid Nuclear Waste to Liquid Nuclear Waste",
+      "category": "thermal_phase",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_nuclear_waste",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "nuclear_waste",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态核废料在 >26.85°C 1:1 融化为液态核废料。",
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "ThermalMeltSolidNuclearWasteToLiquidNuclearWaste",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "固态核废料 → 液态核废料 (>26.85°C)"
+    },
+    {
+      "id": "solid_co2_melter",
+      "name": "热相变：干冰融化制液态二氧化碳 (>-56.55°C)",
+      "enName": "Thermal Melt: Solid CO2 to Liquid CO2",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_co2",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "liquid_co2",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态二氧化碳（干冰）在 >-56.55°C 1:1 融化为液态二氧化碳。",
+      "iconKey": "buildings/thermal_cryo_melter",
+      "gamePrefabId": "ThermalMeltSolidCO2ToLiquidCO2",
+      "machineGroup": "thermal_cryo_melter",
+      "machineName": "热相变 · 固态气体/深冷液融化",
+      "recipeLabel": "干冰 → 液态二氧化碳 (>-56.55°C)"
+    },
+    {
+      "id": "solid_chlorine_melter",
+      "name": "热相变：固态氯融化制液态氯 (>-100.98°C)",
+      "enName": "Thermal Melt: Solid Chlorine to Liquid Chlorine",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_chlorine",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "liquid_chlorine",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态氯在 >-100.98°C 1:1 融化为液态氯。",
+      "iconKey": "buildings/thermal_cryo_melter",
+      "gamePrefabId": "ThermalMeltSolidChlorineToLiquidChlorine",
+      "machineGroup": "thermal_cryo_melter",
+      "machineName": "热相变 · 固态气体/深冷液融化",
+      "recipeLabel": "固态氯 → 液态氯 (>-100.98°C)"
+    },
+    {
+      "id": "solid_oxygen_melter",
+      "name": "热相变：固态氧融化制液态氧 (>-218.79°C)",
+      "enName": "Thermal Melt: Solid Oxygen to Liquid Oxygen",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_oxygen",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "liquid_oxygen",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态氧在 >-218.79°C 1:1 融化为液态氧。",
+      "iconKey": "buildings/thermal_cryo_melter",
+      "gamePrefabId": "ThermalMeltSolidOxygenToLiquidOxygen",
+      "machineGroup": "thermal_cryo_melter",
+      "machineName": "热相变 · 固态气体/深冷液融化",
+      "recipeLabel": "固态氧 → 液态氧 (>-218.79°C)"
+    },
+    {
+      "id": "solid_hydrogen_melter",
+      "name": "热相变：固态氢融化制液态氢 (>-259.15°C)",
+      "enName": "Thermal Melt: Solid Hydrogen to Liquid Hydrogen",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_hydrogen",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "liquid_hydrogen",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态氢在 >-259.15°C 1:1 融化为液态氢。",
+      "iconKey": "buildings/thermal_cryo_melter",
+      "gamePrefabId": "ThermalMeltSolidHydrogenToLiquidHydrogen",
+      "machineGroup": "thermal_cryo_melter",
+      "machineName": "热相变 · 固态气体/深冷液融化",
+      "recipeLabel": "固态氢 → 液态氢 (>-259.15°C)"
+    },
+    {
+      "id": "solid_methane_melter",
+      "name": "热相变：固态甲烷融化制液态甲烷 (>-182.6°C)",
+      "enName": "Thermal Melt: Solid Methane to Liquid Methane",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_methane",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "liquid_methane",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态甲烷在 >-182.6°C 1:1 融化为液态甲烷。",
+      "iconKey": "buildings/thermal_cryo_melter",
+      "gamePrefabId": "ThermalMeltSolidMethaneToLiquidMethane",
+      "machineGroup": "thermal_cryo_melter",
+      "machineName": "热相变 · 固态气体/深冷液融化",
+      "recipeLabel": "固态甲烷 → 液态甲烷 (>-182.6°C)"
+    },
+    {
+      "id": "solid_ethanol_melter",
+      "name": "热相变：固态乙醇融化制乙醇 (>-114.05°C)",
+      "enName": "Thermal Melt: Solid Ethanol to Ethanol",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_ethanol",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "ethanol",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态乙醇在 >-114.05°C 1:1 融化为液态乙醇。",
+      "iconKey": "buildings/thermal_cryo_melter",
+      "gamePrefabId": "ThermalMeltSolidEthanolToEthanol",
+      "machineGroup": "thermal_cryo_melter",
+      "machineName": "热相变 · 固态气体/深冷液融化",
+      "recipeLabel": "固态乙醇 → 乙醇 (>-114.05°C)"
+    },
+    {
+      "id": "solid_crude_oil_melter",
+      "name": "热相变：固态原油融化制原油 (>-40.15°C)",
+      "enName": "Thermal Melt: Solid Crude Oil to Crude Oil",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_crude_oil",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "crude_oil",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态原油在 >-40.15°C 1:1 融化为液态原油。",
+      "iconKey": "buildings/thermal_cryo_melter",
+      "gamePrefabId": "ThermalMeltSolidCrudeOilToCrudeOil",
+      "machineGroup": "thermal_cryo_melter",
+      "machineName": "热相变 · 固态气体/深冷液融化",
+      "recipeLabel": "固态原油 → 原油 (>-40.15°C)"
+    },
+    {
+      "id": "solid_petroleum_melter",
+      "name": "热相变：固态石油融化制石油 (>-57.15°C)",
+      "enName": "Thermal Melt: Solid Petroleum to Petroleum",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_petroleum",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "petroleum",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态石油在 >-57.15°C 1:1 融化为液态石油。",
+      "iconKey": "buildings/thermal_cryo_melter",
+      "gamePrefabId": "ThermalMeltSolidPetroleumToPetroleum",
+      "machineGroup": "thermal_cryo_melter",
+      "machineName": "热相变 · 固态气体/深冷液融化",
+      "recipeLabel": "固态石油 → 石油 (>-57.15°C)"
+    },
+    {
+      "id": "solid_naphtha_melter",
+      "name": "热相变：固态石脑油融化制石脑油 (>-50.15°C)",
+      "enName": "Thermal Melt: Solid Naphtha to Naphtha",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_naphtha",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "naphtha",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态石脑油在 >-50.15°C 1:1 融化为液态石脑油。",
+      "iconKey": "buildings/thermal_cryo_melter",
+      "gamePrefabId": "ThermalMeltSolidNaphthaToNaphtha",
+      "machineGroup": "thermal_cryo_melter",
+      "machineName": "热相变 · 固态气体/深冷液融化",
+      "recipeLabel": "固态石脑油 → 石脑油 (>-50.15°C)"
+    },
+    {
+      "id": "solid_mercury_melter",
+      "name": "热相变：固态汞融化制液态汞 (>-38.85°C)",
+      "enName": "Thermal Melt: Solid Mercury to Mercury",
+      "category": "thermal_phase",
+      "dlc": "frosty",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_mercury",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "mercury",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "寒霜 DLC 固态汞在 >-38.85°C 1:1 融化为液态汞（供汞吸顶灯）。",
+      "iconKey": "buildings/thermal_cryo_melter",
+      "gamePrefabId": "ThermalMeltSolidMercuryToMercury",
+      "machineGroup": "thermal_cryo_melter",
+      "machineName": "热相变 · 固态气体/深冷液融化",
+      "recipeLabel": "固态汞 → 液态汞 (>-38.85°C)"
+    },
+    {
+      "id": "solid_super_coolant_melter",
+      "name": "热相变：固态超级冷却剂融化 (>-271.15°C)",
+      "enName": "Thermal Melt: Solid Super Coolant to Super Coolant",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_super_coolant",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "super_coolant",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态超级冷却剂在 >-271.15°C 1:1 融化为液态超级冷却剂。",
+      "iconKey": "buildings/thermal_cryo_melter",
+      "gamePrefabId": "ThermalMeltSolidSuperCoolantToSuperCoolant",
+      "machineGroup": "thermal_cryo_melter",
+      "machineName": "热相变 · 固态气体/深冷液融化",
+      "recipeLabel": "固态超级冷却剂 → 超级冷却剂 (>-271.15°C)"
+    },
+    {
+      "id": "solid_visco_gel_melter",
+      "name": "热相变：固态粘性凝胶融化 (>-30.65°C)",
+      "enName": "Thermal Melt: Solid Visco-Gel to Visco-Gel",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "solid_visco_gel",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "visco_gel",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态粘性凝胶在 >-30.65°C 1:1 融化为粘性凝胶流体。",
+      "iconKey": "buildings/thermal_cryo_melter",
+      "gamePrefabId": "ThermalMeltSolidViscoGelToViscoGel",
+      "machineGroup": "thermal_cryo_melter",
+      "machineName": "热相变 · 固态气体/深冷液融化",
+      "recipeLabel": "固态粘性凝胶 → 粘性凝胶 (>-30.65°C)"
+    },
+    {
+      "id": "copper_ore_melter",
+      "name": "热相变：铜矿高温熔融制熔融铜 (>1083.85°C)",
+      "enName": "Thermal Melt: Copper Ore to Molten Copper",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "copper_ore",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_copper",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "高温熔矿：铜矿 >1083.85°C 100% 转化为熔融铜（冷却即得精炼铜，无损精炼）。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltCopperOreToMoltenCopper",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "铜矿 → 熔融铜 (>1083.85°C)"
+    },
+    {
+      "id": "copper_melter",
+      "name": "热相变：精炼铜熔融制熔融铜 (>1083.85°C)",
+      "enName": "Thermal Melt: Copper to Molten Copper",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "copper",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_copper",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "精炼铜 >1083.85°C 1:1 熔化为熔融铜。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltCopperToMoltenCopper",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "精炼铜 → 熔融铜 (>1083.85°C)"
+    },
+    {
+      "id": "iron_ore_melter",
+      "name": "热相变：铁矿高温熔融制熔融铁 (>1534.85°C)",
+      "enName": "Thermal Melt: Iron Ore to Molten Iron",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "iron_ore",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_iron",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "高温熔矿：铁矿 >1534.85°C 100% 转化为熔融铁（冷却即得精炼铁）。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltIronOreToMoltenIron",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "铁矿 → 熔融铁 (>1534.85°C)"
+    },
+    {
+      "id": "iron_melter",
+      "name": "热相变：精炼铁熔融制熔融铁 (>1534.85°C)",
+      "enName": "Thermal Melt: Iron to Molten Iron",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "iron",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_iron",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "精炼铁 >1534.85°C 1:1 熔化为熔融铁。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltIronToMoltenIron",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "精炼铁 → 熔融铁 (>1534.85°C)"
+    },
+    {
+      "id": "gold_amalgam_melter",
+      "name": "热相变：金汞齐高温熔融制熔融金 (>1063.85°C)",
+      "enName": "Thermal Melt: Gold Amalgam to Molten Gold",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "gold_amalgam",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_gold",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "高温熔矿：金汞齐 >1063.85°C 100% 转化为熔融金（冷却即得精炼金）。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltGoldAmalgamToMoltenGold",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "金汞齐 → 熔融金 (>1063.85°C)"
+    },
+    {
+      "id": "gold_melter",
+      "name": "热相变：精炼金熔融制熔融金 (>1063.85°C)",
+      "enName": "Thermal Melt: Gold to Molten Gold",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "gold",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_gold",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "精炼金 >1063.85°C 1:1 熔化为熔融金。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltGoldToMoltenGold",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "精炼金 → 熔融金 (>1063.85°C)"
+    },
+    {
+      "id": "aluminum_ore_melter",
+      "name": "热相变：铝矿高温熔融制熔融铝 (>660.3°C)",
+      "enName": "Thermal Melt: Aluminum Ore to Molten Aluminum",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "aluminum_ore",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_aluminum",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "高温熔矿：铝矿 >660.3°C 100% 转化为熔融铝（低熔点高导热）。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltAluminumOreToMoltenAluminum",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "铝矿 → 熔融铝 (>660.3°C)"
+    },
+    {
+      "id": "aluminum_melter",
+      "name": "热相变：精炼铝熔融制熔融铝 (>660.3°C)",
+      "enName": "Thermal Melt: Aluminum to Molten Aluminum",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "aluminum",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_aluminum",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "精炼铝 >660.3°C 1:1 熔化为熔融铝。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltAluminumToMoltenAluminum",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "精炼铝 → 熔融铝 (>660.3°C)"
+    },
+    {
+      "id": "cobalt_ore_melter",
+      "name": "热相变：钴矿高温熔融制熔融钴 (>1494.85°C)",
+      "enName": "Thermal Melt: Cobalt Ore to Molten Cobalt",
+      "category": "thermal_phase",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "cobalt_ore",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_cobalt",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "眼冒金星高温熔矿：钴矿 >1494.85°C 100% 转化为熔融钴。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltCobaltOreToMoltenCobalt",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "钴矿 → 熔融钴 (>1494.85°C)"
+    },
+    {
+      "id": "cobalt_melter",
+      "name": "热相变：精炼钴熔融制熔融钴 (>1494.85°C)",
+      "enName": "Thermal Melt: Cobalt to Molten Cobalt",
+      "category": "thermal_phase",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "cobalt",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_cobalt",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "精炼钴 >1494.85°C 1:1 熔化为熔融钴。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltCobaltToMoltenCobalt",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "精炼钴 → 熔融钴 (>1494.85°C)"
+    },
+    {
+      "id": "wolframite_melter",
+      "name": "热相变：黑钨矿高温熔融制熔融钨 (>2926.85°C)",
+      "enName": "Thermal Melt: Wolframite to Molten Tungsten",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "wolframite",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_tungsten",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "高温熔矿：黑钨矿 >2926.85°C 100% 转化为熔融钨。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltWolframiteToMoltenTungsten",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "黑钨矿 → 熔融钨 (>2926.85°C)"
+    },
+    {
+      "id": "tungsten_melter",
+      "name": "热相变：精炼钨熔融制熔融钨 (>3421.85°C)",
+      "enName": "Thermal Melt: Tungsten to Molten Tungsten",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "tungsten",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_tungsten",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "精炼钨 >3421.85°C 1:1 熔化为熔融钨。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltTungstenToMoltenTungsten",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "精炼钨 → 熔融钨 (>3421.85°C)"
+    },
+    {
+      "id": "abyssalite_tungsten_melter",
+      "name": "热相变：深渊晶石超高温熔融制熔融钨 (>3421.85°C)",
+      "enName": "Thermal Melt: Abyssalite to Molten Tungsten",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "abyssalite",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_tungsten",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "深渊晶石在 >3421.85°C 熔融 1:1 变为熔融钨（经典“化深渊炼钨”路线）。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltAbyssaliteToMoltenTungsten",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "深渊晶石 → 熔融钨 (>3421.85°C)"
+    },
+    {
+      "id": "lead_melter",
+      "name": "热相变：铅熔融制熔融铅 (>327.5°C)",
+      "enName": "Thermal Melt: Lead to Molten Lead",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "lead",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_lead",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "精炼铅 >327.5°C 1:1 熔化为熔融铅。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltLeadToMoltenLead",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "铅 → 熔融铅 (>327.5°C)"
+    },
+    {
+      "id": "steel_melter",
+      "name": "热相变：钢高温熔融制熔融钢 (>2426.85°C)",
+      "enName": "Thermal Melt: Steel to Molten Steel",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "steel",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_steel",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "钢 >2426.85°C 1:1 熔化为熔融钢。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltSteelToMoltenSteel",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "钢 → 熔融钢 (>2426.85°C)"
+    },
+    {
+      "id": "niobium_melter",
+      "name": "热相变：精炼铌高温熔融制熔融铌 (>2476.85°C)",
+      "enName": "Thermal Melt: Niobium to Molten Niobium",
+      "category": "thermal_phase",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "niobium",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_niobium",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "精炼铌 >2476.85°C 1:1 熔化为熔融铌。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltNiobiumToMoltenNiobium",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "精炼铌 → 熔融铌 (>2476.85°C)"
+    },
+    {
+      "id": "iridium_melter",
+      "name": "热相变：精炼铱高温熔融制熔融铱 (>2445.85°C)",
+      "enName": "Thermal Melt: Iridium to Molten Iridium",
+      "category": "thermal_phase",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "iridium",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_iridium",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "史前 DLC 精炼铱 >2445.85°C 1:1 熔化为熔融铱。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltIridiumToMoltenIridium",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "精炼铱 → 熔融铱 (>2445.85°C)"
+    },
+    {
+      "id": "nickel_ore_melter",
+      "name": "热相变：镍矿高温熔融制熔融镍 (>1454.85°C)",
+      "enName": "Thermal Melt: Nickel Ore to Molten Nickel",
+      "category": "thermal_phase",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "nickel_ore",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_nickel",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "史前 DLC 镍矿 >1454.85°C 100% 熔化为熔融镍。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltNickelOreToMoltenNickel",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "镍矿 → 熔融镍 (>1454.85°C)"
+    },
+    {
+      "id": "nickel_melter",
+      "name": "热相变：精炼镍熔融制熔融镍 (>1454.85°C)",
+      "enName": "Thermal Melt: Nickel to Molten Nickel",
+      "category": "thermal_phase",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "nickel",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_nickel",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "精炼镍 >1454.85°C 1:1 熔化为熔融镍。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltNickelToMoltenNickel",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "精炼镍 → 熔融镍 (>1454.85°C)"
+    },
+    {
+      "id": "uranium_ore_melter",
+      "name": "热相变：铀矿低温熔融制熔融铀 (>132.85°C)",
+      "enName": "Thermal Melt: Uranium Ore to Liquid Uranium",
+      "category": "thermal_phase",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "uranium_ore",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_uranium",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "眼冒金星：铀矿仅需 >132.85°C 即可 1:1 熔化为熔融铀，冷却得贫铀。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltUraniumOreToLiquidUranium",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "铀矿 → 熔融铀 (>132.85°C)"
+    },
+    {
+      "id": "salt_melter",
+      "name": "热相变：盐高温熔融制熔融盐 (>799.85°C)",
+      "enName": "Thermal Melt: Salt to Molten Salt",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "salt",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_salt",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态盐 >799.85°C 1:1 熔化为熔融盐。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltSaltToMoltenSalt",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "盐 → 熔融盐 (>799.85°C)"
+    },
+    {
+      "id": "sand_glass_melter",
+      "name": "热相变：沙子高温熔融制熔融玻璃 (>1712.85°C)",
+      "enName": "Thermal Melt: Sand to Molten Glass",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "sand",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_glass",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "沙子 >1712.85°C 100% 熔化为熔融玻璃（相比玻璃熔炉 25% 得率实现 4 倍产率）。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltSandToMoltenGlass",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "沙子 → 熔融玻璃 (>1712.85°C)"
+    },
+    {
+      "id": "glass_melter",
+      "name": "热相变：玻璃高温熔融制熔融玻璃 (>1426.85°C)",
+      "enName": "Thermal Melt: Glass to Molten Glass",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "glass",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "molten_glass",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "玻璃 >1426.85°C 1:1 熔化为熔融玻璃。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltGlassToMoltenGlass",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "玻璃 → 熔融玻璃 (>1426.85°C)"
+    },
+    {
+      "id": "rock_magma_melter",
+      "name": "热相变：火成岩高温熔融制岩浆 (>1409.85°C)",
+      "enName": "Thermal Melt: Igneous Rock to Magma",
+      "category": "thermal_phase",
+      "dlc": "base",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "igneous_rock",
+          "amountPerCycle": 1200
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "magma",
+          "amountPerCycle": 1200
+        }
+      ],
+      "construction": [],
+      "note": "火成岩 >1409.85°C 1:1 熔化为液态岩浆（砂岩/沉积岩/花岗岩/页岩等熔融均产岩浆）。",
+      "iconKey": "buildings/thermal_metal_melter",
+      "gamePrefabId": "ThermalMeltIgneousRockToMagma",
+      "machineGroup": "thermal_metal_melter",
+      "machineName": "热相变 · 金属/矿石高温熔融",
+      "recipeLabel": "火成岩 → 岩浆 (>1409.85°C)"
     }
   ],
   "critters": [
@@ -23585,7 +25950,13 @@
       "ir_drillbit_forge_diamond_bit",
       "ir_auger_drill_copper",
       "ir_auger_drill",
-      "ir_laser_drill"
+      "ir_laser_drill",
+      "ir_custom_petroleum_generator_ethanol",
+      "ir_custom_petroleum_generator_biodiesel",
+      "ir_liquid_boiler_ethanol",
+      "ir_liquid_boiler_biodiesel",
+      "ir_gas_boiler_syngas",
+      "ir_gas_boiler_propane"
     ],
     "materials": [
       {
@@ -24451,8 +26822,11 @@
           }
         ],
         "note": "工业革命相变路线：将液态硫酸加热至 >337°C 即可 1:1 沸腾气化为二氧化硫气体（质量守恒，基准 1 kg/s = 600 kg/周期）。",
-        "iconKey": "buildings/ir_sulfuric_acid_boiler",
-        "gamePrefabId": "ThermalPhaseSulfuricAcidBoiler"
+        "iconKey": "buildings/thermal_liquid_boiler",
+        "gamePrefabId": "ThermalPhaseSulfuricAcidBoiler",
+        "machineGroup": "thermal_liquid_boiler",
+        "machineName": "热相变 · 液体蒸发与高温裂解",
+        "recipeLabel": "硫酸沸腾气化 (>337°C → 二氧化硫)"
       },
       {
         "id": "ir_nitric_acid_synth",
@@ -25352,7 +27726,83 @@
         ],
         "note": "[多级原油精炼厂 6×5 · 960W · 18 kDTU/s]：内置两阶段可分别或同步运行：①原油 9.5kg/s + 蒸汽 0.5kg/s → 石油 5kg/s + 石脑油 2.5kg/s + 天然气 1kg/s + 沥青 0.5kg/s + 酸水 1kg/s；②石脑油 2.5kg/s + 氢气 210g/s → 石油 1.125kg/s + 天然气 0.25kg/s + 沥青 1.125kg/s。两级全开净产石油 6.125kg/s，与最新版单级原油精炼厂+石脑油重整器串联产量完全一致，省去中间管道且占地更紧凑。",
         "iconKey": "buildings/ir_crude_oil_refinery_staged",
-        "gamePrefabId": "Chemical_CrudeOilRefineryStaged"
+        "gamePrefabId": "Chemical_CrudeOilRefineryStaged",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 一级蒸汽蒸馏（原油+蒸汽）",
+            "shortLabel": "① 原油蒸馏",
+            "defaultEnabled": true,
+            "powerW": 480,
+            "heatKdtu": 10,
+            "inputs": [
+              {
+                "materialId": "crude_oil",
+                "amountPerCycle": 5700
+              },
+              {
+                "materialId": "steam",
+                "amountPerCycle": 300
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "petroleum",
+                "amountPerCycle": 3000
+              },
+              {
+                "materialId": "naphtha",
+                "amountPerCycle": 1500
+              },
+              {
+                "materialId": "natural_gas",
+                "amountPerCycle": 600
+              },
+              {
+                "materialId": "asphalt",
+                "amountPerCycle": 300
+              },
+              {
+                "materialId": "sour_water",
+                "amountPerCycle": 600
+              }
+            ],
+            "note": "原油 9.5kg/s + 蒸汽 0.5kg/s → 石油 5kg/s + 石脑油 2.5kg/s + 天然气 1kg/s + 沥青 0.5kg/s + 酸水 1kg/s"
+          },
+          {
+            "id": "stage_2",
+            "name": "② 二级石脑油加氢（石脑油+氢）",
+            "shortLabel": "② 石脑油加氢",
+            "defaultEnabled": true,
+            "powerW": 480,
+            "heatKdtu": 8,
+            "inputs": [
+              {
+                "materialId": "naphtha",
+                "amountPerCycle": 1500
+              },
+              {
+                "materialId": "hydrogen",
+                "amountPerCycle": 126
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "petroleum",
+                "amountPerCycle": 675
+              },
+              {
+                "materialId": "natural_gas",
+                "amountPerCycle": 150
+              },
+              {
+                "materialId": "asphalt",
+                "amountPerCycle": 675
+              }
+            ],
+            "note": "石脑油 2.5kg/s + 氢气 210g/s → 石油 1.125kg/s + 天然气 0.25kg/s + 沥青 1.125kg/s（关闭后不耗氢，石脑油转为净输出）"
+          }
+        ]
       },
       {
         "id": "ir_raw_gas_refinery_raw",
@@ -25462,7 +27912,100 @@
         ],
         "note": "[多级原料气精炼厂 8×5 · 640W · 18 kDTU/s]：内置三阶段可按需分段供料：①原料天然气 1kg/s + 蒸汽 0.5kg/s → 天然气 0.5kg/s + 丙烷 0.4kg/s + 高硫气 0.6kg/s；②丙烷 0.4kg/s + 氢气 0.1kg/s → 天然气 0.5kg/s；③高硫气 0.6kg/s + 硝酸 0.15kg/s → 水 0.35kg/s + 氨气 0.15kg/s + 硫 0.25kg/s。三级联运质量 100% 守恒。",
         "iconKey": "buildings/ir_raw_gas_refinery_staged",
-        "gamePrefabId": "Chemical_RawGasRefineryStaged"
+        "gamePrefabId": "Chemical_RawGasRefineryStaged",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 一级蒸馏（原料气+蒸汽）",
+            "shortLabel": "① 原料气蒸馏",
+            "defaultEnabled": true,
+            "powerW": 220,
+            "heatKdtu": 6,
+            "inputs": [
+              {
+                "materialId": "raw_natural_gas",
+                "amountPerCycle": 600
+              },
+              {
+                "materialId": "steam",
+                "amountPerCycle": 300
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "natural_gas",
+                "amountPerCycle": 300
+              },
+              {
+                "materialId": "propane",
+                "amountPerCycle": 240
+              },
+              {
+                "materialId": "sour_gas",
+                "amountPerCycle": 360
+              }
+            ],
+            "note": "原料天然气 1kg/s + 蒸汽 0.5kg/s → 天然气 0.5kg/s + 丙烷 0.4kg/s + 高硫气 0.6kg/s"
+          },
+          {
+            "id": "stage_2",
+            "name": "② 二级丙烷加氢（丙烷+氢）",
+            "shortLabel": "② 丙烷加氢",
+            "defaultEnabled": true,
+            "powerW": 210,
+            "heatKdtu": 6,
+            "inputs": [
+              {
+                "materialId": "propane",
+                "amountPerCycle": 240
+              },
+              {
+                "materialId": "hydrogen",
+                "amountPerCycle": 60
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "natural_gas",
+                "amountPerCycle": 300
+              }
+            ],
+            "note": "丙烷 0.4kg/s + 氢气 0.1kg/s → 天然气 0.5kg/s（关闭后一级丙烷转为净输出）"
+          },
+          {
+            "id": "stage_3",
+            "name": "③ 三级硝酸脱硫（高硫气+硝酸）",
+            "shortLabel": "③ 硝酸脱硫",
+            "defaultEnabled": true,
+            "powerW": 210,
+            "heatKdtu": 6,
+            "inputs": [
+              {
+                "materialId": "sour_gas",
+                "amountPerCycle": 360
+              },
+              {
+                "materialId": "nitric_acid",
+                "amountPerCycle": 90
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 210
+              },
+              {
+                "materialId": "ammonia_gas",
+                "amountPerCycle": 90
+              },
+              {
+                "materialId": "sulfur",
+                "amountPerCycle": 150
+              }
+            ],
+            "note": "高硫气 0.6kg/s + 硝酸 0.15kg/s → 水 0.35kg/s + 氨气 0.15kg/s + 硫 0.25kg/s（关闭后不耗硝酸，高硫气转为净输出）"
+          }
+        ]
       },
       {
         "id": "ir_propane_reformer",
@@ -26592,6 +29135,102 @@
         "gamePrefabId": "GasSteamBoiler"
       },
       {
+        "id": "ir_gas_boiler_syngas",
+        "name": "燃气蒸汽炉（合成气产 200°C 蒸汽）",
+        "enName": "Gas Steam Boiler (Syngas)",
+        "category": "thermal_phase",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化工工业改版",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "syngas",
+            "amountPerCycle": 76.5
+          },
+          {
+            "materialId": "water",
+            "amountPerCycle": 2342.64
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "steam",
+            "amountPerCycle": 2400
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 120
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 1200
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[燃气蒸汽炉 3×4 · 0W]：合成气 127.5g/s + 水 3904.4g/s → 蒸汽 4000g/s (200°C) + CO₂ 200g/s (110°C)。",
+        "machineGroup": "ir_steam_boiler",
+        "machineName": "工业蒸汽炉",
+        "recipeLabel": "产 200°C 蒸汽 (天然气+水 → 蒸汽+二氧化碳)",
+        "iconKey": "buildings/ir_steam_boiler",
+        "gamePrefabId": "GasSteamBoiler"
+      },
+      {
+        "id": "ir_gas_boiler_propane",
+        "name": "燃气蒸汽炉（丙烷产 200°C 蒸汽）",
+        "enName": "Gas Steam Boiler (Propane)",
+        "category": "thermal_phase",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化工工业改版",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "propane",
+            "amountPerCycle": 76.5
+          },
+          {
+            "materialId": "water",
+            "amountPerCycle": 2342.64
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "steam",
+            "amountPerCycle": 2400
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 120
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 1200
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[燃气蒸汽炉 3×4 · 0W]：丙烷 127.5g/s + 水 3904.4g/s → 蒸汽 4000g/s (200°C) + CO₂ 200g/s (110°C)。",
+        "machineGroup": "ir_steam_boiler",
+        "machineName": "工业蒸汽炉",
+        "recipeLabel": "产 200°C 蒸汽 (天然气+水 → 蒸汽+二氧化碳)",
+        "iconKey": "buildings/ir_steam_boiler",
+        "gamePrefabId": "GasSteamBoiler"
+      },
+      {
         "id": "ir_liquid_boiler",
         "name": "燃油蒸汽炉（产 200°C 蒸汽）",
         "enName": "Liquid Fuel Steam Boiler",
@@ -26633,6 +29272,102 @@
           }
         ],
         "note": "[燃油蒸汽炉 3×4 · 0W]：可燃液体 1133.3g/s + 水 3575g/s → 蒸汽 4000g/s (200°C) + CO₂ 337.5g/s (110°C)。",
+        "machineGroup": "ir_steam_boiler",
+        "machineName": "工业蒸汽炉",
+        "recipeLabel": "产 200°C 蒸汽 (石油+水 → 蒸汽+二氧化碳)",
+        "iconKey": "buildings/ir_steam_boiler",
+        "gamePrefabId": "LiquidFuelSteamBoiler"
+      },
+      {
+        "id": "ir_liquid_boiler_ethanol",
+        "name": "燃油蒸汽炉（乙醇产 200°C 蒸汽）",
+        "enName": "Liquid Steam Boiler (Ethanol)",
+        "category": "thermal_phase",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化工工业改版",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "ethanol",
+            "amountPerCycle": 680
+          },
+          {
+            "materialId": "water",
+            "amountPerCycle": 2145
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "steam",
+            "amountPerCycle": 2400
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 202.5
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 1200
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[燃油蒸汽炉 3×4 · 0W]：乙醇 1133.3g/s + 水 3575g/s → 蒸汽 4000g/s (200°C) + CO₂ 337.5g/s (110°C)。",
+        "machineGroup": "ir_steam_boiler",
+        "machineName": "工业蒸汽炉",
+        "recipeLabel": "产 200°C 蒸汽 (石油+水 → 蒸汽+二氧化碳)",
+        "iconKey": "buildings/ir_steam_boiler",
+        "gamePrefabId": "LiquidFuelSteamBoiler"
+      },
+      {
+        "id": "ir_liquid_boiler_biodiesel",
+        "name": "燃油蒸汽炉（生物柴油产 200°C 蒸汽）",
+        "enName": "Liquid Steam Boiler (Biodiesel)",
+        "category": "thermal_phase",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化工工业改版",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "biodiesel",
+            "amountPerCycle": 680
+          },
+          {
+            "materialId": "water",
+            "amountPerCycle": 2145
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "steam",
+            "amountPerCycle": 2400
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 202.5
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 1200
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[燃油蒸汽炉 3×4 · 0W]：生物柴油 1133.3g/s + 水 3575g/s → 蒸汽 4000g/s (200°C) + CO₂ 337.5g/s (110°C)。",
         "machineGroup": "ir_steam_boiler",
         "machineName": "工业蒸汽炉",
         "recipeLabel": "产 200°C 蒸汽 (石油+水 → 蒸汽+二氧化碳)",
@@ -27382,7 +30117,59 @@
         "machineName": "藻类光合缸",
         "recipeLabel": "标准·耗藻制氧 (藻类+水 → 氧气+污染水)",
         "iconKey": "buildings/ir_algae_photobioreactor",
-        "gamePrefabId": "AlgaePhotobioreactor"
+        "gamePrefabId": "AlgaePhotobioreactor",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 基础藻类制氧",
+            "shortLabel": "① 藻类制氧",
+            "defaultEnabled": true,
+            "powerW": 60,
+            "heatKdtu": 2,
+            "inputs": [
+              {
+                "materialId": "algae",
+                "amountPerCycle": 90
+              },
+              {
+                "materialId": "water",
+                "amountPerCycle": 600
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "oxygen",
+                "amountPerCycle": 240
+              },
+              {
+                "materialId": "polluted_water",
+                "amountPerCycle": 561.36
+              }
+            ],
+            "note": "藻类 150g/s + 水 1000g/s → 氧气 400g/s + 污染水 935.6g/s"
+          },
+          {
+            "id": "stage_2",
+            "name": "② 内置 CO₂ 过滤（可选）",
+            "shortLabel": "② CO₂ 过滤",
+            "defaultEnabled": false,
+            "powerW": 0,
+            "heatKdtu": 0,
+            "inputs": [
+              {
+                "materialId": "carbon_dioxide",
+                "amountPerCycle": 12.9
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "polluted_water",
+                "amountPerCycle": 38.7
+              }
+            ],
+            "note": "额外吸收环境 CO₂ 21.5g/s 并多排污染水 64.5g/s（总排污 600.06 kg/周期）"
+          }
+        ]
       },
       {
         "id": "ir_algae_photobioreactor_water",
@@ -27474,7 +30261,55 @@
         "machineName": "粘液培养缸",
         "recipeLabel": "水培产菌泥 (水 → 菌泥)",
         "iconKey": "buildings/ir_slime_cultivator",
-        "gamePrefabId": "SlimeCultivator"
+        "gamePrefabId": "SlimeCultivator",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 基础水培产菌泥",
+            "shortLabel": "① 水培产菌泥",
+            "defaultEnabled": true,
+            "powerW": 360,
+            "heatKdtu": 3,
+            "inputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 30
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "slime",
+                "amountPerCycle": 30
+              }
+            ],
+            "note": "水 50g/s → 菌泥 50g/s"
+          },
+          {
+            "id": "stage_2",
+            "name": "② 内置污染氧过滤（可选）",
+            "shortLabel": "② 污染氧过滤",
+            "defaultEnabled": false,
+            "powerW": 0,
+            "heatKdtu": 0,
+            "inputs": [
+              {
+                "materialId": "polluted_oxygen",
+                "amountPerCycle": 15
+              },
+              {
+                "materialId": "dirt",
+                "amountPerCycle": 30
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "slime",
+                "amountPerCycle": 45
+              }
+            ],
+            "note": "额外吸收污染氧 25g/s + 泥土 50g/s → 额外产菌泥 75g/s（总计 125g/s）"
+          }
+        ]
       },
       {
         "id": "ir_slime_cultivator_po2",
@@ -27619,7 +30454,63 @@
         "machineName": "珊瑚培育池",
         "recipeLabel": "盐水脱盐+漂白石 (盐水+沙子 → 水+漂白石)",
         "iconKey": "buildings/ir_coral_cultivator",
-        "gamePrefabId": "CoralCultivator"
+        "gamePrefabId": "CoralCultivator",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 盐水脱盐制漂白石",
+            "shortLabel": "① 盐水脱盐",
+            "defaultEnabled": true,
+            "powerW": 360,
+            "heatKdtu": 3,
+            "inputs": [
+              {
+                "materialId": "salt_water",
+                "amountPerCycle": 1200
+              },
+              {
+                "materialId": "sand",
+                "amountPerCycle": 30
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 1116
+              },
+              {
+                "materialId": "bleach_stone",
+                "amountPerCycle": 28.02
+              }
+            ],
+            "note": "盐水 2kg/s + 沙子 50g/s → 低温净水 1.86kg/s + 漂白石 46.7g/s"
+          },
+          {
+            "id": "stage_2",
+            "name": "② 内置氯气过滤（可选）",
+            "shortLabel": "② 氯气过滤",
+            "defaultEnabled": false,
+            "powerW": 0,
+            "heatKdtu": 0,
+            "inputs": [
+              {
+                "materialId": "chlorine",
+                "amountPerCycle": 36
+              },
+              {
+                "materialId": "sand",
+                "amountPerCycle": 60
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "bleach_stone",
+                "amountPerCycle": 36
+              }
+            ],
+            "note": "额外吸收环境氯气 60g/s + 沙子 100g/s → 漂白石 60g/s"
+          }
+        ]
       },
       {
         "id": "ir_coral_cultivator_brine",
@@ -27667,7 +30558,63 @@
         "machineName": "珊瑚培育池",
         "recipeLabel": "浓盐水脱盐+漂白石 (浓盐水+沙子 → 水+漂白石)",
         "iconKey": "buildings/ir_coral_cultivator",
-        "gamePrefabId": "CoralCultivator"
+        "gamePrefabId": "CoralCultivator",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 浓盐水脱盐制漂白石",
+            "shortLabel": "① 浓盐水脱盐",
+            "defaultEnabled": true,
+            "powerW": 360,
+            "heatKdtu": 3,
+            "inputs": [
+              {
+                "materialId": "brine",
+                "amountPerCycle": 1200
+              },
+              {
+                "materialId": "sand",
+                "amountPerCycle": 30
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 840
+              },
+              {
+                "materialId": "bleach_stone",
+                "amountPerCycle": 120
+              }
+            ],
+            "note": "浓盐水 2kg/s + 沙子 50g/s → 净水 1.4kg/s + 漂白石 200g/s"
+          },
+          {
+            "id": "stage_2",
+            "name": "② 内置氯气过滤（可选）",
+            "shortLabel": "② 氯气过滤",
+            "defaultEnabled": false,
+            "powerW": 0,
+            "heatKdtu": 0,
+            "inputs": [
+              {
+                "materialId": "chlorine",
+                "amountPerCycle": 36
+              },
+              {
+                "materialId": "sand",
+                "amountPerCycle": 60
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "bleach_stone",
+                "amountPerCycle": 36
+              }
+            ],
+            "note": "额外吸收环境氯气 60g/s + 沙子 100g/s → 漂白石 60g/s"
+          }
+        ]
       },
       {
         "id": "ir_coral_cultivator_chlorine",
@@ -30472,7 +33419,7 @@
       },
       {
         "id": "ir_custom_petroleum_generator",
-        "name": "小型燃油发电机（667W 全管道）",
+        "name": "小型燃油发电机（石油 · 667W 全管道）",
         "enName": "Small Petroleum Generator",
         "category": "power",
         "dlc": "industrial_rev",
@@ -30503,13 +33450,96 @@
             "amountKg": 200
           }
         ],
-        "note": "[Custom Generators · 小型燃油发电机 1×4 · 发电 667W]：可燃液体 666.7g/s → CO₂ 166.7g/s (110°C) + 污染水 250g/s (40°C)，气液全管路直排。",
+        "note": "[Custom Generators · 小型燃油发电机 1×4 · 发电 667W]：可燃液体 666.7g/s (石油/乙醇/生物柴油，行内可切换燃料) → CO₂ 166.7g/s (110°C) + 污染水 250g/s (40°C)，气液全管路直排。",
         "iconKey": "buildings/ir_custom_petroleum_generator",
-        "gamePrefabId": "SmallPetroleumGenerator"
+        "gamePrefabId": "SmallPetroleumGenerator",
+        "machineGroup": "ir_custom_petroleum_generator",
+        "machineName": "小型燃油发电机",
+        "recipeLabel": "石油 (667W 全管道)"
+      },
+      {
+        "id": "ir_custom_petroleum_generator_ethanol",
+        "name": "小型燃油发电机（乙醇 · 667W 全管道）",
+        "enName": "Small Petroleum Generator (Ethanol)",
+        "category": "power",
+        "dlc": "industrial_rev",
+        "modSubmodule": "定制发电",
+        "requiresAllPipes": true,
+        "powerW": -667,
+        "heatKdtu": 6.7,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "ethanol",
+            "amountPerCycle": 400
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 100
+          },
+          {
+            "materialId": "polluted_water",
+            "amountPerCycle": 150
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "copper_ore",
+            "amountKg": 200
+          }
+        ],
+        "note": "[Custom Generators · 小型燃油发电机 1×4 · 发电 667W]：乙醇燃料 666.7g/s (400kg/c) → CO₂ 166.7g/s + 污染水 250g/s，气液全管路直排，适合乔木/海豹乙醇闭环。",
+        "iconKey": "buildings/ir_custom_petroleum_generator",
+        "gamePrefabId": "SmallPetroleumGenerator",
+        "machineGroup": "ir_custom_petroleum_generator",
+        "machineName": "小型燃油发电机",
+        "recipeLabel": "乙醇 (667W 全管道)"
+      },
+      {
+        "id": "ir_custom_petroleum_generator_biodiesel",
+        "name": "小型燃油发电机（生物柴油 · 667W 全管道）",
+        "enName": "Small Petroleum Generator (Biodiesel)",
+        "category": "power",
+        "dlc": "industrial_rev",
+        "modSubmodule": "定制发电",
+        "requiresAllPipes": true,
+        "powerW": -667,
+        "heatKdtu": 6.7,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "biodiesel",
+            "amountPerCycle": 400
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 100
+          },
+          {
+            "materialId": "polluted_water",
+            "amountPerCycle": 150
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "copper_ore",
+            "amountKg": 200
+          }
+        ],
+        "note": "[Custom Generators · 小型燃油发电机 1×4 · 发电 667W]：生物柴油燃料 666.7g/s (400kg/c) → CO₂ 166.7g/s + 污染水 250g/s，气液全管路直排。",
+        "iconKey": "buildings/ir_custom_petroleum_generator",
+        "gamePrefabId": "SmallPetroleumGenerator",
+        "machineGroup": "ir_custom_petroleum_generator",
+        "machineName": "小型燃油发电机",
+        "recipeLabel": "生物柴油 (667W 全管道)"
       },
       {
         "id": "ir_custom_gas_generator",
-        "name": "小型气体发电机（267W 全管道）",
+        "name": "小型气体发电机（天然气 · 267W 全管道）",
         "enName": "Small Gas Generator",
         "category": "power",
         "dlc": "industrial_rev",
@@ -30540,9 +33570,92 @@
             "amountKg": 100
           }
         ],
-        "note": "[Custom Generators · 小型气体发电机 1×4 · 发电 267W]：可燃气体 30g/s (天然气/合成气/丙烷) → CO₂ 7.5g/s + 污染水 22.5g/s，气液全管路直排。",
+        "note": "[Custom Generators · 小型气体发电机 1×4 · 发电 267W]：可燃气体 30g/s (天然气/合成气/丙烷，行内可切换燃料) → CO₂ 7.5g/s + 污染水 22.5g/s，气液全管路直排。",
         "iconKey": "buildings/ir_custom_gas_generator",
-        "gamePrefabId": "SmallGasGenerator"
+        "gamePrefabId": "SmallGasGenerator",
+        "machineGroup": "ir_custom_gas_generator",
+        "machineName": "小型气体发电机",
+        "recipeLabel": "天然气 (267W 全管道)"
+      },
+      {
+        "id": "ir_custom_gas_generator_syngas",
+        "name": "小型气体发电机（合成气 · 267W 全管道）",
+        "enName": "Small Gas Generator (Syngas)",
+        "category": "power",
+        "dlc": "industrial_rev",
+        "modSubmodule": "定制发电",
+        "requiresAllPipes": true,
+        "powerW": -267,
+        "heatKdtu": 3.3,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "syngas",
+            "amountPerCycle": 18
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 4.5
+          },
+          {
+            "materialId": "polluted_water",
+            "amountPerCycle": 13.5
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "copper_ore",
+            "amountKg": 100
+          }
+        ],
+        "note": "[Custom Generators · 小型气体发电机 1×4 · 发电 267W]：合成气 30g/s (18kg/c) → CO₂ 7.5g/s + 污染水 22.5g/s，气液全管路直排。",
+        "iconKey": "buildings/ir_custom_gas_generator",
+        "gamePrefabId": "SmallGasGenerator",
+        "machineGroup": "ir_custom_gas_generator",
+        "machineName": "小型气体发电机",
+        "recipeLabel": "合成气 (267W 全管道)"
+      },
+      {
+        "id": "ir_custom_gas_generator_propane",
+        "name": "小型气体发电机（丙烷 · 267W 全管道）",
+        "enName": "Small Gas Generator (Propane)",
+        "category": "power",
+        "dlc": "industrial_rev",
+        "modSubmodule": "定制发电",
+        "requiresAllPipes": true,
+        "powerW": -267,
+        "heatKdtu": 3.3,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "propane",
+            "amountPerCycle": 18
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 4.5
+          },
+          {
+            "materialId": "polluted_water",
+            "amountPerCycle": 13.5
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "copper_ore",
+            "amountKg": 100
+          }
+        ],
+        "note": "[Custom Generators · 小型气体发电机 1×4 · 发电 267W]：丙烷 30g/s (18kg/c) → CO₂ 7.5g/s + 污染水 22.5g/s，气液全管路直排。",
+        "iconKey": "buildings/ir_custom_gas_generator",
+        "gamePrefabId": "SmallGasGenerator",
+        "machineGroup": "ir_custom_gas_generator",
+        "machineName": "小型气体发电机",
+        "recipeLabel": "丙烷 (267W 全管道)"
       },
       {
         "id": "ir_steam_engine_generator",

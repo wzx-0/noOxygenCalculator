@@ -176,6 +176,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("supportStacks")]
         public int SupportStacks { get; set; } = 1;
+
+        [JsonProperty("enabledStages")]
+        public List<string> EnabledStages { get; set; }
     }
 
     public class ModuleCritterItem

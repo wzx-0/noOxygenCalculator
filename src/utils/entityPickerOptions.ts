@@ -1,5 +1,9 @@
 import type { EntityPickerOption } from '../components/EntityPicker';
-import { ALL_GEYSER_MAP, ALL_MATERIAL_MAP } from '../data/activeCatalog';
+import {
+  ALL_GEYSER_MAP,
+  ALL_MATERIAL_MAP,
+  type BuildingRecipeGroupInfo,
+} from '../data/activeCatalog';
 import { calculateGeyserMetrics } from '../data/geysers';
 import type { EcoConverterSpec } from '../data/wikiGraph';
 import type {
@@ -22,6 +26,7 @@ import type { EntityIconCategory } from './entityIcons';
 export function buildBuildingPickerOptions(
   buildings: BuildingRecipe[],
   grouped = true,
+  collapseByMachine = true,
 ): EntityPickerOption[] {
   const ordered = grouped
     ? [
@@ -31,31 +36,188 @@ export function buildBuildingPickerOptions(
       ]
     : buildings;
 
-  return ordered.map((b) => {
-    const disp = getBuildingDisplay(b);
-    const matKeywords = [
-      ...b.inputs.map((i) => ALL_MATERIAL_MAP[i.materialId]?.name || i.materialId),
-      ...b.outputs.map((o) => ALL_MATERIAL_MAP[o.materialId]?.name || o.materialId),
-    ].join(' ');
+  if (!collapseByMachine) {
+    return ordered.map((b) => {
+      const disp = getBuildingDisplay(b);
+      const matKeywords = [
+        ...b.inputs.map((i) => ALL_MATERIAL_MAP[i.materialId]?.name || i.materialId),
+        ...b.outputs.map((o) => ALL_MATERIAL_MAP[o.materialId]?.name || o.materialId),
+      ].join(' ');
+      const group = grouped
+        ? b.logisticsSpec
+          ? '传输 / 泵 / 辅助'
+          : b.category === 'thermal_phase'
+            ? '热力相变 / 裂解'
+            : '常规工业 / 电力 / 制氧'
+        : undefined;
+      return {
+        value: b.id,
+        label: disp.name,
+        badge: disp.dlcShort,
+        badgeColor: disp.dlcColor,
+        subtitle: disp.purpose,
+        group,
+        iconCategory: 'building',
+        iconEntityId: b.machineGroup || b.id,
+        iconKey: b.iconKey,
+        accentColor: disp.dlcColor,
+        searchText: `${disp.name} ${b.name} ${b.enName} ${b.id} ${disp.dlcShort} ${disp.purpose} ${b.modSubmodule || ''} ${matKeywords}`,
+      };
+    });
+  }
+
+  // Collapse sibling recipes sharing the same machineGroup into 1 entry per machine.
+  // Users add the machine once, then switch its recipe/purpose directly on the card.
+  const buckets: { key: string; items: BuildingRecipe[] }[] = [];
+  const bucketMap = new Map<string, { key: string; items: BuildingRecipe[] }>();
+  for (const b of ordered) {
+    const key = b.machineGroup ? `grp:${b.machineGroup}` : `id:${b.id}`;
+    let bucket = bucketMap.get(key);
+    if (!bucket) {
+      bucket = { key, items: [] };
+      bucketMap.set(key, bucket);
+      buckets.push(bucket);
+    }
+    bucket.items.push(b);
+  }
+
+  return buckets.map(({ items }) => {
+    const rep = items[0];
+    const disp = getBuildingDisplay(rep);
+    const isMulti = items.length > 1;
+    const label = isMulti ? rep.machineName || disp.name : disp.name;
+
     const group = grouped
-      ? b.logisticsSpec
+      ? rep.logisticsSpec
         ? '传输 / 泵 / 辅助'
-        : b.category === 'thermal_phase'
+        : rep.category === 'thermal_phase'
           ? '热力相变 / 裂解'
           : '常规工业 / 电力 / 制氧'
       : undefined;
+
+    let subtitle = disp.purpose;
+    if (isMulti) {
+      const previewLabels = items
+        .slice(0, 3)
+        .map((it) => {
+          const raw = (it.recipeLabel || getBuildingDisplay(it).purpose || it.name)
+            .split('(')[0]
+            .trim();
+          return raw.length > 14 ? `${raw.slice(0, 14)}…` : raw;
+        })
+        .filter(Boolean);
+      const previewStr = previewLabels.join(' / ');
+      const ellipsis = items.length > 3 ? ' 等' : '';
+      subtitle = `含 ${items.length} 种配方 · 加入后选用途${previewStr ? `（${previewStr}${ellipsis}）` : ''}`;
+    }
+
+    const searchParts = new Set<string>();
+    searchParts.add(label);
+    if (rep.machineGroup) searchParts.add(rep.machineGroup);
+    if (rep.machineName) searchParts.add(rep.machineName);
+    for (const it of items) {
+      const itDisp = getBuildingDisplay(it);
+      searchParts.add(itDisp.name);
+      searchParts.add(it.name);
+      searchParts.add(it.enName);
+      searchParts.add(it.id);
+      searchParts.add(itDisp.dlcShort);
+      if (it.recipeLabel) searchParts.add(it.recipeLabel);
+      if (itDisp.purpose) searchParts.add(itDisp.purpose);
+      if (it.modSubmodule) searchParts.add(it.modSubmodule);
+      for (const inp of it.inputs) {
+        searchParts.add(ALL_MATERIAL_MAP[inp.materialId]?.name || inp.materialId);
+      }
+      for (const out of it.outputs) {
+        searchParts.add(ALL_MATERIAL_MAP[out.materialId]?.name || out.materialId);
+      }
+    }
+
     return {
-      value: b.id,
-      label: disp.name,
-      badge: disp.dlcShort,
+      value: rep.id,
+      label,
+      badge: isMulti ? `${disp.dlcShort} · ${items.length}配方` : disp.dlcShort,
       badgeColor: disp.dlcColor,
-      subtitle: disp.purpose,
+      subtitle,
       group,
       iconCategory: 'building',
-      iconEntityId: b.machineGroup || b.id,
-      iconKey: b.iconKey,
+      iconEntityId: rep.machineGroup || rep.id,
+      iconKey: rep.iconKey,
       accentColor: disp.dlcColor,
-      searchText: `${disp.name} ${b.name} ${b.enName} ${b.id} ${disp.dlcShort} ${disp.purpose} ${b.modSubmodule || ''} ${matKeywords}`,
+      searchText: Array.from(searchParts).join(' '),
+    };
+  });
+}
+
+/**
+ * Builds searchable EntityPicker options for switching sibling recipes on a multi-recipe
+ * building card (including consolidated thermal phase-change groups).
+ */
+export function buildRecipeGroupPickerOptions(
+  recipeGroup: BuildingRecipeGroupInfo,
+): EntityPickerOption[] {
+  return recipeGroup.options.map((opt) => {
+    const b = opt.building;
+    const disp = getBuildingDisplay(b);
+    const inSummary = b.inputs
+      .map((i) => ALL_MATERIAL_MAP[i.materialId]?.name || i.materialId)
+      .join(' + ');
+    const outSummary = b.outputs
+      .map((o) => ALL_MATERIAL_MAP[o.materialId]?.name || o.materialId)
+      .join(' + ');
+    const ioSummary =
+      inSummary && outSummary
+        ? `${inSummary} → ${outSummary}`
+        : inSummary
+          ? `消耗 ${inSummary}`
+          : outSummary
+            ? `产出 ${outSummary}`
+            : disp.purpose;
+
+    // Pick the most recognizable material icon for each recipe (input for thermal phase/generators, output for crafters)
+    const iconMatId =
+      b.category === 'thermal_phase' || b.powerW < 0
+        ? b.inputs[0]?.materialId || b.outputs[0]?.materialId
+        : b.outputs[0]?.materialId || b.inputs[0]?.materialId;
+    const iconMat = iconMatId ? ALL_MATERIAL_MAP[iconMatId] : undefined;
+
+    const powerTag =
+      b.powerW < 0
+        ? `发电 +${Math.abs(b.powerW)}W`
+        : b.powerW > 0
+          ? `${b.powerW}W`
+          : b.category === 'thermal_phase'
+            ? '相变'
+            : '0W';
+
+    const searchParts = [
+      opt.recipeLabel,
+      b.name,
+      b.enName,
+      b.id,
+      disp.dlcShort,
+      b.note || '',
+      ...b.inputs.flatMap((i) => {
+        const m = ALL_MATERIAL_MAP[i.materialId];
+        return m ? [m.name, m.enName, m.id] : [i.materialId];
+      }),
+      ...b.outputs.flatMap((o) => {
+        const m = ALL_MATERIAL_MAP[o.materialId];
+        return m ? [m.name, m.enName, m.id] : [o.materialId];
+      }),
+    ].join(' ');
+
+    return {
+      value: opt.buildingId,
+      label: opt.recipeLabel,
+      badge: `${disp.dlcShort} · ${powerTag}`,
+      badgeColor: disp.dlcColor,
+      subtitle: ioSummary,
+      iconCategory: iconMat ? 'material' : 'building',
+      iconEntityId: iconMat ? iconMat.id : b.machineGroup || b.id,
+      iconKey: iconMat ? iconMat.iconKey : b.iconKey,
+      accentColor: disp.dlcColor,
+      searchText: searchParts,
     };
   });
 }

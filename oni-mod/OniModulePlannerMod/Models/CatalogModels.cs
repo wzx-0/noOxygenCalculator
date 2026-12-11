@@ -262,6 +262,36 @@ namespace OniModulePlannerMod.Models
         public string CapacityLabel { get; set; }
     }
 
+    public class BuildingStageSpec
+    {
+        [JsonProperty("id")]
+        public string Id { get; set; }
+
+        [JsonProperty("name")]
+        public string Name { get; set; }
+
+        [JsonProperty("shortLabel")]
+        public string ShortLabel { get; set; }
+
+        [JsonProperty("defaultEnabled")]
+        public bool DefaultEnabled { get; set; } = true;
+
+        [JsonProperty("powerW")]
+        public double PowerW { get; set; }
+
+        [JsonProperty("heatKdtu")]
+        public double HeatKdtu { get; set; }
+
+        [JsonProperty("inputs")]
+        public List<ResourceFlow> Inputs { get; set; } = new List<ResourceFlow>();
+
+        [JsonProperty("outputs")]
+        public List<ResourceFlow> Outputs { get; set; } = new List<ResourceFlow>();
+
+        [JsonProperty("note")]
+        public string Note { get; set; }
+    }
+
     public class BuildingRecipe
     {
         [JsonProperty("id")]
@@ -299,6 +329,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("outputs")]
         public List<ResourceFlow> Outputs { get; set; } = new List<ResourceFlow>();
+
+        [JsonProperty("stages")]
+        public List<BuildingStageSpec> Stages { get; set; }
 
         [JsonProperty("construction")]
         public List<ConstructionMaterial> Construction { get; set; } = new List<ConstructionMaterial>();

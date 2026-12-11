@@ -139,6 +139,18 @@ export interface BuildingLogisticsSpec {
   capacityLabel: string;
 }
 
+export interface BuildingStageSpec {
+  id: string;
+  name: string;
+  shortLabel?: string;
+  defaultEnabled?: boolean;
+  powerW?: number;
+  heatKdtu?: number;
+  inputs: ResourceFlow[];
+  outputs: ResourceFlow[];
+  note?: string;
+}
+
 export interface BuildingRecipe {
   id: string;
   name: string;
@@ -167,6 +179,8 @@ export interface BuildingRecipe {
   logisticsSpec?: BuildingLogisticsSpec;
   inputs: ResourceFlow[];
   outputs: ResourceFlow[];
+  /** Optional independent operating stages (e.g. Multi-Stage Raw Gas / Crude Oil Refineries, built-in filters) */
+  stages?: BuildingStageSpec[];
   construction: ConstructionMaterial[];
   note?: string;
   u60Highlight?: string;
@@ -202,6 +216,8 @@ export interface BuildingEntry {
   autoDutyBasis?: AutoDutyBasis;
   /** Optional specific input/output materialId driving auto-duty; null/undefined uses automatic bottleneck (supply) or max gap (demand). */
   autoDutyMaterialId?: string | null;
+  /** Optional enabled stage IDs for multi-stage buildings (omitted => use each stage's defaultEnabled) */
+  enabledStages?: string[];
   /** Whether covered by U60 Support Building */
   supportEnabled: boolean;
   /** Stack count for stackable Research Tools (1 - 4) */
@@ -625,6 +641,8 @@ export interface WorkbenchEntry {
   autoDutyBasis?: AutoDutyBasis;
   /** Optional specific materialId driving auto-duty */
   autoDutyMaterialId?: string | null;
+  /** Optional enabled stage IDs for multi-stage buildings */
+  enabledStages?: string[];
   /** Building U60 support tool enabled */
   supportEnabled?: boolean;
   /** Critter dietId */

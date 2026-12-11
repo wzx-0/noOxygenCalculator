@@ -70,6 +70,7 @@ import {
   formatMassShort,
   formatRate,
   getSupportMultiplier,
+  resolveBuildingEffectiveRecipe,
 } from '../../utils/calculations';
 import {
   HAPPINESS_BONUS_OPTIONS,
@@ -88,6 +89,7 @@ import {
   buildGeyserPickerOptions,
   buildMaterialPickerOptions,
   buildPlantPickerOptions,
+  buildRecipeGroupPickerOptions,
 } from '../../utils/entityPickerOptions';
 import {
   PLANT_CRITTER_BOOST_OPTIONS,
@@ -114,6 +116,7 @@ import {
   resolveEffectiveAutoDutyMaterialId,
   roundDutyPctForInput,
 } from '../../utils/workbenchCalc';
+import { BuildingStagesToggle } from '../BuildingStagesToggle';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
 import { EnvSpecLine } from '../EnvSpecLine';
@@ -180,7 +183,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   const [addCritterId, setAddCritterId] = useState('stone_hatch');
   const [addPlantId, setAddPlantId] = useState('plant_sleet_wheat');
   const [addGeyserChoice, setAddGeyserChoice] = useState('wiki:salt_water_geyser');
-  const [presetSectionHidden, setPresetSectionHidden] = useState(false);
+  const [presetSectionHidden, setPresetSectionHidden] = useState(true);
   const [presetFilterHidden, setPresetFilterHidden] = useState(false);
   const [addPresetDir, setAddPresetDir] = useState<PresetFlowDirection>('input');
   const [addPresetMatId, setAddPresetMatId] = useState('polluted_water');
@@ -210,6 +213,9 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
     () => buildBuildingPickerOptions(activeBuildings, true),
     [activeBuildings],
   );
+  const effectiveAddBuildingId = buildingOptions.some((o) => o.value === addBuildingId)
+    ? addBuildingId
+    : buildingOptions[0]?.value || activeBuildings[0]?.id || 'electrolyzer';
   const materialOptions = useMemo(
     () => buildMaterialPickerOptions(activeMaterials),
     [activeMaterials],
@@ -731,9 +737,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   };
 
   const handleAddBuilding = () => {
-    const id = activeBuildings.some((b) => b.id === addBuildingId)
-      ? addBuildingId
-      : activeBuildings[0]?.id;
+    const id = effectiveAddBuildingId;
     const recipe = id ? activeBuildingMap[id] : undefined;
     if (!recipe) return;
     const entry: BuildingEntry = {
@@ -1376,7 +1380,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
               <EntityPicker
                 mode="mobile"
                 options={buildingOptions}
-                value={addBuildingId}
+                value={effectiveAddBuildingId}
                 onChange={setAddBuildingId}
                 title="选择设备、泵阀或相变工艺"
                 searchPlaceholder="搜净水器、电解器、气泵、精炼器..."
@@ -1397,6 +1401,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                 {activeModule.buildings.map((entry) => {
                   const r = activeBuildingMap[entry.buildingId];
                   if (!r) return null;
+                  const effR = resolveBuildingEffectiveRecipe(r, entry) ?? r;
                   const disp = getBuildingDisplay(r);
                   const detail = analysis.buildingDetails[entry.instanceId];
                   const groupInfo = getBuildingRecipeGroupInfo(r.id, enabledDlcs);
@@ -1409,17 +1414,17 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                       ),
                   );
                   const isFlowAutoCapable =
-                    !r.logisticsSpec && (r.inputs.length > 0 || r.outputs.length > 0);
+                    !r.logisticsSpec && (effR.inputs.length > 0 || effR.outputs.length > 0);
                   const canAutoDuty = isLogisticsAuto || isFlowAutoCapable;
-                  const effectiveBasis = resolveEffectiveAutoDutyBasis(entry, r);
+                  const effectiveBasis = resolveEffectiveAutoDutyBasis(entry, effR);
                   const effectiveTargetMatId = resolveEffectiveAutoDutyMaterialId(
                     entry,
                     effectiveBasis,
-                    r,
+                    effR,
                   );
                   const uniqueBasisMats = Array.from(
                     new Set(
-                      (effectiveBasis === 'demand' ? r.outputs : r.inputs).map(
+                      (effectiveBasis === 'demand' ? effR.outputs : effR.inputs).map(
                         (io) => io.materialId,
                       ),
                     ),
@@ -1465,14 +1470,13 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                       </div>
 
                       {groupInfo && groupInfo.options.length > 1 && (
-                        <ResponsiveSelect
+                        <EntityPicker
                           mode="mobile"
+                          compact
                           title={`切换「${groupInfo.machineName}」配方`}
+                          searchPlaceholder="搜配方、原料、产出或温度..."
                           value={entry.buildingId}
-                          options={groupInfo.options.map((opt) => ({
-                            value: opt.buildingId,
-                            label: opt.recipeLabel,
-                          }))}
+                          options={buildRecipeGroupPickerOptions(groupInfo)}
                           onChange={(nextId) => {
                             const nextRecipe = activeBuildingMap[nextId];
                             patchActiveModule((cur) => ({
@@ -1488,6 +1492,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                 return {
                                   ...x,
                                   buildingId: nextId,
+                                  enabledStages: undefined,
                                   autoDutyBasis: nextBasis ?? undefined,
                                   autoDutyMaterialId: nextMat,
                                 };
@@ -1495,6 +1500,24 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             }));
                           }}
                           className="w-full"
+                        />
+                      )}
+
+                      {r.stages && r.stages.length > 0 && (
+                        <BuildingStagesToggle
+                          recipe={r}
+                          enabledStages={entry.enabledStages}
+                          touchFriendly
+                          onChange={(nextStages) =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              buildings: cur.buildings.map((x) =>
+                                x.instanceId === entry.instanceId
+                                  ? { ...x, enabledStages: nextStages }
+                                  : x,
+                              ),
+                            }))
+                          }
                         />
                       )}
 
@@ -1568,7 +1591,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                         autoDutyFromFlow: !x.autoDutyFromFlow,
                                         autoDutyBasis:
                                           x.autoDutyBasis ??
-                                          (r.inputs.length > 0 ? 'supply' : 'demand'),
+                                          (effR.inputs.length > 0 ? 'supply' : 'demand'),
                                         uptimePercent:
                                           x.autoDutyFromFlow && detail
                                             ? roundDutyPctForInput(detail.effectiveDutyPct)
@@ -1668,7 +1691,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                 : ''}
                             </span>
                             <div className="inline-flex rounded-lg border border-oni-border bg-oni-bg overflow-hidden">
-                              {r.inputs.length > 0 && (
+                              {effR.inputs.length > 0 && (
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -1694,7 +1717,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   按输入消化
                                 </button>
                               )}
-                              {r.outputs.length > 0 && (
+                              {effR.outputs.length > 0 && (
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -1712,7 +1735,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                     }))
                                   }
                                   className={`px-2.5 py-1 min-h-[32px] text-[11px] font-medium ${
-                                    r.inputs.length > 0 ? 'border-l border-oni-border' : ''
+                                    effR.inputs.length > 0 ? 'border-l border-oni-border' : ''
                                   } ${
                                     effectiveBasis === 'demand'
                                       ? 'bg-oni-bio/20 text-oni-bio'
@@ -1758,9 +1781,9 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         </div>
                       )}
 
-                      {showMachineDetails && (r.inputs.length > 0 || r.outputs.length > 0) && (
+                      {showMachineDetails && (effR.inputs.length > 0 || effR.outputs.length > 0) && (
                         <div className="rounded-lg border border-oni-border/70 bg-oni-bg/50 px-2.5 py-1.5 text-[11px] font-mono tabular-nums flex flex-wrap gap-x-3 gap-y-1">
-                          {r.inputs.map((inp) => {
+                          {effR.inputs.map((inp) => {
                             const eff =
                               inp.amountPerCycle *
                               entry.count *
@@ -1773,7 +1796,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               </span>
                             );
                           })}
-                          {r.outputs.map((out) => {
+                          {effR.outputs.map((out) => {
                             const eff =
                               out.amountPerCycle *
                               entry.count *

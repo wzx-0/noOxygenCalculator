@@ -169,7 +169,13 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
       'rock_crusher_cinnabar',
       'rock_crusher_slogo',
       'rock_crusher_glidgo',
+      'rock_crusher_fullerene_graphite',
     ],
+  },
+  {
+    groupId: 'diamond_press',
+    machineName: '钻石压机',
+    buildingIds: ['diamond_press', 'coquina_pearl_press'],
   },
   {
     groupId: 'molecular_forge',
@@ -183,6 +189,7 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
       'molecular_forge_visco_gel',
       'molecular_forge_fullerene',
       'molecular_forge_plastium',
+      'molecular_forge_atomic_power_bank',
     ],
   },
   {
@@ -266,7 +273,12 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
   {
     groupId: 'emulsifier',
     machineName: '乳化器',
-    buildingIds: ['emulsifier_biodiesel_phyto', 'emulsifier_biodiesel', 'emulsifier_lubricant'],
+    buildingIds: [
+      'emulsifier_biodiesel_phyto',
+      'emulsifier_biodiesel',
+      'emulsifier_lubricant',
+      'emulsifier_salt_water',
+    ],
   },
   {
     groupId: 'petroleum_generator',
@@ -505,6 +517,24 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     ],
   },
   {
+    groupId: 'ir_custom_petroleum_generator',
+    machineName: '小型燃油发电机',
+    buildingIds: [
+      'ir_custom_petroleum_generator',
+      'ir_custom_petroleum_generator_ethanol',
+      'ir_custom_petroleum_generator_biodiesel',
+    ],
+  },
+  {
+    groupId: 'ir_custom_gas_generator',
+    machineName: '小型气体发电机',
+    buildingIds: [
+      'ir_custom_gas_generator',
+      'ir_custom_gas_generator_syngas',
+      'ir_custom_gas_generator_propane',
+    ],
+  },
+  {
     groupId: 'ir_steam_boiler',
     machineName: '工业蒸汽炉',
     buildingIds: [
@@ -514,7 +544,11 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
       'ir_wood_boiler_plywood',
       'ir_wood_boiler_gum_wood',
       'ir_gas_boiler',
+      'ir_gas_boiler_syngas',
+      'ir_gas_boiler_propane',
       'ir_liquid_boiler',
+      'ir_liquid_boiler_ethanol',
+      'ir_liquid_boiler_biodiesel',
       'ir_electric_boiler',
     ],
   },
@@ -613,6 +647,127 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
       'ir_drillbit_forge_gasket_rubber',
     ],
   },
+
+  // ---- Virtual Thermal Phase-Change Groups (固体融化 / 蒸发裂解 / 深冷液化) ----
+  {
+    groupId: 'thermal_ice_melter',
+    machineName: '热相变 · 冰/雪/凝冻物融化',
+    buildingIds: [
+      'ice_melter',
+      'snow_melter',
+      'polluted_ice_melter',
+      'brine_ice_melter',
+      'polluted_brine_ice_melter',
+      'frozen_brackene_melter',
+      'frozen_ovolene_melter',
+      'frozen_squid_ink_melter',
+      'frozen_phyto_oil_melter',
+      'frozen_mucin_melter',
+    ],
+  },
+  {
+    groupId: 'thermal_cryo_melter',
+    machineName: '热相变 · 固态气体/深冷液融化',
+    buildingIds: [
+      'solid_co2_melter',
+      'solid_chlorine_melter',
+      'solid_oxygen_melter',
+      'solid_hydrogen_melter',
+      'solid_methane_melter',
+      'solid_ethanol_melter',
+      'solid_crude_oil_melter',
+      'solid_petroleum_melter',
+      'solid_naphtha_melter',
+      'solid_mercury_melter',
+      'solid_super_coolant_melter',
+      'solid_visco_gel_melter',
+    ],
+  },
+  {
+    groupId: 'thermal_metal_melter',
+    machineName: '热相变 · 金属/矿石高温熔融',
+    buildingIds: [
+      'copper_ore_melter',
+      'copper_melter',
+      'iron_ore_melter',
+      'iron_melter',
+      'rust_iron_melter',
+      'gold_amalgam_melter',
+      'gold_melter',
+      'aluminum_ore_melter',
+      'aluminum_melter',
+      'cobalt_ore_melter',
+      'cobalt_melter',
+      'wolframite_melter',
+      'tungsten_melter',
+      'abyssalite_tungsten_melter',
+      'lead_melter',
+      'steel_melter',
+      'niobium_melter',
+      'iridium_melter',
+      'nickel_ore_melter',
+      'nickel_melter',
+      'uranium_ore_melter',
+      'salt_melter',
+      'sand_glass_melter',
+      'glass_melter',
+      'rock_magma_melter',
+      'regolith_melter',
+    ],
+  },
+  {
+    groupId: 'thermal_organic_phase',
+    machineName: '热相变 · 有机/化工熔化与热解',
+    buildingIds: [
+      'plastic_naphtha_melter',
+      'brackwax_naphtha_melter',
+      'isoresin_naphtha_melter',
+      'amber_thermal_melter',
+      'peat_coal_cooker',
+      'phyto_oil_algae_boiler',
+      'tallow_biodiesel_melter',
+      'latex_plastic_cooker',
+      'coal_carbon_cooker',
+      'dirt_sand_cooker',
+      'slime_dirt_cooker',
+      'sulfur_melter',
+      'sucrose_melter',
+      'phosphorite_melter',
+      'phosphorus_melter',
+      'solid_gunk_melter',
+      'solid_resin_melter',
+      'solid_nuclear_waste_melter',
+    ],
+  },
+  {
+    groupId: 'thermal_liquid_boiler',
+    machineName: '热相变 · 液体蒸发与高温裂解',
+    buildingIds: [
+      'thermal_oil_boiler',
+      'crude_oil_sour_gas_boiler',
+      'sour_gas_boiler',
+      'petroleum_sour_gas_cracker',
+      'salt_water_boiler',
+      'brine_boiler',
+      'pwater_boiler',
+      'polluted_brine_boiler',
+      'brackwax_boiler',
+      'mucin_boiler',
+      'resin_isoresin_boiler',
+      'ir_sulfuric_acid_boiler',
+    ],
+  },
+  {
+    groupId: 'thermal_gas_condenser',
+    machineName: '热相变 · 气体深冷液化',
+    buildingIds: [
+      'sour_gas_condenser',
+      'methane_condenser',
+      'liquid_oxygen_condenser',
+      'liquid_hydrogen_condenser',
+      'chlorine_condenser',
+    ],
+  },
 ];
 
 const BUILDING_TO_GROUP_MAP: Record<string, RawMachineGroup> = {};
@@ -679,27 +834,50 @@ export function getBuildingRecipeGroupInfo(
   buildingId: string,
   enabledDlcs?: DlcId[],
 ): BuildingRecipeGroupInfo | null {
-  const grp = BUILDING_TO_GROUP_MAP[buildingId];
-  if (!grp) return null;
   const activeMap = getActiveBuildingMap(enabledDlcs);
   const matMap = getActiveMaterialMap(enabledDlcs);
   const allowedSet = enabledDlcs ? new Set<DlcId>(['base', ...enabledDlcs]) : null;
+  const grp = BUILDING_TO_GROUP_MAP[buildingId];
 
+  if (grp) {
+    const options: BuildingRecipeOption[] = [];
+    for (const id of grp.buildingIds) {
+      const b = activeMap[id];
+      if (!b) continue;
+      if (allowedSet && !allowedSet.has(b.dlc) && id !== buildingId) continue;
+      options.push({
+        buildingId: id,
+        recipeLabel: buildCompactRecipeLabel(b, grp.machineName, matMap),
+        building: b,
+      });
+    }
+    if (options.length <= 1) return null;
+    return {
+      groupId: grp.groupId,
+      machineName: grp.machineName,
+      options,
+    };
+  }
+
+  // Fallback: dynamically group by catalog machineGroup if defined
+  const self = activeMap[buildingId];
+  if (!self?.machineGroup) return null;
+  const groupId = self.machineGroup;
+  const machineName = self.machineName || self.name.replace(/[（(].*?[）)]/g, '').trim() || self.name;
   const options: BuildingRecipeOption[] = [];
-  for (const id of grp.buildingIds) {
-    const b = activeMap[id];
-    if (!b) continue;
-    if (allowedSet && !allowedSet.has(b.dlc) && id !== buildingId) continue;
+  for (const b of Object.values(activeMap)) {
+    if (b.machineGroup !== groupId) continue;
+    if (allowedSet && !allowedSet.has(b.dlc) && b.id !== buildingId) continue;
     options.push({
-      buildingId: id,
-      recipeLabel: buildCompactRecipeLabel(b, grp.machineName, matMap),
+      buildingId: b.id,
+      recipeLabel: buildCompactRecipeLabel(b, machineName, matMap),
       building: b,
     });
   }
   if (options.length <= 1) return null;
   return {
-    groupId: grp.groupId,
-    machineName: grp.machineName,
+    groupId,
+    machineName,
     options,
   };
 }

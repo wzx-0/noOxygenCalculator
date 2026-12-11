@@ -35,6 +35,8 @@ interface EntityPickerProps {
   accentClass?: string;
   /** Force mobile or desktop mode when hosted inside a dedicated workspace shell */
   mode?: 'auto' | 'mobile' | 'desktop';
+  /** Sleeker inline trigger button for per-card switchers (popover/sheet remains full searchable) */
+  compact?: boolean;
   className?: string;
   disabled?: boolean;
 }
@@ -49,6 +51,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
   ariaLabel,
   accentClass = 'focus:border-oni-oxygen',
   mode = 'auto',
+  compact = false,
   className = '',
   disabled = false,
 }) => {
@@ -285,30 +288,42 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center justify-between gap-2 rounded-md border border-oni-border bg-oni-bg text-left transition-colors hover:border-oni-border-strong focus:outline-none disabled:opacity-50 min-w-0 ${
-          isMobile ? 'px-2.5 py-2 min-h-[44px]' : 'px-2.5 py-1.5 min-h-[36px]'
+        className={`flex items-center justify-between gap-1.5 rounded-md border border-oni-border bg-oni-bg text-left transition-colors hover:border-oni-border-strong focus:outline-none disabled:opacity-50 min-w-0 ${
+          compact
+            ? isMobile
+              ? 'px-2.5 py-1.5 min-h-[40px]'
+              : 'px-2 py-0.5 min-h-[28px]'
+            : isMobile
+              ? 'px-2.5 py-2 min-h-[44px]'
+              : 'px-2.5 py-1.5 min-h-[36px]'
         } ${accentClass} ${className}`}
       >
         {selectedOption ? (
-          <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <EntityIcon
               category={selectedOption.iconCategory}
               entityId={selectedOption.iconEntityId}
               iconKey={selectedOption.iconKey}
               name={selectedOption.label}
               accentColor={selectedOption.accentColor}
-              size={isMobile ? 28 : 24}
+              size={compact ? (isMobile ? 24 : 20) : isMobile ? 28 : 24}
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
                   className={`font-semibold text-oni-text-strong truncate ${
-                    isMobile ? 'text-sm' : 'text-xs'
+                    compact
+                      ? isMobile
+                        ? 'text-xs'
+                        : 'text-[11px]'
+                      : isMobile
+                        ? 'text-sm'
+                        : 'text-xs'
                   }`}
                 >
                   {selectedOption.label}
                 </span>
-                {selectedOption.badge && (
+                {!compact && selectedOption.badge && (
                   <span
                     className={`shrink-0 truncate ${isMobile ? 'text-xs' : 'text-[11px]'}`}
                     style={{ color: selectedOption.badgeColor || 'var(--oni-text-subtle)' }}
@@ -317,7 +332,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
                   </span>
                 )}
               </div>
-              {selectedOption.subtitle && (
+              {!compact && selectedOption.subtitle && (
                 <div
                   className={`truncate text-oni-text-subtle leading-tight ${
                     isMobile ? 'text-xs mt-0.5' : 'text-[10px]'
@@ -332,7 +347,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
           <span className="text-xs text-oni-text-subtle truncate">{placeholder}</span>
         )}
         <ChevronDown
-          className={`w-4 h-4 text-oni-text-subtle shrink-0 transition-transform duration-150 ${
+          className={`${compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} text-oni-text-subtle shrink-0 transition-transform duration-150 ${
             open ? 'rotate-180' : ''
           }`}
         />

@@ -448,8 +448,9 @@ namespace OniModulePlannerMod.Engine
             {
                 foreach (var entry in doc.Buildings ?? new List<BuildingEntry>())
                 {
-                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId ?? "", out var recipe)) continue;
-                    if (!dlcSet.Contains(recipe.Dlc)) continue;
+                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId ?? "", out var rawRecipe)) continue;
+                    if (!dlcSet.Contains(rawRecipe.Dlc)) continue;
+                    var recipe = WorkbenchCalculator.ResolveEffectiveRecipe(rawRecipe, entry);
 
                     double uptime = Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0;
                     double speedMult = WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, entry);

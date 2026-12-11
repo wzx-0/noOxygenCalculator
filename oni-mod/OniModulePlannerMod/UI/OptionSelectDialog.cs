@@ -11,6 +11,7 @@ namespace OniModulePlannerMod.UI
         public string Value { get; set; }
         public string Label { get; set; }
         public string Description { get; set; }
+        public string SearchText { get; set; }
     }
 
     public static class OptionSelectDialog
@@ -26,20 +27,104 @@ namespace OniModulePlannerMod.UI
                 return;
 
             GameObject dialogGo = null;
-            bool needScroll = choices.Count > 8;
-            float estHeight = needScroll ? 440f : Mathf.Clamp(115f + choices.Count * 48f, 180f, 460f);
+            bool needSearch = choices.Count > 6;
+            bool needScroll = choices.Count > 8 || needSearch;
+            float estHeight = needScroll ? (needSearch ? 480f : 440f) : Mathf.Clamp(115f + choices.Count * 48f, 180f, 460f);
 
             var dialog = new PDialog("OptionSelectDialog")
             {
                 Title = title,
-                Size = new Vector2(480f, estHeight),
-                MaxSize = new Vector2(540f, 500f),
+                Size = new Vector2(490f, estHeight),
+                MaxSize = new Vector2(560f, 540f),
                 SortKey = 38f,
                 DialogBackColor = new Color(0.09f, 0.12f, 0.17f, 0.98f)
             };
 
             dialog.Body.Spacing = 6;
             dialog.Body.Margin = new RectOffset(10, 10, 8, 8);
+
+            var rowEntries = new List<(GameObject Go, string Haystack)>(choices.Count);
+            GameObject listPanelGo = null;
+            GameObject emptyLabelGo = null;
+            GameObject countLabelGo = null;
+            GameObject searchFieldGo = null;
+
+            Action<string> applyFilter = query =>
+            {
+                string q = (query ?? "").Trim();
+                int visibleCount = 0;
+                for (int i = 0; i < rowEntries.Count; i++)
+                {
+                    var item = rowEntries[i];
+                    if (item.Go == null) continue;
+                    bool match = string.IsNullOrEmpty(q) ||
+                        item.Haystack.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+                    item.Go.SetActive(match);
+                    if (match) visibleCount++;
+                }
+                if (emptyLabelGo != null)
+                    emptyLabelGo.SetActive(visibleCount == 0);
+                if (countLabelGo != null)
+                {
+                    var txt = countLabelGo.GetComponentInChildren<LocText>(true);
+                    if (txt != null)
+                        txt.SetText(string.IsNullOrEmpty(q)
+                            ? $"<color=#94A3B8>共 {choices.Count} 项</color>"
+                            : $"<color=#38BDF8>匹配 {visibleCount}/{choices.Count}</color>");
+                }
+                if (listPanelGo != null)
+                    PlannerUiKit.RebuildScrollLayout(listPanelGo);
+            };
+
+            if (needSearch)
+            {
+                var searchRow = new PPanel("SearchRow")
+                {
+                    Direction = PanelDirection.Horizontal,
+                    Alignment = TextAnchor.MiddleLeft,
+                    Spacing = 6,
+                    FlexSize = Vector2.right
+                };
+                searchRow.AddChild(new PLabel("SearchLbl")
+                {
+                    Text = "<color=#94A3B8>搜索:</color>",
+                    TextStyle = PUITuning.Fonts.TextLightStyle,
+                    FlexSize = Vector2.zero
+                });
+                var searchInput = PlannerUiKit.CreateDarkInput("SearchBox", "", 240, (_, txt) =>
+                {
+                    applyFilter(txt);
+                }, PTextField.FieldType.Text, flexRight: true);
+                searchInput.OnRealize += go => searchFieldGo = go;
+                searchRow.AddChild(searchInput);
+
+                searchRow.AddChild(new PButton("ClearSearchBtn")
+                {
+                    Text = "清空",
+                    Margin = new RectOffset(8, 8, 3, 3),
+                    FlexSize = Vector2.zero,
+                    OnClick = _ =>
+                    {
+                        if (searchFieldGo != null)
+                        {
+                            var input = searchFieldGo.GetComponentInChildren<KInputTextField>(true);
+                            if (input != null) input.text = "";
+                        }
+                        applyFilter("");
+                    }
+                }.SetKleiBlueStyle());
+
+                var countLbl = new PLabel("MatchCount")
+                {
+                    Text = $"<color=#94A3B8>共 {choices.Count} 项</color>",
+                    TextStyle = PUITuning.Fonts.TextLightStyle,
+                    FlexSize = Vector2.zero
+                };
+                countLbl.OnRealize += go => countLabelGo = go;
+                searchRow.AddChild(countLbl);
+
+                dialog.Body.AddChild(searchRow);
+            }
 
             var listPanel = new PPanel("ChoicesList")
             {
@@ -108,13 +193,33 @@ namespace OniModulePlannerMod.UI
                     }
                 }.SetKleiBlueStyle());
 
+                string haystack = $"{choice.Label} {choice.Description} {choice.Value} {choice.SearchText}";
+                row.OnRealize += go => rowEntries.Add((go, haystack));
                 listPanel.AddChild(row);
+            }
+
+            if (needSearch)
+            {
+                var emptyLbl = new PLabel("EmptySearchLbl")
+                {
+                    Text = "<color=#94A3B8>没有匹配的选项，请更换关键词</color>",
+                    TextAlignment = TextAnchor.MiddleCenter,
+                    TextStyle = PUITuning.Fonts.TextLightStyle,
+                    FlexSize = Vector2.right
+                };
+                emptyLbl.OnRealize += go =>
+                {
+                    emptyLabelGo = go;
+                    go.SetActive(false);
+                };
+                listPanel.AddChild(emptyLbl);
             }
 
             if (needScroll)
             {
                 listPanel.OnRealize += go =>
                 {
+                    listPanelGo = go;
                     PlannerUiKit.ConfigureScrollContent(go);
                     PlannerUiKit.RebuildScrollLayout(go);
                 };
@@ -131,8 +236,8 @@ namespace OniModulePlannerMod.UI
                 scroll.OnRealize += go =>
                 {
                     var le = go.GetComponent<LayoutElement>() ?? go.AddComponent<LayoutElement>();
-                    le.minWidth = 440f;
-                    le.preferredWidth = 450f;
+                    le.minWidth = 450f;
+                    le.preferredWidth = 460f;
                     le.minHeight = 280f;
                     le.preferredHeight = 320f;
                     le.flexibleWidth = 0f;
@@ -142,6 +247,7 @@ namespace OniModulePlannerMod.UI
             }
             else
             {
+                listPanel.OnRealize += go => listPanelGo = go;
                 dialog.Body.AddChild(listPanel);
             }
 

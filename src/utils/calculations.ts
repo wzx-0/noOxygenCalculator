@@ -11,6 +11,7 @@ import { SHARED_CATALOG } from '../data/sharedCatalog';
 import { computePlantEffectiveRates } from './plantGrowth';
 import {
   BuildingEntry,
+  BuildingRecipe,
   CritterByproductProcessor,
   CritterLifecycleSpec,
   CritterSpec,
@@ -104,6 +105,111 @@ export function getSupportMultiplier(entry: BuildingEntry): number {
     ? Math.max(1, Math.min(tool.maxStacks, entry.supportStacks || 1))
     : 1;
   return 1 + tool.speedBonusPerUnit * stacks;
+}
+
+/**
+ * Resolve which stage IDs are currently active for a multi-stage building entry.
+ * If entry.enabledStages is undefined/omitted, falls back to each stage's defaultEnabled (default true).
+ */
+export function resolveEnabledStageIds(
+  recipe: BuildingRecipe | undefined,
+  entry?: Pick<BuildingEntry, 'enabledStages'>,
+): string[] {
+  if (!recipe?.stages || recipe.stages.length === 0) return [];
+  if (entry?.enabledStages !== undefined) {
+    const allowed = new Set(recipe.stages.map((s) => s.id));
+    return entry.enabledStages.filter((id) => allowed.has(id));
+  }
+  return recipe.stages.filter((s) => s.defaultEnabled !== false).map((s) => s.id);
+}
+
+/**
+ * Compute next enabledStages array after toggling a single stageId.
+ */
+export function toggleBuildingStageId(
+  recipe: BuildingRecipe,
+  entry: Pick<BuildingEntry, 'enabledStages'>,
+  stageId: string,
+): string[] {
+  const current = new Set(resolveEnabledStageIds(recipe, entry));
+  if (current.has(stageId)) {
+    current.delete(stageId);
+  } else {
+    current.add(stageId);
+  }
+  return (recipe.stages || []).filter((s) => current.has(s.id)).map((s) => s.id);
+}
+
+/**
+ * Resolve effective inputs, outputs, powerW, and heatKdtu for a building entry with optional stages.
+ * Intermediate materials produced by an active stage and consumed by another active stage cancel internally,
+ * while disabled downstream stages expose upstream intermediates as net outputs.
+ */
+export function resolveBuildingEffectiveRecipe(
+  recipe: BuildingRecipe | undefined,
+  entry?: Pick<BuildingEntry, 'enabledStages'>,
+): BuildingRecipe | undefined {
+  if (!recipe || !recipe.stages || recipe.stages.length === 0) return recipe;
+
+  const activeIds = new Set(resolveEnabledStageIds(recipe, entry));
+  const activeStages = recipe.stages.filter((s) => activeIds.has(s.id));
+
+  if (activeStages.length === 0) {
+    return {
+      ...recipe,
+      powerW: 0,
+      heatKdtu: 0,
+      inputs: [],
+      outputs: [],
+    };
+  }
+
+  const rawIn = new Map<string, number>();
+  const rawOut = new Map<string, number>();
+  let totalPowerW = 0;
+  let totalHeatKdtu = 0;
+  let hasStagePower = false;
+  let hasStageHeat = false;
+
+  for (const st of activeStages) {
+    for (const inp of st.inputs) {
+      rawIn.set(inp.materialId, (rawIn.get(inp.materialId) || 0) + inp.amountPerCycle);
+    }
+    for (const out of st.outputs) {
+      rawOut.set(out.materialId, (rawOut.get(out.materialId) || 0) + out.amountPerCycle);
+    }
+    if (st.powerW !== undefined) {
+      totalPowerW += st.powerW;
+      hasStagePower = true;
+    }
+    if (st.heatKdtu !== undefined) {
+      totalHeatKdtu += st.heatKdtu;
+      hasStageHeat = true;
+    }
+  }
+
+  const netInputs: ResourceFlow[] = [];
+  const netOutputs: ResourceFlow[] = [];
+  const allMatIds = new Set<string>([...rawIn.keys(), ...rawOut.keys()]);
+
+  for (const matId of allMatIds) {
+    const iAmt = rawIn.get(matId) || 0;
+    const oAmt = rawOut.get(matId) || 0;
+    const diff = oAmt - iAmt;
+    if (diff < -1e-6) {
+      netInputs.push({ materialId: matId, amountPerCycle: Number((-diff).toFixed(4)) });
+    } else if (diff > 1e-6) {
+      netOutputs.push({ materialId: matId, amountPerCycle: Number(diff.toFixed(4)) });
+    }
+  }
+
+  return {
+    ...recipe,
+    powerW: hasStagePower ? totalPowerW : recipe.powerW,
+    heatKdtu: hasStageHeat ? totalHeatKdtu : recipe.heatKdtu,
+    inputs: netInputs,
+    outputs: netOutputs,
+  };
 }
 
 export interface ColonyBalanceResult {
@@ -214,9 +320,10 @@ export function computeColonyBalance(
 
   const activeBuildingMap = getActiveBuildingMap(enabledDlcs);
   for (const entry of buildings) {
-    const recipe = activeBuildingMap[entry.buildingId];
-    if (!recipe || entry.count <= 0) continue;
-    if (!enabledDlcs.includes(recipe.dlc)) continue;
+    const rawRecipe = activeBuildingMap[entry.buildingId];
+    if (!rawRecipe || entry.count <= 0) continue;
+    if (!enabledDlcs.includes(rawRecipe.dlc)) continue;
+    const recipe = resolveBuildingEffectiveRecipe(rawRecipe, entry) || rawRecipe;
 
     const uptime = Math.max(0, Math.min(1, entry.uptimePercent / 100));
     const speedMult = getSupportMultiplier(entry);

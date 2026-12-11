@@ -78,6 +78,7 @@ import {
   WikiNodeType,
   WorkbenchEntry,
 } from '../types/oni';
+import { BuildingStagesToggle } from './BuildingStagesToggle';
 import {
   computeCritterEggAndSpaceMetrics,
   formatMassShort,
@@ -94,7 +95,10 @@ import {
   getPlantDisplay,
 } from '../utils/entityDisplay';
 import { resolveWikiNodeIconMeta } from '../utils/entityIcons';
-import { buildWikiNodePickerOptions } from '../utils/entityPickerOptions';
+import {
+  buildRecipeGroupPickerOptions,
+  buildWikiNodePickerOptions,
+} from '../utils/entityPickerOptions';
 import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
 import { EntityPicker } from './EntityPicker';
@@ -603,6 +607,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         autoDutyFromFlow: b.autoDutyFromFlow,
         autoDutyBasis: b.autoDutyBasis,
         autoDutyMaterialId: b.autoDutyMaterialId,
+        enabledStages: b.enabledStages,
         supportEnabled: b.supportEnabled,
       });
     }
@@ -1585,6 +1590,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     patch.autoDutyMaterialId !== undefined
                       ? patch.autoDutyMaterialId
                       : b.autoDutyMaterialId,
+                  enabledStages:
+                    patch.enabledStages !== undefined ? patch.enabledStages : b.enabledStages,
                   supportEnabled:
                     patch.supportEnabled !== undefined ? patch.supportEnabled : b.supportEnabled,
                 }
@@ -4589,20 +4596,20 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                               return (
                                 <>
                                   {recipeGroup && (
-                                    <ResponsiveSelect
-                                      title={`${recipeGroup.machineName} 配方切换`}
+                                    <EntityPicker
+                                      compact
+                                      title={`切换「${recipeGroup.machineName}」配方`}
+                                      searchPlaceholder="搜配方、原料、产出或温度..."
                                       ariaLabel={`${recipeGroup.machineName} 配方切换`}
                                       value={bld.id}
                                       onChange={(val) =>
                                         handleUpdateWorkbenchEntry(e, {
                                           nodeId: `bld:${val}`,
+                                          enabledStages: undefined,
                                         })
                                       }
-                                      options={recipeGroup.options.map((opt) => ({
-                                        value: opt.buildingId,
-                                        label: opt.recipeLabel,
-                                      }))}
-                                      className="rounded border border-oni-border bg-oni-surface px-1.5 py-0.5 text-oni-text-body max-w-full sm:max-w-[190px]"
+                                      options={buildRecipeGroupPickerOptions(recipeGroup)}
+                                      className="min-w-[150px] max-w-full sm:max-w-[240px]"
                                     />
                                   )}
                                   {canAutoDuty && (
@@ -4702,6 +4709,20 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                       <Wrench className="w-2.5 h-2.5" />
                                       {SUPPORT_TOOLS[bld.supportCategory].name}
                                     </button>
+                                  )}
+                                  {bld.stages && bld.stages.length > 0 && (
+                                    <div className="w-full basis-full">
+                                      <BuildingStagesToggle
+                                        recipe={bld}
+                                        enabledStages={e.enabledStages}
+                                        compact
+                                        onChange={(nextStages) =>
+                                          handleUpdateWorkbenchEntry(e, {
+                                            enabledStages: nextStages,
+                                          })
+                                        }
+                                      />
+                                    </div>
                                   )}
                                 </>
                               );

@@ -35,15 +35,21 @@ import type {
   TimeUnit,
   UserCustomModule,
 } from '../../types/oni';
-import { type ColonyBalanceResult, formatRate } from '../../utils/calculations';
+import {
+  type ColonyBalanceResult,
+  formatRate,
+  resolveBuildingEffectiveRecipe,
+} from '../../utils/calculations';
 import { getBuildingDisplay } from '../../utils/entityDisplay';
 import {
   buildBuildingPickerOptions,
   buildCritterPickerOptions,
   buildGeyserPickerOptions,
   buildPlantPickerOptions,
+  buildRecipeGroupPickerOptions,
 } from '../../utils/entityPickerOptions';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
+import { BuildingStagesToggle } from '../BuildingStagesToggle';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
 import { NumericInput } from '../NumericInput';
@@ -172,6 +178,9 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
   const effectiveAddModuleId = unlinkedModules.some((m) => m.id === addModuleId)
     ? addModuleId
     : unlinkedModules[0]?.id || '';
+  const effectiveAddBuildingId = buildingOptions.some((o) => o.value === addBuildingId)
+    ? addBuildingId
+    : buildingOptions[0]?.value || availableBuildings[0]?.id || 'electrolyzer';
 
   const totalDupes = duplicants.normalCount + duplicants.bionicCount;
 
@@ -592,7 +601,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                 <EntityPicker
                   mode="mobile"
                   options={buildingOptions}
-                  value={addBuildingId}
+                  value={effectiveAddBuildingId}
                   onChange={setAddBuildingId}
                   title="添加独立建筑到总账"
                   className="flex-1 min-w-0"
@@ -600,7 +609,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const spec = activeBuildingMap[addBuildingId] || availableBuildings[0];
+                    const spec = activeBuildingMap[effectiveAddBuildingId] || availableBuildings[0];
                     if (!spec) return;
                     onChangeBuildings([
                       {
@@ -641,6 +650,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
 
               {buildings.map((b) => {
                 const spec = activeBuildingMap[b.buildingId];
+                const effSpec = spec ? resolveBuildingEffectiveRecipe(spec, b) : undefined;
                 const name = spec ? getBuildingDisplay(spec).name : b.buildingId;
                 const recipeGroup = getBuildingRecipeGroupInfo(b.buildingId, enabledDlcs);
                 const supportTool = spec?.supportCategory
@@ -669,7 +679,9 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                         </div>
                         <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
                           {b.uptimePercent}% 运行
-                          {spec ? ` · ${spec.powerW < 0 ? `+${Math.abs(spec.powerW)}` : `-${spec.powerW}`}W` : ''}
+                          {effSpec
+                            ? ` · ${effSpec.powerW < 0 ? `+${Math.abs(effSpec.powerW)}` : `-${effSpec.powerW}`}W`
+                            : ''}
                           {b.supportEnabled && supportTool ? ` · ${supportTool.name}` : ''}
                         </div>
                       </button>
@@ -700,27 +712,46 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                       </button>
                     </div>
 
+                    {recipeGroup && recipeGroup.options.length > 1 && (
+                      <EntityPicker
+                        mode="mobile"
+                        compact
+                        title={`切换「${recipeGroup.machineName}」配方`}
+                        searchPlaceholder="搜配方、原料、产出或温度..."
+                        value={b.buildingId}
+                        options={buildRecipeGroupPickerOptions(recipeGroup)}
+                        onChange={(nextId) =>
+                          onChangeBuildings(
+                            buildings.map((x) =>
+                              x.instanceId === b.instanceId
+                                ? { ...x, buildingId: nextId, enabledStages: undefined }
+                                : x,
+                            ),
+                          )
+                        }
+                        className="w-full"
+                      />
+                    )}
+
+                    {spec?.stages && spec.stages.length > 0 && (
+                      <BuildingStagesToggle
+                        recipe={spec}
+                        enabledStages={b.enabledStages}
+                        touchFriendly
+                        onChange={(nextStages) =>
+                          onChangeBuildings(
+                            buildings.map((x) =>
+                              x.instanceId === b.instanceId
+                                ? { ...x, enabledStages: nextStages }
+                                : x,
+                            ),
+                          )
+                        }
+                      />
+                    )}
+
                     {expanded && (
                       <div className="rounded-lg border border-oni-border/70 bg-oni-bg p-2.5 space-y-2 text-xs">
-                        {recipeGroup && recipeGroup.options.length > 1 && (
-                          <ResponsiveSelect
-                            mode="mobile"
-                            title="切换建筑配方"
-                            value={b.buildingId}
-                            options={recipeGroup.options.map((opt) => ({
-                              value: opt.buildingId,
-                              label: opt.recipeLabel,
-                            }))}
-                            onChange={(nextId) =>
-                              onChangeBuildings(
-                                buildings.map((x) =>
-                                  x.instanceId === b.instanceId ? { ...x, buildingId: nextId } : x,
-                                ),
-                              )
-                            }
-                            className="w-full"
-                          />
-                        )}
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-oni-text-muted">运行时间占比 (%)</span>
                           <NumericInput

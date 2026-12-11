@@ -560,7 +560,8 @@ namespace OniModulePlannerMod.Services
                         AutoDutyBasis = inc.AutoDutyBasis,
                         AutoDutyMaterialId = inc.AutoDutyMaterialId,
                         SupportEnabled = inc.SupportEnabled,
-                        SupportStacks = inc.SupportStacks
+                        SupportStacks = inc.SupportStacks,
+                        EnabledStages = inc.EnabledStages != null ? new List<string>(inc.EnabledStages) : null
                     });
                     added++;
                 }

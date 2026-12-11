@@ -68,7 +68,9 @@ import {
   formatMassShort,
   formatRate,
   getSupportMultiplier,
+  resolveBuildingEffectiveRecipe,
 } from '../utils/calculations';
+import { BuildingStagesToggle } from './BuildingStagesToggle';
 import {
   HAPPINESS_BONUS_OPTIONS,
   getEggModeShortLabel,
@@ -86,6 +88,7 @@ import {
   buildGeyserPickerOptions,
   buildMaterialPickerOptions,
   buildPlantPickerOptions,
+  buildRecipeGroupPickerOptions,
 } from '../utils/entityPickerOptions';
 import { EntityPicker } from './EntityPicker';
 import {
@@ -166,7 +169,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   const [addBuildingId, setAddBuildingId] = useState<string>('electrolyzer');
   const [addCritterId, setAddCritterId] = useState<string>('stone_hatch');
   const [addPlantId, setAddPlantId] = useState<string>('plant_sleet_wheat');
-  const [presetSectionHidden, setPresetSectionHidden] = useState<boolean>(false);
+  const [presetSectionHidden, setPresetSectionHidden] = useState<boolean>(true);
   const [presetFilterHidden, setPresetFilterHidden] = useState<boolean>(false);
   const [addPresetDir, setAddPresetDir] = useState<PresetFlowDirection>('input');
   const [addPresetMatId, setAddPresetMatId] = useState<string>('polluted_water');
@@ -378,9 +381,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     [activeGeysers, analyzedGeysers],
   );
 
-  const effectiveAddBuildingId = activeBuildings.some((b) => b.id === addBuildingId)
+  const effectiveAddBuildingId = buildingPickerOptions.some((o) => o.value === addBuildingId)
     ? addBuildingId
-    : activeBuildings[0]?.id || '';
+    : buildingPickerOptions[0]?.value || activeBuildings[0]?.id || '';
   const effectiveAddPresetMatId = activeMaterials.some((m) => m.id === addPresetMatId)
     ? addPresetMatId
     : activeMaterials[0]?.id || 'water';
@@ -1984,8 +1987,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             {activeModule.buildings.length > 0 && (
               <div className="divide-y divide-oni-border">
                 {activeModule.buildings.map((entry) => {
-                  const r = activeBuildingMap[entry.buildingId];
-                  if (!r) return null;
+                  const rawR = activeBuildingMap[entry.buildingId];
+                  if (!rawR) return null;
+                  const r = resolveBuildingEffectiveRecipe(rawR, entry) || rawR;
                   const sup = r.supportCategory ? SUPPORT_TOOLS[r.supportCategory] : null;
                   const mult = getSupportMultiplier(entry);
                   const detail = analysis.buildingDetails[entry.instanceId];
@@ -2095,12 +2099,15 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           )}
                           {recipeGroup && (
                             <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                              <span className="text-[10px] font-mono text-oni-text-subtle">配方</span>
-                              <select
-                                aria-label={`${recipeGroup.machineName} 配方切换`}
+                              <span className="text-[10px] font-mono text-oni-text-subtle shrink-0">
+                                配方
+                              </span>
+                              <EntityPicker
+                                mode="desktop"
+                                compact
+                                options={buildRecipeGroupPickerOptions(recipeGroup)}
                                 value={entry.buildingId}
-                                onChange={(e) => {
-                                  const nextBuildingId = e.target.value;
+                                onChange={(nextBuildingId) => {
                                   const nextRecipe = activeBuildingMap[nextBuildingId];
                                   patchActiveModule((cur) => ({
                                     ...cur,
@@ -2115,21 +2122,35 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       return {
                                         ...b,
                                         buildingId: nextBuildingId,
+                                        enabledStages: undefined,
                                         autoDutyBasis: nextBasis ?? undefined,
                                         autoDutyMaterialId: nextMat,
                                       };
                                     }),
                                   }));
                                 }}
-                                className="rounded border border-oni-border bg-oni-bg px-1.5 py-0.5 text-[11px] text-oni-text-body max-w-[260px]"
-                              >
-                                {recipeGroup.options.map((opt) => (
-                                  <option key={opt.buildingId} value={opt.buildingId}>
-                                    {opt.recipeLabel}
-                                  </option>
-                                ))}
-                              </select>
+                                title={`切换「${recipeGroup.machineName}」配方`}
+                                searchPlaceholder="搜配方、原料、产出或温度..."
+                                ariaLabel={`${recipeGroup.machineName} 配方切换`}
+                                className="min-w-[180px] max-w-[300px] flex-1"
+                              />
                             </div>
+                          )}
+                          {rawR.stages && rawR.stages.length > 0 && (
+                            <BuildingStagesToggle
+                              recipe={rawR}
+                              enabledStages={entry.enabledStages}
+                              onChange={(nextStages) =>
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  buildings: cur.buildings.map((b) =>
+                                    b.instanceId === entry.instanceId
+                                      ? { ...b, enabledStages: nextStages }
+                                      : b,
+                                  ),
+                                }))
+                              }
+                            />
                           )}
                           {detail?.byproductConflictHint && (
                             <div className="mt-1 rounded border border-oni-heat/50 bg-oni-heat/10 px-2 py-1 text-[11px] text-oni-heat leading-snug">

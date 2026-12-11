@@ -30,6 +30,7 @@ import {
   computeCritterEggAndSpaceMetrics,
   computeCritterMetabolismMult,
   getSupportMultiplier,
+  resolveBuildingEffectiveRecipe,
 } from './calculations';
 
 export interface WorkbenchFlowRow {
@@ -653,6 +654,9 @@ export function computeCustomModuleAnalysis(
     potentialTurbineW += m.estimatedTurbineW;
   }
 
+  const getEffRecipe = (entry: BuildingEntry) =>
+    resolveBuildingEffectiveRecipe(bldMap[entry.buildingId], entry);
+
   // PASS 1B: Manual non-logistics buildings (fixed uptime)
   const flowAutoEntries: Array<{
     entry: BuildingEntry;
@@ -660,7 +664,7 @@ export function computeCustomModuleAnalysis(
     targetMaterialId: string | null;
   }> = [];
   for (const entry of mod.buildings) {
-    const r = bldMap[entry.buildingId];
+    const r = getEffRecipe(entry);
     if (!r || entry.count <= 0 || r.logisticsSpec) continue;
 
     if (entry.autoDutyFromFlow) {
@@ -714,7 +718,7 @@ export function computeCustomModuleAnalysis(
     const totalDemandAutoFullSupplyByMat = new Map<string, number>();
 
     for (const { entry, basis, targetMaterialId } of flowAutoEntries) {
-      const r = bldMap[entry.buildingId];
+      const r = getEffRecipe(entry);
       if (!r) continue;
       const mult = getSupportMultiplier(entry);
       if (basis === 'supply') {
@@ -760,7 +764,7 @@ export function computeCustomModuleAnalysis(
       const selfConsByEntry = new Map<string, Map<string, number>>();
 
       for (const { entry, basis, targetMaterialId } of flowAutoEntries) {
-        const r = bldMap[entry.buildingId];
+        const r = getEffRecipe(entry);
         if (!r) continue;
         const dutyFrac = (flowAutoDutyPct.get(entry.instanceId) || 0) / 100;
         const flowScale = entry.count * dutyFrac * getSupportMultiplier(entry);
@@ -800,7 +804,7 @@ export function computeCustomModuleAnalysis(
 
       let maxDelta = 0;
       for (const { entry, basis, targetMaterialId } of flowAutoEntries) {
-        const r = bldMap[entry.buildingId];
+        const r = getEffRecipe(entry);
         if (!r) continue;
         const mult = getSupportMultiplier(entry);
         const selfP = selfProdByEntry.get(entry.instanceId);
@@ -881,7 +885,7 @@ export function computeCustomModuleAnalysis(
 
     // Apply converged auto-duty building flows & heat into module totals
     for (const { entry } of flowAutoEntries) {
-      const r = bldMap[entry.buildingId];
+      const r = getEffRecipe(entry);
       if (!r) continue;
       const uptime = (flowAutoDutyPct.get(entry.instanceId) || 0) / 100;
       const mult = getSupportMultiplier(entry);
@@ -995,7 +999,7 @@ export function computeCustomModuleAnalysis(
   let logisticsHeatKdtu = 0;
 
   for (const entry of mod.buildings) {
-    const r = bldMap[entry.buildingId];
+    const r = getEffRecipe(entry);
     if (!r || entry.count <= 0) continue;
 
     const isGenerator = r.powerW < 0;

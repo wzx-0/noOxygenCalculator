@@ -176,6 +176,163 @@ namespace OniModulePlannerMod.Engine
                 && r.Outputs != null && r.Outputs.Count > 0;
         }
 
+        public static List<string> ResolveEnabledStageIds(BuildingRecipe recipe, BuildingEntry entry = null)
+        {
+            var result = new List<string>();
+            if (recipe == null || recipe.Stages == null || recipe.Stages.Count == 0)
+                return result;
+
+            if (entry?.EnabledStages != null && entry.EnabledStages.Count > 0)
+            {
+                var set = new HashSet<string>(entry.EnabledStages);
+                foreach (var st in recipe.Stages)
+                {
+                    if (st != null && !string.IsNullOrEmpty(st.Id) && set.Contains(st.Id))
+                        result.Add(st.Id);
+                }
+                if (result.Count > 0)
+                    return result;
+            }
+
+            foreach (var st in recipe.Stages)
+            {
+                if (st != null && !string.IsNullOrEmpty(st.Id) && st.DefaultEnabled)
+                    result.Add(st.Id);
+            }
+            if (result.Count == 0)
+            {
+                foreach (var st in recipe.Stages)
+                {
+                    if (st != null && !string.IsNullOrEmpty(st.Id))
+                        result.Add(st.Id);
+                }
+            }
+            return result;
+        }
+
+        public static List<string> ToggleBuildingStageId(BuildingRecipe recipe, BuildingEntry entry, string stageId)
+        {
+            var current = ResolveEnabledStageIds(recipe, entry);
+            if (recipe == null || recipe.Stages == null || recipe.Stages.Count == 0 || string.IsNullOrEmpty(stageId))
+                return current;
+
+            var nextSet = new HashSet<string>(current);
+            if (nextSet.Contains(stageId))
+            {
+                if (nextSet.Count <= 1)
+                    return current; // Keep at least one active stage
+                nextSet.Remove(stageId);
+            }
+            else
+            {
+                nextSet.Add(stageId);
+            }
+
+            var ordered = new List<string>();
+            foreach (var st in recipe.Stages)
+            {
+                if (st != null && !string.IsNullOrEmpty(st.Id) && nextSet.Contains(st.Id))
+                    ordered.Add(st.Id);
+            }
+            return ordered.Count > 0 ? ordered : current;
+        }
+
+        public static BuildingRecipe ResolveEffectiveRecipe(BuildingRecipe recipe, BuildingEntry entry = null)
+        {
+            if (recipe == null || recipe.Stages == null || recipe.Stages.Count == 0)
+                return recipe;
+
+            var activeIds = new HashSet<string>(ResolveEnabledStageIds(recipe, entry));
+            var activeStages = recipe.Stages.Where(s => s != null && !string.IsNullOrEmpty(s.Id) && activeIds.Contains(s.Id)).ToList();
+            if (activeStages.Count == 0)
+                return recipe;
+
+            double powerW = 0;
+            double heatKdtu = 0;
+            var rawIn = new Dictionary<string, double>();
+            var rawOut = new Dictionary<string, double>();
+            var inOrder = new List<string>();
+            var outOrder = new List<string>();
+
+            foreach (var st in activeStages)
+            {
+                powerW += st.PowerW;
+                heatKdtu += st.HeatKdtu;
+                if (st.Inputs != null)
+                {
+                    foreach (var inp in st.Inputs)
+                    {
+                        if (inp == null || string.IsNullOrEmpty(inp.MaterialId) || inp.AmountPerCycle <= 0) continue;
+                        if (!rawIn.ContainsKey(inp.MaterialId)) inOrder.Add(inp.MaterialId);
+                        rawIn[inp.MaterialId] = rawIn.TryGetValue(inp.MaterialId, out var cur) ? cur + inp.AmountPerCycle : inp.AmountPerCycle;
+                    }
+                }
+                if (st.Outputs != null)
+                {
+                    foreach (var o in st.Outputs)
+                    {
+                        if (o == null || string.IsNullOrEmpty(o.MaterialId) || o.AmountPerCycle <= 0) continue;
+                        if (!rawOut.ContainsKey(o.MaterialId)) outOrder.Add(o.MaterialId);
+                        rawOut[o.MaterialId] = rawOut.TryGetValue(o.MaterialId, out var cur) ? cur + o.AmountPerCycle : o.AmountPerCycle;
+                    }
+                }
+            }
+
+            // Cancel internal intermediates produced by an earlier active stage and consumed by a later active stage
+            var allIds = new HashSet<string>(rawIn.Keys);
+            allIds.UnionWith(rawOut.Keys);
+            foreach (var matId in allIds)
+            {
+                if (rawIn.TryGetValue(matId, out var inAmt) && rawOut.TryGetValue(matId, out var outAmt))
+                {
+                    double cancelled = Math.Min(inAmt, outAmt);
+                    rawIn[matId] = Math.Max(0, inAmt - cancelled);
+                    rawOut[matId] = Math.Max(0, outAmt - cancelled);
+                }
+            }
+
+            var effInputs = new List<ResourceFlow>();
+            foreach (var matId in inOrder)
+            {
+                if (rawIn.TryGetValue(matId, out var amt) && amt > 1e-6)
+                    effInputs.Add(new ResourceFlow { MaterialId = matId, AmountPerCycle = Math.Round(amt, 4) });
+            }
+            var effOutputs = new List<ResourceFlow>();
+            foreach (var matId in outOrder)
+            {
+                if (rawOut.TryGetValue(matId, out var amt) && amt > 1e-6)
+                    effOutputs.Add(new ResourceFlow { MaterialId = matId, AmountPerCycle = Math.Round(amt, 4) });
+            }
+
+            return new BuildingRecipe
+            {
+                Id = recipe.Id,
+                Name = recipe.Name,
+                EnName = recipe.EnName,
+                Category = recipe.Category,
+                Dlc = recipe.Dlc,
+                PowerW = Math.Round(powerW, 2),
+                HeatKdtu = Math.Round(heatKdtu, 3),
+                DefaultUptime = recipe.DefaultUptime,
+                SupportCategory = recipe.SupportCategory,
+                LogisticsSpec = recipe.LogisticsSpec,
+                Inputs = effInputs,
+                Outputs = effOutputs,
+                Stages = recipe.Stages,
+                Construction = recipe.Construction,
+                Note = recipe.Note,
+                U60Highlight = recipe.U60Highlight,
+                ModSubmodule = recipe.ModSubmodule,
+                VanillaOverrideSummary = recipe.VanillaOverrideSummary,
+                RequiresAllPipes = recipe.RequiresAllPipes,
+                MachineGroup = recipe.MachineGroup,
+                MachineName = recipe.MachineName,
+                RecipeLabel = recipe.RecipeLabel,
+                IconKey = recipe.IconKey,
+                GamePrefabId = recipe.GamePrefabId
+            };
+        }
+
         public static string ResolveEffectiveAutoDutyBasis(BuildingEntry entry, BuildingRecipe r)
         {
             if (r == null || r.LogisticsSpec != null)
@@ -807,8 +964,9 @@ namespace OniModulePlannerMod.Engine
             {
                 foreach (var entry in mod.Buildings)
                 {
-                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var r) || r.LogisticsSpec != null)
+                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var rawR) || rawR.LogisticsSpec != null)
                         continue;
+                    var r = ResolveEffectiveRecipe(rawR, entry);
 
                     if (entry.AutoDutyFromFlow ?? false)
                     {
@@ -864,7 +1022,7 @@ namespace OniModulePlannerMod.Engine
                     flowAutoSuggestedPct[keyId] = 0;
                     flowAutoResolvedBasis[keyId] = basis;
                     flowAutoResolvedTargetMat[keyId] = targetMat;
-                    var r = bldMap[entry.BuildingId];
+                    var r = ResolveEffectiveRecipe(bldMap[entry.BuildingId], entry);
                     double mult = GetSupportMultiplier(catalog, bldMap, entry);
                     if (basis == "supply")
                     {
@@ -909,7 +1067,7 @@ namespace OniModulePlannerMod.Engine
                         string basis = item.Basis;
                         string targetMat = item.TargetMaterialId;
                         string keyId = entry.InstanceId ?? "";
-                        var r = bldMap[entry.BuildingId];
+                        var r = ResolveEffectiveRecipe(bldMap[entry.BuildingId], entry);
                         double dutyFrac = flowAutoDutyPct[keyId] / 100.0;
                         double flowScale = entry.Count * dutyFrac * GetSupportMultiplier(catalog, bldMap, entry);
                         var smP = new Dictionary<string, double>();
@@ -948,7 +1106,7 @@ namespace OniModulePlannerMod.Engine
                         string basis = item.Basis;
                         string targetMat = item.TargetMaterialId;
                         string keyId = entry.InstanceId ?? "";
-                        var r = bldMap[entry.BuildingId];
+                        var r = ResolveEffectiveRecipe(bldMap[entry.BuildingId], entry);
                         double mult = GetSupportMultiplier(catalog, bldMap, entry);
                         var smP = selfProd[keyId];
                         var smC = selfCons[keyId];
@@ -1024,7 +1182,7 @@ namespace OniModulePlannerMod.Engine
                 foreach (var item in flowAutoEntries)
                 {
                     var entry = item.Entry;
-                    var r = bldMap[entry.BuildingId];
+                    var r = ResolveEffectiveRecipe(bldMap[entry.BuildingId], entry);
                     double uptime = flowAutoDutyPct[entry.InstanceId ?? ""] / 100.0;
                     double mult = GetSupportMultiplier(catalog, bldMap, entry);
                     double activeScale = entry.Count * uptime;
@@ -1123,8 +1281,9 @@ namespace OniModulePlannerMod.Engine
             {
                 foreach (var entry in mod.Buildings)
                 {
-                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var r))
+                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var rawR))
                         continue;
+                    var r = ResolveEffectiveRecipe(rawR, entry);
 
                     bool isGen = r.PowerW < 0;
                     double peakW = Math.Abs(r.PowerW) * entry.Count;
