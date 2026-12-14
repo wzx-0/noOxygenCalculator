@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using OniModulePlannerMod.Engine;
 using OniModulePlannerMod.Models;
 
 namespace OniModulePlannerMod.Services
@@ -591,23 +592,55 @@ namespace OniModulePlannerMod.Services
             if (target == null || incoming == null) return (0, 0);
             if (replaceExisting) target.Clear();
             int added = 0, updated = 0;
-            foreach (var inc in incoming)
+
+            // First aggregate incoming entries by (CritterId, TameHappy, DietId) so checking multiple groups
+            // of the same species (e.g. RealRanch + manually checked FreeRange) sums instead of overwriting.
+            var aggregated = new List<RanchEntry>();
+            foreach (var raw in incoming)
             {
-                if (inc == null || string.IsNullOrEmpty(inc.CritterId) || inc.Count <= 0) continue;
+                if (raw == null || string.IsNullOrEmpty(raw.CritterId) || raw.Count <= 0) continue;
+                var sameInBatch = aggregated.FirstOrDefault(x =>
+                    string.Equals(x.CritterId, raw.CritterId, StringComparison.OrdinalIgnoreCase) &&
+                    x.TameHappy == raw.TameHappy &&
+                    string.Equals(x.DietId ?? "", raw.DietId ?? "", StringComparison.OrdinalIgnoreCase));
+                if (sameInBatch != null)
+                {
+                    sameInBatch.Count += raw.Count;
+                    if (raw.AquaticGroomed) sameInBatch.AquaticGroomed = true;
+                }
+                else
+                {
+                    aggregated.Add(new RanchEntry
+                    {
+                        InstanceId = raw.InstanceId,
+                        CritterId = raw.CritterId,
+                        DietId = raw.DietId,
+                        Count = raw.Count,
+                        TameHappy = raw.TameHappy,
+                        AquaticGroomed = raw.AquaticGroomed,
+                        PlantMode = raw.PlantMode ?? "domestic",
+                        EggMode = raw.EggMode ?? "hatch_meat",
+                        IncubationBoost = raw.IncubationBoost,
+                        SeaquineMilkMode = raw.SeaquineMilkMode,
+                        HappinessBonus = raw.HappinessBonus,
+                        ProcessingOptions = raw.ProcessingOptions != null ? new Dictionary<string, string>(raw.ProcessingOptions) : null
+                    });
+                }
+            }
+
+            foreach (var inc in aggregated)
+            {
                 var existing = target.FirstOrDefault(x =>
                     string.Equals(x.CritterId, inc.CritterId, StringComparison.OrdinalIgnoreCase) &&
                     x.TameHappy == inc.TameHappy &&
                     (string.IsNullOrEmpty(inc.DietId) || string.IsNullOrEmpty(x.DietId) ||
                      string.Equals(x.DietId, inc.DietId, StringComparison.OrdinalIgnoreCase)));
-                if (existing == null && (inc.InstanceId?.StartsWith("save-crt-", StringComparison.Ordinal) ?? false))
-                {
-                    existing = target.FirstOrDefault(x =>
-                        string.Equals(x.CritterId, inc.CritterId, StringComparison.OrdinalIgnoreCase) &&
-                        x.TameHappy == inc.TameHappy);
-                }
                 if (existing != null)
                 {
                     existing.Count = inc.Count;
+                    if (!string.IsNullOrEmpty(inc.DietId))
+                        existing.DietId = inc.DietId;
+                    existing.AquaticGroomed = inc.AquaticGroomed;
                     updated++;
                 }
                 else

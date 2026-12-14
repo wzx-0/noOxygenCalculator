@@ -78,7 +78,29 @@ namespace OniModulePlannerMod.UI
             var bldMap = catalog.GetActiveBuildingMap(enabledDlcs);
 
             bool replaceMode = false;
+            bool includeWild = false;
             bool selDupes = showDupes && (snapshot.NormalDupes + snapshot.BionicDupes + snapshot.Flydos > 0);
+
+            bool IsWildCritter(int idx)
+            {
+                if (snapshot.ScannedCritters != null && idx >= 0 && idx < snapshot.ScannedCritters.Count)
+                    return snapshot.ScannedCritters[idx].Classification == SaveGameBridge.CritterScanClass.Wild;
+                if (idx >= 0 && idx < snapshot.Ranches.Count)
+                    return !snapshot.Ranches[idx].TameHappy;
+                return false;
+            }
+
+            bool IsWildPlant(int idx) => idx >= 0 && idx < snapshot.Plants.Count && snapshot.Plants[idx].Wild;
+
+            int CountWildEntries()
+            {
+                int cnt = 0;
+                if (showRanches)
+                    for (int i = 0; i < snapshot.Ranches.Count; i++) if (IsWildCritter(i)) cnt++;
+                if (showPlants)
+                    for (int i = 0; i < snapshot.Plants.Count; i++) if (IsWildPlant(i)) cnt++;
+                return cnt;
+            }
 
             var selBuildings = new HashSet<int>();
             if (showBuildings)
@@ -98,13 +120,15 @@ namespace OniModulePlannerMod.UI
                 }
                 else
                 {
-                    for (int i = 0; i < snapshot.Ranches.Count; i++) selRanches.Add(i);
+                    for (int i = 0; i < snapshot.Ranches.Count; i++)
+                        if (!IsWildCritter(i)) selRanches.Add(i);
                 }
             }
 
             var selPlants = new HashSet<int>();
             if (showPlants)
-                for (int i = 0; i < snapshot.Plants.Count; i++) selPlants.Add(i);
+                for (int i = 0; i < snapshot.Plants.Count; i++)
+                    if (includeWild || !IsWildPlant(i)) selPlants.Add(i);
 
             var selGeysers = new HashSet<int>();
             if (showGeysers)
@@ -112,6 +136,7 @@ namespace OniModulePlannerMod.UI
 
             GameObject listContainer = null;
             GameObject modeBtnGo = null;
+            GameObject wildBtnGo = null;
             GameObject summaryLblGo = null;
 
             bool IsExistingBuilding(BuildingEntry b, out double oldCount)
@@ -125,7 +150,9 @@ namespace OniModulePlannerMod.UI
             {
                 var ex = existingRanches?.FirstOrDefault(x =>
                     string.Equals(x.CritterId, r.CritterId, StringComparison.OrdinalIgnoreCase) &&
-                    x.TameHappy == r.TameHappy);
+                    x.TameHappy == r.TameHappy &&
+                    (string.IsNullOrEmpty(r.DietId) || string.IsNullOrEmpty(x.DietId) ||
+                     string.Equals(x.DietId, r.DietId, StringComparison.OrdinalIgnoreCase)));
                 oldCount = ex != null ? ex.Count : 0;
                 return ex != null;
             }
@@ -170,6 +197,17 @@ namespace OniModulePlannerMod.UI
                             ? "写入模式: <color=#FACC15>替换已选类别</color>"
                             : "写入模式: <color=#4ADE80>合并去重(保留老数据)</color>");
                 }
+                if (wildBtnGo != null)
+                {
+                    var t = wildBtnGo.GetComponentInChildren<LocText>();
+                    if (t != null)
+                    {
+                        int wildCnt = CountWildEntries();
+                        t.SetText(includeWild
+                            ? $"统计野生动植物: <color=#4ADE80>开({wildCnt}组)</color>"
+                            : $"统计野生动植物: <color=#94A3B8>关(已滤{wildCnt}组)</color>");
+                    }
+                }
                 if (summaryLblGo != null)
                 {
                     var t = summaryLblGo.GetComponentInChildren<LocText>();
@@ -178,8 +216,18 @@ namespace OniModulePlannerMod.UI
                         var parts = new List<string>();
                         if (showDupes) parts.Add(selDupes ? "人口:同步" : "人口:跳过");
                         if (showBuildings) parts.Add($"建筑 {selBuildings.Count}/{snapshot.Buildings.Count}");
-                        if (showRanches) parts.Add($"动物 {selRanches.Count}/{snapshot.Ranches.Count}");
-                        if (showPlants) parts.Add($"植物 {selPlants.Count}/{snapshot.Plants.Count}");
+                        if (showRanches)
+                        {
+                            int visR = 0;
+                            for (int i = 0; i < snapshot.Ranches.Count; i++) if (includeWild || !IsWildCritter(i)) visR++;
+                            parts.Add($"动物 {selRanches.Count}/{visR}");
+                        }
+                        if (showPlants)
+                        {
+                            int visP = 0;
+                            for (int i = 0; i < snapshot.Plants.Count; i++) if (includeWild || !IsWildPlant(i)) visP++;
+                            parts.Add($"植物 {selPlants.Count}/{visP}");
+                        }
                         if (showGeysers) parts.Add($"间歇泉 {selGeysers.Count}/{snapshot.Geysers.Count}");
                         t.SetText($"<color=#38BDF8><b>已勾选：</b></color>{string.Join(" · ", parts)}");
                     }
@@ -195,6 +243,9 @@ namespace OniModulePlannerMod.UI
 
                 if (showDupes)
                 {
+                    AddCategoryHeader(listContainer, "人口配置", selDupes ? 1 : 0, 1,
+                        () => { selDupes = true; RebuildList(); },
+                        () => { selDupes = false; RebuildList(); });
                     var card = PlannerUiKit.CreateCard("Imp_Dupes");
                     var row = PlannerUiKit.CreateHRow("R");
                     row.AddChild(new PButton("ChkDupe")
@@ -213,6 +264,7 @@ namespace OniModulePlannerMod.UI
                 if (showBuildings)
                 {
                     AddCategoryHeader(listContainer, $"生产建筑 ({selBuildings.Count}/{snapshot.Buildings.Count})",
+                        selBuildings.Count, snapshot.Buildings.Count,
                         () => { for (int i = 0; i < snapshot.Buildings.Count; i++) selBuildings.Add(i); RebuildList(); },
                         () => { selBuildings.Clear(); RebuildList(); });
                     if (snapshot.Buildings.Count == 0)
@@ -254,27 +306,39 @@ namespace OniModulePlannerMod.UI
 
                 if (showRanches)
                 {
+                    var visibleRanchIndices = new List<int>();
+                    int hiddenWildRanch = 0;
+                    for (int i = 0; i < snapshot.Ranches.Count; i++)
+                    {
+                        if (!includeWild && IsWildCritter(i)) hiddenWildRanch++;
+                        else visibleRanchIndices.Add(i);
+                    }
                     int realCnt = snapshot.ScannedCritters != null
                         ? snapshot.ScannedCritters.Count(c => c.Classification == SaveGameBridge.CritterScanClass.RealRanch)
-                        : snapshot.Ranches.Count;
-                    AddCategoryHeader(listContainer, $"小动物 (已勾 {selRanches.Count}/{snapshot.Ranches.Count} · 真实养殖 {realCnt} 组)",
-                        () => { for (int i = 0; i < snapshot.Ranches.Count; i++) selRanches.Add(i); RebuildList(); },
+                        : visibleRanchIndices.Count;
+                    string wildHint = hiddenWildRanch > 0 ? $" · 已滤野生{hiddenWildRanch}组" : "";
+                    AddCategoryHeader(listContainer, $"小动物 (已勾 {selRanches.Count}/{visibleRanchIndices.Count} · 真实养殖 {realCnt} 组{wildHint})",
+                        selRanches.Count, visibleRanchIndices.Count,
+                        () => { foreach (int i in visibleRanchIndices) selRanches.Add(i); RebuildList(); },
                         () => { selRanches.Clear(); RebuildList(); });
 
-                    if (snapshot.Ranches.Count == 0)
+                    if (visibleRanchIndices.Count == 0)
                     {
-                        PlannerUiKit.MakeLeftLabel("NoCrt", "<color=#94A3B8>  未扫描到成年小动物。</color>").AddTo(listContainer);
+                        PlannerUiKit.MakeLeftLabel("NoCrt", hiddenWildRanch > 0
+                            ? $"<color=#94A3B8>  当前筛选下无驯化动物（已隐藏 {hiddenWildRanch} 组野生动物，可点击顶部「统计野生动植物」开启）。</color>"
+                            : "<color=#94A3B8>  未扫描到成年小动物。</color>").AddTo(listContainer);
                     }
                     else
                     {
-                        for (int i = 0; i < snapshot.Ranches.Count; i++)
+                        foreach (int idx in visibleRanchIndices)
                         {
-                            int idx = i;
                             var r = snapshot.Ranches[idx];
                             var sc = snapshot.ScannedCritters != null && idx < snapshot.ScannedCritters.Count ? snapshot.ScannedCritters[idx] : null;
                             bool isSel = selRanches.Contains(idx);
                             bool dup = IsExistingRanch(r, out double oldC);
                             string nm = catalog.Critters.TryGetValue(r.CritterId, out var sp) ? sp.Name : r.CritterId;
+                            string dietLbl = sp?.Diets?.FirstOrDefault(d => d.Id == r.DietId)?.Label ?? "";
+                            string dietTag = !string.IsNullOrEmpty(dietLbl) ? $" <color=#CBD5E1>食谱:{PlannerUiKit.CleanCnName(dietLbl, 8)}</color>" : "";
                             string clsTag = sc != null
                                 ? CritterClassTag(sc.Classification)
                                 : (r.TameHappy ? "<color=#38BDF8>[驯化]</color>" : "<color=#94A3B8>[野生]</color>");
@@ -295,7 +359,7 @@ namespace OniModulePlannerMod.UI
                                 FlexSize = Vector2.zero,
                                 OnClick = _ => { if (isSel) selRanches.Remove(idx); else selRanches.Add(idx); RebuildList(); }
                             }.SetKleiBlueStyle());
-                            row.AddChild(PlannerUiKit.MakeLeftLabel("Lbl", $"<b>{PlannerUiKit.CleanCnName(nm, 14)}</b> {clsTag} ×<b>{r.Count:0.#}</b> 只{evHint}  {tag}"));
+                            row.AddChild(PlannerUiKit.MakeLeftLabel("Lbl", $"<b>{PlannerUiKit.CleanCnName(nm, 12)}</b> {clsTag} ×<b>{r.Count:0.#}</b> 只{dietTag}{evHint}  {tag}"));
                             row.AddTo(listContainer);
                         }
                     }
@@ -303,18 +367,28 @@ namespace OniModulePlannerMod.UI
 
                 if (showPlants)
                 {
-                    AddCategoryHeader(listContainer, $"农作物与植物 ({selPlants.Count}/{snapshot.Plants.Count})",
-                        () => { for (int i = 0; i < snapshot.Plants.Count; i++) selPlants.Add(i); RebuildList(); },
-                        () => { selPlants.Clear(); RebuildList(); });
-                    if (snapshot.Plants.Count == 0)
+                    var visiblePlantIndices = new List<int>();
+                    int hiddenWildPlants = 0;
+                    for (int i = 0; i < snapshot.Plants.Count; i++)
                     {
-                        PlannerUiKit.MakeLeftLabel("NoPlt", "<color=#94A3B8>  未扫描到可识别植物。</color>").AddTo(listContainer);
+                        if (!includeWild && IsWildPlant(i)) hiddenWildPlants++;
+                        else visiblePlantIndices.Add(i);
+                    }
+                    string wildPHint = hiddenWildPlants > 0 ? $" · 已滤野生{hiddenWildPlants}组" : "";
+                    AddCategoryHeader(listContainer, $"农作物与植物 ({selPlants.Count}/{visiblePlantIndices.Count}{wildPHint})",
+                        selPlants.Count, visiblePlantIndices.Count,
+                        () => { foreach (int i in visiblePlantIndices) selPlants.Add(i); RebuildList(); },
+                        () => { selPlants.Clear(); RebuildList(); });
+                    if (visiblePlantIndices.Count == 0)
+                    {
+                        PlannerUiKit.MakeLeftLabel("NoPlt", hiddenWildPlants > 0
+                            ? $"<color=#94A3B8>  当前筛选下无培育植物（已隐藏 {hiddenWildPlants} 组野生植物，可点击顶部「统计野生动植物」开启）。</color>"
+                            : "<color=#94A3B8>  未扫描到可识别植物。</color>").AddTo(listContainer);
                     }
                     else
                     {
-                        for (int i = 0; i < snapshot.Plants.Count; i++)
+                        foreach (int idx in visiblePlantIndices)
                         {
-                            int idx = i;
                             var p = snapshot.Plants[idx];
                             bool isSel = selPlants.Contains(idx);
                             bool dup = IsExistingPlant(p, out double oldC);
@@ -352,6 +426,7 @@ namespace OniModulePlannerMod.UI
                 if (showGeysers)
                 {
                     AddCategoryHeader(listContainer, $"已分析间歇泉 ({selGeysers.Count}/{snapshot.Geysers.Count})",
+                        selGeysers.Count, snapshot.Geysers.Count,
                         () => { for (int i = 0; i < snapshot.Geysers.Count; i++) selGeysers.Add(i); RebuildList(); },
                         () => { selGeysers.Clear(); RebuildList(); });
                     if (snapshot.Geysers.Count == 0)
@@ -432,22 +507,61 @@ namespace OniModulePlannerMod.UI
             modeBtn.OnRealize += go => modeBtnGo = go;
             ctrlRow.AddChild(modeBtn);
 
-            ctrlRow.AddChild(new PButton("SelRealOnly")
+            if (showRanches || showPlants)
             {
-                Text = "仅真实养殖",
-                Margin = new RectOffset(7, 7, 3, 3),
-                FlexSize = Vector2.zero,
-                OnClick = _ =>
+                var wildBtn = new PButton("WildFilterBtn")
                 {
-                    selRanches.Clear();
-                    if (showRanches && snapshot.ScannedCritters != null)
+                    Text = $"统计野生动植物: <color=#94A3B8>关(已滤{CountWildEntries()}组)</color>",
+                    ToolTip = "一键切换是否统计并显示野生动物与野生植物",
+                    Margin = new RectOffset(7, 7, 3, 3),
+                    FlexSize = Vector2.zero,
+                    OnClick = _ =>
                     {
-                        for (int i = 0; i < snapshot.ScannedCritters.Count; i++)
-                            if (snapshot.ScannedCritters[i].DefaultSelected) selRanches.Add(i);
+                        includeWild = !includeWild;
+                        if (includeWild)
+                        {
+                            if (showRanches)
+                                for (int i = 0; i < snapshot.Ranches.Count; i++)
+                                    if (IsWildCritter(i)) selRanches.Add(i);
+                            if (showPlants)
+                                for (int i = 0; i < snapshot.Plants.Count; i++)
+                                    if (IsWildPlant(i)) selPlants.Add(i);
+                        }
+                        else
+                        {
+                            if (showRanches)
+                                for (int i = 0; i < snapshot.Ranches.Count; i++)
+                                    if (IsWildCritter(i)) selRanches.Remove(i);
+                            if (showPlants)
+                                for (int i = 0; i < snapshot.Plants.Count; i++)
+                                    if (IsWildPlant(i)) selPlants.Remove(i);
+                        }
+                        RebuildList();
                     }
-                    RebuildList();
-                }
-            }.SetKleiBlueStyle());
+                }.SetKleiBlueStyle();
+                wildBtn.OnRealize += go => wildBtnGo = go;
+                ctrlRow.AddChild(wildBtn);
+            }
+
+            if (showRanches)
+            {
+                ctrlRow.AddChild(new PButton("SelRealOnly")
+                {
+                    Text = "仅真实养殖",
+                    Margin = new RectOffset(7, 7, 3, 3),
+                    FlexSize = Vector2.zero,
+                    OnClick = _ =>
+                    {
+                        selRanches.Clear();
+                        if (snapshot.ScannedCritters != null)
+                        {
+                            for (int i = 0; i < snapshot.ScannedCritters.Count; i++)
+                                if (snapshot.ScannedCritters[i].DefaultSelected) selRanches.Add(i);
+                        }
+                        RebuildList();
+                    }
+                }.SetKleiBlueStyle());
+            }
 
             ctrlRow.AddChild(new PButton("SelAll")
             {
@@ -458,8 +572,8 @@ namespace OniModulePlannerMod.UI
                 {
                     selDupes = showDupes && (snapshot.NormalDupes + snapshot.BionicDupes + snapshot.Flydos > 0);
                     if (showBuildings) for (int i = 0; i < snapshot.Buildings.Count; i++) selBuildings.Add(i);
-                    if (showRanches) for (int i = 0; i < snapshot.Ranches.Count; i++) selRanches.Add(i);
-                    if (showPlants) for (int i = 0; i < snapshot.Plants.Count; i++) selPlants.Add(i);
+                    if (showRanches) for (int i = 0; i < snapshot.Ranches.Count; i++) if (includeWild || !IsWildCritter(i)) selRanches.Add(i);
+                    if (showPlants) for (int i = 0; i < snapshot.Plants.Count; i++) if (includeWild || !IsWildPlant(i)) selPlants.Add(i);
                     if (showGeysers) for (int i = 0; i < snapshot.Geysers.Count; i++) selGeysers.Add(i);
                     RebuildList();
                 }
@@ -483,12 +597,13 @@ namespace OniModulePlannerMod.UI
                     if (showRanches)
                         for (int i = 0; i < snapshot.Ranches.Count; i++)
                         {
-                            bool okClass = snapshot.ScannedCritters == null || i >= snapshot.ScannedCritters.Count || snapshot.ScannedCritters[i].DefaultSelected;
+                            if (!includeWild && IsWildCritter(i)) continue;
+                            bool okClass = snapshot.ScannedCritters == null || i >= snapshot.ScannedCritters.Count || snapshot.ScannedCritters[i].DefaultSelected || includeWild;
                             if (okClass && !IsExistingRanch(snapshot.Ranches[i], out double _)) selRanches.Add(i);
                         }
                     if (showPlants)
                         for (int i = 0; i < snapshot.Plants.Count; i++)
-                            if (!IsExistingPlant(snapshot.Plants[i], out double _)) selPlants.Add(i);
+                            if ((includeWild || !IsWildPlant(i)) && !IsExistingPlant(snapshot.Plants[i], out double _)) selPlants.Add(i);
                     if (showGeysers)
                         for (int i = 0; i < snapshot.Geysers.Count; i++)
                             if (!IsExistingGeyser(snapshot.Geysers[i])) selGeysers.Add(i);
@@ -591,6 +706,18 @@ namespace OniModulePlannerMod.UI
             string[] domains = { "industrial", "ranching", "farming", "hybrid" };
             int domainIdx = Math.Max(0, Array.IndexOf(domains, snapshot.SuggestedDomain ?? "industrial"));
             bool includeInLedger = true;
+            bool includeWild = false;
+
+            bool IsWildCritter(int idx) => idx >= 0 && idx < snapshot.ScannedCritters.Count &&
+                snapshot.ScannedCritters[idx].Classification == SaveGameBridge.CritterScanClass.Wild;
+            bool IsWildPlant(int idx) => idx >= 0 && idx < snapshot.Plants.Count && snapshot.Plants[idx].Wild;
+            int CountWildEntries()
+            {
+                int cnt = 0;
+                for (int i = 0; i < snapshot.ScannedCritters.Count; i++) if (IsWildCritter(i)) cnt++;
+                for (int i = 0; i < snapshot.Plants.Count; i++) if (IsWildPlant(i)) cnt++;
+                return cnt;
+            }
 
             var selBuildings = new HashSet<int>();
             for (int i = 0; i < snapshot.ScannedBuildings.Count; i++) selBuildings.Add(i);
@@ -600,7 +727,8 @@ namespace OniModulePlannerMod.UI
                 if (snapshot.ScannedCritters[i].DefaultSelected) selCritters.Add(i);
 
             var selPlants = new HashSet<int>();
-            for (int i = 0; i < snapshot.Plants.Count; i++) selPlants.Add(i);
+            for (int i = 0; i < snapshot.Plants.Count; i++)
+                if (includeWild || !IsWildPlant(i)) selPlants.Add(i);
 
             var selGeysers = new HashSet<int>();
             for (int i = 0; i < snapshot.Geysers.Count; i++) selGeysers.Add(i);
@@ -608,6 +736,7 @@ namespace OniModulePlannerMod.UI
             GameObject listContainer = null;
             GameObject domainBtnGo = null;
             GameObject ledgerBtnGo = null;
+            GameObject wildBtnGo = null;
             GameObject summaryLblGo = null;
             GameObject dialogRootGo = null;
 
@@ -623,12 +752,27 @@ namespace OniModulePlannerMod.UI
                     var t = ledgerBtnGo.GetComponentInChildren<LocText>();
                     if (t != null) t.SetText(includeInLedger ? "<color=#4ADE80>[✓] 立即计入总账</color>" : "[ ] 仅存工作台");
                 }
+                if (wildBtnGo != null)
+                {
+                    var t = wildBtnGo.GetComponentInChildren<LocText>();
+                    if (t != null)
+                    {
+                        int wildCnt = CountWildEntries();
+                        t.SetText(includeWild
+                            ? $"统计野生动植物: <color=#4ADE80>开({wildCnt}组)</color>"
+                            : $"统计野生动植物: <color=#94A3B8>关(已滤{wildCnt}组)</color>");
+                    }
+                }
                 if (summaryLblGo != null)
                 {
                     var t = summaryLblGo.GetComponentInChildren<LocText>();
                     if (t != null)
                     {
-                        t.SetText($"<color=#38BDF8><b>模块内容：</b></color>建筑 {selBuildings.Count}/{snapshot.ScannedBuildings.Count} · 动物 {selCritters.Count}/{snapshot.ScannedCritters.Count} · 植物 {selPlants.Count}/{snapshot.Plants.Count} · 泉 {selGeysers.Count}/{snapshot.Geysers.Count}");
+                        int visC = 0;
+                        for (int i = 0; i < snapshot.ScannedCritters.Count; i++) if (includeWild || !IsWildCritter(i)) visC++;
+                        int visP = 0;
+                        for (int i = 0; i < snapshot.Plants.Count; i++) if (includeWild || !IsWildPlant(i)) visP++;
+                        t.SetText($"<color=#38BDF8><b>模块内容：</b></color>建筑 {selBuildings.Count}/{snapshot.ScannedBuildings.Count} · 动物 {selCritters.Count}/{visC} · 植物 {selPlants.Count}/{visP} · 泉 {selGeysers.Count}/{snapshot.Geysers.Count}");
                     }
                 }
             }
@@ -641,6 +785,7 @@ namespace OniModulePlannerMod.UI
 
                 // 1. Buildings with editable uptime & auto-duty toggle
                 AddCategoryHeader(listContainer, $"框选建筑与使用率估算 ({selBuildings.Count}/{snapshot.ScannedBuildings.Count})",
+                    selBuildings.Count, snapshot.ScannedBuildings.Count,
                     () => { for (int i = 0; i < snapshot.ScannedBuildings.Count; i++) selBuildings.Add(i); RebuildList(); },
                     () => { selBuildings.Clear(); RebuildList(); });
                 if (snapshot.ScannedBuildings.Count == 0)
@@ -713,19 +858,29 @@ namespace OniModulePlannerMod.UI
                 }
 
                 // 2. Critters grouped into RealRanch vs FreeRangeOverflow vs Wild
-                int realCnt = snapshot.ScannedCritters.Count(c => c.Classification == SaveGameBridge.CritterScanClass.RealRanch);
-                AddCategoryHeader(listContainer, $"框选小动物 (已勾 {selCritters.Count}/{snapshot.ScannedCritters.Count} · 真实养殖 {realCnt} 组)",
-                    () => { for (int i = 0; i < snapshot.ScannedCritters.Count; i++) selCritters.Add(i); RebuildList(); },
-                    () => { selCritters.Clear(); RebuildList(); });
-                if (snapshot.ScannedCritters.Count == 0)
+                var visibleCritterIndices = new List<int>();
+                int hiddenWildCritters = 0;
+                for (int i = 0; i < snapshot.ScannedCritters.Count; i++)
                 {
-                    PlannerUiKit.MakeLeftLabel("RegNoCrt", "<color=#94A3B8>  框选范围内未检测到成年小动物。</color>").AddTo(listContainer);
+                    if (!includeWild && IsWildCritter(i)) hiddenWildCritters++;
+                    else visibleCritterIndices.Add(i);
+                }
+                int realCnt = snapshot.ScannedCritters.Count(c => c.Classification == SaveGameBridge.CritterScanClass.RealRanch);
+                string regWildCHint = hiddenWildCritters > 0 ? $" · 已滤野生{hiddenWildCritters}组" : "";
+                AddCategoryHeader(listContainer, $"框选小动物 (已勾 {selCritters.Count}/{visibleCritterIndices.Count} · 真实养殖 {realCnt} 组{regWildCHint})",
+                    selCritters.Count, visibleCritterIndices.Count,
+                    () => { foreach (int i in visibleCritterIndices) selCritters.Add(i); RebuildList(); },
+                    () => { selCritters.Clear(); RebuildList(); });
+                if (visibleCritterIndices.Count == 0)
+                {
+                    PlannerUiKit.MakeLeftLabel("RegNoCrt", hiddenWildCritters > 0
+                        ? $"<color=#94A3B8>  当前筛选下无驯化动物（已隐藏 {hiddenWildCritters} 组野生动物，可点击顶部「统计野生动植物」开启）。</color>"
+                        : "<color=#94A3B8>  框选范围内未检测到成年小动物。</color>").AddTo(listContainer);
                 }
                 else
                 {
-                    for (int i = 0; i < snapshot.ScannedCritters.Count; i++)
+                    foreach (int idx in visibleCritterIndices)
                     {
-                        int idx = i;
                         var sc = snapshot.ScannedCritters[idx];
                         var r = sc.Entry;
                         bool isSel = selCritters.Contains(idx);
@@ -752,30 +907,46 @@ namespace OniModulePlannerMod.UI
                 // 3. Plants
                 if (snapshot.Plants.Count > 0)
                 {
-                    AddCategoryHeader(listContainer, $"框选植物 ({selPlants.Count}/{snapshot.Plants.Count})",
-                        () => { for (int i = 0; i < snapshot.Plants.Count; i++) selPlants.Add(i); RebuildList(); },
-                        () => { selPlants.Clear(); RebuildList(); });
+                    var visiblePlantIndices = new List<int>();
+                    int hiddenWildPlants = 0;
                     for (int i = 0; i < snapshot.Plants.Count; i++)
                     {
-                        int idx = i;
-                        var p = snapshot.Plants[idx];
-                        bool isSel = selPlants.Contains(idx);
-                        string nm = catalog.Plants.TryGetValue(p.PlantId, out var sp) ? sp.Name : p.PlantId;
-                        string modeTag = p.Wild
-                            ? "<color=#94A3B8>[野生]</color>"
-                            : ((p.FlowerPot ?? false) ? "<color=#FACC15><b>[花盆白嫖]</b></color>" : "<color=#4ADE80>[培育]</color>");
-                        var row = PlannerUiKit.CreateHRow($"RegP_{idx}");
-                        row.BackColor = PlannerUiKit.BgRow;
-                        row.Margin = new RectOffset(6, 6, 3, 3);
-                        row.AddChild(new PButton("Chk")
+                        if (!includeWild && IsWildPlant(i)) hiddenWildPlants++;
+                        else visiblePlantIndices.Add(i);
+                    }
+                    string regWildPHint = hiddenWildPlants > 0 ? $" · 已滤野生{hiddenWildPlants}组" : "";
+                    AddCategoryHeader(listContainer, $"框选植物 ({selPlants.Count}/{visiblePlantIndices.Count}{regWildPHint})",
+                        selPlants.Count, visiblePlantIndices.Count,
+                        () => { foreach (int i in visiblePlantIndices) selPlants.Add(i); RebuildList(); },
+                        () => { selPlants.Clear(); RebuildList(); });
+                    if (visiblePlantIndices.Count == 0)
+                    {
+                        PlannerUiKit.MakeLeftLabel("RegNoPlt",
+                            $"<color=#94A3B8>  当前筛选下无培育植物（已隐藏 {hiddenWildPlants} 组野生植物，可点击顶部「统计野生动植物」开启）。</color>").AddTo(listContainer);
+                    }
+                    else
+                    {
+                        foreach (int idx in visiblePlantIndices)
                         {
-                            Text = isSel ? "<color=#4ADE80>[✓]</color>" : "[ ]",
-                            Margin = new RectOffset(5, 5, 2, 2),
-                            FlexSize = Vector2.zero,
-                            OnClick = _ => { if (isSel) selPlants.Remove(idx); else selPlants.Add(idx); RebuildList(); }
-                        }.SetKleiBlueStyle());
-                        row.AddChild(PlannerUiKit.MakeLeftLabel("Lbl", $"<b>{PlannerUiKit.CleanCnName(nm, 16)}</b> {modeTag} ×<b>{p.Count:0.#}</b> 株"));
-                        row.AddTo(listContainer);
+                            var p = snapshot.Plants[idx];
+                            bool isSel = selPlants.Contains(idx);
+                            string nm = catalog.Plants.TryGetValue(p.PlantId, out var sp) ? sp.Name : p.PlantId;
+                            string modeTag = p.Wild
+                                ? "<color=#94A3B8>[野生]</color>"
+                                : ((p.FlowerPot ?? false) ? "<color=#FACC15><b>[花盆白嫖]</b></color>" : "<color=#4ADE80>[培育]</color>");
+                            var row = PlannerUiKit.CreateHRow($"RegP_{idx}");
+                            row.BackColor = PlannerUiKit.BgRow;
+                            row.Margin = new RectOffset(6, 6, 3, 3);
+                            row.AddChild(new PButton("Chk")
+                            {
+                                Text = isSel ? "<color=#4ADE80>[✓]</color>" : "[ ]",
+                                Margin = new RectOffset(5, 5, 2, 2),
+                                FlexSize = Vector2.zero,
+                                OnClick = _ => { if (isSel) selPlants.Remove(idx); else selPlants.Add(idx); RebuildList(); }
+                            }.SetKleiBlueStyle());
+                            row.AddChild(PlannerUiKit.MakeLeftLabel("Lbl", $"<b>{PlannerUiKit.CleanCnName(nm, 16)}</b> {modeTag} ×<b>{p.Count:0.#}</b> 株"));
+                            row.AddTo(listContainer);
+                        }
                     }
                 }
 
@@ -783,6 +954,7 @@ namespace OniModulePlannerMod.UI
                 if (snapshot.Geysers.Count > 0)
                 {
                     AddCategoryHeader(listContainer, $"框选已分析间歇泉 ({selGeysers.Count}/{snapshot.Geysers.Count})",
+                        selGeysers.Count, snapshot.Geysers.Count,
                         () => { for (int i = 0; i < snapshot.Geysers.Count; i++) selGeysers.Add(i); RebuildList(); },
                         () => { selGeysers.Clear(); RebuildList(); });
                     for (int i = 0; i < snapshot.Geysers.Count; i++)
@@ -870,6 +1042,81 @@ namespace OniModulePlannerMod.UI
             dialog.Body.AddChild(PlannerUiKit.MakeLeftLabel("RegHint",
                 "<color=#94A3B8>已优先结合实时运行状态与模块内供需自动估算设备使用率（点击「使用率」可微调），并自动过滤散养/溢流区动物。</color>"));
 
+            var regCtrlRow = PlannerUiKit.CreateHRow("RegCtrlRow");
+            var regWildBtn = new PButton("RegWildFilterBtn")
+            {
+                Text = $"统计野生动植物: <color=#94A3B8>关(已滤{CountWildEntries()}组)</color>",
+                ToolTip = "一键切换是否统计并显示野生动物与野生植物",
+                Margin = new RectOffset(7, 7, 3, 3),
+                FlexSize = Vector2.zero,
+                OnClick = _ =>
+                {
+                    includeWild = !includeWild;
+                    if (includeWild)
+                    {
+                        for (int i = 0; i < snapshot.ScannedCritters.Count; i++)
+                            if (IsWildCritter(i)) selCritters.Add(i);
+                        for (int i = 0; i < snapshot.Plants.Count; i++)
+                            if (IsWildPlant(i)) selPlants.Add(i);
+                    }
+                    else
+                    {
+                        for (int i = 0; i < snapshot.ScannedCritters.Count; i++)
+                            if (IsWildCritter(i)) selCritters.Remove(i);
+                        for (int i = 0; i < snapshot.Plants.Count; i++)
+                            if (IsWildPlant(i)) selPlants.Remove(i);
+                    }
+                    RebuildList();
+                }
+            }.SetKleiBlueStyle();
+            regWildBtn.OnRealize += go => wildBtnGo = go;
+            regCtrlRow.AddChild(regWildBtn);
+
+            regCtrlRow.AddChild(new PButton("RegSelRealOnly")
+            {
+                Text = "仅真实养殖",
+                Margin = new RectOffset(7, 7, 3, 3),
+                FlexSize = Vector2.zero,
+                OnClick = _ =>
+                {
+                    selCritters.Clear();
+                    for (int i = 0; i < snapshot.ScannedCritters.Count; i++)
+                        if (snapshot.ScannedCritters[i].DefaultSelected) selCritters.Add(i);
+                    RebuildList();
+                }
+            }.SetKleiBlueStyle());
+
+            regCtrlRow.AddChild(new PButton("RegSelAll")
+            {
+                Text = "全部勾选",
+                Margin = new RectOffset(7, 7, 3, 3),
+                FlexSize = Vector2.zero,
+                OnClick = _ =>
+                {
+                    for (int i = 0; i < snapshot.ScannedBuildings.Count; i++) selBuildings.Add(i);
+                    for (int i = 0; i < snapshot.ScannedCritters.Count; i++) if (includeWild || !IsWildCritter(i)) selCritters.Add(i);
+                    for (int i = 0; i < snapshot.Plants.Count; i++) if (includeWild || !IsWildPlant(i)) selPlants.Add(i);
+                    for (int i = 0; i < snapshot.Geysers.Count; i++) selGeysers.Add(i);
+                    RebuildList();
+                }
+            }.SetKleiBlueStyle());
+
+            regCtrlRow.AddChild(new PButton("RegSelNone")
+            {
+                Text = "全不选",
+                Margin = new RectOffset(7, 7, 3, 3),
+                FlexSize = Vector2.zero,
+                OnClick = _ =>
+                {
+                    selBuildings.Clear();
+                    selCritters.Clear();
+                    selPlants.Clear();
+                    selGeysers.Clear();
+                    RebuildList();
+                }
+            }.SetKleiPinkStyle());
+            dialog.Body.AddChild(regCtrlRow);
+
             var listPanel = new PPanel("RegListContent")
             {
                 Direction = PanelDirection.Vertical,
@@ -938,8 +1185,14 @@ namespace OniModulePlannerMod.UI
             }
         }
 
-        private static void AddCategoryHeader(GameObject parent, string title, System.Action onAll, System.Action onNone)
+        private static void AddCategoryHeader(GameObject parent, string title, int selectedCount, int totalCount, System.Action onAll, System.Action onNone)
         {
+            bool allSelected = totalCount > 0 && selectedCount >= totalCount;
+            bool partialSelected = selectedCount > 0 && selectedCount < totalCount;
+            string toggleTxt = allSelected
+                ? "<color=#4ADE80>[✓]</color>"
+                : (partialSelected ? "<color=#FACC15>[−]</color>" : "[ ]");
+
             var hdr = new PPanel($"ImpCat_{title}")
             {
                 Direction = PanelDirection.Horizontal,
@@ -949,23 +1202,35 @@ namespace OniModulePlannerMod.UI
                 Margin = new RectOffset(8, 8, 4, 4),
                 FlexSize = Vector2.right
             };
+            hdr.AddChild(new PButton("CatToggle")
+            {
+                Text = toggleTxt,
+                ToolTip = allSelected ? "点击取消全选本栏" : "点击全选本栏",
+                Margin = new RectOffset(5, 5, 2, 2),
+                FlexSize = Vector2.zero,
+                OnClick = _ =>
+                {
+                    if (allSelected) onNone?.Invoke();
+                    else onAll?.Invoke();
+                }
+            }.SetKleiBlueStyle());
             hdr.AddChild(new PLabel("T")
             {
-                Text = $"<b><color=#38BDF8>| {title}</color></b>",
+                Text = $"<b><color=#38BDF8>{title}</color></b>",
                 TextAlignment = TextAnchor.MiddleLeft,
                 TextStyle = PUITuning.Fonts.TextLightStyle,
                 FlexSize = Vector2.right
             });
             hdr.AddChild(new PButton("All")
             {
-                Text = "全选",
+                Text = allSelected ? "<color=#4ADE80>全选本栏</color>" : "全选本栏",
                 Margin = new RectOffset(6, 6, 2, 2),
                 FlexSize = Vector2.zero,
                 OnClick = _ => onAll?.Invoke()
             }.SetKleiBlueStyle());
             hdr.AddChild(new PButton("None")
             {
-                Text = "取消",
+                Text = selectedCount == 0 ? "<color=#94A3B8>取消本栏</color>" : "取消本栏",
                 Margin = new RectOffset(6, 6, 2, 2),
                 FlexSize = Vector2.zero,
                 OnClick = _ => onNone?.Invoke()

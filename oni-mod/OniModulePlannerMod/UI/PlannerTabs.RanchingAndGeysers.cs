@@ -1276,7 +1276,7 @@ namespace OniModulePlannerMod.UI
             ModuleCoolingAnalysis cooling,
             string timeUnit,
             bool isHidden,
-            Action onToggleHidden,
+            System.Action onToggleHidden,
             Action<double> onChangeTargetTempC,
             Action<int, double> onAddTurbines,
             Action<int, double> onAddAquatuners,

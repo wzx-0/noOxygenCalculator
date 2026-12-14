@@ -339,22 +339,22 @@ namespace OniModulePlannerMod.UI
                     if (spec?.FuelOptions != null && spec.FuelOptions.Count > 1)
                     {
                         var chosenFuel = WorkbenchCalculator.ResolveSelectedFuelOption(spec, cap);
-                        var fRow = CreateFlowRow("R2F_Fuel");
-                        fRow.AddChild(new PLabel("CbFuelLbl") { Text = "<color=#94A3B8>燃料:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                        var fuelRow = CreateFlowRow("R2F_Fuel");
+                        fuelRow.AddChild(new PLabel("CbFuelLbl") { Text = "<color=#94A3B8>燃料:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                         foreach (var fo in spec.FuelOptions)
                         {
                             var capFuel = fo;
                             bool isSelected = chosenFuel != null && chosenFuel.MaterialId == capFuel.MaterialId;
                             string flbl = !string.IsNullOrEmpty(capFuel.Label) ? capFuel.Label : catalog.GetMaterialName(capFuel.MaterialId);
                             string fTxt = isSelected ? $"<color=#F59E0B>[●]{flbl}</color>" : $"<color=#94A3B8>{flbl}</color>";
-                            fRow.AddChild(MakeTinyBtn($"CbFuel_{capFuel.MaterialId}", fTxt, () =>
+                            fuelRow.AddChild(MakeTinyBtn($"CbFuel_{capFuel.MaterialId}", fTxt, () =>
                             {
                                 cap.SelectedFuelId = capFuel.MaterialId;
                                 store.Save();
                                 RefreshAll();
                             }));
                         }
-                        card.AddChild(fRow);
+                        card.AddChild(fuelRow);
                     }
 
                     if (spec?.Stages != null && spec.Stages.Count > 0)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using HarmonyLib;
+using Klei.AI;
 using OniModulePlannerMod.Engine;
 using OniModulePlannerMod.Models;
 using PeterHan.PLib.Core;
@@ -201,9 +202,13 @@ namespace OniModulePlannerMod.Services
             { "HandSanitizer", "hand_sanitizer" },
             { "OreScrubber", "ore_scrubber" },
             { "AquaticGroomingStation", "aquatic_grooming_station" },
+            { "UnderwaterRanchStation", "aquatic_grooming_station" },
             { "AquaticShearingStation", "aquatic_shearing_station" },
+            { "UnderwaterShearingStation", "aquatic_shearing_station" },
             { "AquaticMilkingStation", "aquatic_milking_station" },
-            { "MarineDrill", "marine_drill" }
+            { "UnderwaterMilkingStation", "aquatic_milking_station" },
+            { "MarineDrill", "marine_drill" },
+            { "UnderwaterVentDrill", "marine_drill" }
         };
 
         // Verified against wiki/data/critters.json + base/DLC game Prefab IDs
@@ -359,6 +364,9 @@ namespace OniModulePlannerMod.Services
             "RanchStation",
             "ShearingStation",
             "MilkingStation",
+            "UnderwaterRanchStation",
+            "UnderwaterShearingStation",
+            "UnderwaterMilkingStation",
             "AquaticGroomingStation",
             "AquaticShearingStation",
             "AquaticMilkingStation"
@@ -368,7 +376,8 @@ namespace OniModulePlannerMod.Services
         {
             "CreatureFeeder",
             "FishFeeder",
-            "MilkFeeder"
+            "MilkFeeder",
+            "UnderwaterMilkFeeder"
         };
 
         private static readonly HashSet<string> RanchDropOffPrefabs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -380,7 +389,8 @@ namespace OniModulePlannerMod.Services
 
         private static readonly HashSet<string> RanchPickUpPrefabs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "CritterPickUp"
+            "CritterPickUp",
+            "FishPickUp"
         };
 
         private static readonly HashSet<string> RanchSensorPrefabs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -392,13 +402,46 @@ namespace OniModulePlannerMod.Services
         {
             "CritterCondo",
             "UnderwaterCritterCondo",
-            "AirborneCritterCondo"
+            "AirborneCritterCondo",
+            "AirBorneCritterCondo"
+        };
+
+        // Map ONI SimHash / Item Prefab Tag names that differ from catalog.json snake_case materialIds
+        private static readonly Dictionary<string, string> OnGameMaterialTagMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "SlimeMold", "slime" },
+            { "ToxicSand", "polluted_dirt" },
+            { "DirtyWater", "polluted_water" },
+            { "ContaminatedOxygen", "polluted_oxygen" },
+            { "WoodLog", "lumber" },
+            { "ColdWheatSeed", "sleet_wheat_grain" },
+            { "Cuprite", "copper_ore" },
+            { "Iron", "iron_ore" },
+            { "Cobaltite", "cobalt_ore" },
+            { "FishMeat", "pacu_fillet" },
+            { "PrickleFruit", "bristle_berry" },
+            { "SpiceNut", "pincha_peppernut" },
+            { "SwampFruit", "bog_jelly" },
+            { "HardSkinBerry", "pikeapple" },
+            { "Carrot", "plume_squash_fruit" },
+            { "VineFruit", "ovagro_fig" },
+            { "DewDrip", "dewdrip" },
+            { "CrabShell", "pokeshell_molt" },
+            { "CrabWoodShell", "oakshell_molt" },
+            { "SnailShell", "slogo_shell" },
+            { "Katairite", "abyssalite" },
+            { "Polypropylene", "plastic" },
+            { "Milk", "brackene" },
+            { "SeaLettuce", "lettuce" },
+            { "Kelp", "nori" },
+            { "DinoMeat", "tough_meat" }
         };
 
         private sealed class CavityRanchProfile
         {
             public bool IsCreaturePen { get; set; }
             public int GroomingCount { get; set; }
+            public int AquaticGroomingCount { get; set; }
             public int FeederCount { get; set; }
             public int SensorCount { get; set; }
             public int DropOffCount { get; set; }
@@ -406,23 +449,49 @@ namespace OniModulePlannerMod.Services
             public int CondoCount { get; set; }
             public int? MinSensorLimit { get; set; }
             public int? DropOffLimit { get; set; }
+            public HashSet<string> StoredFeederTags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             public HashSet<string> FeederTags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             public HashSet<string> DropOffSpeciesTags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            public HashSet<string> PlantedIds { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            public bool HasCoreRanchFacility =>
+                IsCreaturePen || GroomingCount > 0 || FeederCount > 0 || CondoCount > 0;
 
             public bool HasAnyFacility =>
-                GroomingCount > 0 || FeederCount > 0 || SensorCount > 0 ||
-                DropOffCount > 0 || PickUpCount > 0 || CondoCount > 0;
+                HasCoreRanchFacility || SensorCount > 0 || DropOffCount > 0 || PickUpCount > 0;
+
+            public void MergeFrom(CavityRanchProfile other)
+            {
+                if (other == null || ReferenceEquals(this, other)) return;
+                if (other.IsCreaturePen) IsCreaturePen = true;
+                GroomingCount += other.GroomingCount;
+                AquaticGroomingCount += other.AquaticGroomingCount;
+                FeederCount += other.FeederCount;
+                SensorCount += other.SensorCount;
+                DropOffCount += other.DropOffCount;
+                PickUpCount += other.PickUpCount;
+                CondoCount += other.CondoCount;
+                if (other.MinSensorLimit.HasValue)
+                    MinSensorLimit = MinSensorLimit.HasValue ? Math.Min(MinSensorLimit.Value, other.MinSensorLimit.Value) : other.MinSensorLimit;
+                if (other.DropOffLimit.HasValue)
+                    DropOffLimit = DropOffLimit.HasValue ? Math.Max(DropOffLimit.Value, other.DropOffLimit.Value) : other.DropOffLimit;
+                foreach (var t in other.StoredFeederTags) StoredFeederTags.Add(t);
+                foreach (var t in other.FeederTags) FeederTags.Add(t);
+                foreach (var t in other.DropOffSpeciesTags) DropOffSpeciesTags.Add(t);
+                foreach (var p in other.PlantedIds) PlantedIds.Add(p);
+            }
 
             public string BuildEvidenceSummary()
             {
                 var parts = new List<string>();
                 if (IsCreaturePen) parts.Add("畜舍");
-                if (GroomingCount > 0) parts.Add("照料/修剪台");
+                if (AquaticGroomingCount > 0) parts.Add("水生照料台");
+                else if (GroomingCount > 0) parts.Add("照料/修剪台");
                 if (FeederCount > 0) parts.Add("喂食器");
-                if (SensorCount > 0) parts.Add(MinSensorLimit.HasValue ? $"动物传感器(限{MinSensorLimit.Value})" : "动物传感器");
+                if (CondoCount > 0) parts.Add("小动物公寓");
+                if (SensorCount > 0) parts.Add(MinSensorLimit.HasValue ? $"传感器(限{MinSensorLimit.Value})" : "动物传感器");
                 if (DropOffCount > 0) parts.Add(DropOffLimit.HasValue ? $"放生点(限{DropOffLimit.Value})" : "放生点");
                 if (PickUpCount > 0) parts.Add("移除器");
-                if (CondoCount > 0) parts.Add("小动物公寓");
                 return parts.Count > 0 ? string.Join("+", parts) : "无畜舍设施";
             }
         }
@@ -775,6 +844,12 @@ namespace OniModulePlannerMod.Services
                         foreach (var o in diet.Outputs) internalProducedMats.Add(o.MaterialId);
                     if (cs.ShearingOutputs != null)
                         foreach (var o in cs.ShearingOutputs) internalProducedMats.Add(o.MaterialId);
+                    if (cs.MeatKgPerDeath > 0)
+                        internalProducedMats.Add(string.IsNullOrEmpty(cs.MeatType) ? "meat" : cs.MeatType);
+                    if (cs.EggShellKgPerEgg > 0)
+                        internalProducedMats.Add("egg_shell");
+                    if (cs.EggsPerCycleHappy > 0 || cs.EggsPerCycleWild > 0)
+                        internalProducedMats.Add("raw_egg");
                 }
             }
             foreach (var p in probeMod.Plants)
@@ -1173,100 +1248,318 @@ namespace OniModulePlannerMod.Services
             return list;
         }
 
-        private static CavityRanchProfile AnalyzeCavityRanchProfile(CavityInfo cavity)
+        private static void RecordFacilityOnProfile(CavityRanchProfile profile, KPrefabID bKpid, string bPrefab)
         {
-            var profile = new CavityRanchProfile();
-            if (cavity == null) return profile;
-            try
+            if (profile == null || bKpid == null || string.IsNullOrEmpty(bPrefab)) return;
+
+            if (RanchGroomingPrefabs.Contains(bPrefab) ||
+                bPrefab.IndexOf("RanchStation", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                bPrefab.IndexOf("GroomingStation", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                bPrefab.IndexOf("ShearingStation", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                bPrefab.IndexOf("MilkingStation", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                string roomTypeId = cavity.room?.roomType?.Id ?? "";
-                profile.IsCreaturePen =
-                    string.Equals(roomTypeId, "CreaturePen", StringComparison.OrdinalIgnoreCase) ||
-                    roomTypeId.IndexOf("Ranch", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    roomTypeId.IndexOf("Stable", StringComparison.OrdinalIgnoreCase) >= 0;
-
-                if (cavity.buildings != null)
+                profile.GroomingCount++;
+                if (bPrefab.IndexOf("Underwater", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    bPrefab.IndexOf("Aquatic", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    foreach (var bKpid in cavity.buildings)
+                    profile.AquaticGroomingCount++;
+                }
+            }
+            else if (RanchFeederPrefabs.Contains(bPrefab) || bPrefab.IndexOf("Feeder", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                profile.FeederCount++;
+                // Prioritize actually stored food items in the feeder over broad TreeFilterable selections
+                var storages = bKpid.GetComponents<Storage>();
+                if (storages != null)
+                {
+                    foreach (var st in storages)
                     {
-                        if (bKpid == null) continue;
-                        string bPrefab = bKpid.PrefabTag.Name ?? "";
-                        if (string.IsNullOrEmpty(bPrefab)) continue;
-
-                        if (RanchGroomingPrefabs.Contains(bPrefab) || bPrefab.IndexOf("GroomingStation", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            bPrefab.IndexOf("ShearingStation", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            bPrefab.IndexOf("MilkingStation", StringComparison.OrdinalIgnoreCase) >= 0)
+                        if (st == null || st.items == null) continue;
+                        foreach (var item in st.items)
                         {
-                            profile.GroomingCount++;
-                        }
-                        else if (RanchFeederPrefabs.Contains(bPrefab) || bPrefab.IndexOf("Feeder", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            profile.FeederCount++;
-                            var tf = bKpid.GetComponent<TreeFilterable>();
-                            if (tf != null)
-                            {
-                                var tags = Traverse.Create(tf).Method("GetTags").GetValue<HashSet<Tag>>();
-                                if (tags != null)
-                                    foreach (var t in tags) profile.FeederTags.Add(t.Name);
-                            }
-                        }
-                        else if (RanchSensorPrefabs.Contains(bPrefab) || bPrefab.IndexOf("CritterCountSensor", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            profile.SensorCount++;
-                            var comp = bKpid.GetComponent("LogicCritterCountSensor");
-                            if (comp != null)
-                            {
-                                int thresh = Traverse.Create(comp).Field("countThreshold").GetValue<int>();
-                                if (thresh > 0)
-                                    profile.MinSensorLimit = profile.MinSensorLimit.HasValue ? Math.Min(profile.MinSensorLimit.Value, thresh) : thresh;
-                            }
-                        }
-                        else if (RanchDropOffPrefabs.Contains(bPrefab) || bPrefab.IndexOf("CritterDropOff", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                 bPrefab.IndexOf("DeliveryPoint", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            profile.DropOffCount++;
-                            var dp = bKpid.GetComponent("CreatureDeliveryPoint") ?? bKpid.GetComponent("CritterDropOff");
-                            if (dp != null)
-                            {
-                                int lim = Traverse.Create(dp).Field("creatureLimit").GetValue<int>();
-                                if (lim > 0)
-                                    profile.DropOffLimit = profile.DropOffLimit.HasValue ? Math.Max(profile.DropOffLimit.Value, lim) : lim;
-                            }
-                            var tf = bKpid.GetComponent<TreeFilterable>();
-                            if (tf != null)
-                            {
-                                var tags = Traverse.Create(tf).Method("GetTags").GetValue<HashSet<Tag>>();
-                                if (tags != null)
-                                    foreach (var t in tags) profile.DropOffSpeciesTags.Add(t.Name);
-                            }
-                        }
-                        else if (RanchPickUpPrefabs.Contains(bPrefab) || bPrefab.IndexOf("CritterPickUp", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            profile.PickUpCount++;
-                        }
-                        else if (RanchCondoPrefabs.Contains(bPrefab) || bPrefab.IndexOf("CritterCondo", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            profile.CondoCount++;
+                            if (item == null) continue;
+                            var itemKpid = item.GetComponent<KPrefabID>();
+                            if (itemKpid != null && itemKpid.PrefabTag.IsValid)
+                                profile.StoredFeederTags.Add(itemKpid.PrefabTag.Name);
                         }
                     }
                 }
+                var tf = bKpid.GetComponent<TreeFilterable>();
+                if (tf != null)
+                {
+                    var tags = tf.GetTags();
+                    if (tags != null)
+                        foreach (var t in tags) profile.FeederTags.Add(t.Name);
+                }
             }
-            catch { }
-            return profile;
+            else if (RanchSensorPrefabs.Contains(bPrefab) || bPrefab.IndexOf("CritterCountSensor", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                profile.SensorCount++;
+                var sensor = bKpid.GetComponent<LogicCritterCountSensor>();
+                if (sensor != null && sensor.countThreshold > 0)
+                {
+                    int thresh = sensor.countThreshold;
+                    profile.MinSensorLimit = profile.MinSensorLimit.HasValue ? Math.Min(profile.MinSensorLimit.Value, thresh) : thresh;
+                }
+            }
+            else if (RanchDropOffPrefabs.Contains(bPrefab) ||
+                     bPrefab.IndexOf("CritterDropOff", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     bPrefab.IndexOf("DeliveryPoint", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                profile.DropOffCount++;
+                var cap = bKpid.GetComponent<BaggableCritterCapacityTracker>();
+                if (cap != null && cap.creatureLimit > 0)
+                {
+                    int lim = cap.creatureLimit;
+                    profile.DropOffLimit = profile.DropOffLimit.HasValue ? Math.Max(profile.DropOffLimit.Value, lim) : lim;
+                }
+                var tf = bKpid.GetComponent<TreeFilterable>();
+                if (tf != null)
+                {
+                    var tags = tf.GetTags();
+                    if (tags != null)
+                        foreach (var t in tags) profile.DropOffSpeciesTags.Add(t.Name);
+                }
+            }
+            else if (RanchPickUpPrefabs.Contains(bPrefab) ||
+                     bPrefab.IndexOf("CritterPickUp", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     bPrefab.IndexOf("FishPickUp", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                profile.PickUpCount++;
+                var cap = bKpid.GetComponent<BaggableCritterCapacityTracker>();
+                if (cap != null && cap.creatureLimit > 0)
+                {
+                    int lim = cap.creatureLimit;
+                    profile.DropOffLimit = profile.DropOffLimit.HasValue ? Math.Min(profile.DropOffLimit.Value, lim) : lim;
+                }
+            }
+            else if (RanchCondoPrefabs.Contains(bPrefab) || bPrefab.IndexOf("CritterCondo", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                profile.CondoCount++;
+            }
         }
 
-        private static string InferDietIdFromFeederTags(CritterSpec spec, HashSet<string> feederTags)
+        private static bool IsRanchFacilityPrefab(string bPrefab)
+        {
+            if (string.IsNullOrEmpty(bPrefab)) return false;
+            return RanchGroomingPrefabs.Contains(bPrefab) ||
+                   RanchFeederPrefabs.Contains(bPrefab) ||
+                   RanchDropOffPrefabs.Contains(bPrefab) ||
+                   RanchPickUpPrefabs.Contains(bPrefab) ||
+                   RanchSensorPrefabs.Contains(bPrefab) ||
+                   RanchCondoPrefabs.Contains(bPrefab) ||
+                   bPrefab.IndexOf("RanchStation", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   bPrefab.IndexOf("GroomingStation", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   bPrefab.IndexOf("ShearingStation", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   bPrefab.IndexOf("MilkingStation", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   bPrefab.IndexOf("CritterCountSensor", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   bPrefab.IndexOf("CritterCondo", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   bPrefab.IndexOf("CritterDropOff", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   bPrefab.IndexOf("CritterPickUp", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   bPrefab.IndexOf("FishPickUp", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   bPrefab.IndexOf("DeliveryPoint", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static (Dictionary<CavityInfo, CavityRanchProfile> CavityProfiles, Dictionary<FishOvercrowingManager.Pond, CavityRanchProfile> PondProfiles) BuildRanchFacilityIndices(
+            CatalogRepository catalog,
+            int? worldId,
+            List<CavityInfo> allCavities)
+        {
+            var cavityProfiles = new Dictionary<CavityInfo, CavityRanchProfile>();
+            var pondProfiles = new Dictionary<FishOvercrowingManager.Pond, CavityRanchProfile>();
+            var roomProber = Game.Instance?.roomProber;
+            var fishMgr = FishOvercrowingManager.Instance;
+
+            CavityRanchProfile GetOrCreateCavity(CavityInfo cav)
+            {
+                if (cav == null) return null;
+                if (!cavityProfiles.TryGetValue(cav, out var prof))
+                {
+                    prof = new CavityRanchProfile();
+                    string roomTypeId = cav.room?.roomType?.Id ?? "";
+                    prof.IsCreaturePen =
+                        string.Equals(roomTypeId, "CreaturePen", StringComparison.OrdinalIgnoreCase) ||
+                        roomTypeId.IndexOf("Ranch", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        roomTypeId.IndexOf("Stable", StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (cav.plants != null)
+                    {
+                        foreach (var pKpid in cav.plants)
+                        {
+                            if (pKpid == null) continue;
+                            string pId = TryMapPlantPrefab(catalog, pKpid.PrefabTag.Name);
+                            if (!string.IsNullOrEmpty(pId)) prof.PlantedIds.Add(pId);
+                        }
+                    }
+                    cavityProfiles[cav] = prof;
+                }
+                return prof;
+            }
+
+            CavityRanchProfile GetOrCreatePond(FishOvercrowingManager.Pond pond)
+            {
+                if (pond == null) return null;
+                if (!pondProfiles.TryGetValue(pond, out var prof))
+                {
+                    prof = new CavityRanchProfile();
+                    pondProfiles[pond] = prof;
+                }
+                return prof;
+            }
+
+            try
+            {
+                if (allCavities != null)
+                {
+                    foreach (var cav in allCavities)
+                    {
+                        if (cav == null) continue;
+                        if (cav.room != null || (cav.creatures != null && cav.creatures.Count > 0) || (cav.fishes != null && cav.fishes.Count > 0))
+                            GetOrCreateCavity(cav);
+                    }
+                }
+
+                // Index ALL completed ranch facilities directly from Components.BuildingCompletes
+                // so large cavities (> maxRoomSize) and liquid ponds below FishFeeder/FishDeliveryPoint are never missed.
+                if (Components.BuildingCompletes != null)
+                {
+                    foreach (var bc in Components.BuildingCompletes.Items)
+                    {
+                        try
+                        {
+                            if (bc == null) continue;
+                            if (worldId.HasValue && bc.GetMyWorldId() != worldId.Value) continue;
+                            if (!bc.TryGetComponent<KPrefabID>(out var bKpid)) continue;
+                            string bPrefab = bKpid.PrefabTag.Name ?? "";
+                            if (!IsRanchFacilityPrefab(bPrefab)) continue;
+
+                            int originCell = Grid.PosToCell(bc);
+                            var targetCells = new HashSet<int>();
+                            if (Grid.IsValidCell(originCell)) targetCells.Add(originCell);
+
+                            // FishFeeder's feeding cell is at feederOffset (0, -2) inside the liquid pond
+                            var feeder = bc.GetComponent<CreatureFeeder>();
+                            if (feeder != null && (feeder.feederOffset.x != 0 || feeder.feederOffset.y != 0))
+                            {
+                                int fc = Grid.OffsetCell(originCell, feeder.feederOffset);
+                                if (Grid.IsValidCell(fc)) targetCells.Add(fc);
+                            }
+                            if (string.Equals(bPrefab, "FishFeeder", StringComparison.OrdinalIgnoreCase))
+                            {
+                                int c1 = Grid.OffsetCell(originCell, new CellOffset(0, -1));
+                                int c2 = Grid.OffsetCell(originCell, new CellOffset(0, -2));
+                                int c3 = Grid.OffsetCell(originCell, new CellOffset(0, -3));
+                                if (Grid.IsValidCell(c1)) targetCells.Add(c1);
+                                if (Grid.IsValidCell(c2)) targetCells.Add(c2);
+                                if (Grid.IsValidCell(c3)) targetCells.Add(c3);
+                            }
+
+                            // FishDeliveryPoint / FishPickUp / CreatureDeliveryPoint use BaggableCritterCapacityTracker.cavityOffset
+                            var capTracker = bc.GetComponent<BaggableCritterCapacityTracker>();
+                            if (capTracker != null)
+                            {
+                                int cc = Grid.OffsetCell(originCell, capTracker.cavityOffset);
+                                if (Grid.IsValidCell(cc)) targetCells.Add(cc);
+                                if (capTracker.requireLiquidOffset)
+                                {
+                                    int below1 = Grid.OffsetCell(originCell, new CellOffset(0, -1));
+                                    int below2 = Grid.OffsetCell(originCell, new CellOffset(0, -2));
+                                    if (Grid.IsValidCell(below1)) targetCells.Add(below1);
+                                    if (Grid.IsValidCell(below2)) targetCells.Add(below2);
+                                }
+                            }
+
+                            var recordedCavities = new HashSet<CavityInfo>();
+                            var recordedPonds = new HashSet<FishOvercrowingManager.Pond>();
+                            foreach (int c in targetCells)
+                            {
+                                if (roomProber != null)
+                                {
+                                    var cav = roomProber.GetCavityForCell(c);
+                                    if (cav != null && recordedCavities.Add(cav))
+                                        RecordFacilityOnProfile(GetOrCreateCavity(cav), bKpid, bPrefab);
+                                }
+                                if (fishMgr != null)
+                                {
+                                    var pond = fishMgr.GetPond(c);
+                                    if (pond != null && recordedPonds.Add(pond))
+                                        RecordFacilityOnProfile(GetOrCreatePond(pond), bKpid, bPrefab);
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                PUtil.LogWarning($"[OniModulePlanner] BuildRanchFacilityIndices error: {ex.Message}");
+            }
+
+            return (cavityProfiles, pondProfiles);
+        }
+
+        private static string ResolveMaterialIdFromGameTag(string tag)
+        {
+            if (string.IsNullOrEmpty(tag)) return null;
+            if (OnGameMaterialTagMap.TryGetValue(tag, out var mapped))
+                return mapped;
+            return ToSnakeCase(tag);
+        }
+
+        private static bool MatchDietInputAgainstTags(CritterDietOption diet, HashSet<string> tags)
+        {
+            if (diet?.Input == null || string.IsNullOrEmpty(diet.Input.MaterialId) || tags == null || tags.Count == 0)
+                return false;
+            string targetId = diet.Input.MaterialId;
+            string compactTarget = targetId.Replace("_", "");
+            foreach (var rawTag in tags)
+            {
+                if (string.IsNullOrEmpty(rawTag)) continue;
+                string mapped = ResolveMaterialIdFromGameTag(rawTag);
+                if (string.Equals(mapped, targetId, StringComparison.OrdinalIgnoreCase))
+                    return true;
+                if (string.Equals(rawTag.Replace("_", ""), compactTarget, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        private static string InferDietIdFromProfile(CritterSpec spec, CavityRanchProfile profile)
         {
             if (spec == null || spec.Diets == null || spec.Diets.Count == 0) return "";
-            if (feederTags == null || feederTags.Count == 0) return spec.Diets[0].Id;
+            if (profile == null) return spec.Diets[0].Id;
 
-            foreach (var diet in spec.Diets)
+            // 1. Prefer items actually stored inside a feeder in this room/pond
+            if (profile.StoredFeederTags.Count > 0)
             {
-                if (diet.Input == null || string.IsNullOrEmpty(diet.Input.MaterialId)) continue;
-                string compactMat = diet.Input.MaterialId.Replace("_", "");
-                if (feederTags.Any(t => string.Equals(t.Replace("_", ""), compactMat, StringComparison.OrdinalIgnoreCase)))
-                    return diet.Id;
+                foreach (var diet in spec.Diets)
+                {
+                    if (MatchDietInputAgainstTags(diet, profile.StoredFeederTags))
+                        return diet.Id;
+                }
             }
+
+            // 2. Next check configured feeder TreeFilterable tags
+            if (profile.FeederTags.Count > 0)
+            {
+                foreach (var diet in spec.Diets)
+                {
+                    if (MatchDietInputAgainstTags(diet, profile.FeederTags))
+                        return diet.Id;
+                }
+            }
+
+            // 3. Next check live plants planted in the same cavity (for Drecko, Pip, Gassy Moo, Glo-Squid, etc.)
+            if (profile.PlantedIds.Count > 0)
+            {
+                foreach (var diet in spec.Diets)
+                {
+                    string livePlantId = diet.LivePlant?.PlantId;
+                    if (!string.IsNullOrEmpty(livePlantId) && profile.PlantedIds.Contains(livePlantId))
+                        return diet.Id;
+                }
+            }
+
             return spec.Diets[0].Id;
         }
 
@@ -1294,6 +1587,37 @@ namespace OniModulePlannerMod.Services
                 .ToList();
         }
 
+        private static List<CavityInfo> GetAllRoomProberCavities()
+        {
+            var result = new List<CavityInfo>();
+            try
+            {
+                var roomProber = Game.Instance?.roomProber;
+                if (roomProber == null) return result;
+
+                var cavityVec = Traverse.Create(roomProber).Field("cavityInfos").GetValue<KCompactedVector<CavityInfo>>();
+                if (cavityVec != null)
+                {
+                    var dataList = cavityVec.GetDataList();
+                    if (dataList != null)
+                    {
+                        foreach (var c in dataList)
+                            if (c != null) result.Add(c);
+                    }
+                }
+                else if (roomProber.rooms != null)
+                {
+                    foreach (var r in roomProber.rooms)
+                        if (r?.cavity != null) result.Add(r.cavity);
+                }
+            }
+            catch (Exception ex)
+            {
+                PUtil.LogWarning($"[OniModulePlanner] GetAllRoomProberCavities fallback: {ex.Message}");
+            }
+            return result;
+        }
+
         private static List<ScannedCritterItem> ScanCrittersDetailed(
             CatalogRepository catalog,
             int? worldId,
@@ -1310,24 +1634,12 @@ namespace OniModulePlannerMod.Services
                     catalogPrefabLookup[c.GamePrefabId] = c.Id;
             }
 
-            var cavityCache = new Dictionary<CavityInfo, CavityRanchProfile>();
-            CavityRanchProfile GetCavityProfile(CavityInfo cav)
-            {
-                if (cav == null) return null;
-                if (!cavityCache.TryGetValue(cav, out var prof))
-                {
-                    prof = AnalyzeCavityRanchProfile(cav);
-                    cavityCache[cav] = prof;
-                }
-                return prof;
-            }
+            var allCavities = GetAllRoomProberCavities();
+            var (cavityProfiles, pondProfiles) = BuildRanchFacilityIndices(catalog, worldId, allCavities);
+            var fishMgr = FishOvercrowingManager.Instance;
 
             var seenGoIds = new HashSet<int>();
-            var grouped = new Dictionary<(string CritterId, CritterScanClass Class, string DietId), (int Count, HashSet<CavityInfo> Rooms, string Evidence, int? Limit)>();
-
-            var tagOvercrowded = new Tag("Overcrowded");
-            var tagCramped = new Tag("Cramped");
-            var tagConfined = new Tag("Confined");
+            var grouped = new Dictionary<(string CritterId, CritterScanClass Class, string DietId), (int Count, HashSet<CavityInfo> Rooms, string Evidence, int? Limit, bool AquaticGroomed)>();
 
             void InspectCritterObj(KPrefabID kpid, CavityInfo knownCavity)
             {
@@ -1345,7 +1657,8 @@ namespace OniModulePlannerMod.Services
                     string prefab = kpid.PrefabTag.Name;
                     if (string.IsNullOrEmpty(prefab)) return;
                     if (prefab.EndsWith("Baby", StringComparison.OrdinalIgnoreCase) ||
-                        prefab.EndsWith("Egg", StringComparison.OrdinalIgnoreCase))
+                        prefab.EndsWith("Egg", StringComparison.OrdinalIgnoreCase) ||
+                        kpid.gameObject.GetDef<BabyMonitor.Def>() != null)
                         return;
 
                     string mappedId = TryMapCritterPrefab(catalog, prefab, catalogPrefabLookup);
@@ -1355,18 +1668,41 @@ namespace OniModulePlannerMod.Services
                         return;
                     }
 
-                    bool isWild = kpid.HasTag(GameTags.Creatures.Wild) || kpid.GetSMI<WildnessMonitor.Instance>() == null;
-                    bool isOverflowTagged = kpid.HasTag(tagOvercrowded) || kpid.HasTag(tagCramped) || kpid.HasTag(tagConfined);
+                    var wildSmi = kpid.GetSMI<WildnessMonitor.Instance>();
+                    bool isWild = kpid.HasTag(GameTags.Creatures.Wild) || (wildSmi != null ? wildSmi.IsWild() : true);
 
-                    var cavity = knownCavity;
+                    var crowdSmi = kpid.GetSMI<OvercrowdingMonitor.Instance>();
+                    var cavity = knownCavity ?? crowdSmi?.cavity;
                     if (cavity == null && Game.Instance?.roomProber != null && Grid.IsValidCell(cell))
                         cavity = Game.Instance.roomProber.GetCavityForCell(cell);
-                    var profile = GetCavityProfile(cavity);
+                    var pond = crowdSmi?.pond ?? (fishMgr != null && Grid.IsValidCell(cell) ? fishMgr.GetPond(cell) : null);
 
+                    // Combine cavity and pond facility profiles (crucial for aquatic critters in large open cavities)
+                    CavityRanchProfile combinedProfile = null;
+                    if (cavity != null && cavityProfiles.TryGetValue(cavity, out var cp))
+                    {
+                        combinedProfile = new CavityRanchProfile();
+                        combinedProfile.MergeFrom(cp);
+                    }
+                    if (pond != null && pondProfiles.TryGetValue(pond, out var pp))
+                    {
+                        if (combinedProfile == null) combinedProfile = new CavityRanchProfile();
+                        combinedProfile.MergeFrom(pp);
+                    }
+
+                    var effects = kpid.GetComponent<Effects>();
+                    bool hasRanchedEffect = effects != null && effects.HasEffect("Ranched");
+                    bool hasAteFromFeeder = effects != null && effects.HasEffect("AteFromFeeder");
+                    bool isCramped = effects != null && effects.HasEffect("FutureOvercrowded");
+                    bool isOvercrowded = kpid.HasTag(GameTags.Creatures.Overcrowded);
+                    bool isConfined = kpid.HasTag(GameTags.Creatures.Confined);
+
+                    var spec = catalog.Critters[mappedId];
                     CritterScanClass cls;
                     string evidence;
                     int? limitHint = null;
-                    string dietId = catalog.Critters[mappedId].Diets.FirstOrDefault()?.Id ?? "";
+                    string dietId = spec.Diets.FirstOrDefault()?.Id ?? "";
+                    bool isAquaticGroomed = false;
 
                     if (isWild)
                     {
@@ -1375,19 +1711,49 @@ namespace OniModulePlannerMod.Services
                     }
                     else
                     {
-                        bool hasRanchEvidence = profile != null && (profile.IsCreaturePen || profile.HasAnyFacility);
-                        if (hasRanchEvidence && !isOverflowTagged)
+                        bool hasStableOrGrooming = (combinedProfile != null && (combinedProfile.IsCreaturePen || combinedProfile.GroomingCount > 0)) || hasRanchedEffect;
+                        bool hasFeederOrCondo = (combinedProfile != null && (combinedProfile.FeederCount > 0 || combinedProfile.CondoCount > 0)) || hasAteFromFeeder;
+
+                        if (isConfined)
                         {
+                            cls = CritterScanClass.FreeRangeOverflow;
+                            evidence = "禁闭/溢流演化池";
+                        }
+                        else if (hasStableOrGrooming)
+                        {
+                            // Real ranch with CreaturePen / GroomingStation / active Ranched buff.
+                            // Temporary Overcrowded or FutureOvercrowded (e.g. un-swept egg or newborn baby) still counts as RealRanch.
                             cls = CritterScanClass.RealRanch;
-                            evidence = profile.BuildEvidenceSummary();
-                            limitHint = profile.MinSensorLimit ?? profile.DropOffLimit;
-                            dietId = InferDietIdFromFeederTags(catalog.Critters[mappedId], profile.FeederTags);
+                            string baseEv = combinedProfile != null && combinedProfile.HasAnyFacility
+                                ? combinedProfile.BuildEvidenceSummary()
+                                : (hasRanchedEffect ? "已照料" : "畜舍");
+                            if (isOvercrowded) baseEv += "·略拥挤";
+                            else if (isCramped) baseEv += "·有蛋";
+                            evidence = baseEv;
+                            limitHint = combinedProfile?.MinSensorLimit ?? combinedProfile?.DropOffLimit;
+                            dietId = InferDietIdFromProfile(spec, combinedProfile);
+                            isAquaticGroomed = spec.IsAquatic && (hasRanchedEffect || (combinedProfile != null && (combinedProfile.AquaticGroomingCount > 0 || combinedProfile.GroomingCount > 0 || combinedProfile.IsCreaturePen)));
+                        }
+                        else if (hasFeederOrCondo && !isOvercrowded)
+                        {
+                            // E.g. Pacu / aquatic ranch with FishFeeder in an open pond, or fed condo ranch
+                            cls = CritterScanClass.RealRanch;
+                            string baseEv = combinedProfile != null && combinedProfile.HasAnyFacility
+                                ? combinedProfile.BuildEvidenceSummary()
+                                : "喂食器进食";
+                            if (isCramped) baseEv += "·有蛋";
+                            evidence = baseEv;
+                            limitHint = combinedProfile?.MinSensorLimit ?? combinedProfile?.DropOffLimit;
+                            dietId = InferDietIdFromProfile(spec, combinedProfile);
+                            isAquaticGroomed = spec.IsAquatic && (hasRanchedEffect || (combinedProfile != null && combinedProfile.AquaticGroomingCount > 0));
                         }
                         else
                         {
                             cls = CritterScanClass.FreeRangeOverflow;
-                            if (isOverflowTagged)
-                                evidence = profile != null && profile.HasAnyFacility ? "拥挤/狭窄(溢流演化区)" : "拥挤/溢流区";
+                            if (isOvercrowded)
+                                evidence = hasFeederOrCondo ? "拥挤溢流池(无照料台)" : "拥挤/溢流演化区";
+                            else if (combinedProfile != null && (combinedProfile.DropOffCount > 0 || combinedProfile.PickUpCount > 0))
+                                evidence = "放生演化区(无照料/喂食)";
                             else
                                 evidence = "散养(无畜舍/照料设施)";
                         }
@@ -1399,13 +1765,13 @@ namespace OniModulePlannerMod.Services
                         if (cavity != null) cur.Rooms.Add(cavity);
                         int? nextLim = cur.Limit ?? limitHint;
                         string nextEv = cur.Evidence.Length >= evidence.Length ? cur.Evidence : evidence;
-                        grouped[key] = (cur.Count + 1, cur.Rooms, nextEv, nextLim);
+                        grouped[key] = (cur.Count + 1, cur.Rooms, nextEv, nextLim, cur.AquaticGroomed || isAquaticGroomed);
                     }
                     else
                     {
                         var rooms = new HashSet<CavityInfo>();
                         if (cavity != null) rooms.Add(cavity);
-                        grouped[key] = (1, rooms, evidence, limitHint);
+                        grouped[key] = (1, rooms, evidence, limitHint, isAquaticGroomed);
                     }
                 }
                 catch { }
@@ -1413,18 +1779,19 @@ namespace OniModulePlannerMod.Services
 
             try
             {
-                // Source 1: RoomProber cavities (guarantees exact CavityInfo & Room association, captures all critters including bees/aquatic/DLC)
-                var roomProber = Game.Instance?.roomProber;
-                var cavities = roomProber != null
-                    ? HarmonyLib.Traverse.Create(roomProber).Field("cavityInfos").GetValue<IEnumerable<CavityInfo>>()
-                    : null;
-                if (cavities != null)
+                // Source 1: RoomProber cavities (creatures + fishes)
+                foreach (var cav in allCavities)
                 {
-                    foreach (var cav in cavities)
+                    if (cav == null) continue;
+                    if (cav.creatures != null)
                     {
-                        if (cav == null || cav.creatures == null) continue;
                         foreach (var crKpid in cav.creatures)
                             InspectCritterObj(crKpid, cav);
+                    }
+                    if (cav.fishes != null)
+                    {
+                        foreach (var fishKpid in cav.fishes)
+                            InspectCritterObj(fishKpid, cav);
                     }
                 }
 
@@ -1452,7 +1819,6 @@ namespace OniModulePlannerMod.Services
                 .ThenByDescending(k => k.Value.Count))
             {
                 var spec = catalog.Critters[kv.Key.CritterId];
-                bool isTame = kv.Key.Class != CritterScanClass.Wild;
                 bool isRealRanch = kv.Key.Class == CritterScanClass.RealRanch;
                 var entry = new RanchEntry
                 {
@@ -1460,8 +1826,8 @@ namespace OniModulePlannerMod.Services
                     CritterId = kv.Key.CritterId,
                     DietId = string.IsNullOrEmpty(kv.Key.DietId) ? (spec.Diets.FirstOrDefault()?.Id ?? "") : kv.Key.DietId,
                     Count = kv.Value.Count,
-                    TameHappy = isTame,
-                    AquaticGroomed = isRealRanch && spec.IsAquatic,
+                    TameHappy = isRealRanch,
+                    AquaticGroomed = kv.Value.AquaticGroomed,
                     PlantMode = "domestic",
                     EggMode = "hatch_meat",
                     SeaquineMilkMode = spec.Id == "seaquine" ? "sustain_milk" : null

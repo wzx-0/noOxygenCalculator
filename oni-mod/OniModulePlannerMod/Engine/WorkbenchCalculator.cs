@@ -2091,7 +2091,7 @@ namespace OniModulePlannerMod.Engine
                     double effDutyPct = buildingDetails.TryGetValue(entry.InstanceId ?? "", out var bd)
                         ? bd.EffectiveDutyPct
                         : Math.Max(0, Math.Min(100, entry.UptimePercent));
-                    double flowScale = entry.Count * (effDutyPct / 100.0) * GetSupportMultiplier(catalog, rawRec, entry);
+                    double flowScale = entry.Count * (effDutyPct / 100.0) * GetSupportMultiplier(catalog, bldMap, entry);
                     if (flowScale <= 0) continue;
 
                     string sourceLabel = entry.Count > 1 ? $"{rawRec.Name} ×{entry.Count:0.#}" : rawRec.Name;

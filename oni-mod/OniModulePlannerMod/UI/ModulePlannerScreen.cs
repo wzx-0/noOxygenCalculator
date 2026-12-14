@@ -946,10 +946,10 @@ namespace OniModulePlannerMod.UI
                 var choices = new List<SelectChoice>();
                 if (spec.StochasticMeta != null)
                 {
-                    string metaTitle = !string.IsNullOrEmpty(spec.StochasticMeta.BatchLabel)
-                        ? $"机制：{spec.StochasticMeta.BatchLabel}"
+                    string metaTitle = !string.IsNullOrEmpty(spec.StochasticMeta.ModelLabel)
+                        ? $"机制：{spec.StochasticMeta.ModelLabel}"
                         : "随机矿业产出说明（只读）";
-                    string metaDesc = spec.StochasticMeta.Summary ?? "";
+                    string metaDesc = spec.StochasticMeta.Note ?? "";
                     if (showDemandNote)
                         metaDesc = (string.IsNullOrEmpty(metaDesc) ? "" : metaDesc + " · ") + "按输出自动占空固定按期望值反推";
                     choices.Add(new SelectChoice
