@@ -1,4 +1,4 @@
-ONI 配方按星球库存自动生产 (OniRecipeStockControl) 本地安装说明
+ONI 配方自动化设置 (OniRecipeStockControl) 本地安装说明
 ================================================================
 
 1. 解压本压缩包，确保得到完整的 `OniRecipeStockControl` 文件夹，内部包含：
@@ -11,7 +11,7 @@ ONI 配方按星球库存自动生产 (OniRecipeStockControl) 本地安装说明
    macOS:    ~/Library/Application Support/unity.Klei.Oxygen Not Included/mods/local/OniRecipeStockControl
    Linux:    ~/.config/unity3d/Klei/Oxygen Not Included/mods/local/OniRecipeStockControl
 
-3. 启动游戏 → 主菜单「模组 (Mods)」→ 勾选启用「配方按星球库存自动生产 (Recipe Stock Control)」→ 重启游戏。
+3. 启动游戏 → 主菜单「模组 (Mods)」→ 勾选启用「配方自动化设置」→ 重启游戏。
 
 4. 使用方法：
    - 多配方制造建筑（金属精炼器、碎石机、电动烤炉、分子熔炉等）：点选任意配方，在配方详情面板中勾选「按星球库存重量自动生产」，设置目标重量（支持 kg / t 切换、输入框与滑动条）及可选「少于指定百分比（默认 90%）重新开启」。

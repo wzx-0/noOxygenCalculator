@@ -126,6 +126,7 @@ namespace OniRecipeStockControlMod.Patches
                 float latestKg = binding.BoundController.QueryCurrentWorldStockKg(binding.BoundRecipe, out Tag latestTag);
                 string latestName = latestTag.IsValid ? latestTag.ProperNameStripLink() : "主产物";
                 binding.Panel.RefreshFromRule(latestName, latestKg);
+                RefreshSideScreenRecipeBadge(screen, target, binding.BoundRecipe);
                 RefreshScrollArea(screen);
             };
             controller.OnStateChanged += binding.StateHandler;
@@ -137,15 +138,27 @@ namespace OniRecipeStockControlMod.Patches
                 enabled =>
                 {
                     controller.SetRuleEnabled(recipe.id, enabled);
+                    RefreshSideScreenRecipeBadge(screen, target, recipe);
                     RefreshScrollArea(screen);
                 },
                 () =>
                 {
                     controller.NotifyRuleModified(recipe.id);
+                    RefreshSideScreenRecipeBadge(screen, target, recipe);
                     RefreshScrollArea(screen);
                 });
 
             RefreshScrollArea(screen);
+        }
+
+        private static void RefreshSideScreenRecipeBadge(SelectedRecipeQueueScreen screen, ComplexFabricator target, ComplexRecipe recipe)
+        {
+            if (screen == null || target == null || recipe == null)
+                return;
+
+            var ownerScreen = Traverse.Create(screen).Field("ownerScreen").GetValue<ComplexFabricatorSideScreen>();
+            if (ownerScreen != null)
+                ownerScreen.RefreshQueueCountDisplayForRecipeCategory(recipe.recipeCategoryID, target);
         }
 
         /// <summary>

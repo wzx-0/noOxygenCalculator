@@ -1,0 +1,141 @@
+using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
+using OniRecipeStockControlMod.Components;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace OniRecipeStockControlMod.Patches
+{
+    /// <summary>
+    /// 在制造建筑配方列表（ComplexFabricatorSideScreen）右侧为已开启库存自动控制的配方显示醒目标识。
+    /// </summary>
+    public static class ComplexFabricatorSideScreenPatch
+    {
+        private const string BadgeObjectName = "StockControlBadge";
+
+        private static readonly FieldInfo ToggleMapField =
+            AccessTools.Field(typeof(ComplexFabricatorSideScreen), "recipeCategoryToggleMap");
+
+        private static readonly Color ProducingBadgeColor = new Color(0.09f, 0.64f, 0.29f, 0.95f);
+        private static readonly Color PausedBadgeColor = new Color(0.82f, 0.45f, 0.03f, 0.95f);
+
+        [HarmonyPatch(typeof(ComplexFabricatorSideScreen), "RefreshQueueCountDisplay")]
+        public static class ComplexFabricatorSideScreen_RefreshQueueCountDisplay_Patch
+        {
+            public static void Postfix(ComplexFabricatorSideScreen __instance, GameObject entryGO, ComplexFabricator fabricator)
+            {
+                UpdateRecipeEntryBadge(__instance, entryGO, fabricator);
+            }
+        }
+
+        public static void UpdateRecipeEntryBadge(ComplexFabricatorSideScreen sideScreen, GameObject entryGO, ComplexFabricator fabricator)
+        {
+            if (sideScreen == null || entryGO == null || fabricator == null || ToggleMapField == null)
+                return;
+
+            var controller = fabricator.GetComponent<RecipeStockController>();
+            if (controller == null)
+                return;
+
+            if (!(ToggleMapField.GetValue(sideScreen) is Dictionary<GameObject, List<ComplexRecipe>> toggleMap))
+                return;
+
+            if (!toggleMap.TryGetValue(entryGO, out var recipes) || recipes == null || recipes.Count == 0)
+                return;
+
+            bool anyEnabled = false;
+            bool anyProducing = false;
+            for (int i = 0; i < recipes.Count; i++)
+            {
+                var r = recipes[i];
+                if (r == null)
+                    continue;
+
+                var rule = controller.GetRule(r.id);
+                if (rule != null && rule.Enabled)
+                {
+                    anyEnabled = true;
+                    if (rule.IsProducing)
+                        anyProducing = true;
+                }
+            }
+
+            Transform badgeHost = ResolveBadgeHost(entryGO);
+            if (badgeHost == null)
+                return;
+
+            var badgeTr = badgeHost.Find(BadgeObjectName);
+            if (!anyEnabled)
+            {
+                if (badgeTr != null)
+                    badgeTr.gameObject.SetActive(false);
+                return;
+            }
+
+            GameObject badgeGo = badgeTr != null ? badgeTr.gameObject : CreateBadge(badgeHost);
+            badgeGo.SetActive(true);
+
+            var bg = badgeGo.GetComponent<Image>();
+            if (bg != null)
+                bg.color = anyProducing ? ProducingBadgeColor : PausedBadgeColor;
+
+            var label = badgeGo.GetComponentInChildren<LocText>();
+            if (label != null)
+                label.text = anyProducing ? "自动" : "满停";
+        }
+
+        private static Transform ResolveBadgeHost(GameObject entryGO)
+        {
+            var refs = entryGO.GetComponent<HierarchyReferences>();
+            if (refs != null && refs.HasReference("QueueBoxButton"))
+            {
+                var queueBtn = refs.GetReference<KButton>("QueueBoxButton");
+                if (queueBtn != null)
+                    return queueBtn.transform;
+            }
+
+            return entryGO.transform;
+        }
+
+        private static GameObject CreateBadge(Transform host)
+        {
+            var badgeGo = new GameObject(BadgeObjectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            badgeGo.transform.SetParent(host, false);
+            badgeGo.transform.localScale = Vector3.one;
+
+            var rt = badgeGo.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-2f, -2f);
+            rt.sizeDelta = new Vector2(30f, 14f);
+
+            var bg = badgeGo.GetComponent<Image>();
+            bg.color = ProducingBadgeColor;
+            bg.raycastTarget = false;
+
+            var textGo = new GameObject("Label", typeof(RectTransform), typeof(LocText));
+            textGo.transform.SetParent(badgeGo.transform, false);
+            textGo.transform.localScale = Vector3.one;
+
+            var textRt = textGo.GetComponent<RectTransform>();
+            textRt.anchorMin = Vector2.zero;
+            textRt.anchorMax = Vector2.one;
+            textRt.offsetMin = Vector2.zero;
+            textRt.offsetMax = Vector2.zero;
+
+            var loc = textGo.GetComponent<LocText>();
+            loc.text = "自动";
+            loc.fontSize = 10f;
+            loc.fontStyle = FontStyles.Bold;
+            loc.color = Color.white;
+            loc.alignment = TextAlignmentOptions.Center;
+            loc.enableWordWrapping = false;
+            loc.raycastTarget = false;
+
+            return badgeGo;
+        }
+    }
+}
