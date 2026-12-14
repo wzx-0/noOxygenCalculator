@@ -74,9 +74,15 @@
     <RemoveDir Directories="$(_ReleaseStageRoot)" />
     <MakeDir Directories="$(_ReleaseStageMod);$(ModReleaseDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(_ReleaseStageMod)" SkipUnchangedFiles="false" />
-    <Copy SourceFiles="$(ProjectDir)mod.yaml;$(ProjectDir)mod_info.yaml" DestinationFolder="$(_ReleaseStageMod)" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="$(ProjectDir)mod.yaml;$(ProjectDir)mod_info.yaml;$(ProjectDir)INSTALL.txt" DestinationFolder="$(_ReleaseStageMod)" SkipUnchangedFiles="false" />
     <ZipDirectory SourceDirectory="$(_ReleaseStageRoot)" DestinationFile="$(_ReleaseZipPath)" Overwrite="true" />
     <Message Importance="high" Text="[OniRecipeStockControlMod] Packaged release zip: $(_ReleaseZipPath)" />
+    <!-- 同步解压版到 oni-mod/workshop（用于上传创意工坊；保留已有 preview 图片）。release 目录只保留 zip，不再解压。 -->
+    <ItemGroup>
+      <_WorkshopFiles Include="$(_ReleaseStageMod)\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_WorkshopFiles)" DestinationFiles="@(_WorkshopFiles->'$(ModReleaseDir)\..\workshop\OniRecipeStockControl\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
+    <Message Importance="high" Text="[OniRecipeStockControlMod] Synced workshop folder: $(ModReleaseDir)\..\workshop\OniRecipeStockControl" />
   </Target>
 
   <Target Name="DeployToOniDevMods" AfterTargets="ILRepackMerge" Condition="'$(SkipOniDeploy)' != 'true'">

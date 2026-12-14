@@ -1,0 +1,19 @@
+ONI 配方按星球库存自动生产 (OniRecipeStockControl) 本地安装说明
+================================================================
+
+1. 解压本压缩包，确保得到完整的 `OniRecipeStockControl` 文件夹，内部包含：
+   - OniRecipeStockControlMod.dll（已内置合并 PLib，无需任何前置 Mod）
+   - mod.yaml
+   - mod_info.yaml
+
+2. 将 `OniRecipeStockControl` 文件夹复制到《缺氧》本地模组目录：
+   Windows:  文档\Klei\OxygenNotIncluded\mods\local\OniRecipeStockControl
+   macOS:    ~/Library/Application Support/unity.Klei.Oxygen Not Included/mods/local/OniRecipeStockControl
+   Linux:    ~/.config/unity3d/Klei/Oxygen Not Included/mods/local/OniRecipeStockControl
+
+3. 启动游戏 → 主菜单「模组 (Mods)」→ 勾选启用「配方按星球库存自动生产 (Recipe Stock Control)」→ 重启游戏。
+
+4. 使用方法：
+   - 多配方制造建筑（金属精炼器、碎石机、电动烤炉、分子熔炉等）：点选任意配方，在配方详情面板中勾选「按星球库存重量自动生产」，设置目标重量（支持 kg / t 切换、输入框与滑动条）及可选「少于指定百分比（默认 90%）重新开启」。
+   - 单配方/固定转化建筑（堆肥堆、水筛、脱臭器、氧石精炼炉、压塑器、精炼器等）：选中建筑，在右侧「按星球库存自动生产」侧边栏中配置即可（多产物建筑支持切换监控产物）。
+   - 全局扫描周期（默认 5 秒，支持 1~30 秒）可在主菜单「模组 → 选项」中调整，保存后即时生效。
