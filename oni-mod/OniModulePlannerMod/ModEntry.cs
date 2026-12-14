@@ -45,16 +45,69 @@ namespace OniModulePlannerMod
 
                 Catalog = CatalogRepository.LoadFromFile(catalogPath);
 
-                string configDir = Path.GetDirectoryName(POptions.GetConfigFilePath(typeof(ModOptions))) ?? ModDirectory;
-                string userStorePath = Path.Combine(configDir, "user_modules.json");
+                string legacyDir = Path.GetDirectoryName(POptions.GetConfigFilePath(typeof(ModOptions))) ?? ModDirectory;
+                string persistentDir = ResolvePersistentConfigDir(legacyDir);
+                string userStorePath = Path.Combine(persistentDir, "user_modules.json");
+                TryMigrateLegacyUserStore(legacyDir, userStorePath);
                 bool defaultKg = ModOptions.Instance?.DefaultKgPerCycle ?? true;
                 Store = new UserModuleStore(userStorePath, Catalog, defaultKg);
 
-                PUtil.LogDebug($"[OniModulePlanner] Loaded {Catalog.BaseBuildings.Count} base buildings (+{Catalog.IrMergedBuildings.Count - Catalog.BaseBuildings.Count} IR), {Store.Document.CustomModules.Count} user modules.");
+                PUtil.LogDebug($"[OniModulePlanner] Loaded {Catalog.BaseBuildings.Count} base buildings (+{Catalog.IrMergedBuildings.Count - Catalog.BaseBuildings.Count} IR), {Store.Document.CustomModules.Count} user modules from {userStorePath}.");
             }
             catch (Exception ex)
             {
                 PUtil.LogException(ex);
+            }
+        }
+
+        private static string ResolvePersistentConfigDir(string fallbackDir)
+        {
+            try
+            {
+                string modsRoot = KMod.Manager.GetDirectory();
+                if (!string.IsNullOrEmpty(modsRoot))
+                {
+                    string dir = Path.Combine(modsRoot, "config", "OniModulePlanner");
+                    Directory.CreateDirectory(dir);
+                    return dir;
+                }
+            }
+            catch (Exception ex)
+            {
+                PUtil.LogWarning($"[OniModulePlanner] Failed to resolve mods/config directory, falling back to {fallbackDir}: {ex.Message}");
+            }
+            return fallbackDir;
+        }
+
+        private static void TryMigrateLegacyUserStore(string legacyDir, string targetPath)
+        {
+            try
+            {
+                if (File.Exists(targetPath))
+                    return;
+
+                string[] candidates = { legacyDir, ModDirectory };
+                for (int i = 0; i < candidates.Length; i++)
+                {
+                    string dir = candidates[i];
+                    if (string.IsNullOrEmpty(dir))
+                        continue;
+
+                    string oldPath = Path.Combine(dir, "user_modules.json");
+                    if (string.Equals(Path.GetFullPath(oldPath), Path.GetFullPath(targetPath), StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (File.Exists(oldPath))
+                    {
+                        File.Copy(oldPath, targetPath, overwrite: false);
+                        PUtil.LogDebug($"[OniModulePlanner] Migrated user_modules.json from {oldPath} to {targetPath}");
+                        return;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                PUtil.LogWarning($"[OniModulePlanner] Failed to migrate legacy user_modules.json: {ex.Message}");
             }
         }
     }

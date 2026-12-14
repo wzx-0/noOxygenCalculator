@@ -6,6 +6,7 @@ namespace OniRecipeStockControlMod
 {
     [JsonObject(MemberSerialization.OptIn)]
     [ModInfo("https://github.com/wzx-0/noOxygenCalculator")]
+    [ConfigFile(SharedConfigLocation: true)]
     public sealed class ModOptions : IOptions
     {
         private static ModOptions cached;

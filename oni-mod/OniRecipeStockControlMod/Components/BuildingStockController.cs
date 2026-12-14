@@ -104,8 +104,8 @@ namespace OniRecipeStockControlMod.Components
             }
 
             elapsedSeconds = Random.Range(0f, GetCheckIntervalSeconds());
-            // 读档/建造后立即按已保存规则应用一次状态，确保停产建筑的任务列表立刻同步
-            EvaluateNow();
+            // 读档/建造后立即按已保存规则强制同步一次状态，确保停产/恢复状态与任务列表立刻对齐
+            EvaluateNow(forceApply: true);
         }
 
         private void EnsureOutputsResolved()
@@ -236,23 +236,28 @@ namespace OniRecipeStockControlMod.Components
 
         public void EvaluateNow()
         {
+            EvaluateNow(forceApply: false);
+        }
+
+        private void EvaluateNow(bool forceApply)
+        {
             EnsureOutputsResolved();
             if (rule == null || !rule.Enabled || !activeOutputTag.IsValid)
             {
-                ApplyStockBlock(blocked: false);
+                ApplyStockBlock(blocked: false, force: forceApply);
                 OnStateChanged?.Invoke();
                 return;
             }
 
             float currentKg = QueryCurrentWorldStockKg();
             bool shouldProduce = StockRuleEvaluator.Evaluate(rule, currentKg);
-            ApplyStockBlock(blocked: !shouldProduce);
+            ApplyStockBlock(blocked: !shouldProduce, force: forceApply);
             OnStateChanged?.Invoke();
         }
 
-        private void ApplyStockBlock(bool blocked)
+        private void ApplyStockBlock(bool blocked, bool force = false)
         {
-            if (isBlockedByStock == blocked)
+            if (!force && isBlockedByStock == blocked)
                 return;
 
             isBlockedByStock = blocked;

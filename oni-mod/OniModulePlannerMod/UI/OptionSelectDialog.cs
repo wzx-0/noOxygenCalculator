@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using PeterHan.PLib.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -165,38 +166,10 @@ namespace OniModulePlannerMod.UI
                     FlexSize = Vector2.right
                 };
 
-                var col = new PPanel("TxtCol")
-                {
-                    Direction = PanelDirection.Vertical,
-                    Alignment = TextAnchor.UpperLeft,
-                    Spacing = 1,
-                    FlexSize = Vector2.right
-                };
-                col.AddChild(new PLabel("Lbl")
-                {
-                    Text = isCurrent
-                        ? $"<color=#FACC15><b>[当前] {choice.Label}</b></color>"
-                        : $"<b>{choice.Label}</b>",
-                    TextAlignment = TextAnchor.MiddleLeft,
-                    TextStyle = PUITuning.Fonts.TextLightStyle,
-                    FlexSize = Vector2.right
-                });
-                if (!string.IsNullOrEmpty(choice.Description))
-                {
-                    col.AddChild(new PLabel("Desc")
-                    {
-                        Text = $"<color=#94A3B8>{choice.Description}</color>",
-                        TextAlignment = TextAnchor.MiddleLeft,
-                        TextStyle = PUITuning.Fonts.TextLightStyle,
-                        FlexSize = Vector2.right
-                    });
-                }
-                row.AddChild(col);
-
-                row.AddChild(new PButton("SelBtn")
+                var selBtn = new PButton("SelBtn")
                 {
                     Text = isCurrent ? "保持" : "选择",
-                    Margin = new RectOffset(10, 10, 4, 4),
+                    Margin = new RectOffset(8, 8, 4, 4),
                     FlexSize = Vector2.zero,
                     OnClick = _ =>
                     {
@@ -204,7 +177,61 @@ namespace OniModulePlannerMod.UI
                         if (dialogGo != null)
                             UnityEngine.Object.Destroy(dialogGo);
                     }
-                }.SetKleiBlueStyle());
+                }.SetKleiBlueStyle();
+                selBtn.OnRealize += go =>
+                {
+                    var le = go.AddOrGet<LayoutElement>();
+                    le.minWidth = 52f;
+                    le.preferredWidth = 52f;
+                    le.flexibleWidth = 0f;
+                };
+                row.AddChild(selBtn);
+
+                var col = new PPanel("TxtCol")
+                {
+                    Direction = PanelDirection.Vertical,
+                    Alignment = TextAnchor.UpperLeft,
+                    Spacing = 1,
+                    DynamicSize = true,
+                    FlexSize = Vector2.right
+                };
+                col.OnRealize += go =>
+                {
+                    var le = go.AddOrGet<LayoutElement>();
+                    le.minWidth = 0f;
+                    le.preferredWidth = 390f;
+                    le.flexibleWidth = 1f;
+                };
+
+                string displayLabel = TruncatePlainOrRich(choice.Label, 48);
+                var lbl = new PLabel("Lbl")
+                {
+                    Text = isCurrent
+                        ? $"<color=#FACC15><b>[当前] {displayLabel}</b></color>"
+                        : $"<b>{displayLabel}</b>",
+                    TextAlignment = TextAnchor.MiddleLeft,
+                    TextStyle = PUITuning.Fonts.TextLightStyle,
+                    DynamicSize = true,
+                    FlexSize = Vector2.right
+                };
+                lbl.OnRealize += go => ConfigureClippedOptionLabel(go);
+                col.AddChild(lbl);
+
+                if (!string.IsNullOrEmpty(choice.Description))
+                {
+                    string displayDesc = TruncatePlainOrRich(choice.Description, 58);
+                    var desc = new PLabel("Desc")
+                    {
+                        Text = $"<color=#94A3B8>{displayDesc}</color>",
+                        TextAlignment = TextAnchor.MiddleLeft,
+                        TextStyle = PUITuning.Fonts.TextLightStyle,
+                        DynamicSize = true,
+                        FlexSize = Vector2.right
+                    };
+                    desc.OnRealize += go => ConfigureClippedOptionLabel(go);
+                    col.AddChild(desc);
+                }
+                row.AddChild(col);
 
                 string haystack = $"{choice.Label} {choice.Description} {choice.Value} {choice.SearchText}";
                 bool isSearchOnly = choice.SearchOnly;
@@ -283,6 +310,46 @@ namespace OniModulePlannerMod.UI
                 LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
             }
             dialogGo.GetComponent<KScreen>()?.Activate();
+        }
+
+        private static string TruncatePlainOrRich(string text, int maxVisibleChars)
+        {
+            if (string.IsNullOrEmpty(text) || maxVisibleChars <= 0)
+                return text ?? "";
+
+            // 包含富文本标签时跳过截断以免破坏闭合标签；纯文本按长度安全截断
+            if (text.IndexOf('<') >= 0)
+                return text;
+
+            if (text.Length <= maxVisibleChars)
+                return text;
+
+            return text.Substring(0, maxVisibleChars - 1) + "…";
+        }
+
+        private static void ConfigureClippedOptionLabel(GameObject labelRoot)
+        {
+            if (labelRoot == null)
+                return;
+
+            var le = labelRoot.AddOrGet<LayoutElement>();
+            le.minWidth = 0f;
+            le.preferredWidth = 380f;
+            le.flexibleWidth = 1f;
+
+            var loc = labelRoot.GetComponentInChildren<LocText>(true);
+            if (loc != null)
+            {
+                var textLe = loc.gameObject.GetComponent<LayoutElement>();
+                if (textLe != null)
+                {
+                    textLe.minWidth = 0f;
+                    textLe.preferredWidth = -1f;
+                    textLe.flexibleWidth = 1f;
+                }
+                loc.enableWordWrapping = false;
+                loc.overflowMode = TextOverflowModes.Ellipsis;
+            }
         }
     }
 }

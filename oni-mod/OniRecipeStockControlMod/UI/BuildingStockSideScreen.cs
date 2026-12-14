@@ -61,7 +61,7 @@ namespace OniRecipeStockControlMod.UI
             if (panelView == null)
             {
                 Transform container = ContentContainer != null ? ContentContainer.transform : transform;
-                panelView = StockControlPanelView.Create(container);
+                panelView = StockControlPanelView.Create(container, showHeader: false);
             }
 
             targetController.OnStateChanged += OnControllerStateChanged;

@@ -157,7 +157,7 @@ namespace OniRecipeStockControlMod.Patches
                 return;
 
             var ownerScreen = Traverse.Create(screen).Field("ownerScreen").GetValue<ComplexFabricatorSideScreen>();
-            if (ownerScreen != null)
+            if (ownerScreen != null && ownerScreen.gameObject.activeInHierarchy)
                 ownerScreen.RefreshQueueCountDisplayForRecipeCategory(recipe.recipeCategoryID, target);
         }
 

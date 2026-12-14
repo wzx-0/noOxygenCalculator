@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using OniRecipeStockControlMod.Components;
+using PeterHan.PLib.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -74,7 +75,7 @@ namespace OniRecipeStockControlMod.Patches
                 return;
             }
 
-            GameObject badgeGo = badgeTr != null ? badgeTr.gameObject : CreateBadge(badgeHost);
+            GameObject badgeGo = badgeTr != null ? badgeTr.gameObject : CreateBadge(badgeHost, entryGO);
             badgeGo.SetActive(true);
 
             var bg = badgeGo.GetComponent<Image>();
@@ -99,7 +100,7 @@ namespace OniRecipeStockControlMod.Patches
             return entryGO.transform;
         }
 
-        private static GameObject CreateBadge(Transform host)
+        private static GameObject CreateBadge(Transform host, GameObject entryGO)
         {
             var badgeGo = new GameObject(BadgeObjectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             badgeGo.transform.SetParent(host, false);
@@ -116,24 +117,34 @@ namespace OniRecipeStockControlMod.Patches
             bg.color = ProducingBadgeColor;
             bg.raycastTarget = false;
 
-            var textGo = new GameObject("Label", typeof(RectTransform), typeof(LocText));
-            textGo.transform.SetParent(badgeGo.transform, false);
-            textGo.transform.localScale = Vector3.one;
+            var labelGo = new PLabel("Label")
+            {
+                Text = "自动",
+                TextStyle = PUITuning.Fonts.TextLightStyle,
+                TextAlignment = TextAnchor.MiddleCenter
+            }.Build();
+            labelGo.transform.SetParent(badgeGo.transform, false);
+            labelGo.transform.localScale = Vector3.one;
 
-            var textRt = textGo.GetComponent<RectTransform>();
-            textRt.anchorMin = Vector2.zero;
-            textRt.anchorMax = Vector2.one;
-            textRt.offsetMin = Vector2.zero;
-            textRt.offsetMax = Vector2.zero;
+            var textRt = labelGo.GetComponent<RectTransform>();
+            if (textRt != null)
+            {
+                textRt.anchorMin = Vector2.zero;
+                textRt.anchorMax = Vector2.one;
+                textRt.offsetMin = Vector2.zero;
+                textRt.offsetMax = Vector2.zero;
+            }
 
-            var loc = textGo.GetComponent<LocText>();
-            loc.text = "自动";
-            loc.fontSize = 10f;
-            loc.fontStyle = FontStyles.Bold;
-            loc.color = Color.white;
-            loc.alignment = TextAlignmentOptions.Center;
-            loc.enableWordWrapping = false;
-            loc.raycastTarget = false;
+            var loc = labelGo.GetComponentInChildren<LocText>();
+            if (loc != null)
+            {
+                loc.fontSize = 10f;
+                loc.fontStyle = FontStyles.Bold;
+                loc.color = Color.white;
+                loc.alignment = TextAlignmentOptions.Center;
+                loc.enableWordWrapping = false;
+                loc.raycastTarget = false;
+            }
 
             return badgeGo;
         }
