@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-14T11:27:47.795Z",
+  "generatedAt": "2026-12-14T15:45:44.454Z",
   "baseDir": "public/i",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -8,15 +8,15 @@
     "png"
   ],
   "summary": {
-    "total": 608,
+    "total": 609,
     "ready": 554,
-    "placeholder": 54,
+    "placeholder": 55,
     "byCategory": {
       "building": 200,
       "critter": 60,
       "plant": 41,
       "material": 272,
-      "geyser": 35
+      "geyser": 36
     }
   },
   "items": [
@@ -3323,6 +3323,17 @@
       "relativePath": "i/267.webp",
       "status": "ready",
       "fileExt": "webp"
+    },
+    {
+      "key": "geysers/ir_molten_salt_geyser",
+      "category": "geyser",
+      "id": "ir_molten_salt_geyser",
+      "name": "熔融盐泉",
+      "enName": "Molten Salt Geyser",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "GeyserGeneric_MoltenSaltGeyser",
+      "relativePath": "icons/geysers/ir_molten_salt_geyser.png",
+      "status": "placeholder"
     },
     {
       "key": "geysers/ir_nitrogen_vent",

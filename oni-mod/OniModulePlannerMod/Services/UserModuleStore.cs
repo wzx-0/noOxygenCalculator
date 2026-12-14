@@ -524,13 +524,25 @@ namespace OniModulePlannerMod.Services
                         return false;
                     }
 
-                    return (!string.IsNullOrEmpty(g.InstanceId) && string.Equals(existing.InstanceId, g.InstanceId, StringComparison.Ordinal)) ||
-                           (string.Equals(existing.GeyserId, g.GeyserId, StringComparison.Ordinal) &&
-                            Math.Abs(existing.EruptionRateGs - g.EruptionRateGs) < 0.15 &&
-                            Math.Abs(existing.EruptionDurationSec - g.EruptionDurationSec) < 0.15 &&
-                            Math.Abs(existing.EruptionPeriodSec - g.EruptionPeriodSec) < 0.15 &&
-                            Math.Abs(existing.ActiveCycles - g.ActiveCycles) < 0.15 &&
-                            Math.Abs(existing.TotalPeriodCycles - g.TotalPeriodCycles) < 0.15);
+                    if (!string.IsNullOrEmpty(g.InstanceId) && string.Equals(existing.InstanceId, g.InstanceId, StringComparison.Ordinal))
+                        return true;
+
+                    bool bothHaveSaveCoordId =
+                        !string.IsNullOrEmpty(existing.InstanceId) &&
+                        existing.InstanceId.StartsWith("save-gey-", StringComparison.Ordinal) &&
+                        existing.InstanceId.Contains("-c") &&
+                        !string.IsNullOrEmpty(g.InstanceId) &&
+                        g.InstanceId.StartsWith("save-gey-", StringComparison.Ordinal) &&
+                        g.InstanceId.Contains("-c");
+                    if (bothHaveSaveCoordId)
+                        return false;
+
+                    return string.Equals(existing.GeyserId, g.GeyserId, StringComparison.Ordinal) &&
+                           Math.Abs(existing.EruptionRateGs - g.EruptionRateGs) < 0.15 &&
+                           Math.Abs(existing.EruptionDurationSec - g.EruptionDurationSec) < 0.15 &&
+                           Math.Abs(existing.EruptionPeriodSec - g.EruptionPeriodSec) < 0.15 &&
+                           Math.Abs(existing.ActiveCycles - g.ActiveCycles) < 0.15 &&
+                           Math.Abs(existing.TotalPeriodCycles - g.TotalPeriodCycles) < 0.15;
                 });
 
                 if (exists)

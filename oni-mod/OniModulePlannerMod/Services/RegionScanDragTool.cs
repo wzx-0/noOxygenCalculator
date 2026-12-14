@@ -108,15 +108,27 @@ namespace OniModulePlannerMod.Services
                 }
 
                 var srcAreaVis = src.Field("areaVisualizer").GetValue<GameObject>();
-                if (srcAreaVis != null && dst.Field("areaVisualizer").GetValue<GameObject>() == null)
+                var currentAreaVis = dst.Field("areaVisualizer").GetValue<GameObject>();
+                if (srcAreaVis != null && currentAreaVis == null)
                 {
                     var clonedArea = UnityEngine.Object.Instantiate(srcAreaVis);
                     clonedArea.name = "OniPlannerRegionAreaVisualizer";
                     clonedArea.SetActive(false);
                     var sr = clonedArea.GetComponent<SpriteRenderer>();
                     if (sr != null)
+                    {
                         sr.color = new Color(0.22f, 0.74f, 0.97f, 0.42f);
+                        dst.Field("areaVisualizerSpriteRenderer").SetValue(sr);
+                    }
                     dst.Field("areaVisualizer").SetValue(clonedArea);
+                    currentAreaVis = clonedArea;
+                }
+
+                if (currentAreaVis != null && dst.Field("areaVisualizerSpriteRenderer").GetValue<SpriteRenderer>() == null)
+                {
+                    var sr = currentAreaVis.GetComponent<SpriteRenderer>();
+                    if (sr != null)
+                        dst.Field("areaVisualizerSpriteRenderer").SetValue(sr);
                 }
 
                 var srcTextPrefab = src.Field("areaVisualizerTextPrefab").GetValue<GameObject>();
@@ -147,8 +159,23 @@ namespace OniModulePlannerMod.Services
 
         protected override void OnActivateTool()
         {
+            EnsureVisualsCloned();
             base.OnActivateTool();
             _isToolActive = true;
+        }
+
+        public override void OnMouseMove(Vector3 cursorPos)
+        {
+            try
+            {
+                if (!_visualsInitialized)
+                    EnsureVisualsCloned();
+                base.OnMouseMove(cursorPos);
+            }
+            catch (Exception ex)
+            {
+                PUtil.LogWarning($"[OniModulePlanner] RegionScanDragTool.OnMouseMove error: {ex.Message}");
+            }
         }
 
         protected override void OnDeactivateTool(InterfaceTool new_tool)

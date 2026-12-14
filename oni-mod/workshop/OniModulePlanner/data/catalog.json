@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-14T11:27:47.779Z",
+  "exportedAt": "2026-12-14T15:45:44.436Z",
   "dlcs": [
     {
       "id": "base",
@@ -39000,6 +39000,24 @@
         "note": "工业革命深层矿业开采源，搭配小行星旋钻机与 Mk II 旋钻机持续采矿。",
         "iconKey": "geysers/ir_deep_mineral_deposit",
         "gamePrefabId": "GeyserGeneric_deep_mineral_deposit"
+      },
+      {
+        "id": "ir_molten_salt_geyser",
+        "name": "熔融盐泉",
+        "enName": "Molten Salt Geyser",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化工工业改版",
+        "category": "volcano_oil",
+        "outputMaterialId": "molten_salt",
+        "outputTempC": 926.85,
+        "defaultEruptionRateGs": 1200,
+        "defaultEruptionDurationSec": 300,
+        "defaultEruptionPeriodSec": 600,
+        "defaultActiveCycles": 65,
+        "defaultTotalPeriodCycles": 115,
+        "note": "工业革命自定义高温间歇泉：喷发高温熔融盐（~927°C），冷却后可得大量盐原料并可搭配蒸汽机回收热能。",
+        "iconKey": "geysers/ir_molten_salt_geyser",
+        "gamePrefabId": "GeyserGeneric_MoltenSaltGeyser"
       }
     ],
     "productionModules": [

@@ -3028,11 +3028,17 @@ namespace OniModulePlannerMod.UI
             var card = CreateCard($"Gey_{cap.InstanceId}");
             var r1 = CreateHRow("R1");
             string fullName = string.IsNullOrWhiteSpace(cap.CustomLabel) ? (spec?.Name ?? cap.GeyserId) : cap.CustomLabel;
-            r1.AddChild(PlannerUiKit.MakeLeftLabel(
-                "Nm",
-                $"<b>{ShortLabel(fullName, 20)}</b>",
-                fullName,
-                wrap: false));
+            r1.AddChild(new PButton("NmBtn")
+            {
+                Text = $"<b>{ShortLabel(fullName, 20)}</b>",
+                ToolTip = $"{fullName}（点击查看详情）",
+                Color = PUITuning.Colors.ButtonBlueStyle,
+                TextStyle = PUITuning.Fonts.TextLightStyle,
+                TextAlignment = TextAnchor.MiddleLeft,
+                FlexSize = new Vector2(1f, 0f),
+                Margin = new RectOffset(4, 4, 2, 2),
+                OnClick = _ => ShowGeyserDetailDialog(catalog, cap, spec)
+            });
             r1.AddChild(MakeTinyBtn("Minus", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
             r1.AddChild(MakeTinyBtn("Cnt", $"{cap.Count:0.#}座", () =>
             {
@@ -3094,12 +3100,101 @@ namespace OniModulePlannerMod.UI
                     });
                 }));
             }
+            r2.AddChild(MakeTinyBtn("DetailBtn", "详情", () =>
+            {
+                ShowGeyserDetailDialog(catalog, cap, spec);
+            }));
             r2.AddChild(MakeTinyBtn("ParamBtn", "编辑参数", () =>
             {
                 GeyserEditDialog.Show(gameObject, cap, spec, () => { store.Save(); RefreshAll(); });
             }));
             card.AddChild(r2);
             card.AddTo(container);
+        }
+
+        private void ShowGeyserDetailDialog(CatalogRepository catalog, GeyserInstance cap, GeyserSpec spec)
+        {
+            var store = ModEntry.Store;
+            string unit = store.Document?.TimeUnit ?? "cycle";
+            string title = string.IsNullOrWhiteSpace(cap.CustomLabel) ? (spec?.Name ?? cap.GeyserId) : cap.CustomLabel;
+            var gm = ColonyBalanceCalculator.ComputeGeyserMetrics(catalog, cap);
+
+            var dlg = new PDialog("GeyserDetailDialog")
+            {
+                Title = $"间歇泉详情 · {title}",
+                Size = new Vector2(560, 440),
+                SortKey = 310f,
+                DialogBackColor = PlannerUiKit.BgDialog,
+                DialogClosed = key =>
+                {
+                    if (key == "edit")
+                        GeyserEditDialog.Show(gameObject, cap, spec, () => { store.Save(); RefreshAll(); });
+                }
+            };
+
+            var body = dlg.Body;
+            body.Spacing = 6;
+            body.Margin = new RectOffset(14, 14, 10, 10);
+
+            var lines = new List<string>();
+            if (spec != null)
+            {
+                lines.Add($"<b>类型：</b>{spec.Name} ({spec.EnName ?? spec.Id})  |  数量：<b>{cap.Count:0.#} 座</b>");
+                string outMat = catalog.GetMaterialName(spec.OutputMaterialId);
+                double tempC = gm != null ? gm.TunedTempC : spec.OutputTempC;
+                lines.Add($"<b>产出物质：</b><color=#86EFAC>{outMat}</color>  |  <b>喷发温度：</b><color=#FB923C>{tempC:0.#}°C</color>（原始 {spec.OutputTempC:0.#}°C）");
+            }
+            else
+            {
+                lines.Add($"<b>ID：</b>{cap.GeyserId}  |  数量：<b>{cap.Count:0.#} 座</b>");
+            }
+
+            double rateGs = cap.EruptionRateGs > 0 ? cap.EruptionRateGs : (spec?.DefaultEruptionRateGs ?? 0);
+            double erDur = cap.EruptionDurationSec > 0 ? cap.EruptionDurationSec : (spec?.DefaultEruptionDurationSec ?? 0);
+            double erPer = cap.EruptionPeriodSec > 0 ? cap.EruptionPeriodSec : (spec?.DefaultEruptionPeriodSec ?? 1);
+            double actCyc = cap.ActiveCycles > 0 ? cap.ActiveCycles : (spec?.DefaultActiveCycles ?? 0);
+            double totCyc = cap.TotalPeriodCycles > 0 ? cap.TotalPeriodCycles : (spec?.DefaultTotalPeriodCycles ?? 1);
+            double dormCyc = Math.Max(0, totCyc - actCyc);
+
+            lines.Add($"<b>喷发参数：</b>{rateGs:0.#} g/s，每 {erPer:0.#}s 喷发 {erDur:0.#}s（占空 {(erPer > 0 ? erDur / erPer * 100.0 : 0):0.#}%）");
+            lines.Add($"<b>活跃周期：</b>每 {totCyc:0.#} 周期活跃 {actCyc:0.#} 周期，休眠 {dormCyc:0.#} 周期");
+
+            if (gm != null)
+            {
+                double overallGs = gm.OverallKgPerCycle * 1000.0 / 600.0;
+                lines.Add($"<b>全周期永续产率：</b><color=#4ADE80><b>{overallGs:0.#} g/s</b></color>（{RateFormatter.FormatRate(catalog, gm.OverallKgPerCycle, spec?.OutputMaterialId ?? "", unit)}）");
+                if (gm.PhaseChanged && gm.EffectiveOutputs != null && gm.EffectiveOutputs.Count > 0)
+                {
+                    string splitTxt = string.Join(" + ", gm.EffectiveOutputs.Select(o => $"{catalog.GetMaterialName(o.MaterialId)} {RateFormatter.FormatRate(catalog, o.AmountPerCycle, o.MaterialId, unit)}"));
+                    lines.Add($"<b>相变直出：</b><color=#FDE68A>{splitTxt}</color>");
+                }
+                if (gm.DormancyBufferKg > 0.1)
+                    lines.Add($"<b>休眠缓冲需求：</b>{gm.DormancyBufferKg:0.#} kg");
+                int tuners = cap.GeotunerCount ?? 0;
+                lines.Add(tuners > 0
+                    ? $"<b>地热调谐：</b>{tuners} 台（+{tuners * 20}% 产率，耗电 -{gm.GeotunerPowerW:0} W）"
+                    : "<b>地热调谐：</b>未启用（0 台）");
+                if (gm.ExtractableHeatKdtu > 0.1 || gm.PotentialTurbineW > 1)
+                    lines.Add($"<b>热能与发电 (>125°C)：</b>+{gm.ExtractableHeatKdtu:0.##} kDTU/s  |  汽轮机潜能 <color=#38BDF8>+{gm.PotentialTurbineW:0} W</color>（约 {gm.PotentialTurbineW / 850.0:0.##} 台）");
+            }
+
+            if (!string.IsNullOrWhiteSpace(spec?.Note))
+                lines.Add($"<color=#94A3B8>说明：{spec.Note}</color>");
+
+            foreach (var line in lines)
+            {
+                body.AddChild(new PLabel("DetailLine")
+                {
+                    Text = line,
+                    TextStyle = PUITuning.Fonts.TextLightStyle,
+                    TextAlignment = TextAnchor.MiddleLeft,
+                    FlexSize = Vector2.right
+                });
+            }
+
+            dlg.AddButton("edit", "编辑参数", "打开参数编辑弹窗", PUITuning.Colors.ButtonBlueStyle);
+            dlg.AddButton(PDialog.DIALOG_KEY_CLOSE, "关闭", "关闭详情窗口", PUITuning.Colors.ButtonPinkStyle);
+            dlg.Show();
         }
 
         private void AddFoodProcessingCard(

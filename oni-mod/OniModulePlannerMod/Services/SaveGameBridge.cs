@@ -91,12 +91,20 @@ namespace OniModulePlannerMod.Services
             { "molten_iron", "iron_volcano" },
             { "molten_cobalt", "cobalt_volcano" },
             { "molten_aluminum", "aluminum_volcano" },
+            { "molten_aluminium", "aluminum_volcano" },
             { "molten_tungsten", "tungsten_volcano" },
             { "molten_niobium", "niobium_volcano" },
             { "molten_nickel", "nickel_volcano" },
             { "chlorine_gas_cool", "cool_chlorine_gas_vent" },
             { "oil_drip", "leaky_oil_fissure" },
-            { "liquid_sulfur", "sulfur_geyser" }
+            { "liquid_sulfur", "sulfur_geyser" },
+            { "polluted_brine", "polluted_brine_vent" },
+            { "polluted_brine_vent", "polluted_brine_vent" },
+            { "murky_brine", "polluted_brine_vent" },
+            { "thermal_gas", "thermal_gas_fissure" },
+            { "thermal_gas_fissure", "thermal_gas_fissure" },
+            { "tidal_spring", "tidal_spring" },
+            { "MoltenSaltGeyser", "ir_molten_salt_geyser" }
         };
 
         private static readonly Dictionary<string, string> OnGameBuildingIdMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -228,11 +236,8 @@ namespace OniModulePlannerMod.Services
             { "PuftOxylite", "dense_puft" },
             { "PuftBleachstone", "squeaky_puft" },
             { "OilFloater", "slickster" },
-            { "Oilfloater", "slickster" },
             { "OilFloaterHighTemp", "molten_slickster" },
-            { "OilfloaterHighTemp", "molten_slickster" },
             { "OilFloaterDecor", "longhair_slickster" },
-            { "OilfloaterDecor", "longhair_slickster" },
             { "Squirrel", "pip" },
             { "SquirrelHug", "cuddle_pip" },
             { "SquirrelAquatic", "merpip" },
@@ -402,8 +407,7 @@ namespace OniModulePlannerMod.Services
         {
             "CritterCondo",
             "UnderwaterCritterCondo",
-            "AirborneCritterCondo",
-            "AirBorneCritterCondo"
+            "AirborneCritterCondo"
         };
 
         // Map ONI SimHash / Item Prefab Tag names that differ from catalog.json snake_case materialIds
@@ -659,17 +663,22 @@ namespace OniModulePlannerMod.Services
                     return list;
 
                 var allGeysers = new List<Geyser>();
+                int allWorldsTotal = 0;
                 foreach (var world in ClusterManager.Instance.WorldContainers)
                 {
                     if (world == null) continue;
-                    if (filterWorldId.HasValue && world.id != filterWorldId.Value) continue;
                     var worldGeysers = Components.Geysers.GetItems(world.id);
-                    if (worldGeysers != null)
-                        allGeysers.AddRange(worldGeysers);
+                    if (worldGeysers == null) continue;
+                    allWorldsTotal += worldGeysers.Count;
+                    if (filterWorldId.HasValue && world.id != filterWorldId.Value) continue;
+                    allGeysers.AddRange(worldGeysers);
                 }
 
                 string saveKey = GetCurrentSaveKey();
                 int idx = 1;
+                int skippedUnstudied = 0;
+                var unmappedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var cellStackCounts = new Dictionary<long, int>();
                 foreach (var geyser in allGeysers)
                 {
                     if (geyser == null || geyser.configuration == null)
@@ -681,13 +690,27 @@ namespace OniModulePlannerMod.Services
 
                     var studyable = geyser.GetComponent<Studyable>();
                     if (studyable != null && !studyable.Studied)
+                    {
+                        skippedUnstudied++;
                         continue;
+                    }
 
                     string rawTypeId = geyser.configuration.geyserType?.id;
-                    if (string.IsNullOrEmpty(rawTypeId) || !OnGameGeyserIdMap.TryGetValue(rawTypeId, out var mappedId))
+                    if (string.IsNullOrEmpty(rawTypeId))
                         continue;
-                    if (!catalog.AllGeysers.TryGetValue(mappedId, out var spec))
+
+                    GeyserSpec spec = null;
+                    if (OnGameGeyserIdMap.TryGetValue(rawTypeId, out var mappedId))
+                        catalog.AllGeysers.TryGetValue(mappedId, out spec);
+                    if (spec == null)
+                        catalog.AllGeysers.TryGetValue(rawTypeId, out spec);
+                    if (spec == null)
+                        catalog.AllGeysers.TryGetValue(ToSnakeCase(rawTypeId), out spec);
+                    if (spec == null)
+                    {
+                        unmappedIds.Add(rawTypeId);
                         continue;
+                    }
 
                     double emitRateGs = geyser.configuration.GetEmitRate() * 1000.0;
                     double erDuration = geyser.configuration.GetOnDuration();
@@ -696,9 +719,16 @@ namespace OniModulePlannerMod.Services
                     double totalCycles = geyser.configuration.GetYearLength() / 600.0;
                     int worldId = geyser.GetMyWorldId();
 
+                    long cellKey = ((long)worldId << 32) | (uint)cell;
+                    int stackIndex = cellStackCounts.TryGetValue(cellKey, out var prevCnt) ? prevCnt + 1 : 1;
+                    cellStackCounts[cellKey] = stackIndex;
+                    string instanceId = stackIndex == 1
+                        ? $"save-gey-{(saveKey ?? "unknown")}-w{worldId}-c{cell}"
+                        : $"save-gey-{(saveKey ?? "unknown")}-w{worldId}-c{cell}-n{stackIndex}";
+
                     list.Add(new GeyserInstance
                     {
-                        InstanceId = $"save-gey-{(saveKey ?? "unknown")}-w{worldId}-c{cell}",
+                        InstanceId = instanceId,
                         GeyserId = spec.Id,
                         CustomLabel = $"{spec.Name} (存档#{idx})",
                         Count = 1,
@@ -712,6 +742,9 @@ namespace OniModulePlannerMod.Services
                     });
                     idx++;
                 }
+
+                string unmappedNote = unmappedIds.Count > 0 ? $", unmapped=[{string.Join(", ", unmappedIds)}]" : "";
+                Debug.Log($"[OniModulePlanner] ScanAnalyzedGeysers: filterWorldId={(filterWorldId.HasValue ? filterWorldId.Value.ToString() : "ALL")}, allWorldsTotal={allWorldsTotal}, inFilter={allGeysers.Count}, matched={list.Count}, skippedUnstudied={skippedUnstudied}{unmappedNote}");
             }
             catch (Exception ex)
             {
