@@ -1280,9 +1280,12 @@ namespace OniModulePlannerMod.UI
             Action<double> onChangeTargetTempC,
             Action<int, double> onAddTurbines,
             Action<int, double> onAddAquatuners,
-            string title)
+            string title,
+            WorkbenchCalculator.PlasmaSmeltPlan plasmaSmeltPlan = null,
+            Action<WorkbenchCalculator.PlasmaSmeltPlan> onApplyPlasmaSmelt = null)
         {
-            if (cooling == null || !cooling.HasHotSources) return;
+            bool hasPlasma = plasmaSmeltPlan != null && plasmaSmeltPlan.Items != null && plasmaSmeltPlan.Items.Count > 0;
+            if (cooling == null || (!cooling.HasHotSources && !hasPlasma)) return;
 
             var card = PlannerUiKit.CreateCard("CoolingAnalysisCard", PlannerUiKit.BgWarnCard);
             var hdr = CreateFlowRow("CoolHdr");
@@ -1373,6 +1376,26 @@ namespace OniModulePlannerMod.UI
                         () => { if (!metAt) onAddAquatuners(cooling.RecommendedAquatuners, cooling.ExactAquatuners); }));
                 }
                 card.AddChild(btnRow);
+            }
+
+            // Auto Plasma Smelt Estimation for Available Mine / Module Ores
+            if (hasPlasma)
+            {
+                var smeltHdr = CreateFlowRow("PlasmaSmeltHdr");
+                smeltHdr.AddChild(PlannerUiKit.MakeLeftLabel("PlasmaTitle",
+                    $"<b><color=#FB923C>等离子熔炉自动熔炼估算 ({plasmaSmeltPlan.Items.Count}种矿石)</color></b>"));
+                if (onApplyPlasmaSmelt != null)
+                {
+                    smeltHdr.AddChild(MakeTinyBtn("ApplyPlasmaSmeltBtn",
+                        $"<color=#FACC15>+一键熔炼全部矿石({plasmaSmeltPlan.Items.Count})</color>",
+                        () => onApplyPlasmaSmelt(plasmaSmeltPlan)));
+                }
+                card.AddChild(smeltHdr);
+                card.AddChild(PlannerUiKit.MakeLeftLabel("PlasmaSum1",
+                    $"<color=#94A3B8>等效熔炉 {plasmaSmeltPlan.TotalExactFurnaces:0.##} 台（建议 {plasmaSmeltPlan.RecommendedFurnaces} 台 · 均耗 {plasmaSmeltPlan.AvgPowerW:0} W）· 熔炼产物新增排热 </color><b><color=#FB923C>+{plasmaSmeltPlan.SmeltCoolingHeatKdtu:0.#} kDTU/s</color></b>"));
+                card.AddChild(PlannerUiKit.MakeLeftLabel("PlasmaSum2",
+                    $"<color=#94A3B8>熔炼后预估总排热 </color><b><color=#E2E8F0>{plasmaSmeltPlan.ProjectedTotalHeatKdtu:0.#} kDTU/s</color></b><color=#94A3B8> · 约需 </color><b><color=#38BDF8>{plasmaSmeltPlan.ProjectedRecommendedTurbines} 台蒸汽机</color></b><color=#94A3B8> (回电 +{plasmaSmeltPlan.ProjectedTurbinePowerW:0} W" +
+                    (plasmaSmeltPlan.ProjectedRecommendedAquatuners > 0 ? $" · {plasmaSmeltPlan.ProjectedRecommendedAquatuners} 台液冷机" : "") + ")</color>"));
             }
 
             // Show top 3 hottest sources inline

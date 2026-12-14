@@ -18,6 +18,7 @@ import {
 } from '../data/geysers';
 import { TimeUnit } from '../types/oni';
 import { formatRate } from '../utils/calculations';
+import type { PlasmaSmeltPlan } from '../utils/workbenchCalc';
 import { EntityIcon } from './EntityIcon';
 import { NumericInput } from './NumericInput';
 
@@ -27,6 +28,8 @@ export interface CoolingAnalysisCardProps {
   onChangeTargetTempC: (nextTempC: number) => void;
   onAddTurbines?: (targetCount: number, exactCount: number) => void;
   onAddAquatuners?: (targetCount: number, exactCount: number) => void;
+  plasmaSmeltPlan?: PlasmaSmeltPlan | null;
+  onApplyPlasmaSmelt?: (plan: PlasmaSmeltPlan) => void;
   hidden: boolean;
   onToggleHidden: () => void;
   title?: string;
@@ -47,6 +50,8 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
   onChangeTargetTempC,
   onAddTurbines,
   onAddAquatuners,
+  plasmaSmeltPlan,
+  onApplyPlasmaSmelt,
   hidden,
   onToggleHidden,
   title = '高温出料与蒸汽室降温分析',
@@ -55,12 +60,13 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
 }) => {
   const [showBreakdown, setShowBreakdown] = useState<boolean>(false);
 
-  if (!analysis.hasHotSources) return null;
+  const hasPlasmaSmelt = Boolean(plasmaSmeltPlan && plasmaSmeltPlan.items.length > 0);
+  if (!analysis.hasHotSources && !hasPlasmaSmelt) return null;
 
-  const needLowTempCooling = analysis.targetTempC < 125;
+  const needAquatuner = analysis.aquatunerLoadKdtu > 0.5;
   const turbineMet =
     analysis.recommendedTurbines > 0 &&
-    analysis.existingTurbines >= analysis.recommendedTurbines;
+    analysis.existingTurbines >= analysis.recommendedTurbines - 0.01;
   const aquatunerMet =
     analysis.recommendedAquatuners > 0 &&
     analysis.existingAquatuners >= analysis.recommendedAquatuners;
@@ -161,7 +167,7 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
           {/* KPI Summary Grid */}
           <div
             className={`grid gap-2.5 font-mono tabular-nums ${
-              needLowTempCooling
+              needAquatuner
                 ? 'grid-cols-2 lg:grid-cols-4'
                 : 'grid-cols-1 sm:grid-cols-3'
             }`}
@@ -176,15 +182,17 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
                 <span className="text-xs font-normal text-oni-text-muted ml-1">kDTU/s</span>
               </div>
               <div className="mt-0.5 text-xs font-sans text-oni-text-subtle">
-                {needLowTempCooling && analysis.highTempHeatKdtu > 0.1
-                  ? `高温段 ${analysis.highTempHeatKdtu.toFixed(0)} + 低温段 ${analysis.lowTempHeatKdtu.toFixed(0)}`
-                  : `冷却至 ${analysis.targetTempC}°C 总显热`}
+                {analysis.coolantHeatKdtu > 0.1
+                  ? `含冷却液精炼热 ${analysis.coolantHeatKdtu.toFixed(0)} kDTU/s`
+                  : analysis.lowTempHeatKdtu > 0.1 && analysis.highTempHeatKdtu > 0.1
+                    ? `高温段 ${analysis.highTempHeatKdtu.toFixed(0)} + 低温段 ${analysis.lowTempHeatKdtu.toFixed(0)}`
+                    : `冷却至 ${analysis.targetTempC}°C 总热负荷`}
               </div>
             </div>
 
             <div className="rounded-md border border-oni-border bg-oni-bg p-2.5">
               <div className="flex items-center justify-between text-xs font-sans text-oni-text-muted">
-                <span>推荐蒸汽机 (200°C)</span>
+                <span>推荐蒸汽机 (200°C 闭环)</span>
                 <Thermometer className="w-3.5 h-3.5 text-oni-oxygen" />
               </div>
               <div className="mt-1 text-base font-bold text-oni-text-strong">
@@ -194,8 +202,8 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
               <div className="mt-0.5 text-xs text-oni-text-subtle">
                 精确 {analysis.exactTurbines.toFixed(2)} 台
                 {onAddTurbines && analysis.existingTurbines > 0
-                  ? ` · 已配 ${analysis.existingTurbines}`
-                  : ' · 877.6 kDTU/s'}
+                  ? ` · 已配 ${Number(analysis.existingTurbines.toFixed(1))}`
+                  : ' · 净删 785.8 kDTU/s'}
               </div>
             </div>
 
@@ -209,14 +217,14 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
                 <span className="text-xs font-normal text-oni-text-muted ml-1">W</span>
               </div>
               <div className="mt-0.5 text-xs font-sans text-oni-text-subtle">
-                按单台 850 W 理论回收折算
+                含自发热回流 +{analysis.turbineSelfHeatKdtu.toFixed(0)} kDTU/s
               </div>
             </div>
 
-            {needLowTempCooling && (
+            {needAquatuner && (
               <div className="rounded-md border border-oni-border bg-oni-bg p-2.5">
                 <div className="flex items-center justify-between text-xs font-sans text-oni-text-muted">
-                  <span>低温段液冷机 (&lt;125°C)</span>
+                  <span>液冷机 (低温段+冷涡轮)</span>
                   <Snowflake className="w-3.5 h-3.5 text-oni-oxygen" />
                 </div>
                 <div className="mt-1 text-base font-bold text-oni-oxygen">
@@ -224,10 +232,10 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
                   <span className="text-xs font-normal text-oni-text-muted ml-1">台</span>
                 </div>
                 <div className="mt-0.5 text-xs text-oni-text-subtle">
-                  精确 {analysis.exactAquatuners.toFixed(2)} 台
+                  精确 {analysis.exactAquatuners.toFixed(2)} 台 · 负荷 {analysis.aquatunerLoadKdtu.toFixed(0)} kDTU/s
                   {onAddAquatuners && analysis.existingAquatuners > 0
                     ? ` · 已配 ${analysis.existingAquatuners}`
-                    : ' · 污水 585 kDTU/s'}
+                    : ''}
                 </div>
               </div>
             )}
@@ -267,7 +275,7 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
                 </button>
               )}
 
-              {onAddAquatuners && needLowTempCooling && analysis.recommendedAquatuners > 0 && (
+              {onAddAquatuners && needAquatuner && analysis.recommendedAquatuners > 0 && (
                 <button
                   type="button"
                   disabled={aquatunerMet}
@@ -318,7 +326,111 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
             )}
           </div>
 
-          {analysis.items.length === 0 && (
+          {/* Auto Plasma Smelt Estimation for Available Mine / Module Ores */}
+          {plasmaSmeltPlan && plasmaSmeltPlan.items.length > 0 && (
+            <div className="rounded-md border border-oni-heat/35 bg-oni-heat/5 p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <Flame className="w-3.5 h-3.5 text-oni-heat shrink-0" />
+                    <span className="text-xs font-semibold text-oni-text-strong">
+                      等离子熔炉一键熔炼全部可用矿石（热量预估）
+                    </span>
+                    <span className="text-xs font-mono tabular-nums text-oni-text-muted">
+                      · {plasmaSmeltPlan.items.length} 种矿石 · 合计{' '}
+                      {formatRate(plasmaSmeltPlan.totalOreKgPerCycle, 'copper_ore', timeUnit)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-oni-text-muted mt-0.5">
+                    自动将当前模块净产出的金属矿石配入等离子熔炉（98% 产率，按供给自动占空比），并估算熔融金属与炉渣降温至 {analysis.targetTempC}°C 的热负荷。
+                  </p>
+                </div>
+
+                {onApplyPlasmaSmelt && (
+                  <button
+                    type="button"
+                    onClick={() => onApplyPlasmaSmelt(plasmaSmeltPlan)}
+                    className={`inline-flex items-center gap-1.5 rounded-md bg-oni-heat hover:opacity-90 text-oni-on-accent text-xs font-semibold transition-opacity whitespace-nowrap shrink-0 ${btnHeightClass}`}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>一键熔炼全部矿石 ({plasmaSmeltPlan.items.length}项)</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono tabular-nums">
+                <div className="rounded-md border border-oni-border bg-oni-bg/90 px-2.5 py-2">
+                  <div className="text-xs font-sans text-oni-text-muted">等效熔炉与耗材</div>
+                  <div className="mt-0.5 text-xs font-semibold text-oni-text-strong">
+                    {plasmaSmeltPlan.totalExactFurnaces.toFixed(2)} 台（建议 {plasmaSmeltPlan.recommendedFurnaces} 台）
+                  </div>
+                  <div className="mt-0.5 text-xs font-sans text-oni-text-subtle">
+                    均耗 {Math.round(plasmaSmeltPlan.avgPowerW)} W · 沙子{' '}
+                    {formatRate(plasmaSmeltPlan.totalSandKgPerCycle, 'sand', timeUnit)} · 氢{' '}
+                    {formatRate(plasmaSmeltPlan.totalHydrogenKgPerCycle, 'hydrogen', timeUnit)}
+                  </div>
+                </div>
+
+                <div className="rounded-md border border-oni-border bg-oni-bg/90 px-2.5 py-2">
+                  <div className="text-xs font-sans text-oni-text-muted">熔炼产物新增排热</div>
+                  <div className="mt-0.5 text-xs font-semibold text-oni-heat">
+                    +{plasmaSmeltPlan.smeltCoolingHeatKdtu.toFixed(1)} kDTU/s
+                  </div>
+                  <div className="mt-0.5 text-xs font-sans text-oni-text-subtle">
+                    {plasmaSmeltPlan.replacedRawOreHeatKdtu > 0.1
+                      ? `替代原矿降温 ${plasmaSmeltPlan.replacedRawOreHeatKdtu.toFixed(1)} kDTU/s`
+                      : `熔融金属+炉渣降至 ${analysis.targetTempC}°C`}
+                  </div>
+                </div>
+
+                <div className="rounded-md border border-oni-border bg-oni-bg/90 px-2.5 py-2">
+                  <div className="text-xs font-sans text-oni-text-muted">熔炼后预估总降温需求</div>
+                  <div className="mt-0.5 text-xs font-semibold text-oni-text-strong">
+                    {plasmaSmeltPlan.projectedTotalHeatKdtu.toFixed(1)} kDTU/s ·{' '}
+                    <span className="text-oni-oxygen">
+                      {plasmaSmeltPlan.projectedRecommendedTurbines} 台蒸汽机
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-xs font-sans text-oni-text-subtle">
+                    精确 {plasmaSmeltPlan.projectedExactTurbines.toFixed(2)} 台（回电 +
+                    {Math.round(plasmaSmeltPlan.projectedTurbinePowerW)} W）
+                    {plasmaSmeltPlan.projectedRecommendedAquatuners > 0
+                      ? ` · ${plasmaSmeltPlan.projectedRecommendedAquatuners} 台液冷机`
+                      : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {plasmaSmeltPlan.items.map((item) => {
+                  const ore = MATERIAL_MAP[item.oreId];
+                  return (
+                    <span
+                      key={item.oreId}
+                      className="inline-flex items-center gap-1 rounded-md border border-oni-border bg-oni-bg px-2 py-0.5 text-xs font-mono tabular-nums text-oni-text-body"
+                      title={`熔炼 ${ore?.name || item.oreId} (${(item.exactFurnaces * 100).toFixed(1)}% 熔炉占空比) → 产热约 ${item.heatKdtu.toFixed(1)} kDTU/s`}
+                    >
+                      <EntityIcon
+                        category="material"
+                        entityId={item.oreId}
+                        name={ore?.name || item.oreId}
+                        size={20}
+                      />
+                      <span className="font-sans text-oni-text-strong">
+                        {ore?.name || item.oreId}
+                      </span>
+                      <span className="text-oni-text-muted">
+                        {formatRate(item.oreKgPerCycle, item.oreId, timeUnit)}
+                      </span>
+                      <span className="text-oni-heat">+{item.heatKdtu.toFixed(1)}k</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {analysis.items.length === 0 && !hasPlasmaSmelt && (
             <div className="text-xs text-oni-text-subtle">
               当前所有高温出料温度均不高于目标温度 {analysis.targetTempC}°C，无需额外蒸汽室降温。
             </div>
@@ -358,8 +470,9 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
                         <div className="flex items-center justify-between gap-2 text-xs font-mono tabular-nums text-oni-text-muted">
                           <span>{formatRate(item.amountPerCycle, item.materialId, timeUnit)}</span>
                           <span>
-                            {Math.round(item.outputTempC)}°C → {item.targetTempC}°C · SHC{' '}
-                            {item.shc.toFixed(2)}
+                            {item.sourceKind === 'coolant'
+                              ? '冷却液直入蒸汽室'
+                              : `${Math.round(item.outputTempC)}°C → ${item.targetTempC}°C · SHC ${item.shc.toFixed(2)}`}
                           </span>
                         </div>
                       </div>
@@ -405,12 +518,18 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
                               {formatRate(item.amountPerCycle, item.materialId, timeUnit)}
                             </td>
                             <td className="py-2 px-3 text-right text-oni-text-muted whitespace-nowrap">
-                              <span className="text-oni-heat">{Math.round(item.outputTempC)}°C</span>
-                              {' → '}
-                              <span>{item.targetTempC}°C</span>
+                              {item.sourceKind === 'coolant' ? (
+                                <span className="text-oni-heat font-sans">冷却液直入蒸汽室</span>
+                              ) : (
+                                <>
+                                  <span className="text-oni-heat">{Math.round(item.outputTempC)}°C</span>
+                                  {' → '}
+                                  <span>{item.targetTempC}°C</span>
+                                </>
+                              )}
                             </td>
                             <td className="py-2 px-3 text-right text-oni-text-subtle">
-                              {item.shc.toFixed(2)}
+                              {item.sourceKind === 'coolant' ? '—' : item.shc.toFixed(2)}
                             </td>
                             <td className="py-2 px-3 text-right font-semibold text-oni-heat whitespace-nowrap">
                               {item.heatKdtu.toFixed(1)} kDTU/s

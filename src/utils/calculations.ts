@@ -203,21 +203,21 @@ export const LEGACY_BUILDING_FUEL_MAP: Record<
 > = {
   ir_laser_drill_tungsten_biodiesel: { buildingId: 'ir_laser_drill', selectedFuelId: 'biodiesel' },
   ir_laser_drill_tungsten_ethanol: { buildingId: 'ir_laser_drill', selectedFuelId: 'ethanol' },
-  ir_laser_drill_diamond_petroleum: {
-    buildingId: 'ir_laser_drill_diamond',
+  ir_laser_drill_diamond: { buildingId: 'ir_laser_drill', selectedFuelId: 'petroleum' },
+  ir_laser_drill_diamond_petroleum: { buildingId: 'ir_laser_drill', selectedFuelId: 'petroleum' },
+  ir_laser_drill_diamond_biodiesel: { buildingId: 'ir_laser_drill', selectedFuelId: 'biodiesel' },
+  ir_laser_drill_diamond_ethanol: { buildingId: 'ir_laser_drill', selectedFuelId: 'ethanol' },
+  ir_laser_drill_guided_rare: {
+    buildingId: 'ir_laser_drill_guided_mantle',
     selectedFuelId: 'petroleum',
   },
-  ir_laser_drill_diamond_biodiesel: {
-    buildingId: 'ir_laser_drill_diamond',
-    selectedFuelId: 'biodiesel',
-  },
-  ir_laser_drill_diamond_ethanol: {
-    buildingId: 'ir_laser_drill_diamond',
-    selectedFuelId: 'ethanol',
-  },
   ir_laser_drill_guided_rare_biodiesel: {
-    buildingId: 'ir_laser_drill_guided_rare',
+    buildingId: 'ir_laser_drill_guided_mantle',
     selectedFuelId: 'biodiesel',
+  },
+  ir_laser_drill_guided_chemical: {
+    buildingId: 'ir_laser_drill_guided_soft',
+    selectedFuelId: 'petroleum',
   },
 };
 
@@ -563,7 +563,7 @@ export function computeColonyBalance(
         powerConsumedW += recipe.powerW * activeScale;
       }
 
-      netHeatKdtu += recipe.heatKdtu * activeScale;
+      netHeatKdtu += recipe.heatKdtu * activeScale + (recipe.coolantHeatKdtu || 0) * flowScale;
 
       for (const inp of recipe.inputs) {
         addConsume(inp.materialId, inp.amountPerCycle * flowScale, label);

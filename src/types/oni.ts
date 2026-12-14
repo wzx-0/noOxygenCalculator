@@ -215,6 +215,8 @@ export interface BuildingRecipe {
   powerW: number;
   /** Positive = generates heat (kDTU/s), Negative = deletes/absorbs heat (kDTU/s) */
   heatKdtu: number;
+  /** Optional thermal energy injected into circulating coolant loop at 100% uptime & 1x speed (kDTU/s), e.g. Metal Refinery / Selective Arc Furnace */
+  coolantHeatKdtu?: number;
   /** Default uptime fraction (0..1) */
   defaultUptime: number;
   supportCategory?: SupportToolType;

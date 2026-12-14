@@ -193,7 +193,7 @@ namespace OniModulePlannerMod.Engine
             {
                 double steamGs = (steamOut.AmountPerCycle * 1000.0) / 600.0;
                 heatKdtu = (steamGs * 4.179 * (tunedTempC - 95.0)) / 1000.0;
-                double rawW = (heatKdtu / 877.6) * 850.0;
+                double rawW = (heatKdtu / WorkbenchCalculator.SteamTurbineMaxHeatKdtu) * 850.0;
                 double maxCapW = (steamGs / 2000.0) * 850.0;
                 turbineW = tunedTempC > 200.0 ? Math.Min(rawW, maxCapW) : rawW;
             }
@@ -202,7 +202,7 @@ namespace OniModulePlannerMod.Engine
                 double shc = mat != null && mat.Shc > 0 ? mat.Shc : 0.45;
                 double deltaT = tunedTempC > 130 ? tunedTempC - 125 : 0;
                 heatKdtu = (overallAvgGs * shc * deltaT) / 1000.0;
-                turbineW = heatKdtu > 0 ? (heatKdtu / 877.6) * 850.0 : 0;
+                turbineW = heatKdtu > 0 ? (heatKdtu / WorkbenchCalculator.SteamTurbineMaxHeatKdtu) * 850.0 : 0;
             }
             double tunerCons = (tuners > 0 && gasEnabled) ? 30.0 * erDuty * actDuty * tuners * count : 0;
             double tunerPowerW = tunerCons > 0 ? 120.0 * tuners * count : 0;
@@ -488,7 +488,7 @@ namespace OniModulePlannerMod.Engine
 
                         if (recipe.PowerW < 0) powerProducedW += Math.Abs(recipe.PowerW) * activeScale;
                         else if (recipe.PowerW > 0) powerConsumedW += recipe.PowerW * activeScale;
-                        netHeatKdtu += recipe.HeatKdtu * activeScale;
+                        netHeatKdtu += recipe.HeatKdtu * activeScale + (recipe.CoolantHeatKdtu ?? 0.0) * flowScale;
 
                         foreach (var inp in recipe.Inputs ?? new List<ResourceFlow>())
                             AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale, label);

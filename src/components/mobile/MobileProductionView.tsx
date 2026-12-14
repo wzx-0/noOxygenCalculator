@@ -106,11 +106,18 @@ import {
 } from '../../utils/plantGrowth';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import {
+  MineProcessorPlan,
+  PlasmaSmeltPlan,
   PresetUnitCandidate,
   PresetUnitKind,
   applyCoolingEquipmentToModule,
+  applyMineProcessorPlanToModule,
+  applyPlasmaSmeltingToModule,
   buildMissingLogisticsEntries,
   computeCustomModuleAnalysis,
+  computeMineProcessorPlan,
+  computePlasmaSmeltPlan,
+  getMineProcessorKindForBuilding,
   createBlankCustomModule,
   createCustomModuleFromTemplate,
   displayToPresetAmount,
@@ -131,6 +138,7 @@ import { BuildingRecipeSelector } from '../BuildingRecipeSelector';
 import { BuildingStagesToggle } from '../BuildingStagesToggle';
 import { BuildingStochasticTable } from '../BuildingStochasticTable';
 import { CoolingAnalysisCard } from '../CoolingAnalysisCard';
+import { MineProcessorQuickBar } from '../MineProcessorQuickBar';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
 import { EnvSpecLine } from '../EnvSpecLine';
@@ -878,6 +886,18 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
     flash(`已补齐液冷机至 ${targetCount} 台`);
   };
 
+  const handleApplyPlasmaSmelt = (plan: PlasmaSmeltPlan) => {
+    patchActiveModule((cur) => applyPlasmaSmeltingToModule(cur, plan));
+    flash(`已一键添加 ${plan.items.length} 项等离子熔炉矿石熔炼配方`);
+  };
+
+  const handleApplyMineProcessorPlan = (plan: MineProcessorPlan) => {
+    patchActiveModule((cur) => applyMineProcessorPlanToModule(cur, plan));
+    flash(
+      `已按矿井产物自动配齐 ${plan.items.length} 项「${plan.label}」（总使用率 ${plan.totalDutyPct.toFixed(1)}%）`,
+    );
+  };
+
   const filteredTemplates =
     templateFilter === 'all'
       ? activeTemplates
@@ -1476,6 +1496,27 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                 加设备
               </button>
             </div>
+
+            {(() => {
+              const procKind = getMineProcessorKindForBuilding(effectiveAddBuildingId);
+              if (!procKind) return null;
+              const minePlan = computeMineProcessorPlan(
+                activeModule,
+                analysis,
+                enabledDlcs,
+                procKind,
+                stochasticYieldMode,
+              );
+              if (!minePlan) return null;
+              return (
+                <MineProcessorQuickBar
+                  plan={minePlan}
+                  timeUnit={timeUnit}
+                  onApply={handleApplyMineProcessorPlan}
+                  touchFriendly
+                />
+              );
+            })()}
 
             {activeModule.buildings.length > 0 && (
               <div className="divide-y divide-oni-border/70">
@@ -3446,18 +3487,24 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
           )}
 
           {/* Steam Chamber Cooling Analysis Card */}
-          {analysis.coolingAnalysis.hasHotSources && (
-            <CoolingAnalysisCard
-              analysis={analysis.coolingAnalysis}
-              timeUnit={timeUnit}
-              onChangeTargetTempC={handleChangeCoolingTargetTempC}
-              onAddTurbines={handleAddCoolingTurbines}
-              onAddAquatuners={handleAddCoolingAquatuners}
-              hidden={hideCoolingCard}
-              onToggleHidden={() => setHideCoolingCard((v) => !v)}
-              touchFriendly
-            />
-          )}
+          {(() => {
+            const plasmaSmeltPlan = computePlasmaSmeltPlan(analysis, enabledDlcs);
+            if (!analysis.coolingAnalysis.hasHotSources && !plasmaSmeltPlan) return null;
+            return (
+              <CoolingAnalysisCard
+                analysis={analysis.coolingAnalysis}
+                timeUnit={timeUnit}
+                onChangeTargetTempC={handleChangeCoolingTargetTempC}
+                onAddTurbines={handleAddCoolingTurbines}
+                onAddAquatuners={handleAddCoolingAquatuners}
+                plasmaSmeltPlan={plasmaSmeltPlan}
+                onApplyPlasmaSmelt={handleApplyPlasmaSmelt}
+                hidden={hideCoolingCard}
+                onToggleHidden={() => setHideCoolingCard((v) => !v)}
+                touchFriendly
+              />
+            );
+          })()}
 
           {/* Full Transport Estimator Panel (synced with hideTransportEstimator pref) */}
           {analysis.logistics.channels.some((c) => c.status !== 'not_needed') && (

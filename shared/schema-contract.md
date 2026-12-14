@@ -21,7 +21,7 @@
   - `dlcs`: `DlcInfo[]`
   - `supportTools`: `Record<SupportToolType, SupportToolInfo>`
   - `materials`: `MaterialItem[]`（含可选 `iconKey`、`gamePrefabId`）
-  - `buildings`: `BuildingRecipe[]`（含可选 `iconKey`、`gamePrefabId`、默认出料温度 `outputTempC?: number`（°C）、多阶段链路定义 `stages?: BuildingStageSpec[]` 与随机矿业产出元信息 `stochasticMeta?: BuildingStochasticMeta`；单条输出 `ResourceFlow` 可携带 `outputTempC?: number`（覆盖建筑默认出料温度）、`stochasticKind?: "guaranteed_range" | "prob_drop" | "weighted_pool"`、`chance?: number`、`batchMinKg?: number`、`batchMaxKg?: number`、`minPerCycle?: number`、`maxPerCycle?: number`、`poolNote?: string`，`amountPerCycle` 恒为长期数学期望；另内置 `steam_turbine_closed_loop` 闭环蒸汽涡轮机条目供蒸汽室降温一键配置使用）
+  - `buildings`: `BuildingRecipe[]`（含可选 `iconKey`、`gamePrefabId`、建筑本体产热 `heatKdtu`（kDTU/s，按 `ExhaustKilowattsWhenActive + SelfHeatKilowattsWhenActive` 与主动制热/删热校准；蒸汽涡轮机取 200°C 闭环净删热 `-785.83`，小型蒸汽机 `-261.94`）、冷却液精炼热 `coolantHeatKdtu?: number`（kDTU/s，来自 `LiquidCooledRefinery` / `ContinuousLiquidCooledFabricatorAddon` 的 `mass × SHC × (T_melt - T_out) × thermalFudge / time`，随吞吐倍率缩放并直入蒸汽室高温段）、默认出料温度 `outputTempC?: number`（°C）、多阶段链路定义 `stages?: BuildingStageSpec[]` 与随机矿业产出元信息 `stochasticMeta?: BuildingStochasticMeta`；单条输出 `ResourceFlow` 可携带 `outputTempC?: number`（覆盖建筑默认出料温度）、`stochasticKind?: "guaranteed_range" | "prob_drop" | "weighted_pool"`、`chance?: number`、`batchMinKg?: number`、`batchMaxKg?: number`、`minPerCycle?: number`、`maxPerCycle?: number`、`poolNote?: string`，`amountPerCycle` 恒为长期数学期望；另内置 `steam_turbine_closed_loop` 闭环蒸汽涡轮机条目供蒸汽室降温一键配置使用）
   - `critters`: `CritterSpec[]`（含可选 `iconKey`、`gamePrefabId`）
   - `critterLifecycles`: `Record<string, CritterLifecycleSpec>`
   - `byproductProcessors`: `CritterByproductProcessor[]`
@@ -100,7 +100,7 @@ Web 网页端、游戏内 Mod、小黑盒小程序手机端与 PC 端的 JSON �
 - `UserCustomModule` 可选外部边界预设字段（向后兼容，缺省为空数组）：
   - `presetFlows?: Array<{ id: string; direction: "input" | "output"; materialId: string; amountPerCycle: number }>`：模块的外部供给预设输入（`"input"`）或目标产出（`"output"`），`amountPerCycle` 统一按周期规范单位存储（质量为 `kg/周期`、热量食物为 `kcal/周期`、计数为 `个/周期`）。仅作为求解器边界驱动自动效率、功率分析与达标进度统计，不篡改真实单位的净收支与殖民地总账。
 - `UserCustomModule` 可选蒸汽室降温目标温度字段（向后兼容，缺省为 `35`°C）：
-  - `coolingTargetTempC?: number`：高温建筑出料与高温泉源/火山的降温目标使用温度（°C），用于显热公式 `Q = (kg/s) × SHC × (T_out - T_target)` 计算总排热量（`kDTU/s`）、推荐闭环蒸汽涡轮机台数与液冷机参考台数（不篡改既有 `netHeatKdtu` 口径）。
+  - `coolingTargetTempC?: number`：高温建筑出料与高温泉源/火山的降温目标使用温度（°C），结合精炼冷却液热 `coolantHeatKdtu` 与显热公式 `Q = (kg/s) × SHC × (T_out - T_target)` 计算总排热量（`kDTU/s`）；按 `SteamTurbine.cs` 200°C 闭环自发热回流耦合（单台吸热 `877.59`，自发热 `91.759`，净对外删热 `785.831 kDTU/s`）核算推荐蒸汽机台数与含蒸汽机冷却在内的液冷机总负荷（`lowTempHeatKdtu + turbineSelfHeatKdtu`）。
 - 顶层可选随机矿业统计口径字段（向后兼容，缺省为 `"expected"`）：
   - `stochasticYieldMode?: "conservative" | "expected" | "optimistic"`：控制工业革命随机矿业设备（旋钻、Mk II 激光钻机、球磨破碎机、选择性电弧炉）的汇总统计口径；`"conservative"` 取保底区间下限（概率掉落按 0），`"expected"` 取数学期望（默认），`"optimistic"` 取上限。按输出自动占空与逆向配平始终锁定按 `"expected"` 期望值反推目标矿物。
 

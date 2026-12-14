@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-14T09:07:02.985Z",
+  "generatedAt": "2026-12-14T11:27:47.795Z",
   "baseDir": "public/icons",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -1258,8 +1258,8 @@
       "key": "buildings/ir_plasma_furnace",
       "category": "building",
       "id": "ir_plasma_furnace",
-      "name": "等离子熔炉（98% 高效炼矿）",
-      "enName": "Plasma Furnace (Ore Smelting)",
+      "name": "等离子熔炉（98% 高效炼铜）",
+      "enName": "Plasma Furnace (Copper Ore)",
       "dlc": "industrial_rev",
       "gamePrefabId": "PlasmaFurnace",
       "relativePath": "icons/buildings/ir_plasma_furnace.webp",

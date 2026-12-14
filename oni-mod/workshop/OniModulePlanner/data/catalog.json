@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-14T09:07:02.967Z",
+  "exportedAt": "2026-12-14T11:27:47.779Z",
   "dlcs": [
     {
       "id": "base",
@@ -3251,7 +3251,7 @@
       "freezeProduct": "钢",
       "boilTemp": 3826.85,
       "boilProduct": "铁气",
-      "shc": 0.49,
+      "shc": 0.386,
       "tc": 54,
       "category": "高温熔融",
       "note": "钢 >2426.85°C 熔融形成的高温钢液。",
@@ -3319,7 +3319,7 @@
       "freezeProduct": "贫铀",
       "boilTemp": 4131.85,
       "boilProduct": "铀气",
-      "shc": 1,
+      "shc": 1.69,
       "tc": 20,
       "category": "高温熔融",
       "note": "铀矿 >132.85°C 熔融，低温冷却得贫铀（常用超低熔点液态金属）。",
@@ -3403,7 +3403,7 @@
       "category": "oxygen",
       "dlc": "base",
       "powerW": 5,
-      "heatKdtu": 0.5,
+      "heatKdtu": 0.625,
       "defaultUptime": 0.8,
       "inputs": [
         {
@@ -3445,7 +3445,7 @@
       "category": "oxygen",
       "dlc": "base",
       "powerW": 5,
-      "heatKdtu": 0.5,
+      "heatKdtu": 0.625,
       "defaultUptime": 0.8,
       "inputs": [
         {
@@ -3680,7 +3680,8 @@
       "outputs": [
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 110
         }
       ],
       "construction": [
@@ -3711,11 +3712,13 @@
       "outputs": [
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 13.5
+          "amountPerCycle": 13.5,
+          "outputTempC": 110
         },
         {
           "materialId": "polluted_water",
-          "amountPerCycle": 40.5
+          "amountPerCycle": 40.5,
+          "outputTempC": 40
         }
       ],
       "construction": [
@@ -3746,11 +3749,13 @@
       "outputs": [
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 300
+          "amountPerCycle": 300,
+          "outputTempC": 110
         },
         {
           "materialId": "polluted_water",
-          "amountPerCycle": 450
+          "amountPerCycle": 450,
+          "outputTempC": 40
         }
       ],
       "construction": [
@@ -3773,7 +3778,7 @@
       "category": "power",
       "dlc": "base",
       "powerW": -2000,
-      "heatKdtu": 14,
+      "heatKdtu": 4,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -3813,7 +3818,7 @@
       "category": "power",
       "dlc": "base",
       "powerW": -850,
-      "heatKdtu": 91.76,
+      "heatKdtu": -785.83,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -3848,7 +3853,7 @@
       "category": "utility",
       "dlc": "base",
       "powerW": -850,
-      "heatKdtu": 91.76,
+      "heatKdtu": -785.83,
       "defaultUptime": 1,
       "inputs": [],
       "outputs": [],
@@ -4089,7 +4094,8 @@
       "machineName": "金属精炼器",
       "recipeLabel": "炼钢 (精炼铁+精炼碳 → 钢)",
       "iconKey": "buildings/metal_refinery",
-      "gamePrefabId": "MetalRefinery"
+      "gamePrefabId": "MetalRefinery",
+      "coolantHeatKdtu": 2339.11
     },
     {
       "id": "kiln_carbon",
@@ -4302,7 +4308,7 @@
       "note": "100 kg 沙子熔炼出 25 kg 熔融玻璃，受“锻造工具”+25% 提速。",
       "iconKey": "buildings/glass_forge",
       "gamePrefabId": "GlassForge",
-      "outputTempC": 1926.85
+      "outputTempC": 1941.85
     },
     {
       "id": "rock_crusher_lime",
@@ -4357,15 +4363,18 @@
       "outputs": [
         {
           "materialId": "ethanol",
-          "amountPerCycle": 300
+          "amountPerCycle": 300,
+          "outputTempC": 73.35
         },
         {
           "materialId": "polluted_dirt",
-          "amountPerCycle": 200
+          "amountPerCycle": 200,
+          "outputTempC": 93.35
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 100
+          "amountPerCycle": 100,
+          "outputTempC": 93.35
         }
       ],
       "construction": [
@@ -4399,15 +4408,18 @@
       "outputs": [
         {
           "materialId": "ethanol",
-          "amountPerCycle": 300
+          "amountPerCycle": 300,
+          "outputTempC": 73.35
         },
         {
           "materialId": "polluted_dirt",
-          "amountPerCycle": 200
+          "amountPerCycle": 200,
+          "outputTempC": 93.35
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 100
+          "amountPerCycle": 100,
+          "outputTempC": 93.35
         }
       ],
       "construction": [
@@ -4441,15 +4453,18 @@
       "outputs": [
         {
           "materialId": "ethanol",
-          "amountPerCycle": 300
+          "amountPerCycle": 300,
+          "outputTempC": 73.35
         },
         {
           "materialId": "polluted_dirt",
-          "amountPerCycle": 200
+          "amountPerCycle": 200,
+          "outputTempC": 93.35
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 100
+          "amountPerCycle": 100,
+          "outputTempC": 93.35
         }
       ],
       "construction": [
@@ -4674,7 +4689,7 @@
       "category": "science_rad",
       "dlc": "spaced_out",
       "powerW": 120,
-      "heatKdtu": 4,
+      "heatKdtu": 4.5,
       "defaultUptime": 0.6,
       "supportCategory": "research",
       "inputs": [
@@ -4788,7 +4803,7 @@
       "category": "utility",
       "dlc": "frosty",
       "powerW": 0,
-      "heatKdtu": 18,
+      "heatKdtu": 20,
       "defaultUptime": 0.7,
       "inputs": [
         {
@@ -5510,7 +5525,8 @@
       "outputs": [
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 102
+          "amountPerCycle": 102,
+          "outputTempC": 110
         }
       ],
       "construction": [
@@ -5544,7 +5560,8 @@
       "outputs": [
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 102
+          "amountPerCycle": 102,
+          "outputTempC": 110
         }
       ],
       "construction": [
@@ -5578,7 +5595,8 @@
       "outputs": [
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 102
+          "amountPerCycle": 102,
+          "outputTempC": 110
         }
       ],
       "construction": [
@@ -5941,7 +5959,8 @@
       "machineName": "金属精炼器",
       "recipeLabel": "炼铁 (铁矿 → 精炼铁)",
       "iconKey": "buildings/metal_refinery",
-      "gamePrefabId": "MetalRefinery"
+      "gamePrefabId": "MetalRefinery",
+      "coolantHeatKdtu": 1342.38
     },
     {
       "id": "metal_refinery_copper",
@@ -5976,7 +5995,8 @@
       "machineName": "金属精炼器",
       "recipeLabel": "炼铜 (铜矿 → 精炼铜)",
       "iconKey": "buildings/metal_refinery",
-      "gamePrefabId": "MetalRefinery"
+      "gamePrefabId": "MetalRefinery",
+      "coolantHeatKdtu": 803.76
     },
     {
       "id": "metal_refinery_gold",
@@ -6011,7 +6031,8 @@
       "machineName": "金属精炼器",
       "recipeLabel": "炼金 (金汞齐 → 精炼金)",
       "iconKey": "buildings/metal_refinery",
-      "gamePrefabId": "MetalRefinery"
+      "gamePrefabId": "MetalRefinery",
+      "coolantHeatKdtu": 264.15
     },
     {
       "id": "metal_refinery_aluminum",
@@ -6046,7 +6067,8 @@
       "machineName": "金属精炼器",
       "recipeLabel": "炼铝 (铝矿 → 精炼铝)",
       "iconKey": "buildings/metal_refinery",
-      "gamePrefabId": "MetalRefinery"
+      "gamePrefabId": "MetalRefinery",
+      "coolantHeatKdtu": 1128.95
     },
     {
       "id": "metal_refinery_cobalt",
@@ -6081,7 +6103,8 @@
       "machineName": "金属精炼器",
       "recipeLabel": "炼钴 (钴矿 → 精炼钴)",
       "iconKey": "buildings/metal_refinery",
-      "gamePrefabId": "MetalRefinery"
+      "gamePrefabId": "MetalRefinery",
+      "coolantHeatKdtu": 1222.07
     },
     {
       "id": "metal_refinery_tungsten",
@@ -6116,7 +6139,8 @@
       "machineName": "金属精炼器",
       "recipeLabel": "炼钨 (黑钨矿 → 精炼钨)",
       "iconKey": "buildings/metal_refinery",
-      "gamePrefabId": "MetalRefinery"
+      "gamePrefabId": "MetalRefinery",
+      "coolantHeatKdtu": 906.34
     },
     {
       "id": "rock_crusher_fossil",
@@ -6349,7 +6373,7 @@
       "category": "refining",
       "dlc": "base",
       "powerW": 0,
-      "heatKdtu": 1,
+      "heatKdtu": 1.125,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -6602,11 +6626,13 @@
       "outputs": [
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 300
+          "amountPerCycle": 300,
+          "outputTempC": 110
         },
         {
           "materialId": "polluted_water",
-          "amountPerCycle": 450
+          "amountPerCycle": 450,
+          "outputTempC": 40
         }
       ],
       "construction": [
@@ -6640,11 +6666,13 @@
       "outputs": [
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 300
+          "amountPerCycle": 300,
+          "outputTempC": 110
         },
         {
           "materialId": "polluted_water",
-          "amountPerCycle": 450
+          "amountPerCycle": 450,
+          "outputTempC": 40
         }
       ],
       "construction": [
@@ -6910,7 +6938,7 @@
       "category": "thermal_phase",
       "dlc": "base",
       "powerW": 120,
-      "heatKdtu": 4,
+      "heatKdtu": 8,
       "defaultUptime": 0.6,
       "inputs": [
         {
@@ -7352,7 +7380,8 @@
       "machineName": "金属精炼器",
       "recipeLabel": "炼镍 (镍矿 → 精炼镍)",
       "iconKey": "buildings/metal_refinery",
-      "gamePrefabId": "MetalRefinery"
+      "gamePrefabId": "MetalRefinery",
+      "coolantHeatKdtu": 1245.07
     },
     {
       "id": "sludge_press_polluted",
@@ -7864,7 +7893,7 @@
       "category": "thermal_phase",
       "dlc": "base",
       "powerW": -850,
-      "heatKdtu": -877.6,
+      "heatKdtu": -785.83,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -9641,7 +9670,7 @@
       "category": "bionic",
       "dlc": "bionic",
       "powerW": 60,
-      "heatKdtu": 1,
+      "heatKdtu": 0,
       "defaultUptime": 0.3,
       "supportCategory": "workshop",
       "inputs": [
@@ -9738,7 +9767,7 @@
       "category": "utility",
       "dlc": "base",
       "powerW": 0,
-      "heatKdtu": 0,
+      "heatKdtu": 0.25,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -9769,7 +9798,7 @@
       "category": "utility",
       "dlc": "base",
       "powerW": 0,
-      "heatKdtu": 0,
+      "heatKdtu": 0.25,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -10024,7 +10053,7 @@
       "category": "food",
       "dlc": "base",
       "powerW": 0,
-      "heatKdtu": 0,
+      "heatKdtu": 0.5,
       "defaultUptime": 0.3,
       "inputs": [
         {
@@ -10051,7 +10080,7 @@
       "category": "food",
       "dlc": "base",
       "powerW": 0,
-      "heatKdtu": 0.25,
+      "heatKdtu": 0,
       "defaultUptime": 0.25,
       "supportCategory": "culinary",
       "inputs": [
@@ -10081,7 +10110,7 @@
       "category": "food",
       "dlc": "base",
       "powerW": 0,
-      "heatKdtu": 0.25,
+      "heatKdtu": 0,
       "defaultUptime": 0.25,
       "supportCategory": "culinary",
       "inputs": [
@@ -10111,7 +10140,7 @@
       "category": "food",
       "dlc": "base",
       "powerW": 0,
-      "heatKdtu": 0.25,
+      "heatKdtu": 0,
       "defaultUptime": 0.25,
       "supportCategory": "culinary",
       "inputs": [
@@ -10141,7 +10170,7 @@
       "category": "food",
       "dlc": "spaced_out",
       "powerW": 0,
-      "heatKdtu": 0.25,
+      "heatKdtu": 0,
       "defaultUptime": 0.25,
       "supportCategory": "culinary",
       "inputs": [
@@ -10269,7 +10298,7 @@
       "category": "thermal_phase",
       "dlc": "base",
       "powerW": 60,
-      "heatKdtu": -20,
+      "heatKdtu": -64,
       "defaultUptime": 0.5,
       "inputs": [
         {
@@ -10567,7 +10596,7 @@
       "category": "science_rad",
       "dlc": "base",
       "powerW": 120,
-      "heatKdtu": 1,
+      "heatKdtu": 4.5,
       "defaultUptime": 0.5,
       "inputs": [
         {
@@ -10717,7 +10746,7 @@
       "category": "utility",
       "dlc": "base",
       "powerW": 240,
-      "heatKdtu": 0.75,
+      "heatKdtu": 0,
       "defaultUptime": 0.1,
       "inputs": [
         {
@@ -10746,7 +10775,7 @@
       "category": "utility",
       "dlc": "prehistoric",
       "powerW": 240,
-      "heatKdtu": 0.75,
+      "heatKdtu": 0,
       "defaultUptime": 0.1,
       "inputs": [
         {
@@ -10776,7 +10805,7 @@
       "category": "utility",
       "dlc": "base",
       "powerW": 480,
-      "heatKdtu": 2,
+      "heatKdtu": 0,
       "defaultUptime": 0.1,
       "inputs": [
         {
@@ -10809,7 +10838,7 @@
       "category": "utility",
       "dlc": "prehistoric",
       "powerW": 480,
-      "heatKdtu": 2,
+      "heatKdtu": 0,
       "defaultUptime": 0.1,
       "inputs": [
         {
@@ -10842,7 +10871,7 @@
       "category": "utility",
       "dlc": "spaced_out",
       "powerW": 480,
-      "heatKdtu": 2,
+      "heatKdtu": 0,
       "defaultUptime": 0.1,
       "inputs": [
         {
@@ -10875,7 +10904,7 @@
       "category": "utility",
       "dlc": "base",
       "powerW": 480,
-      "heatKdtu": 2,
+      "heatKdtu": 0,
       "defaultUptime": 0.1,
       "inputs": [
         {
@@ -11175,7 +11204,7 @@
       "category": "bionic",
       "dlc": "bionic",
       "powerW": 60,
-      "heatKdtu": 0.5,
+      "heatKdtu": 0,
       "defaultUptime": 0.25,
       "supportCategory": "workshop",
       "inputs": [
@@ -12638,7 +12667,7 @@
       "category": "utility",
       "dlc": "base",
       "powerW": 480,
-      "heatKdtu": 2,
+      "heatKdtu": 0,
       "defaultUptime": 0.1,
       "inputs": [
         {
@@ -12770,7 +12799,7 @@
       "category": "bionic",
       "dlc": "bionic",
       "powerW": 60,
-      "heatKdtu": 1,
+      "heatKdtu": 0,
       "defaultUptime": 0.25,
       "supportCategory": "workshop",
       "inputs": [
@@ -12805,7 +12834,7 @@
       "category": "bionic",
       "dlc": "bionic",
       "powerW": 60,
-      "heatKdtu": 1,
+      "heatKdtu": 0,
       "defaultUptime": 0.25,
       "supportCategory": "workshop",
       "inputs": [
@@ -26268,7 +26297,7 @@
         "freezeTemp": -38,
         "boilTemp": 98,
         "boilProduct": "ammonia_gas",
-        "shc": 4.2,
+        "shc": 4.5,
         "tc": 0.55,
         "category": "工业革命·化工溶液",
         "note": "吸热装置消耗水与硝酸盐结晶后排出的低温溶液，送入热脱盐器通蒸汽即可回收净水与氨气实现闭环。",
@@ -26334,7 +26363,7 @@
         "modSubmodule": "化工工业改版",
         "freezeTemp": -42,
         "boilTemp": null,
-        "shc": 9.76,
+        "shc": 2.4,
         "tc": 12.72,
         "category": "工业革命·工业燃气",
         "note": "原料气精炼厂副产高能燃气，可直接发电或入丙烷重整器制取 60% 高纯氢气。",
@@ -26398,7 +26427,7 @@
         "modSubmodule": "化工工业改版",
         "freezeTemp": -190,
         "boilTemp": null,
-        "shc": 1.85,
+        "shc": 2.4,
         "tc": 0.045,
         "category": "工业革命·工业燃气",
         "note": "由合成气精炼厂从木材、压缩生物质、沥青或油页岩催化部分氧化制得，供人造丝织机或燃气发电机使用。",
@@ -26516,7 +26545,7 @@
         "freezeTemp": null,
         "boilTemp": 165,
         "boilProduct": "naphtha",
-        "shc": 0.92,
+        "shc": 1.76,
         "tc": 0.75,
         "category": "工业革命·石化副产",
         "note": "原油精炼厂、石脑油重整器与颚式破碎机（化石）副产，可送合成气精炼厂制合成气+精炼碳，或入先进窑炉合炼复合碳纤维。",
@@ -26615,7 +26644,7 @@
         "modSubmodule": "矿物冶金",
         "freezeTemp": null,
         "boilTemp": 963,
-        "shc": 0.411,
+        "shc": 0.15,
         "tc": 5.6,
         "category": "工业革命·新增矿石",
         "note": "深层钻探与冶金分选产出的银矿石，精炼后得精炼银与副产硫。",
@@ -26695,7 +26724,7 @@
         "modSubmodule": "矿物冶金",
         "freezeTemp": null,
         "boilTemp": 1000,
-        "shc": 0.18,
+        "shc": 0.15,
         "tc": 92,
         "category": "工业革命·工业合金",
         "note": "金与银贵金属合金，兼具高装饰度与优异导热性能。",
@@ -26946,7 +26975,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 8,
+        "heatKdtu": 12,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -26984,7 +27013,7 @@
         "recipeLabel": "硫磺法 (蒸汽+硫 → 硫酸)",
         "iconKey": "buildings/ir_sulfuric_acid",
         "gamePrefabId": "SulfuricAcidSynthesizer",
-        "outputTempC": 110
+        "outputTempC": 72
       },
       {
         "id": "ir_sulfuric_acid_so2",
@@ -26995,7 +27024,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 8,
+        "heatKdtu": 12,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27037,7 +27066,7 @@
         "recipeLabel": "黄铁矿法 (蒸汽+黄铁矿 → 硫酸+铁锈)",
         "iconKey": "buildings/ir_sulfuric_acid",
         "gamePrefabId": "SulfuricAcidSynthesizer",
-        "outputTempC": 110
+        "outputTempC": 72
       },
       {
         "id": "ir_sulfuric_acid_boiler",
@@ -27084,7 +27113,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 240,
-        "heatKdtu": 10,
+        "heatKdtu": 12,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27099,12 +27128,13 @@
         "outputs": [
           {
             "materialId": "nitric_acid",
-            "amountPerCycle": 378
+            "amountPerCycle": 378,
+            "outputTempC": 68
           },
           {
             "materialId": "steam",
             "amountPerCycle": 108,
-            "outputTempC": 150
+            "outputTempC": 130
           }
         ],
         "construction": [
@@ -27123,7 +27153,7 @@
         "recipeLabel": "氨氧化法 (氧气+氨气 → 硝酸+蒸汽)",
         "iconKey": "buildings/ir_nitric_acid",
         "gamePrefabId": "NitricAcidSynthesizer",
-        "outputTempC": 120
+        "outputTempC": 68
       },
       {
         "id": "ir_nitric_acid_synth_salt",
@@ -27134,7 +27164,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 240,
-        "heatKdtu": 10,
+        "heatKdtu": 12,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27149,11 +27179,13 @@
         "outputs": [
           {
             "materialId": "nitric_acid",
-            "amountPerCycle": 378
+            "amountPerCycle": 378,
+            "outputTempC": 68
           },
           {
             "materialId": "sand",
-            "amountPerCycle": 426
+            "amountPerCycle": 426,
+            "outputTempC": 45
           }
         ],
         "construction": [
@@ -27172,7 +27204,7 @@
         "recipeLabel": "盐+硫酸法 (盐+硫酸 → 硝酸+沙子)",
         "iconKey": "buildings/ir_nitric_acid",
         "gamePrefabId": "NitricAcidSynthesizer",
-        "outputTempC": 120
+        "outputTempC": 68
       },
       {
         "id": "ir_chemical_mixer_nitrate",
@@ -27419,7 +27451,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 840,
-        "heatKdtu": 24,
+        "heatKdtu": 36,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27458,7 +27490,7 @@
         "note": "[氨气裂解炉 3×3 · 840W]：氨气 1000g/s + 铁催化 10g/s → 氢气 176g/s (98°C) + 氮气 824g/s (98°C) + 铁锈 10g/s。须全接口连通。",
         "iconKey": "buildings/ir_air_separator_o2",
         "gamePrefabId": "AmmoniaCracker",
-        "outputTempC": 180
+        "outputTempC": 98
       },
       {
         "id": "ir_ammonia_compressor",
@@ -27469,7 +27501,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 480,
-        "heatKdtu": 12,
+        "heatKdtu": 8,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27506,7 +27538,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 480,
-        "heatKdtu": 12,
+        "heatKdtu": 3,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27543,7 +27575,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 480,
-        "heatKdtu": 12,
+        "heatKdtu": 1,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27580,7 +27612,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 1000,
-        "heatKdtu": 18,
+        "heatKdtu": 16,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27599,11 +27631,13 @@
         "outputs": [
           {
             "materialId": "water",
-            "amountPerCycle": 300
+            "amountPerCycle": 300,
+            "outputTempC": 64
           },
           {
             "materialId": "natural_gas",
-            "amountPerCycle": 180
+            "amountPerCycle": 180,
+            "outputTempC": 94
           },
           {
             "materialId": "rust",
@@ -27625,8 +27659,7 @@
         "machineName": "碳回收装置",
         "recipeLabel": "萨巴捷反应·产天然气 (液态二氧化碳+氢气 → 水+天然气)",
         "iconKey": "buildings/ir_carbon_recycler",
-        "gamePrefabId": "CarbonRecycler",
-        "outputTempC": 150
+        "gamePrefabId": "CarbonRecycler"
       },
       {
         "id": "ir_carbon_recycler_bosch",
@@ -27637,7 +27670,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 1000,
-        "heatKdtu": 22,
+        "heatKdtu": 16,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27657,7 +27690,7 @@
           {
             "materialId": "steam",
             "amountPerCycle": 240,
-            "outputTempC": 200
+            "outputTempC": 109
           },
           {
             "materialId": "graphite",
@@ -27683,8 +27716,7 @@
         "machineName": "碳回收装置",
         "recipeLabel": "博施反应·产石墨 (二氧化碳+氢气 → 蒸汽+石墨)",
         "iconKey": "buildings/ir_carbon_recycler",
-        "gamePrefabId": "CarbonRecycler",
-        "outputTempC": 150
+        "gamePrefabId": "CarbonRecycler"
       },
       {
         "id": "ir_endothermic_unit",
@@ -27732,7 +27764,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 6,
+        "heatKdtu": 16,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27747,7 +27779,8 @@
         "outputs": [
           {
             "materialId": "water",
-            "amountPerCycle": 2610
+            "amountPerCycle": 2610,
+            "outputTempC": 54
           },
           {
             "materialId": "brine",
@@ -27780,7 +27813,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 6,
+        "heatKdtu": 16,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -27795,7 +27828,8 @@
         "outputs": [
           {
             "materialId": "water",
-            "amountPerCycle": 2970
+            "amountPerCycle": 2970,
+            "outputTempC": 54
           },
           {
             "materialId": "ammonia_gas",
@@ -27843,23 +27877,28 @@
         "outputs": [
           {
             "materialId": "petroleum",
-            "amountPerCycle": 3000
+            "amountPerCycle": 3000,
+            "outputTempC": 98
           },
           {
             "materialId": "naphtha",
-            "amountPerCycle": 1500
+            "amountPerCycle": 1500,
+            "outputTempC": 94
           },
           {
             "materialId": "natural_gas",
-            "amountPerCycle": 600
+            "amountPerCycle": 600,
+            "outputTempC": 115
           },
           {
             "materialId": "asphalt",
-            "amountPerCycle": 300
+            "amountPerCycle": 300,
+            "outputTempC": 70
           },
           {
             "materialId": "sour_water",
-            "amountPerCycle": 600
+            "amountPerCycle": 600,
+            "outputTempC": 34
           }
         ],
         "construction": [
@@ -27874,8 +27913,7 @@
         ],
         "note": "[原油精炼厂 4×5 · 480W · 10 kDTU/s]：最新版工业革命已将单级产耗与多级原油精炼厂第一阶段完全对齐：原油 9.5kg/s + 蒸汽 0.5kg/s → 石油 5kg/s (50%) + 石脑油 2.5kg/s (25%) + 天然气 1kg/s (10%) + 酸水 1kg/s (10%) + 沥青 0.5kg/s (5%)。串联 1 台石脑油重整器后总产量与多级原油精炼厂完全一致（总功耗 840W < 多级 960W）。须全接口连通！",
         "iconKey": "buildings/ir_oil_cracker",
-        "gamePrefabId": "CrudeOilRefinery",
-        "outputTempC": 120
+        "gamePrefabId": "CrudeOilRefinery"
       },
       {
         "id": "ir_naphtha_reformer",
@@ -27901,15 +27939,18 @@
         "outputs": [
           {
             "materialId": "petroleum",
-            "amountPerCycle": 675
+            "amountPerCycle": 675,
+            "outputTempC": 98
           },
           {
             "materialId": "natural_gas",
-            "amountPerCycle": 150
+            "amountPerCycle": 150,
+            "outputTempC": 115
           },
           {
             "materialId": "asphalt",
-            "amountPerCycle": 675
+            "amountPerCycle": 675,
+            "outputTempC": 70
           }
         ],
         "construction": [
@@ -27924,8 +27965,7 @@
         ],
         "note": "[石脑油重整器 4×7 · 360W · 8 kDTU/s]：与多级原油精炼厂第二阶段产耗完全一致：石脑油 2.5kg/s + 氢气 210g/s → 石油 1.125kg/s + 天然气 250g/s + 沥青 1.125kg/s。可叠建在精炼厂上方，须全接口连通。",
         "iconKey": "buildings/ir_naphtha_reformer",
-        "gamePrefabId": "NaphthaReformer",
-        "outputTempC": 140
+        "gamePrefabId": "NaphthaReformer"
       },
       {
         "id": "ir_crude_oil_refinery_staged",
@@ -27955,19 +27995,23 @@
         "outputs": [
           {
             "materialId": "petroleum",
-            "amountPerCycle": 3675
+            "amountPerCycle": 3675,
+            "outputTempC": 98
           },
           {
             "materialId": "natural_gas",
-            "amountPerCycle": 750
+            "amountPerCycle": 750,
+            "outputTempC": 115
           },
           {
             "materialId": "asphalt",
-            "amountPerCycle": 975
+            "amountPerCycle": 975,
+            "outputTempC": 70
           },
           {
             "materialId": "sour_water",
-            "amountPerCycle": 600
+            "amountPerCycle": 600,
+            "outputTempC": 34
           }
         ],
         "construction": [
@@ -28004,23 +28048,28 @@
             "outputs": [
               {
                 "materialId": "petroleum",
-                "amountPerCycle": 3000
+                "amountPerCycle": 3000,
+                "outputTempC": 98
               },
               {
                 "materialId": "naphtha",
-                "amountPerCycle": 1500
+                "amountPerCycle": 1500,
+                "outputTempC": 94
               },
               {
                 "materialId": "natural_gas",
-                "amountPerCycle": 600
+                "amountPerCycle": 600,
+                "outputTempC": 115
               },
               {
                 "materialId": "asphalt",
-                "amountPerCycle": 300
+                "amountPerCycle": 300,
+                "outputTempC": 70
               },
               {
                 "materialId": "sour_water",
-                "amountPerCycle": 600
+                "amountPerCycle": 600,
+                "outputTempC": 34
               }
             ],
             "note": "原油 9.5kg/s + 蒸汽 0.5kg/s → 石油 5kg/s + 石脑油 2.5kg/s + 天然气 1kg/s + 沥青 0.5kg/s + 酸水 1kg/s"
@@ -28045,21 +28094,23 @@
             "outputs": [
               {
                 "materialId": "petroleum",
-                "amountPerCycle": 675
+                "amountPerCycle": 675,
+                "outputTempC": 98
               },
               {
                 "materialId": "natural_gas",
-                "amountPerCycle": 150
+                "amountPerCycle": 150,
+                "outputTempC": 115
               },
               {
                 "materialId": "asphalt",
-                "amountPerCycle": 675
+                "amountPerCycle": 675,
+                "outputTempC": 70
               }
             ],
             "note": "石脑油 2.5kg/s + 氢气 210g/s → 石油 1.125kg/s + 天然气 0.25kg/s + 沥青 1.125kg/s（关闭后不耗氢，石脑油转为净输出）"
           }
-        ],
-        "outputTempC": 125
+        ]
       },
       {
         "id": "ir_raw_gas_refinery_raw",
@@ -28085,15 +28136,18 @@
         "outputs": [
           {
             "materialId": "natural_gas",
-            "amountPerCycle": 450
+            "amountPerCycle": 450,
+            "outputTempC": 98
           },
           {
             "materialId": "propane",
-            "amountPerCycle": 315
+            "amountPerCycle": 315,
+            "outputTempC": 94
           },
           {
             "materialId": "sour_water",
-            "amountPerCycle": 135
+            "amountPerCycle": 135,
+            "outputTempC": 34
           }
         ],
         "construction": [
@@ -28108,8 +28162,7 @@
         ],
         "note": "[原料气精炼厂 4×5 · 420W · 18 kDTU/s]：原料天然气 1000g/s + 蒸汽 500g/s → 天然气 750g/s + 丙烷 525g/s + 酸水 225g/s。须全接口连通。",
         "iconKey": "buildings/ir_raw_gas_refinery_raw",
-        "gamePrefabId": "RawGasRefinery",
-        "outputTempC": 110
+        "gamePrefabId": "RawGasRefinery"
       },
       {
         "id": "ir_raw_gas_refinery_staged",
@@ -28143,11 +28196,13 @@
         "outputs": [
           {
             "materialId": "natural_gas",
-            "amountPerCycle": 600
+            "amountPerCycle": 600,
+            "outputTempC": 98
           },
           {
             "materialId": "water",
-            "amountPerCycle": 210
+            "amountPerCycle": 210,
+            "outputTempC": 89
           },
           {
             "materialId": "ammonia_gas",
@@ -28155,7 +28210,8 @@
           },
           {
             "materialId": "sulfur",
-            "amountPerCycle": 150
+            "amountPerCycle": 150,
+            "outputTempC": 60
           }
         ],
         "construction": [
@@ -28192,15 +28248,18 @@
             "outputs": [
               {
                 "materialId": "natural_gas",
-                "amountPerCycle": 300
+                "amountPerCycle": 300,
+                "outputTempC": 98
               },
               {
                 "materialId": "propane",
-                "amountPerCycle": 240
+                "amountPerCycle": 240,
+                "outputTempC": 94
               },
               {
                 "materialId": "sour_gas",
-                "amountPerCycle": 360
+                "amountPerCycle": 360,
+                "outputTempC": 115
               }
             ],
             "note": "原料天然气 1kg/s + 蒸汽 0.5kg/s → 天然气 0.5kg/s + 丙烷 0.4kg/s + 高硫气 0.6kg/s"
@@ -28225,7 +28284,8 @@
             "outputs": [
               {
                 "materialId": "natural_gas",
-                "amountPerCycle": 300
+                "amountPerCycle": 300,
+                "outputTempC": 98
               }
             ],
             "note": "丙烷 0.4kg/s + 氢气 0.1kg/s → 天然气 0.5kg/s（关闭后一级丙烷转为净输出）"
@@ -28250,7 +28310,8 @@
             "outputs": [
               {
                 "materialId": "water",
-                "amountPerCycle": 210
+                "amountPerCycle": 210,
+                "outputTempC": 89
               },
               {
                 "materialId": "ammonia_gas",
@@ -28258,13 +28319,13 @@
               },
               {
                 "materialId": "sulfur",
-                "amountPerCycle": 150
+                "amountPerCycle": 150,
+                "outputTempC": 60
               }
             ],
             "note": "高硫气 0.6kg/s + 硝酸 0.15kg/s → 水 0.35kg/s + 氨气 0.15kg/s + 硫 0.25kg/s（关闭后不耗硝酸，高硫气转为净输出）"
           }
-        ],
-        "outputTempC": 110
+        ]
       },
       {
         "id": "ir_propane_reformer",
@@ -28290,15 +28351,18 @@
         "outputs": [
           {
             "materialId": "hydrogen",
-            "amountPerCycle": 261
+            "amountPerCycle": 261,
+            "outputTempC": 98
           },
           {
             "materialId": "polluted_water",
-            "amountPerCycle": 130.5
+            "amountPerCycle": 130.5,
+            "outputTempC": 39
           },
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 43.5
+            "amountPerCycle": 43.5,
+            "outputTempC": 98
           }
         ],
         "construction": [
@@ -28313,8 +28377,7 @@
         ],
         "note": "[丙烷重整器 4×7 · 320W · 18 kDTU/s]：丙烷 525g/s + 蒸汽 200g/s → 氢气 435g/s (60%) + 污染水 217.5g/s (30%) + CO₂ 72.5g/s (10%)。可叠建在精炼厂上方，须全接口连通。",
         "iconKey": "buildings/ir_propane_reformer",
-        "gamePrefabId": "PropaneReformer",
-        "outputTempC": 160
+        "gamePrefabId": "PropaneReformer"
       },
       {
         "id": "ir_sour_water_stripper",
@@ -28344,11 +28407,13 @@
         "outputs": [
           {
             "materialId": "water",
-            "amountPerCycle": 2550
+            "amountPerCycle": 2550,
+            "outputTempC": 48
           },
           {
             "materialId": "sour_gas",
-            "amountPerCycle": 450
+            "amountPerCycle": 450,
+            "outputTempC": 94
           },
           {
             "materialId": "ammonia_gas",
@@ -28371,8 +28436,7 @@
         ],
         "note": "[酸水脱硫器 6×4 · 360W · 20 kDTU/s]：酸水 5kg/s + 蒸汽 250g/s + 过滤介质 100g/s → 水 4250g/s + 高硫气 750g/s + 氨气 500g/s + 污染土 350g/s。须全接口连通。",
         "iconKey": "buildings/ir_sour_water_stripper",
-        "gamePrefabId": "SourWaterStripper",
-        "outputTempC": 115
+        "gamePrefabId": "SourWaterStripper"
       },
       {
         "id": "ir_raw_gas_refinery",
@@ -28383,7 +28447,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 3,
+        "heatKdtu": 18,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -28398,7 +28462,8 @@
         "outputs": [
           {
             "materialId": "natural_gas",
-            "amountPerCycle": 360
+            "amountPerCycle": 360,
+            "outputTempC": 98
           },
           {
             "materialId": "sulfur",
@@ -28461,7 +28526,8 @@
         "machineName": "合成气精炼厂",
         "recipeLabel": "木材气化 (木材 → 合成气+污染土)",
         "iconKey": "buildings/ir_syngas_reformer",
-        "gamePrefabId": "SyngasRefinery"
+        "gamePrefabId": "SyngasRefinery",
+        "outputTempC": 53
       },
       {
         "id": "ir_syngas_reformer_plywood",
@@ -28501,7 +28567,8 @@
         "machineName": "合成气精炼厂",
         "recipeLabel": "胶合板气化 (胶合板 → 合成气+污染土)",
         "iconKey": "buildings/ir_syngas_reformer",
-        "gamePrefabId": "SyngasRefinery"
+        "gamePrefabId": "SyngasRefinery",
+        "outputTempC": 53
       },
       {
         "id": "ir_syngas_reformer_gum_wood",
@@ -28541,7 +28608,8 @@
         "machineName": "合成气精炼厂",
         "recipeLabel": "粘胶木材气化 (粘胶木材 → 合成气+污染土)",
         "iconKey": "buildings/ir_syngas_reformer",
-        "gamePrefabId": "SyngasRefinery"
+        "gamePrefabId": "SyngasRefinery",
+        "outputTempC": 53
       },
       {
         "id": "ir_syngas_reformer_biomass",
@@ -28581,7 +28649,8 @@
         "machineName": "合成气精炼厂",
         "recipeLabel": "压缩生物质 (压缩生物质 → 合成气+污染土)",
         "iconKey": "buildings/ir_syngas_reformer",
-        "gamePrefabId": "SyngasRefinery"
+        "gamePrefabId": "SyngasRefinery",
+        "outputTempC": 53
       },
       {
         "id": "ir_syngas_reformer_asphalt",
@@ -28621,7 +28690,8 @@
         "machineName": "合成气精炼厂",
         "recipeLabel": "沥青裂解 (沥青 → 合成气+精炼碳)",
         "iconKey": "buildings/ir_syngas_reformer",
-        "gamePrefabId": "SyngasRefinery"
+        "gamePrefabId": "SyngasRefinery",
+        "outputTempC": 53
       },
       {
         "id": "ir_charcoal_kiln",
@@ -28642,11 +28712,13 @@
         "outputs": [
           {
             "materialId": "coal",
-            "amountPerCycle": 1440
+            "amountPerCycle": 1440,
+            "outputTempC": 39
           },
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 60
+            "amountPerCycle": 60,
+            "outputTempC": 97
           }
         ],
         "construction": [
@@ -28660,8 +28732,7 @@
         "machineName": "木材热解窑",
         "recipeLabel": "木材→煤炭 (木材 → 煤炭+二氧化碳)",
         "iconKey": "buildings/ir_charcoal_kiln",
-        "gamePrefabId": "PyrolysisKiln",
-        "outputTempC": 150
+        "gamePrefabId": "PyrolysisKiln"
       },
       {
         "id": "ir_charcoal_kiln_plywood",
@@ -28682,11 +28753,13 @@
         "outputs": [
           {
             "materialId": "coal",
-            "amountPerCycle": 1440
+            "amountPerCycle": 1440,
+            "outputTempC": 39
           },
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 60
+            "amountPerCycle": 60,
+            "outputTempC": 97
           }
         ],
         "construction": [
@@ -28700,8 +28773,7 @@
         "machineName": "木材热解窑",
         "recipeLabel": "胶合板→煤炭 (胶合板 → 煤炭+二氧化碳)",
         "iconKey": "buildings/ir_charcoal_kiln",
-        "gamePrefabId": "PyrolysisKiln",
-        "outputTempC": 150
+        "gamePrefabId": "PyrolysisKiln"
       },
       {
         "id": "ir_charcoal_kiln_gum_wood",
@@ -28722,11 +28794,13 @@
         "outputs": [
           {
             "materialId": "coal",
-            "amountPerCycle": 1440
+            "amountPerCycle": 1440,
+            "outputTempC": 39
           },
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 60
+            "amountPerCycle": 60,
+            "outputTempC": 97
           }
         ],
         "construction": [
@@ -28740,8 +28814,7 @@
         "machineName": "木材热解窑",
         "recipeLabel": "粘胶木材→煤炭 (粘胶木材 → 煤炭+二氧化碳)",
         "iconKey": "buildings/ir_charcoal_kiln",
-        "gamePrefabId": "PyrolysisKiln",
-        "outputTempC": 150
+        "gamePrefabId": "PyrolysisKiln"
       },
       {
         "id": "ir_charcoal_kiln_wood_gas",
@@ -28762,7 +28835,8 @@
         "outputs": [
           {
             "materialId": "coal",
-            "amountPerCycle": 1200
+            "amountPerCycle": 1200,
+            "outputTempC": 39
           },
           {
             "materialId": "wood_gas",
@@ -28780,8 +28854,7 @@
         "machineName": "木材热解窑",
         "recipeLabel": "木材干馏→木煤气+煤炭 (木材 → 煤炭+木煤气)",
         "iconKey": "buildings/ir_charcoal_kiln",
-        "gamePrefabId": "PyrolysisKiln",
-        "outputTempC": 150
+        "gamePrefabId": "PyrolysisKiln"
       },
       {
         "id": "ir_rayon_loom",
@@ -29028,7 +29101,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 480,
-        "heatKdtu": 2,
+        "heatKdtu": 0,
         "defaultUptime": 0.1,
         "inputs": [
           {
@@ -29061,7 +29134,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "powerW": 240,
-        "heatKdtu": 0.75,
+        "heatKdtu": 0,
         "defaultUptime": 0.1,
         "inputs": [
           {
@@ -29092,7 +29165,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 720,
-        "heatKdtu": 12,
+        "heatKdtu": 0.92,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29133,7 +29206,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 0,
-        "heatKdtu": 16,
+        "heatKdtu": 9,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29154,7 +29227,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 120,
-            "outputTempC": 150
+            "outputTempC": 110
           }
         ],
         "construction": [
@@ -29184,7 +29257,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 0,
-        "heatKdtu": 16,
+        "heatKdtu": 9,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29205,7 +29278,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 120,
-            "outputTempC": 150
+            "outputTempC": 110
           }
         ],
         "construction": [
@@ -29235,7 +29308,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 0,
-        "heatKdtu": 16,
+        "heatKdtu": 9,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29256,7 +29329,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 300,
-            "outputTempC": 150
+            "outputTempC": 110
           }
         ],
         "construction": [
@@ -29286,7 +29359,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 0,
-        "heatKdtu": 16,
+        "heatKdtu": 9,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29307,7 +29380,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 300,
-            "outputTempC": 150
+            "outputTempC": 110
           }
         ],
         "construction": [
@@ -29337,7 +29410,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 0,
-        "heatKdtu": 16,
+        "heatKdtu": 9,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29358,7 +29431,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 300,
-            "outputTempC": 150
+            "outputTempC": 110
           }
         ],
         "construction": [
@@ -29388,7 +29461,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 0,
-        "heatKdtu": 16,
+        "heatKdtu": 9,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29409,7 +29482,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 120,
-            "outputTempC": 150
+            "outputTempC": 110
           }
         ],
         "construction": [
@@ -29439,7 +29512,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 0,
-        "heatKdtu": 16,
+        "heatKdtu": 9,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29460,7 +29533,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 120,
-            "outputTempC": 150
+            "outputTempC": 110
           }
         ],
         "construction": [
@@ -29490,7 +29563,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 0,
-        "heatKdtu": 16,
+        "heatKdtu": 9,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29511,7 +29584,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 120,
-            "outputTempC": 150
+            "outputTempC": 110
           }
         ],
         "construction": [
@@ -29541,7 +29614,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 0,
-        "heatKdtu": 16,
+        "heatKdtu": 9,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29562,7 +29635,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 202.5,
-            "outputTempC": 150
+            "outputTempC": 110
           }
         ],
         "construction": [
@@ -29592,7 +29665,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 0,
-        "heatKdtu": 16,
+        "heatKdtu": 9,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29613,7 +29686,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 202.5,
-            "outputTempC": 150
+            "outputTempC": 110
           }
         ],
         "construction": [
@@ -29643,7 +29716,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 0,
-        "heatKdtu": 16,
+        "heatKdtu": 9,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29664,7 +29737,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 202.5,
-            "outputTempC": 150
+            "outputTempC": 110
           }
         ],
         "construction": [
@@ -29814,7 +29887,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 2,
+        "heatKdtu": 6,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29851,7 +29924,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 240,
-        "heatKdtu": 12,
+        "heatKdtu": 32.5,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -29920,7 +29993,7 @@
         "recipeLabel": "高速精炼碳 (煤炭 → 精炼碳)",
         "iconKey": "buildings/ir_advanced_kiln",
         "gamePrefabId": "AdvancedKiln",
-        "outputTempC": 150
+        "outputTempC": 47
       },
       {
         "id": "ir_advanced_kiln_carbon_wood",
@@ -29956,7 +30029,7 @@
         "recipeLabel": "木材高速炼碳 (木材 → 精炼碳)",
         "iconKey": "buildings/ir_advanced_kiln",
         "gamePrefabId": "AdvancedKiln",
-        "outputTempC": 150
+        "outputTempC": 47
       },
       {
         "id": "ir_advanced_kiln_carbon_plywood",
@@ -29992,7 +30065,7 @@
         "recipeLabel": "胶合板高速炼碳 (胶合板 → 精炼碳)",
         "iconKey": "buildings/ir_advanced_kiln",
         "gamePrefabId": "AdvancedKiln",
-        "outputTempC": 150
+        "outputTempC": 47
       },
       {
         "id": "ir_advanced_kiln_carbon_gum_wood",
@@ -30028,7 +30101,7 @@
         "recipeLabel": "粘胶木材高速炼碳 (粘胶木材 → 精炼碳)",
         "iconKey": "buildings/ir_advanced_kiln",
         "gamePrefabId": "AdvancedKiln",
-        "outputTempC": 150
+        "outputTempC": 47
       },
       {
         "id": "ir_advanced_kiln_carbon_peat",
@@ -30064,7 +30137,7 @@
         "recipeLabel": "泥炭高速炼碳 (泥炭 → 精炼碳)",
         "iconKey": "buildings/ir_advanced_kiln",
         "gamePrefabId": "AdvancedKiln",
-        "outputTempC": 150
+        "outputTempC": 47
       },
       {
         "id": "ir_advanced_kiln_ceramic",
@@ -30104,7 +30177,7 @@
         "recipeLabel": "高速陶瓷 (粘土+沙子 → 陶瓷)",
         "iconKey": "buildings/ir_advanced_kiln",
         "gamePrefabId": "AdvancedKiln",
-        "outputTempC": 150
+        "outputTempC": 47
       },
       {
         "id": "ir_advanced_kiln_cement",
@@ -30140,7 +30213,7 @@
         "recipeLabel": "炉渣→矿渣水泥 (炉渣 → 矿渣水泥)",
         "iconKey": "buildings/ir_advanced_kiln",
         "gamePrefabId": "AdvancedKiln",
-        "outputTempC": 150
+        "outputTempC": 47
       },
       {
         "id": "ir_advanced_kiln_coke",
@@ -30176,7 +30249,7 @@
         "recipeLabel": "煤炭→冶金焦炭 (煤炭 → 冶金焦炭)",
         "iconKey": "buildings/ir_advanced_kiln",
         "gamePrefabId": "AdvancedKiln",
-        "outputTempC": 180
+        "outputTempC": 47
       },
       {
         "id": "ir_carbon_fiber_loom",
@@ -30224,7 +30297,7 @@
         "recipeLabel": "复合碳纤维 · 芦苇纤维 (沥青+富勒烯 → 复合碳纤维)",
         "iconKey": "buildings/ir_advanced_kiln",
         "gamePrefabId": "AdvancedKiln",
-        "outputTempC": 150
+        "outputTempC": 47
       },
       {
         "id": "ir_carbon_fiber_loom_rayon",
@@ -30272,7 +30345,7 @@
         "recipeLabel": "复合碳纤维 · 人造纤维 (沥青+富勒烯 → 复合碳纤维)",
         "iconKey": "buildings/ir_advanced_kiln",
         "gamePrefabId": "AdvancedKiln",
-        "outputTempC": 150
+        "outputTempC": 47
       },
       {
         "id": "ir_carbon_fiber_loom_feather",
@@ -30320,7 +30393,7 @@
         "recipeLabel": "复合碳纤维 · 羽纤维 (沥青+富勒烯 → 复合碳纤维)",
         "iconKey": "buildings/ir_advanced_kiln",
         "gamePrefabId": "AdvancedKiln",
-        "outputTempC": 150
+        "outputTempC": 47
       },
       {
         "id": "ir_glass_foundry",
@@ -30331,7 +30404,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 2400,
-        "heatKdtu": 24,
+        "heatKdtu": 8,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -30358,7 +30431,7 @@
         "note": "[工业玻璃熔炉 3×3 · 2.4kW · 30s/批]：沙子 300kg → 熔融玻璃 100kg（转化率 33.3%，另支持 10s 极速融化各类冰/雪 500kg）。",
         "iconKey": "buildings/ir_glass_foundry",
         "gamePrefabId": "IndustrialGlassForge",
-        "outputTempC": 1926.85
+        "outputTempC": 1941.85
       },
       {
         "id": "ir_algae_growing_basin",
@@ -30558,7 +30631,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 360,
-        "heatKdtu": 3,
+        "heatKdtu": 2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -30646,7 +30719,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 360,
-        "heatKdtu": 3,
+        "heatKdtu": 2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -30743,7 +30816,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 360,
-        "heatKdtu": 3,
+        "heatKdtu": 2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -30847,7 +30920,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 360,
-        "heatKdtu": 3,
+        "heatKdtu": 2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -30950,7 +31023,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "生物化学",
         "powerW": 360,
-        "heatKdtu": 3,
+        "heatKdtu": 2,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -30994,7 +31067,7 @@
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
         "powerW": 90,
-        "heatKdtu": 2,
+        "heatKdtu": 6,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -32294,8 +32367,7 @@
           "batchSeconds": 50,
           "modelLabel": "固定泥浆 + 低级金属砂/伴生矿波动",
           "note": "每批 50s（12 批/周期）以硫酸浸出砂岩/沉积岩；有毒泥浆必出（送絮凝筛闭环），金属砂与伴生肥料、细沙、硫呈区间分布。"
-        },
-        "outputTempC": 80
+        }
       },
       {
         "id": "ir_ball_crusher_mill_high",
@@ -32306,7 +32378,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 800,
-        "heatKdtu": 16,
+        "heatKdtu": 14,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -32399,8 +32471,7 @@
           "batchSeconds": 50,
           "modelLabel": "固定泥浆 + 高级金属砂/伴生矿波动",
           "note": "每批 50s（12 批/周期）以硝酸酸洗火成岩/玄武岩；稳定产出有毒泥浆并按品位区间析出高级金属砂、硫、磷矿与伴生铁矿。"
-        },
-        "outputTempC": 85
+        }
       },
       {
         "id": "ir_ball_crusher_mill_crushed_rock",
@@ -32493,8 +32564,7 @@
         "machineName": "球磨机 - 化学型",
         "recipeLabel": "硫酸洗碎岩 (碎岩+硫酸 → 低/高级金属砂)",
         "iconKey": "buildings/ir_ball_crusher_mill",
-        "gamePrefabId": "ChemicalBallCrusherMill",
-        "outputTempC": 80
+        "gamePrefabId": "ChemicalBallCrusherMill"
       },
       {
         "id": "ir_arc_furnace_steel",
@@ -32505,7 +32575,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 1200,
-        "heatKdtu": 60,
+        "heatKdtu": 32,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -32547,7 +32617,8 @@
         "recipeLabel": "高效炼钢 (精炼铁+精炼碳 → 钢)",
         "iconKey": "buildings/ir_arc_furnace",
         "gamePrefabId": "SelectiveArcFurnace",
-        "outputTempC": 350
+        "outputTempC": 47,
+        "coolantHeatKdtu": 2099.03
       },
       {
         "id": "ir_arc_furnace_brass",
@@ -32558,7 +32629,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 1200,
-        "heatKdtu": 48,
+        "heatKdtu": 32,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -32592,7 +32663,8 @@
         "recipeLabel": "黄铜合金 (精炼铜+精炼锌 → 黄铜)",
         "iconKey": "buildings/ir_arc_furnace",
         "gamePrefabId": "SelectiveArcFurnace",
-        "outputTempC": 280
+        "outputTempC": 47,
+        "coolantHeatKdtu": 746.42
       },
       {
         "id": "ir_arc_furnace_electrum",
@@ -32603,7 +32675,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 1200,
-        "heatKdtu": 48,
+        "heatKdtu": 32,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -32637,7 +32709,8 @@
         "recipeLabel": "琥珀金合金 (精炼金+精炼银 → 琥珀金)",
         "iconKey": "buildings/ir_arc_furnace",
         "gamePrefabId": "SelectiveArcFurnace",
-        "outputTempC": 280
+        "outputTempC": 47,
+        "coolantHeatKdtu": 343.19
       },
       {
         "id": "ir_arc_furnace_rare",
@@ -32648,7 +32721,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 1200,
-        "heatKdtu": 65,
+        "heatKdtu": 32,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -32742,7 +32815,8 @@
           "modelLabel": "高级金属砂稀有金属品位浮动",
           "note": "每批 50s（12 批/周期）还原分选高级金属砂，必出炉渣并按稀有品位概率回收钨、铌、金与富勒烯。"
         },
-        "outputTempC": 350
+        "outputTempC": 47,
+        "coolantHeatKdtu": 2829.93
       },
       {
         "id": "ir_arc_furnace_silver_zinc",
@@ -32753,7 +32827,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 1200,
-        "heatKdtu": 50,
+        "heatKdtu": 32,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -32854,7 +32928,100 @@
           "modelLabel": "低级金属砂多金属品位浮动",
           "note": "每批 50s（12 批/周期）选择性还原低级金属砂，必出炉渣并按品位概率分离精炼铁、铜、锌、银及微量金。"
         },
-        "outputTempC": 280
+        "outputTempC": 47,
+        "coolantHeatKdtu": 1212.83
+      },
+      {
+        "id": "ir_arc_furnace_steel_lime",
+        "name": "选择性电弧炉（纯石灰炼钢）",
+        "enName": "Selective Arc Furnace (Lime Steel)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 1200,
+        "heatKdtu": 32,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "iron",
+            "amountPerCycle": 840
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 240
+          },
+          {
+            "materialId": "lime",
+            "amountPerCycle": 120
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "steel",
+            "amountPerCycle": 1200
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "copper_ore",
+            "amountKg": 600
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 200
+          }
+        ],
+        "note": "[选择性电弧炉 1.2kW · 50s/批]：精炼铁 70kg + 精炼碳 20kg + 石灰 10kg → 钢 100kg（无需硼砂，100% 满产率）。",
+        "machineGroup": "ir_arc_furnace",
+        "machineName": "选择性电弧炉",
+        "recipeLabel": "纯石灰炼钢 (铁+碳+石灰 → 钢)",
+        "iconKey": "buildings/ir_arc_furnace",
+        "gamePrefabId": "SelectiveArcFurnace",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 2099.03
+      },
+      {
+        "id": "ir_arc_furnace_niobium",
+        "name": "选择性电弧炉（导热质回炼铌）",
+        "enName": "Selective Arc Furnace (Thermium to Niobium)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 1200,
+        "heatKdtu": 32,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "thermium",
+            "amountPerCycle": 1200
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "niobium",
+            "amountPerCycle": 1200
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "copper_ore",
+            "amountKg": 600
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 200
+          }
+        ],
+        "note": "[选择性电弧炉 1.2kW · 50s/批]：导热质 100kg → 精炼铌 100kg，1:1 增殖回收铌。",
+        "machineGroup": "ir_arc_furnace",
+        "machineName": "选择性电弧炉",
+        "recipeLabel": "导热质回炼铌 (导热质 → 精炼铌)",
+        "iconKey": "buildings/ir_arc_furnace",
+        "gamePrefabId": "SelectiveArcFurnace",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 2099.03
       },
       {
         "id": "ir_metal_refinery_silver",
@@ -32864,7 +33031,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "矿物冶金",
         "powerW": 800,
-        "heatKdtu": 80,
+        "heatKdtu": 10,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -32902,7 +33069,8 @@
         "recipeLabel": "精炼银 (辉银矿+煤炭 → 精炼银+硫)",
         "iconKey": "buildings/metal_refinery",
         "gamePrefabId": "MetalRefinery",
-        "outputTempC": 150
+        "outputTempC": 47,
+        "coolantHeatKdtu": 214.01
       },
       {
         "id": "ir_metal_refinery_zinc",
@@ -32912,7 +33080,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "矿物冶金",
         "powerW": 800,
-        "heatKdtu": 80,
+        "heatKdtu": 10,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -32946,7 +33114,98 @@
         "recipeLabel": "精炼锌 (锌矿+煤炭 → 精炼锌+炉渣)",
         "iconKey": "buildings/metal_refinery",
         "gamePrefabId": "MetalRefinery",
-        "outputTempC": 150
+        "outputTempC": 47,
+        "coolantHeatKdtu": 173.44
+      },
+      {
+        "id": "ir_metal_refinery_electrum",
+        "name": "金属精炼器（琥珀金炼金）",
+        "enName": "Metal Refinery (Electrum)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "powerW": 800,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "electrum",
+            "amountPerCycle": 1500
+          },
+          {
+            "materialId": "coal",
+            "amountPerCycle": 300
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "gold",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 600
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "igneous_rock",
+            "amountKg": 800
+          }
+        ],
+        "note": "[金属精炼器(修改) 800W · 40s/批]：琥珀金 100kg + 煤炭 20kg → 精炼金 80kg + 炉渣 40kg。",
+        "machineGroup": "metal_refinery",
+        "machineName": "金属精炼器",
+        "recipeLabel": "琥珀金炼金 (琥珀金+煤炭 → 精炼金+炉渣)",
+        "iconKey": "buildings/metal_refinery",
+        "gamePrefabId": "MetalRefinery",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 173.44
+      },
+      {
+        "id": "ir_metal_refinery_pyrite",
+        "name": "金属精炼器（黄铁矿炼铁）",
+        "enName": "Metal Refinery (Pyrite)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "powerW": 800,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "pyrite",
+            "amountPerCycle": 1500
+          },
+          {
+            "materialId": "coal",
+            "amountPerCycle": 300
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "iron",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 600
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "igneous_rock",
+            "amountKg": 800
+          }
+        ],
+        "note": "[金属精炼器(修改) 800W · 40s/批]：黄铁矿 100kg + 煤炭 20kg → 精炼铁 80kg + 炉渣 40kg。",
+        "machineGroup": "metal_refinery",
+        "machineName": "金属精炼器",
+        "recipeLabel": "黄铁矿炼铁 (黄铁矿+煤炭 → 精炼铁+炉渣)",
+        "iconKey": "buildings/metal_refinery",
+        "gamePrefabId": "MetalRefinery",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 173.44
       },
       {
         "id": "ir_adv_metal_refinery_iron",
@@ -32957,7 +33216,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 2400,
-        "heatKdtu": 180,
+        "heatKdtu": 16,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -32999,7 +33258,8 @@
         "recipeLabel": "大规模炼铁 (铁矿+精炼碳 → 精炼铁+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
         "gamePrefabId": "AdvancedMetalRefinery",
-        "outputTempC": 220
+        "outputTempC": 47,
+        "coolantHeatKdtu": 5561.47
       },
       {
         "id": "ir_adv_metal_refinery_copper",
@@ -33010,7 +33270,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 2400,
-        "heatKdtu": 180,
+        "heatKdtu": 16,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -33052,7 +33312,8 @@
         "recipeLabel": "大规模炼铜 (铜矿+精炼碳 → 精炼铜+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
         "gamePrefabId": "AdvancedMetalRefinery",
-        "outputTempC": 220
+        "outputTempC": 47,
+        "coolantHeatKdtu": 3323.23
       },
       {
         "id": "ir_adv_metal_refinery_tungsten",
@@ -33063,7 +33324,7 @@
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 2400,
-        "heatKdtu": 180,
+        "heatKdtu": 16,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -33105,18 +33366,505 @@
         "recipeLabel": "大规模炼钨 (黑钨矿+精炼碳 → 精炼钨+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
         "gamePrefabId": "AdvancedMetalRefinery",
-        "outputTempC": 220
+        "outputTempC": 47,
+        "coolantHeatKdtu": 3764.81
+      },
+      {
+        "id": "ir_adv_metal_refinery_gold",
+        "name": "先进金属精炼器（大规模炼金）",
+        "enName": "Advanced Metal Refinery (Gold)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 2400,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "gold_amalgam",
+            "amountPerCycle": 6000
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 750
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "gold",
+            "amountPerCycle": 5550
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1950
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 1000
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 600
+          }
+        ],
+        "note": "[先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模炼金 (金汞齐+碳+沙 → 精炼金+炉渣)",
+        "iconKey": "buildings/ir_adv_metal_refinery",
+        "gamePrefabId": "AdvancedMetalRefinery",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 880
+      },
+      {
+        "id": "ir_adv_metal_refinery_aluminum",
+        "name": "先进金属精炼器（大规模炼铝）",
+        "enName": "Advanced Metal Refinery (Aluminum)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 2400,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "aluminum_ore",
+            "amountPerCycle": 6000
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 750
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "aluminum",
+            "amountPerCycle": 5550
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1950
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 1000
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 600
+          }
+        ],
+        "note": "[先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模炼铝 (铝矿+碳+沙 → 精炼铝+炉渣)",
+        "iconKey": "buildings/ir_adv_metal_refinery",
+        "gamePrefabId": "AdvancedMetalRefinery",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 3650
+      },
+      {
+        "id": "ir_adv_metal_refinery_cobalt",
+        "name": "先进金属精炼器（大规模炼钴）",
+        "enName": "Advanced Metal Refinery (Cobalt)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 2400,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "cobalt_ore",
+            "amountPerCycle": 6000
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 750
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "cobalt",
+            "amountPerCycle": 5550
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1950
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 1000
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 600
+          }
+        ],
+        "note": "[先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模炼钴 (钴矿+碳+沙 → 精炼钴+炉渣)",
+        "iconKey": "buildings/ir_adv_metal_refinery",
+        "gamePrefabId": "AdvancedMetalRefinery",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 3750
+      },
+      {
+        "id": "ir_adv_metal_refinery_nickel",
+        "name": "先进金属精炼器（大规模炼镍）",
+        "enName": "Advanced Metal Refinery (Nickel)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 2400,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "nickel_ore",
+            "amountPerCycle": 6000
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 750
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "nickel",
+            "amountPerCycle": 5550
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1950
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 1000
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 600
+          }
+        ],
+        "note": "[先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模炼镍 (镍矿+碳+沙 → 精炼镍+炉渣)",
+        "iconKey": "buildings/ir_adv_metal_refinery",
+        "gamePrefabId": "AdvancedMetalRefinery",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 3880
+      },
+      {
+        "id": "ir_adv_metal_refinery_silver",
+        "name": "先进金属精炼器（大规模炼银）",
+        "enName": "Advanced Metal Refinery (Silver)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 2400,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "silver_ore",
+            "amountPerCycle": 6000
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 750
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "silver",
+            "amountPerCycle": 5550
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1950
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 1000
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 600
+          }
+        ],
+        "note": "[先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模炼银 (辉银矿+碳+沙 → 精炼银+炉渣)",
+        "iconKey": "buildings/ir_adv_metal_refinery",
+        "gamePrefabId": "AdvancedMetalRefinery",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 1250
+      },
+      {
+        "id": "ir_adv_metal_refinery_zinc",
+        "name": "先进金属精炼器（大规模炼锌）",
+        "enName": "Advanced Metal Refinery (Zinc)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 2400,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "zinc_ore",
+            "amountPerCycle": 6000
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 750
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "zinc",
+            "amountPerCycle": 5550
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1950
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 1000
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 600
+          }
+        ],
+        "note": "[先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模炼锌 (锌矿+碳+沙 → 精炼锌+炉渣)",
+        "iconKey": "buildings/ir_adv_metal_refinery",
+        "gamePrefabId": "AdvancedMetalRefinery",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 960
+      },
+      {
+        "id": "ir_adv_metal_refinery_pyrite",
+        "name": "先进金属精炼器（大规模黄铁矿炼铁）",
+        "enName": "Advanced Metal Refinery (Pyrite)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 2400,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "pyrite",
+            "amountPerCycle": 6000
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 750
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "iron",
+            "amountPerCycle": 5550
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1950
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 1000
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 600
+          }
+        ],
+        "note": "[先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模黄铁矿炼铁 (黄铁矿+碳+沙 → 精炼铁+炉渣)",
+        "iconKey": "buildings/ir_adv_metal_refinery",
+        "gamePrefabId": "AdvancedMetalRefinery",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 2900
+      },
+      {
+        "id": "ir_adv_metal_refinery_electrum",
+        "name": "先进金属精炼器（大规模琥珀金炼金）",
+        "enName": "Advanced Metal Refinery (Electrum)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 2400,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "electrum",
+            "amountPerCycle": 6000
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 750
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "gold",
+            "amountPerCycle": 5550
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1950
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 1000
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 600
+          }
+        ],
+        "note": "[先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模琥珀金炼金 (琥珀金+碳+沙 → 精炼金+炉渣)",
+        "iconKey": "buildings/ir_adv_metal_refinery",
+        "gamePrefabId": "AdvancedMetalRefinery",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 880
+      },
+      {
+        "id": "ir_adv_metal_refinery_cinnabar",
+        "name": "先进金属精炼器（大规模朱砂提汞）",
+        "enName": "Advanced Metal Refinery (Cinnabar)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 2400,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "cinnabar_ore",
+            "amountPerCycle": 6000
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 750
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "mercury",
+            "amountPerCycle": 5550
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1950
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 1000
+          },
+          {
+            "materialId": "ceramic",
+            "amountKg": 600
+          }
+        ],
+        "note": "[先进金属精炼器 3×5 · 2.4kW · 40s/批]：矿石 400 + 精炼碳 50 + 沙子 50 → 精炼金属 370kg (92.5% 回收率) + 炉渣 130kg，推荐使用超级冷却剂满速运行。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模朱砂提汞 (朱砂矿+碳+沙 → 汞+炉渣)",
+        "iconKey": "buildings/ir_adv_metal_refinery",
+        "gamePrefabId": "AdvancedMetalRefinery",
+        "outputTempC": 47,
+        "coolantHeatKdtu": 650
       },
       {
         "id": "ir_plasma_furnace",
-        "name": "等离子熔炉（98% 高效炼矿）",
-        "enName": "Plasma Furnace (Ore Smelting)",
+        "name": "等离子熔炉（98% 高效炼铜）",
+        "enName": "Plasma Furnace (Copper Ore)",
         "category": "refining",
         "dlc": "industrial_rev",
         "modSubmodule": "矿物冶金",
         "requiresAllPipes": true,
         "powerW": 5000,
-        "heatKdtu": 240,
+        "heatKdtu": 24,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -33135,11 +33883,13 @@
         "outputs": [
           {
             "materialId": "copper",
-            "amountPerCycle": 14700
+            "amountPerCycle": 14700,
+            "outputTempC": 1526.85
           },
           {
             "materialId": "slag",
-            "amountPerCycle": 1500
+            "amountPerCycle": 1500,
+            "outputTempC": 1547
           }
         ],
         "construction": [
@@ -33155,10 +33905,784 @@
         "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。",
         "machineGroup": "ir_plasma_furnace",
         "machineName": "等离子熔炉",
-        "recipeLabel": "98% 高效炼矿 (铜矿+沙子 → 精炼铜+炉渣)",
+        "recipeLabel": "98% 高效炼铜 (铜矿+沙子 → 精炼铜+炉渣)",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace"
+      },
+      {
+        "id": "ir_plasma_furnace_iron",
+        "name": "等离子熔炉（98% 高效炼铁）",
+        "enName": "Plasma Furnace (Iron Ore)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "iron_ore",
+            "amountPerCycle": 15000
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "iron",
+            "amountPerCycle": 14700,
+            "outputTempC": 1600
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1500,
+            "outputTempC": 1547
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。",
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "recipeLabel": "98% 高效炼铁 (铁矿+沙子 → 精炼铁+炉渣)",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace"
+      },
+      {
+        "id": "ir_plasma_furnace_gold",
+        "name": "等离子熔炉（98% 高效炼金）",
+        "enName": "Plasma Furnace (Gold Amalgam)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "gold_amalgam",
+            "amountPerCycle": 15000
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "gold",
+            "amountPerCycle": 14700,
+            "outputTempC": 1526.85
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1500,
+            "outputTempC": 1547
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。",
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "recipeLabel": "98% 高效炼金 (金汞齐+沙子 → 精炼金+炉渣)",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace"
+      },
+      {
+        "id": "ir_plasma_furnace_aluminum",
+        "name": "等离子熔炉（98% 高效炼铝）",
+        "enName": "Plasma Furnace (Aluminum Ore)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "aluminum_ore",
+            "amountPerCycle": 15000
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "aluminum",
+            "amountPerCycle": 14700,
+            "outputTempC": 1526.85
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1500,
+            "outputTempC": 1547
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。",
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "recipeLabel": "98% 高效炼铝 (铝矿+沙子 → 精炼铝+炉渣)",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace"
+      },
+      {
+        "id": "ir_plasma_furnace_tungsten",
+        "name": "等离子熔炉（98% 高效炼钨）",
+        "enName": "Plasma Furnace (Wolframite)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "wolframite",
+            "amountPerCycle": 15000
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "tungsten",
+            "amountPerCycle": 14700,
+            "outputTempC": 3471.85
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1500,
+            "outputTempC": 1547
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。",
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "recipeLabel": "98% 高效炼钨 (黑钨矿+沙子 → 精炼钨+炉渣)",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace"
+      },
+      {
+        "id": "ir_plasma_furnace_cobalt",
+        "name": "等离子熔炉（98% 高效炼钴）",
+        "enName": "Plasma Furnace (Cobalt Ore)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "cobalt_ore",
+            "amountPerCycle": 15000
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "cobalt",
+            "amountPerCycle": 14700,
+            "outputTempC": 1545
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1500,
+            "outputTempC": 1547
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。",
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "recipeLabel": "98% 高效炼钴 (钴矿+沙子 → 精炼钴+炉渣)",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace"
+      },
+      {
+        "id": "ir_plasma_furnace_nickel",
+        "name": "等离子熔炉（98% 高效炼镍）",
+        "enName": "Plasma Furnace (Nickel Ore)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "nickel_ore",
+            "amountPerCycle": 15000
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "nickel",
+            "amountPerCycle": 14700,
+            "outputTempC": 1526.85
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1500,
+            "outputTempC": 1547
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。",
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "recipeLabel": "98% 高效炼镍 (镍矿+沙子 → 精炼镍+炉渣)",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace"
+      },
+      {
+        "id": "ir_plasma_furnace_silver",
+        "name": "等离子熔炉（98% 高效炼银）",
+        "enName": "Plasma Furnace (Silver Ore)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "silver_ore",
+            "amountPerCycle": 15000
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "silver",
+            "amountPerCycle": 14700,
+            "outputTempC": 1260
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1500,
+            "outputTempC": 1547
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。",
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "recipeLabel": "98% 高效炼银 (辉银矿+沙子 → 精炼银+炉渣)",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace"
+      },
+      {
+        "id": "ir_plasma_furnace_zinc",
+        "name": "等离子熔炉（98% 高效炼锌）",
+        "enName": "Plasma Furnace (Zinc Ore)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "zinc_ore",
+            "amountPerCycle": 15000
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "zinc",
+            "amountPerCycle": 14700,
+            "outputTempC": 626.85
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1500,
+            "outputTempC": 1547
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，矿石 500 + 沙子 40 → 熔融金属 490kg (98% 产率!) + 熔渣 50kg，熔融金属直排底部地面。",
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "recipeLabel": "98% 高效炼锌 (锌矿+沙子 → 精炼锌+炉渣)",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace"
+      },
+      {
+        "id": "ir_plasma_furnace_pyrite",
+        "name": "等离子熔炉（98% 黄铁矿炼铁）",
+        "enName": "Plasma Furnace (Pyrite)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "pyrite",
+            "amountPerCycle": 15000
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "iron",
+            "amountPerCycle": 14700,
+            "outputTempC": 1600
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1500,
+            "outputTempC": 1547
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，黄铁矿 500 + 沙子 40 → 熔融铁 490kg (98% 产率!) + 熔渣 50kg。",
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "recipeLabel": "98% 黄铁矿炼铁 (黄铁矿+沙子 → 精炼铁+炉渣)",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace"
+      },
+      {
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
         "iconKey": "buildings/ir_plasma_furnace",
         "gamePrefabId": "PlasmaFurnace",
-        "outputTempC": 1200
+        "id": "ir_plasma_furnace_electrum",
+        "name": "等离子熔炉（98% 琥珀金炼金）",
+        "enName": "Plasma Furnace (Electrum)",
+        "inputs": [
+          {
+            "materialId": "electrum",
+            "amountPerCycle": 15000
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "gold",
+            "amountPerCycle": 14700,
+            "outputTempC": 1526.85
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1500,
+            "outputTempC": 1547
+          }
+        ],
+        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，琥珀金 500 + 沙子 40 → 熔融金 490kg (98% 产率!) + 熔渣 50kg。",
+        "recipeLabel": "98% 琥珀金炼金 (琥珀金+沙子 → 精炼金+炉渣)"
+      },
+      {
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace",
+        "id": "ir_plasma_furnace_cinnabar",
+        "name": "等离子熔炉（98% 朱砂矿提汞）",
+        "enName": "Plasma Furnace (Cinnabar Ore)",
+        "inputs": [
+          {
+            "materialId": "cinnabar_ore",
+            "amountPerCycle": 15000
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "mercury",
+            "amountPerCycle": 14700,
+            "outputTempC": 583.5
+          },
+          {
+            "materialId": "slag",
+            "amountPerCycle": 1500,
+            "outputTempC": 1547
+          }
+        ],
+        "note": "[等离子熔炉 5×5 · 5kW · 20s/批]：持续消耗载气 100g/s，朱砂矿 500 + 沙子 40 → 气态/液态汞 490kg (98% 产率，由气体出料口排出) + 熔渣 50kg。",
+        "recipeLabel": "98% 朱砂矿提汞 (朱砂矿+沙子 → 汞+炉渣)"
+      },
+      {
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace",
+        "id": "ir_plasma_furnace_steel",
+        "name": "等离子熔炉（高速炼钢）",
+        "enName": "Plasma Furnace (Molten Steel)",
+        "inputs": [
+          {
+            "materialId": "iron",
+            "amountPerCycle": 12750
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 1500
+          },
+          {
+            "materialId": "lime",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "steel",
+            "amountPerCycle": 15000,
+            "outputTempC": 2450
+          }
+        ],
+        "note": "[等离子熔炉 · 20s/批]：载气 100g/s + 精炼铁 425kg + 精炼碳 50kg + 石灰 25kg → 熔融钢 500kg（仅需 5% 石灰、10% 精炼碳，大幅节省副料）。",
+        "recipeLabel": "高速炼钢 (铁+碳+石灰 → 熔融钢)"
+      },
+      {
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace",
+        "id": "ir_plasma_furnace_abyssalite",
+        "name": "等离子熔炉（深渊晶石炼钨）",
+        "enName": "Plasma Furnace (Abyssalite to Tungsten)",
+        "inputs": [
+          {
+            "materialId": "abyssalite",
+            "amountPerCycle": 7500
+          },
+          {
+            "materialId": "lime",
+            "amountPerCycle": 300
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "tungsten",
+            "amountPerCycle": 1800,
+            "outputTempC": 3471.85
+          },
+          {
+            "materialId": "magma",
+            "amountPerCycle": 5700,
+            "outputTempC": 1726.85
+          }
+        ],
+        "note": "[等离子熔炉 · 40s/批]：载气 100g/s + 深渊晶石 500kg + 石灰 20kg → 熔融钨 120kg (24% 提取率) + 岩浆 380kg。",
+        "recipeLabel": "深渊晶石炼钨 (深渊晶石+石灰 → 精炼钨+岩浆)"
+      },
+      {
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 5000,
+        "heatKdtu": 24,
+        "defaultUptime": 1,
+        "construction": [
+          {
+            "materialId": "ceramic",
+            "amountKg": 2000
+          },
+          {
+            "materialId": "tungsten",
+            "amountKg": 1000
+          }
+        ],
+        "machineGroup": "ir_plasma_furnace",
+        "machineName": "等离子熔炉",
+        "iconKey": "buildings/ir_plasma_furnace",
+        "gamePrefabId": "PlasmaFurnace",
+        "id": "ir_plasma_furnace_low_sand",
+        "name": "等离子熔炉（低级金属砂熔炼分选）",
+        "enName": "Plasma Furnace (Low-Grade Metallic Sand)",
+        "inputs": [
+          {
+            "materialId": "low_grade_metallic_sand",
+            "amountPerCycle": 4500
+          },
+          {
+            "materialId": "borax",
+            "amountPerCycle": 450
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "slag",
+            "amountPerCycle": 900,
+            "outputTempC": 1547
+          },
+          {
+            "materialId": "copper",
+            "amountPerCycle": 810,
+            "outputTempC": 1526.85
+          },
+          {
+            "materialId": "nickel",
+            "amountPerCycle": 810,
+            "outputTempC": 1526.85
+          },
+          {
+            "materialId": "zinc",
+            "amountPerCycle": 810,
+            "outputTempC": 626.85
+          },
+          {
+            "materialId": "lead",
+            "amountPerCycle": 810,
+            "outputTempC": 500
+          },
+          {
+            "materialId": "silver",
+            "amountPerCycle": 810,
+            "outputTempC": 1260
+          }
+        ],
+        "note": "[等离子熔炉 · 40s/批 · 3×吞吐]：低级金属砂 300kg + 硼砂 30kg → 熔渣 60kg + 随机 2–4 种熔融金属（铜/镍/锌/铅/银，按长期均值展示）。",
+        "recipeLabel": "低级金属砂分选 (低级金属砂+硼砂 → 熔融基础金属+炉渣)"
       },
       {
         "id": "ir_plasma_mercury_extractor",
@@ -33188,11 +34712,13 @@
         "outputs": [
           {
             "materialId": "glass",
-            "amountPerCycle": 3000
+            "amountPerCycle": 3000,
+            "outputTempC": 1941.85
           },
           {
             "materialId": "slag",
-            "amountPerCycle": 1800
+            "amountPerCycle": 1800,
+            "outputTempC": 1547
           }
         ],
         "construction": [
@@ -33210,8 +34736,7 @@
         "machineName": "等离子熔炉",
         "recipeLabel": "沙子+硼砂制玻璃 (沙子+硼砂 → 玻璃+炉渣)",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace",
-        "outputTempC": 1926.85
+        "gamePrefabId": "PlasmaFurnace"
       },
       {
         "id": "ir_soil_mixer",
@@ -33406,6 +34931,194 @@
         "gamePrefabId": "SoilMixer"
       },
       {
+        "id": "ir_soil_mixer_fertilizer_phosphorite",
+        "name": "土壤搅拌机（磷矿合成肥料）",
+        "enName": "Soil Mixer (Phosphorite Fertilizer)",
+        "category": "ranching_farm",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 480,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "phosphorite",
+            "amountPerCycle": 187.5
+          },
+          {
+            "materialId": "dirt",
+            "amountPerCycle": 187.5
+          },
+          {
+            "materialId": "sulfur",
+            "amountPerCycle": 187.5
+          },
+          {
+            "materialId": "polluted_water",
+            "amountPerCycle": 187.5
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "fertilizer",
+            "amountPerCycle": 750
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 400
+          }
+        ],
+        "note": "[土壤搅拌机 · 80s/批]：磷矿 25kg + 泥土 25kg + 硫 25kg + 污水 25kg → 肥料 100kg。",
+        "machineGroup": "ir_soil_mixer",
+        "machineName": "土壤搅拌机",
+        "recipeLabel": "磷矿合成肥料 (磷矿+泥土+硫+污水 → 肥料)",
+        "iconKey": "buildings/ir_soil_mixer",
+        "gamePrefabId": "SoilMixer"
+      },
+      {
+        "id": "ir_soil_mixer_fertilizer_nitrate",
+        "name": "土壤搅拌机（硝酸盐合成肥料）",
+        "enName": "Soil Mixer (Nitrate Fertilizer)",
+        "category": "ranching_farm",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 480,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "nitrate_crystal",
+            "amountPerCycle": 187.5
+          },
+          {
+            "materialId": "phosphorite",
+            "amountPerCycle": 187.5
+          },
+          {
+            "materialId": "sulfur",
+            "amountPerCycle": 187.5
+          },
+          {
+            "materialId": "polluted_water",
+            "amountPerCycle": 187.5
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "fertilizer",
+            "amountPerCycle": 750
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 400
+          }
+        ],
+        "note": "[土壤搅拌机 · 80s/批]：硝酸盐结晶 25kg + 磷矿 25kg + 硫 25kg + 污水 25kg → 肥料 100kg。",
+        "machineGroup": "ir_soil_mixer",
+        "machineName": "土壤搅拌机",
+        "recipeLabel": "硝酸盐合成肥料 (硝酸盐+磷矿+硫+污水 → 肥料)",
+        "iconKey": "buildings/ir_soil_mixer",
+        "gamePrefabId": "SoilMixer"
+      },
+      {
+        "id": "ir_soil_mixer_polluted_dirt",
+        "name": "土壤搅拌机（合成污染土）",
+        "enName": "Soil Mixer (Polluted Dirt)",
+        "category": "ranching_farm",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 480,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "wood",
+            "amountPerCycle": 600
+          },
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 300
+          },
+          {
+            "materialId": "polluted_water",
+            "amountPerCycle": 100
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "polluted_dirt",
+            "amountPerCycle": 1000
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 400
+          }
+        ],
+        "note": "[土壤搅拌机 · 60s/批]：木材 60kg + 碎岩 30kg + 污水 10kg → 污染土 100kg。",
+        "machineGroup": "ir_soil_mixer",
+        "machineName": "土壤搅拌机",
+        "recipeLabel": "合成污染土 (木材+碎岩+污水 → 污染土)",
+        "iconKey": "buildings/ir_soil_mixer",
+        "gamePrefabId": "SoilMixer"
+      },
+      {
+        "id": "ir_soil_mixer_dirt_biomass",
+        "name": "土壤搅拌机（生物质合成泥土）",
+        "enName": "Soil Mixer (Biomass Dirt)",
+        "category": "ranching_farm",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "requiresAllPipes": true,
+        "powerW": 480,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "biomass",
+            "amountPerCycle": 200
+          },
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 400
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 300
+          },
+          {
+            "materialId": "water",
+            "amountPerCycle": 100
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "dirt",
+            "amountPerCycle": 1000
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 400
+          }
+        ],
+        "note": "[土壤搅拌机 · 60s/批]：生物质 20kg + 碎岩 40kg + 沙子 30kg + 水 10kg → 泥土 100kg。",
+        "machineGroup": "ir_soil_mixer",
+        "machineName": "土壤搅拌机",
+        "recipeLabel": "生物质合成泥土 (生物质+碎岩+沙+水 → 泥土)",
+        "iconKey": "buildings/ir_soil_mixer",
+        "gamePrefabId": "SoilMixer"
+      },
+      {
         "id": "ir_jaw_crusher",
         "name": "颚式破碎机（岩石→碎岩）",
         "enName": "Jaw Crusher (Rock to Crushed Rock)",
@@ -33413,7 +35126,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "矿物冶金",
         "powerW": 240,
-        "heatKdtu": 6,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -33448,7 +35161,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "矿物冶金",
         "powerW": 240,
-        "heatKdtu": 6,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -33487,7 +35200,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "矿物冶金",
         "powerW": 240,
-        "heatKdtu": 6,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -33530,7 +35243,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "矿物冶金",
         "powerW": 240,
-        "heatKdtu": 6,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -33554,6 +35267,150 @@
         "machineGroup": "ir_jaw_crusher",
         "machineName": "颚式破碎机",
         "recipeLabel": "磷矿→精炼磷 (磷矿 → 精炼磷)",
+        "iconKey": "buildings/ir_jaw_crusher",
+        "gamePrefabId": "JawCrusher"
+      },
+      {
+        "id": "ir_jaw_crusher_crushed_rock_sand",
+        "name": "颚式破碎机（碎岩→沙子）",
+        "enName": "Jaw Crusher (Crushed Rock to Sand)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "powerW": 240,
+        "heatKdtu": 20,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 1333.3
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1333.3
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 400
+          }
+        ],
+        "note": "[颚式破碎机 · 45s/批]：碎岩 100kg → 沙子 100kg（100% 转化，供给等离子熔炉/净水器/除臭器）。",
+        "machineGroup": "ir_jaw_crusher",
+        "machineName": "颚式破碎机",
+        "recipeLabel": "碎岩制沙 (碎岩 → 沙子)",
+        "iconKey": "buildings/ir_jaw_crusher",
+        "gamePrefabId": "JawCrusher"
+      },
+      {
+        "id": "ir_jaw_crusher_obsidian_sand",
+        "name": "颚式破碎机（黑曜石→沙子）",
+        "enName": "Jaw Crusher (Obsidian to Sand)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "powerW": 240,
+        "heatKdtu": 20,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "obsidian",
+            "amountPerCycle": 1333.3
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "sand",
+            "amountPerCycle": 1333.3
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 400
+          }
+        ],
+        "note": "[颚式破碎机 · 45s/批]：黑曜石 100kg → 沙子 100kg。",
+        "machineGroup": "ir_jaw_crusher",
+        "machineName": "颚式破碎机",
+        "recipeLabel": "黑曜石制沙 (黑曜石 → 沙子)",
+        "iconKey": "buildings/ir_jaw_crusher",
+        "gamePrefabId": "JawCrusher"
+      },
+      {
+        "id": "ir_jaw_crusher_fullerene",
+        "name": "颚式破碎机（富勒烯→石墨+沙子）",
+        "enName": "Jaw Crusher (Fullerene to Graphite)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "powerW": 240,
+        "heatKdtu": 20,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "fullerene",
+            "amountPerCycle": 1333.3
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "graphite",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 133.3
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 400
+          }
+        ],
+        "note": "[颚式破碎机 · 45s/批]：富勒烯 100kg → 石墨 90kg + 沙子 10kg。",
+        "machineGroup": "ir_jaw_crusher",
+        "machineName": "颚式破碎机",
+        "recipeLabel": "富勒烯提石墨 (富勒烯 → 石墨+沙子)",
+        "iconKey": "buildings/ir_jaw_crusher",
+        "gamePrefabId": "JawCrusher"
+      },
+      {
+        "id": "ir_jaw_crusher_eggshell",
+        "name": "颚式破碎机（蛋壳→石灰）",
+        "enName": "Jaw Crusher (Egg Shell to Lime)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物冶金",
+        "powerW": 240,
+        "heatKdtu": 20,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "egg_shell",
+            "amountPerCycle": 66.7
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "lime",
+            "amountPerCycle": 66.7
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "refined_metal",
+            "amountKg": 400
+          }
+        ],
+        "note": "[颚式破碎机 · 45s/批]：蛋壳 5kg → 石灰 5kg。",
+        "machineGroup": "ir_jaw_crusher",
+        "machineName": "颚式破碎机",
+        "recipeLabel": "蛋壳制石灰 (蛋壳 → 石灰)",
         "iconKey": "buildings/ir_jaw_crusher",
         "gamePrefabId": "JawCrusher"
       },
@@ -33761,7 +35618,7 @@
         "modSubmodule": "深层矿业",
         "requiresAllPipes": true,
         "powerW": 1000,
-        "heatKdtu": 8,
+        "heatKdtu": 10,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -33797,7 +35654,7 @@
         "modSubmodule": "深层矿业",
         "requiresAllPipes": true,
         "powerW": 1000,
-        "heatKdtu": 8,
+        "heatKdtu": 10,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -33833,7 +35690,7 @@
         "modSubmodule": "深层矿业",
         "requiresAllPipes": true,
         "powerW": 1000,
-        "heatKdtu": 8,
+        "heatKdtu": 10,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -33868,7 +35725,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "深层矿业",
         "powerW": 1200,
-        "heatKdtu": 24,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -33886,7 +35743,8 @@
             "batchMaxKg": 500,
             "minPerCycle": 600,
             "maxPerCycle": 1000,
-            "poolNote": "保底主产"
+            "poolNote": "保底主产",
+            "outputTempC": 73
           },
           {
             "materialId": "sandstone",
@@ -33972,7 +35830,7 @@
           "modelLabel": "保底碎岩 + 浅层矿藏随机池",
           "note": "每批 300s（2 批/周期）必出碎岩并按概率抽取浅层砂岩、沉积岩、泥土、煤炭、硫与藻类；保守/乐观档反映长期多批次产率波动。"
         },
-        "outputTempC": 65
+        "outputTempC": 35
       },
       {
         "id": "ir_auger_drill",
@@ -33982,7 +35840,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "深层矿业",
         "powerW": 1200,
-        "heatKdtu": 28,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -34000,7 +35858,8 @@
             "batchMaxKg": 500,
             "minPerCycle": 450,
             "maxPerCycle": 750,
-            "poolNote": "保底主产"
+            "poolNote": "保底主产",
+            "outputTempC": 73
           },
           {
             "materialId": "pyrite",
@@ -34097,7 +35956,7 @@
           "modelLabel": "保底碎岩 + 深层硬岩矿池",
           "note": "每批 400s（1.5 批/周期）必出碎岩并随机抽取黄铁矿、黑曜石、黑钨矿、化石、磷矿、辉银矿与锌矿。"
         },
-        "outputTempC": 180
+        "outputTempC": 55
       },
       {
         "category": "refining",
@@ -34105,7 +35964,7 @@
         "modSubmodule": "深层矿业",
         "requiresAllPipes": true,
         "powerW": 0,
-        "heatKdtu": 60,
+        "heatKdtu": 0,
         "defaultUptime": 1,
         "construction": [
           {
@@ -34134,7 +35993,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 450,
-            "outputTempC": 250
+            "outputTempC": 80
           },
           {
             "materialId": "crushed_rock",
@@ -34145,7 +36004,8 @@
             "batchMaxKg": 300,
             "minPerCycle": 900,
             "maxPerCycle": 1500,
-            "poolNote": "保底碎岩"
+            "poolNote": "保底碎岩",
+            "outputTempC": 95
           },
           {
             "materialId": "wolframite",
@@ -34211,7 +36071,6 @@
         },
         "note": "[Mk II 型小行星旋钻机 13×8 · 0W · 120s/批]：消耗燃料 3000g/s（可选石油/生物柴油/乙醇，排 CO₂ 750g/s），使用钨钻头随机开采黑钨矿、钻石、盐、化石与深渊晶石。",
         "recipeLabel": "钨钻头 · 常规深层矿池",
-        "outputTempC": 350,
         "fuelOptions": [
           {
             "materialId": "petroleum",
@@ -34228,168 +36087,22 @@
             "label": "乙醇",
             "amountPerCycle": 1800
           }
-        ]
-      },
-      {
-        "category": "refining",
-        "dlc": "industrial_rev",
-        "modSubmodule": "深层矿业",
-        "requiresAllPipes": true,
-        "powerW": 0,
-        "heatKdtu": 60,
-        "defaultUptime": 1,
-        "construction": [
-          {
-            "materialId": "steel",
-            "amountKg": 5000
-          }
         ],
-        "machineGroup": "ir_laser_drill",
-        "machineName": "Mk II 型小行星旋钻机",
-        "iconKey": "buildings/ir_laser_drill",
-        "gamePrefabId": "AsteroidAugerDrillMkII",
-        "id": "ir_laser_drill_diamond",
-        "name": "Mk II 型小行星旋钻机（深核钻石钻头 · 深核稀有）",
-        "enName": "Asteroid Auger Drill Mk II (Diamond / Petroleum)",
-        "inputs": [
-          {
-            "materialId": "drillbit_diamond",
-            "amountPerCycle": 5
-          },
-          {
-            "materialId": "petroleum",
-            "amountPerCycle": 1800
-          }
-        ],
-        "outputs": [
-          {
-            "materialId": "carbon_dioxide",
-            "amountPerCycle": 450,
-            "outputTempC": 250
-          },
-          {
-            "materialId": "crushed_rock",
-            "amountPerCycle": 1000,
-            "stochasticKind": "guaranteed_range",
-            "chance": 1,
-            "batchMinKg": 140,
-            "batchMaxKg": 260,
-            "minPerCycle": 700,
-            "maxPerCycle": 1300,
-            "poolNote": "保底碎岩"
-          },
-          {
-            "materialId": "wolframite",
-            "amountPerCycle": 1200,
-            "stochasticKind": "weighted_pool",
-            "chance": 0.65,
-            "batchMinKg": 260,
-            "batchMaxKg": 480,
-            "minPerCycle": 680,
-            "maxPerCycle": 1750,
-            "poolNote": "深核富钨脉"
-          },
-          {
-            "materialId": "diamond",
-            "amountPerCycle": 650,
-            "stochasticKind": "probabilistic",
-            "chance": 0.45,
-            "batchMinKg": 180,
-            "batchMaxKg": 400,
-            "minPerCycle": 320,
-            "maxPerCycle": 1050,
-            "poolNote": "深核钻石层"
-          },
-          {
-            "materialId": "gold_amalgam",
-            "amountPerCycle": 540,
-            "stochasticKind": "probabilistic",
-            "chance": 0.35,
-            "batchMinKg": 200,
-            "batchMaxKg": 420,
-            "minPerCycle": 240,
-            "maxPerCycle": 900,
-            "poolNote": "深层金矿脉"
-          },
-          {
-            "materialId": "silver_ore",
-            "amountPerCycle": 480,
-            "stochasticKind": "probabilistic",
-            "chance": 0.35,
-            "batchMinKg": 180,
-            "batchMaxKg": 380,
-            "minPerCycle": 220,
-            "maxPerCycle": 800,
-            "poolNote": "深层银矿脉"
-          },
-          {
-            "materialId": "abyssalite",
-            "amountPerCycle": 440,
-            "stochasticKind": "probabilistic",
-            "chance": 0.35,
-            "batchMinKg": 160,
-            "batchMaxKg": 340,
-            "minPerCycle": 200,
-            "maxPerCycle": 740,
-            "poolNote": "深核隔热层"
-          },
-          {
-            "materialId": "fullerene",
-            "amountPerCycle": 45,
-            "stochasticKind": "probabilistic",
-            "chance": 0.12,
-            "batchMinKg": 40,
-            "batchMaxKg": 110,
-            "minPerCycle": 0,
-            "maxPerCycle": 120,
-            "poolNote": "极稀有碳球（保守可为 0）"
-          }
-        ],
-        "stochasticMeta": {
-          "batchSeconds": 120,
-          "modelLabel": "固定废气 + 深核稀有矿藏池",
-          "note": "每批 120s（5 批/周期）使用深核钻石钻头定向深掘，显著提升黑钨矿、钻石、金汞齐、辉银矿与微量富勒烯的期望产出。",
-          "hazardNote": "每颗小行星限建 1 座；深核作业伴生高温/喷气事件风险更高，建议搭配主动冷却与重型轨道外运。"
-        },
-        "note": "[Mk II 型小行星旋钻机 · 深核钻石钻头 · 120s/批]：消耗燃料 3000g/s（可选石油/生物柴油/乙醇），定向钻探深核稀有矿池（高钨/钻石/金/银/微量富勒烯）。",
-        "recipeLabel": "深核钻石钻头 · 深核稀有矿池",
-        "outputTempC": 550,
-        "fuelOptions": [
-          {
-            "materialId": "petroleum",
-            "label": "石油",
-            "amountPerCycle": 1800
-          },
-          {
-            "materialId": "biodiesel",
-            "label": "生物柴油",
-            "amountPerCycle": 1800
-          },
-          {
-            "materialId": "ethanol",
-            "label": "乙醇",
-            "amountPerCycle": 1800
-          }
-        ]
+        "outputTempC": 150
       },
       {
         "id": "ir_laser_drill_guided_metals",
-        "name": "Mk II 型小行星旋钻机（引导设备 · 金属矿脉）",
+        "name": "Mk II 型小行星旋钻机（引导 · 坚硬地层）",
         "enName": "Asteroid Auger Drill Mk II (Guided Metals · Petroleum)",
         "category": "refining",
         "dlc": "industrial_rev",
         "powerW": 0,
-        "heatKdtu": 60,
+        "heatKdtu": 0,
         "defaultUptime": 1,
-        "outputTempC": 420,
         "inputs": [
           {
-            "materialId": "drillbit_tungsten",
+            "materialId": "drillbit_steel",
             "amountPerCycle": 5
-          },
-          {
-            "materialId": "drill_guidance",
-            "amountPerCycle": 2
           },
           {
             "materialId": "petroleum",
@@ -34400,7 +36113,7 @@
           {
             "materialId": "carbon_dioxide",
             "amountPerCycle": 450,
-            "outputTempC": 250
+            "outputTempC": 80
           },
           {
             "materialId": "wolframite",
@@ -34466,7 +36179,8 @@
             "batchMaxKg": 140,
             "minPerCycle": 300,
             "maxPerCycle": 700,
-            "poolNote": "引导降废后的伴生碎岩"
+            "poolNote": "引导降废后的伴生碎岩",
+            "outputTempC": 95
           }
         ],
         "stochasticMeta": {
@@ -34489,7 +36203,7 @@
         "modSubmodule": "矿业处理",
         "machineGroup": "ir_laser_drill",
         "machineName": "Mk II 型小行星旋钻机",
-        "recipeLabel": "引导设备 · 金属矿脉",
+        "recipeLabel": "引导 · 坚硬地层（铁/铝/铜/金/钨矿）",
         "iconKey": "buildings/ir_laser_drill",
         "gamePrefabId": "AsteroidAugerDrillMkII",
         "fuelOptions": [
@@ -34508,305 +36222,8 @@
             "label": "乙醇",
             "amountPerCycle": 1800
           }
-        ]
-      },
-      {
-        "id": "ir_laser_drill_guided_rare",
-        "name": "Mk II 型小行星旋钻机（引导设备 · 深核稀有）",
-        "enName": "Asteroid Auger Drill Mk II (Guided Deep Rare · Petroleum)",
-        "category": "refining",
-        "dlc": "industrial_rev",
-        "powerW": 0,
-        "heatKdtu": 60,
-        "defaultUptime": 1,
-        "outputTempC": 550,
-        "inputs": [
-          {
-            "materialId": "drillbit_diamond",
-            "amountPerCycle": 5
-          },
-          {
-            "materialId": "drill_guidance",
-            "amountPerCycle": 2
-          },
-          {
-            "materialId": "petroleum",
-            "amountPerCycle": 1800
-          }
         ],
-        "outputs": [
-          {
-            "materialId": "carbon_dioxide",
-            "amountPerCycle": 450,
-            "outputTempC": 250
-          },
-          {
-            "materialId": "diamond",
-            "amountPerCycle": 1050,
-            "stochasticKind": "guaranteed_range",
-            "chance": 1,
-            "batchMinKg": 140,
-            "batchMaxKg": 280,
-            "minPerCycle": 700,
-            "maxPerCycle": 1400,
-            "poolNote": "引导锁定深核金刚石矿脉"
-          },
-          {
-            "materialId": "wolframite",
-            "amountPerCycle": 1450,
-            "stochasticKind": "guaranteed_range",
-            "chance": 1,
-            "batchMinKg": 200,
-            "batchMaxKg": 380,
-            "minPerCycle": 1000,
-            "maxPerCycle": 1900,
-            "poolNote": "深核富钨矿脉"
-          },
-          {
-            "materialId": "gold_amalgam",
-            "amountPerCycle": 680,
-            "stochasticKind": "weighted_pool",
-            "chance": 0.72,
-            "batchMinKg": 110,
-            "batchMaxKg": 260,
-            "minPerCycle": 220,
-            "maxPerCycle": 1150,
-            "poolNote": "深核贵金属夹层"
-          },
-          {
-            "materialId": "silver_ore",
-            "amountPerCycle": 560,
-            "stochasticKind": "weighted_pool",
-            "chance": 0.65,
-            "batchMinKg": 95,
-            "batchMaxKg": 240,
-            "minPerCycle": 160,
-            "maxPerCycle": 1000,
-            "poolNote": "深核辉银夹层"
-          },
-          {
-            "materialId": "abyssalite",
-            "amountPerCycle": 480,
-            "stochasticKind": "weighted_pool",
-            "chance": 0.65,
-            "batchMinKg": 90,
-            "batchMaxKg": 210,
-            "minPerCycle": 150,
-            "maxPerCycle": 900,
-            "poolNote": "高比热(4.0)深渊晶石，降温热负荷极高"
-          },
-          {
-            "materialId": "fullerene",
-            "amountPerCycle": 95,
-            "stochasticKind": "probabilistic",
-            "chance": 0.42,
-            "batchMinKg": 20,
-            "batchMaxKg": 65,
-            "minPerCycle": 0,
-            "maxPerCycle": 240,
-            "poolNote": "引导强化后的稀有富勒烯掉落"
-          },
-          {
-            "materialId": "crushed_rock",
-            "amountPerCycle": 420,
-            "stochasticKind": "guaranteed_range",
-            "chance": 1,
-            "batchMinKg": 50,
-            "batchMaxKg": 120,
-            "minPerCycle": 250,
-            "maxPerCycle": 600,
-            "poolNote": "少量伴生碎岩"
-          }
-        ],
-        "stochasticMeta": {
-          "batchSeconds": 120,
-          "modelLabel": "120s/批（5 批/周期）· 引导设备定向深核稀有矿脉（默认出料 550°C）",
-          "note": "深核钻石钻头 + 钻井引导设备锁定地幔稀矿层，显著提升钻石、黑钨矿与富勒烯期望；产出含 550°C 高比热深渊晶石，务必配备足量蒸汽机降温。",
-          "hazardNote": "地幔深核钻探出料约 550°C，含 SHC=4.0 深渊晶石，未降温直接送入基地会迅速烤坏设备。"
-        },
-        "construction": [
-          {
-            "materialId": "steel",
-            "amountKg": 1600
-          },
-          {
-            "materialId": "tungsten",
-            "amountKg": 400
-          }
-        ],
-        "note": "[Mk II 型小行星旋钻机 · 引导深核稀有矿脉 · 120s/批]：消耗燃料 3000g/s（可选石油/生物柴油/乙醇）+ 深核钻石钻头 + 钻井引导设备，最高概率定向开采钻石、黑钨矿、金汞齐、银矿、深渊晶石与富勒烯。",
-        "modSubmodule": "矿业处理",
-        "machineGroup": "ir_laser_drill",
-        "machineName": "Mk II 型小行星旋钻机",
-        "recipeLabel": "引导设备 · 深核稀有矿脉",
-        "iconKey": "buildings/ir_laser_drill",
-        "gamePrefabId": "AsteroidAugerDrillMkII",
-        "fuelOptions": [
-          {
-            "materialId": "petroleum",
-            "label": "石油",
-            "amountPerCycle": 1800
-          },
-          {
-            "materialId": "biodiesel",
-            "label": "生物柴油",
-            "amountPerCycle": 1800
-          },
-          {
-            "materialId": "ethanol",
-            "label": "乙醇",
-            "amountPerCycle": 1800
-          }
-        ]
-      },
-      {
-        "id": "ir_laser_drill_guided_chemical",
-        "name": "Mk II 型小行星旋钻机（引导设备 · 化工矿脉）",
-        "enName": "Asteroid Auger Drill Mk II (Guided Chemical · Petroleum)",
-        "category": "refining",
-        "dlc": "industrial_rev",
-        "powerW": 0,
-        "heatKdtu": 60,
-        "defaultUptime": 1,
-        "outputTempC": 320,
-        "inputs": [
-          {
-            "materialId": "drillbit_tungsten",
-            "amountPerCycle": 5
-          },
-          {
-            "materialId": "drill_guidance",
-            "amountPerCycle": 2
-          },
-          {
-            "materialId": "petroleum",
-            "amountPerCycle": 1800
-          }
-        ],
-        "outputs": [
-          {
-            "materialId": "carbon_dioxide",
-            "amountPerCycle": 450,
-            "outputTempC": 250
-          },
-          {
-            "materialId": "fossil",
-            "amountPerCycle": 1100,
-            "stochasticKind": "guaranteed_range",
-            "chance": 1,
-            "batchMinKg": 150,
-            "batchMaxKg": 290,
-            "minPerCycle": 750,
-            "maxPerCycle": 1450,
-            "poolNote": "引导锁定化石/石灰源"
-          },
-          {
-            "materialId": "salt",
-            "amountPerCycle": 950,
-            "stochasticKind": "guaranteed_range",
-            "chance": 1,
-            "batchMinKg": 130,
-            "batchMaxKg": 250,
-            "minPerCycle": 650,
-            "maxPerCycle": 1250,
-            "poolNote": "高产盐矿（可碾硼砂/沙）"
-          },
-          {
-            "materialId": "sulfur",
-            "amountPerCycle": 720,
-            "stochasticKind": "weighted_pool",
-            "chance": 0.72,
-            "batchMinKg": 110,
-            "batchMaxKg": 260,
-            "minPerCycle": 220,
-            "maxPerCycle": 1150,
-            "poolNote": "制硫酸核心硫磺来源"
-          },
-          {
-            "materialId": "coal",
-            "amountPerCycle": 640,
-            "stochasticKind": "weighted_pool",
-            "chance": 0.65,
-            "batchMinKg": 100,
-            "batchMaxKg": 250,
-            "minPerCycle": 180,
-            "maxPerCycle": 1050,
-            "poolNote": "炼焦/精炼碳原料"
-          },
-          {
-            "materialId": "phosphorite",
-            "amountPerCycle": 480,
-            "stochasticKind": "probabilistic",
-            "chance": 0.58,
-            "batchMinKg": 90,
-            "batchMaxKg": 230,
-            "minPerCycle": 0,
-            "maxPerCycle": 900,
-            "poolNote": "化工磷矿伴生"
-          },
-          {
-            "materialId": "abyssalite",
-            "amountPerCycle": 360,
-            "stochasticKind": "probabilistic",
-            "chance": 0.5,
-            "batchMinKg": 80,
-            "batchMaxKg": 200,
-            "minPerCycle": 0,
-            "maxPerCycle": 750,
-            "poolNote": "高比热深渊晶石夹层"
-          },
-          {
-            "materialId": "crushed_rock",
-            "amountPerCycle": 550,
-            "stochasticKind": "guaranteed_range",
-            "chance": 1,
-            "batchMinKg": 70,
-            "batchMaxKg": 150,
-            "minPerCycle": 350,
-            "maxPerCycle": 750,
-            "poolNote": "伴生碎岩"
-          }
-        ],
-        "stochasticMeta": {
-          "batchSeconds": 120,
-          "modelLabel": "120s/批（5 批/周期）· 引导设备定向化工矿脉（默认出料 320°C）",
-          "note": "使用钻井引导设备定向采集化石、盐（硼砂前驱）、硫磺（制硫酸）与煤炭，补齐化工/炼钢/冶金辅助原料；出料约 320°C 需冷却后进料。",
-          "hazardNote": "中深层化工矿脉出料约 320°C，建议先经蒸汽室降温，防止硫磺熔化（115.2°C）。"
-        },
-        "construction": [
-          {
-            "materialId": "steel",
-            "amountKg": 1600
-          },
-          {
-            "materialId": "tungsten",
-            "amountKg": 400
-          }
-        ],
-        "note": "[Mk II 型小行星旋钻机 · 引导化工矿脉 · 120s/批]：消耗燃料 3000g/s（可选石油/生物柴油/乙醇）+ 钨钻头 + 钻井引导设备，定向开采化石、盐、硫、煤炭与磷矿，专为化工/冶金长链供料。",
-        "modSubmodule": "矿业处理",
-        "machineGroup": "ir_laser_drill",
-        "machineName": "Mk II 型小行星旋钻机",
-        "recipeLabel": "引导设备 · 化工/化石矿脉",
-        "iconKey": "buildings/ir_laser_drill",
-        "gamePrefabId": "AsteroidAugerDrillMkII",
-        "fuelOptions": [
-          {
-            "materialId": "petroleum",
-            "label": "石油",
-            "amountPerCycle": 1800
-          },
-          {
-            "materialId": "biodiesel",
-            "label": "生物柴油",
-            "amountPerCycle": 1800
-          },
-          {
-            "materialId": "ethanol",
-            "label": "乙醇",
-            "amountPerCycle": 1800
-          }
-        ]
+        "outputTempC": 420
       },
       {
         "id": "ir_biodiesel_generator",
@@ -34817,7 +36234,7 @@
         "modSubmodule": "定制发电",
         "requiresAllPipes": true,
         "powerW": -3200,
-        "heatKdtu": 24,
+        "heatKdtu": 4,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -35123,7 +36540,7 @@
         "modSubmodule": "定制发电",
         "requiresAllPipes": true,
         "powerW": -283,
-        "heatKdtu": 1.5,
+        "heatKdtu": -261.94,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -36098,6 +37515,1399 @@
         "note": "[Dupes Refrigeration · 大型高科技冰箱 2×3 · 480W]：300 kg 极低温度储粮，接通水管后可同时提供瓶装水。",
         "iconKey": "buildings/ir_cryo_freezer",
         "gamePrefabId": "LargeHiTechRefrigerator"
+      },
+      {
+        "id": "ir_auger_drill_iron",
+        "name": "小行星旋钻机（简易铁钻头）",
+        "enName": "Asteroid Auger Drill (Simple Iron Drillbit)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物采掘",
+        "powerW": 1200,
+        "heatKdtu": 20,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drillbit_copper",
+            "amountPerCycle": 2
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 2093.4,
+            "stochasticKind": "guaranteed_range",
+            "outputTempC": 73
+          },
+          {
+            "materialId": "granite",
+            "amountPerCycle": 1893.4,
+            "stochasticKind": "weighted_pool",
+            "chance": 0.18
+          },
+          {
+            "materialId": "abyssalite",
+            "amountPerCycle": 1893.4,
+            "stochasticKind": "weighted_pool",
+            "chance": 0.18
+          },
+          {
+            "materialId": "gold_amalgam",
+            "amountPerCycle": 602.5,
+            "stochasticKind": "weighted_pool",
+            "chance": 0.057
+          },
+          {
+            "materialId": "iron_ore",
+            "amountPerCycle": 602.5,
+            "stochasticKind": "weighted_pool",
+            "chance": 0.057
+          },
+          {
+            "materialId": "aluminum_ore",
+            "amountPerCycle": 602.5,
+            "stochasticKind": "weighted_pool",
+            "chance": 0.057
+          },
+          {
+            "materialId": "copper_ore",
+            "amountPerCycle": 602.5,
+            "stochasticKind": "weighted_pool",
+            "chance": 0.057
+          },
+          {
+            "materialId": "salt",
+            "amountPerCycle": 602.5,
+            "stochasticKind": "weighted_pool",
+            "chance": 0.057
+          },
+          {
+            "materialId": "zinc_ore",
+            "amountPerCycle": 602.5,
+            "stochasticKind": "weighted_pool",
+            "chance": 0.057
+          },
+          {
+            "materialId": "silver_ore",
+            "amountPerCycle": 602.5,
+            "stochasticKind": "weighted_pool",
+            "chance": 0.057
+          }
+        ],
+        "outputTempC": 45,
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 1200
+          }
+        ],
+        "note": "[小行星旋钻机 · 1200W · 300s/批]：消耗简易铁钻头，每 20s 随机产出中层金属矿石与岩石（30–60°C，碎岩 73°C）。",
+        "machineGroup": "ir_auger_drill",
+        "machineName": "小行星旋钻机",
+        "recipeLabel": "简易铁钻头（中层金属矿石）",
+        "iconKey": "buildings/ir_auger_drill",
+        "gamePrefabId": "Mining_MineralDrill",
+        "stochasticMeta": {
+          "batchSeconds": 300,
+          "modelLabel": "保底碎岩 + 浅层矿藏随机池",
+          "note": "每批 300s（2 批/周期）必出碎岩并按概率抽取浅层砂岩、沉积岩、泥土、煤炭、硫与藻类；保守/乐观档反映长期多批次产率波动。"
+        }
+      },
+      {
+        "id": "ir_laser_drill_basic",
+        "name": "Mk II 型小行星旋钻机（基本钻头 · 浅层）",
+        "enName": "Mk II Asteroid Auger Drill (Basic)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物采掘",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 0,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drillbit_copper",
+            "amountPerCycle": 5
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 1800
+          }
+        ],
+        "fuelOptions": [
+          {
+            "materialId": "petroleum",
+            "label": "石油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "biodiesel",
+            "label": "生物柴油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "ethanol",
+            "label": "乙醇",
+            "amountPerCycle": 1800
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 9853.1,
+            "outputTempC": 95
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 450,
+            "outputTempC": 80
+          },
+          {
+            "materialId": "coal",
+            "amountPerCycle": 583.3,
+            "stochasticKind": "probabilistic",
+            "chance": 0.667
+          },
+          {
+            "materialId": "dirt",
+            "amountPerCycle": 333.3,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "clay",
+            "amountPerCycle": 333.3,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 333.3,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "polluted_dirt",
+            "amountPerCycle": 333.3,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "copper_ore",
+            "amountPerCycle": 93.8,
+            "stochasticKind": "probabilistic",
+            "chance": 0.167
+          },
+          {
+            "materialId": "pyrite",
+            "amountPerCycle": 187.5,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "gold_amalgam",
+            "amountPerCycle": 93.8,
+            "stochasticKind": "probabilistic",
+            "chance": 0.167
+          },
+          {
+            "materialId": "aluminum_ore",
+            "amountPerCycle": 93.8,
+            "stochasticKind": "probabilistic",
+            "chance": 0.167
+          },
+          {
+            "materialId": "zinc_ore",
+            "amountPerCycle": 93.8,
+            "stochasticKind": "probabilistic",
+            "chance": 0.167
+          },
+          {
+            "materialId": "water",
+            "amountPerCycle": 2198.3,
+            "stochasticKind": "probabilistic",
+            "chance": 0.034
+          },
+          {
+            "materialId": "polluted_water",
+            "amountPerCycle": 2198.3,
+            "stochasticKind": "probabilistic",
+            "chance": 0.034
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 5000
+          }
+        ],
+        "note": "[Mk II 旋钻机 · 基本钻头 · 120s/批]：烧液体燃料 3 kg/s，排 80°C CO₂；批末产煤/土/基础矿石，每 4s 钻探事件产碎岩与少量水/污水（常温）。",
+        "machineGroup": "ir_laser_drill",
+        "machineName": "Mk II 型小行星旋钻机",
+        "recipeLabel": "基本钻头（浅层煤/土/基础矿+水）",
+        "iconKey": "buildings/ir_laser_drill",
+        "gamePrefabId": "Mining_AugerDrill",
+        "stochasticMeta": {
+          "batchSeconds": 120,
+          "modelLabel": "固定废气 + 深层钨/钻/盐矿池",
+          "note": "每批 120s（5 批/周期）恒定耗液态燃料 3 kg/s 并排 CO₂ 750 g/s；钨钻头以高吞吐随机开采黑钨矿、钻石、盐、化石与深渊晶石。",
+          "hazardNote": "每颗小行星限建 1 座；钻探周期可能触发高温/高压气体喷涌等伴生事件，需预留散热与抽气空间。"
+        },
+        "outputTempC": 45
+      },
+      {
+        "id": "ir_laser_drill_steel",
+        "name": "Mk II 型小行星旋钻机（硬质钻头 · 金属层）",
+        "enName": "Mk II Asteroid Auger Drill (Steel)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物采掘",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 0,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drillbit_steel",
+            "amountPerCycle": 5
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 1800
+          }
+        ],
+        "fuelOptions": [
+          {
+            "materialId": "petroleum",
+            "label": "石油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "biodiesel",
+            "label": "生物柴油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "ethanol",
+            "label": "乙醇",
+            "amountPerCycle": 1800
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 9228.1,
+            "outputTempC": 95
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 450,
+            "outputTempC": 80
+          },
+          {
+            "materialId": "iron_ore",
+            "amountPerCycle": 625,
+            "stochasticKind": "probabilistic",
+            "chance": 0.667
+          },
+          {
+            "materialId": "aluminum_ore",
+            "amountPerCycle": 416.7,
+            "stochasticKind": "probabilistic",
+            "chance": 0.444
+          },
+          {
+            "materialId": "copper_ore",
+            "amountPerCycle": 416.7,
+            "stochasticKind": "probabilistic",
+            "chance": 0.444
+          },
+          {
+            "materialId": "gold_amalgam",
+            "amountPerCycle": 208.3,
+            "stochasticKind": "probabilistic",
+            "chance": 0.222
+          },
+          {
+            "materialId": "electrum",
+            "amountPerCycle": 208.3,
+            "stochasticKind": "probabilistic",
+            "chance": 0.222
+          },
+          {
+            "materialId": "sulfur",
+            "amountPerCycle": 375,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "igneous_rock",
+            "amountPerCycle": 236.1,
+            "stochasticKind": "probabilistic",
+            "chance": 0.222
+          },
+          {
+            "materialId": "granite",
+            "amountPerCycle": 354.2,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "sandstone",
+            "amountPerCycle": 236.1,
+            "stochasticKind": "probabilistic",
+            "chance": 0.222
+          },
+          {
+            "materialId": "wolframite",
+            "amountPerCycle": 34.7,
+            "stochasticKind": "probabilistic",
+            "chance": 0.111
+          },
+          {
+            "materialId": "steam",
+            "amountPerCycle": 1422.4,
+            "stochasticKind": "probabilistic",
+            "chance": 0.034,
+            "outputTempC": 110
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 5000
+          }
+        ],
+        "note": "[Mk II 旋钻机 · 硬质钻头 · 120s/批]：产铁/铝/铜/金汞齐/琥珀金/硫/黑钨矿，每 4s 事件偶发 110°C 蒸汽与 CO₂。",
+        "machineGroup": "ir_laser_drill",
+        "machineName": "Mk II 型小行星旋钻机",
+        "recipeLabel": "硬质钻头（中层金属矿+少量蒸汽）",
+        "iconKey": "buildings/ir_laser_drill",
+        "gamePrefabId": "Mining_AugerDrill",
+        "stochasticMeta": {
+          "batchSeconds": 120,
+          "modelLabel": "固定废气 + 深层钨/钻/盐矿池",
+          "note": "每批 120s（5 批/周期）恒定耗液态燃料 3 kg/s 并排 CO₂ 750 g/s；钨钻头以高吞吐随机开采黑钨矿、钻石、盐、化石与深渊晶石。",
+          "hazardNote": "每颗小行星限建 1 座；钻探周期可能触发高温/高压气体喷涌等伴生事件，需预留散热与抽气空间。"
+        },
+        "outputTempC": 95
+      },
+      {
+        "id": "ir_laser_drill_guided_soft",
+        "name": "Mk II 型小行星旋钻机（引导 · 软质地层）",
+        "enName": "Mk II Auger Drill (Guided: Soft Stratum)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物采掘",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 0,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drillbit_copper",
+            "amountPerCycle": 5
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 1800
+          }
+        ],
+        "fuelOptions": [
+          {
+            "materialId": "petroleum",
+            "label": "石油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "biodiesel",
+            "label": "生物柴油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "ethanol",
+            "label": "乙醇",
+            "amountPerCycle": 1800
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 8375,
+            "outputTempC": 95
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 450,
+            "outputTempC": 80
+          },
+          {
+            "materialId": "dirt",
+            "amountPerCycle": 1000,
+            "stochasticKind": "probabilistic",
+            "chance": 0.667
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 500,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "coal",
+            "amountPerCycle": 500,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "phosphorite",
+            "amountPerCycle": 1000,
+            "stochasticKind": "probabilistic",
+            "chance": 0.667
+          },
+          {
+            "materialId": "clay",
+            "amountPerCycle": 1000,
+            "stochasticKind": "probabilistic",
+            "chance": 0.667
+          },
+          {
+            "materialId": "salt",
+            "amountPerCycle": 500,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "polluted_dirt",
+            "amountPerCycle": 500,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "algae",
+            "amountPerCycle": 500,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "slime",
+            "amountPerCycle": 500,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "polluted_oxygen",
+            "amountPerCycle": 345,
+            "stochasticKind": "probabilistic",
+            "chance": 0.04
+          },
+          {
+            "materialId": "chlorine",
+            "amountPerCycle": 975,
+            "stochasticKind": "probabilistic",
+            "chance": 0.04
+          },
+          {
+            "materialId": "hydrogen",
+            "amountPerCycle": 345,
+            "stochasticKind": "probabilistic",
+            "chance": 0.04
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 5000
+          }
+        ],
+        "note": "[Mk II 旋钻机 · 引导软质地层]：引导设备不消耗；定向产出泥土/磷矿/粘土/煤/藻类/菌泥（常温）。",
+        "machineGroup": "ir_laser_drill",
+        "machineName": "Mk II 型小行星旋钻机",
+        "recipeLabel": "引导 · 软质地层（泥土/沙/煤/磷/藻/菌泥）",
+        "iconKey": "buildings/ir_laser_drill",
+        "gamePrefabId": "Mining_AugerDrill",
+        "stochasticMeta": {
+          "batchSeconds": 120,
+          "modelLabel": "固定废气 + 深层钨/钻/盐矿池",
+          "note": "每批 120s（5 批/周期）恒定耗液态燃料 3 kg/s 并排 CO₂ 750 g/s；钨钻头以高吞吐随机开采黑钨矿、钻石、盐、化石与深渊晶石。",
+          "hazardNote": "每颗小行星限建 1 座；钻探周期可能触发高温/高压气体喷涌等伴生事件，需预留散热与抽气空间。"
+        },
+        "outputTempC": 40
+      },
+      {
+        "id": "ir_laser_drill_guided_aquifer",
+        "name": "Mk II 型小行星旋钻机（引导 · 含水层）",
+        "enName": "Mk II Auger Drill (Guided: Aquifer)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物采掘",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 0,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drillbit_copper",
+            "amountPerCycle": 5
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 1800
+          }
+        ],
+        "fuelOptions": [
+          {
+            "materialId": "petroleum",
+            "label": "石油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "biodiesel",
+            "label": "生物柴油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "ethanol",
+            "label": "乙醇",
+            "amountPerCycle": 1800
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 4250,
+            "outputTempC": 95
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 450,
+            "outputTempC": 80
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 625,
+            "stochasticKind": "guaranteed_range",
+            "chance": 1
+          },
+          {
+            "materialId": "clay",
+            "amountPerCycle": 625,
+            "stochasticKind": "guaranteed_range",
+            "chance": 1
+          },
+          {
+            "materialId": "sedimentary_rock",
+            "amountPerCycle": 208.3,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "granite",
+            "amountPerCycle": 208.3,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "water",
+            "amountPerCycle": 1875,
+            "stochasticKind": "probabilistic",
+            "chance": 0.2
+          },
+          {
+            "materialId": "polluted_water",
+            "amountPerCycle": 1406.2,
+            "stochasticKind": "probabilistic",
+            "chance": 0.15
+          },
+          {
+            "materialId": "salt_water",
+            "amountPerCycle": 1406.2,
+            "stochasticKind": "probabilistic",
+            "chance": 0.15
+          },
+          {
+            "materialId": "brine",
+            "amountPerCycle": 937.5,
+            "stochasticKind": "probabilistic",
+            "chance": 0.1
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 5000
+          }
+        ],
+        "note": "[Mk II 旋钻机 · 引导含水层]：每 4s 事件大量抽取清水/污水/盐水/浓盐水（常温）。",
+        "machineGroup": "ir_laser_drill",
+        "machineName": "Mk II 型小行星旋钻机",
+        "recipeLabel": "引导 · 含水层（清水/污水/盐水/浓盐水）",
+        "iconKey": "buildings/ir_laser_drill",
+        "gamePrefabId": "Mining_AugerDrill",
+        "stochasticMeta": {
+          "batchSeconds": 120,
+          "modelLabel": "固定废气 + 深层钨/钻/盐矿池",
+          "note": "每批 120s（5 批/周期）恒定耗液态燃料 3 kg/s 并排 CO₂ 750 g/s；钨钻头以高吞吐随机开采黑钨矿、钻石、盐、化石与深渊晶石。",
+          "hazardNote": "每颗小行星限建 1 座；钻探周期可能触发高温/高压气体喷涌等伴生事件，需预留散热与抽气空间。"
+        },
+        "outputTempC": 40
+      },
+      {
+        "id": "ir_laser_drill_guided_oil",
+        "name": "Mk II 型小行星旋钻机（引导 · 油气层）",
+        "enName": "Mk II Auger Drill (Guided: Oil Reserves)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物采掘",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 0,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drillbit_steel",
+            "amountPerCycle": 5
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 1800
+          }
+        ],
+        "fuelOptions": [
+          {
+            "materialId": "petroleum",
+            "label": "石油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "biodiesel",
+            "label": "生物柴油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "ethanol",
+            "label": "乙醇",
+            "amountPerCycle": 1800
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 4250,
+            "outputTempC": 95
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 450,
+            "outputTempC": 80
+          },
+          {
+            "materialId": "igneous_rock",
+            "amountPerCycle": 312.5,
+            "stochasticKind": "probabilistic",
+            "chance": 0.5
+          },
+          {
+            "materialId": "obsidian",
+            "amountPerCycle": 625,
+            "stochasticKind": "guaranteed_range",
+            "chance": 1
+          },
+          {
+            "materialId": "sulfur",
+            "amountPerCycle": 312.5,
+            "stochasticKind": "probabilistic",
+            "chance": 0.5
+          },
+          {
+            "materialId": "fossil",
+            "amountPerCycle": 312.5,
+            "stochasticKind": "probabilistic",
+            "chance": 0.5
+          },
+          {
+            "materialId": "crude_oil",
+            "amountPerCycle": 1650,
+            "stochasticKind": "probabilistic",
+            "chance": 0.2,
+            "outputTempC": 85
+          },
+          {
+            "materialId": "natural_gas",
+            "amountPerCycle": 30,
+            "stochasticKind": "probabilistic",
+            "chance": 0.067,
+            "outputTempC": 85
+          },
+          {
+            "materialId": "raw_natural_gas",
+            "amountPerCycle": 45,
+            "stochasticKind": "probabilistic",
+            "chance": 0.067,
+            "outputTempC": 85
+          },
+          {
+            "materialId": "sour_gas",
+            "amountPerCycle": 60,
+            "stochasticKind": "probabilistic",
+            "chance": 0.067,
+            "outputTempC": 85
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 5000
+          }
+        ],
+        "note": "[Mk II 旋钻机 · 引导油气层]：每 4s 油气事件 TempRange(70–100°C，均 85°C) 产出原油/天然气/原料气/酸气与油页岩。",
+        "machineGroup": "ir_laser_drill",
+        "machineName": "Mk II 型小行星旋钻机",
+        "recipeLabel": "引导 · 油气层（85°C 原油/天然气/油页岩）",
+        "iconKey": "buildings/ir_laser_drill",
+        "gamePrefabId": "Mining_AugerDrill",
+        "stochasticMeta": {
+          "batchSeconds": 120,
+          "modelLabel": "固定废气 + 深层钨/钻/盐矿池",
+          "note": "每批 120s（5 批/周期）恒定耗液态燃料 3 kg/s 并排 CO₂ 750 g/s；钨钻头以高吞吐随机开采黑钨矿、钻石、盐、化石与深渊晶石。",
+          "hazardNote": "每颗小行星限建 1 座；钻探周期可能触发高温/高压气体喷涌等伴生事件，需预留散热与抽气空间。"
+        },
+        "outputTempC": 85
+      },
+      {
+        "id": "ir_laser_drill_guided_cryo",
+        "name": "Mk II 型小行星旋钻机（引导 · 冰冻层）",
+        "enName": "Mk II Auger Drill (Guided: Cryosphere)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物采掘",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 0,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drillbit_tungsten",
+            "amountPerCycle": 5
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 1800
+          }
+        ],
+        "fuelOptions": [
+          {
+            "materialId": "petroleum",
+            "label": "石油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "biodiesel",
+            "label": "生物柴油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "ethanol",
+            "label": "乙醇",
+            "amountPerCycle": 1800
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 5853.1,
+            "outputTempC": 95
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 450,
+            "outputTempC": 80
+          },
+          {
+            "materialId": "ice",
+            "amountPerCycle": 3495.8,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "polluted_ice",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "brine_ice",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "snow",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "fossil",
+            "amountPerCycle": 250,
+            "stochasticKind": "probabilistic",
+            "chance": 0.8
+          },
+          {
+            "materialId": "regolith",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 5000
+          }
+        ],
+        "note": "[Mk II 旋钻机 · 引导冰冻层]：产出各类冰块/雪/碎冰（低温，无需高温降温）。",
+        "machineGroup": "ir_laser_drill",
+        "machineName": "Mk II 型小行星旋钻机",
+        "recipeLabel": "引导 · 冰冻层（冰/污冰/浓盐冰/雪）",
+        "iconKey": "buildings/ir_laser_drill",
+        "gamePrefabId": "Mining_AugerDrill",
+        "stochasticMeta": {
+          "batchSeconds": 120,
+          "modelLabel": "固定废气 + 深层钨/钻/盐矿池",
+          "note": "每批 120s（5 批/周期）恒定耗液态燃料 3 kg/s 并排 CO₂ 750 g/s；钨钻头以高吞吐随机开采黑钨矿、钻石、盐、化石与深渊晶石。",
+          "hazardNote": "每颗小行星限建 1 座；钻探周期可能触发高温/高压气体喷涌等伴生事件，需预留散热与抽气空间。"
+        },
+        "outputTempC": -20
+      },
+      {
+        "id": "ir_laser_drill_guided_mantle",
+        "name": "Mk II 型小行星旋钻机（引导 · 地幔层）",
+        "enName": "Mk II Auger Drill (Guided: Mantle)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物采掘",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 0,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drillbit_tungsten",
+            "amountPerCycle": 5
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 1800
+          }
+        ],
+        "fuelOptions": [
+          {
+            "materialId": "petroleum",
+            "label": "石油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "biodiesel",
+            "label": "生物柴油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "ethanol",
+            "label": "乙醇",
+            "amountPerCycle": 1800
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 3625,
+            "outputTempC": 95
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 450,
+            "outputTempC": 80
+          },
+          {
+            "materialId": "diamond",
+            "amountPerCycle": 250,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "abyssalite",
+            "amountPerCycle": 1500,
+            "stochasticKind": "guaranteed_range",
+            "chance": 1
+          },
+          {
+            "materialId": "obsidian",
+            "amountPerCycle": 208.3,
+            "stochasticKind": "probabilistic",
+            "chance": 0.667
+          },
+          {
+            "materialId": "fullerene",
+            "amountPerCycle": 41.7,
+            "stochasticKind": "probabilistic",
+            "chance": 0.333
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 1000,
+            "stochasticKind": "probabilistic",
+            "chance": 0.667
+          },
+          {
+            "materialId": "magma",
+            "amountPerCycle": 4875,
+            "stochasticKind": "probabilistic",
+            "chance": 0.2,
+            "outputTempC": 1726.85
+          },
+          {
+            "materialId": "salt",
+            "amountPerCycle": 4062.5,
+            "stochasticKind": "probabilistic",
+            "chance": 0.167,
+            "outputTempC": 1000
+          },
+          {
+            "materialId": "iron",
+            "amountPerCycle": 500,
+            "stochasticKind": "probabilistic",
+            "chance": 0.067,
+            "outputTempC": 2226.85
+          },
+          {
+            "materialId": "copper",
+            "amountPerCycle": 500,
+            "stochasticKind": "probabilistic",
+            "chance": 0.067,
+            "outputTempC": 1526.85
+          },
+          {
+            "materialId": "gold",
+            "amountPerCycle": 500,
+            "stochasticKind": "probabilistic",
+            "chance": 0.067,
+            "outputTempC": 1726.85
+          },
+          {
+            "materialId": "aluminum",
+            "amountPerCycle": 500,
+            "stochasticKind": "probabilistic",
+            "chance": 0.067,
+            "outputTempC": 1726.85
+          },
+          {
+            "materialId": "niobium",
+            "amountPerCycle": 100,
+            "stochasticKind": "probabilistic",
+            "chance": 0.033,
+            "outputTempC": 2726.85
+          },
+          {
+            "materialId": "silver",
+            "amountPerCycle": 500,
+            "stochasticKind": "probabilistic",
+            "chance": 0.067,
+            "outputTempC": 1260
+          },
+          {
+            "materialId": "zinc",
+            "amountPerCycle": 500,
+            "stochasticKind": "probabilistic",
+            "chance": 0.067,
+            "outputTempC": 626.85
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 5000
+          }
+        ],
+        "note": "[Mk II 旋钻机 · 引导地幔层]：批末产钻石/深渊晶石/富勒烯/精炼碳；每 4s 地幔事件喷出高温岩浆(1727°C)与熔融铁/铜/金/铝/铌/银/锌。",
+        "machineGroup": "ir_laser_drill",
+        "machineName": "Mk II 型小行星旋钻机",
+        "recipeLabel": "引导 · 地幔层（钻石/富勒烯 + 高温岩浆/熔融金属）",
+        "iconKey": "buildings/ir_laser_drill",
+        "gamePrefabId": "Mining_AugerDrill",
+        "stochasticMeta": {
+          "batchSeconds": 120,
+          "modelLabel": "固定废气 + 深层钨/钻/盐矿池",
+          "note": "每批 120s（5 批/周期）恒定耗液态燃料 3 kg/s 并排 CO₂ 750 g/s；钨钻头以高吞吐随机开采黑钨矿、钻石、盐、化石与深渊晶石。",
+          "hazardNote": "每颗小行星限建 1 座；钻探周期可能触发高温/高压气体喷涌等伴生事件，需预留散热与抽气空间。"
+        },
+        "outputTempC": 1000
+      },
+      {
+        "id": "ir_laser_drill_guided_dlc2",
+        "name": "Mk II 型小行星旋钻机（引导 · 寒霜地层 DLC2）",
+        "enName": "Mk II Auger Drill (Guided: Frosty Stratum)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物采掘",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 0,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drillbit_steel",
+            "amountPerCycle": 5
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 1800
+          }
+        ],
+        "fuelOptions": [
+          {
+            "materialId": "petroleum",
+            "label": "石油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "biodiesel",
+            "label": "生物柴油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "ethanol",
+            "label": "乙醇",
+            "amountPerCycle": 1800
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 3312.5,
+            "outputTempC": 95
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 450,
+            "outputTempC": 80
+          },
+          {
+            "materialId": "ice",
+            "amountPerCycle": 4650,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "polluted_ice",
+            "amountPerCycle": 1950,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "brine_ice",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "snow",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "phosphorite",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "sucrose",
+            "amountPerCycle": 150,
+            "stochasticKind": "probabilistic",
+            "chance": 0.1
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 5000
+          }
+        ],
+        "note": "[Mk II 旋钻机 · 引导寒霜地层 DLC2]：产出冰/污冰/浓盐冰/雪/朱砂矿/磷矿/蔗糖（低温）。",
+        "machineGroup": "ir_laser_drill",
+        "machineName": "Mk II 型小行星旋钻机",
+        "recipeLabel": "引导 · 寒霜地层（冰/朱砂/磷矿/蔗糖）",
+        "iconKey": "buildings/ir_laser_drill",
+        "gamePrefabId": "Mining_AugerDrill",
+        "stochasticMeta": {
+          "batchSeconds": 120,
+          "modelLabel": "固定废气 + 深层钨/钻/盐矿池",
+          "note": "每批 120s（5 批/周期）恒定耗液态燃料 3 kg/s 并排 CO₂ 750 g/s；钨钻头以高吞吐随机开采黑钨矿、钻石、盐、化石与深渊晶石。",
+          "hazardNote": "每颗小行星限建 1 座；钻探周期可能触发高温/高压气体喷涌等伴生事件，需预留散热与抽气空间。"
+        },
+        "outputTempC": -20
+      },
+      {
+        "id": "ir_laser_drill_guided_dlc4",
+        "name": "Mk II 型小行星旋钻机（引导 · 史前地层 DLC4）",
+        "enName": "Mk II Auger Drill (Guided: Prehistoric Stratum)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物采掘",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 0,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drillbit_tungsten",
+            "amountPerCycle": 5
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 1800
+          }
+        ],
+        "fuelOptions": [
+          {
+            "materialId": "petroleum",
+            "label": "石油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "biodiesel",
+            "label": "生物柴油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "ethanol",
+            "label": "乙醇",
+            "amountPerCycle": 1800
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 8000,
+            "outputTempC": 95
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 450,
+            "outputTempC": 80
+          },
+          {
+            "materialId": "shale",
+            "amountPerCycle": 1500,
+            "stochasticKind": "guaranteed_range",
+            "chance": 1
+          },
+          {
+            "materialId": "nickel_ore",
+            "amountPerCycle": 1200,
+            "stochasticKind": "probabilistic",
+            "chance": 0.8
+          },
+          {
+            "materialId": "fossil",
+            "amountPerCycle": 1275,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "granite",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "bleach_stone",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "algae",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "dirt",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "phosphorite",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "peat",
+            "amountPerCycle": 1275,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "iridium",
+            "amountPerCycle": 137.5,
+            "stochasticKind": "probabilistic",
+            "chance": 0.05
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 5000
+          }
+        ],
+        "note": "[Mk II 旋钻机 · 引导史前地层 DLC4]：定向产出页岩/镍矿/化石/泥炭与稀有铱。",
+        "machineGroup": "ir_laser_drill",
+        "machineName": "Mk II 型小行星旋钻机",
+        "recipeLabel": "引导 · 史前地层（页岩/镍矿/泥炭/铱）",
+        "iconKey": "buildings/ir_laser_drill",
+        "gamePrefabId": "Mining_AugerDrill",
+        "stochasticMeta": {
+          "batchSeconds": 120,
+          "modelLabel": "固定废气 + 深层钨/钻/盐矿池",
+          "note": "每批 120s（5 批/周期）恒定耗液态燃料 3 kg/s 并排 CO₂ 750 g/s；钨钻头以高吞吐随机开采黑钨矿、钻石、盐、化石与深渊晶石。",
+          "hazardNote": "每颗小行星限建 1 座；钻探周期可能触发高温/高压气体喷涌等伴生事件，需预留散热与抽气空间。"
+        },
+        "outputTempC": 60
+      },
+      {
+        "id": "ir_laser_drill_guided_dlc5",
+        "name": "Mk II 型小行星旋钻机（引导 · 海洋地层 DLC5）",
+        "enName": "Mk II Auger Drill (Guided: Aquatic Stratum)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "矿物采掘",
+        "requiresAllPipes": true,
+        "powerW": 0,
+        "heatKdtu": 0,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drillbit_copper",
+            "amountPerCycle": 5
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 1800
+          }
+        ],
+        "fuelOptions": [
+          {
+            "materialId": "petroleum",
+            "label": "石油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "biodiesel",
+            "label": "生物柴油",
+            "amountPerCycle": 1800
+          },
+          {
+            "materialId": "ethanol",
+            "label": "乙醇",
+            "amountPerCycle": 1800
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 4250,
+            "outputTempC": 95
+          },
+          {
+            "materialId": "carbon_dioxide",
+            "amountPerCycle": 450,
+            "outputTempC": 80
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 600,
+            "stochasticKind": "probabilistic",
+            "chance": 0.4
+          },
+          {
+            "materialId": "salt",
+            "amountPerCycle": 450,
+            "stochasticKind": "probabilistic",
+            "chance": 0.3
+          },
+          {
+            "materialId": "zinc_ore",
+            "amountPerCycle": 750,
+            "stochasticKind": "probabilistic",
+            "chance": 0.5
+          },
+          {
+            "materialId": "polluted_mud",
+            "amountPerCycle": 450,
+            "stochasticKind": "probabilistic",
+            "chance": 0.3
+          },
+          {
+            "materialId": "bleach_stone",
+            "amountPerCycle": 450,
+            "stochasticKind": "probabilistic",
+            "chance": 0.3
+          },
+          {
+            "materialId": "water",
+            "amountPerCycle": 1875,
+            "stochasticKind": "probabilistic",
+            "chance": 0.2
+          },
+          {
+            "materialId": "polluted_water",
+            "amountPerCycle": 1406.2,
+            "stochasticKind": "probabilistic",
+            "chance": 0.15
+          },
+          {
+            "materialId": "salt_water",
+            "amountPerCycle": 1406.2,
+            "stochasticKind": "probabilistic",
+            "chance": 0.15
+          },
+          {
+            "materialId": "brine",
+            "amountPerCycle": 937.5,
+            "stochasticKind": "probabilistic",
+            "chance": 0.1
+          }
+        ],
+        "construction": [
+          {
+            "materialId": "steel",
+            "amountKg": 5000
+          }
+        ],
+        "note": "[Mk II 旋钻机 · 引导海洋地层 DLC5]：定向产出锌矿/方铅矿/污染泥/漂白石及各类水源。",
+        "machineGroup": "ir_laser_drill",
+        "machineName": "Mk II 型小行星旋钻机",
+        "recipeLabel": "引导 · 海洋地层（锌/方铅矿/污染泥/水源）",
+        "iconKey": "buildings/ir_laser_drill",
+        "gamePrefabId": "Mining_AugerDrill",
+        "stochasticMeta": {
+          "batchSeconds": 120,
+          "modelLabel": "固定废气 + 深层钨/钻/盐矿池",
+          "note": "每批 120s（5 批/周期）恒定耗液态燃料 3 kg/s 并排 CO₂ 750 g/s；钨钻头以高吞吐随机开采黑钨矿、钻石、盐、化石与深渊晶石。",
+          "hazardNote": "每颗小行星限建 1 座；钻探周期可能触发高温/高压气体喷涌等伴生事件，需预留散热与抽气空间。"
+        },
+        "outputTempC": 50
       }
     ],
     "geysers": [
@@ -36508,7 +39318,7 @@
     "vanillaBuildingOverrides": {
       "metal_refinery_steel": {
         "powerW": 800,
-        "heatKdtu": 93,
+        "heatKdtu": 10,
         "inputs": [
           {
             "materialId": "iron",
@@ -36534,7 +39344,8 @@
           }
         ],
         "modSubmodule": "矿物冶金",
-        "vanillaOverrideSummary": "[金属精炼器(修改)]：功率降至 800W，70s/批：铁 70 + 精炼碳 20 + 石灰 10 → 钢 70 + 炉渣 30（每周期约产钢 600 kg + 炉渣 257.1 kg）。"
+        "vanillaOverrideSummary": "[金属精炼器(修改)]：功率降至 800W，70s/批：铁 70 + 精炼碳 20 + 石灰 10 → 钢 70 + 炉渣 30（每周期约产钢 600 kg + 炉渣 257.1 kg）。",
+        "coolantHeatKdtu": 699.68
       },
       "metal_refinery_iron": {
         "powerW": 800,
@@ -36559,7 +39370,9 @@
           }
         ],
         "modSubmodule": "矿物冶金",
-        "vanillaOverrideSummary": "[金属精炼器(修改)]：功率 800W，40s/批需配入 20kg 煤炭（或泥炭/精炼碳）作还原剂，产 80% 精炼铁 + 炉渣（更高产率需升级先进金属精炼器/等离子熔炉）。"
+        "vanillaOverrideSummary": "[金属精炼器(修改)]：功率 800W，40s/批需配入 20kg 煤炭（或泥炭/精炼碳）作还原剂，产 80% 精炼铁 + 炉渣（更高产率需升级先进金属精炼器/等离子熔炉）。",
+        "heatKdtu": 10,
+        "coolantHeatKdtu": 801.65
       },
       "metal_refinery_copper": {
         "powerW": 800,
@@ -36584,7 +39397,9 @@
           }
         ],
         "modSubmodule": "矿物冶金",
-        "vanillaOverrideSummary": "[金属精炼器(修改)]：功率 800W，40s/批需配入 20kg 煤炭还原，产铜 1200 + 炉渣 600。"
+        "vanillaOverrideSummary": "[金属精炼器(修改)]：功率 800W，40s/批需配入 20kg 煤炭还原，产铜 1200 + 炉渣 600。",
+        "heatKdtu": 10,
+        "coolantHeatKdtu": 479.02
       },
       "metal_refinery_gold": {
         "powerW": 800,
@@ -36609,7 +39424,9 @@
           }
         ],
         "modSubmodule": "矿物冶金",
-        "vanillaOverrideSummary": "[金属精炼器(修改)]：功率 800W，40s/批需配入 20kg 煤炭还原，产金 1200 + 炉渣 600。"
+        "vanillaOverrideSummary": "[金属精炼器(修改)]：功率 800W，40s/批需配入 20kg 煤炭还原，产金 1200 + 炉渣 600。",
+        "heatKdtu": 10,
+        "coolantHeatKdtu": 157.41
       },
       "metal_refinery_tungsten": {
         "powerW": 800,
@@ -36634,7 +39451,9 @@
           }
         ],
         "modSubmodule": "矿物冶金",
-        "vanillaOverrideSummary": "[金属精炼器(修改)]：功率 800W，60s/批：黑钨矿 100 + 煤炭 20 → 钨 70 + 炉渣 50（每周期 700 kg 钨）。"
+        "vanillaOverrideSummary": "[金属精炼器(修改)]：功率 800W，60s/批：黑钨矿 100 + 煤炭 20 → 钨 70 + 炉渣 50（每周期 700 kg 钨）。",
+        "heatKdtu": 10,
+        "coolantHeatKdtu": 316.56
       },
       "oil_well": {
         "powerW": 240,
@@ -36647,11 +39466,13 @@
         "outputs": [
           {
             "materialId": "crude_oil",
-            "amountPerCycle": 2040
+            "amountPerCycle": 2040,
+            "outputTempC": 90
           },
           {
             "materialId": "raw_natural_gas",
-            "amountPerCycle": 72
+            "amountPerCycle": 72,
+            "outputTempC": 120
           }
         ],
         "modSubmodule": "化工工业改版",
@@ -36677,6 +39498,21 @@
         ],
         "modSubmodule": "定制发电",
         "vanillaOverrideSummary": "[天然气发电机(修改)]：输入拓展为任意「可燃气体」(天然气/丙烷/合成气) 90g/s → 污染水 67.5g/s + CO₂ 22.5g/s，发电 800W。"
+      },
+      "metal_refinery_aluminum": {
+        "powerW": 800,
+        "heatKdtu": 10,
+        "coolantHeatKdtu": 837.15
+      },
+      "metal_refinery_cobalt": {
+        "powerW": 800,
+        "heatKdtu": 10,
+        "coolantHeatKdtu": 912.15
+      },
+      "metal_refinery_nickel": {
+        "powerW": 800,
+        "heatKdtu": 10,
+        "coolantHeatKdtu": 929.18
       }
     },
     "nonConservationWhitelist": [
@@ -36687,9 +39523,7 @@
       "ir_laser_drill_diamond_biodiesel",
       "ir_laser_drill_diamond_ethanol",
       "ir_laser_drill_guided_metals",
-      "ir_laser_drill_guided_rare",
-      "ir_laser_drill_guided_rare_biodiesel",
-      "ir_laser_drill_guided_chemical"
+      "ir_laser_drill_guided_rare_biodiesel"
     ]
   }
 }

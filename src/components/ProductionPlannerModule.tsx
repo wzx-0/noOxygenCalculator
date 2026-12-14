@@ -77,6 +77,7 @@ import { BuildingRecipeSelector } from './BuildingRecipeSelector';
 import { BuildingStagesToggle } from './BuildingStagesToggle';
 import { BuildingStochasticTable } from './BuildingStochasticTable';
 import { CoolingAnalysisCard } from './CoolingAnalysisCard';
+import { MineProcessorQuickBar } from './MineProcessorQuickBar';
 import { StochasticYieldModeSwitch } from './StochasticYieldModeSwitch';
 import {
   HAPPINESS_BONUS_OPTIONS,
@@ -121,11 +122,18 @@ import { FoodProcessingPanel } from './FoodProcessingPanel';
 import { NumericInput } from './NumericInput';
 import { ReverseBalancerPanel } from './ReverseBalancerPanel';
 import {
+  MineProcessorPlan,
+  PlasmaSmeltPlan,
   PresetUnitCandidate,
   PresetUnitKind,
   applyCoolingEquipmentToModule,
+  applyMineProcessorPlanToModule,
+  applyPlasmaSmeltingToModule,
   buildMissingLogisticsEntries,
   computeCustomModuleAnalysis,
+  computeMineProcessorPlan,
+  computePlasmaSmeltPlan,
+  getMineProcessorKindForBuilding,
   createBlankCustomModule,
   createCustomModuleFromTemplate,
   displayToPresetAmount,
@@ -633,6 +641,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     patchActiveModule((cur) =>
       applyCoolingEquipmentToModule(cur, 'thermo_aquatuner', targetCount, exactCount),
     );
+  };
+
+  const handleApplyPlasmaSmelt = (plan: PlasmaSmeltPlan) => {
+    patchActiveModule((cur) => applyPlasmaSmeltingToModule(cur, plan));
+  };
+
+  const handleApplyMineProcessorPlan = (plan: MineProcessorPlan) => {
+    patchActiveModule((cur) => applyMineProcessorPlanToModule(cur, plan));
   };
 
   const handleAddCritter = () => {
@@ -2056,6 +2072,26 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 加设备
               </button>
             </div>
+
+            {(() => {
+              const procKind = getMineProcessorKindForBuilding(effectiveAddBuildingId);
+              if (!procKind) return null;
+              const minePlan = computeMineProcessorPlan(
+                activeModule,
+                analysis,
+                enabledDlcs,
+                procKind,
+                stochasticYieldMode,
+              );
+              if (!minePlan) return null;
+              return (
+                <MineProcessorQuickBar
+                  plan={minePlan}
+                  timeUnit={timeUnit}
+                  onApply={handleApplyMineProcessorPlan}
+                />
+              );
+            })()}
 
             {activeModule.buildings.length > 0 && (
               <div className="divide-y divide-oni-border">
@@ -4403,17 +4439,25 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               )}
 
               {/* High-Temperature Output & Steam Chamber Cooling Analysis Card */}
-              {analysis.coolingAnalysis.hasHotSources && (
-                <CoolingAnalysisCard
-                  analysis={analysis.coolingAnalysis}
-                  timeUnit={timeUnit}
-                  onChangeTargetTempC={handleChangeCoolingTargetTempC}
-                  onAddTurbines={handleAddCoolingTurbines}
-                  onAddAquatuners={handleAddCoolingAquatuners}
-                  hidden={hideCoolingCard}
-                  onToggleHidden={() => setHideCoolingCard((v) => !v)}
-                />
-              )}
+              {(() => {
+                const plasmaSmeltPlan = computePlasmaSmeltPlan(analysis, enabledDlcs);
+                if (!analysis.coolingAnalysis.hasHotSources && !plasmaSmeltPlan) {
+                  return null;
+                }
+                return (
+                  <CoolingAnalysisCard
+                    analysis={analysis.coolingAnalysis}
+                    timeUnit={timeUnit}
+                    onChangeTargetTempC={handleChangeCoolingTargetTempC}
+                    onAddTurbines={handleAddCoolingTurbines}
+                    onAddAquatuners={handleAddCoolingAquatuners}
+                    plasmaSmeltPlan={plasmaSmeltPlan}
+                    onApplyPlasmaSmelt={handleApplyPlasmaSmelt}
+                    hidden={hideCoolingCard}
+                    onToggleHidden={() => setHideCoolingCard((v) => !v)}
+                  />
+                );
+              })()}
 
               {/* OPTIONAL: Logistics & Utility Auto-Estimator Panel */}
               {analysis.logistics.channels.some((c) => c.status !== 'not_needed') && (

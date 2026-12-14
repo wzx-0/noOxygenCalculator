@@ -321,6 +321,9 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("heatKdtu")]
         public double HeatKdtu { get; set; }
 
+        [JsonProperty("coolantHeatKdtu")]
+        public double? CoolantHeatKdtu { get; set; }
+
         [JsonProperty("inputs")]
         public List<ResourceFlow> Inputs { get; set; } = new List<ResourceFlow>();
 
@@ -353,6 +356,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("heatKdtu")]
         public double HeatKdtu { get; set; }
+
+        [JsonProperty("coolantHeatKdtu")]
+        public double? CoolantHeatKdtu { get; set; }
 
         [JsonProperty("outputTempC")]
         public double? OutputTempC { get; set; }

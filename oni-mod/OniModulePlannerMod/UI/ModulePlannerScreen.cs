@@ -1299,6 +1299,43 @@ namespace OniModulePlannerMod.UI
                         moduleSuppliedIds.Add(pf.MaterialId);
             }
 
+            if (WorkbenchCalculator.HasMineInModule(mod) && dlcs.Any(d => string.Equals(d, "industrial_rev", StringComparison.OrdinalIgnoreCase)))
+            {
+                var mineProcRow = CreateFlowRow("MineProcAutoRow");
+                foreach (var kind in new[] { "plasma_furnace", "adv_metal_refinery", "arc_furnace" })
+                {
+                    var mpPlan = WorkbenchCalculator.ComputeMineProcessorPlan(catalog, mod, analysis, dlcs, kind);
+                    if (mpPlan == null) continue;
+                    string btnLabel = kind == "plasma_furnace"
+                        ? $"<color=#FB923C>🔥 等离子熔炉配矿(最高优先·{mpPlan.Items.Count})</color>"
+                        : (kind == "adv_metal_refinery"
+                            ? $"<color=#38BDF8>⚙ 先进精炼配矿({mpPlan.Items.Count})</color>"
+                            : $"<color=#FACC15>⚡ 电弧炉配矿({mpPlan.Items.Count})</color>");
+                    var capturedPlan = mpPlan;
+                    mineProcRow.AddChild(MakeTinyBtn($"MineAuto_{kind}", btnLabel, () =>
+                    {
+                        if (capturedPlan.BlockedByHigherPriority)
+                        {
+                            SetStatus($"当前矿井矿石已由最高优先级的等离子熔炉全部承接，无需重复配齐{capturedPlan.Label}。");
+                            return;
+                        }
+                        if (capturedPlan.Items.Count == 0)
+                        {
+                            SetStatus($"当前矿井暂无未处理的{capturedPlan.Label}可加工产物。");
+                            return;
+                        }
+                        int applied = WorkbenchCalculator.ApplyMineProcessorPlanToModule(catalog, mod, capturedPlan);
+                        if (applied > 0)
+                        {
+                            store.Save();
+                            SetStatus($"已按矿井产物自动配齐 {applied} 项「{capturedPlan.Label}」（等效 {capturedPlan.TotalExactCount:0.##} 台 · 总使用率 {capturedPlan.TotalDutyPct:0.#}%）。");
+                            RefreshAll();
+                        }
+                    }));
+                }
+                mineProcRow.AddTo(_leftContainer);
+            }
+
             foreach (var entry in mod.Buildings.ToList())
             {
                 var cap = entry;
@@ -2478,7 +2515,9 @@ namespace OniModulePlannerMod.UI
             }
 
             // High-Temperature Output & Steam Chamber Cooling Analysis Card (with Hide/Show toggle)
-            if (analysis.CoolingAnalysis != null && analysis.CoolingAnalysis.HasHotSources)
+            var plasmaSmeltPlan = WorkbenchCalculator.ComputePlasmaSmeltPlan(catalog, analysis, dlcs);
+            bool hasPlasmaSmelt = plasmaSmeltPlan != null && plasmaSmeltPlan.Items.Count > 0;
+            if (analysis.CoolingAnalysis != null && (analysis.CoolingAnalysis.HasHotSources || hasPlasmaSmelt))
             {
                 RenderCoolingAnalysisCard(
                     _rightContainer,
@@ -2514,7 +2553,18 @@ namespace OniModulePlannerMod.UI
                             RefreshAll();
                         }
                     },
-                    "高温出料与蒸汽室降温分析");
+                    "高温出料与蒸汽室降温分析",
+                    plasmaSmeltPlan,
+                    plan =>
+                    {
+                        int count = WorkbenchCalculator.ApplyPlasmaSmeltingToModule(mod, plan);
+                        if (count > 0)
+                        {
+                            store.Save();
+                            SetStatus($"已向模块「{mod.Name}」自动添加/更新 {count} 项等离子熔炉矿石熔炼配方（供给自动占空比）。");
+                            RefreshAll();
+                        }
+                    });
             }
 
             // BOM Card with pipe/wire factor & Clear ExtraBom

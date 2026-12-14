@@ -823,6 +823,35 @@ namespace OniModulePlannerMod.Tests
             AssertNear("Stages.CrudeS1.Power", 480.0, crudeStage1Res.PowerConsumedW, 0.5);
             AssertTrue("Stages.CrudeS1.OutputsNaphtha", crudeStage1Res.NetOutputs.Any(r => r.MaterialId == "naphtha" && Math.Abs(r.Net - 1500.0) < 0.5),
                 "expected Crude Oil Refinery Stage 1 only to expose 1500 kg/c naphtha");
+
+            // Heat overhaul regression checks: refinery coolant heat + closed AT+ST coupling + turbine net heat deletion
+            var steelRefMod = new UserCustomModule
+            {
+                Id = "test-heat-refinery",
+                Name = "SteelRefineryHeat",
+                Buildings = new List<BuildingEntry>
+                {
+                    new BuildingEntry { InstanceId = "mr1", BuildingId = "metal_refinery_steel", Count = 1, UptimePercent = 100 }
+                }
+            };
+            var steelRefVanilla = WorkbenchCalculator.Analyze(catalog, steelRefMod, allDlcs);
+            AssertNear("Heat.VanillaSteelRefinery.NetHeat", 2355.11, steelRefVanilla.NetHeatKdtu, 0.5);
+            AssertNear("Heat.VanillaSteelRefinery.CoolantHeat", 2339.11, steelRefVanilla.CoolingAnalysis.CoolantHeatKdtu, 0.5);
+            AssertNear("Heat.VanillaSteelRefinery.ClosedLoopTurbines", 2339.11 / WorkbenchCalculator.SteamTurbineNetHeatKdtu, steelRefVanilla.CoolingAnalysis.ExactTurbines, 0.02);
+            var steelRefIr = WorkbenchCalculator.Analyze(catalog, steelRefMod, allDlcsWithIr);
+            AssertNear("Heat.IrSteelRefinery.NetHeat", 709.68, steelRefIr.NetHeatKdtu, 0.5);
+            var turbineMod = new UserCustomModule
+            {
+                Id = "test-heat-turbine",
+                Name = "TurbineNetHeat",
+                Buildings = new List<BuildingEntry>
+                {
+                    new BuildingEntry { InstanceId = "st1", BuildingId = "steam_turbine_closed_loop", Count = 1, UptimePercent = 100 }
+                }
+            };
+            var turbineRes = WorkbenchCalculator.Analyze(catalog, turbineMod, allDlcs);
+            AssertNear("Heat.SteamTurbine.NetDeletion", -785.83, turbineRes.NetHeatKdtu, 0.1);
+            Console.WriteLine("  Checked [Extended.HeatOverhaulAndCoolantLoop]: OK");
             Console.WriteLine("  Checked [Extended.MultiFuelMeltersAndStages]: OK");
 
             // #16: Two-tier recipe clustering & single-machine multi-recipe scheduling
