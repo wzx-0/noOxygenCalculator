@@ -72,6 +72,8 @@ import {
   resolveBuildingEffectiveRecipe,
 } from '../utils/calculations';
 import { BuildingFuelSelector } from './BuildingFuelSelector';
+import { BuildingMultiRecipePanel } from './BuildingMultiRecipePanel';
+import { BuildingRecipeSelector } from './BuildingRecipeSelector';
 import { BuildingStagesToggle } from './BuildingStagesToggle';
 import { BuildingStochasticTable } from './BuildingStochasticTable';
 import { CoolingAnalysisCard } from './CoolingAnalysisCard';
@@ -93,8 +95,14 @@ import {
   buildGeyserPickerOptions,
   buildMaterialPickerOptions,
   buildPlantPickerOptions,
-  buildRecipeGroupPickerOptions,
 } from '../utils/entityPickerOptions';
+import {
+  appendBuildingRecipeSlot,
+  getBuildingSlots,
+  hasMultipleRecipeSlots,
+  pickSmartNextRecipeId,
+  scaleBuildingCountResolvingOverload,
+} from '../utils/recipeGrouping';
 import { EntityPicker } from './EntityPicker';
 import {
   getCritterEnvSpec,
@@ -942,9 +950,31 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     return map;
   }, [analysis.allRows, activeModule.presetFlows]);
 
+  const moduleSuppliedMaterialIds = useMemo(
+    () => new Set(Object.keys(moduleProducedMaterials)),
+    [moduleProducedMaterials],
+  );
+
   const handlePushToColony = () => {
     const clonedBuildings = activeModule.buildings.map((b, i) => {
       const detail = analysis.buildingDetails[b.instanceId];
+      if (detail?.slotDetails && detail.slotDetails.length > 1 && b.extraRecipes && b.extraRecipes.length > 0) {
+        const primarySlot = detail.slotDetails[0];
+        return {
+          ...b,
+          autoDutyFromFlow: false,
+          uptimePercent: roundDutyPctForInput(primarySlot.effectiveDutyPct),
+          extraRecipes: b.extraRecipes.map((slot, sIdx) => {
+            const sd = detail.slotDetails?.[sIdx + 1];
+            return {
+              ...slot,
+              autoDutyFromFlow: false,
+              uptimePercent: sd ? roundDutyPctForInput(sd.effectiveDutyPct) : slot.uptimePercent,
+            };
+          }),
+          instanceId: `imp-${Date.now()}-${i}`,
+        };
+      }
       return {
         ...b,
         uptimePercent: detail?.autoDutyActive
@@ -1006,7 +1036,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
           <button
             type="button"
             onClick={() => handleCreateBlank()}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded bg-oni-bio hover:bg-oni-bio-hover text-xs font-bold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-md bg-oni-bio hover:bg-oni-bio-hover text-ui font-bold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>新建空白模块</span>
@@ -1018,7 +1048,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               setShowReverseBalancer((v) => !v);
               setShowTemplatesDrawer(false);
             }}
-            className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border text-ui font-medium transition-colors whitespace-nowrap shrink-0 ${
               showReverseBalancer
                 ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
                 : 'border-oni-border bg-oni-surface text-oni-text-body hover:text-oni-text-strong hover:border-oni-border-strong'
@@ -1034,7 +1064,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               setShowTemplatesDrawer((v) => !v);
               setShowReverseBalancer(false);
             }}
-            className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border text-ui font-medium transition-colors whitespace-nowrap shrink-0 ${
               showTemplatesDrawer
                 ? 'border-oni-power bg-oni-power/15 text-oni-power'
                 : 'border-oni-border bg-oni-surface text-oni-text-body hover:text-oni-text-strong hover:border-oni-border-strong'
@@ -1048,7 +1078,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             type="button"
             onClick={handlePushToColony}
             disabled={unitCount === 0}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover disabled:opacity-40 text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-md bg-oni-oxygen hover:bg-oni-oxygen-hover disabled:opacity-40 text-ui font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
           >
             {pushedBanner ? (
               <>
@@ -1077,23 +1107,23 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
 
       {/* Collapsible Optional Reference Templates Drawer (Clone into My Modules) */}
       {showTemplatesDrawer && (
-        <section className="rounded-md border border-oni-power/40 bg-oni-surface-alt p-4 space-y-3">
+        <section className="rounded-lg border border-oni-power/40 bg-oni-surface-alt p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-oni-power">
                 参考蓝图模板（可选：点击任意模板将复制为你的独立自定义模块进行魔改）
               </h2>
-              <p className="text-[11px] text-oni-text-muted">
+              <p className="text-xs text-oni-text-muted mt-0.5">
                 不会覆盖你已设计的模块，仅作为起步灵感参考。
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-1 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1 text-xs">
               <button
                 type="button"
                 onClick={() => setTemplateDomainFilter('all')}
-                className={`px-2 py-0.5 rounded border ${
+                className={`h-7 px-2.5 rounded-md border ${
                   templateDomainFilter === 'all'
-                    ? 'border-oni-power bg-oni-power/15 text-oni-power'
+                    ? 'border-oni-power bg-oni-power/15 text-oni-power font-medium'
                     : 'border-oni-border text-oni-text-muted hover:text-oni-text-strong'
                 }`}
               >
@@ -1104,9 +1134,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   key={dom.id}
                   type="button"
                   onClick={() => setTemplateDomainFilter(dom.id)}
-                  className={`px-2 py-0.5 rounded border ${
+                  className={`h-7 px-2.5 rounded-md border ${
                     templateDomainFilter === dom.id
-                      ? 'border-oni-power bg-oni-power/15 text-oni-power'
+                      ? 'border-oni-power bg-oni-power/15 text-oni-power font-medium'
                       : 'border-oni-border text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                 >
@@ -1125,18 +1155,18 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   key={tpl.id}
                   type="button"
                   onClick={() => handleCloneFromTemplate(tpl)}
-                  className="text-left rounded border border-oni-border bg-oni-bg hover:border-oni-power p-3 transition-colors"
+                  className="text-left rounded-md border border-oni-border bg-oni-bg hover:border-oni-power p-3 transition-colors"
                 >
-                  <div className="flex items-center justify-between gap-2 text-[10px]">
-                    <span style={{ color: domMeta.accent }}>{domMeta.label}</span>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span style={{ color: domMeta.accent }} className="font-medium">{domMeta.label}</span>
                     <span className="text-oni-text-subtle">
                       {tpl.dlcRequired.map((d) => dlcNameMap[d]).join(' + ')}
                       {missingDlc && <span className="text-oni-power ml-1">(预览)</span>}
                     </span>
                   </div>
-                  <div className="mt-1 text-xs font-semibold text-oni-text-strong truncate">{tpl.name}</div>
-                  <div className="mt-0.5 text-[10px] text-oni-text-muted truncate">{tpl.subtitle}</div>
-                  <div className="mt-1.5 text-[10px] text-oni-power font-medium">
+                  <div className="mt-1 text-ui font-semibold text-oni-text-strong truncate">{tpl.name}</div>
+                  <div className="mt-0.5 text-xs text-oni-text-muted truncate">{tpl.subtitle}</div>
+                  <div className="mt-1.5 text-xs text-oni-power font-medium">
                     + 复制为我的自定义模块
                   </div>
                 </button>
@@ -1152,14 +1182,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
           <button
             type="button"
             onClick={() => setDomainFilter('all')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1.5 h-7 px-3 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               domainFilter === 'all'
                 ? 'bg-oni-oxygen/15 text-oni-oxygen font-semibold'
                 : 'text-oni-text-muted hover:text-oni-text-strong'
             }`}
           >
             <span>全部模块</span>
-            <span className="font-mono text-[11px] opacity-80">{customModules.length}</span>
+            <span className="font-mono text-xs opacity-80">{customModules.length}</span>
           </button>
 
           {MODULE_DOMAIN_META.map((dom) => {
@@ -1171,14 +1201,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 type="button"
                 title={dom.desc}
                 onClick={() => setDomainFilter(dom.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1.5 h-7 px-3 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-oni-bg text-oni-text-strong font-semibold'
                     : 'text-oni-text-muted hover:text-oni-text-strong'
                 }`}
               >
                 <span style={active ? { color: dom.accent } : undefined}>{dom.label}</span>
-                <span className="font-mono text-[11px] opacity-80">{count}</span>
+                <span className="font-mono text-xs opacity-80">{count}</span>
               </button>
             );
           })}
@@ -1303,7 +1333,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     setMobileModuleGridOpen(false);
                   }}
                 >
-                  <div className="flex items-center justify-between gap-1 text-[11px]">
+                  <div className="flex items-center justify-between gap-1 text-xs">
                     <span style={{ color: domMeta.accent }} className="font-semibold truncate">
                       {domMeta.label}
                     </span>
@@ -1332,10 +1362,10 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       </button>
                     </div>
                   </div>
-                  <div className="mt-1 text-xs font-semibold text-oni-text-strong truncate">
+                  <div className="mt-1 text-ui font-semibold text-oni-text-strong truncate">
                     {mod.name}
                   </div>
-                  <div className="mt-0.5 text-[11px] font-mono text-oni-text-subtle tabular-nums truncate">
+                  <div className="mt-0.5 text-xs font-mono text-oni-text-subtle tabular-nums truncate">
                     {modUnits === 0
                       ? '空白模块'
                       : `${mod.buildings.length}机 · ${mod.critters.length}兽 · ${mod.plants.length}植 · ${mod.geysers.length}泉`}
@@ -1381,7 +1411,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 setPushedBanner(false);
               }}
             >
-              <div className="flex items-center justify-between gap-2 text-[10px]">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <span style={{ color: domMeta.accent }} className="font-semibold">
                   {domMeta.label}
                 </span>
@@ -1395,7 +1425,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     }}
                     className="p-0.5 text-oni-text-subtle hover:text-oni-text-strong"
                   >
-                    <Copy className="w-3 h-3" />
+                    <Copy className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
@@ -1406,12 +1436,12 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     }}
                     className="p-0.5 text-oni-text-subtle hover:text-oni-heat"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
-              <div className="mt-1 text-xs font-semibold text-oni-text-strong truncate">{mod.name}</div>
-              <div className="mt-0.5 text-[10px] font-mono text-oni-text-subtle tabular-nums">
+              <div className="mt-1 text-ui font-semibold text-oni-text-strong truncate">{mod.name}</div>
+              <div className="mt-0.5 text-xs font-mono text-oni-text-subtle tabular-nums">
                 {modUnits === 0
                   ? '空白模块（待添加单元）'
                   : `${mod.buildings.length}机 · ${mod.critters.length}兽 · ${mod.plants.length}植 · ${mod.geysers.length}泉`}
@@ -1423,7 +1453,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         <button
           type="button"
           onClick={() => handleCreateBlank()}
-          className="rounded-md border border-dashed border-oni-border hover:border-oni-bio bg-oni-bg/60 px-4 py-3 text-xs text-oni-text-muted hover:text-oni-bio transition-colors inline-flex items-center justify-center gap-1.5"
+          className="rounded-lg border border-dashed border-oni-border hover:border-oni-bio bg-oni-bg/60 px-4 py-3 text-ui text-oni-text-muted hover:text-oni-bio transition-colors inline-flex items-center justify-center gap-1.5"
         >
           <Plus className="w-4 h-4" />
           <span>
@@ -1433,14 +1463,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
       </div>
 
       {/* Active Custom Module Editor */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         {/* LEFT: Editable Metadata + 4 Free-Form Entity Builders */}
-        <div className="xl:col-span-6 space-y-4">
+        <div className="xl:col-span-7 space-y-4">
           {/* Editable Module Identity & Notes Card */}
-          <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
+          <section className="rounded-lg border border-oni-border bg-oni-surface p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex-1 min-w-[200px]">
-                <label className="block text-[10px] text-oni-text-subtle mb-1">
+                <label className="block text-xs text-oni-text-subtle mb-1">
                   自定义模块名称（实时自动保存）
                 </label>
                 <input
@@ -1450,15 +1480,15 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     patchActiveModule((cur) => ({ ...cur, name: e.target.value }))
                   }
                   placeholder="输入你的模块名称（如：盐水5调谐淡化发电站）"
-                  className="w-full rounded border border-oni-border bg-oni-bg px-3 py-1.5 text-sm font-semibold text-oni-text-strong focus:outline-none focus:border-oni-bio"
+                  className="w-full h-9 rounded-md border border-oni-border bg-oni-bg px-3 text-sm font-semibold text-oni-text-strong focus:outline-none focus:border-oni-bio"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 shrink-0 pt-4">
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0 pt-5">
                 <button
                   type="button"
                   onClick={() => setPresetSectionHidden((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded border text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-md border text-xs font-medium whitespace-nowrap transition-colors ${
                     !presetSectionHidden
                       ? 'border-oni-power/50 bg-oni-power/10 text-oni-power hover:bg-oni-power/20'
                       : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong'
@@ -1483,7 +1513,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 <button
                   type="button"
                   onClick={() => onOpenModuleInGraph(activeModule.id)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-oni-oxygen/50 bg-oni-oxygen/10 hover:bg-oni-oxygen/20 text-oni-oxygen text-xs font-medium whitespace-nowrap"
+                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-oni-oxygen/50 bg-oni-oxygen/10 hover:bg-oni-oxygen/20 text-oni-oxygen text-xs font-medium whitespace-nowrap"
                 >
                   <Network className="w-3.5 h-3.5" />
                   <span>在关系导图中编辑</span>
@@ -1500,7 +1530,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       extraBom: [],
                     }))
                   }
-                  className="px-2.5 py-1.5 rounded border border-oni-border text-xs text-oni-text-muted hover:text-oni-heat hover:border-oni-heat/50 whitespace-nowrap"
+                  className="h-8 px-2.5 rounded-md border border-oni-border text-xs text-oni-text-muted hover:text-oni-heat hover:border-oni-heat/50 whitespace-nowrap"
                 >
                   清空单元
                 </button>
@@ -1509,7 +1539,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
 
             {/* Domain Switcher */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-oni-text-muted mr-1">模块类型：</span>
+              <span className="text-xs text-oni-text-muted mr-1">模块类型：</span>
               {MODULE_DOMAIN_META.map((dom) => {
                 const active = activeModule.domain === dom.id;
                 return (
@@ -1520,7 +1550,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       patchActiveModule((cur) => ({ ...cur, domain: dom.id }))
                     }
                     style={active ? { borderColor: dom.accent, color: dom.accent } : undefined}
-                    className={`px-2.5 py-1 rounded border text-xs transition-colors ${
+                    className={`h-7 px-2.5 rounded-md border text-xs transition-colors ${
                       active
                         ? 'bg-oni-bg font-semibold'
                         : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
@@ -1534,7 +1564,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
 
             {/* Editable Notes */}
             <div>
-              <label className="block text-[10px] text-oni-text-subtle mb-1">
+              <label className="block text-xs text-oni-text-subtle mb-1">
                 设计笔记 / 管线温控思路（可选）
               </label>
               <textarea
@@ -1544,44 +1574,44 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   patchActiveModule((cur) => ({ ...cur, notes: e.target.value }))
                 }
                 placeholder="记录你的设计思路、温度控制条件、自动化阈值或房间尺寸..."
-                className="w-full rounded border border-oni-border bg-oni-bg px-3 py-1.5 text-xs text-oni-text-body placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+                className="w-full rounded-md border border-oni-border bg-oni-bg px-3 py-1.5 text-ui text-oni-text-body placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
               />
             </div>
           </section>
 
           {/* 0. Preset External Input / Target Output & Hideable Related Units Filter Bar */}
           {!presetSectionHidden && (
-          <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
+          <section className="rounded-lg border border-oni-border bg-oni-surface p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <h2 className="text-sm font-semibold text-oni-text-strong">
                   预设外部输入 / 目标输出
                 </h2>
-                <span className="text-[11px] font-mono text-oni-text-subtle">
+                <span className="text-xs font-mono text-oni-text-subtle">
                   {activePresetFlows.length} 条
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setPresetSectionHidden(true)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-oni-border bg-oni-bg text-[11px] text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong transition-colors whitespace-nowrap shrink-0"
               >
-                <EyeOff className="w-3 h-3" />
+                <EyeOff className="w-3.5 h-3.5" />
                 <span>隐藏此栏</span>
               </button>
             </div>
 
-            <p className="text-[11px] text-oni-text-subtle leading-relaxed">
+            <p className="text-xs text-oni-text-subtle leading-relaxed">
               作为外部边界目标驱动下方设备自动效率、功耗分析并追踪达标进度；最终模块净收支与殖民地总账仍按真实建筑/动植物核算。
             </p>
 
                 {/* Add Preset Form */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex rounded border border-oni-border bg-oni-bg p-0.5 shrink-0">
+                  <div className="inline-flex rounded-md border border-oni-border bg-oni-bg p-0.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => setAddPresetDir('input')}
-                      className={`px-2 py-1 rounded text-[11px] font-medium transition-colors whitespace-nowrap ${
+                      className={`h-7 px-2.5 rounded text-xs font-medium transition-colors whitespace-nowrap ${
                         addPresetDir === 'input'
                           ? 'bg-oni-power/20 text-oni-power border border-oni-power/40'
                           : 'text-oni-text-muted hover:text-oni-text-strong border border-transparent'
@@ -1592,7 +1622,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     <button
                       type="button"
                       onClick={() => setAddPresetDir('output')}
-                      className={`px-2 py-1 rounded text-[11px] font-medium transition-colors whitespace-nowrap ${
+                      className={`h-7 px-2.5 rounded text-xs font-medium transition-colors whitespace-nowrap ${
                         addPresetDir === 'output'
                           ? 'bg-oni-bio/20 text-oni-bio border border-oni-bio/40'
                           : 'text-oni-text-muted hover:text-oni-text-strong border border-transparent'
@@ -1620,9 +1650,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       step={timeUnit === 'g_per_sec' ? 50 : 10}
                       value={addPresetDisplayVal}
                       onChange={setAddPresetDisplayVal}
-                      className="w-24 rounded border border-oni-border bg-oni-bg px-2 py-1.5 text-xs font-mono text-oni-text-strong text-right"
+                      className="w-24 h-8 rounded-md border border-oni-border bg-oni-bg px-2 text-ui font-mono text-oni-text-strong text-right"
                     />
-                    <span className="text-[11px] font-mono text-oni-text-subtle whitespace-nowrap">
+                    <span className="text-xs font-mono text-oni-text-subtle whitespace-nowrap">
                       {getPresetUnitLabel(effectiveAddPresetMatId, timeUnit)}
                     </span>
                   </div>
@@ -1630,7 +1660,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   <button
                     type="button"
                     onClick={handleAddPresetFlow}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-oni-oxygen/60 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-xs font-medium whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-oni-oxygen/60 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-ui font-medium whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     添加预设
@@ -1688,7 +1718,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                         >
                           <div className="flex flex-wrap items-center gap-2 min-w-0">
                             <span
-                              className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold shrink-0 ${
+                              className={`px-2 py-0.5 rounded-md border text-xs font-semibold shrink-0 ${
                                 isIn
                                   ? 'border-oni-power/40 bg-oni-power/10 text-oni-power'
                                   : 'border-oni-bio/40 bg-oni-bio/10 text-oni-bio'
@@ -1704,7 +1734,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 name={mat?.name || pf.materialId}
                                 size={20}
                               />
-                              <span className="text-xs font-medium text-oni-text-strong truncate">
+                              <span className="text-ui font-medium text-oni-text-strong truncate">
                                 {mat?.name || pf.materialId}
                               </span>
                             </span>
@@ -1726,15 +1756,15 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                     ),
                                   }));
                                 }}
-                                className="w-20 rounded border border-oni-border bg-oni-bg px-1.5 py-0.5 text-xs font-mono text-oni-text-strong text-right"
+                                className="w-20 h-7 rounded-md border border-oni-border bg-oni-bg px-2 text-xs font-mono text-oni-text-strong text-right"
                               />
-                              <span className="text-[10px] font-mono text-oni-text-subtle">
+                              <span className="text-xs font-mono text-oni-text-subtle">
                                 {unitLabel}
                               </span>
                             </div>
                             {statusText && (
                               <span
-                                className={`px-1.5 py-0.5 rounded border text-[10px] font-mono ${statusColorClass}`}
+                                className={`px-2 py-0.5 rounded-md border text-xs font-mono ${statusColorClass}`}
                               >
                                 {statusText}
                               </span>
@@ -1748,7 +1778,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 setSelectedFilterPresetId(pf.id);
                                 setPresetFilterHidden(false);
                               }}
-                              className={`px-2 py-0.5 rounded border text-[11px] transition-colors whitespace-nowrap ${
+                              className={`h-7 px-2.5 rounded-md border text-xs transition-colors whitespace-nowrap ${
                                 isSelected && !presetFilterHidden
                                   ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-medium'
                                   : 'border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-text-strong'
@@ -1765,7 +1795,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 }))
                               }
                               title="删除此预设"
-                              className="p-1 rounded text-oni-text-subtle hover:text-oni-heat hover:bg-oni-heat/10 transition-colors"
+                              className="p-1.5 rounded-md text-oni-text-subtle hover:text-oni-heat hover:bg-oni-heat/10 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1777,33 +1807,33 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 )}
 
                 {/* Independently Hideable Related Units Filter Bar (Buildings + Critters + Plants) */}
-                <div className="rounded border border-oni-border bg-oni-bg/50 p-3 space-y-2.5">
+                <div className="rounded-md border border-oni-border bg-oni-bg/50 p-3 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0 text-xs">
                       <span className="font-semibold text-oni-text-strong">
                         关联单位筛选栏
                       </span>
-                      <span className="text-[11px] text-oni-text-subtle">
+                      <span className="text-xs text-oni-text-subtle">
                         · {filterTargetDir === 'input' ? '消耗' : '产出'}「
                         {MATERIAL_MAP[filterTargetMatId]?.name || filterTargetMatId}」的建筑 / 动物 / 植物
                       </span>
-                      <span className="text-[10px] font-mono text-oni-text-subtle">
+                      <span className="text-xs font-mono text-oni-text-subtle">
                         ({presetCandidateCounts.all} 项)
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setPresetFilterHidden((v) => !v)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-oni-border bg-oni-surface text-xs text-oni-text-muted hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
                     >
                       {presetFilterHidden ? (
                         <>
-                          <Eye className="w-3 h-3" />
+                          <Eye className="w-3.5 h-3.5" />
                           <span>展开筛选栏</span>
                         </>
                       ) : (
                         <>
-                          <EyeOff className="w-3 h-3" />
+                          <EyeOff className="w-3.5 h-3.5" />
                           <span>隐藏筛选栏</span>
                         </>
                       )}
@@ -1827,7 +1857,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               key={tab.id}
                               type="button"
                               onClick={() => setPresetFilterKind(tab.id)}
-                              className={`px-2 py-0.5 rounded border text-[11px] transition-colors whitespace-nowrap ${
+                              className={`h-7 px-2.5 rounded-md border text-xs transition-colors whitespace-nowrap ${
                                 presetFilterKind === tab.id
                                   ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-medium'
                                   : 'border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-text-strong'
@@ -1844,13 +1874,13 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             value={presetFilterSearch}
                             onChange={(e) => setPresetFilterSearch(e.target.value)}
                             placeholder="快速筛选名称..."
-                            className="w-40 rounded border border-oni-border bg-oni-surface px-2 py-0.5 text-[11px] text-oni-text-body placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+                            className="w-40 h-7 rounded-md border border-oni-border bg-oni-surface px-2.5 text-xs text-oni-text-body placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
                           />
                         )}
                       </div>
 
                       {filteredPresetCandidates.length === 0 ? (
-                        <div className="text-[11px] text-oni-text-subtle py-2 text-center">
+                        <div className="text-xs text-oni-text-subtle py-2 text-center">
                           当前启用的 DLC / 分类下暂无{filterTargetDir === 'input' ? '消耗' : '产出'}「
                           {MATERIAL_MAP[filterTargetMatId]?.name || filterTargetMatId}」的单位。
                         </div>
@@ -1895,12 +1925,12 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             return (
                               <div
                                 key={cand.key}
-                                className="rounded border border-oni-border bg-oni-surface px-2.5 py-2 flex items-center justify-between gap-2"
+                                className="rounded-md border border-oni-border bg-oni-surface px-2.5 py-2 flex items-center justify-between gap-2"
                               >
                                 <div className="min-w-0 flex-1 space-y-0.5">
                                   <div className="flex items-center gap-1.5 min-w-0">
                                     <span
-                                      className={`px-1 py-0.2 rounded border text-[10px] font-medium shrink-0 ${kindBadge.cls}`}
+                                      className={`px-1.5 py-0.5 rounded border text-xs font-medium shrink-0 ${kindBadge.cls}`}
                                     >
                                       {kindBadge.text}
                                     </span>
@@ -1910,19 +1940,19 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       name={cand.name}
                                       size={20}
                                     />
-                                    <span className="text-xs font-medium text-oni-text-strong truncate">
+                                    <span className="text-ui font-medium text-oni-text-strong truncate">
                                       {cand.name}
                                     </span>
                                     {existingCount > 0 && (
-                                      <span className="text-[10px] font-mono text-oni-bio shrink-0">
+                                      <span className="text-xs font-mono text-oni-bio shrink-0">
                                         已有×{existingCount}
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-[10px] text-oni-text-subtle truncate">
+                                  <div className="text-xs text-oni-text-subtle truncate">
                                     {cand.subtitle}
                                   </div>
-                                  <div className="text-[10px] font-mono text-oni-text-muted">
+                                  <div className="text-xs font-mono text-oni-text-muted">
                                     单{kindBadge.unit}
                                     {filterTargetDir === 'input' ? '耗' : '产'}{' '}
                                     {formatRate(cand.ratePerUnitPerCycle, filterTargetMatId, timeUnit)}
@@ -1938,7 +1968,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 <button
                                   type="button"
                                   onClick={() => handleAddPresetCandidate(cand)}
-                                  className="px-2 py-1 rounded border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors"
+                                  className="h-7 px-2.5 rounded-md border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
                                 >
                                   + 加入
                                 </button>
@@ -1954,7 +1984,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
           )}
 
           {/* 1. Buildings & Thermal Phase-Change / Cracking */}
-          <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
+          <section className="rounded-lg border border-oni-border bg-oni-surface p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-oni-text-strong">
                 机器建筑与热力相变 / 裂解工艺
@@ -1994,12 +2024,12 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       }))
                     }
                     title="将所有消耗模块内已有产出的加工设备切换为自动计算运行效率"
-                    className="px-2 py-0.5 rounded border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors"
+                    className="h-7 px-2.5 rounded-md border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
                   >
                     按模块产出自动算效率
                   </button>
                 )}
-                <span className="text-[11px] font-mono text-oni-text-subtle">
+                <span className="text-xs font-mono text-oni-text-subtle">
                   {activeModule.buildings.length} 组
                 </span>
               </div>
@@ -2061,267 +2091,155 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     ? MATERIAL_MAP[detail.limitingMaterialId]?.name || detail.limitingMaterialId
                     : null;
                   const recipeGroup = getBuildingRecipeGroupInfo(entry.buildingId, enabledDlcs);
+                  const isMultiRecipe = Boolean(recipeGroup && hasMultipleRecipeSlots(entry));
+                  const slots = isMultiRecipe ? getBuildingSlots(entry) : [];
+                  const handleAddExtraRecipe =
+                    recipeGroup && !r.logisticsSpec
+                      ? () => {
+                          const existingIds = getBuildingSlots(entry).map((s) => s.buildingId);
+                          const nextId = pickSmartNextRecipeId(
+                            recipeGroup,
+                            existingIds,
+                            moduleSuppliedMaterialIds,
+                          );
+                          if (!nextId) return;
+                          const nextRecipe = activeBuildingMap[nextId];
+                          const hasSupplied =
+                            Boolean(nextRecipe) &&
+                            nextRecipe.inputs.some((i) =>
+                              moduleSuppliedMaterialIds.has(i.materialId),
+                            );
+                          const baseDuty = detail?.effectiveDutyPct ?? entry.uptimePercent;
+                          const remPct = Math.max(10, Math.min(50, Math.round(100 - baseDuty)));
+                          const nextBasis = nextRecipe
+                            ? resolveEffectiveAutoDutyBasis({ autoDutyBasis: undefined }, nextRecipe)
+                            : null;
+                          patchActiveModule((cur) => ({
+                            ...cur,
+                            buildings: cur.buildings.map((b) =>
+                              b.instanceId === entry.instanceId
+                                ? appendBuildingRecipeSlot(b, {
+                                    buildingId: nextId,
+                                    uptimePercent: hasSupplied ? 100 : remPct,
+                                    autoDutyFromFlow: hasSupplied,
+                                    autoDutyBasis: nextBasis ?? undefined,
+                                  })
+                                : b,
+                            ),
+                          }));
+                        }
+                      : undefined;
+                  const hasSingleRecipeBody =
+                    !isMultiRecipe &&
+                    Boolean(
+                      recipeGroup ||
+                        (rawR.fuelOptions && rawR.fuelOptions.length > 1) ||
+                        (rawR.stages && rawR.stages.length > 0) ||
+                        Boolean(rawR.stochasticMeta) ||
+                        (entry.autoDutyFromFlow && isFlowAutoCapable && effectiveBasis) ||
+                        (showMachineDetails && (r.inputs.length > 0 || r.outputs.length > 0)),
+                    );
+
                   return (
                     <div
                       key={entry.instanceId}
-                      className="py-3 sm:py-2.5 space-y-2 text-xs"
+                      className="py-3 space-y-2 text-ui"
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <EntityLabel display={getBuildingDisplay(r)} size="sm" iconSize={40} />
-                            {r.category === 'thermal_phase' && (
-                              <span className="text-[10px] font-mono text-oni-mod">
-                                [热力相变]
+                      {/* Row 1: Unified Card Header (Left: Icon + Title + Tags | Right: Count + Efficiency + Actions) */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1 flex items-center flex-wrap gap-x-2 gap-y-1">
+                          <EntityLabel display={getBuildingDisplay(r)} size="sm" iconSize={32} />
+                          {isMultiRecipe && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-oni-oxygen/12 text-xs font-medium text-oni-oxygen tabular-nums leading-none">
+                              多配方并行 ({slots.length})
+                            </span>
+                          )}
+                          {r.category === 'thermal_phase' && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-oni-mod/12 text-xs font-medium text-oni-mod leading-none">
+                              热力相变
+                            </span>
+                          )}
+                          {r.logisticsSpec && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-oni-oxygen/10 text-xs font-medium text-oni-oxygen leading-none">
+                              传输/辅助
+                            </span>
+                          )}
+                          {r.vanillaOverrideSummary && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-oni-mod/12 text-xs font-medium text-oni-mod leading-none">
+                              工业革命改写
+                            </span>
+                          )}
+                          {r.requiresAllPipes && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-oni-power/12 text-xs font-medium text-oni-power leading-none">
+                              需全管道连通
+                            </span>
+                          )}
+                          {!isMultiRecipe && (() => {
+                            const maxOutTemp = Math.max(
+                              r.outputTempC ?? -999,
+                              ...r.outputs.map((o) => o.outputTempC ?? -999),
+                            );
+                            return maxOutTemp >= 60 ? (
+                              <span
+                                title="高温出料默认温度（可在右侧蒸汽室降温分析卡中调整降温目标温度）"
+                                className="inline-flex items-center px-1.5 py-0.5 rounded bg-oni-heat/10 text-xs font-mono tabular-nums text-oni-heat leading-none"
+                              >
+                                出料 {Math.round(maxOutTemp)}°C
                               </span>
-                            )}
-                            {r.logisticsSpec && (
-                              <span className="text-[10px] font-mono text-oni-oxygen">
-                                [传输/辅助]
-                              </span>
-                            )}
-                            {r.vanillaOverrideSummary && (
-                              <span className="text-[10px] font-mono text-oni-mod">
-                                [工业革命已改写]
-                              </span>
-                            )}
-                            {r.requiresAllPipes && (
-                              <span className="text-[10px] font-mono text-oni-power">
-                                [需全管道连通]
-                              </span>
-                            )}
-                            {(() => {
-                              const maxOutTemp = Math.max(
-                                r.outputTempC ?? -999,
-                                ...r.outputs.map((o) => o.outputTempC ?? -999),
-                              );
-                              return maxOutTemp >= 60 ? (
-                                <span
-                                  title="高温出料默认温度（可在右侧蒸汽室降温分析卡中调整降温目标温度）"
-                                  className="text-[10px] font-mono tabular-nums text-oni-heat"
-                                >
-                                  [出料 {Math.round(maxOutTemp)}°C]
-                                </span>
-                              ) : null;
-                            })()}
-                            {detail?.overloaded && (() => {
-                              const pct = Math.round(detail.flowSuggestedDutyPct || 0);
-                              const recCount = Math.max(
+                            ) : null;
+                          })()}
+                          {!isMultiRecipe && detail?.overloaded && (() => {
+                            const pct = Math.round(detail.flowSuggestedDutyPct || 0);
+                            const recCount =
+                              detail.recommendedCount ??
+                              Math.max(
                                 Math.ceil(entry.count) + 1,
-                                Math.ceil(entry.count * ((detail.flowSuggestedDutyPct || 100) / 100) - 1e-6),
+                                Math.ceil(
+                                  entry.count * ((detail.flowSuggestedDutyPct || 100) / 100) - 1e-6,
+                                ),
                               );
-                              const kindLabel =
-                                detail.autoDutyMode === 'supply' || detail.autoDutyMode === 'demand'
-                                  ? '产能不足'
-                                  : '运力不足';
-                              const explain =
-                                detail.autoDutyMode === 'supply'
-                                  ? `上游原料供给量达到当前满载处理能力的 ${pct}%（单台最多处理 100%），建议增配至 ${recCount} 台以完全消化原料`
-                                  : detail.autoDutyMode === 'demand'
-                                    ? `下游消耗需求达到当前满载产出的 ${pct}%（单台最多产出 100%），建议增配至 ${recCount} 台以满足全部消耗`
-                                    : `模块对应物流/温控流量达到当前满载运力的 ${pct}%，建议增配至 ${recCount} 台避免管线堵塞`;
-                              return (
-                                <span
-                                  title={explain}
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-oni-heat/15 border border-oni-heat/40 text-[10px] font-mono text-oni-heat"
-                                >
-                                  <span>
-                                    ⚠ {kindLabel} ({pct}% · 建议 {recCount} 台)
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      patchActiveModule((cur) => ({
-                                        ...cur,
-                                        buildings: cur.buildings.map((b) =>
-                                          b.instanceId === entry.instanceId
-                                            ? { ...b, count: recCount }
-                                            : b,
-                                        ),
-                                      }));
-                                    }}
-                                    className="px-1 rounded bg-oni-heat/25 hover:bg-oni-heat/40 text-oni-text-strong underline-offset-2"
-                                    title={`一键将数量增配至 ${recCount} 台`}
-                                  >
-                                    补至{recCount}台
-                                  </button>
-                                </span>
-                              );
-                            })()}
-                          </div>
-                          {showMachineDetails && r.vanillaOverrideSummary && (
-                            <div className="text-[10px] text-oni-mod mt-0.5 leading-snug">
-                              模组改写：{r.vanillaOverrideSummary}
-                            </div>
-                          )}
-                          {recipeGroup && (
-                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                              <span className="text-[10px] font-mono text-oni-text-subtle shrink-0">
-                                配方
-                              </span>
-                              <EntityPicker
-                                mode="desktop"
-                                compact
-                                options={buildRecipeGroupPickerOptions(recipeGroup)}
-                                value={entry.buildingId}
-                                onChange={(nextBuildingId) => {
-                                  const nextRecipe = activeBuildingMap[nextBuildingId];
-                                  patchActiveModule((cur) => ({
-                                    ...cur,
-                                    buildings: cur.buildings.map((b) => {
-                                      if (b.instanceId !== entry.instanceId) return b;
-                                      const nextBasis = resolveEffectiveAutoDutyBasis(b, nextRecipe);
-                                      const nextMat = resolveEffectiveAutoDutyMaterialId(
-                                        b,
-                                        nextBasis,
-                                        nextRecipe,
-                                      );
-                                      return {
-                                        ...b,
-                                        buildingId: nextBuildingId,
-                                        enabledStages: undefined,
-                                        autoDutyBasis: nextBasis ?? undefined,
-                                        autoDutyMaterialId: nextMat,
-                                      };
-                                    }),
-                                  }));
-                                }}
-                                title={`切换「${recipeGroup.machineName}」配方`}
-                                searchPlaceholder="搜配方、原料、产出或温度..."
-                                ariaLabel={`${recipeGroup.machineName} 配方切换`}
-                                className="min-w-[180px] max-w-[300px] flex-1"
-                              />
-                            </div>
-                          )}
-                          {rawR.fuelOptions && rawR.fuelOptions.length > 1 && (
-                            <BuildingFuelSelector
-                              recipe={rawR}
-                              selectedFuelId={entry.selectedFuelId}
-                              onChange={(nextFuelId) =>
-                                patchActiveModule((cur) => ({
-                                  ...cur,
-                                  buildings: cur.buildings.map((b) =>
-                                    b.instanceId === entry.instanceId
-                                      ? { ...b, selectedFuelId: nextFuelId }
-                                      : b,
-                                  ),
-                                }))
-                              }
-                              className="mt-1.5"
-                            />
-                          )}
-                          {rawR.stages && rawR.stages.length > 0 && (
-                            <BuildingStagesToggle
-                              recipe={rawR}
-                              enabledStages={entry.enabledStages}
-                              onChange={(nextStages) =>
-                                patchActiveModule((cur) => ({
-                                  ...cur,
-                                  buildings: cur.buildings.map((b) =>
-                                    b.instanceId === entry.instanceId
-                                      ? { ...b, enabledStages: nextStages }
-                                      : b,
-                                  ),
-                                }))
-                              }
-                            />
-                          )}
-                          <BuildingStochasticTable
-                            recipe={rawR}
-                            yieldMode={stochasticYieldMode}
-                            timeUnit={timeUnit}
-                            flowScale={
-                              entry.count *
-                              ((detail?.effectiveDutyPct ?? entry.uptimePercent) / 100) *
-                              mult
-                            }
-                            autoDutyTargetMaterialId={
-                              detail?.autoDutyMode === 'demand'
-                                ? detail.autoDutyTargetMaterialId
-                                : null
-                            }
-                          />
-                          {detail?.byproductConflictHint && (
-                            <div className="mt-1 rounded border border-oni-heat/50 bg-oni-heat/10 px-2 py-1 text-[11px] text-oni-heat leading-snug">
-                              <strong>重复加工冲突：</strong>
-                              {detail.byproductConflictHint}
-                            </div>
-                          )}
-                          <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums flex flex-wrap items-center gap-x-2">
-                            {detail?.isUnlimitedPhaseChange ? (
-                              <span className="text-oni-oxygen">
-                                {detail.autoDutyActive
-                                  ? `相变直算（无速率上限）· ${
-                                      detail.autoDutyMode === 'demand' ? '按输出需求' : '按输入流量'
-                                    }折算倍率 ${formatDutyPct(detail.effectiveDutyPct)}%`
-                                  : `相变直算（无速率上限）· 手动设定倍率 ${formatDutyPct(detail.effectiveDutyPct)}%`}
-                              </span>
-                            ) : (
-                              <>
+                            const kindLabel =
+                              detail.autoDutyMode === 'supply' || detail.autoDutyMode === 'demand'
+                                ? '产能不足'
+                                : '运力不足';
+                            const explain =
+                              detail.autoDutyMode === 'supply'
+                                ? `上游原料供给量达到当前满载处理能力的 ${pct}%（单台最多处理 100%），建议增配至 ${recCount} 台以完全消化原料`
+                                : detail.autoDutyMode === 'demand'
+                                  ? `下游消耗需求达到当前满载产出的 ${pct}%（单台最多产出 100%），建议增配至 ${recCount} 台以满足全部消耗`
+                                  : `模块对应物流/温控流量达到当前满载运力的 ${pct}%，建议增配至 ${recCount} 台避免管线堵塞`;
+                            return (
+                              <span
+                                title={explain}
+                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-oni-heat/12 border border-oni-heat/40 text-xs font-mono text-oni-heat"
+                              >
                                 <span>
-                                  {r.powerW < 0
-                                    ? `发电 +${Math.abs(r.powerW)}W`
-                                    : r.powerW === 0
-                                      ? '0 W'
-                                      : detail
-                                        ? `均耗 ${formatAvgPowerW(detail.avgPowerW)}W`
-                                        : `额定 ${r.powerW}W`}
+                                  ⚠ {kindLabel} ({pct}% · 建议 {recCount} 台)
                                 </span>
-                                {showMachineDetails && detail && r.powerW > 0 && (
-                                  <span className="text-oni-power">
-                                    (额定 {r.powerW}W · 范围 {Math.round(detail.minPowerW)}~
-                                    {Math.round(detail.peakPowerW)}W)
-                                  </span>
-                                )}
-                                {showMachineDetails && detail && r.logisticsSpec && detail.flowSuggestedDutyPct !== null && (
-                                  <span className="text-oni-text-muted">
-                                    · 使用率 {formatDutyPct(detail.effectiveDutyPct)}% (波动{' '}
-                                    {detail.dutyRangePct[0]}%~{detail.dutyRangePct[1]}%)
-                                  </span>
-                                )}
-                                {detail && detail.autoDutyMode === 'supply' && (
-                                  <span className="text-oni-oxygen">
-                                    ·{' '}
-                                    {limMatName
-                                      ? `按输入「${limMatName}」自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
-                                      : '模块内暂无对应原料供给 (0%)'}
-                                  </span>
-                                )}
-                                {detail && detail.autoDutyMode === 'demand' && (
-                                  <span className="text-oni-bio">
-                                    ·{' '}
-                                    {limMatName
-                                      ? `按输出「${limMatName}」自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
-                                      : '模块内暂无对应产出需求 (0%)'}
-                                  </span>
-                                )}
-                                {detail &&
-                                  !detail.autoDutyActive &&
-                                  !r.logisticsSpec &&
-                                  detail.flowSuggestedDutyPct !== null && (
-                                    <span className="text-oni-power">
-                                      ·{' '}
-                                      {detail.autoDutyBasis === 'demand' ||
-                                      (r.inputs.length === 0 && detail.demandSuggestedDutyPct !== null)
-                                        ? `下游需产出 ${formatDutyPct(detail.flowSuggestedDutyPct)}%`
-                                        : `上游可支持 ${formatDutyPct(detail.flowSuggestedDutyPct)}%`}
-                                    </span>
-                                  )}
-                                {showMachineDetails && r.heatKdtu !== 0 && (
-                                  <span>
-                                    ·{' '}
-                                    {detail && detail.effectiveDutyPct < 99.5
-                                      ? `均 ${Number(detail.effectiveHeatKdtu.toFixed(2))} kDTU/s (满载 ${r.heatKdtu})`
-                                      : `${r.heatKdtu} kDTU/s`}
-                                  </span>
-                                )}
-                                {mult > 1 && <span>· 加速 ×{mult.toFixed(2)}</span>}
-                              </>
-                            )}
-                          </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    patchActiveModule((cur) => ({
+                                      ...cur,
+                                      buildings: cur.buildings.map((b) =>
+                                        b.instanceId === entry.instanceId
+                                          ? scaleBuildingCountResolvingOverload(b, recCount)
+                                          : b,
+                                      ),
+                                    }));
+                                  }}
+                                  className="px-1.5 py-0.5 rounded-sm bg-oni-heat/20 hover:bg-oni-heat/35 text-oni-text-strong font-semibold"
+                                  title={`一键将数量增配至 ${recCount} 台`}
+                                >
+                                  补至{recCount}台
+                                </button>
+                              </span>
+                            );
+                          })()}
                         </div>
 
+                        {/* Right Controls (uniform h-7) */}
                         <div className="flex flex-wrap items-center justify-end sm:justify-start gap-1.5 shrink-0">
                           <NumericInput
                             min={1}
@@ -2339,93 +2257,114 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               }))
                             }
                             ariaLabel={`${r.name}数量`}
-                            className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
+                            className="w-14 h-7 rounded-md border border-oni-border bg-oni-surface px-2 font-mono text-xs text-oni-text-strong tabular-nums"
                           />
-                          <span className="text-oni-text-subtle">台</span>
+                          <span className="text-xs text-oni-text-subtle">台</span>
 
-                          {canAutoDuty && (
-                            <button
-                              type="button"
-                              title={
-                                isLogisticsAuto
-                                  ? '开启后将根据本模块实际气体/液体/固体吞吐量自动推算使用率与平均功耗'
-                                  : '开启后可选择按输入供给消化或按输出消耗需求自动计算运行效率'
-                              }
-                              onClick={() =>
-                                patchActiveModule((cur) => ({
-                                  ...cur,
-                                  buildings: cur.buildings.map((b) =>
-                                    b.instanceId === entry.instanceId
-                                      ? {
-                                          ...b,
-                                          autoDutyFromFlow: !b.autoDutyFromFlow,
-                                          autoDutyBasis:
-                                            b.autoDutyBasis ??
-                                            (r.inputs.length > 0 ? 'supply' : 'demand'),
-                                        }
-                                      : b,
-                                  ),
-                                }))
-                              }
-                              className={`px-1.5 py-1 rounded border text-[10px] font-mono transition-colors whitespace-nowrap shrink-0 ${
-                                entry.autoDutyFromFlow
-                                  ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
-                                  : isFlowAutoCapable &&
-                                      detail?.flowSuggestedDutyPct !== null &&
-                                      detail?.flowSuggestedDutyPct !== undefined
-                                    ? 'border-oni-oxygen/50 text-oni-oxygen hover:bg-oni-oxygen/10'
-                                    : 'border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                          {isMultiRecipe ? (
+                            <span
+                              className={`inline-flex items-center justify-center min-w-[74px] h-7 rounded-md border px-2 font-mono text-xs font-medium tabular-nums whitespace-nowrap ${
+                                detail?.overloaded
+                                  ? 'border-oni-heat/50 bg-oni-heat/10 text-oni-heat font-semibold'
+                                  : 'border-oni-oxygen/40 bg-oni-oxygen/10 text-oni-oxygen'
                               }`}
+                              title={
+                                detail?.overloaded
+                                  ? `多配方需求合计 ${formatDutyPct(detail.rawTotalDemandPct ?? 100)}%，已按比例限产至 100%`
+                                  : `多配方合计效率 ${formatDutyPct(detail?.effectiveDutyPct ?? 0)}%`
+                              }
                             >
-                              {entry.autoDutyFromFlow
-                                ? '自动%'
-                                : isFlowAutoCapable &&
-                                    detail?.flowSuggestedDutyPct !== null &&
-                                    detail?.flowSuggestedDutyPct !== undefined
-                                  ? `${
-                                      detail.autoDutyBasis === 'demand' || r.inputs.length === 0
-                                        ? '按输出'
-                                        : '按输入'
-                                    } ${formatDutyPct(
-                                      detail.isUnlimitedPhaseChange
-                                        ? detail.flowSuggestedDutyPct
-                                        : Math.min(100, detail.flowSuggestedDutyPct),
-                                    )}%`
-                                  : '手动%'}
-                            </button>
-                          )}
-
-                          {detail?.autoDutyActive ? (
-                            <span className="min-w-14 text-center rounded border border-oni-oxygen/40 bg-oni-oxygen/10 px-1.5 py-1 font-mono text-xs text-oni-oxygen tabular-nums whitespace-nowrap">
-                              {formatDutyPct(detail.effectiveDutyPct)}%
+                              {detail?.overloaded
+                                ? `超载 ${formatDutyPct(detail.rawTotalDemandPct ?? 100)}%`
+                                : `合计 ${formatDutyPct(detail?.effectiveDutyPct ?? 0)}%`}
                             </span>
                           ) : (
                             <>
-                              <NumericInput
-                                min={0}
-                                max={100}
-                                step={5}
-                                defaultValue={100}
-                                allowDecimal
-                                value={entry.uptimePercent}
-                                onChange={(val) =>
-                                  patchActiveModule((cur) => ({
-                                    ...cur,
-                                    buildings: cur.buildings.map((b) =>
-                                      b.instanceId === entry.instanceId
-                                        ? {
-                                            ...b,
-                                            autoDutyFromFlow: false,
-                                            uptimePercent: val,
-                                          }
-                                        : b,
-                                    ),
-                                  }))
-                                }
-                                ariaLabel={`${r.name}稼动率`}
-                                className="w-14 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
-                              />
-                              <span className="text-oni-text-subtle">%</span>
+                              {canAutoDuty && (
+                                <button
+                                  type="button"
+                                  title={
+                                    isLogisticsAuto
+                                      ? '开启后将根据本模块实际气体/液体/固体吞吐量自动推算使用率与平均功耗'
+                                      : '开启后可选择按输入供给消化或按输出消耗需求自动计算运行效率'
+                                  }
+                                  onClick={() =>
+                                    patchActiveModule((cur) => ({
+                                      ...cur,
+                                      buildings: cur.buildings.map((b) =>
+                                        b.instanceId === entry.instanceId
+                                          ? {
+                                              ...b,
+                                              autoDutyFromFlow: !b.autoDutyFromFlow,
+                                              autoDutyBasis:
+                                                b.autoDutyBasis ??
+                                                (r.inputs.length > 0 ? 'supply' : 'demand'),
+                                            }
+                                          : b,
+                                      ),
+                                    }))
+                                  }
+                                  className={`inline-flex items-center justify-center h-7 px-2 rounded-md border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                                    entry.autoDutyFromFlow
+                                      ? 'border-oni-oxygen/70 bg-oni-oxygen/12 text-oni-oxygen'
+                                      : isFlowAutoCapable &&
+                                          detail?.flowSuggestedDutyPct !== null &&
+                                          detail?.flowSuggestedDutyPct !== undefined
+                                        ? 'border-oni-oxygen/50 text-oni-oxygen hover:bg-oni-oxygen/10'
+                                        : 'border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-text-strong'
+                                  }`}
+                                >
+                                  {entry.autoDutyFromFlow
+                                    ? '自动%'
+                                    : isFlowAutoCapable &&
+                                        detail?.flowSuggestedDutyPct !== null &&
+                                        detail?.flowSuggestedDutyPct !== undefined
+                                      ? `${
+                                          detail.autoDutyBasis === 'demand' || r.inputs.length === 0
+                                            ? '按输出'
+                                            : '按输入'
+                                        } ${formatDutyPct(
+                                          detail.isUnlimitedPhaseChange
+                                            ? detail.flowSuggestedDutyPct
+                                            : Math.min(100, detail.flowSuggestedDutyPct),
+                                        )}%`
+                                      : '手动%'}
+                                </button>
+                              )}
+
+                              {detail?.autoDutyActive ? (
+                                <span className="inline-flex items-center justify-center min-w-[54px] h-7 rounded-md border border-oni-oxygen/40 bg-oni-oxygen/10 px-2 font-mono text-xs font-medium text-oni-oxygen tabular-nums whitespace-nowrap">
+                                  {formatDutyPct(detail.effectiveDutyPct)}%
+                                </span>
+                              ) : (
+                                <>
+                                  <NumericInput
+                                    min={0}
+                                    max={100}
+                                    step={5}
+                                    defaultValue={100}
+                                    allowDecimal
+                                    value={entry.uptimePercent}
+                                    onChange={(val) =>
+                                      patchActiveModule((cur) => ({
+                                        ...cur,
+                                        buildings: cur.buildings.map((b) =>
+                                          b.instanceId === entry.instanceId
+                                            ? {
+                                                ...b,
+                                                autoDutyFromFlow: false,
+                                                uptimePercent: val,
+                                              }
+                                            : b,
+                                        ),
+                                      }))
+                                    }
+                                    ariaLabel={`${r.name}稼动率`}
+                                    className="w-14 h-7 rounded-md border border-oni-border bg-oni-surface px-2 font-mono text-xs text-oni-text-strong tabular-nums"
+                                  />
+                                  <span className="text-xs text-oni-text-subtle">%</span>
+                                </>
+                              )}
                             </>
                           )}
 
@@ -2443,9 +2382,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   ),
                                 }))
                               }
-                              className={`p-1 rounded border transition-colors ${
+                              className={`inline-flex items-center justify-center w-7 h-7 rounded-md border transition-colors ${
                                 entry.supportEnabled
-                                  ? 'border-oni-bio bg-oni-bio/15 text-oni-bio'
+                                  ? 'border-oni-bio bg-oni-bio/12 text-oni-bio'
                                   : 'border-oni-border text-oni-text-subtle hover:text-oni-text-strong'
                               }`}
                             >
@@ -2463,138 +2402,366 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               }))
                             }
                             aria-label="移除设备"
-                            className="p-1 text-oni-text-subtle hover:text-oni-heat"
+                            className="inline-flex items-center justify-center w-7 h-7 rounded-md text-oni-text-subtle hover:text-oni-heat hover:bg-oni-surface-hover transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
 
-                      {entry.autoDutyFromFlow && isFlowAutoCapable && effectiveBasis && (
-                        <div className="flex flex-wrap items-center gap-2 rounded border border-oni-oxygen/25 bg-oni-oxygen/5 px-2.5 py-1.5 text-[11px]">
-                          <span className="text-oni-text-subtle shrink-0">自动效率依据：</span>
-                          <div className="inline-flex rounded border border-oni-border bg-oni-bg overflow-hidden">
-                            {r.inputs.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  patchActiveModule((cur) => ({
-                                    ...cur,
-                                    buildings: cur.buildings.map((b) =>
-                                      b.instanceId === entry.instanceId
-                                        ? {
-                                            ...b,
-                                            autoDutyBasis: 'supply' as AutoDutyBasis,
-                                            autoDutyMaterialId: null,
-                                          }
-                                        : b,
-                                    ),
-                                  }))
-                                }
-                                className={`px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                                  effectiveBasis === 'supply'
-                                    ? 'bg-oni-oxygen/20 text-oni-oxygen'
-                                    : 'text-oni-text-muted hover:text-oni-text-strong'
-                                }`}
-                              >
-                                按输入消化
-                              </button>
+                      {/* Row 2: Full-Width Power / Heat / Status Telemetry (never squeezed by right controls, zero orphan dots) */}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-mono text-oni-text-subtle tabular-nums">
+                        {isMultiRecipe ? (
+                          <>
+                            <span>
+                              {detail
+                                ? detail.avgPowerW < 0
+                                  ? `均发 +${formatAvgPowerW(Math.abs(detail.avgPowerW))}W`
+                                  : detail.peakPowerW === 0
+                                    ? '0 W'
+                                    : `均耗 ${formatAvgPowerW(detail.avgPowerW)}W`
+                                : `额定 ${r.powerW}W`}
+                              {showMachineDetails && detail && detail.peakPowerW > 0 && (
+                                <span className="text-oni-power ml-1">
+                                  (共用峰值 {Math.round(detail.peakPowerW)}W)
+                                </span>
+                              )}
+                            </span>
+                            {showMachineDetails && detail && Math.abs(detail.effectiveHeatKdtu) > 0.001 && (
+                              <span>
+                                合计均热 {Number(detail.effectiveHeatKdtu.toFixed(2))} kDTU/s
+                              </span>
                             )}
-                            {r.outputs.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  patchActiveModule((cur) => ({
-                                    ...cur,
-                                    buildings: cur.buildings.map((b) =>
-                                      b.instanceId === entry.instanceId
-                                        ? {
-                                            ...b,
-                                            autoDutyBasis: 'demand' as AutoDutyBasis,
-                                            autoDutyMaterialId: null,
-                                          }
-                                        : b,
-                                    ),
-                                  }))
-                                }
-                                className={`px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                                  r.inputs.length > 0 ? 'border-l border-oni-border' : ''
-                                } ${
-                                  effectiveBasis === 'demand'
-                                    ? 'bg-oni-bio/20 text-oni-bio'
-                                    : 'text-oni-text-muted hover:text-oni-text-strong'
-                                }`}
-                              >
-                                按输出满足
-                              </button>
+                            {mult > 1 && <span>加速 ×{mult.toFixed(2)}</span>}
+                          </>
+                        ) : detail?.isUnlimitedPhaseChange ? (
+                          <span className="text-oni-oxygen">
+                            {detail.autoDutyActive
+                              ? `相变直算（无速率上限）· ${
+                                  detail.autoDutyMode === 'demand' ? '按输出需求' : '按输入流量'
+                                }折算倍率 ${formatDutyPct(detail.effectiveDutyPct)}%`
+                              : `相变直算（无速率上限）· 手动设定倍率 ${formatDutyPct(detail.effectiveDutyPct)}%`}
+                          </span>
+                        ) : (
+                          <>
+                            <span>
+                              {r.powerW < 0
+                                ? `发电 +${Math.abs(r.powerW)}W`
+                                : r.powerW === 0
+                                  ? '0 W'
+                                  : detail
+                                    ? `均耗 ${formatAvgPowerW(detail.avgPowerW)}W`
+                                    : `额定 ${r.powerW}W`}
+                              {showMachineDetails && detail && r.powerW > 0 && (
+                                <span className="text-oni-power ml-1">
+                                  (额定 {r.powerW}W · 范围 {Math.round(detail.minPowerW)}~
+                                  {Math.round(detail.peakPowerW)}W)
+                                </span>
+                              )}
+                            </span>
+                            {showMachineDetails && detail && r.logisticsSpec && detail.flowSuggestedDutyPct !== null && (
+                              <span className="text-oni-text-muted">
+                                使用率 {formatDutyPct(detail.effectiveDutyPct)}% (波动{' '}
+                                {detail.dutyRangePct[0]}%~{detail.dutyRangePct[1]}%)
+                              </span>
                             )}
-                          </div>
-                          {uniqueBasisMats.length > 1 ? (
-                            <select
-                              aria-label={`${r.name} 自动效率目标物质`}
-                              value={effectiveTargetMatId || ''}
-                              onChange={(e) => {
-                                const nextMat = e.target.value || null;
+                            {detail && detail.autoDutyMode === 'supply' && (
+                              <span className="text-oni-oxygen">
+                                {limMatName
+                                  ? `按输入「${limMatName}」自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
+                                  : '模块内暂无对应原料供给 (0%)'}
+                              </span>
+                            )}
+                            {detail && detail.autoDutyMode === 'demand' && (
+                              <span className="text-oni-bio">
+                                {limMatName
+                                  ? `按输出「${limMatName}」自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
+                                  : '模块内暂无对应产出需求 (0%)'}
+                              </span>
+                            )}
+                            {detail &&
+                              !detail.autoDutyActive &&
+                              !r.logisticsSpec &&
+                              detail.flowSuggestedDutyPct !== null && (
+                                <span className="text-oni-power">
+                                  {detail.autoDutyBasis === 'demand' ||
+                                  (r.inputs.length === 0 && detail.demandSuggestedDutyPct !== null)
+                                    ? `下游需产出 ${formatDutyPct(detail.flowSuggestedDutyPct)}%`
+                                    : `上游可支持 ${formatDutyPct(detail.flowSuggestedDutyPct)}%`}
+                                </span>
+                              )}
+                            {showMachineDetails && r.heatKdtu !== 0 && (
+                              <span>
+                                {detail && detail.effectiveDutyPct < 99.5
+                                  ? `均热 ${Number(detail.effectiveHeatKdtu.toFixed(2))} kDTU/s (满载 ${r.heatKdtu})`
+                                  : `产热 ${r.heatKdtu} kDTU/s`}
+                              </span>
+                            )}
+                            {mult > 1 && <span>加速 ×{mult.toFixed(2)}</span>}
+                          </>
+                        )}
+                      </div>
+
+                      {showMachineDetails && r.vanillaOverrideSummary && (
+                        <div className="text-xs text-oni-mod leading-snug">
+                          模组改写：{r.vanillaOverrideSummary}
+                        </div>
+                      )}
+
+                      {detail?.byproductConflictHint && (
+                        <div className="rounded-md border border-oni-heat/50 bg-oni-heat/10 px-2.5 py-1.5 text-xs text-oni-heat leading-snug">
+                          <strong>重复加工冲突：</strong>
+                          {detail.byproductConflictHint}
+                        </div>
+                      )}
+
+                      {/* Row 3: Full-Width Recipe Panel (Aligned visual grammar across multi-recipe & single-recipe) */}
+                      {isMultiRecipe && recipeGroup && (
+                        <BuildingMultiRecipePanel
+                          entry={entry}
+                          recipeGroup={recipeGroup}
+                          activeBuildingMap={activeBuildingMap}
+                          detail={detail}
+                          availableInputIds={moduleSuppliedMaterialIds}
+                          timeUnit={timeUnit}
+                          stochasticYieldMode={stochasticYieldMode}
+                          supportMultiplier={mult}
+                          enableAutoDuty
+                          mode="desktop"
+                          onUpdateEntry={(updater) =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              buildings: cur.buildings.map((b) =>
+                                b.instanceId === entry.instanceId ? updater(b) : b,
+                              ),
+                            }))
+                          }
+                        />
+                      )}
+
+                      {hasSingleRecipeBody && (
+                        <div className="rounded-md border border-oni-border/65 bg-oni-surface-alt/75 px-2.5 py-2 space-y-1.5">
+                          {recipeGroup && (
+                            <BuildingRecipeSelector
+                              mode="desktop"
+                              compact
+                              recipeGroup={recipeGroup}
+                              value={entry.buildingId}
+                              availableInputIds={moduleSuppliedMaterialIds}
+                              timeUnit={timeUnit}
+                              onChange={(nextBuildingId) => {
+                                const nextRecipe = activeBuildingMap[nextBuildingId];
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  buildings: cur.buildings.map((b) => {
+                                    if (b.instanceId !== entry.instanceId) return b;
+                                    const nextBasis = resolveEffectiveAutoDutyBasis(b, nextRecipe);
+                                    const nextMat = resolveEffectiveAutoDutyMaterialId(
+                                      b,
+                                      nextBasis,
+                                      nextRecipe,
+                                    );
+                                    return {
+                                      ...b,
+                                      buildingId: nextBuildingId,
+                                      enabledStages: undefined,
+                                      autoDutyBasis: nextBasis ?? undefined,
+                                      autoDutyMaterialId: nextMat,
+                                    };
+                                  }),
+                                }));
+                              }}
+                              onAddExtraRecipe={handleAddExtraRecipe}
+                            />
+                          )}
+
+                          {rawR.fuelOptions && rawR.fuelOptions.length > 1 && (
+                            <BuildingFuelSelector
+                              recipe={rawR}
+                              selectedFuelId={entry.selectedFuelId}
+                              onChange={(nextFuelId) =>
                                 patchActiveModule((cur) => ({
                                   ...cur,
                                   buildings: cur.buildings.map((b) =>
                                     b.instanceId === entry.instanceId
-                                      ? { ...b, autoDutyMaterialId: nextMat }
+                                      ? { ...b, selectedFuelId: nextFuelId }
                                       : b,
                                   ),
-                                }));
-                              }}
-                              className="rounded border border-oni-border bg-oni-bg px-1.5 py-0.5 text-[11px] text-oni-text-body max-w-[200px]"
-                            >
-                              <option value="">
-                                {effectiveBasis === 'demand'
-                                  ? '全部输出（取最大缺口）'
-                                  : '全部输入（取瓶颈最小）'}
-                              </option>
-                              {uniqueBasisMats.map((matId) => (
-                                <option key={matId} value={matId}>
-                                  仅按「{MATERIAL_MAP[matId]?.name || matId}」
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            uniqueBasisMats.length === 1 && (
-                              <span className="text-[10px] font-mono text-oni-text-muted">
-                                对应物质：{MATERIAL_MAP[uniqueBasisMats[0]]?.name || uniqueBasisMats[0]}
-                              </span>
-                            )
+                                }))
+                              }
+                            />
                           )}
-                        </div>
-                      )}
 
-                      {showMachineDetails && (r.inputs.length > 0 || r.outputs.length > 0) && (
-                        <div className="rounded border border-oni-border/70 bg-oni-bg/50 px-2.5 py-1.5 text-[11px] font-mono tabular-nums flex flex-wrap gap-x-3 gap-y-1">
-                          {r.inputs.map((inp) => {
-                            const eff =
-                              inp.amountPerCycle *
+                          {rawR.stages && rawR.stages.length > 0 && (
+                            <BuildingStagesToggle
+                              recipe={rawR}
+                              enabledStages={entry.enabledStages}
+                              compact
+                              onChange={(nextStages) =>
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  buildings: cur.buildings.map((b) =>
+                                    b.instanceId === entry.instanceId
+                                      ? { ...b, enabledStages: nextStages }
+                                      : b,
+                                  ),
+                                }))
+                              }
+                            />
+                          )}
+
+                          <BuildingStochasticTable
+                            recipe={rawR}
+                            yieldMode={stochasticYieldMode}
+                            timeUnit={timeUnit}
+                            compact
+                            flowScale={
                               entry.count *
-                              ((detail ? detail.effectiveDutyPct : entry.uptimePercent) / 100) *
-                              mult;
-                            return (
-                              <span key={inp.materialId} className="text-oni-warm">
-                                -耗 {MATERIAL_MAP[inp.materialId]?.name || inp.materialId}{' '}
-                                {formatRate(eff, inp.materialId, timeUnit)}
-                              </span>
-                            );
-                          })}
-                          {r.outputs.map((out) => {
-                            const eff =
-                              out.amountPerCycle *
-                              entry.count *
-                              ((detail ? detail.effectiveDutyPct : entry.uptimePercent) / 100) *
-                              mult;
-                            return (
-                              <span key={out.materialId} className="text-oni-bio">
-                                +产 {MATERIAL_MAP[out.materialId]?.name || out.materialId}{' '}
-                                {formatRate(eff, out.materialId, timeUnit)}
-                              </span>
-                            );
-                          })}
+                              ((detail?.effectiveDutyPct ?? entry.uptimePercent) / 100) *
+                              mult
+                            }
+                            autoDutyTargetMaterialId={
+                              detail?.autoDutyMode === 'demand'
+                                ? detail.autoDutyTargetMaterialId
+                                : null
+                            }
+                          />
+
+                          {entry.autoDutyFromFlow && isFlowAutoCapable && effectiveBasis && (
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                              <span className="text-oni-text-subtle shrink-0 whitespace-nowrap">效率依据</span>
+                              <div className="inline-flex rounded-md border border-oni-border bg-oni-surface overflow-hidden">
+                                {r.inputs.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      patchActiveModule((cur) => ({
+                                        ...cur,
+                                        buildings: cur.buildings.map((b) =>
+                                          b.instanceId === entry.instanceId
+                                            ? {
+                                                ...b,
+                                                autoDutyBasis: 'supply' as AutoDutyBasis,
+                                                autoDutyMaterialId: null,
+                                              }
+                                            : b,
+                                        ),
+                                      }))
+                                    }
+                                    className={`h-6 px-2 text-xs transition-colors whitespace-nowrap ${
+                                      effectiveBasis === 'supply'
+                                        ? 'bg-oni-oxygen/18 text-oni-oxygen font-semibold'
+                                        : 'text-oni-text-muted hover:text-oni-text-strong'
+                                    }`}
+                                  >
+                                    按输入
+                                  </button>
+                                )}
+                                {r.outputs.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      patchActiveModule((cur) => ({
+                                        ...cur,
+                                        buildings: cur.buildings.map((b) =>
+                                          b.instanceId === entry.instanceId
+                                            ? {
+                                                ...b,
+                                                autoDutyBasis: 'demand' as AutoDutyBasis,
+                                                autoDutyMaterialId: null,
+                                              }
+                                            : b,
+                                        ),
+                                      }))
+                                    }
+                                    className={`h-6 px-2 text-xs transition-colors whitespace-nowrap ${
+                                      r.inputs.length > 0 ? 'border-l border-oni-border' : ''
+                                    } ${
+                                      effectiveBasis === 'demand'
+                                        ? 'bg-oni-bio/18 text-oni-bio font-semibold'
+                                        : 'text-oni-text-muted hover:text-oni-text-strong'
+                                    }`}
+                                  >
+                                    按输出
+                                  </button>
+                                )}
+                              </div>
+                              {uniqueBasisMats.length > 1 ? (
+                                <select
+                                  aria-label={`${r.name} 自动效率目标物质`}
+                                  value={effectiveTargetMatId || ''}
+                                  onChange={(e) => {
+                                    const nextMat = e.target.value || null;
+                                    patchActiveModule((cur) => ({
+                                      ...cur,
+                                      buildings: cur.buildings.map((b) =>
+                                        b.instanceId === entry.instanceId
+                                          ? { ...b, autoDutyMaterialId: nextMat }
+                                          : b,
+                                      ),
+                                    }));
+                                  }}
+                                  className="h-[26px] rounded-md border border-oni-border bg-oni-surface px-2 text-xs text-oni-text-body max-w-[172px]"
+                                >
+                                  <option value="">
+                                    {effectiveBasis === 'demand' ? '全部输出' : '全部输入'}
+                                  </option>
+                                  {uniqueBasisMats.map((matId) => (
+                                    <option key={matId} value={matId}>
+                                      仅「{MATERIAL_MAP[matId]?.name || matId}」
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                uniqueBasisMats.length === 1 && (
+                                  <span className="text-xs text-oni-text-subtle">
+                                    锚定「{MATERIAL_MAP[uniqueBasisMats[0]]?.name || uniqueBasisMats[0]}」
+                                  </span>
+                                )
+                              )}
+                            </div>
+                          )}
+
+                          {showMachineDetails && (r.inputs.length > 0 || r.outputs.length > 0) && (
+                            <div
+                              className={`text-xs font-mono tabular-nums flex flex-wrap items-center gap-x-3 gap-y-0.5 ${
+                                recipeGroup ||
+                                (rawR.fuelOptions && rawR.fuelOptions.length > 1) ||
+                                (rawR.stages && rawR.stages.length > 0) ||
+                                Boolean(rawR.stochasticMeta) ||
+                                (entry.autoDutyFromFlow && isFlowAutoCapable && effectiveBasis)
+                                  ? 'pt-1.5 border-t border-oni-border/50'
+                                  : ''
+                              }`}
+                            >
+                              {r.inputs.map((inp) => {
+                                const eff =
+                                  inp.amountPerCycle *
+                                  entry.count *
+                                  ((detail ? detail.effectiveDutyPct : entry.uptimePercent) / 100) *
+                                  mult;
+                                return (
+                                  <span key={inp.materialId} className="text-oni-heat/95">
+                                    -耗 {MATERIAL_MAP[inp.materialId]?.name || inp.materialId}{' '}
+                                    {formatRate(eff, inp.materialId, timeUnit)}
+                                  </span>
+                                );
+                              })}
+                              {r.outputs.map((out) => {
+                                const eff =
+                                  out.amountPerCycle *
+                                  entry.count *
+                                  ((detail ? detail.effectiveDutyPct : entry.uptimePercent) / 100) *
+                                  mult;
+                                return (
+                                  <span key={out.materialId} className="text-oni-bio">
+                                    +产 {MATERIAL_MAP[out.materialId]?.name || out.materialId}{' '}
+                                    {formatRate(eff, out.materialId, timeUnit)}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -2605,15 +2772,15 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
           </section>
 
           {/* 2. Critters & Plants */}
-          <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-4">
+          <section className="rounded-lg border border-oni-border bg-oni-surface p-4 space-y-4">
             {/* Critters */}
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Bug className="w-4 h-4 text-oni-bio" />
                   <h3 className="text-sm font-semibold text-oni-text-strong">养殖小动物</h3>
                 </div>
-                <span className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
+                <span className="text-xs font-mono text-oni-text-subtle tabular-nums">
                   {analysis.critterSummary.totalCritters} 只
                   {analysis.critterSummary.totalCritters > 0 && (
                     <>
@@ -2638,7 +2805,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 <button
                   type="button"
                   onClick={handleAddCritter}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded border border-oni-bio/50 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/20 text-xs font-medium whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-oni-bio/50 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/20 text-ui font-medium whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   加动物
@@ -2698,7 +2865,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           <div className="space-y-1">
                             {showEnvSpecs && <EnvSpecLine spec={getCritterEnvSpec(spec.id)} compact />}
                             {metrics && (
-                              <div className="text-xs sm:text-[11px] leading-relaxed font-mono tabular-nums text-oni-text-subtle">
+                              <div className="text-xs leading-relaxed font-mono tabular-nums text-oni-text-subtle">
                                 {metrics.tilesPerCritter} 格/只 · 共{' '}
                                 <strong className="text-oni-oxygen">{metrics.totalTilesNeeded}</strong> 格 ({metrics.roomsNeeded96} 间96格畜舍)
                                 {' · '}
@@ -2713,7 +2880,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               </div>
                             )}
                           </div>
-                          <div className="flex flex-wrap items-center gap-2 sm:gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <select
                               value={c.dietId}
                               onChange={(e) =>
@@ -2724,7 +2891,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   ),
                                 }))
                               }
-                              className="rounded border border-oni-border bg-oni-bg px-2 py-1 sm:px-1.5 sm:py-0.5 text-xs sm:text-[11px] text-oni-text-body max-w-full sm:max-w-[220px]"
+                              className="h-7 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-text-body max-w-full sm:max-w-[240px]"
                             >
                               {spec.diets.map((d) => (
                                 <option key={d.id} value={d.id}>
@@ -2742,9 +2909,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   ),
                                 }))
                               }
-                              className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap shrink-0 ${
+                              className={`h-7 px-2 rounded-md border text-xs whitespace-nowrap shrink-0 ${
                                 c.tameHappy
-                                  ? 'border-oni-bio/60 bg-oni-bio/15 text-oni-bio'
+                                  ? 'border-oni-bio/60 bg-oni-bio/15 text-oni-bio font-medium'
                                   : 'border-oni-border text-oni-text-muted'
                               }`}
                             >
@@ -2763,9 +2930,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                     ),
                                   }))
                                 }
-                                className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap shrink-0 ${
+                                className={`h-7 px-2 rounded-md border text-xs whitespace-nowrap shrink-0 ${
                                   c.aquaticGroomed
-                                    ? 'border-oni-oxygen/60 bg-oni-oxygen/15 text-oni-oxygen'
+                                    ? 'border-oni-oxygen/60 bg-oni-oxygen/15 text-oni-oxygen font-medium'
                                     : 'border-oni-border text-oni-text-muted'
                                 }`}
                               >
@@ -2788,7 +2955,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       }))
                                     }
                                     aria-label="幸福度加成"
-                                    className="rounded border border-oni-bio/50 bg-oni-bg px-1.5 py-0.5 text-[10px] text-oni-bio"
+                                    className="h-7 rounded-md border border-oni-bio/50 bg-oni-bg px-2 text-xs text-oni-bio"
                                   >
                                     {HAPPINESS_BONUS_OPTIONS.map((opt) => (
                                       <option key={opt.bonus} value={opt.bonus}>
@@ -2810,7 +2977,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                     }))
                                   }
                                   aria-label="蛋处理方式"
-                                  className={`rounded border px-1.5 py-0.5 text-[10px] bg-oni-bg ${
+                                  className={`h-7 rounded-md border px-2 text-xs bg-oni-bg ${
                                     metrics.drownBlockedWarning
                                       ? 'border-oni-heat text-oni-heat'
                                       : metrics.eggMode === 'bin_heat_omelette' ||
@@ -2843,7 +3010,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       }))
                                     }
                                     aria-label="孵化速率"
-                                    className="rounded border border-oni-border bg-oni-bg px-1.5 py-0.5 text-[10px] text-oni-text-body"
+                                    className="h-7 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-text-body"
                                   >
                                     <option value="natural">自然孵 1×</option>
                                     <option value="cuddle_pip">树鼠 2×</option>
@@ -2867,7 +3034,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       }))
                                     }
                                     aria-label="海马抽卵浆规则"
-                                    className="rounded border border-oni-oxygen/60 bg-oni-bg px-1.5 py-0.5 text-[10px] text-oni-oxygen"
+                                    className="h-7 rounded-md border border-oni-oxygen/60 bg-oni-bg px-2 text-xs text-oni-oxygen"
                                   >
                                     {(['none', 'sustain_milk', 'full_milk'] as SeaquineMilkMode[]).map(
                                       (mMode) => (
@@ -2900,9 +3067,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       }),
                                     }))
                                   }
-                                  className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap shrink-0 ${
+                                  className={`h-7 px-2 rounded-md border text-xs whitespace-nowrap shrink-0 ${
                                     c.processingOptions?.egg_shell === 'egg_shell_to_lime'
-                                      ? 'border-oni-oxygen/60 bg-oni-oxygen/15 text-oni-oxygen'
+                                      ? 'border-oni-oxygen/60 bg-oni-oxygen/15 text-oni-oxygen font-medium'
                                       : 'border-oni-border text-oni-text-muted hover:text-oni-text-strong'
                                   }`}
                                 >
@@ -2920,7 +3087,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                     [c.uid]: !prev[c.uid],
                                   }))
                                 }
-                                className="px-1.5 py-0.5 rounded border border-oni-border text-[10px] text-oni-text-subtle hover:text-oni-text-strong whitespace-nowrap shrink-0"
+                                className="h-7 px-2 rounded-md border border-oni-border text-xs text-oni-text-subtle hover:text-oni-text-strong whitespace-nowrap shrink-0"
                               >
                                 {expandedCritterAdv[c.uid] ? '收起高级' : '孵化/加工/配套 ▾'}
                               </button>
@@ -2935,7 +3102,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             );
                             if (specificGroups.length === 0) return null;
                             return (
-                              <div className="rounded-md border border-oni-border/80 bg-oni-bg/60 p-2.5 sm:p-2 space-y-2 sm:space-y-1.5 text-xs sm:text-[10px]">
+                              <div className="rounded-md border border-oni-border/80 bg-oni-bg/60 p-2.5 space-y-2 text-xs">
                                 {specificGroups.map((grp) => {
                                   const rawMatName =
                                     MATERIAL_MAP[grp.inputMaterialId]?.name || grp.inputMaterialId;
@@ -3074,9 +3241,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       : 0;
 
                                   return (
-                                    <div className="rounded-md border border-oni-border bg-oni-surface-alt p-2.5 sm:p-2 space-y-2 sm:space-y-1.5 text-xs sm:text-[10px]">
+                                    <div className="rounded-md border border-oni-border bg-oni-surface-alt p-2.5 space-y-2 text-xs">
                                       <div className="flex flex-wrap items-center gap-1.5 text-oni-text-body leading-relaxed">
-                                        <Sprout className="w-3 h-3 text-oni-bio shrink-0" />
+                                        <Sprout className="w-3.5 h-3.5 text-oni-bio shrink-0" />
                                         <span>
                                           配套种植：耗{' '}
                                           <strong className="text-oni-text-strong">
@@ -3096,7 +3263,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                               }))
                                             }
                                             aria-label="选择配套产料植物"
-                                            className="rounded border border-oni-border bg-oni-bg px-1 py-0.5 text-[10px] text-oni-bio focus:outline-none"
+                                            className="h-7 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-bio focus:outline-none"
                                           >
                                             {plantSuppliers.map((sup) => (
                                               <option key={sup.plant.id} value={sup.plant.id}>
@@ -3271,7 +3438,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       : 0;
 
                                   return (
-                                    <div className="rounded-md border border-oni-border bg-oni-surface-alt p-2.5 sm:p-2 space-y-1.5 text-xs sm:text-[10px]">
+                                    <div className="rounded-md border border-oni-border bg-oni-surface-alt p-2.5 space-y-1.5 text-xs">
                                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-oni-text-body">
                                         <span className="inline-flex items-center gap-1 text-oni-bio font-medium">
                                           <Sprout className="w-3 h-3 shrink-0" />
@@ -3370,7 +3537,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           })()}
 
                           {metrics && (
-                            <div className="text-xs sm:text-[10px] leading-relaxed font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2.5 gap-y-1">
+                            <div className="text-xs leading-relaxed font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2.5 gap-y-1">
                               {metrics.canLayEggs &&
                                 metrics.eggMode !== 'bin_heat_omelette' &&
                                 metrics.eggMode !== 'crack_grill_omelette' && (
@@ -3454,7 +3621,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   <Sprout className="w-4 h-4 text-oni-teal" />
                   <h3 className="text-sm font-semibold text-oni-text-strong">种植植物</h3>
                 </div>
-                <span className="text-[11px] font-mono text-oni-text-subtle">
+                <span className="text-xs font-mono text-oni-text-subtle">
                   {activeModule.plants.reduce((s, p) => s + p.count, 0)} 株
                 </span>
               </div>
@@ -3474,7 +3641,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 <button
                   type="button"
                   onClick={handleAddPlant}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded border border-oni-teal/50 bg-oni-teal/10 text-oni-teal hover:bg-oni-teal/20 text-xs font-medium whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-oni-teal/50 bg-oni-teal/10 text-oni-teal hover:bg-oni-teal/20 text-ui font-medium whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   加植物
@@ -3537,17 +3704,17 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                         </div>
 
                         <div className="min-w-0 space-y-1.5">
-                          <div className="flex items-center gap-2 sm:gap-1.5 flex-wrap">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             {rates.wildOnly ? (
-                              <span className="text-[10px] font-medium text-oni-power whitespace-nowrap shrink-0">
+                              <span className="text-xs font-medium text-oni-power whitespace-nowrap shrink-0">
                                 仅野生采集 · 零肥零水
                               </span>
                             ) : (
-                              <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-[10px]">
+                              <div className="inline-flex items-center rounded-md border border-oni-border bg-oni-bg p-0.5 text-xs">
                                 <button
                                   type="button"
                                   onClick={() => patchThisPlant({ wild: false, flowerPot: false })}
-                                  className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
+                                  className={`h-6 px-2 rounded whitespace-nowrap shrink-0 ${
                                     !rates.effectiveWild && !rates.effectiveFlowerPot
                                       ? 'bg-oni-bio/20 text-oni-bio font-medium'
                                       : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -3560,7 +3727,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                     type="button"
                                     onClick={() => patchThisPlant({ wild: false, flowerPot: true })}
                                     title="花盆白嫖：免固体肥料且保持 100% 培育生长速度"
-                                    className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
+                                    className={`h-6 px-2 rounded whitespace-nowrap shrink-0 ${
                                       rates.effectiveFlowerPot
                                         ? 'bg-oni-teal/20 text-oni-teal font-medium'
                                         : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -3578,7 +3745,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       farmerTouch: false,
                                     })
                                   }
-                                  className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap shrink-0 ${
+                                  className={`h-6 px-2 rounded whitespace-nowrap shrink-0 ${
                                     rates.effectiveWild
                                       ? 'bg-oni-oxygen/20 text-oni-oxygen font-medium'
                                       : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -3597,7 +3764,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 })
                               }
                               aria-label={`${spec.name}授粉加速`}
-                              className="rounded border border-oni-border bg-oni-bg px-1.5 py-0.5 text-[10px] text-oni-text-strong focus:outline-none focus:border-oni-bio"
+                              className="h-7 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-text-strong focus:outline-none focus:border-oni-bio"
                             >
                               {PLANT_CRITTER_BOOST_OPTIONS.map((opt) => (
                                 <option key={opt.id} value={opt.id}>
@@ -3613,7 +3780,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   patchThisPlant({ farmerTouch: !rates.effectiveFarmerTouch })
                                 }
                                 title="农业站微肥：+100% 生长速度，消耗 5 kg/周期 肥料"
-                                className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap shrink-0 ${
+                                className={`h-7 px-2 rounded-md border text-xs whitespace-nowrap shrink-0 ${
                                   rates.effectiveFarmerTouch
                                     ? 'border-oni-power/60 bg-oni-power/15 text-oni-power font-medium'
                                     : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
@@ -3625,14 +3792,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
 
                             {(speedPct !== (rates.effectiveWild ? 25 : 100) ||
                               rates.effectiveFlowerPot) && (
-                              <span className="font-mono text-[10px] text-oni-bio tabular-nums whitespace-nowrap shrink-0">
+                              <span className="font-mono text-xs text-oni-bio tabular-nums whitespace-nowrap shrink-0">
                                 {speedPct}%
                               </span>
                             )}
                           </div>
 
                           {/* Plant Effective Inputs & Outputs Readout */}
-                          <div className="text-[11px] sm:text-[10px] font-mono tabular-nums flex flex-wrap gap-x-3 gap-y-0.5">
+                          <div className="text-xs font-mono tabular-nums flex flex-wrap gap-x-3 gap-y-0.5">
                             {rates.wildOnly ? (
                               <span className="text-oni-power">仅野生采集 · 零肥零水</span>
                             ) : rates.effectiveWild ? (
@@ -3704,17 +3871,17 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             if (feedable.length === 0) return null;
                             feedable.sort((a, b) => b.supportedCount - a.supportedCount);
                             return (
-                              <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px] text-oni-text-muted">
+                              <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs text-oni-text-muted">
                                 <span className="text-oni-text-subtle">可稳定供养：</span>
                                 {feedable.slice(0, 5).map((item) => (
                                   <span
                                     key={`${item.critterId}-${item.dietId}`}
-                                    className="inline-flex items-center gap-1 text-oni-text-body"
+                                    className="inline-flex items-center gap-1.5 text-oni-text-body"
                                   >
                                     <span>
                                       <strong className="text-oni-text-strong">{item.critterName}</strong>
                                       {item.isLive && (
-                                        <span className="ml-0.5 text-oni-power">[活体]</span>
+                                        <span className="ml-1 text-oni-power">· 活体</span>
                                       )}{' '}
                                       <span className="font-mono text-oni-bio">
                                         {item.supportedCount.toFixed(1)}只
@@ -3732,7 +3899,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                             rates.effectiveWild ? 'wild' : 'domestic',
                                           )
                                         }
-                                        className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg hover:border-oni-bio/60 text-[10px] text-oni-bio whitespace-nowrap"
+                                        className="h-6 px-2 rounded-md border border-oni-border bg-oni-bg hover:border-oni-bio/60 text-xs text-oni-bio whitespace-nowrap"
                                       >
                                         按此配 {Math.floor(item.supportedCount)} 只
                                       </button>
@@ -3754,7 +3921,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
           </section>
 
           {/* 3. Geysers / Volcanoes (with Geotuner 0..5) */}
-          <section className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-3">
+          <section className="rounded-lg border border-oni-border bg-oni-surface p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Droplets className="w-4 h-4 text-oni-mod" />
@@ -3762,7 +3929,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   间歇泉 / 火山供源
                 </h2>
               </div>
-              <span className="text-[11px] font-mono text-oni-text-subtle">
+              <span className="text-xs font-mono text-oni-text-subtle">
                 {activeModule.geysers.length} 组
               </span>
             </div>
@@ -3782,7 +3949,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               <button
                 type="button"
                 onClick={handleAddGeyserToModule}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded border border-oni-mod/60 bg-oni-mod/12 text-oni-mod hover:bg-oni-mod/22 text-xs font-medium whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-oni-mod/60 bg-oni-mod/12 text-oni-mod hover:bg-oni-mod/22 text-ui font-medium whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 接入泉源
@@ -3805,14 +3972,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             size="sm"
                             iconSize={40}
                           />
-                          <span className="text-[11px] font-mono text-oni-heat">
+                          <span className="text-xs font-mono text-oni-heat">
                             ·{' '}
                             {m.geotunerCount > 0
                               ? `${spec.outputTempC}°C→${m.tunedTempC}°C`
                               : `${spec.outputTempC}°C`}
                           </span>
                         </div>
-                        <div className="text-[11px] font-mono tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <div className="text-xs font-mono tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           {m.overallKgPerCycle > 0 && (
                             <span className="text-oni-bio">
                               +{MATERIAL_MAP[spec.outputMaterialId]?.name}{' '}
@@ -3844,7 +4011,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           )}
                         </div>
                         {spec.twoStageDrill && (
-                          <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-[10px]">
+                          <div className="inline-flex items-center rounded-md border border-oni-border bg-oni-bg p-0.5 text-xs">
                             {(
                               [
                                 ['dual_cycle', '两段完整循环'],
@@ -3867,7 +4034,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       ),
                                     }))
                                   }
-                                  className={`px-1.5 py-0.5 rounded-xs whitespace-nowrap transition-colors ${
+                                  className={`h-6 px-2 rounded whitespace-nowrap transition-colors ${
                                     active
                                       ? 'bg-oni-bio/20 text-oni-bio font-semibold'
                                       : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -3895,7 +4062,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             }))
                           }
                           aria-label="地质调谐仪数量"
-                          className="rounded border border-oni-power/40 bg-oni-bg px-1.5 py-1 font-mono text-[11px] text-oni-power"
+                          className="h-8 rounded-md border border-oni-power/40 bg-oni-bg px-2 font-mono text-xs text-oni-power"
                         >
                           {[0, 1, 2, 3, 4, 5].map((n) => (
                             <option key={n} value={n}>
@@ -3917,9 +4084,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             }))
                           }
                           ariaLabel={`${g.customLabel}座数`}
-                          className="w-13 rounded border border-oni-border bg-oni-bg px-1.5 py-1 font-mono text-xs text-oni-text-strong tabular-nums"
+                          className="w-14 h-8 rounded-md border border-oni-border bg-oni-bg px-2 font-mono text-ui text-oni-text-strong tabular-nums"
                         />
-                        <span className="text-oni-text-subtle">座</span>
+                        <span className="text-xs text-oni-text-subtle">座</span>
                         <button
                           type="button"
                           onClick={() =>
@@ -3929,9 +4096,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             }))
                           }
                           aria-label="移除间歇泉"
-                          className="p-1 text-oni-text-subtle hover:text-oni-heat"
+                          className="p-1.5 text-oni-text-subtle hover:text-oni-heat"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
@@ -3943,10 +4110,10 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         </div>
 
         {/* RIGHT: Real-Time Engineering Output (Power, Heat, Net Inputs/Outputs, Internal Flows, BOM) */}
-        <div className="xl:col-span-6 space-y-5">
+        <div className="xl:col-span-5 space-y-4">
           {/* Active Module Summary Header: Power Envelope + Wire Tier + Heat */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-1.5">
+            <div className="rounded-lg border border-oni-border bg-oni-surface p-4 space-y-1.5">
               <div className="flex items-center justify-between text-xs text-oni-text-muted">
                 <span>模块平均净电力与耗电范围</span>
                 <Zap className="w-3.5 h-3.5 text-oni-power" />
@@ -3958,14 +4125,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               >
                 {analysis.netPowerW >= 0 ? '+' : ''}
                 {Math.round(analysis.netPowerW).toLocaleString('en-US')} W
-                <span className="text-[11px] font-normal text-oni-text-muted ml-1.5">均值</span>
+                <span className="text-xs font-normal text-oni-text-muted ml-1.5">均值</span>
               </div>
-              <div className="text-[11px] font-mono text-oni-text-body tabular-nums">
+              <div className="text-xs font-mono text-oni-text-body tabular-nums">
                 耗电范围：<strong className="text-oni-text-strong">{Math.round(analysis.powerConsumedMinW)}</strong> ~{' '}
                 <strong className="text-oni-power">{Math.round(analysis.powerConsumedW)}</strong> (均) ~{' '}
                 <strong className="text-oni-heat">{Math.round(analysis.powerConsumedPeakW)} W</strong> (峰值)
               </div>
-              <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums flex flex-wrap items-center gap-x-2">
+              <div className="text-xs font-mono text-oni-text-subtle tabular-nums flex flex-wrap items-center gap-x-2">
                 <span>发电 {Math.round(analysis.powerProducedW)} W</span>
                 <span>·</span>
                 <span style={{ color: analysis.wireTier.color }}>
@@ -3976,14 +4143,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 )}
               </div>
               {analysis.wireTier.needTransformerHint && (
-                <div className="text-[10px] text-oni-power flex items-center gap-1 pt-0.5">
-                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                <div className="text-xs text-oni-power flex items-center gap-1 pt-0.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   <span>峰值超 2kW 但均耗较低，建议加变压器分路或错峰定时避免烧线</span>
                 </div>
               )}
             </div>
 
-            <div className="rounded-md border border-oni-border bg-oni-surface p-4 space-y-1.5">
+            <div className="rounded-lg border border-oni-border bg-oni-surface p-4 space-y-1.5">
               <div className="flex items-center justify-between text-xs text-oni-text-muted">
                 <span>模块净热量（含泵/清扫与间歇泉）</span>
                 <Flame className="w-3.5 h-3.5 text-oni-heat" />
@@ -3993,11 +4160,11 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 {analysis.netHeatKdtu.toFixed(1)}
                 <span className="text-xs font-normal text-oni-text-muted ml-1.5">kDTU/s</span>
               </div>
-              <div className="text-[11px] text-oni-text-subtle">
+              <div className="text-xs text-oni-text-subtle">
                 <span style={{ color: activeDomMeta.accent }}>{activeDomMeta.label}</span> · 1台水冷机删热 585 kDTU/s
               </div>
               {analysis.netHeatKdtu > 10 && (
-                <div className="text-[11px] font-mono text-oni-text-muted tabular-nums">
+                <div className="text-xs font-mono text-oni-text-muted tabular-nums">
                   预估配套水冷机使用率：
                   <strong className="text-oni-oxygen ml-1">
                     {Math.min(100, (analysis.netHeatKdtu / 585.06) * 100).toFixed(1)}%
@@ -4006,7 +4173,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                 </div>
               )}
               {analysis.coolingAnalysis.totalHeatKdtu > 1 && (
-                <div className="text-[11px] font-mono text-oni-heat tabular-nums">
+                <div className="text-xs font-mono text-oni-heat tabular-nums">
                   高温出料降温至 {analysis.coolingAnalysis.targetTempC}°C：
                   <strong className="ml-1">{analysis.coolingAnalysis.totalHeatKdtu.toFixed(1)} kDTU/s</strong>
                   {analysis.coolingAnalysis.recommendedTurbines > 0
@@ -4048,8 +4215,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             <>
               {/* PRIORITY 1: Net Inputs vs Net Outputs + Internal Flows (Always First!) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="rounded-md border border-oni-heat/30 bg-oni-surface p-3.5">
-                  <div className="text-xs font-semibold text-oni-heat mb-2">
+                <div className="rounded-lg border border-oni-heat/30 bg-oni-surface p-3.5">
+                  <div className="text-ui font-semibold text-oni-heat mb-2.5">
                     需要外部输入的原料 ({analysis.netInputs.length})
                   </div>
                   {analysis.netInputs.length === 0 ? (
@@ -4058,7 +4225,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     <div className="space-y-1.5 font-mono text-xs tabular-nums">
                       {analysis.netInputs.map((f) => (
                         <div key={f.materialId} className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 min-w-0 font-sans text-oni-text-body">
+                          <span className="inline-flex items-center gap-2 min-w-0 font-sans text-ui text-oni-text-body">
                             <EntityIcon
                               category="material"
                               entityId={f.materialId}
@@ -4078,8 +4245,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   )}
                 </div>
 
-                <div className="rounded-md border border-oni-bio/30 bg-oni-surface p-3.5">
-                  <div className="text-xs font-semibold text-oni-bio mb-2">
+                <div className="rounded-lg border border-oni-bio/30 bg-oni-surface p-3.5">
+                  <div className="text-ui font-semibold text-oni-bio mb-2.5">
                     模块最终净产出 ({analysis.netOutputs.length})
                   </div>
                   {analysis.netOutputs.length === 0 ? (
@@ -4089,7 +4256,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       {analysis.netOutputs.map((f) => (
                         <div key={f.materialId} className="space-y-0.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-2 min-w-0 font-sans text-oni-text-body">
+                            <span className="inline-flex items-center gap-2 min-w-0 font-sans text-ui text-oni-text-body">
                               <EntityIcon
                                 category="material"
                                 entityId={f.materialId}
@@ -4107,7 +4274,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           {f.hasStochasticSource &&
                             f.minProduced !== undefined &&
                             f.maxProduced !== undefined && (
-                              <div className="pl-8 text-[10px] font-mono tabular-nums text-oni-text-subtle">
+                              <div className="pl-8 text-xs font-mono tabular-nums text-oni-text-subtle">
                                 区间 {formatRate(f.minProduced, f.materialId, timeUnit)} ~{' '}
                                 {formatRate(f.maxProduced, f.materialId, timeUnit)}
                                 {f.expectedProduced !== undefined &&
@@ -4127,8 +4294,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               </div>
 
               {(analysis.internalFlows.length > 0 || analysis.liveGrazingLoops.length > 0) && (
-                <div className="rounded-md border border-oni-oxygen/30 bg-oni-surface p-3.5 space-y-2">
-                  <div className="text-xs font-semibold text-oni-oxygen">
+                <div className="rounded-lg border border-oni-oxygen/30 bg-oni-surface p-3.5 space-y-2">
+                  <div className="text-ui font-semibold text-oni-oxygen">
                     模块内部自循环 / 动植物生态流转 ({analysis.internalFlows.length + analysis.liveGrazingLoops.length})
                   </div>
                   {analysis.internalFlows.length > 0 && (
@@ -4136,10 +4303,10 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       {analysis.internalFlows.map((f) => {
                         const kindTag =
                           f.loopKind === 'eat_harvest'
-                            ? { label: '[吃产出]', cls: 'text-oni-bio' }
+                            ? { label: '吃产出', cls: 'text-oni-bio' }
                             : f.loopKind === 'fertilize_plant'
-                              ? { label: '[排泄供植]', cls: 'text-oni-mod' }
-                              : { label: '[闭环]', cls: 'text-oni-oxygen' };
+                              ? { label: '排泄供植', cls: 'text-oni-mod' }
+                              : { label: '闭环', cls: 'text-oni-oxygen' };
                         return (
                           <span key={f.materialId} className="inline-flex items-center gap-1.5 text-oni-text-muted">
                             <EntityIcon
@@ -4149,14 +4316,16 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               size={24}
                             />
                             <span className={`font-sans font-semibold ${kindTag.cls}`}>
-                              {kindTag.label}
+                              {kindTag.label} ·
                             </span>
-                            <span>{MATERIAL_MAP[f.materialId]?.name || f.materialId}</span>
+                            <span className="font-sans text-oni-text-body">
+                              {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                            </span>
                             <strong className="text-oni-oxygen">
                               ⇄ {formatRate(f.internalUsed, f.materialId, timeUnit)}
                             </strong>
                             {f.loopNote && (
-                              <span className="font-sans text-[11px] text-oni-text-subtle">
+                              <span className="font-sans text-xs text-oni-text-subtle">
                                 ({f.loopNote})
                               </span>
                             )}
@@ -4166,10 +4335,10 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     </div>
                   )}
                   {analysis.liveGrazingLoops.length > 0 && (
-                    <div className="pt-1.5 border-t border-oni-border/60 space-y-1 text-xs">
+                    <div className="pt-2 border-t border-oni-border/60 space-y-1 text-xs">
                       {analysis.liveGrazingLoops.map((g, idx) => (
                         <div key={`${g.critterId}-${g.plantId}-${idx}`} className="flex flex-wrap items-center gap-x-2 text-oni-text-body">
-                          <span className="font-semibold text-oni-power">[啃成熟度]</span>
+                          <span className="font-semibold text-oni-power">啃成熟度 ·</span>
                           <span>
                             {g.critterName} ×{g.critterCount} 直接啃食活体「{g.plantName}」({g.wildMode ? '野生' : '培育'})
                           </span>
@@ -4188,12 +4357,12 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               {(analysis.critterSummary.totalCritters > 0 || activeModule.plants.length > 0) && (
                 <div className="space-y-3">
                   {analysis.critterSummary.totalCritters > 0 && (
-                    <div className="rounded-md border border-oni-border bg-oni-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="rounded-lg border border-oni-border bg-oni-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2">
                         <Bug className="w-4 h-4 text-oni-bio shrink-0" />
-                        <span className="font-semibold text-oni-text-strong">模块养殖空间与蛋肉汇总</span>
+                        <span className="text-ui font-semibold text-oni-text-strong">模块养殖空间与蛋肉汇总</span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums text-[11px] text-oni-text-muted">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums text-xs text-oni-text-muted">
                         <span>
                           总空间 <strong className="text-oni-oxygen">{analysis.critterSummary.totalTilesNeeded}</strong> 格 ({analysis.critterSummary.totalStables96} 间96格畜舍)
                         </span>
@@ -4248,23 +4417,23 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
 
               {/* OPTIONAL: Logistics & Utility Auto-Estimator Panel */}
               {analysis.logistics.channels.some((c) => c.status !== 'not_needed') && (
-                <section className="rounded-md border border-oni-border bg-oni-surface p-3.5 space-y-3">
+                <section className="rounded-lg border border-oni-border bg-oni-surface p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <Truck className="w-4 h-4 text-oni-oxygen shrink-0" />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-xs font-semibold text-oni-text-strong">
+                          <h3 className="text-ui font-semibold text-oni-text-strong">
                             配套传输机器预估（气泵/水泵/清扫器）
                           </h3>
                           {hideTransportPanel && (
-                            <span className="text-[11px] font-mono tabular-nums text-oni-text-muted">
+                            <span className="text-xs font-mono tabular-nums text-oni-text-muted">
                               · 含传输均 {Math.round(analysis.logistics.totalWithRecAvgConsumedW)}W / 峰 {Math.round(analysis.logistics.totalWithRecPeakConsumedW)}W
                             </span>
                           )}
                         </div>
                         {!hideTransportPanel && (
-                          <p className="text-[11px] text-oni-text-muted font-mono tabular-nums">
+                          <p className="text-xs text-oni-text-muted font-mono tabular-nums">
                             总传输：气 {formatRate(analysis.logistics.gasFlowKgPerCycle, 'oxygen', timeUnit)} · 液{' '}
                             {formatRate(analysis.logistics.liquidFlowKgPerCycle, 'water', timeUnit)} · 固{' '}
                             {formatRate(analysis.logistics.solidTotalKgPerCycle, 'coal', timeUnit)}
@@ -4278,7 +4447,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                         <button
                           type="button"
                           onClick={handleAddMissingLogistics}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           补齐推荐传输
@@ -4287,7 +4456,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       <button
                         type="button"
                         onClick={() => setHideTransportPanel((v) => !v)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs text-oni-text-muted hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text-muted hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
                       >
                         {hideTransportPanel ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                         <span>{hideTransportPanel ? '展开' : '收起'}</span>
@@ -4318,19 +4487,19 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             return (
                               <div
                                 key={ch.id}
-                                className="rounded border border-oni-border bg-oni-bg p-3 space-y-1.5"
+                                className="rounded-md border border-oni-border bg-oni-bg p-3 space-y-1.5"
                               >
                                 <div className="flex items-center justify-between gap-2 text-xs">
                                   <span className="font-semibold text-oni-text-strong">{ch.label}</span>
                                   <span
-                                    className="text-[10px] font-mono font-semibold"
+                                    className="text-xs font-mono font-semibold"
                                     style={{ color: statusColor }}
                                   >
                                     {statusText}
                                   </span>
                                 </div>
 
-                                <div className="text-[11px] text-oni-text-muted flex flex-wrap items-center justify-between gap-1">
+                                <div className="text-xs text-oni-text-muted flex flex-wrap items-center justify-between gap-1">
                                   <span>
                                     推荐：<strong className="text-oni-text-strong">{ch.recommendedCount}× {recBld?.name}</strong>
                                   </span>
@@ -4340,9 +4509,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 </div>
 
                                 <div className="space-y-1">
-                                  <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+                                  <div className="flex items-center justify-between text-xs font-mono tabular-nums">
                                     <span className="text-oni-text-muted inline-flex items-center gap-1">
-                                      <Gauge className="w-3 h-3 text-oni-oxygen" />
+                                      <Gauge className="w-3.5 h-3.5 text-oni-oxygen" />
                                       预估使用率：
                                       <strong
                                         className={
@@ -4370,7 +4539,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   </div>
                                 </div>
 
-                                <div className="flex items-center justify-between text-[11px] font-mono tabular-nums pt-0.5">
+                                <div className="flex items-center justify-between text-xs font-mono tabular-nums pt-0.5">
                                   <span className="text-oni-power">
                                     均耗 {Math.round(ch.avgPowerW)} W
                                   </span>
@@ -4380,7 +4549,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 </div>
 
                                 {ch.topMaterials.length > 0 && (
-                                  <div className="text-[10px] text-oni-text-subtle truncate">
+                                  <div className="text-xs text-oni-text-subtle truncate">
                                     主要介质：
                                     {ch.topMaterials
                                       .map((tm) => MATERIAL_MAP[tm.materialId]?.name || tm.materialId)
@@ -4393,7 +4562,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                       </div>
 
                       {analysis.logistics.hasMissingOrUnderpowered && (
-                        <div className="rounded border border-oni-power/30 bg-oni-power/8 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+                        <div className="rounded-md border border-oni-power/30 bg-oni-power/8 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
                           <span className="text-oni-power">
                             若补齐全部推荐传输：额外均耗 +{Math.round(analysis.logistics.missingExtraAvgW)} W · 额外峰值 +
                             {Math.round(analysis.logistics.missingExtraPeakW)} W
@@ -4410,18 +4579,18 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               )}
 
               {/* OPTIONAL: Full I/O Material Table & Construction BOM (Collapsed by default in focused view) */}
-              <section className="rounded-md border border-oni-border bg-oni-surface overflow-hidden">
+              <section className="rounded-lg border border-oni-border bg-oni-surface overflow-hidden">
                 <div className="px-4 py-3 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <Package className="w-4 h-4 text-oni-oxygen shrink-0" />
-                    <h3 className="text-xs font-semibold text-oni-text-strong">
+                    <h3 className="text-ui font-semibold text-oni-text-strong">
                       全链路明细表 ({analysis.allRows.length}种) 与 建造清单 BOM ({analysis.bom.length}项)
                     </h3>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowFullIoAndBom((v) => !v)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs text-oni-text-muted hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text-muted hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
                   >
                     {showFullIoAndBom ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     <span>{showFullIoAndBom ? '收起' : '展开'}</span>
@@ -4433,35 +4602,35 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="border-b border-oni-border bg-oni-surface-alt text-[11px] text-oni-text-muted">
-                            <th className="py-2 px-4">物质</th>
-                            <th className="py-2 px-3 text-right">总消耗</th>
-                            <th className="py-2 px-3 text-right">总产出</th>
-                            <th className="py-2 px-4 text-right">净流量</th>
+                          <tr className="border-b border-oni-border bg-oni-surface-alt text-xs font-medium text-oni-text-muted">
+                            <th className="py-2 px-3">物质</th>
+                            <th className="py-2 px-2.5 text-right">总消耗</th>
+                            <th className="py-2 px-2.5 text-right">总产出</th>
+                            <th className="py-2 px-3 text-right">净流量</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-oni-border font-mono tabular-nums">
+                        <tbody className="divide-y divide-oni-border/70 font-mono tabular-nums">
                           {analysis.allRows.map((r) => (
                             <tr key={r.materialId} className="hover:bg-oni-surface-hover">
-                              <td className="py-2 px-4 font-sans text-oni-text-strong">
+                              <td className="py-1.5 px-3 font-sans text-xs font-medium text-oni-text-strong">
                                 <div className="flex items-center gap-2">
                                   <EntityIcon
                                     category="material"
                                     entityId={r.materialId}
                                     name={MATERIAL_MAP[r.materialId]?.name || r.materialId}
-                                    size={24}
+                                    size={20}
                                   />
-                                  <span>{MATERIAL_MAP[r.materialId]?.name || r.materialId}</span>
+                                  <span className="truncate">{MATERIAL_MAP[r.materialId]?.name || r.materialId}</span>
                                 </div>
                               </td>
-                              <td className="py-2 px-3 text-right text-oni-text-body">
+                              <td className="py-1.5 px-2.5 text-right text-oni-text-body whitespace-nowrap">
                                 {r.consumed > 0 ? formatRate(r.consumed, r.materialId, timeUnit) : '—'}
                               </td>
-                              <td className="py-2 px-3 text-right text-oni-bio">
+                              <td className="py-1.5 px-2.5 text-right text-oni-bio whitespace-nowrap">
                                 {r.produced > 0 ? formatRate(r.produced, r.materialId, timeUnit) : '—'}
                               </td>
                               <td
-                                className={`py-2 px-4 text-right font-semibold ${
+                                className={`py-1.5 px-3 text-right font-semibold whitespace-nowrap ${
                                   r.net < -0.001
                                     ? 'text-oni-heat'
                                     : r.net > 0.001
@@ -4478,16 +4647,16 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     </div>
 
                     {analysis.bom.length > 0 && (
-                      <div className="p-4 space-y-3">
+                      <div className="p-3.5 space-y-2.5">
                         <div className="flex items-center justify-between gap-3">
-                          <h4 className="text-xs font-semibold text-oni-text-strong">建造材料总清单 (BOM)</h4>
+                          <h4 className="text-ui font-semibold text-oni-text-strong">建造材料总清单 (BOM)</h4>
                           {activeModule.extraBom.length > 0 && (
                             <div className="flex items-center gap-2 text-xs">
                               <span className="text-oni-text-muted">管线冗余</span>
                               <select
                                 value={pipeWireFactor}
                                 onChange={(e) => setPipeWireFactor(Number(e.target.value))}
-                                className="rounded border border-oni-border bg-oni-bg px-2 py-1 font-mono text-xs text-oni-text-strong"
+                                className="h-7 rounded-md border border-oni-border bg-oni-bg px-2 font-mono text-xs text-oni-text-strong"
                               >
                                 <option value={0.5}>0.5×</option>
                                 <option value={1}>1.0×</option>
@@ -4497,19 +4666,19 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           )}
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           {analysis.bom.map((b) => {
                             const mat = MATERIAL_MAP[b.materialId];
                             const isUnit = mat?.unitType === 'unit';
                             return (
                               <div
                                 key={b.materialId}
-                                className="rounded border border-oni-border bg-oni-bg px-3 py-2.5"
+                                className="rounded-md border border-oni-border bg-oni-bg px-2.5 py-2"
                               >
-                                <div className="text-[11px] text-oni-text-muted truncate">
+                                <div className="text-xs text-oni-text-muted truncate">
                                   {mat?.name || b.materialId}
                                 </div>
-                                <div className="mt-1 font-mono text-sm font-semibold text-oni-text-strong tabular-nums">
+                                <div className="mt-0.5 font-mono text-ui font-semibold text-oni-text-strong tabular-nums">
                                   {isUnit ? `${Math.ceil(b.amountKg)} 个` : formatMassShort(b.amountKg)}
                                 </div>
                               </div>

@@ -84,6 +84,28 @@ export interface LiveGrazingLoopRow {
   satisfied: boolean;
 }
 
+export interface BuildingSlotDutyDetail {
+  slotId: string;
+  slotIndex: number;
+  buildingId: string;
+  autoDutyActive: boolean;
+  autoDutyMode: 'supply' | 'demand' | null;
+  autoDutyBasis?: AutoDutyBasis | null;
+  autoDutyTargetMaterialId?: string | null;
+  limitingMaterialId: string | null;
+  /** Uncapped requested duty % for this slot before joint machine overload scaling */
+  rawDemandPct: number;
+  /** Actual operating duty % after joint machine overload scaling (sum across slots <= 100%) */
+  effectiveDutyPct: number;
+  flowSuggestedDutyPct: number | null;
+  demandSuggestedDutyPct?: number | null;
+  demandLimitingMaterialId?: string | null;
+  avgPowerW: number;
+  effectiveHeatKdtu: number;
+  isGenerator: boolean;
+  isStochastic?: boolean;
+}
+
 export interface BuildingPowerDutyDetail {
   instanceId: string;
   buildingId: string;
@@ -96,6 +118,14 @@ export interface BuildingPowerDutyDetail {
   limitingMaterialId: string | null;
   byproductConflictHint?: string;
   effectiveDutyPct: number;
+  /** Sum of uncapped requested duty % across all slots on this physical machine */
+  rawTotalDemandPct?: number;
+  /** Overload scale factor applied to all slots on this machine (1.0 when <= 100%, else 100 / rawTotalDemandPct) */
+  overloadScale?: number;
+  /** Suggested physical machine count to clear overload */
+  recommendedCount?: number;
+  /** Per-slot resolved details when machine runs 1 or more recipe slots */
+  slotDetails?: BuildingSlotDutyDetail[];
   flowSuggestedDutyPct: number | null;
   demandSuggestedDutyPct?: number | null;
   demandLimitingMaterialId?: string | null;
@@ -360,7 +390,11 @@ export function duplicateCustomModule(mod: UserCustomModule): UserCustomModule {
     id: `umod-${ts}-${Math.random().toString(36).slice(2, 6)}`,
     name: `${mod.name} (副本)`,
     updatedAt: new Date().toISOString(),
-    buildings: mod.buildings.map((b, i) => ({ ...b, instanceId: `ub-${ts}-${i}` })),
+    buildings: mod.buildings.map((b, i) => ({
+      ...b,
+      instanceId: `ub-${ts}-${i}`,
+      extraRecipes: b.extraRecipes ? b.extraRecipes.map((s) => ({ ...s })) : undefined,
+    })),
     critters: mod.critters.map((c, i) => ({
       ...c,
       uid: `uc-${ts}-${i}`,
@@ -730,94 +764,206 @@ export function computeCustomModuleAnalysis(
     potentialTurbineW += m.estimatedTurbineW;
   }
 
-  const getEffRecipe = (rawEntry: BuildingEntry) => {
-    const entry = normalizeLegacyBuildingEntry(rawEntry);
-    return resolveBuildingEffectiveRecipe(bldMap[entry.buildingId], entry, stochasticYieldMode);
+  const getSlotEffRecipe = (slot: {
+    buildingId: string;
+    enabledStages?: string[];
+    selectedFuelId?: string;
+  }) => {
+    const norm = normalizeLegacyBuildingEntry(slot);
+    return resolveBuildingEffectiveRecipe(bldMap[norm.buildingId], norm, stochasticYieldMode);
   };
-  const getExpectedRecipe = (rawEntry: BuildingEntry) => {
-    const entry = normalizeLegacyBuildingEntry(rawEntry);
-    return resolveBuildingEffectiveRecipe(bldMap[entry.buildingId], entry, 'expected');
+  const getSlotExpectedRecipe = (slot: {
+    buildingId: string;
+    enabledStages?: string[];
+    selectedFuelId?: string;
+  }) => {
+    const norm = normalizeLegacyBuildingEntry(slot);
+    return resolveBuildingEffectiveRecipe(bldMap[norm.buildingId], norm, 'expected');
   };
+  const getEffRecipe = (rawEntry: BuildingEntry) => getSlotEffRecipe(rawEntry);
+  const getExpectedRecipe = (rawEntry: BuildingEntry) => getSlotExpectedRecipe(rawEntry);
 
-  // PASS 1B: Manual non-logistics buildings (fixed uptime)
-  const flowAutoEntries: Array<{
+  interface ExpandedSlot {
+    key: string;
     entry: BuildingEntry;
-    basis: AutoDutyBasis;
-    targetMaterialId: string | null;
-  }> = [];
-  for (const entry of mod.buildings) {
-    const r = getEffRecipe(entry);
-    const expR = getExpectedRecipe(entry);
-    if (!r || !expR || entry.count <= 0 || r.logisticsSpec) continue;
-
-    if (entry.autoDutyFromFlow) {
-      const basis = resolveEffectiveAutoDutyBasis(entry, expR);
-      if (basis) {
-        const targetMaterialId = resolveEffectiveAutoDutyMaterialId(entry, basis, expR);
-        flowAutoEntries.push({ entry, basis, targetMaterialId });
-        continue;
-      }
-    }
-
-    const uptime = Math.max(0, Math.min(100, entry.uptimePercent)) / 100;
-    const mult = getSupportMultiplier(entry);
-    const activeScale = entry.count * uptime;
-    const flowScale = entry.count * uptime * mult;
-
-    let touchesSolid = false;
-    for (const inp of r.inputs) {
-      addCons(inp.materialId, inp.amountPerCycle * flowScale);
-      addStaticCons(inp.materialId, inp.amountPerCycle * flowScale);
-      if (ALL_MATERIAL_MAP[inp.materialId]?.state === 'solid') touchesSolid = true;
-    }
-    for (let i = 0; i < r.outputs.length; i++) {
-      const out = r.outputs[i];
-      const expOut = expR.outputs[i] || out;
-      if (isStochasticFlow(expOut)) {
-        addProd(out.materialId, out.amountPerCycle * flowScale, {
-          min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
-          expected: expOut.amountPerCycle * flowScale,
-          max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
-        });
-      } else {
-        addProd(out.materialId, out.amountPerCycle * flowScale);
-      }
-      addStaticProd(out.materialId, out.amountPerCycle * flowScale);
-      if (ALL_MATERIAL_MAP[out.materialId]?.state === 'solid') touchesSolid = true;
-    }
-    if (touchesSolid) solidHandlingBuildings += entry.count;
-
-    baseHeatKdtu += r.heatKdtu * activeScale;
+    slotId: string;
+    slotIndex: number;
+    buildingId: string;
+    uptimePercent: number;
+    autoDutyFromFlow: boolean;
+    autoDutyBasis?: AutoDutyBasis;
+    autoDutyMaterialId?: string | null;
+    enabledStages?: string[];
+    selectedFuelId?: string;
+    effRecipe: NonNullable<ReturnType<typeof getSlotEffRecipe>>;
+    expRecipe: NonNullable<ReturnType<typeof getSlotExpectedRecipe>>;
   }
 
-  // PASS 1C: Bidirectional supply/demand auto-duty non-logistics buildings (fixed-point propagation for multi-stage chains)
+  const expandNonLogisticsSlots = (entry: BuildingEntry): ExpandedSlot[] => {
+    const rawSlots = [
+      {
+        slotId: 'primary',
+        slotIndex: 0,
+        buildingId: entry.buildingId,
+        uptimePercent: entry.uptimePercent,
+        autoDutyFromFlow: Boolean(entry.autoDutyFromFlow),
+        autoDutyBasis: entry.autoDutyBasis,
+        autoDutyMaterialId: entry.autoDutyMaterialId,
+        enabledStages: entry.enabledStages,
+        selectedFuelId: entry.selectedFuelId,
+      },
+      ...(entry.extraRecipes || []).map((ex, idx) => ({
+        slotId: ex.slotId || `extra_${idx + 1}`,
+        slotIndex: idx + 1,
+        buildingId: ex.buildingId,
+        uptimePercent: ex.uptimePercent,
+        autoDutyFromFlow: Boolean(ex.autoDutyFromFlow),
+        autoDutyBasis: ex.autoDutyBasis,
+        autoDutyMaterialId: ex.autoDutyMaterialId,
+        enabledStages: ex.enabledStages,
+        selectedFuelId: ex.selectedFuelId,
+      })),
+    ];
+
+    const out: ExpandedSlot[] = [];
+    for (const s of rawSlots) {
+      const effR = getSlotEffRecipe(s);
+      const expR = getSlotExpectedRecipe(s);
+      if (!effR || !expR || effR.logisticsSpec) continue;
+      out.push({
+        key: `${entry.instanceId}#${s.slotIndex}`,
+        entry,
+        ...s,
+        effRecipe: effR,
+        expRecipe: expR,
+      });
+    }
+    return out;
+  };
+
+  // PASS 1B: Manual-only non-logistics buildings (fixed uptime, with joint multi-slot overload capping)
+  interface SolverSlotItem {
+    slot: ExpandedSlot;
+    isAuto: boolean;
+    basis: AutoDutyBasis | null;
+    targetMaterialId: string | null;
+  }
+  const solverSlots: SolverSlotItem[] = [];
+  const manualMachineSlotEffPct = new Map<string, number>();
+  const manualMachineSlotRawPct = new Map<string, number>();
+  const entryExpandedSlotsMap = new Map<string, ExpandedSlot[]>();
+
+  for (const entry of mod.buildings) {
+    if (entry.count <= 0) continue;
+    const primaryR = getEffRecipe(entry);
+    if (!primaryR || primaryR.logisticsSpec) continue;
+
+    const slots = expandNonLogisticsSlots(entry);
+    if (slots.length === 0) continue;
+    entryExpandedSlotsMap.set(entry.instanceId, slots);
+
+    const anyAuto = slots.some((s) => {
+      if (!s.autoDutyFromFlow) return false;
+      const b = resolveEffectiveAutoDutyBasis(s, s.expRecipe);
+      return b !== null;
+    });
+
+    if (anyAuto) {
+      for (const s of slots) {
+        const b = s.autoDutyFromFlow ? resolveEffectiveAutoDutyBasis(s, s.expRecipe) : null;
+        const targetMat = b ? resolveEffectiveAutoDutyMaterialId(s, b, s.expRecipe) : null;
+        solverSlots.push({
+          slot: s,
+          isAuto: Boolean(s.autoDutyFromFlow && b),
+          basis: b,
+          targetMaterialId: targetMat,
+        });
+      }
+      continue;
+    }
+
+    // All slots on this machine are manual: apply proportional overload cap immediately if sum > 100%
+    const allUnlimited = slots.every((s) => isUnlimitedPhaseChangeRecipe(s.effRecipe));
+    const rawPcts = slots.map((s) => Math.max(0, Math.min(100, s.uptimePercent)));
+    const rawSum = rawPcts.reduce((acc, v) => acc + v, 0);
+    const scale = !allUnlimited && rawSum > 100 ? 100 / rawSum : 1;
+    const mult = getSupportMultiplier(entry);
+    let touchesSolid = false;
+
+    slots.forEach((s, idx) => {
+      const rawPct = rawPcts[idx];
+      const effPct = rawPct * scale;
+      manualMachineSlotRawPct.set(s.key, rawPct);
+      manualMachineSlotEffPct.set(s.key, effPct);
+
+      const uptime = effPct / 100;
+      const activeScale = entry.count * uptime;
+      const flowScale = entry.count * uptime * mult;
+
+      for (const inp of s.effRecipe.inputs) {
+        addCons(inp.materialId, inp.amountPerCycle * flowScale);
+        addStaticCons(inp.materialId, inp.amountPerCycle * flowScale);
+        if (ALL_MATERIAL_MAP[inp.materialId]?.state === 'solid') touchesSolid = true;
+      }
+      for (let i = 0; i < s.effRecipe.outputs.length; i++) {
+        const out = s.effRecipe.outputs[i];
+        const expOut = s.expRecipe.outputs[i] || out;
+        if (isStochasticFlow(expOut)) {
+          addProd(out.materialId, out.amountPerCycle * flowScale, {
+            min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
+            expected: expOut.amountPerCycle * flowScale,
+            max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
+          });
+        } else {
+          addProd(out.materialId, out.amountPerCycle * flowScale);
+        }
+        addStaticProd(out.materialId, out.amountPerCycle * flowScale);
+        if (ALL_MATERIAL_MAP[out.materialId]?.state === 'solid') touchesSolid = true;
+      }
+      baseHeatKdtu += s.effRecipe.heatKdtu * activeScale;
+    });
+
+    if (touchesSolid) solidHandlingBuildings += entry.count;
+  }
+
+  // PASS 1C: Bidirectional supply/demand auto-duty slot solver (fixed-point propagation + per-machine joint overload capping)
   const flowAutoDutyPct = new Map<string, number>();
   const flowAutoSuggestedPct = new Map<string, number>();
   const flowAutoLimitingMat = new Map<string, string | null>();
-  const flowAutoResolvedBasis = new Map<string, AutoDutyBasis>();
+  const flowAutoResolvedBasis = new Map<string, AutoDutyBasis | null>();
   const flowAutoResolvedTargetMat = new Map<string, string | null>();
 
-  if (flowAutoEntries.length > 0) {
-    for (const item of flowAutoEntries) {
-      const id = item.entry.instanceId;
-      flowAutoDutyPct.set(id, 0);
-      flowAutoSuggestedPct.set(id, 0);
-      flowAutoLimitingMat.set(id, null);
-      flowAutoResolvedBasis.set(id, item.basis);
-      flowAutoResolvedTargetMat.set(id, item.targetMaterialId);
+  if (solverSlots.length > 0) {
+    for (const item of solverSlots) {
+      const key = item.slot.key;
+      const initPct = item.isAuto ? 0 : Math.max(0, Math.min(100, item.slot.uptimePercent));
+      flowAutoDutyPct.set(key, initPct);
+      flowAutoSuggestedPct.set(key, initPct);
+      flowAutoLimitingMat.set(key, null);
+      flowAutoResolvedBasis.set(key, item.basis);
+      flowAutoResolvedTargetMat.set(key, item.targetMaterialId);
+    }
+
+    // Group solver slots by physical machine instanceId for joint <= 100% capping
+    const slotsByMachine = new Map<string, SolverSlotItem[]>();
+    for (const item of solverSlots) {
+      const id = item.slot.entry.instanceId;
+      const arr = slotsByMachine.get(id) || [];
+      arr.push(item);
+      slotsByMachine.set(id, arr);
     }
 
     const totalSupplyAutoFullDemandByMat = new Map<string, number>();
     const totalDemandAutoFullSupplyByMat = new Map<string, number>();
 
-    for (const { entry, basis, targetMaterialId } of flowAutoEntries) {
-      const r = basis === 'demand' ? getExpectedRecipe(entry) : getEffRecipe(entry);
-      if (!r) continue;
-      const mult = getSupportMultiplier(entry);
+    for (const { slot, isAuto, basis, targetMaterialId } of solverSlots) {
+      if (!isAuto || !basis) continue;
+      const r = basis === 'demand' ? slot.expRecipe : slot.effRecipe;
+      const mult = getSupportMultiplier(slot.entry);
       if (basis === 'supply') {
         for (const inp of r.inputs) {
           if (targetMaterialId && inp.materialId !== targetMaterialId) continue;
-          const fullDemand = inp.amountPerCycle * entry.count * mult;
+          const fullDemand = inp.amountPerCycle * slot.entry.count * mult;
           if (fullDemand > 0) {
             totalSupplyAutoFullDemandByMat.set(
               inp.materialId,
@@ -828,7 +974,7 @@ export function computeCustomModuleAnalysis(
       } else {
         for (const out of r.outputs) {
           if (targetMaterialId && out.materialId !== targetMaterialId) continue;
-          const fullSupply = out.amountPerCycle * entry.count * mult;
+          const fullSupply = out.amountPerCycle * slot.entry.count * mult;
           if (fullSupply > 0) {
             totalDemandAutoFullSupplyByMat.set(
               out.materialId,
@@ -848,21 +994,18 @@ export function computeCustomModuleAnalysis(
       solverStaticCons.set(mId, (solverStaticCons.get(mId) || 0) + amt);
     }
 
-    for (let iter = 0; iter < 8; iter++) {
+    for (let iter = 0; iter < 10; iter++) {
       const currentProdByMat = new Map<string, number>(solverStaticProd);
       const currentConsByMat = new Map<string, number>(solverStaticCons);
       const participatingSupplyConsByMat = new Map<string, number>();
       const participatingDemandProdByMat = new Map<string, number>();
-      const selfProdByEntry = new Map<string, Map<string, number>>();
-      const selfConsByEntry = new Map<string, Map<string, number>>();
+      const selfProdBySlot = new Map<string, Map<string, number>>();
+      const selfConsBySlot = new Map<string, Map<string, number>>();
 
-      for (const { entry, basis, targetMaterialId } of flowAutoEntries) {
-        // Demand-mode stochastic producers solve duty on expected output so switching conservative/optimistic
-        // reveals shortfall/surplus without shifting duty or dividing by zero on 0-min rare drops.
-        const r = basis === 'demand' ? getExpectedRecipe(entry) : getEffRecipe(entry);
-        if (!r) continue;
-        const dutyFrac = (flowAutoDutyPct.get(entry.instanceId) || 0) / 100;
-        const flowScale = entry.count * dutyFrac * getSupportMultiplier(entry);
+      for (const { slot, isAuto, basis, targetMaterialId } of solverSlots) {
+        const r = basis === 'demand' ? slot.expRecipe : slot.effRecipe;
+        const dutyFrac = (flowAutoDutyPct.get(slot.key) || 0) / 100;
+        const flowScale = slot.entry.count * dutyFrac * getSupportMultiplier(slot.entry);
 
         const selfP = new Map<string, number>();
         for (const out of r.outputs) {
@@ -870,7 +1013,7 @@ export function computeCustomModuleAnalysis(
           if (amt > 0) {
             currentProdByMat.set(out.materialId, (currentProdByMat.get(out.materialId) || 0) + amt);
             selfP.set(out.materialId, (selfP.get(out.materialId) || 0) + amt);
-            if (basis === 'demand' && (!targetMaterialId || targetMaterialId === out.materialId)) {
+            if (isAuto && basis === 'demand' && (!targetMaterialId || targetMaterialId === out.materialId)) {
               participatingDemandProdByMat.set(
                 out.materialId,
                 (participatingDemandProdByMat.get(out.materialId) || 0) + amt,
@@ -878,7 +1021,7 @@ export function computeCustomModuleAnalysis(
             }
           }
         }
-        selfProdByEntry.set(entry.instanceId, selfP);
+        selfProdBySlot.set(slot.key, selfP);
 
         const selfC = new Map<string, number>();
         for (const inp of r.inputs) {
@@ -886,7 +1029,7 @@ export function computeCustomModuleAnalysis(
           if (amt > 0) {
             currentConsByMat.set(inp.materialId, (currentConsByMat.get(inp.materialId) || 0) + amt);
             selfC.set(inp.materialId, (selfC.get(inp.materialId) || 0) + amt);
-            if (basis === 'supply' && (!targetMaterialId || targetMaterialId === inp.materialId)) {
+            if (isAuto && basis === 'supply' && (!targetMaterialId || targetMaterialId === inp.materialId)) {
               participatingSupplyConsByMat.set(
                 inp.materialId,
                 (participatingSupplyConsByMat.get(inp.materialId) || 0) + amt,
@@ -894,16 +1037,24 @@ export function computeCustomModuleAnalysis(
             }
           }
         }
-        selfConsByEntry.set(entry.instanceId, selfC);
+        selfConsBySlot.set(slot.key, selfC);
       }
 
-      let maxDelta = 0;
-      for (const { entry, basis, targetMaterialId } of flowAutoEntries) {
-        const r = basis === 'demand' ? getExpectedRecipe(entry) : getEffRecipe(entry);
-        if (!r) continue;
-        const mult = getSupportMultiplier(entry);
-        const selfP = selfProdByEntry.get(entry.instanceId);
-        const selfC = selfConsByEntry.get(entry.instanceId);
+      // Compute uncapped desired duty per slot first
+      const nextRawByKey = new Map<string, number>();
+      for (const { slot, isAuto, basis, targetMaterialId } of solverSlots) {
+        if (!isAuto || !basis) {
+          const fixedRaw = Math.max(0, Math.min(100, slot.uptimePercent));
+          nextRawByKey.set(slot.key, fixedRaw);
+          flowAutoSuggestedPct.set(slot.key, fixedRaw);
+          flowAutoLimitingMat.set(slot.key, null);
+          continue;
+        }
+
+        const r = basis === 'demand' ? slot.expRecipe : slot.effRecipe;
+        const mult = getSupportMultiplier(slot.entry);
+        const selfP = selfProdBySlot.get(slot.key);
+        const selfC = selfConsBySlot.get(slot.key);
 
         let chosenRatioPct: number | null = null;
         let limitingMat: string | null = targetMaterialId;
@@ -914,11 +1065,10 @@ export function computeCustomModuleAnalysis(
             : r.inputs;
 
           for (const inp of candidateInputs) {
-            const fullDemand = inp.amountPerCycle * entry.count * mult;
+            const fullDemand = inp.amountPerCycle * slot.entry.count * mult;
             if (fullDemand <= 0) continue;
             const selfOut = selfP?.get(inp.materialId) || 0;
             const otherProd = Math.max(0, (currentProdByMat.get(inp.materialId) || 0) - selfOut);
-            // Without an explicit target material, purely external raw materials (e.g. sand for Water Sieve) do not block supply-driven auto-duty.
             if (!targetMaterialId && otherProd <= 1e-6) continue;
 
             const nonCompeteCons = Math.max(
@@ -941,11 +1091,10 @@ export function computeCustomModuleAnalysis(
             : r.outputs;
 
           for (const out of candidateOutputs) {
-            const fullSupply = out.amountPerCycle * entry.count * mult;
+            const fullSupply = out.amountPerCycle * slot.entry.count * mult;
             if (fullSupply <= 0) continue;
             const selfIn = selfC?.get(out.materialId) || 0;
             const otherCons = Math.max(0, (currentConsByMat.get(out.materialId) || 0) - selfIn);
-            // Without an explicit target material, outputs with no module-internal consumption do not drive demand-mode auto-duty.
             if (!targetMaterialId && otherCons <= 1e-6) continue;
 
             const nonCompeteProd = Math.max(
@@ -964,34 +1113,51 @@ export function computeCustomModuleAnalysis(
           }
         }
 
-        const suggested = chosenRatioPct !== null ? chosenRatioPct : 0;
-        const unlimited = isUnlimitedPhaseChangeRecipe(r);
-        const clamped = unlimited ? Math.max(0, suggested) : Math.min(100, Math.max(0, suggested));
-        const prev = flowAutoDutyPct.get(entry.instanceId) || 0;
-        maxDelta = Math.max(maxDelta, Math.abs(clamped - prev));
+        const suggested = chosenRatioPct !== null ? Math.max(0, chosenRatioPct) : 0;
+        nextRawByKey.set(slot.key, suggested);
+        flowAutoSuggestedPct.set(slot.key, suggested);
+        flowAutoLimitingMat.set(slot.key, limitingMat);
+      }
 
-        flowAutoDutyPct.set(entry.instanceId, clamped);
-        flowAutoSuggestedPct.set(entry.instanceId, suggested);
-        flowAutoLimitingMat.set(entry.instanceId, limitingMat);
+      // Apply per-machine joint proportional overload capping (<= 100% total across all slots of a physical machine)
+      let maxDelta = 0;
+      for (const machineItems of slotsByMachine.values()) {
+        const allUnlimited = machineItems.every((item) =>
+          isUnlimitedPhaseChangeRecipe(item.slot.effRecipe),
+        );
+        const rawSum = machineItems.reduce(
+          (acc, item) => acc + (nextRawByKey.get(item.slot.key) || 0),
+          0,
+        );
+        const scale = !allUnlimited && rawSum > 100 ? 100 / rawSum : 1;
+
+        for (const item of machineItems) {
+          const raw = nextRawByKey.get(item.slot.key) || 0;
+          const clamped = raw * scale;
+          const prev = flowAutoDutyPct.get(item.slot.key) || 0;
+          maxDelta = Math.max(maxDelta, Math.abs(clamped - prev));
+          flowAutoDutyPct.set(item.slot.key, clamped);
+        }
       }
 
       if (maxDelta < 1e-4) break;
     }
 
-    // Apply converged auto-duty building flows & heat into module totals (using active stochasticYieldMode)
-    for (const { entry } of flowAutoEntries) {
-      const r = getEffRecipe(entry);
-      const expR = getExpectedRecipe(entry);
-      if (!r || !expR) continue;
-      const uptime = (flowAutoDutyPct.get(entry.instanceId) || 0) / 100;
-      const mult = getSupportMultiplier(entry);
-      const activeScale = entry.count * uptime;
-      const flowScale = entry.count * uptime * mult;
+    // Apply converged slot flows & heat into module totals (using active stochasticYieldMode)
+    const solidTouchedMachines = new Set<string>();
+    for (const { slot } of solverSlots) {
+      const r = slot.effRecipe;
+      const expR = slot.expRecipe;
+      const uptime = (flowAutoDutyPct.get(slot.key) || 0) / 100;
+      const mult = getSupportMultiplier(slot.entry);
+      const activeScale = slot.entry.count * uptime;
+      const flowScale = slot.entry.count * uptime * mult;
 
-      let touchesSolid = false;
       for (const inp of r.inputs) {
         addCons(inp.materialId, inp.amountPerCycle * flowScale);
-        if (ALL_MATERIAL_MAP[inp.materialId]?.state === 'solid') touchesSolid = true;
+        if (ALL_MATERIAL_MAP[inp.materialId]?.state === 'solid') {
+          solidTouchedMachines.add(slot.entry.instanceId);
+        }
       }
       for (let i = 0; i < r.outputs.length; i++) {
         const out = r.outputs[i];
@@ -1005,11 +1171,16 @@ export function computeCustomModuleAnalysis(
         } else {
           addProd(out.materialId, out.amountPerCycle * flowScale);
         }
-        if (ALL_MATERIAL_MAP[out.materialId]?.state === 'solid') touchesSolid = true;
+        if (ALL_MATERIAL_MAP[out.materialId]?.state === 'solid') {
+          solidTouchedMachines.add(slot.entry.instanceId);
+        }
       }
-      if (touchesSolid) solidHandlingBuildings += entry.count;
 
       baseHeatKdtu += r.heatKdtu * activeScale;
+    }
+    for (const instId of solidTouchedMachines) {
+      const mEntry = mod.buildings.find((b) => b.instanceId === instId);
+      if (mEntry) solidHandlingBuildings += mEntry.count;
     }
   }
 
@@ -1100,7 +1271,7 @@ export function computeCustomModuleAnalysis(
     totalPlants * 0.4;
   const totalSweeperActiveSeconds = estimatedSweeperTrips * 2.8;
 
-  // PASS 2: Compute per-building duty cycle, power envelope (min/avg/peak), and heat
+  // PASS 2: Compute per-building duty cycle, power envelope (min/avg/peak), heat, and per-slot breakdowns
   const buildingDetails: Record<string, BuildingPowerDutyDetail> = {};
   let logisticsHeatKdtu = 0;
 
@@ -1108,23 +1279,15 @@ export function computeCustomModuleAnalysis(
     const r = getEffRecipe(entry);
     if (!r || entry.count <= 0) continue;
 
-    const isGenerator = r.powerW < 0;
-    const peakW = Math.abs(r.powerW) * entry.count;
     const spec = r.logisticsSpec;
 
-    let flowSuggestedDutyPct: number | null = null;
-    let demandSuggestedDutyPct: number | null = null;
-    let demandLimitingMaterialId: string | null = null;
-    let limitingMaterialId: string | null = null;
-    let autoDutyMode: 'logistics' | 'supply' | 'demand' | null = null;
-    let autoDutyBasis: AutoDutyBasis | null = null;
-    let autoDutyTargetMaterialId: string | null = null;
-    let overloaded = false;
-
-    const unlimitedPhase = isUnlimitedPhaseChangeRecipe(r);
-    let byproductConflictHint: string | undefined;
-
+    // Logistics buildings remain single-slot
     if (spec) {
+      const isGenerator = r.powerW < 0;
+      const peakW = Math.abs(r.powerW) * entry.count;
+      let flowSuggestedDutyPct: number | null = null;
+      let overloaded = false;
+
       if (spec.medium === 'gas' && spec.role === 'pump') {
         flowSuggestedDutyPct =
           installedGasPumpCap > 0 ? (gasFlowKgPerCycle / installedGasPumpCap) * 100 : 0;
@@ -1165,46 +1328,132 @@ export function computeCustomModuleAnalysis(
           flowSuggestedDutyPct = Math.round(r.defaultUptime * 100);
         }
       }
-      if (entry.autoDutyFromFlow && flowSuggestedDutyPct !== null) {
-        autoDutyMode = 'logistics';
-      }
-    } else if (r.inputs.length > 0 || r.outputs.length > 0) {
-      autoDutyBasis = resolveEffectiveAutoDutyBasis(entry, r);
-      autoDutyTargetMaterialId = resolveEffectiveAutoDutyMaterialId(entry, autoDutyBasis, r);
 
-      if (entry.autoDutyFromFlow && flowAutoSuggestedPct.has(entry.instanceId)) {
-        const resolvedBasis = flowAutoResolvedBasis.get(entry.instanceId) || autoDutyBasis || 'supply';
-        flowSuggestedDutyPct = flowAutoSuggestedPct.get(entry.instanceId) ?? 0;
-        limitingMaterialId = flowAutoLimitingMat.get(entry.instanceId) ?? null;
-        autoDutyMode = resolvedBasis;
-        autoDutyBasis = resolvedBasis;
-        autoDutyTargetMaterialId = flowAutoResolvedTargetMat.get(entry.instanceId) ?? null;
-        overloaded = !unlimitedPhase && flowSuggestedDutyPct > 100.5;
-        if (resolvedBasis === 'demand') {
-          demandSuggestedDutyPct = flowSuggestedDutyPct;
-          demandLimitingMaterialId = limitingMaterialId;
-        }
+      const autoDutyMode: 'logistics' | null =
+        entry.autoDutyFromFlow && flowSuggestedDutyPct !== null ? 'logistics' : null;
+      const autoDutyActive = autoDutyMode !== null;
+      const effectiveDutyPct = autoDutyActive
+        ? Math.min(100, Math.max(0, flowSuggestedDutyPct!))
+        : Math.min(100, Math.max(0, entry.uptimePercent));
+      const dutyRangePct = makeDutyRange(effectiveDutyPct, r.powerW === 0);
+      const avgW = peakW * (effectiveDutyPct / 100);
+      const minW = 0;
+      const effectiveHeatKdtu = r.heatKdtu * entry.count * (effectiveDutyPct / 100);
+
+      if (isGenerator) {
+        powerProducedW += avgW;
+        powerProducedPeakW += peakW;
       } else {
-        // Read-only suggestion preview for manual buildings (both upstream supply & downstream demand)
-        const mult = getSupportMultiplier(entry);
-        const curFlowScale =
-          entry.count * (Math.max(0, Math.min(100, entry.uptimePercent)) / 100) * mult;
+        powerConsumedW += avgW;
+        powerConsumedMinW += minW;
+        powerConsumedPeakW += peakW;
+      }
+      logisticsHeatKdtu += effectiveHeatKdtu;
 
+      buildingDetails[entry.instanceId] = {
+        instanceId: entry.instanceId,
+        buildingId: entry.buildingId,
+        isLogistics: true,
+        isUnlimitedPhaseChange: false,
+        autoDutyActive,
+        autoDutyMode,
+        autoDutyBasis: null,
+        autoDutyTargetMaterialId: null,
+        limitingMaterialId: null,
+        effectiveDutyPct,
+        rawTotalDemandPct: flowSuggestedDutyPct ?? effectiveDutyPct,
+        overloadScale:
+          overloaded && flowSuggestedDutyPct && flowSuggestedDutyPct > 100
+            ? 100 / flowSuggestedDutyPct
+            : 1,
+        recommendedCount:
+          overloaded && flowSuggestedDutyPct
+            ? Math.max(entry.count + 1, Math.ceil((entry.count * flowSuggestedDutyPct) / 100 - 1e-6))
+            : entry.count,
+        flowSuggestedDutyPct,
+        dutyRangePct,
+        overloaded,
+        minPowerW: minW,
+        avgPowerW: avgW,
+        peakPowerW: peakW,
+        effectiveHeatKdtu,
+        isGenerator,
+        isStochastic: false,
+      };
+      continue;
+    }
+
+    // Non-logistics physical machine (1 or more concurrent recipe slots)
+    const slots = entryExpandedSlotsMap.get(entry.instanceId) || [];
+    if (slots.length === 0) continue;
+
+    const mult = getSupportMultiplier(entry);
+    const allUnlimited = slots.every((s) => isUnlimitedPhaseChangeRecipe(s.effRecipe));
+    const slotDetails: BuildingSlotDutyDetail[] = [];
+
+    let rawTotalDemandPct = 0;
+    let totalEffectiveDutyPct = 0;
+    let totalConsAvgW = 0;
+    let totalProdAvgW = 0;
+    let maxConsPeakW = 0;
+    let maxProdPeakW = 0;
+    let totalEffectiveHeatKdtu = 0;
+    let primaryByproductConflictHint: string | undefined;
+
+    for (const s of slots) {
+      const sr = s.effRecipe;
+      const sExpR = s.expRecipe;
+      const slotIsGen = sr.powerW < 0;
+      const slotPeakW = Math.abs(sr.powerW) * entry.count;
+
+      let slotAutoBasis: AutoDutyBasis | null = resolveEffectiveAutoDutyBasis(s, sr);
+      let slotAutoTargetMat: string | null = resolveEffectiveAutoDutyMaterialId(
+        s,
+        slotAutoBasis,
+        sr,
+      );
+      let slotAutoMode: 'supply' | 'demand' | null = null;
+      let slotFlowSuggested: number | null = null;
+      let slotDemandSuggested: number | null = null;
+      let slotDemandLimiting: string | null = null;
+      let slotLimiting: string | null = null;
+      let slotRawDemandPct = Math.max(0, Math.min(100, s.uptimePercent));
+      let slotEffDutyPct = slotRawDemandPct;
+
+      if (flowAutoDutyPct.has(s.key)) {
+        slotEffDutyPct = flowAutoDutyPct.get(s.key) ?? 0;
+        slotRawDemandPct = flowAutoSuggestedPct.get(s.key) ?? slotEffDutyPct;
+        const resolvedB = flowAutoResolvedBasis.get(s.key) ?? null;
+        if (s.autoDutyFromFlow && resolvedB) {
+          slotAutoMode = resolvedB;
+          slotAutoBasis = resolvedB;
+          slotAutoTargetMat = flowAutoResolvedTargetMat.get(s.key) ?? null;
+          slotFlowSuggested = slotRawDemandPct;
+          slotLimiting = flowAutoLimitingMat.get(s.key) ?? null;
+          if (resolvedB === 'demand') {
+            slotDemandSuggested = slotFlowSuggested;
+            slotDemandLimiting = slotLimiting;
+          }
+        }
+      } else if (manualMachineSlotEffPct.has(s.key)) {
+        slotEffDutyPct = manualMachineSlotEffPct.get(s.key) ?? slotRawDemandPct;
+        slotRawDemandPct = manualMachineSlotRawPct.get(s.key) ?? slotRawDemandPct;
+      }
+
+      // Read-only suggestion preview for manual slots
+      if (!slotAutoMode && (sr.inputs.length > 0 || sr.outputs.length > 0)) {
+        const curFlowScale = entry.count * (slotEffDutyPct / 100) * mult;
         let minRatioPct: number | null = null;
         let limInMat: string | null = null;
-        if (r.inputs.length > 0) {
-          const targetIn =
-            autoDutyBasis === 'supply' ? autoDutyTargetMaterialId : null;
-          const candIns = targetIn
-            ? r.inputs.filter((inp) => inp.materialId === targetIn)
-            : r.inputs;
+        if (sr.inputs.length > 0) {
+          const targetIn = slotAutoBasis === 'supply' ? slotAutoTargetMat : null;
+          const candIns = targetIn ? sr.inputs.filter((inp) => inp.materialId === targetIn) : sr.inputs;
           for (const inp of candIns) {
             const fullDemand = inp.amountPerCycle * entry.count * mult;
             if (fullDemand <= 0) continue;
-            const selfOut =
-              r.outputs
-                .filter((o) => o.materialId === inp.materialId)
-                .reduce((s, o) => s + o.amountPerCycle * curFlowScale, 0);
+            const selfOut = sr.outputs
+              .filter((o) => o.materialId === inp.materialId)
+              .reduce((acc, o) => acc + o.amountPerCycle * curFlowScale, 0);
             const totalProd = Math.max(
               0,
               (flows.get(inp.materialId)?.prod || 0) +
@@ -1212,7 +1461,6 @@ export function computeCustomModuleAnalysis(
                 selfOut,
             );
             if (!targetIn && totalProd <= 1e-6) continue;
-
             const selfCons = inp.amountPerCycle * curFlowScale;
             const otherCons = Math.max(0, (flows.get(inp.materialId)?.cons || 0) - selfCons);
             const availForMe = Math.max(0, totalProd - otherCons);
@@ -1226,20 +1474,17 @@ export function computeCustomModuleAnalysis(
 
         let maxDemPct: number | null = null;
         let limOutMat: string | null = null;
-        const expR = getExpectedRecipe(entry) || r;
-        if (expR.outputs.length > 0) {
-          const targetOut =
-            autoDutyBasis === 'demand' ? autoDutyTargetMaterialId : null;
+        if (sExpR.outputs.length > 0) {
+          const targetOut = slotAutoBasis === 'demand' ? slotAutoTargetMat : null;
           const candOuts = targetOut
-            ? expR.outputs.filter((out) => out.materialId === targetOut)
-            : expR.outputs;
+            ? sExpR.outputs.filter((out) => out.materialId === targetOut)
+            : sExpR.outputs;
           for (const out of candOuts) {
             const fullSupply = out.amountPerCycle * entry.count * mult;
             if (fullSupply <= 0) continue;
-            const selfIn =
-              r.inputs
-                .filter((i) => i.materialId === out.materialId)
-                .reduce((s, i) => s + i.amountPerCycle * curFlowScale, 0);
+            const selfIn = sr.inputs
+              .filter((i) => i.materialId === out.materialId)
+              .reduce((acc, i) => acc + i.amountPerCycle * curFlowScale, 0);
             const totalCons = Math.max(
               0,
               (flows.get(out.materialId)?.cons || 0) +
@@ -1247,7 +1492,6 @@ export function computeCustomModuleAnalysis(
                 selfIn,
             );
             if (!targetOut && totalCons <= 1e-6) continue;
-
             const selfProd = out.amountPerCycle * curFlowScale;
             const otherProd = Math.max(0, (flows.get(out.materialId)?.prod || 0) - selfProd);
             const needForMe = Math.max(0, totalCons - otherProd);
@@ -1260,29 +1504,28 @@ export function computeCustomModuleAnalysis(
         }
 
         if (maxDemPct !== null) {
-          demandSuggestedDutyPct = maxDemPct;
-          demandLimitingMaterialId = limOutMat;
+          slotDemandSuggested = maxDemPct;
+          slotDemandLimiting = limOutMat;
         }
-
-        if (autoDutyBasis === 'demand' && maxDemPct !== null) {
-          flowSuggestedDutyPct = maxDemPct;
-          limitingMaterialId = limOutMat;
+        if (slotAutoBasis === 'demand' && maxDemPct !== null) {
+          slotFlowSuggested = maxDemPct;
+          slotLimiting = limOutMat;
         } else if (minRatioPct !== null) {
-          flowSuggestedDutyPct = minRatioPct;
-          limitingMaterialId = limInMat;
+          slotFlowSuggested = minRatioPct;
+          slotLimiting = limInMat;
         } else if (maxDemPct !== null) {
-          flowSuggestedDutyPct = maxDemPct;
-          limitingMaterialId = limOutMat;
+          slotFlowSuggested = maxDemPct;
+          slotLimiting = limOutMat;
         }
       }
 
-      // Check if an upstream critter already intercepted this building's input via built-in byproduct processing
       if (
-        autoDutyMode !== 'demand' &&
-        (flowSuggestedDutyPct === null || flowSuggestedDutyPct <= 0.01) &&
+        s.slotIndex === 0 &&
+        slotAutoMode !== 'demand' &&
+        (slotFlowSuggested === null || slotFlowSuggested <= 0.01) &&
         mod.critters.length > 0
       ) {
-        for (const inp of r.inputs) {
+        for (const inp of sr.inputs) {
           const conflictingCritter = mod.critters.find(
             (c) =>
               c.count > 0 &&
@@ -1293,66 +1536,104 @@ export function computeCustomModuleAnalysis(
           if (conflictingCritter) {
             const cName = CRITTER_MAP[conflictingCritter.critterId]?.name || conflictingCritter.critterId;
             const mName = ALL_MATERIAL_MAP[inp.materialId]?.name || inp.materialId;
-            byproductConflictHint = `${cName}已开启内置「${mName}」副产物加工，请将其切回「原样」以交由本建筑核算使用率`;
+            primaryByproductConflictHint = `${cName}已开启内置「${mName}」副产物加工，请将其切回「原样」以交由本建筑核算使用率`;
             break;
           }
         }
       }
+
+      const slotAvgW = slotPeakW * (slotEffDutyPct / 100);
+      const slotHeatKdtu = sr.heatKdtu * entry.count * (slotEffDutyPct / 100);
+
+      rawTotalDemandPct += slotRawDemandPct;
+      totalEffectiveDutyPct += slotEffDutyPct;
+      totalEffectiveHeatKdtu += slotHeatKdtu;
+      if (slotIsGen) {
+        totalProdAvgW += slotAvgW;
+        maxProdPeakW = Math.max(maxProdPeakW, slotPeakW);
+      } else {
+        totalConsAvgW += slotAvgW;
+        maxConsPeakW = Math.max(maxConsPeakW, slotPeakW);
+      }
+
+      slotDetails.push({
+        slotId: s.slotId,
+        slotIndex: s.slotIndex,
+        buildingId: s.buildingId,
+        autoDutyActive: slotAutoMode !== null,
+        autoDutyMode: slotAutoMode,
+        autoDutyBasis: slotAutoBasis,
+        autoDutyTargetMaterialId: slotAutoTargetMat,
+        limitingMaterialId: slotLimiting,
+        rawDemandPct: slotRawDemandPct,
+        effectiveDutyPct: slotEffDutyPct,
+        flowSuggestedDutyPct: slotFlowSuggested,
+        demandSuggestedDutyPct: slotDemandSuggested,
+        demandLimitingMaterialId: slotDemandLimiting,
+        avgPowerW: slotAvgW,
+        effectiveHeatKdtu: slotHeatKdtu,
+        isGenerator: slotIsGen,
+        isStochastic: isStochasticBuilding(bldMap[s.buildingId]),
+      });
     }
 
-    const autoDutyActive = autoDutyMode !== null;
-    const effectiveDutyPct = autoDutyActive
-      ? unlimitedPhase
-        ? Math.max(0, flowSuggestedDutyPct!)
-        : Math.min(100, Math.max(0, flowSuggestedDutyPct!))
-      : Math.min(100, Math.max(0, entry.uptimePercent));
+    const primarySlot = slotDetails[0];
+    const overloaded = !allUnlimited && rawTotalDemandPct > 100.5;
+    const overloadScale = !allUnlimited && rawTotalDemandPct > 100 ? 100 / rawTotalDemandPct : 1;
+    const recommendedCount = overloaded
+      ? Math.max(entry.count + 1, Math.ceil((entry.count * rawTotalDemandPct) / 100 - 1e-6))
+      : entry.count;
 
-    const dutyRangePct: [number, number] = spec
-      ? makeDutyRange(effectiveDutyPct, r.powerW === 0)
-      : effectiveDutyPct >= 95
-        ? [Math.round(effectiveDutyPct), Math.round(effectiveDutyPct)]
-        : makeDutyRange(effectiveDutyPct, r.powerW === 0);
+    const isGenerator = maxProdPeakW > 0 && maxConsPeakW === 0;
+    const peakW = isGenerator ? maxProdPeakW : Math.max(maxConsPeakW, maxProdPeakW);
+    const avgW = isGenerator ? totalProdAvgW : totalConsAvgW;
+    const minW = !isGenerator && totalEffectiveDutyPct >= 95 ? maxConsPeakW : 0;
 
-    const avgW = peakW * (effectiveDutyPct / 100);
-    const minW = spec || effectiveDutyPct < 95 ? 0 : peakW;
-    const effectiveHeatKdtu = r.heatKdtu * entry.count * (effectiveDutyPct / 100);
-
-    if (isGenerator) {
-      powerProducedW += avgW;
-      powerProducedPeakW += peakW;
-    } else {
-      powerConsumedW += avgW;
+    if (totalProdAvgW > 0 || maxProdPeakW > 0) {
+      powerProducedW += totalProdAvgW;
+      powerProducedPeakW += maxProdPeakW;
+    }
+    if (totalConsAvgW > 0 || maxConsPeakW > 0) {
+      powerConsumedW += totalConsAvgW;
       powerConsumedMinW += minW;
-      powerConsumedPeakW += peakW;
+      powerConsumedPeakW += maxConsPeakW;
     }
 
-    if (spec) {
-      logisticsHeatKdtu += effectiveHeatKdtu;
-    }
+    const dutyRangePct: [number, number] =
+      totalEffectiveDutyPct >= 95
+        ? [Math.round(totalEffectiveDutyPct), Math.round(totalEffectiveDutyPct)]
+        : makeDutyRange(totalEffectiveDutyPct, peakW === 0);
+
+    const anyAutoActive = slotDetails.some((sd) => sd.autoDutyActive);
 
     buildingDetails[entry.instanceId] = {
       instanceId: entry.instanceId,
       buildingId: entry.buildingId,
-      isLogistics: Boolean(spec),
-      isUnlimitedPhaseChange: unlimitedPhase,
-      autoDutyActive,
-      autoDutyMode,
-      autoDutyBasis,
-      autoDutyTargetMaterialId,
-      limitingMaterialId,
-      byproductConflictHint,
-      effectiveDutyPct,
-      flowSuggestedDutyPct,
-      demandSuggestedDutyPct,
-      demandLimitingMaterialId,
+      isLogistics: false,
+      isUnlimitedPhaseChange: allUnlimited,
+      autoDutyActive: anyAutoActive,
+      autoDutyMode: primarySlot.autoDutyMode,
+      autoDutyBasis: primarySlot.autoDutyBasis,
+      autoDutyTargetMaterialId: primarySlot.autoDutyTargetMaterialId,
+      limitingMaterialId: primarySlot.limitingMaterialId,
+      byproductConflictHint: primaryByproductConflictHint,
+      effectiveDutyPct: totalEffectiveDutyPct,
+      rawTotalDemandPct,
+      overloadScale,
+      recommendedCount,
+      slotDetails,
+      flowSuggestedDutyPct:
+        slots.length > 1 ? rawTotalDemandPct : primarySlot.flowSuggestedDutyPct,
+      demandSuggestedDutyPct: primarySlot.demandSuggestedDutyPct,
+      demandLimitingMaterialId: primarySlot.demandLimitingMaterialId,
       dutyRangePct,
       overloaded,
       minPowerW: minW,
       avgPowerW: avgW,
       peakPowerW: peakW,
-      effectiveHeatKdtu,
+      effectiveHeatKdtu: totalEffectiveHeatKdtu,
       isGenerator,
-      isStochastic: isStochasticBuilding(bldMap[entry.buildingId]),
+      isStochastic: slotDetails.some((sd) => sd.isStochastic),
     };
   }
 
@@ -1845,39 +2126,63 @@ export function computeCustomModuleAnalysis(
       existingAquatuners += entry.count;
     }
 
-    const normEntry = normalizeLegacyBuildingEntry(entry);
-    const rawRecipe = bldMap[normEntry.buildingId];
-    const effRecipe = getEffRecipe(entry);
-    if (!rawRecipe || !effRecipe) continue;
     const detail = buildingDetails[entry.instanceId];
-    const effDutyFrac = (detail ? detail.effectiveDutyPct : Math.max(0, Math.min(100, entry.uptimePercent))) / 100;
-    const flowScale = entry.count * effDutyFrac * getSupportMultiplier(entry);
-    if (flowScale <= 0) continue;
+    const mult = getSupportMultiplier(entry);
+    const slots = entryExpandedSlotsMap.get(entry.instanceId);
+    const slotList =
+      slots && slots.length > 0
+        ? slots.map((s) => ({
+            buildingId: s.buildingId,
+            effRecipe: s.effRecipe,
+            effDutyPct:
+              detail?.slotDetails?.find((sd) => sd.slotIndex === s.slotIndex)?.effectiveDutyPct ??
+              Math.max(0, Math.min(100, s.uptimePercent)),
+          }))
+        : (() => {
+            const normEntry = normalizeLegacyBuildingEntry(entry);
+            const effRecipe = getEffRecipe(entry);
+            if (!effRecipe) return [];
+            return [
+              {
+                buildingId: normEntry.buildingId,
+                effRecipe,
+                effDutyPct:
+                  detail?.effectiveDutyPct ?? Math.max(0, Math.min(100, entry.uptimePercent)),
+              },
+            ];
+          })();
 
-    const sourceLabel = `${rawRecipe.name}${entry.count > 1 ? ` ×${entry.count}` : ''}`;
-    for (const out of effRecipe.outputs) {
-      const outTemp = out.outputTempC ?? rawRecipe.outputTempC ?? effRecipe.outputTempC;
-      if (outTemp === undefined || !Number.isFinite(outTemp)) continue;
-      const mat = ALL_MATERIAL_MAP[out.materialId];
-      if (mat?.unitType && mat.unitType !== 'mass') continue;
-      const totalAmount = out.amountPerCycle * flowScale;
-      if (totalAmount <= 0) continue;
-      if (outTemp >= HOT_SOURCE_THRESHOLD_C) {
-        hasHotCoolingSources = true;
-      }
-      if (outTemp > coolingTargetTempC) {
-        const item = buildCoolingHeatItem({
-          sourceKind: 'building',
-          sourceId: entry.instanceId,
-          sourceName: sourceLabel,
-          materialId: out.materialId,
-          amountPerCycle: totalAmount,
-          outputTempC: outTemp,
-          targetTempC: coolingTargetTempC,
-          shcOverride: mat?.shc,
-        });
-        if (item && item.heatKdtu > 0.01) {
-          coolingItems.push(item);
+    for (const sItem of slotList) {
+      const rawRecipe = bldMap[sItem.buildingId];
+      if (!rawRecipe) continue;
+      const flowScale = entry.count * (sItem.effDutyPct / 100) * mult;
+      if (flowScale <= 0) continue;
+
+      const sourceLabel = `${rawRecipe.name}${entry.count > 1 ? ` ×${entry.count}` : ''}`;
+      for (const out of sItem.effRecipe.outputs) {
+        const outTemp = out.outputTempC ?? rawRecipe.outputTempC ?? sItem.effRecipe.outputTempC;
+        if (outTemp === undefined || !Number.isFinite(outTemp)) continue;
+        const mat = ALL_MATERIAL_MAP[out.materialId];
+        if (mat?.unitType && mat.unitType !== 'mass') continue;
+        const totalAmount = out.amountPerCycle * flowScale;
+        if (totalAmount <= 0) continue;
+        if (outTemp >= HOT_SOURCE_THRESHOLD_C) {
+          hasHotCoolingSources = true;
+        }
+        if (outTemp > coolingTargetTempC) {
+          const item = buildCoolingHeatItem({
+            sourceKind: 'building',
+            sourceId: entry.instanceId,
+            sourceName: sourceLabel,
+            materialId: out.materialId,
+            amountPerCycle: totalAmount,
+            outputTempC: outTemp,
+            targetTempC: coolingTargetTempC,
+            shcOverride: mat?.shc,
+          });
+          if (item && item.heatKdtu > 0.01) {
+            coolingItems.push(item);
+          }
         }
       }
     }

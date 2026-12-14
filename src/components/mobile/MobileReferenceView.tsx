@@ -352,7 +352,7 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                 )}
 
                 {(showEnvSpecs || showMachineDetails) && b.note && (
-                  <div className="text-[11px] text-oni-text-subtle leading-relaxed pt-1 border-t border-oni-border/50">
+                  <div className="text-xs text-oni-text-subtle leading-relaxed pt-1 border-t border-oni-border/50">
                     {b.note}
                   </div>
                 )}
@@ -426,7 +426,7 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                 ))}
 
                 {showMachineDetails && c.diets.length > 0 && (
-                  <div className="space-y-1 pt-1 border-t border-oni-border/50 text-[11px] text-oni-text-muted">
+                  <div className="space-y-1 pt-1 border-t border-oni-border/50 text-xs text-oni-text-muted">
                     {c.diets.map((diet) => (
                       <div key={diet.id} className="leading-snug">
                         • {diet.label}
@@ -498,7 +498,7 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                 ))}
                 <div className="text-xs text-oni-text-subtle">{d.purpose}</div>
                 {showMachineDetails && (p.inputs.length > 0 || p.outputs.length > 0) && (
-                  <div className="text-[11px] font-mono text-oni-text-muted space-y-0.5 pt-1 border-t border-oni-border/50">
+                  <div className="text-xs font-mono text-oni-text-muted space-y-0.5 pt-1 border-t border-oni-border/50">
                     {p.inputs.length > 0 && <div>耗：{fmtFlowCompact(p.inputs)} kg/周期</div>}
                     {p.outputs.length > 0 && <div>产：{fmtFlowCompact(p.outputs)} kg/周期</div>}
                   </div>
@@ -562,7 +562,7 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                   </div>
                 </div>
                 {showMachineDetails && m && (
-                  <div className="text-[11px] font-mono text-oni-text-muted tabular-nums">
+                  <div className="text-xs font-mono text-oni-text-muted tabular-nums">
                     喷发 {g.defaultEruptionRateGs}g/s ({g.defaultEruptionDurationSec}s/{g.defaultEruptionPeriodSec}s) · 活跃 {g.defaultActiveCycles}/{g.defaultTotalPeriodCycles} 周期
                   </div>
                 )}
@@ -647,7 +647,7 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                   )}
                 </div>
                 {showEnvSpecs && m.note && (
-                  <div className="text-[11px] text-oni-text-subtle leading-relaxed">{m.note}</div>
+                  <div className="text-xs text-oni-text-subtle leading-relaxed">{m.note}</div>
                 )}
               </div>
             );

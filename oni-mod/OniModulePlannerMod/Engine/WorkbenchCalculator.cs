@@ -77,9 +77,27 @@ namespace OniModulePlannerMod.Engine
         public double AmountKg { get; set; }
     }
 
+    public class BuildingSlotRuntimeDetail
+    {
+        public int SlotIndex { get; set; }
+        public string BuildingId { get; set; }
+        public double RawDemandPct { get; set; }
+        public double EffectiveDutyPct { get; set; }
+        public bool AutoDutyActive { get; set; }
+        public string AutoDutyMode { get; set; } // "supply" | "demand" | null
+        public string AutoDutyBasis { get; set; }
+        public string AutoDutyTargetMaterialId { get; set; }
+        public double? FlowSuggestedDutyPct { get; set; }
+        public string LimitingMaterialId { get; set; }
+        public double AvgPowerW { get; set; }
+        public double EffectiveHeatKdtu { get; set; }
+    }
+
     public class BuildingRuntimeDetail
     {
         public double EffectiveDutyPct { get; set; }
+        public double RawTotalDemandPct { get; set; }
+        public double OverloadScale { get; set; } = 1.0;
         public bool AutoDutyActive { get; set; }
         public string AutoDutyMode { get; set; } // "supply" | "demand" | "logistics" | null
         public string AutoDutyBasis { get; set; } // "supply" | "demand" | null
@@ -98,6 +116,7 @@ namespace OniModulePlannerMod.Engine
         public double EffectiveHeatKdtu { get; set; }
         public bool IsGenerator { get; set; }
         public bool IsStochastic { get; set; }
+        public List<BuildingSlotRuntimeDetail> SlotDetails { get; set; }
     }
 
     public class PresetFlowStatus
@@ -1241,97 +1260,138 @@ namespace OniModulePlannerMod.Engine
                 }
             }
 
-            // PASS 1B: Manual non-logistics buildings
-            var flowAutoEntries = new List<(BuildingEntry Entry, string Basis, string TargetMaterialId)>();
+            // PASS 1B: Manual non-logistics buildings (supporting single & concurrent multi-recipe slots)
+            var slotSolverItems = new List<(string SlotKey, string EntryKey, BuildingEntry Entry, ResolvedBuildingSlot Slot, BuildingRecipe RawR, BuildingRecipe ExpR, BuildingRecipe YieldR, bool IsAuto, string Basis, string TargetMaterialId)>();
+            var slotFinalDutyPct = new Dictionary<string, double>();
+            var slotFinalRawPct = new Dictionary<string, double>();
+            var slotFinalSuggestedPct = new Dictionary<string, double>();
+            var slotFinalLimitingMat = new Dictionary<string, string>();
+            var slotFinalBasis = new Dictionary<string, string>();
+            var slotFinalTargetMat = new Dictionary<string, string>();
+
             if (mod.Buildings != null)
             {
                 foreach (var entry in mod.Buildings)
                 {
-                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var rawR) || rawR.LogisticsSpec != null)
+                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId ?? "", out var primaryRawR) || primaryRawR.LogisticsSpec != null)
                         continue;
-                    if (IsStochasticBuilding(rawR)) hasStochasticBuildings = true;
-                    var rExp = ResolveEffectiveRecipe(rawR, entry, "expected");
-                    var r = ResolveEffectiveRecipe(rawR, entry, yieldMode);
 
-                    if (entry.AutoDutyFromFlow ?? false)
+                    var slots = RecipeGroupingHelper.GetBuildingSlots(entry);
+                    var resolved = new List<(string SlotKey, ResolvedBuildingSlot Slot, BuildingRecipe RawR, BuildingRecipe ExpR, BuildingRecipe YieldR, bool IsAuto, string Basis, string TargetMat)>();
+                    bool anyAuto = false;
+                    string entryKey = entry.InstanceId ?? "";
+
+                    foreach (var sl in slots)
                     {
-                        string basis = ResolveEffectiveAutoDutyBasis(entry, rExp);
-                        if (!string.IsNullOrEmpty(basis))
-                        {
-                            string targetMat = ResolveEffectiveAutoDutyMaterialId(entry, basis, rExp);
-                            flowAutoEntries.Add((entry, basis, targetMat));
+                        if (!bldMap.TryGetValue(sl.BuildingId ?? "", out var slRawR) || slRawR.LogisticsSpec != null)
                             continue;
-                        }
+                        if (IsStochasticBuilding(slRawR)) hasStochasticBuildings = true;
+                        var proxy = sl.ToProxyEntry(entry);
+                        var rExp = ResolveEffectiveRecipe(slRawR, proxy, "expected");
+                        var rYld = ResolveEffectiveRecipe(slRawR, proxy, yieldMode);
+                        string basis = (sl.AutoDutyFromFlow ?? false) ? ResolveEffectiveAutoDutyBasis(proxy, rExp) : null;
+                        bool isAutoSlot = !string.IsNullOrEmpty(basis);
+                        string targetMat = isAutoSlot ? ResolveEffectiveAutoDutyMaterialId(proxy, basis, rExp) : null;
+                        if (isAutoSlot) anyAuto = true;
+                        resolved.Add(($"{entryKey}::slot:{sl.Index}", sl, slRawR, rExp, rYld, isAutoSlot, basis, targetMat));
                     }
 
-                    double uptime = Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0;
+                    if (resolved.Count == 0) continue;
+
+                    if (anyAuto)
+                    {
+                        foreach (var item in resolved)
+                            slotSolverItems.Add((item.SlotKey, entryKey, entry, item.Slot, item.RawR, item.ExpR, item.YieldR, item.IsAuto, item.Basis, item.TargetMat));
+                        continue;
+                    }
+
+                    // Purely manual machine (1 or N slots): apply proportional overload capping if raw sum > 100%
+                    double rawSum = 0;
+                    foreach (var item in resolved)
+                        rawSum += Math.Max(0, Math.Min(100, item.Slot.UptimePercent));
+                    double overloadScale = rawSum > 100.0 ? (100.0 / rawSum) : 1.0;
                     double mult = GetSupportMultiplier(catalog, bldMap, entry);
-                    double activeScale = entry.Count * uptime;
-                    double flowScale = entry.Count * uptime * mult;
-
                     bool touchesSolid = false;
-                    foreach (var inp in r.Inputs)
+
+                    foreach (var item in resolved)
                     {
-                        AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
-                        AddStaticCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
-                        if (catalog.AllMaterials.TryGetValue(inp.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
-                    }
-                    foreach (var o in rExp.Outputs)
-                    {
-                        bool st = IsStochasticFlow(o);
-                        double actAmt = ResolveStochasticFlowAmount(o, yieldMode) * flowScale;
-                        double minAmt = ResolveStochasticFlowAmount(o, "conservative") * flowScale;
-                        double expAmt = o.AmountPerCycle * flowScale;
-                        double maxAmt = ResolveStochasticFlowAmount(o, "optimistic") * flowScale;
-                        AddProd(o.MaterialId, actAmt, minAmt, expAmt, maxAmt, st);
-                        AddStaticProd(o.MaterialId, expAmt);
-                        if (catalog.AllMaterials.TryGetValue(o.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
+                        double rawPct = Math.Max(0, Math.Min(100, item.Slot.UptimePercent));
+                        double effPct = rawPct * overloadScale;
+                        slotFinalRawPct[item.SlotKey] = rawPct;
+                        slotFinalDutyPct[item.SlotKey] = effPct;
+
+                        double uptime = effPct / 100.0;
+                        double activeScale = entry.Count * uptime;
+                        double flowScale = activeScale * mult;
+
+                        foreach (var inp in item.YieldR.Inputs)
+                        {
+                            AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
+                            AddStaticCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
+                            if (catalog.AllMaterials.TryGetValue(inp.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
+                        }
+                        foreach (var o in item.ExpR.Outputs)
+                        {
+                            bool st = IsStochasticFlow(o);
+                            double actAmt = ResolveStochasticFlowAmount(o, yieldMode) * flowScale;
+                            double minAmt = ResolveStochasticFlowAmount(o, "conservative") * flowScale;
+                            double expAmt = o.AmountPerCycle * flowScale;
+                            double maxAmt = ResolveStochasticFlowAmount(o, "optimistic") * flowScale;
+                            AddProd(o.MaterialId, actAmt, minAmt, expAmt, maxAmt, st);
+                            AddStaticProd(o.MaterialId, expAmt);
+                            if (catalog.AllMaterials.TryGetValue(o.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
+                        }
+                        baseHeatKdtu += item.YieldR.HeatKdtu * activeScale;
                     }
                     if (touchesSolid) solidHandlingBuildings += entry.Count;
-                    baseHeatKdtu += r.HeatKdtu * activeScale;
                 }
             }
 
-            // PASS 1C: Bidirectional supply/demand auto-duty non-logistics buildings
-            var flowAutoDutyPct = new Dictionary<string, double>();
-            var flowAutoSuggestedPct = new Dictionary<string, double>();
-            var flowAutoLimitingMat = new Dictionary<string, string>();
-            var flowAutoResolvedBasis = new Dictionary<string, string>();
-            var flowAutoResolvedTargetMat = new Dictionary<string, string>();
-            if (flowAutoEntries.Count > 0)
+            // PASS 1C: Bidirectional supply/demand auto-duty non-logistics slots (with joint per-machine <= 100% overload capping)
+            if (slotSolverItems.Count > 0)
             {
                 var totalSupplyAutoFullDemand = new Dictionary<string, double>();
                 var totalDemandAutoFullSupply = new Dictionary<string, double>();
-                foreach (var item in flowAutoEntries)
+                var itemsByEntry = new Dictionary<string, List<int>>();
+
+                for (int idx = 0; idx < slotSolverItems.Count; idx++)
                 {
-                    var entry = item.Entry;
-                    string basis = item.Basis;
-                    string targetMat = item.TargetMaterialId;
-                    string keyId = entry.InstanceId ?? "";
-                    flowAutoDutyPct[keyId] = 0;
-                    flowAutoSuggestedPct[keyId] = 0;
-                    flowAutoResolvedBasis[keyId] = basis;
-                    flowAutoResolvedTargetMat[keyId] = targetMat;
-                    var r = ResolveEffectiveRecipe(bldMap[entry.BuildingId], entry);
-                    double mult = GetSupportMultiplier(catalog, bldMap, entry);
-                    if (basis == "supply")
+                    var item = slotSolverItems[idx];
+                    if (!itemsByEntry.TryGetValue(item.EntryKey, out var idxList))
                     {
-                        foreach (var inp in r.Inputs)
-                        {
-                            if (!string.IsNullOrEmpty(targetMat) && inp.MaterialId != targetMat) continue;
-                            double fullDemand = inp.AmountPerCycle * entry.Count * mult;
-                            if (fullDemand > 0)
-                                totalSupplyAutoFullDemand[inp.MaterialId] = totalSupplyAutoFullDemand.TryGetValue(inp.MaterialId, out var cur) ? cur + fullDemand : fullDemand;
-                        }
+                        idxList = new List<int>();
+                        itemsByEntry[item.EntryKey] = idxList;
                     }
-                    else
+                    idxList.Add(idx);
+
+                    double initRaw = item.IsAuto ? 0 : Math.Max(0, Math.Min(100, item.Slot.UptimePercent));
+                    slotFinalDutyPct[item.SlotKey] = initRaw;
+                    slotFinalRawPct[item.SlotKey] = initRaw;
+                    if (item.IsAuto)
                     {
-                        foreach (var o in r.Outputs)
+                        slotFinalSuggestedPct[item.SlotKey] = 0;
+                        slotFinalBasis[item.SlotKey] = item.Basis;
+                        slotFinalTargetMat[item.SlotKey] = item.TargetMaterialId;
+                        double mult = GetSupportMultiplier(catalog, bldMap, item.Entry);
+                        if (item.Basis == "supply")
                         {
-                            if (!string.IsNullOrEmpty(targetMat) && o.MaterialId != targetMat) continue;
-                            double fullSupply = o.AmountPerCycle * entry.Count * mult;
-                            if (fullSupply > 0)
-                                totalDemandAutoFullSupply[o.MaterialId] = totalDemandAutoFullSupply.TryGetValue(o.MaterialId, out var cur) ? cur + fullSupply : fullSupply;
+                            foreach (var inp in item.ExpR.Inputs)
+                            {
+                                if (!string.IsNullOrEmpty(item.TargetMaterialId) && inp.MaterialId != item.TargetMaterialId) continue;
+                                double fullDemand = inp.AmountPerCycle * item.Entry.Count * mult;
+                                if (fullDemand > 0)
+                                    totalSupplyAutoFullDemand[inp.MaterialId] = totalSupplyAutoFullDemand.TryGetValue(inp.MaterialId, out var cur) ? cur + fullDemand : fullDemand;
+                            }
+                        }
+                        else
+                        {
+                            foreach (var o in item.ExpR.Outputs)
+                            {
+                                if (!string.IsNullOrEmpty(item.TargetMaterialId) && o.MaterialId != item.TargetMaterialId) continue;
+                                double fullSupply = o.AmountPerCycle * item.Entry.Count * mult;
+                                if (fullSupply > 0)
+                                    totalDemandAutoFullSupply[o.MaterialId] = totalDemandAutoFullSupply.TryGetValue(o.MaterialId, out var cur) ? cur + fullSupply : fullSupply;
+                            }
                         }
                     }
                 }
@@ -1343,7 +1403,7 @@ namespace OniModulePlannerMod.Engine
                 foreach (var kv in presetOutputByMat)
                     solverStaticCons[kv.Key] = solverStaticCons.TryGetValue(kv.Key, out var cur) ? cur + kv.Value : kv.Value;
 
-                for (int iter = 0; iter < 8; iter++)
+                for (int iter = 0; iter < 10; iter++)
                 {
                     var currentProd = new Dictionary<string, double>(solverStaticProd);
                     var currentCons = new Dictionary<string, double>(solverStaticCons);
@@ -1351,69 +1411,68 @@ namespace OniModulePlannerMod.Engine
                     var participatingDemandProd = new Dictionary<string, double>();
                     var selfProd = new Dictionary<string, Dictionary<string, double>>();
                     var selfCons = new Dictionary<string, Dictionary<string, double>>();
-                    foreach (var item in flowAutoEntries)
+
+                    foreach (var item in slotSolverItems)
                     {
-                        var entry = item.Entry;
-                        string basis = item.Basis;
-                        string targetMat = item.TargetMaterialId;
-                        string keyId = entry.InstanceId ?? "";
-                        var r = ResolveEffectiveRecipe(bldMap[entry.BuildingId], entry);
-                        double dutyFrac = flowAutoDutyPct[keyId] / 100.0;
-                        double flowScale = entry.Count * dutyFrac * GetSupportMultiplier(catalog, bldMap, entry);
+                        double dutyFrac = slotFinalDutyPct[item.SlotKey] / 100.0;
+                        double flowScale = item.Entry.Count * dutyFrac * GetSupportMultiplier(catalog, bldMap, item.Entry);
                         var smP = new Dictionary<string, double>();
-                        foreach (var o in r.Outputs)
+                        foreach (var o in item.ExpR.Outputs)
                         {
                             double amt = o.AmountPerCycle * flowScale;
                             if (amt > 0)
                             {
                                 currentProd[o.MaterialId] = currentProd.TryGetValue(o.MaterialId, out var cp) ? cp + amt : amt;
                                 smP[o.MaterialId] = smP.TryGetValue(o.MaterialId, out var sp) ? sp + amt : amt;
-                                if (basis == "demand" && (string.IsNullOrEmpty(targetMat) || targetMat == o.MaterialId))
+                                if (item.IsAuto && item.Basis == "demand" && (string.IsNullOrEmpty(item.TargetMaterialId) || item.TargetMaterialId == o.MaterialId))
                                     participatingDemandProd[o.MaterialId] = participatingDemandProd.TryGetValue(o.MaterialId, out var pdp) ? pdp + amt : amt;
                             }
                         }
-                        selfProd[keyId] = smP;
+                        selfProd[item.SlotKey] = smP;
 
                         var smC = new Dictionary<string, double>();
-                        foreach (var inp in r.Inputs)
+                        foreach (var inp in item.ExpR.Inputs)
                         {
                             double amt = inp.AmountPerCycle * flowScale;
                             if (amt > 0)
                             {
                                 currentCons[inp.MaterialId] = currentCons.TryGetValue(inp.MaterialId, out var cc) ? cc + amt : amt;
                                 smC[inp.MaterialId] = smC.TryGetValue(inp.MaterialId, out var sc) ? sc + amt : amt;
-                                if (basis == "supply" && (string.IsNullOrEmpty(targetMat) || targetMat == inp.MaterialId))
+                                if (item.IsAuto && item.Basis == "supply" && (string.IsNullOrEmpty(item.TargetMaterialId) || item.TargetMaterialId == inp.MaterialId))
                                     participatingSupplyCons[inp.MaterialId] = participatingSupplyCons.TryGetValue(inp.MaterialId, out var psc) ? psc + amt : amt;
                             }
                         }
-                        selfCons[keyId] = smC;
+                        selfCons[item.SlotKey] = smC;
                     }
 
-                    double maxDelta = 0;
-                    foreach (var item in flowAutoEntries)
+                    var nextRawBySlot = new Dictionary<string, double>();
+                    foreach (var item in slotSolverItems)
                     {
-                        var entry = item.Entry;
-                        string basis = item.Basis;
-                        string targetMat = item.TargetMaterialId;
-                        string keyId = entry.InstanceId ?? "";
-                        var r = ResolveEffectiveRecipe(bldMap[entry.BuildingId], entry);
-                        double mult = GetSupportMultiplier(catalog, bldMap, entry);
-                        var smP = selfProd[keyId];
-                        var smC = selfCons[keyId];
-                        double? chosenRatio = null;
-                        string limMat = targetMat;
-
-                        if (basis == "supply")
+                        if (!item.IsAuto)
                         {
-                            foreach (var inp in r.Inputs)
+                            double manRaw = Math.Max(0, Math.Min(100, item.Slot.UptimePercent));
+                            nextRawBySlot[item.SlotKey] = manRaw;
+                            slotFinalRawPct[item.SlotKey] = manRaw;
+                            continue;
+                        }
+
+                        double mult = GetSupportMultiplier(catalog, bldMap, item.Entry);
+                        var smP = selfProd[item.SlotKey];
+                        var smC = selfCons[item.SlotKey];
+                        double? chosenRatio = null;
+                        string limMat = item.TargetMaterialId;
+
+                        if (item.Basis == "supply")
+                        {
+                            foreach (var inp in item.ExpR.Inputs)
                             {
-                                if (!string.IsNullOrEmpty(targetMat) && inp.MaterialId != targetMat) continue;
-                                double fullDemand = inp.AmountPerCycle * entry.Count * mult;
+                                if (!string.IsNullOrEmpty(item.TargetMaterialId) && inp.MaterialId != item.TargetMaterialId) continue;
+                                double fullDemand = inp.AmountPerCycle * item.Entry.Count * mult;
                                 if (fullDemand <= 0) continue;
                                 double selfOut = smP.TryGetValue(inp.MaterialId, out var so) ? so : 0;
                                 double totalP = currentProd.TryGetValue(inp.MaterialId, out var tp) ? tp : 0;
                                 double otherProd = Math.Max(0, totalP - selfOut);
-                                if (string.IsNullOrEmpty(targetMat) && otherProd <= 1e-6) continue;
+                                if (string.IsNullOrEmpty(item.TargetMaterialId) && otherProd <= 1e-6) continue;
 
                                 double curC = currentCons.TryGetValue(inp.MaterialId, out var cc) ? cc : 0;
                                 double partC = participatingSupplyCons.TryGetValue(inp.MaterialId, out var pc) ? pc : 0;
@@ -1430,15 +1489,15 @@ namespace OniModulePlannerMod.Engine
                         }
                         else
                         {
-                            foreach (var o in r.Outputs)
+                            foreach (var o in item.ExpR.Outputs)
                             {
-                                if (!string.IsNullOrEmpty(targetMat) && o.MaterialId != targetMat) continue;
-                                double fullSupply = o.AmountPerCycle * entry.Count * mult;
+                                if (!string.IsNullOrEmpty(item.TargetMaterialId) && o.MaterialId != item.TargetMaterialId) continue;
+                                double fullSupply = o.AmountPerCycle * item.Entry.Count * mult;
                                 if (fullSupply <= 0) continue;
                                 double selfIn = smC.TryGetValue(o.MaterialId, out var si) ? si : 0;
                                 double totalC = currentCons.TryGetValue(o.MaterialId, out var tc) ? tc : 0;
                                 double otherCons = Math.Max(0, totalC - selfIn);
-                                if (string.IsNullOrEmpty(targetMat) && otherCons <= 1e-6) continue;
+                                if (string.IsNullOrEmpty(item.TargetMaterialId) && otherCons <= 1e-6) continue;
 
                                 double curP = currentProd.TryGetValue(o.MaterialId, out var cp) ? cp : 0;
                                 double partP = participatingDemandProd.TryGetValue(o.MaterialId, out var pp) ? pp : 0;
@@ -1454,36 +1513,64 @@ namespace OniModulePlannerMod.Engine
                             }
                         }
 
-                        double suggested = chosenRatio ?? 0;
-                        bool unlimitedPhase = IsUnlimitedPhaseChange(r);
-                        double clamped = unlimitedPhase ? Math.Max(0, suggested) : Math.Min(100, Math.Max(0, suggested));
-                        maxDelta = Math.Max(maxDelta, Math.Abs(clamped - flowAutoDutyPct[keyId]));
-                        flowAutoDutyPct[keyId] = clamped;
-                        flowAutoSuggestedPct[keyId] = suggested;
+                        double suggested = Math.Max(0, chosenRatio ?? 0);
+                        slotFinalSuggestedPct[item.SlotKey] = suggested;
+                        slotFinalRawPct[item.SlotKey] = suggested;
+                        nextRawBySlot[item.SlotKey] = suggested;
                         if (limMat != null)
-                            flowAutoLimitingMat[keyId] = limMat;
+                            slotFinalLimitingMat[item.SlotKey] = limMat;
                         else
-                            flowAutoLimitingMat.Remove(keyId);
+                            slotFinalLimitingMat.Remove(item.SlotKey);
+                    }
+
+                    // Apply joint per-machine <= 100% overload capping across sibling slots
+                    double maxDelta = 0;
+                    foreach (var kv in itemsByEntry)
+                    {
+                        var idxs = kv.Value;
+                        if (idxs.Count == 1)
+                        {
+                            var item = slotSolverItems[idxs[0]];
+                            double raw = nextRawBySlot[item.SlotKey];
+                            bool unlimitedPhase = IsUnlimitedPhaseChange(item.ExpR);
+                            double eff = unlimitedPhase ? Math.Max(0, raw) : Math.Min(100, Math.Max(0, raw));
+                            maxDelta = Math.Max(maxDelta, Math.Abs(eff - slotFinalDutyPct[item.SlotKey]));
+                            slotFinalDutyPct[item.SlotKey] = eff;
+                        }
+                        else
+                        {
+                            double rawSum = 0;
+                            foreach (int idx in idxs)
+                                rawSum += Math.Max(0, nextRawBySlot[slotSolverItems[idx].SlotKey]);
+                            double scale = rawSum > 100.0 ? (100.0 / rawSum) : 1.0;
+                            foreach (int idx in idxs)
+                            {
+                                var item = slotSolverItems[idx];
+                                double eff = Math.Max(0, nextRawBySlot[item.SlotKey]) * scale;
+                                maxDelta = Math.Max(maxDelta, Math.Abs(eff - slotFinalDutyPct[item.SlotKey]));
+                                slotFinalDutyPct[item.SlotKey] = eff;
+                            }
+                        }
                     }
 
                     if (maxDelta < 1e-4) break;
                 }
 
-                foreach (var item in flowAutoEntries)
+                // Commit converged flows and heat
+                var solidCountedEntries = new HashSet<string>();
+                foreach (var item in slotSolverItems)
                 {
-                    var entry = item.Entry;
-                    var rExp = ResolveEffectiveRecipe(bldMap[entry.BuildingId], entry, "expected");
-                    double uptime = flowAutoDutyPct[entry.InstanceId ?? ""] / 100.0;
-                    double mult = GetSupportMultiplier(catalog, bldMap, entry);
-                    double activeScale = entry.Count * uptime;
-                    double flowScale = entry.Count * uptime * mult;
+                    double uptime = slotFinalDutyPct[item.SlotKey] / 100.0;
+                    double mult = GetSupportMultiplier(catalog, bldMap, item.Entry);
+                    double activeScale = item.Entry.Count * uptime;
+                    double flowScale = activeScale * mult;
                     bool touchesSolid = false;
-                    foreach (var inp in rExp.Inputs)
+                    foreach (var inp in item.ExpR.Inputs)
                     {
                         AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
                         if (catalog.AllMaterials.TryGetValue(inp.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
                     }
-                    foreach (var o in rExp.Outputs)
+                    foreach (var o in item.ExpR.Outputs)
                     {
                         bool st = IsStochasticFlow(o);
                         double actAmt = ResolveStochasticFlowAmount(o, yieldMode) * flowScale;
@@ -1493,8 +1580,9 @@ namespace OniModulePlannerMod.Engine
                         AddProd(o.MaterialId, actAmt, minAmt, expAmt, maxAmt, st);
                         if (catalog.AllMaterials.TryGetValue(o.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
                     }
-                    if (touchesSolid) solidHandlingBuildings += entry.Count;
-                    baseHeatKdtu += rExp.HeatKdtu * activeScale;
+                    if (touchesSolid && solidCountedEntries.Add(item.EntryKey))
+                        solidHandlingBuildings += item.Entry.Count;
+                    baseHeatKdtu += item.ExpR.HeatKdtu * activeScale;
                 }
             }
 
@@ -1569,17 +1657,133 @@ namespace OniModulePlannerMod.Engine
                 + totalPlants * 0.4;
             double totalSweeperActiveSec = estSweeperTrips * 2.8;
 
-            // PASS 2: Per-building power & logistics heat
+            // PASS 2: Per-building power & logistics heat (supporting single & concurrent multi-recipe slots)
             double logisticsHeatKdtu = 0;
             var buildingDetails = new Dictionary<string, BuildingRuntimeDetail>();
             if (mod.Buildings != null)
             {
                 foreach (var entry in mod.Buildings)
                 {
-                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId, out var rawR))
+                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId ?? "", out var rawR))
                         continue;
-                    var r = ResolveEffectiveRecipe(rawR, entry);
 
+                    var slots = RecipeGroupingHelper.GetBuildingSlots(entry);
+                    string entryKey = entry.InstanceId ?? "";
+
+                    // Multi-recipe physical machine aggregation
+                    if (slots.Count > 1 && rawR.LogisticsSpec == null)
+                    {
+                        var slotDetails = new List<BuildingSlotRuntimeDetail>();
+                        double rawTotalDemandPct = 0;
+                        double effTotalDutyPct = 0;
+                        double maxSlotPeakUnitW = 0;
+                        double totalAvgSignedW = 0;
+                        double totalHeatKdtu = 0;
+                        bool anyAuto = false;
+                        bool anyStochastic = false;
+
+                        foreach (var sl in slots)
+                        {
+                            if (!bldMap.TryGetValue(sl.BuildingId ?? "", out var slRawR))
+                                continue;
+                            if (IsStochasticBuilding(slRawR)) anyStochastic = true;
+                            var proxy = sl.ToProxyEntry(entry);
+                            var slR = ResolveEffectiveRecipe(slRawR, proxy);
+                            string sk = $"{entryKey}::slot:{sl.Index}";
+
+                            double slRaw = slotFinalRawPct.TryGetValue(sk, out var rVal)
+                                ? rVal
+                                : Math.Max(0, Math.Min(100, sl.UptimePercent));
+                            double slEff = slotFinalDutyPct.TryGetValue(sk, out var eVal)
+                                ? eVal
+                                : slRaw;
+                            bool slAuto = (sl.AutoDutyFromFlow ?? false) && slotFinalBasis.ContainsKey(sk);
+                            if (slAuto) anyAuto = true;
+                            string slBasis = slotFinalBasis.TryGetValue(sk, out var bVal)
+                                ? bVal
+                                : ResolveEffectiveAutoDutyBasis(proxy, slR);
+                            string slTargetMat = slotFinalTargetMat.TryGetValue(sk, out var tmVal)
+                                ? tmVal
+                                : ResolveEffectiveAutoDutyMaterialId(proxy, slBasis, slR);
+                            double? slSug = slotFinalSuggestedPct.TryGetValue(sk, out var sgVal) ? (double?)sgVal : null;
+                            string slLim = slotFinalLimitingMat.TryGetValue(sk, out var lmVal) ? lmVal : null;
+
+                            double slAvgSignedW = slR.PowerW * entry.Count * (slEff / 100.0);
+                            double slHeat = slR.HeatKdtu * entry.Count * (slEff / 100.0);
+                            maxSlotPeakUnitW = Math.Max(maxSlotPeakUnitW, Math.Abs(slR.PowerW));
+                            totalAvgSignedW += slAvgSignedW;
+                            totalHeatKdtu += slHeat;
+                            rawTotalDemandPct += slRaw;
+                            effTotalDutyPct += slEff;
+
+                            slotDetails.Add(new BuildingSlotRuntimeDetail
+                            {
+                                SlotIndex = sl.Index,
+                                BuildingId = sl.BuildingId,
+                                RawDemandPct = slRaw,
+                                EffectiveDutyPct = slEff,
+                                AutoDutyActive = slAuto,
+                                AutoDutyMode = slAuto ? slBasis : null,
+                                AutoDutyBasis = slBasis,
+                                AutoDutyTargetMaterialId = slTargetMat,
+                                FlowSuggestedDutyPct = slSug,
+                                LimitingMaterialId = slLim,
+                                AvgPowerW = Math.Abs(slAvgSignedW),
+                                EffectiveHeatKdtu = slHeat
+                            });
+                        }
+
+                        bool isGenMulti = totalAvgSignedW < -1e-6 || (Math.Abs(totalAvgSignedW) <= 1e-6 && rawR.PowerW < 0);
+                        double peakWMulti = maxSlotPeakUnitW * entry.Count;
+                        double avgWMulti = Math.Abs(totalAvgSignedW);
+                        double minWMulti = effTotalDutyPct < 95 ? 0 : peakWMulti;
+                        bool overloadedMulti = rawTotalDemandPct > 100.5;
+                        double overloadScaleMulti = rawTotalDemandPct > 100.0 ? (100.0 / rawTotalDemandPct) : 1.0;
+                        int recCountMulti = overloadedMulti
+                            ? Math.Max((int)Math.Ceiling(entry.Count) + 1, (int)Math.Ceiling(entry.Count * (rawTotalDemandPct / 100.0) - 1e-6))
+                            : (int)Math.Ceiling(entry.Count);
+                        string overloadReasonMulti = overloadedMulti
+                            ? $"同机多条配方需求效率合计 {Math.Round(rawTotalDemandPct)}%（已按比例限产至 100%），建议增配至 {recCountMulti} 台"
+                            : null;
+
+                        if (!string.IsNullOrEmpty(entryKey))
+                        {
+                            buildingDetails[entryKey] = new BuildingRuntimeDetail
+                            {
+                                EffectiveDutyPct = Math.Min(100.0, effTotalDutyPct),
+                                RawTotalDemandPct = rawTotalDemandPct,
+                                OverloadScale = overloadScaleMulti,
+                                AutoDutyActive = anyAuto,
+                                AutoDutyMode = anyAuto ? "supply" : null,
+                                FlowSuggestedDutyPct = rawTotalDemandPct,
+                                Overloaded = overloadedMulti,
+                                RecommendedCount = recCountMulti,
+                                OverloadReason = overloadReasonMulti,
+                                AvgPowerW = avgWMulti,
+                                PeakPowerW = peakWMulti,
+                                EffectiveHeatKdtu = totalHeatKdtu,
+                                IsGenerator = isGenMulti,
+                                IsStochastic = anyStochastic,
+                                SlotDetails = slotDetails
+                            };
+                        }
+
+                        if (isGenMulti)
+                        {
+                            powerProducedW += avgWMulti;
+                            powerProducedPeakW += peakWMulti;
+                        }
+                        else
+                        {
+                            powerConsumedW += avgWMulti;
+                            powerConsumedMinW += minWMulti;
+                            powerConsumedPeakW += peakWMulti;
+                        }
+                        continue;
+                    }
+
+                    // Single-recipe building (exact original logic)
+                    var r = ResolveEffectiveRecipe(rawR, entry);
                     bool isGen = r.PowerW < 0;
                     double peakW = Math.Abs(r.PowerW) * entry.Count;
                     var spec = r.LogisticsSpec;
@@ -1595,6 +1799,7 @@ namespace OniModulePlannerMod.Engine
                     string autoTargetMat = null;
                     double? demandSuggested = null;
                     string demandLimMat = null;
+                    string primarySlotKey = $"{entryKey}::slot:0";
 
                     if (spec != null)
                     {
@@ -1631,18 +1836,17 @@ namespace OniModulePlannerMod.Engine
                     {
                         autoBasis = ResolveEffectiveAutoDutyBasis(entry, r);
                         autoTargetMat = ResolveEffectiveAutoDutyMaterialId(entry, autoBasis, r);
-                        string keyId = entry.InstanceId ?? "";
 
-                        if ((entry.AutoDutyFromFlow ?? false) && flowAutoSuggestedPct.TryGetValue(keyId, out var sPct))
+                        if ((entry.AutoDutyFromFlow ?? false) && slotFinalSuggestedPct.TryGetValue(primarySlotKey, out var sPct))
                         {
-                            string resBasis = flowAutoResolvedBasis.TryGetValue(keyId, out var rb) ? rb : (autoBasis ?? "supply");
+                            string resBasis = slotFinalBasis.TryGetValue(primarySlotKey, out var rb) ? rb : (autoBasis ?? "supply");
                             flowSuggested = sPct;
                             autoActive = true;
                             autoMode = resBasis;
                             autoBasis = resBasis;
-                            if (flowAutoResolvedTargetMat.TryGetValue(keyId, out var rt))
+                            if (slotFinalTargetMat.TryGetValue(primarySlotKey, out var rt))
                                 autoTargetMat = rt;
-                            if (flowAutoLimitingMat.TryGetValue(keyId, out var sLim))
+                            if (slotFinalLimitingMat.TryGetValue(primarySlotKey, out var sLim))
                                 limitingMatId = sLim;
                             if (resBasis == "demand")
                             {
@@ -1652,7 +1856,6 @@ namespace OniModulePlannerMod.Engine
                         }
                         else
                         {
-                            // Read-only utilization suggestion for manual production buildings (both supply & demand)
                             double mult = GetSupportMultiplier(catalog, bldMap, entry);
                             double curFlowScale = entry.Count * (Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0) * mult;
 
@@ -1739,7 +1942,6 @@ namespace OniModulePlannerMod.Engine
                             }
                         }
 
-                        // Detect conflict where an upstream critter already intercepted this input via built-in byproduct processing (e.g. Seaquine Ovolene)
                         if (autoMode != "demand" && (!flowSuggested.HasValue || flowSuggested.Value <= 0.01) && mod.Critters != null && r.Inputs != null)
                         {
                             foreach (var inp in r.Inputs)
@@ -1782,12 +1984,15 @@ namespace OniModulePlannerMod.Engine
                     double avgW = peakW * (effDutyPct / 100.0);
                     double minW = (spec != null || effDutyPct < 95) ? 0 : peakW;
                     double effHeat = r.HeatKdtu * entry.Count * (effDutyPct / 100.0);
+                    double rawDemandSingle = autoActive && flowSuggested.HasValue ? flowSuggested.Value : effDutyPct;
 
-                    if (!string.IsNullOrEmpty(entry.InstanceId))
+                    if (!string.IsNullOrEmpty(entryKey))
                     {
-                        buildingDetails[entry.InstanceId] = new BuildingRuntimeDetail
+                        buildingDetails[entryKey] = new BuildingRuntimeDetail
                         {
                             EffectiveDutyPct = effDutyPct,
+                            RawTotalDemandPct = rawDemandSingle,
+                            OverloadScale = (!unlimitedPhase && rawDemandSingle > 100.0 && autoActive) ? (100.0 / rawDemandSingle) : 1.0,
                             AutoDutyActive = autoActive,
                             AutoDutyMode = autoMode,
                             AutoDutyBasis = autoBasis,
@@ -1805,7 +2010,25 @@ namespace OniModulePlannerMod.Engine
                             PeakPowerW = peakW,
                             EffectiveHeatKdtu = effHeat,
                             IsGenerator = isGen,
-                            IsStochastic = IsStochasticBuilding(rawR)
+                            IsStochastic = IsStochasticBuilding(rawR),
+                            SlotDetails = new List<BuildingSlotRuntimeDetail>
+                            {
+                                new BuildingSlotRuntimeDetail
+                                {
+                                    SlotIndex = 0,
+                                    BuildingId = entry.BuildingId,
+                                    RawDemandPct = rawDemandSingle,
+                                    EffectiveDutyPct = effDutyPct,
+                                    AutoDutyActive = autoActive,
+                                    AutoDutyMode = autoMode == "supply" || autoMode == "demand" ? autoMode : null,
+                                    AutoDutyBasis = autoBasis,
+                                    AutoDutyTargetMaterialId = autoTargetMat,
+                                    FlowSuggestedDutyPct = flowSuggested,
+                                    LimitingMaterialId = limitingMatId,
+                                    AvgPowerW = avgW,
+                                    EffectiveHeatKdtu = effHeat
+                                }
+                            }
                         };
                     }
 
@@ -2084,31 +2307,40 @@ namespace OniModulePlannerMod.Engine
                     else if (entry.BuildingId == "thermo_aquatuner")
                         existingAquatuners += entry.Count;
 
-                    if (!bldMap.TryGetValue(entry.BuildingId ?? "", out var rawRec)) continue;
-                    var effRec = ResolveEffectiveRecipe(rawRec, entry, yieldMode);
-                    if (effRec == null || effRec.Outputs == null) continue;
-
-                    double effDutyPct = buildingDetails.TryGetValue(entry.InstanceId ?? "", out var bd)
-                        ? bd.EffectiveDutyPct
-                        : Math.Max(0, Math.Min(100, entry.UptimePercent));
-                    double flowScale = entry.Count * (effDutyPct / 100.0) * GetSupportMultiplier(catalog, bldMap, entry);
-                    if (flowScale <= 0) continue;
-
-                    string sourceLabel = entry.Count > 1 ? $"{rawRec.Name} ×{entry.Count:0.#}" : rawRec.Name;
-                    foreach (var o in effRec.Outputs)
+                    buildingDetails.TryGetValue(entry.InstanceId ?? "", out var bd);
+                    var slots = RecipeGroupingHelper.GetBuildingSlots(entry);
+                    for (int si = 0; si < slots.Count; si++)
                     {
-                        if (o == null || string.IsNullOrEmpty(o.MaterialId)) continue;
-                        double? outTemp = o.OutputTempC ?? rawRec.OutputTempC ?? effRec.OutputTempC;
-                        if (!outTemp.HasValue) continue;
-                        double totalAmt = o.AmountPerCycle * flowScale;
-                        if (totalAmt <= 0) continue;
-                        if (outTemp.Value >= HotSourceThresholdC)
-                            hasHotCoolingSources = true;
-                        if (outTemp.Value > coolingTargetTempC)
+                        var sl = slots[si];
+                        if (!bldMap.TryGetValue(sl.BuildingId ?? "", out var rawRec)) continue;
+                        var proxy = sl.ToProxyEntry(entry);
+                        var effRec = ResolveEffectiveRecipe(rawRec, proxy, yieldMode);
+                        if (effRec == null || effRec.Outputs == null) continue;
+
+                        double effDutyPct = (bd?.SlotDetails != null && si < bd.SlotDetails.Count)
+                            ? bd.SlotDetails[si].EffectiveDutyPct
+                            : (bd != null && slots.Count == 1
+                                ? bd.EffectiveDutyPct
+                                : Math.Max(0, Math.Min(100, sl.UptimePercent)));
+                        double flowScale = entry.Count * (effDutyPct / 100.0) * GetSupportMultiplier(catalog, bldMap, entry);
+                        if (flowScale <= 0) continue;
+
+                        string sourceLabel = entry.Count > 1 ? $"{rawRec.Name} ×{entry.Count:0.#}" : rawRec.Name;
+                        foreach (var o in effRec.Outputs)
                         {
-                            var item = BuildCoolingHeatItem(catalog, "building", entry.InstanceId ?? rawRec.Id, sourceLabel, o.MaterialId, totalAmt, outTemp.Value, coolingTargetTempC);
-                            if (item != null && item.HeatKdtu > 0.01)
-                                coolingItems.Add(item);
+                            if (o == null || string.IsNullOrEmpty(o.MaterialId)) continue;
+                            double? outTemp = o.OutputTempC ?? rawRec.OutputTempC ?? effRec.OutputTempC;
+                            if (!outTemp.HasValue) continue;
+                            double totalAmt = o.AmountPerCycle * flowScale;
+                            if (totalAmt <= 0) continue;
+                            if (outTemp.Value >= HotSourceThresholdC)
+                                hasHotCoolingSources = true;
+                            if (outTemp.Value > coolingTargetTempC)
+                            {
+                                var item = BuildCoolingHeatItem(catalog, "building", entry.InstanceId ?? rawRec.Id, sourceLabel, o.MaterialId, totalAmt, outTemp.Value, coolingTargetTempC);
+                                if (item != null && item.HeatKdtu > 0.01)
+                                    coolingItems.Add(item);
+                            }
                         }
                     }
                 }

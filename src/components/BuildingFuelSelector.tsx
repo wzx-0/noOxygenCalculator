@@ -32,19 +32,15 @@ export const BuildingFuelSelector: React.FC<BuildingFuelSelectorProps> = ({
 
   return (
     <div
-      className={`flex flex-wrap items-center gap-1.5 ${className}`}
+      className={`flex flex-wrap items-center gap-2 ${className}`}
       role="group"
       aria-label={`选择${recipe.machineName || recipe.name}燃料`}
     >
-      <span
-        className={`inline-flex items-center gap-1 text-oni-text-subtle whitespace-nowrap shrink-0 ${
-          touchFriendly ? 'text-xs' : 'text-[11px]'
-        }`}
-      >
-        <Flame className={touchFriendly ? 'w-3.5 h-3.5 text-oni-warm' : 'w-3 h-3 text-oni-warm'} />
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-oni-text-subtle whitespace-nowrap shrink-0">
+        <Flame className="w-3.5 h-3.5 text-oni-warm" />
         燃料
       </span>
-      <div className="inline-flex flex-wrap items-center gap-1">
+      <div className="inline-flex flex-wrap items-center gap-1.5">
         {options.map((opt) => {
           const isActive = opt.materialId === active.materialId;
           const mat = MATERIAL_MAP[opt.materialId];
@@ -55,8 +51,10 @@ export const BuildingFuelSelector: React.FC<BuildingFuelSelectorProps> = ({
               type="button"
               aria-pressed={isActive}
               onClick={() => onChange(opt.materialId)}
-              className={`inline-flex items-center gap-1 rounded-md border transition-colors whitespace-nowrap shrink-0 ${
-                touchFriendly ? 'min-h-[36px] px-2.5 py-1 text-xs' : 'px-2 py-0.5 text-[11px]'
+              className={`inline-flex items-center gap-1.5 border transition-colors whitespace-nowrap shrink-0 ${
+                touchFriendly
+                  ? 'min-h-[40px] px-3 py-1.5 rounded-lg text-ui'
+                  : 'h-7 px-2.5 rounded-md text-xs'
               } ${
                 isActive
                   ? 'border-oni-warm/70 bg-oni-warm/12 text-oni-warm font-semibold'

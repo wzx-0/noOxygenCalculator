@@ -228,16 +228,16 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
   return (
     <div className="space-y-4">
       {/* Header & Presets */}
-      <div className="rounded-md border border-oni-border bg-oni-surface p-3.5 space-y-2.5">
+      <div className="rounded-lg border border-oni-border bg-oni-surface p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Atom className="w-5 h-5 text-oni-rad shrink-0" />
             <h1 className="text-base font-bold text-oni-text-strong">核电模块设计与燃料循环核算</h1>
-            <span className="text-[11px] px-2 py-0.5 rounded bg-oni-bg border border-oni-border text-oni-text-muted">
+            <span className="text-xs px-2 py-0.5 rounded-md bg-oni-bg border border-oni-border text-oni-text-muted">
               对齐游戏源码 Reactor.cs · 5,975 kDTU/s
             </span>
           </div>
-          <div className="font-mono tabular-nums text-[11px] text-oni-text-subtle">
+          <div className="font-mono tabular-nums text-xs text-oni-text-subtle">
             熔毁 {MELTDOWN_TEMP_C.toFixed(0)}°C · 超压 {REACTOR_OVERPRESSURE_KG} kg/格 · 废料气化 {WASTE_BOILING_TEMP_C.toFixed(1)}°C
           </div>
         </div>
@@ -257,7 +257,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                   type="button"
                   onClick={() => applyPreset(preset)}
                   title={preset.subtitle}
-                  className={`px-2.5 py-1 rounded border text-xs font-medium transition-colors ${
+                  className={`h-7 px-2.5 rounded-md border text-xs font-medium transition-colors ${
                     isActive
                       ? 'border-oni-oxygen bg-oni-oxygen/14 text-oni-oxygen font-semibold'
                       : 'border-oni-border bg-oni-bg text-oni-text-body hover:border-oni-border-strong'
@@ -275,7 +275,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         {/* Left Column: Controls + Aquatuner Matrix */}
         <div className="xl:col-span-5 space-y-4">
-          <div className="rounded-md border border-oni-border bg-oni-surface p-3.5 space-y-3.5">
+          <div className="rounded-lg border border-oni-border bg-oni-surface p-3.5 space-y-3.5">
           {/* Reactor Type */}
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-oni-text-strong">反应堆型号</label>
@@ -290,7 +290,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                     type="button"
                     disabled={disabled}
                     onClick={() => handleReactorTypeChange(rType)}
-                    className={`flex items-center gap-2 p-2 rounded border text-left transition-colors ${
+                    className={`flex items-center gap-2 p-2.5 rounded-md border text-left transition-colors ${
                       active
                         ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-text-strong'
                         : 'border-oni-border bg-oni-bg text-oni-text-muted hover:border-oni-border-strong'
@@ -298,10 +298,10 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                   >
                     <EntityIcon category="building" entityId={rType} name={meta.name} size={28} />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold truncate">
+                      <div className="text-ui font-semibold truncate">
                         {rType === 'research_reactor' ? '研究性反应堆' : 'ABWR 沸水堆'}
                       </div>
-                      <div className="text-[10px] text-oni-text-subtle truncate">
+                      <div className="text-xs text-oni-text-subtle truncate">
                         {meta.footprint} · 水箱{meta.coolantCapacityKg}kg
                       </div>
                     </div>
@@ -312,33 +312,33 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
           </div>
 
           {/* Target Net Power Solver */}
-          <div className="rounded border border-oni-border bg-oni-bg p-2.5 space-y-2">
+          <div className="rounded-md border border-oni-border bg-oni-bg p-2.5 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-oni-text-strong flex items-center gap-1">
                 <Zap className="w-3.5 h-3.5 text-oni-power" />
                 目标净发电反算
               </span>
-              <span className="font-mono text-[11px] text-oni-power tabular-nums">
+              <span className="font-mono text-xs text-oni-power tabular-nums">
                 当前 {(activeTurbine.netPowerW / 1000).toFixed(2)} kW
               </span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <NumericInput
                 value={Math.round(activeTurbine.netPowerW)}
                 onChange={handleTargetNetPowerChange}
                 min={1000}
                 max={600000}
                 step={500}
-                className="w-24 px-2 py-1 text-xs font-mono rounded border border-oni-border bg-oni-surface text-oni-text-strong"
+                className="w-24 h-8 px-2 text-ui font-mono rounded-md border border-oni-border bg-oni-surface text-oni-text-strong"
               />
-              <span className="text-[11px] text-oni-text-subtle mr-1">W</span>
+              <span className="text-xs text-oni-text-subtle mr-1">W</span>
               <div className="flex flex-wrap gap-1">
                 {TARGET_POWER_PRESETS_W.map((p) => (
                   <button
                     key={p.watts}
                     type="button"
                     onClick={() => handleTargetNetPowerChange(p.watts)}
-                    className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-surface text-[11px] font-mono text-oni-text-body hover:border-oni-oxygen"
+                    className="h-7 px-2 rounded-md border border-oni-border bg-oni-surface text-xs font-mono text-oni-text-body hover:border-oni-oxygen"
                   >
                     {p.label}
                   </button>
@@ -350,36 +350,36 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
           {/* Core Numeric Inputs */}
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="block text-[11px] text-oni-text-muted mb-1">反应堆数量</label>
+              <label className="block text-xs text-oni-text-muted mb-1">反应堆数量</label>
               <NumericInput
                 value={input.reactorCount}
                 onChange={(v) => setInput((prev) => ({ ...prev, reactorCount: Math.max(1, Math.min(20, Math.round(v))) }))}
                 min={1}
                 max={20}
                 step={1}
-                className="w-full px-2 py-1 text-xs font-mono rounded border border-oni-border bg-oni-bg text-oni-text-strong"
+                className="w-full h-8 px-2 text-ui font-mono rounded-md border border-oni-border bg-oni-bg text-oni-text-strong"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-oni-text-muted mb-1">进水温度 (°C)</label>
+              <label className="block text-xs text-oni-text-muted mb-1">进水温度 (°C)</label>
               <NumericInput
                 value={input.waterInletTempC}
                 onChange={(v) => setInput((prev) => ({ ...prev, waterInletTempC: v }))}
                 min={5}
                 max={95}
                 step={5}
-                className="w-full px-2 py-1 text-xs font-mono rounded border border-oni-border bg-oni-bg text-oni-text-strong"
+                className="w-full h-8 px-2 text-ui font-mono rounded-md border border-oni-border bg-oni-bg text-oni-text-strong"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-oni-text-muted mb-1">蒸汽室 (°C)</label>
+              <label className="block text-xs text-oni-text-muted mb-1">蒸汽室 (°C)</label>
               <NumericInput
                 value={input.steamRoomTempC}
                 onChange={(v) => setInput((prev) => ({ ...prev, steamRoomTempC: v }))}
                 min={125}
                 max={300}
                 step={5}
-                className="w-full px-2 py-1 text-xs font-mono rounded border border-oni-border bg-oni-bg text-oni-text-strong"
+                className="w-full h-8 px-2 text-ui font-mono rounded-md border border-oni-border bg-oni-bg text-oni-text-strong"
               />
             </div>
           </div>
@@ -398,9 +398,9 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                   min={minWaterGs}
                   max={maxWaterGs}
                   step={50}
-                  className="w-20 px-2 py-0.5 text-xs font-mono text-right rounded border border-oni-border bg-oni-bg text-oni-text-strong"
+                  className="w-20 h-8 px-2 text-ui font-mono text-right rounded-md border border-oni-border bg-oni-bg text-oni-text-strong"
                 />
-                <span className="text-[11px] text-oni-text-subtle">g/s</span>
+                <span className="text-xs text-oni-text-subtle">g/s</span>
               </div>
             </div>
             <input
@@ -420,7 +420,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                   key={w}
                   type="button"
                   onClick={() => setInput((prev) => ({ ...prev, waterFlowPerReactorGs: w }))}
-                  className={`px-2 py-0.5 rounded border text-[11px] font-mono ${
+                  className={`h-7 px-2 rounded-md border text-xs font-mono ${
                     Math.abs(input.waterFlowPerReactorGs - w) < 20
                       ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
                       : 'border-oni-border bg-oni-bg text-oni-text-muted hover:border-oni-border-strong'
@@ -438,7 +438,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
               <button
                 type="button"
                 onClick={() => setInput((prev) => ({ ...prev, turbineType: 'steam_turbine' }))}
-                className={`px-2 py-1.5 rounded border text-xs font-medium ${
+                className={`h-8 px-2 rounded-md border text-xs font-medium ${
                   input.turbineType === 'steam_turbine'
                     ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen font-semibold'
                     : 'border-oni-border bg-oni-bg text-oni-text-muted'
@@ -452,7 +452,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                 onClick={() =>
                   setInput((prev) => ({ ...prev, turbineType: 'ir_steam_engine_generator' }))
                 }
-                className={`px-2 py-1.5 rounded border text-xs font-medium ${
+                className={`h-8 px-2 rounded-md border text-xs font-medium ${
                   input.turbineType === 'ir_steam_engine_generator'
                     ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen font-semibold'
                     : 'border-oni-border bg-oni-bg text-oni-text-muted'
@@ -463,7 +463,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <label className="flex items-center gap-1.5 text-xs text-oni-text-body cursor-pointer">
+              <label className="flex items-center gap-1.5 text-ui text-oni-text-body cursor-pointer">
                 <input
                   type="checkbox"
                   checked={input.useAquatunerCooling}
@@ -484,7 +484,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                       coolantType: e.target.value as NuclearCoolantType,
                     }))
                   }
-                  className="px-2 py-1 text-xs rounded border border-oni-border bg-oni-bg text-oni-text-strong"
+                  className="h-8 px-2 text-xs rounded-md border border-oni-border bg-oni-bg text-oni-text-strong"
                 >
                   {COOLANT_ORDER.map((cid) => (
                     <option key={cid} value={cid}>
@@ -498,13 +498,13 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
           </div>
 
           {/* Left Bottom: Aquatuner Cooling Matrix */}
-          <div className="rounded-md border border-oni-border bg-oni-surface p-3.5 space-y-3">
+          <div className="rounded-lg border border-oni-border bg-oni-surface p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-1">
-              <h2 className="text-xs font-bold text-oni-text-strong flex items-center gap-1.5">
+              <h2 className="text-sm font-bold text-oni-text-strong flex items-center gap-1.5">
                 <Snowflake className="w-4 h-4 text-oni-oxygen shrink-0" />
                 液冷机带载核算（1 台液冷带{activeTurbine.turbineId === 'steam_turbine' ? '原版' : '小型'}蒸汽机）
               </h2>
-              <span className="text-[11px] font-mono text-oni-text-subtle">
+              <span className="text-xs font-mono text-oni-text-subtle">
                 单台自热 {activeTurbine.selfHeatPerUnitKdtu.toFixed(1)} kDTU/s
               </span>
             </div>
@@ -512,7 +512,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-oni-border text-left text-[11px] text-oni-text-muted">
+                  <tr className="border-b border-oni-border text-left text-xs text-oni-text-muted">
                     <th className="py-1.5 pr-2">冷却液</th>
                     <th className="py-1.5 px-2 text-right">单台制冷</th>
                     <th className="py-1.5 px-2 text-right">1带N台</th>
@@ -536,7 +536,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                           isSelected ? 'bg-oni-oxygen/10 text-oni-text-strong font-semibold' : 'hover:bg-oni-bg'
                         }`}
                       >
-                        <td className="py-2 pr-2 font-sans">{row.shortName}</td>
+                        <td className="py-2 pr-2 font-sans text-ui">{row.shortName}</td>
                         <td className="py-2 px-2 text-right">{row.coolingKdtuPerUnit.toFixed(0)} kDTU</td>
                         <td className="py-2 px-2 text-right text-oni-oxygen">
                           {row.safeTurbinesPerUnit} 台 ({row.maxTurbinesPerUnit.toFixed(1)})
@@ -552,14 +552,14 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
             </div>
 
             <div className="pt-2 border-t border-oni-border grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded border border-oni-border bg-oni-bg p-2">
-                <div className="text-[11px] text-oni-text-muted">反应堆总废料产出</div>
+              <div className="rounded-md border border-oni-border bg-oni-bg p-2.5">
+                <div className="text-xs text-oni-text-muted">反应堆总废料产出</div>
                 <div className="font-mono font-semibold text-oni-rad mt-0.5">
                   {total.nuclearWasteKgPerCycle.toLocaleString('en-US')} kg/周期
                 </div>
               </div>
-              <div className="rounded border border-oni-border bg-oni-bg p-2">
-                <div className="text-[11px] text-oni-text-muted">95°C 闭环净补水</div>
+              <div className="rounded-md border border-oni-border bg-oni-bg p-2.5">
+                <div className="text-xs text-oni-text-muted">95°C 闭环净补水</div>
                 <div className="font-mono font-semibold text-oni-bio mt-0.5">
                   0 g/s（100% 蒸汽回水）
                 </div>
@@ -572,20 +572,20 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
         <div className="xl:col-span-7 space-y-4">
           {/* 4 KPI Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-            <div className="rounded-md border border-oni-border bg-oni-surface p-3">
-              <div className="text-[11px] text-oni-text-muted">系统净发电（扣液冷）</div>
+            <div className="rounded-lg border border-oni-border bg-oni-surface p-3">
+              <div className="text-xs text-oni-text-muted">系统净发电（扣液冷）</div>
               <div className="mt-1 font-mono tabular-nums text-xl font-bold text-oni-power">
                 {(activeTurbine.netPowerW / 1000).toFixed(2)}{' '}
                 <span className="text-xs font-normal text-oni-text-subtle">kW</span>
               </div>
-              <div className="mt-0.5 text-[11px] font-mono text-oni-text-subtle tabular-nums">
+              <div className="mt-0.5 text-xs font-mono text-oni-text-subtle tabular-nums">
                 毛发 {(activeTurbine.grossPowerW / 1000).toFixed(2)} kW · 液冷 -
                 {(activeTurbine.aquatunerAvgPowerW / 1000).toFixed(2)} kW
               </div>
             </div>
 
-            <div className="rounded-md border border-oni-border bg-oni-surface p-3">
-              <div className="text-[11px] text-oni-text-muted">
+            <div className="rounded-lg border border-oni-border bg-oni-surface p-3">
+              <div className="text-xs text-oni-text-muted">
                 推荐{activeTurbine.turbineId === 'steam_turbine' ? '原版蒸汽机' : '小型蒸汽机'}
               </div>
               <div className="mt-1 font-mono tabular-nums text-xl font-bold text-oni-bio">
@@ -594,58 +594,58 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                   台 (裸堆 {activeTurbine.pureCountByHeat.toFixed(1)})
                 </span>
               </div>
-              <div className="mt-0.5 text-[11px] font-mono text-oni-text-subtle tabular-nums">
+              <div className="mt-0.5 text-xs font-mono text-oni-text-subtle tabular-nums">
                 {input.useAquatunerCooling
                   ? `液冷 ${activeTurbine.aquatunerCount} 台 (1带${activeTurbine.safeTurbinesPerAquatuner}台)`
                   : '未含液冷热回灌'}
               </div>
             </div>
 
-            <div className="rounded-md border border-oni-border bg-oni-surface p-3">
-              <div className="text-[11px] text-oni-text-muted">堆芯温度 / 总发热</div>
+            <div className="rounded-lg border border-oni-border bg-oni-surface p-3">
+              <div className="text-xs text-oni-text-muted">堆芯温度 / 总发热</div>
               <div className={`mt-1 font-mono tabular-nums text-xl font-bold ${stabMeta.text}`}>
                 {Math.round(perReactor.coreTempC)}°C
               </div>
-              <div className="mt-0.5 text-[11px] font-mono text-oni-text-subtle tabular-nums">
+              <div className="mt-0.5 text-xs font-mono text-oni-text-subtle tabular-nums">
                 总热 {(total.totalHeatKdtu / 1000).toFixed(2)} MDTU/s · 裕度{' '}
                 {Math.round(perReactor.meltdownMarginC)}°C
               </div>
             </div>
 
-            <div className="rounded-md border border-oni-border bg-oni-surface p-3">
-              <div className="text-[11px] text-oni-text-muted">实际进水 / 断水缓冲</div>
+            <div className="rounded-lg border border-oni-border bg-oni-surface p-3">
+              <div className="text-xs text-oni-text-muted">实际进水 / 断水缓冲</div>
               <div className="mt-1 font-mono tabular-nums text-xl font-bold text-oni-oxygen">
                 {formatFlow(total.waterInGs, total.waterInKgPerCycle)}
               </div>
-              <div className="mt-0.5 text-[11px] font-mono text-oni-text-subtle tabular-nums">
+              <div className="mt-0.5 text-xs font-mono text-oni-text-subtle tabular-nums">
                 缓冲 {perReactor.coolantBufferSeconds.toFixed(1)}s · 排气 {perReactor.ventCellCount}格 · {perReactor.emissionRads} rads
               </div>
             </div>
           </div>
 
           {/* Stability Banner */}
-          <div className={`rounded-md border px-3 py-2 flex items-start gap-2 ${stabMeta.border}`}>
+          <div className={`rounded-lg border px-3.5 py-2.5 flex items-start gap-2 ${stabMeta.border}`}>
             <StabIcon className={`w-4 h-4 mt-0.5 shrink-0 ${stabMeta.text}`} />
-            <div className="text-xs space-y-0.5">
+            <div className="text-ui space-y-0.5">
               <div className={`font-semibold ${stabMeta.text}`}>
                 {perReactor.stabilityLabel}
                 {activeTurbine.wastedHeatPercent > 0.5 && (
-                  <span className="ml-2 text-oni-heat font-normal">
+                  <span className="ml-2 text-oni-heat font-normal text-xs">
                     · 蒸汽室超 200°C，约 {activeTurbine.wastedHeatPercent.toFixed(1)}% 热量不增发
                   </span>
                 )}
               </div>
-              <p className="text-oni-text-body leading-relaxed">{perReactor.stabilityAdvice}</p>
+              <p className="text-xs text-oni-text-body leading-relaxed">{perReactor.stabilityAdvice}</p>
             </div>
           </div>
 
           {/* Draggable Dual-Axis Curve (Pointer Capture - Never Loses Focus) */}
-          <div className="rounded-md border border-oni-border bg-oni-surface p-3 space-y-2">
+          <div className="rounded-lg border border-oni-border bg-oni-surface p-3.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="font-semibold text-oni-text-strong">
+              <div className="text-ui font-semibold text-oni-text-strong">
                 供水流速 vs 发热量 &amp; 堆芯温度（在图表任意位置点击或按住拖动调节进水量）
               </div>
-              <div className="flex items-center gap-3 text-[11px] text-oni-text-muted">
+              <div className="flex items-center gap-3 text-xs text-oni-text-muted">
                 <span className="inline-flex items-center gap-1">
                   <span className="inline-block w-3 h-0.5 bg-oni-oxygen" />
                   发热量 (MDTU/s)
@@ -691,7 +691,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                       y={y + 3}
                       textAnchor="end"
                       fill="var(--oni-oxygen)"
-                      fontSize="10"
+                      fontSize="11"
                       fontFamily="monospace"
                     >
                       {((maxHeatPlot * t) / 1000).toFixed(0)}M
@@ -701,7 +701,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                       y={y + 3}
                       textAnchor="start"
                       fill="var(--oni-heat)"
-                      fontSize="10"
+                      fontSize="11"
                       fontFamily="monospace"
                     >
                       {Math.round(maxTempPlot * t)}°
@@ -718,7 +718,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                   y={svgH - 8}
                   textAnchor="middle"
                   fill="var(--oni-text-subtle)"
-                  fontSize="10"
+                  fontSize="11"
                   fontFamily="monospace"
                 >
                   {w} g/s
@@ -735,7 +735,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                 strokeDasharray="5 3"
                 strokeWidth={1.2}
               />
-              <text x={padL + 4} y={meltdownY - 4} fill="var(--oni-heat)" fontSize="10" fontWeight="600">
+              <text x={padL + 4} y={meltdownY - 4} fill="var(--oni-heat)" fontSize="11" fontWeight="600">
                 熔毁 2,727°C
               </text>
 
@@ -755,7 +755,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                     y={padT + plotH - 6}
                     textAnchor="end"
                     fill="var(--oni-bio)"
-                    fontSize="9"
+                    fontSize="11"
                     fontFamily="monospace"
                   >
                     满水 {Math.round(perReactor.fullWaterFlowGs)}g/s
@@ -813,7 +813,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                 y={padT + 14}
                 textAnchor="middle"
                 fill="var(--oni-power)"
-                fontSize="10"
+                fontSize="11"
                 fontFamily="monospace"
                 fontWeight="600"
               >
@@ -823,9 +823,9 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
           </div>
 
           {/* Right Bottom: Uranium Fuel Supply Selector & Machine Efficiency */}
-          <div className="rounded-md border border-oni-border bg-oni-surface p-3.5 space-y-3">
+          <div className="rounded-lg border border-oni-border bg-oni-surface p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xs font-bold text-oni-text-strong flex items-center gap-1.5">
+            <h2 className="text-sm font-bold text-oni-text-strong flex items-center gap-1.5">
               <RefreshCw className="w-4 h-4 text-oni-rad" />
               浓缩铀燃料供给方案（总需求：{total.enrichedUraniumKgPerCycle.toFixed(1)} kg/周期）
             </h2>
@@ -834,7 +834,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
               onChange={(e) =>
                 setSelectedRouteId(e.target.value as UraniumSupplyRoute['id'])
               }
-              className="px-2.5 py-1.5 text-xs font-medium rounded border border-oni-border-strong bg-oni-bg text-oni-text-strong max-w-full"
+              className="h-8 px-2.5 text-xs font-medium rounded-md border border-oni-border-strong bg-oni-bg text-oni-text-strong max-w-full"
             >
               {availableRoutes.map((route) => (
                 <option key={route.id} value={route.id}>
@@ -846,30 +846,30 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
 
           {/* Route Summary Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div className="rounded border border-oni-border bg-oni-bg p-2">
-              <div className="text-[11px] text-oni-text-muted">铀矿净消耗</div>
+            <div className="rounded-md border border-oni-border bg-oni-bg p-2.5">
+              <div className="text-xs text-oni-text-muted">铀矿净消耗</div>
               <div className="font-mono font-bold text-oni-text-strong mt-0.5">
                 {activeRoute.uraniumOreKgPerCycle.toFixed(2)} kg/周
               </div>
             </div>
-            <div className="rounded border border-oni-border bg-oni-bg p-2">
-              <div className="text-[11px] text-oni-text-muted">黄饼总吞吐</div>
+            <div className="rounded-md border border-oni-border bg-oni-bg p-2.5">
+              <div className="text-xs text-oni-text-muted">黄饼总吞吐</div>
               <div className="font-mono font-bold text-oni-oxygen mt-0.5">
                 {activeRoute.yellowcakeKgPerCycle > 0
                   ? `${activeRoute.yellowcakeKgPerCycle.toFixed(2)} kg/周`
                   : '—'}
               </div>
             </div>
-            <div className="rounded border border-oni-border bg-oni-bg p-2">
-              <div className="text-[11px] text-oni-text-muted">贫铀内部循环</div>
+            <div className="rounded-md border border-oni-border bg-oni-bg p-2.5">
+              <div className="text-xs text-oni-text-muted">贫铀内部循环</div>
               <div className="font-mono font-bold text-oni-bio mt-0.5">
                 {activeRoute.recycledDepletedKgPerCycle > 0
                   ? `${activeRoute.recycledDepletedKgPerCycle.toFixed(2)} kg/周`
                   : '未循环'}
               </div>
             </div>
-            <div className="rounded border border-oni-border bg-oni-bg p-2">
-              <div className="text-[11px] text-oni-text-muted">平均 / 峰值功耗</div>
+            <div className="rounded-md border border-oni-border bg-oni-bg p-2.5">
+              <div className="text-xs text-oni-text-muted">平均 / 峰值功耗</div>
               <div className="font-mono font-bold text-oni-power mt-0.5">
                 {Math.round(activeRoute.avgPowerW)} / {Math.round(activeRoute.peakPowerW)} W
               </div>
@@ -878,13 +878,13 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
 
           {/* Machine Efficiency / Duty Cycle Breakdown */}
           <div className="space-y-2">
-            <div className="text-[11px] font-semibold text-oni-text-muted">
+            <div className="text-xs font-semibold text-oni-text-muted">
               机器配置与工作效率（稼动率）
             </div>
             {activeRoute.machines.map((m) => (
               <div
                 key={m.name}
-                className="rounded border border-oni-border bg-oni-bg p-2.5 space-y-1.5"
+                className="rounded-md border border-oni-border bg-oni-bg p-2.5 space-y-1.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -895,10 +895,10 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                       size={24}
                     />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-oni-text-strong truncate">
+                      <div className="text-ui font-semibold text-oni-text-strong truncate">
                         {m.name}
                       </div>
-                      <div className="text-[11px] text-oni-text-subtle truncate">
+                      <div className="text-xs text-oni-text-subtle truncate">
                         {m.recipeNote}
                       </div>
                     </div>
@@ -907,7 +907,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                     <div className="text-xs font-bold text-oni-oxygen">
                       建 {m.count} 台 · 效率 {m.dutyCyclePercent.toFixed(1)}%
                     </div>
-                    <div className="text-[10px] text-oni-text-subtle">
+                    <div className="text-xs text-oni-text-subtle">
                       实需 {m.exactUnits.toFixed(3)} 台 · 均耗 {Math.round(m.avgPowerW)} W
                     </div>
                   </div>
@@ -923,14 +923,14 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
           </div>
 
           {/* Material Loop Steps */}
-          <div className="rounded border border-oni-border bg-oni-bg p-2.5 space-y-1">
-            <div className="text-[11px] font-semibold text-oni-text-muted">物料流向与闭环说明</div>
+          <div className="rounded-md border border-oni-border bg-oni-bg p-2.5 space-y-1">
+            <div className="text-xs font-semibold text-oni-text-muted">物料流向与闭环说明</div>
             {activeRoute.flowSteps.map((step, idx) => (
               <div key={idx} className="text-xs text-oni-text-body font-mono leading-relaxed">
                 {step}
               </div>
             ))}
-            <p className="text-[11px] text-oni-text-subtle pt-1 border-t border-oni-border/60">
+            <p className="text-xs text-oni-text-subtle pt-1 border-t border-oni-border/60">
               {activeRoute.highlights}
             </p>
           </div>
@@ -938,8 +938,8 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
           {/* Extra Inputs & Byproducts */}
           {(activeRoute.extraInputs.length > 0 || activeRoute.byproducts.length > 0) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <div className="rounded border border-oni-border bg-oni-bg p-2 space-y-1">
-                <div className="text-[11px] font-semibold text-oni-text-muted">其他投入</div>
+              <div className="rounded-md border border-oni-border bg-oni-bg p-2.5 space-y-1">
+                <div className="text-xs font-semibold text-oni-text-muted">其他投入</div>
                 {activeRoute.extraInputs.length === 0 ? (
                   <div className="text-oni-text-subtle">无</div>
                 ) : (
@@ -951,8 +951,8 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                   ))
                 )}
               </div>
-              <div className="rounded border border-oni-border bg-oni-bg p-2 space-y-1">
-                <div className="text-[11px] font-semibold text-oni-text-muted">副产物 / 结余</div>
+              <div className="rounded-md border border-oni-border bg-oni-bg p-2.5 space-y-1">
+                <div className="text-xs font-semibold text-oni-text-muted">副产物 / 结余</div>
                 {activeRoute.byproducts.map((item) => (
                   <div key={item.name} className="flex justify-between gap-2">
                     <span className="text-oni-text-muted">{item.name}</span>

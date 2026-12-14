@@ -253,6 +253,28 @@ export interface BuildingRecipe {
 
 export type AutoDutyBasis = 'supply' | 'demand';
 
+/**
+ * Additional concurrent recipe slot running on the same physical machine.
+ * Shares physical machine count, BOM, and peak power with the primary slot;
+ * total machine uptime is the sum of all slot uptimes (proportionally capped at 100% when overloaded).
+ */
+export interface BuildingRecipeSlot {
+  slotId: string;
+  buildingId: string;
+  /** Manual duty cycle percentage (0 - 100) relative to the machine pool */
+  uptimePercent: number;
+  /** When true, duty cycle is auto-estimated from module supply/demand */
+  autoDutyFromFlow?: boolean;
+  /** Direction for auto-duty: 'supply' or 'demand' */
+  autoDutyBasis?: AutoDutyBasis;
+  /** Optional specific input/output materialId driving auto-duty */
+  autoDutyMaterialId?: string | null;
+  /** Optional enabled stage IDs for multi-stage buildings */
+  enabledStages?: string[];
+  /** Optional selected fuel materialId for buildings with fuelOptions */
+  selectedFuelId?: string;
+}
+
 export interface BuildingEntry {
   instanceId: string;
   buildingId: string;
@@ -269,6 +291,8 @@ export interface BuildingEntry {
   enabledStages?: string[];
   /** Optional selected fuel materialId for buildings with fuelOptions (omitted => fuelOptions[0]) */
   selectedFuelId?: string;
+  /** Optional additional recipes queued on the same physical machine (additive efficiency) */
+  extraRecipes?: BuildingRecipeSlot[];
   /** Whether covered by U60 Support Building */
   supportEnabled: boolean;
   /** Stack count for stackable Research Tools (1 - 4) */

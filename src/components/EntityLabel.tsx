@@ -33,42 +33,46 @@ export const EntityLabel: React.FC<EntityLabelProps> = ({
   const nameText = nameOverride || display.name;
   const resolvedIconSize = iconSize ?? (size === 'lg' ? 56 : size === 'md' ? 44 : 32);
   return (
-    <span className={`inline-flex items-center flex-wrap gap-x-2 gap-y-0.5 min-w-0 ${className}`}>
+    <span className={`inline-flex items-center gap-2 min-w-0 ${className}`}>
       {!hideIcon && display.entityType && display.entityId && (
-        <EntityIcon
-          category={display.entityType}
-          entityId={display.entityId}
-          iconKey={display.iconKey}
-          name={nameText}
-          accentColor={display.dlcColor}
-          size={resolvedIconSize}
-        />
-      )}
-      <span
-        className="text-[11px] font-medium leading-none shrink-0"
-        style={{ color: display.dlcColor }}
-      >
-        {display.dlcShort}
-      </span>
-      <span aria-hidden="true" className="text-[11px] text-oni-text-subtle">
-        ·
-      </span>
-      <span
-        className={
-          size === 'lg'
-            ? 'text-base font-bold text-oni-text-strong'
-            : size === 'md'
-              ? 'text-sm font-semibold text-oni-text-strong'
-              : 'text-xs font-semibold text-oni-text-strong'
-        }
-      >
-        {nameText}
-      </span>
-      {!hidePurpose && display.purpose && (
-        <span className="text-[11px] font-normal text-oni-text-muted leading-snug">
-          {display.purpose}
+        <span className="shrink-0 flex items-center">
+          <EntityIcon
+            category={display.entityType}
+            entityId={display.entityId}
+            iconKey={display.iconKey}
+            name={nameText}
+            accentColor={display.dlcColor}
+            size={resolvedIconSize}
+          />
         </span>
       )}
+      <span className="inline-flex items-baseline flex-wrap gap-x-1.5 gap-y-0.5 min-w-0">
+        <span
+          className="text-xs font-medium leading-none shrink-0"
+          style={{ color: display.dlcColor }}
+        >
+          {display.dlcShort}
+        </span>
+        <span aria-hidden="true" className="text-xs text-oni-text-subtle">
+          ·
+        </span>
+        <span
+          className={
+            size === 'lg'
+              ? 'text-base font-bold text-oni-text-strong leading-snug'
+              : size === 'md'
+                ? 'text-sm font-semibold text-oni-text-strong leading-snug'
+                : 'text-sm font-semibold text-oni-text-strong leading-snug'
+          }
+        >
+          {nameText}
+        </span>
+        {!hidePurpose && display.purpose && (
+          <span className="text-xs font-normal text-oni-text-subtle leading-snug">
+            {display.purpose}
+          </span>
+        )}
+      </span>
     </span>
   );
 };

@@ -824,6 +824,69 @@ namespace OniModulePlannerMod.Tests
             AssertTrue("Stages.CrudeS1.OutputsNaphtha", crudeStage1Res.NetOutputs.Any(r => r.MaterialId == "naphtha" && Math.Abs(r.Net - 1500.0) < 0.5),
                 "expected Crude Oil Refinery Stage 1 only to expose 1500 kg/c naphtha");
             Console.WriteLine("  Checked [Extended.MultiFuelMeltersAndStages]: OK");
+
+            // #16: Two-tier recipe clustering & single-machine multi-recipe scheduling
+            var expellerSiblings = irMap.Values.Where(b => b.MachineGroup == "ir_expeller_press").ToList();
+            var expellerClusters = RecipeGroupingHelper.BuildOutputClusters(catalog, expellerSiblings, new HashSet<string> { "sweatcorn" });
+            AssertTrue("RecipeGrouping.ExpellerPressMergesOil",
+                expellerClusters.Any(c => c.IsMerged && c.Routes.Count >= 5 && c.Routes[0].DistinguishingInputMatId == "sweatcorn"),
+                $"expected ir_expeller_press vegetable oil recipes to merge & float sweatcorn to top (clusters={expellerClusters.Count})");
+
+            var grillSiblings = baseMap.Values.Where(b => b.MachineGroup == "electric_grill").ToList();
+            var grillClusters = RecipeGroupingHelper.BuildOutputClusters(catalog, grillSiblings);
+            AssertTrue("RecipeGrouping.FoodKcalNotMerged",
+                grillClusters.All(c => !c.IsMerged),
+                "expected electric_grill food_kcal dishes to remain unmerged");
+
+            var kilnSiblings = allDlcs != null ? irMap.Values.Where(b => b.MachineGroup == "kiln").ToList() : new List<BuildingRecipe>();
+            var kilnClusters = RecipeGroupingHelper.BuildOutputClusters(catalog, kilnSiblings);
+            AssertTrue("RecipeGrouping.KilnMergesRefinedCarbon",
+                kilnClusters.Any(c => c.IsMerged && c.Routes.Count >= 2),
+                $"expected kiln sibling recipes with same output to merge (clusters={kilnClusters.Count})");
+
+            // Multi-recipe 1-machine overload capping: 70% + 50% = 120% -> scale 100/120 -> 58.33% + 41.67%
+            var multiMod = new UserCustomModule
+            {
+                Id = "test-multi-recipe",
+                Name = "MultiRecipeOverload",
+                Buildings = new List<BuildingEntry>
+                {
+                    new BuildingEntry
+                    {
+                        InstanceId = "mr1",
+                        BuildingId = "kiln_carbon",
+                        Count = 1,
+                        UptimePercent = 70,
+                        ExtraRecipes = new List<BuildingRecipeSlot>
+                        {
+                            new BuildingRecipeSlot
+                            {
+                                BuildingId = "kiln_ceramic",
+                                UptimePercent = 50,
+                                AutoDutyFromFlow = false
+                            }
+                        }
+                    }
+                }
+            };
+            var multiRes = WorkbenchCalculator.Analyze(catalog, multiMod, allDlcs);
+            var mrDetail = multiRes.BuildingDetails["mr1"];
+            AssertTrue("MultiRecipe.OverloadDetected",
+                mrDetail.Overloaded && Math.Abs(mrDetail.RawTotalDemandPct - 120.0) < 0.05 && mrDetail.RecommendedCount == 2,
+                $"overloaded={mrDetail.Overloaded}, raw={mrDetail.RawTotalDemandPct:F2}, rec={mrDetail.RecommendedCount}");
+            AssertNear("MultiRecipe.OverloadScale", 100.0 / 120.0, mrDetail.OverloadScale, 0.002);
+            AssertNear("MultiRecipe.EffectiveDutyCapped", 100.0, mrDetail.EffectiveDutyPct, 0.05);
+            AssertTrue("MultiRecipe.SlotDetailsCount", mrDetail.SlotDetails != null && mrDetail.SlotDetails.Count == 2,
+                $"slotDetails={mrDetail.SlotDetails?.Count ?? 0}");
+
+            // One-click scale to 2 machines resolves overload cleanly and halves manual duties (70->35, 50->25 -> sum 60%)
+            RecipeGroupingHelper.ScaleBuildingCountResolvingOverload(multiMod.Buildings[0], mrDetail.RecommendedCount);
+            var multiResScaled = WorkbenchCalculator.Analyze(catalog, multiMod, allDlcs);
+            var mrScaled = multiResScaled.BuildingDetails["mr1"];
+            AssertTrue("MultiRecipe.ScaledResolvesOverload",
+                !mrScaled.Overloaded && Math.Abs(multiMod.Buildings[0].Count - 2.0) < 0.01 && Math.Abs(mrScaled.EffectiveDutyPct - 60.0) < 0.1,
+                $"overloaded={mrScaled.Overloaded}, count={multiMod.Buildings[0].Count}, eff={mrScaled.EffectiveDutyPct:F2}");
+            Console.WriteLine("  Checked [Extended.RecipeGroupingAndMultiRecipe]: OK");
         }
     }
 }

@@ -1136,18 +1136,18 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                                     [r.instanceId]: !prev[r.instanceId],
                                   }))
                                 }
-                                className="text-[11px] text-oni-text-muted underline"
+                                className="text-xs text-oni-text-muted underline"
                               >
                                 {timelineOpen ? '收起节点' : '展开推演'}
                               </button>
                             </div>
-                            <div className="text-[11px] font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-3 gap-y-0.5">
+                            <div className="text-xs font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-3 gap-y-0.5">
                               <span>寿命 {metrics.lifecycle.lifespanCycles}c</span>
                               <span>补种留蛋 {metrics.replacementEggsPerCycle.toFixed(2)}/c</span>
                               <span>多余蛋 {metrics.excessEggsPerCycle.toFixed(2)}/c</span>
                             </div>
                             {timelineOpen && metrics.startup.stages.length > 0 && (
-                              <div className="pt-1.5 border-t border-oni-border/60 space-y-1 text-[11px]">
+                              <div className="pt-1.5 border-t border-oni-border/60 space-y-1 text-xs">
                                 {metrics.startup.stages.map((st, sIdx) => (
                                   <div
                                     key={`${st.label}-${sIdx}`}
@@ -1210,7 +1210,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                             <button
                               type="button"
                               onClick={() => toggleCompanionHidden(harvestCompKey)}
-                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded border border-oni-border bg-oni-surface text-[11px] font-medium text-oni-oxygen shrink-0"
+                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded-md border border-oni-border bg-oni-surface text-xs font-medium text-oni-oxygen shrink-0"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               展开
@@ -1243,7 +1243,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                               type="button"
                               onClick={() => toggleCompanionHidden(harvestCompKey)}
                               aria-label="隐藏配套植物模块"
-                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted shrink-0"
+                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-md border border-oni-border bg-oni-surface text-xs text-oni-text-muted shrink-0"
                             >
                               <EyeOff className="w-3 h-3" />
                               隐藏
@@ -1273,7 +1273,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                             />
                           )}
 
-                          <div className="text-[11px] font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2">
+                          <div className="text-xs font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2">
                             {supWildOnly ? (
                               <span>
                                 仅野生需 <strong className="text-oni-power">{exactDomestic.toFixed(1)}</strong> 株 (建 {Math.ceil(exactDomestic)})
@@ -1405,7 +1405,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                             <button
                               type="button"
                               onClick={() => toggleCompanionHidden(liveCompKey)}
-                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded border border-oni-border bg-oni-surface text-[11px] font-medium text-oni-oxygen shrink-0"
+                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded-md border border-oni-border bg-oni-surface text-xs font-medium text-oni-oxygen shrink-0"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               展开
@@ -1422,7 +1422,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                               畜舍活体直啃：{diet.livePlant.plantName}
                             </span>
                             <div className="flex items-center gap-1.5 shrink-0">
-                              <div className="inline-flex rounded-md border border-oni-border bg-oni-surface p-0.5 text-[11px]">
+                              <div className="inline-flex rounded-md border border-oni-border bg-oni-surface p-0.5 text-xs">
                                 <button
                                   type="button"
                                   onClick={() => patchR({ plantMode: 'domestic' })}
@@ -1450,7 +1450,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                                 type="button"
                                 onClick={() => toggleCompanionHidden(liveCompKey)}
                                 aria-label="隐藏活体直啃配套植物模块"
-                                className="inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted"
+                                className="inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded-md border border-oni-border bg-oni-surface text-xs text-oni-text-muted"
                               >
                                 <EyeOff className="w-3 h-3" />
                                 隐藏
@@ -1458,7 +1458,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                             </div>
                           </div>
 
-                          <div className="text-[11px] font-mono tabular-nums text-oni-text-muted">
+                          <div className="text-xs font-mono tabular-nums text-oni-text-muted">
                             培育需 <strong className="text-oni-bio">{reqDomExact.toFixed(1)}</strong> 株 (建 {reqDom}) · 野生需{' '}
                             <strong className="text-oni-oxygen">{reqWildExact.toFixed(1)}</strong> 株 (建 {reqWild})
                             {existingLive && ` · 已配 ${existingLive.count} 株`}
@@ -1542,7 +1542,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                     })()}
 
                     {/* Quick Output Metrics */}
-                    <div className="text-[11px] font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-3 gap-y-1">
+                    <div className="text-xs font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-3 gap-y-1">
                       {metrics.canLayEggs && metrics.meatKgPerCycle > 0 && (
                         <span className="text-oni-power">
                           +{MATERIAL_MAP[metrics.meatMaterialId]?.name || '肉'}{' '}
@@ -1782,7 +1782,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                     />
 
                     {/* Plant I/O Readout */}
-                    <div className="text-[11px] font-mono tabular-nums flex flex-wrap gap-x-3 gap-y-1">
+                    <div className="text-xs font-mono tabular-nums flex flex-wrap gap-x-3 gap-y-1">
                       {rates.wildOnly ? (
                         <span className="text-oni-power">仅野生采集 · 零肥零水</span>
                       ) : rates.effectiveWild ? (
@@ -1816,7 +1816,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                             <button
                               type="button"
                               onClick={() => toggleCompanionHidden(plantCompKey)}
-                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded border border-oni-border bg-oni-surface text-[11px] font-medium text-oni-oxygen shrink-0"
+                              className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded-md border border-oni-border bg-oni-surface text-xs font-medium text-oni-oxygen shrink-0"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               展开
@@ -1827,14 +1827,14 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                       return (
                         <div className="rounded-lg border border-oni-border/70 bg-oni-bg/60 p-2 space-y-1.5 text-xs">
                           <div className="flex items-center justify-between gap-2">
-                            <div className="text-[11px] text-oni-text-subtle">
+                            <div className="text-xs text-oni-text-subtle">
                               可稳定供养（一键配动物）：
                             </div>
                             <button
                               type="button"
                               onClick={() => toggleCompanionHidden(plantCompKey)}
                               aria-label="隐藏配套动物模块"
-                              className="inline-flex items-center gap-1 px-2 py-0.5 min-h-[28px] rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted shrink-0"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 min-h-[28px] rounded-md border border-oni-border bg-oni-surface text-xs text-oni-text-muted shrink-0"
                             >
                               <EyeOff className="w-3 h-3" />
                               隐藏
@@ -1858,7 +1858,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                                 className="px-2.5 py-1 rounded-md border border-oni-bio/40 bg-oni-bio/10 text-oni-bio text-xs font-medium disabled:opacity-50"
                               >
                                 {item.critterName}
-                                {item.isLive ? '[活体]' : ''} · 配 {Math.floor(item.supportedCount)} 只
+                                {item.isLive ? ' · 活体' : ''} · 配 {Math.floor(item.supportedCount)} 只
                               </button>
                             ))}
                           </div>
@@ -1879,29 +1879,29 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
           {/* 3-Column KPI Grid matching Desktop RanchingModule */}
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-oni-border bg-oni-surface p-2.5">
-              <div className="text-[11px] text-oni-text-subtle">畜舍与产蛋</div>
+              <div className="text-xs text-oni-text-subtle">畜舍与产蛋</div>
               <div className="text-base font-mono font-bold text-oni-oxygen tabular-nums mt-0.5">
                 {summary.totalStables96} 间
               </div>
-              <div className="text-[10px] font-mono text-oni-text-subtle tabular-nums">
+              <div className="text-xs font-mono text-oni-text-subtle tabular-nums">
                 {summary.totalCritters}只 · {summary.totalEggs.toFixed(1)}蛋
               </div>
             </div>
             <div className="rounded-xl border border-oni-border bg-oni-surface p-2.5">
-              <div className="text-[11px] text-oni-text-subtle">种植总株数</div>
+              <div className="text-xs text-oni-text-subtle">种植总株数</div>
               <div className="text-base font-mono font-bold text-oni-bio tabular-nums mt-0.5">
                 {summary.totalPlants} 株
               </div>
-              <div className="text-[10px] font-mono text-oni-text-subtle tabular-nums">
+              <div className="text-xs font-mono text-oni-text-subtle tabular-nums">
                 培{summary.totalDomesticPlants} · 野{summary.totalWildPlants}
               </div>
             </div>
             <div className="rounded-xl border border-oni-border bg-oni-surface p-2.5">
-              <div className="text-[11px] text-oni-text-subtle">基础可供给</div>
+              <div className="text-xs text-oni-text-subtle">基础可供给</div>
               <div className="text-base font-mono font-bold text-oni-power tabular-nums mt-0.5">
                 {summary.estimatedDuplicantsFed.toFixed(1)} 人
               </div>
-              <div className="text-[10px] text-oni-text-subtle">烤肉串/煎蛋</div>
+              <div className="text-xs text-oni-text-subtle">烤肉串/煎蛋</div>
             </div>
           </div>
 
@@ -1939,7 +1939,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-oni-text-strong">
                             {matName}{' '}
-                            <span className="text-[11px] font-normal text-oni-text-subtle">
+                            <span className="text-xs font-normal text-oni-text-subtle">
                               ({loop.directionLabel})
                             </span>
                           </span>
@@ -1978,7 +1978,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                       className="flex flex-wrap items-center justify-between gap-1.5"
                     >
                       <span className="text-oni-text-body">
-                        <span className="text-oni-power font-semibold mr-1">[啃活体]</span>
+                        <span className="text-oni-power font-semibold mr-1">啃活体 ·</span>
                         {lp.critterName} → {lp.plantName} ({lp.installedCount}/{lp.requiredCount}株)
                       </span>
                       {lp.plantId && lp.installedCount < lp.requiredCount && (
@@ -2003,7 +2003,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
 
               {summary.missingPlantSupplies.length > 0 && (
                 <div className="space-y-2 pt-1.5 border-t border-oni-border/60 text-xs">
-                  <div className="text-[11px] font-semibold text-oni-power">
+                  <div className="text-xs font-semibold text-oni-power">
                     未配齐的饲料植物（一键配齐）：
                   </div>
                   {summary.missingPlantSupplies.map((miss) => (
@@ -2016,7 +2016,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                           缺 {MATERIAL_MAP[miss.materialId]?.name || miss.materialId} (
                           {formatRate(miss.requiredPerCycle, miss.materialId, timeUnit)})
                         </span>
-                        <span className="text-oni-bio text-[11px]">
+                        <span className="text-oni-bio text-xs">
                           {shortName(miss.bestPlant.plant.name)}
                         </span>
                       </div>

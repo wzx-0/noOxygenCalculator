@@ -24,7 +24,7 @@ export const EnvSpecLine: React.FC<EnvSpecLineProps> = ({
   const cult = CULTIVATION_LABELS[spec.cultivationType];
 
   return (
-    <div className={`text-[11px] leading-snug text-oni-text-muted ${className}`}>
+    <div className={`text-xs leading-relaxed text-oni-text-muted ${className}`}>
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
         <span className="font-mono tabular-nums text-oni-text">
           {formatTempRange(spec.minTempC, spec.maxTempC)}
@@ -55,7 +55,7 @@ export const EnvSpecLine: React.FC<EnvSpecLineProps> = ({
         </span>
       </div>
       {showNote && spec.specialNote && (
-        <div className="text-[11px] text-oni-text-subtle mt-0.5">{spec.specialNote}</div>
+        <div className="text-xs text-oni-text-subtle mt-0.5">{spec.specialNote}</div>
       )}
     </div>
   );

@@ -233,7 +233,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
       <header className="shrink-0 z-20 border-b border-oni-border bg-oni-bg/95 backdrop-blur-sm pt-safe-hb">
         <div className="flex items-center justify-between gap-2 px-3.5 h-12">
           <div className="min-w-0 flex items-baseline gap-2">
-            <span className="text-[15px] font-bold tracking-tight text-oni-text-strong truncate">
+            <span className="text-base font-bold tracking-tight text-oni-text-strong truncate">
               {TAB_TITLE[activeTab]}
             </span>
             <span className="text-xs text-oni-text-subtle truncate">
@@ -417,7 +417,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
                   <Icon className="w-5 h-5" />
                   {item.id === 'material_loop' && balance.deficitCount > 0 && (
                     <span
-                      className="absolute -top-1.5 -right-3 text-[11px] font-mono tabular-nums font-bold text-oni-heat leading-none"
+                      className="absolute -top-1.5 -right-3 text-xs font-mono tabular-nums font-bold text-oni-heat leading-none"
                       aria-label={`${balance.deficitCount} 项赤字`}
                     >
                       {balance.deficitCount > 9 ? '9+' : balance.deficitCount}
@@ -710,7 +710,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
                           <div className="text-xs font-semibold text-oni-text-strong">
                             {item.label}
                           </div>
-                          <div className="text-[11px] text-oni-text-subtle leading-snug mt-0.5">
+                          <div className="text-xs text-oni-text-subtle leading-snug mt-0.5">
                             {item.desc}
                           </div>
                         </div>

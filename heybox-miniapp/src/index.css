@@ -91,7 +91,11 @@
 
 @theme inline {
   --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+
+  /* Unified Comfortable-Readable Type Scale (12px hard floor, 13px workbench body) */
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.45;
 
   --color-oni-bg: var(--oni-bg);
   --color-oni-bg-deep: var(--oni-bg-deep);
@@ -126,8 +130,32 @@
     background-color: var(--oni-bg);
     color: var(--oni-text);
     font-family: var(--font-sans);
-    letter-spacing: 0.01em;
+    font-size: 16px;
+    line-height: 1.5;
+    letter-spacing: 0.005em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  .dark html,
+  html.dark {
+    letter-spacing: 0.012em;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--oni-oxygen) 65%, transparent);
+    outline-offset: 1px;
   }
 
   ::-webkit-scrollbar {

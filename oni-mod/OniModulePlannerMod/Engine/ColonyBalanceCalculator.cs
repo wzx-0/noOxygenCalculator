@@ -456,37 +456,51 @@ namespace OniModulePlannerMod.Engine
             double powerConsumedW = 0;
             double netHeatKdtu = 0;
 
-            // 2. Buildings (per-building source/sink attribution, exact parity with web computeColonyBalance)
+            // 2. Buildings (per-building source/sink attribution, supporting single & concurrent multi-recipe slots)
             if (doc.IncludeBuildingsInLoop)
             {
                 foreach (var entry in doc.Buildings ?? new List<BuildingEntry>())
                 {
-                    if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId ?? "", out var rawRecipe)) continue;
-                    if (!dlcSet.Contains(rawRecipe.Dlc)) continue;
-                    var recipe = WorkbenchCalculator.ResolveEffectiveRecipe(rawRecipe, entry, "expected");
-
-                    double uptime = Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0;
-                    double speedMult = WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, entry);
-                    double activeScale = entry.Count * uptime;
-                    double flowScale = activeScale * speedMult;
-
-                    string suffix = speedMult > 1.001 ? $" ×{entry.Count:0.#} (+{(speedMult - 1) * 100:0}%)" : $" ×{entry.Count:0.#}";
-                    string label = $"{recipe.Name}{suffix}";
-
-                    if (recipe.PowerW < 0) powerProducedW += Math.Abs(recipe.PowerW) * activeScale;
-                    else if (recipe.PowerW > 0) powerConsumedW += recipe.PowerW * activeScale;
-                    netHeatKdtu += recipe.HeatKdtu * activeScale;
-
-                    foreach (var inp in recipe.Inputs ?? new List<ResourceFlow>())
-                        AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale, label);
-                    foreach (var o in recipe.Outputs ?? new List<ResourceFlow>())
+                    if (entry.Count <= 0) continue;
+                    var slots = RecipeGroupingHelper.GetBuildingSlots(entry);
+                    var resolvedSlots = new List<(BuildingRecipe Recipe, double RawPct)>();
+                    foreach (var sl in slots)
                     {
-                        bool st = WorkbenchCalculator.IsStochasticFlow(o);
-                        double act = WorkbenchCalculator.ResolveStochasticFlowAmount(o, yieldMode) * flowScale;
-                        double lo = WorkbenchCalculator.ResolveStochasticFlowAmount(o, "conservative") * flowScale;
-                        double ex = o.AmountPerCycle * flowScale;
-                        double hi = WorkbenchCalculator.ResolveStochasticFlowAmount(o, "optimistic") * flowScale;
-                        AddProd(o.MaterialId, act, label, lo, ex, hi, st);
+                        if (!bldMap.TryGetValue(sl.BuildingId ?? "", out var rawSlotR)) continue;
+                        if (!dlcSet.Contains(rawSlotR.Dlc)) continue;
+                        var effSlotR = WorkbenchCalculator.ResolveEffectiveRecipe(rawSlotR, sl.ToProxyEntry(entry), "expected");
+                        resolvedSlots.Add((effSlotR, Math.Max(0, Math.Min(100, sl.UptimePercent))));
+                    }
+                    if (resolvedSlots.Count == 0) continue;
+
+                    double totalRawPct = resolvedSlots.Sum(s => s.RawPct);
+                    double overloadScale = totalRawPct > 100.0 ? (100.0 / totalRawPct) : 1.0;
+                    double speedMult = WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, entry);
+                    string suffix = speedMult > 1.001 ? $" ×{entry.Count:0.#} (+{(speedMult - 1) * 100:0}%)" : $" ×{entry.Count:0.#}";
+
+                    foreach (var sl in resolvedSlots)
+                    {
+                        var recipe = sl.Recipe;
+                        double uptime = (sl.RawPct * overloadScale) / 100.0;
+                        double activeScale = entry.Count * uptime;
+                        double flowScale = activeScale * speedMult;
+                        string label = $"{recipe.Name}{suffix}";
+
+                        if (recipe.PowerW < 0) powerProducedW += Math.Abs(recipe.PowerW) * activeScale;
+                        else if (recipe.PowerW > 0) powerConsumedW += recipe.PowerW * activeScale;
+                        netHeatKdtu += recipe.HeatKdtu * activeScale;
+
+                        foreach (var inp in recipe.Inputs ?? new List<ResourceFlow>())
+                            AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale, label);
+                        foreach (var o in recipe.Outputs ?? new List<ResourceFlow>())
+                        {
+                            bool st = WorkbenchCalculator.IsStochasticFlow(o);
+                            double act = WorkbenchCalculator.ResolveStochasticFlowAmount(o, yieldMode) * flowScale;
+                            double lo = WorkbenchCalculator.ResolveStochasticFlowAmount(o, "conservative") * flowScale;
+                            double ex = o.AmountPerCycle * flowScale;
+                            double hi = WorkbenchCalculator.ResolveStochasticFlowAmount(o, "optimistic") * flowScale;
+                            AddProd(o.MaterialId, act, label, lo, ex, hi, st);
+                        }
                     }
                 }
             }

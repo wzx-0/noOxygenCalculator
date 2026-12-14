@@ -95,10 +95,13 @@ Web 网页端、游戏内 Mod、小黑盒小程序手机端与 PC 端的 JSON �
   - `enabledStages?: string[]`：针对定义有 `stages` 的多阶段/可选过滤模块建筑（如多级原料气精炼厂、多级原油精炼厂、藻类光生物反应器、菌泥/珊瑚培养器），记录当前勾选启用的阶段 ID 列表；计算引擎按启用阶段累加功率/热量并自动抵消阶段间中间产物。
 - `BuildingEntry` 可选独立燃料选择字段（向后兼容，缺省取 `fuelOptions[0]`）：
   - `selectedFuelId?: string`：配合 `BuildingRecipe.fuelOptions?: Array<{ materialId: string; label?: string; amountPerCycle: number }>` 使用（如 Mk II 型小行星旋钻机拆分为 5 种钻探任务配方 + 独立的 `石油 / 生物柴油 / 乙醇` 燃料切换），计算引擎自动替换输入中的燃料项；旧版含燃料后缀的建筑 ID（如 `ir_laser_drill_tungsten_biodiesel`）加载时自动迁移。
+- `BuildingEntry` 可选单机多配方并行槽位字段（向后兼容，缺省或空数组时行为与单配方完全一致）：
+  - `extraRecipes?: Array<{ buildingId: string; uptimePercent: number; autoDutyFromFlow?: boolean; autoDutyBasis?: "supply" | "demand"; autoDutyMaterialId?: string | null; enabledStages?: string[]; selectedFuelId?: string }>`：允许同一台实体机器（同 `machineGroup` 的非物流设备）同时挂载多条配方并行调度。主配方为槽位 0，`extraRecipes` 为附加槽位；各槽位独立支持手动占空比或按输入/按输出自动效率；BOM 仅计一次实体台数，峰值功率取同机多槽位最大值 × 台数，平均功率、产热、输入输出与降温显热按各槽位实际占空比相加。当同一台机器所有槽位原始占空比之和超过 `100%` 时，计算引擎标记超载并按 `overloadScale = 100 / rawTotalDemandPct` 等比限产，同时给出推荐补齐台数 `ceil(count * rawTotalDemandPct / 100)`（一键补台时手动槽位按 `oldCount / newCount` 等比折算，自动槽位由流求解器重新收敛）。
 - `UserCustomModule` 可选外部边界预设字段（向后兼容，缺省为空数组）：
   - `presetFlows?: Array<{ id: string; direction: "input" | "output"; materialId: string; amountPerCycle: number }>`：模块的外部供给预设输入（`"input"`）或目标产出（`"output"`），`amountPerCycle` 统一按周期规范单位存储（质量为 `kg/周期`、热量食物为 `kcal/周期`、计数为 `个/周期`）。仅作为求解器边界驱动自动效率、功率分析与达标进度统计，不篡改真实单位的净收支与殖民地总账。
 - `UserCustomModule` 可选蒸汽室降温目标温度字段（向后兼容，缺省为 `35`°C）：
   - `coolingTargetTempC?: number`：高温建筑出料与高温泉源/火山的降温目标使用温度（°C），用于显热公式 `Q = (kg/s) × SHC × (T_out - T_target)` 计算总排热量（`kDTU/s`）、推荐闭环蒸汽涡轮机台数与液冷机参考台数（不篡改既有 `netHeatKdtu` 口径）。
 - 顶层可选随机矿业统计口径字段（向后兼容，缺省为 `"expected"`）：
   - `stochasticYieldMode?: "conservative" | "expected" | "optimistic"`：控制工业革命随机矿业设备（旋钻、Mk II 激光钻机、球磨破碎机、选择性电弧炉）的汇总统计口径；`"conservative"` 取保底区间下限（概率掉落按 0），`"expected"` 取数学期望（默认），`"optimistic"` 取上限。按输出自动占空与逆向配平始终锁定按 `"expected"` 期望值反推目标矿物。
+
 

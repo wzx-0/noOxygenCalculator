@@ -28,11 +28,11 @@ export const BuildingStagesToggle: React.FC<BuildingStagesToggleProps> = ({
 
   return (
     <div
-      className={`flex flex-wrap items-center gap-1.5 ${
-        compact ? 'mt-1' : 'mt-1.5 rounded border border-oni-border/70 bg-oni-bg/60 px-2 py-1.5'
+      className={`flex flex-wrap items-center gap-2 ${
+        compact ? '' : 'mt-2 pt-2 border-t border-oni-border/60'
       }`}
     >
-      <span className="text-[10px] font-mono text-oni-text-subtle shrink-0">运行阶段</span>
+      <span className="text-xs font-medium text-oni-text-subtle shrink-0">运行阶段</span>
       {recipe.stages.map((st) => {
         const active = activeSet.has(st.id);
         const label = st.shortLabel || st.name;
@@ -55,20 +55,18 @@ export const BuildingStagesToggle: React.FC<BuildingStagesToggleProps> = ({
               ev.stopPropagation();
               onChange(toggleBuildingStageId(recipe, { enabledStages }, st.id));
             }}
-            className={`inline-flex items-center gap-1 rounded border font-mono transition-colors ${
+            className={`inline-flex items-center gap-1.5 border font-medium transition-colors whitespace-nowrap shrink-0 ${
               touchFriendly
-                ? 'min-h-[36px] px-2.5 py-1.5 text-xs'
-                : 'px-2 py-0.5 text-[11px]'
+                ? 'min-h-[40px] px-3 py-1.5 rounded-lg text-ui'
+                : 'h-7 px-2.5 rounded-md text-xs'
             } ${
               active
-                ? 'border-oni-bio/70 bg-oni-bio/15 text-oni-bio'
+                ? 'border-oni-bio/70 bg-oni-bio/12 text-oni-bio'
                 : 'border-oni-border bg-oni-surface text-oni-text-subtle hover:text-oni-text-strong line-through decoration-oni-text-subtle/50'
             }`}
           >
             <span
-              className={`inline-flex items-center justify-center rounded-sm border ${
-                touchFriendly ? 'w-3.5 h-3.5' : 'w-3 h-3'
-              } ${
+              className={`inline-flex items-center justify-center rounded-xs border w-3.5 h-3.5 ${
                 active
                   ? 'border-oni-bio bg-oni-bio text-oni-bg'
                   : 'border-oni-border bg-transparent'

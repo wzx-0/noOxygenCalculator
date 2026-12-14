@@ -509,47 +509,77 @@ export function computeColonyBalance(
   const activeBuildingMap = getActiveBuildingMap(enabledDlcs);
   for (const rawEntry of buildings) {
     const entry = normalizeLegacyBuildingEntry(rawEntry);
-    const rawRecipe = activeBuildingMap[entry.buildingId];
-    if (!rawRecipe || entry.count <= 0) continue;
-    if (!enabledDlcs.includes(rawRecipe.dlc)) continue;
-    const recipe = resolveBuildingEffectiveRecipe(rawRecipe, entry, stochasticYieldMode) || rawRecipe;
-    const expectedRecipe = resolveBuildingEffectiveRecipe(rawRecipe, entry, 'expected') || rawRecipe;
+    if (entry.count <= 0) continue;
 
-    const uptime = Math.max(0, Math.min(1, entry.uptimePercent / 100));
+    // Expand primary + optional extraRecipes on the same physical machine
+    const rawSlots = [
+      {
+        buildingId: entry.buildingId,
+        uptimePercent: entry.uptimePercent,
+        enabledStages: entry.enabledStages,
+        selectedFuelId: entry.selectedFuelId,
+      },
+      ...(entry.extraRecipes || []).map((s) => ({
+        buildingId: s.buildingId,
+        uptimePercent: s.uptimePercent,
+        enabledStages: s.enabledStages,
+        selectedFuelId: s.selectedFuelId,
+      })),
+    ];
+
+    const resolvedSlots = rawSlots
+      .map((slot) => {
+        const normSlot = normalizeLegacyBuildingEntry(slot);
+        const rawRecipe = activeBuildingMap[normSlot.buildingId];
+        if (!rawRecipe || !enabledDlcs.includes(rawRecipe.dlc)) return null;
+        const recipe =
+          resolveBuildingEffectiveRecipe(rawRecipe, normSlot, stochasticYieldMode) || rawRecipe;
+        const expectedRecipe =
+          resolveBuildingEffectiveRecipe(rawRecipe, normSlot, 'expected') || rawRecipe;
+        const rawPct = Math.max(0, Math.min(100, normSlot.uptimePercent));
+        return { slot: normSlot, rawRecipe, recipe, expectedRecipe, rawPct };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+
+    if (resolvedSlots.length === 0) continue;
+
+    const totalRawPct = resolvedSlots.reduce((s, item) => s + item.rawPct, 0);
+    const overloadScale = totalRawPct > 100 ? 100 / totalRawPct : 1;
     const speedMult = getSupportMultiplier(entry);
-    // Throughput scales by count * uptime * speedMult
-    const flowScale = entry.count * uptime * speedMult;
-    // Continuous active power/heat scales with count * uptime; when support tool speeds up batch throughput
-    // for the same active uptime window, machine runs at rated powerW while processing more batches per cycle.
-    // Note: if supportEnabled is on, we show both throughput increase and realistic duty power.
-    const activeScale = entry.count * uptime;
 
-    const labelSuffix =
-      speedMult > 1 ? ` ×${entry.count} (+${Math.round((speedMult - 1) * 100)}%)` : ` ×${entry.count}`;
-    const label = `${recipe.name}${labelSuffix}`;
+    for (const item of resolvedSlots) {
+      const { recipe, expectedRecipe, rawPct } = item;
+      const uptime = (rawPct * overloadScale) / 100;
+      const flowScale = entry.count * uptime * speedMult;
+      const activeScale = entry.count * uptime;
 
-    if (recipe.powerW < 0) {
-      powerProducedW += Math.abs(recipe.powerW) * activeScale;
-    } else if (recipe.powerW > 0) {
-      powerConsumedW += recipe.powerW * activeScale;
-    }
+      const labelSuffix =
+        speedMult > 1 ? ` ×${entry.count} (+${Math.round((speedMult - 1) * 100)}%)` : ` ×${entry.count}`;
+      const label = `${recipe.name}${labelSuffix}`;
 
-    netHeatKdtu += recipe.heatKdtu * activeScale;
+      if (recipe.powerW < 0) {
+        powerProducedW += Math.abs(recipe.powerW) * activeScale;
+      } else if (recipe.powerW > 0) {
+        powerConsumedW += recipe.powerW * activeScale;
+      }
 
-    for (const inp of recipe.inputs) {
-      addConsume(inp.materialId, inp.amountPerCycle * flowScale, label);
-    }
-    for (let i = 0; i < recipe.outputs.length; i++) {
-      const out = recipe.outputs[i];
-      const expOut = expectedRecipe.outputs[i] || out;
-      if (isStochasticFlow(expOut)) {
-        addProduce(out.materialId, out.amountPerCycle * flowScale, label, {
-          min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
-          expected: expOut.amountPerCycle * flowScale,
-          max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
-        });
-      } else {
-        addProduce(out.materialId, out.amountPerCycle * flowScale, label);
+      netHeatKdtu += recipe.heatKdtu * activeScale;
+
+      for (const inp of recipe.inputs) {
+        addConsume(inp.materialId, inp.amountPerCycle * flowScale, label);
+      }
+      for (let i = 0; i < recipe.outputs.length; i++) {
+        const out = recipe.outputs[i];
+        const expOut = expectedRecipe.outputs[i] || out;
+        if (isStochasticFlow(expOut)) {
+          addProduce(out.materialId, out.amountPerCycle * flowScale, label, {
+            min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
+            expected: expOut.amountPerCycle * flowScale,
+            max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
+          });
+        } else {
+          addProduce(out.materialId, out.amountPerCycle * flowScale, label);
+        }
       }
     }
   }

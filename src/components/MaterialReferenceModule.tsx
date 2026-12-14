@@ -398,7 +398,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
     if (activeTab === 'audit' || currentCompareIds.length === 0) return null;
 
     return (
-      <div className="rounded-md border border-oni-oxygen/45 bg-oni-surface-alt overflow-hidden">
+      <div className="rounded-lg border border-oni-oxygen/45 bg-oni-surface-alt overflow-hidden">
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-oni-border bg-oni-bg">
           <div className="flex items-center gap-2 text-xs">
             <Columns className="w-3.5 h-3.5 text-oni-oxygen" />
@@ -412,7 +412,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
           <button
             type="button"
             onClick={clearCompare}
-            className="inline-flex items-center gap-1 text-[11px] text-oni-text-muted hover:text-oni-text-strong whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 text-xs text-oni-text-muted hover:text-oni-text-strong whitespace-nowrap shrink-0"
           >
             <X className="w-3.5 h-3.5" />
             清空对比
@@ -422,7 +422,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-oni-border text-[11px] text-oni-text-muted">
+              <tr className="border-b border-oni-border text-xs text-oni-text-muted">
                 <th className="py-2 px-4 w-32 bg-oni-bg/60">对比维度</th>
                 {currentCompareIds.map((id) => {
                   const bItem = activeTab === 'buildings' ? activeBuildings.find((x) => x.id === id) : undefined;
@@ -518,7 +518,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                             {b.supportCategory ? `支持 U60 辅助` : '无辅助加成'}
                           </div>
                           {b.vanillaOverrideSummary && (
-                            <div className="text-[11px] text-oni-mod mt-0.5">
+                            <div className="text-xs text-oni-mod mt-0.5">
                               改写：{b.vanillaOverrideSummary}
                             </div>
                           )}
@@ -715,7 +715,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
       </div>
 
       {/* 6-Tab Navigation Strip */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-oni-border pb-2">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-oni-border pb-2.5">
         {TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -723,14 +723,14 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-1.5 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 border ${
+              className={`h-9 px-3 rounded-md text-ui font-medium transition-colors whitespace-nowrap shrink-0 border ${
                 active
                   ? 'bg-oni-surface border-oni-oxygen/60 text-oni-text-strong'
                   : 'bg-transparent border-transparent text-oni-text-muted hover:text-oni-text-strong hover:bg-oni-surface/50'
               }`}
             >
               <span>{tab.label}</span>
-              <span className="ml-1.5 font-mono text-[11px] tabular-nums text-oni-text-subtle">
+              <span className="ml-1.5 font-mono text-xs tabular-nums text-oni-text-subtle">
                 {tab.count}
               </span>
             </button>
@@ -739,7 +739,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
       </div>
 
       {/* Shared Search & Contextual Filter Bar */}
-      <div className="rounded-md border border-oni-border bg-oni-surface p-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-lg border border-oni-border bg-oni-surface p-3 flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="w-3.5 h-3.5 text-oni-text-subtle absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -759,7 +759,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                         ? '搜物质名、英文名或相变产物（如 壳灰岩 / 胶合板 / 汞）...'
                         : '搜自检项名称、规则或说明...'
             }
-            className="w-full rounded border border-oni-border bg-oni-bg pl-8 pr-3 py-1.5 text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+            className="w-full h-8 rounded-md border border-oni-border bg-oni-bg pl-8 pr-3 text-ui text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
           />
         </div>
 
@@ -770,7 +770,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
               value={buildingCategory}
               onChange={(e) => setBuildingCategory(e.target.value)}
               aria-label="建筑类别筛选"
-              className="rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
+              className="h-8 rounded-md border border-oni-border bg-oni-bg px-2.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
             >
               {Object.entries(BUILDING_CATEGORY_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -780,7 +780,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
             </select>
             {irEnabled && (
               <>
-                <div className="inline-flex items-center rounded border border-oni-mod/40 bg-oni-bg p-0.5 text-xs">
+                <div className="inline-flex items-center rounded-md border border-oni-mod/40 bg-oni-bg p-0.5 text-xs">
                   {(
                     [
                       ['all', '全部'],
@@ -792,7 +792,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                       key={id}
                       type="button"
                       onClick={() => setBuildingModFilter(id)}
-                      className={`px-2 py-1 rounded-xs whitespace-nowrap shrink-0 transition-colors ${
+                      className={`h-7 px-2.5 rounded whitespace-nowrap shrink-0 transition-colors ${
                         buildingModFilter === id
                           ? 'bg-oni-mod/18 text-oni-mod font-semibold'
                           : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -806,7 +806,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                   value={buildingSubmodule}
                   onChange={(e) => setBuildingSubmodule(e.target.value)}
                   aria-label="工业革命子模块筛选"
-                  className="rounded border border-oni-mod/40 bg-oni-bg px-2 py-1.5 text-xs text-oni-mod focus:outline-none focus:border-oni-mod"
+                  className="h-8 rounded-md border border-oni-mod/40 bg-oni-bg px-2.5 text-xs text-oni-mod focus:outline-none focus:border-oni-mod"
                 >
                   <option value="all">全部子模块 (8)</option>
                   {IR_SUBMODULES.map((sm) => (
@@ -822,7 +822,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
 
         {activeTab === 'critters' && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-xs">
+            <div className="inline-flex items-center rounded-md border border-oni-border bg-oni-bg p-0.5 text-xs">
               {(
                 [
                   ['all', '全部'],
@@ -834,7 +834,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                   key={id}
                   type="button"
                   onClick={() => setCritterHabitat(id)}
-                  className={`px-2 py-1 rounded-xs whitespace-nowrap shrink-0 ${
+                  className={`h-7 px-2.5 rounded whitespace-nowrap shrink-0 ${
                     critterHabitat === id ? 'bg-oni-oxygen/15 text-oni-oxygen' : 'text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                 >
@@ -846,7 +846,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
               value={critterCultFilter}
               onChange={(e) => setCritterCultFilter(e.target.value as 'all' | CultivationType)}
               aria-label="小动物生态口径筛选"
-              className="rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
+              className="h-8 rounded-md border border-oni-border bg-oni-bg px-2.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
             >
               <option value="all">全部生态口径</option>
               <option value="domestic">常规养殖</option>
@@ -857,7 +857,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
         )}
 
         {activeTab === 'plants' && (
-          <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-xs">
+          <div className="inline-flex items-center rounded-md border border-oni-border bg-oni-bg p-0.5 text-xs">
             {(
               [
                 ['all', '全部'],
@@ -871,7 +871,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                 key={id}
                 type="button"
                 onClick={() => setPlantCultFilter(id)}
-                className={`px-2.5 py-1 rounded-xs whitespace-nowrap shrink-0 ${
+                className={`h-7 px-2.5 rounded whitespace-nowrap shrink-0 ${
                   plantCultFilter === id ? 'bg-oni-oxygen/15 text-oni-oxygen' : 'text-oni-text-muted hover:text-oni-text-strong'
                 }`}
               >
@@ -882,13 +882,13 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
         )}
 
         {activeTab === 'geysers' && (
-          <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-xs">
+          <div className="inline-flex items-center rounded-md border border-oni-border bg-oni-bg p-0.5 text-xs">
             {Object.entries(GEYSER_CATEGORY_LABELS).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setGeyserCategory(id)}
-                className={`px-2.5 py-1 rounded-xs whitespace-nowrap shrink-0 ${
+                className={`h-7 px-2.5 rounded whitespace-nowrap shrink-0 ${
                   geyserCategory === id ? 'bg-oni-oxygen/15 text-oni-oxygen' : 'text-oni-text-muted hover:text-oni-text-strong'
                 }`}
               >
@@ -900,7 +900,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
 
         {activeTab === 'materials' && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-xs">
+            <div className="inline-flex items-center rounded-md border border-oni-border bg-oni-bg p-0.5 text-xs">
               {(
                 [
                   ['all', '全部'],
@@ -914,7 +914,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                   key={id}
                   type="button"
                   onClick={() => setStateFilter(id)}
-                  className={`px-2.5 py-1 rounded-xs whitespace-nowrap shrink-0 ${
+                  className={`h-7 px-2.5 rounded whitespace-nowrap shrink-0 ${
                     stateFilter === id ? 'bg-oni-oxygen/15 text-oni-oxygen' : 'text-oni-text-muted hover:text-oni-text-strong'
                   }`}
                 >
@@ -926,7 +926,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
               <button
                 type="button"
                 onClick={() => setMatModOnly((v) => !v)}
-                className={`px-2.5 py-1 rounded border text-xs whitespace-nowrap shrink-0 transition-colors ${
+                className={`h-8 px-2.5 rounded-md border text-xs whitespace-nowrap shrink-0 transition-colors ${
                   matModOnly
                     ? 'border-oni-mod bg-oni-mod/15 text-oni-mod font-semibold'
                     : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
@@ -944,7 +944,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
               value={auditDomainFilter}
               onChange={(e) => setAuditDomainFilter(e.target.value as 'all' | AuditDomainId)}
               aria-label="自检域筛选"
-              className="rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
+              className="h-8 rounded-md border border-oni-border bg-oni-bg px-2.5 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
             >
               <option value="all">全部数据域</option>
               {auditReport.domains.map((d) => (
@@ -953,7 +953,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                 </option>
               ))}
             </select>
-            <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg p-0.5 text-xs">
+            <div className="inline-flex items-center rounded-md border border-oni-border bg-oni-bg p-0.5 text-xs">
               {(
                 [
                   ['all', '全部'],
@@ -966,7 +966,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                   key={id}
                   type="button"
                   onClick={() => setAuditSeverityFilter(id)}
-                  className={`px-2.5 py-1 rounded-xs whitespace-nowrap shrink-0 ${
+                  className={`h-7 px-2.5 rounded whitespace-nowrap shrink-0 ${
                     auditSeverityFilter === id
                       ? 'bg-oni-oxygen/15 text-oni-oxygen'
                       : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -995,11 +995,11 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
 
       {/* ======================== TAB 1: BUILDINGS ======================== */}
       {activeTab === 'buildings' && (
-        <div className="rounded-md border border-oni-border bg-oni-surface overflow-hidden">
+        <div className="rounded-lg border border-oni-border bg-oni-surface overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-oni-border bg-oni-surface-alt text-[11px] font-medium text-oni-text-muted">
+                <tr className="border-b border-oni-border bg-oni-surface-alt text-xs font-medium text-oni-text-muted">
                   <th className="py-2.5 px-3 w-10 text-center">对比</th>
                   <th className="py-2.5 px-3">
                     <button
@@ -1078,16 +1078,16 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                             size={36}
                           />
                           <div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-semibold text-oni-text-strong">{b.name}</span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-ui font-semibold text-oni-text-strong">{b.name}</span>
                               {b.vanillaOverrideSummary && (
-                                <span className="text-[10px] font-mono text-oni-mod">[已改写]</span>
+                                <span className="text-xs font-mono text-oni-mod">· 已改写</span>
                               )}
                               {b.requiresAllPipes && (
-                                <span className="text-[10px] font-mono text-oni-power">[全管道]</span>
+                                <span className="text-xs font-mono text-oni-power">· 全管道</span>
                               )}
                             </div>
-                            <div className="text-[11px] text-oni-text-subtle">
+                            <div className="text-xs text-oni-text-subtle">
                               {b.enName} · {dlcNameMap[b.dlc]}
                               {b.modSubmodule ? ` · ${b.modSubmodule}` : ''} · {BUILDING_CATEGORY_LABELS[b.category] || b.category}
                             </div>
@@ -1123,7 +1123,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                       <td className="py-2.5 px-3 text-oni-warm font-mono tabular-nums">
                         <div>{fmtFlowList(b.inputs)}</div>
                         {vanillaBase && (
-                          <div className="text-[10px] text-oni-text-subtle mt-0.5">
+                          <div className="text-xs text-oni-text-subtle mt-0.5">
                             原版：{fmtFlowList(vanillaBase.inputs)}
                           </div>
                         )}
@@ -1131,7 +1131,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                       <td className="py-2.5 px-3 text-oni-bio font-mono tabular-nums">
                         <div>{fmtFlowList(b.outputs)}</div>
                         {vanillaBase && (
-                          <div className="text-[10px] text-oni-text-subtle mt-0.5">
+                          <div className="text-xs text-oni-text-subtle mt-0.5">
                             原版：{fmtFlowList(vanillaBase.outputs)}
                           </div>
                         )}
@@ -1139,7 +1139,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                       <td className="py-2.5 px-3 text-oni-text-muted max-w-sm leading-snug space-y-1">
                         <div>{b.note || '—'}</div>
                         {b.vanillaOverrideSummary && (
-                          <div className="text-[11px] text-oni-mod">
+                          <div className="text-xs text-oni-mod">
                             工业革命差异：{b.vanillaOverrideSummary}
                           </div>
                         )}
@@ -1155,11 +1155,11 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
 
       {/* ======================== TAB 2: CRITTERS ======================== */}
       {activeTab === 'critters' && (
-        <div className="rounded-md border border-oni-border bg-oni-surface overflow-hidden">
+        <div className="rounded-lg border border-oni-border bg-oni-surface overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-oni-border bg-oni-surface-alt text-[11px] font-medium text-oni-text-muted">
+                <tr className="border-b border-oni-border bg-oni-surface-alt text-xs font-medium text-oni-text-muted">
                   <th className="py-2.5 px-3 w-10 text-center">对比</th>
                   <th className="py-2.5 px-3">
                     <button
@@ -1237,8 +1237,8 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                             size={36}
                           />
                           <div>
-                            <div className="font-semibold text-oni-text-strong">{c.name}</div>
-                            <div className="text-[11px] text-oni-text-subtle">
+                            <div className="text-ui font-semibold text-oni-text-strong">{c.name}</div>
+                            <div className="text-xs text-oni-text-subtle">
                               {c.enName} · {dlcNameMap[c.dlc]} · {c.isAquatic ? '水生' : '陆生'}
                             </div>
                           </div>
@@ -1261,7 +1261,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
                         <div className="text-oni-text">{c.tilesPerCritter} 格/只</div>
-                        <div className="text-[11px] text-oni-text-muted">
+                        <div className="text-xs text-oni-text-muted">
                           {c.meatKgPerDeath > 0
                             ? `${c.meatKgPerDeath}kg ${MATERIAL_MAP[c.meatType]?.name}`
                             : '无产肉'}
@@ -1277,12 +1277,12 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                           </div>
                         ))}
                         {c.diets.length > 2 && (
-                          <div className="text-[11px] text-oni-text-subtle">
+                          <div className="text-xs text-oni-text-subtle">
                             +{c.diets.length - 2} 种其他食谱
                           </div>
                         )}
                         {c.shearingOutputs && c.shearingOutputs.length > 0 && (
-                          <div className="text-[11px] text-oni-oxygen font-mono tabular-nums">
+                          <div className="text-xs text-oni-oxygen font-mono tabular-nums">
                             修剪/蜕壳: {fmtFlowList(c.shearingOutputs)}/周期
                           </div>
                         )}
@@ -1298,11 +1298,11 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
 
       {/* ======================== TAB 3: PLANTS ======================== */}
       {activeTab === 'plants' && (
-        <div className="rounded-md border border-oni-border bg-oni-surface overflow-hidden">
+        <div className="rounded-lg border border-oni-border bg-oni-surface overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-oni-border bg-oni-surface-alt text-[11px] font-medium text-oni-text-muted">
+                <tr className="border-b border-oni-border bg-oni-surface-alt text-xs font-medium text-oni-text-muted">
                   <th className="py-2.5 px-3 w-10 text-center">对比</th>
                   <th className="py-2.5 px-3">
                     <button
@@ -1367,8 +1367,8 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                             size={36}
                           />
                           <div>
-                            <div className="font-semibold text-oni-text-strong">{p.name.split('(')[0].trim()}</div>
-                            <div className="text-[11px] text-oni-text-subtle">
+                            <div className="text-ui font-semibold text-oni-text-strong">{p.name.split('(')[0].trim()}</div>
+                            <div className="text-xs text-oni-text-subtle">
                               {p.enName} · {dlcNameMap[p.dlc]} · {p.category}
                             </div>
                           </div>
@@ -1403,11 +1403,11 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
 
       {/* ======================== TAB 4: GEYSERS ======================== */}
       {activeTab === 'geysers' && (
-        <div className="rounded-md border border-oni-border bg-oni-surface overflow-hidden">
+        <div className="rounded-lg border border-oni-border bg-oni-surface overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-oni-border bg-oni-surface-alt text-[11px] font-medium text-oni-text-muted">
+                <tr className="border-b border-oni-border bg-oni-surface-alt text-xs font-medium text-oni-text-muted">
                   <th className="py-2.5 px-3 w-10 text-center">对比</th>
                   <th className="py-2.5 px-3">
                     <button
@@ -1485,8 +1485,8 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                             size={36}
                           />
                           <div>
-                            <div className="font-semibold text-oni-text-strong">{spec.name}</div>
-                            <div className="text-[11px] text-oni-text-subtle">
+                            <div className="text-ui font-semibold text-oni-text-strong">{spec.name}</div>
+                            <div className="text-xs text-oni-text-subtle">
                               {spec.enName} · {dlcNameMap[spec.dlc]}
                             </div>
                           </div>
@@ -1503,7 +1503,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                           <span>{MATERIAL_MAP[spec.outputMaterialId]?.name || spec.outputMaterialId}</span>
                         </div>
                         {spec.twoStageDrill && (
-                          <div className="text-[11px] text-oni-power font-normal mt-1">
+                          <div className="text-xs text-oni-power font-normal mt-1">
                             + 钻机破除产 {MATERIAL_MAP[spec.twoStageDrill.drillOutputMaterialId]?.name}
                           </div>
                         )}
@@ -1527,7 +1527,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                             <div className="text-oni-bio font-semibold">
                               {metrics.overallAvgGs.toFixed(1)} g/s
                             </div>
-                            <div className="text-[11px] text-oni-text-subtle">
+                            <div className="text-xs text-oni-text-subtle">
                               {Math.round(metrics.overallKgPerCycle).toLocaleString('en-US')} kg/周期
                             </div>
                           </div>
@@ -1563,11 +1563,11 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
 
       {/* ======================== TAB 5: MATERIALS ======================== */}
       {activeTab === 'materials' && (
-        <div className="rounded-md border border-oni-border bg-oni-surface overflow-hidden">
+        <div className="rounded-lg border border-oni-border bg-oni-surface overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-oni-border bg-oni-surface-alt text-[11px] font-medium text-oni-text-muted">
+                <tr className="border-b border-oni-border bg-oni-surface-alt text-xs font-medium text-oni-text-muted">
                   <th className="py-2.5 px-3 w-10 text-center">对比</th>
                   <th className="py-2.5 px-3">
                     <button
@@ -1673,8 +1673,8 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                             size={36}
                           />
                           <div>
-                            <div className="font-semibold text-oni-text-strong">{m.name}</div>
-                            <div className="text-[11px] text-oni-text-subtle">
+                            <div className="text-ui font-semibold text-oni-text-strong">{m.name}</div>
+                            <div className="text-xs text-oni-text-subtle">
                               {m.enName} · {dlcNameMap[m.dlc]}
                             </div>
                           </div>
@@ -1685,7 +1685,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                           <div>
                             <div className="text-oni-oxygen">{m.freezeTemp.toFixed(1)} °C</div>
                             {m.freezeProduct && (
-                              <div className="text-[11px] font-sans text-oni-text-subtle">
+                              <div className="text-xs font-sans text-oni-text-subtle">
                                 → {m.freezeProduct}
                               </div>
                             )}
@@ -1699,7 +1699,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                           <div>
                             <div className="text-oni-heat">{m.boilTemp.toFixed(1)} °C</div>
                             {m.boilProduct && (
-                              <div className="text-[11px] font-sans text-oni-text-subtle">
+                              <div className="text-xs font-sans text-oni-text-subtle">
                                 → {m.boilProduct}
                               </div>
                             )}
@@ -1737,7 +1737,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                       <td className="py-2.5 px-3 text-oni-text-muted max-w-md leading-snug space-y-1">
                         <div>{m.note || '—'}</div>
                         {m.hazardNote && (
-                          <div className="text-[11px] text-oni-heat font-medium">
+                          <div className="text-xs text-oni-heat font-medium">
                             ⚠ 危害：{m.hazardNote}
                           </div>
                         )}
@@ -1755,15 +1755,15 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
       {activeTab === 'audit' && (
         <div className="space-y-4">
           {/* Domain Overview Table (Single-Elevation, Honest Counts) */}
-          <div className="rounded-md border border-oni-border bg-oni-surface overflow-hidden">
+          <div className="rounded-lg border border-oni-border bg-oni-surface overflow-hidden">
             <div className="px-4 py-3 border-b border-oni-border flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs flex-wrap">
                 <ShieldCheck className="w-4 h-4 text-oni-bio shrink-0" />
-                <span className="font-semibold text-oni-text-strong">
+                <span className="text-sm font-semibold text-oni-text-strong">
                   全库静态校验与公式一致性实时报告
                 </span>
-                <span className={`font-mono text-[11px] ${irEnabled ? 'text-oni-mod font-semibold' : 'text-oni-text-muted'}`}>
-                  [{irEnabled ? '官方 + 工业革命完整合集模式' : '纯官方版本模式'}]
+                <span className={`font-mono text-xs ${irEnabled ? 'text-oni-mod font-semibold' : 'text-oni-text-muted'}`}>
+                  · {irEnabled ? '官方 + 工业革命完整合集模式' : '纯官方版本模式'}
                 </span>
                 <span className="text-oni-text-muted">
                   覆盖引用完整性、质量守恒核查、动物产蛋倍率 (10×)、仅野生零肥规则、环境数据覆盖率与预设模块收支
@@ -1784,7 +1784,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-oni-border bg-oni-surface-alt text-[11px] text-oni-text-muted">
+                  <tr className="border-b border-oni-border bg-oni-surface-alt text-xs text-oni-text-muted">
                     <th className="py-2 px-4">数据域</th>
                     <th className="py-2 px-3 text-right">条目数</th>
                     <th className="py-2 px-3 text-right">通过</th>
@@ -1804,7 +1804,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                         auditDomainFilter === d.domain ? 'bg-oni-oxygen/10' : 'hover:bg-oni-surface-hover'
                       }`}
                     >
-                      <td className="py-2 px-4 font-sans font-medium text-oni-text-strong">{d.label}</td>
+                      <td className="py-2 px-4 font-sans text-ui font-medium text-oni-text-strong">{d.label}</td>
                       <td className="py-2 px-3 text-right text-oni-text-body">{d.totalEntities}</td>
                       <td className="py-2 px-3 text-right text-oni-bio">{d.passCount}</td>
                       <td className="py-2 px-3 text-right text-oni-oxygen">{d.infoCount}</td>
@@ -1830,11 +1830,11 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
           </div>
 
           {/* Item-Level Audit Evidence Table */}
-          <div className="rounded-md border border-oni-border bg-oni-surface overflow-hidden">
+          <div className="rounded-lg border border-oni-border bg-oni-surface overflow-hidden">
             <div className="overflow-x-auto max-h-[540px] overflow-y-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead className="sticky top-0 z-10">
-                  <tr className="border-b border-oni-border bg-oni-surface-alt text-[11px] text-oni-text-muted">
+                  <tr className="border-b border-oni-border bg-oni-surface-alt text-xs text-oni-text-muted">
                     <th className="py-2.5 px-4 w-24">状态</th>
                     <th className="py-2.5 px-3">校验实体</th>
                     <th className="py-2.5 px-3">校验规则</th>
@@ -1870,7 +1870,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                             </span>
                           )}
                         </td>
-                        <td className="py-2 px-3 whitespace-nowrap font-medium text-oni-text-strong">
+                        <td className="py-2 px-3 whitespace-nowrap text-ui font-medium text-oni-text-strong">
                           {(() => {
                             const iconCat = AUDIT_DOMAIN_TO_ICON_CATEGORY[f.domain];
                             const bSpec = iconCat === 'building' ? activeBuildingById[f.entityId] : undefined;

@@ -277,7 +277,7 @@ export const MobileConfigSheet: React.FC<MobileConfigSheetProps> = ({
                 <Globe2 className="w-3.5 h-3.5 text-oni-oxygen" />
                 多地图 / 星球总账
               </span>
-              <span className="text-[11px] font-mono tabular-nums text-oni-text-subtle">
+              <span className="text-xs font-mono tabular-nums text-oni-text-subtle">
                 共 {maps.length} 张地图
               </span>
             </div>
@@ -342,7 +342,7 @@ export const MobileConfigSheet: React.FC<MobileConfigSheetProps> = ({
                               {m.name}
                             </span>
                           </div>
-                          <div className="text-[11px] font-mono tabular-nums text-oni-text-subtle mt-0.5">
+                          <div className="text-xs font-mono tabular-nums text-oni-text-subtle mt-0.5">
                             人口 {pop} · 建筑 {m.buildings?.length || 0} · 泉 {m.geysers?.length || 0}
                           </div>
                         </button>
@@ -402,7 +402,7 @@ export const MobileConfigSheet: React.FC<MobileConfigSheetProps> = ({
                   key={preset}
                   type="button"
                   onClick={() => onCreateMap(preset)}
-                  className="px-2.5 py-1.5 rounded-md border border-oni-border bg-oni-bg text-[11px] text-oni-text-muted active:border-oni-oxygen active:text-oni-text-strong"
+                  className="px-2.5 py-1.5 rounded-lg border border-oni-border bg-oni-bg text-xs text-oni-text-muted active:border-oni-oxygen active:text-oni-text-strong"
                 >
                   + {preset}
                 </button>
@@ -437,7 +437,7 @@ export const MobileConfigSheet: React.FC<MobileConfigSheetProps> = ({
                       />
                       <span className="text-xs font-medium truncate">{dlc.name}</span>
                     </div>
-                    <span className="text-[11px] font-mono shrink-0">
+                    <span className="text-xs font-mono shrink-0">
                       {dlc.locked ? (
                         <span className="text-oni-text-subtle">必选</span>
                       ) : active ? (
@@ -470,7 +470,7 @@ export const MobileConfigSheet: React.FC<MobileConfigSheetProps> = ({
                     {active ? (
                       <Check className="w-4 h-4 shrink-0" />
                     ) : (
-                      <span className="text-[11px] text-oni-text-subtle shrink-0">关</span>
+                      <span className="text-xs text-oni-text-subtle shrink-0">关</span>
                     )}
                   </button>
                 );

@@ -54,7 +54,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 <Icon className="w-5 h-5" />
                 {item.id === 'material_loop' && deficitCount > 0 && (
                   <span
-                    className="absolute -top-1.5 -right-3 text-[11px] font-mono tabular-nums font-bold text-oni-heat leading-none"
+                    className="absolute -top-1.5 -right-3 text-xs font-mono tabular-nums font-bold text-oni-heat leading-none"
                     aria-label={`${deficitCount} 项赤字`}
                   >
                     {deficitCount > 9 ? '9+' : deficitCount}

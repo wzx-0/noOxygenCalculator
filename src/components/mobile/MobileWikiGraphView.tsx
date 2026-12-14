@@ -50,12 +50,19 @@ import {
 import { getDlcMeta, splitEntityNameAndParen } from '../../utils/entityDisplay';
 import { resolveWikiNodeIconMeta } from '../../utils/entityIcons';
 import {
-  buildRecipeGroupPickerOptions,
   buildWikiNodePickerOptions,
 } from '../../utils/entityPickerOptions';
+import {
+  appendBuildingRecipeSlot,
+  getBuildingSlots,
+  hasMultipleRecipeSlots,
+  pickSmartNextRecipeId,
+} from '../../utils/recipeGrouping';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import { computeCustomModuleAnalysis, getCustomModuleUnitCount } from '../../utils/workbenchCalc';
 import { BuildingFuelSelector } from '../BuildingFuelSelector';
+import { BuildingMultiRecipePanel } from '../BuildingMultiRecipePanel';
+import { BuildingRecipeSelector } from '../BuildingRecipeSelector';
 import { BuildingStagesToggle } from '../BuildingStagesToggle';
 import { BuildingStochasticTable } from '../BuildingStochasticTable';
 import { EntityIcon } from '../EntityIcon';
@@ -196,6 +203,18 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
         : null,
     [activeModule, enabledDlcs, stochasticYieldMode],
   );
+
+  const moduleSuppliedMaterialIds = useMemo(() => {
+    const s = new Set<string>();
+    if (!moduleAnalysis || !activeModule) return s;
+    for (const row of moduleAnalysis.allRows) {
+      if (row.produced > 0.001) s.add(row.materialId);
+    }
+    for (const pf of activeModule.presetFlows || []) {
+      if (pf.direction === 'input' && pf.amountPerCycle > 0) s.add(pf.materialId);
+    }
+    return s;
+  }, [moduleAnalysis, activeModule]);
 
   const availablePresets = useMemo(
     () =>
@@ -609,7 +628,7 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                     const mat = ALL_MATERIAL_MAP[matId];
                     if (!mat) return null;
                     return (
-                      <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums pt-0.5">
+                      <div className="text-xs font-mono text-oni-text-subtle tabular-nums pt-0.5">
                         凝点 {mat.freezeTemp !== null ? `${mat.freezeTemp}°C` : '—'} · 沸点{' '}
                         {mat.boilTemp !== null ? `${mat.boilTemp}°C` : '—'} · SHC {mat.shc} · TC {mat.tc}
                       </div>
@@ -747,7 +766,7 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                           {edge.note ? ` · ${edge.note}` : ''}
                         </div>
                         {showMachineDetails && (src.powerW !== undefined || src.heatKdtu !== undefined) && (
-                          <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums mt-0.5">
+                          <div className="text-xs font-mono text-oni-text-subtle tabular-nums mt-0.5">
                             {src.powerW !== undefined
                               ? src.powerW < 0
                                 ? `发电 +${Math.abs(src.powerW)}W`
@@ -832,7 +851,7 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                           {edge.note ? ` · ${edge.note}` : ''}
                         </div>
                         {showMachineDetails && (dst.powerW !== undefined || dst.heatKdtu !== undefined) && (
-                          <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums mt-0.5">
+                          <div className="text-xs font-mono text-oni-text-subtle tabular-nums mt-0.5">
                             {dst.powerW !== undefined
                               ? dst.powerW < 0
                                 ? `发电 +${Math.abs(dst.powerW)}W`
@@ -938,6 +957,41 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                 {activeModule.buildings.map((b) => {
                   const spec = activeBuildingMap[b.buildingId];
                   const recipeGroup = getBuildingRecipeGroupInfo(b.buildingId, enabledDlcs);
+                  const bDetail = moduleAnalysis?.buildingDetails[b.instanceId];
+                  const isMultiRecipe = Boolean(recipeGroup && hasMultipleRecipeSlots(b));
+                  const slots = isMultiRecipe ? getBuildingSlots(b) : [];
+                  const handleAddExtra =
+                    recipeGroup && !spec?.logisticsSpec
+                      ? () => {
+                          const existingIds = getBuildingSlots(b).map((s) => s.buildingId);
+                          const nextId = pickSmartNextRecipeId(
+                            recipeGroup,
+                            existingIds,
+                            moduleSuppliedMaterialIds,
+                          );
+                          if (!nextId) return;
+                          const nextRecipe = activeBuildingMap[nextId];
+                          const hasSupplied =
+                            Boolean(nextRecipe) &&
+                            nextRecipe.inputs.some((i) =>
+                              moduleSuppliedMaterialIds.has(i.materialId),
+                            );
+                          const baseDuty = bDetail?.effectiveDutyPct ?? b.uptimePercent;
+                          const remPct = Math.max(10, Math.min(50, Math.round(100 - baseDuty)));
+                          patchActiveModule((cur) => ({
+                            ...cur,
+                            buildings: cur.buildings.map((x) =>
+                              x.instanceId === b.instanceId
+                                ? appendBuildingRecipeSlot(x, {
+                                    buildingId: nextId,
+                                    uptimePercent: hasSupplied ? 100 : remPct,
+                                    autoDutyFromFlow: hasSupplied,
+                                  })
+                                : x,
+                            ),
+                          }));
+                        }
+                      : undefined;
                   return (
                     <div key={b.instanceId} className="py-2.5 space-y-1.5">
                       <div className="flex items-center gap-2.5">
@@ -951,9 +1005,18 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-semibold text-oni-text-strong truncate">
                             {spec ? splitEntityNameAndParen(spec.name, spec.enName).cleanName : b.buildingId}
+                            {isMultiRecipe && (
+                              <span className="ml-1.5 text-xs font-mono font-normal text-oni-oxygen">
+                                · {slots.length}配方
+                              </span>
+                            )}
                           </div>
                           <div className="text-xs text-oni-text-subtle">
-                            建筑 · 运行 {b.uptimePercent}%
+                            {isMultiRecipe
+                              ? `建筑 · 合计 ${Math.round(bDetail?.effectiveDutyPct ?? 0)}%${
+                                  bDetail?.overloaded ? ' 超载' : ''
+                                }`
+                              : `建筑 · 运行 ${b.uptimePercent}%`}
                           </div>
                         </div>
                         <NumericInput
@@ -986,14 +1049,14 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                      {recipeGroup && recipeGroup.options.length > 1 && (
-                        <EntityPicker
+                      {!isMultiRecipe && recipeGroup && recipeGroup.options.length > 1 && (
+                        <BuildingRecipeSelector
                           mode="mobile"
                           compact
-                          title={`切换「${recipeGroup.machineName}」配方`}
-                          searchPlaceholder="搜配方、原料、产出或温度..."
+                          recipeGroup={recipeGroup}
                           value={b.buildingId}
-                          options={buildRecipeGroupPickerOptions(recipeGroup)}
+                          availableInputIds={moduleSuppliedMaterialIds}
+                          timeUnit={timeUnit}
                           onChange={(nextId) =>
                             patchActiveModule((cur) => ({
                               ...cur,
@@ -1004,10 +1067,33 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                               ),
                             }))
                           }
+                          onAddExtraRecipe={handleAddExtra}
                           className="w-full"
                         />
                       )}
-                      {spec?.fuelOptions && spec.fuelOptions.length > 1 && (
+                      {isMultiRecipe && recipeGroup && (
+                        <BuildingMultiRecipePanel
+                          entry={b}
+                          recipeGroup={recipeGroup}
+                          activeBuildingMap={activeBuildingMap}
+                          detail={bDetail}
+                          availableInputIds={moduleSuppliedMaterialIds}
+                          timeUnit={timeUnit}
+                          stochasticYieldMode={stochasticYieldMode}
+                          supportMultiplier={getSupportMultiplier(b)}
+                          enableAutoDuty
+                          mode="mobile"
+                          onUpdateEntry={(updater) =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              buildings: cur.buildings.map((x) =>
+                                x.instanceId === b.instanceId ? updater(x) : x,
+                              ),
+                            }))
+                          }
+                        />
+                      )}
+                      {!isMultiRecipe && spec?.fuelOptions && spec.fuelOptions.length > 1 && (
                         <BuildingFuelSelector
                           recipe={spec}
                           selectedFuelId={b.selectedFuelId}
@@ -1024,7 +1110,7 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                           }
                         />
                       )}
-                      {spec?.stages && spec.stages.length > 0 && (
+                      {!isMultiRecipe && spec?.stages && spec.stages.length > 0 && (
                         <BuildingStagesToggle
                           recipe={spec}
                           enabledStages={b.enabledStages}
@@ -1042,7 +1128,7 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                           }
                         />
                       )}
-                      {spec && isStochasticBuilding(spec) && (
+                      {!isMultiRecipe && spec && isStochasticBuilding(spec) && (
                         <BuildingStochasticTable
                           recipe={spec}
                           yieldMode={stochasticYieldMode}
@@ -1256,7 +1342,7 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                           row.minProduced !== undefined &&
                           row.maxProduced !== undefined &&
                           Math.abs(row.maxProduced - row.minProduced) > 0.001 && (
-                            <div className="text-[10px] font-mono text-oni-text-subtle tabular-nums">
+                            <div className="text-xs font-mono text-oni-text-subtle tabular-nums">
                               产区间 {formatRate(row.minProduced, row.materialId, timeUnit)}~
                               {formatRate(row.maxProduced, row.materialId, timeUnit)}
                             </div>
@@ -1361,7 +1447,7 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                       <span>{NODE_TYPE_META[k].label}</span>
                     </div>
                   ))}
-                  <div className="text-[11px] text-oni-text-subtle pt-1 border-t border-oni-border">
+                  <div className="text-xs text-oni-text-subtle pt-1 border-t border-oni-border">
                     单指拖动平移 · 点击节点切换中心
                   </div>
                 </div>

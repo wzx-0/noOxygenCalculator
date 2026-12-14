@@ -12,6 +12,8 @@ namespace OniModulePlannerMod.UI
         public string Label { get; set; }
         public string Description { get; set; }
         public string SearchText { get; set; }
+        public bool Highlight { get; set; }
+        public bool SearchOnly { get; set; }
     }
 
     public static class OptionSelectDialog
@@ -27,15 +29,22 @@ namespace OniModulePlannerMod.UI
                 return;
 
             GameObject dialogGo = null;
-            bool needSearch = choices.Count > 6;
-            bool needScroll = choices.Count > 8 || needSearch;
-            float estHeight = needScroll ? (needSearch ? 480f : 440f) : Mathf.Clamp(115f + choices.Count * 48f, 180f, 460f);
+            bool hasSearchOnly = false;
+            int defaultVisibleCount = 0;
+            for (int i = 0; i < choices.Count; i++)
+            {
+                if (choices[i].SearchOnly) hasSearchOnly = true;
+                else defaultVisibleCount++;
+            }
+            bool needSearch = defaultVisibleCount > 5 || hasSearchOnly;
+            bool needScroll = defaultVisibleCount > 7 || needSearch;
+            float estHeight = needScroll ? (needSearch ? 500f : 450f) : Mathf.Clamp(115f + defaultVisibleCount * 48f, 180f, 480f);
 
             var dialog = new PDialog("OptionSelectDialog")
             {
                 Title = title,
-                Size = new Vector2(490f, estHeight),
-                MaxSize = new Vector2(560f, 540f),
+                Size = new Vector2(540f, estHeight),
+                MaxSize = new Vector2(640f, 560f),
                 SortKey = 38f,
                 DialogBackColor = new Color(0.09f, 0.12f, 0.17f, 0.98f)
             };
@@ -43,7 +52,7 @@ namespace OniModulePlannerMod.UI
             dialog.Body.Spacing = 6;
             dialog.Body.Margin = new RectOffset(10, 10, 8, 8);
 
-            var rowEntries = new List<(GameObject Go, string Haystack)>(choices.Count);
+            var rowEntries = new List<(GameObject Go, string Haystack, bool SearchOnly)>(choices.Count);
             GameObject listPanelGo = null;
             GameObject emptyLabelGo = null;
             GameObject countLabelGo = null;
@@ -52,13 +61,15 @@ namespace OniModulePlannerMod.UI
             Action<string> applyFilter = query =>
             {
                 string q = (query ?? "").Trim();
+                bool hasQuery = !string.IsNullOrEmpty(q);
                 int visibleCount = 0;
                 for (int i = 0; i < rowEntries.Count; i++)
                 {
                     var item = rowEntries[i];
                     if (item.Go == null) continue;
-                    bool match = string.IsNullOrEmpty(q) ||
-                        item.Haystack.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool match = hasQuery
+                        ? item.Haystack.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
+                        : !item.SearchOnly;
                     item.Go.SetActive(match);
                     if (match) visibleCount++;
                 }
@@ -68,9 +79,9 @@ namespace OniModulePlannerMod.UI
                 {
                     var txt = countLabelGo.GetComponentInChildren<LocText>(true);
                     if (txt != null)
-                        txt.SetText(string.IsNullOrEmpty(q)
-                            ? $"<color=#94A3B8>共 {choices.Count} 项</color>"
-                            : $"<color=#38BDF8>匹配 {visibleCount}/{choices.Count}</color>");
+                        txt.SetText(!hasQuery
+                            ? $"<color=#94A3B8>共 {defaultVisibleCount} 项</color>"
+                            : $"<color=#38BDF8>匹配 {visibleCount} 项</color>");
                 }
                 if (listPanelGo != null)
                     PlannerUiKit.RebuildScrollLayout(listPanelGo);
@@ -116,7 +127,7 @@ namespace OniModulePlannerMod.UI
 
                 var countLbl = new PLabel("MatchCount")
                 {
-                    Text = $"<color=#94A3B8>共 {choices.Count} 项</color>",
+                    Text = $"<color=#94A3B8>共 {defaultVisibleCount} 项</color>",
                     TextStyle = PUITuning.Fonts.TextLightStyle,
                     FlexSize = Vector2.zero
                 };
@@ -148,7 +159,9 @@ namespace OniModulePlannerMod.UI
                     Margin = new RectOffset(8, 8, 5, 5),
                     BackColor = isCurrent
                         ? new Color(0.18f, 0.28f, 0.42f, 0.98f)
-                        : new Color(0.14f, 0.18f, 0.25f, 0.96f),
+                        : choice.Highlight
+                            ? new Color(0.11f, 0.23f, 0.21f, 0.96f)
+                            : new Color(0.14f, 0.18f, 0.25f, 0.96f),
                     FlexSize = Vector2.right
                 };
 
@@ -194,7 +207,13 @@ namespace OniModulePlannerMod.UI
                 }.SetKleiBlueStyle());
 
                 string haystack = $"{choice.Label} {choice.Description} {choice.Value} {choice.SearchText}";
-                row.OnRealize += go => rowEntries.Add((go, haystack));
+                bool isSearchOnly = choice.SearchOnly;
+                row.OnRealize += go =>
+                {
+                    rowEntries.Add((go, haystack, isSearchOnly));
+                    if (isSearchOnly)
+                        go.SetActive(false);
+                };
                 listPanel.AddChild(row);
             }
 
@@ -236,10 +255,10 @@ namespace OniModulePlannerMod.UI
                 scroll.OnRealize += go =>
                 {
                     var le = go.GetComponent<LayoutElement>() ?? go.AddComponent<LayoutElement>();
-                    le.minWidth = 450f;
-                    le.preferredWidth = 460f;
+                    le.minWidth = 500f;
+                    le.preferredWidth = 510f;
                     le.minHeight = 280f;
-                    le.preferredHeight = 320f;
+                    le.preferredHeight = 330f;
                     le.flexibleWidth = 0f;
                     le.flexibleHeight = 0f;
                 };

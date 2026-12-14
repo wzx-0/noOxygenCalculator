@@ -125,14 +125,14 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="导出报告与配置管理"
-        className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-lg border border-oni-border bg-oni-surface shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-xl border border-oni-border bg-oni-surface shadow-2xl overflow-hidden"
       >
         <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-oni-border shrink-0">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setTab('markdown')}
-              className={`min-h-[38px] px-3 py-1.5 rounded text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`min-h-[36px] px-3 py-1.5 rounded-md text-ui font-semibold transition-colors whitespace-nowrap ${
                 tab === 'markdown'
                   ? 'bg-oni-oxygen/15 text-oni-oxygen'
                   : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -143,7 +143,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
             <button
               type="button"
               onClick={() => setTab('json')}
-              className={`min-h-[38px] px-3 py-1.5 rounded text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`min-h-[36px] px-3 py-1.5 rounded-md text-ui font-semibold transition-colors whitespace-nowrap ${
                 tab === 'json'
                   ? 'bg-oni-oxygen/15 text-oni-oxygen'
                   : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -156,7 +156,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="关闭窗口"
-            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded text-oni-text-muted hover:text-oni-text-strong hover:bg-oni-surface-hover"
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md text-oni-text-muted hover:text-oni-text-strong hover:bg-oni-surface-hover"
           >
             <X className="w-4 h-4" />
           </button>
@@ -164,7 +164,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
 
         <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
           {copyNote && (
-            <div className="px-3 py-2 rounded border border-oni-power/40 bg-oni-power/10 text-xs text-oni-power">
+            <div className="px-3 py-2 rounded-md border border-oni-power/40 bg-oni-power/10 text-xs text-oni-power">
               {copyNote}
             </div>
           )}
@@ -178,7 +178,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleCopy(markdownReport)}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-oni-bio text-oni-on-accent text-xs font-semibold hover:bg-oni-bio-hover transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-oni-bio text-oni-on-accent text-ui font-semibold hover:bg-oni-bio-hover transition-colors whitespace-nowrap shrink-0"
                 >
                   {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copied ? '已复制' : '复制 Markdown'}
@@ -189,21 +189,21 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
                 readOnly
                 value={markdownReport}
                 rows={13}
-                className="w-full rounded border border-oni-border bg-oni-bg p-3 font-mono text-xs text-oni-text-body focus:outline-none focus:border-oni-oxygen"
+                className="w-full rounded-md border border-oni-border bg-oni-bg p-3 font-mono text-xs text-oni-text-body focus:outline-none focus:border-oni-oxygen"
               />
             </>
           ) : (
             <div className="space-y-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-oni-text-strong">
+                  <span className="text-ui font-semibold text-oni-text-strong">
                     当前殖民地配置 JSON（与网页端 / 游戏内 Mod 互通）
                   </span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => handleCopy(jsonConfig)}
-                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text hover:border-oni-oxygen whitespace-nowrap"
+                      className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text hover:border-oni-oxygen whitespace-nowrap"
                     >
                       {copied ? <Check className="w-3.5 h-3.5 text-oni-bio" /> : <Copy className="w-3.5 h-3.5" />}
                       {copied ? '已复制' : '复制 JSON'}
@@ -212,7 +212,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
                       <button
                         type="button"
                         onClick={handleDownloadJson}
-                        className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-oni-oxygen text-oni-on-accent text-xs font-semibold hover:bg-oni-oxygen-hover whitespace-nowrap"
+                        className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-oni-oxygen text-oni-on-accent text-xs font-semibold hover:bg-oni-oxygen-hover whitespace-nowrap"
                       >
                         <Download className="w-3.5 h-3.5" />
                         下载文件
@@ -225,18 +225,18 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
                   readOnly
                   value={jsonConfig}
                   rows={5}
-                  className="w-full rounded border border-oni-border bg-oni-bg p-2.5 font-mono text-[11px] text-oni-text-muted focus:outline-none"
+                  className="w-full rounded-md border border-oni-border bg-oni-bg p-2.5 font-mono text-xs text-oni-text-muted focus:outline-none"
                 />
               </div>
 
               <div className="space-y-2 pt-3 border-t border-oni-border">
-                <span className="text-xs font-semibold text-oni-text-strong">导入配置 JSON</span>
+                <span className="text-ui font-semibold text-oni-text-strong">导入配置 JSON</span>
                 <textarea
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}
                   placeholder="在此粘贴网页端、小黑盒或游戏内 Mod 导出的配置 JSON..."
                   rows={5}
-                  className="w-full rounded border border-oni-border bg-oni-bg p-2.5 font-mono text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+                  className="w-full rounded-md border border-oni-border bg-oni-bg p-2.5 font-mono text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="text-xs">
@@ -253,7 +253,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
                   <button
                     type="button"
                     onClick={handleRunImport}
-                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-oni-bio text-oni-on-accent text-xs font-semibold hover:bg-oni-bio-hover transition-colors whitespace-nowrap shrink-0"
+                    className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-oni-bio text-oni-on-accent text-ui font-semibold hover:bg-oni-bio-hover transition-colors whitespace-nowrap shrink-0"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     应用导入配置

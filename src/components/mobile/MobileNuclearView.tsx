@@ -136,28 +136,28 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
       {/* Live 4-Card KPI Grid (Aligned with Desktop NuclearPowerModule) */}
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-xl border border-oni-border bg-oni-surface p-2.5">
-          <div className="text-[11px] text-oni-text-muted">系统净发电（扣液冷）</div>
+          <div className="text-xs text-oni-text-muted">系统净发电（扣液冷）</div>
           <div className="mt-0.5 text-lg font-mono font-bold text-oni-power tabular-nums">
             {(activeTurbine.netPowerW / 1000).toFixed(2)}{' '}
             <span className="text-xs font-normal text-oni-text-subtle">kW</span>
           </div>
-          <div className="mt-0.5 text-[10px] font-mono text-oni-text-subtle tabular-nums leading-snug">
+          <div className="mt-0.5 text-xs font-mono text-oni-text-subtle tabular-nums leading-snug">
             毛发 {(activeTurbine.grossPowerW / 1000).toFixed(2)} kW · 液冷 -
             {(activeTurbine.aquatunerAvgPowerW / 1000).toFixed(2)} kW
           </div>
         </div>
 
         <div className="rounded-xl border border-oni-border bg-oni-surface p-2.5">
-          <div className="text-[11px] text-oni-text-muted">
+          <div className="text-xs text-oni-text-muted">
             推荐{activeTurbine.turbineId === 'steam_turbine' ? '原版蒸汽机' : '小型蒸汽机'}
           </div>
           <div className="mt-0.5 text-lg font-mono font-bold text-oni-bio tabular-nums">
             {activeTurbine.recommendedCount}{' '}
-            <span className="text-[11px] font-normal text-oni-text-subtle">
+            <span className="text-xs font-normal text-oni-text-subtle">
               台 (裸堆 {activeTurbine.pureCountByHeat.toFixed(1)})
             </span>
           </div>
-          <div className="mt-0.5 text-[10px] font-mono text-oni-text-subtle tabular-nums leading-snug">
+          <div className="mt-0.5 text-xs font-mono text-oni-text-subtle tabular-nums leading-snug">
             {input.useAquatunerCooling
               ? `液冷 ${activeTurbine.aquatunerCount} 台 (1带${activeTurbine.safeTurbinesPerAquatuner}台)`
               : '未含液冷热回灌'}
@@ -165,22 +165,22 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
         </div>
 
         <div className="rounded-xl border border-oni-border bg-oni-surface p-2.5">
-          <div className="text-[11px] text-oni-text-muted">堆芯温度 / 总发热</div>
+          <div className="text-xs text-oni-text-muted">堆芯温度 / 总发热</div>
           <div className={`mt-0.5 text-lg font-mono font-bold tabular-nums ${stab.text}`}>
             {Math.round(perReactor.coreTempC)}°C
           </div>
-          <div className="mt-0.5 text-[10px] font-mono text-oni-text-subtle tabular-nums leading-snug">
+          <div className="mt-0.5 text-xs font-mono text-oni-text-subtle tabular-nums leading-snug">
             总热 {(total.totalHeatKdtu / 1000).toFixed(2)} MDTU/s · 裕度{' '}
             {Math.round(perReactor.meltdownMarginC)}°C
           </div>
         </div>
 
         <div className="rounded-xl border border-oni-border bg-oni-surface p-2.5">
-          <div className="text-[11px] text-oni-text-muted">实际进水 / 断水缓冲</div>
+          <div className="text-xs text-oni-text-muted">实际进水 / 断水缓冲</div>
           <div className="mt-0.5 text-lg font-mono font-bold text-oni-oxygen tabular-nums">
             {formatFlow(total.waterInGs, total.waterInKgPerCycle)}
           </div>
-          <div className="mt-0.5 text-[10px] font-mono text-oni-text-subtle tabular-nums leading-snug">
+          <div className="mt-0.5 text-xs font-mono text-oni-text-subtle tabular-nums leading-snug">
             缓冲 {perReactor.coolantBufferSeconds.toFixed(1)}s · 排气 {perReactor.ventCellCount}格 ·{' '}
             {perReactor.emissionRads} rads
           </div>
@@ -259,11 +259,11 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
             <StabIcon className={`w-4 h-4 mt-0.5 shrink-0 ${stab.text}`} />
             <div className="text-xs min-w-0 space-y-0.5">
               <div className={`font-semibold ${stab.text}`}>{perReactor.stabilityLabel}</div>
-              <p className="text-oni-text-body leading-relaxed text-[11px]">
+              <p className="text-oni-text-body leading-relaxed text-xs">
                 {perReactor.stabilityAdvice}
               </p>
               {perReactor.wasteBoilingWarning && (
-                <p className="text-[11px] text-oni-heat font-medium">
+                <p className="text-xs text-oni-heat font-medium">
                   废料温度超过 {WASTE_BOILING_TEMP_C}°C 沸点，须网格砖悬空滴入蒸汽室防气化。
                 </p>
               )}
@@ -301,7 +301,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                     <EntityIcon category="building" entityId={r.id} name={r.name} size={28} />
                     <div className="min-w-0">
                       <div className="text-xs font-semibold truncate">{r.name}</div>
-                      <div className="text-[10px] text-oni-text-subtle truncate">{r.sub}</div>
+                      <div className="text-xs text-oni-text-subtle truncate">{r.sub}</div>
                     </div>
                   </button>
                 );
@@ -379,7 +379,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                 className="w-full h-7 accent-oni-oxygen"
               />
               {perReactor.isPipeBackedUp && (
-                <div className="text-[11px] text-oni-oxygen">
+                <div className="text-xs text-oni-oxygen">
                   当前 {input.waterInletTempC}°C 进水满水自平衡仅吸收{' '}
                   <strong className="font-mono">{Math.round(perReactor.waterInGs)} g/s</strong>
                 </div>
@@ -389,7 +389,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
             {/* 3 Numeric Params */}
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="block text-[11px] text-oni-text-muted mb-1">反应堆(座)</label>
+                <label className="block text-xs text-oni-text-muted mb-1">反应堆(座)</label>
                 <NumericInput
                   min={1}
                   max={20}
@@ -401,7 +401,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-oni-text-muted mb-1">进水(°C)</label>
+                <label className="block text-xs text-oni-text-muted mb-1">进水(°C)</label>
                 <NumericInput
                   min={5}
                   max={95}
@@ -413,7 +413,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-oni-text-muted mb-1">蒸汽室(°C)</label>
+                <label className="block text-xs text-oni-text-muted mb-1">蒸汽室(°C)</label>
                 <NumericInput
                   min={125}
                   max={350}
@@ -468,7 +468,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                       useAquatunerCooling: !prev.useAquatunerCooling,
                     }))
                   }
-                  className={`min-h-[32px] px-2.5 rounded-md border text-[11px] font-semibold ${
+                  className={`min-h-[32px] px-2.5 rounded-md border text-xs font-semibold ${
                     input.useAquatunerCooling
                       ? 'border-oni-bio bg-oni-bio/15 text-oni-bio'
                       : 'border-oni-border bg-oni-surface text-oni-text-muted'
@@ -499,8 +499,8 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                           : 'border-oni-border bg-oni-surface text-oni-text-muted'
                       }`}
                     >
-                      <div className="text-[11px] font-semibold">{meta.shortName}</div>
-                      <div className="text-[10px] font-mono">1带{spec.safeTurbinesPerUnit}台</div>
+                      <div className="text-xs font-semibold">{meta.shortName}</div>
+                      <div className="text-xs font-mono">1带{spec.safeTurbinesPerUnit}台</div>
                     </button>
                   );
                 })}
@@ -610,14 +610,14 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                       <div className="text-sm font-bold text-oni-text-strong truncate">
                         {t.name}
                       </div>
-                      <div className="text-[11px] text-oni-text-subtle">
+                      <div className="text-xs text-oni-text-subtle">
                         {t.footprint} · 单台自热 {t.selfHeatPerUnitKdtu.toFixed(1)} kDTU/s
                       </div>
                     </div>
                   </div>
                   <div className="text-right font-mono tabular-nums shrink-0">
                     <div className="text-base font-bold text-oni-bio">{t.recommendedCount} 台</div>
-                    <div className="text-[10px] text-oni-text-subtle">
+                    <div className="text-xs text-oni-text-subtle">
                       裸堆 {t.pureCountByHeat.toFixed(2)}
                     </div>
                   </div>
@@ -625,19 +625,19 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-oni-border/70 text-xs font-mono tabular-nums">
                   <div>
-                    <div className="font-sans text-[11px] text-oni-text-subtle">净发电 / 毛发电</div>
+                    <div className="font-sans text-xs text-oni-text-subtle">净发电 / 毛发电</div>
                     <div className="font-bold text-oni-power">
                       {(t.netPowerW / 1000).toFixed(2)} / {(t.grossPowerW / 1000).toFixed(2)} kW
                     </div>
                   </div>
                   <div>
-                    <div className="font-sans text-[11px] text-oni-text-subtle">横向总宽度</div>
+                    <div className="font-sans text-xs text-oni-text-subtle">横向总宽度</div>
                     <div className="font-semibold text-oni-text-strong">
                       {t.totalWidthTiles} 格
                     </div>
                   </div>
                   <div>
-                    <div className="font-sans text-[11px] text-oni-text-subtle">液冷机带载</div>
+                    <div className="font-sans text-xs text-oni-text-subtle">液冷机带载</div>
                     <div className="text-oni-bio font-semibold">
                       {input.useAquatunerCooling
                         ? `${t.aquatunerCount} 台 (1带${t.safeTurbinesPerAquatuner})`
@@ -645,7 +645,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                     </div>
                   </div>
                   <div>
-                    <div className="font-sans text-[11px] text-oni-text-subtle">建造成本</div>
+                    <div className="font-sans text-xs text-oni-text-subtle">建造成本</div>
                     <div className="text-oni-text-body">
                       {t.refinedMetalKg.toLocaleString('en-US')}kg金属+{t.secondaryMatKg}kg
                       {t.secondaryMatName}
@@ -664,7 +664,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                 <div className="text-xs font-bold text-oni-text-strong">
                   1 台液冷机（1,200W）负责几台蒸汽机？
                 </div>
-                <div className="text-[11px] text-oni-text-muted">
+                <div className="text-xs text-oni-text-muted">
                   当前蒸汽室 {input.steamRoomTempC}°C 实时核算（点击可切换冷媒）
                 </div>
               </div>
@@ -705,7 +705,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                         小型 1带{sSpec.safeTurbinesPerUnit}台 ({sSpec.maxTurbinesPerUnit.toFixed(1)})
                       </span>
                     </div>
-                    <div className="text-[10px] text-oni-text-subtle">{vSpec.tempRangeNote}</div>
+                    <div className="text-xs text-oni-text-subtle">{vSpec.tempRangeNote}</div>
                   </button>
                 );
               })}
@@ -746,13 +746,13 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
             {/* 4-cell Summary Strip */}
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-lg border border-oni-border bg-oni-bg p-2.5">
-                <div className="text-[11px] text-oni-text-muted">铀矿净消耗</div>
+                <div className="text-xs text-oni-text-muted">铀矿净消耗</div>
                 <div className="font-mono font-bold text-oni-text-strong mt-0.5 tabular-nums">
                   {activeRoute.uraniumOreKgPerCycle.toFixed(2)} kg/周
                 </div>
               </div>
               <div className="rounded-lg border border-oni-border bg-oni-bg p-2.5">
-                <div className="text-[11px] text-oni-text-muted">黄饼总吞吐</div>
+                <div className="text-xs text-oni-text-muted">黄饼总吞吐</div>
                 <div className="font-mono font-bold text-oni-oxygen mt-0.5 tabular-nums">
                   {activeRoute.yellowcakeKgPerCycle > 0
                     ? `${activeRoute.yellowcakeKgPerCycle.toFixed(2)} kg/周`
@@ -760,7 +760,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                 </div>
               </div>
               <div className="rounded-lg border border-oni-border bg-oni-bg p-2.5">
-                <div className="text-[11px] text-oni-text-muted">贫铀内部循环</div>
+                <div className="text-xs text-oni-text-muted">贫铀内部循环</div>
                 <div className="font-mono font-bold text-oni-bio mt-0.5 tabular-nums">
                   {activeRoute.recycledDepletedKgPerCycle > 0
                     ? `${activeRoute.recycledDepletedKgPerCycle.toFixed(2)} kg/周`
@@ -768,7 +768,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                 </div>
               </div>
               <div className="rounded-lg border border-oni-border bg-oni-bg p-2.5">
-                <div className="text-[11px] text-oni-text-muted">平均 / 峰值功耗</div>
+                <div className="text-xs text-oni-text-muted">平均 / 峰值功耗</div>
                 <div className="font-mono font-bold text-oni-power mt-0.5 tabular-nums">
                   {Math.round(activeRoute.avgPowerW)} / {Math.round(activeRoute.peakPowerW)} W
                 </div>
@@ -798,7 +798,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                       <div className="text-xs font-semibold text-oni-text-strong truncate">
                         {m.name}
                       </div>
-                      <div className="text-[11px] text-oni-text-subtle leading-snug">
+                      <div className="text-xs text-oni-text-subtle leading-snug">
                         {m.recipeNote}
                       </div>
                     </div>
@@ -807,7 +807,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                     <div className="text-xs font-bold text-oni-oxygen">
                       建 {m.count} 台 · {m.dutyCyclePercent.toFixed(1)}%
                     </div>
-                    <div className="text-[10px] text-oni-text-subtle">
+                    <div className="text-xs text-oni-text-subtle">
                       实需 {m.exactUnits.toFixed(2)} 台 · {Math.round(m.avgPowerW)} W
                     </div>
                   </div>
@@ -830,7 +830,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
                 {step}
               </div>
             ))}
-            <p className="text-[11px] text-oni-text-subtle pt-1.5 border-t border-oni-border/60 leading-relaxed">
+            <p className="text-xs text-oni-text-subtle pt-1.5 border-t border-oni-border/60 leading-relaxed">
               {activeRoute.highlights}
             </p>
           </div>
@@ -840,7 +840,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
             <div className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-2 text-xs">
               {activeRoute.extraInputs.length > 0 && (
                 <div className="space-y-1">
-                  <div className="text-[11px] font-semibold text-oni-text-muted">其他投入</div>
+                  <div className="text-xs font-semibold text-oni-text-muted">其他投入</div>
                   {activeRoute.extraInputs.map((item) => (
                     <div key={item.name} className="flex justify-between gap-2">
                       <span className="text-oni-text-muted">{item.name}</span>
@@ -853,7 +853,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
               )}
               {activeRoute.byproducts.length > 0 && (
                 <div className="space-y-1 pt-1.5 border-t border-oni-border/60">
-                  <div className="text-[11px] font-semibold text-oni-text-muted">副产物 / 结余</div>
+                  <div className="text-xs font-semibold text-oni-text-muted">副产物 / 结余</div>
                   {activeRoute.byproducts.map((item) => (
                     <div key={item.name} className="flex justify-between gap-2">
                       <span className="text-oni-text-muted">{item.name}</span>

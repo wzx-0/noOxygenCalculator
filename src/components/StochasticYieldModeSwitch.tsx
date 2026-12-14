@@ -47,16 +47,16 @@ export const StochasticYieldModeSwitch: React.FC<StochasticYieldModeSwitchProps>
   label = '随机产出',
 }) => {
   return (
-    <div className="inline-flex items-center gap-1.5 shrink-0">
+    <div className="inline-flex items-center gap-2 shrink-0">
       {!compact && (
-        <span className="text-[11px] text-oni-text-muted whitespace-nowrap shrink-0">
+        <span className="text-xs text-oni-text-muted whitespace-nowrap shrink-0">
           {label}
         </span>
       )}
       <div
         role="group"
         aria-label="随机矿业产出估算档位"
-        className="inline-flex items-center rounded border border-oni-border bg-oni-surface p-0.5"
+        className="inline-flex items-center rounded-md border border-oni-border bg-oni-surface p-0.5"
       >
         {MODE_OPTIONS.map((opt) => {
           const active = mode === opt.id;
@@ -67,12 +67,12 @@ export const StochasticYieldModeSwitch: React.FC<StochasticYieldModeSwitchProps>
               aria-pressed={active}
               title={opt.title}
               onClick={() => onChange(opt.id)}
-              className={`rounded-xs font-mono transition-colors whitespace-nowrap shrink-0 ${
+              className={`rounded-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
                 touchFriendly
-                  ? 'min-h-[36px] px-3 py-1.5 text-xs'
+                  ? 'min-h-[36px] px-3 py-1.5 text-ui'
                   : compact
-                    ? 'px-2 py-0.5 text-[11px]'
-                    : 'px-2.5 py-1 text-xs'
+                    ? 'h-7 px-2.5 text-xs'
+                    : 'h-7 px-2.5 text-xs'
               } ${
                 active
                   ? opt.activeClass

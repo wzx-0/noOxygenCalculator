@@ -11,6 +11,15 @@ export interface EntityPickerOption {
   /** Quiet source / DLC / domain text shown inline (never boxed pill clutter) */
   badge?: string;
   badgeColor?: string;
+  /** Optional right-aligned quiet tabular text (e.g. conversion ratio or module supply marker) */
+  rightTag?: string;
+  rightTagColor?: string;
+  /** Subtle surface highlight for context-prioritized rows (e.g. module-supplied inputs) */
+  highlight?: boolean;
+  /** Render subtitle in tabular monospace font for rate/ratio comparisons */
+  subtitleMono?: boolean;
+  /** Hidden when search is empty; surfaces only when user searches (for direct shortcut jumping) */
+  searchOnly?: boolean;
   /** Concise second-line summary (recipe IO, temp/rate, diet, etc.) */
   subtitle?: string;
   /** Optional group header & quick-filter category */
@@ -37,6 +46,10 @@ interface EntityPickerProps {
   mode?: 'auto' | 'mobile' | 'desktop';
   /** Sleeker inline trigger button for per-card switchers (popover/sheet remains full searchable) */
   compact?: boolean;
+  /** Optional minimum desktop popover width in px (defaults to 340) */
+  popoverMinWidth?: number;
+  /** Optional maximum desktop popover width in px (defaults to 480) */
+  popoverMaxWidth?: number;
   className?: string;
   disabled?: boolean;
 }
@@ -52,6 +65,8 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
   accentClass = 'focus:border-oni-oxygen',
   mode = 'auto',
   compact = false,
+  popoverMinWidth = 340,
+  popoverMaxWidth = 480,
   className = '',
   disabled = false,
 }) => {
@@ -74,27 +89,39 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
     width: number;
     maxHeight: number;
     flipped: boolean;
-  }>({ top: 0, left: 0, width: 340, maxHeight: 360, flipped: false });
+  }>({ top: 0, left: 0, width: popoverMinWidth, maxHeight: 380, flipped: false });
+
+  const defaultVisibleOptions = useMemo(
+    () => options.filter((o) => !o.searchOnly),
+    [options],
+  );
 
   const selectedOption = useMemo(
-    () => options.find((o) => o.value === value) || options[0] || null,
-    [options, value],
+    () =>
+      defaultVisibleOptions.find((o) => o.value === value) ||
+      options.find((o) => o.value === value) ||
+      defaultVisibleOptions[0] ||
+      options[0] ||
+      null,
+    [options, defaultVisibleOptions, value],
   );
 
   const groups = useMemo(() => {
     const seen: string[] = [];
-    for (const o of options) {
+    for (const o of defaultVisibleOptions) {
       if (o.group && !seen.includes(o.group)) {
         seen.push(o.group);
       }
     }
     return seen;
-  }, [options]);
+  }, [defaultVisibleOptions]);
 
   const filteredOptions = useMemo(() => {
     const q = search.trim().toLowerCase();
     return options.filter((o) => {
-      if (activeGroup !== '__all__' && o.group !== activeGroup) return false;
+      if (!q && o.searchOnly) return false;
+      if (!q && activeGroup !== '__all__' && o.group !== activeGroup) return false;
+      if (q && activeGroup !== '__all__' && !o.searchOnly && o.group !== activeGroup) return false;
       if (!q) return true;
       const hay = (
         o.searchText ||
@@ -105,25 +132,27 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
   }, [options, search, activeGroup]);
 
   const groupedList = useMemo(() => {
-    if (groups.length <= 1 || activeGroup !== '__all__') {
+    const hasSearchShortcuts =
+      search.trim().length > 0 && filteredOptions.some((o) => o.searchOnly && o.group);
+    if (!hasSearchShortcuts && (groups.length <= 1 || activeGroup !== '__all__')) {
       return [{ group: '', items: filteredOptions }];
     }
     const map = new Map<string, EntityPickerOption[]>();
     for (const item of filteredOptions) {
-      const g = item.group || '其他';
+      const g = item.group || (hasSearchShortcuts ? '合并产物路线' : '其他');
       const arr = map.get(g) || [];
       arr.push(item);
       map.set(g, arr);
     }
     return Array.from(map.entries()).map(([group, items]) => ({ group, items }));
-  }, [filteredOptions, groups, activeGroup]);
+  }, [filteredOptions, groups, activeGroup, search]);
 
   // Reset transient filters when opened
   useEffect(() => {
     if (!open) return;
     setSearch('');
     setActiveGroup('__all__');
-    const idx = options.findIndex((o) => o.value === value);
+    const idx = defaultVisibleOptions.findIndex((o) => o.value === value);
     setHighlightIdx(idx >= 0 ? idx : 0);
 
     if (!isMobile) {
@@ -133,15 +162,18 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
         const rect = el.getBoundingClientRect();
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const desiredWidth = Math.min(Math.max(rect.width, 340), Math.min(480, vw - 24));
+        const desiredWidth = Math.min(
+          Math.max(rect.width, popoverMinWidth),
+          Math.min(popoverMaxWidth, vw - 24),
+        );
         const spaceBelow = Math.max(0, vh - rect.bottom - 14);
         const spaceAbove = Math.max(0, rect.top - 14);
-        const headerHeight = groups.length > 1 ? 82 : 52;
-        const estimatedHeight = Math.min(380, headerHeight + Math.max(1, options.length) * 56);
-        const flipThreshold = Math.min(240, estimatedHeight);
+        const headerHeight = groups.length > 1 ? 88 : 56;
+        const estimatedHeight = Math.min(400, headerHeight + Math.max(1, options.length) * 60);
+        const flipThreshold = Math.min(250, estimatedHeight);
         const flipped = spaceBelow < flipThreshold && spaceAbove > spaceBelow;
         const availSpace = flipped ? spaceAbove : spaceBelow;
-        const maxHeight = Math.max(120, Math.min(380, availSpace - 6));
+        const maxHeight = Math.max(140, Math.min(400, availSpace - 6));
         let left = rect.left;
         if (left + desiredWidth > vw - 12) {
           left = Math.max(12, vw - desiredWidth - 12);
@@ -171,7 +203,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [open, isMobile, options, groups.length, value]);
+  }, [open, isMobile, defaultVisibleOptions, groups.length, value, popoverMinWidth, popoverMaxWidth]);
 
   // Close desktop popover on outside click / Escape
   useEffect(() => {
@@ -236,13 +268,15 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
         }}
         onClick={() => handleSelect(opt.value)}
         className={`w-full flex items-center gap-2.5 text-left transition-colors ${
-          mobileRow ? 'px-3.5 py-2.5 min-h-[54px]' : 'px-3 py-2'
+          mobileRow ? 'px-3.5 py-2.5 min-h-[56px]' : 'px-3 py-2.5'
         } ${
           selected
             ? 'bg-oni-oxygen/12 text-oni-text-strong'
             : highlighted
               ? 'bg-oni-surface-hover text-oni-text-strong'
-              : 'text-oni-text-body hover:bg-oni-surface-hover'
+              : opt.highlight
+                ? 'bg-oni-bio/6 text-oni-text-body hover:bg-oni-bio/12'
+                : 'text-oni-text-body hover:bg-oni-surface-hover'
         }`}
       >
         <EntityIcon
@@ -254,27 +288,37 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
           size={mobileRow ? 36 : 28}
         />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span
-              className={`font-semibold truncate ${
-                mobileRow ? 'text-sm' : 'text-xs'
-              } ${selected ? 'text-oni-oxygen' : 'text-oni-text-strong'}`}
-            >
-              {opt.label}
-            </span>
-            {opt.badge && (
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
               <span
-                className={`shrink-0 truncate ${mobileRow ? 'text-xs' : 'text-[11px]'}`}
-                style={{ color: opt.badgeColor || 'var(--oni-text-subtle)' }}
+                className={`font-semibold truncate ${
+                  mobileRow ? 'text-sm' : 'text-ui'
+                } ${selected ? 'text-oni-oxygen' : 'text-oni-text-strong'}`}
               >
-                · {opt.badge}
+                {opt.label}
+              </span>
+              {opt.badge && (
+                <span
+                  className="shrink-0 truncate text-xs"
+                  style={{ color: opt.badgeColor || 'var(--oni-text-subtle)' }}
+                >
+                  · {opt.badge}
+                </span>
+              )}
+            </div>
+            {opt.rightTag && (
+              <span
+                className="shrink-0 font-mono tabular-nums font-medium whitespace-nowrap text-xs"
+                style={{ color: opt.rightTagColor || 'var(--oni-bio)' }}
+              >
+                {opt.rightTag}
               </span>
             )}
           </div>
           {opt.subtitle && (
             <div
-              className={`truncate text-oni-text-subtle mt-0.5 ${
-                mobileRow ? 'text-xs' : 'text-[11px]'
+              className={`truncate text-oni-text-subtle mt-0.5 text-xs ${
+                opt.subtitleMono ? 'font-mono tabular-nums' : ''
               }`}
             >
               {opt.subtitle}
@@ -298,14 +342,14 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center justify-between gap-1.5 rounded-md border border-oni-border bg-oni-bg text-left transition-colors hover:border-oni-border-strong focus:outline-none disabled:opacity-50 min-w-0 ${
+        className={`flex items-center justify-between gap-1.5 rounded-md border border-oni-border bg-oni-surface text-left transition-colors hover:border-oni-border-strong focus:outline-none disabled:opacity-50 min-w-0 ${
           compact
             ? isMobile
-              ? 'px-2.5 py-1.5 min-h-[40px]'
-              : 'px-2 py-0.5 min-h-[28px]'
+              ? 'px-2.5 py-1.5 min-h-[40px] rounded-lg'
+              : 'px-2 h-7'
             : isMobile
-              ? 'px-2.5 py-2 min-h-[44px]'
-              : 'px-2.5 py-1.5 min-h-[36px]'
+              ? 'px-3 py-2 min-h-[44px] rounded-lg'
+              : 'px-2.5 py-1.5 min-h-[34px]'
         } ${accentClass} ${className}`}
       >
         {selectedOption ? (
@@ -322,20 +366,14 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
                   className={`font-semibold text-oni-text-strong truncate ${
-                    compact
-                      ? isMobile
-                        ? 'text-xs'
-                        : 'text-[11px]'
-                      : isMobile
-                        ? 'text-sm'
-                        : 'text-xs'
+                    compact ? (isMobile ? 'text-ui' : 'text-xs') : isMobile ? 'text-sm' : 'text-ui'
                   }`}
                 >
                   {selectedOption.label}
                 </span>
                 {!compact && selectedOption.badge && (
                   <span
-                    className={`shrink-0 truncate ${isMobile ? 'text-xs' : 'text-[11px]'}`}
+                    className="shrink-0 truncate text-xs"
                     style={{ color: selectedOption.badgeColor || 'var(--oni-text-subtle)' }}
                   >
                     · {selectedOption.badge}
@@ -343,18 +381,14 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
                 )}
               </div>
               {!compact && selectedOption.subtitle && (
-                <div
-                  className={`truncate text-oni-text-subtle leading-tight ${
-                    isMobile ? 'text-xs mt-0.5' : 'text-[10px]'
-                  }`}
-                >
+                <div className="truncate text-oni-text-subtle leading-snug text-xs mt-0.5">
                   {selectedOption.subtitle}
                 </div>
               )}
             </div>
           </div>
         ) : (
-          <span className="text-xs text-oni-text-subtle truncate">{placeholder}</span>
+          <span className="text-ui text-oni-text-subtle truncate">{placeholder}</span>
         )}
         <ChevronDown
           className={`${compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} text-oni-text-subtle shrink-0 transition-transform duration-150 ${
@@ -511,12 +545,12 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
               width: `${popoverPos.width}px`,
               maxHeight: `${popoverPos.maxHeight}px`,
             }}
-            className="z-[130] rounded-lg border border-oni-border-strong bg-oni-surface shadow-2xl flex flex-col overflow-hidden"
+            className="z-[130] rounded-xl border border-oni-border-strong bg-oni-surface shadow-xl flex flex-col overflow-hidden"
           >
             {/* Sticky Search + Group Filter Header */}
-            <div className="shrink-0 p-2 border-b border-oni-border bg-oni-surface-alt space-y-1.5">
+            <div className="shrink-0 p-2.5 border-b border-oni-border bg-oni-surface-alt space-y-2">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-oni-text-subtle absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-oni-text-subtle absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -526,7 +560,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
                     setHighlightIdx(0);
                   }}
                   placeholder={searchPlaceholder}
-                  className="w-full h-8 rounded border border-oni-border bg-oni-bg pl-8 pr-7 text-xs text-oni-text-strong placeholder:text-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+                  className="w-full h-9 rounded-md border border-oni-border bg-oni-bg pl-8 pr-8 text-ui text-oni-text-strong placeholder:text-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
                 />
                 {search && (
                   <button
@@ -535,7 +569,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
                     aria-label="清空搜索"
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-oni-text-subtle hover:text-oni-text-strong"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-4 h-4" />
                   </button>
                 )}
               </div>
@@ -548,7 +582,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
                       setActiveGroup('__all__');
                       setHighlightIdx(0);
                     }}
-                    className={`px-2 py-0.5 rounded text-[11px] whitespace-nowrap shrink-0 transition-colors ${
+                    className={`px-2.5 py-1 rounded-md text-xs whitespace-nowrap shrink-0 transition-colors ${
                       activeGroup === '__all__'
                         ? 'bg-oni-oxygen/15 text-oni-oxygen font-semibold'
                         : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -564,7 +598,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
                         setActiveGroup(g);
                         setHighlightIdx(0);
                       }}
-                      className={`px-2 py-0.5 rounded text-[11px] whitespace-nowrap shrink-0 transition-colors ${
+                      className={`px-2.5 py-1 rounded-md text-xs whitespace-nowrap shrink-0 transition-colors ${
                         activeGroup === g
                           ? 'bg-oni-oxygen/15 text-oni-oxygen font-semibold'
                           : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -580,14 +614,14 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
             {/* Scrollable Options */}
             <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-oni-border/40">
               {filteredOptions.length === 0 ? (
-                <div className="py-6 px-3 text-center text-xs text-oni-text-muted">
+                <div className="py-6 px-3 text-center text-ui text-oni-text-muted">
                   未找到匹配项
                 </div>
               ) : (
                 groupedList.map((sec) => (
                   <div key={sec.group || '__default__'}>
                     {sec.group && (
-                      <div className="sticky top-0 z-10 bg-oni-surface-alt/95 px-3 py-1 text-[11px] font-semibold text-oni-text-subtle border-b border-oni-border/60">
+                      <div className="sticky top-0 z-10 bg-oni-surface-alt/95 px-3 py-1.5 text-xs font-semibold text-oni-text-subtle border-b border-oni-border/60">
                         {sec.group} ({sec.items.length})
                       </div>
                     )}

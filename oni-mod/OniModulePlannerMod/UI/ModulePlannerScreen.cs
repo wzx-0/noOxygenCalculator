@@ -1285,13 +1285,34 @@ namespace OniModulePlannerMod.UI
                 }, "+ 添加", BuildBuildingCategoryFilters(), BuildBuildingExtraFilters(), "特性");
             });
 
+            var moduleSuppliedIds = new HashSet<string>();
+            if (analysis?.AllRows != null)
+            {
+                foreach (var row in analysis.AllRows)
+                    if (row.Produced > 0.001 && !string.IsNullOrEmpty(row.MaterialId))
+                        moduleSuppliedIds.Add(row.MaterialId);
+            }
+            if (mod.PresetFlows != null)
+            {
+                foreach (var pf in mod.PresetFlows)
+                    if (pf.Direction == "input" && pf.AmountPerCycle > 0 && !string.IsNullOrEmpty(pf.MaterialId))
+                        moduleSuppliedIds.Add(pf.MaterialId);
+            }
+
             foreach (var entry in mod.Buildings.ToList())
             {
                 var cap = entry;
                 bldMap.TryGetValue(cap.BuildingId, out var spec);
                 analysis.BuildingDetails.TryGetValue(cap.InstanceId ?? "", out var rtDetail);
                 bool isUnlimitedPhase = rtDetail != null ? rtDetail.IsUnlimitedPhaseChange : WorkbenchCalculator.IsUnlimitedPhaseChange(spec);
-                string title = ShortLabel(spec != null ? spec.Name : cap.BuildingId, 16);
+                bool isMultiSlot = RecipeGroupingHelper.HasMultipleRecipeSlots(cap);
+                var siblings = (spec != null && !string.IsNullOrEmpty(spec.MachineGroup))
+                    ? bldMap.Values.Where(b => b.MachineGroup == spec.MachineGroup && dlcs.Contains(b.Dlc)).ToList()
+                    : null;
+                bool hasSwap = siblings != null && siblings.Count > 1;
+                bool canMultiRecipe = hasSwap && spec?.LogisticsSpec == null;
+                bool hasSup = spec != null && !string.IsNullOrEmpty(spec.SupportCategory);
+                string title = ShortLabel(spec != null ? (isMultiSlot && !string.IsNullOrEmpty(spec.MachineName) ? spec.MachineName : spec.Name) : cap.BuildingId, 16);
 
                 var card = PlannerUiKit.CreateCard($"Bld_{cap.InstanceId}", rtDetail != null && rtDetail.Overloaded ? PlannerUiKit.BgWarnCard : (Color?)null);
                 var r1 = CreateHRow("R1");
@@ -1322,7 +1343,16 @@ namespace OniModulePlannerMod.UI
                     string limMatName = !string.IsNullOrEmpty(rtDetail.LimitingMaterialId)
                         ? catalog.GetMaterialName(rtDetail.LimitingMaterialId)
                         : null;
-                    if (rtDetail.IsUnlimitedPhaseChange)
+                    if (isMultiSlot)
+                    {
+                        int slotCount = RecipeGroupingHelper.GetBuildingSlots(cap).Count;
+                        string pStr = rtDetail.IsGenerator ? $"+{FormatAvgPowerW(rtDetail.AvgPowerW)}W" : $"-{FormatAvgPowerW(rtDetail.AvgPowerW)}W";
+                        string sumCol = rtDetail.Overloaded ? "#F87171" : "#38BDF8";
+                        string capSuffix = rtDetail.Overloaded ? " → 限产100%" : "";
+                        card.AddChild(PlannerUiKit.MakeLeftLabel("RtInfo",
+                            $"<color={sumCol}>多配方并行 ({slotCount}条) · 合计:{FormatDutyPct(rtDetail.RawTotalDemandPct)}%{capSuffix}</color> <color=#94A3B8>· 均电:{pStr}(峰{rtDetail.PeakPowerW:0}W) · 热:{(rtDetail.EffectiveHeatKdtu >= 0 ? "+" : "")}{rtDetail.EffectiveHeatKdtu:0.##} kDTU/s</color>"));
+                    }
+                    else if (rtDetail.IsUnlimitedPhaseChange)
                     {
                         string phaseDir = rtDetail.AutoDutyMode == "demand" ? "按输出需求" : "按输入流量";
                         string phaseTxt = rtDetail.AutoDutyActive
@@ -1359,22 +1389,270 @@ namespace OniModulePlannerMod.UI
 
                     if (rtDetail.Overloaded)
                     {
-                        int pct = (int)Math.Round(rtDetail.FlowSuggestedDutyPct ?? 100);
+                        int pct = (int)Math.Round(isMultiSlot ? rtDetail.RawTotalDemandPct : (rtDetail.FlowSuggestedDutyPct ?? 100));
                         int recN = rtDetail.RecommendedCount;
-                        string kindTxt = (rtDetail.AutoDutyMode == "supply" || rtDetail.AutoDutyMode == "demand") ? "产能不足" : "运力不足";
+                        string kindTxt = isMultiSlot
+                            ? "多配方超载"
+                            : ((rtDetail.AutoDutyMode == "supply" || rtDetail.AutoDutyMode == "demand") ? "产能不足" : "运力不足");
                         var warnRow = CreateHRow("OverloadWarn");
                         warnRow.AddChild(PlannerUiKit.MakeLeftLabel("WarnTxt",
                             $"<color=#FB923C><b>[!] {kindTxt} ({pct}%)：</b></color><color=#FDE68A>{rtDetail.OverloadReason}</color>",
                             rtDetail.OverloadReason));
                         warnRow.AddChild(MakeTinyBtn("FixOverload", $"补至{recN}台", () =>
                         {
-                            cap.Count = recN;
+                            RecipeGroupingHelper.ScaleBuildingCountResolvingOverload(cap, recN);
                             store.Save();
                             SetStatus($"已将「{spec?.Name ?? cap.BuildingId}」增配至 {recN} 台以消除{kindTxt}。");
                             RefreshAll();
                         }));
                         card.AddChild(warnRow);
                     }
+                }
+
+                Action addNextRecipeAction = canMultiRecipe ? (Action)(() =>
+                {
+                    var existingIds = RecipeGroupingHelper.GetBuildingSlots(cap).Select(s => s.BuildingId).ToList();
+                    string nextId = RecipeGroupingHelper.PickSmartNextRecipeId(siblings, existingIds, moduleSuppliedIds);
+                    if (string.IsNullOrEmpty(nextId)) return;
+                    bldMap.TryGetValue(nextId, out var nextSpec);
+                    double curUsed = rtDetail != null ? rtDetail.RawTotalDemandPct : cap.UptimePercent;
+                    double defaultUptime = Math.Max(10, Math.Min(50, Math.Round(Math.Max(0, 100 - curUsed))));
+                    RecipeGroupingHelper.AppendSlot(cap, new BuildingRecipeSlot
+                    {
+                        BuildingId = nextId,
+                        UptimePercent = defaultUptime,
+                        AutoDutyFromFlow = cap.AutoDutyFromFlow ?? false,
+                        AutoDutyBasis = (nextSpec?.Inputs != null && nextSpec.Inputs.Count > 0) ? "supply" : "demand"
+                    });
+                    store.Save();
+                    RefreshAll();
+                }) : null;
+
+                if (isMultiSlot)
+                {
+                    var slots = RecipeGroupingHelper.GetBuildingSlots(cap);
+                    for (int si = 0; si < slots.Count; si++)
+                    {
+                        var slot = slots[si];
+                        int capSlotIdx = slot.Index;
+                        bldMap.TryGetValue(slot.BuildingId, out var slotSpec);
+                        var slotEffSpec = slotSpec != null ? WorkbenchCalculator.ResolveEffectiveRecipe(slotSpec, slot.ToProxyEntry(cap)) : null;
+                        var slotRt = rtDetail?.SlotDetails?.FirstOrDefault(sd => sd.SlotIndex == capSlotIdx);
+                        bool sAuto = slot.AutoDutyFromFlow ?? false;
+                        bool sFlowCapable = slotEffSpec != null && slotEffSpec.LogisticsSpec == null &&
+                            ((slotEffSpec.Inputs != null && slotEffSpec.Inputs.Count > 0) || (slotEffSpec.Outputs != null && slotEffSpec.Outputs.Count > 0));
+                        var slotProxy = slot.ToProxyEntry(cap);
+                        string sBasis = sFlowCapable ? WorkbenchCalculator.ResolveEffectiveAutoDutyBasis(slotProxy, slotEffSpec) : null;
+                        string sTargetMat = sFlowCapable ? WorkbenchCalculator.ResolveEffectiveAutoDutyMaterialId(slotProxy, sBasis, slotEffSpec) : null;
+
+                        Action<Action<BuildingEntry>, Action<BuildingRecipeSlot>> mutateSlot = (onPrimary, onExtra) =>
+                        {
+                            if (capSlotIdx == 0) onPrimary(cap);
+                            else if (cap.ExtraRecipes != null && capSlotIdx - 1 >= 0 && capSlotIdx - 1 < cap.ExtraRecipes.Count)
+                                onExtra(cap.ExtraRecipes[capSlotIdx - 1]);
+                            store.Save();
+                            RefreshAll();
+                        };
+
+                        var sRow1 = CreateFlowRow($"Slot_{capSlotIdx}_R1");
+                        string slotPctHint = slotRt != null
+                            ? (rtDetail != null && rtDetail.Overloaded
+                                ? $" <color=#F87171>{FormatDutyPct(slotRt.RawDemandPct)}%→{FormatDutyPct(slotRt.EffectiveDutyPct)}%</color>"
+                                : $" <color=#38BDF8>{FormatDutyPct(slotRt.EffectiveDutyPct)}%</color>")
+                            : "";
+                        sRow1.AddChild(new PLabel($"SLbl_{capSlotIdx}")
+                        {
+                            Text = $"<color=#CBD5E1><b>#{capSlotIdx + 1}</b></color>{slotPctHint}",
+                            TextStyle = PUITuning.Fonts.TextLightStyle
+                        });
+                        if (hasSwap)
+                        {
+                            AddTwoTierRecipeSelectorButtons(
+                                sRow1,
+                                catalog,
+                                siblings,
+                                slot.BuildingId,
+                                moduleSuppliedIds,
+                                timeUnit,
+                                spec?.MachineName ?? spec?.Name ?? cap.BuildingId,
+                                nextBldId => mutateSlot(
+                                    p =>
+                                    {
+                                        p.BuildingId = nextBldId;
+                                        p.EnabledStages = null;
+                                        p.SelectedFuelId = null;
+                                        if (bldMap.TryGetValue(nextBldId, out var ns))
+                                        {
+                                            string nb = WorkbenchCalculator.ResolveEffectiveAutoDutyBasis(p, ns);
+                                            p.AutoDutyBasis = nb;
+                                            p.AutoDutyMaterialId = WorkbenchCalculator.ResolveEffectiveAutoDutyMaterialId(p, nb, ns);
+                                        }
+                                    },
+                                    ex =>
+                                    {
+                                        ex.BuildingId = nextBldId;
+                                        ex.EnabledStages = null;
+                                        ex.SelectedFuelId = null;
+                                        if (bldMap.TryGetValue(nextBldId, out var ns))
+                                        {
+                                            var tmp = new BuildingEntry { BuildingId = nextBldId, AutoDutyBasis = ex.AutoDutyBasis, AutoDutyMaterialId = ex.AutoDutyMaterialId };
+                                            string nb = WorkbenchCalculator.ResolveEffectiveAutoDutyBasis(tmp, ns);
+                                            ex.AutoDutyBasis = nb;
+                                            ex.AutoDutyMaterialId = WorkbenchCalculator.ResolveEffectiveAutoDutyMaterialId(tmp, nb, ns);
+                                        }
+                                    }),
+                                onAddExtraRecipe: null,
+                                keyPrefix: $"S{capSlotIdx}_");
+                        }
+                        sRow1.AddChild(MakeTinyBtn($"SDel_{capSlotIdx}", "×", () =>
+                        {
+                            RecipeGroupingHelper.RemoveSlot(cap, capSlotIdx);
+                            store.Save();
+                            RefreshAll();
+                        }, true));
+                        card.AddChild(sRow1);
+
+                        var sRow2 = CreateFlowRow($"Slot_{capSlotIdx}_R2");
+                        sRow2.AddChild(MakeTinyBtn($"SDown_{capSlotIdx}", "-10%", () => mutateSlot(
+                            p => { p.AutoDutyFromFlow = false; p.UptimePercent = Math.Max(0, p.UptimePercent - 10); },
+                            ex => { ex.AutoDutyFromFlow = false; ex.UptimePercent = Math.Max(0, ex.UptimePercent - 10); })));
+                        sRow2.AddChild(MakeTinyBtn($"SVal_{capSlotIdx}", sAuto ? $"自动({FormatDutyPct(slotRt?.EffectiveDutyPct ?? 0)}%)" : $"{slot.UptimePercent:0.#}%", () =>
+                        {
+                            NumberInputDialog.Show(gameObject, $"设置配方 #{capSlotIdx + 1} 占空比 (%)", $"{slotSpec?.Name ?? slot.BuildingId} 占空比 (0-100%)：", slot.UptimePercent, 0, 100, v => mutateSlot(
+                                p => { p.AutoDutyFromFlow = false; p.UptimePercent = v; },
+                                ex => { ex.AutoDutyFromFlow = false; ex.UptimePercent = v; }));
+                        }));
+                        sRow2.AddChild(MakeTinyBtn($"SUp_{capSlotIdx}", "+10%", () => mutateSlot(
+                            p => { p.AutoDutyFromFlow = false; p.UptimePercent = Math.Min(100, p.UptimePercent + 10); },
+                            ex => { ex.AutoDutyFromFlow = false; ex.UptimePercent = Math.Min(100, ex.UptimePercent + 10); })));
+                        sRow2.AddChild(MakeTinyBtn($"SAuto_{capSlotIdx}", sAuto ? "切手动" : "切自动", () => mutateSlot(
+                            p =>
+                            {
+                                p.AutoDutyFromFlow = !sAuto;
+                                if (p.AutoDutyFromFlow == true && sFlowCapable && string.IsNullOrEmpty(p.AutoDutyBasis))
+                                    p.AutoDutyBasis = (slotEffSpec.Inputs != null && slotEffSpec.Inputs.Count > 0) ? "supply" : "demand";
+                            },
+                            ex =>
+                            {
+                                ex.AutoDutyFromFlow = !sAuto;
+                                if (ex.AutoDutyFromFlow == true && sFlowCapable && string.IsNullOrEmpty(ex.AutoDutyBasis))
+                                    ex.AutoDutyBasis = (slotEffSpec.Inputs != null && slotEffSpec.Inputs.Count > 0) ? "supply" : "demand";
+                            })));
+                        if (sAuto && sFlowCapable && !string.IsNullOrEmpty(sBasis))
+                        {
+                            bool sHasIns = slotEffSpec.Inputs != null && slotEffSpec.Inputs.Count > 0;
+                            bool sHasOuts = slotEffSpec.Outputs != null && slotEffSpec.Outputs.Count > 0;
+                            if (sHasIns && sHasOuts)
+                            {
+                                string bLbl = sBasis == "demand" ? "<color=#4ADE80>按输出</color>" : "<color=#38BDF8>按输入</color>";
+                                sRow2.AddChild(MakeTinyBtn($"SBasis_{capSlotIdx}", bLbl, () => mutateSlot(
+                                    p => { p.AutoDutyBasis = sBasis == "demand" ? "supply" : "demand"; p.AutoDutyMaterialId = null; },
+                                    ex => { ex.AutoDutyBasis = sBasis == "demand" ? "supply" : "demand"; ex.AutoDutyMaterialId = null; })));
+                            }
+                            var sBasisMats = (sBasis == "demand" ? slotEffSpec.Outputs : slotEffSpec.Inputs)?
+                                .Select(io => io.MaterialId).Distinct().ToList() ?? new List<string>();
+                            if (sBasisMats.Count > 1)
+                            {
+                                string mTxt = string.IsNullOrEmpty(sTargetMat)
+                                    ? (sBasis == "demand" ? "目标:全 ▼" : "目标:瓶颈 ▼")
+                                    : $"目标:{ShortLabel(catalog.GetMaterialName(sTargetMat), 5)} ▼";
+                                sRow2.AddChild(MakeTinyBtn($"SMat_{capSlotIdx}", mTxt, () =>
+                                {
+                                    var choices = new List<SelectChoice>
+                                    {
+                                        new SelectChoice
+                                        {
+                                            Value = "",
+                                            Label = sBasis == "demand" ? "全部输出（取最大缺口）" : "全部输入（取瓶颈最小）",
+                                            Description = sBasis == "demand" ? "按所有产出缺口最大值计算" : "按最短缺原料供给计算"
+                                        }
+                                    };
+                                    foreach (var mId in sBasisMats)
+                                    {
+                                        string mName = catalog.GetMaterialName(mId);
+                                        choices.Add(new SelectChoice { Value = mId, Label = $"仅按「{mName}」", Description = $"按「{mName}」计算本条配方效率" });
+                                    }
+                                    OptionSelectDialog.Show(gameObject, $"选择配方 #{capSlotIdx + 1} 目标物质", choices, sTargetMat ?? "", ch => mutateSlot(
+                                        p => { p.AutoDutyMaterialId = string.IsNullOrEmpty(ch.Value) ? null : ch.Value; },
+                                        ex => { ex.AutoDutyMaterialId = string.IsNullOrEmpty(ch.Value) ? null : ch.Value; }));
+                                }));
+                            }
+                        }
+                        card.AddChild(sRow2);
+
+                        if (slotSpec?.FuelOptions != null && slotSpec.FuelOptions.Count > 1)
+                        {
+                            var chosenFuel = WorkbenchCalculator.ResolveSelectedFuelOption(slotSpec, slotProxy);
+                            var sfRow = CreateFlowRow($"Slot_{capSlotIdx}_Fuel");
+                            sfRow.AddChild(new PLabel($"SFuelLbl_{capSlotIdx}") { Text = "<color=#94A3B8>燃料:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                            foreach (var fo in slotSpec.FuelOptions)
+                            {
+                                var capFuel = fo;
+                                bool isSel = chosenFuel != null && chosenFuel.MaterialId == capFuel.MaterialId;
+                                string flbl = !string.IsNullOrEmpty(capFuel.Label) ? capFuel.Label : catalog.GetMaterialName(capFuel.MaterialId);
+                                sfRow.AddChild(MakeTinyBtn($"SF_{capSlotIdx}_{capFuel.MaterialId}", isSel ? $"<color=#F59E0B>[●]{flbl}</color>" : $"<color=#94A3B8>{flbl}</color>", () => mutateSlot(
+                                    p => { p.SelectedFuelId = capFuel.MaterialId; },
+                                    ex => { ex.SelectedFuelId = capFuel.MaterialId; })));
+                            }
+                            card.AddChild(sfRow);
+                        }
+
+                        if (slotSpec?.Stages != null && slotSpec.Stages.Count > 0)
+                        {
+                            var activeStg = new HashSet<string>(WorkbenchCalculator.ResolveEnabledStageIds(slotSpec, slotProxy));
+                            var stRow = CreateFlowRow($"Slot_{capSlotIdx}_Stg");
+                            stRow.AddChild(new PLabel($"SStgLbl_{capSlotIdx}") { Text = "<color=#94A3B8>阶段:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                            foreach (var st in slotSpec.Stages)
+                            {
+                                var capStage = st;
+                                bool isOn = activeStg.Contains(capStage.Id);
+                                string lbl = !string.IsNullOrEmpty(capStage.ShortLabel) ? capStage.ShortLabel : capStage.Name;
+                                stRow.AddChild(MakeTinyBtn($"SS_{capSlotIdx}_{capStage.Id}", isOn ? $"<color=#4ADE80>[✓]{lbl}</color>" : $"<color=#94A3B8>[ ]{lbl}</color>", () => mutateSlot(
+                                    p => { p.EnabledStages = WorkbenchCalculator.ToggleBuildingStageId(slotSpec, p, capStage.Id); },
+                                    ex => { ex.EnabledStages = WorkbenchCalculator.ToggleBuildingStageId(slotSpec, slotProxy, capStage.Id); })));
+                            }
+                            card.AddChild(stRow);
+                        }
+                    }
+
+                    var multiFoot = CreateFlowRow("R3_MultiFoot");
+                    if (addNextRecipeAction != null)
+                        multiFoot.AddChild(MakeTinyBtn("AddNextRec", "<color=#38BDF8>+ 添加同机配方</color>", addNextRecipeAction));
+                    if (hasSup)
+                    {
+                        SupportToolInfo tool = null;
+                        catalog.Raw?.SupportTools?.TryGetValue(spec.SupportCategory, out tool);
+                        bool stackable = tool != null && tool.Stackable && tool.MaxStacks > 1;
+                        int curStacks = Math.Max(1, cap.SupportStacks);
+                        string supTxt = !cap.SupportEnabled ? "U60:关 ▼" : (stackable ? $"U60:×{curStacks} ▼" : "U60:开 ▼");
+                        multiFoot.AddChild(MakeTinyBtn("SupBtn", supTxt, () =>
+                        {
+                            var choices = new List<SelectChoice>
+                            {
+                                new SelectChoice { Value = "0", Label = "关闭 U60 辅助加速", Description = "1.0x 原速运行" }
+                            };
+                            int maxS = stackable ? tool.MaxStacks : 1;
+                            double bonusPer = tool?.SpeedBonusPerUnit ?? 0.5;
+                            for (int s = 1; s <= maxS; s++)
+                                choices.Add(new SelectChoice
+                                {
+                                    Value = s.ToString(),
+                                    Label = stackable ? $"开启 {tool.Name} ×{s} 层" : $"开启 {tool?.Name ?? "U60辅助"}",
+                                    Description = $"生产与消耗速率 ×{1.0 + bonusPer * s:0.##} (+{bonusPer * s * 100:0}%)"
+                                });
+                            OptionSelectDialog.Show(gameObject, "选择 U60 辅助加速配置", choices, cap.SupportEnabled ? curStacks.ToString() : "0", ch =>
+                            {
+                                int v = int.Parse(ch.Value);
+                                cap.SupportEnabled = v > 0;
+                                cap.SupportStacks = Math.Max(1, v);
+                                store.Save();
+                                RefreshAll();
+                            });
+                        }));
+                    }
+                    card.AddChild(multiFoot);
+                    card.AddTo(_leftContainer);
+                    continue;
                 }
 
                 // Row 2: Duty controls (auto-wraps by realized pixel width)
@@ -1540,42 +1818,27 @@ namespace OniModulePlannerMod.UI
                     AddStochasticCardSummary(card, catalog, spec, store.Document.StochasticYieldMode, timeUnit, stFlowScale, isAuto && effBasis == "demand");
                 }
 
-                // Row 3: Recipe switcher + U60 Support (own row so never clipped on left pane!)
-                var siblings = (spec != null && !string.IsNullOrEmpty(spec.MachineGroup))
-                    ? bldMap.Values.Where(b => b.MachineGroup == spec.MachineGroup && dlcs.Contains(b.Dlc)).ToList()
-                    : null;
-                bool hasSwap = siblings != null && siblings.Count > 1;
-                bool hasSup = spec != null && !string.IsNullOrEmpty(spec.SupportCategory);
+                // Row 3: Two-tier recipe selector (+ multi-recipe button) + U60 Support
                 if (hasSwap || hasSup)
                 {
                     var r3 = CreateFlowRow("R3_Cfg");
                     r3.AddChild(new PLabel("CfgLbl") { Text = "<color=#94A3B8>配置:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                     if (hasSwap)
                     {
-                        string recTag = !string.IsNullOrEmpty(spec.RecipeLabel) ? $"换配方:{ShortLabel(spec.RecipeLabel, 8)} ▼" : "换配方 ▼";
-                        r3.AddChild(MakeTinyBtn("SwapRec", recTag, () =>
-                        {
-                            var choices = siblings.Select(s =>
+                        AddTwoTierRecipeSelectorButtons(
+                            r3,
+                            catalog,
+                            siblings,
+                            cap.BuildingId,
+                            moduleSuppliedIds,
+                            timeUnit,
+                            spec.MachineName ?? spec.Name,
+                            nextBldId =>
                             {
-                                string inTxt = s.Inputs != null && s.Inputs.Count > 0
-                                    ? string.Join("+", s.Inputs.Select(i => catalog.GetMaterialName(i.MaterialId)))
-                                    : "无输入";
-                                string outTxt = s.Outputs != null && s.Outputs.Count > 0
-                                    ? string.Join("+", s.Outputs.Select(o => catalog.GetMaterialName(o.MaterialId)))
-                                    : "无输出";
-                                return new SelectChoice
-                                {
-                                    Value = s.Id,
-                                    Label = string.IsNullOrEmpty(s.RecipeLabel) ? s.Name : $"{s.MachineName ?? s.Name} · {s.RecipeLabel}",
-                                    Description = $"{inTxt} → {outTxt} ({(s.PowerW < 0 ? $"+{Math.Abs(s.PowerW)}W" : $"{s.PowerW}W")})",
-                                    SearchText = BuildBuildingSearchText(catalog, s)
-                                };
-                            }).ToList();
-                            OptionSelectDialog.Show(gameObject, $"切换「{spec.MachineName ?? spec.Name}」配方", choices, cap.BuildingId, ch =>
-                            {
-                                cap.BuildingId = ch.Value;
+                                cap.BuildingId = nextBldId;
                                 cap.EnabledStages = null;
-                                if (bldMap.TryGetValue(ch.Value, out var nextSpec))
+                                cap.SelectedFuelId = null;
+                                if (bldMap.TryGetValue(nextBldId, out var nextSpec))
                                 {
                                     string nextBasis = WorkbenchCalculator.ResolveEffectiveAutoDutyBasis(cap, nextSpec);
                                     cap.AutoDutyBasis = nextBasis;
@@ -1583,8 +1846,8 @@ namespace OniModulePlannerMod.UI
                                 }
                                 store.Save();
                                 RefreshAll();
-                            });
-                        }));
+                            },
+                            onAddExtraRecipe: addNextRecipeAction);
                     }
                     if (hasSup)
                     {
@@ -1732,6 +1995,114 @@ namespace OniModulePlannerMod.UI
             RenderWorkbenchAnalysisPanel(catalog, mod, analysis, dlcs, timeUnit);
         }
 
+        private void AddTwoTierRecipeSelectorButtons(
+            PPanel row,
+            CatalogRepository catalog,
+            List<BuildingRecipe> siblings,
+            string currentBuildingId,
+            HashSet<string> availableInputIds,
+            string timeUnit,
+            string machineDisplayName,
+            Action<string> onSelectBuildingId,
+            Action onAddExtraRecipe = null,
+            string keyPrefix = "")
+        {
+            if (row == null || siblings == null || siblings.Count <= 1) return;
+            var clusters = RecipeGroupingHelper.BuildOutputClusters(catalog, siblings, availableInputIds, timeUnit);
+            var (activeCluster, activeRoute) = RecipeGroupingHelper.ResolveClusterForBuilding(clusters, currentBuildingId);
+            if (activeCluster == null) return;
+
+            string tier1Txt = activeCluster.IsMerged
+                ? $"产物:{ShortLabel(activeCluster.OutputLabel, 8)} ▼"
+                : $"配方:{ShortLabel(activeCluster.OutputLabel, 8)} ▼";
+
+            row.AddChild(MakeTinyBtn($"{keyPrefix}Tier1Rec", tier1Txt, () =>
+            {
+                var choices = new List<SelectChoice>();
+                foreach (var c in clusters)
+                {
+                    string badge = c.IsMerged ? $" ({c.Routes.Count}种原料)" : "";
+                    string supTag = c.HasModuleSuppliedRoute ? " <color=#4ADE80>[模块有原料]</color>" : "";
+                    string ratioStr = (!c.IsMerged && c.Routes.Count > 0 && !string.IsNullOrEmpty(c.Routes[0].RatioText))
+                        ? $" · {c.Routes[0].RatioText}"
+                        : "";
+                    choices.Add(new SelectChoice
+                    {
+                        Value = c.ClusterKey,
+                        Label = $"{c.OutputLabel}{badge}{supTag}",
+                        Description = $"{c.Subtitle}{ratioStr}",
+                        SearchText = c.SearchText,
+                        Highlight = c.HasModuleSuppliedRoute
+                    });
+                }
+
+                // Direct raw-material search shortcuts (SearchOnly = true)
+                foreach (var c in clusters)
+                {
+                    if (!c.IsMerged) continue;
+                    foreach (var r in c.Routes)
+                    {
+                        string supTag = r.IsModuleSupplied ? " <color=#4ADE80>[模块已有]</color>" : "";
+                        string ratioPrefix = !string.IsNullOrEmpty(r.RatioText) ? $"[{r.RatioText}] " : "";
+                        choices.Add(new SelectChoice
+                        {
+                            Value = "__direct__:" + r.BuildingId,
+                            Label = $"<color=#38BDF8>[直达]</color> {r.InputLabel} → {c.OutputLabel}{supTag}",
+                            Description = $"{ratioPrefix}{r.IoRateSummary} ({r.PowerTag})",
+                            SearchText = $"{r.SearchText} {c.OutputLabel}",
+                            Highlight = r.IsModuleSupplied,
+                            SearchOnly = true
+                        });
+                    }
+                }
+
+                OptionSelectDialog.Show(gameObject, $"选择「{machineDisplayName}」产物 / 配方（可搜原料直达）", choices, activeCluster.ClusterKey, ch =>
+                {
+                    if (ch.Value.StartsWith("__direct__:", StringComparison.Ordinal))
+                    {
+                        onSelectBuildingId(ch.Value.Substring("__direct__:".Length));
+                        return;
+                    }
+                    var picked = clusters.FirstOrDefault(x => x.ClusterKey == ch.Value);
+                    if (picked == null) return;
+                    if (picked.Routes.Any(r => r.BuildingId == currentBuildingId))
+                        return;
+                    onSelectBuildingId(picked.DefaultBuildingId);
+                });
+            }));
+
+            if (activeCluster.IsMerged && activeCluster.Routes.Count >= 2)
+            {
+                string tier2Txt = $"原料:{ShortLabel(activeRoute?.InputLabel ?? "", 8)} ▼";
+                row.AddChild(MakeTinyBtn($"{keyPrefix}Tier2In", tier2Txt, () =>
+                {
+                    var routeChoices = activeCluster.Routes.Select(r =>
+                    {
+                        string supTag = r.IsModuleSupplied ? " <color=#4ADE80>[模块已有]</color>" : "";
+                        string ratioTag = !string.IsNullOrEmpty(r.RatioText) ? $" <color=#FACC15>[{r.RatioText}]</color>" : "";
+                        return new SelectChoice
+                        {
+                            Value = r.BuildingId,
+                            Label = $"{r.InputLabel}{supTag}{ratioTag}",
+                            Description = $"{r.IoRateSummary} ({r.PowerTag})",
+                            SearchText = r.SearchText,
+                            Highlight = r.IsModuleSupplied
+                        };
+                    }).ToList();
+
+                    OptionSelectDialog.Show(gameObject, $"选择「{activeCluster.OutputLabel}」原料入口 ({activeCluster.Routes.Count}种)", routeChoices, currentBuildingId, ch =>
+                    {
+                        onSelectBuildingId(ch.Value);
+                    });
+                }));
+            }
+
+            if (onAddExtraRecipe != null)
+            {
+                row.AddChild(MakeTinyBtn($"{keyPrefix}AddRec", "<color=#38BDF8>+加配方</color>", onAddExtraRecipe));
+            }
+        }
+
         private void PushActiveModuleToColony(CatalogRepository catalog, UserCustomModule mod, WorkbenchAnalysis analysis, string currentSaveId)
         {
             var store = ModEntry.Store;
@@ -1748,16 +2119,47 @@ namespace OniModulePlannerMod.UI
             {
                 var b = mod.Buildings[i];
                 analysis.BuildingDetails.TryGetValue(b.InstanceId ?? "", out var detail);
+                var primarySlotRt = detail?.SlotDetails?.FirstOrDefault(sd => sd.SlotIndex == 0);
+                double primaryDuty = primarySlotRt != null && primarySlotRt.AutoDutyActive
+                    ? Math.Round(primarySlotRt.EffectiveDutyPct, primarySlotRt.EffectiveDutyPct < 0.01 ? 3 : primarySlotRt.EffectiveDutyPct < 1 ? 2 : 1)
+                    : (detail != null && detail.AutoDutyActive && !RecipeGroupingHelper.HasMultipleRecipeSlots(b)
+                        ? Math.Round(detail.EffectiveDutyPct, detail.EffectiveDutyPct < 0.01 ? 3 : detail.EffectiveDutyPct < 1 ? 2 : 1)
+                        : b.UptimePercent);
+
+                List<BuildingRecipeSlot> clonedExtras = null;
+                if (b.ExtraRecipes != null && b.ExtraRecipes.Count > 0)
+                {
+                    clonedExtras = new List<BuildingRecipeSlot>();
+                    for (int ei = 0; ei < b.ExtraRecipes.Count; ei++)
+                    {
+                        var ex = b.ExtraRecipes[ei];
+                        if (ex == null) continue;
+                        var exRt = detail?.SlotDetails?.FirstOrDefault(sd => sd.SlotIndex == ei + 1);
+                        double exDuty = exRt != null && exRt.AutoDutyActive
+                            ? Math.Round(exRt.EffectiveDutyPct, exRt.EffectiveDutyPct < 0.01 ? 3 : exRt.EffectiveDutyPct < 1 ? 2 : 1)
+                            : ex.UptimePercent;
+                        clonedExtras.Add(new BuildingRecipeSlot
+                        {
+                            BuildingId = ex.BuildingId,
+                            UptimePercent = exDuty,
+                            AutoDutyFromFlow = false,
+                            EnabledStages = ex.EnabledStages != null ? new List<string>(ex.EnabledStages) : null,
+                            SelectedFuelId = ex.SelectedFuelId
+                        });
+                    }
+                }
+
                 doc.Buildings.Add(new BuildingEntry
                 {
                     InstanceId = $"imp-b-{ts}-{i}",
                     BuildingId = b.BuildingId,
                     Count = b.Count,
-                    UptimePercent = detail != null && detail.AutoDutyActive
-                        ? Math.Round(detail.EffectiveDutyPct, detail.EffectiveDutyPct < 0.01 ? 3 : detail.EffectiveDutyPct < 1 ? 2 : 1)
-                        : b.UptimePercent,
+                    UptimePercent = primaryDuty,
+                    EnabledStages = b.EnabledStages != null ? new List<string>(b.EnabledStages) : null,
+                    SelectedFuelId = b.SelectedFuelId,
                     SupportEnabled = b.SupportEnabled,
-                    SupportStacks = b.SupportStacks
+                    SupportStacks = b.SupportStacks,
+                    ExtraRecipes = clonedExtras
                 });
                 bAdded++;
             }

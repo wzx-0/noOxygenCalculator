@@ -88,8 +88,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { showSidebarSummary } = useDisplayPrefs();
 
   const sidebarBody = (
-    <div className="flex flex-col h-full bg-oni-bg border-r border-oni-border w-52 shrink-0">
-      <div className="flex items-center justify-between px-4 py-3 lg:hidden border-b border-oni-border">
+    <div className="flex flex-col h-full bg-oni-bg border-r border-oni-border w-48 shrink-0">
+      <div className="flex items-center justify-between px-3.5 py-2.5 lg:hidden border-b border-oni-border">
         <span className="text-sm font-semibold text-oni-text-strong">功能导航</span>
         <button
           type="button"
@@ -101,7 +101,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1" aria-label="主模块导航">
+      <nav className="flex-1 overflow-y-auto px-2 py-2.5 space-y-0.5" aria-label="主模块导航">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -114,10 +114,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectTab(item.id);
                 onCloseMobile();
               }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md text-left transition-colors border ${
+              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors border ${
                 active
-                  ? 'bg-oni-surface border-oni-oxygen/45 text-oni-text-strong'
-                  : 'bg-transparent border-transparent text-oni-text-muted hover:bg-oni-surface/60 hover:text-oni-text-strong'
+                  ? 'bg-oni-surface border-oni-oxygen/45 text-oni-text-strong font-semibold'
+                  : 'bg-transparent border-transparent text-oni-text-muted hover:bg-oni-surface/60 hover:text-oni-text-strong font-medium'
               }`}
             >
               <Icon
@@ -125,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   active ? 'text-oni-oxygen' : 'text-oni-text-subtle'
                 }`}
               />
-              <span className="text-sm font-medium whitespace-nowrap truncate">
+              <span className="text-ui whitespace-nowrap truncate">
                 {item.label}
               </span>
             </button>
@@ -136,7 +136,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Optional Live Colony Summary Readout */}
       {showSidebarSummary && (
         <div className="px-3.5 py-3 border-t border-oni-border space-y-2">
-          <div className="text-[11px] font-medium text-oni-text-subtle">基地实时总览</div>
+          <div className="text-xs font-semibold text-oni-text-subtle">基地实时总览</div>
           <div className="space-y-1.5 font-mono text-xs tabular-nums">
             <div className="flex items-center justify-between">
               <span className="text-oni-text-muted font-sans">净电力</span>
@@ -177,7 +177,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </span>
             </div>
             {industrialRevEnabled && (
-              <div className="pt-1.5 border-t border-oni-border/70 text-[11px] text-oni-mod font-sans">
+              <div className="pt-1.5 border-t border-oni-border/70 text-xs text-oni-mod font-sans">
                 {enabledDlcCount}/6 DLC · 工业革命已启
               </div>
             )}

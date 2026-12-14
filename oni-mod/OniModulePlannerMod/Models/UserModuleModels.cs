@@ -151,6 +151,30 @@ namespace OniModulePlannerMod.Models
         public bool IncludeDupeFoodKcal { get; set; } = true;
     }
 
+    public class BuildingRecipeSlot
+    {
+        [JsonProperty("buildingId")]
+        public string BuildingId { get; set; }
+
+        [JsonProperty("uptimePercent")]
+        public double UptimePercent { get; set; } = 100;
+
+        [JsonProperty("autoDutyFromFlow", NullValueHandling = NullValueHandling.Ignore)]
+        public bool? AutoDutyFromFlow { get; set; }
+
+        [JsonProperty("autoDutyBasis", NullValueHandling = NullValueHandling.Ignore)]
+        public string AutoDutyBasis { get; set; }
+
+        [JsonProperty("autoDutyMaterialId", NullValueHandling = NullValueHandling.Ignore)]
+        public string AutoDutyMaterialId { get; set; }
+
+        [JsonProperty("enabledStages", NullValueHandling = NullValueHandling.Ignore)]
+        public List<string> EnabledStages { get; set; }
+
+        [JsonProperty("selectedFuelId", NullValueHandling = NullValueHandling.Ignore)]
+        public string SelectedFuelId { get; set; }
+    }
+
     public class BuildingEntry
     {
         [JsonProperty("instanceId")]
@@ -185,6 +209,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("selectedFuelId")]
         public string SelectedFuelId { get; set; }
+
+        [JsonProperty("extraRecipes", NullValueHandling = NullValueHandling.Ignore)]
+        public List<BuildingRecipeSlot> ExtraRecipes { get; set; }
     }
 
     public class ModuleCritterItem

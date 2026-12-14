@@ -76,8 +76,8 @@ export const BuildingStochasticTable: React.FC<BuildingStochasticTableProps> = (
 
   return (
     <div
-      className={`rounded border border-oni-border/75 bg-oni-bg/50 ${
-        compact ? 'mt-1.5' : 'mt-2'
+      className={`rounded-md border border-oni-border/75 bg-oni-surface ${
+        compact ? '' : 'mt-2'
       }`}
     >
       <button
@@ -88,14 +88,14 @@ export const BuildingStochasticTable: React.FC<BuildingStochasticTableProps> = (
         }}
         aria-expanded={expanded}
         className={`w-full flex items-center justify-between gap-2 text-left transition-colors hover:bg-oni-surface-hover/50 ${
-          touchFriendly ? 'min-h-[40px] px-3 py-2 text-xs' : 'px-2.5 py-1.5 text-[11px]'
+          touchFriendly ? 'min-h-[42px] px-3 py-2 text-ui' : 'min-h-[34px] px-3 py-1.5 text-xs'
         }`}
       >
         <div className="flex items-center gap-1.5 min-w-0 text-oni-text-body">
           {expanded ? (
-            <ChevronDown className="w-3.5 h-3.5 text-oni-text-muted shrink-0" />
+            <ChevronDown className="w-4 h-4 text-oni-text-muted shrink-0" />
           ) : (
-            <ChevronRight className="w-3.5 h-3.5 text-oni-text-muted shrink-0" />
+            <ChevronRight className="w-4 h-4 text-oni-text-muted shrink-0" />
           )}
           <span className="font-medium text-oni-text-strong whitespace-nowrap shrink-0">
             随机产出概率表
@@ -107,15 +107,15 @@ export const BuildingStochasticTable: React.FC<BuildingStochasticTableProps> = (
             {stochasticCount} 项波动 · 当前按「{modeLabel}」汇总
           </span>
         </div>
-        <span className="text-[10px] text-oni-text-subtle whitespace-nowrap shrink-0">
+        <span className="text-xs text-oni-text-subtle whitespace-nowrap shrink-0">
           {expanded ? '收起' : '展开详情'}
         </span>
       </button>
 
       {expanded && (
-        <div className="border-t border-oni-border/70 px-2.5 py-2 space-y-2">
+        <div className="border-t border-oni-border/70 px-3 py-2.5 space-y-2.5">
           {recipe.stochasticMeta && (
-            <div className="space-y-1 text-[11px] leading-relaxed">
+            <div className="space-y-1 text-xs leading-relaxed">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-oni-text-muted">
                 <span className="font-medium text-oni-text-strong">
                   {recipe.stochasticMeta.modelLabel}
@@ -134,7 +134,7 @@ export const BuildingStochasticTable: React.FC<BuildingStochasticTableProps> = (
           )}
 
           {targetMatName && (
-            <div className="text-[11px] text-oni-oxygen">
+            <div className="text-xs text-oni-oxygen">
               按「{targetMatName}」期望产出反推稼动率 · 其余随机产物自动计入盈余
             </div>
           )}
@@ -147,7 +147,7 @@ export const BuildingStochasticTable: React.FC<BuildingStochasticTableProps> = (
                 const expVal = out.amountPerCycle * scale;
                 const maxVal = resolveStochasticFlowAmount(out, 'optimistic') * scale;
                 return (
-                  <div key={out.materialId} className="py-2 first:pt-0.5 last:pb-0.5 space-y-1">
+                  <div key={out.materialId} className="py-2.5 first:pt-0.5 last:pb-0.5 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <EntityIcon
@@ -157,49 +157,49 @@ export const BuildingStochasticTable: React.FC<BuildingStochasticTableProps> = (
                           name={mat?.name || out.materialId}
                           size={20}
                         />
-                        <span className="text-xs font-medium text-oni-text-strong truncate">
+                        <span className="text-ui font-medium text-oni-text-strong truncate">
                           {mat?.name || out.materialId}
                         </span>
                       </div>
-                      <span className="text-[11px] font-mono tabular-nums text-oni-text-muted whitespace-nowrap shrink-0">
+                      <span className="text-xs font-mono tabular-nums text-oni-text-muted whitespace-nowrap shrink-0">
                         {getKindLabel(out)} · {formatChance(out)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-oni-text-subtle">
+                    <div className="flex items-center justify-between gap-2 text-xs text-oni-text-subtle">
                       <span className="truncate">{out.poolNote || '确定性副产'}</span>
                       <span className="font-mono tabular-nums whitespace-nowrap shrink-0">
                         单批 {formatBatchRange(out)}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 gap-1 pt-0.5 font-mono tabular-nums text-[11px]">
+                    <div className="grid grid-cols-3 gap-1.5 pt-0.5 font-mono tabular-nums text-xs">
                       <div
-                        className={`rounded px-1.5 py-1 ${
+                        className={`rounded-md px-2 py-1.5 ${
                           yieldMode === 'conservative'
                             ? 'bg-oni-power/15 text-oni-power font-semibold'
                             : 'bg-oni-surface/70 text-oni-text-muted'
                         }`}
                       >
-                        <div className="text-[9px] opacity-80">保守</div>
+                        <div className="text-xs opacity-80">保守</div>
                         <div className="truncate">{formatRate(minVal, out.materialId, timeUnit)}</div>
                       </div>
                       <div
-                        className={`rounded px-1.5 py-1 ${
+                        className={`rounded-md px-2 py-1.5 ${
                           yieldMode === 'expected'
                             ? 'bg-oni-oxygen/15 text-oni-oxygen font-semibold'
                             : 'bg-oni-surface/70 text-oni-text-muted'
                         }`}
                       >
-                        <div className="text-[9px] opacity-80">期望</div>
+                        <div className="text-xs opacity-80">期望</div>
                         <div className="truncate">{formatRate(expVal, out.materialId, timeUnit)}</div>
                       </div>
                       <div
-                        className={`rounded px-1.5 py-1 ${
+                        className={`rounded-md px-2 py-1.5 ${
                           yieldMode === 'optimistic'
                             ? 'bg-oni-bio/15 text-oni-bio font-semibold'
                             : 'bg-oni-surface/70 text-oni-text-muted'
                         }`}
                       >
-                        <div className="text-[9px] opacity-80">乐观</div>
+                        <div className="text-xs opacity-80">乐观</div>
                         <div className="truncate">{formatRate(maxVal, out.materialId, timeUnit)}</div>
                       </div>
                     </div>
@@ -209,28 +209,28 @@ export const BuildingStochasticTable: React.FC<BuildingStochasticTableProps> = (
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-[11px] border-collapse">
+              <table className="w-full text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-oni-border/70 text-oni-text-subtle">
-                    <th className="py-1 pr-2 text-left font-medium">产物与定位</th>
-                    <th className="py-1 px-2 text-right font-medium whitespace-nowrap">机制 · 概率</th>
-                    <th className="py-1 px-2 text-right font-medium whitespace-nowrap">单批区间</th>
+                    <th className="py-1.5 pr-2 text-left font-medium">产物与定位</th>
+                    <th className="py-1.5 px-2 text-right font-medium whitespace-nowrap">机制 · 概率</th>
+                    <th className="py-1.5 px-2 text-right font-medium whitespace-nowrap">单批区间</th>
                     <th
-                      className={`py-1 px-2 text-right font-medium whitespace-nowrap ${
+                      className={`py-1.5 px-2 text-right font-medium whitespace-nowrap ${
                         yieldMode === 'conservative' ? 'text-oni-power' : ''
                       }`}
                     >
                       保守
                     </th>
                     <th
-                      className={`py-1 px-2 text-right font-medium whitespace-nowrap ${
+                      className={`py-1.5 px-2 text-right font-medium whitespace-nowrap ${
                         yieldMode === 'expected' ? 'text-oni-oxygen' : ''
                       }`}
                     >
                       期望
                     </th>
                     <th
-                      className={`py-1 pl-2 text-right font-medium whitespace-nowrap ${
+                      className={`py-1.5 pl-2 text-right font-medium whitespace-nowrap ${
                         yieldMode === 'optimistic' ? 'text-oni-bio' : ''
                       }`}
                     >
@@ -246,8 +246,8 @@ export const BuildingStochasticTable: React.FC<BuildingStochasticTableProps> = (
                     const maxVal = resolveStochasticFlowAmount(out, 'optimistic') * scale;
                     return (
                       <tr key={out.materialId} className="hover:bg-oni-surface-hover/40">
-                        <td className="py-1.5 pr-2">
-                          <div className="flex items-center gap-1.5 min-w-0">
+                        <td className="py-2 pr-2">
+                          <div className="flex items-center gap-2 min-w-0">
                             <EntityIcon
                               category="material"
                               entityId={out.materialId}
@@ -256,25 +256,25 @@ export const BuildingStochasticTable: React.FC<BuildingStochasticTableProps> = (
                               size={20}
                             />
                             <div className="min-w-0">
-                              <div className="text-oni-text-strong font-medium truncate">
+                              <div className="text-ui text-oni-text-strong font-medium truncate">
                                 {mat?.name || out.materialId}
                               </div>
                               {out.poolNote && (
-                                <div className="text-[10px] text-oni-text-subtle truncate">
+                                <div className="text-xs text-oni-text-subtle truncate">
                                   {out.poolNote}
                                 </div>
                               )}
                             </div>
                           </div>
                         </td>
-                        <td className="py-1.5 px-2 text-right font-mono tabular-nums text-oni-text-muted whitespace-nowrap">
+                        <td className="py-2 px-2 text-right font-mono tabular-nums text-oni-text-muted whitespace-nowrap">
                           {getKindLabel(out)} · {formatChance(out)}
                         </td>
-                        <td className="py-1.5 px-2 text-right font-mono tabular-nums text-oni-text-subtle whitespace-nowrap">
+                        <td className="py-2 px-2 text-right font-mono tabular-nums text-oni-text-subtle whitespace-nowrap">
                           {formatBatchRange(out)}
                         </td>
                         <td
-                          className={`py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap ${
+                          className={`py-2 px-2 text-right font-mono tabular-nums whitespace-nowrap ${
                             yieldMode === 'conservative'
                               ? 'text-oni-power font-semibold bg-oni-power/10'
                               : 'text-oni-text-muted'
@@ -283,7 +283,7 @@ export const BuildingStochasticTable: React.FC<BuildingStochasticTableProps> = (
                           {formatRate(minVal, out.materialId, timeUnit)}
                         </td>
                         <td
-                          className={`py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap ${
+                          className={`py-2 px-2 text-right font-mono tabular-nums whitespace-nowrap ${
                             yieldMode === 'expected'
                               ? 'text-oni-oxygen font-semibold bg-oni-oxygen/10'
                               : 'text-oni-text-muted'
@@ -292,7 +292,7 @@ export const BuildingStochasticTable: React.FC<BuildingStochasticTableProps> = (
                           {formatRate(expVal, out.materialId, timeUnit)}
                         </td>
                         <td
-                          className={`py-1.5 pl-2 text-right font-mono tabular-nums whitespace-nowrap ${
+                          className={`py-2 pl-2 text-right font-mono tabular-nums whitespace-nowrap ${
                             yieldMode === 'optimistic'
                               ? 'text-oni-bio font-semibold bg-oni-bio/10'
                               : 'text-oni-text-muted'

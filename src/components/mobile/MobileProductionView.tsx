@@ -91,8 +91,14 @@ import {
   buildGeyserPickerOptions,
   buildMaterialPickerOptions,
   buildPlantPickerOptions,
-  buildRecipeGroupPickerOptions,
 } from '../../utils/entityPickerOptions';
+import {
+  appendBuildingRecipeSlot,
+  getBuildingSlots,
+  hasMultipleRecipeSlots,
+  pickSmartNextRecipeId,
+  scaleBuildingCountResolvingOverload,
+} from '../../utils/recipeGrouping';
 import {
   PLANT_CRITTER_BOOST_OPTIONS,
   canPlantUseFlowerPot,
@@ -120,6 +126,8 @@ import {
   roundDutyPctForInput,
 } from '../../utils/workbenchCalc';
 import { BuildingFuelSelector } from '../BuildingFuelSelector';
+import { BuildingMultiRecipePanel } from '../BuildingMultiRecipePanel';
+import { BuildingRecipeSelector } from '../BuildingRecipeSelector';
 import { BuildingStagesToggle } from '../BuildingStagesToggle';
 import { BuildingStochasticTable } from '../BuildingStochasticTable';
 import { CoolingAnalysisCard } from '../CoolingAnalysisCard';
@@ -348,6 +356,18 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
         : null,
     [activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode],
   );
+
+  const moduleSuppliedMaterialIds = useMemo(() => {
+    const s = new Set<string>();
+    if (!analysis || !activeModule) return s;
+    for (const row of analysis.allRows) {
+      if (row.produced > 0.001) s.add(row.materialId);
+    }
+    for (const pf of activeModule.presetFlows || []) {
+      if (pf.direction === 'input' && pf.amountPerCycle > 0) s.add(pf.materialId);
+    }
+    return s;
+  }, [analysis, activeModule]);
 
   const modulePlantOutputs = useMemo(() => {
     const map: Record<string, number> = {};
@@ -720,6 +740,22 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   const handlePushToColony = () => {
     const clonedBuildings = activeModule.buildings.map((b) => {
       const detail = analysis.buildingDetails[b.instanceId];
+      if (detail?.slotDetails && detail.slotDetails.length > 1 && b.extraRecipes && b.extraRecipes.length > 0) {
+        const primarySlot = detail.slotDetails[0];
+        return {
+          ...b,
+          autoDutyFromFlow: false,
+          uptimePercent: roundDutyPctForInput(primarySlot.effectiveDutyPct),
+          extraRecipes: b.extraRecipes.map((slot, sIdx) => {
+            const sd = detail.slotDetails?.[sIdx + 1];
+            return {
+              ...slot,
+              autoDutyFromFlow: false,
+              uptimePercent: sd ? roundDutyPctForInput(sd.effectiveDutyPct) : slot.uptimePercent,
+            };
+          }),
+        };
+      }
       return {
         ...b,
         uptimePercent: detail?.autoDutyActive
@@ -1006,7 +1042,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
               </div>
             </div>
             <div className="flex items-center justify-between gap-2 pt-1 border-t border-oni-border/60">
-              <span className="text-[11px] text-oni-text-subtle truncate">
+              <span className="text-xs text-oni-text-subtle truncate">
                 预设外部输入 / 目标输出
                 {activePresetFlows.length > 0 ? ` (${activePresetFlows.length} 条生效)` : ''}
               </span>
@@ -1042,7 +1078,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                 <h3 className="text-sm font-bold text-oni-text-strong truncate">
                   预设外部输入 / 目标输出
                 </h3>
-                <span className="text-[11px] font-mono text-oni-text-subtle shrink-0">
+                <span className="text-xs font-mono text-oni-text-subtle shrink-0">
                   {activePresetFlows.length} 条
                 </span>
               </div>
@@ -1056,7 +1092,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
               </button>
             </div>
 
-            <p className="text-[11px] text-oni-text-subtle leading-relaxed">
+            <p className="text-xs text-oni-text-subtle leading-relaxed">
               作为外部边界目标驱动自动效率、功耗与进度；最终净收支与总账仍按真实建筑/动植物核算。
             </p>
 
@@ -1171,7 +1207,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0 flex-1">
                               <span
-                                className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold shrink-0 ${
+                                className={`px-1.5 py-0.5 rounded-md border text-xs font-semibold shrink-0 ${
                                   isIn
                                     ? 'border-oni-power/40 bg-oni-power/10 text-oni-power'
                                     : 'border-oni-bio/40 bg-oni-bio/10 text-oni-bio'
@@ -1198,7 +1234,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   setSelectedFilterPresetId(pf.id);
                                   setPresetFilterHidden(false);
                                 }}
-                                className={`min-h-[30px] px-2 rounded border text-[11px] whitespace-nowrap ${
+                                className={`min-h-[30px] px-2 rounded-md border text-xs whitespace-nowrap ${
                                   isSelected && !presetFilterHidden
                                     ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
                                     : 'border-oni-border bg-oni-surface text-oni-text-muted'
@@ -1217,7 +1253,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   }))
                                 }
                                 aria-label="删除此预设"
-                                className="w-8 h-8 rounded border border-oni-border bg-oni-surface flex items-center justify-center text-oni-text-subtle active:text-oni-heat"
+                                className="w-8 h-8 rounded-md border border-oni-border bg-oni-surface flex items-center justify-center text-oni-text-subtle active:text-oni-heat"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1242,14 +1278,14 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   ),
                                 }));
                               }}
-                              className="w-20 h-8 rounded border border-oni-border bg-oni-bg px-2 text-xs font-mono text-oni-text-strong text-right"
+                              className="w-20 h-8 rounded-md border border-oni-border bg-oni-bg px-2 text-xs font-mono text-oni-text-strong text-right"
                             />
-                            <span className="text-[11px] font-mono text-oni-text-subtle">
+                            <span className="text-xs font-mono text-oni-text-subtle">
                               {unitLabel}
                             </span>
                             {statusText && (
                               <span
-                                className={`px-1.5 py-0.5 rounded border text-[10px] font-mono ${statusColorClass}`}
+                                className={`px-1.5 py-0.5 rounded-md border text-xs font-mono ${statusColorClass}`}
                               >
                                 {statusText}
                               </span>
@@ -1268,7 +1304,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                       <div className="text-xs font-semibold text-oni-text-strong truncate">
                         关联单位筛选栏 ({presetCandidateCounts.all})
                       </div>
-                      <div className="text-[10px] text-oni-text-subtle truncate">
+                      <div className="text-xs text-oni-text-subtle truncate">
                         {filterTargetDir === 'input' ? '消耗' : '产出'}「
                         {MATERIAL_MAP[filterTargetMatId]?.name || filterTargetMatId}」的建筑 / 动物 / 植物
                       </div>
@@ -1276,7 +1312,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setPresetFilterHidden((v) => !v)}
-                      className="min-h-[32px] px-2.5 rounded-lg border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted active:text-oni-text-strong inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-oni-border bg-oni-surface text-xs text-oni-text-muted active:text-oni-text-strong inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                     >
                       {presetFilterHidden ? (
                         <>
@@ -1307,7 +1343,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             key={tab.id}
                             type="button"
                             onClick={() => setPresetFilterKind(tab.id)}
-                            className={`min-h-[32px] px-1 rounded border text-[11px] transition-colors whitespace-nowrap ${
+                            className={`min-h-[32px] px-1 rounded-md border text-xs transition-colors whitespace-nowrap ${
                               presetFilterKind === tab.id
                                 ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
                                 : 'border-oni-border bg-oni-surface text-oni-text-muted'
@@ -1324,12 +1360,12 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                           value={presetFilterSearch}
                           onChange={(e) => setPresetFilterSearch(e.target.value)}
                           placeholder="快速筛选名称..."
-                          className="w-full h-8 rounded border border-oni-border bg-oni-surface px-2.5 text-xs text-oni-text-body placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+                          className="w-full h-8 rounded-md border border-oni-border bg-oni-surface px-2.5 text-xs text-oni-text-body placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
                         />
                       )}
 
                       {filteredPresetCandidates.length === 0 ? (
-                        <div className="text-[11px] text-oni-text-subtle py-2 text-center">
+                        <div className="text-xs text-oni-text-subtle py-2 text-center">
                           当前启用的 DLC / 分类下暂无匹配单位。
                         </div>
                       ) : (
@@ -1361,7 +1397,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                 <div className="min-w-0 flex-1 space-y-0.5">
                                   <div className="flex items-center gap-1.5 min-w-0">
                                     <span
-                                      className={`px-1 rounded border text-[10px] font-medium shrink-0 ${kindBadge.cls}`}
+                                      className={`px-1 rounded border text-xs font-medium shrink-0 ${kindBadge.cls}`}
                                     >
                                       {kindBadge.text}
                                     </span>
@@ -1375,10 +1411,10 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                       {cand.name}
                                     </span>
                                   </div>
-                                  <div className="text-[10px] text-oni-text-subtle truncate">
+                                  <div className="text-xs text-oni-text-subtle truncate">
                                     {cand.subtitle}
                                   </div>
-                                  <div className="text-[10px] font-mono text-oni-text-muted">
+                                  <div className="text-xs font-mono text-oni-text-muted">
                                     单{kindBadge.unit}
                                     {filterTargetDir === 'input' ? '耗' : '产'}{' '}
                                     {formatRate(cand.ratePerUnitPerCycle, filterTargetMatId, timeUnit)}
@@ -1477,6 +1513,44 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                   const limMatName = detail?.limitingMaterialId
                     ? MATERIAL_MAP[detail.limitingMaterialId]?.name || detail.limitingMaterialId
                     : null;
+                  const isMultiRecipe = Boolean(groupInfo && hasMultipleRecipeSlots(entry));
+                  const slots = isMultiRecipe ? getBuildingSlots(entry) : [];
+                  const handleAddExtra =
+                    groupInfo && !r.logisticsSpec
+                      ? () => {
+                          const existingIds = getBuildingSlots(entry).map((s) => s.buildingId);
+                          const nextId = pickSmartNextRecipeId(
+                            groupInfo,
+                            existingIds,
+                            moduleSuppliedMaterialIds,
+                          );
+                          if (!nextId) return;
+                          const nextRecipe = activeBuildingMap[nextId];
+                          const hasSupplied =
+                            Boolean(nextRecipe) &&
+                            nextRecipe.inputs.some((i) =>
+                              moduleSuppliedMaterialIds.has(i.materialId),
+                            );
+                          const baseDuty = detail?.effectiveDutyPct ?? entry.uptimePercent;
+                          const remPct = Math.max(10, Math.min(50, Math.round(100 - baseDuty)));
+                          const nextBasis = nextRecipe
+                            ? resolveEffectiveAutoDutyBasis({ autoDutyBasis: undefined }, nextRecipe)
+                            : null;
+                          patchActiveModule((cur) => ({
+                            ...cur,
+                            buildings: cur.buildings.map((x) =>
+                              x.instanceId === entry.instanceId
+                                ? appendBuildingRecipeSlot(x, {
+                                    buildingId: nextId,
+                                    uptimePercent: hasSupplied ? 100 : remPct,
+                                    autoDutyFromFlow: hasSupplied,
+                                    autoDutyBasis: nextBasis ?? undefined,
+                                  })
+                                : x,
+                            ),
+                          }));
+                        }
+                      : undefined;
                   return (
                     <div key={entry.instanceId} className="py-3 space-y-2.5">
                       <div className="flex items-start gap-2.5">
@@ -1491,8 +1565,13 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-bold text-oni-text-strong leading-snug flex flex-wrap items-center gap-1.5">
                             <span>{disp.name}</span>
-                            {r.outputTempC !== undefined && r.outputTempC >= 60 && (
-                              <span className="text-[11px] font-mono font-semibold text-oni-heat tabular-nums">
+                            {isMultiRecipe && (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-oni-oxygen/12 text-xs font-medium text-oni-oxygen tabular-nums leading-none">
+                                多配方并行 ({slots.length})
+                              </span>
+                            )}
+                            {!isMultiRecipe && r.outputTempC !== undefined && r.outputTempC >= 60 && (
+                              <span className="text-xs font-mono font-semibold text-oni-heat tabular-nums">
                                 出料 {Math.round(r.outputTempC)}°C
                               </span>
                             )}
@@ -1519,14 +1598,14 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         </button>
                       </div>
 
-                      {groupInfo && groupInfo.options.length > 1 && (
-                        <EntityPicker
+                      {!isMultiRecipe && groupInfo && groupInfo.options.length > 1 && (
+                        <BuildingRecipeSelector
                           mode="mobile"
                           compact
-                          title={`切换「${groupInfo.machineName}」配方`}
-                          searchPlaceholder="搜配方、原料、产出或温度..."
+                          recipeGroup={groupInfo}
                           value={entry.buildingId}
-                          options={buildRecipeGroupPickerOptions(groupInfo)}
+                          availableInputIds={moduleSuppliedMaterialIds}
+                          timeUnit={timeUnit}
                           onChange={(nextId) => {
                             const nextRecipe = activeBuildingMap[nextId];
                             patchActiveModule((cur) => ({
@@ -1549,11 +1628,12 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               }),
                             }));
                           }}
+                          onAddExtraRecipe={handleAddExtra}
                           className="w-full"
                         />
                       )}
 
-                      {r.fuelOptions && r.fuelOptions.length > 1 && (
+                      {!isMultiRecipe && r.fuelOptions && r.fuelOptions.length > 1 && (
                         <BuildingFuelSelector
                           recipe={r}
                           selectedFuelId={entry.selectedFuelId}
@@ -1571,7 +1651,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         />
                       )}
 
-                      {r.stages && r.stages.length > 0 && (
+                      {!isMultiRecipe && r.stages && r.stages.length > 0 && (
                         <BuildingStagesToggle
                           recipe={r}
                           enabledStages={entry.enabledStages}
@@ -1589,7 +1669,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         />
                       )}
 
-                      {isStochasticBuilding(r) && (
+                      {!isMultiRecipe && isStochasticBuilding(r) && (
                         <BuildingStochasticTable
                           recipe={r}
                           yieldMode={stochasticYieldMode}
@@ -1628,44 +1708,64 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             className="w-16 text-right font-mono text-sm font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
                           />
                         </label>
-                        <label className="flex items-center justify-between gap-2 rounded-lg border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs">
-                          <span
-                            className={
-                              entry.autoDutyFromFlow
-                                ? 'text-oni-oxygen font-medium'
-                                : 'text-oni-text-muted'
-                            }
+                        {isMultiRecipe ? (
+                          <div
+                            className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-mono tabular-nums ${
+                              detail?.overloaded
+                                ? 'border-oni-heat/50 bg-oni-heat/10 text-oni-heat font-semibold'
+                                : 'border-oni-oxygen/35 bg-oni-oxygen/10 text-oni-oxygen'
+                            }`}
                           >
-                            {entry.autoDutyFromFlow ? '自动%' : '运行%'}
-                          </span>
-                          <NumericInput
-                            min={0}
-                            max={100}
-                            defaultValue={100}
-                            allowDecimal
-                            value={
-                              entry.autoDutyFromFlow && detail
-                                ? roundDutyPctForInput(detail.effectiveDutyPct)
-                                : entry.uptimePercent
-                            }
-                            onChange={(val) =>
-                              patchActiveModule((cur) => ({
-                                ...cur,
-                                buildings: cur.buildings.map((x) =>
-                                  x.instanceId === entry.instanceId
-                                    ? { ...x, uptimePercent: val, autoDutyFromFlow: false }
-                                    : x,
-                                ),
-                              }))
-                            }
-                            ariaLabel={`${disp.name}运行效率`}
-                            className="w-16 text-right font-mono text-sm font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
-                          />
-                        </label>
+                            <span>{detail?.overloaded ? '超载' : '合计%'}</span>
+                            <span className="text-sm font-bold">
+                              {formatDutyPct(
+                                detail?.overloaded
+                                  ? (detail.rawTotalDemandPct ?? 100)
+                                  : (detail?.effectiveDutyPct ?? 0),
+                              )}
+                              %
+                            </span>
+                          </div>
+                        ) : (
+                          <label className="flex items-center justify-between gap-2 rounded-lg border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs">
+                            <span
+                              className={
+                                entry.autoDutyFromFlow
+                                  ? 'text-oni-oxygen font-medium'
+                                  : 'text-oni-text-muted'
+                              }
+                            >
+                              {entry.autoDutyFromFlow ? '自动%' : '运行%'}
+                            </span>
+                            <NumericInput
+                              min={0}
+                              max={100}
+                              defaultValue={100}
+                              allowDecimal
+                              value={
+                                entry.autoDutyFromFlow && detail
+                                  ? roundDutyPctForInput(detail.effectiveDutyPct)
+                                  : entry.uptimePercent
+                              }
+                              onChange={(val) =>
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  buildings: cur.buildings.map((x) =>
+                                    x.instanceId === entry.instanceId
+                                      ? { ...x, uptimePercent: val, autoDutyFromFlow: false }
+                                      : x,
+                                  ),
+                                }))
+                              }
+                              ariaLabel={`${disp.name}运行效率`}
+                              className="w-16 text-right font-mono text-sm font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
+                            />
+                          </label>
+                        )}
                       </div>
 
                       <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-                        {canAutoDuty && (
+                        {!isMultiRecipe && canAutoDuty && (
                           <button
                             type="button"
                             onClick={() =>
@@ -1697,14 +1797,16 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             {entry.autoDutyFromFlow ? '自动效率 · 开' : '自动效率 · 关'}
                           </button>
                         )}
-                        {detail?.overloaded && (() => {
+                        {!isMultiRecipe && detail?.overloaded && (() => {
                           const pct = Math.round(detail.flowSuggestedDutyPct || 0);
-                          const recCount = Math.max(
-                            Math.ceil(entry.count) + 1,
-                            Math.ceil(
-                              entry.count * ((detail.flowSuggestedDutyPct || 100) / 100) - 1e-6,
-                            ),
-                          );
+                          const recCount =
+                            detail.recommendedCount ??
+                            Math.max(
+                              Math.ceil(entry.count) + 1,
+                              Math.ceil(
+                                entry.count * ((detail.flowSuggestedDutyPct || 100) / 100) - 1e-6,
+                              ),
+                            );
                           const kindLabel =
                             detail.autoDutyMode === 'supply' || detail.autoDutyMode === 'demand'
                               ? '产能不足'
@@ -1717,12 +1819,12 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   ...cur,
                                   buildings: cur.buildings.map((x) =>
                                     x.instanceId === entry.instanceId
-                                      ? { ...x, count: recCount }
+                                      ? scaleBuildingCountResolvingOverload(x, recCount)
                                       : x,
                                   ),
                                 }))
                               }
-                              className="px-2 py-1 rounded-lg border border-oni-heat/40 bg-oni-heat/15 text-oni-heat font-mono text-[11px]"
+                              className="px-2 py-1 rounded-lg border border-oni-heat/40 bg-oni-heat/15 text-oni-heat font-mono text-xs"
                             >
                               ⚠ {kindLabel} {pct}% · 补至{recCount}台
                             </button>
@@ -1766,18 +1868,41 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         )}
                       </div>
 
-                      {entry.autoDutyFromFlow && isFlowAutoCapable && effectiveBasis && (
-                        <div className="rounded-lg border border-oni-oxygen/30 bg-oni-oxygen/5 p-2 space-y-2 text-xs">
+                      {isMultiRecipe && groupInfo && (
+                        <BuildingMultiRecipePanel
+                          entry={entry}
+                          recipeGroup={groupInfo}
+                          activeBuildingMap={activeBuildingMap}
+                          detail={detail}
+                          availableInputIds={moduleSuppliedMaterialIds}
+                          timeUnit={timeUnit}
+                          stochasticYieldMode={stochasticYieldMode}
+                          supportMultiplier={mult}
+                          enableAutoDuty
+                          mode="mobile"
+                          onUpdateEntry={(updater) =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              buildings: cur.buildings.map((x) =>
+                                x.instanceId === entry.instanceId ? updater(x) : x,
+                              ),
+                            }))
+                          }
+                        />
+                      )}
+
+                      {!isMultiRecipe && entry.autoDutyFromFlow && isFlowAutoCapable && effectiveBasis && (
+                        <div className="pt-1.5 border-t border-oni-border/60 space-y-2 text-xs">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="text-[11px] text-oni-text-subtle">
-                              自动效率依据
+                            <span className="text-xs text-oni-text-subtle">
+                              效率依据
                               {limMatName
-                                ? ` · ${effectiveBasis === 'demand' ? '按输出' : '按输入'}「${limMatName}」${
+                                ? ` · 锚定「${limMatName}」${
                                     detail ? ` ${formatDutyPct(detail.effectiveDutyPct)}%` : ''
                                   }`
                                 : ''}
                             </span>
-                            <div className="inline-flex rounded-lg border border-oni-border bg-oni-bg overflow-hidden">
+                            <div className="inline-flex rounded-md border border-oni-border bg-oni-bg overflow-hidden">
                               {effR.inputs.length > 0 && (
                                 <button
                                   type="button"
@@ -1795,13 +1920,13 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                       ),
                                     }))
                                   }
-                                  className={`px-2.5 py-1 min-h-[32px] text-[11px] font-medium ${
+                                  className={`px-3 min-h-[34px] text-xs transition-colors whitespace-nowrap ${
                                     effectiveBasis === 'supply'
-                                      ? 'bg-oni-oxygen/20 text-oni-oxygen'
+                                      ? 'bg-oni-oxygen/18 text-oni-oxygen font-semibold'
                                       : 'text-oni-text-muted'
                                   }`}
                                 >
-                                  按输入消化
+                                  按输入
                                 </button>
                               )}
                               {effR.outputs.length > 0 && (
@@ -1821,15 +1946,15 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                       ),
                                     }))
                                   }
-                                  className={`px-2.5 py-1 min-h-[32px] text-[11px] font-medium ${
+                                  className={`px-3 min-h-[34px] text-xs transition-colors whitespace-nowrap ${
                                     effR.inputs.length > 0 ? 'border-l border-oni-border' : ''
                                   } ${
                                     effectiveBasis === 'demand'
-                                      ? 'bg-oni-bio/20 text-oni-bio'
+                                      ? 'bg-oni-bio/18 text-oni-bio font-semibold'
                                       : 'text-oni-text-muted'
                                   }`}
                                 >
-                                  按输出满足
+                                  按输出
                                 </button>
                               )}
                             </div>
@@ -1843,13 +1968,11 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                 {
                                   value: '',
                                   label:
-                                    effectiveBasis === 'demand'
-                                      ? '全部输出（取最大缺口）'
-                                      : '全部输入（取瓶颈最小）',
+                                    effectiveBasis === 'demand' ? '全部输出' : '全部输入',
                                 },
                                 ...uniqueBasisMats.map((matId) => ({
                                   value: matId,
-                                  label: `仅按「${MATERIAL_MAP[matId]?.name || matId}」`,
+                                  label: `仅「${MATERIAL_MAP[matId]?.name || matId}」`,
                                 })),
                               ]}
                               onChange={(val) =>
@@ -1868,8 +1991,8 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         </div>
                       )}
 
-                      {showMachineDetails && (effR.inputs.length > 0 || effR.outputs.length > 0) && (
-                        <div className="rounded-lg border border-oni-border/70 bg-oni-bg/50 px-2.5 py-1.5 text-[11px] font-mono tabular-nums flex flex-wrap gap-x-3 gap-y-1">
+                      {!isMultiRecipe && showMachineDetails && (effR.inputs.length > 0 || effR.outputs.length > 0) && (
+                        <div className="pt-1 text-xs font-mono tabular-nums flex flex-wrap items-center gap-x-3 gap-y-1">
                           {effR.inputs.map((inp) => {
                             const eff =
                               inp.amountPerCycle *
@@ -1877,7 +2000,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               ((detail ? detail.effectiveDutyPct : entry.uptimePercent) / 100) *
                               mult;
                             return (
-                              <span key={inp.materialId} className="text-oni-warm">
+                              <span key={inp.materialId} className="text-oni-heat/95">
                                 -耗 {MATERIAL_MAP[inp.materialId]?.name || inp.materialId}{' '}
                                 {formatRate(eff, inp.materialId, timeUnit)}
                               </span>
@@ -2270,7 +2393,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => toggleCompanionHidden(harvestCompKey)}
-                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded border border-oni-border bg-oni-surface text-[11px] font-medium text-oni-oxygen shrink-0"
+                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded-md border border-oni-border bg-oni-surface text-xs font-medium text-oni-oxygen shrink-0"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
                                     展开
@@ -2303,7 +2426,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                     type="button"
                                     onClick={() => toggleCompanionHidden(harvestCompKey)}
                                     aria-label="隐藏配套植物模块"
-                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted shrink-0"
+                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-md border border-oni-border bg-oni-surface text-xs text-oni-text-muted shrink-0"
                                   >
                                     <EyeOff className="w-3 h-3" />
                                     隐藏
@@ -2333,7 +2456,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   />
                                 )}
 
-                                <div className="text-[11px] font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2 gap-y-0.5">
+                                <div className="text-xs font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2 gap-y-0.5">
                                   {supWildOnly ? (
                                     <span>
                                       仅野生需 <strong className="text-oni-power">{exactDomestic.toFixed(1)}</strong> 株 (建 {Math.ceil(exactDomestic)})
@@ -2474,7 +2597,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => toggleCompanionHidden(liveCompKey)}
-                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded border border-oni-border bg-oni-surface text-[11px] font-medium text-oni-oxygen shrink-0"
+                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded-md border border-oni-border bg-oni-surface text-xs font-medium text-oni-oxygen shrink-0"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
                                     展开
@@ -2492,7 +2615,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                       畜舍活体直啃：{diet.livePlant.plantName}
                                     </span>
                                     {existingLive && (
-                                      <span className="font-mono text-[11px] text-oni-text-muted">
+                                      <span className="font-mono text-xs text-oni-text-muted">
                                         (已配 {existingLive.count} 株)
                                       </span>
                                     )}
@@ -2501,13 +2624,13 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                     type="button"
                                     onClick={() => toggleCompanionHidden(liveCompKey)}
                                     aria-label="隐藏活体直啃配套植物模块"
-                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted shrink-0"
+                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-md border border-oni-border bg-oni-surface text-xs text-oni-text-muted shrink-0"
                                   >
                                     <EyeOff className="w-3 h-3" />
                                     隐藏
                                   </button>
                                 </div>
-                                <div className="text-[11px] font-mono tabular-nums text-oni-text-muted">
+                                <div className="text-xs font-mono tabular-nums text-oni-text-muted">
                                   培育需 <strong className="text-oni-bio">{reqDomExact.toFixed(1)}</strong> 株 (建 {reqDom}) · 野生需{' '}
                                   <strong className="text-oni-oxygen">{reqWildExact.toFixed(1)}</strong> 株 (建 {reqWild})
                                 </div>
@@ -2589,7 +2712,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
 
                       {/* Quick Metrics Readout */}
                       {metrics && (
-                        <div className="text-[11px] leading-relaxed font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2.5 gap-y-1">
+                        <div className="text-xs leading-relaxed font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2.5 gap-y-1">
                           {metrics.canLayEggs &&
                             metrics.eggMode !== 'bin_heat_omelette' &&
                             metrics.eggMode !== 'crack_grill_omelette' &&
@@ -2873,7 +2996,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                       />
 
                       {/* Plant Effective I/O Readout */}
-                      <div className="text-[11px] font-mono tabular-nums flex flex-wrap gap-x-3 gap-y-1">
+                      <div className="text-xs font-mono tabular-nums flex flex-wrap gap-x-3 gap-y-1">
                         {rates.wildOnly ? (
                           <span className="text-oni-power">仅野生采集 · 零肥零水</span>
                         ) : rates.effectiveWild ? (
@@ -2907,7 +3030,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => toggleCompanionHidden(plantCompKey)}
-                                className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded border border-oni-border bg-oni-surface text-[11px] font-medium text-oni-oxygen shrink-0"
+                                className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded-md border border-oni-border bg-oni-surface text-xs font-medium text-oni-oxygen shrink-0"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                                 展开
@@ -2918,14 +3041,14 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         return (
                           <div className="rounded-lg border border-oni-border/70 bg-oni-bg/60 p-2 space-y-1.5 text-xs">
                             <div className="flex items-center justify-between gap-2">
-                              <div className="text-[11px] text-oni-text-subtle">
+                              <div className="text-xs text-oni-text-subtle">
                                 当前株数可稳定供养（一键配动物）：
                               </div>
                               <button
                                 type="button"
                                 onClick={() => toggleCompanionHidden(plantCompKey)}
                                 aria-label="隐藏配套动物模块"
-                                className="inline-flex items-center gap-1 px-2 py-0.5 min-h-[28px] rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text-muted shrink-0"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 min-h-[28px] rounded-md border border-oni-border bg-oni-surface text-xs text-oni-text-muted shrink-0"
                               >
                                 <EyeOff className="w-3 h-3" />
                                 隐藏
@@ -2949,7 +3072,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   className="px-2.5 py-1 rounded-md border border-oni-bio/40 bg-oni-bio/10 text-oni-bio text-xs font-medium disabled:opacity-50"
                                 >
                                   {item.critterName}
-                                  {item.isLive ? '[活体]' : ''} · 配 {Math.floor(item.supportedCount)} 只
+                                  {item.isLive ? ' · 活体' : ''} · 配 {Math.floor(item.supportedCount)} 只
                                 </button>
                               ))}
                             </div>
@@ -3105,7 +3228,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                 {analysis.netPowerW >= 0 ? '+' : ''}
                 {Math.round(analysis.netPowerW)} W
               </div>
-              <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums mt-0.5">
+              <div className="text-xs font-mono text-oni-text-subtle tabular-nums mt-0.5">
                 峰值耗电 {Math.round(analysis.powerConsumedPeakW)} W
               </div>
             </div>
@@ -3123,11 +3246,11 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                 {analysis.netHeatKdtu >= 0 ? '+' : ''}
                 {analysis.netHeatKdtu.toFixed(1)} kDTU/s
               </div>
-              <div className="text-[11px] text-oni-text-subtle mt-0.5 truncate">
+              <div className="text-xs text-oni-text-subtle mt-0.5 truncate">
                 线缆建议：{analysis.wireTier.label}
               </div>
               {analysis.coolingAnalysis.totalHeatKdtu > 1 && (
-                <div className="text-[11px] font-mono text-oni-warm tabular-nums mt-0.5 truncate">
+                <div className="text-xs font-mono text-oni-warm tabular-nums mt-0.5 truncate">
                   出料降温 +{analysis.coolingAnalysis.totalHeatKdtu.toFixed(0)} kDTU/s (≈
                   {analysis.coolingAnalysis.recommendedTurbines} 蒸汽机)
                 </div>
@@ -3204,7 +3327,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         row.minProduced !== undefined &&
                         row.maxProduced !== undefined &&
                         Math.abs(row.maxProduced - row.minProduced) > 0.001 && (
-                          <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
+                          <div className="text-xs font-mono text-oni-text-subtle tabular-nums">
                             产区间 {formatRate(row.minProduced, row.materialId, timeUnit)}~
                             {formatRate(row.maxProduced, row.materialId, timeUnit)}
                           </div>
@@ -3228,10 +3351,10 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                   {analysis.internalFlows.map((f) => {
                     const kindTag =
                       f.loopKind === 'eat_harvest'
-                        ? { label: '[吃产出]', cls: 'text-oni-bio' }
+                        ? { label: '吃产出 ·', cls: 'text-oni-bio' }
                         : f.loopKind === 'fertilize_plant'
-                          ? { label: '[排泄供植]', cls: 'text-oni-teal' }
-                          : { label: '[内循环]', cls: 'text-oni-oxygen' };
+                          ? { label: '排泄供植 ·', cls: 'text-oni-teal' }
+                          : { label: '内循环 ·', cls: 'text-oni-oxygen' };
                     return (
                       <div
                         key={f.materialId}
@@ -3259,7 +3382,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                       className="flex flex-wrap items-center justify-between gap-1 text-oni-text-body"
                     >
                       <span>
-                        <span className="font-semibold text-oni-power mr-1">[啃活体]</span>
+                        <span className="font-semibold text-oni-power mr-1">啃活体 ·</span>
                         {g.critterName}×{g.critterCount} → {g.plantName}({g.wildMode ? '野' : '培'})
                       </span>
                       <span
@@ -3287,27 +3410,27 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                   </div>
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-lg border border-oni-border bg-oni-bg p-2">
-                      <div className="text-[11px] text-oni-text-subtle">畜舍空间</div>
+                      <div className="text-xs text-oni-text-subtle">畜舍空间</div>
                       <div className="text-sm font-mono font-bold text-oni-oxygen tabular-nums mt-0.5">
                         {analysis.critterSummary.totalStables96} 间
                       </div>
-                      <div className="text-[10px] font-mono text-oni-text-subtle">
+                      <div className="text-xs font-mono text-oni-text-subtle">
                         {analysis.critterSummary.totalTilesNeeded} 格
                       </div>
                     </div>
                     <div className="rounded-lg border border-oni-border bg-oni-bg p-2">
-                      <div className="text-[11px] text-oni-text-subtle">总产蛋</div>
+                      <div className="text-xs text-oni-text-subtle">总产蛋</div>
                       <div className="text-sm font-mono font-bold text-oni-power tabular-nums mt-0.5">
                         {analysis.critterSummary.totalEggsPerCycle.toFixed(2)}
                       </div>
-                      <div className="text-[10px] text-oni-text-subtle">枚/周期</div>
+                      <div className="text-xs text-oni-text-subtle">枚/周期</div>
                     </div>
                     <div className="rounded-lg border border-oni-border bg-oni-bg p-2">
-                      <div className="text-[11px] text-oni-text-subtle">基础可供给</div>
+                      <div className="text-xs text-oni-text-subtle">基础可供给</div>
                       <div className="text-sm font-mono font-bold text-oni-bio tabular-nums mt-0.5">
                         {basicFoodDupesFed.toFixed(1)} 人
                       </div>
-                      <div className="text-[10px] text-oni-text-subtle">烤肉/煎蛋</div>
+                      <div className="text-xs text-oni-text-subtle">烤肉/煎蛋</div>
                     </div>
                   </div>
                 </section>
@@ -3345,7 +3468,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                     <Truck className="w-4 h-4 text-oni-oxygen shrink-0" />
                     <span className="truncate">配套传输机器预估</span>
                   </h3>
-                  <div className="text-[11px] font-mono text-oni-text-muted tabular-nums mt-0.5">
+                  <div className="text-xs font-mono text-oni-text-muted tabular-nums mt-0.5">
                     含传输均 {Math.round(analysis.logistics.totalWithRecAvgConsumedW)}W · 峰{' '}
                     {Math.round(analysis.logistics.totalWithRecPeakConsumedW)}W
                   </div>
@@ -3406,13 +3529,13 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-semibold text-oni-text-strong">{ch.label}</span>
                             <span
-                              className="text-[11px] font-mono font-semibold"
+                              className="text-xs font-mono font-semibold"
                               style={{ color: statusColor }}
                             >
                               {statusText}
                             </span>
                           </div>
-                          <div className="flex items-center justify-between gap-2 text-[11px] text-oni-text-muted">
+                          <div className="flex items-center justify-between gap-2 text-xs text-oni-text-muted">
                             <span>
                               推荐 {ch.recommendedCount}× {recBld?.name}
                             </span>
@@ -3425,7 +3548,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             </span>
                           </div>
                           <div className="space-y-1">
-                            <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+                            <div className="flex items-center justify-between text-xs font-mono tabular-nums">
                               <span className="text-oni-text-muted inline-flex items-center gap-1">
                                 <Gauge className="w-3 h-3 text-oni-oxygen" />
                                 使用率 {ch.estimatedDutyPct.toFixed(1)}%
@@ -3498,7 +3621,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               <div className="font-medium text-oni-text-strong truncate">
                                 {MATERIAL_MAP[row.materialId]?.name || row.materialId}
                               </div>
-                              <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
+                              <div className="text-xs font-mono text-oni-text-subtle tabular-nums">
                                 产 {formatRate(row.produced, row.materialId, timeUnit)} · 耗{' '}
                                 {formatRate(row.consumed, row.materialId, timeUnit)}
                               </div>
@@ -3529,7 +3652,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         <div className="text-xs font-semibold text-oni-text-body">
                           建造材料清单 (BOM)
                         </div>
-                        <div className="inline-flex rounded-lg border border-oni-border bg-oni-bg p-0.5 text-[11px] font-mono">
+                        <div className="inline-flex rounded-lg border border-oni-border bg-oni-bg p-0.5 text-xs font-mono">
                           {[1.0, 1.2, 1.35].map((f) => (
                             <button
                               key={f}

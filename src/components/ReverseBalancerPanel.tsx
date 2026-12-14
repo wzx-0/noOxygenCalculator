@@ -422,7 +422,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
   const approxDupes = isFoodEnergyMode ? targetAmountPerCycle / 1000 : 0;
 
   return (
-    <div className="rounded-md border border-oni-oxygen/40 bg-oni-surface p-3.5 sm:p-4 space-y-4">
+    <div className="rounded-lg border border-oni-oxygen/40 bg-oni-surface p-3.5 sm:p-4 space-y-4">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-oni-border pb-3">
         <div>
@@ -432,7 +432,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
               逆向产能与整线配平引擎
             </h2>
           </div>
-          <p className="text-[11px] text-oni-text-muted mt-0.5">
+          <p className="text-xs text-oni-text-muted mt-0.5">
             可直接搜索选择任意菜品（如浆果糕、火椒面包、炸薯条）或工业物质，食物自动按 kcal/周期 与实际稼动率精确反推。
           </p>
         </div>
@@ -446,9 +446,9 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                   defaultDishLockKey ? { food_kcal: defaultDishLockKey } : {},
                 )
               }
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-oni-border text-[11px] text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong transition-colors"
+              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-oni-border text-xs text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong transition-colors"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-3.5 h-3.5" />
               重置路线
             </button>
           )}
@@ -456,9 +456,9 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-oni-border text-[11px] text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong transition-colors"
+              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-oni-border text-xs text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong transition-colors"
             >
-              <X className="w-3 h-3" />
+              <X className="w-3.5 h-3.5" />
               收起
             </button>
           )}
@@ -467,7 +467,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
 
       {/* Concise Quick Target Presets */}
       <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-[11px] text-oni-text-subtle mr-0.5">常用目标：</span>
+        <span className="text-xs text-oni-text-subtle mr-0.5">常用目标：</span>
         {visibleQuickTargets.map((q) => {
           const active = pickerValue === q.targetKey;
           return (
@@ -478,7 +478,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                 handleSelectTargetMaterial(q.targetKey);
                 setTargetAmountPerCycle(q.defaultPerCycle);
               }}
-              className={`px-2.5 py-1 rounded text-[11px] font-medium border transition-colors ${
+              className={`h-7 px-2.5 rounded-md text-xs font-medium border transition-colors ${
                 active
                   ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
                   : 'border-oni-border bg-oni-bg text-oni-text-body hover:border-oni-border-strong'
@@ -493,7 +493,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
       {/* Controls Grid */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
         <div className="md:col-span-5">
-          <label className="block text-[11px] text-oni-text-muted mb-1">
+          <label className="block text-xs text-oni-text-muted mb-1">
             目标产出菜品 / 物质
           </label>
           <EntityPicker
@@ -511,7 +511,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
               if (selectedDish.id === 'omelette') {
                 return (
                   <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                    <span className="text-[10px] text-oni-text-subtle mr-0.5">配方原料:</span>
+                    <span className="text-xs text-oni-text-subtle mr-0.5">配方原料:</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -521,7 +521,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                           food_kcal: 'bld:electric_grill_omelette',
                         }));
                       }}
-                      className={`px-2 py-0.5 rounded text-[11px] border transition-colors ${
+                      className={`h-7 px-2 rounded-md text-xs border transition-colors ${
                         !effectiveAutoHeatOmelette
                           ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
                           : 'bg-oni-bg border-oni-border text-oni-text-muted hover:text-oni-text-strong'
@@ -541,7 +541,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                           return copy;
                         });
                       }}
-                      className={`px-2 py-0.5 rounded text-[11px] border transition-colors ${
+                      className={`h-7 px-2 rounded-md text-xs border transition-colors ${
                         effectiveAutoHeatOmelette
                           ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
                           : 'bg-oni-bg border-oni-border text-oni-text-muted hover:text-oni-text-strong'
@@ -563,7 +563,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
               const activeKey = producerOverrides.food_kcal || `bld:${selectedDish.buildingId}`;
               return (
                 <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                  <span className="text-[10px] text-oni-text-subtle mr-0.5">配方原料:</span>
+                  <span className="text-xs text-oni-text-subtle mr-0.5">配方原料:</span>
                   {variantIds.map((bid) => {
                     const spec = ALL_BUILDING_MAP[bid];
                     const key = `bld:${bid}`;
@@ -577,7 +577,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                         key={bid}
                         type="button"
                         onClick={() => setProducerOverrides((prev) => ({ ...prev, food_kcal: key }))}
-                        className={`px-2 py-0.5 rounded text-[11px] border transition-colors ${
+                        className={`h-7 px-2 rounded-md text-xs border transition-colors ${
                           isActive
                             ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
                             : 'bg-oni-bg border-oni-border text-oni-text-muted hover:text-oni-text-strong'
@@ -593,7 +593,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
         </div>
 
         <div className="md:col-span-3">
-          <label className="block text-[11px] text-oni-text-muted mb-1">
+          <label className="block text-xs text-oni-text-muted mb-1">
             目标{isFoodEnergyMode ? '能量' : '速率'} ({targetUnitLabel})
           </label>
           <NumericInput
@@ -604,12 +604,12 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
             value={displayTargetValue}
             onChange={handleTargetValueChange}
             ariaLabel={`目标速率(${targetUnitLabel})`}
-            className="w-full rounded border border-oni-border bg-oni-bg px-2.5 py-1.5 text-xs font-mono font-semibold text-oni-oxygen tabular-nums focus:outline-none focus:border-oni-oxygen"
+            className="w-full h-9 rounded-md border border-oni-border bg-oni-bg px-2.5 text-ui font-mono font-semibold text-oni-oxygen tabular-nums focus:outline-none focus:border-oni-oxygen"
           />
         </div>
 
         <div className="md:col-span-2">
-          <label className="block text-[11px] text-oni-text-muted mb-1">
+          <label className="block text-xs text-oni-text-muted mb-1">
             反推深度 ({maxDepth} 层)
           </label>
           <div className="grid grid-cols-4 gap-1">
@@ -618,7 +618,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                 key={d}
                 type="button"
                 onClick={() => setMaxDepth(d)}
-                className={`py-1.5 rounded text-xs font-mono font-semibold border transition-colors ${
+                className={`h-9 rounded-md text-ui font-mono font-semibold border transition-colors ${
                   maxDepth === d
                     ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
                     : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
@@ -631,12 +631,12 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
         </div>
 
         <div className="md:col-span-2">
-          <label className="block text-[11px] text-oni-text-muted mb-1">配比策略</label>
+          <label className="block text-xs text-oni-text-muted mb-1">配比策略</label>
           <div className="space-y-1.5">
             <button
               type="button"
               onClick={() => setRoundUp((v) => !v)}
-              className={`w-full py-1.5 px-2.5 rounded text-xs font-medium border transition-colors ${
+              className={`w-full h-8 px-2.5 rounded-md text-xs font-medium border transition-colors ${
                 roundUp
                   ? 'border-oni-bio/50 bg-oni-bio/10 text-oni-bio'
                   : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
@@ -651,7 +651,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                 setProducerOverrides({});
               }}
               title="仅主链内部：每步仅自动反推1项主原料，其余辅助原料默认外部供给（可逐项切换为内部生产）"
-              className={`w-full py-1 px-2 rounded text-[11px] font-medium border transition-colors ${
+              className={`w-full h-7 px-2 rounded-md text-xs font-medium border transition-colors ${
                 expandMode === 'primary_only'
                   ? 'border-oni-oxygen/40 bg-oni-oxygen/10 text-oni-oxygen'
                   : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
@@ -667,7 +667,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
       {isFoodEnergyMode && foodEnergySpec && (
         <div className="rounded-lg border border-oni-bio/35 bg-oni-bio/8 px-3 py-2.5 space-y-2 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-oni-text-strong font-medium">
+            <div className="flex items-center gap-1.5 text-oni-text-strong font-medium text-ui">
               <Utensils className="w-3.5 h-3.5 text-oni-bio shrink-0" />
               <span>
                 食物能量逆向：约供养{' '}
@@ -684,7 +684,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                   setTargetMaterialId('food_kcal');
                   setProducerOverrides({});
                 }}
-                className="px-2 py-1 rounded border border-oni-oxygen/50 bg-oni-oxygen/12 text-[11px] font-semibold text-oni-oxygen hover:bg-oni-oxygen/20 transition-colors"
+                className="h-7 px-2.5 rounded-md border border-oni-oxygen/50 bg-oni-oxygen/12 text-xs font-semibold text-oni-oxygen hover:bg-oni-oxygen/20 transition-colors"
               >
                 改按成品料理（浆果糕/烤肉串等）逆向 →
               </button>
@@ -692,7 +692,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-oni-text-muted">按人口快选：</span>
+            <span className="text-xs text-oni-text-muted">按人口快选：</span>
             {DUPLICANT_KCAL_PRESETS.map((p) => {
               const active = Math.abs(targetAmountPerCycle - p.kcal) < 1;
               return (
@@ -700,7 +700,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                   key={p.dupes}
                   type="button"
                   onClick={() => setTargetAmountPerCycle(p.kcal)}
-                  className={`px-2 py-0.5 rounded text-[11px] font-mono border transition-colors ${
+                  className={`h-7 px-2 rounded-md text-xs font-mono border transition-colors ${
                     active
                       ? 'border-oni-bio bg-oni-bio/20 text-oni-bio font-semibold'
                       : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
@@ -711,7 +711,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
               );
             })}
             {!foodEnergySpec.isCookedEnergy && (
-              <span className="text-[11px] text-oni-text-subtle font-mono tabular-nums ml-auto">
+              <span className="text-xs text-oni-text-subtle font-mono tabular-nums ml-auto">
                 按 {foodEnergySpec.basisLabel} 折合 {solverTargetAmount.toFixed(2)}{' '}
                 {foodEnergySpec.unitLabel}/周期
               </span>
@@ -721,8 +721,8 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
       )}
 
       {/* Multi-tier Dependency Steps: Mobile Card List (< md) + Desktop Table (>= md) */}
-      <div className="rounded border border-oni-border bg-oni-bg overflow-hidden">
-        <div className="px-3 py-2 border-b border-oni-border bg-oni-surface-alt flex items-center justify-between text-[11px] text-oni-text-muted">
+      <div className="rounded-md border border-oni-border bg-oni-bg overflow-hidden">
+        <div className="px-3 py-2 border-b border-oni-border bg-oni-surface-alt flex items-center justify-between text-xs text-oni-text-muted">
           <span className="inline-flex items-center gap-1.5 font-semibold text-oni-text-strong">
             <Layers className="w-3.5 h-3.5 text-oni-oxygen" />
             多级产线拆解（可逐层切换料理/生产方案）
@@ -743,7 +743,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="shrink-0 px-1.5 py-0.5 rounded bg-oni-surface-alt border border-oni-border text-[10px] font-mono text-oni-text-subtle">
+                    <span className="shrink-0 px-1.5 py-0.5 rounded bg-oni-surface-alt border border-oni-border text-xs font-mono text-oni-text-subtle">
                       L{step.depth}
                     </span>
                     <EntityIcon
@@ -773,7 +773,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                     className="w-full"
                   />
                 ) : (
-                  <div className="text-xs text-oni-text-subtle px-2.5 py-1.5 rounded bg-oni-surface border border-oni-border/60">
+                  <div className="text-xs text-oni-text-subtle px-2.5 py-1.5 rounded-md bg-oni-surface border border-oni-border/60">
                     {step.stoppedReason === 'cycle_guard'
                       ? '循环保护：改为外部供给'
                       : '基础原料（外部供给）'}
@@ -787,14 +787,14 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                         需 {step.appliedUnits} {step.selectedProducer.unitLabel}
                         {step.suggestedUptimePercent !== undefined &&
                           step.suggestedUptimePercent < 100 && (
-                            <span className="text-[11px] font-normal text-oni-power ml-1">
+                            <span className="text-xs font-normal text-oni-power ml-1">
                               ({step.suggestedUptimePercent}% 稼动)
                             </span>
                           )}
                         {roundUp &&
                           step.selectedProducer.kind !== 'building' &&
                           Math.abs(step.appliedUnits - step.exactUnits) > 0.02 && (
-                            <span className="text-[11px] font-normal text-oni-text-subtle ml-1">
+                            <span className="text-xs font-normal text-oni-text-subtle ml-1">
                               (精确 {step.exactUnits.toFixed(2)})
                             </span>
                           )}
@@ -818,9 +818,9 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
 
         {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full text-left text-ui border-collapse">
             <thead>
-              <tr className="border-b border-oni-border text-[11px] text-oni-text-subtle">
+              <tr className="border-b border-oni-border text-xs text-oni-text-subtle">
                 <th className="py-2 px-3 font-medium">层级 / 需求物质</th>
                 <th className="py-2 px-3 font-medium text-right">需求速率</th>
                 <th className="py-2 px-3 font-medium">产出方案（可逐层切换）</th>
@@ -843,11 +843,11 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                         className="flex items-center gap-1.5"
                         style={{ paddingLeft: `${(step.depth - 1) * 16}px` }}
                       >
-                        <span className="text-[10px] font-mono text-oni-text-subtle">
+                        <span className="text-xs font-mono text-oni-text-subtle">
                           L{step.depth}
                         </span>
                         {step.depth > 1 && (
-                          <ArrowRight className="w-3 h-3 text-oni-text-subtle shrink-0" />
+                          <ArrowRight className="w-3.5 h-3.5 text-oni-text-subtle shrink-0" />
                         )}
                         <EntityIcon
                           category="material"
@@ -861,13 +861,14 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                         </span>
                       </div>
                     </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums text-oni-text-body whitespace-nowrap">
+                    <td className="py-2 px-3 text-right text-xs font-mono tabular-nums text-oni-text-body whitespace-nowrap">
                       {formatStepRate(step.requiredPerCycle, step.materialId)}
                     </td>
                     <td className="py-2 px-3 min-w-[280px] max-w-[380px]">
                       {step.candidates.length > 0 && step.stoppedReason !== 'cycle_guard' ? (
                         <EntityPicker
                           mode="desktop"
+                          compact
                           title={`选择「${mat?.name || step.materialId}」产出方案`}
                           searchPlaceholder="搜索建筑、动物、植物或食谱..."
                           value={step.selectedKey}
@@ -876,14 +877,14 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                           className="w-full"
                         />
                       ) : (
-                        <span className="text-[11px] text-oni-text-subtle">
+                        <span className="text-xs text-oni-text-subtle">
                           {step.stoppedReason === 'cycle_guard'
                             ? '循环保护：改为外部供给'
                             : '基础原料（外部供给）'}
                         </span>
                       )}
                     </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap">
+                    <td className="py-2 px-3 text-right text-xs font-mono tabular-nums whitespace-nowrap">
                       {step.selectedProducer ? (
                         <div>
                           <span className="font-bold text-oni-bio">
@@ -891,25 +892,25 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                           </span>
                           {step.suggestedUptimePercent !== undefined &&
                             step.suggestedUptimePercent < 100 && (
-                              <span className="text-[10px] text-oni-power ml-1">
+                              <span className="text-xs text-oni-power ml-1">
                                 ({step.suggestedUptimePercent}% 稼动)
                               </span>
                             )}
                           {roundUp &&
                             step.selectedProducer.kind !== 'building' &&
                             Math.abs(step.appliedUnits - step.exactUnits) > 0.02 && (
-                              <span className="text-[10px] text-oni-text-subtle ml-1">
+                              <span className="text-xs text-oni-text-subtle ml-1">
                                 (精确 {step.exactUnits.toFixed(2)})
                               </span>
                             )}
                         </div>
                       ) : (
-                        <span className="text-[11px] text-oni-power">
+                        <span className="text-xs text-oni-power">
                           {step.stoppedReason === 'max_depth' ? '达展开深度' : '外部供给'}
                         </span>
                       )}
                     </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums text-oni-text-muted whitespace-nowrap">
+                    <td className="py-2 px-3 text-right text-xs font-mono tabular-nums text-oni-text-muted whitespace-nowrap">
                       {step.selectedProducer
                         ? formatStepRate(step.actualOutputPerCycle, step.materialId)
                         : '—'}
@@ -924,18 +925,18 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
 
       {/* Aggregated Balance Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 text-xs">
-        <div className="lg:col-span-5 rounded border border-oni-border bg-oni-bg p-3 space-y-2">
-          <div className="text-[11px] font-semibold text-oni-text-muted">
+        <div className="lg:col-span-5 rounded-md border border-oni-border bg-oni-bg p-3 space-y-2">
+          <div className="text-xs font-semibold text-oni-text-muted">
             汇总所需单元 ({result.aggregatedUnits.length} 类)
           </div>
           {result.aggregatedUnits.length === 0 ? (
-            <div className="text-[11px] text-oni-text-subtle">暂无可生成的生产单元</div>
+            <div className="text-xs text-oni-text-subtle">暂无可生成的生产单元</div>
           ) : (
             <div className="space-y-1.5">
               {result.aggregatedUnits.map((u) => (
                 <div
                   key={u.candidate.key}
-                  className="flex items-center justify-between gap-2 text-[11px]"
+                  className="flex items-center justify-between gap-2 text-xs"
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
                     <EntityIcon
@@ -971,13 +972,13 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
               ))}
             </div>
           )}
-          <div className="pt-2 border-t border-oni-border flex flex-wrap gap-3 text-[11px] font-mono tabular-nums">
+          <div className="pt-2 border-t border-oni-border flex flex-wrap gap-3 text-xs font-mono tabular-nums">
             <span
               className={`inline-flex items-center gap-1 ${
                 result.netPowerW >= 0 ? 'text-oni-power' : 'text-oni-heat'
               }`}
             >
-              <Zap className="w-3 h-3" />
+              <Zap className="w-3.5 h-3.5" />
               {result.netPowerW >= 0 ? '+' : ''}
               {Math.round(result.netPowerW)} W
             </span>
@@ -986,7 +987,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                 result.netHeatKdtu > 0 ? 'text-oni-heat' : 'text-oni-oxygen'
               }`}
             >
-              <Flame className="w-3 h-3" />
+              <Flame className="w-3.5 h-3.5" />
               {result.netHeatKdtu >= 0 ? '+' : ''}
               {result.netHeatKdtu.toFixed(1)} kDTU/s
             </span>
@@ -997,18 +998,18 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
         </div>
 
         <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="rounded border border-oni-border bg-oni-bg p-3 space-y-1.5">
-            <div className="text-[11px] font-semibold text-oni-heat">
+          <div className="rounded-md border border-oni-border bg-oni-bg p-3 space-y-1.5">
+            <div className="text-xs font-semibold text-oni-heat">
               净外部原料投入 ({result.externalInputs.length})
             </div>
             {result.externalInputs.length === 0 ? (
-              <div className="text-[11px] text-oni-bio">完全内部闭环，无外部消耗</div>
+              <div className="text-xs text-oni-bio">完全内部闭环，无外部消耗</div>
             ) : (
               <div className="space-y-1 max-h-32 overflow-y-auto pr-1">
                 {result.externalInputs.map((row) => (
                   <div
                     key={row.materialId}
-                    className="flex items-center justify-between text-[11px] font-mono tabular-nums"
+                    className="flex items-center justify-between text-xs font-mono tabular-nums"
                   >
                     <span className="font-sans text-oni-text-body truncate">
                       {activeMaterialMap[row.materialId]?.name || row.materialId}
@@ -1022,18 +1023,18 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
             )}
           </div>
 
-          <div className="rounded border border-oni-border bg-oni-bg p-3 space-y-1.5">
-            <div className="text-[11px] font-semibold text-oni-bio">
+          <div className="rounded-md border border-oni-border bg-oni-bg p-3 space-y-1.5">
+            <div className="text-xs font-semibold text-oni-bio">
               净主产物与副产物 ({result.netOutputs.length})
             </div>
             {result.netOutputs.length === 0 ? (
-              <div className="text-[11px] text-oni-text-subtle">暂无净产出</div>
+              <div className="text-xs text-oni-text-subtle">暂无净产出</div>
             ) : (
               <div className="space-y-1 max-h-32 overflow-y-auto pr-1">
                 {result.netOutputs.map((row) => (
                   <div
                     key={row.materialId}
-                    className="flex items-center justify-between text-[11px] font-mono tabular-nums"
+                    className="flex items-center justify-between text-xs font-mono tabular-nums"
                   >
                     <span className="font-sans text-oni-text-body truncate">
                       {activeMaterialMap[row.materialId]?.name || row.materialId}
@@ -1051,7 +1052,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
 
       {/* Action Footer */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-oni-border">
-        <div className="text-[11px] text-oni-text-subtle">
+        <div className="text-xs text-oni-text-subtle">
           {appliedToast ? (
             <span className="inline-flex items-center gap-1 text-oni-bio font-medium">
               <Check className="w-3.5 h-3.5" />
@@ -1066,7 +1067,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
             type="button"
             disabled={result.aggregatedUnits.length === 0}
             onClick={() => handleApply('append')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-oni-oxygen/50 bg-oni-oxygen/10 hover:bg-oni-oxygen/20 disabled:opacity-40 text-xs font-semibold text-oni-oxygen transition-colors"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-oni-oxygen/50 bg-oni-oxygen/10 hover:bg-oni-oxygen/20 disabled:opacity-40 text-xs font-semibold text-oni-oxygen transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             追加到当前模块
@@ -1075,7 +1076,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
             type="button"
             disabled={result.aggregatedUnits.length === 0}
             onClick={() => handleApply('replace')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover disabled:opacity-40 text-xs font-semibold text-oni-on-accent transition-colors"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-oni-oxygen hover:bg-oni-oxygen-hover disabled:opacity-40 text-xs font-semibold text-oni-on-accent transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             覆盖写入当前模块

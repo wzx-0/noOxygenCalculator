@@ -241,9 +241,9 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
           <button
             type="button"
             onClick={handleAddGeyser}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-oni-mod hover:bg-oni-mod/90 text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-md bg-oni-mod hover:bg-oni-mod/90 text-ui font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-4 h-4" />
             添加间歇泉 / 火山
           </button>
         </div>
@@ -251,7 +251,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
 
       {/* Summary KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <div className="rounded-md border border-oni-border bg-oni-surface p-4">
+        <div className="rounded-lg border border-oni-border bg-oni-surface p-4">
           <div className="flex items-center justify-between text-xs text-oni-text-muted">
             <span>已接入间歇泉 / 火山</span>
             <Droplets className="w-3.5 h-3.5 text-oni-mod" />
@@ -260,12 +260,12 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
             {summary.activeCount}
             <span className="text-xs font-normal text-oni-text-muted ml-1.5">座</span>
           </div>
-          <div className="mt-1 text-[11px] text-oni-text-subtle">
+          <div className="mt-1 text-xs text-oni-text-subtle">
             自动同步至 Wiki 导图节点与综合收支表
           </div>
         </div>
 
-        <div className="rounded-md border border-oni-border bg-oni-surface p-4">
+        <div className="rounded-lg border border-oni-border bg-oni-surface p-4">
           <div className="flex items-center justify-between text-xs text-oni-text-muted">
             <span>高温可提取热通量 (&gt;125°C)</span>
             <Flame className="w-3.5 h-3.5 text-oni-heat" />
@@ -274,12 +274,12 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
             {summary.totalHeatKdtu.toFixed(1)}
             <span className="text-xs font-normal text-oni-text-muted ml-1.5">kDTU/s</span>
           </div>
-          <div className="mt-1 text-[11px] text-oni-text-subtle">
+          <div className="mt-1 text-xs text-oni-text-subtle">
             按比热容冷却至 125°C 蒸汽室折算
           </div>
         </div>
 
-        <div className="rounded-md border border-oni-border bg-oni-surface p-4">
+        <div className="rounded-lg border border-oni-border bg-oni-surface p-4">
           <div className="flex items-center justify-between text-xs text-oni-text-muted">
             <span>地热 / 火山涡轮发电潜能</span>
             <Zap className="w-3.5 h-3.5 text-oni-power" />
@@ -288,7 +288,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
             +{Math.round(summary.totalTurbineW).toLocaleString('en-US')}
             <span className="text-xs font-normal text-oni-text-muted ml-1.5">W</span>
           </div>
-          <div className="mt-1 text-[11px] text-oni-text-subtle">
+          <div className="mt-1 text-xs text-oni-text-subtle">
             约合 {(summary.totalTurbineW / 850).toFixed(2)} 台涡轮
             {summary.totalGeotuners > 0
               ? ` · 调谐器 ${summary.totalGeotuners} 台 (-${summary.totalGeotunerW}W)`
@@ -296,7 +296,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
           </div>
         </div>
 
-        <div className="rounded-md border border-oni-border bg-oni-surface p-4">
+        <div className="rounded-lg border border-oni-border bg-oni-surface p-4">
           <div className="flex items-center justify-between text-xs text-oni-text-muted">
             <span>永续产出物质种类</span>
             <Database className="w-3.5 h-3.5 text-oni-bio" />
@@ -305,7 +305,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
             {summary.outputs.length}
             <span className="text-xs font-normal text-oni-text-muted ml-1.5">种</span>
           </div>
-          <div className="mt-1 text-[11px] text-oni-text-subtle truncate">
+          <div className="mt-1 text-xs text-oni-text-subtle truncate">
             {summary.outputs.length > 0
               ? summary.outputs
                   .slice(0, 3)
@@ -331,7 +331,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
 
       {/* Category Filter + Output Totals Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 rounded border border-oni-border bg-oni-surface p-0.5 overflow-x-auto">
+        <div className="inline-flex items-center gap-1 rounded-md border border-oni-border bg-oni-surface p-0.5 overflow-x-auto">
           {(
             [
               ['all', `全部 (${geysers.length})`],
@@ -345,7 +345,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
               key={id}
               type="button"
               onClick={() => setCatFilter(id)}
-              className={`px-2.5 py-1 rounded-xs text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`h-7 px-2.5 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 catFilter === id
                   ? 'bg-oni-mod/20 text-oni-mod'
                   : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -379,7 +379,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
 
       {/* Geyser Cards */}
       {filteredGeysers.length === 0 ? (
-        <div className="rounded-md border border-dashed border-oni-border bg-oni-surface/40 py-12 text-center text-xs text-oni-text-subtle">
+        <div className="rounded-lg border border-dashed border-oni-border bg-oni-surface/40 py-12 text-center text-ui text-oni-text-subtle">
           当前分类下暂无间歇泉记录。点击右上角选择任意水源泉、气体喷孔或金属火山即可添加并实时分析。
         </div>
       ) : (
@@ -395,7 +395,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
             return (
               <section
                 key={inst.instanceId}
-                className={`rounded-md border border-oni-border bg-oni-surface p-4 space-y-4 ${
+                className={`rounded-lg border border-oni-border bg-oni-surface p-4 space-y-4 ${
                   !dlcActive ? 'opacity-45' : ''
                 }`}
               >
@@ -412,31 +412,31 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                         }
                         aria-label="自定义间歇泉备注名"
                         title="点击可自定义备注名称"
-                        className="bg-transparent text-xs text-oni-text-body border-b border-dashed border-oni-border hover:border-oni-border-strong focus:border-oni-mod focus:outline-none max-w-[160px]"
+                        className="bg-transparent text-ui text-oni-text-body border-b border-dashed border-oni-border hover:border-oni-border-strong focus:border-oni-mod focus:outline-none max-w-[160px]"
                       />
-                      <span className="text-[11px] font-mono text-oni-heat">
+                      <span className="text-xs font-mono text-oni-heat">
                         ·{' '}
                         {metrics.geotunerCount > 0
                           ? `${spec.outputTempC}°C → ${metrics.tunedTempC}°C`
                           : `${spec.outputTempC}°C`}
                       </span>
                       {metrics.geotunerCount > 0 && (
-                        <span className="text-[11px] font-mono text-oni-power">
+                        <span className="text-xs font-mono text-oni-power">
                           · 调谐×{metrics.geotunerCount} (+{Math.round((metrics.boostMultiplier - 1) * 100)}%)
                         </span>
                       )}
                       {!dlcActive && (
-                        <span className="text-[11px] text-oni-power">· 所属 DLC 未启用</span>
+                        <span className="text-xs text-oni-power">· 所属 DLC 未启用</span>
                       )}
                     </div>
                     {showEnvSpecs && (
-                      <p className="text-[11px] text-oni-text-muted mt-1 leading-relaxed">
+                      <p className="text-xs text-oni-text-muted mt-1 leading-relaxed">
                         {spec.note}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {!showMachineDetails && (
                       <button
                         type="button"
@@ -447,13 +447,13 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                           }))
                         }
                         title="展开或收起喷发实测参数录入"
-                        className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] transition-colors whitespace-nowrap ${
+                        className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-md border text-xs transition-colors whitespace-nowrap ${
                           expandedParamsById[inst.instanceId]
                             ? 'border-oni-mod bg-oni-mod/15 text-oni-mod'
                             : 'border-oni-border text-oni-text-muted hover:text-oni-text-strong'
                         }`}
                       >
-                        <SlidersHorizontal className="w-3 h-3" />
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
                         <span>{expandedParamsById[inst.instanceId] ? '收起参数' : '调参'}</span>
                       </button>
                     )}
@@ -461,7 +461,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                       type="button"
                       onClick={() => handleResetToWikiDefault(inst)}
                       title="恢复 Wiki 标准均值参数"
-                      className="p-1.5 rounded border border-oni-border text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong"
+                      className="w-8 h-8 inline-flex items-center justify-center rounded-md border border-oni-border text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                     </button>
@@ -469,7 +469,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                       type="button"
                       onClick={() => handleRemove(inst.instanceId)}
                       title="移除此间歇泉"
-                      className="p-1.5 rounded border border-oni-border text-oni-text-muted hover:text-oni-heat hover:border-oni-heat/50"
+                      className="w-8 h-8 inline-flex items-center justify-center rounded-md border border-oni-border text-oni-text-muted hover:text-oni-heat hover:border-oni-heat/50"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -480,7 +480,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                 {(showMachineDetails || expandedParamsById[inst.instanceId]) && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
                   <div>
-                    <label className="block text-[11px] text-oni-text-muted mb-1">同型数量</label>
+                    <label className="block text-xs text-oni-text-muted mb-1">同型数量</label>
                     <NumericInput
                       min={1}
                       max={20}
@@ -488,11 +488,11 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                       value={inst.count}
                       onChange={(val) => handleUpdate(inst.instanceId, { count: val })}
                       ariaLabel="同型数量"
-                      className="w-full rounded border border-oni-border bg-oni-bg px-2 py-1.5 font-mono text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
+                      className="w-full h-8 rounded-md border border-oni-border bg-oni-bg px-2 font-mono text-ui text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-oni-text-muted mb-1">喷发速率 (g/s)</label>
+                    <label className="block text-xs text-oni-text-muted mb-1">喷发速率 (g/s)</label>
                     <NumericInput
                       min={1}
                       step={10}
@@ -501,11 +501,11 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                       value={inst.eruptionRateGs}
                       onChange={(val) => handleUpdate(inst.instanceId, { eruptionRateGs: val })}
                       ariaLabel="喷发速率"
-                      className="w-full rounded border border-oni-border bg-oni-bg px-2 py-1.5 font-mono text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
+                      className="w-full h-8 rounded-md border border-oni-border bg-oni-bg px-2 font-mono text-ui text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-oni-text-muted mb-1">喷发持续 (秒)</label>
+                    <label className="block text-xs text-oni-text-muted mb-1">喷发持续 (秒)</label>
                     <NumericInput
                       min={1}
                       allowDecimal
@@ -515,11 +515,11 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                         handleUpdate(inst.instanceId, { eruptionDurationSec: val })
                       }
                       ariaLabel="喷发持续秒数"
-                      className="w-full rounded border border-oni-border bg-oni-bg px-2 py-1.5 font-mono text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
+                      className="w-full h-8 rounded-md border border-oni-border bg-oni-bg px-2 font-mono text-ui text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-oni-text-muted mb-1">喷发周期 (秒)</label>
+                    <label className="block text-xs text-oni-text-muted mb-1">喷发周期 (秒)</label>
                     <NumericInput
                       min={1}
                       allowDecimal
@@ -529,11 +529,11 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                         handleUpdate(inst.instanceId, { eruptionPeriodSec: val })
                       }
                       ariaLabel="喷发周期秒数"
-                      className="w-full rounded border border-oni-border bg-oni-bg px-2 py-1.5 font-mono text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
+                      className="w-full h-8 rounded-md border border-oni-border bg-oni-bg px-2 font-mono text-ui text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-oni-text-muted mb-1">活跃期 (周期)</label>
+                    <label className="block text-xs text-oni-text-muted mb-1">活跃期 (周期)</label>
                     <NumericInput
                       min={1}
                       allowDecimal
@@ -541,11 +541,11 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                       value={inst.activeCycles}
                       onChange={(val) => handleUpdate(inst.instanceId, { activeCycles: val })}
                       ariaLabel="活跃期周期"
-                      className="w-full rounded border border-oni-border bg-oni-bg px-2 py-1.5 font-mono text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
+                      className="w-full h-8 rounded-md border border-oni-border bg-oni-bg px-2 font-mono text-ui text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-oni-text-muted mb-1">总周期 (含休眠)</label>
+                    <label className="block text-xs text-oni-text-muted mb-1">总周期 (含休眠)</label>
                     <NumericInput
                       min={1}
                       allowDecimal
@@ -555,19 +555,19 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                         handleUpdate(inst.instanceId, { totalPeriodCycles: val })
                       }
                       ariaLabel="总周期"
-                      className="w-full rounded border border-oni-border bg-oni-bg px-2 py-1.5 font-mono text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
+                      className="w-full h-8 rounded-md border border-oni-border bg-oni-bg px-2 font-mono text-ui text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-mod"
                     />
                   </div>
                 </div>
                 )}
 
                 {/* Geotuner Amplification Bar (0..5 Tuners) */}
-                <div className="rounded border border-oni-border bg-oni-surface-alt px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                <div className="rounded-md border border-oni-border bg-oni-surface-alt px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-medium text-oni-power whitespace-nowrap">
                       地质调谐仪 (Geotuner)
                     </span>
-                    <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg-deep p-0.5 font-mono">
+                    <div className="inline-flex items-center rounded-md border border-oni-border bg-oni-bg-deep p-0.5 font-mono">
                       {[0, 1, 2, 3, 4, 5].map((n) => {
                         const active = (inst.geotunerCount || 0) === n;
                         return (
@@ -575,7 +575,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                             key={n}
                             type="button"
                             onClick={() => handleUpdate(inst.instanceId, { geotunerCount: n })}
-                            className={`px-2 py-0.5 rounded-xs text-[11px] transition-colors ${
+                            className={`h-7 px-2 rounded text-xs transition-colors ${
                               active
                                 ? 'bg-oni-power text-oni-on-accent font-bold'
                                 : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -587,7 +587,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                       })}
                     </div>
                   </div>
-                  <div className="font-mono text-[11px] tabular-nums text-oni-text-body">
+                  <div className="font-mono text-xs tabular-nums text-oni-text-body">
                     {metrics.geotunerCount > 0 ? (
                       <span>
                         产能 <strong className="text-oni-bio">×{metrics.boostMultiplier.toFixed(1)}</strong> ·{' '}
@@ -608,12 +608,12 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
 
                 {/* Geotuned Phase-Change Output Banner (e.g. 5-tuner Salt Water Geyser -> Steam + Salt) */}
                 {metrics.phaseChanged && metrics.effectiveOutputs.length > 0 && (
-                  <div className="rounded border border-oni-heat/50 bg-oni-heat/10 px-3 py-2 space-y-1 text-xs">
+                  <div className="rounded-md border border-oni-heat/50 bg-oni-heat/10 px-3 py-2 space-y-1 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-oni-heat">
                         调谐后已发生相变直出（{metrics.tunedTempC}°C）
                       </span>
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums text-oni-bio">
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-oni-bio">
                         {metrics.effectiveOutputs.map((eff) => (
                           <span key={eff.materialId}>
                             {MATERIAL_MAP[eff.materialId]?.name || eff.materialId}{' '}
@@ -623,7 +623,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                       </div>
                     </div>
                     {metrics.phaseChangeNote && (
-                      <div className="text-[11px] text-oni-text-body leading-relaxed">
+                      <div className="text-xs text-oni-text-body leading-relaxed">
                         {metrics.phaseChangeNote}
                       </div>
                     )}
@@ -632,12 +632,12 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
 
                 {/* Two-Stage Drill Switcher for Thermal Gas Fissure (Stage 1 Natural Gas + Stage 2 Marine Drill Sulfur) */}
                 {spec.twoStageDrill && (
-                  <div className="rounded border border-oni-bio/35 bg-oni-surface-alt px-3 py-2.5 space-y-2.5 text-xs">
+                  <div className="rounded-md border border-oni-bio/35 bg-oni-surface-alt px-3 py-2.5 space-y-2.5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-oni-bio">
                         两段式产出模式（喷发天然气 + {spec.twoStageDrill.drillBuildingName}破除硫堵塞）
                       </span>
-                      <div className="inline-flex items-center rounded border border-oni-border bg-oni-bg-deep p-0.5 text-[11px]">
+                      <div className="inline-flex items-center rounded-md border border-oni-border bg-oni-bg-deep p-0.5 text-xs">
                         {(
                           [
                             ['dual_cycle', '两段完整循环'],
@@ -653,7 +653,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                               onClick={() =>
                                 handleUpdate(inst.instanceId, { fissureStageMode: modeId })
                               }
-                              className={`px-2 py-0.5 rounded-xs transition-colors whitespace-nowrap ${
+                              className={`h-7 px-2 rounded transition-colors whitespace-nowrap ${
                                 active
                                   ? 'bg-oni-bio text-oni-on-accent font-bold'
                                   : 'text-oni-text-muted hover:text-oni-text-strong'
@@ -666,8 +666,8 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                      <div className="rounded border border-oni-border bg-oni-bg px-2.5 py-2 space-y-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-md border border-oni-border bg-oni-bg px-2.5 py-2 space-y-1">
                         <div className="text-oni-text-body font-medium">
                           {spec.twoStageDrill.stage1Label}
                         </div>
@@ -678,13 +678,13 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                         </div>
                       </div>
 
-                      <div className="rounded border border-oni-border bg-oni-bg px-2.5 py-2 space-y-1.5">
+                      <div className="rounded-md border border-oni-border bg-oni-bg px-2.5 py-2 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-oni-power font-medium">
                             {spec.twoStageDrill.stage2Label}
                           </span>
                           {metrics.drillPeakPowerW > 0 && (
-                            <span className="font-mono text-[10px] text-oni-text-muted">
+                            <span className="font-mono text-xs text-oni-text-muted">
                               钻机均 -{metrics.drillAvgPowerW}W / 峰 {metrics.drillPeakPowerW}W
                             </span>
                           )}
@@ -712,7 +712,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                                   })
                                 }
                                 ariaLabel="钻破产出kg每周期"
-                                className="w-16 rounded border border-oni-border bg-oni-bg-deep px-1.5 py-0.5 text-oni-text-strong"
+                                className="w-16 h-7 rounded-md border border-oni-border bg-oni-bg-deep px-1.5 text-oni-text-strong"
                               />
                               <span className="text-oni-text-subtle">kg/周期/座</span>
                             </label>
@@ -733,7 +733,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                                   })
                                 }
                                 ariaLabel="钻破耗料kg每周期"
-                                className="w-14 rounded border border-oni-border bg-oni-bg-deep px-1.5 py-0.5 text-oni-text-strong"
+                                className="w-14 h-7 rounded-md border border-oni-border bg-oni-bg-deep px-1.5 text-oni-text-strong"
                               />
                               <span className="text-oni-text-subtle">kg/周期</span>
                             </label>
@@ -745,9 +745,9 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                 )}
 
                 {/* Calculated Output Metrics Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded border border-oni-border bg-oni-bg p-3 font-mono tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-md border border-oni-border bg-oni-bg p-3 font-mono tabular-nums">
                   <div>
-                    <div className="text-[10px] font-sans text-oni-text-subtle">
+                    <div className="text-xs font-sans text-oni-text-subtle">
                       {spec.twoStageDrill ? '第1段 · 气体均值' : '全周期真实均值'}
                     </div>
                     <div className="text-sm font-bold text-oni-bio mt-0.5">
@@ -755,7 +755,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                         ? formatRate(metrics.overallKgPerCycle, spec.outputMaterialId, timeUnit)
                         : '0 (仅第2段)'}
                     </div>
-                    <div className="text-[10px] text-oni-text-subtle">
+                    <div className="text-xs text-oni-text-subtle">
                       {metrics.overallKgPerCycle > 0
                         ? timeUnit === 'kg_per_cycle'
                           ? `${metrics.overallAvgGs.toFixed(1)} g/s`
@@ -765,7 +765,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                   </div>
 
                   <div>
-                    <div className="text-[10px] font-sans text-oni-text-subtle">
+                    <div className="text-xs font-sans text-oni-text-subtle">
                       {spec.twoStageDrill ? '第2段 · 钻破产硫' : '活跃期均值'}
                     </div>
                     {spec.twoStageDrill ? (
@@ -775,7 +775,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                             ? `+${formatRate(metrics.secondaryOutputKgPerCycle, metrics.secondaryOutputMaterialId, timeUnit)}`
                             : '未启用钻机'}
                         </div>
-                        <div className="text-[10px] text-oni-text-subtle">
+                        <div className="text-xs text-oni-text-subtle">
                           {metrics.drillInputKgPerCycle > 0 && metrics.drillInputMaterialId
                             ? `耗${MATERIAL_MAP[metrics.drillInputMaterialId]?.name} ${metrics.drillInputKgPerCycle.toFixed(1)} kg`
                             : '需海洋钻机清理堵塞'}
@@ -786,7 +786,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                         <div className="text-sm font-semibold text-oni-oxygen mt-0.5">
                           {metrics.activeAvgGs.toFixed(1)} g/s
                         </div>
-                        <div className="text-[10px] text-oni-text-subtle">
+                        <div className="text-xs text-oni-text-subtle">
                           产出：{mat?.name || spec.outputMaterialId}
                         </div>
                       </>
@@ -794,19 +794,19 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                   </div>
 
                   <div>
-                    <div className="text-[10px] font-sans text-oni-text-subtle">
+                    <div className="text-xs font-sans text-oni-text-subtle">
                       休眠缓冲 ({metrics.dormantCycles.toFixed(0)} 周期)
                     </div>
                     <div className="text-sm font-semibold text-oni-text-strong mt-0.5">
                       {formatMassShort(metrics.dormancyBufferKg)}
                     </div>
-                    <div className="text-[10px] text-oni-text-muted">
+                    <div className="text-xs text-oni-text-muted">
                       约 {metrics.reservoirsNeeded} 座 {metrics.reservoirTypeLabel}
                     </div>
                   </div>
 
                   <div>
-                    <div className="text-[10px] font-sans text-oni-text-subtle">
+                    <div className="text-xs font-sans text-oni-text-subtle">
                       热量 / 降温至 {coolingTargetTempC}°C
                     </div>
                     {(() => {
@@ -817,7 +817,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                             <div className="text-sm font-semibold text-oni-heat mt-0.5">
                               {singleCool.totalHeatKdtu.toFixed(1)} kDTU/s
                             </div>
-                            <div className="text-[10px] text-oni-text-subtle">
+                            <div className="text-xs text-oni-text-subtle">
                               建议 {singleCool.recommendedTurbines} 台蒸汽机
                               {metrics.estimatedTurbineW > 5
                                 ? ` · 潜能 +${Math.round(metrics.estimatedTurbineW)}W`
@@ -833,7 +833,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                               ? `+${Math.round(metrics.estimatedTurbineW)} W`
                               : '低温冷源'}
                           </div>
-                          <div className="text-[10px] text-oni-text-subtle">
+                          <div className="text-xs text-oni-text-subtle">
                             {metrics.extractableHeatKdtu > 0
                               ? `${metrics.extractableHeatKdtu.toFixed(1)} kDTU/s`
                               : `${metrics.tunedTempC}°C 无需删热`}
@@ -868,10 +868,10 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => onDesignModuleFromGeyser(spec.id, inst.count)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors"
+                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:bg-oni-oxygen/20 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
                   >
                     <span>用此泉设计下游模块</span>
-                    <ArrowRight className="w-3 h-3" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </section>

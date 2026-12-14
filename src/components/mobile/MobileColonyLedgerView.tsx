@@ -49,10 +49,17 @@ import {
   buildCritterPickerOptions,
   buildGeyserPickerOptions,
   buildPlantPickerOptions,
-  buildRecipeGroupPickerOptions,
 } from '../../utils/entityPickerOptions';
+import {
+  appendBuildingRecipeSlot,
+  getBuildingSlots,
+  hasMultipleRecipeSlots,
+  pickSmartNextRecipeId,
+} from '../../utils/recipeGrouping';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import { BuildingFuelSelector } from '../BuildingFuelSelector';
+import { BuildingMultiRecipePanel } from '../BuildingMultiRecipePanel';
+import { BuildingRecipeSelector } from '../BuildingRecipeSelector';
 import { BuildingStagesToggle } from '../BuildingStagesToggle';
 import { BuildingStochasticTable } from '../BuildingStochasticTable';
 import { EntityIcon } from '../EntityIcon';
@@ -212,7 +219,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
             {Math.round(balance.netPowerW)} W
           </div>
           {showMachineDetails && (
-            <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums mt-0.5">
+            <div className="text-xs font-mono text-oni-text-subtle tabular-nums mt-0.5">
               发 +{Math.round(balance.powerProducedW)} / 耗 -{Math.round(balance.powerConsumedW)}W
             </div>
           )}
@@ -351,7 +358,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           row.minProducedPerCycle !== undefined &&
                           row.maxProducedPerCycle !== undefined &&
                           Math.abs(row.maxProducedPerCycle - row.minProducedPerCycle) > 0.001 && (
-                            <div className="text-[11px] font-mono text-oni-text-subtle/90 tabular-nums mt-0.5">
+                            <div className="text-xs font-mono text-oni-text-subtle/90 tabular-nums mt-0.5">
                               产区间 {formatRate(row.minProducedPerCycle, row.materialId, timeUnit)}~
                               {formatRate(row.maxProducedPerCycle, row.materialId, timeUnit)}
                             </div>
@@ -366,7 +373,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           {formatRate(row.netPerCycle, row.materialId, timeUnit, true)}
                         </div>
                         {daysLeft !== null && (
-                          <div className="text-[11px] font-mono text-oni-power tabular-nums">
+                          <div className="text-xs font-mono text-oni-power tabular-nums">
                             库存约 {daysLeft} 周期
                           </div>
                         )}
@@ -683,192 +690,258 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                 </div>
               )}
 
-              {buildings.map((b) => {
-                const spec = activeBuildingMap[b.buildingId];
-                const effSpec = spec
-                  ? resolveBuildingEffectiveRecipe(spec, b, stochasticYieldMode)
-                  : undefined;
-                const name = spec ? getBuildingDisplay(spec).name : b.buildingId;
-                const recipeGroup = getBuildingRecipeGroupInfo(b.buildingId, enabledDlcs);
-                const supportTool = spec?.supportCategory
-                  ? SUPPORT_TOOLS[spec.supportCategory]
-                  : undefined;
-                const expanded = bldExpanded[b.instanceId] ?? showMachineDetails;
-                return (
-                  <div key={b.instanceId} className="pt-2.5 border-t border-oni-border/60 space-y-2">
-                    <div className="flex items-center gap-2">
-                      <EntityIcon
-                        category="building"
-                        entityId={spec?.machineGroup || b.buildingId}
-                        iconKey={spec?.iconKey}
-                        name={name}
-                        size={32}
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setBldExpanded((prev) => ({ ...prev, [b.instanceId]: !expanded }))
-                        }
-                        className="min-w-0 flex-1 text-left"
-                      >
-                        <div className="text-sm font-medium text-oni-text-strong truncate">
-                          {name}
-                        </div>
-                        <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
-                          {b.uptimePercent}% 运行
-                          {effSpec
-                            ? ` · ${effSpec.powerW < 0 ? `+${Math.abs(effSpec.powerW)}` : `-${effSpec.powerW}`}W`
-                            : ''}
-                          {b.supportEnabled && supportTool ? ` · ${supportTool.name}` : ''}
-                        </div>
-                      </button>
-                      <NumericInput
-                        min={1}
-                        max={200}
-                        defaultValue={1}
-                        value={b.count}
-                        onChange={(v) =>
-                          onChangeBuildings(
-                            buildings.map((x) =>
-                              x.instanceId === b.instanceId ? { ...x, count: v } : x,
-                            ),
-                          )
-                        }
-                        ariaLabel="数量"
-                        className="w-12 h-8 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChangeBuildings(buildings.filter((x) => x.instanceId !== b.instanceId))
-                        }
-                        aria-label="删除"
-                        className="p-1.5 text-oni-text-subtle active:text-oni-heat"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    {recipeGroup && recipeGroup.options.length > 1 && (
-                      <EntityPicker
-                        mode="mobile"
-                        compact
-                        title={`切换「${recipeGroup.machineName}」配方`}
-                        searchPlaceholder="搜配方、原料、产出或温度..."
-                        value={b.buildingId}
-                        options={buildRecipeGroupPickerOptions(recipeGroup)}
-                        onChange={(nextId) =>
+              {(() => {
+                const colonySuppliedIds = new Set<string>();
+                for (const row of balance.rows) {
+                  if (row.producedPerCycle > 0.001) colonySuppliedIds.add(row.materialId);
+                }
+                return buildings.map((b) => {
+                  const spec = activeBuildingMap[b.buildingId];
+                  const effSpec = spec
+                    ? resolveBuildingEffectiveRecipe(spec, b, stochasticYieldMode)
+                    : undefined;
+                  const name = spec ? getBuildingDisplay(spec).name : b.buildingId;
+                  const recipeGroup = getBuildingRecipeGroupInfo(b.buildingId, enabledDlcs);
+                  const supportTool = spec?.supportCategory
+                    ? SUPPORT_TOOLS[spec.supportCategory]
+                    : undefined;
+                  const expanded = bldExpanded[b.instanceId] ?? showMachineDetails;
+                  const isMultiRecipe = Boolean(recipeGroup && hasMultipleRecipeSlots(b));
+                  const slots = isMultiRecipe ? getBuildingSlots(b) : [];
+                  const manualSumPct = isMultiRecipe
+                    ? slots.reduce((acc, s) => acc + Math.max(0, Math.min(100, s.uptimePercent)), 0)
+                    : b.uptimePercent;
+                  const handleAddExtra =
+                    recipeGroup && !spec?.logisticsSpec
+                      ? () => {
+                          const existingIds = getBuildingSlots(b).map((s) => s.buildingId);
+                          const nextId = pickSmartNextRecipeId(
+                            recipeGroup,
+                            existingIds,
+                            colonySuppliedIds,
+                          );
+                          if (!nextId) return;
+                          const remPct = Math.max(10, Math.min(50, Math.round(100 - b.uptimePercent)));
                           onChangeBuildings(
                             buildings.map((x) =>
                               x.instanceId === b.instanceId
-                                ? { ...x, buildingId: nextId, enabledStages: undefined }
+                                ? appendBuildingRecipeSlot(x, {
+                                    buildingId: nextId,
+                                    uptimePercent: remPct,
+                                    autoDutyFromFlow: false,
+                                  })
                                 : x,
                             ),
-                          )
+                          );
                         }
-                        className="w-full"
-                      />
-                    )}
-
-                    {spec?.fuelOptions && spec.fuelOptions.length > 1 && (
-                      <BuildingFuelSelector
-                        recipe={spec}
-                        selectedFuelId={b.selectedFuelId}
-                        touchFriendly
-                        onChange={(nextFuelId) =>
-                          onChangeBuildings(
-                            buildings.map((x) =>
-                              x.instanceId === b.instanceId
-                                ? { ...x, selectedFuelId: nextFuelId }
-                                : x,
-                            ),
-                          )
-                        }
-                      />
-                    )}
-
-                    {spec?.stages && spec.stages.length > 0 && (
-                      <BuildingStagesToggle
-                        recipe={spec}
-                        enabledStages={b.enabledStages}
-                        touchFriendly
-                        onChange={(nextStages) =>
-                          onChangeBuildings(
-                            buildings.map((x) =>
-                              x.instanceId === b.instanceId
-                                ? { ...x, enabledStages: nextStages }
-                                : x,
-                            ),
-                          )
-                        }
-                      />
-                    )}
-
-                    {spec && isStochasticBuilding(spec) && (
-                      <BuildingStochasticTable
-                        recipe={spec}
-                        yieldMode={stochasticYieldMode}
-                        timeUnit={timeUnit}
-                        flowScale={b.count * (b.uptimePercent / 100) * getSupportMultiplier(b)}
-                        touchFriendly
-                      />
-                    )}
-
-                    {expanded && (
-                      <div className="rounded-lg border border-oni-border/70 bg-oni-bg p-2.5 space-y-2 text-xs">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-oni-text-muted">运行时间占比 (%)</span>
-                          <NumericInput
-                            min={1}
-                            max={100}
-                            defaultValue={100}
-                            value={b.uptimePercent}
-                            onChange={(v) =>
-                              onChangeBuildings(
-                                buildings.map((x) =>
-                                  x.instanceId === b.instanceId ? { ...x, uptimePercent: v } : x,
-                                ),
-                              )
-                            }
-                            ariaLabel="运行时间占比"
-                            className="w-16 h-8 rounded-lg border border-oni-border bg-oni-surface px-2 font-mono text-xs text-center tabular-nums"
-                          />
-                        </div>
-                        {supportTool && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onChangeBuildings(
-                                buildings.map((x) =>
-                                  x.instanceId === b.instanceId
-                                    ? { ...x, supportEnabled: !x.supportEnabled }
-                                    : x,
-                                ),
-                              )
-                            }
-                            className={`w-full min-h-[36px] rounded-lg border px-2.5 flex items-center justify-between text-xs font-medium ${
-                              b.supportEnabled
-                                ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen'
-                                : 'border-oni-border bg-oni-surface text-oni-text-muted'
-                            }`}
-                          >
-                            <span className="inline-flex items-center gap-1">
-                              <Wrench className="w-3.5 h-3.5" />
-                              {supportTool.name}（+{Math.round(supportTool.speedBonusPerUnit * 100)}%）
-                            </span>
-                            <span>{b.supportEnabled ? '已启用' : '未启用'}</span>
-                          </button>
-                        )}
-                        {showEnvSpecs && spec?.note && (
-                          <div className="text-[11px] text-oni-text-subtle leading-relaxed">
-                            {spec.note}
+                      : undefined;
+                  return (
+                    <div key={b.instanceId} className="pt-2.5 border-t border-oni-border/60 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <EntityIcon
+                          category="building"
+                          entityId={spec?.machineGroup || b.buildingId}
+                          iconKey={spec?.iconKey}
+                          name={name}
+                          size={32}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBldExpanded((prev) => ({ ...prev, [b.instanceId]: !expanded }))
+                          }
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <div className="text-sm font-medium text-oni-text-strong truncate">
+                            {name}
+                            {isMultiRecipe && (
+                              <span className="ml-1.5 text-xs font-mono text-oni-oxygen">
+                                · {slots.length}配方
+                              </span>
+                            )}
                           </div>
-                        )}
+                          <div className="text-xs font-mono text-oni-text-subtle tabular-nums">
+                            {isMultiRecipe
+                              ? `合计 ${Math.round(manualSumPct)}%${manualSumPct > 100.5 ? ' 超载' : ''}`
+                              : `${b.uptimePercent}% 运行`}
+                            {effSpec
+                              ? ` · ${effSpec.powerW < 0 ? `+${Math.abs(effSpec.powerW)}` : `-${effSpec.powerW}`}W`
+                              : ''}
+                            {b.supportEnabled && supportTool ? ` · ${supportTool.name}` : ''}
+                          </div>
+                        </button>
+                        <NumericInput
+                          min={1}
+                          max={200}
+                          defaultValue={1}
+                          value={b.count}
+                          onChange={(v) =>
+                            onChangeBuildings(
+                              buildings.map((x) =>
+                                x.instanceId === b.instanceId ? { ...x, count: v } : x,
+                              ),
+                            )
+                          }
+                          ariaLabel="数量"
+                          className="w-12 h-8 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeBuildings(buildings.filter((x) => x.instanceId !== b.instanceId))
+                          }
+                          aria-label="删除"
+                          className="p-1.5 text-oni-text-subtle active:text-oni-heat"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
+
+                      {!isMultiRecipe && recipeGroup && recipeGroup.options.length > 1 && (
+                        <BuildingRecipeSelector
+                          mode="mobile"
+                          compact
+                          recipeGroup={recipeGroup}
+                          value={b.buildingId}
+                          availableInputIds={colonySuppliedIds}
+                          timeUnit={timeUnit}
+                          onChange={(nextId) =>
+                            onChangeBuildings(
+                              buildings.map((x) =>
+                                x.instanceId === b.instanceId
+                                  ? { ...x, buildingId: nextId, enabledStages: undefined }
+                                  : x,
+                              ),
+                            )
+                          }
+                          onAddExtraRecipe={handleAddExtra}
+                          className="w-full"
+                        />
+                      )}
+
+                      {isMultiRecipe && recipeGroup && (
+                        <BuildingMultiRecipePanel
+                          entry={b}
+                          recipeGroup={recipeGroup}
+                          activeBuildingMap={activeBuildingMap}
+                          availableInputIds={colonySuppliedIds}
+                          timeUnit={timeUnit}
+                          stochasticYieldMode={stochasticYieldMode}
+                          supportMultiplier={getSupportMultiplier(b)}
+                          enableAutoDuty={false}
+                          mode="mobile"
+                          onUpdateEntry={(updater) =>
+                            onChangeBuildings(
+                              buildings.map((x) =>
+                                x.instanceId === b.instanceId ? updater(x) : x,
+                              ),
+                            )
+                          }
+                        />
+                      )}
+
+                      {!isMultiRecipe && spec?.fuelOptions && spec.fuelOptions.length > 1 && (
+                        <BuildingFuelSelector
+                          recipe={spec}
+                          selectedFuelId={b.selectedFuelId}
+                          touchFriendly
+                          onChange={(nextFuelId) =>
+                            onChangeBuildings(
+                              buildings.map((x) =>
+                                x.instanceId === b.instanceId
+                                  ? { ...x, selectedFuelId: nextFuelId }
+                                  : x,
+                              ),
+                            )
+                          }
+                        />
+                      )}
+
+                      {!isMultiRecipe && spec?.stages && spec.stages.length > 0 && (
+                        <BuildingStagesToggle
+                          recipe={spec}
+                          enabledStages={b.enabledStages}
+                          touchFriendly
+                          onChange={(nextStages) =>
+                            onChangeBuildings(
+                              buildings.map((x) =>
+                                x.instanceId === b.instanceId
+                                  ? { ...x, enabledStages: nextStages }
+                                  : x,
+                              ),
+                            )
+                          }
+                        />
+                      )}
+
+                      {!isMultiRecipe && spec && isStochasticBuilding(spec) && (
+                        <BuildingStochasticTable
+                          recipe={spec}
+                          yieldMode={stochasticYieldMode}
+                          timeUnit={timeUnit}
+                          flowScale={b.count * (b.uptimePercent / 100) * getSupportMultiplier(b)}
+                          touchFriendly
+                        />
+                      )}
+
+                      {expanded && (
+                        <div className="rounded-lg border border-oni-border/70 bg-oni-bg p-2.5 space-y-2 text-xs">
+                          {!isMultiRecipe && (
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-oni-text-muted">运行时间占比 (%)</span>
+                              <NumericInput
+                                min={1}
+                                max={100}
+                                defaultValue={100}
+                                value={b.uptimePercent}
+                                onChange={(v) =>
+                                  onChangeBuildings(
+                                    buildings.map((x) =>
+                                      x.instanceId === b.instanceId ? { ...x, uptimePercent: v } : x,
+                                    ),
+                                  )
+                                }
+                                ariaLabel="运行时间占比"
+                                className="w-16 h-8 rounded-lg border border-oni-border bg-oni-surface px-2 font-mono text-xs text-center tabular-nums"
+                              />
+                            </div>
+                          )}
+                          {supportTool && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChangeBuildings(
+                                  buildings.map((x) =>
+                                    x.instanceId === b.instanceId
+                                      ? { ...x, supportEnabled: !x.supportEnabled }
+                                      : x,
+                                  ),
+                                )
+                              }
+                              className={`w-full min-h-[36px] rounded-lg border px-2.5 flex items-center justify-between text-xs font-medium ${
+                                b.supportEnabled
+                                  ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen'
+                                  : 'border-oni-border bg-oni-surface text-oni-text-muted'
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-1">
+                                <Wrench className="w-3.5 h-3.5" />
+                                {supportTool.name}（+{Math.round(supportTool.speedBonusPerUnit * 100)}%）
+                              </span>
+                              <span>{b.supportEnabled ? '已启用' : '未启用'}</span>
+                            </button>
+                          )}
+                          {showEnvSpecs && spec?.note && (
+                            <div className="text-xs text-oni-text-subtle leading-relaxed">
+                              {spec.note}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                });
+              })()}
             </section>
           )}
 

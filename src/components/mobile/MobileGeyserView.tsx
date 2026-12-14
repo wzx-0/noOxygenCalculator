@@ -389,7 +389,7 @@ export const MobileGeyserView: React.FC<MobileGeyserViewProps> = ({
                       </div>
                     )}
                     {spec.note && (
-                      <div className="text-[11px] text-oni-text-subtle leading-relaxed">{spec.note}</div>
+                      <div className="text-xs text-oni-text-subtle leading-relaxed">{spec.note}</div>
                     )}
                   </div>
                 )}
