@@ -157,6 +157,82 @@ export const BuildingRecipeSelector: React.FC<BuildingRecipeSelectorProps> = ({
 
   const isMobileMode = mode === 'mobile';
 
+  if (isMobileMode) {
+    return (
+      <div className={`flex flex-col gap-1.5 w-full min-w-0 ${className}`}>
+        {/* Tier 1: Product / Output Selector (Full-width mobile row) */}
+        <div className="flex items-center gap-2 w-full min-w-0">
+          {showLabels && (
+            <span className="w-8 text-xs font-medium text-oni-text-subtle shrink-0 whitespace-nowrap">
+              {activeCluster.isMerged ? '产物' : '配方'}
+            </span>
+          )}
+          <EntityPicker
+            mode={mode}
+            compact={compact}
+            popoverMinWidth={460}
+            popoverMaxWidth={580}
+            options={tier1Options}
+            value={activeCluster.clusterKey}
+            onChange={handleTier1Change}
+            title={`切换「${recipeGroup.machineName}」产物 / 配方`}
+            searchPlaceholder="搜产物或直接输原料名（如汗甜玉米、泥炭）..."
+            ariaLabel={`${recipeGroup.machineName} 产物与配方切换`}
+            className="flex-1 min-w-0"
+          />
+        </div>
+
+        {/* Tier 2: Input / Raw Material Selector (Full-width mobile row) */}
+        {activeCluster.isMerged && activeRoute && (
+          <div className="flex items-center gap-2 w-full min-w-0">
+            {showLabels && (
+              <span
+                className={`w-8 text-xs shrink-0 whitespace-nowrap ${
+                  activeRoute.isModuleSupplied
+                    ? 'text-oni-bio font-semibold'
+                    : 'font-medium text-oni-text-subtle'
+                }`}
+              >
+                原料
+              </span>
+            )}
+            <EntityPicker
+              mode={mode}
+              compact={compact}
+              popoverMinWidth={460}
+              popoverMaxWidth={580}
+              options={tier2Options}
+              value={activeRoute.buildingId}
+              onChange={onChange}
+              title={`选择「${activeCluster.outputLabel}」原料入口 (${activeCluster.routes.length}种)`}
+              searchPlaceholder="搜原料名称或对比产出效率..."
+              ariaLabel={`${activeCluster.outputLabel} 原料入口切换`}
+              accentClass={
+                activeRoute.isModuleSupplied
+                  ? 'border-oni-bio/50 focus:border-oni-bio'
+                  : 'focus:border-oni-oxygen'
+              }
+              className="flex-1 min-w-0"
+            />
+          </div>
+        )}
+
+        {/* Optional "+ Add Concurrent Recipe" Action */}
+        {onAddExtraRecipe && (
+          <button
+            type="button"
+            onClick={onAddExtraRecipe}
+            title={`在同一台「${recipeGroup.machineName}」上追加并行配方（效率相加，共享台数与建材）`}
+            className="inline-flex items-center justify-center gap-1 min-h-[38px] px-3 rounded-lg border border-dashed border-oni-border-strong bg-oni-surface text-xs font-medium text-oni-text-muted hover:text-oni-oxygen hover:border-oni-oxygen/60 transition-colors whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{addExtraLabel}</span>
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={`flex flex-wrap items-center gap-2 min-w-0 ${className}`}>
       {/* Tier 1: Product / Output Selector */}
@@ -218,11 +294,7 @@ export const BuildingRecipeSelector: React.FC<BuildingRecipeSelectorProps> = ({
           type="button"
           onClick={onAddExtraRecipe}
           title={`在同一台「${recipeGroup.machineName}」上追加并行配方（效率相加，共享台数与建材）`}
-          className={`inline-flex items-center gap-1 border border-dashed border-oni-border-strong bg-oni-surface text-oni-text-muted hover:text-oni-oxygen hover:border-oni-oxygen/60 transition-colors whitespace-nowrap shrink-0 font-medium ${
-            isMobileMode
-              ? 'min-h-[40px] px-3 rounded-lg text-ui'
-              : 'h-7 px-2 rounded-md text-xs'
-          }`}
+          className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-dashed border-oni-border-strong bg-oni-surface text-oni-text-muted hover:text-oni-oxygen hover:border-oni-oxygen/60 transition-colors whitespace-nowrap shrink-0 font-medium text-xs"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>{addExtraLabel}</span>

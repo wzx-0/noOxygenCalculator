@@ -9,6 +9,8 @@ import {
   Clock,
   Droplets,
   Download,
+  Eye,
+  EyeOff,
   FolderPlus,
   GitMerge,
   Leaf,
@@ -1131,6 +1133,19 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                         r.seaquineMilkMode,
                         r.happinessBonus,
                       );
+                      const advOpen =
+                        expandedAdvancedById[r.instanceId] !== undefined
+                          ? expandedAdvancedById[r.instanceId]
+                          : showMachineDetails;
+                      const toggleAdv = () =>
+                        setExpandedAdvancedById((prev) => ({
+                          ...prev,
+                          [r.instanceId]: !(
+                            prev[r.instanceId] !== undefined
+                              ? prev[r.instanceId]
+                              : showMachineDetails
+                          ),
+                        }));
 
                       // Automatic Plant Supplier Lookup for this critter's feed material!
                       const feedMatId = diet.input?.materialId;
@@ -1291,7 +1306,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             )}
 
                             {diet.livePlant && (
-                              <div className="inline-flex items-center gap-1 ml-auto">
+                              <div className="inline-flex items-center gap-1">
                                 <Leaf className="w-3.5 h-3.5 text-oni-bio" />
                                 <button
                                   type="button"
@@ -1319,6 +1334,24 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                 </button>
                               </div>
                             )}
+
+                            <button
+                              type="button"
+                              onClick={toggleAdv}
+                              className="ml-auto h-7 inline-flex items-center gap-1 px-2.5 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text-muted hover:text-oni-text-strong transition-colors whitespace-nowrap shrink-0"
+                            >
+                              {advOpen ? (
+                                <>
+                                  <EyeOff className="w-3.5 h-3.5" />
+                                  隐藏选项
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="w-3.5 h-3.5" />
+                                  展开选项
+                                </>
+                              )}
+                            </button>
                           </div>
 
                           {/* Automatic Live-Grazing Plant Pairing Bar (always visible for Drecko / Pip / Moo / Flox / Bammoth etc.) */}
@@ -1452,7 +1485,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             })()}
 
                           {/* 4-Mode Egg Disposal & Incubation Boost & Seaquine Ovolene Controls */}
-                          {metrics.canLayEggs && (
+                          {advOpen && metrics.canLayEggs && (
                             <div className="rounded-md border border-oni-border bg-oni-bg/60 p-2.5 space-y-2 text-xs">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1526,45 +1559,27 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                     </div>
                                   )}
 
-                                  {(showMachineDetails || expandedAdvancedById[r.instanceId]) && (
-                                    <div className="flex items-center gap-1.5">
-                                      <span className="text-oni-text-muted shrink-0">孵化速率：</span>
-                                      <select
-                                        value={metrics.incubationBoost}
-                                        onChange={(e) =>
-                                          updateRanch(r.instanceId, {
-                                            incubationBoost: e.target.value as IncubationBoostMode,
-                                          })
-                                        }
-                                        aria-label="孵化速率"
-                                        className="h-7 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
-                                      >
-                                        <option value="natural">自然孵化 1× ({metrics.lifecycle.incubationCycles}c)</option>
-                                        <option value="cuddle_pip">
-                                          毛绒树鼠 2× ({(metrics.lifecycle.incubationCycles / 2).toFixed(1)}c)
-                                        </option>
-                                        <option value="incubator_lullaby">
-                                          摇篮曲孵化器 5× ({(metrics.lifecycle.incubationCycles / 5).toFixed(1)}c)
-                                        </option>
-                                      </select>
-                                    </div>
-                                  )}
-                                  {!showMachineDetails && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setExpandedAdvancedById((prev) => ({
-                                          ...prev,
-                                          [r.instanceId]: !prev[r.instanceId],
-                                        }))
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-oni-text-muted shrink-0">孵化速率：</span>
+                                    <select
+                                      value={metrics.incubationBoost}
+                                      onChange={(e) =>
+                                        updateRanch(r.instanceId, {
+                                          incubationBoost: e.target.value as IncubationBoostMode,
+                                        })
                                       }
-                                      className="h-7 px-2 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text-muted hover:text-oni-text-strong whitespace-nowrap shrink-0"
+                                      aria-label="孵化速率"
+                                      className="h-7 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
                                     >
-                                      {expandedAdvancedById[r.instanceId]
-                                        ? '收起高级选项'
-                                        : '孵化/加工 ▾'}
-                                    </button>
-                                  )}
+                                      <option value="natural">自然孵化 1× ({metrics.lifecycle.incubationCycles}c)</option>
+                                      <option value="cuddle_pip">
+                                        毛绒树鼠 2× ({(metrics.lifecycle.incubationCycles / 2).toFixed(1)}c)
+                                      </option>
+                                      <option value="incubator_lullaby">
+                                        摇篮曲孵化器 5× ({(metrics.lifecycle.incubationCycles / 5).toFixed(1)}c)
+                                      </option>
+                                    </select>
+                                  </div>
                                 </div>
                               </div>
 
@@ -1767,8 +1782,17 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                             </div>
                           )}
 
-                          {/* Critter-Specific Downstream Byproduct Processing Controls (shown in detailed mode or per-card expanded) */}
-                          {(showMachineDetails || expandedAdvancedById[r.instanceId]) && (() => {
+                          {!advOpen && metrics.drownBlockedWarning && (
+                            <div className="flex items-start gap-1.5 rounded-md border border-oni-heat/45 bg-oni-heat/10 px-2.5 py-1.5 text-xs text-oni-heat">
+                              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                              <span>
+                                不可淹死提醒：{metrics.lifecycle.nonDrownReason}。建议展开选项切换为「孵化饿死产肉」或「箱子失活+加热煎蛋」。
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Critter-Specific Downstream Byproduct Processing Controls (controlled by advOpen) */}
+                          {advOpen && (() => {
                             const rawByproducts: Array<{
                               materialId: string;
                               amountPerCycle: number;
@@ -2143,6 +2167,25 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                               metrics.eggMode === 'crack_grill_omelette';
                             return (
                               <div className="text-xs font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-4 gap-y-1">
+                                {diet.input && feedRequired > 0 && (
+                                  <span className="text-oni-heat font-medium">
+                                    -耗 {MATERIAL_MAP[diet.input.materialId]?.name || diet.input.materialId}:{' '}
+                                    {formatRate(feedRequired, diet.input.materialId, timeUnit)}
+                                  </span>
+                                )}
+                                {!diet.input && diet.livePlant && (
+                                  <span className="text-oni-heat/90 font-medium">
+                                    -啃 {diet.livePlant.plantName}{' '}
+                                    {(
+                                      (r.plantMode === 'wild'
+                                        ? diet.livePlant.wildPerCritter
+                                        : diet.livePlant.domesticPerCritter) *
+                                      r.count *
+                                      mult
+                                    ).toFixed(1)}{' '}
+                                    株({r.plantMode === 'wild' ? '野' : '培'})
+                                  </span>
+                                )}
                                 {metrics.canLayEggs && !isOmeletteMode && (
                                   <>
                                     {metrics.meatKgPerCycle > 0 && (

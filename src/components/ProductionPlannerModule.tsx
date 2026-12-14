@@ -2853,7 +2853,22 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   {activeModule.critters.map((c) => {
                     const spec = CRITTER_MAP[c.critterId];
                     if (!spec) return null;
+                    const diet = spec.diets.find((d) => d.id === c.dietId) || spec.diets[0];
+                    const mult = computeCritterMetabolismMult(
+                      spec.isAquatic,
+                      c.tameHappy,
+                      c.aquaticGroomed,
+                    );
                     const metrics = analysis.critterSummary.perCritter[c.uid];
+                    const advOpen =
+                      expandedCritterAdv[c.uid] !== undefined
+                        ? expandedCritterAdv[c.uid]
+                        : showMachineDetails;
+                    const toggleCritterAdv = () =>
+                      setExpandedCritterAdv((prev) => ({
+                        ...prev,
+                        [c.uid]: !(prev[c.uid] !== undefined ? prev[c.uid] : showMachineDetails),
+                      }));
                     return (
                       <div
                         key={c.uid}
@@ -2975,7 +2990,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 {c.aquaticGroomed ? '水生梳理' : '未梳理'}
                               </button>
                             )}
-                            {metrics?.canLayEggs && (
+                            {advOpen && metrics?.canLayEggs && (
                               <>
                                 {c.tameHappy && (!spec.isAquatic || c.aquaticGroomed) && (
                                   <select
@@ -3029,30 +3044,28 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   <option value="bin_heat_omelette">箱子失活+加热煎蛋</option>
                                   <option value="crack_grill_omelette">敲蛋桌+烤炉</option>
                                 </select>
-                                {(showMachineDetails || expandedCritterAdv[c.uid]) && (
-                                  <select
-                                    value={metrics.incubationBoost}
-                                    onChange={(e) =>
-                                      patchActiveModule((cur) => ({
-                                        ...cur,
-                                        critters: cur.critters.map((x) =>
-                                          x.uid === c.uid
-                                            ? {
-                                                ...x,
-                                                incubationBoost: e.target.value as IncubationBoostMode,
-                                              }
-                                            : x,
-                                        ),
-                                      }))
-                                    }
-                                    aria-label="孵化速率"
-                                    className="h-7 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-text-body"
-                                  >
-                                    <option value="natural">自然孵 1×</option>
-                                    <option value="cuddle_pip">树鼠 2×</option>
-                                    <option value="incubator_lullaby">摇篮曲 5×</option>
-                                  </select>
-                                )}
+                                <select
+                                  value={metrics.incubationBoost}
+                                  onChange={(e) =>
+                                    patchActiveModule((cur) => ({
+                                      ...cur,
+                                      critters: cur.critters.map((x) =>
+                                        x.uid === c.uid
+                                          ? {
+                                              ...x,
+                                              incubationBoost: e.target.value as IncubationBoostMode,
+                                            }
+                                          : x,
+                                      ),
+                                    }))
+                                  }
+                                  aria-label="孵化速率"
+                                  className="h-7 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-text-body"
+                                >
+                                  <option value="natural">自然孵 1×</option>
+                                  <option value="cuddle_pip">树鼠 2×</option>
+                                  <option value="incubator_lullaby">摇篮曲 5×</option>
+                                </select>
                                 {spec.id === 'seaquine' && (
                                   <select
                                     value={metrics.seaquineMilkMode}
@@ -3083,7 +3096,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 )}
                               </>
                             )}
-                            {(showMachineDetails || expandedCritterAdv[c.uid]) &&
+                            {advOpen &&
                               metrics &&
                               metrics.eggShellKgPerCycle > 0 && (
                                 <button
@@ -3114,24 +3127,28 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                     : '蛋壳磨石灰'}
                                 </button>
                               )}
-                            {!showMachineDetails && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setExpandedCritterAdv((prev) => ({
-                                    ...prev,
-                                    [c.uid]: !prev[c.uid],
-                                  }))
-                                }
-                                className="h-7 px-2 rounded-md border border-oni-border text-xs text-oni-text-subtle hover:text-oni-text-strong whitespace-nowrap shrink-0"
-                              >
-                                {expandedCritterAdv[c.uid] ? '收起高级' : '孵化/加工/配套 ▾'}
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={toggleCritterAdv}
+                              aria-expanded={advOpen}
+                              className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-oni-border bg-oni-surface text-xs text-oni-text-muted hover:text-oni-text-strong whitespace-nowrap shrink-0"
+                            >
+                              {advOpen ? (
+                                <>
+                                  <EyeOff className="w-3.5 h-3.5" />
+                                  <span>隐藏选项</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>展开选项</span>
+                                </>
+                              )}
+                            </button>
                           </div>
 
                           {/* Critter-specific byproduct processing options */}
-                          {(showMachineDetails || expandedCritterAdv[c.uid]) && (() => {
+                          {advOpen && (() => {
                             const procRes = analysis.critterSummary.perCritterProcessing[c.uid];
                             const specificGroups = (procRes?.processableGroups || []).filter(
                               (g) => g.inputMaterialId !== 'egg_shell',
@@ -3574,13 +3591,26 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
 
                           {metrics && (
                             <div className="text-xs leading-relaxed font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2.5 gap-y-1">
+                              {diet?.input && diet.input.amountPerCycle > 0 && (
+                                <span className="text-oni-heat font-medium">
+                                  -耗 {MATERIAL_MAP[diet.input.materialId]?.name || diet.input.materialId}{' '}
+                                  {formatRate(diet.input.amountPerCycle * c.count * mult, diet.input.materialId, timeUnit)}
+                                </span>
+                              )}
+                              {!diet?.input && diet?.livePlant && (
+                                <span className="text-oni-heat/90 font-medium">
+                                  -啃 {diet.livePlant.plantName}{' '}
+                                  {(diet.livePlant.domesticPerCritter * c.count * mult).toFixed(1)} 株
+                                </span>
+                              )}
                               {metrics.canLayEggs &&
                                 metrics.eggMode !== 'bin_heat_omelette' &&
                                 metrics.eggMode !== 'crack_grill_omelette' && (
                                   <>
                                     {metrics.meatKgPerCycle > 0 && (
                                       <span className="text-oni-power">
-                                        +{getEggModeShortLabel(metrics.eggMode)}({MATERIAL_MAP[metrics.meatMaterialId]?.name || '肉'}) {metrics.meatKgPerCycle.toFixed(2)} kg
+                                        +{getEggModeShortLabel(metrics.eggMode)}({MATERIAL_MAP[metrics.meatMaterialId]?.name || '肉'}){' '}
+                                        {formatRate(metrics.meatKgPerCycle, metrics.meatMaterialId, timeUnit)}
                                       </span>
                                     )}
                                   </>
@@ -3590,11 +3620,12 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   metrics.eggMode === 'crack_grill_omelette') && (
                                   <>
                                     <span className="text-oni-bio">
-                                      +{metrics.eggMode === 'bin_heat_omelette' ? '箱子失活生蛋' : '敲蛋生蛋'} {metrics.rawEggKgPerCycle.toFixed(2)} kg
+                                      +{metrics.eggMode === 'bin_heat_omelette' ? '箱子失活生蛋' : '敲蛋生蛋'}{' '}
+                                      {formatRate(metrics.rawEggKgPerCycle, 'raw_egg', timeUnit)}
                                     </span>
                                     {metrics.meatKgPerCycle > 0 && (
                                       <span className="text-oni-power">
-                                        +老死补种肉 {metrics.meatKgPerCycle.toFixed(2)} kg
+                                        +老死补种肉 {formatRate(metrics.meatKgPerCycle, metrics.meatMaterialId, timeUnit)}
                                       </span>
                                     )}
                                   </>
@@ -3609,7 +3640,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   散养区≈{Math.round(metrics.starvationTotalPeakCount)}只 (含散养
                                   {MATERIAL_MAP[metrics.starvationPassiveOutput.materialId]?.name ||
                                     metrics.starvationPassiveOutput.materialId}{' '}
-                                  +{metrics.starvationPassiveOutput.amountPerCycle.toFixed(0)}kg)
+                                  +{formatRate(metrics.starvationPassiveOutput.amountPerCycle, metrics.starvationPassiveOutput.materialId, timeUnit)})
                                 </span>
                               )}
                               {metrics.startup.steadyStateCycle !== null && (
@@ -3625,7 +3656,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               {(analysis.critterSummary.perCritterProcessing[c.uid]?.extraInputs || []).map(
                                 (inp, idx) => (
                                   <span key={`ein-${idx}`} className="text-oni-warm">
-                                    -耗{MATERIAL_MAP[inp.materialId]?.name || inp.materialId} {inp.amountPerCycle.toFixed(1)} kg
+                                    -加工耗 {MATERIAL_MAP[inp.materialId]?.name || inp.materialId}{' '}
+                                    {formatRate(inp.amountPerCycle, inp.materialId, timeUnit)}
                                   </span>
                                 ),
                               )}
@@ -3633,10 +3665,10 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 (out, idx) => (
                                   <span
                                     key={`out-${idx}`}
-                                    className={out.fromProcessor ? 'text-oni-oxygen' : 'text-oni-text-body'}
+                                    className={out.fromProcessor ? 'text-oni-oxygen' : 'text-oni-bio'}
                                   >
                                     +{MATERIAL_MAP[out.materialId]?.name || out.materialId}{' '}
-                                    {out.amountPerCycle.toFixed(2)} kg
+                                    {formatRate(out.amountPerCycle, out.materialId, timeUnit)}
                                   </span>
                                 ),
                               )}

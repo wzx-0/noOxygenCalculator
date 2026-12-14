@@ -789,7 +789,19 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                   r.seaquineMilkMode,
                   r.happinessBonus,
                 );
-                const advOpen = showMachineDetails || Boolean(expandedAdv[r.instanceId]);
+                const advOpen =
+                  expandedAdv[r.instanceId] !== undefined
+                    ? expandedAdv[r.instanceId]
+                    : showMachineDetails;
+                const toggleAdv = () =>
+                  setExpandedAdv((prev) => ({
+                    ...prev,
+                    [r.instanceId]: !(
+                      prev[r.instanceId] !== undefined
+                        ? prev[r.instanceId]
+                        : showMachineDetails
+                    ),
+                  }));
                 const timelineOpen = Boolean(expandedTimeline[r.instanceId]);
                 const patchR = (patch: Partial<RanchEntry>) =>
                   onChangeRanches(
@@ -936,25 +948,23 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                           水生梳理
                         </button>
                       )}
-                      {!showMachineDetails && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedAdv((prev) => ({
-                              ...prev,
-                              [r.instanceId]: !prev[r.instanceId],
-                            }))
-                          }
-                          className="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-oni-border bg-oni-bg text-xs text-oni-text-muted"
-                        >
-                          {advOpen ? '收起参数' : '幸福/蛋/加工'}
-                          {advOpen ? (
-                            <ChevronUp className="w-3.5 h-3.5" />
-                          ) : (
-                            <ChevronDown className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={toggleAdv}
+                        className="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-oni-border bg-oni-bg text-xs text-oni-text-muted active:text-oni-text-strong"
+                      >
+                        {advOpen ? (
+                          <>
+                            <EyeOff className="w-3.5 h-3.5" />
+                            隐藏选项
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="w-3.5 h-3.5" />
+                            展开选项
+                          </>
+                        )}
+                      </button>
                     </div>
 
                     {metrics.drownBlockedWarning && (
@@ -1546,6 +1556,25 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
 
                     {/* Quick Output Metrics */}
                     <div className="text-xs font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-3 gap-y-1">
+                      {diet?.input && feedRequired > 0 && (
+                        <span className="text-oni-heat font-medium">
+                          -耗 {MATERIAL_MAP[diet.input.materialId]?.name || diet.input.materialId}{' '}
+                          {formatRate(feedRequired, diet.input.materialId, timeUnit)}
+                        </span>
+                      )}
+                      {!diet?.input && diet?.livePlant && (
+                        <span className="text-oni-heat/90 font-medium">
+                          -啃 {diet.livePlant.plantName}{' '}
+                          {(
+                            (r.plantMode === 'wild'
+                              ? diet.livePlant.wildPerCritter
+                              : diet.livePlant.domesticPerCritter) *
+                            r.count *
+                            mult
+                          ).toFixed(1)}{' '}
+                          株({r.plantMode === 'wild' ? '野' : '培'})
+                        </span>
+                      )}
                       {metrics.canLayEggs && metrics.meatKgPerCycle > 0 && (
                         <span className="text-oni-power">
                           +{MATERIAL_MAP[metrics.meatMaterialId]?.name || '肉'}{' '}

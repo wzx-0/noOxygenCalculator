@@ -166,145 +166,168 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
               : Array.from(new Set(slotRecipe.inputs.map((i) => i.materialId)));
 
           const slotFlowScale = entry.count * (slotEffPct / 100) * supportMultiplier;
+          const slotSubIndent = isMobile ? '' : 'pl-6';
+
+          const slotControls = (
+            <div className="flex items-center gap-1.5 shrink-0">
+              {slotCanAuto && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateEntry((cur) =>
+                      patchBuildingSlot(cur, slot.index, {
+                        autoDutyFromFlow: !slot.autoDutyFromFlow,
+                        autoDutyBasis:
+                          slot.autoDutyBasis ??
+                          (slotRecipe.inputs.length > 0 ? 'supply' : 'demand'),
+                      }),
+                    )
+                  }
+                  className={`inline-flex items-center justify-center border font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    isMobile ? 'h-8 px-2.5 rounded-lg text-xs' : 'h-7 px-2 rounded-md text-xs'
+                  } ${
+                    slot.autoDutyFromFlow
+                      ? 'border-oni-oxygen/70 bg-oni-oxygen/12 text-oni-oxygen'
+                      : 'border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-text-strong'
+                  }`}
+                >
+                  {slot.autoDutyFromFlow ? '自动%' : '手动%'}
+                </button>
+              )}
+
+              {slotAutoActive ? (
+                <span
+                  className={`inline-flex items-center justify-center border font-mono tabular-nums font-medium whitespace-nowrap ${
+                    isMobile ? 'h-8 px-2.5 rounded-lg text-xs' : 'h-7 px-2 rounded-md text-xs'
+                  } ${
+                    isOverloaded
+                      ? 'border-oni-heat/50 bg-oni-heat/10 text-oni-heat'
+                      : 'border-oni-oxygen/40 bg-oni-oxygen/10 text-oni-oxygen'
+                  }`}
+                  title={
+                    isOverloaded
+                      ? `原始需求 ${formatDutyPct(slotRawPct)}% → 限产后实际 ${formatDutyPct(slotEffPct)}%`
+                      : undefined
+                  }
+                >
+                  {formatDutyPct(slotEffPct)}%
+                  {isOverloaded && (
+                    <span className="text-xs opacity-80">
+                      /{formatDutyPct(slotRawPct)}%
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <div className="inline-flex items-center gap-1">
+                  <NumericInput
+                    min={0}
+                    max={100}
+                    step={5}
+                    defaultValue={50}
+                    allowDecimal
+                    value={slot.uptimePercent}
+                    onChange={(val) =>
+                      onUpdateEntry((cur) =>
+                        patchBuildingSlot(cur, slot.index, {
+                          autoDutyFromFlow: false,
+                          uptimePercent: val,
+                        }),
+                      )
+                    }
+                    ariaLabel={`配方 #${slot.index + 1} 效率`}
+                    className={`border border-oni-border bg-oni-surface font-mono text-oni-text-strong tabular-nums ${
+                      isMobile
+                        ? 'w-14 h-8 px-2 rounded-lg text-xs text-center'
+                        : 'w-14 h-7 px-2 rounded-md text-xs'
+                    }`}
+                  />
+                  <span className="text-xs text-oni-text-subtle">%</span>
+                  {isOverloaded && (
+                    <span className="text-xs font-mono tabular-nums text-oni-heat whitespace-nowrap">
+                      →{formatDutyPct(slotEffPct)}%
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateEntry((cur) => removeBuildingRecipeSlot(cur, slot.index))
+                }
+                aria-label={`移除配方 #${slot.index + 1}`}
+                title="移除该条配方"
+                className={`inline-flex items-center justify-center text-oni-text-subtle hover:text-oni-heat hover:bg-oni-surface-hover transition-colors ${
+                  isMobile ? 'w-8 h-8 rounded-lg' : 'w-7 h-7 rounded-md'
+                }`}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          );
+
+          const recipeSelectorNode = (
+            <BuildingRecipeSelector
+              recipeGroup={recipeGroup}
+              value={slot.buildingId}
+              availableInputIds={availableInputIds}
+              timeUnit={timeUnit}
+              mode={mode}
+              compact
+              showLabels
+              onChange={(nextBuildingId) => {
+                const nextRec = activeBuildingMap[nextBuildingId];
+                const nextBasis = resolveEffectiveAutoDutyBasis(slot, nextRec);
+                const nextMat = resolveEffectiveAutoDutyMaterialId(slot, nextBasis, nextRec);
+                onUpdateEntry((cur) =>
+                  patchBuildingSlot(cur, slot.index, {
+                    buildingId: nextBuildingId,
+                    enabledStages: undefined,
+                    selectedFuelId: undefined,
+                    autoDutyBasis: nextBasis ?? undefined,
+                    autoDutyMaterialId: nextMat,
+                  }),
+                );
+              }}
+              className="flex-1 min-w-0"
+            />
+          );
 
           return (
             <div
               key={slot.slotId}
-              className="rounded-md border border-oni-border/65 bg-oni-surface-alt/75 px-2.5 py-2 space-y-1.5"
+              className={`rounded-lg border border-oni-border/65 bg-oni-surface-alt/75 ${
+                isMobile ? 'p-2.5 space-y-2' : 'rounded-md px-2.5 py-2 space-y-1.5'
+              }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {/* Slot Index + Two-Tier Product/Input Selector */}
-                <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
-                  <span className="font-mono text-xs font-medium text-oni-text-subtle tabular-nums shrink-0 w-5">
-                    #{slot.index + 1}
-                  </span>
-                  <BuildingRecipeSelector
-                    recipeGroup={recipeGroup}
-                    value={slot.buildingId}
-                    availableInputIds={availableInputIds}
-                    timeUnit={timeUnit}
-                    mode={mode}
-                    compact
-                    showLabels
-                    onChange={(nextBuildingId) => {
-                      const nextRec = activeBuildingMap[nextBuildingId];
-                      const nextBasis = resolveEffectiveAutoDutyBasis(slot, nextRec);
-                      const nextMat = resolveEffectiveAutoDutyMaterialId(slot, nextBasis, nextRec);
-                      onUpdateEntry((cur) =>
-                        patchBuildingSlot(cur, slot.index, {
-                          buildingId: nextBuildingId,
-                          enabledStages: undefined,
-                          selectedFuelId: undefined,
-                          autoDutyBasis: nextBasis ?? undefined,
-                          autoDutyMaterialId: nextMat,
-                        }),
-                      );
-                    }}
-                    className="flex-1 min-w-0"
-                  />
-                </div>
-
-                {/* Per-Slot Efficiency Controls + Remove Slot */}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {slotCanAuto && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdateEntry((cur) =>
-                          patchBuildingSlot(cur, slot.index, {
-                            autoDutyFromFlow: !slot.autoDutyFromFlow,
-                            autoDutyBasis:
-                              slot.autoDutyBasis ??
-                              (slotRecipe.inputs.length > 0 ? 'supply' : 'demand'),
-                          }),
-                        )
-                      }
-                      className={`inline-flex items-center justify-center border font-medium transition-colors whitespace-nowrap shrink-0 ${
-                        isMobile ? 'min-h-[40px] px-2.5 rounded-lg text-ui' : 'h-7 px-2 rounded-md text-xs'
-                      } ${
-                        slot.autoDutyFromFlow
-                          ? 'border-oni-oxygen/70 bg-oni-oxygen/12 text-oni-oxygen'
-                          : 'border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-text-strong'
-                      }`}
-                    >
-                      {slot.autoDutyFromFlow ? '自动%' : '手动%'}
-                    </button>
-                  )}
-
-                  {slotAutoActive ? (
-                    <span
-                      className={`inline-flex items-center justify-center border font-mono tabular-nums font-medium whitespace-nowrap ${
-                        isMobile ? 'min-h-[40px] px-2.5 rounded-lg text-ui' : 'h-7 px-2 rounded-md text-xs'
-                      } ${
-                        isOverloaded
-                          ? 'border-oni-heat/50 bg-oni-heat/10 text-oni-heat'
-                          : 'border-oni-oxygen/40 bg-oni-oxygen/10 text-oni-oxygen'
-                      }`}
-                      title={
-                        isOverloaded
-                          ? `原始需求 ${formatDutyPct(slotRawPct)}% → 限产后实际 ${formatDutyPct(slotEffPct)}%`
-                          : undefined
-                      }
-                    >
-                      {formatDutyPct(slotEffPct)}%
-                      {isOverloaded && (
-                        <span className="text-xs opacity-80">
-                          /{formatDutyPct(slotRawPct)}%
-                        </span>
-                      )}
+              {isMobile ? (
+                <>
+                  {/* Mobile Slot Header Bar: #N on left, Auto/Duty/Remove neatly aligned on right */}
+                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-oni-border/50">
+                    <span className="font-mono text-xs font-semibold text-oni-text-strong tabular-nums">
+                      配方 #{slot.index + 1}
                     </span>
-                  ) : (
-                    <div className="inline-flex items-center gap-1">
-                      <NumericInput
-                        min={0}
-                        max={100}
-                        step={5}
-                        defaultValue={50}
-                        allowDecimal
-                        value={slot.uptimePercent}
-                        onChange={(val) =>
-                          onUpdateEntry((cur) =>
-                            patchBuildingSlot(cur, slot.index, {
-                              autoDutyFromFlow: false,
-                              uptimePercent: val,
-                            }),
-                          )
-                        }
-                        ariaLabel={`配方 #${slot.index + 1} 效率`}
-                        className={`border border-oni-border bg-oni-surface font-mono text-oni-text-strong tabular-nums ${
-                          isMobile
-                            ? 'w-16 h-10 px-2.5 rounded-lg text-ui'
-                            : 'w-14 h-7 px-2 rounded-md text-xs'
-                        }`}
-                      />
-                      <span className="text-xs text-oni-text-subtle">%</span>
-                      {isOverloaded && (
-                        <span className="text-xs font-mono tabular-nums text-oni-heat whitespace-nowrap">
-                          →{formatDutyPct(slotEffPct)}%
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateEntry((cur) => removeBuildingRecipeSlot(cur, slot.index))
-                    }
-                    aria-label={`移除配方 #${slot.index + 1}`}
-                    title="移除该条配方"
-                    className={`inline-flex items-center justify-center text-oni-text-subtle hover:text-oni-heat hover:bg-oni-surface-hover transition-colors ${
-                      isMobile ? 'w-10 h-10 rounded-lg' : 'w-7 h-7 rounded-md'
-                    }`}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                    {slotControls}
+                  </div>
+                  {/* Mobile Full-Width Product/Input Selectors */}
+                  {recipeSelectorNode}
+                </>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {/* Desktop Slot Index + Two-Tier Product/Input Selector */}
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
+                    <span className="font-mono text-xs font-medium text-oni-text-subtle tabular-nums shrink-0 w-5">
+                      #{slot.index + 1}
+                    </span>
+                    {recipeSelectorNode}
+                  </div>
+                  {slotControls}
                 </div>
-              </div>
+              )}
 
               {/* Unified Per-Slot Auto-Duty Basis Toolbar (matches single-recipe card) */}
               {enableAutoDuty && slot.autoDutyFromFlow && slotCanAuto && slotBasis && (
-                <div className="pl-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <div className={`${slotSubIndent} flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs`}>
                   <span className="text-oni-text-subtle whitespace-nowrap">效率依据</span>
                   <div className="inline-flex rounded-md border border-oni-border bg-oni-surface overflow-hidden">
                     {slotRecipe.inputs.length > 0 && (
@@ -319,7 +342,7 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
                           )
                         }
                         className={`transition-colors whitespace-nowrap ${
-                          isMobile ? 'min-h-[34px] px-2.5 text-xs' : 'h-6 px-2 text-xs'
+                          isMobile ? 'h-8 px-2.5 text-xs' : 'h-6 px-2 text-xs'
                         } ${
                           slotBasis === 'supply'
                             ? 'bg-oni-oxygen/18 text-oni-oxygen font-semibold'
@@ -341,7 +364,7 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
                           )
                         }
                         className={`transition-colors whitespace-nowrap ${
-                          isMobile ? 'min-h-[34px] px-2.5 text-xs' : 'h-6 px-2 text-xs'
+                          isMobile ? 'h-8 px-2.5 text-xs' : 'h-6 px-2 text-xs'
                         } ${slotRecipe.inputs.length > 0 ? 'border-l border-oni-border' : ''} ${
                           slotBasis === 'demand'
                             ? 'bg-oni-bio/18 text-oni-bio font-semibold'
@@ -363,8 +386,8 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
                           }),
                         )
                       }
-                      className={`rounded-md border border-oni-border bg-oni-surface px-2 text-xs text-oni-text-body max-w-[172px] ${
-                        isMobile ? 'min-h-[34px]' : 'h-[26px]'
+                      className={`rounded-md border border-oni-border bg-oni-surface px-2 text-xs text-oni-text-body max-w-[168px] ${
+                        isMobile ? 'h-8 flex-1 min-w-[104px]' : 'h-[26px]'
                       }`}
                     >
                       <option value="">
@@ -378,7 +401,7 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
                     </select>
                   )}
                   {slotDetail?.limitingMaterialId && (
-                    <span className="text-oni-text-subtle">
+                    <span className="text-oni-text-subtle whitespace-nowrap">
                       锚定「
                       {ALL_MATERIAL_MAP[slotDetail.limitingMaterialId]?.name ||
                         slotDetail.limitingMaterialId}
@@ -390,7 +413,7 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
 
               {/* Optional Per-Slot Fuel & Stages */}
               {rawSlotRecipe.fuelOptions && rawSlotRecipe.fuelOptions.length > 1 && (
-                <div className="pl-6">
+                <div className={slotSubIndent}>
                   <BuildingFuelSelector
                     recipe={rawSlotRecipe}
                     selectedFuelId={slot.selectedFuelId}
@@ -404,7 +427,7 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
                 </div>
               )}
               {rawSlotRecipe.stages && rawSlotRecipe.stages.length > 0 && (
-                <div className="pl-6">
+                <div className={slotSubIndent}>
                   <BuildingStagesToggle
                     recipe={rawSlotRecipe}
                     enabledStages={slot.enabledStages}
@@ -421,7 +444,9 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
 
               {/* Per-Slot Live Tabular I/O Line */}
               {(slotRecipe.inputs.length > 0 || slotRecipe.outputs.length > 0) && (
-                <div className="pl-6 pt-1.5 border-t border-oni-border/50 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-mono tabular-nums">
+                <div
+                  className={`${slotSubIndent} pt-1.5 border-t border-oni-border/50 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-mono tabular-nums`}
+                >
                   {slotRecipe.inputs.map((inp) => (
                     <span key={`in_${inp.materialId}`} className="text-oni-heat/95">
                       -耗 {ALL_MATERIAL_MAP[inp.materialId]?.name || inp.materialId}{' '}
@@ -442,12 +467,12 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
       </div>
 
       {/* Compact "+ Add Concurrent Recipe" Action */}
-      <div className="flex items-center justify-end">
+      <div className={isMobile ? 'flex' : 'flex items-center justify-end'}>
         <button
           type="button"
           onClick={handleAddSlot}
-          className={`inline-flex items-center gap-1 border border-dashed border-oni-border-strong bg-oni-surface text-oni-text-muted hover:text-oni-oxygen hover:border-oni-oxygen/60 transition-colors whitespace-nowrap shrink-0 font-medium ${
-            isMobile ? 'min-h-[40px] px-3 rounded-lg text-ui' : 'h-7 px-2.5 rounded-md text-xs'
+          className={`inline-flex items-center justify-center gap-1 border border-dashed border-oni-border-strong bg-oni-surface text-oni-text-muted hover:text-oni-oxygen hover:border-oni-oxygen/60 transition-colors whitespace-nowrap shrink-0 font-medium ${
+            isMobile ? 'w-full min-h-[38px] px-3 rounded-lg text-xs' : 'h-7 px-2.5 rounded-md text-xs'
           }`}
         >
           <Plus className="w-3.5 h-3.5" />

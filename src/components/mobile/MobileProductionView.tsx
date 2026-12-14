@@ -1894,7 +1894,9 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                           </button>
                         )}
                         {detail && (
-                          <span className="font-mono text-oni-text-muted tabular-nums ml-auto">
+                          <span
+                            className={`font-mono text-oni-text-muted tabular-nums ${sup ? 'ml-auto' : ''}`}
+                          >
                             {detail.isGenerator ? '发电 ' : '耗电 '}
                             {formatAvgPowerW(Math.abs(detail.avgPowerW))} W
                             {showMachineDetails && (
@@ -2111,7 +2113,13 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                   const diet = spec.diets.find((d) => d.id === c.dietId) || spec.diets[0];
                   const metrics = analysis.critterSummary.perCritter[c.uid];
                   const procRes = analysis.critterSummary.perCritterProcessing[c.uid];
-                  const advOpen = showMachineDetails || Boolean(expandedAdv[c.uid]);
+                  const advOpen =
+                    expandedAdv[c.uid] !== undefined ? expandedAdv[c.uid] : showMachineDetails;
+                  const toggleAdv = () =>
+                    setExpandedAdv((prev) => ({
+                      ...prev,
+                      [c.uid]: !(prev[c.uid] !== undefined ? prev[c.uid] : showMachineDetails),
+                    }));
                   const patchC = (patch: Partial<ModuleCritterItem>) =>
                     patchActiveModule((cur) => ({
                       ...cur,
@@ -2220,22 +2228,23 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             水生梳理
                           </button>
                         )}
-                        {!showMachineDetails && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedAdv((prev) => ({ ...prev, [c.uid]: !prev[c.uid] }))
-                            }
-                            className="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-oni-border bg-oni-bg text-xs text-oni-text-muted"
-                          >
-                            {advOpen ? '收起高级' : '蛋/加工设置'}
-                            {advOpen ? (
-                              <ChevronUp className="w-3.5 h-3.5" />
-                            ) : (
-                              <ChevronDown className="w-3.5 h-3.5" />
-                            )}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={toggleAdv}
+                          className="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-oni-border bg-oni-bg text-xs text-oni-text-muted active:text-oni-text-strong"
+                        >
+                          {advOpen ? (
+                            <>
+                              <EyeOff className="w-3.5 h-3.5" />
+                              隐藏选项
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="w-3.5 h-3.5" />
+                              展开选项
+                            </>
+                          )}
+                        </button>
                       </div>
 
                       {advOpen && (
@@ -2754,6 +2763,18 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                       {/* Quick Metrics Readout */}
                       {metrics && (
                         <div className="text-xs leading-relaxed font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2.5 gap-y-1">
+                          {diet?.input && feedRequired > 0 && (
+                            <span className="text-oni-heat font-medium">
+                              -耗 {MATERIAL_MAP[diet.input.materialId]?.name || diet.input.materialId}{' '}
+                              {formatRate(feedRequired, diet.input.materialId, timeUnit)}
+                            </span>
+                          )}
+                          {!diet?.input && diet?.livePlant && (
+                            <span className="text-oni-heat/90 font-medium">
+                              -啃 {diet.livePlant.plantName}{' '}
+                              {(diet.livePlant.domesticPerCritter * c.count * mult).toFixed(1)} 株
+                            </span>
+                          )}
                           {metrics.canLayEggs &&
                             metrics.eggMode !== 'bin_heat_omelette' &&
                             metrics.eggMode !== 'crack_grill_omelette' &&
@@ -2761,7 +2782,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               <span className="text-oni-power">
                                 +{getEggModeShortLabel(metrics.eggMode)}(
                                 {MATERIAL_MAP[metrics.meatMaterialId]?.name || '肉'}){' '}
-                                {metrics.meatKgPerCycle.toFixed(2)} kg
+                                {formatRate(metrics.meatKgPerCycle, metrics.meatMaterialId, timeUnit)}
                               </span>
                             )}
                           {metrics.canLayEggs &&
@@ -2770,11 +2791,12 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               <>
                                 <span className="text-oni-bio">
                                   +{metrics.eggMode === 'bin_heat_omelette' ? '箱子失活生蛋' : '敲蛋生蛋'}{' '}
-                                  {metrics.rawEggKgPerCycle.toFixed(2)} kg
+                                  {formatRate(metrics.rawEggKgPerCycle, 'raw_egg', timeUnit)}
                                 </span>
                                 {metrics.meatKgPerCycle > 0 && (
                                   <span className="text-oni-power">
-                                    +老死补种肉 {metrics.meatKgPerCycle.toFixed(2)} kg
+                                    +老死补种肉{' '}
+                                    {formatRate(metrics.meatKgPerCycle, metrics.meatMaterialId, timeUnit)}
                                   </span>
                                 )}
                               </>
@@ -2789,7 +2811,12 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               散养≈{Math.round(metrics.starvationTotalPeakCount)}只 (+
                               {MATERIAL_MAP[metrics.starvationPassiveOutput.materialId]?.name ||
                                 metrics.starvationPassiveOutput.materialId}{' '}
-                              {metrics.starvationPassiveOutput.amountPerCycle.toFixed(0)}kg)
+                              {formatRate(
+                                metrics.starvationPassiveOutput.amountPerCycle,
+                                metrics.starvationPassiveOutput.materialId,
+                                timeUnit,
+                              )}
+                              )
                             </span>
                           )}
                           {metrics.startup.steadyStateCycle !== null && (
@@ -2805,8 +2832,8 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                           )}
                           {(procRes?.extraInputs || []).map((inp, idx) => (
                             <span key={`ein-${idx}`} className="text-oni-warm">
-                              -耗{MATERIAL_MAP[inp.materialId]?.name || inp.materialId}{' '}
-                              {inp.amountPerCycle.toFixed(1)} kg
+                              -加工耗 {MATERIAL_MAP[inp.materialId]?.name || inp.materialId}{' '}
+                              {formatRate(inp.amountPerCycle, inp.materialId, timeUnit)}
                             </span>
                           ))}
                           {(procRes?.finalOutputs || []).map((out, idx) => (
@@ -2815,7 +2842,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               className={out.fromProcessor ? 'text-oni-oxygen' : 'text-oni-text-body'}
                             >
                               +{MATERIAL_MAP[out.materialId]?.name || out.materialId}{' '}
-                              {out.amountPerCycle.toFixed(2)} kg
+                              {formatRate(out.amountPerCycle, out.materialId, timeUnit)}
                             </span>
                           ))}
                         </div>
