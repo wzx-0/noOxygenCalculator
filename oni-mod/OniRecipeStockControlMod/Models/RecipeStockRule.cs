@@ -70,7 +70,7 @@ namespace OniRecipeStockControlMod.Models
         }
 
         [OnDeserialized]
-        private void OnDeserializedMethod(StreamingContext context)
+        private void OnDeserializedMethod()
         {
             SanitizeAfterDeserialize();
         }
