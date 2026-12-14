@@ -1409,7 +1409,7 @@ namespace OniModulePlannerMod.UI
                     }
                 }
 
-                Action addNextRecipeAction = canMultiRecipe ? (Action)(() =>
+                System.Action addNextRecipeAction = canMultiRecipe ? (System.Action)(() =>
                 {
                     var existingIds = RecipeGroupingHelper.GetBuildingSlots(cap).Select(s => s.BuildingId).ToList();
                     string nextId = RecipeGroupingHelper.PickSmartNextRecipeId(siblings, existingIds, moduleSuppliedIds);
@@ -2004,7 +2004,7 @@ namespace OniModulePlannerMod.UI
             string timeUnit,
             string machineDisplayName,
             Action<string> onSelectBuildingId,
-            Action onAddExtraRecipe = null,
+            System.Action onAddExtraRecipe = null,
             string keyPrefix = "")
         {
             if (row == null || siblings == null || siblings.Count <= 1) return;

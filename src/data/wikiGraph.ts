@@ -182,6 +182,7 @@ export function buildWikiGraphDataset(
 
     for (let dIdx = 0; dIdx < c.diets.length; dIdx++) {
       const diet = c.diets[dIdx];
+      if (diet.dlc && enabledDlcSet && !enabledDlcSet.has(diet.dlc)) continue;
       const critterActive = !enabledDlcSet || enabledDlcSet.has(c.dlc);
       if (critterActive) {
         if (diet.input && !isMatEnabled(diet.input.materialId)) continue;

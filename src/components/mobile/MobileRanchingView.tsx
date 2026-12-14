@@ -198,6 +198,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
     >();
     for (const c of availableCritters) {
       for (const d of c.diets) {
+        if (d.dlc && !enabledDlcs.includes(d.dlc)) continue;
         if (!d.input || d.input.amountPerCycle <= 0) continue;
         const list = map.get(d.input.materialId) || [];
         list.push({
@@ -903,7 +904,9 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                       mode="mobile"
                       title={`${disp.name} 食谱路线`}
                       value={r.dietId}
-                      options={spec.diets.map((d) => ({ value: d.id, label: d.label }))}
+                      options={spec.diets
+                        .filter((d) => !d.dlc || enabledDlcs.includes(d.dlc) || d.id === r.dietId)
+                        .map((d) => ({ value: d.id, label: d.label }))}
                       onChange={(v) => patchR({ dietId: v })}
                       className="w-full"
                     />

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <DefineConstants>$(DefineConstants);STOCK_CONTROL_TESTS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\OniRecipeStockControlMod\Models\RecipeStockRule.cs" Link="Models\RecipeStockRule.cs" />
+    <Compile Include="..\OniRecipeStockControlMod\Engine\StockRuleEvaluator.cs" Link="Engine\StockRuleEvaluator.cs" />
+  </ItemGroup>
+
+</Project>

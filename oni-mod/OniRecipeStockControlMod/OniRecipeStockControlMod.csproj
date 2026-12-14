@@ -1,0 +1,89 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>OniRecipeStockControlMod</AssemblyName>
+    <RootNamespace>OniRecipeStockControlMod</RootNamespace>
+    <ModVersion>0.1.0</ModVersion>
+    <ModReleaseDir>$(ProjectDir)..\release</ModReleaseDir>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OniGameDir Condition="'$(OniGameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded</OniGameDir>
+    <OniManagedDir>$(OniGameDir)\OxygenNotIncluded_Data\Managed</OniManagedDir>
+    <OniDevModDir Condition="'$(OniDevModDir)' == ''">$(USERPROFILE)\Documents\Klei\OxygenNotIncluded\mods\dev\OniRecipeStockControl</OniDevModDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="PLib" Version="4.17.1" />
+    <PackageReference Include="ILRepack.Lib.MSBuild.Task" Version="2.0.34.2" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="0Harmony">
+      <HintPath>$(OniManagedDir)\0Harmony.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(OniManagedDir)\Assembly-CSharp.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp-firstpass">
+      <HintPath>$(OniManagedDir)\Assembly-CSharp-firstpass.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(OniManagedDir)\Newtonsoft.Json.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(OniManagedDir)\Unity.TextMeshPro.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(OniManagedDir)\UnityEngine.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(OniManagedDir)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>$(OniManagedDir)\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(OniManagedDir)\UnityEngine.UI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>$(OniManagedDir)\UnityEngine.UIModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="PackageModReleaseZip" AfterTargets="ILRepackMerge" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <_ReleaseStageRoot>$(IntermediateOutputPath)release_stage</_ReleaseStageRoot>
+      <_ReleaseStageMod>$(_ReleaseStageRoot)\OniRecipeStockControl</_ReleaseStageMod>
+      <_ReleaseZipPath>$(ModReleaseDir)\OniRecipeStockControl-v$(ModVersion).zip</_ReleaseZipPath>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_ReleaseStageRoot)" />
+    <MakeDir Directories="$(_ReleaseStageMod);$(ModReleaseDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(_ReleaseStageMod)" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="$(ProjectDir)mod.yaml;$(ProjectDir)mod_info.yaml" DestinationFolder="$(_ReleaseStageMod)" SkipUnchangedFiles="false" />
+    <ZipDirectory SourceDirectory="$(_ReleaseStageRoot)" DestinationFile="$(_ReleaseZipPath)" Overwrite="true" />
+    <Message Importance="high" Text="[OniRecipeStockControlMod] Packaged release zip: $(_ReleaseZipPath)" />
+  </Target>
+
+  <Target Name="DeployToOniDevMods" AfterTargets="ILRepackMerge" Condition="'$(SkipOniDeploy)' != 'true'">
+    <MakeDir Directories="$(OniDevModDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(OniDevModDir)" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="$(ProjectDir)mod.yaml;$(ProjectDir)mod_info.yaml" DestinationFolder="$(OniDevModDir)" SkipUnchangedFiles="false" />
+    <Message Importance="high" Text="[OniRecipeStockControlMod] Deployed to $(OniDevModDir)" />
+  </Target>
+
+</Project>

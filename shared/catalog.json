@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-11T08:52:11.951Z",
+  "exportedAt": "2026-12-14T09:07:02.967Z",
   "dlcs": [
     {
       "id": "base",
@@ -14684,6 +14684,21 @@
               "amountPerCycle": 70
             }
           ]
+        },
+        {
+          "id": "salt_borax_ir",
+          "label": "盐 (140 kg/周期 -> 35 kg 硼砂 · 25% 工业革命)",
+          "input": {
+            "materialId": "salt",
+            "amountPerCycle": 140
+          },
+          "outputs": [
+            {
+              "materialId": "borax",
+              "amountPerCycle": 35
+            }
+          ],
+          "dlc": "industrial_rev"
         }
       ],
       "iconKey": "critters/stone_hatch",
@@ -14704,73 +14719,88 @@
       "diets": [
         {
           "id": "copper_ore_smooth",
-          "label": "铜矿 (140 kg -> 105 kg 精炼铜 · 75% 免热)",
+          "label": "铜矿 (100 kg -> 75 kg 精炼铜 · 75% 免热)",
           "input": {
             "materialId": "copper_ore",
-            "amountPerCycle": 140
+            "amountPerCycle": 100
           },
           "outputs": [
             {
               "materialId": "copper",
-              "amountPerCycle": 105
+              "amountPerCycle": 75
             }
           ]
         },
         {
           "id": "iron_ore_smooth",
-          "label": "铁矿石 (140 kg -> 105 kg 精炼铁 · 75% 免热)",
+          "label": "铁矿石 (100 kg -> 75 kg 精炼铁 · 75% 免热)",
           "input": {
             "materialId": "iron_ore",
-            "amountPerCycle": 140
+            "amountPerCycle": 100
           },
           "outputs": [
             {
               "materialId": "iron",
-              "amountPerCycle": 105
+              "amountPerCycle": 75
             }
           ]
         },
         {
           "id": "gold_amalgam_smooth",
-          "label": "金汞齐 (140 kg -> 105 kg 精炼金 · 75% 免热)",
+          "label": "金汞齐 (100 kg -> 75 kg 精炼金 · 75% 免热)",
           "input": {
             "materialId": "gold_amalgam",
-            "amountPerCycle": 140
+            "amountPerCycle": 100
           },
           "outputs": [
             {
               "materialId": "gold",
-              "amountPerCycle": 105
+              "amountPerCycle": 75
             }
           ]
         },
         {
           "id": "aluminum_ore_smooth",
-          "label": "铝矿 (140 kg -> 105 kg 精炼铝 · 75% 免热)",
+          "label": "铝矿 (100 kg -> 75 kg 精炼铝 · 75% 免热)",
           "input": {
             "materialId": "aluminum_ore",
-            "amountPerCycle": 140
+            "amountPerCycle": 100
           },
           "outputs": [
             {
               "materialId": "aluminum",
-              "amountPerCycle": 105
+              "amountPerCycle": 75
             }
           ]
         },
         {
           "id": "cobalt_ore_smooth",
-          "label": "钴矿 (140 kg -> 105 kg 精炼钴 · 75% 免热)",
+          "label": "钴矿 (100 kg -> 75 kg 精炼钴 · 75% 免热)",
           "input": {
             "materialId": "cobalt_ore",
-            "amountPerCycle": 140
+            "amountPerCycle": 100
           },
           "outputs": [
             {
               "materialId": "cobalt",
-              "amountPerCycle": 105
+              "amountPerCycle": 75
             }
           ]
+        },
+        {
+          "id": "silver_ore_smooth_ir",
+          "label": "辉银矿 (100 kg -> 75 kg 精炼银 · 75% 工业革命)",
+          "input": {
+            "materialId": "silver_ore",
+            "amountPerCycle": 100
+          },
+          "outputs": [
+            {
+              "materialId": "silver",
+              "amountPerCycle": 75
+            }
+          ],
+          "dlc": "industrial_rev"
         }
       ],
       "iconKey": "critters/smooth_hatch",
@@ -14830,6 +14860,36 @@
               "amountPerCycle": 140
             }
           ]
+        },
+        {
+          "id": "crushed_rock_sage_ir",
+          "label": "碎岩 (140 kg/周期 -> 140 kg 煤 · 100% 工业革命)",
+          "input": {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 140
+          },
+          "outputs": [
+            {
+              "materialId": "coal",
+              "amountPerCycle": 140
+            }
+          ],
+          "dlc": "industrial_rev"
+        },
+        {
+          "id": "biomass_sage_ir",
+          "label": "压缩生物质 (140 kg/周期 -> 140 kg 煤 · 100% 工业革命)",
+          "input": {
+            "materialId": "biomass",
+            "amountPerCycle": 140
+          },
+          "outputs": [
+            {
+              "materialId": "coal",
+              "amountPerCycle": 140
+            }
+          ],
+          "dlc": "industrial_rev"
         }
       ],
       "iconKey": "critters/sage_hatch",
@@ -15145,6 +15205,21 @@
             }
           ],
           "environmentNote": "成熟蜕壳 + 死亡掉落抛壳蟹蜕壳（碎石机 1:1 磨石灰）。"
+        },
+        {
+          "id": "biomass_poke_ir",
+          "label": "压缩生物质 (70 kg/周期 -> 52.5 kg 沙子 · 75% 工业革命)",
+          "input": {
+            "materialId": "biomass",
+            "amountPerCycle": 70
+          },
+          "outputs": [
+            {
+              "materialId": "sand",
+              "amountPerCycle": 52.5
+            }
+          ],
+          "dlc": "industrial_rev"
         }
       ],
       "iconKey": "critters/pokeshell",
@@ -15183,6 +15258,21 @@
             }
           ],
           "environmentNote": "浸泡于乙醇环境由抛壳蟹变异产出，木壳蜕壳 1:1 碾磨为木材，构成乙醇-污染土-木材准永动循环！"
+        },
+        {
+          "id": "biomass_oak_ir",
+          "label": "压缩生物质 (70 kg/周期 -> 52.5 kg 沙子 · 75% 工业革命)",
+          "input": {
+            "materialId": "biomass",
+            "amountPerCycle": 70
+          },
+          "outputs": [
+            {
+              "materialId": "sand",
+              "amountPerCycle": 52.5
+            }
+          ],
+          "dlc": "industrial_rev"
         }
       ],
       "iconKey": "critters/oakshell",
@@ -15209,18 +15299,33 @@
       "diets": [
         {
           "id": "pdirt_sani",
-          "label": "污染土 (70 kg -> 35 kg 沙子 + 液体自动杀菌 + 掉落鱼片)",
+          "label": "污染土 (15 kg -> 7.5 kg 沙子 + 液体自动杀菌 + 掉落鱼片)",
           "input": {
             "materialId": "polluted_dirt",
-            "amountPerCycle": 70
+            "amountPerCycle": 15
           },
           "outputs": [
             {
               "materialId": "sand",
-              "amountPerCycle": 35
+              "amountPerCycle": 7.5
             }
           ],
           "environmentNote": "浸泡于纯净水中由抛壳蟹变异，死亡掉落可食用蟹肉（鱼片）并能快速消灭所在水体病菌。"
+        },
+        {
+          "id": "biomass_sani_ir",
+          "label": "压缩生物质 (15 kg/周期 -> 11.25 kg 沙子 · 75% 工业革命)",
+          "input": {
+            "materialId": "biomass",
+            "amountPerCycle": 15
+          },
+          "outputs": [
+            {
+              "materialId": "sand",
+              "amountPerCycle": 11.25
+            }
+          ],
+          "dlc": "industrial_rev"
         }
       ],
       "iconKey": "critters/sanishell",
@@ -19649,7 +19754,7 @@
       "inputs": [
         {
           "materialId": "salt_water",
-          "amountPerCycle": 5
+          "amountPerCycle": 20
         },
         {
           "materialId": "bleach_stone",
@@ -19819,6 +19924,10 @@
         {
           "materialId": "liquid_chlorine",
           "amountPerCycle": 0.5
+        },
+        {
+          "materialId": "dirt",
+          "amountPerCycle": 25
         }
       ],
       "outputs": [
@@ -20306,7 +20415,7 @@
       "inputs": [
         {
           "materialId": "polluted_dirt",
-          "amountPerCycle": 50
+          "amountPerCycle": 40
         },
         {
           "materialId": "polluted_water",
@@ -20323,7 +20432,7 @@
           "amountPerCycle": 10
         }
       ],
-      "note": "耗 50 kg/周期 污染土 + 30 kg/周期 污染水，孕育藻蝌蚪产出海苔 (Nori) 与植物外壳，供矿甲龟与寿司台使用。",
+      "note": "耗 40 kg/周期 污染土 + 30 kg/周期 污染水，孕育藻蝌蚪产出海苔 (Nori) 与植物外壳，供矿甲龟与寿司台使用。",
       "wildOnly": false,
       "iconKey": "plants/plant_aquatic_kelp",
       "gamePrefabId": "TowerKelp"
@@ -20538,6 +20647,35 @@
       "wildOnly": false,
       "iconKey": "plants/plant_pinpoket",
       "gamePrefabId": "Pinpoket"
+    },
+    {
+      "id": "plant_hydrocactus",
+      "type": "plant",
+      "name": "仙水掌 (Hydrocactus)",
+      "enName": "Hydrocactus",
+      "dlc": "spaced_out",
+      "category": "眼冒金星农作物",
+      "unitLabel": "株",
+      "inputs": [
+        {
+          "materialId": "polluted_water",
+          "amountPerCycle": 65
+        },
+        {
+          "materialId": "sand",
+          "amountPerCycle": 5
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "water",
+          "amountPerCycle": 35
+        }
+      ],
+      "note": "20°C~110°C，氧气环境，消耗 65 kg/周期 污染水 + 5 kg/周期 沙子，每 10 周期收获 350 kg 清水（折合 35 kg/周期）。",
+      "wildOnly": false,
+      "iconKey": "plants/plant_hydrocactus",
+      "gamePrefabId": "FilterPlant"
     }
   ],
   "plantEnvSpecs": {
@@ -20926,6 +21064,15 @@
       "tileOrSpace": "1×2 土培砖 (深渊水下)",
       "cultivationType": "domestic",
       "specialNote": "每 16 周期产 100 kg 钻石 (6.25 kg/周期)，零辐射源替代钻石压机"
+    },
+    "plant_hydrocactus": {
+      "minTempC": 20,
+      "maxTempC": 110,
+      "medium": "氧气",
+      "pressureNote": ">150 g",
+      "lightLux": "无光照要求",
+      "tileOrSpace": "1×2 液培砖",
+      "cultivationType": "domestic"
     }
   },
   "critterEnvSpecs": {

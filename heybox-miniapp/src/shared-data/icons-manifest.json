@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-11T08:52:11.980Z",
+  "generatedAt": "2026-12-14T09:07:02.985Z",
   "baseDir": "public/i",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -8,13 +8,13 @@
     "png"
   ],
   "summary": {
-    "total": 607,
+    "total": 608,
     "ready": 554,
-    "placeholder": 53,
+    "placeholder": 54,
     "byCategory": {
       "building": 200,
       "critter": 60,
-      "plant": 40,
+      "plant": 41,
       "material": 272,
       "geyser": 35
     }
@@ -6950,6 +6950,17 @@
       "relativePath": "i/528.webp",
       "status": "ready",
       "fileExt": "webp"
+    },
+    {
+      "key": "plants/plant_hydrocactus",
+      "category": "plant",
+      "id": "plant_hydrocactus",
+      "name": "仙水掌 (Hydrocactus)",
+      "enName": "Hydrocactus",
+      "dlc": "spaced_out",
+      "gamePrefabId": "FilterPlant",
+      "relativePath": "icons/plants/plant_hydrocactus.png",
+      "status": "placeholder"
     },
     {
       "key": "plants/plant_lura",

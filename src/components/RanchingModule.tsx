@@ -326,6 +326,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
     const map = new Map<string, CritterFeedCandidate[]>();
     for (const c of availableCritters) {
       for (const d of c.diets) {
+        if (d.dlc && !enabledDlcs.includes(d.dlc)) continue;
         if (!d.input || d.input.amountPerCycle <= 0) continue;
         const list = map.get(d.input.materialId) || [];
         list.push({
@@ -1229,7 +1230,9 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                 }
                                 className="w-full h-8 rounded-md border border-oni-border bg-oni-bg px-2.5 text-ui text-oni-text-strong focus:outline-none focus:border-oni-bio"
                               >
-                                {critter.diets.map((d) => (
+                                {critter.diets
+                                  .filter((d) => !d.dlc || enabledDlcs.includes(d.dlc) || d.id === r.dietId)
+                                  .map((d) => (
                                   <option key={d.id} value={d.id}>
                                     {d.label}
                                   </option>

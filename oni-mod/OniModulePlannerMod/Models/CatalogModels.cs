@@ -474,6 +474,9 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("outputs")]
         public List<ResourceFlow> Outputs { get; set; } = new List<ResourceFlow>();
 
+        [JsonProperty("dlc")]
+        public string Dlc { get; set; }
+
         [JsonProperty("environmentNote")]
         public string EnvironmentNote { get; set; }
     }

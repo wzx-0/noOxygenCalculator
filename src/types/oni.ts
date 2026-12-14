@@ -332,6 +332,8 @@ export interface CritterDietOption {
   /** Primary excretion/output per tame happy critter per cycle */
   outputs: ResourceFlow[];
   environmentNote?: string;
+  /** Optional DLC/Mod requirement for this specific diet option (e.g. 'industrial_rev') */
+  dlc?: DlcId;
 }
 
 export interface CritterSpec {

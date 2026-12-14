@@ -345,7 +345,7 @@ namespace OniModulePlannerMod.UI
                     r1.AddChild(MakeTinyBtn("Del", "删", () => { doc.Buildings.Remove(cap); store.Save(); RefreshAll(); }, true));
                     card.AddChild(r1);
 
-                    Action cbAddNextAction = cbCanMulti ? (Action)(() =>
+                    System.Action cbAddNextAction = cbCanMulti ? (System.Action)(() =>
                     {
                         var existingIds = cbSlots.Select(s => s.BuildingId).ToList();
                         string nextId = RecipeGroupingHelper.PickSmartNextRecipeId(cbSiblings, existingIds, colonySuppliedIds);
