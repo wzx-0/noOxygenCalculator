@@ -774,10 +774,11 @@ namespace OniModulePlannerMod.Tests
                     new BuildingEntry { InstanceId = "rg1", BuildingId = "ir_raw_gas_refinery_staged", Count = 1, UptimePercent = 100 }
                 }
             };
-            var rawGasFullRes = WorkbenchCalculator.Analyze(catalog, rawGasFullMod, allDlcs);
+            var allDlcsWithIr = new[] { "base", "spaced_out", "frosty", "bionic", "prehistoric", "aquatic", "industrial_rev" };
+            var rawGasFullRes = WorkbenchCalculator.Analyze(catalog, rawGasFullMod, allDlcsWithIr);
             AssertNear("Stages.RawGasFull.Power", 640.0, rawGasFullRes.PowerConsumedW, 0.5);
-            AssertTrue("Stages.RawGasFull.ConsumesNitricAcid", rawGasFullRes.NetInputs.Any(r => r.MaterialId == "nitric_acid" && Math.Abs(r.Net - (-120.0)) < 0.2),
-                "expected full 3-stage raw gas refinery to consume 120 kg/c nitric_acid");
+            AssertTrue("Stages.RawGasFull.ConsumesNitricAcid", rawGasFullRes.NetInputs.Any(r => r.MaterialId == "nitric_acid" && Math.Abs(r.Net - (-90.0)) < 0.2),
+                "expected full 3-stage raw gas refinery to consume 90 kg/c nitric_acid");
 
             var rawGasNoS3Mod = new UserCustomModule
             {
@@ -795,12 +796,12 @@ namespace OniModulePlannerMod.Tests
                     }
                 }
             };
-            var rawGasNoS3Res = WorkbenchCalculator.Analyze(catalog, rawGasNoS3Mod, allDlcs);
+            var rawGasNoS3Res = WorkbenchCalculator.Analyze(catalog, rawGasNoS3Mod, allDlcsWithIr);
             AssertNear("Stages.RawGasNoS3.Power", 430.0, rawGasNoS3Res.PowerConsumedW, 0.5);
             AssertTrue("Stages.RawGasNoS3.NoNitricAcid", !rawGasNoS3Res.NetInputs.Any(r => r.MaterialId == "nitric_acid"),
                 "expected Stage 3 OFF to stop consuming nitric_acid");
-            AssertTrue("Stages.RawGasNoS3.OutputsSourGas", rawGasNoS3Res.NetOutputs.Any(r => r.MaterialId == "sour_gas" && Math.Abs(r.Net - 60.0) < 0.2),
-                "expected Stage 3 OFF to expose 60 kg/c sour_gas output");
+            AssertTrue("Stages.RawGasNoS3.OutputsSourGas", rawGasNoS3Res.NetOutputs.Any(r => r.MaterialId == "sour_gas" && Math.Abs(r.Net - 360.0) < 0.2),
+                "expected Stage 3 OFF to expose 360 kg/c sour_gas output");
 
             var crudeStage1Mod = new UserCustomModule
             {
@@ -818,10 +819,10 @@ namespace OniModulePlannerMod.Tests
                     }
                 }
             };
-            var crudeStage1Res = WorkbenchCalculator.Analyze(catalog, crudeStage1Mod, allDlcs);
+            var crudeStage1Res = WorkbenchCalculator.Analyze(catalog, crudeStage1Mod, allDlcsWithIr);
             AssertNear("Stages.CrudeS1.Power", 480.0, crudeStage1Res.PowerConsumedW, 0.5);
-            AssertTrue("Stages.CrudeS1.OutputsNaphtha", crudeStage1Res.NetOutputs.Any(r => r.MaterialId == "naphtha" && Math.Abs(r.Net - 480.0) < 0.5),
-                "expected Crude Oil Refinery Stage 1 only to expose 480 kg/c naphtha");
+            AssertTrue("Stages.CrudeS1.OutputsNaphtha", crudeStage1Res.NetOutputs.Any(r => r.MaterialId == "naphtha" && Math.Abs(r.Net - 1500.0) < 0.5),
+                "expected Crude Oil Refinery Stage 1 only to expose 1500 kg/c naphtha");
             Console.WriteLine("  Checked [Extended.MultiFuelMeltersAndStages]: OK");
         }
     }

@@ -3154,11 +3154,11 @@ namespace OniModulePlannerMod.UI
         {
             return new List<PickerCategoryFilter>
             {
-                new PickerCategoryFilter { Id = "all", Label = "全部物质" },
-                new PickerCategoryFilter { Id = "gas", Label = "气体" },
-                new PickerCategoryFilter { Id = "liquid", Label = "液体" },
-                new PickerCategoryFilter { Id = "solid", Label = "固体" },
-                new PickerCategoryFilter { Id = "special", Label = "特殊/食物" }
+                new PickerCategoryFilter { Key = "all", Label = "全部物质" },
+                new PickerCategoryFilter { Key = "gas", Label = "气体" },
+                new PickerCategoryFilter { Key = "liquid", Label = "液体" },
+                new PickerCategoryFilter { Key = "solid", Label = "固体" },
+                new PickerCategoryFilter { Key = "special", Label = "特殊/食物" }
             };
         }
 
@@ -3362,10 +3362,10 @@ namespace OniModulePlannerMod.UI
                         var catFilters = kindFilter == "all"
                             ? new List<PickerCategoryFilter>
                             {
-                                new PickerCategoryFilter { Id = "all", Label = $"全部 ({subset.Count})" },
-                                new PickerCategoryFilter { Id = "building", Label = $"建筑 ({bldCnt})" },
-                                new PickerCategoryFilter { Id = "critter", Label = $"动物 ({crtCnt})" },
-                                new PickerCategoryFilter { Id = "plant", Label = $"植物 ({pltCnt})" }
+                                new PickerCategoryFilter { Key = "all", Label = $"全部 ({subset.Count})" },
+                                new PickerCategoryFilter { Key = "building", Label = $"建筑 ({bldCnt})" },
+                                new PickerCategoryFilter { Key = "critter", Label = $"动物 ({crtCnt})" },
+                                new PickerCategoryFilter { Key = "plant", Label = $"植物 ({pltCnt})" }
                             }
                             : null;
 

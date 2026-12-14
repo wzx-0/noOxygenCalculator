@@ -14,15 +14,15 @@ namespace OniModulePlannerMod.Services
     {
         public static RegionScanDragTool Instance { get; private set; }
 
-        private Action<int?, int, int, int, int> _onRegionSelected;
-        private Action _onCancelled;
+        private System.Action<int?, int, int, int, int> _onRegionSelected;
+        private System.Action _onCancelled;
         private bool _completedThisSession;
         private bool _isToolActive;
         private bool _visualsInitialized;
         private GUIStyle _bannerStyle;
         private Texture2D _bannerBg;
 
-        public static bool BeginSelection(Action<int?, int, int, int, int> onSelected, Action onCancelled)
+        public static bool BeginSelection(System.Action<int?, int, int, int, int> onSelected, System.Action onCancelled)
         {
             try
             {

@@ -1414,7 +1414,10 @@ namespace OniModulePlannerMod.Services
             try
             {
                 // Source 1: RoomProber cavities (guarantees exact CavityInfo & Room association, captures all critters including bees/aquatic/DLC)
-                var cavities = Game.Instance?.roomProber?.cavityInfos;
+                var roomProber = Game.Instance?.roomProber;
+                var cavities = roomProber != null
+                    ? HarmonyLib.Traverse.Create(roomProber).Field("cavityInfos").GetValue<IEnumerable<CavityInfo>>()
+                    : null;
                 if (cavities != null)
                 {
                     foreach (var cav in cavities)
