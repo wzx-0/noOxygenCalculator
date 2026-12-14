@@ -82,7 +82,7 @@ namespace OniRecipeStockControlMod.UI
             };
             var headerLabel = new PLabel("HeaderTitle")
             {
-                Text = "配方自动化设置",
+                Text = "配方库存控制",
                 TextStyle = PUITuning.Fonts.TextDarkStyle,
                 TextAlignment = TextAnchor.MiddleLeft,
                 FlexSize = Vector2.right

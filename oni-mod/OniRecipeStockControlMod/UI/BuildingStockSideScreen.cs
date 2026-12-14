@@ -16,7 +16,7 @@ namespace OniRecipeStockControlMod.UI
         protected override void OnPrefabInit()
         {
             base.OnPrefabInit();
-            titleKey = "配方自动化设置";
+            titleKey = "配方库存控制";
 
             var vlg = gameObject.AddOrGet<VerticalLayoutGroup>();
             vlg.childControlWidth = true;
@@ -38,7 +38,7 @@ namespace OniRecipeStockControlMod.UI
 
         public override string GetTitle()
         {
-            return "配方自动化设置";
+            return "配方库存控制";
         }
 
         public override bool IsValidForTarget(GameObject target)
