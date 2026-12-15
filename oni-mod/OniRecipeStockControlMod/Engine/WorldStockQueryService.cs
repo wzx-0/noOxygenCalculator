@@ -160,8 +160,8 @@ namespace OniRecipeStockControlMod.Engine
             if (worldId < 0 || !ingredientTag.IsValid)
                 return 0f;
 
-            var minions = Components.LiveMinionIdentities != null
-                ? Components.LiveMinionIdentities.Items
+            var minions = global::Components.LiveMinionIdentities != null
+                ? global::Components.LiveMinionIdentities.Items
                 : null;
             if (minions == null || minions.Count == 0)
                 return 0f;
