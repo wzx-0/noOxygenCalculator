@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-14T15:45:44.436Z",
+  "exportedAt": "2026-12-15T04:07:59.889Z",
   "dlcs": [
     {
       "id": "base",
@@ -24775,7 +24775,6 @@
         "mat:drillbit_copper",
         "mat:drillbit_steel",
         "mat:drillbit_tungsten",
-        "mat:drillbit_diamond",
         "mat:yellowcake",
         "mat:plutonium",
         "mat:rayon_fiber",
@@ -24911,7 +24910,6 @@
         "bld:ir_drillbit_forge_copper",
         "bld:ir_drillbit_forge_steel",
         "bld:ir_drillbit_forge_tungsten",
-        "bld:ir_drillbit_forge_diamond_bit",
         "bld:ir_drillbit_forge_diamond",
         "bld:ir_drillbit_forge_gasket_bioplastic",
         "bld:ir_drillbit_forge_gasket_rubber",
@@ -26963,6 +26961,70 @@
         "note": "封装放射燃料丸。",
         "iconKey": "materials/radfuel_pellet",
         "gamePrefabId": "RadfuelPellet"
+      },
+      {
+        "id": "phosphor_bronze",
+        "name": "磷青铜",
+        "enName": "Phosphor Bronze",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "freezeTemp": null,
+        "boilTemp": 950,
+        "shc": 0.38,
+        "tc": 55,
+        "category": "工业革命·精炼合金",
+        "note": "选择性电弧炉（铜 80 + 铅 15 + 磷 5 → 100kg）冶炼的耐蚀高导合金。",
+        "iconKey": "materials/phosphor_bronze",
+        "gamePrefabId": "PhosphorBronze"
+      },
+      {
+        "id": "invar",
+        "name": "因瓦合金",
+        "enName": "Invar",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "freezeTemp": null,
+        "boilTemp": 1427,
+        "shc": 0.515,
+        "tc": 13,
+        "category": "工业革命·精炼合金",
+        "note": "选择性电弧炉（铁 59 + 镍 33 + 硼砂 8 → 100kg）冶炼的低热膨胀精密合金。",
+        "iconKey": "materials/invar",
+        "gamePrefabId": "Invar"
+      },
+      {
+        "id": "permendur",
+        "name": "波明德合金",
+        "enName": "Permendur",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "freezeTemp": null,
+        "boilTemp": 1480,
+        "shc": 0.44,
+        "tc": 30,
+        "category": "工业革命·精炼合金",
+        "note": "选择性电弧炉（铁 46 + 钴 46 + 硼砂 8 → 100kg）冶炼的高磁导铁钴合金。",
+        "iconKey": "materials/permendur",
+        "gamePrefabId": "Permendur"
+      },
+      {
+        "id": "isopropane",
+        "name": "异丙烷",
+        "enName": "Isopropane",
+        "state": "gas",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "freezeTemp": -160,
+        "boilTemp": -11.7,
+        "shc": 2.4,
+        "tc": 0.02,
+        "category": "工业革命·化工气体",
+        "note": "化学混合装置（丙烷 50 + 石油 49 + 富勒烯 1 → 100kg）催化合成的高效制冷工质气体。",
+        "iconKey": "materials/isopropane",
+        "gamePrefabId": "Isopropane"
       }
     ],
     "buildings": [
@@ -28172,7 +28234,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
-        "powerW": 640,
+        "powerW": 420,
         "heatKdtu": 18,
         "defaultUptime": 1,
         "inputs": [
@@ -28447,7 +28509,7 @@
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
         "powerW": 120,
-        "heatKdtu": 18,
+        "heatKdtu": 3,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -31103,8 +31165,8 @@
         "dlc": "industrial_rev",
         "modSubmodule": "生物化学",
         "requiresAllPipes": true,
-        "powerW": 60,
-        "heatKdtu": 1.25,
+        "powerW": 480,
+        "heatKdtu": 10,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -35254,7 +35316,11 @@
         "outputs": [
           {
             "materialId": "refined_phosphorus",
-            "amountPerCycle": 1333.3
+            "amountPerCycle": 933.3
+          },
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 400
           }
         ],
         "construction": [
@@ -35263,10 +35329,10 @@
             "amountKg": 400
           }
         ],
-        "note": "[颚式破碎机 · 45s/批]：磷矿 100kg → 精炼磷 100kg（100% 转化，直供化学混合装置合成肥料）。",
+        "note": "源码 Chemical_SmallCrusherMillConfig：45s/批（13.33批/周期），磷矿 100kg → 精炼磷 70kg + 碎岩 30kg。",
         "machineGroup": "ir_jaw_crusher",
         "machineName": "颚式破碎机",
-        "recipeLabel": "磷矿→精炼磷 (磷矿 → 精炼磷)",
+        "recipeLabel": "磷矿提磷 (磷矿 100 → 精炼磷 70 + 碎岩 30kg)",
         "iconKey": "buildings/ir_jaw_crusher",
         "gamePrefabId": "JawCrusher"
       },
@@ -35417,11 +35483,10 @@
       {
         "id": "ir_drillbit_forge_copper",
         "name": "数控加工站（简易基本钻头）",
-        "enName": "CNC Machining Station (Basic Drillbit)",
+        "enName": "CNC Machining Station (Simple Basic Drillbit)",
         "category": "refining",
         "dlc": "industrial_rev",
         "modSubmodule": "深层矿业",
-        "requiresAllPipes": true,
         "powerW": 1000,
         "heatKdtu": 10,
         "defaultUptime": 1,
@@ -35437,27 +35502,49 @@
             "amountPerCycle": 24
           }
         ],
-        "construction": [
-          {
-            "materialId": "refined_metal",
-            "amountKg": 800
-          }
-        ],
-        "note": "[数控加工站 7×4 · 1000W · 50s/批]：铜(或镍/锌/钴) 800kg → 简易基本钻头 ×2（400kg/枚，另可 20s 加工各类 50kg 密封圈）。",
+        "note": "源码 SimpleDrillbits_Config：50s/批（12批/周期），初始金属（铜/镍/锌/钴等）800kg → 简易基本钻头 2 枚（9600kg → 24 枚/周期）。",
         "machineGroup": "ir_drillbit_forge",
         "machineName": "数控加工站",
-        "recipeLabel": "简易基本钻头 (精炼铜 → 简易基本钻头)",
+        "recipeLabel": "简易基本钻头 (铜等初始金属 800kg → 2枚)",
         "iconKey": "buildings/ir_drillbit_forge",
-        "gamePrefabId": "CNCMachiningStation"
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_drillbit_forge_simple_iron",
+        "name": "数控加工站（简易铁钻头）",
+        "enName": "CNC Machining Station (Simple Iron Drillbit)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "iron",
+            "amountPerCycle": 9600
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "drillbit_copper",
+            "amountPerCycle": 24
+          }
+        ],
+        "note": "源码 SimpleDrillbits_Config：50s/批（12批/周期），精炼铁 800kg → 简易铁钻头 2 枚（9600kg → 24 枚/周期）。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "简易铁钻头 (精炼铁 800kg → 2枚)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
       },
       {
         "id": "ir_drillbit_forge_steel",
         "name": "数控加工站（简易硬质钻头）",
-        "enName": "CNC Machining Station (Hard Drillbit)",
+        "enName": "CNC Machining Station (Simple Hardened Drillbit)",
         "category": "refining",
         "dlc": "industrial_rev",
         "modSubmodule": "深层矿业",
-        "requiresAllPipes": true,
         "powerW": 1000,
         "heatKdtu": 10,
         "defaultUptime": 1,
@@ -35473,18 +35560,88 @@
             "amountPerCycle": 24
           }
         ],
-        "construction": [
-          {
-            "materialId": "refined_metal",
-            "amountKg": 800
-          }
-        ],
-        "note": "[数控加工站 · 50s/批]：钢 800kg → 简易硬质钻头 ×2（400kg/枚），供小行星旋钻机开采深层矿石。",
+        "note": "源码 SimpleDrillbits_Config：50s/批（12批/周期），钢 800kg → 简易硬质钻头 2 枚（9600kg → 24 枚/周期）。",
         "machineGroup": "ir_drillbit_forge",
         "machineName": "数控加工站",
-        "recipeLabel": "简易硬质钻头 (钢 → 简易硬质钻头)",
+        "recipeLabel": "简易硬质钻头 (钢 800kg → 2枚)",
         "iconKey": "buildings/ir_drillbit_forge",
-        "gamePrefabId": "CNCMachiningStation"
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_drillbit_forge_mk2_basic",
+        "name": "数控加工站（基本钻头 · Mk II）",
+        "enName": "CNC Machining Station (Basic Drillbit Mk II)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "requiresAllPipes": true,
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "iron",
+            "amountPerCycle": 3000
+          },
+          {
+            "materialId": "copper",
+            "amountPerCycle": 600
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 240
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "drillbit_copper",
+            "amountPerCycle": 24
+          }
+        ],
+        "note": "源码 Mining_CNCMachineConfig：50s/批（12批/周期），铁 250kg + 初始金属 50kg + 可燃液体(石油/原油等) 20kg → 基本钻头 2 枚。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "基本钻头 (铁 250 + 铜 50 + 石油 20kg → 2枚)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_drillbit_forge_mk2_steel",
+        "name": "数控加工站（钢钻头 · Mk II）",
+        "enName": "CNC Machining Station (Steel Drillbit Mk II)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "requiresAllPipes": true,
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "steel",
+            "amountPerCycle": 3000
+          },
+          {
+            "materialId": "iron",
+            "amountPerCycle": 600
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 240
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "drillbit_steel",
+            "amountPerCycle": 24
+          }
+        ],
+        "note": "源码 Mining_CNCMachineConfig：50s/批（12批/周期），钢 250kg + 铁 50kg + 可燃液体(石油/原油等) 20kg → 钢钻头 2 枚。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "钢钻头 (钢 250 + 铁 50 + 石油 20kg → 2枚)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
       },
       {
         "id": "ir_drillbit_forge_tungsten",
@@ -35500,7 +35657,15 @@
         "inputs": [
           {
             "materialId": "tungsten",
-            "amountPerCycle": 9600
+            "amountPerCycle": 2400
+          },
+          {
+            "materialId": "steel",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 240
           }
         ],
         "outputs": [
@@ -35509,114 +35674,61 @@
             "amountPerCycle": 24
           }
         ],
-        "construction": [
-          {
-            "materialId": "refined_metal",
-            "amountKg": 800
-          }
-        ],
-        "note": "[数控加工站 · 50s/批]：钨 800kg → 钨钻头 ×2，供 Mk II 型小行星旋钻机开采黑钨矿/钻石/深渊晶石。",
+        "note": "源码 Mining_CNCMachineConfig：50s/批（12批/周期），钨/铬 200kg + 钢 100kg + 可燃液体(石油/原油等) 20kg → 钨钻头 2 枚。",
         "machineGroup": "ir_drillbit_forge",
         "machineName": "数控加工站",
-        "recipeLabel": "钨钻头 (精炼钨 → 钨钻头)",
+        "recipeLabel": "钨钻头 (钨/铬 200 + 钢 100 + 石油 20kg → 2枚)",
         "iconKey": "buildings/ir_drillbit_forge",
-        "gamePrefabId": "CNCMachiningStation"
+        "gamePrefabId": "Mining_CNCMachine"
       },
       {
-        "id": "ir_drillbit_forge_diamond_bit",
-        "name": "数控加工站（深核钻石钻头）",
-        "enName": "CNC Machining Station (Diamond Drillbit)",
+        "id": "ir_cnc_drill_guidance",
+        "name": "数控加工站（钻井引导设备）",
+        "enName": "CNC Machining Station (Drill Guidance Device)",
         "category": "refining",
         "dlc": "industrial_rev",
         "modSubmodule": "深层矿业",
-        "requiresAllPipes": true,
         "powerW": 1000,
         "heatKdtu": 10,
         "defaultUptime": 1,
         "inputs": [
           {
-            "materialId": "diamond",
-            "amountPerCycle": 4800
+            "materialId": "steel",
+            "amountPerCycle": 600
           },
           {
-            "materialId": "steel",
-            "amountPerCycle": 4800
-          }
-        ],
-        "outputs": [
-          {
-            "materialId": "drillbit_diamond",
-            "amountPerCycle": 24
-          }
-        ],
-        "construction": [
-          {
-            "materialId": "refined_metal",
-            "amountKg": 800
-          }
-        ],
-        "note": "[数控加工站 · 50s/批]：钻石 400kg + 钢 400kg → 深核钻石钻头 ×2（24 枚/周期），专供 Mk II 旋钻机定向抽取稀有深层矿藏。",
-        "machineGroup": "ir_drillbit_forge",
-        "machineName": "数控加工站",
-        "recipeLabel": "深核钻石钻头 (钻石+钢 → 深核钻石钻头)",
-        "iconKey": "buildings/ir_drillbit_forge",
-        "gamePrefabId": "CNCMachiningStation"
-      },
-      {
-        "id": "ir_cnc_drill_guidance",
-        "name": "数控加工站（钻井引导设备）",
-        "enName": "CNC Machine (Drill Guidance Device)",
-        "category": "refining",
-        "dlc": "industrial_rev",
-        "powerW": 1000,
-        "heatKdtu": 10,
-        "defaultUptime": 0.25,
-        "inputs": [
-          {
-            "materialId": "steel",
-            "amountPerCycle": 2400
-          },
-          {
-            "materialId": "plastic",
-            "amountPerCycle": 1200
+            "materialId": "gold",
+            "amountPerCycle": 240
           },
           {
             "materialId": "glass",
-            "amountPerCycle": 1200
+            "amountPerCycle": 120
+          },
+          {
+            "materialId": "plastic",
+            "amountPerCycle": 120
           }
         ],
         "outputs": [
           {
             "materialId": "drill_guidance",
-            "amountPerCycle": 24
+            "amountPerCycle": 12
           }
         ],
-        "construction": [
-          {
-            "materialId": "steel",
-            "amountKg": 800
-          },
-          {
-            "materialId": "plastic",
-            "amountKg": 200
-          }
-        ],
-        "note": "[数控加工站 · 50s/批]：钢 200kg + 塑料 100kg + 玻璃 100kg → 钻井引导设备 ×2（满载 24 个/周期），供 Mk II 型小行星旋钻机执行定向矿脉钻探。",
-        "modSubmodule": "矿业处理",
+        "note": "源码 Mining_CNCMachineConfig：50s/批（12批/周期），钢 50kg + 金/银 20kg + 玻璃 10kg + 塑料 10kg → 钻井引导设备 1 枚（12 枚/周期）。",
         "machineGroup": "ir_drillbit_forge",
         "machineName": "数控加工站",
-        "recipeLabel": "钻井引导设备 (钢+塑料+玻璃 → 引导设备)",
+        "recipeLabel": "钻井引导设备 (钢 50 + 金/银 20 + 玻璃 10 + 塑料 10kg → 1枚)",
         "iconKey": "buildings/ir_drillbit_forge",
         "gamePrefabId": "Mining_CNCMachine"
       },
       {
         "id": "ir_drillbit_forge_diamond",
-        "name": "数控加工站（密封圈加工）",
-        "enName": "CNC Machining Station (Gaskets)",
+        "name": "数控加工站（塑料制密封圈）",
+        "enName": "CNC Machining Station (Plastic Gasket)",
         "category": "refining",
         "dlc": "industrial_rev",
         "modSubmodule": "深层矿业",
-        "requiresAllPipes": true,
         "powerW": 1000,
         "heatKdtu": 10,
         "defaultUptime": 1,
@@ -35632,27 +35744,20 @@
             "amountPerCycle": 1500
           }
         ],
-        "construction": [
-          {
-            "materialId": "refined_metal",
-            "amountKg": 800
-          }
-        ],
-        "note": "[数控加工站 · 20s/批]：塑料 50kg → 工业密封圈（可切换生物塑料或水生橡胶 1:1 替代）。",
+        "note": "源码 AdditionalRecipes.MakeGasketRecipe：20s/批（30批/周期），塑料 50kg → 塑料密封圈 1 枚（1500kg/周期）。",
         "machineGroup": "ir_drillbit_forge",
         "machineName": "数控加工站",
-        "recipeLabel": "密封圈加工 (塑料 → 密封圈 / 硫化橡胶)",
+        "recipeLabel": "塑料制密封圈 (塑料 50kg → 密封圈)",
         "iconKey": "buildings/ir_drillbit_forge",
-        "gamePrefabId": "CNCMachiningStation"
+        "gamePrefabId": "Mining_CNCMachine"
       },
       {
         "id": "ir_drillbit_forge_gasket_bioplastic",
         "name": "数控加工站（生物塑料制密封圈）",
-        "enName": "CNC Machining Station (Gaskets - Bioplastic)",
+        "enName": "CNC Machining Station (Bioplastic Gasket)",
         "category": "refining",
         "dlc": "industrial_rev",
         "modSubmodule": "深层矿业",
-        "requiresAllPipes": true,
         "powerW": 1000,
         "heatKdtu": 10,
         "defaultUptime": 1,
@@ -35668,27 +35773,20 @@
             "amountPerCycle": 1500
           }
         ],
-        "construction": [
-          {
-            "materialId": "refined_metal",
-            "amountKg": 800
-          }
-        ],
-        "note": "官方 Wiki 替代配方：生物塑料 50kg → 工业密封圈 50kg（纯农业塑料替代石油塑料）。",
+        "note": "源码 AdditionalRecipes.MakeGasketRecipe：20s/批（30批/周期），生物塑料 50kg → 生物塑料密封圈 1 枚（1500kg/周期）。",
         "machineGroup": "ir_drillbit_forge",
         "machineName": "数控加工站",
-        "recipeLabel": "生物塑料制密封圈 (生物塑料 → 密封圈 / 硫化橡胶)",
+        "recipeLabel": "生物塑料制密封圈 (生物塑料 50kg → 密封圈)",
         "iconKey": "buildings/ir_drillbit_forge",
-        "gamePrefabId": "CNCMachiningStation"
+        "gamePrefabId": "Mining_CNCMachine"
       },
       {
         "id": "ir_drillbit_forge_gasket_rubber",
         "name": "数控加工站（水生橡胶制密封圈）",
-        "enName": "CNC Machining Station (Gaskets - Rubber)",
+        "enName": "CNC Machining Station (Rubber Gasket)",
         "category": "refining",
         "dlc": "industrial_rev",
         "modSubmodule": "深层矿业",
-        "requiresAllPipes": true,
         "powerW": 1000,
         "heatKdtu": 10,
         "defaultUptime": 1,
@@ -35704,18 +35802,41 @@
             "amountPerCycle": 1500
           }
         ],
-        "construction": [
-          {
-            "materialId": "refined_metal",
-            "amountKg": 800
-          }
-        ],
-        "note": "水生 DLC 替代配方：水生硫化橡胶 50kg → 工业密封圈 50kg。",
+        "note": "源码 AdditionalRecipes.MakeGasketRecipe（DLC5）：20s/批（30批/周期），橡胶 50kg → 橡胶密封圈 1 枚（1500kg/周期）。",
         "machineGroup": "ir_drillbit_forge",
         "machineName": "数控加工站",
-        "recipeLabel": "水生橡胶制密封圈 (橡胶 → 密封圈 / 硫化橡胶)",
+        "recipeLabel": "水生橡胶制密封圈 (橡胶 50kg → 密封圈)",
         "iconKey": "buildings/ir_drillbit_forge",
-        "gamePrefabId": "CNCMachiningStation"
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_drillbit_forge_gasket_plastium",
+        "name": "数控加工站（塑料质制密封圈）",
+        "enName": "CNC Machining Station (Plastium Gasket)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "plastium",
+            "amountPerCycle": 1500
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "vulcanized_rubber",
+            "amountPerCycle": 1500
+          }
+        ],
+        "note": "源码 AdditionalRecipes.MakeGasketRecipe：20s/批（30批/周期），塑料质（HardPolypropylene）50kg → 塑钢密封圈 1 枚（1500kg/周期）。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "塑料质制密封圈 (塑料质 50kg → 密封圈)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
       },
       {
         "id": "ir_auger_drill_copper",
@@ -36598,7 +36719,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "核能进阶",
         "powerW": 3000,
-        "heatKdtu": 24,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -36645,7 +36766,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "核能进阶",
         "powerW": 3000,
-        "heatKdtu": 24,
+        "heatKdtu": 20,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -36696,7 +36817,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "核能进阶",
         "powerW": 800,
-        "heatKdtu": 8,
+        "heatKdtu": 3,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -36739,7 +36860,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "核能进阶",
         "powerW": 800,
-        "heatKdtu": 8,
+        "heatKdtu": 3,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -38908,6 +39029,298 @@
           "hazardNote": "每颗小行星限建 1 座；钻探周期可能触发高温/高压气体喷涌等伴生事件，需预留散热与抽气空间。"
         },
         "outputTempC": 50
+      },
+      {
+        "id": "ir_jaw_crusher_metal_ore",
+        "name": "颚式破碎机（金属矿石粉碎）",
+        "enName": "Jaw Crusher Mill (Metal Ore Crushing)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "powerW": 240,
+        "heatKdtu": 20,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "copper_ore",
+            "amountPerCycle": 1333.3
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "copper",
+            "amountPerCycle": 666.7
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 666.7
+          }
+        ],
+        "note": "源码 Chemical_SmallCrusherMillConfig：45s/批（13.33批/周期），任意金属矿石 100kg → 对应精炼金属 50kg + 沙子 50kg（此处以铜矿为例）。",
+        "machineGroup": "ir_jaw_crusher",
+        "machineName": "颚式破碎机",
+        "recipeLabel": "金属矿粉碎 (金属矿 100 → 精炼金属 50 + 沙子 50kg)",
+        "iconKey": "buildings/ir_jaw_crusher",
+        "gamePrefabId": "Chemical_SmallCrusherMill"
+      },
+      {
+        "id": "ir_glass_foundry_remelt",
+        "name": "工业玻璃熔炉（玻璃重熔）",
+        "enName": "Industrial Glass Foundry (Remelt Glass)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "powerW": 1200,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "glass",
+            "amountPerCycle": 30000
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "molten_glass",
+            "amountPerCycle": 30000
+          }
+        ],
+        "note": "源码 Chemical_GlassFoundryConfig：10s/批（60批/周期），固态玻璃 500kg → 熔融玻璃 500kg。",
+        "machineGroup": "ir_glass_foundry",
+        "machineName": "工业玻璃熔炉",
+        "recipeLabel": "玻璃重熔 (玻璃 500 → 熔融玻璃 500kg)",
+        "iconKey": "buildings/ir_glass_foundry",
+        "gamePrefabId": "Chemical_GlassFoundry"
+      },
+      {
+        "id": "ir_adv_metal_refinery_steel",
+        "name": "先进金属精炼器（大规模炼钢）",
+        "enName": "Advanced Metal Refinery (Bulk Steel)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "powerW": 2400,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "iron",
+            "amountPerCycle": 4200
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "lime",
+            "amountPerCycle": 600
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "steel",
+            "amountPerCycle": 6000
+          }
+        ],
+        "note": "源码 Chemical_AdvancedMetalRefineryConfig：40s/批（15批/周期），铁 280kg + 精炼碳 80kg + 石灰 40kg → 钢 400kg。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "大规模炼钢 (铁 280 + 精炼碳 80 + 石灰 40 → 钢 400kg)",
+        "iconKey": "buildings/ir_adv_metal_refinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery"
+      },
+      {
+        "id": "ir_adv_metal_refinery_abyssalite",
+        "name": "先进金属精炼器（深渊晶石提钨）",
+        "enName": "Advanced Metal Refinery (Abyssalite Tungsten)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "powerW": 2400,
+        "heatKdtu": 16,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "abyssalite",
+            "amountPerCycle": 6000
+          },
+          {
+            "materialId": "refined_carbon",
+            "amountPerCycle": 1500
+          },
+          {
+            "materialId": "lime",
+            "amountPerCycle": 300
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "tungsten",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "refined_phosphorus",
+            "amountPerCycle": 1500
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 5250
+          }
+        ],
+        "note": "源码 Chemical_AdvancedMetalRefineryConfig：40s/批（15批/周期），深渊晶石 400kg + 精炼碳 100kg + 石灰 20kg → 钨 50kg + 精炼磷 100kg + 沙子 350kg。",
+        "machineGroup": "ir_adv_metal_refinery",
+        "machineName": "先进金属精炼器",
+        "recipeLabel": "深渊晶石提钨 (深渊晶石 400 + 精炼碳 100 + 石灰 20 → 钨 50 + 磷 100 + 沙 350kg)",
+        "iconKey": "buildings/ir_adv_metal_refinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery"
+      },
+      {
+        "id": "ir_arc_furnace_phosphor_bronze",
+        "name": "选择性电弧炉（磷青铜合金）",
+        "enName": "Selective Arc Furnace (Phosphor Bronze)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "powerW": 1200,
+        "heatKdtu": 32,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "copper",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "lead",
+            "amountPerCycle": 225
+          },
+          {
+            "materialId": "refined_phosphorus",
+            "amountPerCycle": 75
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "phosphor_bronze",
+            "amountPerCycle": 1500
+          }
+        ],
+        "note": "源码 Chemical_SelectiveArcFurnaceConfig：40s/批（15批/周期），铜 80kg + 铅 15kg + 精炼磷 5kg → 磷青铜 100kg。",
+        "machineGroup": "ir_arc_furnace",
+        "machineName": "选择性电弧炉",
+        "recipeLabel": "磷青铜合金 (铜 80 + 铅 15 + 精炼磷 5 → 磷青铜 100kg)",
+        "iconKey": "buildings/ir_arc_furnace",
+        "gamePrefabId": "Chemical_SelectiveArcFurnace"
+      },
+      {
+        "id": "ir_arc_furnace_invar",
+        "name": "选择性电弧炉（因瓦合金）",
+        "enName": "Selective Arc Furnace (Invar)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "powerW": 1200,
+        "heatKdtu": 32,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "iron",
+            "amountPerCycle": 708
+          },
+          {
+            "materialId": "nickel",
+            "amountPerCycle": 396
+          },
+          {
+            "materialId": "borax",
+            "amountPerCycle": 96
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "invar",
+            "amountPerCycle": 1200
+          }
+        ],
+        "note": "源码 Chemical_SelectiveArcFurnaceConfig：50s/批（12批/周期），铁 59kg + 镍 33kg + 硼砂 8kg → 因瓦合金 100kg。",
+        "machineGroup": "ir_arc_furnace",
+        "machineName": "选择性电弧炉",
+        "recipeLabel": "因瓦合金 (铁 59 + 镍 33 + 硼砂 8 → 因瓦合金 100kg)",
+        "iconKey": "buildings/ir_arc_furnace",
+        "gamePrefabId": "Chemical_SelectiveArcFurnace"
+      },
+      {
+        "id": "ir_arc_furnace_permendur",
+        "name": "选择性电弧炉（波明德合金）",
+        "enName": "Selective Arc Furnace (Permendur)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "powerW": 1200,
+        "heatKdtu": 32,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "iron",
+            "amountPerCycle": 552
+          },
+          {
+            "materialId": "cobalt",
+            "amountPerCycle": 552
+          },
+          {
+            "materialId": "borax",
+            "amountPerCycle": 96
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "permendur",
+            "amountPerCycle": 1200
+          }
+        ],
+        "note": "源码 Chemical_SelectiveArcFurnaceConfig：50s/批（12批/周期），铁 46kg + 钴 46kg + 硼砂 8kg → 波明德合金 100kg。",
+        "machineGroup": "ir_arc_furnace",
+        "machineName": "选择性电弧炉",
+        "recipeLabel": "波明德合金 (铁 46 + 钴 46 + 硼砂 8 → 波明德合金 100kg)",
+        "iconKey": "buildings/ir_arc_furnace",
+        "gamePrefabId": "Chemical_SelectiveArcFurnace"
+      },
+      {
+        "id": "ir_chemical_mixer_isopropane",
+        "name": "化学混合装置（异丙烷）",
+        "enName": "Chemical Mixing Unit (Isopropane)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "powerW": 800,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "propane",
+            "amountPerCycle": 750
+          },
+          {
+            "materialId": "petroleum",
+            "amountPerCycle": 735
+          },
+          {
+            "materialId": "fullerene",
+            "amountPerCycle": 15
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "isopropane",
+            "amountPerCycle": 1500
+          }
+        ],
+        "note": "源码 Chemical_MixingUnitConfig：40s/批（15批/周期），丙烷 50kg + 石油 49kg + 富勒烯 1kg → 异丙烷 100kg。",
+        "machineGroup": "ir_chemical_mixer",
+        "machineName": "化学混合装置",
+        "recipeLabel": "异丙烷 (丙烷 50 + 石油 49 + 富勒烯 1 → 异丙烷 100kg)",
+        "iconKey": "buildings/ir_chemical_mixer",
+        "gamePrefabId": "Chemical_MixingUnit"
       }
     ],
     "geysers": [
@@ -39541,7 +39954,10 @@
       "ir_laser_drill_diamond_biodiesel",
       "ir_laser_drill_diamond_ethanol",
       "ir_laser_drill_guided_metals",
-      "ir_laser_drill_guided_rare_biodiesel"
+      "ir_laser_drill_guided_rare_biodiesel",
+      "ir_drillbit_forge_simple_iron",
+      "ir_drillbit_forge_mk2_basic",
+      "ir_drillbit_forge_mk2_steel"
     ]
   }
 }

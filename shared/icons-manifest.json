@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-14T15:45:44.454Z",
+  "generatedAt": "2026-12-15T04:07:59.907Z",
   "baseDir": "public/icons",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -8,14 +8,14 @@
     "png"
   ],
   "summary": {
-    "total": 609,
+    "total": 613,
     "ready": 554,
-    "placeholder": 55,
+    "placeholder": 59,
     "byCategory": {
       "building": 200,
       "critter": 60,
       "plant": 41,
-      "material": 272,
+      "material": 276,
       "geyser": 36
     }
   },
@@ -959,9 +959,9 @@
       "category": "building",
       "id": "ir_drillbit_forge",
       "name": "数控加工站（简易基本钻头）",
-      "enName": "CNC Machining Station (Basic Drillbit)",
+      "enName": "CNC Machining Station (Simple Basic Drillbit)",
       "dlc": "industrial_rev",
-      "gamePrefabId": "CNCMachiningStation",
+      "gamePrefabId": "Mining_CNCMachine",
       "relativePath": "icons/buildings/ir_drillbit_forge.webp",
       "status": "ready",
       "fileExt": "webp"
@@ -4816,6 +4816,17 @@
       "fileExt": "webp"
     },
     {
+      "key": "materials/invar",
+      "category": "material",
+      "id": "invar",
+      "name": "因瓦合金",
+      "enName": "Invar",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Invar",
+      "relativePath": "icons/materials/invar.png",
+      "status": "placeholder"
+    },
+    {
       "key": "materials/iridium",
       "category": "material",
       "id": "iridium",
@@ -4850,6 +4861,17 @@
       "relativePath": "icons/materials/iron_ore.webp",
       "status": "ready",
       "fileExt": "webp"
+    },
+    {
+      "key": "materials/isopropane",
+      "category": "material",
+      "id": "isopropane",
+      "name": "异丙烷",
+      "enName": "Isopropane",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Isopropane",
+      "relativePath": "icons/materials/isopropane.png",
+      "status": "placeholder"
     },
     {
       "key": "materials/isoresin",
@@ -5577,6 +5599,17 @@
       "fileExt": "webp"
     },
     {
+      "key": "materials/permendur",
+      "category": "material",
+      "id": "permendur",
+      "name": "波明德合金",
+      "enName": "Permendur",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Permendur",
+      "relativePath": "icons/materials/permendur.png",
+      "status": "placeholder"
+    },
+    {
       "key": "materials/petroleum",
       "category": "material",
       "id": "petroleum",
@@ -5587,6 +5620,17 @@
       "relativePath": "icons/materials/petroleum.webp",
       "status": "ready",
       "fileExt": "webp"
+    },
+    {
+      "key": "materials/phosphor_bronze",
+      "category": "material",
+      "id": "phosphor_bronze",
+      "name": "磷青铜",
+      "enName": "Phosphor Bronze",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "PhosphorBronze",
+      "relativePath": "icons/materials/phosphor_bronze.png",
+      "status": "placeholder"
     },
     {
       "key": "materials/phosphorite",
