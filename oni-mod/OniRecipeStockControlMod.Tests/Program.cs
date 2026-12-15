@@ -114,6 +114,7 @@ namespace OniRecipeStockControlMod.Tests
             Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("GlassForge"), "Whitelist: GlassForge");
             Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("IndustrialGlassForge"), "Whitelist: IndustrialGlassForge");
             Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("Chemical_GlassFoundry"), "Whitelist: Chemical_GlassFoundry");
+            Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("Chemical_SelectiveArcFurnace"), "Whitelist: Chemical_SelectiveArcFurnace");
             Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("Metallurgy_PlasmaFurnace"), "Whitelist: Metallurgy_PlasmaFurnace");
             Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("plasmafurnace"), "Whitelist: case-insensitive PlasmaFurnace");
             Assert(!SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("MetalRefinery"), "Non-whitelist: MetalRefinery");

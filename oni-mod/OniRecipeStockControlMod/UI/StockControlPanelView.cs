@@ -19,6 +19,100 @@ namespace OniRecipeStockControlMod.UI
     }
 
     /// <summary>
+    /// 接管 PLib PLabel 内部 LocText 的自动换行与高度测量（参考 OniModulePlannerMod 已验证方案）：
+    /// 禁用外层 RelativeLayoutGroup，将 LocText 铺满父节点，并根据实际宽度计算多行 preferredHeight，
+    /// 彻底解决 PLib RelativeLayoutGroup 在窄侧边栏中将换行文本压成 0 宽度或裁切不可见的问题。
+    /// </summary>
+    internal sealed class StockWrapLabelHelper : MonoBehaviour
+    {
+        private LocText _lt;
+        private LayoutElement _le;
+        private RectTransform _rt;
+        private float _fallbackWidth = 196f;
+        private float _lastWidth = -1f;
+        private string _lastText = null;
+
+        public void Bind(LocText lt, LayoutElement le, float fallbackWidth = 196f)
+        {
+            _lt = lt;
+            _le = le;
+            _rt = GetComponent<RectTransform>();
+            _fallbackWidth = Mathf.Max(120f, fallbackWidth);
+            UpdateWrapHeight(force: true);
+        }
+
+        public void SetFallbackWidth(float width)
+        {
+            _fallbackWidth = Mathf.Max(120f, width);
+            UpdateWrapHeight(force: true);
+        }
+
+        public void RefreshNow()
+        {
+            UpdateWrapHeight(force: true);
+        }
+
+        private void OnEnable()
+        {
+            UpdateWrapHeight(force: true);
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            UpdateWrapHeight(force: false);
+        }
+
+        private void LateUpdate()
+        {
+            UpdateWrapHeight(force: false);
+        }
+
+        private void UpdateWrapHeight(bool force)
+        {
+            if (_lt == null || _le == null)
+                return;
+            if (_rt == null)
+                _rt = GetComponent<RectTransform>();
+            if (_rt == null)
+                return;
+
+            float actualWidth = _rt.rect.width;
+            float w = actualWidth >= 24f ? actualWidth : _fallbackWidth;
+            string curText = _lt.text ?? string.Empty;
+
+            if (!force && Mathf.Abs(w - _lastWidth) < 1.5f && string.Equals(curText, _lastText, StringComparison.Ordinal))
+                return;
+
+            _lastWidth = w;
+            _lastText = curText;
+
+            _lt.enableWordWrapping = true;
+            _lt.overflowMode = TextOverflowModes.Overflow;
+
+            var ltRt = _lt.rectTransform;
+            if (ltRt != null && ltRt != _rt)
+            {
+                ltRt.anchorMin = Vector2.zero;
+                ltRt.anchorMax = Vector2.one;
+                ltRt.offsetMin = Vector2.zero;
+                ltRt.offsetMax = Vector2.zero;
+                ltRt.pivot = new Vector2(0f, 0.5f);
+            }
+
+            Vector2 pref = _lt.GetPreferredValues(curText, w, 0f);
+            float minLine = Mathf.Ceil(_lt.fontSize + 5f);
+            float h = Mathf.Max(minLine, Mathf.Ceil(pref.y) + 2f);
+            if (Mathf.Abs(_le.preferredHeight - h) > 0.5f || Mathf.Abs(_le.minHeight - h) > 0.5f)
+            {
+                _le.minHeight = h;
+                _le.preferredHeight = h;
+                if (_rt.parent is RectTransform parentRt)
+                    LayoutRebuilder.MarkLayoutForRebuild(parentRt);
+            }
+        }
+    }
+
+    /// <summary>
     /// 可复用的库存控制 UI 面板（同时服务于配方弹窗 SelectedRecipeQueueScreen 与单配方/转化建筑侧边栏 BuildingStockSideScreen）。
     /// 采用与原版 EffectsDescriptorPanel / IngredientsDescriptorPanel 一致的浅色卡片风格。
     /// </summary>
@@ -50,7 +144,8 @@ namespace OniRecipeStockControlMod.UI
         public GameObject Root { get; private set; }
 
         private LayoutElement rootLayoutElement;
-        private readonly List<LayoutElement> fullWidthLabelElements = new List<LayoutElement>();
+        private readonly List<StockWrapLabelHelper> wrapLabelHelpers = new List<StockWrapLabelHelper>();
+        private float currentInnerWidth = 196f;
         private GameObject enableToggleGo;
         private GameObject detailsContainer;
         private GameObject outputSelectorContainer;
@@ -134,10 +229,17 @@ namespace OniRecipeStockControlMod.UI
                 FlexSize = Vector2.right
             };
 
-            // 1. 总开关（不设 FlexSize 以保持原生左对齐）
+            // 1. 总开关（置于左对齐水平行内，彻底避免 PLib PCheckBox 在纵向容器内居中偏移）
+            var enableRow = new PPanel("EnableStockControlRow")
+            {
+                Direction = PanelDirection.Horizontal,
+                Alignment = TextAnchor.MiddleLeft,
+                FlexSize = Vector2.right
+            };
             var enableCheckbox = new PCheckBox("EnableStockControl")
             {
                 Text = ModStrings.UI.ENABLE_TOGGLE.text,
+                TextAlignment = TextAnchor.MiddleLeft,
                 CheckSize = new Vector2(18f, 18f),
                 TextStyle = PUITuning.Fonts.TextDarkStyle,
                 OnChecked = (src, state) =>
@@ -157,7 +259,8 @@ namespace OniRecipeStockControlMod.UI
                 enableToggleGo = go;
                 ConfigureSingleLineLabel(go.GetComponentInChildren<LocText>(), 12.5f, 10.5f);
             });
-            bodyPanel.AddChild(enableCheckbox);
+            enableRow.AddChild(enableCheckbox);
+            bodyPanel.AddChild(enableRow);
 
             // 2. 展开详情容器
             var detailsPanel = new PPanel("StockControlDetails")
@@ -188,10 +291,10 @@ namespace OniRecipeStockControlMod.UI
                 Text = ModStrings.UI.MONITORED_OUTPUT_TITLE.text,
                 TextStyle = PUITuning.Fonts.TextDarkStyle,
                 TextAlignment = TextAnchor.MiddleLeft,
-                DynamicSize = true,
+                DynamicSize = false,
                 FlexSize = Vector2.right
             };
-            outputSelectorTitle.AddOnRealize(go => ConfigureFullWidthLabel(go, go.GetComponentInChildren<LocText>(), 11.5f));
+            outputSelectorTitle.AddOnRealize(go => ConfigureFullWidthLabel(go, go.GetComponentInChildren<LocText>(true), 11.5f));
             outputSelectorPanel.AddChild(outputSelectorTitle);
 
             var outputButtonsPanel = new PPanel("OutputButtonsHost")
@@ -206,42 +309,33 @@ namespace OniRecipeStockControlMod.UI
             detailsPanel.AddChild(outputSelectorPanel);
 
             // 2.1 当前星球库存显示（自动换行 + 状态独立一行，彻底杜绝右侧截断）+ 可选映射/储库构成明细
-            var stockRow = new PPanel("CurrentStockRow")
-            {
-                Direction = PanelDirection.Horizontal,
-                Alignment = TextAnchor.MiddleLeft,
-                Spacing = 4,
-                FlexSize = Vector2.right
-            };
-
             var stockLabel = new PLabel("CurrentStockLabel")
             {
                 Text = ModStrings.UI.STOCK_PLACEHOLDER.text,
                 TextStyle = PUITuning.Fonts.TextDarkStyle,
                 TextAlignment = TextAnchor.MiddleLeft,
-                DynamicSize = true,
+                DynamicSize = false,
                 FlexSize = Vector2.right
             };
             stockLabel.AddOnRealize(go =>
             {
-                stockInfoLabel = go.GetComponentInChildren<LocText>();
+                stockInfoLabel = go.GetComponentInChildren<LocText>(true);
                 ConfigureFullWidthLabel(go, stockInfoLabel, 12.5f);
             });
-            stockRow.AddChild(stockLabel);
-            detailsPanel.AddChild(stockRow);
+            detailsPanel.AddChild(stockLabel);
 
             var stockDetailLabelBuilder = new PLabel("CurrentStockDetailLabel")
             {
                 Text = string.Empty,
                 TextStyle = PUITuning.Fonts.TextDarkStyle,
                 TextAlignment = TextAnchor.MiddleLeft,
-                DynamicSize = true,
+                DynamicSize = false,
                 FlexSize = Vector2.right
             };
             stockDetailLabelBuilder.AddOnRealize(go =>
             {
                 stockDetailRowGo = go;
-                stockDetailLabel = go.GetComponentInChildren<LocText>();
+                stockDetailLabel = go.GetComponentInChildren<LocText>(true);
                 ConfigureFullWidthLabel(go, stockDetailLabel, 11f);
                 go.SetActive(false);
             });
@@ -304,10 +398,17 @@ namespace OniRecipeStockControlMod.UI
             });
             detailsPanel.AddChild(targetSliderBuilder);
 
-            // 2.4 重启阈值开关（少于 XX% 重新开启，不设 FlexSize 以保持左对齐）
+            // 2.4 重启阈值开关（少于 XX% 重新开启，置于左对齐水平行内避免居中偏移）
+            var restartToggleRow = new PPanel("EnableRestartThresholdRow")
+            {
+                Direction = PanelDirection.Horizontal,
+                Alignment = TextAnchor.MiddleLeft,
+                FlexSize = Vector2.right
+            };
             var restartCheckbox = new PCheckBox("EnableRestartThreshold")
             {
                 Text = ModStrings.UI.RESTART_TOGGLE.text,
+                TextAlignment = TextAnchor.MiddleLeft,
                 CheckSize = new Vector2(18f, 18f),
                 TextStyle = PUITuning.Fonts.TextDarkStyle,
                 OnChecked = (src, state) =>
@@ -325,7 +426,8 @@ namespace OniRecipeStockControlMod.UI
                 restartToggleGo = go;
                 ConfigureSingleLineLabel(go.GetComponentInChildren<LocText>(), 12f, 10.5f);
             });
-            detailsPanel.AddChild(restartCheckbox);
+            restartToggleRow.AddChild(restartCheckbox);
+            detailsPanel.AddChild(restartToggleRow);
 
             // 2.5 重启阈值输入 + 滑块容器
             var restartPanel = new PPanel("RestartThresholdRow")
@@ -378,12 +480,12 @@ namespace OniRecipeStockControlMod.UI
                 Text = ModStrings.UI.RESTART_HINT_PLACEHOLDER.text,
                 TextStyle = PUITuning.Fonts.TextDarkStyle,
                 TextAlignment = TextAnchor.MiddleLeft,
-                DynamicSize = true,
+                DynamicSize = false,
                 FlexSize = Vector2.right
             };
             hintLabel.AddOnRealize(go =>
             {
-                restartHintLabel = go.GetComponentInChildren<LocText>();
+                restartHintLabel = go.GetComponentInChildren<LocText>(true);
                 ConfigureFullWidthLabel(go, restartHintLabel, 11.5f);
             });
             restartPanel.AddChild(hintLabel);
@@ -500,37 +602,41 @@ namespace OniRecipeStockControlMod.UI
 
         /// <summary>
         /// 同步外部宿主（如配方详情 ScrollRect 同级卡片）的可用宽度，确保在 1080p/1440p/4K 下均不侵入滚动条，
-        /// 同时为内部换行文本分配明确的非零可用宽度，防止 PLib BoxLayoutGroup 将文字宽度压扁为 0。
+        /// 并通知内部所有自动换行标签刷新测量宽度。
         /// </summary>
         public void SetConstrainedWidth(float maxWidth)
         {
             if (rootLayoutElement == null)
                 return;
 
-            float innerLabelWidth;
             if (maxWidth > 80f)
             {
                 rootLayoutElement.minWidth = 0f;
                 rootLayoutElement.preferredWidth = maxWidth;
                 rootLayoutElement.flexibleWidth = 0f;
-                innerLabelWidth = Mathf.Max(120f, maxWidth - 14f);
+                currentInnerWidth = Mathf.Max(120f, maxWidth - 14f);
             }
             else
             {
                 rootLayoutElement.minWidth = 0f;
                 rootLayoutElement.preferredWidth = -1f;
                 rootLayoutElement.flexibleWidth = 1f;
-                innerLabelWidth = 200f;
+                currentInnerWidth = 200f;
             }
 
-            for (int i = 0; i < fullWidthLabelElements.Count; i++)
+            for (int i = 0; i < wrapLabelHelpers.Count; i++)
             {
-                var le = fullWidthLabelElements[i];
-                if (le == null)
-                    continue;
-                le.minWidth = 0f;
-                le.preferredWidth = innerLabelWidth;
-                le.flexibleWidth = 1f;
+                if (wrapLabelHelpers[i] != null)
+                    wrapLabelHelpers[i].SetFallbackWidth(currentInnerWidth);
+            }
+        }
+
+        private void RefreshWrapLabels()
+        {
+            for (int i = 0; i < wrapLabelHelpers.Count; i++)
+            {
+                if (wrapLabelHelpers[i] != null)
+                    wrapLabelHelpers[i].RefreshNow();
             }
         }
 
@@ -546,16 +652,24 @@ namespace OniRecipeStockControlMod.UI
 
         private void ConfigureFullWidthLabel(GameObject labelRoot, LocText label, float fontSize)
         {
-            // 仅在 PLabel 外层节点设置明确的非零安全宽度，绝不给内层 LocText 附加 preferredWidth=0（否则会被 PLib 压扁为 0 像素导致文字不可见）
-            if (labelRoot != null)
+            if (labelRoot == null)
+                return;
+
+            // 禁用 PLib 自动挂载在 PLabel 外层的 RelativeLayoutGroup，防止它反复把内层 LocText 宽度重置或裁切
+            foreach (var beh in labelRoot.GetComponents<Behaviour>())
             {
-                var le = labelRoot.AddOrGet<LayoutElement>();
-                le.minWidth = 0f;
-                le.preferredWidth = 196f;
-                le.flexibleWidth = 1f;
-                if (!fullWidthLabelElements.Contains(le))
-                    fullWidthLabelElements.Add(le);
+                if (beh is ILayoutGroup)
+                    beh.enabled = false;
             }
+
+            var le = labelRoot.AddOrGet<LayoutElement>();
+            le.layoutPriority = 10;
+            le.minWidth = 0f;
+            le.preferredWidth = 0f;
+            le.flexibleWidth = 1f;
+            float baseHeight = Mathf.Ceil(fontSize + 6f);
+            le.minHeight = baseHeight;
+            le.preferredHeight = baseHeight;
 
             if (label == null)
                 return;
@@ -564,8 +678,24 @@ namespace OniRecipeStockControlMod.UI
             label.fontSize = fontSize;
             label.fontStyle = FontStyles.Normal;
             label.enableWordWrapping = true;
-            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.overflowMode = TextOverflowModes.Overflow;
             label.alignment = TextAlignmentOptions.MidlineLeft;
+
+            var rootRt = labelRoot.GetComponent<RectTransform>();
+            var ltRt = label.rectTransform;
+            if (ltRt != null && ltRt != rootRt)
+            {
+                ltRt.anchorMin = Vector2.zero;
+                ltRt.anchorMax = Vector2.one;
+                ltRt.offsetMin = Vector2.zero;
+                ltRt.offsetMax = Vector2.zero;
+                ltRt.pivot = new Vector2(0f, 0.5f);
+            }
+
+            var helper = labelRoot.AddOrGet<StockWrapLabelHelper>();
+            helper.Bind(label, le, currentInnerWidth);
+            if (!wrapLabelHelpers.Contains(helper))
+                wrapLabelHelpers.Add(helper);
         }
 
         private static void ConfigureSingleLineLabel(LocText label, float maxFontSize, float minFontSize = 10f, FontStyles style = FontStyles.Normal)
@@ -675,6 +805,7 @@ namespace OniRecipeStockControlMod.UI
             stockInfoLabel.text = $"{progressLine}\n{statusLine}";
 
             UpdateStockDetailLine(stockResult);
+            RefreshWrapLabels();
         }
 
         private void UpdateStockDetailLine(StockQueryResult stockResult)
@@ -918,6 +1049,7 @@ namespace OniRecipeStockControlMod.UI
             string restartMass = StockRuleEvaluator.FormatMass(restartKg, currentRule.UseTons);
             float pct = RecipeStockRule.ClampPercent(currentRule.RestartThresholdPercent);
             restartHintLabel.text = string.Format(ModStrings.UI.RESTART_HINT_FMT.text, Mathf.RoundToInt(pct), restartMass);
+            RefreshWrapLabels();
         }
 
         private void OnUnitToggled()
