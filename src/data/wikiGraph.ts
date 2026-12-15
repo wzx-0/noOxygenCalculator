@@ -925,7 +925,7 @@ export function solveGraphChainRatios(
       const bId = node.id.replace(/^bld:/, '');
       const recipe = ALL_BUILDING_MAP[bId];
       if (recipe) {
-        for (const cm of recipe.construction) {
+        for (const cm of recipe.construction ?? []) {
           bomMap.set(cm.materialId, (bomMap.get(cm.materialId) || 0) + cm.amountKg * ceilCount);
         }
       }

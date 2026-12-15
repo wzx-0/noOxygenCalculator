@@ -156,9 +156,9 @@ export function runFullDataAudit(enabledDlcs?: DlcId[]): FullAuditReport {
 
     // 1a. Material reference integrity
     const allRefs = [
-      ...b.inputs.map((x) => ({ id: x.materialId, role: '输入' })),
-      ...b.outputs.map((x) => ({ id: x.materialId, role: '输出' })),
-      ...b.construction.map((x) => ({ id: x.materialId, role: '建造材料' })),
+      ...(b.inputs ?? []).map((x) => ({ id: x.materialId, role: '输入' })),
+      ...(b.outputs ?? []).map((x) => ({ id: x.materialId, role: '输出' })),
+      ...(b.construction ?? []).map((x) => ({ id: x.materialId, role: '建造材料' })),
     ];
     for (const ref of allRefs) {
       if (!MATERIAL_MAP[ref.id]) {

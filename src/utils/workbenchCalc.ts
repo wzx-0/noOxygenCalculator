@@ -571,7 +571,7 @@ export function computeCustomModuleAnalysis(
     }
 
     const ceilCount = Math.ceil(entry.count);
-    for (const c of r.construction) {
+    for (const c of r.construction ?? []) {
       bomMap.set(c.materialId, (bomMap.get(c.materialId) || 0) + c.amountKg * ceilCount);
     }
   }
