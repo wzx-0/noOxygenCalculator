@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-15T04:07:59.907Z",
+  "generatedAt": "2026-12-15T05:55:17.787Z",
   "baseDir": "public/icons",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -8,14 +8,14 @@
     "png"
   ],
   "summary": {
-    "total": 613,
+    "total": 626,
     "ready": 554,
-    "placeholder": 59,
+    "placeholder": 72,
     "byCategory": {
       "building": 200,
       "critter": 60,
       "plant": 41,
-      "material": 276,
+      "material": 289,
       "geyser": 36
     }
   },
@@ -4071,11 +4071,110 @@
       "key": "materials/drill_guidance",
       "category": "material",
       "id": "drill_guidance",
-      "name": "钻井引导设备",
+      "name": "引导设备（未编程）",
       "enName": "Drill Guidance Device",
       "dlc": "industrial_rev",
       "gamePrefabId": "DrillGuidanceDevice",
       "relativePath": "icons/materials/drill_guidance.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/drill_guidance_aquifer",
+      "category": "material",
+      "id": "drill_guidance_aquifer",
+      "name": "引导设备（含水层）",
+      "enName": "Guidance Device (Aquifer)",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Mining_GuidanceDevice_Aquifer",
+      "relativePath": "icons/materials/drill_guidance_aquifer.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/drill_guidance_cryosphere",
+      "category": "material",
+      "id": "drill_guidance_cryosphere",
+      "name": "引导设备（冰冻层）",
+      "enName": "Guidance Device (Cryosphere)",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Mining_GuidanceDevice_Cryosphere",
+      "relativePath": "icons/materials/drill_guidance_cryosphere.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/drill_guidance_dlc2",
+      "category": "material",
+      "id": "drill_guidance_dlc2",
+      "name": "引导设备（寒霜地层）",
+      "enName": "Guidance Device (Frosty Stratum (DLC2))",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Mining_GuidanceDevice_dlc2",
+      "relativePath": "icons/materials/drill_guidance_dlc2.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/drill_guidance_dlc4",
+      "category": "material",
+      "id": "drill_guidance_dlc4",
+      "name": "引导设备（史前地层）",
+      "enName": "Guidance Device (Prehistoric Stratum (DLC4))",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Mining_GuidanceDevice_dlc4",
+      "relativePath": "icons/materials/drill_guidance_dlc4.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/drill_guidance_dlc5",
+      "category": "material",
+      "id": "drill_guidance_dlc5",
+      "name": "引导设备（水域地层）",
+      "enName": "Guidance Device (Aquatic Stratum (DLC5))",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Mining_GuidanceDevice_dlc5",
+      "relativePath": "icons/materials/drill_guidance_dlc5.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/drill_guidance_hard_stratum",
+      "category": "material",
+      "id": "drill_guidance_hard_stratum",
+      "name": "引导设备（坚硬地层）",
+      "enName": "Guidance Device (Hard Stratum)",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Mining_GuidanceDevice_hard_stratum",
+      "relativePath": "icons/materials/drill_guidance_hard_stratum.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/drill_guidance_mantle",
+      "category": "material",
+      "id": "drill_guidance_mantle",
+      "name": "引导设备（深地幔）",
+      "enName": "Guidance Device (Mantle)",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Mining_GuidanceDevice_mantle",
+      "relativePath": "icons/materials/drill_guidance_mantle.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/drill_guidance_oil_reserves",
+      "category": "material",
+      "id": "drill_guidance_oil_reserves",
+      "name": "引导设备（储油层）",
+      "enName": "Guidance Device (Oil Reserves)",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Mining_GuidanceDevice_oil_reserves",
+      "relativePath": "icons/materials/drill_guidance_oil_reserves.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/drill_guidance_soft_stratum",
+      "category": "material",
+      "id": "drill_guidance_soft_stratum",
+      "name": "引导设备（软质地层）",
+      "enName": "Guidance Device (Soft Stratum)",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Mining_GuidanceDevice_soft_stratum",
+      "relativePath": "icons/materials/drill_guidance_soft_stratum.png",
       "status": "placeholder"
     },
     {
@@ -4101,6 +4200,39 @@
       "relativePath": "icons/materials/drillbit_diamond.webp",
       "status": "ready",
       "fileExt": "webp"
+    },
+    {
+      "key": "materials/drillbit_mk2_basic",
+      "category": "material",
+      "id": "drillbit_mk2_basic",
+      "name": "基本钻头",
+      "enName": "Basic Drillbit",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Mining_Drillbits_Basic_Item",
+      "relativePath": "icons/materials/drillbit_mk2_basic.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/drillbit_mk2_steel",
+      "category": "material",
+      "id": "drillbit_mk2_steel",
+      "name": "硬质钻头",
+      "enName": "Hardened / Steel Drillbit",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "Mining_Drillbits_Steel_Item",
+      "relativePath": "icons/materials/drillbit_mk2_steel.png",
+      "status": "placeholder"
+    },
+    {
+      "key": "materials/drillbit_simple_iron",
+      "category": "material",
+      "id": "drillbit_simple_iron",
+      "name": "简易铁钻头",
+      "enName": "Simple Iron Drillbit",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "AIO_SimpleDrillbit_Iron",
+      "relativePath": "icons/materials/drillbit_simple_iron.png",
+      "status": "placeholder"
     },
     {
       "key": "materials/drillbit_steel",
@@ -4197,6 +4329,17 @@
       "relativePath": "icons/materials/fertilizer.webp",
       "status": "ready",
       "fileExt": "webp"
+    },
+    {
+      "key": "materials/fiberglass",
+      "category": "material",
+      "id": "fiberglass",
+      "name": "玻璃纤维",
+      "enName": "Fiberglass",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "SolidFiberglass",
+      "relativePath": "icons/materials/fiberglass.png",
+      "status": "placeholder"
     },
     {
       "key": "materials/food_bammoth_stew",

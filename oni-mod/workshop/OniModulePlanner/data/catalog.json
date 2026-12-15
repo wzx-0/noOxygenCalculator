@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-15T04:07:59.889Z",
+  "exportedAt": "2026-12-15T05:55:17.768Z",
   "dlcs": [
     {
       "id": "base",
@@ -26848,7 +26848,7 @@
       },
       {
         "id": "drill_guidance",
-        "name": "钻井引导设备",
+        "name": "引导设备（未编程）",
         "enName": "Drill Guidance Device",
         "state": "solid",
         "unitType": "unit",
@@ -27025,6 +27025,226 @@
         "note": "化学混合装置（丙烷 50 + 石油 49 + 富勒烯 1 → 100kg）催化合成的高效制冷工质气体。",
         "iconKey": "materials/isopropane",
         "gamePrefabId": "Isopropane"
+      },
+      {
+        "id": "fiberglass",
+        "name": "玻璃纤维",
+        "enName": "Fiberglass",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "freezeTemp": null,
+        "boilTemp": 1400,
+        "shc": 0.84,
+        "tc": 0.04,
+        "category": "工业革命·高分子耗材",
+        "note": "先进窑炉（沙子 270 + 塑料 100 + 硼砂 30 → 400kg）烧制的隔热复合材料，可在数控加工站制成玻璃纤维密封圈。",
+        "iconKey": "materials/fiberglass",
+        "gamePrefabId": "SolidFiberglass"
+      },
+      {
+        "id": "drillbit_simple_iron",
+        "name": "简易铁钻头",
+        "enName": "Simple Iron Drillbit",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "unitType": "unit",
+        "freezeTemp": null,
+        "boilTemp": 1535,
+        "shc": 0.449,
+        "tc": 55,
+        "category": "工业革命·钻探耗材",
+        "note": "数控加工站 800kg 精炼铁 → 2 枚（50s/批），供小行星旋钻机开采铁矿与常见矿脉。",
+        "iconKey": "materials/drillbit_simple_iron",
+        "gamePrefabId": "AIO_SimpleDrillbit_Iron"
+      },
+      {
+        "id": "drillbit_mk2_basic",
+        "name": "基本钻头",
+        "enName": "Basic Drillbit",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "unitType": "unit",
+        "freezeTemp": null,
+        "boilTemp": 1535,
+        "shc": 0.449,
+        "tc": 55,
+        "category": "工业革命·钻探耗材",
+        "note": "数控加工站 250kg 铁 + 50kg 初始金属 + 20kg 可燃液体 → 2 枚（50s/批），供 Mk II 型小行星旋钻机使用。",
+        "iconKey": "materials/drillbit_mk2_basic",
+        "gamePrefabId": "Mining_Drillbits_Basic_Item"
+      },
+      {
+        "id": "drillbit_mk2_steel",
+        "name": "硬质钻头",
+        "enName": "Hardened / Steel Drillbit",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "unitType": "unit",
+        "freezeTemp": null,
+        "boilTemp": 2426,
+        "shc": 0.49,
+        "tc": 54,
+        "category": "工业革命·钻探耗材",
+        "note": "数控加工站 250kg 钢 + 50kg 铁 + 20kg 可燃液体 → 2 枚（50s/批），供 Mk II 型小行星旋钻机开采硬岩与深层矿脉。",
+        "iconKey": "materials/drillbit_mk2_steel",
+        "gamePrefabId": "Mining_Drillbits_Steel_Item"
+      },
+      {
+        "id": "drill_guidance_aquifer",
+        "name": "引导设备（含水层）",
+        "enName": "Guidance Device (Aquifer)",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "unitType": "unit",
+        "freezeTemp": null,
+        "boilTemp": 2426,
+        "shc": 0.49,
+        "tc": 20,
+        "category": "采矿耗材",
+        "note": "数控加工站将未编程引导设备定向编程为「含水层」目标（10s/批），供 Mk II 型小行星旋钻机定向开采。",
+        "iconKey": "materials/drill_guidance_aquifer",
+        "gamePrefabId": "Mining_GuidanceDevice_Aquifer"
+      },
+      {
+        "id": "drill_guidance_cryosphere",
+        "name": "引导设备（冰冻层）",
+        "enName": "Guidance Device (Cryosphere)",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "unitType": "unit",
+        "freezeTemp": null,
+        "boilTemp": 2426,
+        "shc": 0.49,
+        "tc": 20,
+        "category": "采矿耗材",
+        "note": "数控加工站将未编程引导设备定向编程为「冰冻层」目标（10s/批），供 Mk II 型小行星旋钻机定向开采。",
+        "iconKey": "materials/drill_guidance_cryosphere",
+        "gamePrefabId": "Mining_GuidanceDevice_Cryosphere"
+      },
+      {
+        "id": "drill_guidance_hard_stratum",
+        "name": "引导设备（坚硬地层）",
+        "enName": "Guidance Device (Hard Stratum)",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "unitType": "unit",
+        "freezeTemp": null,
+        "boilTemp": 2426,
+        "shc": 0.49,
+        "tc": 20,
+        "category": "采矿耗材",
+        "note": "数控加工站将未编程引导设备定向编程为「坚硬地层」目标（10s/批），供 Mk II 型小行星旋钻机定向开采。",
+        "iconKey": "materials/drill_guidance_hard_stratum",
+        "gamePrefabId": "Mining_GuidanceDevice_hard_stratum"
+      },
+      {
+        "id": "drill_guidance_mantle",
+        "name": "引导设备（深地幔）",
+        "enName": "Guidance Device (Mantle)",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "unitType": "unit",
+        "freezeTemp": null,
+        "boilTemp": 2426,
+        "shc": 0.49,
+        "tc": 20,
+        "category": "采矿耗材",
+        "note": "数控加工站将未编程引导设备定向编程为「深地幔」目标（10s/批），供 Mk II 型小行星旋钻机定向开采。",
+        "iconKey": "materials/drill_guidance_mantle",
+        "gamePrefabId": "Mining_GuidanceDevice_mantle"
+      },
+      {
+        "id": "drill_guidance_oil_reserves",
+        "name": "引导设备（储油层）",
+        "enName": "Guidance Device (Oil Reserves)",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "unitType": "unit",
+        "freezeTemp": null,
+        "boilTemp": 2426,
+        "shc": 0.49,
+        "tc": 20,
+        "category": "采矿耗材",
+        "note": "数控加工站将未编程引导设备定向编程为「储油层」目标（10s/批），供 Mk II 型小行星旋钻机定向开采。",
+        "iconKey": "materials/drill_guidance_oil_reserves",
+        "gamePrefabId": "Mining_GuidanceDevice_oil_reserves"
+      },
+      {
+        "id": "drill_guidance_soft_stratum",
+        "name": "引导设备（软质地层）",
+        "enName": "Guidance Device (Soft Stratum)",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "unitType": "unit",
+        "freezeTemp": null,
+        "boilTemp": 2426,
+        "shc": 0.49,
+        "tc": 20,
+        "category": "采矿耗材",
+        "note": "数控加工站将未编程引导设备定向编程为「软质地层」目标（10s/批），供 Mk II 型小行星旋钻机定向开采。",
+        "iconKey": "materials/drill_guidance_soft_stratum",
+        "gamePrefabId": "Mining_GuidanceDevice_soft_stratum"
+      },
+      {
+        "id": "drill_guidance_dlc2",
+        "name": "引导设备（寒霜地层）",
+        "enName": "Guidance Device (Frosty Stratum (DLC2))",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "unitType": "unit",
+        "freezeTemp": null,
+        "boilTemp": 2426,
+        "shc": 0.49,
+        "tc": 20,
+        "category": "采矿耗材",
+        "note": "数控加工站将未编程引导设备定向编程为「寒霜地层」目标（10s/批），供 Mk II 型小行星旋钻机定向开采。",
+        "iconKey": "materials/drill_guidance_dlc2",
+        "gamePrefabId": "Mining_GuidanceDevice_dlc2"
+      },
+      {
+        "id": "drill_guidance_dlc4",
+        "name": "引导设备（史前地层）",
+        "enName": "Guidance Device (Prehistoric Stratum (DLC4))",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "unitType": "unit",
+        "freezeTemp": null,
+        "boilTemp": 2426,
+        "shc": 0.49,
+        "tc": 20,
+        "category": "采矿耗材",
+        "note": "数控加工站将未编程引导设备定向编程为「史前地层」目标（10s/批），供 Mk II 型小行星旋钻机定向开采。",
+        "iconKey": "materials/drill_guidance_dlc4",
+        "gamePrefabId": "Mining_GuidanceDevice_dlc4"
+      },
+      {
+        "id": "drill_guidance_dlc5",
+        "name": "引导设备（水域地层）",
+        "enName": "Guidance Device (Aquatic Stratum (DLC5))",
+        "state": "solid",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "unitType": "unit",
+        "freezeTemp": null,
+        "boilTemp": 2426,
+        "shc": 0.49,
+        "tc": 20,
+        "category": "采矿耗材",
+        "note": "数控加工站将未编程引导设备定向编程为「水域地层」目标（10s/批），供 Mk II 型小行星旋钻机定向开采。",
+        "iconKey": "materials/drill_guidance_dlc5",
+        "gamePrefabId": "Mining_GuidanceDevice_dlc5"
       }
     ],
     "buildings": [
@@ -30253,8 +30473,20 @@
         "defaultUptime": 1,
         "inputs": [
           {
+            "materialId": "sand",
+            "amountPerCycle": 2000
+          },
+          {
+            "materialId": "crushed_rock",
+            "amountPerCycle": 4000
+          },
+          {
             "materialId": "slag",
-            "amountPerCycle": 10000
+            "amountPerCycle": 4000
+          },
+          {
+            "materialId": "water",
+            "amountPerCycle": 500
           }
         ],
         "outputs": [
@@ -30269,10 +30501,10 @@
             "amountKg": 200
           }
         ],
-        "note": "[先进窑炉 · 30s/批]：炉渣 500kg → 矿渣水泥 500kg（100% 煅烧回收冶金与絮凝筛炉渣）。",
+        "note": "源码 Chemical_AdvancedKilnConfig：30s/批（20批/周期），沙子 100 + 碎岩 200 + 炉渣 200 + 水 25 → 混凝土/矿渣水泥 500kg。",
         "machineGroup": "ir_advanced_kiln",
         "machineName": "先进窑炉",
-        "recipeLabel": "炉渣→矿渣水泥 (炉渣 → 矿渣水泥)",
+        "recipeLabel": "矿渣水泥 (沙 100 + 碎岩 200 + 炉渣 200 + 水 25 → 500kg)",
         "iconKey": "buildings/ir_advanced_kiln",
         "gamePrefabId": "AdvancedKiln",
         "outputTempC": 47
@@ -35527,7 +35759,7 @@
         ],
         "outputs": [
           {
-            "materialId": "drillbit_copper",
+            "materialId": "drillbit_simple_iron",
             "amountPerCycle": 24
           }
         ],
@@ -35569,7 +35801,7 @@
       },
       {
         "id": "ir_drillbit_forge_mk2_basic",
-        "name": "数控加工站（基本钻头 · Mk II）",
+        "name": "数控加工站（基本钻头）",
         "enName": "CNC Machining Station (Basic Drillbit Mk II)",
         "category": "refining",
         "dlc": "industrial_rev",
@@ -35594,7 +35826,7 @@
         ],
         "outputs": [
           {
-            "materialId": "drillbit_copper",
+            "materialId": "drillbit_mk2_basic",
             "amountPerCycle": 24
           }
         ],
@@ -35607,7 +35839,7 @@
       },
       {
         "id": "ir_drillbit_forge_mk2_steel",
-        "name": "数控加工站（钢钻头 · Mk II）",
+        "name": "数控加工站（硬质钻头）",
         "enName": "CNC Machining Station (Steel Drillbit Mk II)",
         "category": "refining",
         "dlc": "industrial_rev",
@@ -35632,7 +35864,7 @@
         ],
         "outputs": [
           {
-            "materialId": "drillbit_steel",
+            "materialId": "drillbit_mk2_steel",
             "amountPerCycle": 24
           }
         ],
@@ -35683,7 +35915,7 @@
       },
       {
         "id": "ir_cnc_drill_guidance",
-        "name": "数控加工站（钻井引导设备）",
+        "name": "数控加工站（引导设备 · 未编程）",
         "enName": "CNC Machining Station (Drill Guidance Device)",
         "category": "refining",
         "dlc": "industrial_rev",
@@ -39070,8 +39302,8 @@
         "category": "refining",
         "dlc": "industrial_rev",
         "modSubmodule": "化学处理",
-        "powerW": 1200,
-        "heatKdtu": 16,
+        "powerW": 2400,
+        "heatKdtu": 8,
         "defaultUptime": 1,
         "inputs": [
           {
@@ -39321,6 +39553,431 @@
         "recipeLabel": "异丙烷 (丙烷 50 + 石油 49 + 富勒烯 1 → 异丙烷 100kg)",
         "iconKey": "buildings/ir_chemical_mixer",
         "gamePrefabId": "Chemical_MixingUnit"
+      },
+      {
+        "id": "ir_drillbit_forge_gasket_fiberglass",
+        "name": "数控加工站（玻璃纤维密封圈）",
+        "enName": "CNC Machining Station (Fiberglass Gasket)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "fiberglass",
+            "amountPerCycle": 1500
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "vulcanized_rubber",
+            "amountPerCycle": 1500
+          }
+        ],
+        "note": "源码 AdditionalRecipes.MakeGasketRecipe：20s/批（30批/周期），玻璃纤维 50kg → 玻璃纤维密封圈 1 枚（1500kg/周期）。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "玻璃纤维密封圈 (玻璃纤维 50kg → 密封圈)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_cnc_guidance_aquifer",
+        "name": "数控加工站（编程引导：含水层）",
+        "enName": "CNC Machining Station (Program Guidance: Aquifer)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drill_guidance",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "drill_guidance_aquifer",
+            "amountPerCycle": 60
+          }
+        ],
+        "note": "源码 Mining_CNCMachineConfig：10s/批（60批/周期），引导设备（未编程）1 枚 → 引导设备（含水层）1 枚。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "编程引导：含水层 (未编程引导设备 1枚 → 含水层引导 1枚)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_cnc_guidance_cryosphere",
+        "name": "数控加工站（编程引导：冰冻层）",
+        "enName": "CNC Machining Station (Program Guidance: Cryosphere)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drill_guidance",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "drill_guidance_cryosphere",
+            "amountPerCycle": 60
+          }
+        ],
+        "note": "源码 Mining_CNCMachineConfig：10s/批（60批/周期），引导设备（未编程）1 枚 → 引导设备（冰冻层）1 枚。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "编程引导：冰冻层 (未编程引导设备 1枚 → 冰冻层引导 1枚)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_cnc_guidance_hard_stratum",
+        "name": "数控加工站（编程引导：坚硬地层）",
+        "enName": "CNC Machining Station (Program Guidance: Hard Stratum)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drill_guidance",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "drill_guidance_hard_stratum",
+            "amountPerCycle": 60
+          }
+        ],
+        "note": "源码 Mining_CNCMachineConfig：10s/批（60批/周期），引导设备（未编程）1 枚 → 引导设备（坚硬地层）1 枚。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "编程引导：坚硬地层 (未编程引导设备 1枚 → 坚硬地层引导 1枚)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_cnc_guidance_mantle",
+        "name": "数控加工站（编程引导：深地幔）",
+        "enName": "CNC Machining Station (Program Guidance: Mantle)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drill_guidance",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "drill_guidance_mantle",
+            "amountPerCycle": 60
+          }
+        ],
+        "note": "源码 Mining_CNCMachineConfig：10s/批（60批/周期），引导设备（未编程）1 枚 → 引导设备（深地幔）1 枚。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "编程引导：深地幔 (未编程引导设备 1枚 → 深地幔引导 1枚)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_cnc_guidance_oil_reserves",
+        "name": "数控加工站（编程引导：储油层）",
+        "enName": "CNC Machining Station (Program Guidance: Oil Reserves)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drill_guidance",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "drill_guidance_oil_reserves",
+            "amountPerCycle": 60
+          }
+        ],
+        "note": "源码 Mining_CNCMachineConfig：10s/批（60批/周期），引导设备（未编程）1 枚 → 引导设备（储油层）1 枚。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "编程引导：储油层 (未编程引导设备 1枚 → 储油层引导 1枚)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_cnc_guidance_soft_stratum",
+        "name": "数控加工站（编程引导：软质地层）",
+        "enName": "CNC Machining Station (Program Guidance: Soft Stratum)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drill_guidance",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "drill_guidance_soft_stratum",
+            "amountPerCycle": 60
+          }
+        ],
+        "note": "源码 Mining_CNCMachineConfig：10s/批（60批/周期），引导设备（未编程）1 枚 → 引导设备（软质地层）1 枚。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "编程引导：软质地层 (未编程引导设备 1枚 → 软质地层引导 1枚)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_cnc_guidance_dlc2",
+        "name": "数控加工站（编程引导：寒霜地层）",
+        "enName": "CNC Machining Station (Program Guidance: Frosty Stratum (DLC2))",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drill_guidance",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "drill_guidance_dlc2",
+            "amountPerCycle": 60
+          }
+        ],
+        "note": "源码 Mining_CNCMachineConfig：10s/批（60批/周期），引导设备（未编程）1 枚 → 引导设备（寒霜地层）1 枚。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "编程引导：寒霜地层 (未编程引导设备 1枚 → 寒霜地层引导 1枚)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_cnc_guidance_dlc4",
+        "name": "数控加工站（编程引导：史前地层）",
+        "enName": "CNC Machining Station (Program Guidance: Prehistoric Stratum (DLC4))",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drill_guidance",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "drill_guidance_dlc4",
+            "amountPerCycle": 60
+          }
+        ],
+        "note": "源码 Mining_CNCMachineConfig：10s/批（60批/周期），引导设备（未编程）1 枚 → 引导设备（史前地层）1 枚。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "编程引导：史前地层 (未编程引导设备 1枚 → 史前地层引导 1枚)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_cnc_guidance_dlc5",
+        "name": "数控加工站（编程引导：水域地层）",
+        "enName": "CNC Machining Station (Program Guidance: Aquatic Stratum (DLC5))",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "深层矿业",
+        "powerW": 1000,
+        "heatKdtu": 10,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "drill_guidance",
+            "amountPerCycle": 60
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "drill_guidance_dlc5",
+            "amountPerCycle": 60
+          }
+        ],
+        "note": "源码 Mining_CNCMachineConfig：10s/批（60批/周期），引导设备（未编程）1 枚 → 引导设备（水域地层）1 枚。",
+        "machineGroup": "ir_drillbit_forge",
+        "machineName": "数控加工站",
+        "recipeLabel": "编程引导：水域地层 (未编程引导设备 1枚 → 水域地层引导 1枚)",
+        "iconKey": "buildings/ir_drillbit_forge",
+        "gamePrefabId": "Mining_CNCMachine"
+      },
+      {
+        "id": "ir_advanced_kiln_fiberglass",
+        "name": "先进窑炉（玻璃纤维）",
+        "enName": "Advanced Kiln (Fiberglass)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "powerW": 800,
+        "heatKdtu": 20,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "sand",
+            "amountPerCycle": 5400
+          },
+          {
+            "materialId": "plastic",
+            "amountPerCycle": 2000
+          },
+          {
+            "materialId": "borax",
+            "amountPerCycle": 600
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "fiberglass",
+            "amountPerCycle": 8000
+          }
+        ],
+        "note": "源码 Chemical_AdvancedKilnConfig：30s/批（20批/周期），沙子 270kg + 塑料 100kg + 硼砂 30kg → 玻璃纤维 400kg。",
+        "machineGroup": "ir_advanced_kiln",
+        "machineName": "先进窑炉",
+        "recipeLabel": "玻璃纤维 (沙 270 + 塑料 100 + 硼砂 30 → 玻璃纤维 400kg)",
+        "iconKey": "buildings/ir_advanced_kiln",
+        "gamePrefabId": "Chemical_AdvancedKiln"
+      },
+      {
+        "id": "ir_ball_crusher_mill_abyssalite",
+        "name": "球磨机 - 化学型（深渊晶石混酸浸出）",
+        "enName": "Chemical Ball Crusher Mill (Abyssalite)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "powerW": 800,
+        "heatKdtu": 14,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "abyssalite",
+            "amountPerCycle": 3600
+          },
+          {
+            "materialId": "water",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "nitric_acid",
+            "amountPerCycle": 300
+          },
+          {
+            "materialId": "sulfuric_acid",
+            "amountPerCycle": 300
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "toxic_slurry",
+            "amountPerCycle": 2400
+          },
+          {
+            "materialId": "high_grade_metallic_sand",
+            "amountPerCycle": 2400
+          },
+          {
+            "materialId": "sand",
+            "amountPerCycle": 600
+          }
+        ],
+        "note": "源码 Chemical_BallCrusherMillConfig：50s/批（12批/周期），深渊晶石 300 + 水 100 + 硝酸 25 + 硫酸 25 → 高级金属砂与副产。",
+        "machineGroup": "ir_ball_crusher_mill",
+        "machineName": "球磨机 - 化学型",
+        "recipeLabel": "深渊晶石混酸浸出 (深渊晶石 300 + 水 100 + 硝酸 25 + 硫酸 25)",
+        "iconKey": "buildings/ir_ball_crusher_mill",
+        "gamePrefabId": "Chemical_BallCrusherMill"
+      },
+      {
+        "id": "ir_ball_crusher_mill_regolith",
+        "name": "球磨机 - 化学型（浮土混酸浸出）",
+        "enName": "Chemical Ball Crusher Mill (Regolith)",
+        "category": "refining",
+        "dlc": "industrial_rev",
+        "modSubmodule": "化学处理",
+        "powerW": 800,
+        "heatKdtu": 14,
+        "defaultUptime": 1,
+        "inputs": [
+          {
+            "materialId": "regolith",
+            "amountPerCycle": 3600
+          },
+          {
+            "materialId": "water",
+            "amountPerCycle": 1200
+          },
+          {
+            "materialId": "nitric_acid",
+            "amountPerCycle": 600
+          },
+          {
+            "materialId": "sulfuric_acid",
+            "amountPerCycle": 600
+          }
+        ],
+        "outputs": [
+          {
+            "materialId": "toxic_slurry",
+            "amountPerCycle": 2400
+          },
+          {
+            "materialId": "low_grade_metallic_sand",
+            "amountPerCycle": 2400
+          },
+          {
+            "materialId": "high_grade_metallic_sand",
+            "amountPerCycle": 1200
+          }
+        ],
+        "note": "源码 Chemical_BallCrusherMillConfig：50s/批（12批/周期），浮土 300 + 水 100 + 硝酸 50 + 硫酸 50 → 低/高级金属砂与毒浆。",
+        "machineGroup": "ir_ball_crusher_mill",
+        "machineName": "球磨机 - 化学型",
+        "recipeLabel": "浮土混酸浸出 (浮土 300 + 水 100 + 硝酸 50 + 硫酸 50)",
+        "iconKey": "buildings/ir_ball_crusher_mill",
+        "gamePrefabId": "Chemical_BallCrusherMill"
       }
     ],
     "geysers": [
