@@ -413,9 +413,10 @@ namespace OniRecipeStockControlMod.Components
 
             bool isWorkingThisRecipe = fabricator.CurrentWorkingOrder != null &&
                                        string.Equals(fabricator.CurrentWorkingOrder.id, recipe.id, System.StringComparison.Ordinal);
+            bool hasReadyBatch = isWorkingThisRecipe || HasBufferedFullBatch(recipe);
             int desiredQueueCount = StockRuleEvaluator.ComputeDesiredFabricatorQueueCount(
                 shouldProduce,
-                isWorkingThisRecipe,
+                hasReadyBatch,
                 ComplexFabricator.QUEUE_INFINITE);
             int currentQueueCount = fabricator.GetRecipeQueueCount(recipe);
 
@@ -431,6 +432,120 @@ namespace OniRecipeStockControlMod.Components
             {
                 IsApplyingQueueChange = false;
             }
+        }
+
+        /// <summary>
+        /// 判断本建筑内部输入/加工仓是否已经备齐至少一整批该配方所需原料：
+        /// 若已备齐则把队列平滑收口为 1 让其做完这一批再停，避免把已搬入的材料浪费或搁置。
+        /// </summary>
+        private bool HasBufferedFullBatch(ComplexRecipe recipe)
+        {
+            if (fabricator == null || recipe == null || recipe.ingredients == null || recipe.ingredients.Length == 0)
+                return false;
+
+            var inSt = fabricator.inStorage;
+            var buildSt = fabricator.buildStorage;
+            if (inSt == null && buildSt == null)
+                return false;
+
+            for (int i = 0; i < recipe.ingredients.Length; i++)
+            {
+                var ing = recipe.ingredients[i];
+                if (!ing.material.IsValid || ing.amount <= 0f)
+                    continue;
+
+                float buffered = 0f;
+                if (inSt != null)
+                    buffered += Mathf.Max(0f, inSt.GetAmountAvailable(ing.material));
+                if (buildSt != null && buildSt != inSt)
+                    buffered += Mathf.Max(0f, buildSt.GetAmountAvailable(ing.material));
+
+                if (buffered + 0.001f < ing.amount)
+                    return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 当 ComplexFabricator 准备调用 DropExcessIngredients(inStorage) 排出内部原料时：
+        /// 若存在被本 Mod 暂停（满停或原料不足）的受控配方，保留属于活跃队列或被暂停受控配方的原料在仓内，
+        /// 仅排出真正无关的多余物品，彻底避免停产时把内部材料吐回地面引发反复搬运鬼畜。
+        /// </summary>
+        public bool ShouldRetainInStorageItems(Storage storage)
+        {
+            if (fabricator == null || storage == null || storage != fabricator.inStorage || storage.items == null || storage.items.Count == 0)
+                return false;
+
+            bool hasPausedControlledRecipe = false;
+            for (int i = 0; i < activeRules.Count; i++)
+            {
+                var r = activeRules[i];
+                if (r != null && r.HasEffectiveControl && !r.IsProducing)
+                {
+                    hasPausedControlledRecipe = true;
+                    break;
+                }
+            }
+
+            if (!hasPausedControlledRecipe)
+                return false;
+
+            var protectedTags = new HashSet<Tag>();
+            var recipes = fabricator.GetRecipes();
+            if (recipes != null)
+            {
+                for (int i = 0; i < recipes.Length; i++)
+                {
+                    var recipe = recipes[i];
+                    if (recipe == null || recipe.ingredients == null)
+                        continue;
+
+                    bool keepForQueue = fabricator.GetRecipeQueueCount(recipe) != 0;
+                    bool keepForPausedRule = false;
+                    if (!keepForQueue && ruleMap.TryGetValue(recipe.id, out var rule) && rule != null && rule.HasEffectiveControl && !rule.IsProducing)
+                        keepForPausedRule = true;
+
+                    if (!keepForQueue && !keepForPausedRule)
+                        continue;
+
+                    for (int j = 0; j < recipe.ingredients.Length; j++)
+                    {
+                        if (recipe.ingredients[j].material.IsValid)
+                            protectedTags.Add(recipe.ingredients[j].material);
+                    }
+                }
+            }
+
+            if (protectedTags.Count == 0)
+                return false;
+
+            // 仅主动排出不属于任何在队/暂停受控配方的多余物品，其余受保护原料留在 inStorage 内
+            for (int i = storage.items.Count - 1; i >= 0; i--)
+            {
+                GameObject item = storage.items[i];
+                if (item == null)
+                    continue;
+
+                var kpid = item.GetComponent<KPrefabID>();
+                if (kpid == null)
+                    continue;
+
+                bool isProtected = false;
+                foreach (var tag in protectedTags)
+                {
+                    if (kpid.HasTag(tag))
+                    {
+                        isProtected = true;
+                        break;
+                    }
+                }
+
+                if (!isProtected)
+                    storage.Drop(item, true);
+            }
+
+            return true;
         }
 
         private void OnCopySettings(object data)

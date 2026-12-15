@@ -110,6 +110,28 @@ namespace OniRecipeStockControlMod.Patches
             }
         }
 
+        [HarmonyPatch(typeof(ComplexFabricator), "DropExcessIngredients", new[] { typeof(Storage) })]
+        public static class ComplexFabricator_DropExcessIngredients_Patch
+        {
+            public static bool Prepare()
+            {
+                return AccessTools.Method(typeof(ComplexFabricator), "DropExcessIngredients", new[] { typeof(Storage) }) != null;
+            }
+
+            public static bool Prefix(ComplexFabricator __instance, Storage storage)
+            {
+                if (__instance == null || storage == null || storage != __instance.inStorage)
+                    return true;
+
+                var controller = __instance.GetComponent<RecipeStockController>();
+                if (controller == null)
+                    return true;
+
+                // 若该建筑有被本 Mod 暂停（满停或原料不足）的配方，保留其内部输入仓材料不排出地面
+                return !controller.ShouldRetainInStorageItems(storage);
+            }
+        }
+
         private static void DisableOnManualChange(ComplexFabricator fabricator, ComplexRecipe recipe)
         {
             if (fabricator == null || recipe == null)
