@@ -113,17 +113,19 @@ namespace OniRecipeStockControlMod.Tests
 
             Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("GlassForge"), "Whitelist: GlassForge");
             Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("IndustrialGlassForge"), "Whitelist: IndustrialGlassForge");
+            Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("Chemical_GlassFoundry"), "Whitelist: Chemical_GlassFoundry");
+            Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("Metallurgy_PlasmaFurnace"), "Whitelist: Metallurgy_PlasmaFurnace");
             Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("plasmafurnace"), "Whitelist: case-insensitive PlasmaFurnace");
             Assert(!SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("MetalRefinery"), "Non-whitelist: MetalRefinery");
 
             string mappedGlass = SpecialBuildingStockMapper.ResolveMonitoredTagName("GlassForge", "MoltenGlass", lookup, out bool glassWasMapped);
             Assert(glassWasMapped && mappedGlass == "Glass", "GlassForge: MoltenGlass -> Glass");
 
-            string mappedIndGlass = SpecialBuildingStockMapper.ResolveMonitoredTagName("IndustrialGlassForge", "MoltenGlass", lookup, out bool indGlassMapped);
-            Assert(indGlassMapped && mappedIndGlass == "Glass", "IndustrialGlassForge: MoltenGlass -> Glass");
+            string mappedIndGlass = SpecialBuildingStockMapper.ResolveMonitoredTagName("Chemical_GlassFoundry", "MoltenGlass", lookup, out bool indGlassMapped);
+            Assert(indGlassMapped && mappedIndGlass == "Glass", "Chemical_GlassFoundry: MoltenGlass -> Glass");
 
-            string mappedCopper = SpecialBuildingStockMapper.ResolveMonitoredTagName("PlasmaFurnace", "MoltenCopper", lookup, out bool copperMapped);
-            Assert(copperMapped && mappedCopper == "Copper", "PlasmaFurnace: MoltenCopper -> Copper");
+            string mappedCopper = SpecialBuildingStockMapper.ResolveMonitoredTagName("Metallurgy_PlasmaFurnace", "MoltenCopper", lookup, out bool copperMapped);
+            Assert(copperMapped && mappedCopper == "Copper", "Metallurgy_PlasmaFurnace: MoltenCopper -> Copper");
 
             string mappedModSilver = SpecialBuildingStockMapper.ResolveMonitoredTagName("PlasmaFurnace", "MoltenSilver", lookup, out bool silverMapped);
             Assert(silverMapped && mappedModSilver == "Silver", "PlasmaFurnace: Modded MoltenSilver -> Silver");

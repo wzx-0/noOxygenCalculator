@@ -50,6 +50,7 @@ namespace OniRecipeStockControlMod.UI
         public GameObject Root { get; private set; }
 
         private LayoutElement rootLayoutElement;
+        private readonly List<LayoutElement> fullWidthLabelElements = new List<LayoutElement>();
         private GameObject enableToggleGo;
         private GameObject detailsContainer;
         private GameObject outputSelectorContainer;
@@ -117,7 +118,6 @@ namespace OniRecipeStockControlMod.UI
                 };
                 headerLabel.AddOnRealize(go =>
                 {
-                    ConstrainFlexElement(go);
                     ConfigureSingleLineLabel(go.GetComponentInChildren<LocText>(), 12.5f, 10.5f, FontStyles.Bold);
                 });
                 headerPanel.AddChild(headerLabel);
@@ -134,13 +134,12 @@ namespace OniRecipeStockControlMod.UI
                 FlexSize = Vector2.right
             };
 
-            // 1. 总开关（启用自动换行避免英文长句撑宽面板）
+            // 1. 总开关（不设 FlexSize 以保持原生左对齐）
             var enableCheckbox = new PCheckBox("EnableStockControl")
             {
                 Text = ModStrings.UI.ENABLE_TOGGLE.text,
                 CheckSize = new Vector2(18f, 18f),
                 TextStyle = PUITuning.Fonts.TextDarkStyle,
-                FlexSize = Vector2.right,
                 OnChecked = (src, state) =>
                 {
                     if (isRefreshing || currentRule == null) return;
@@ -156,7 +155,7 @@ namespace OniRecipeStockControlMod.UI
             enableCheckbox.AddOnRealize(go =>
             {
                 enableToggleGo = go;
-                ConfigureWrappingCheckbox(go, 12.5f);
+                ConfigureSingleLineLabel(go.GetComponentInChildren<LocText>(), 12.5f, 10.5f);
             });
             bodyPanel.AddChild(enableCheckbox);
 
@@ -305,13 +304,12 @@ namespace OniRecipeStockControlMod.UI
             });
             detailsPanel.AddChild(targetSliderBuilder);
 
-            // 2.4 重启阈值开关（少于 XX% 重新开启）
+            // 2.4 重启阈值开关（少于 XX% 重新开启，不设 FlexSize 以保持左对齐）
             var restartCheckbox = new PCheckBox("EnableRestartThreshold")
             {
                 Text = ModStrings.UI.RESTART_TOGGLE.text,
                 CheckSize = new Vector2(18f, 18f),
                 TextStyle = PUITuning.Fonts.TextDarkStyle,
-                FlexSize = Vector2.right,
                 OnChecked = (src, state) =>
                 {
                     if (isRefreshing || currentRule == null) return;
@@ -325,7 +323,7 @@ namespace OniRecipeStockControlMod.UI
             restartCheckbox.AddOnRealize(go =>
             {
                 restartToggleGo = go;
-                ConfigureWrappingCheckbox(go, 12f);
+                ConfigureSingleLineLabel(go.GetComponentInChildren<LocText>(), 12f, 10.5f);
             });
             detailsPanel.AddChild(restartCheckbox);
 
@@ -486,7 +484,7 @@ namespace OniRecipeStockControlMod.UI
             Root = rootPanel.Build();
             rootLayoutElement = Root.AddOrGet<LayoutElement>();
             rootLayoutElement.minWidth = 0f;
-            rootLayoutElement.preferredWidth = 0f;
+            rootLayoutElement.preferredWidth = -1f;
             rootLayoutElement.flexibleWidth = 1f;
 
             var csf = Root.AddOrGet<ContentSizeFitter>();
@@ -501,35 +499,39 @@ namespace OniRecipeStockControlMod.UI
         }
 
         /// <summary>
-        /// 同步外部宿主（如配方详情 ScrollRect 同级卡片）的可用宽度，确保在 1080p/1440p/4K 下均不侵入滚动条。
+        /// 同步外部宿主（如配方详情 ScrollRect 同级卡片）的可用宽度，确保在 1080p/1440p/4K 下均不侵入滚动条，
+        /// 同时为内部换行文本分配明确的非零可用宽度，防止 PLib BoxLayoutGroup 将文字宽度压扁为 0。
         /// </summary>
         public void SetConstrainedWidth(float maxWidth)
         {
             if (rootLayoutElement == null)
                 return;
 
+            float innerLabelWidth;
             if (maxWidth > 80f)
             {
                 rootLayoutElement.minWidth = 0f;
                 rootLayoutElement.preferredWidth = maxWidth;
                 rootLayoutElement.flexibleWidth = 0f;
+                innerLabelWidth = Mathf.Max(120f, maxWidth - 14f);
             }
             else
             {
                 rootLayoutElement.minWidth = 0f;
-                rootLayoutElement.preferredWidth = 0f;
+                rootLayoutElement.preferredWidth = -1f;
                 rootLayoutElement.flexibleWidth = 1f;
+                innerLabelWidth = 200f;
             }
-        }
 
-        private static void ConstrainFlexElement(GameObject go)
-        {
-            if (go == null)
-                return;
-            var le = go.AddOrGet<LayoutElement>();
-            le.minWidth = 0f;
-            le.preferredWidth = 0f;
-            le.flexibleWidth = 1f;
+            for (int i = 0; i < fullWidthLabelElements.Count; i++)
+            {
+                var le = fullWidthLabelElements[i];
+                if (le == null)
+                    continue;
+                le.minWidth = 0f;
+                le.preferredWidth = innerLabelWidth;
+                le.flexibleWidth = 1f;
+            }
         }
 
         private static void ConfigureCompactSlider(GameObject sliderGo)
@@ -542,39 +544,27 @@ namespace OniRecipeStockControlMod.UI
             le.flexibleWidth = 1f;
         }
 
-        private static void ConfigureWrappingCheckbox(GameObject checkboxGo, float fontSize)
+        private void ConfigureFullWidthLabel(GameObject labelRoot, LocText label, float fontSize)
         {
-            if (checkboxGo == null)
-                return;
-
-            ConstrainFlexElement(checkboxGo);
-            var label = checkboxGo.GetComponentInChildren<LocText>();
-            if (label == null)
-                return;
-
-            ConstrainFlexElement(label.gameObject);
-            label.enableAutoSizing = false;
-            label.fontSize = fontSize;
-            label.fontStyle = FontStyles.Normal;
-            label.enableWordWrapping = true;
-            label.overflowMode = TextOverflowModes.Truncate;
-            label.alignment = TextAlignmentOptions.MidlineLeft;
-        }
-
-        private static void ConfigureFullWidthLabel(GameObject labelRoot, LocText label, float fontSize)
-        {
-            ConstrainFlexElement(labelRoot);
+            // 仅在 PLabel 外层节点设置明确的非零安全宽度，绝不给内层 LocText 附加 preferredWidth=0（否则会被 PLib 压扁为 0 像素导致文字不可见）
+            if (labelRoot != null)
+            {
+                var le = labelRoot.AddOrGet<LayoutElement>();
+                le.minWidth = 0f;
+                le.preferredWidth = 196f;
+                le.flexibleWidth = 1f;
+                if (!fullWidthLabelElements.Contains(le))
+                    fullWidthLabelElements.Add(le);
+            }
 
             if (label == null)
                 return;
-
-            ConstrainFlexElement(label.gameObject);
 
             label.enableAutoSizing = false;
             label.fontSize = fontSize;
             label.fontStyle = FontStyles.Normal;
             label.enableWordWrapping = true;
-            label.overflowMode = TextOverflowModes.Truncate;
+            label.overflowMode = TextOverflowModes.Ellipsis;
             label.alignment = TextAlignmentOptions.MidlineLeft;
         }
 
@@ -778,7 +768,10 @@ namespace OniRecipeStockControlMod.UI
                     };
                     btn.AddOnRealize(go =>
                     {
-                        ConstrainFlexElement(go);
+                        var le = go.AddOrGet<LayoutElement>();
+                        le.minWidth = 0f;
+                        le.preferredWidth = -1f;
+                        le.flexibleWidth = 1f;
                         var loc = go.GetComponentInChildren<LocText>();
                         if (loc != null)
                         {

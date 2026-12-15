@@ -47,15 +47,19 @@ namespace OniRecipeStockControlMod.Engine
         /// <summary>
         /// 需要将高温熔融产物映射为冷却后成品库存的特殊建筑 PrefabID 白名单：
         /// - GlassForge：原版玻璃熔炉
-        /// - IndustrialGlassForge：工业革命 · 工业玻璃熔炉
-        /// - PlasmaFurnace：工业革命 · 等离子熔炉
+        /// - Chemical_GlassFoundry / IndustrialGlassForge：工业革命 · 工业玻璃熔炉
+        /// - Metallurgy_PlasmaFurnace / Metallurgy_BasicPlasmaFurnace / PlasmaFurnace：工业革命 · 等离子熔炉
         /// </summary>
         private static readonly HashSet<string> SpecialSolidMappingBuildings =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "GlassForge",
                 "IndustrialGlassForge",
-                "PlasmaFurnace"
+                "Chemical_GlassFoundry",
+                "PlasmaFurnace",
+                "Metallurgy_PlasmaFurnace",
+                "Metallurgy_BasicPlasmaFurnace",
+                "Chemical_PlasmaFurnace"
             };
 
         public static bool IsSpecialSolidMappingBuilding(string buildingPrefabId)
@@ -63,7 +67,14 @@ namespace OniRecipeStockControlMod.Engine
             if (string.IsNullOrEmpty(buildingPrefabId))
                 return false;
 
-            return SpecialSolidMappingBuildings.Contains(buildingPrefabId.Trim());
+            string trimmed = buildingPrefabId.Trim();
+            if (SpecialSolidMappingBuildings.Contains(trimmed))
+                return true;
+
+            // 兼容不同版本或衍生 Mod 的前缀/变体命名（如 *_PlasmaFurnace、*_GlassForge、*_GlassFoundry）
+            return trimmed.IndexOf("PlasmaFurnace", StringComparison.OrdinalIgnoreCase) >= 0
+                || trimmed.IndexOf("GlassForge", StringComparison.OrdinalIgnoreCase) >= 0
+                || trimmed.IndexOf("GlassFoundry", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         /// <summary>
