@@ -29,21 +29,36 @@ namespace OniRecipeStockControlMod.UI
         private LayoutElement _le;
         private RectTransform _rt;
         private float _fallbackWidth = 196f;
+        private float _widthShare = 1f;
+        private float _padX = 0f;
+        private float _padY = 0f;
+        private float _minHeight = 0f;
         private float _lastWidth = -1f;
         private string _lastText = null;
 
-        public void Bind(LocText lt, LayoutElement le, float fallbackWidth = 196f)
+        public void Bind(
+            LocText lt,
+            LayoutElement le,
+            float fallbackWidth = 196f,
+            float padX = 0f,
+            float padY = 0f,
+            float minHeight = 0f,
+            float widthShare = 1f)
         {
             _lt = lt;
             _le = le;
             _rt = GetComponent<RectTransform>();
-            _fallbackWidth = Mathf.Max(120f, fallbackWidth);
+            _padX = Mathf.Max(0f, padX);
+            _padY = Mathf.Max(0f, padY);
+            _minHeight = Mathf.Max(0f, minHeight);
+            _widthShare = Mathf.Clamp(widthShare, 0.25f, 1f);
+            _fallbackWidth = Mathf.Max(60f, fallbackWidth * _widthShare);
             UpdateWrapHeight(force: true);
         }
 
-        public void SetFallbackWidth(float width)
+        public void SetFallbackWidth(float containerWidth)
         {
-            _fallbackWidth = Mathf.Max(120f, width);
+            _fallbackWidth = Mathf.Max(60f, containerWidth * _widthShare);
             UpdateWrapHeight(force: true);
         }
 
@@ -94,14 +109,15 @@ namespace OniRecipeStockControlMod.UI
             {
                 ltRt.anchorMin = Vector2.zero;
                 ltRt.anchorMax = Vector2.one;
-                ltRt.offsetMin = Vector2.zero;
-                ltRt.offsetMax = Vector2.zero;
-                ltRt.pivot = new Vector2(0f, 0.5f);
+                ltRt.offsetMin = new Vector2(_padX, _padY);
+                ltRt.offsetMax = new Vector2(-_padX, -_padY);
+                ltRt.pivot = new Vector2(0.5f, 0.5f);
             }
 
-            Vector2 pref = _lt.GetPreferredValues(curText, w, 0f);
-            float minLine = Mathf.Ceil(_lt.fontSize + 5f);
-            float h = Mathf.Max(minLine, Mathf.Ceil(pref.y) + 2f);
+            float textWidth = Mathf.Max(20f, w - _padX * 2f);
+            Vector2 pref = _lt.GetPreferredValues(curText, textWidth, 0f);
+            float minLine = Mathf.Max(_minHeight, Mathf.Ceil(_lt.fontSize + 5f) + _padY * 2f);
+            float h = Mathf.Max(minLine, Mathf.Ceil(pref.y) + _padY * 2f + 2f);
             if (Mathf.Abs(_le.preferredHeight - h) > 0.5f || Mathf.Abs(_le.minHeight - h) > 0.5f)
             {
                 _le.minHeight = h;
@@ -145,6 +161,7 @@ namespace OniRecipeStockControlMod.UI
 
         private LayoutElement rootLayoutElement;
         private readonly List<StockWrapLabelHelper> wrapLabelHelpers = new List<StockWrapLabelHelper>();
+        private readonly List<StockWrapLabelHelper> outputButtonHelpers = new List<StockWrapLabelHelper>();
         private float currentInnerWidth = 196f;
         private GameObject enableToggleGo;
         private GameObject detailsContainer;
@@ -629,6 +646,11 @@ namespace OniRecipeStockControlMod.UI
                 if (wrapLabelHelpers[i] != null)
                     wrapLabelHelpers[i].SetFallbackWidth(currentInnerWidth);
             }
+            for (int i = 0; i < outputButtonHelpers.Count; i++)
+            {
+                if (outputButtonHelpers[i] != null)
+                    outputButtonHelpers[i].SetFallbackWidth(currentInnerWidth);
+            }
         }
 
         private void RefreshWrapLabels()
@@ -637,6 +659,11 @@ namespace OniRecipeStockControlMod.UI
             {
                 if (wrapLabelHelpers[i] != null)
                     wrapLabelHelpers[i].RefreshNow();
+            }
+            for (int i = 0; i < outputButtonHelpers.Count; i++)
+            {
+                if (outputButtonHelpers[i] != null)
+                    outputButtonHelpers[i].RefreshNow();
             }
         }
 
@@ -881,6 +908,8 @@ namespace OniRecipeStockControlMod.UI
                 };
 
                 int rowEnd = Math.Min(rowStart + buttonsPerRow, options.Count);
+                int rowCount = rowEnd - rowStart;
+                float widthShare = rowCount > 1 ? 0.5f : 1f;
                 for (int i = rowStart; i < rowEnd; i++)
                 {
                     var opt = options[i];
@@ -892,25 +921,52 @@ namespace OniRecipeStockControlMod.UI
                             : opt.DisplayName,
                         ToolTip = opt.ToolTip,
                         Margin = new RectOffset(6, 6, 3, 3),
-                        FlexSize = Vector2.right,
+                        FlexSize = Vector2.one,
                         Color = opt.IsSelected ? PUITuning.Colors.ButtonPinkStyle : PUITuning.Colors.ButtonBlueStyle,
                         TextStyle = PUITuning.Fonts.TextLightStyle,
                         OnClick = _ => onOutputSelected?.Invoke(capturedTag)
                     };
                     btn.AddOnRealize(go =>
                     {
+                        // 禁用 PLib 按钮外层 RelativeLayoutGroup，使两个并排按钮严格 50%/50% 对齐且支持长文本自动换行
+                        foreach (var beh in go.GetComponents<Behaviour>())
+                        {
+                            if (beh is ILayoutGroup)
+                                beh.enabled = false;
+                        }
+
                         var le = go.AddOrGet<LayoutElement>();
+                        le.layoutPriority = 10;
                         le.minWidth = 0f;
-                        le.preferredWidth = -1f;
+                        le.preferredWidth = 0f;
                         le.flexibleWidth = 1f;
-                        var loc = go.GetComponentInChildren<LocText>();
+                        le.minHeight = 24f;
+                        le.preferredHeight = 24f;
+                        le.flexibleHeight = 1f;
+
+                        var loc = go.GetComponentInChildren<LocText>(true);
                         if (loc != null)
                         {
                             loc.enableAutoSizing = false;
                             loc.fontSize = 11.5f;
-                            loc.enableWordWrapping = false;
-                            loc.overflowMode = TextOverflowModes.Ellipsis;
+                            loc.enableWordWrapping = true;
+                            loc.overflowMode = TextOverflowModes.Overflow;
                             loc.alignment = TextAlignmentOptions.Center;
+
+                            var btnRt = go.GetComponent<RectTransform>();
+                            var ltRt = loc.rectTransform;
+                            if (ltRt != null && ltRt != btnRt)
+                            {
+                                ltRt.anchorMin = Vector2.zero;
+                                ltRt.anchorMax = Vector2.one;
+                                ltRt.offsetMin = new Vector2(6f, 3f);
+                                ltRt.offsetMax = new Vector2(-6f, -3f);
+                                ltRt.pivot = new Vector2(0.5f, 0.5f);
+                            }
+
+                            var helper = go.AddOrGet<StockWrapLabelHelper>();
+                            helper.Bind(loc, le, currentInnerWidth, padX: 6f, padY: 3f, minHeight: 24f, widthShare: widthShare);
+                            outputButtonHelpers.Add(helper);
                         }
                     });
                     rowPanel.AddChild(btn);
@@ -924,6 +980,7 @@ namespace OniRecipeStockControlMod.UI
 
         private void ClearOutputButtons()
         {
+            outputButtonHelpers.Clear();
             if (outputButtonsHost == null)
                 return;
 

@@ -117,8 +117,8 @@ msgstr "低于 {0}%（{1}）时重新开启"
 
 #. OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_LABEL
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_LABEL"
-msgid "Scan:"
-msgstr "扫描周期："
+msgid "Global Scan:"
+msgstr "全局扫描周期："
 
 #. OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_TOOLTIP
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_TOOLTIP"

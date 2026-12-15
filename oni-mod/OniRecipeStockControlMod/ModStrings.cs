@@ -35,7 +35,7 @@ namespace OniRecipeStockControlMod
             public static LocString RESTART_HINT_PLACEHOLDER = "Restart threshold: --";
             public static LocString RESTART_HINT_FMT = "Restart below {0}% ({1})";
 
-            public static LocString SCAN_INTERVAL_LABEL = "Scan:";
+            public static LocString SCAN_INTERVAL_LABEL = "Global Scan:";
             public static LocString SCAN_INTERVAL_TOOLTIP = "How often to check asteroid stock and update queues (1-30s, global).";
             public static LocString SCAN_INTERVAL_VALUE_FMT = "{0}s";
 
@@ -94,7 +94,7 @@ namespace OniRecipeStockControlMod
             ["OniRecipeStockControlMod.ModStrings.UI.RESTART_HINT_PLACEHOLDER"] = "重启阈值：--",
             ["OniRecipeStockControlMod.ModStrings.UI.RESTART_HINT_FMT"] = "低于 {0}%（{1}）时重新开启",
 
-            ["OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_LABEL"] = "扫描周期：",
+            ["OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_LABEL"] = "全局扫描周期：",
             ["OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_TOOLTIP"] = "每隔多少秒统计一次当前星球库存并更新生产队列（1~30 秒，全局生效）。",
             ["OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_VALUE_FMT"] = "{0} 秒",
 

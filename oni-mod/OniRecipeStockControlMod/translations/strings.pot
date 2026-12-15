@@ -118,7 +118,7 @@ msgstr ""
 
 #. OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_LABEL
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_LABEL"
-msgid "Scan:"
+msgid "Global Scan:"
 msgstr ""
 
 #. OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_TOOLTIP
