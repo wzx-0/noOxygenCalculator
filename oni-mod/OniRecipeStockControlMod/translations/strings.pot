@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OniRecipeStockControlMod\n"
-"POT-Creation-Date: 2026-12-14 00:00+0000\n"
+"POT-Creation-Date: 2026-12-15 00:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: \n"
@@ -18,7 +18,7 @@ msgstr ""
 
 #. OniRecipeStockControlMod.ModStrings.UI.ENABLE_TOGGLE
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.ENABLE_TOGGLE"
-msgid "Enable Auto Stock Control"
+msgid "Enable Output Stock Cap"
 msgstr ""
 
 #. OniRecipeStockControlMod.ModStrings.UI.MONITORED_OUTPUT_TITLE
@@ -49,6 +49,11 @@ msgstr ""
 #. OniRecipeStockControlMod.ModStrings.UI.STATUS_PAUSED_FULL
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.STATUS_PAUSED_FULL"
 msgid "Full (Paused)"
+msgstr ""
+
+#. OniRecipeStockControlMod.ModStrings.UI.STATUS_PAUSED_LOW_INPUT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.STATUS_PAUSED_LOW_INPUT"
+msgid "Low Input (Paused)"
 msgstr ""
 
 #. OniRecipeStockControlMod.ModStrings.UI.STATUS_DISABLED
@@ -88,7 +93,7 @@ msgstr ""
 
 #. OniRecipeStockControlMod.ModStrings.UI.UNIT_TOOLTIP
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.UNIT_TOOLTIP"
-msgid "Click to switch unit: kg <-> t (1 t = 1000 kg)"
+msgid "Click to switch unit: t <-> kg (1 t = 1000 kg)"
 msgstr ""
 
 #. OniRecipeStockControlMod.ModStrings.UI.RESTART_TOGGLE
@@ -116,6 +121,31 @@ msgctxt "OniRecipeStockControlMod.ModStrings.UI.RESTART_HINT_FMT"
 msgid "Restart below {0}% ({1})"
 msgstr ""
 
+#. OniRecipeStockControlMod.ModStrings.UI.INPUT_RESERVE_TOGGLE
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.INPUT_RESERVE_TOGGLE"
+msgid "Enable Input Reserve"
+msgstr ""
+
+#. OniRecipeStockControlMod.ModStrings.UI.INPUT_RESERVE_HINT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.INPUT_RESERVE_HINT"
+msgid "Produce only when all checked inputs exceed minimum:"
+msgstr ""
+
+#. OniRecipeStockControlMod.ModStrings.UI.INPUT_RESERVE_MIN_PREFIX
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.INPUT_RESERVE_MIN_PREFIX"
+msgid ">"
+msgstr ""
+
+#. OniRecipeStockControlMod.ModStrings.UI.INPUT_STATUS_OK
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.INPUT_STATUS_OK"
+msgid "OK"
+msgstr ""
+
+#. OniRecipeStockControlMod.ModStrings.UI.INPUT_STATUS_LOW
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.INPUT_STATUS_LOW"
+msgid "Low"
+msgstr ""
+
 #. OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_LABEL
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_LABEL"
 msgid "Global Scan:"
@@ -139,6 +169,11 @@ msgstr ""
 #. OniRecipeStockControlMod.ModStrings.UI.BADGE_FULL
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.BADGE_FULL"
 msgid "Full"
+msgstr ""
+
+#. OniRecipeStockControlMod.ModStrings.UI.BADGE_LOW_INPUT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.BADGE_LOW_INPUT"
+msgid "Low"
 msgstr ""
 
 #. OniRecipeStockControlMod.ModStrings.UI.FALLBACK_PRODUCT

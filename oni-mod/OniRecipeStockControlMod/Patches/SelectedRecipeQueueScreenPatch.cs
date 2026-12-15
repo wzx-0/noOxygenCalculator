@@ -117,6 +117,8 @@ namespace OniRecipeStockControlMod.Patches
             var outputs = controller.GetDistinctRecipeOutputs(recipe);
             Tag selectedRawTag = controller.GetSelectedOutputTag(recipe, rule);
             var outputOptions = StockControlPanelView.BuildOutputOptions(controller, outputs, selectedRawTag);
+            var ingredients = controller.GetDistinctRecipeIngredients(recipe);
+            var ingredientOptions = StockControlPanelView.BuildIngredientOptions(controller, ingredients);
             var stockResult = controller.QueryStock(recipe, rule);
 
             binding.BoundController = controller;
@@ -130,9 +132,11 @@ namespace OniRecipeStockControlMod.Patches
                 var latestOutputs = binding.BoundController.GetDistinctRecipeOutputs(binding.BoundRecipe);
                 Tag latestSelectedRaw = binding.BoundController.GetSelectedOutputTag(binding.BoundRecipe, latestRule);
                 var latestOptions = StockControlPanelView.BuildOutputOptions(binding.BoundController, latestOutputs, latestSelectedRaw);
+                var latestIngredients = binding.BoundController.GetDistinctRecipeIngredients(binding.BoundRecipe);
+                var latestIngredientOptions = StockControlPanelView.BuildIngredientOptions(binding.BoundController, latestIngredients);
                 var latestStock = binding.BoundController.QueryStock(binding.BoundRecipe, latestRule);
 
-                binding.Panel.RefreshFromRule(latestStock, latestOptions);
+                binding.Panel.RefreshFromRule(latestStock, latestOptions, latestIngredientOptions);
                 RefreshSideScreenRecipeBadge(screen, target, binding.BoundRecipe);
                 RefreshScrollArea(screen, binding.Panel);
             };
@@ -157,6 +161,13 @@ namespace OniRecipeStockControlMod.Patches
                 onSelectOutput: chosenTag =>
                 {
                     controller.SetSelectedOutputTag(recipe.id, chosenTag);
+                    RefreshSideScreenRecipeBadge(screen, target, recipe);
+                    RefreshScrollArea(screen, binding.Panel);
+                },
+                ingredientOptions: ingredientOptions,
+                onToggleInputReserve: enabled =>
+                {
+                    controller.SetInputReserveEnabled(recipe.id, recipe, enabled);
                     RefreshSideScreenRecipeBadge(screen, target, recipe);
                     RefreshScrollArea(screen, binding.Panel);
                 });

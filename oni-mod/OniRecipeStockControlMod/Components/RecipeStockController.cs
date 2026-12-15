@@ -8,6 +8,7 @@ namespace OniRecipeStockControlMod.Components
 {
     /// <summary>
     /// 挂载于所有 ComplexFabricator 制造建筑上的按星球库存自动生产控制器。
+    /// 支持产物上限控制与多原材料下限控制（独立或叠加），并在停产时平滑完成正在加工中的当前批次，不强行中断吐料。
     /// 采用 ISim1000ms + 可配置扫描周期（默认 5s，支持热修改）+ 稀疏活跃列表，未启用规则时零开销。
     /// </summary>
     [SerializationConfig(MemberSerialization.OptIn)]
@@ -85,7 +86,7 @@ namespace OniRecipeStockControlMod.Components
 
                 rule.SanitizeAfterDeserialize();
                 ruleMap[rule.RecipeId] = rule;
-                if (rule.Enabled)
+                if (rule.IsAnyControlActive)
                     activeRules.Add(rule);
             }
         }
@@ -125,16 +126,53 @@ namespace OniRecipeStockControlMod.Components
                 return;
 
             rule.Enabled = enabled;
-            if (!enabled)
+            if (!rule.HasEffectiveControl)
+            {
                 rule.IsProducing = false;
+                rule.LastPauseReason = StockPauseReason.None;
+            }
 
             RefreshActiveList();
 
+            if (rule.HasEffectiveControl)
+                EvaluateSingleRule(rule);
+
+            OnStateChanged?.Invoke();
+        }
+
+        public void SetInputReserveEnabled(string recipeId, ComplexRecipe recipe, bool enabled)
+        {
+            var rule = GetOrCreateRule(recipeId);
+            if (rule == null)
+                return;
+
+            if (rule.InputReserveEnabled == enabled)
+                return;
+
+            rule.InputReserveEnabled = enabled;
             if (enabled)
             {
-                // 立即评估一次，避免玩家打开开关后还要干等一个扫描周期
-                EvaluateSingleRule(rule);
+                var ingredients = GetDistinctRecipeIngredients(recipe);
+                var validNames = BuildTagNameList(ingredients);
+                if (ingredients.Count > 0 && !rule.HasActiveIngredientReserve(validNames))
+                {
+                    // 首次打开原材料下限时自动勾选第一个原料，便于一键生效并微调
+                    var first = rule.GetOrCreateIngredientReserve(ingredients[0].Name, defaultEnabled: true);
+                    if (first != null)
+                        first.Enabled = true;
+                }
             }
+
+            if (!rule.HasEffectiveControl)
+            {
+                rule.IsProducing = false;
+                rule.LastPauseReason = StockPauseReason.None;
+            }
+
+            RefreshActiveList();
+
+            if (rule.HasEffectiveControl)
+                EvaluateSingleRule(rule);
 
             OnStateChanged?.Invoke();
         }
@@ -142,11 +180,20 @@ namespace OniRecipeStockControlMod.Components
         public void NotifyRuleModified(string recipeId)
         {
             var rule = GetRule(recipeId);
-            if (rule != null && rule.Enabled)
+            if (rule == null)
+                return;
+
+            RefreshActiveList();
+            if (rule.HasEffectiveControl)
             {
                 EvaluateSingleRule(rule);
-                OnStateChanged?.Invoke();
             }
+            else
+            {
+                rule.IsProducing = false;
+                rule.LastPauseReason = StockPauseReason.None;
+            }
+            OnStateChanged?.Invoke();
         }
 
         public void DisableRuleFromManualOverride(string recipeId)
@@ -154,10 +201,12 @@ namespace OniRecipeStockControlMod.Components
             if (IsApplyingQueueChange || string.IsNullOrEmpty(recipeId))
                 return;
 
-            if (ruleMap.TryGetValue(recipeId, out var rule) && rule.Enabled)
+            if (ruleMap.TryGetValue(recipeId, out var rule) && rule.IsAnyControlActive)
             {
                 rule.Enabled = false;
+                rule.InputReserveEnabled = false;
                 rule.IsProducing = false;
+                rule.LastPauseReason = StockPauseReason.None;
                 RefreshActiveList();
                 OnStateChanged?.Invoke();
             }
@@ -169,7 +218,7 @@ namespace OniRecipeStockControlMod.Components
             for (int i = 0; i < serializedRules.Count; i++)
             {
                 var r = serializedRules[i];
-                if (r != null && r.Enabled)
+                if (r != null && r.IsAnyControlActive)
                     activeRules.Add(r);
             }
         }
@@ -187,7 +236,7 @@ namespace OniRecipeStockControlMod.Components
                 return;
 
             rule.SelectedOutputTagName = outputTag.Name;
-            if (rule.Enabled)
+            if (rule.HasEffectiveControl)
                 EvaluateSingleRule(rule);
 
             OnStateChanged?.Invoke();
@@ -205,21 +254,51 @@ namespace OniRecipeStockControlMod.Components
                 if (!mat.IsValid)
                     continue;
 
-                bool duplicate = false;
-                for (int j = 0; j < outputs.Count; j++)
-                {
-                    if (outputs[j] == mat)
-                    {
-                        duplicate = true;
-                        break;
-                    }
-                }
-
-                if (!duplicate)
+                if (!ContainsTag(outputs, mat))
                     outputs.Add(mat);
             }
 
             return outputs;
+        }
+
+        public List<Tag> GetDistinctRecipeIngredients(ComplexRecipe recipe)
+        {
+            var ingredients = new List<Tag>();
+            if (recipe == null || recipe.ingredients == null || recipe.ingredients.Length == 0)
+                return ingredients;
+
+            for (int i = 0; i < recipe.ingredients.Length; i++)
+            {
+                Tag mat = recipe.ingredients[i].material;
+                if (!mat.IsValid)
+                    continue;
+
+                if (!ContainsTag(ingredients, mat))
+                    ingredients.Add(mat);
+            }
+
+            return ingredients;
+        }
+
+        private static bool ContainsTag(List<Tag> list, Tag tag)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i] == tag)
+                    return true;
+            }
+            return false;
+        }
+
+        private static List<string> BuildTagNameList(List<Tag> tags)
+        {
+            var names = new List<string>(tags != null ? tags.Count : 0);
+            if (tags != null)
+            {
+                for (int i = 0; i < tags.Count; i++)
+                    names.Add(tags[i].Name);
+            }
+            return names;
         }
 
         public Tag GetSelectedOutputTag(ComplexRecipe recipe, RecipeStockRule rule = null)
@@ -231,10 +310,7 @@ namespace OniRecipeStockControlMod.Components
             if (rule == null && recipe != null)
                 rule = GetRule(recipe.id);
 
-            var tagNames = new List<string>(outputs.Count);
-            for (int i = 0; i < outputs.Count; i++)
-                tagNames.Add(outputs[i].Name);
-
+            var tagNames = BuildTagNameList(outputs);
             string resolvedName = SpecialBuildingStockMapper.ResolveSelectedOutputTagName(
                 tagNames,
                 rule != null ? rule.SelectedOutputTagName : string.Empty,
@@ -253,6 +329,11 @@ namespace OniRecipeStockControlMod.Components
         {
             Tag selectedRawTag = GetSelectedOutputTag(recipe, rule);
             return WorldStockQueryService.QueryStock(this, selectedRawTag);
+        }
+
+        public StockQueryResult QueryIngredientStock(Tag ingredientTag)
+        {
+            return WorldStockQueryService.QueryIngredientStock(this, ingredientTag);
         }
 
         public float QueryCurrentWorldStockKg(ComplexRecipe recipe, out Tag primaryTag)
@@ -291,7 +372,7 @@ namespace OniRecipeStockControlMod.Components
 
         private void EvaluateSingleRule(RecipeStockRule rule)
         {
-            if (rule == null || !rule.Enabled || fabricator == null)
+            if (rule == null || fabricator == null)
                 return;
 
             if (!recipeCache.TryGetValue(rule.RecipeId, out var recipe) || recipe == null)
@@ -314,9 +395,28 @@ namespace OniRecipeStockControlMod.Components
             if (recipe == null)
                 return;
 
-            var stockResult = QueryStock(recipe, rule);
-            bool shouldProduce = StockRuleEvaluator.Evaluate(rule, stockResult.TotalKg);
-            int desiredQueueCount = shouldProduce ? ComplexFabricator.QUEUE_INFINITE : 0;
+            var ingredientTags = GetDistinctRecipeIngredients(recipe);
+            var validIngredientNames = BuildTagNameList(ingredientTags);
+            if (!rule.Enabled && !rule.HasActiveIngredientReserve(validIngredientNames))
+            {
+                rule.IsProducing = false;
+                rule.LastPauseReason = StockPauseReason.None;
+                return;
+            }
+
+            float outputStockKg = rule.Enabled ? QueryStock(recipe, rule).TotalKg : 0f;
+            bool shouldProduce = StockRuleEvaluator.EvaluateCombined(
+                rule,
+                outputStockKg,
+                tagName => QueryIngredientStock(new Tag(tagName)).TotalKg,
+                validIngredientNames);
+
+            bool isWorkingThisRecipe = fabricator.CurrentWorkingOrder != null &&
+                                       string.Equals(fabricator.CurrentWorkingOrder.id, recipe.id, System.StringComparison.Ordinal);
+            int desiredQueueCount = StockRuleEvaluator.ComputeDesiredFabricatorQueueCount(
+                shouldProduce,
+                isWorkingThisRecipe,
+                ComplexFabricator.QUEUE_INFINITE);
             int currentQueueCount = fabricator.GetRecipeQueueCount(recipe);
 
             if (currentQueueCount == desiredQueueCount)

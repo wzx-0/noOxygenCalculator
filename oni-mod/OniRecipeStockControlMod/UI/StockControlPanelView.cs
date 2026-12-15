@@ -153,6 +153,49 @@ namespace OniRecipeStockControlMod.UI
             }
         }
 
+        /// <summary>
+        /// 原材料下限控制的单个配方/建筑原料实时状态描述符。
+        /// </summary>
+        public readonly struct IngredientOption
+        {
+            public readonly Tag Tag;
+            public readonly string DisplayName;
+            public readonly float AvailableKg;
+            public readonly bool IncludesReservoirs;
+            public readonly float WorldInventoryKg;
+            public readonly float ReservoirKg;
+            public readonly float BuildingStorageKg;
+
+            public IngredientOption(
+                Tag tag,
+                string displayName,
+                float availableKg,
+                bool includesReservoirs,
+                float worldInventoryKg,
+                float reservoirKg,
+                float buildingStorageKg)
+            {
+                Tag = tag;
+                DisplayName = displayName ?? string.Empty;
+                AvailableKg = availableKg;
+                IncludesReservoirs = includesReservoirs;
+                WorldInventoryKg = worldInventoryKg;
+                ReservoirKg = reservoirKg;
+                BuildingStorageKg = buildingStorageKg;
+            }
+        }
+
+        private sealed class IngredientRowUi
+        {
+            public string TagName;
+            public string DisplayName;
+            public GameObject CheckboxGo;
+            public LocText SummaryLabel;
+            public GameObject ThresholdRowGo;
+            public TMP_InputField MinInputField;
+            public LocText UnitButtonLabel;
+        }
+
         private static readonly Color CardBgColor = new Color(0.94f, 0.95f, 0.97f, 1f);
         private static readonly Color HeaderBgColor = new Color(0.84f, 0.87f, 0.93f, 1f);
         private static readonly Color DividerColor = new Color(0.78f, 0.81f, 0.88f, 1f);
@@ -162,6 +205,7 @@ namespace OniRecipeStockControlMod.UI
         private LayoutElement rootLayoutElement;
         private readonly List<StockWrapLabelHelper> wrapLabelHelpers = new List<StockWrapLabelHelper>();
         private readonly List<StockWrapLabelHelper> outputButtonHelpers = new List<StockWrapLabelHelper>();
+        private readonly List<StockWrapLabelHelper> ingredientRowHelpers = new List<StockWrapLabelHelper>();
         private float currentInnerWidth = 196f;
         private GameObject enableToggleGo;
         private GameObject detailsContainer;
@@ -181,6 +225,18 @@ namespace OniRecipeStockControlMod.UI
         private KSlider restartSlider;
         private LocText restartHintLabel;
 
+        private GameObject inputReserveDividerGo;
+        private GameObject inputReserveSectionGo;
+        private GameObject inputReserveToggleGo;
+        private GameObject inputReserveDetailsContainer;
+        private GameObject inputOnlyStatusRowGo;
+        private LocText inputOnlyStatusLabel;
+        private GameObject inputReserveHintRowGo;
+        private GameObject ingredientRowsHost;
+        private readonly List<IngredientRowUi> ingredientRowUis = new List<IngredientRowUi>();
+        private readonly List<IngredientOption> lastIngredientOptions = new List<IngredientOption>();
+        private string lastIngredientSignature;
+
         private LocText scanIntervalValueLabel;
 
         private RecipeStockRule currentRule;
@@ -189,6 +245,7 @@ namespace OniRecipeStockControlMod.UI
         private System.Action onRuleChanged;
         private System.Action<bool> onEnableToggled;
         private System.Action<Tag> onOutputSelected;
+        private System.Action<bool> onInputReserveToggled;
         private bool isRefreshing;
 
         public static StockControlPanelView Create(Transform parent, bool showHeader = true)
@@ -377,7 +434,7 @@ namespace OniRecipeStockControlMod.UI
 
             var targetField = new PTextField("TargetWeightInput")
             {
-                Text = "500",
+                Text = "1",
                 MinWidth = 54,
                 Type = PTextField.FieldType.Float,
                 OnTextChanged = (_, text) => OnTargetInputChanged(text)
@@ -387,7 +444,7 @@ namespace OniRecipeStockControlMod.UI
 
             var unitBtn = new PButton("UnitToggleButton")
             {
-                Text = "kg",
+                Text = "t",
                 ToolTip = ModStrings.UI.UNIT_TOOLTIP.text,
                 Margin = new RectOffset(6, 6, 2, 2),
                 OnClick = _ => OnUnitToggled()
@@ -400,8 +457,8 @@ namespace OniRecipeStockControlMod.UI
             var targetSliderBuilder = new PSliderSingle("TargetWeightSlider")
             {
                 MinValue = 0f,
-                MaxValue = StockRuleEvaluator.DefaultKgSliderMax,
-                InitialValue = 500f,
+                MaxValue = StockRuleEvaluator.DefaultTonSliderMax,
+                InitialValue = 1f,
                 IntegersOnly = false,
                 FlexSize = Vector2.right,
                 OnValueChanged = (_, val) => OnTargetSliderChanged(val)
@@ -528,6 +585,129 @@ namespace OniRecipeStockControlMod.UI
             detailsPanel.AddChild(restartPanel);
             bodyPanel.AddChild(detailsPanel);
 
+            // 2.6 原材料下限控制区（独立开关 + 卡片内折叠展开，支持多原料 AND 校验）
+            var inputDivider = new PPanel("InputReserveDivider")
+            {
+                BackColor = DividerColor,
+                FlexSize = Vector2.right
+            };
+            inputDivider.AddOnRealize(go =>
+            {
+                inputReserveDividerGo = go;
+                var divLe = go.AddOrGet<LayoutElement>();
+                divLe.minWidth = 0f;
+                divLe.preferredWidth = 0f;
+                divLe.flexibleWidth = 1f;
+                divLe.minHeight = 1f;
+                divLe.preferredHeight = 1f;
+                go.SetActive(false);
+            });
+            bodyPanel.AddChild(inputDivider);
+
+            var inputReserveSection = new PPanel("InputReserveSection")
+            {
+                Direction = PanelDirection.Vertical,
+                Alignment = TextAnchor.UpperLeft,
+                Spacing = 4,
+                FlexSize = Vector2.right
+            };
+            inputReserveSection.AddOnRealize(go =>
+            {
+                inputReserveSectionGo = go;
+                go.SetActive(false);
+            });
+
+            var inputReserveToggleRow = new PPanel("EnableInputReserveRow")
+            {
+                Direction = PanelDirection.Horizontal,
+                Alignment = TextAnchor.MiddleLeft,
+                FlexSize = Vector2.right
+            };
+            var inputReserveCheckbox = new PCheckBox("EnableInputReserve")
+            {
+                Text = ModStrings.UI.INPUT_RESERVE_TOGGLE.text,
+                TextAlignment = TextAnchor.MiddleLeft,
+                CheckSize = new Vector2(18f, 18f),
+                TextStyle = PUITuning.Fonts.TextDarkStyle,
+                OnChecked = (src, state) =>
+                {
+                    if (isRefreshing || currentRule == null) return;
+                    bool next = state == PCheckBox.STATE_UNCHECKED;
+                    PCheckBox.SetCheckState(src, next ? PCheckBox.STATE_CHECKED : PCheckBox.STATE_UNCHECKED);
+                    if (onInputReserveToggled != null)
+                        onInputReserveToggled(next);
+                    else
+                        currentRule.InputReserveEnabled = next;
+                    RefreshControls();
+                }
+            };
+            inputReserveCheckbox.AddOnRealize(go =>
+            {
+                inputReserveToggleGo = go;
+                ConfigureSingleLineLabel(go.GetComponentInChildren<LocText>(), 12.5f, 10.5f);
+            });
+            inputReserveToggleRow.AddChild(inputReserveCheckbox);
+            inputReserveSection.AddChild(inputReserveToggleRow);
+
+            var inputReserveDetails = new PPanel("InputReserveDetails")
+            {
+                Direction = PanelDirection.Vertical,
+                Alignment = TextAnchor.UpperLeft,
+                Spacing = 4,
+                FlexSize = Vector2.right
+            };
+            inputReserveDetails.AddOnRealize(go =>
+            {
+                inputReserveDetailsContainer = go;
+                go.SetActive(false);
+            });
+
+            var inputOnlyStatusBuilder = new PLabel("InputOnlyStatusLabel")
+            {
+                Text = string.Empty,
+                TextStyle = PUITuning.Fonts.TextDarkStyle,
+                TextAlignment = TextAnchor.MiddleLeft,
+                DynamicSize = false,
+                FlexSize = Vector2.right
+            };
+            inputOnlyStatusBuilder.AddOnRealize(go =>
+            {
+                inputOnlyStatusRowGo = go;
+                inputOnlyStatusLabel = go.GetComponentInChildren<LocText>(true);
+                ConfigureFullWidthLabel(go, inputOnlyStatusLabel, 12f);
+                go.SetActive(false);
+            });
+            inputReserveDetails.AddChild(inputOnlyStatusBuilder);
+
+            var inputHintBuilder = new PLabel("InputReserveHintLabel")
+            {
+                Text = $"<color=#475569>{ModStrings.UI.INPUT_RESERVE_HINT.text}</color>",
+                TextStyle = PUITuning.Fonts.TextDarkStyle,
+                TextAlignment = TextAnchor.MiddleLeft,
+                DynamicSize = false,
+                FlexSize = Vector2.right
+            };
+            inputHintBuilder.AddOnRealize(go =>
+            {
+                inputReserveHintRowGo = go;
+                ConfigureFullWidthLabel(go, go.GetComponentInChildren<LocText>(true), 11f);
+                go.SetActive(false);
+            });
+            inputReserveDetails.AddChild(inputHintBuilder);
+
+            var ingredientHostPanel = new PPanel("IngredientRowsHost")
+            {
+                Direction = PanelDirection.Vertical,
+                Alignment = TextAnchor.UpperLeft,
+                Spacing = 4,
+                FlexSize = Vector2.right
+            };
+            ingredientHostPanel.AddOnRealize(go => ingredientRowsHost = go);
+            inputReserveDetails.AddChild(ingredientHostPanel);
+
+            inputReserveSection.AddChild(inputReserveDetails);
+            bodyPanel.AddChild(inputReserveSection);
+
             // 3. 分隔线 + 全局扫描周期快捷设置（游戏内直接可见可调，无需退回主菜单）
             var divider = new PPanel("ScanIntervalDivider")
             {
@@ -651,6 +831,11 @@ namespace OniRecipeStockControlMod.UI
                 if (outputButtonHelpers[i] != null)
                     outputButtonHelpers[i].SetFallbackWidth(currentInnerWidth);
             }
+            for (int i = 0; i < ingredientRowHelpers.Count; i++)
+            {
+                if (ingredientRowHelpers[i] != null)
+                    ingredientRowHelpers[i].SetFallbackWidth(currentInnerWidth);
+            }
         }
 
         private void RefreshWrapLabels()
@@ -664,6 +849,11 @@ namespace OniRecipeStockControlMod.UI
             {
                 if (outputButtonHelpers[i] != null)
                     outputButtonHelpers[i].RefreshNow();
+            }
+            for (int i = 0; i < ingredientRowHelpers.Count; i++)
+            {
+                if (ingredientRowHelpers[i] != null)
+                    ingredientRowHelpers[i].RefreshNow();
             }
         }
 
@@ -771,19 +961,54 @@ namespace OniRecipeStockControlMod.UI
             return list;
         }
 
+        /// <summary>
+        /// 统一构造原材料下限选项列表（查询星球库存 + 气液储库 + 本建筑私有输入仓）。
+        /// </summary>
+        public static List<IngredientOption> BuildIngredientOptions(
+            KMonoBehaviour sourceBuilding,
+            IReadOnlyList<Tag> rawIngredients)
+        {
+            var list = new List<IngredientOption>();
+            if (sourceBuilding == null || rawIngredients == null || rawIngredients.Count == 0)
+                return list;
+
+            for (int i = 0; i < rawIngredients.Count; i++)
+            {
+                Tag tag = rawIngredients[i];
+                if (!tag.IsValid)
+                    continue;
+
+                var query = WorldStockQueryService.QueryIngredientStock(sourceBuilding, tag);
+                string displayName = tag.ProperNameStripLink();
+                list.Add(new IngredientOption(
+                    tag,
+                    displayName,
+                    query.TotalKg,
+                    query.IncludesReservoirs,
+                    query.WorldInventoryKg,
+                    query.ReservoirKg,
+                    query.BuildingStorageKg));
+            }
+
+            return list;
+        }
+
         public void Bind(
             RecipeStockRule rule,
             StockQueryResult stockResult,
             System.Action<bool> onToggleEnable,
             System.Action onChanged,
             IReadOnlyList<OutputOption> outputOptions = null,
-            System.Action<Tag> onSelectOutput = null)
+            System.Action<Tag> onSelectOutput = null,
+            IReadOnlyList<IngredientOption> ingredientOptions = null,
+            System.Action<bool> onToggleInputReserve = null)
         {
             currentRule = rule;
             lastStockResult = stockResult;
             onEnableToggled = onToggleEnable;
             onRuleChanged = onChanged;
             onOutputSelected = onSelectOutput;
+            onInputReserveToggled = onToggleInputReserve;
 
             if (Root != null)
                 Root.SetActive(rule != null);
@@ -792,14 +1017,18 @@ namespace OniRecipeStockControlMod.UI
                 return;
 
             UpdateOutputSelector(outputOptions);
+            UpdateIngredientSelector(ingredientOptions);
             UpdateStockInfo(stockResult);
             RefreshControls();
         }
 
         /// <summary>
-        /// 后台扫描完成、玩家切换监控产物或手动修改队列后，同步刷新勾选框、产物按钮、展开区与库存文字。
+        /// 后台扫描完成、玩家切换监控产物或手动修改队列后，同步刷新勾选框、产物按钮、原料区与库存文字。
         /// </summary>
-        public void RefreshFromRule(StockQueryResult stockResult, IReadOnlyList<OutputOption> outputOptions = null)
+        public void RefreshFromRule(
+            StockQueryResult stockResult,
+            IReadOnlyList<OutputOption> outputOptions = null,
+            IReadOnlyList<IngredientOption> ingredientOptions = null)
         {
             if (currentRule == null || Root == null)
                 return;
@@ -807,6 +1036,8 @@ namespace OniRecipeStockControlMod.UI
             lastStockResult = stockResult;
             if (outputOptions != null)
                 UpdateOutputSelector(outputOptions);
+            if (ingredientOptions != null)
+                UpdateIngredientSelector(ingredientOptions);
 
             UpdateStockInfo(stockResult);
             RefreshControls();
@@ -815,24 +1046,42 @@ namespace OniRecipeStockControlMod.UI
         public void UpdateStockInfo(StockQueryResult stockResult)
         {
             lastStockResult = stockResult;
-            if (stockInfoLabel == null || currentRule == null)
+            if (currentRule == null)
                 return;
 
-            string productName = stockResult.GetMonitoredDisplayName();
-            string stockText = StockRuleEvaluator.FormatMass(stockResult.TotalKg, currentRule.UseTons);
-            string targetText = StockRuleEvaluator.FormatMass(currentRule.TargetKg, currentRule.UseTons);
-            string statusBadge = currentRule.Enabled
-                ? (currentRule.IsProducing
-                    ? $"<color=#15803D><b>{ModStrings.UI.STATUS_PRODUCING.text}</b></color>"
-                    : $"<color=#B45309><b>{ModStrings.UI.STATUS_PAUSED_FULL.text}</b></color>")
-                : $"<color=#64748B>{ModStrings.UI.STATUS_DISABLED.text}</color>";
-
-            string progressLine = string.Format(ModStrings.UI.STOCK_PROGRESS_FMT.text, productName, stockText, targetText);
+            string statusBadge = BuildStatusBadgeText(currentRule);
             string statusLine = string.Format(ModStrings.UI.STATUS_LINE_FMT.text, statusBadge);
-            stockInfoLabel.text = $"{progressLine}\n{statusLine}";
+
+            if (stockInfoLabel != null)
+            {
+                string productName = stockResult.GetMonitoredDisplayName();
+                string stockText = StockRuleEvaluator.FormatMass(stockResult.TotalKg, currentRule.UseTons);
+                string targetText = StockRuleEvaluator.FormatMass(currentRule.TargetKg, currentRule.UseTons);
+                string progressLine = string.Format(ModStrings.UI.STOCK_PROGRESS_FMT.text, productName, stockText, targetText);
+                stockInfoLabel.text = $"{progressLine}\n{statusLine}";
+            }
+
+            if (inputOnlyStatusLabel != null)
+            {
+                inputOnlyStatusLabel.text = statusLine;
+            }
 
             UpdateStockDetailLine(stockResult);
             RefreshWrapLabels();
+        }
+
+        private static string BuildStatusBadgeText(RecipeStockRule rule)
+        {
+            if (rule == null || !rule.HasEffectiveControl)
+                return $"<color=#64748B>{ModStrings.UI.STATUS_DISABLED.text}</color>";
+
+            if (rule.IsProducing)
+                return $"<color=#15803D><b>{ModStrings.UI.STATUS_PRODUCING.text}</b></color>";
+
+            if (rule.LastPauseReason == StockPauseReason.LowInput)
+                return $"<color=#C2410C><b>{ModStrings.UI.STATUS_PAUSED_LOW_INPUT.text}</b></color>";
+
+            return $"<color=#B45309><b>{ModStrings.UI.STATUS_PAUSED_FULL.text}</b></color>";
         }
 
         private void UpdateStockDetailLine(StockQueryResult stockResult)
@@ -1009,6 +1258,351 @@ namespace OniRecipeStockControlMod.UI
             return sb.ToString();
         }
 
+        private void UpdateIngredientSelector(IReadOnlyList<IngredientOption> options)
+        {
+            lastIngredientOptions.Clear();
+            if (options != null)
+            {
+                for (int i = 0; i < options.Count; i++)
+                    lastIngredientOptions.Add(options[i]);
+            }
+
+            bool hasIngredients = lastIngredientOptions.Count > 0;
+            if (inputReserveDividerGo != null)
+                inputReserveDividerGo.SetActive(hasIngredients);
+            if (inputReserveSectionGo != null)
+                inputReserveSectionGo.SetActive(hasIngredients);
+
+            if (!hasIngredients)
+            {
+                if (lastIngredientSignature != string.Empty)
+                {
+                    ClearIngredientRows();
+                    lastIngredientSignature = string.Empty;
+                }
+                return;
+            }
+
+            if (inputReserveHintRowGo != null)
+                inputReserveHintRowGo.SetActive(lastIngredientOptions.Count > 1);
+
+            string signature = BuildIngredientSignature(lastIngredientOptions);
+            if (!string.Equals(signature, lastIngredientSignature, StringComparison.Ordinal))
+            {
+                lastIngredientSignature = signature;
+                RebuildIngredientRows();
+            }
+
+            RefreshIngredientRows();
+        }
+
+        private void RebuildIngredientRows()
+        {
+            ClearIngredientRows();
+            if (ingredientRowsHost == null)
+                return;
+
+            for (int i = 0; i < lastIngredientOptions.Count; i++)
+            {
+                var opt = lastIngredientOptions[i];
+                string capturedTagName = opt.Tag.Name;
+                var rowUi = new IngredientRowUi
+                {
+                    TagName = capturedTagName,
+                    DisplayName = opt.DisplayName
+                };
+
+                var blockPanel = new PPanel($"IngredientBlock_{i}")
+                {
+                    Direction = PanelDirection.Vertical,
+                    Alignment = TextAnchor.UpperLeft,
+                    Spacing = 3,
+                    FlexSize = Vector2.right
+                };
+
+                // 第 1 行：勾选框 + 自动换行原料名与实时库存状态
+                var topRow = new PPanel($"IngredientTopRow_{i}")
+                {
+                    Direction = PanelDirection.Horizontal,
+                    Alignment = TextAnchor.MiddleLeft,
+                    Spacing = 4,
+                    FlexSize = Vector2.right
+                };
+
+                var check = new PCheckBox($"IngredientCheck_{i}")
+                {
+                    Text = null,
+                    CheckSize = new Vector2(16f, 16f),
+                    TextStyle = PUITuning.Fonts.TextDarkStyle,
+                    OnChecked = (src, state) =>
+                    {
+                        if (isRefreshing || currentRule == null) return;
+                        bool next = state == PCheckBox.STATE_UNCHECKED;
+                        PCheckBox.SetCheckState(src, next ? PCheckBox.STATE_CHECKED : PCheckBox.STATE_UNCHECKED);
+                        var entry = currentRule.GetOrCreateIngredientReserve(capturedTagName, defaultEnabled: next);
+                        if (entry != null)
+                            entry.Enabled = next;
+                        onRuleChanged?.Invoke();
+                        RefreshControls();
+                    }
+                };
+                check.AddOnRealize(go =>
+                {
+                    rowUi.CheckboxGo = go;
+                    var cbLe = go.AddOrGet<LayoutElement>();
+                    cbLe.minWidth = 18f;
+                    cbLe.preferredWidth = 18f;
+                    cbLe.flexibleWidth = 0f;
+                });
+                topRow.AddChild(check);
+
+                var summaryLbl = new PLabel($"IngredientSummary_{i}")
+                {
+                    Text = opt.DisplayName,
+                    TextStyle = PUITuning.Fonts.TextDarkStyle,
+                    TextAlignment = TextAnchor.MiddleLeft,
+                    DynamicSize = false,
+                    FlexSize = Vector2.right
+                };
+                summaryLbl.AddOnRealize(go =>
+                {
+                    rowUi.SummaryLabel = go.GetComponentInChildren<LocText>(true);
+                    ConfigureDynamicWrappedLabel(go, rowUi.SummaryLabel, 11.5f, ingredientRowHelpers, widthShare: 0.85f);
+                });
+                topRow.AddChild(summaryLbl);
+                blockPanel.AddChild(topRow);
+
+                // 第 2 行（仅勾选该原料时展开）：大于 [输入框] [t/kg]
+                var thresholdRow = new PPanel($"IngredientThresholdRow_{i}")
+                {
+                    Direction = PanelDirection.Horizontal,
+                    Alignment = TextAnchor.MiddleLeft,
+                    Margin = new RectOffset(22, 0, 0, 0),
+                    Spacing = 4,
+                    FlexSize = Vector2.right
+                };
+                thresholdRow.AddOnRealize(go =>
+                {
+                    rowUi.ThresholdRowGo = go;
+                    go.SetActive(false);
+                });
+
+                var prefixLbl = new PLabel($"IngredientMinPrefix_{i}")
+                {
+                    Text = ModStrings.UI.INPUT_RESERVE_MIN_PREFIX.text,
+                    TextStyle = PUITuning.Fonts.TextDarkStyle,
+                    TextAlignment = TextAnchor.MiddleLeft
+                };
+                prefixLbl.AddOnRealize(go => ConfigureSingleLineLabel(go.GetComponentInChildren<LocText>(), 11.5f, 10f));
+                thresholdRow.AddChild(prefixLbl);
+
+                var minField = new PTextField($"IngredientMinInput_{i}")
+                {
+                    Text = "1",
+                    MinWidth = 54,
+                    Type = PTextField.FieldType.Float,
+                    OnTextChanged = (_, text) => OnIngredientInputChanged(capturedTagName, text)
+                };
+                minField.AddOnRealize(go => rowUi.MinInputField = go.GetComponentInChildren<TMP_InputField>());
+                thresholdRow.AddChild(minField);
+
+                var unitBtn = new PButton($"IngredientUnitBtn_{i}")
+                {
+                    Text = "t",
+                    ToolTip = ModStrings.UI.UNIT_TOOLTIP.text,
+                    Margin = new RectOffset(6, 6, 2, 2),
+                    OnClick = _ => OnIngredientUnitToggled(capturedTagName)
+                };
+                unitBtn.AddOnRealize(go => rowUi.UnitButtonLabel = go.GetComponentInChildren<LocText>());
+                thresholdRow.AddChild(unitBtn);
+
+                blockPanel.AddChild(thresholdRow);
+
+                GameObject blockGo = blockPanel.Build();
+                blockGo.transform.SetParent(ingredientRowsHost.transform, false);
+                blockGo.transform.localScale = Vector3.one;
+                ingredientRowUis.Add(rowUi);
+            }
+        }
+
+        private void ClearIngredientRows()
+        {
+            ingredientRowHelpers.Clear();
+            ingredientRowUis.Clear();
+            if (ingredientRowsHost == null)
+                return;
+
+            Transform hostTr = ingredientRowsHost.transform;
+            for (int i = hostTr.childCount - 1; i >= 0; i--)
+            {
+                Transform child = hostTr.GetChild(i);
+                child.SetParent(null, false);
+                UnityEngine.Object.Destroy(child.gameObject);
+            }
+        }
+
+        private void ConfigureDynamicWrappedLabel(
+            GameObject labelRoot,
+            LocText label,
+            float fontSize,
+            List<StockWrapLabelHelper> targetList,
+            float widthShare = 1f)
+        {
+            if (labelRoot == null)
+                return;
+
+            foreach (var beh in labelRoot.GetComponents<Behaviour>())
+            {
+                if (beh is ILayoutGroup)
+                    beh.enabled = false;
+            }
+
+            var le = labelRoot.AddOrGet<LayoutElement>();
+            le.layoutPriority = 10;
+            le.minWidth = 0f;
+            le.preferredWidth = 0f;
+            le.flexibleWidth = 1f;
+            float baseHeight = Mathf.Ceil(fontSize + 6f);
+            le.minHeight = baseHeight;
+            le.preferredHeight = baseHeight;
+
+            if (label == null)
+                return;
+
+            label.enableAutoSizing = false;
+            label.fontSize = fontSize;
+            label.fontStyle = FontStyles.Normal;
+            label.enableWordWrapping = true;
+            label.overflowMode = TextOverflowModes.Overflow;
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+
+            var rootRt = labelRoot.GetComponent<RectTransform>();
+            var ltRt = label.rectTransform;
+            if (ltRt != null && ltRt != rootRt)
+            {
+                ltRt.anchorMin = Vector2.zero;
+                ltRt.anchorMax = Vector2.one;
+                ltRt.offsetMin = Vector2.zero;
+                ltRt.offsetMax = Vector2.zero;
+                ltRt.pivot = new Vector2(0.5f, 0.5f);
+            }
+
+            var helper = labelRoot.AddOrGet<StockWrapLabelHelper>();
+            helper.Bind(label, le, currentInnerWidth, padX: 0f, padY: 0f, minHeight: baseHeight, widthShare: widthShare);
+            if (targetList != null && !targetList.Contains(helper))
+                targetList.Add(helper);
+        }
+
+        private void RefreshIngredientRows()
+        {
+            if (currentRule == null)
+                return;
+
+            for (int i = 0; i < ingredientRowUis.Count; i++)
+            {
+                var rowUi = ingredientRowUis[i];
+                var entry = currentRule.GetIngredientReserve(rowUi.TagName);
+                bool enabled = entry != null && entry.Enabled;
+                bool useTons = entry != null ? entry.UseTons : true;
+                float minKg = entry != null ? entry.MinStockKg : IngredientReserveRule.DefaultMinStockKg;
+
+                float availableKg = 0f;
+                for (int j = 0; j < lastIngredientOptions.Count; j++)
+                {
+                    if (string.Equals(lastIngredientOptions[j].Tag.Name, rowUi.TagName, StringComparison.Ordinal))
+                    {
+                        availableKg = lastIngredientOptions[j].AvailableKg;
+                        rowUi.DisplayName = lastIngredientOptions[j].DisplayName;
+                        break;
+                    }
+                }
+
+                if (rowUi.CheckboxGo != null)
+                    PCheckBox.SetCheckState(rowUi.CheckboxGo, enabled ? PCheckBox.STATE_CHECKED : PCheckBox.STATE_UNCHECKED);
+
+                if (rowUi.ThresholdRowGo != null)
+                    rowUi.ThresholdRowGo.SetActive(enabled);
+
+                if (rowUi.UnitButtonLabel != null)
+                    rowUi.UnitButtonLabel.text = useTons ? "t" : "kg";
+
+                if (rowUi.MinInputField != null && !rowUi.MinInputField.isFocused)
+                {
+                    float displayMin = StockRuleEvaluator.KgToDisplay(minKg, useTons);
+                    rowUi.MinInputField.text = displayMin.ToString("0.##", CultureInfo.InvariantCulture);
+                }
+
+                if (rowUi.SummaryLabel != null)
+                {
+                    string stockText = StockRuleEvaluator.FormatMass(availableKg, useTons);
+                    if (enabled)
+                    {
+                        bool satisfied = StockRuleEvaluator.IsIngredientReserveSatisfied(entry, availableKg);
+                        string stateTag = satisfied
+                            ? $"<color=#15803D><b>{ModStrings.UI.INPUT_STATUS_OK.text}</b></color>"
+                            : $"<color=#C2410C><b>{ModStrings.UI.INPUT_STATUS_LOW.text}</b></color>";
+                        rowUi.SummaryLabel.text = $"{rowUi.DisplayName} · {stockText} ({stateTag})";
+                    }
+                    else
+                    {
+                        rowUi.SummaryLabel.text = $"{rowUi.DisplayName} · <color=#64748B>{stockText}</color>";
+                    }
+                }
+            }
+        }
+
+        private void OnIngredientInputChanged(string tagName, string text)
+        {
+            if (isRefreshing || currentRule == null || string.IsNullOrEmpty(tagName))
+                return;
+
+            if (!float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed) || parsed < 0f)
+                return;
+
+            var entry = currentRule.GetOrCreateIngredientReserve(tagName, defaultEnabled: true);
+            if (entry == null)
+                return;
+
+            entry.MinStockKg = StockRuleEvaluator.DisplayToKg(parsed, entry.UseTons);
+            RefreshIngredientRows();
+            onRuleChanged?.Invoke();
+        }
+
+        private void OnIngredientUnitToggled(string tagName)
+        {
+            if (isRefreshing || currentRule == null || string.IsNullOrEmpty(tagName))
+                return;
+
+            var entry = currentRule.GetOrCreateIngredientReserve(tagName, defaultEnabled: true);
+            if (entry == null)
+                return;
+
+            entry.UseTons = !entry.UseTons;
+            for (int i = 0; i < ingredientRowUis.Count; i++)
+            {
+                if (string.Equals(ingredientRowUis[i].TagName, tagName, StringComparison.Ordinal) &&
+                    ingredientRowUis[i].MinInputField != null)
+                {
+                    ingredientRowUis[i].MinInputField.DeactivateInputField();
+                    break;
+                }
+            }
+
+            RefreshControls();
+            onRuleChanged?.Invoke();
+        }
+
+        private static string BuildIngredientSignature(IReadOnlyList<IngredientOption> options)
+        {
+            var sb = new System.Text.StringBuilder(options.Count * 16);
+            for (int i = 0; i < options.Count; i++)
+            {
+                sb.Append(options[i].Tag.Name);
+                sb.Append(';');
+            }
+            return sb.ToString();
+        }
+
         private void RefreshControls()
         {
             if (currentRule == null)
@@ -1053,10 +1647,23 @@ namespace OniRecipeStockControlMod.UI
                 if (restartSlider != null)
                     restartSlider.value = Mathf.Clamp(pct, 1f, 99f);
 
+                if (inputReserveToggleGo != null)
+                    PCheckBox.SetCheckState(inputReserveToggleGo, currentRule.InputReserveEnabled ? PCheckBox.STATE_CHECKED : PCheckBox.STATE_UNCHECKED);
+
+                bool showInputDetails = currentRule.InputReserveEnabled && lastIngredientOptions.Count > 0;
+                if (inputReserveDetailsContainer != null)
+                    inputReserveDetailsContainer.SetActive(showInputDetails);
+
+                if (inputOnlyStatusRowGo != null)
+                    inputOnlyStatusRowGo.SetActive(showInputDetails && !currentRule.Enabled);
+
+                RefreshIngredientRows();
+
                 if (scanIntervalValueLabel != null)
                     scanIntervalValueLabel.text = string.Format(ModStrings.UI.SCAN_INTERVAL_VALUE_FMT.text, ModOptions.Current.GetClampedCheckIntervalSeconds());
 
                 UpdateRestartHintLabel();
+                RefreshWrapLabels();
                 ForceRebuildParentLayout();
             }
             finally

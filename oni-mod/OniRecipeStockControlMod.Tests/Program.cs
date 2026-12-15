@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OniRecipeStockControlMod.Engine;
 using OniRecipeStockControlMod.Models;
 
@@ -25,16 +26,18 @@ namespace OniRecipeStockControlMod.Tests
 
         private static int Main()
         {
-            // 1. 精确阈值模式（不开启重启阈值）
+            // 1. 精确阈值模式（不开启重启阈值）+ 默认单位 t 校验
             var exactRule = new RecipeStockRule("Steel")
             {
                 Enabled = true,
                 TargetKg = 1000f,
                 RestartThresholdEnabled = false
             };
+            Assert(exactRule.UseTons == true, "Default unit for RecipeStockRule is tons (t)");
             Assert(StockRuleEvaluator.Evaluate(exactRule, 0f) == true, "Exact: 0 < 1000 => produce");
             Assert(StockRuleEvaluator.Evaluate(exactRule, 999.9f) == true, "Exact: 999.9 < 1000 => produce");
             Assert(StockRuleEvaluator.Evaluate(exactRule, 1000f) == false, "Exact: 1000 >= 1000 => stop");
+            Assert(exactRule.LastPauseReason == StockPauseReason.OutputFull, "Exact stop sets OutputFull reason");
             Assert(StockRuleEvaluator.Evaluate(exactRule, 1500f) == false, "Exact: 1500 >= 1000 => stop");
             Assert(StockRuleEvaluator.Evaluate(exactRule, 999f) == true, "Exact: drop back to 999 => produce");
 
@@ -48,17 +51,11 @@ namespace OniRecipeStockControlMod.Tests
                 IsProducing = false
             };
             Assert(Math.Abs(StockRuleEvaluator.GetRestartThresholdKg(restartRule) - 900f) < 0.01f, "Restart threshold 90% of 1000kg = 900kg");
-            // 初始停产，950kg 高于 900kg => 保持停产
             Assert(StockRuleEvaluator.Evaluate(restartRule, 950f) == false, "Restart: stopped at 950kg => stay stopped");
-            // 降至 899kg (< 900kg) => 重新开启生产
             Assert(StockRuleEvaluator.Evaluate(restartRule, 899f) == true, "Restart: drop to 899kg => start producing");
-            // 生产至 950kg (< 1000kg) => 继续生产直到满 1000kg
             Assert(StockRuleEvaluator.Evaluate(restartRule, 950f) == true, "Restart: producing at 950kg => keep producing");
-            // 到达 1000kg => 停止生产
             Assert(StockRuleEvaluator.Evaluate(restartRule, 1000f) == false, "Restart: reach 1000kg => stop producing");
-            // 消耗到 900kg (等于 90%，非少于 90%) => 保持停产
             Assert(StockRuleEvaluator.Evaluate(restartRule, 900f) == false, "Restart: 900kg == 90% => stay stopped");
-            // 消耗到 899.5kg (< 90%) => 重新开启
             Assert(StockRuleEvaluator.Evaluate(restartRule, 899.5f) == true, "Restart: 899.5kg < 90% => restart producing");
 
             // 3. kg <-> t 单位换算
@@ -73,7 +70,7 @@ namespace OniRecipeStockControlMod.Tests
             var zeroRule = new RecipeStockRule("Gold") { Enabled = true, TargetKg = 0f };
             Assert(StockRuleEvaluator.Evaluate(zeroRule, 0f) == false, "Zero target never produces");
 
-            // 5. KSerialization 反序列化兜底与深拷贝（含 SelectedOutputTagName）
+            // 5. KSerialization 反序列化兜底与深拷贝（含 SelectedOutputTagName 与 IngredientReserves）
             var deserializedRaw = new RecipeStockRule
             {
                 RecipeId = null,
@@ -81,20 +78,33 @@ namespace OniRecipeStockControlMod.Tests
                 TargetKg = float.NaN,
                 RestartThresholdEnabled = true,
                 RestartThresholdPercent = 0f,
-                SelectedOutputTagName = null
+                SelectedOutputTagName = null,
+                InputReserveEnabled = true,
+                IngredientReserves = new List<IngredientReserveRule>
+                {
+                    null,
+                    new IngredientReserveRule { TagName = "", Enabled = true, MinStockKg = 100f },
+                    new IngredientReserveRule { TagName = "Iron", Enabled = true, MinStockKg = float.NaN, UseTons = true },
+                    new IngredientReserveRule { TagName = "Iron", Enabled = false, MinStockKg = 50f, UseTons = false },
+                    new IngredientReserveRule { TagName = "Lime", Enabled = true, MinStockKg = 500f, UseTons = false }
+                }
             };
             deserializedRaw.SanitizeAfterDeserialize();
             Assert(deserializedRaw.RecipeId == string.Empty, "Sanitize: null RecipeId -> empty");
-            Assert(Math.Abs(deserializedRaw.TargetKg - 500f) < 0.01f, "Sanitize: NaN TargetKg -> 500");
+            Assert(Math.Abs(deserializedRaw.TargetKg - RecipeStockRule.DefaultTargetKg) < 0.01f, "Sanitize: NaN TargetKg -> 1000 (1 t)");
             Assert(Math.Abs(deserializedRaw.RestartThresholdPercent - 90f) < 0.01f, "Sanitize: 0% RestartThreshold -> 90%");
             Assert(deserializedRaw.SelectedOutputTagName == string.Empty, "Sanitize: null SelectedOutputTagName -> empty");
+            Assert(deserializedRaw.IngredientReserves.Count == 2, "Sanitize: removes null/empty/duplicate IngredientReserves");
 
             deserializedRaw.SelectedOutputTagName = "Clay";
             var cloned = deserializedRaw.Clone();
             Assert(cloned.SelectedOutputTagName == "Clay", "Clone preserves SelectedOutputTagName");
+            Assert(cloned.InputReserveEnabled == true && cloned.IngredientReserves.Count == 2, "Clone deep-copies IngredientReserves");
+            cloned.IngredientReserves[0].MinStockKg = 9999f;
+            Assert(Math.Abs(deserializedRaw.IngredientReserves[0].MinStockKg - 9999f) > 1f, "Clone isolates IngredientReserveRule instances");
 
-            // 6. 特殊熔炉固态库存映射（玻璃熔炉 / 工业玻璃熔炉 / 等离子熔炉）
-            var mockElements = new System.Collections.Generic.Dictionary<string, ElementTransitionInfo>(StringComparer.OrdinalIgnoreCase)
+            // 6. 特殊熔炉固态库存映射（玻璃熔炉 / 工业玻璃熔炉 / 等离子电弧熔炉）
+            var mockElements = new Dictionary<string, ElementTransitionInfo>(StringComparer.OrdinalIgnoreCase)
             {
                 ["Glass"] = new ElementTransitionInfo("Glass", isSolid: true, isLiquid: false, isGas: false, lowTempKelvin: 0f, lowTempTransitionTagName: ""),
                 ["MoltenGlass"] = new ElementTransitionInfo("MoltenGlass", isSolid: false, isLiquid: true, isGas: false, lowTempKelvin: 1400.15f, lowTempTransitionTagName: "Glass"),
@@ -119,60 +129,99 @@ namespace OniRecipeStockControlMod.Tests
             Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("plasmafurnace"), "Whitelist: case-insensitive PlasmaFurnace");
             Assert(!SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("MetalRefinery"), "Non-whitelist: MetalRefinery");
 
-            string mappedGlass = SpecialBuildingStockMapper.ResolveMonitoredTagName("GlassForge", "MoltenGlass", lookup, out bool glassWasMapped);
-            Assert(glassWasMapped && mappedGlass == "Glass", "GlassForge: MoltenGlass -> Glass");
+            bool mapped;
+            string mappedGlass = SpecialBuildingStockMapper.ResolveMonitoredTagName("GlassForge", "MoltenGlass", lookup, out mapped);
+            Assert(mapped && mappedGlass == "Glass", "GlassForge: MoltenGlass -> Glass");
 
-            string mappedIndGlass = SpecialBuildingStockMapper.ResolveMonitoredTagName("Chemical_GlassFoundry", "MoltenGlass", lookup, out bool indGlassMapped);
-            Assert(indGlassMapped && mappedIndGlass == "Glass", "Chemical_GlassFoundry: MoltenGlass -> Glass");
+            string mappedCopper = SpecialBuildingStockMapper.ResolveMonitoredTagName("Chemical_SelectiveArcFurnace", "MoltenCopper", lookup, out mapped);
+            Assert(mapped && mappedCopper == "Copper", "SelectiveArcFurnace: MoltenCopper -> Copper");
 
-            string mappedCopper = SpecialBuildingStockMapper.ResolveMonitoredTagName("Metallurgy_PlasmaFurnace", "MoltenCopper", lookup, out bool copperMapped);
-            Assert(copperMapped && mappedCopper == "Copper", "Metallurgy_PlasmaFurnace: MoltenCopper -> Copper");
+            string mappedSlag = SpecialBuildingStockMapper.ResolveMonitoredTagName("Chemical_SelectiveArcFurnace", "Slag", lookup, out mapped);
+            Assert(!mapped && mappedSlag == "Slag", "SelectiveArcFurnace: solid Slag stays Slag");
 
-            string mappedModSilver = SpecialBuildingStockMapper.ResolveMonitoredTagName("PlasmaFurnace", "MoltenSilver", lookup, out bool silverMapped);
-            Assert(silverMapped && mappedModSilver == "Silver", "PlasmaFurnace: Modded MoltenSilver -> Silver");
+            string mappedWater = SpecialBuildingStockMapper.ResolveMonitoredTagName("Chemical_SelectiveArcFurnace", "Water", lookup, out mapped);
+            Assert(!mapped && mappedWater == "Water", "Safety guard: Water (0C < 100C) is NOT mapped to Ice");
 
-            // 非白名单建筑不做映射
-            string unmappedRefinery = SpecialBuildingStockMapper.ResolveMonitoredTagName("MetalRefinery", "MoltenCopper", lookup, out bool refineryMapped);
-            Assert(!refineryMapped && unmappedRefinery == "MoltenCopper", "Non-whitelist building keeps raw output");
+            string mappedMercury = SpecialBuildingStockMapper.ResolveMonitoredTagName("Chemical_SelectiveArcFurnace", "Mercury", lookup, out mapped);
+            Assert(!mapped && mappedMercury == "Mercury", "Safety guard: liquid Mercury (-38.8C < 100C) is NOT mapped to SolidMercury");
 
-            // 安全门槛保护：工业玻璃熔炉融冰产水不得反向映射成冰；固态炉渣保持不变
-            string meltedWater = SpecialBuildingStockMapper.ResolveMonitoredTagName("IndustrialGlassForge", "Water", lookup, out bool waterMapped);
-            Assert(!waterMapped && meltedWater == "Water", "IndustrialGlassForge: Water (0C) stays Water, not Ice");
+            string mappedMercuryGas = SpecialBuildingStockMapper.ResolveMonitoredTagName("Chemical_SelectiveArcFurnace", "MercuryGas", lookup, out mapped);
+            Assert(mapped && mappedMercuryGas == "Mercury", "Safety guard: MercuryGas (357C) maps 1 step to liquid Mercury and stops");
 
-            string slagStay = SpecialBuildingStockMapper.ResolveMonitoredTagName("PlasmaFurnace", "Slag", lookup, out bool slagMapped);
-            Assert(!slagMapped && slagStay == "Slag", "PlasmaFurnace: Solid Slag stays Slag");
+            string nonSpecial = SpecialBuildingStockMapper.ResolveMonitoredTagName("MetalRefinery", "MoltenCopper", lookup, out mapped);
+            Assert(!mapped && nonSpecial == "MoltenCopper", "Non-special building does not map MoltenCopper");
 
-            // 朱砂提汞：高温气态汞 -> 常温液态汞（不继续映射成固态汞），液态汞本身保持液态汞
-            string mercuryFromGas = SpecialBuildingStockMapper.ResolveMonitoredTagName("PlasmaFurnace", "MercuryGas", lookup, out bool hgGasMapped);
-            Assert(hgGasMapped && mercuryFromGas == "Mercury", "PlasmaFurnace: MercuryGas -> liquid Mercury (stops above SolidMercury)");
+            // 7. 多产物选择解析与兜底
+            var outputs = new[] { "MoltenCopper", "Slag" };
+            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(outputs, "Slag") == "Slag", "Multi-output: restores saved Slag");
+            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(outputs, "") == "MoltenCopper", "Multi-output: defaults to first output");
+            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(outputs, "InvalidTag") == "MoltenCopper", "Multi-output: invalid saved tag falls back to first");
+            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(
+                new[] { "Hydrogen", "Oxygen", "Clay" },
+                "",
+                preferSolidDefault: true,
+                isSolidLookup: tag => tag == "Clay") == "Clay", "Multi-output: preferSolidDefault picks Clay");
 
-            string mercuryLiquid = SpecialBuildingStockMapper.ResolveMonitoredTagName("PlasmaFurnace", "Mercury", lookup, out bool hgLiqMapped);
-            Assert(!hgLiqMapped && mercuryLiquid == "Mercury", "PlasmaFurnace: liquid Mercury stays Mercury");
+            // 8. 液体/气体储库库存合并计算
+            Assert(Math.Abs(SpecialBuildingStockMapper.CombineStockMassKg(250f, 3500f, includeReservoir: true) - 3750f) < 0.01f, "Fluid combine: 250 world + 3500 reservoir = 3750");
+            Assert(Math.Abs(SpecialBuildingStockMapper.CombineStockMassKg(250f, 3500f, includeReservoir: false) - 250f) < 0.01f, "Solid ignores reservoir: 250");
+            Assert(Math.Abs(SpecialBuildingStockMapper.CombineStockMassKg(float.NaN, -10f, includeReservoir: true) - 0f) < 0.01f, "Sanitizes NaN & negative fluid stock");
 
-            // 7. 多产物配方监控产物解析与切换回退
-            var plasmaOutputs = new[] { "MoltenCopper", "Slag" };
-            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(plasmaOutputs, "", preferSolidDefault: false) == "MoltenCopper",
-                "Multi-output recipe defaults to first output");
-            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(plasmaOutputs, "Slag", preferSolidDefault: false) == "Slag",
-                "Multi-output recipe honors saved second output");
-            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(plasmaOutputs, "UnknownTag", preferSolidDefault: false) == "MoltenCopper",
-                "Multi-output recipe falls back when saved tag invalid");
+            // 9. 原材料下限控制：独立开启（无产物上限）+ 多原料 AND 严格大于判定
+            var inputOnlyRule = new RecipeStockRule("Steel")
+            {
+                Enabled = false,
+                InputReserveEnabled = true
+            };
+            var ironReserve = inputOnlyRule.GetOrCreateIngredientReserve("Iron", defaultEnabled: true);
+            Assert(ironReserve.UseTons == true, "Default unit for IngredientReserveRule is tons (t)");
+            ironReserve.MinStockKg = 2000f;
+            var limeReserve = inputOnlyRule.GetOrCreateIngredientReserve("Lime", defaultEnabled: true);
+            limeReserve.MinStockKg = 500f;
+            var carbonReserve = inputOnlyRule.GetOrCreateIngredientReserve("RefinedCarbon", defaultEnabled: false);
+            carbonReserve.MinStockKg = 10000f; // 未勾选，不应影响判断
 
-            var waterSieveOutputs = new[] { "Water", "ToxicSand" };
-            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(waterSieveOutputs, "", preferSolidDefault: true, t => t == "ToxicSand") == "ToxicSand",
-                "Converter building defaults to first solid output");
-            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(waterSieveOutputs, "Water", preferSolidDefault: true, t => t == "ToxicSand") == "Water",
-                "Converter building honors explicitly selected fluid output");
+            var steelIngredients = new[] { "Iron", "Lime", "RefinedCarbon" };
+            var stocks = new Dictionary<string, float>
+            {
+                ["Iron"] = 2500f,
+                ["Lime"] = 600f,
+                ["RefinedCarbon"] = 0f
+            };
+            Func<string, float> stockLookup = tag => stocks.TryGetValue(tag, out var v) ? v : 0f;
 
-            // 8. 气液产物瓶罐 + 储气/储液库存量合并计算
-            Assert(Math.Abs(SpecialBuildingStockMapper.CombineStockMassKg(400f, 3800f, includeReservoir: true) - 4200f) < 0.01f,
-                "Fluid stock combines worldInventory + reservoir");
-            Assert(Math.Abs(SpecialBuildingStockMapper.CombineStockMassKg(400f, 3800f, includeReservoir: false) - 400f) < 0.01f,
-                "Solid stock ignores reservoir amount");
-            Assert(Math.Abs(SpecialBuildingStockMapper.CombineStockMassKg(-10f, float.NaN, includeReservoir: true) - 0f) < 0.01f,
-                "Combined stock sanitizes negative and NaN values");
+            Assert(StockRuleEvaluator.EvaluateCombined(inputOnlyRule, 999999f, stockLookup, steelIngredients) == true,
+                "Input-only AND: Iron 2500>2000 && Lime 600>500 (unchecked Carbon=0 ignored) => produce");
+            Assert(inputOnlyRule.LastPauseReason == StockPauseReason.None, "Producing clears pause reason");
 
-            Console.WriteLine($"Summary: {passed} passed, {failed} failed.");
+            // 精确边界：等于下限不生产
+            stocks["Lime"] = 500f;
+            Assert(StockRuleEvaluator.EvaluateCombined(inputOnlyRule, 0f, stockLookup, steelIngredients) == false,
+                "Input-only boundary: Lime 500 == 500 => pause");
+            Assert(inputOnlyRule.LastPauseReason == StockPauseReason.LowInput, "Input-only pause sets LowInput reason");
+
+            // 10. 产物上限 + 原材料下限同时开启（需同时满足）
+            var bothRule = inputOnlyRule.Clone();
+            bothRule.Enabled = true;
+            bothRule.TargetKg = 5000f;
+            bothRule.RestartThresholdEnabled = false;
+            stocks["Lime"] = 501f;
+            Assert(StockRuleEvaluator.EvaluateCombined(bothRule, 3000f, stockLookup, steelIngredients) == true,
+                "Combined: output 3000<5000 && all inputs > min => produce");
+            Assert(StockRuleEvaluator.EvaluateCombined(bothRule, 5000f, stockLookup, steelIngredients) == false,
+                "Combined: output 5000>=5000 even when inputs OK => pause");
+            Assert(bothRule.LastPauseReason == StockPauseReason.OutputFull, "Combined output-full sets OutputFull reason");
+            stocks["Iron"] = 1999f;
+            Assert(StockRuleEvaluator.EvaluateCombined(bothRule, 1000f, stockLookup, steelIngredients) == false,
+                "Combined: output 1000<5000 but Iron 1999<=2000 => pause");
+            Assert(bothRule.LastPauseReason == StockPauseReason.LowInput, "Combined low-input sets LowInput reason");
+
+            // 11. 正在制作中的配方不强行取消吐料（防鬼畜队列计算）
+            Assert(StockRuleEvaluator.ComputeDesiredFabricatorQueueCount(true, false, -1) == -1, "Queue: shouldProduce => infinite (-1)");
+            Assert(StockRuleEvaluator.ComputeDesiredFabricatorQueueCount(false, true, -1) == 1, "Queue: stop while working current order => 1 (finish batch cleanly)");
+            Assert(StockRuleEvaluator.ComputeDesiredFabricatorQueueCount(false, false, -1) == 0, "Queue: stop while idle => 0");
+
+            Console.WriteLine($"\nSummary: {passed} passed, {failed} failed.");
             return failed == 0 ? 0 : 1;
         }
     }

@@ -10,7 +10,7 @@ namespace OniRecipeStockControlMod.Components
     /// 通用单配方/固定转化产物建筑控制器：
     /// 自动识别堆肥堆 (Compost) 以及所有 ElementConverter 转化建筑（水筛、脱臭器、氧石精炼炉、
     /// 漂白石料斗、藻类蒸馏器、肥料合成器、乙醇蒸馏器、原油精炼器、聚合物压塑器、电解器、制氧机等）。
-    /// 运行时动态解析建筑产物（不依赖 Prefab 字段拷贝），确保建造与读档 100% 稳定。
+    /// 支持产物上限控制与多原材料下限控制（独立或叠加），并自动将本建筑私有输入仓纳入原料库存计算。
     /// </summary>
     [SerializationConfig(MemberSerialization.OptIn)]
     public sealed class BuildingStockController : KMonoBehaviour, ISim1000ms
@@ -25,11 +25,12 @@ namespace OniRecipeStockControlMod.Components
         private RecipeStockRule rule;
 
         private readonly List<Tag> availableOutputs = new List<Tag>();
+        private readonly List<Tag> availableInputs = new List<Tag>();
         private Tag activeOutputTag = Tag.Invalid;
 
         private float elapsedSeconds;
         private bool isBlockedByStock;
-        private bool outputsResolved;
+        private bool portsResolved;
 
         public event System.Action OnStateChanged;
 
@@ -37,8 +38,17 @@ namespace OniRecipeStockControlMod.Components
         {
             get
             {
-                EnsureOutputsResolved();
+                EnsurePortsResolved();
                 return availableOutputs;
+            }
+        }
+
+        public IReadOnlyList<Tag> AvailableInputs
+        {
+            get
+            {
+                EnsurePortsResolved();
+                return availableInputs;
             }
         }
 
@@ -46,7 +56,7 @@ namespace OniRecipeStockControlMod.Components
         {
             get
             {
-                EnsureOutputsResolved();
+                EnsurePortsResolved();
                 return activeOutputTag;
             }
         }
@@ -55,7 +65,7 @@ namespace OniRecipeStockControlMod.Components
         {
             get
             {
-                EnsureOutputsResolved();
+                EnsurePortsResolved();
                 return availableOutputs.Count > 0 && activeOutputTag.IsValid;
             }
         }
@@ -64,7 +74,7 @@ namespace OniRecipeStockControlMod.Components
         {
             get
             {
-                EnsureOutputsResolved();
+                EnsurePortsResolved();
                 if (rule == null)
                 {
                     var opts = ModOptions.Current;
@@ -94,8 +104,8 @@ namespace OniRecipeStockControlMod.Components
             base.OnSpawn();
             operational = GetComponent<Operational>();
             manualDeliveries = GetComponents<ManualDeliveryKG>();
-            outputsResolved = false;
-            EnsureOutputsResolved();
+            portsResolved = false;
+            EnsurePortsResolved();
 
             if (rule != null)
             {
@@ -108,38 +118,75 @@ namespace OniRecipeStockControlMod.Components
             EvaluateNow(forceApply: true);
         }
 
-        private void EnsureOutputsResolved()
+        private void EnsurePortsResolved()
         {
-            if (outputsResolved)
+            if (portsResolved)
                 return;
 
-            outputsResolved = true;
+            portsResolved = true;
             availableOutputs.Clear();
+            availableInputs.Clear();
             activeOutputTag = Tag.Invalid;
 
             // 1. 堆肥堆 (Compost) 固定产出泥土
             if (GetComponent<Compost>() != null)
             {
-                AddUniqueOutput(SimHashes.Dirt.CreateTag());
+                AddUniqueTag(availableOutputs, SimHashes.Dirt.CreateTag());
             }
 
-            // 2. 所有 ElementConverter 建筑的转化产物
+            // 2. 所有 ElementConverter 建筑的消耗原料与转化产物
             var converters = GetComponents<ElementConverter>();
             if (converters != null)
             {
                 for (int c = 0; c < converters.Length; c++)
                 {
                     var conv = converters[c];
-                    if (conv == null || conv.outputElements == null)
+                    if (conv == null)
                         continue;
 
-                    for (int i = 0; i < conv.outputElements.Length; i++)
+                    if (conv.outputElements != null)
                     {
-                        var hash = conv.outputElements[i].elementHash;
-                        if (hash == SimHashes.Vacuum || hash == SimHashes.Void)
-                            continue;
-                        AddUniqueOutput(hash.CreateTag());
+                        for (int i = 0; i < conv.outputElements.Length; i++)
+                        {
+                            var hash = conv.outputElements[i].elementHash;
+                            if (hash == SimHashes.Vacuum || hash == SimHashes.Void)
+                                continue;
+                            AddUniqueTag(availableOutputs, hash.CreateTag());
+                        }
                     }
+
+                    if (conv.consumedElements != null)
+                    {
+                        for (int i = 0; i < conv.consumedElements.Length; i++)
+                        {
+                            Tag consumedTag = conv.consumedElements[i].Tag;
+                            if (!consumedTag.IsValid ||
+                                consumedTag == SimHashes.Vacuum.CreateTag() ||
+                                consumedTag == SimHashes.Void.CreateTag())
+                            {
+                                continue;
+                            }
+                            AddUniqueTag(availableInputs, consumedTag);
+                        }
+                    }
+                }
+            }
+
+            // 3. 兜底提取 ManualDeliveryKG 运送原料（例如堆肥堆的 Compostable 或仅靠手动搬运的转化建筑）
+            var deliveries = manualDeliveries ?? GetComponents<ManualDeliveryKG>();
+            if (deliveries != null)
+            {
+                for (int i = 0; i < deliveries.Length; i++)
+                {
+                    var md = deliveries[i];
+                    if (md == null || !md.RequestedItemTag.IsValid)
+                        continue;
+                    if (md.RequestedItemTag == SimHashes.Vacuum.CreateTag() ||
+                        md.RequestedItemTag == SimHashes.Void.CreateTag())
+                    {
+                        continue;
+                    }
+                    AddUniqueTag(availableInputs, md.RequestedItemTag);
                 }
             }
 
@@ -161,16 +208,16 @@ namespace OniRecipeStockControlMod.Components
             }
         }
 
-        private void AddUniqueOutput(Tag tag)
+        private static void AddUniqueTag(List<Tag> list, Tag tag)
         {
             if (!tag.IsValid)
                 return;
-            for (int i = 0; i < availableOutputs.Count; i++)
+            for (int i = 0; i < list.Count; i++)
             {
-                if (availableOutputs[i] == tag)
+                if (list[i] == tag)
                     return;
             }
-            availableOutputs.Add(tag);
+            list.Add(tag);
         }
 
         private void RestoreSelectedOutputFromRule()
@@ -191,7 +238,7 @@ namespace OniRecipeStockControlMod.Components
 
         public void SetSelectedOutputTag(Tag outputTag)
         {
-            EnsureOutputsResolved();
+            EnsurePortsResolved();
             if (!outputTag.IsValid || availableOutputs.Count == 0)
                 return;
 
@@ -210,9 +257,31 @@ namespace OniRecipeStockControlMod.Components
             EvaluateNow();
         }
 
+        public void SetInputReserveEnabled(bool enabled)
+        {
+            EnsurePortsResolved();
+            var r = Rule;
+            if (r.InputReserveEnabled == enabled)
+                return;
+
+            r.InputReserveEnabled = enabled;
+            if (enabled)
+            {
+                var validNames = BuildInputTagNameList();
+                if (availableInputs.Count > 0 && !r.HasActiveIngredientReserve(validNames))
+                {
+                    var first = r.GetOrCreateIngredientReserve(availableInputs[0].Name, defaultEnabled: true);
+                    if (first != null)
+                        first.Enabled = true;
+                }
+            }
+
+            EvaluateNow();
+        }
+
         public void CycleSelectedOutput()
         {
-            EnsureOutputsResolved();
+            EnsurePortsResolved();
             if (availableOutputs.Count <= 1)
                 return;
 
@@ -228,8 +297,13 @@ namespace OniRecipeStockControlMod.Components
 
         public StockQueryResult QueryStock()
         {
-            EnsureOutputsResolved();
+            EnsurePortsResolved();
             return WorldStockQueryService.QueryStock(this, activeOutputTag);
+        }
+
+        public StockQueryResult QueryIngredientStock(Tag ingredientTag)
+        {
+            return WorldStockQueryService.QueryIngredientStock(this, ingredientTag);
         }
 
         public float QueryCurrentWorldStockKg()
@@ -237,9 +311,17 @@ namespace OniRecipeStockControlMod.Components
             return QueryStock().TotalKg;
         }
 
+        private List<string> BuildInputTagNameList()
+        {
+            var names = new List<string>(availableInputs.Count);
+            for (int i = 0; i < availableInputs.Count; i++)
+                names.Add(availableInputs[i].Name);
+            return names;
+        }
+
         public void Sim1000ms(float dt)
         {
-            if (rule == null || !rule.Enabled || !HasValidOutputs)
+            if (rule == null || !rule.IsAnyControlActive || !HasValidOutputs)
                 return;
 
             elapsedSeconds += dt;
@@ -257,16 +339,29 @@ namespace OniRecipeStockControlMod.Components
 
         private void EvaluateNow(bool forceApply)
         {
-            EnsureOutputsResolved();
-            if (rule == null || !rule.Enabled || !activeOutputTag.IsValid)
+            EnsurePortsResolved();
+            var validInputNames = BuildInputTagNameList();
+            bool hasEffective = rule != null && (rule.Enabled || rule.HasActiveIngredientReserve(validInputNames));
+
+            if (!hasEffective || !activeOutputTag.IsValid)
             {
+                if (rule != null)
+                {
+                    rule.IsProducing = false;
+                    rule.LastPauseReason = StockPauseReason.None;
+                }
                 ApplyStockBlock(blocked: false, force: forceApply);
                 OnStateChanged?.Invoke();
                 return;
             }
 
-            var stockResult = QueryStock();
-            bool shouldProduce = StockRuleEvaluator.Evaluate(rule, stockResult.TotalKg);
+            float outputStockKg = rule.Enabled ? QueryStock().TotalKg : 0f;
+            bool shouldProduce = StockRuleEvaluator.EvaluateCombined(
+                rule,
+                outputStockKg,
+                tagName => QueryIngredientStock(new Tag(tagName)).TotalKg,
+                validInputNames);
+
             ApplyStockBlock(blocked: !shouldProduce, force: forceApply);
             OnStateChanged?.Invoke();
         }

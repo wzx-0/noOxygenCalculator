@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OniRecipeStockControlMod\n"
-"POT-Creation-Date: 2026-12-14 00:00+0000\n"
-"PO-Revision-Date: 2026-12-14 00:00+0000\n"
+"POT-Creation-Date: 2026-12-15 00:00+0000\n"
+"PO-Revision-Date: 2026-12-15 00:00+0000\n"
 "Language: zh\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -17,8 +17,8 @@ msgstr "配方库存控制"
 
 #. OniRecipeStockControlMod.ModStrings.UI.ENABLE_TOGGLE
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.ENABLE_TOGGLE"
-msgid "Enable Auto Stock Control"
-msgstr "启用库存自动控制"
+msgid "Enable Output Stock Cap"
+msgstr "启用产物上限控制"
 
 #. OniRecipeStockControlMod.ModStrings.UI.MONITORED_OUTPUT_TITLE
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.MONITORED_OUTPUT_TITLE"
@@ -49,6 +49,11 @@ msgstr "生产中"
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.STATUS_PAUSED_FULL"
 msgid "Full (Paused)"
 msgstr "已达标停产"
+
+#. OniRecipeStockControlMod.ModStrings.UI.STATUS_PAUSED_LOW_INPUT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.STATUS_PAUSED_LOW_INPUT"
+msgid "Low Input (Paused)"
+msgstr "原料不足暂停"
 
 #. OniRecipeStockControlMod.ModStrings.UI.STATUS_DISABLED
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.STATUS_DISABLED"
@@ -87,8 +92,8 @@ msgstr "目标："
 
 #. OniRecipeStockControlMod.ModStrings.UI.UNIT_TOOLTIP
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.UNIT_TOOLTIP"
-msgid "Click to switch unit: kg <-> t (1 t = 1000 kg)"
-msgstr "点击切换单位：kg <-> t (1 t = 1000 kg)"
+msgid "Click to switch unit: t <-> kg (1 t = 1000 kg)"
+msgstr "点击切换单位：t <-> kg (1 t = 1000 kg)"
 
 #. OniRecipeStockControlMod.ModStrings.UI.RESTART_TOGGLE
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.RESTART_TOGGLE"
@@ -115,6 +120,31 @@ msgctxt "OniRecipeStockControlMod.ModStrings.UI.RESTART_HINT_FMT"
 msgid "Restart below {0}% ({1})"
 msgstr "低于 {0}%（{1}）时重新开启"
 
+#. OniRecipeStockControlMod.ModStrings.UI.INPUT_RESERVE_TOGGLE
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.INPUT_RESERVE_TOGGLE"
+msgid "Enable Input Reserve"
+msgstr "启用原材料下限控制"
+
+#. OniRecipeStockControlMod.ModStrings.UI.INPUT_RESERVE_HINT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.INPUT_RESERVE_HINT"
+msgid "Produce only when all checked inputs exceed minimum:"
+msgstr "勾选原料全部大于下限时才生产："
+
+#. OniRecipeStockControlMod.ModStrings.UI.INPUT_RESERVE_MIN_PREFIX
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.INPUT_RESERVE_MIN_PREFIX"
+msgid ">"
+msgstr "大于"
+
+#. OniRecipeStockControlMod.ModStrings.UI.INPUT_STATUS_OK
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.INPUT_STATUS_OK"
+msgid "OK"
+msgstr "达标"
+
+#. OniRecipeStockControlMod.ModStrings.UI.INPUT_STATUS_LOW
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.INPUT_STATUS_LOW"
+msgid "Low"
+msgstr "不足"
+
 #. OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_LABEL
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_LABEL"
 msgid "Global Scan:"
@@ -139,6 +169,11 @@ msgstr "自动"
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.BADGE_FULL"
 msgid "Full"
 msgstr "满停"
+
+#. OniRecipeStockControlMod.ModStrings.UI.BADGE_LOW_INPUT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.BADGE_LOW_INPUT"
+msgid "Low"
+msgstr "缺料"
 
 #. OniRecipeStockControlMod.ModStrings.UI.FALLBACK_PRODUCT
 msgctxt "OniRecipeStockControlMod.ModStrings.UI.FALLBACK_PRODUCT"

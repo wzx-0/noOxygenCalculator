@@ -98,7 +98,10 @@ namespace OniRecipeStockControlMod.UI
                 targetController,
                 targetController.AvailableOutputs,
                 targetController.ActiveOutputTag);
-            panelView.RefreshFromRule(stockResult, outputOptions);
+            var ingredientOptions = StockControlPanelView.BuildIngredientOptions(
+                targetController,
+                targetController.AvailableInputs);
+            panelView.RefreshFromRule(stockResult, outputOptions, ingredientOptions);
         }
 
         private void BindCurrentTarget()
@@ -111,6 +114,9 @@ namespace OniRecipeStockControlMod.UI
                 targetController,
                 targetController.AvailableOutputs,
                 targetController.ActiveOutputTag);
+            var ingredientOptions = StockControlPanelView.BuildIngredientOptions(
+                targetController,
+                targetController.AvailableInputs);
 
             panelView.Bind(
                 targetController.Rule,
@@ -118,7 +124,7 @@ namespace OniRecipeStockControlMod.UI
                 enabled =>
                 {
                     targetController.Rule.Enabled = enabled;
-                    if (!enabled)
+                    if (!targetController.Rule.HasEffectiveControl)
                         targetController.Rule.IsProducing = false;
                     targetController.EvaluateNow();
                 },
@@ -130,6 +136,11 @@ namespace OniRecipeStockControlMod.UI
                 onSelectOutput: chosenTag =>
                 {
                     targetController.SetSelectedOutputTag(chosenTag);
+                },
+                ingredientOptions: ingredientOptions,
+                onToggleInputReserve: enabled =>
+                {
+                    targetController.SetInputReserveEnabled(enabled);
                 });
         }
     }

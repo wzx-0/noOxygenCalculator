@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using OniRecipeStockControlMod.Components;
+using OniRecipeStockControlMod.Models;
 using PeterHan.PLib.UI;
 using TMPro;
 using UnityEngine;
@@ -10,7 +11,7 @@ using UnityEngine.UI;
 namespace OniRecipeStockControlMod.Patches
 {
     /// <summary>
-    /// 在制造建筑配方列表（ComplexFabricatorSideScreen）右侧为已开启库存自动控制的配方显示醒目标识。
+    /// 在制造建筑配方列表（ComplexFabricatorSideScreen）右侧为已开启库存自动控制（产物上限或原材料下限）的配方显示醒目标识。
     /// </summary>
     public static class ComplexFabricatorSideScreenPatch
     {
@@ -20,7 +21,8 @@ namespace OniRecipeStockControlMod.Patches
             AccessTools.Field(typeof(ComplexFabricatorSideScreen), "recipeCategoryToggleMap");
 
         private static readonly Color ProducingBadgeColor = new Color(0.09f, 0.64f, 0.29f, 0.95f);
-        private static readonly Color PausedBadgeColor = new Color(0.82f, 0.45f, 0.03f, 0.95f);
+        private static readonly Color PausedFullBadgeColor = new Color(0.82f, 0.45f, 0.03f, 0.95f);
+        private static readonly Color PausedLowInputBadgeColor = new Color(0.76f, 0.25f, 0.08f, 0.95f);
 
         [HarmonyPatch(typeof(ComplexFabricatorSideScreen), "RefreshQueueCountDisplay")]
         public static class ComplexFabricatorSideScreen_RefreshQueueCountDisplay_Patch
@@ -48,6 +50,8 @@ namespace OniRecipeStockControlMod.Patches
 
             bool anyEnabled = false;
             bool anyProducing = false;
+            bool anyOutputFull = false;
+            bool anyLowInput = false;
             for (int i = 0; i < recipes.Count; i++)
             {
                 var r = recipes[i];
@@ -55,11 +59,15 @@ namespace OniRecipeStockControlMod.Patches
                     continue;
 
                 var rule = controller.GetRule(r.id);
-                if (rule != null && rule.Enabled)
+                if (rule != null && rule.HasEffectiveControl)
                 {
                     anyEnabled = true;
                     if (rule.IsProducing)
                         anyProducing = true;
+                    else if (rule.LastPauseReason == StockPauseReason.LowInput)
+                        anyLowInput = true;
+                    else
+                        anyOutputFull = true;
                 }
             }
 
@@ -78,13 +86,31 @@ namespace OniRecipeStockControlMod.Patches
             GameObject badgeGo = badgeTr != null ? badgeTr.gameObject : CreateBadge(badgeHost, entryGO);
             badgeGo.SetActive(true);
 
+            Color badgeColor;
+            string badgeText;
+            if (anyProducing)
+            {
+                badgeColor = ProducingBadgeColor;
+                badgeText = ModStrings.UI.BADGE_AUTO.text;
+            }
+            else if (anyLowInput && !anyOutputFull)
+            {
+                badgeColor = PausedLowInputBadgeColor;
+                badgeText = ModStrings.UI.BADGE_LOW_INPUT.text;
+            }
+            else
+            {
+                badgeColor = PausedFullBadgeColor;
+                badgeText = ModStrings.UI.BADGE_FULL.text;
+            }
+
             var bg = badgeGo.GetComponent<Image>();
             if (bg != null)
-                bg.color = anyProducing ? ProducingBadgeColor : PausedBadgeColor;
+                bg.color = badgeColor;
 
             var label = badgeGo.GetComponentInChildren<LocText>();
             if (label != null)
-                label.text = anyProducing ? ModStrings.UI.BADGE_AUTO.text : ModStrings.UI.BADGE_FULL.text;
+                label.text = badgeText;
         }
 
         private static Transform ResolveBadgeHost(GameObject entryGO)
