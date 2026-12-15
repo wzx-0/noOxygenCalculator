@@ -704,13 +704,26 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
     machineName: '数控加工站',
     buildingIds: [
       'ir_drillbit_forge_copper',
+      'ir_drillbit_forge_simple_iron',
       'ir_drillbit_forge_steel',
+      'ir_drillbit_forge_mk2_basic',
+      'ir_drillbit_forge_mk2_steel',
       'ir_drillbit_forge_tungsten',
-      'ir_drillbit_forge_diamond_bit',
       'ir_cnc_drill_guidance',
       'ir_drillbit_forge_diamond',
       'ir_drillbit_forge_gasket_bioplastic',
       'ir_drillbit_forge_gasket_rubber',
+      'ir_drillbit_forge_gasket_plastium',
+      'ir_drillbit_forge_gasket_fiberglass',
+      'ir_cnc_guidance_aquifer',
+      'ir_cnc_guidance_cryosphere',
+      'ir_cnc_guidance_hard_stratum',
+      'ir_cnc_guidance_mantle',
+      'ir_cnc_guidance_oil_reserves',
+      'ir_cnc_guidance_soft_stratum',
+      'ir_cnc_guidance_dlc2',
+      'ir_cnc_guidance_dlc4',
+      'ir_cnc_guidance_dlc5',
     ],
   },
 
@@ -837,10 +850,17 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
 ];
 
 const BUILDING_TO_GROUP_MAP: Record<string, RawMachineGroup> = {};
+const GROUP_BY_ID_MAP: Record<string, RawMachineGroup> = {};
 for (const grp of BUILDING_RECIPE_GROUPS) {
+  GROUP_BY_ID_MAP[grp.groupId] = grp;
   for (const id of grp.buildingIds) {
     BUILDING_TO_GROUP_MAP[id] = grp;
   }
+}
+
+const CATALOG_MACHINE_GROUP_IDS = new Set<string>();
+for (const b of IR_MERGED_BUILDINGS) {
+  if (b.machineGroup) CATALOG_MACHINE_GROUP_IDS.add(b.machineGroup);
 }
 
 export interface BuildingRecipeOption {
@@ -903,43 +923,53 @@ export function getBuildingRecipeGroupInfo(
   const activeMap = getActiveBuildingMap(enabledDlcs);
   const matMap = getActiveMaterialMap(enabledDlcs);
   const allowedSet = enabledDlcs ? new Set<DlcId>(['base', ...enabledDlcs]) : null;
-  const grp = BUILDING_TO_GROUP_MAP[buildingId];
-
-  if (grp) {
-    const options: BuildingRecipeOption[] = [];
-    for (const id of grp.buildingIds) {
-      const b = activeMap[id];
-      if (!b) continue;
-      if (allowedSet && !allowedSet.has(b.dlc) && id !== buildingId) continue;
-      options.push({
-        buildingId: id,
-        recipeLabel: buildCompactRecipeLabel(b, grp.machineName, matMap),
-        building: b,
-      });
-    }
-    if (options.length <= 1) return null;
-    return {
-      groupId: grp.groupId,
-      machineName: grp.machineName,
-      options,
-    };
-  }
-
-  // Fallback: dynamically group by catalog machineGroup if defined
   const self = activeMap[buildingId];
-  if (!self?.machineGroup) return null;
-  const groupId = self.machineGroup;
-  const machineName = self.machineName || self.name.replace(/[（(].*?[）)]/g, '').trim() || self.name;
+  const grp =
+    BUILDING_TO_GROUP_MAP[buildingId] ||
+    (self?.machineGroup ? GROUP_BY_ID_MAP[self.machineGroup] : undefined) ||
+    GROUP_BY_ID_MAP[buildingId];
+
+  const groupId =
+    grp?.groupId ||
+    self?.machineGroup ||
+    (self && CATALOG_MACHINE_GROUP_IDS.has(self.id) ? self.id : undefined);
+  if (!groupId) return null;
+
+  const machineName =
+    grp?.machineName ||
+    self?.machineName ||
+    self?.name.replace(/[（(].*?[）)]/g, '').trim() ||
+    self?.name ||
+    groupId;
+
   const options: BuildingRecipeOption[] = [];
-  for (const b of Object.values(activeMap)) {
-    if (b.machineGroup !== groupId) continue;
-    if (allowedSet && !allowedSet.has(b.dlc) && b.id !== buildingId) continue;
+  const seenIds = new Set<string>();
+
+  const tryPush = (b: BuildingRecipe | undefined) => {
+    if (!b || seenIds.has(b.id)) return;
+    if (allowedSet && !allowedSet.has(b.dlc) && b.id !== buildingId) return;
+    seenIds.add(b.id);
     options.push({
       buildingId: b.id,
       recipeLabel: buildCompactRecipeLabel(b, machineName, matMap),
       building: b,
     });
+  };
+
+  // 1. Curated order first (if this group exists in BUILDING_RECIPE_GROUPS)
+  if (grp) {
+    for (const id of grp.buildingIds) {
+      tryPush(activeMap[id]);
+    }
   }
+
+  // 2. Auto-merge any newly added catalog recipes sharing the same machineGroup (or base groupId)
+  for (const b of Object.values(activeMap)) {
+    if (b.machineGroup === groupId || b.id === groupId) {
+      tryPush(b);
+    }
+  }
+
   if (options.length <= 1) return null;
   return {
     groupId,
