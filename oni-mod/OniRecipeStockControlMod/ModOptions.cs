@@ -24,16 +24,16 @@ namespace OniRecipeStockControlMod
             }
         }
 
-        [Option("库存扫描周期 (秒)", "每隔多少秒查询一次当前星球资源统计以更新生产状态（默认 5 秒，越大越省性能，保存后即时生效）。")]
+        [Option(ModStrings.OPTIONS.CHECK_INTERVAL_TITLE_KEY, ModStrings.OPTIONS.CHECK_INTERVAL_TOOLTIP_KEY)]
         [Limit(1, 30)]
         [JsonProperty]
         public int CheckIntervalSeconds { get; set; } = 5;
 
-        [Option("新建规则默认开启重启阈值", "勾选后，新启用库存控制的配方默认开启「少于指定百分比重新开启」功能。")]
+        [Option(ModStrings.OPTIONS.DEFAULT_RESTART_ENABLED_TITLE_KEY, ModStrings.OPTIONS.DEFAULT_RESTART_ENABLED_TOOLTIP_KEY)]
         [JsonProperty]
         public bool DefaultRestartThresholdEnabled { get; set; } = false;
 
-        [Option("默认重启阈值 (%)", "当启用重启阈值时，库存少于目标重量的该百分比才重新开启生产（默认 90%）。")]
+        [Option(ModStrings.OPTIONS.DEFAULT_RESTART_PERCENT_TITLE_KEY, ModStrings.OPTIONS.DEFAULT_RESTART_PERCENT_TOOLTIP_KEY)]
         [Limit(1, 99)]
         [JsonProperty]
         public int DefaultRestartThresholdPercent { get; set; } = 90;

@@ -18,12 +18,12 @@ namespace OniRecipeStockControlMod.Engine
 
         public string GetMonitoredDisplayName()
         {
-            return MonitoredTag.IsValid ? MonitoredTag.ProperNameStripLink() : "产物";
+            return MonitoredTag.IsValid ? MonitoredTag.ProperNameStripLink() : ModStrings.UI.FALLBACK_PRODUCT.text;
         }
 
         public string GetRawDisplayName()
         {
-            return RawOutputTag.IsValid ? RawOutputTag.ProperNameStripLink() : "产物";
+            return RawOutputTag.IsValid ? RawOutputTag.ProperNameStripLink() : ModStrings.UI.FALLBACK_PRODUCT.text;
         }
     }
 

@@ -16,7 +16,7 @@ namespace OniRecipeStockControlMod.UI
         protected override void OnPrefabInit()
         {
             base.OnPrefabInit();
-            titleKey = "配方库存控制";
+            titleKey = ModStrings.UI.PANEL_HEADER.text;
 
             var vlg = gameObject.AddOrGet<VerticalLayoutGroup>();
             vlg.childControlWidth = true;
@@ -30,7 +30,8 @@ namespace OniRecipeStockControlMod.UI
             csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             var le = gameObject.AddOrGet<LayoutElement>();
-            le.minWidth = 240f;
+            le.minWidth = 0f;
+            le.preferredWidth = -1f;
             le.flexibleWidth = 1f;
 
             ContentContainer = gameObject;
@@ -38,7 +39,7 @@ namespace OniRecipeStockControlMod.UI
 
         public override string GetTitle()
         {
-            return "配方库存控制";
+            return ModStrings.UI.PANEL_HEADER.text;
         }
 
         public override bool IsValidForTarget(GameObject target)

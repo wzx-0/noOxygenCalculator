@@ -134,7 +134,7 @@ namespace OniRecipeStockControlMod.Patches
 
                 binding.Panel.RefreshFromRule(latestStock, latestOptions);
                 RefreshSideScreenRecipeBadge(screen, target, binding.BoundRecipe);
-                RefreshScrollArea(screen);
+                RefreshScrollArea(screen, binding.Panel);
             };
             controller.OnStateChanged += binding.StateHandler;
 
@@ -145,23 +145,23 @@ namespace OniRecipeStockControlMod.Patches
                 {
                     controller.SetRuleEnabled(recipe.id, enabled);
                     RefreshSideScreenRecipeBadge(screen, target, recipe);
-                    RefreshScrollArea(screen);
+                    RefreshScrollArea(screen, binding.Panel);
                 },
                 () =>
                 {
                     controller.NotifyRuleModified(recipe.id);
                     RefreshSideScreenRecipeBadge(screen, target, recipe);
-                    RefreshScrollArea(screen);
+                    RefreshScrollArea(screen, binding.Panel);
                 },
                 outputOptions: outputOptions,
                 onSelectOutput: chosenTag =>
                 {
                     controller.SetSelectedOutputTag(recipe.id, chosenTag);
                     RefreshSideScreenRecipeBadge(screen, target, recipe);
-                    RefreshScrollArea(screen);
+                    RefreshScrollArea(screen, binding.Panel);
                 });
 
-            RefreshScrollArea(screen);
+            RefreshScrollArea(screen, binding.Panel);
         }
 
         private static void RefreshSideScreenRecipeBadge(SelectedRecipeQueueScreen screen, ComplexFabricator target, ComplexRecipe recipe)
@@ -196,15 +196,82 @@ namespace OniRecipeStockControlMod.Patches
             return screen.transform;
         }
 
-        private static void RefreshScrollArea(SelectedRecipeQueueScreen screen)
+        private static void RefreshScrollArea(SelectedRecipeQueueScreen screen, StockControlPanelView panel)
         {
             if (screen == null)
                 return;
 
-            if (screen.EffectsDescriptorPanel != null && screen.EffectsDescriptorPanel.transform.parent is RectTransform contentRt)
+            RectTransform contentRt = null;
+            if (screen.EffectsDescriptorPanel != null && screen.EffectsDescriptorPanel.transform.parent is RectTransform effectsParent)
+                contentRt = effectsParent;
+            else if (screen.IngredientsDescriptorPanel != null && screen.IngredientsDescriptorPanel.transform.parent is RectTransform ingParent)
+                contentRt = ingParent;
+
+            if (panel != null && contentRt != null)
+            {
+                float maxWidth = ComputeSafePanelWidth(screen, contentRt);
+                panel.SetConstrainedWidth(maxWidth);
+            }
+
+            if (panel != null && panel.Root != null && panel.Root.transform is RectTransform panelRt)
+                LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
+
+            if (contentRt != null)
                 LayoutRebuilder.ForceRebuildLayoutImmediate(contentRt);
 
             Traverse.Create(screen).Method("RefreshSizeScrollContainerSize").GetValue();
+        }
+
+        private static float ComputeSafePanelWidth(SelectedRecipeQueueScreen screen, RectTransform contentRt)
+        {
+            float siblingWidth = 0f;
+            if (screen.EffectsDescriptorPanel != null &&
+                screen.EffectsDescriptorPanel.gameObject.activeInHierarchy &&
+                screen.EffectsDescriptorPanel.transform is RectTransform effectsRt &&
+                effectsRt.rect.width > 80f)
+            {
+                siblingWidth = effectsRt.rect.width;
+            }
+            else if (screen.IngredientsDescriptorPanel != null &&
+                screen.IngredientsDescriptorPanel.gameObject.activeInHierarchy &&
+                screen.IngredientsDescriptorPanel.transform is RectTransform ingRt &&
+                ingRt.rect.width > 80f)
+            {
+                siblingWidth = ingRt.rect.width;
+            }
+
+            float viewportSafeWidth = 0f;
+            var scrollRect = contentRt.GetComponentInParent<ScrollRect>();
+            if (scrollRect != null)
+            {
+                bool hasDedicatedViewport = scrollRect.viewport != null && scrollRect.viewport != scrollRect.transform;
+                RectTransform viewportRt = hasDedicatedViewport
+                    ? scrollRect.viewport
+                    : scrollRect.transform as RectTransform;
+                if (viewportRt != null && viewportRt.rect.width > 80f)
+                {
+                    float reserve = 4f;
+                    if (!hasDedicatedViewport)
+                    {
+                        reserve = 16f;
+                        if (scrollRect.verticalScrollbar != null &&
+                            scrollRect.verticalScrollbar.transform is RectTransform sbRt &&
+                            sbRt.rect.width > 0f)
+                        {
+                            reserve = Mathf.Max(reserve, sbRt.rect.width + 6f);
+                        }
+                    }
+                    viewportSafeWidth = viewportRt.rect.width - reserve;
+                }
+            }
+
+            if (siblingWidth > 80f && viewportSafeWidth > 80f)
+                return Mathf.Min(siblingWidth, viewportSafeWidth);
+            if (siblingWidth > 80f)
+                return siblingWidth;
+            if (viewportSafeWidth > 80f)
+                return viewportSafeWidth;
+            return 0f;
         }
 
         [HarmonyPatch(typeof(DetailsScreen), "OnPrefabInit")]

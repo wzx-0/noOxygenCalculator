@@ -75,6 +75,10 @@
     <MakeDir Directories="$(_ReleaseStageMod);$(ModReleaseDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(_ReleaseStageMod)" SkipUnchangedFiles="false" />
     <Copy SourceFiles="$(ProjectDir)mod.yaml;$(ProjectDir)mod_info.yaml;$(ProjectDir)INSTALL.txt" DestinationFolder="$(_ReleaseStageMod)" SkipUnchangedFiles="false" />
+    <ItemGroup>
+      <_TranslationFiles Include="$(ProjectDir)translations\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_TranslationFiles)" DestinationFiles="@(_TranslationFiles->'$(_ReleaseStageMod)\translations\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
     <ZipDirectory SourceDirectory="$(_ReleaseStageRoot)" DestinationFile="$(_ReleaseZipPath)" Overwrite="true" />
     <Message Importance="high" Text="[OniRecipeStockControlMod] Packaged release zip: $(_ReleaseZipPath)" />
     <!-- 同步解压版到 oni-mod/workshop（用于上传创意工坊；保留已有 preview 图片）。release 目录只保留 zip，不再解压。 -->
@@ -89,6 +93,10 @@
     <MakeDir Directories="$(OniDevModDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(OniDevModDir)" SkipUnchangedFiles="false" />
     <Copy SourceFiles="$(ProjectDir)mod.yaml;$(ProjectDir)mod_info.yaml" DestinationFolder="$(OniDevModDir)" SkipUnchangedFiles="false" />
+    <ItemGroup>
+      <_DevTranslationFiles Include="$(ProjectDir)translations\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_DevTranslationFiles)" DestinationFiles="@(_DevTranslationFiles->'$(OniDevModDir)\translations\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
     <Message Importance="high" Text="[OniRecipeStockControlMod] Deployed to $(OniDevModDir)" />
   </Target>
 

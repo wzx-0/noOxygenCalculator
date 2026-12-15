@@ -1,0 +1,176 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: OniRecipeStockControlMod\n"
+"POT-Creation-Date: 2026-12-14 00:00+0000\n"
+"PO-Revision-Date: 2026-12-14 00:00+0000\n"
+"Language: zh\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Application: Oxygen Not Included\n"
+"POT Version: 2.0\n"
+
+#. OniRecipeStockControlMod.ModStrings.UI.PANEL_HEADER
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.PANEL_HEADER"
+msgid "Recipe Stock Control"
+msgstr "配方库存控制"
+
+#. OniRecipeStockControlMod.ModStrings.UI.ENABLE_TOGGLE
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.ENABLE_TOGGLE"
+msgid "Enable Auto Stock Control"
+msgstr "启用库存自动控制"
+
+#. OniRecipeStockControlMod.ModStrings.UI.MONITORED_OUTPUT_TITLE
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.MONITORED_OUTPUT_TITLE"
+msgid "Monitored Output:"
+msgstr "监控产物（点选切换）："
+
+#. OniRecipeStockControlMod.ModStrings.UI.STOCK_PLACEHOLDER
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.STOCK_PLACEHOLDER"
+msgid "Current Stock: --"
+msgstr "当前库存：--"
+
+#. OniRecipeStockControlMod.ModStrings.UI.STOCK_PROGRESS_FMT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.STOCK_PROGRESS_FMT"
+msgid "{0}: {1} / {2}"
+msgstr "{0}：{1} / 目标 {2}"
+
+#. OniRecipeStockControlMod.ModStrings.UI.STATUS_LINE_FMT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.STATUS_LINE_FMT"
+msgid "Status: {0}"
+msgstr "状态：{0}"
+
+#. OniRecipeStockControlMod.ModStrings.UI.STATUS_PRODUCING
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.STATUS_PRODUCING"
+msgid "Producing"
+msgstr "生产中"
+
+#. OniRecipeStockControlMod.ModStrings.UI.STATUS_PAUSED_FULL
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.STATUS_PAUSED_FULL"
+msgid "Full (Paused)"
+msgstr "已达标停产"
+
+#. OniRecipeStockControlMod.ModStrings.UI.STATUS_DISABLED
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.STATUS_DISABLED"
+msgid "Disabled"
+msgstr "未启用"
+
+#. OniRecipeStockControlMod.ModStrings.UI.MAPPED_SOLID_FMT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.MAPPED_SOLID_FMT"
+msgid "Mapped from: {0} (solid only)"
+msgstr "映射自：{0}（仅计固态）"
+
+#. OniRecipeStockControlMod.ModStrings.UI.MAPPED_TARGET_FMT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.MAPPED_TARGET_FMT"
+msgid "Mapped from: {0} -> {1}"
+msgstr "映射自：{0} -> {1}"
+
+#. OniRecipeStockControlMod.ModStrings.UI.FLUID_BREAKDOWN_FMT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.FLUID_BREAKDOWN_FMT"
+msgid "Bottles {0} + Reservoirs {1}"
+msgstr "瓶罐 {0} + 储库 {1}"
+
+#. OniRecipeStockControlMod.ModStrings.UI.OUTPUT_TOOLTIP_MAPPED_FMT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.OUTPUT_TOOLTIP_MAPPED_FMT"
+msgid "Control production by asteroid stock of '{0}' (mapped from '{1}')."
+msgstr "点击按「{0}」（映射自配方产物「{1}」）的星球库存控制启停。"
+
+#. OniRecipeStockControlMod.ModStrings.UI.OUTPUT_TOOLTIP_FMT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.OUTPUT_TOOLTIP_FMT"
+msgid "Control production by asteroid stock of '{0}'."
+msgstr "点击按「{0}」的星球库存控制启停。"
+
+#. OniRecipeStockControlMod.ModStrings.UI.TARGET_LABEL
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.TARGET_LABEL"
+msgid "Target:"
+msgstr "目标："
+
+#. OniRecipeStockControlMod.ModStrings.UI.UNIT_TOOLTIP
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.UNIT_TOOLTIP"
+msgid "Click to switch unit: kg <-> t (1 t = 1000 kg)"
+msgstr "点击切换单位：kg <-> t (1 t = 1000 kg)"
+
+#. OniRecipeStockControlMod.ModStrings.UI.RESTART_TOGGLE
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.RESTART_TOGGLE"
+msgid "Restart below threshold %"
+msgstr "少于指定百分比时重新开启"
+
+#. OniRecipeStockControlMod.ModStrings.UI.RESTART_PREFIX
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.RESTART_PREFIX"
+msgid "Below"
+msgstr "少于"
+
+#. OniRecipeStockControlMod.ModStrings.UI.RESTART_SUFFIX
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.RESTART_SUFFIX"
+msgid "% restart"
+msgstr "% 重启"
+
+#. OniRecipeStockControlMod.ModStrings.UI.RESTART_HINT_PLACEHOLDER
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.RESTART_HINT_PLACEHOLDER"
+msgid "Restart threshold: --"
+msgstr "重启阈值：--"
+
+#. OniRecipeStockControlMod.ModStrings.UI.RESTART_HINT_FMT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.RESTART_HINT_FMT"
+msgid "Restart below {0}% ({1})"
+msgstr "低于 {0}%（{1}）时重新开启"
+
+#. OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_LABEL
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_LABEL"
+msgid "Scan:"
+msgstr "扫描周期："
+
+#. OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_TOOLTIP
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_TOOLTIP"
+msgid "How often to check asteroid stock and update queues (1-30s, global)."
+msgstr "每隔多少秒统计一次当前星球库存并更新生产队列（1~30 秒，全局生效）。"
+
+#. OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_VALUE_FMT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.SCAN_INTERVAL_VALUE_FMT"
+msgid "{0}s"
+msgstr "{0} 秒"
+
+#. OniRecipeStockControlMod.ModStrings.UI.BADGE_AUTO
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.BADGE_AUTO"
+msgid "Auto"
+msgstr "自动"
+
+#. OniRecipeStockControlMod.ModStrings.UI.BADGE_FULL
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.BADGE_FULL"
+msgid "Full"
+msgstr "满停"
+
+#. OniRecipeStockControlMod.ModStrings.UI.FALLBACK_PRODUCT
+msgctxt "OniRecipeStockControlMod.ModStrings.UI.FALLBACK_PRODUCT"
+msgid "Product"
+msgstr "产物"
+
+#. OniRecipeStockControlMod.ModStrings.OPTIONS.CHECK_INTERVAL_TITLE
+msgctxt "OniRecipeStockControlMod.ModStrings.OPTIONS.CHECK_INTERVAL_TITLE"
+msgid "Stock Scan Interval (s)"
+msgstr "库存扫描周期 (秒)"
+
+#. OniRecipeStockControlMod.ModStrings.OPTIONS.CHECK_INTERVAL_TOOLTIP
+msgctxt "OniRecipeStockControlMod.ModStrings.OPTIONS.CHECK_INTERVAL_TOOLTIP"
+msgid "How often to query asteroid resources and update production queues (default 5s; higher saves CPU; takes effect immediately)."
+msgstr "每隔多少秒查询一次当前星球资源统计以更新生产状态（默认 5 秒，越大越省性能，保存后即时生效）。"
+
+#. OniRecipeStockControlMod.ModStrings.OPTIONS.DEFAULT_RESTART_ENABLED_TITLE
+msgctxt "OniRecipeStockControlMod.ModStrings.OPTIONS.DEFAULT_RESTART_ENABLED_TITLE"
+msgid "Enable Restart Threshold by Default"
+msgstr "新建规则默认开启重启阈值"
+
+#. OniRecipeStockControlMod.ModStrings.OPTIONS.DEFAULT_RESTART_ENABLED_TOOLTIP
+msgctxt "OniRecipeStockControlMod.ModStrings.OPTIONS.DEFAULT_RESTART_ENABLED_TOOLTIP"
+msgid "When checked, newly enabled stock rules start with 'Restart below threshold %' enabled."
+msgstr "勾选后，新启用库存控制的配方默认开启「少于指定百分比重新开启」功能。"
+
+#. OniRecipeStockControlMod.ModStrings.OPTIONS.DEFAULT_RESTART_PERCENT_TITLE
+msgctxt "OniRecipeStockControlMod.ModStrings.OPTIONS.DEFAULT_RESTART_PERCENT_TITLE"
+msgid "Default Restart Threshold (%)"
+msgstr "默认重启阈值 (%)"
+
+#. OniRecipeStockControlMod.ModStrings.OPTIONS.DEFAULT_RESTART_PERCENT_TOOLTIP
+msgctxt "OniRecipeStockControlMod.ModStrings.OPTIONS.DEFAULT_RESTART_PERCENT_TOOLTIP"
+msgid "When restart threshold is enabled, production resumes only after stock drops below this percentage of target (default 90%)."
+msgstr "当启用重启阈值时，库存少于目标重量的该百分比才重新开启生产（默认 90%）。"

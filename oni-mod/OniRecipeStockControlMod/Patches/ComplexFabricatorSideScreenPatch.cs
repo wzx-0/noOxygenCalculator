@@ -84,7 +84,7 @@ namespace OniRecipeStockControlMod.Patches
 
             var label = badgeGo.GetComponentInChildren<LocText>();
             if (label != null)
-                label.text = anyProducing ? "自动" : "满停";
+                label.text = anyProducing ? ModStrings.UI.BADGE_AUTO.text : ModStrings.UI.BADGE_FULL.text;
         }
 
         private static Transform ResolveBadgeHost(GameObject entryGO)
@@ -111,7 +111,7 @@ namespace OniRecipeStockControlMod.Patches
             rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(1f, 1f);
             rt.anchoredPosition = new Vector2(-2f, -2f);
-            rt.sizeDelta = new Vector2(30f, 14f);
+            rt.sizeDelta = new Vector2(32f, 14f);
 
             var bg = badgeGo.GetComponent<Image>();
             bg.color = ProducingBadgeColor;
@@ -119,7 +119,7 @@ namespace OniRecipeStockControlMod.Patches
 
             var labelGo = new PLabel("Label")
             {
-                Text = "自动",
+                Text = ModStrings.UI.BADGE_AUTO.text,
                 TextStyle = PUITuning.Fonts.TextLightStyle,
                 TextAlignment = TextAnchor.MiddleCenter
             }.Build();
@@ -138,7 +138,7 @@ namespace OniRecipeStockControlMod.Patches
             var loc = labelGo.GetComponentInChildren<LocText>();
             if (loc != null)
             {
-                loc.fontSize = 10f;
+                loc.fontSize = 9.5f;
                 loc.fontStyle = FontStyles.Bold;
                 loc.color = Color.white;
                 loc.alignment = TextAlignmentOptions.Center;
