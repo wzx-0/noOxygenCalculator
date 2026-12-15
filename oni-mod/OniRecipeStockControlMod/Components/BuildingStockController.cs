@@ -189,6 +189,27 @@ namespace OniRecipeStockControlMod.Components
             }
         }
 
+        public void SetSelectedOutputTag(Tag outputTag)
+        {
+            EnsureOutputsResolved();
+            if (!outputTag.IsValid || availableOutputs.Count == 0)
+                return;
+
+            int idx = availableOutputs.IndexOf(outputTag);
+            if (idx < 0)
+                return;
+
+            if (activeOutputTag == outputTag &&
+                string.Equals(Rule.SelectedOutputTagName, outputTag.Name, System.StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            activeOutputTag = outputTag;
+            Rule.SelectedOutputTagName = activeOutputTag.Name;
+            EvaluateNow();
+        }
+
         public void CycleSelectedOutput()
         {
             EnsureOutputsResolved();
@@ -197,10 +218,7 @@ namespace OniRecipeStockControlMod.Components
 
             int idx = availableOutputs.IndexOf(activeOutputTag);
             int nextIdx = (idx + 1) % availableOutputs.Count;
-            activeOutputTag = availableOutputs[nextIdx];
-            Rule.SelectedOutputTagName = activeOutputTag.Name;
-            EvaluateNow();
-            OnStateChanged?.Invoke();
+            SetSelectedOutputTag(availableOutputs[nextIdx]);
         }
 
         private float GetCheckIntervalSeconds()
@@ -208,17 +226,15 @@ namespace OniRecipeStockControlMod.Components
             return ModOptions.Current.GetClampedCheckIntervalSeconds();
         }
 
-        public float QueryCurrentWorldStockKg()
+        public StockQueryResult QueryStock()
         {
             EnsureOutputsResolved();
-            if (!activeOutputTag.IsValid)
-                return 0f;
+            return WorldStockQueryService.QueryStock(this, activeOutputTag);
+        }
 
-            var world = this.GetMyWorld();
-            if (world == null || world.worldInventory == null)
-                return 0f;
-
-            return world.worldInventory.GetAmount(activeOutputTag, includeRelatedWorlds: false);
+        public float QueryCurrentWorldStockKg()
+        {
+            return QueryStock().TotalKg;
         }
 
         public void Sim1000ms(float dt)
@@ -249,8 +265,8 @@ namespace OniRecipeStockControlMod.Components
                 return;
             }
 
-            float currentKg = QueryCurrentWorldStockKg();
-            bool shouldProduce = StockRuleEvaluator.Evaluate(rule, currentKg);
+            var stockResult = QueryStock();
+            bool shouldProduce = StockRuleEvaluator.Evaluate(rule, stockResult.TotalKg);
             ApplyStockBlock(blocked: !shouldProduce, force: forceApply);
             OnStateChanged?.Invoke();
         }

@@ -48,7 +48,8 @@ namespace OniRecipeStockControlMod.Models
         public bool IsProducing;
 
         /// <summary>
-        /// 仅用于多产物单配方建筑（如水筛、原油精炼器等）：记录用户选择的监控产物 Tag 名称。
+        /// 用于多产物配方或转化建筑（如等离子熔炉、碎石机、水筛、电解器、原油精炼器等）：
+        /// 记录用户选定的原始产物 Tag 名称（空字符串表示采用默认产物）。
         /// </summary>
         [Serialize]
         public string SelectedOutputTagName;

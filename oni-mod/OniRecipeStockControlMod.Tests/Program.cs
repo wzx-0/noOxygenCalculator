@@ -93,6 +93,82 @@ namespace OniRecipeStockControlMod.Tests
             var cloned = deserializedRaw.Clone();
             Assert(cloned.SelectedOutputTagName == "Clay", "Clone preserves SelectedOutputTagName");
 
+            // 6. 特殊熔炉固态库存映射（玻璃熔炉 / 工业玻璃熔炉 / 等离子熔炉）
+            var mockElements = new System.Collections.Generic.Dictionary<string, ElementTransitionInfo>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Glass"] = new ElementTransitionInfo("Glass", isSolid: true, isLiquid: false, isGas: false, lowTempKelvin: 0f, lowTempTransitionTagName: ""),
+                ["MoltenGlass"] = new ElementTransitionInfo("MoltenGlass", isSolid: false, isLiquid: true, isGas: false, lowTempKelvin: 1400.15f, lowTempTransitionTagName: "Glass"),
+                ["Copper"] = new ElementTransitionInfo("Copper", isSolid: true, isLiquid: false, isGas: false, lowTempKelvin: 0f, lowTempTransitionTagName: ""),
+                ["MoltenCopper"] = new ElementTransitionInfo("MoltenCopper", isSolid: false, isLiquid: true, isGas: false, lowTempKelvin: 1357.0f, lowTempTransitionTagName: "Copper"),
+                ["Silver"] = new ElementTransitionInfo("Silver", isSolid: true, isLiquid: false, isGas: false, lowTempKelvin: 0f, lowTempTransitionTagName: ""),
+                ["MoltenSilver"] = new ElementTransitionInfo("MoltenSilver", isSolid: false, isLiquid: true, isGas: false, lowTempKelvin: 1234.93f, lowTempTransitionTagName: "Silver"),
+                ["Slag"] = new ElementTransitionInfo("Slag", isSolid: true, isLiquid: false, isGas: false, lowTempKelvin: 0f, lowTempTransitionTagName: ""),
+                ["Ice"] = new ElementTransitionInfo("Ice", isSolid: true, isLiquid: false, isGas: false, lowTempKelvin: 0f, lowTempTransitionTagName: ""),
+                ["Water"] = new ElementTransitionInfo("Water", isSolid: false, isLiquid: true, isGas: false, lowTempKelvin: 273.15f, lowTempTransitionTagName: "Ice"),
+                ["SolidMercury"] = new ElementTransitionInfo("SolidMercury", isSolid: true, isLiquid: false, isGas: false, lowTempKelvin: 0f, lowTempTransitionTagName: ""),
+                ["Mercury"] = new ElementTransitionInfo("Mercury", isSolid: false, isLiquid: true, isGas: false, lowTempKelvin: 234.32f, lowTempTransitionTagName: "SolidMercury"),
+                ["MercuryGas"] = new ElementTransitionInfo("MercuryGas", isSolid: false, isLiquid: false, isGas: true, lowTempKelvin: 629.88f, lowTempTransitionTagName: "Mercury"),
+            };
+            Func<string, ElementTransitionInfo?> lookup = tag => mockElements.TryGetValue(tag, out var info) ? info : (ElementTransitionInfo?)null;
+
+            Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("GlassForge"), "Whitelist: GlassForge");
+            Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("IndustrialGlassForge"), "Whitelist: IndustrialGlassForge");
+            Assert(SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("plasmafurnace"), "Whitelist: case-insensitive PlasmaFurnace");
+            Assert(!SpecialBuildingStockMapper.IsSpecialSolidMappingBuilding("MetalRefinery"), "Non-whitelist: MetalRefinery");
+
+            string mappedGlass = SpecialBuildingStockMapper.ResolveMonitoredTagName("GlassForge", "MoltenGlass", lookup, out bool glassWasMapped);
+            Assert(glassWasMapped && mappedGlass == "Glass", "GlassForge: MoltenGlass -> Glass");
+
+            string mappedIndGlass = SpecialBuildingStockMapper.ResolveMonitoredTagName("IndustrialGlassForge", "MoltenGlass", lookup, out bool indGlassMapped);
+            Assert(indGlassMapped && mappedIndGlass == "Glass", "IndustrialGlassForge: MoltenGlass -> Glass");
+
+            string mappedCopper = SpecialBuildingStockMapper.ResolveMonitoredTagName("PlasmaFurnace", "MoltenCopper", lookup, out bool copperMapped);
+            Assert(copperMapped && mappedCopper == "Copper", "PlasmaFurnace: MoltenCopper -> Copper");
+
+            string mappedModSilver = SpecialBuildingStockMapper.ResolveMonitoredTagName("PlasmaFurnace", "MoltenSilver", lookup, out bool silverMapped);
+            Assert(silverMapped && mappedModSilver == "Silver", "PlasmaFurnace: Modded MoltenSilver -> Silver");
+
+            // 非白名单建筑不做映射
+            string unmappedRefinery = SpecialBuildingStockMapper.ResolveMonitoredTagName("MetalRefinery", "MoltenCopper", lookup, out bool refineryMapped);
+            Assert(!refineryMapped && unmappedRefinery == "MoltenCopper", "Non-whitelist building keeps raw output");
+
+            // 安全门槛保护：工业玻璃熔炉融冰产水不得反向映射成冰；固态炉渣保持不变
+            string meltedWater = SpecialBuildingStockMapper.ResolveMonitoredTagName("IndustrialGlassForge", "Water", lookup, out bool waterMapped);
+            Assert(!waterMapped && meltedWater == "Water", "IndustrialGlassForge: Water (0C) stays Water, not Ice");
+
+            string slagStay = SpecialBuildingStockMapper.ResolveMonitoredTagName("PlasmaFurnace", "Slag", lookup, out bool slagMapped);
+            Assert(!slagMapped && slagStay == "Slag", "PlasmaFurnace: Solid Slag stays Slag");
+
+            // 朱砂提汞：高温气态汞 -> 常温液态汞（不继续映射成固态汞），液态汞本身保持液态汞
+            string mercuryFromGas = SpecialBuildingStockMapper.ResolveMonitoredTagName("PlasmaFurnace", "MercuryGas", lookup, out bool hgGasMapped);
+            Assert(hgGasMapped && mercuryFromGas == "Mercury", "PlasmaFurnace: MercuryGas -> liquid Mercury (stops above SolidMercury)");
+
+            string mercuryLiquid = SpecialBuildingStockMapper.ResolveMonitoredTagName("PlasmaFurnace", "Mercury", lookup, out bool hgLiqMapped);
+            Assert(!hgLiqMapped && mercuryLiquid == "Mercury", "PlasmaFurnace: liquid Mercury stays Mercury");
+
+            // 7. 多产物配方监控产物解析与切换回退
+            var plasmaOutputs = new[] { "MoltenCopper", "Slag" };
+            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(plasmaOutputs, "", preferSolidDefault: false) == "MoltenCopper",
+                "Multi-output recipe defaults to first output");
+            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(plasmaOutputs, "Slag", preferSolidDefault: false) == "Slag",
+                "Multi-output recipe honors saved second output");
+            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(plasmaOutputs, "UnknownTag", preferSolidDefault: false) == "MoltenCopper",
+                "Multi-output recipe falls back when saved tag invalid");
+
+            var waterSieveOutputs = new[] { "Water", "ToxicSand" };
+            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(waterSieveOutputs, "", preferSolidDefault: true, t => t == "ToxicSand") == "ToxicSand",
+                "Converter building defaults to first solid output");
+            Assert(SpecialBuildingStockMapper.ResolveSelectedOutputTagName(waterSieveOutputs, "Water", preferSolidDefault: true, t => t == "ToxicSand") == "Water",
+                "Converter building honors explicitly selected fluid output");
+
+            // 8. 气液产物瓶罐 + 储气/储液库存量合并计算
+            Assert(Math.Abs(SpecialBuildingStockMapper.CombineStockMassKg(400f, 3800f, includeReservoir: true) - 4200f) < 0.01f,
+                "Fluid stock combines worldInventory + reservoir");
+            Assert(Math.Abs(SpecialBuildingStockMapper.CombineStockMassKg(400f, 3800f, includeReservoir: false) - 400f) < 0.01f,
+                "Solid stock ignores reservoir amount");
+            Assert(Math.Abs(SpecialBuildingStockMapper.CombineStockMassKg(-10f, float.NaN, includeReservoir: true) - 0f) < 0.01f,
+                "Combined stock sanitizes negative and NaN values");
+
             Console.WriteLine($"Summary: {passed} passed, {failed} failed.");
             return failed == 0 ? 0 : 1;
         }

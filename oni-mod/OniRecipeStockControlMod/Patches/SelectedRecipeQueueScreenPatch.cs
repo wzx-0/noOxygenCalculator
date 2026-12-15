@@ -114,8 +114,10 @@ namespace OniRecipeStockControlMod.Patches
             binding.Unsubscribe();
 
             var rule = controller.GetOrCreateRule(recipe.id);
-            float currentKg = controller.QueryCurrentWorldStockKg(recipe, out Tag primaryTag);
-            string productName = primaryTag.IsValid ? primaryTag.ProperNameStripLink() : "主产物";
+            var outputs = controller.GetDistinctRecipeOutputs(recipe);
+            Tag selectedRawTag = controller.GetSelectedOutputTag(recipe, rule);
+            var outputOptions = StockControlPanelView.BuildOutputOptions(controller, outputs, selectedRawTag);
+            var stockResult = controller.QueryStock(recipe, rule);
 
             binding.BoundController = controller;
             binding.BoundRecipe = recipe;
@@ -123,9 +125,14 @@ namespace OniRecipeStockControlMod.Patches
             {
                 if (binding.Panel == null || binding.Panel.Root == null || binding.BoundController == null || binding.BoundRecipe == null)
                     return;
-                float latestKg = binding.BoundController.QueryCurrentWorldStockKg(binding.BoundRecipe, out Tag latestTag);
-                string latestName = latestTag.IsValid ? latestTag.ProperNameStripLink() : "主产物";
-                binding.Panel.RefreshFromRule(latestName, latestKg);
+
+                var latestRule = binding.BoundController.GetOrCreateRule(binding.BoundRecipe.id);
+                var latestOutputs = binding.BoundController.GetDistinctRecipeOutputs(binding.BoundRecipe);
+                Tag latestSelectedRaw = binding.BoundController.GetSelectedOutputTag(binding.BoundRecipe, latestRule);
+                var latestOptions = StockControlPanelView.BuildOutputOptions(binding.BoundController, latestOutputs, latestSelectedRaw);
+                var latestStock = binding.BoundController.QueryStock(binding.BoundRecipe, latestRule);
+
+                binding.Panel.RefreshFromRule(latestStock, latestOptions);
                 RefreshSideScreenRecipeBadge(screen, target, binding.BoundRecipe);
                 RefreshScrollArea(screen);
             };
@@ -133,8 +140,7 @@ namespace OniRecipeStockControlMod.Patches
 
             binding.Panel.Bind(
                 rule,
-                productName,
-                currentKg,
+                stockResult,
                 enabled =>
                 {
                     controller.SetRuleEnabled(recipe.id, enabled);
@@ -144,6 +150,13 @@ namespace OniRecipeStockControlMod.Patches
                 () =>
                 {
                     controller.NotifyRuleModified(recipe.id);
+                    RefreshSideScreenRecipeBadge(screen, target, recipe);
+                    RefreshScrollArea(screen);
+                },
+                outputOptions: outputOptions,
+                onSelectOutput: chosenTag =>
+                {
+                    controller.SetSelectedOutputTag(recipe.id, chosenTag);
                     RefreshSideScreenRecipeBadge(screen, target, recipe);
                     RefreshScrollArea(screen);
                 });

@@ -92,9 +92,12 @@ namespace OniRecipeStockControlMod.UI
             if (targetController == null || panelView == null)
                 return;
 
-            string productName = GetActiveProductName();
-            float currentKg = targetController.QueryCurrentWorldStockKg();
-            panelView.RefreshFromRule(productName, currentKg);
+            var stockResult = targetController.QueryStock();
+            var outputOptions = StockControlPanelView.BuildOutputOptions(
+                targetController,
+                targetController.AvailableOutputs,
+                targetController.ActiveOutputTag);
+            panelView.RefreshFromRule(stockResult, outputOptions);
         }
 
         private void BindCurrentTarget()
@@ -102,14 +105,15 @@ namespace OniRecipeStockControlMod.UI
             if (targetController == null || panelView == null)
                 return;
 
-            string productName = GetActiveProductName();
-            float currentKg = targetController.QueryCurrentWorldStockKg();
-            bool hasMultipleOutputs = targetController.AvailableOutputs.Count > 1;
+            var stockResult = targetController.QueryStock();
+            var outputOptions = StockControlPanelView.BuildOutputOptions(
+                targetController,
+                targetController.AvailableOutputs,
+                targetController.ActiveOutputTag);
 
             panelView.Bind(
                 targetController.Rule,
-                productName,
-                currentKg,
+                stockResult,
                 enabled =>
                 {
                     targetController.Rule.Enabled = enabled;
@@ -121,21 +125,11 @@ namespace OniRecipeStockControlMod.UI
                 {
                     targetController.EvaluateNow();
                 },
-                showSwitchOutputButton: hasMultipleOutputs,
-                onSwitchOutput: () =>
+                outputOptions: outputOptions,
+                onSelectOutput: chosenTag =>
                 {
-                    targetController.CycleSelectedOutput();
-                    BindCurrentTarget();
+                    targetController.SetSelectedOutputTag(chosenTag);
                 });
-        }
-
-        private string GetActiveProductName()
-        {
-            if (targetController == null)
-                return "产物";
-
-            Tag tag = targetController.ActiveOutputTag;
-            return tag.IsValid ? tag.ProperNameStripLink() : "产物";
         }
     }
 }

@@ -39,6 +39,7 @@ import type {
   WikiGraphDataset,
 } from '../../types/oni';
 import type { ColonyBalanceResult } from '../../utils/calculations';
+import type { LinkModuleToColonyResult } from '../../utils/ledgerSanitizer';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import { MobileColonyLedgerView } from './MobileColonyLedgerView';
 import { MobileGeyserView } from './MobileGeyserView';
@@ -83,6 +84,11 @@ export interface MobileWorkspaceProps {
     requiredDlcs: DlcId[],
     extra?: { ranches?: RanchEntry[]; geysers?: GeyserInstance[] },
   ) => void;
+  onLinkModuleToColony?: (
+    moduleId: string,
+    requiredDlcs: DlcId[],
+  ) => LinkModuleToColonyResult | null;
+  onClearLedger?: () => void;
   onOpenModuleInGraph?: (moduleId: string) => void;
   designerSeed?: { nodeId: string; amount: number; direction: 'upstream' | 'downstream'; nonce: number } | null;
 
@@ -108,16 +114,16 @@ export interface MobileWorkspaceProps {
   duplicants: DuplicantConfig;
   onChangeDuplicants: (next: DuplicantConfig) => void;
   buildings: BuildingEntry[];
-  onChangeBuildings: (next: BuildingEntry[]) => void;
+  onChangeBuildings: React.Dispatch<React.SetStateAction<BuildingEntry[]>>;
   ranches: RanchEntry[];
-  onChangeRanches: (next: RanchEntry[]) => void;
+  onChangeRanches: React.Dispatch<React.SetStateAction<RanchEntry[]>>;
   plants: PlantEntry[];
-  onChangePlants: (next: PlantEntry[]) => void;
+  onChangePlants: React.Dispatch<React.SetStateAction<PlantEntry[]>>;
   geysers: GeyserInstance[];
-  onChangeGeysers: (next: GeyserInstance[]) => void;
+  onChangeGeysers: React.Dispatch<React.SetStateAction<GeyserInstance[]>>;
   onDesignModuleFromGeyser: (geyserId: string, count: number) => void;
   includedModules: ColonyModuleLink[];
-  onChangeIncludedModules: (next: ColonyModuleLink[]) => void;
+  onChangeIncludedModules: React.Dispatch<React.SetStateAction<ColonyModuleLink[]>>;
   stockpiles: Record<string, number>;
   onChangeStockpile: (materialId: string, tons: number) => void;
   includeBuildingsInLoop: boolean;
@@ -181,6 +187,8 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   onChangeCustomModules,
   onSelectCustomModule,
   onImportModuleToColony,
+  onLinkModuleToColony,
+  onClearLedger,
   onOpenModuleInGraph,
   designerSeed,
   plannerRanches,
@@ -303,6 +311,9 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
             onChangeCustomModules={onChangeCustomModules}
             onSelectCustomModule={onSelectCustomModule}
             onImportModuleToColony={onImportModuleToColony}
+            includedModules={includedModules}
+            onLinkModuleToColony={onLinkModuleToColony}
+            onJumpToLedger={() => onSelectTab('material_loop')}
             onOpenModuleInGraph={
               onOpenModuleInGraph ||
               ((modId) => {
@@ -384,6 +395,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
             onToggleIncludeGeysers={onToggleIncludeGeysers}
             balance={balance}
             onNavigateTab={onSelectTab}
+            onClearLedger={onClearLedger}
           />
         )}
 

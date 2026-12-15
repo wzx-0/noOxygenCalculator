@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Flame,
+  Minus,
   Plus,
   Trash2,
   Users,
@@ -13,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import {
+  ALL_BUILDING_MAP,
   ALL_MATERIAL_MAP as MATERIAL_MAP,
   getActiveBuildingMap,
   getActiveBuildings,
@@ -56,12 +58,14 @@ import {
   hasMultipleRecipeSlots,
   pickSmartNextRecipeId,
 } from '../../utils/recipeGrouping';
+import { makeUniqueInstanceId } from '../../utils/ledgerSanitizer';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import { BuildingFuelSelector } from '../BuildingFuelSelector';
 import { BuildingMultiRecipePanel } from '../BuildingMultiRecipePanel';
 import { BuildingRecipeSelector } from '../BuildingRecipeSelector';
 import { BuildingStagesToggle } from '../BuildingStagesToggle';
 import { BuildingStochasticTable } from '../BuildingStochasticTable';
+import { ConfirmActionButton } from '../ConfirmActionButton';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
 import { NumericInput } from '../NumericInput';
@@ -77,16 +81,16 @@ interface MobileColonyLedgerViewProps {
   duplicants: DuplicantConfig;
   onChangeDuplicants: (next: DuplicantConfig) => void;
   buildings: BuildingEntry[];
-  onChangeBuildings: (next: BuildingEntry[]) => void;
+  onChangeBuildings: React.Dispatch<React.SetStateAction<BuildingEntry[]>>;
   ranches: RanchEntry[];
-  onChangeRanches: (next: RanchEntry[]) => void;
+  onChangeRanches: React.Dispatch<React.SetStateAction<RanchEntry[]>>;
   plants: PlantEntry[];
-  onChangePlants: (next: PlantEntry[]) => void;
+  onChangePlants: React.Dispatch<React.SetStateAction<PlantEntry[]>>;
   geysers: GeyserInstance[];
-  onChangeGeysers: (next: GeyserInstance[]) => void;
+  onChangeGeysers: React.Dispatch<React.SetStateAction<GeyserInstance[]>>;
   customModules: UserCustomModule[];
   includedModules: ColonyModuleLink[];
-  onChangeIncludedModules: (next: ColonyModuleLink[]) => void;
+  onChangeIncludedModules: React.Dispatch<React.SetStateAction<ColonyModuleLink[]>>;
   onOpenModuleInWorkbench: (moduleId: string) => void;
   stockpiles: Record<string, number>;
   onChangeStockpile: (materialId: string, tons: number) => void;
@@ -100,6 +104,7 @@ interface MobileColonyLedgerViewProps {
   onToggleIncludeGeysers: (val: boolean) => void;
   balance: ColonyBalanceResult;
   onNavigateTab?: (tab: NavTab) => void;
+  onClearLedger?: () => void;
 }
 
 export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
@@ -134,6 +139,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
   onToggleIncludeGeysers,
   balance,
   onNavigateTab,
+  onClearLedger,
 }) => {
   const { showEnvSpecs, showMachineDetails } = useDisplayPrefs();
   const [subTab, setSubTab] = useState<'overview' | 'population' | 'assets'>('overview');
@@ -200,6 +206,14 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
     : buildingOptions[0]?.value || availableBuildings[0]?.id || 'electrolyzer';
 
   const totalDupes = duplicants.normalCount + duplicants.bionicCount;
+  const hasAnyLedgerItems =
+    buildings.length > 0 ||
+    ranches.length > 0 ||
+    plants.length > 0 ||
+    geysers.length > 0 ||
+    includedModules.length > 0 ||
+    totalDupes > 0 ||
+    duplicants.flydoCount > 0;
 
   return (
     <div className="space-y-3 pb-4">
@@ -240,6 +254,23 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
           </div>
         </div>
       </div>
+
+      {onClearLedger && (
+        <div className="rounded-xl border border-oni-border bg-oni-surface px-3 py-2 flex items-center justify-between gap-2">
+          <div className="text-xs text-oni-text-subtle min-w-0 truncate">
+            {includedModules.length} 模块 · {buildings.length} 建筑 · {ranches.length + plants.length} 种养 · {geysers.length} 泉
+          </div>
+          <ConfirmActionButton
+            label="清空当前总账"
+            confirmLabel="确认清空？"
+            onConfirm={onClearLedger}
+            disabled={!hasAnyLedgerItems}
+            variant="danger"
+            touchFriendly
+            ariaLabel="一键清空当前地图总账"
+          />
+        </div>
+      )}
 
       {onChangeStochasticYieldMode &&
         (enabledDlcs.includes('industrial_rev') ||
@@ -522,9 +553,20 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
 
           {/* Linked Custom Modules */}
           <section className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-3">
-            <h3 className="text-sm font-bold text-oni-text-strong">
-              已并入的自定义模块 ({includedModules.length})
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-oni-text-strong">
+                已并入的自定义模块 ({includedModules.length})
+              </h3>
+              {includedModules.length > 0 && (
+                <ConfirmActionButton
+                  label="清空模块"
+                  confirmLabel="确认清空"
+                  onConfirm={() => onChangeIncludedModules([])}
+                  touchFriendly
+                  ariaLabel="清空所有已并入模块"
+                />
+              )}
+            </div>
 
             {unlinkedModules.length > 0 && (
               <div className="flex items-center gap-2">
@@ -540,10 +582,11 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                   type="button"
                   onClick={() => {
                     if (!effectiveAddModuleId) return;
-                    onChangeIncludedModules([
-                      ...includedModules,
-                      { moduleId: effectiveAddModuleId, copies: 1, enabled: true },
-                    ]);
+                    onChangeIncludedModules((prev) =>
+                      prev.some((x) => x.moduleId === effectiveAddModuleId)
+                        ? prev
+                        : [...prev, { moduleId: effectiveAddModuleId, copies: 1, enabled: true }],
+                    );
                   }}
                   className="min-h-[44px] px-3.5 rounded-lg bg-oni-oxygen text-oni-on-accent text-xs font-semibold shrink-0 flex items-center gap-1"
                 >
@@ -554,52 +597,142 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
             )}
 
             {includedModules.length === 0 ? (
-              <div className="text-xs text-oni-text-subtle py-2">暂未关联模块</div>
+              <div className="text-xs text-oni-text-subtle py-2">
+                暂未关联模块，可从上方选择或在「模块配比」点击「并入殖民地总账」
+              </div>
             ) : (
               <div className="divide-y divide-oni-border/70">
                 {includedModules.map((link) => {
                   const mod = customModules.find((m) => m.id === link.moduleId);
-                  if (!mod) return null;
-                  return (
-                    <div key={link.moduleId} className="py-2.5 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onOpenModuleInWorkbench(mod.id)}
-                        className="min-w-0 flex-1 text-left"
-                      >
-                        <div className="text-sm font-semibold text-oni-oxygen truncate">
-                          {mod.name}
+                  if (!mod) {
+                    return (
+                      <div key={link.moduleId} className="py-2.5 flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-medium text-oni-text-muted truncate">
+                            已失效模块引用
+                          </div>
+                          <div className="text-xs text-oni-text-subtle font-mono truncate">
+                            {link.moduleId}
+                          </div>
                         </div>
-                        <div className="text-xs text-oni-text-subtle">点击去工作台编辑</div>
-                      </button>
-                      <NumericInput
-                        min={1}
-                        max={50}
-                        defaultValue={1}
-                        value={link.copies}
-                        onChange={(v) =>
-                          onChangeIncludedModules(
-                            includedModules.map((x) =>
-                              x.moduleId === link.moduleId ? { ...x, copies: v } : x,
-                            ),
-                          )
-                        }
-                        ariaLabel="模块套数"
-                        className="w-12 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-sm font-bold text-center text-oni-text-strong tabular-nums"
-                      />
-                      <span className="text-xs text-oni-text-subtle">套</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChangeIncludedModules(
-                            includedModules.filter((x) => x.moduleId !== link.moduleId),
-                          )
-                        }
-                        aria-label="移除模块关联"
-                        className="p-2 text-oni-text-subtle active:text-oni-heat"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeIncludedModules((prev) =>
+                              prev.filter((x) => x.moduleId !== link.moduleId),
+                            )
+                          }
+                          aria-label="移除失效模块引用"
+                          className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-oni-text-subtle active:bg-oni-heat/15 active:text-oni-heat shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div
+                      key={link.moduleId}
+                      className={`py-2.5 space-y-2 ${link.enabled ? '' : 'opacity-65'}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onOpenModuleInWorkbench(mod.id)}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <div className="text-sm font-semibold text-oni-oxygen truncate">
+                            {mod.name}
+                          </div>
+                          <div className="text-xs text-oni-text-subtle mt-0.5">
+                            {mod.buildings.length}机 · {mod.critters.length}养 · {mod.plants.length}植 · {mod.geysers.length}泉 · 点此去编辑
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeIncludedModules((prev) =>
+                              prev.filter((x) => x.moduleId !== link.moduleId),
+                            )
+                          }
+                          aria-label={`移除模块 ${mod.name}`}
+                          className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-oni-text-subtle active:bg-oni-heat/15 active:text-oni-heat shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeIncludedModules((prev) =>
+                              prev.map((x) =>
+                                x.moduleId === link.moduleId ? { ...x, enabled: !x.enabled } : x,
+                              ),
+                            )
+                          }
+                          className={`min-h-[36px] px-3 rounded-lg border text-xs font-semibold transition-colors ${
+                            link.enabled
+                              ? 'border-oni-bio/50 bg-oni-bio/12 text-oni-bio'
+                              : 'border-oni-border bg-oni-bg text-oni-text-muted'
+                          }`}
+                        >
+                          {link.enabled ? '已计入总账' : '已暂停计入'}
+                        </button>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChangeIncludedModules((prev) =>
+                                prev.map((x) =>
+                                  x.moduleId === link.moduleId
+                                    ? { ...x, copies: Math.max(0.5, Number((x.copies - 1).toFixed(1))) }
+                                    : x,
+                                ),
+                              )
+                            }
+                            aria-label="减少套数"
+                            className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-oni-border bg-oni-bg text-oni-text-body active:bg-oni-surface-hover"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <NumericInput
+                            min={0.5}
+                            max={50}
+                            allowDecimal
+                            defaultValue={1}
+                            value={link.copies}
+                            onChange={(v) =>
+                              onChangeIncludedModules((prev) =>
+                                prev.map((x) =>
+                                  x.moduleId === link.moduleId ? { ...x, copies: v } : x,
+                                ),
+                              )
+                            }
+                            ariaLabel="模块套数"
+                            className="w-12 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-sm font-bold text-center text-oni-text-strong tabular-nums"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChangeIncludedModules((prev) =>
+                                prev.map((x) =>
+                                  x.moduleId === link.moduleId
+                                    ? { ...x, copies: Math.min(50, Number((x.copies + 1).toFixed(1))) }
+                                    : x,
+                                ),
+                              )
+                            }
+                            aria-label="增加套数"
+                            className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-oni-border bg-oni-bg text-oni-text-body active:bg-oni-surface-hover"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="text-xs text-oni-text-subtle">套</span>
+                        </div>
+                      </div>
                     </div>
                   );
                 })}
@@ -638,7 +771,20 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
           {/* Independent Buildings */}
           {includeBuildingsInLoop && (
             <section className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2.5">
-              <div className="text-sm font-bold text-oni-text-strong">独立建筑</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-sm font-bold text-oni-text-strong">
+                  独立建筑 ({buildings.length})
+                </div>
+                {buildings.length > 0 && (
+                  <ConfirmActionButton
+                    label="清空建筑"
+                    confirmLabel="确认清空"
+                    onConfirm={() => onChangeBuildings([])}
+                    touchFriendly
+                    ariaLabel="清空所有独立建筑"
+                  />
+                )}
+              </div>
               <div className="flex items-center gap-2">
                 <EntityPicker
                   mode="mobile"
@@ -653,16 +799,16 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                   onClick={() => {
                     const spec = activeBuildingMap[effectiveAddBuildingId] || availableBuildings[0];
                     if (!spec) return;
-                    onChangeBuildings([
+                    onChangeBuildings((prev) => [
                       {
-                        instanceId: `lb-${Date.now()}`,
+                        instanceId: makeUniqueInstanceId('lb'),
                         buildingId: spec.id,
                         count: 1,
                         uptimePercent: Math.round((spec.defaultUptime || 1) * 100),
                         supportEnabled: false,
                         supportStacks: 1,
                       },
-                      ...buildings,
+                      ...prev,
                     ]);
                   }}
                   className="min-h-[44px] px-3 rounded-lg bg-oni-oxygen text-oni-on-accent text-xs font-semibold shrink-0"
@@ -696,12 +842,16 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                   if (row.producedPerCycle > 0.001) colonySuppliedIds.add(row.materialId);
                 }
                 return buildings.map((b) => {
-                  const spec = activeBuildingMap[b.buildingId];
+                  const activeSpec = activeBuildingMap[b.buildingId];
+                  const spec = activeSpec || ALL_BUILDING_MAP[b.buildingId];
+                  const isDlcDisabled = Boolean(spec && !activeSpec);
                   const effSpec = spec
                     ? resolveBuildingEffectiveRecipe(spec, b, stochasticYieldMode)
                     : undefined;
                   const name = spec ? getBuildingDisplay(spec).name : b.buildingId;
-                  const recipeGroup = getBuildingRecipeGroupInfo(b.buildingId, enabledDlcs);
+                  const recipeGroup = activeSpec
+                    ? getBuildingRecipeGroupInfo(b.buildingId, enabledDlcs)
+                    : undefined;
                   const supportTool = spec?.supportCategory
                     ? SUPPORT_TOOLS[spec.supportCategory]
                     : undefined;
@@ -722,8 +872,8 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           );
                           if (!nextId) return;
                           const remPct = Math.max(10, Math.min(50, Math.round(100 - b.uptimePercent)));
-                          onChangeBuildings(
-                            buildings.map((x) =>
+                          onChangeBuildings((prev) =>
+                            prev.map((x) =>
                               x.instanceId === b.instanceId
                                 ? appendBuildingRecipeSlot(x, {
                                     buildingId: nextId,
@@ -736,7 +886,10 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                         }
                       : undefined;
                   return (
-                    <div key={b.instanceId} className="pt-2.5 border-t border-oni-border/60 space-y-2">
+                    <div
+                      key={b.instanceId}
+                      className={`pt-2.5 border-t border-oni-border/60 space-y-2 ${isDlcDisabled ? 'opacity-75' : ''}`}
+                    >
                       <div className="flex items-center gap-2">
                         <EntityIcon
                           category="building"
@@ -752,22 +905,30 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           }
                           className="min-w-0 flex-1 text-left"
                         >
-                          <div className="text-sm font-medium text-oni-text-strong truncate">
-                            {name}
+                          <div className="text-sm font-medium text-oni-text-strong truncate flex items-center gap-1.5">
+                            <span className="truncate">{name}</span>
                             {isMultiRecipe && (
-                              <span className="ml-1.5 text-xs font-mono text-oni-oxygen">
+                              <span className="text-xs font-mono text-oni-oxygen shrink-0">
                                 · {slots.length}配方
                               </span>
                             )}
                           </div>
-                          <div className="text-xs font-mono text-oni-text-subtle tabular-nums">
-                            {isMultiRecipe
-                              ? `合计 ${Math.round(manualSumPct)}%${manualSumPct > 100.5 ? ' 超载' : ''}`
-                              : `${b.uptimePercent}% 运行`}
-                            {effSpec
-                              ? ` · ${effSpec.powerW < 0 ? `+${Math.abs(effSpec.powerW)}` : `-${effSpec.powerW}`}W`
-                              : ''}
-                            {b.supportEnabled && supportTool ? ` · ${supportTool.name}` : ''}
+                          <div className="text-xs font-mono text-oni-text-subtle tabular-nums flex items-center flex-wrap gap-x-1.5">
+                            {isDlcDisabled && (
+                              <span className="text-oni-power font-sans">所属 DLC 未启用</span>
+                            )}
+                            {!spec && (
+                              <span className="text-oni-heat font-sans">未知建筑条目</span>
+                            )}
+                            <span>
+                              {isMultiRecipe
+                                ? `合计 ${Math.round(manualSumPct)}%${manualSumPct > 100.5 ? ' 超载' : ''}`
+                                : `${b.uptimePercent}% 运行`}
+                              {effSpec
+                                ? ` · ${effSpec.powerW < 0 ? `+${Math.abs(effSpec.powerW)}` : `-${effSpec.powerW}`}W`
+                                : ''}
+                              {b.supportEnabled && supportTool ? ` · ${supportTool.name}` : ''}
+                            </span>
                           </div>
                         </button>
                         <NumericInput
@@ -776,22 +937,24 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           defaultValue={1}
                           value={b.count}
                           onChange={(v) =>
-                            onChangeBuildings(
-                              buildings.map((x) =>
+                            onChangeBuildings((prev) =>
+                              prev.map((x) =>
                                 x.instanceId === b.instanceId ? { ...x, count: v } : x,
                               ),
                             )
                           }
                           ariaLabel="数量"
-                          className="w-12 h-8 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                          className="w-12 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
                         />
                         <button
                           type="button"
                           onClick={() =>
-                            onChangeBuildings(buildings.filter((x) => x.instanceId !== b.instanceId))
+                            onChangeBuildings((prev) =>
+                              prev.filter((x) => x.instanceId !== b.instanceId),
+                            )
                           }
-                          aria-label="删除"
-                          className="p-1.5 text-oni-text-subtle active:text-oni-heat"
+                          aria-label={`删除 ${name}`}
+                          className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-oni-text-subtle active:bg-oni-heat/15 active:text-oni-heat shrink-0"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -806,8 +969,8 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           availableInputIds={colonySuppliedIds}
                           timeUnit={timeUnit}
                           onChange={(nextId) =>
-                            onChangeBuildings(
-                              buildings.map((x) =>
+                            onChangeBuildings((prev) =>
+                              prev.map((x) =>
                                 x.instanceId === b.instanceId
                                   ? { ...x, buildingId: nextId, enabledStages: undefined }
                                   : x,
@@ -831,8 +994,8 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           enableAutoDuty={false}
                           mode="mobile"
                           onUpdateEntry={(updater) =>
-                            onChangeBuildings(
-                              buildings.map((x) =>
+                            onChangeBuildings((prev) =>
+                              prev.map((x) =>
                                 x.instanceId === b.instanceId ? updater(x) : x,
                               ),
                             )
@@ -846,8 +1009,8 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           selectedFuelId={b.selectedFuelId}
                           touchFriendly
                           onChange={(nextFuelId) =>
-                            onChangeBuildings(
-                              buildings.map((x) =>
+                            onChangeBuildings((prev) =>
+                              prev.map((x) =>
                                 x.instanceId === b.instanceId
                                   ? { ...x, selectedFuelId: nextFuelId }
                                   : x,
@@ -863,8 +1026,8 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           enabledStages={b.enabledStages}
                           touchFriendly
                           onChange={(nextStages) =>
-                            onChangeBuildings(
-                              buildings.map((x) =>
+                            onChangeBuildings((prev) =>
+                              prev.map((x) =>
                                 x.instanceId === b.instanceId
                                   ? { ...x, enabledStages: nextStages }
                                   : x,
@@ -895,8 +1058,8 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                                 defaultValue={100}
                                 value={b.uptimePercent}
                                 onChange={(v) =>
-                                  onChangeBuildings(
-                                    buildings.map((x) =>
+                                  onChangeBuildings((prev) =>
+                                    prev.map((x) =>
                                       x.instanceId === b.instanceId ? { ...x, uptimePercent: v } : x,
                                     ),
                                   )
@@ -910,8 +1073,8 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                             <button
                               type="button"
                               onClick={() =>
-                                onChangeBuildings(
-                                  buildings.map((x) =>
+                                onChangeBuildings((prev) =>
+                                  prev.map((x) =>
                                     x.instanceId === b.instanceId
                                       ? { ...x, supportEnabled: !x.supportEnabled }
                                       : x,
@@ -948,7 +1111,29 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
           {/* Independent Ranches & Plants */}
           {(includeRanchesInLoop || includePlantsInLoop) && (
             <section className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2.5">
-              <div className="text-sm font-bold text-oni-text-strong">散养动植物</div>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="text-sm font-bold text-oni-text-strong">散养动植物</div>
+                <div className="flex items-center gap-1.5">
+                  {includeRanchesInLoop && ranches.length > 0 && (
+                    <ConfirmActionButton
+                      label="清空动物"
+                      confirmLabel="确认清空"
+                      onConfirm={() => onChangeRanches([])}
+                      touchFriendly
+                      ariaLabel="清空所有散养动物"
+                    />
+                  )}
+                  {includePlantsInLoop && plants.length > 0 && (
+                    <ConfirmActionButton
+                      label="清空植物"
+                      confirmLabel="确认清空"
+                      onConfirm={() => onChangePlants([])}
+                      touchFriendly
+                      ariaLabel="清空所有散种植物"
+                    />
+                  )}
+                </div>
+              </div>
               {includeRanchesInLoop && (
                 <div className="flex items-center gap-2">
                   <EntityPicker
@@ -964,9 +1149,9 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                     onClick={() => {
                       const spec = CRITTER_MAP[addCritterId] || availableCritters[0];
                       if (!spec) return;
-                      onChangeRanches([
+                      onChangeRanches((prev) => [
                         {
-                          instanceId: `lr-${Date.now()}`,
+                          instanceId: makeUniqueInstanceId('lr'),
                           critterId: spec.id,
                           dietId: spec.diets[0]?.id || '',
                           count: 8,
@@ -974,7 +1159,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           aquaticGroomed: spec.isAquatic,
                           plantMode: 'domestic',
                         },
-                        ...ranches,
+                        ...prev,
                       ]);
                     }}
                     className="min-h-[44px] px-3 rounded-lg bg-oni-bio text-oni-on-accent text-xs font-semibold shrink-0"
@@ -998,14 +1183,14 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                     onClick={() => {
                       const spec = WIKI_PLANT_MAP[addPlantId] || availablePlants[0];
                       if (!spec) return;
-                      onChangePlants([
+                      onChangePlants((prev) => [
                         {
-                          instanceId: `lp-${Date.now()}`,
+                          instanceId: makeUniqueInstanceId('lp'),
                           plantId: spec.id,
                           count: 4,
                           wild: false,
                         },
-                        ...plants,
+                        ...prev,
                       ]);
                     }}
                     className="min-h-[44px] px-3 rounded-lg bg-oni-teal text-oni-on-accent text-xs font-semibold shrink-0"
@@ -1017,26 +1202,31 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
               {includeRanchesInLoop &&
                 ranches.map((r) => {
                   const spec = CRITTER_MAP[r.critterId];
+                  const label = spec?.name || r.critterId;
                   return (
                     <div key={r.instanceId} className="flex items-center gap-2 pt-2 border-t border-oni-border/60">
-                      <EntityIcon category="critter" entityId={r.critterId} iconKey={spec?.iconKey} name={spec?.name || r.critterId} size={32} />
-                      <span className="text-sm font-medium text-oni-text-strong truncate flex-1">{spec?.name || r.critterId}</span>
+                      <EntityIcon category="critter" entityId={r.critterId} iconKey={spec?.iconKey} name={label} size={32} />
+                      <span className="text-sm font-medium text-oni-text-strong truncate flex-1">{label}</span>
                       <NumericInput
                         min={1}
                         max={200}
                         defaultValue={1}
                         value={r.count}
                         onChange={(v) =>
-                          onChangeRanches(ranches.map((x) => (x.instanceId === r.instanceId ? { ...x, count: v } : x)))
+                          onChangeRanches((prev) =>
+                            prev.map((x) => (x.instanceId === r.instanceId ? { ...x, count: v } : x)),
+                          )
                         }
                         ariaLabel="只数"
-                        className="w-12 h-8 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                        className="w-12 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
                       />
                       <button
                         type="button"
-                        onClick={() => onChangeRanches(ranches.filter((x) => x.instanceId !== r.instanceId))}
-                        aria-label="删除"
-                        className="p-1.5 text-oni-text-subtle active:text-oni-heat"
+                        onClick={() =>
+                          onChangeRanches((prev) => prev.filter((x) => x.instanceId !== r.instanceId))
+                        }
+                        aria-label={`删除 ${label}`}
+                        className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-oni-text-subtle active:bg-oni-heat/15 active:text-oni-heat shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1046,26 +1236,31 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
               {includePlantsInLoop &&
                 plants.map((p) => {
                   const spec = WIKI_PLANT_MAP[p.plantId];
+                  const label = spec?.name || p.plantId;
                   return (
                     <div key={p.instanceId} className="flex items-center gap-2 pt-2 border-t border-oni-border/60">
-                      <EntityIcon category="plant" entityId={p.plantId} iconKey={spec?.iconKey} name={spec?.name || p.plantId} size={32} />
-                      <span className="text-sm font-medium text-oni-text-strong truncate flex-1">{spec?.name || p.plantId}</span>
+                      <EntityIcon category="plant" entityId={p.plantId} iconKey={spec?.iconKey} name={label} size={32} />
+                      <span className="text-sm font-medium text-oni-text-strong truncate flex-1">{label}</span>
                       <NumericInput
                         min={1}
                         max={500}
                         defaultValue={1}
                         value={p.count}
                         onChange={(v) =>
-                          onChangePlants(plants.map((x) => (x.instanceId === p.instanceId ? { ...x, count: v } : x)))
+                          onChangePlants((prev) =>
+                            prev.map((x) => (x.instanceId === p.instanceId ? { ...x, count: v } : x)),
+                          )
                         }
                         ariaLabel="株数"
-                        className="w-12 h-8 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                        className="w-12 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
                       />
                       <button
                         type="button"
-                        onClick={() => onChangePlants(plants.filter((x) => x.instanceId !== p.instanceId))}
-                        aria-label="删除"
-                        className="p-1.5 text-oni-text-subtle active:text-oni-heat"
+                        onClick={() =>
+                          onChangePlants((prev) => prev.filter((x) => x.instanceId !== p.instanceId))
+                        }
+                        aria-label={`删除 ${label}`}
+                        className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-oni-text-subtle active:bg-oni-heat/15 active:text-oni-heat shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1078,7 +1273,20 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
           {/* Independent Geysers */}
           {includeGeysersInLoop && (
             <section className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2.5">
-              <div className="text-sm font-bold text-oni-text-strong">独立间歇泉</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-sm font-bold text-oni-text-strong">
+                  独立间歇泉 ({geysers.length})
+                </div>
+                {geysers.length > 0 && (
+                  <ConfirmActionButton
+                    label="清空喷泉"
+                    confirmLabel="确认清空"
+                    onConfirm={() => onChangeGeysers([])}
+                    touchFriendly
+                    ariaLabel="清空所有独立间歇泉"
+                  />
+                )}
+              </div>
               <div className="flex items-center gap-2">
                 <EntityPicker
                   mode="mobile"
@@ -1093,7 +1301,11 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                   onClick={() => {
                     const spec = GEYSER_MAP[addGeyserId] || availableGeysers[0];
                     if (!spec) return;
-                    onChangeGeysers([createDefaultGeyserInstance(spec.id), ...geysers]);
+                    const created = createDefaultGeyserInstance(spec.id);
+                    onChangeGeysers((prev) => [
+                      { ...created, instanceId: makeUniqueInstanceId('lg') },
+                      ...prev,
+                    ]);
                   }}
                   className="min-h-[44px] px-3 rounded-lg bg-oni-mod text-oni-on-accent text-xs font-semibold shrink-0"
                 >
@@ -1102,17 +1314,20 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
               </div>
               {geysers.map((g) => {
                 const spec = GEYSER_MAP[g.geyserId];
+                const label = g.customLabel || spec?.name || g.geyserId;
                 return (
                   <div key={g.instanceId} className="flex items-center gap-2 pt-2 border-t border-oni-border/60">
-                    <EntityIcon category="geyser" entityId={g.geyserId} iconKey={spec?.iconKey} name={g.customLabel} size={32} />
+                    <EntityIcon category="geyser" entityId={g.geyserId} iconKey={spec?.iconKey} name={label} size={32} />
                     <span className="text-sm font-medium text-oni-text-strong truncate flex-1">
-                      {g.customLabel || spec?.name || g.geyserId}
+                      {label}
                     </span>
                     <button
                       type="button"
-                      onClick={() => onChangeGeysers(geysers.filter((x) => x.instanceId !== g.instanceId))}
-                      aria-label="删除"
-                      className="p-1.5 text-oni-text-subtle active:text-oni-heat"
+                      onClick={() =>
+                        onChangeGeysers((prev) => prev.filter((x) => x.instanceId !== g.instanceId))
+                      }
+                      aria-label={`删除 ${label}`}
+                      className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-oni-text-subtle active:bg-oni-heat/15 active:text-oni-heat shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

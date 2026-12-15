@@ -174,21 +174,92 @@ namespace OniRecipeStockControlMod.Components
             }
         }
 
+        public void SetSelectedOutputTag(string recipeId, Tag outputTag)
+        {
+            if (string.IsNullOrEmpty(recipeId) || !outputTag.IsValid)
+                return;
+
+            var rule = GetOrCreateRule(recipeId);
+            if (rule == null)
+                return;
+
+            if (string.Equals(rule.SelectedOutputTagName, outputTag.Name, System.StringComparison.Ordinal))
+                return;
+
+            rule.SelectedOutputTagName = outputTag.Name;
+            if (rule.Enabled)
+                EvaluateSingleRule(rule);
+
+            OnStateChanged?.Invoke();
+        }
+
+        public List<Tag> GetDistinctRecipeOutputs(ComplexRecipe recipe)
+        {
+            var outputs = new List<Tag>();
+            if (recipe == null || recipe.results == null || recipe.results.Length == 0)
+                return outputs;
+
+            for (int i = 0; i < recipe.results.Length; i++)
+            {
+                Tag mat = recipe.results[i].material;
+                if (!mat.IsValid)
+                    continue;
+
+                bool duplicate = false;
+                for (int j = 0; j < outputs.Count; j++)
+                {
+                    if (outputs[j] == mat)
+                    {
+                        duplicate = true;
+                        break;
+                    }
+                }
+
+                if (!duplicate)
+                    outputs.Add(mat);
+            }
+
+            return outputs;
+        }
+
+        public Tag GetSelectedOutputTag(ComplexRecipe recipe, RecipeStockRule rule = null)
+        {
+            var outputs = GetDistinctRecipeOutputs(recipe);
+            if (outputs.Count == 0)
+                return Tag.Invalid;
+
+            if (rule == null && recipe != null)
+                rule = GetRule(recipe.id);
+
+            var tagNames = new List<string>(outputs.Count);
+            for (int i = 0; i < outputs.Count; i++)
+                tagNames.Add(outputs[i].Name);
+
+            string resolvedName = SpecialBuildingStockMapper.ResolveSelectedOutputTagName(
+                tagNames,
+                rule != null ? rule.SelectedOutputTagName : string.Empty,
+                preferSolidDefault: false);
+
+            for (int i = 0; i < outputs.Count; i++)
+            {
+                if (outputs[i].Name == resolvedName)
+                    return outputs[i];
+            }
+
+            return outputs[0];
+        }
+
+        public StockQueryResult QueryStock(ComplexRecipe recipe, RecipeStockRule rule = null)
+        {
+            Tag selectedRawTag = GetSelectedOutputTag(recipe, rule);
+            return WorldStockQueryService.QueryStock(this, selectedRawTag);
+        }
+
         public float QueryCurrentWorldStockKg(ComplexRecipe recipe, out Tag primaryTag)
         {
-            primaryTag = Tag.Invalid;
-            if (recipe == null || recipe.results == null || recipe.results.Length == 0)
-                return 0f;
-
-            primaryTag = recipe.results[0].material;
-            if (!primaryTag.IsValid)
-                return 0f;
-
-            var world = this.GetMyWorld();
-            if (world == null || world.worldInventory == null)
-                return 0f;
-
-            return world.worldInventory.GetAmount(primaryTag, includeRelatedWorlds: false);
+            var result = QueryStock(recipe);
+            primaryTag = result.MonitoredTag;
+            return result.TotalKg;
         }
 
         public void Sim1000ms(float dt)
@@ -243,8 +314,8 @@ namespace OniRecipeStockControlMod.Components
             if (recipe == null)
                 return;
 
-            float currentKg = QueryCurrentWorldStockKg(recipe, out _);
-            bool shouldProduce = StockRuleEvaluator.Evaluate(rule, currentKg);
+            var stockResult = QueryStock(recipe, rule);
+            bool shouldProduce = StockRuleEvaluator.Evaluate(rule, stockResult.TotalKg);
             int desiredQueueCount = shouldProduce ? ComplexFabricator.QUEUE_INFINITE : 0;
             int currentQueueCount = fabricator.GetRecipeQueueCount(recipe);
 

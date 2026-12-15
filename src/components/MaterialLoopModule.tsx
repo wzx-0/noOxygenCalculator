@@ -13,6 +13,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import {
+  ALL_BUILDING_MAP,
   ALL_MATERIAL_MAP as MATERIAL_MAP,
   getActiveBuildingMap,
   getActiveBuildings,
@@ -61,11 +62,13 @@ import { BuildingMultiRecipePanel } from './BuildingMultiRecipePanel';
 import { BuildingRecipeSelector } from './BuildingRecipeSelector';
 import { BuildingStagesToggle } from './BuildingStagesToggle';
 import { BuildingStochasticTable } from './BuildingStochasticTable';
+import { ConfirmActionButton } from './ConfirmActionButton';
 import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
 import { EntityPicker } from './EntityPicker';
 import { NumericInput } from './NumericInput';
 import { StochasticYieldModeSwitch } from './StochasticYieldModeSwitch';
+import { makeUniqueInstanceId } from '../utils/ledgerSanitizer';
 
 interface MaterialLoopModuleProps {
   enabledDlcs: DlcId[];
@@ -76,16 +79,16 @@ interface MaterialLoopModuleProps {
   duplicants: DuplicantConfig;
   onChangeDuplicants: (next: DuplicantConfig) => void;
   buildings: BuildingEntry[];
-  onChangeBuildings: (next: BuildingEntry[]) => void;
+  onChangeBuildings: React.Dispatch<React.SetStateAction<BuildingEntry[]>>;
   ranches: RanchEntry[];
-  onChangeRanches: (next: RanchEntry[]) => void;
+  onChangeRanches: React.Dispatch<React.SetStateAction<RanchEntry[]>>;
   plants: PlantEntry[];
-  onChangePlants: (next: PlantEntry[]) => void;
+  onChangePlants: React.Dispatch<React.SetStateAction<PlantEntry[]>>;
   geysers: GeyserInstance[];
-  onChangeGeysers: (next: GeyserInstance[]) => void;
+  onChangeGeysers: React.Dispatch<React.SetStateAction<GeyserInstance[]>>;
   customModules: UserCustomModule[];
   includedModules: ColonyModuleLink[];
-  onChangeIncludedModules: (next: ColonyModuleLink[]) => void;
+  onChangeIncludedModules: React.Dispatch<React.SetStateAction<ColonyModuleLink[]>>;
   onOpenModuleInWorkbench: (moduleId: string) => void;
   stockpiles: Record<string, number>;
   onChangeStockpile: (materialId: string, amount: number) => void;
@@ -101,6 +104,7 @@ interface MaterialLoopModuleProps {
   onToggleIncludeGeysers: (val: boolean) => void;
   geyserCount: number;
   balance: ColonyBalanceResult;
+  onClearLedger?: () => void;
   onNavigateTab: (tab: NavTab) => void;
 }
 
@@ -138,6 +142,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
   onToggleIncludeGeysers,
   geyserCount,
   balance,
+  onClearLedger,
   onNavigateTab,
 }) => {
   const [selectedBuildingToAdd, setSelectedBuildingToAdd] = useState<string>('electrolyzer');
@@ -201,7 +206,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
     if (!spec) return;
     const maxStable = spec.tilesPerCritter > 0 ? Math.max(1, Math.floor(96 / spec.tilesPerCritter)) : 8;
     const fresh: RanchEntry = {
-      instanceId: `rn-loop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      instanceId: makeUniqueInstanceId('rn-loop'),
       critterId: spec.id,
       dietId: spec.diets[0]?.id || '',
       count: maxStable,
@@ -211,21 +216,21 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
       eggMode: 'hatch_meat',
       seaquineMilkMode: spec.id === 'seaquine' ? 'sustain_milk' : undefined,
     };
-    onChangeRanches([fresh, ...ranches]);
+    onChangeRanches((prev) => [fresh, ...prev]);
   };
 
   const handleAddPlant = () => {
     const spec = WIKI_PLANT_MAP[effectiveSelectedPlantId];
     if (!spec) return;
     const fresh: PlantEntry = {
-      instanceId: `pl-loop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      instanceId: makeUniqueInstanceId('pl-loop'),
       plantId: spec.id,
       count: 4,
       wild: false,
       flowerPot: false,
       farmerTouch: false,
     };
-    onChangePlants([fresh, ...plants]);
+    onChangePlants((prev) => [fresh, ...prev]);
   };
 
   const handleAddGeyser = () => {
@@ -236,7 +241,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
       spec.id,
       `${spec.name.split('(')[0].trim()} #${countSame + 1}`,
     );
-    onChangeGeysers([fresh, ...geysers]);
+    onChangeGeysers((prev) => [fresh, ...prev]);
   };
 
   // Ensure selectedBuildingToAdd stays valid when DLC changes or list is compressed by machine
@@ -248,24 +253,24 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
     const recipe = activeBuildingMap[effectiveSelectedId];
     if (!recipe) return;
     const newEntry: BuildingEntry = {
-      instanceId: `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      instanceId: makeUniqueInstanceId('b'),
       buildingId: recipe.id,
       count: 1,
       uptimePercent: Math.round(recipe.defaultUptime * 100),
       supportEnabled: false,
       supportStacks: 1,
     };
-    onChangeBuildings([newEntry, ...buildings]);
+    onChangeBuildings((prev) => [newEntry, ...prev]);
   };
 
   const updateBuilding = (instanceId: string, patch: Partial<BuildingEntry>) => {
-    onChangeBuildings(
-      buildings.map((b) => (b.instanceId === instanceId ? { ...b, ...patch } : b)),
+    onChangeBuildings((prev) =>
+      prev.map((b) => (b.instanceId === instanceId ? { ...b, ...patch } : b)),
     );
   };
 
   const removeBuilding = (instanceId: string) => {
-    onChangeBuildings(buildings.filter((b) => b.instanceId !== instanceId));
+    onChangeBuildings((prev) => prev.filter((b) => b.instanceId !== instanceId));
   };
 
   const colonySuppliedMaterialIds = useMemo(() => {
@@ -299,17 +304,40 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
   return (
     <div className="space-y-6">
       {/* Page Header & KPI Strip */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
-            基地综合收支总账 · <span className="text-oni-oxygen">{activeMapName}</span>
-          </h1>
-          <p className="text-xs text-oni-text-muted mt-0.5">
-            汇总当前地图的复制人、生产建筑、动植物种养与间歇泉净流量及库存耗尽预警。
-          </p>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
+              基地综合收支总账 · <span className="text-oni-oxygen">{activeMapName}</span>
+            </h1>
+            <p className="text-xs text-oni-text-muted mt-0.5">
+              汇总当前地图的复制人、生产建筑、动植物种养与间歇泉净流量及库存耗尽预警。
+            </p>
+          </div>
+
+          {onClearLedger && (
+            <div className="shrink-0">
+              <ConfirmActionButton
+                label="清空当前总账"
+                confirmLabel="再次点击确认清空"
+                variant="danger"
+                disabled={
+                  duplicants.normalCount === 0 &&
+                  duplicants.bionicCount === 0 &&
+                  duplicants.flydoCount === 0 &&
+                  buildings.length === 0 &&
+                  ranches.length === 0 &&
+                  plants.length === 0 &&
+                  geysers.length === 0 &&
+                  includedModules.length === 0
+                }
+                onConfirm={onClearLedger}
+              />
+            </div>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 shrink-0">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <label className="inline-flex items-center gap-2 text-xs text-oni-text-body cursor-pointer select-none whitespace-nowrap">
             <input
               type="checkbox"
@@ -572,6 +600,13 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                   不同模块在此分开管理与独立开关，右侧明细按模块名称单独归因。
                 </p>
               </div>
+              {includedModules.length > 0 && (
+                <ConfirmActionButton
+                  label="清空模块"
+                  confirmLabel="确认清空"
+                  onConfirm={() => onChangeIncludedModules([])}
+                />
+              )}
             </div>
 
             {customModules.length > 0 && (
@@ -600,19 +635,15 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                         ? selectedModuleToAdd
                         : customModules[0]?.id;
                     if (!targetId) return;
-                    const exists = includedModules.find((x) => x.moduleId === targetId);
-                    if (exists) {
-                      onChangeIncludedModules(
-                        includedModules.map((x) =>
+                    onChangeIncludedModules((prev) => {
+                      const exists = prev.find((x) => x.moduleId === targetId);
+                      if (exists) {
+                        return prev.map((x) =>
                           x.moduleId === targetId ? { ...x, enabled: true } : x,
-                        ),
-                      );
-                    } else {
-                      onChangeIncludedModules([
-                        ...includedModules,
-                        { moduleId: targetId, copies: 1, enabled: true },
-                      ]);
-                    }
+                        );
+                      }
+                      return [...prev, { moduleId: targetId, copies: 1, enabled: true }];
+                    });
                   }}
                   className="inline-flex items-center gap-1 h-8 px-3 rounded-md bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent shrink-0 transition-colors"
                 >
@@ -678,8 +709,8 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           type="checkbox"
                           checked={link.enabled}
                           onChange={(e) =>
-                            onChangeIncludedModules(
-                              includedModules.map((x) =>
+                            onChangeIncludedModules((prev) =>
+                              prev.map((x) =>
                                 x.moduleId === link.moduleId
                                   ? { ...x, enabled: e.target.checked }
                                   : x,
@@ -707,8 +738,8 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            onChangeIncludedModules(
-                              includedModules.map((x) =>
+                            onChangeIncludedModules((prev) =>
+                              prev.map((x) =>
                                 x.moduleId === link.moduleId
                                   ? { ...x, copies: Math.max(1, Number((x.copies - 1).toFixed(1))) }
                                   : x,
@@ -728,8 +759,8 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           allowDecimal
                           value={link.copies}
                           onChange={(val) =>
-                            onChangeIncludedModules(
-                              includedModules.map((x) =>
+                            onChangeIncludedModules((prev) =>
+                              prev.map((x) =>
                                 x.moduleId === link.moduleId ? { ...x, copies: val } : x,
                               ),
                             )
@@ -740,8 +771,8 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            onChangeIncludedModules(
-                              includedModules.map((x) =>
+                            onChangeIncludedModules((prev) =>
+                              prev.map((x) =>
                                 x.moduleId === link.moduleId
                                   ? { ...x, copies: Math.min(99, Number((x.copies + 1).toFixed(1))) }
                                   : x,
@@ -764,8 +795,8 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            onChangeIncludedModules(
-                              includedModules.filter((x) => x.moduleId !== link.moduleId),
+                            onChangeIncludedModules((prev) =>
+                              prev.filter((x) => x.moduleId !== link.moduleId),
                             )
                           }
                           className="p-1.5 text-oni-text-subtle hover:text-oni-heat"
@@ -784,11 +815,20 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
           {/* Production & Consumption Buildings (hidden & excluded when includeBuildingsInLoop is OFF) */}
           {includeBuildingsInLoop && (
           <section className="rounded-lg border border-oni-border bg-oni-surface p-4 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-oni-text-strong">独立建筑·未编入模块</h2>
-              <span className="text-xs font-mono text-oni-text-subtle">
-                共 {buildings.filter((b) => enabledDlcs.includes(activeBuildingMap[b.buildingId]?.dlc || 'base')).length} 组启用
-              </span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="text-sm font-semibold text-oni-text-strong">独立建筑·未编入模块</h2>
+                <span className="text-xs font-mono text-oni-text-subtle">
+                  共 {buildings.filter((b) => enabledDlcs.includes((activeBuildingMap[b.buildingId] || ALL_BUILDING_MAP[b.buildingId])?.dlc || 'base')).length} 组启用
+                </span>
+              </div>
+              {buildings.length > 0 && (
+                <ConfirmActionButton
+                  label="清空建筑"
+                  confirmLabel="确认清空"
+                  onConfirm={() => onChangeBuildings([])}
+                />
+              )}
             </div>
 
             {/* Add Building Bar */}
@@ -817,17 +857,38 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             {/* Active Buildings List */}
             {buildings.length === 0 ? (
               <div className="py-8 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded-md">
-                尚未添加生产建筑。请从上方下拉框添加建筑，或从「模块工作台」一键推入本总账。
+                尚未添加生产建筑。请从上方下拉框添加建筑，或在「模块工作台」点击并入总账。
               </div>
             ) : (
               <div className="divide-y divide-oni-border max-h-[600px] overflow-y-auto pr-1">
                 {buildings.map((entry) => {
-                  const rawRecipe = activeBuildingMap[entry.buildingId];
-                  if (!rawRecipe) return null;
+                  const rawRecipe =
+                    activeBuildingMap[entry.buildingId] || ALL_BUILDING_MAP[entry.buildingId];
+                  if (!rawRecipe) {
+                    return (
+                      <div
+                        key={entry.instanceId}
+                        className="py-2.5 flex items-center justify-between gap-2 text-xs opacity-70"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-mono text-oni-text-strong">{entry.buildingId}</span>
+                          <span className="ml-2 text-oni-heat">（已失效或未知配方）</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeBuilding(entry.instanceId)}
+                          aria-label={`移除 ${entry.buildingId}`}
+                          className="p-1.5 text-oni-text-subtle hover:text-oni-heat transition-colors shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  }
                   const recipe =
                     resolveBuildingEffectiveRecipe(rawRecipe, entry, stochasticYieldMode) ||
                     rawRecipe;
-                  const dlcActive = enabledDlcs.includes(recipe.dlc);
+                  const dlcActive = Boolean(activeBuildingMap[entry.buildingId]) && enabledDlcs.includes(recipe.dlc);
                   const supportInfo = recipe.supportCategory
                     ? SUPPORT_TOOLS[recipe.supportCategory]
                     : null;
@@ -849,8 +910,8 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           );
                           if (!nextId) return;
                           const remPct = Math.max(10, Math.min(50, Math.round(100 - entry.uptimePercent)));
-                          onChangeBuildings(
-                            buildings.map((b) =>
+                          onChangeBuildings((prev) =>
+                            prev.map((b) =>
                               b.instanceId === entry.instanceId
                                 ? appendBuildingRecipeSlot(b, {
                                     buildingId: nextId,
@@ -1052,8 +1113,8 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           enableAutoDuty={false}
                           mode="desktop"
                           onUpdateEntry={(updater) =>
-                            onChangeBuildings(
-                              buildings.map((b) =>
+                            onChangeBuildings((prev) =>
+                              prev.map((b) =>
                                 b.instanceId === entry.instanceId ? updater(b) : b,
                               ),
                             )
@@ -1083,13 +1144,29 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                   与「动植物种养」草稿区隔离，可在本页直接维护，或在种养草稿区点击「合并入总账」导入。
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigateTab('ranching')}
-                className="h-8 px-2.5 rounded-md border border-oni-border bg-oni-bg hover:border-oni-oxygen text-xs text-oni-oxygen shrink-0 transition-colors"
-              >
-                打开种养草稿区 →
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                {includeRanchesInLoop && ranches.length > 0 && (
+                  <ConfirmActionButton
+                    label="清空动物"
+                    confirmLabel="确认清空"
+                    onConfirm={() => onChangeRanches([])}
+                  />
+                )}
+                {includePlantsInLoop && plants.length > 0 && (
+                  <ConfirmActionButton
+                    label="清空植物"
+                    confirmLabel="确认清空"
+                    onConfirm={() => onChangePlants([])}
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('ranching')}
+                  className="h-8 px-2.5 rounded-md border border-oni-border bg-oni-bg hover:border-oni-oxygen text-xs text-oni-oxygen shrink-0 transition-colors"
+                >
+                  打开种养草稿区 →
+                </button>
+              </div>
             </div>
 
             {includeRanchesInLoop && availableCritters.length > 0 && (
@@ -1187,8 +1264,8 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           defaultValue={1}
                           value={r.count}
                           onChange={(val) =>
-                            onChangeRanches(
-                              ranches.map((item) =>
+                            onChangeRanches((prev) =>
+                              prev.map((item) =>
                                 item.instanceId === r.instanceId ? { ...item, count: val } : item,
                               ),
                             )
@@ -1200,7 +1277,9 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            onChangeRanches(ranches.filter((item) => item.instanceId !== r.instanceId))
+                            onChangeRanches((prev) =>
+                              prev.filter((item) => item.instanceId !== r.instanceId),
+                            )
                           }
                           className="p-1 text-oni-text-subtle hover:text-oni-heat"
                           title="移除此动物"
@@ -1247,8 +1326,8 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           defaultValue={1}
                           value={p.count}
                           onChange={(val) =>
-                            onChangePlants(
-                              plants.map((item) =>
+                            onChangePlants((prev) =>
+                              prev.map((item) =>
                                 item.instanceId === p.instanceId ? { ...item, count: val } : item,
                               ),
                             )
@@ -1260,7 +1339,9 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            onChangePlants(plants.filter((item) => item.instanceId !== p.instanceId))
+                            onChangePlants((prev) =>
+                              prev.filter((item) => item.instanceId !== p.instanceId),
+                            )
                           }
                           className="p-1 text-oni-text-subtle hover:text-oni-heat"
                           title="移除此植物"
@@ -1287,13 +1368,22 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                     可直接添加标准参数间歇泉/火山，或前往间歇泉专页填写实测喷发参数。
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab('geyser_calc')}
-                  className="h-8 px-2.5 rounded-md border border-oni-border bg-oni-bg hover:border-oni-oxygen text-xs text-oni-oxygen shrink-0 transition-colors"
-                >
-                  管理间歇泉 →
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {geysers.length > 0 && (
+                    <ConfirmActionButton
+                      label="清空泉源"
+                      confirmLabel="确认清空"
+                      onConfirm={() => onChangeGeysers([])}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('geyser_calc')}
+                    className="h-8 px-2.5 rounded-md border border-oni-border bg-oni-bg hover:border-oni-oxygen text-xs text-oni-oxygen shrink-0 transition-colors"
+                  >
+                    管理间歇泉 →
+                  </button>
+                </div>
               </div>
 
               {availableGeysers.length > 0 && (
@@ -1359,8 +1449,8 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                             defaultValue={1}
                             value={g.count}
                             onChange={(val) =>
-                              onChangeGeysers(
-                                geysers.map((item) =>
+                              onChangeGeysers((prev) =>
+                                prev.map((item) =>
                                   item.instanceId === g.instanceId ? { ...item, count: val } : item,
                                 ),
                               )
@@ -1372,7 +1462,9 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           <button
                             type="button"
                             onClick={() =>
-                              onChangeGeysers(geysers.filter((item) => item.instanceId !== g.instanceId))
+                              onChangeGeysers((prev) =>
+                                prev.filter((item) => item.instanceId !== g.instanceId),
+                              )
                             }
                             className="p-1 text-oni-text-subtle hover:text-oni-heat"
                             title="移除此间歇泉"

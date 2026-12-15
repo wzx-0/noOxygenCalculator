@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using OniRecipeStockControlMod.Engine;
 using OniRecipeStockControlMod.Models;
@@ -23,6 +24,25 @@ namespace OniRecipeStockControlMod.UI
     /// </summary>
     public sealed class StockControlPanelView
     {
+        /// <summary>
+        /// 多产物配方的单个可选监控产物描述符。
+        /// </summary>
+        public readonly struct OutputOption
+        {
+            public readonly Tag RawTag;
+            public readonly string DisplayName;
+            public readonly string ToolTip;
+            public readonly bool IsSelected;
+
+            public OutputOption(Tag rawTag, string displayName, string toolTip, bool isSelected)
+            {
+                RawTag = rawTag;
+                DisplayName = displayName ?? string.Empty;
+                ToolTip = toolTip ?? string.Empty;
+                IsSelected = isSelected;
+            }
+        }
+
         private static readonly Color CardBgColor = new Color(0.94f, 0.95f, 0.97f, 1f);
         private static readonly Color HeaderBgColor = new Color(0.84f, 0.87f, 0.93f, 1f);
         private static readonly Color DividerColor = new Color(0.78f, 0.81f, 0.88f, 1f);
@@ -31,8 +51,11 @@ namespace OniRecipeStockControlMod.UI
 
         private GameObject enableToggleGo;
         private GameObject detailsContainer;
+        private GameObject outputSelectorContainer;
+        private GameObject outputButtonsHost;
         private LocText stockInfoLabel;
-        private GameObject switchOutputButtonGo;
+        private GameObject stockDetailRowGo;
+        private LocText stockDetailLabel;
 
         private TMP_InputField targetInputField;
         private KSlider targetSlider;
@@ -47,9 +70,11 @@ namespace OniRecipeStockControlMod.UI
         private LocText scanIntervalValueLabel;
 
         private RecipeStockRule currentRule;
+        private StockQueryResult lastStockResult;
+        private string lastOutputOptionsSignature;
         private System.Action onRuleChanged;
         private System.Action<bool> onEnableToggled;
-        private System.Action onSwitchOutputClicked;
+        private System.Action<Tag> onOutputSelected;
         private bool isRefreshing;
 
         public static StockControlPanelView Create(Transform parent, bool showHeader = true)
@@ -139,7 +164,41 @@ namespace OniRecipeStockControlMod.UI
             };
             detailsPanel.AddOnRealize(go => detailsContainer = go);
 
-            // 2.1 当前星球库存显示 + 可选切换产物按钮（多产物单配方建筑时显示）
+            // 2.0 多产物监控选择区（仅当配方/建筑存在 >= 2 种产物时显示，支持直接点选并高亮）
+            var outputSelectorPanel = new PPanel("OutputSelectorPanel")
+            {
+                Direction = PanelDirection.Vertical,
+                Alignment = TextAnchor.UpperLeft,
+                Spacing = 4,
+                FlexSize = Vector2.right
+            };
+            outputSelectorPanel.AddOnRealize(go =>
+            {
+                outputSelectorContainer = go;
+                go.SetActive(false);
+            });
+
+            var outputSelectorTitle = new PLabel("OutputSelectorTitle")
+            {
+                Text = "监控产物（点选切换）：",
+                TextStyle = PUITuning.Fonts.TextDarkStyle,
+                TextAlignment = TextAnchor.MiddleLeft
+            };
+            outputSelectorTitle.AddOnRealize(go => ConfigureSingleLineLabel(go.GetComponentInChildren<LocText>(), 12f, 10.5f));
+            outputSelectorPanel.AddChild(outputSelectorTitle);
+
+            var outputButtonsPanel = new PPanel("OutputButtonsHost")
+            {
+                Direction = PanelDirection.Vertical,
+                Alignment = TextAnchor.UpperLeft,
+                Spacing = 4,
+                FlexSize = Vector2.right
+            };
+            outputButtonsPanel.AddOnRealize(go => outputButtonsHost = go);
+            outputSelectorPanel.AddChild(outputButtonsPanel);
+            detailsPanel.AddChild(outputSelectorPanel);
+
+            // 2.1 当前星球库存显示 + 可选映射/储库构成明细
             var stockRow = new PPanel("CurrentStockRow")
             {
                 Direction = PanelDirection.Horizontal,
@@ -162,21 +221,24 @@ namespace OniRecipeStockControlMod.UI
                 ConfigureFullWidthLabel(go, stockInfoLabel, 13f);
             });
             stockRow.AddChild(stockLabel);
+            detailsPanel.AddChild(stockRow);
 
-            var switchOutputBtn = new PButton("SwitchOutputButton")
+            var stockDetailLabelBuilder = new PLabel("CurrentStockDetailLabel")
             {
-                Text = "切换产物",
-                ToolTip = "该建筑存在多种产物，点击切换按哪一种产物的星球库存控制启停。",
-                Margin = new RectOffset(6, 6, 2, 2),
-                OnClick = _ => onSwitchOutputClicked?.Invoke()
+                Text = string.Empty,
+                TextStyle = PUITuning.Fonts.TextDarkStyle,
+                TextAlignment = TextAnchor.MiddleLeft,
+                DynamicSize = true,
+                FlexSize = Vector2.right
             };
-            switchOutputBtn.AddOnRealize(go =>
+            stockDetailLabelBuilder.AddOnRealize(go =>
             {
-                switchOutputButtonGo = go;
+                stockDetailRowGo = go;
+                stockDetailLabel = go.GetComponentInChildren<LocText>();
+                ConfigureFullWidthLabel(go, stockDetailLabel, 11.5f);
                 go.SetActive(false);
             });
-            stockRow.AddChild(switchOutputBtn);
-            detailsPanel.AddChild(stockRow);
+            detailsPanel.AddChild(stockDetailLabelBuilder);
 
             // 2.2 目标重量：输入框 + 单位切换按钮 (kg / t)
             var targetInputRow = new PPanel("TargetInputRow")
@@ -465,56 +527,235 @@ namespace OniRecipeStockControlMod.UI
             label.fontSize = maxFontSize;
         }
 
+        /// <summary>
+        /// 统一构造多产物选项列表（自动套用特殊熔炉固态映射后的展示名称与悬浮提示）。
+        /// </summary>
+        public static List<OutputOption> BuildOutputOptions(
+            Component sourceBuilding,
+            IReadOnlyList<Tag> rawOutputs,
+            Tag selectedRawTag)
+        {
+            var list = new List<OutputOption>();
+            if (rawOutputs == null || rawOutputs.Count == 0)
+                return list;
+
+            string prefabId = WorldStockQueryService.GetBuildingPrefabId(sourceBuilding);
+            for (int i = 0; i < rawOutputs.Count; i++)
+            {
+                Tag rawTag = rawOutputs[i];
+                if (!rawTag.IsValid)
+                    continue;
+
+                Tag monitoredTag = WorldStockQueryService.ResolveMonitoredTag(prefabId, rawTag, out bool wasMapped);
+                string displayName = monitoredTag.IsValid ? monitoredTag.ProperNameStripLink() : rawTag.ProperNameStripLink();
+                string rawName = rawTag.ProperNameStripLink();
+                string tooltip = wasMapped
+                    ? $"点击按「{displayName}」（映射自配方产物「{rawName}」）的星球库存控制启停。"
+                    : $"点击按「{displayName}」的星球库存控制启停。";
+
+                bool isSelected = rawTag == selectedRawTag;
+                list.Add(new OutputOption(rawTag, displayName, tooltip, isSelected));
+            }
+
+            return list;
+        }
+
         public void Bind(
             RecipeStockRule rule,
-            string productName,
-            float currentWorldKg,
+            StockQueryResult stockResult,
             System.Action<bool> onToggleEnable,
             System.Action onChanged,
-            bool showSwitchOutputButton = false,
-            System.Action onSwitchOutput = null)
+            IReadOnlyList<OutputOption> outputOptions = null,
+            System.Action<Tag> onSelectOutput = null)
         {
             currentRule = rule;
+            lastStockResult = stockResult;
             onEnableToggled = onToggleEnable;
             onRuleChanged = onChanged;
-            onSwitchOutputClicked = onSwitchOutput;
+            onOutputSelected = onSelectOutput;
 
             if (Root != null)
                 Root.SetActive(rule != null);
 
-            if (switchOutputButtonGo != null)
-                switchOutputButtonGo.SetActive(showSwitchOutputButton);
-
             if (rule == null)
                 return;
 
-            UpdateStockInfo(productName, currentWorldKg);
+            UpdateOutputSelector(outputOptions);
+            UpdateStockInfo(stockResult);
             RefreshControls();
         }
 
         /// <summary>
-        /// 后台扫描完成或玩家手动修改队列后，同步刷新勾选框、展开区与库存文字。
+        /// 后台扫描完成、玩家切换监控产物或手动修改队列后，同步刷新勾选框、产物按钮、展开区与库存文字。
         /// </summary>
-        public void RefreshFromRule(string productName, float currentWorldKg)
+        public void RefreshFromRule(StockQueryResult stockResult, IReadOnlyList<OutputOption> outputOptions = null)
         {
             if (currentRule == null || Root == null)
                 return;
 
-            UpdateStockInfo(productName, currentWorldKg);
+            lastStockResult = stockResult;
+            if (outputOptions != null)
+                UpdateOutputSelector(outputOptions);
+
+            UpdateStockInfo(stockResult);
             RefreshControls();
         }
 
-        public void UpdateStockInfo(string productName, float currentWorldKg)
+        public void UpdateStockInfo(StockQueryResult stockResult)
         {
+            lastStockResult = stockResult;
             if (stockInfoLabel == null || currentRule == null)
                 return;
 
-            string stockText = StockRuleEvaluator.FormatMass(currentWorldKg, currentRule.UseTons);
+            string productName = stockResult.GetMonitoredDisplayName();
+            string stockText = StockRuleEvaluator.FormatMass(stockResult.TotalKg, currentRule.UseTons);
             string targetText = StockRuleEvaluator.FormatMass(currentRule.TargetKg, currentRule.UseTons);
             string statusText = currentRule.Enabled
                 ? (currentRule.IsProducing ? "<color=#15803D><b>生产中</b></color>" : "<color=#B45309><b>已达标停产</b></color>")
                 : "<color=#64748B>未启用</color>";
             stockInfoLabel.text = $"{productName}：{stockText} / 目标 {targetText} ({statusText})";
+
+            UpdateStockDetailLine(stockResult);
+        }
+
+        private void UpdateStockDetailLine(StockQueryResult stockResult)
+        {
+            if (stockDetailRowGo == null || stockDetailLabel == null || currentRule == null)
+                return;
+
+            string mappingPart = null;
+            if (stockResult.IsMapped)
+            {
+                var monitoredElem = ElementLoader.GetElement(stockResult.MonitoredTag);
+                bool isSolidTarget = monitoredElem != null && monitoredElem.IsSolid;
+                mappingPart = isSolidTarget
+                    ? $"映射自：{stockResult.GetRawDisplayName()}（仅计固态）"
+                    : $"映射自：{stockResult.GetRawDisplayName()} -> {stockResult.GetMonitoredDisplayName()}";
+            }
+
+            string fluidPart = null;
+            if (stockResult.IncludesReservoirs)
+            {
+                string worldText = StockRuleEvaluator.FormatMass(stockResult.WorldInventoryKg, currentRule.UseTons);
+                string resText = StockRuleEvaluator.FormatMass(stockResult.ReservoirKg, currentRule.UseTons);
+                fluidPart = $"瓶罐 {worldText} + 储库 {resText}";
+            }
+
+            string combined = null;
+            if (!string.IsNullOrEmpty(mappingPart) && !string.IsNullOrEmpty(fluidPart))
+                combined = $"{mappingPart} · {fluidPart}";
+            else if (!string.IsNullOrEmpty(mappingPart))
+                combined = mappingPart;
+            else if (!string.IsNullOrEmpty(fluidPart))
+                combined = fluidPart;
+
+            bool showDetail = !string.IsNullOrEmpty(combined);
+            stockDetailRowGo.SetActive(showDetail);
+            if (showDetail)
+                stockDetailLabel.text = $"<color=#475569>{combined}</color>";
+        }
+
+        private void UpdateOutputSelector(IReadOnlyList<OutputOption> options)
+        {
+            if (outputSelectorContainer == null || outputButtonsHost == null)
+                return;
+
+            bool shouldShow = options != null && options.Count > 1;
+            outputSelectorContainer.SetActive(shouldShow);
+            if (!shouldShow)
+            {
+                if (lastOutputOptionsSignature != string.Empty)
+                {
+                    ClearOutputButtons();
+                    lastOutputOptionsSignature = string.Empty;
+                }
+                return;
+            }
+
+            string signature = BuildOptionsSignature(options);
+            if (string.Equals(signature, lastOutputOptionsSignature, StringComparison.Ordinal))
+                return;
+
+            lastOutputOptionsSignature = signature;
+            ClearOutputButtons();
+
+            const int buttonsPerRow = 2;
+            for (int rowStart = 0; rowStart < options.Count; rowStart += buttonsPerRow)
+            {
+                var rowPanel = new PPanel($"OutputOptionRow_{rowStart}")
+                {
+                    Direction = PanelDirection.Horizontal,
+                    Alignment = TextAnchor.MiddleLeft,
+                    Spacing = 4,
+                    FlexSize = Vector2.right
+                };
+
+                int rowEnd = Math.Min(rowStart + buttonsPerRow, options.Count);
+                for (int i = rowStart; i < rowEnd; i++)
+                {
+                    var opt = options[i];
+                    Tag capturedTag = opt.RawTag;
+                    var btn = new PButton($"OutputOptionBtn_{i}")
+                    {
+                        Text = opt.IsSelected
+                            ? $"<color=#FEF08A><b>[{opt.DisplayName}]</b></color>"
+                            : opt.DisplayName,
+                        ToolTip = opt.ToolTip,
+                        Margin = new RectOffset(6, 6, 3, 3),
+                        FlexSize = Vector2.right,
+                        Color = opt.IsSelected ? PUITuning.Colors.ButtonPinkStyle : PUITuning.Colors.ButtonBlueStyle,
+                        TextStyle = PUITuning.Fonts.TextLightStyle,
+                        OnClick = _ => onOutputSelected?.Invoke(capturedTag)
+                    };
+                    btn.AddOnRealize(go =>
+                    {
+                        var loc = go.GetComponentInChildren<LocText>();
+                        if (loc != null)
+                        {
+                            loc.enableAutoSizing = false;
+                            loc.fontSize = 12f;
+                            loc.enableWordWrapping = false;
+                            loc.overflowMode = TextOverflowModes.Ellipsis;
+                            loc.alignment = TextAlignmentOptions.Center;
+                        }
+                    });
+                    rowPanel.AddChild(btn);
+                }
+
+                GameObject rowGo = rowPanel.Build();
+                rowGo.transform.SetParent(outputButtonsHost.transform, false);
+                rowGo.transform.localScale = Vector3.one;
+            }
+        }
+
+        private void ClearOutputButtons()
+        {
+            if (outputButtonsHost == null)
+                return;
+
+            Transform hostTr = outputButtonsHost.transform;
+            for (int i = hostTr.childCount - 1; i >= 0; i--)
+            {
+                Transform child = hostTr.GetChild(i);
+                child.SetParent(null, false);
+                UnityEngine.Object.Destroy(child.gameObject);
+            }
+        }
+
+        private static string BuildOptionsSignature(IReadOnlyList<OutputOption> options)
+        {
+            var sb = new System.Text.StringBuilder(options.Count * 24);
+            for (int i = 0; i < options.Count; i++)
+            {
+                var opt = options[i];
+                sb.Append(opt.RawTag.Name);
+                sb.Append('|');
+                sb.Append(opt.DisplayName);
+                sb.Append('|');
+                sb.Append(opt.IsSelected ? '1' : '0');
+                sb.Append(';');
+            }
+            return sb.ToString();
         }
 
         private void RefreshControls()
@@ -622,9 +863,10 @@ namespace OniRecipeStockControlMod.UI
                 return;
 
             currentRule.UseTons = !currentRule.UseTons;
-            // 单位切换时即使输入框有焦点也要立刻刷新换算后的显示值
+            // 单位切换时即使输入框有焦点也要立刻刷新换算后的显示值与库存明细
             if (targetInputField != null)
                 targetInputField.DeactivateInputField();
+            UpdateStockInfo(lastStockResult);
             RefreshControls();
             onRuleChanged?.Invoke();
         }

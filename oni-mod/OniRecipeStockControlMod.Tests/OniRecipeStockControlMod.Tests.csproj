@@ -11,6 +11,7 @@
   <ItemGroup>
     <Compile Include="..\OniRecipeStockControlMod\Models\RecipeStockRule.cs" Link="Models\RecipeStockRule.cs" />
     <Compile Include="..\OniRecipeStockControlMod\Engine\StockRuleEvaluator.cs" Link="Engine\StockRuleEvaluator.cs" />
+    <Compile Include="..\OniRecipeStockControlMod\Engine\SpecialBuildingStockMapper.cs" Link="Engine\SpecialBuildingStockMapper.cs" />
   </ItemGroup>
 
 </Project>

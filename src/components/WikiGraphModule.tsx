@@ -64,6 +64,7 @@ import {
 } from '../data/wikiGraph';
 import {
   BuildingEntry,
+  ColonyModuleLink,
   DlcId,
   FissureStageMode,
   GeyserInstance,
@@ -79,6 +80,10 @@ import {
   WikiNodeType,
   WorkbenchEntry,
 } from '../types/oni';
+import {
+  type LinkModuleToColonyResult,
+  makeUniqueInstanceId,
+} from '../utils/ledgerSanitizer';
 import { BuildingFuelSelector } from './BuildingFuelSelector';
 import { BuildingMultiRecipePanel } from './BuildingMultiRecipePanel';
 import { BuildingRecipeSelector } from './BuildingRecipeSelector';
@@ -157,6 +162,9 @@ interface WikiGraphModuleProps {
     requiredDlcs: DlcId[],
     extra?: { ranches?: RanchEntry[]; geysers?: GeyserInstance[] },
   ) => void;
+  includedModules?: ColonyModuleLink[];
+  onLinkModuleToColony?: (moduleId: string, requiredDlcs: DlcId[]) => LinkModuleToColonyResult | null;
+  onJumpToLedger?: () => void;
   externalSeed?: {
     nodeId: string;
     amount: number;
@@ -334,6 +342,9 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
   standaloneMode,
   onToggleStandalone,
   onImportBuildingsToColony,
+  includedModules = [],
+  onLinkModuleToColony,
+  onJumpToLedger,
   externalSeed,
   onCopyText,
   hideFileDownload = false,
@@ -1784,13 +1795,30 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
     setZoom(0.88);
   };
 
+  const activeWorkbenchLink = useMemo(
+    () => includedModules.find((l) => l.moduleId === activeCustomModule.id) || null,
+    [includedModules, activeCustomModule.id],
+  );
+
   const handleSyncWorkbenchToColony = () => {
-    const bldEntries: BuildingEntry[] = activeCustomModule.buildings.map((b, i) => ({
+    if (onLinkModuleToColony) {
+      const res = onLinkModuleToColony(activeCustomModule.id, workbenchAnalysis.requiredDlcs);
+      if (!res) return;
+      if (res.status === 'already_linked' && onJumpToLedger) {
+        onJumpToLedger();
+        return;
+      }
+      setSyncedToColony(true);
+      setTimeout(() => setSyncedToColony(false), 2200);
+      return;
+    }
+
+    const bldEntries: BuildingEntry[] = activeCustomModule.buildings.map((b) => ({
       ...b,
-      instanceId: `wb-b-${Date.now()}-${i}`,
+      instanceId: makeUniqueInstanceId('wb-b'),
     }));
-    const ranchEntries: RanchEntry[] = activeCustomModule.critters.map((c, i) => ({
-      instanceId: `wb-r-${Date.now()}-${i}`,
+    const ranchEntries: RanchEntry[] = activeCustomModule.critters.map((c) => ({
+      instanceId: makeUniqueInstanceId('wb-r'),
       critterId: c.critterId,
       dietId: c.dietId,
       count: Math.max(1, Math.round(c.count)),
@@ -1798,9 +1826,9 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
       aquaticGroomed: c.aquaticGroomed,
       plantMode: 'domestic',
     }));
-    const geyserEntries: GeyserInstance[] = activeCustomModule.geysers.map((g, i) => ({
+    const geyserEntries: GeyserInstance[] = activeCustomModule.geysers.map((g) => ({
       ...g,
-      instanceId: `wb-g-${Date.now()}-${i}`,
+      instanceId: makeUniqueInstanceId('wb-g'),
     }));
     if (bldEntries.length === 0 && ranchEntries.length === 0 && geyserEntries.length === 0) return;
     onImportBuildingsToColony(bldEntries, workbenchAnalysis.requiredDlcs, {
@@ -1962,7 +1990,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
       if (!recipe) continue;
       reqDlcs.add(recipe.dlc);
       entries.push({
-        instanceId: `mod-${Date.now()}-${bId}`,
+        instanceId: makeUniqueInstanceId(`mod-${bId}`),
         buildingId: bId,
         count: Math.max(1, stage.ceilCount),
         uptimePercent: Math.min(100, Math.max(5, Math.round((stage.exactCount / stage.ceilCount) * 100))),
@@ -5367,12 +5395,26 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     <button
                       type="button"
                       onClick={handleSyncWorkbenchToColony}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent transition-colors"
+                      className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded text-xs font-semibold transition-colors ${
+                        activeWorkbenchLink?.enabled
+                          ? 'border border-oni-bio/50 bg-oni-bio/15 text-oni-bio hover:bg-oni-bio/25'
+                          : 'bg-oni-oxygen hover:bg-oni-oxygen-hover text-oni-on-accent'
+                      }`}
                     >
                       {syncedToColony ? (
                         <>
                           <Check className="w-3.5 h-3.5" />
                           <span>已并入综合收支表</span>
+                        </>
+                      ) : activeWorkbenchLink?.enabled ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          <span>已并入 (×{Number(activeWorkbenchLink.copies.toFixed(1))}套) · 查看总账</span>
+                        </>
+                      ) : activeWorkbenchLink && !activeWorkbenchLink.enabled ? (
+                        <>
+                          <span>重新启用并入</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </>
                       ) : (
                         <>

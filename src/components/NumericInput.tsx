@@ -78,22 +78,17 @@ export const NumericInput: React.FC<NumericInputProps> = ({
 
   const commitDraft = (rawText: string) => {
     const trimmed = rawText.trim();
+    let safe: number;
     if (trimmed === '' || trimmed === '-' || trimmed === '.' || trimmed === '-.') {
-      const safe = clampValue(fallbackVal);
-      onChange(safe);
-      setDraft(formatValue(safe));
-      return;
+      safe = clampValue(fallbackVal);
+    } else {
+      const parsed = Number(trimmed);
+      safe = Number.isFinite(parsed) ? clampValue(parsed) : clampValue(fallbackVal);
     }
-    const parsed = Number(trimmed);
-    if (!Number.isFinite(parsed)) {
-      const safe = clampValue(fallbackVal);
-      onChange(safe);
-      setDraft(formatValue(safe));
-      return;
-    }
-    const safe = clampValue(parsed);
-    onChange(safe);
     setDraft(formatValue(safe));
+    if (Math.abs(safe - value) > 1e-9) {
+      onChange(safe);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {

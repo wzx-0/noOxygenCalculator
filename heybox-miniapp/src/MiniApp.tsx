@@ -49,6 +49,12 @@ import {
   cloneRanchesForDraft,
   mergeDraftIntoColonyLedger,
 } from '@oni-src/utils/ranchDraftMerge';
+import {
+  type LinkModuleToColonyResult,
+  sanitizeColonyMapProfile,
+  sanitizeIncludedModules,
+  sanitizeUniqueInstanceIds,
+} from '@oni-src/utils/ledgerSanitizer';
 import { computeCustomModuleAnalysis, createBlankCustomModule } from '@oni-src/utils/workbenchCalc';
 import {
   type HeyboxSessionState,
@@ -187,12 +193,27 @@ function loadStateForAccount(accountKey: string): SavedColonyState {
         : loadedMods[0].id;
     const baseColony = {
       duplicants: parsed.duplicants,
-      buildings: parsed.buildings.map(normalizeLegacyBuildingEntry),
+      buildings: sanitizeUniqueInstanceIds(
+        parsed.buildings.map(normalizeLegacyBuildingEntry),
+        'lb',
+      ),
       stockpiles: parsed.stockpiles || {},
-      ranches: Array.isArray(parsed.ranches) ? parsed.ranches : [],
-      plants: Array.isArray(parsed.plants) ? parsed.plants : [],
-      geysers: Array.isArray(parsed.geysers) ? parsed.geysers : defaultInitialGeysers(),
-      includedModules: Array.isArray(parsed.includedModules) ? parsed.includedModules : [],
+      ranches: sanitizeUniqueInstanceIds(
+        Array.isArray(parsed.ranches) ? parsed.ranches : [],
+        'lr',
+      ),
+      plants: sanitizeUniqueInstanceIds(
+        Array.isArray(parsed.plants) ? parsed.plants : [],
+        'lp',
+      ),
+      geysers: sanitizeUniqueInstanceIds(
+        Array.isArray(parsed.geysers) ? parsed.geysers : defaultInitialGeysers(),
+        'lg',
+      ),
+      includedModules: sanitizeIncludedModules(
+        Array.isArray(parsed.includedModules) ? parsed.includedModules : [],
+        loadedMods,
+      ),
       includeBuildingsInLoop:
         typeof parsed.includeBuildingsInLoop === 'boolean' ? parsed.includeBuildingsInLoop : true,
       includeRanchesInLoop:
@@ -206,8 +227,11 @@ function loadStateForAccount(accountKey: string): SavedColonyState {
       includeGeysersInLoop:
         typeof parsed.includeGeysersInLoop === 'boolean' ? parsed.includeGeysersInLoop : true,
     };
+    const sanitizedRawMaps = Array.isArray(parsed.maps)
+      ? parsed.maps.map((m) => sanitizeColonyMapProfile(m, loadedMods))
+      : undefined;
     const { maps, activeMapId } = ensureMapsFromState(
-      parsed.maps,
+      sanitizedRawMaps,
       parsed.activeMapId,
       baseColony,
     );
@@ -219,12 +243,18 @@ function loadStateForAccount(accountKey: string): SavedColonyState {
           ? parsed.stochasticYieldMode
           : 'expected',
       ...baseColony,
-      plannerRanches: Array.isArray(parsed.plannerRanches)
-        ? parsed.plannerRanches
-        : cloneRanchesForDraft(baseColony.ranches),
-      plannerPlants: Array.isArray(parsed.plannerPlants)
-        ? parsed.plannerPlants
-        : clonePlantsForDraft(baseColony.plants),
+      plannerRanches: sanitizeUniqueInstanceIds(
+        Array.isArray(parsed.plannerRanches)
+          ? parsed.plannerRanches
+          : cloneRanchesForDraft(baseColony.ranches),
+        'pr',
+      ),
+      plannerPlants: sanitizeUniqueInstanceIds(
+        Array.isArray(parsed.plannerPlants)
+          ? parsed.plannerPlants
+          : clonePlantsForDraft(baseColony.plants),
+        'pp',
+      ),
       customModules: loadedMods,
       activeCustomModuleId: activeModId,
       maps,
@@ -288,6 +318,21 @@ export default function MiniApp() {
     loadThemeForAccount(session.accountKey),
   );
 
+  const pendingPersistRef = useRef<{ accountKey: string; payload: SavedColonyState } | null>(null);
+  const persistTimerRef = useRef<number | null>(null);
+  const skipNextPersistRef = useRef<boolean>(true);
+
+  const flushPendingPersist = () => {
+    if (persistTimerRef.current !== null) {
+      window.clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = null;
+    }
+    if (!pendingPersistRef.current) return;
+    const { accountKey, payload } = pendingPersistRef.current;
+    pendingPersistRef.current = null;
+    writeScopedJson(STATE_BUCKET, accountKey, payload);
+  };
+
   // Subscribe to official Heybox SDK lifecycle & login events
   useEffect(() => {
     const unsubscribe = heyboxBridge.subscribe(setSession);
@@ -297,7 +342,10 @@ export default function MiniApp() {
   // Reload isolated colony data whenever the Heybox accountKey changes
   useEffect(() => {
     if (session.accountKey === loadedAccountRef.current) return;
+    // Commit any buffered writes for the previous account before switching
+    flushPendingPersist();
     loadedAccountRef.current = session.accountKey;
+    skipNextPersistRef.current = true;
     const next = loadStateForAccount(session.accountKey);
     setEnabledDlcs(next.enabledDlcs);
     setTimeUnit(next.timeUnit);
@@ -342,12 +390,39 @@ export default function MiniApp() {
     return () => mq.removeEventListener('change', applyAll);
   }, [themePref, session.accountKey]);
 
-  const builtInGraph = useMemo(
-    () => buildWikiGraphDataset(geysers, enabledDlcs),
-    [geysers, enabledDlcs],
-  );
+  // Defer full Wiki Graph rebuild while editing other tabs to keep ledger interactions responsive
+  const needWikiGraph = activeTab === 'wiki_graph' || graphStandalone;
+  const cachedGraphRef = useRef<WikiGraphDataset | null>(null);
+  const builtInGraph = useMemo(() => {
+    if (!needWikiGraph && cachedGraphRef.current) {
+      return cachedGraphRef.current;
+    }
+    const next = buildWikiGraphDataset(geysers, enabledDlcs);
+    cachedGraphRef.current = next;
+    return next;
+  }, [needWikiGraph, geysers, enabledDlcs]);
   const [customExternalGraph, setCustomExternalGraph] = useState<WikiGraphDataset | null>(null);
   const activeWikiGraph = customExternalGraph || builtInGraph;
+
+  // Cascade-prune orphan module links across active and inactive maps whenever customModules shrinks
+  useEffect(() => {
+    const validIds = new Set(customModules.map((m) => m.id));
+    setIncludedModules((prev) => {
+      const filtered = prev.filter((l) => validIds.has(l.moduleId));
+      return filtered.length === prev.length ? prev : filtered;
+    });
+    setMaps((prev) => {
+      let changed = false;
+      const next = prev.map((m) => {
+        const links = m.includedModules || [];
+        const filtered = links.filter((l) => validIds.has(l.moduleId));
+        if (filtered.length === links.length) return m;
+        changed = true;
+        return { ...m, includedModules: filtered };
+      });
+      return changed ? next : prev;
+    });
+  }, [customModules]);
 
   const [designerSeed, setDesignerSeed] = useState<{
     nodeId: string;
@@ -396,9 +471,13 @@ export default function MiniApp() {
     ],
   );
 
-  // Persist colony state scoped to current Heybox accountKey
+  // Debounced persistence scoped to current Heybox accountKey (flushed on hide/background/account-switch)
   useEffect(() => {
     if (session.accountKey !== loadedAccountRef.current) return;
+    if (skipNextPersistRef.current) {
+      skipNextPersistRef.current = false;
+      return;
+    }
     const payload: SavedColonyState = {
       enabledDlcs,
       timeUnit,
@@ -421,7 +500,11 @@ export default function MiniApp() {
       activeMapId,
       maps: syncedMaps,
     };
-    writeScopedJson(STATE_BUCKET, session.accountKey, payload);
+    pendingPersistRef.current = { accountKey: session.accountKey, payload };
+    if (persistTimerRef.current !== null) {
+      window.clearTimeout(persistTimerRef.current);
+    }
+    persistTimerRef.current = window.setTimeout(flushPendingPersist, 300);
   }, [
     session.accountKey,
     enabledDlcs,
@@ -445,6 +528,28 @@ export default function MiniApp() {
     activeMapId,
     syncedMaps,
   ]);
+
+  useEffect(() => {
+    if (session.lifecycle === 'background') {
+      flushPendingPersist();
+    }
+  }, [session.lifecycle]);
+
+  useEffect(() => {
+    const onHide = () => flushPendingPersist();
+    const onVisChange = () => {
+      if (document.visibilityState === 'hidden') flushPendingPersist();
+    };
+    window.addEventListener('pagehide', onHide);
+    window.addEventListener('beforeunload', onHide);
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => {
+      flushPendingPersist();
+      window.removeEventListener('pagehide', onHide);
+      window.removeEventListener('beforeunload', onHide);
+      document.removeEventListener('visibilitychange', onVisChange);
+    };
+  }, []);
 
   const linkedModuleContributions = useMemo<LinkedModuleContribution[]>(() => {
     if (!includedModules || includedModules.length === 0) return [];
@@ -513,9 +618,10 @@ export default function MiniApp() {
   };
 
   const applyMapState = (target: ColonyMapProfile) => {
-    setActiveMapId(target.id);
+    const safeTarget = sanitizeColonyMapProfile(target, customModules);
+    setActiveMapId(safeTarget.id);
     setDuplicants(
-      target.duplicants || {
+      safeTarget.duplicants || {
         normalCount: 0,
         bionicCount: 0,
         flydoCount: 0,
@@ -524,16 +630,16 @@ export default function MiniApp() {
         includeDupeFoodKcal: true,
       },
     );
-    setBuildings(target.buildings || []);
-    setStockpiles(target.stockpiles || {});
-    setRanches(target.ranches || []);
-    setPlants(target.plants || []);
-    setGeysers(target.geysers || []);
-    setIncludedModules(target.includedModules || []);
-    setIncludeBuildingsInLoop(target.includeBuildingsInLoop ?? true);
-    setIncludeRanchesInLoop(target.includeRanchesInLoop ?? true);
-    setIncludePlantsInLoop(target.includePlantsInLoop ?? target.includeRanchesInLoop ?? true);
-    setIncludeGeysersInLoop(target.includeGeysersInLoop ?? true);
+    setBuildings(safeTarget.buildings);
+    setStockpiles(safeTarget.stockpiles || {});
+    setRanches(safeTarget.ranches);
+    setPlants(safeTarget.plants);
+    setGeysers(safeTarget.geysers);
+    setIncludedModules(safeTarget.includedModules || []);
+    setIncludeBuildingsInLoop(safeTarget.includeBuildingsInLoop ?? true);
+    setIncludeRanchesInLoop(safeTarget.includeRanchesInLoop ?? true);
+    setIncludePlantsInLoop(safeTarget.includePlantsInLoop ?? safeTarget.includeRanchesInLoop ?? true);
+    setIncludeGeysersInLoop(safeTarget.includeGeysersInLoop ?? true);
   };
 
   const handleSwitchMap = (mapId: string) => {
@@ -697,19 +803,73 @@ export default function MiniApp() {
     return fresh.name;
   };
 
+  const activeMapName = syncedMaps.find((m) => m.id === activeMapId)?.name || '类地主星';
+
+  const handleLinkModuleToColony = (
+    moduleId: string,
+    requiredDlcs: DlcId[],
+  ): LinkModuleToColonyResult | null => {
+    const mod = customModules.find((m) => m.id === moduleId);
+    if (!mod) return null;
+    if (requiredDlcs.length > 0) {
+      setEnabledDlcs((prev) => {
+        const next = Array.from(new Set<DlcId>([...prev, ...requiredDlcs]));
+        return next.length === prev.length ? prev : next;
+      });
+    }
+    const existing = includedModules.find((l) => l.moduleId === moduleId);
+    if (existing) {
+      if (!existing.enabled) {
+        setIncludedModules((prev) =>
+          prev.map((l) => (l.moduleId === moduleId ? { ...l, enabled: true } : l)),
+        );
+        void heyboxBridge.showToast(`已重新启用「${mod.name}」并入总账`, 'success');
+        return { status: 'reenabled', copies: existing.copies, moduleName: mod.name };
+      }
+      void heyboxBridge.showToast(`「${mod.name}」已在总账中，不会重复累加`);
+      return { status: 'already_linked', copies: existing.copies, moduleName: mod.name };
+    }
+    setIncludedModules((prev) => {
+      if (prev.some((l) => l.moduleId === moduleId)) {
+        return prev.map((l) => (l.moduleId === moduleId ? { ...l, enabled: true } : l));
+      }
+      return [...prev, { moduleId, copies: 1, enabled: true }];
+    });
+    void heyboxBridge.showToast(`已按模块关联并入「${activeMapName}」总账`, 'success');
+    return { status: 'added', copies: 1, moduleName: mod.name };
+  };
+
+  const handleClearCurrentLedger = () => {
+    setDuplicants((prev) => ({
+      ...prev,
+      normalCount: 0,
+      bionicCount: 0,
+      flydoCount: 0,
+    }));
+    setBuildings([]);
+    setRanches([]);
+    setPlants([]);
+    setGeysers([]);
+    setIncludedModules([]);
+    setStockpiles({});
+    void heyboxBridge.showToast(`已清空「${activeMapName}」总账`, 'success');
+  };
+
   const handleImportModuleToColony = (
     entries: BuildingEntry[],
     requiredDlcs: DlcId[],
     extra?: { ranches?: RanchEntry[]; geysers?: GeyserInstance[] },
   ) => {
     setEnabledDlcs((prev) => Array.from(new Set<DlcId>([...prev, ...requiredDlcs])));
-    if (entries.length > 0) setBuildings((prev) => [...entries, ...prev]);
+    if (entries.length > 0) {
+      setBuildings((prev) => sanitizeUniqueInstanceIds([...entries, ...prev], 'lb'));
+    }
     if (extra?.ranches && extra.ranches.length > 0) {
-      setRanches((prev) => [...extra.ranches!, ...prev]);
+      setRanches((prev) => sanitizeUniqueInstanceIds([...extra.ranches!, ...prev], 'lr'));
       setIncludeRanchesInLoop(true);
     }
     if (extra?.geysers && extra.geysers.length > 0) {
-      setGeysers((prev) => [...extra.geysers!, ...prev]);
+      setGeysers((prev) => sanitizeUniqueInstanceIds([...extra.geysers!, ...prev], 'lg'));
       setIncludeGeysersInLoop(true);
     }
     void heyboxBridge.showToast('已导入殖民地总账', 'success');
@@ -734,20 +894,20 @@ export default function MiniApp() {
     customModules[0]?.name ||
     '自定义模块';
 
-  const activeMapName = syncedMaps.find((m) => m.id === activeMapId)?.name || '类地主星';
-
   const markdownReport = useMemo(
     () =>
-      generateMarkdownReport(
-        enabledDlcs,
-        timeUnit,
-        duplicants,
-        buildings,
-        ranches,
-        balance,
-        stockpiles,
-      ),
-    [enabledDlcs, timeUnit, duplicants, buildings, ranches, balance, stockpiles],
+      exportModalOpen
+        ? generateMarkdownReport(
+            enabledDlcs,
+            timeUnit,
+            duplicants,
+            buildings,
+            ranches,
+            balance,
+            stockpiles,
+          )
+        : '',
+    [exportModalOpen, enabledDlcs, timeUnit, duplicants, buildings, ranches, balance, stockpiles],
   );
 
   const handleMergeDraftToLedger = (
@@ -786,34 +946,37 @@ export default function MiniApp() {
 
   const jsonConfig = useMemo(
     () =>
-      JSON.stringify(
-        {
-          version: 'ONI-U60-Planner-1.1',
-          enabledDlcs,
-          timeUnit,
-          stochasticYieldMode,
-          duplicants,
-          buildings,
-          stockpiles,
-          ranches,
-          plants,
-          plannerRanches,
-          plannerPlants,
-          geysers,
-          customModules,
-          activeCustomModuleId,
-          includedModules,
-          includeBuildingsInLoop,
-          includeRanchesInLoop,
-          includePlantsInLoop,
-          includeGeysersInLoop,
-          activeMapId,
-          maps: syncedMaps,
-        },
-        null,
-        2,
-      ),
+      exportModalOpen
+        ? JSON.stringify(
+            {
+              version: 'ONI-U60-Planner-1.1',
+              enabledDlcs,
+              timeUnit,
+              stochasticYieldMode,
+              duplicants,
+              buildings,
+              stockpiles,
+              ranches,
+              plants,
+              plannerRanches,
+              plannerPlants,
+              geysers,
+              customModules,
+              activeCustomModuleId,
+              includedModules,
+              includeBuildingsInLoop,
+              includeRanchesInLoop,
+              includePlantsInLoop,
+              includeGeysersInLoop,
+              activeMapId,
+              maps: syncedMaps,
+            },
+            null,
+            2,
+          )
+        : '',
     [
+      exportModalOpen,
       enabledDlcs,
       timeUnit,
       stochasticYieldMode,
@@ -871,33 +1034,61 @@ export default function MiniApp() {
       ) {
         setStochasticYieldMode(parsed.stochasticYieldMode);
       }
+      const nextCustomMods: UserCustomModule[] =
+        Array.isArray(parsed.customModules) && parsed.customModules.length > 0
+          ? parsed.customModules.map((m: UserCustomModule) => ({
+              ...m,
+              buildings: Array.isArray(m.buildings)
+                ? sanitizeUniqueInstanceIds(m.buildings.map(normalizeLegacyBuildingEntry), 'mb')
+                : [],
+            }))
+          : customModules;
+      const importedBuildings = sanitizeUniqueInstanceIds<BuildingEntry>(
+        parsed.buildings.map(normalizeLegacyBuildingEntry),
+        'lb',
+      );
+      const importedRanches = sanitizeUniqueInstanceIds<RanchEntry>(
+        Array.isArray(parsed.ranches) ? parsed.ranches : [],
+        'lr',
+      );
+      const importedPlants = sanitizeUniqueInstanceIds<PlantEntry>(
+        Array.isArray(parsed.plants) ? parsed.plants : [],
+        'lp',
+      );
+      const importedGeysers = sanitizeUniqueInstanceIds<GeyserInstance>(
+        Array.isArray(parsed.geysers) ? parsed.geysers : geysers,
+        'lg',
+      );
+      const importedIncludedModules = sanitizeIncludedModules(
+        Array.isArray(parsed.includedModules) ? parsed.includedModules : [],
+        nextCustomMods,
+      );
+
       setDuplicants(parsed.duplicants);
-      setBuildings(parsed.buildings.map(normalizeLegacyBuildingEntry));
+      setBuildings(importedBuildings);
       setStockpiles(parsed.stockpiles || {});
-      const importedRanches = Array.isArray(parsed.ranches) ? parsed.ranches : [];
-      const importedPlants = Array.isArray(parsed.plants) ? parsed.plants : [];
       setRanches(importedRanches);
       setPlants(importedPlants);
       setPlannerRanches(
-        Array.isArray(parsed.plannerRanches)
-          ? parsed.plannerRanches
-          : cloneRanchesForDraft(importedRanches),
+        sanitizeUniqueInstanceIds<RanchEntry>(
+          Array.isArray(parsed.plannerRanches)
+            ? parsed.plannerRanches
+            : cloneRanchesForDraft(importedRanches),
+          'pr',
+        ),
       );
       setPlannerPlants(
-        Array.isArray(parsed.plannerPlants)
-          ? parsed.plannerPlants
-          : clonePlantsForDraft(importedPlants),
+        sanitizeUniqueInstanceIds<PlantEntry>(
+          Array.isArray(parsed.plannerPlants)
+            ? parsed.plannerPlants
+            : clonePlantsForDraft(importedPlants),
+          'pp',
+        ),
       );
-      if (Array.isArray(parsed.geysers)) setGeysers(parsed.geysers);
+      if (Array.isArray(parsed.geysers)) setGeysers(importedGeysers);
       if (Array.isArray(parsed.customModules) && parsed.customModules.length > 0) {
-        const normalizedMods = parsed.customModules.map((m: UserCustomModule) => ({
-          ...m,
-          buildings: Array.isArray(m.buildings)
-            ? m.buildings.map(normalizeLegacyBuildingEntry)
-            : [],
-        }));
-        setCustomModules(normalizedMods);
-        setActiveCustomModuleId(parsed.activeCustomModuleId || normalizedMods[0].id);
+        setCustomModules(nextCustomMods);
+        setActiveCustomModuleId(parsed.activeCustomModuleId || nextCustomMods[0].id);
       }
       if (typeof parsed.includeBuildingsInLoop === 'boolean') {
         setIncludeBuildingsInLoop(parsed.includeBuildingsInLoop);
@@ -912,16 +1103,16 @@ export default function MiniApp() {
         setIncludeGeysersInLoop(parsed.includeGeysersInLoop);
       }
       if (Array.isArray(parsed.includedModules)) {
-        setIncludedModules(parsed.includedModules);
+        setIncludedModules(importedIncludedModules);
       }
       const importedColony = {
         duplicants: parsed.duplicants,
-        buildings: parsed.buildings,
+        buildings: importedBuildings,
         stockpiles: parsed.stockpiles || {},
-        ranches: Array.isArray(parsed.ranches) ? parsed.ranches : [],
-        plants: Array.isArray(parsed.plants) ? parsed.plants : [],
-        geysers: Array.isArray(parsed.geysers) ? parsed.geysers : geysers,
-        includedModules: Array.isArray(parsed.includedModules) ? parsed.includedModules : [],
+        ranches: importedRanches,
+        plants: importedPlants,
+        geysers: importedGeysers,
+        includedModules: importedIncludedModules,
         includeBuildingsInLoop:
           typeof parsed.includeBuildingsInLoop === 'boolean'
             ? parsed.includeBuildingsInLoop
@@ -939,7 +1130,14 @@ export default function MiniApp() {
             ? parsed.includeGeysersInLoop
             : includeGeysersInLoop,
       };
-      const importedMaps = ensureMapsFromState(parsed.maps, parsed.activeMapId, importedColony);
+      const sanitizedImportedMaps = Array.isArray(parsed.maps)
+        ? parsed.maps.map((m: ColonyMapProfile) => sanitizeColonyMapProfile(m, nextCustomMods))
+        : undefined;
+      const importedMaps = ensureMapsFromState(
+        sanitizedImportedMaps,
+        parsed.activeMapId,
+        importedColony,
+      );
       setMaps(importedMaps.maps);
       setActiveMapId(importedMaps.activeMapId);
       void heyboxBridge.showToast('配置已导入', 'success');
@@ -992,6 +1190,8 @@ export default function MiniApp() {
           onChangeCustomModules={setCustomModules}
           onSelectCustomModule={setActiveCustomModuleId}
           onImportModuleToColony={handleImportModuleToColony}
+          onLinkModuleToColony={handleLinkModuleToColony}
+          onClearLedger={handleClearCurrentLedger}
           onOpenModuleInGraph={(modId) => {
             setActiveCustomModuleId(modId);
             setGraphStandalone(false);
@@ -1109,6 +1309,12 @@ export default function MiniApp() {
                 standaloneMode={graphStandalone}
                 onToggleStandalone={() => setGraphStandalone((prev) => !prev)}
                 onImportBuildingsToColony={handleImportModuleToColony}
+                includedModules={includedModules}
+                onLinkModuleToColony={handleLinkModuleToColony}
+                onJumpToLedger={() => {
+                  setGraphStandalone(false);
+                  setActiveTab('material_loop');
+                }}
                 externalSeed={designerSeed}
                 onCopyText={(text) => heyboxBridge.writeClipboard(text)}
                 hideFileDownload={session.isHeyboxHost}
@@ -1131,6 +1337,9 @@ export default function MiniApp() {
                   setActiveTab('wiki_graph');
                 }}
                 onImportModuleToColony={handleImportModuleToColony}
+                includedModules={includedModules}
+                onLinkModuleToColony={handleLinkModuleToColony}
+                onJumpToLedger={() => setActiveTab('material_loop')}
               />
             )}
 
@@ -1208,6 +1417,7 @@ export default function MiniApp() {
                 geyserCount={geysers.reduce((sum, g) => sum + g.count, 0)}
                 balance={balance}
                 onNavigateTab={setActiveTab}
+                onClearLedger={handleClearCurrentLedger}
               />
             )}
 

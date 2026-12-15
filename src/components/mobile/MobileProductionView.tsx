@@ -48,6 +48,7 @@ import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../../data/wikiGr
 import type {
   AutoDutyBasis,
   BuildingEntry,
+  ColonyModuleLink,
   DlcId,
   FissureStageMode,
   GeyserInstance,
@@ -104,6 +105,10 @@ import {
   canPlantUseFlowerPot,
   computePlantEffectiveRates,
 } from '../../utils/plantGrowth';
+import {
+  type LinkModuleToColonyResult,
+  makeUniqueInstanceId,
+} from '../../utils/ledgerSanitizer';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import {
   MineProcessorPlan,
@@ -163,6 +168,12 @@ interface MobileProductionViewProps {
     requiredDlcs: DlcId[],
     extra?: { ranches?: RanchEntry[]; geysers?: GeyserInstance[] },
   ) => void;
+  includedModules?: ColonyModuleLink[];
+  onLinkModuleToColony?: (
+    moduleId: string,
+    requiredDlcs: DlcId[],
+  ) => LinkModuleToColonyResult | null;
+  onJumpToLedger?: () => void;
   onOpenModuleInGraph?: (moduleId: string) => void;
 }
 
@@ -181,6 +192,9 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   onChangeCustomModules,
   onSelectCustomModule,
   onImportModuleToColony,
+  includedModules = [],
+  onLinkModuleToColony,
+  onJumpToLedger,
   onOpenModuleInGraph,
 }) => {
   const {
@@ -196,7 +210,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [reverseOpen, setReverseOpen] = useState(false);
   const [templateFilter, setTemplateFilter] = useState<'all' | ModuleDomain>('all');
-  const [pushedToast, setPushedToast] = useState<string | null>(null);
+  const [pushedToast, setPushedToast] = useState<{ text: string; action?: 'ledger' } | null>(null);
   const [expandedAdv, setExpandedAdv] = useState<Record<string, boolean>>({});
   const [selectedSupplierByCritter, setSelectedSupplierByCritter] = useState<
     Record<string, string>
@@ -435,13 +449,21 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
 
   const presetCandidatesAll = useMemo(
     () =>
-      findPresetFlowCandidates(
-        filterTargetDir,
-        filterTargetMatId,
-        filterTargetAmountPerCycle,
-        enabledDlcs,
-      ),
-    [filterTargetDir, filterTargetMatId, filterTargetAmountPerCycle, enabledDlcs],
+      presetSectionHidden
+        ? []
+        : findPresetFlowCandidates(
+            filterTargetDir,
+            filterTargetMatId,
+            filterTargetAmountPerCycle,
+            enabledDlcs,
+          ),
+    [
+      presetSectionHidden,
+      filterTargetDir,
+      filterTargetMatId,
+      filterTargetAmountPerCycle,
+      enabledDlcs,
+    ],
   );
 
   const presetCandidateCounts = useMemo(() => {
@@ -495,11 +517,19 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
     [],
   );
 
+  const currentModuleLink = useMemo(
+    () => (activeModule ? includedModules.find((l) => l.moduleId === activeModule.id) : undefined),
+    [includedModules, activeModule],
+  );
+
   if (!activeModule || !analysis) return null;
 
-  const flash = (msg: string) => {
-    setPushedToast(msg);
-    window.setTimeout(() => setPushedToast((cur) => (cur === msg ? null : cur)), 2400);
+  const flash = (msg: string, action?: 'ledger') => {
+    setPushedToast({ text: msg, action });
+    window.setTimeout(
+      () => setPushedToast((cur) => (cur?.text === msg ? null : cur)),
+      action ? 4000 : 2400,
+    );
   };
 
   const patchActiveModule = (updater: (cur: UserCustomModule) => UserCustomModule) => {
@@ -746,12 +776,33 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   };
 
   const handlePushToColony = () => {
+    if (onLinkModuleToColony) {
+      const res = onLinkModuleToColony(activeModule.id, analysis.requiredDlcs);
+      if (!res) return;
+      if (res.status === 'already_linked') {
+        flash(
+          `「${activeModule.name}」已在总账中（×${Number(res.copies.toFixed(1))} 套），不会重复累加`,
+          'ledger',
+        );
+      } else if (res.status === 'reenabled') {
+        flash(
+          `已重新启用「${activeModule.name}」并入总账（×${Number(res.copies.toFixed(1))} 套）`,
+          'ledger',
+        );
+      } else {
+        flash('已按模块关联并入总账（×1 套，含建筑/动植物/间歇泉）', 'ledger');
+      }
+      return;
+    }
+
     const clonedBuildings = activeModule.buildings.map((b) => {
       const detail = analysis.buildingDetails[b.instanceId];
+      const freshId = makeUniqueInstanceId('mb-imp');
       if (detail?.slotDetails && detail.slotDetails.length > 1 && b.extraRecipes && b.extraRecipes.length > 0) {
         const primarySlot = detail.slotDetails[0];
         return {
           ...b,
+          instanceId: freshId,
           autoDutyFromFlow: false,
           uptimePercent: roundDutyPctForInput(primarySlot.effectiveDutyPct),
           extraRecipes: b.extraRecipes.map((slot, sIdx) => {
@@ -766,13 +817,14 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
       }
       return {
         ...b,
+        instanceId: freshId,
         uptimePercent: detail?.autoDutyActive
           ? roundDutyPctForInput(detail.effectiveDutyPct)
           : b.uptimePercent,
       };
     });
     const ranches: RanchEntry[] = activeModule.critters.map((c) => ({
-      instanceId: `rm-${Date.now()}-${c.uid}`,
+      instanceId: makeUniqueInstanceId('rm'),
       critterId: c.critterId,
       dietId: c.dietId,
       count: c.count,
@@ -785,11 +837,15 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
       happinessBonus: c.happinessBonus,
       processingOptions: c.processingOptions,
     }));
+    const clonedGeysers: GeyserInstance[] = activeModule.geysers.map((g) => ({
+      ...g,
+      instanceId: makeUniqueInstanceId('gm'),
+    }));
     onImportModuleToColony(clonedBuildings, analysis.requiredDlcs, {
       ranches,
-      geysers: activeModule.geysers,
+      geysers: clonedGeysers,
     });
-    flash('已并入当前殖民地总账');
+    flash('已并入当前殖民地总账', 'ledger');
   };
 
   const handleAddBuilding = () => {
@@ -967,10 +1023,31 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
           <button
             type="button"
             onClick={handlePushToColony}
-            className="min-h-[40px] rounded-lg bg-oni-oxygen text-oni-on-accent text-xs font-semibold flex items-center justify-center gap-1.5"
+            disabled={unitCount === 0}
+            className={`min-h-[40px] px-2 rounded-lg disabled:opacity-40 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+              currentModuleLink?.enabled
+                ? 'border border-oni-bio/50 bg-oni-bio/15 text-oni-bio'
+                : 'bg-oni-oxygen text-oni-on-accent'
+            }`}
           >
-            并入殖民地总账
-            <ArrowRight className="w-3.5 h-3.5" />
+            {currentModuleLink?.enabled ? (
+              <>
+                <Check className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  已并入 (×{Number(currentModuleLink.copies.toFixed(1))}套)
+                </span>
+              </>
+            ) : currentModuleLink && !currentModuleLink.enabled ? (
+              <>
+                <span className="truncate">重新启用并入</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              </>
+            ) : (
+              <>
+                <span className="truncate">并入殖民地总账</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              </>
+            )}
           </button>
         </div>
 
@@ -987,9 +1064,20 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
       </section>
 
       {pushedToast && (
-        <div className="rounded-lg border border-oni-bio/40 bg-oni-bio/10 px-3 py-2 text-xs font-medium text-oni-bio flex items-center gap-1.5">
-          <Check className="w-4 h-4 shrink-0" />
-          <span>{pushedToast}</span>
+        <div className="rounded-lg border border-oni-bio/40 bg-oni-bio/10 px-3 py-2 text-xs font-medium text-oni-bio flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Check className="w-4 h-4 shrink-0" />
+            <span className="leading-snug">{pushedToast.text}</span>
+          </div>
+          {pushedToast.action === 'ledger' && onJumpToLedger && (
+            <button
+              type="button"
+              onClick={onJumpToLedger}
+              className="shrink-0 px-2 py-1 rounded-md bg-oni-bio/20 text-oni-bio font-semibold whitespace-nowrap"
+            >
+              前往总账 →
+            </button>
+          )}
         </div>
       )}
 

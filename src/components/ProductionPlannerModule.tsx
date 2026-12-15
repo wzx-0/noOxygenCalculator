@@ -46,6 +46,7 @@ import { useDisplayPrefs } from '../utils/uiPrefs';
 import {
   AutoDutyBasis,
   BuildingEntry,
+  ColonyModuleLink,
   DlcId,
   FissureStageMode,
   GeyserInstance,
@@ -64,6 +65,7 @@ import {
   TimeUnit,
   UserCustomModule,
 } from '../types/oni';
+import type { LinkModuleToColonyResult } from '../utils/ledgerSanitizer';
 import {
   computeCritterMetabolismMult,
   formatMassShort,
@@ -161,6 +163,9 @@ interface ProductionPlannerModuleProps {
   onChangeCustomModules: (next: UserCustomModule[]) => void;
   onSelectCustomModule: (id: string) => void;
   onOpenModuleInGraph: (id: string) => void;
+  includedModules?: ColonyModuleLink[];
+  onLinkModuleToColony?: (moduleId: string, requiredDlcs: DlcId[]) => LinkModuleToColonyResult | null;
+  onJumpToLedger?: () => void;
   onImportModuleToColony: (
     entries: BuildingEntry[],
     requiredDlcs: DlcId[],
@@ -183,6 +188,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   onChangeCustomModules,
   onSelectCustomModule,
   onOpenModuleInGraph,
+  includedModules = [],
+  onLinkModuleToColony,
+  onJumpToLedger,
   onImportModuleToColony,
 }) => {
   const [domainFilter, setDomainFilter] = useState<'all' | ModuleDomain>('all');
@@ -204,7 +212,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   const [presetFilterKind, setPresetFilterKind] = useState<'all' | PresetUnitKind>('all');
   const [presetFilterSearch, setPresetFilterSearch] = useState<string>('');
   const [pipeWireFactor, setPipeWireFactor] = useState<number>(1.0);
-  const [pushedBanner, setPushedBanner] = useState<boolean>(false);
+  const [pushedBanner, setPushedBanner] = useState<string | null>(null);
   const [hideCoolingCard, setHideCoolingCard] = useState<boolean>(false);
   const [expandedCritterAdv, setExpandedCritterAdv] = useState<Record<string, boolean>>({});
   const [selectedSupplierByCritter, setSelectedSupplierByCritter] = useState<
@@ -275,7 +283,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     onChangeCustomModules([created, ...customModules]);
     onSelectCustomModule(created.id);
     setShowTemplatesDrawer(false);
-    setPushedBanner(false);
+    setPushedBanner(null);
   };
 
   const handleCloneFromTemplate = (tpl: ProductionModuleTemplate) => {
@@ -283,7 +291,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     onChangeCustomModules([cloned, ...customModules]);
     onSelectCustomModule(cloned.id);
     setShowTemplatesDrawer(false);
-    setPushedBanner(false);
+    setPushedBanner(null);
   };
 
   const handleApplyReverseBalance = (
@@ -370,7 +378,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
       };
     });
     setShowReverseBalancer(false);
-    setPushedBanner(false);
+    setPushedBanner(null);
   };
 
   const handleDuplicateModule = (mod: UserCustomModule) => {
@@ -442,13 +450,15 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
 
   const presetCandidatesAll = useMemo(
     () =>
-      findPresetFlowCandidates(
-        filterTargetDir,
-        filterTargetMatId,
-        filterTargetAmountPerCycle,
-        enabledDlcs,
-      ),
-    [filterTargetDir, filterTargetMatId, filterTargetAmountPerCycle, enabledDlcs],
+      presetSectionHidden
+        ? []
+        : findPresetFlowCandidates(
+            filterTargetDir,
+            filterTargetMatId,
+            filterTargetAmountPerCycle,
+            enabledDlcs,
+          ),
+    [presetSectionHidden, filterTargetDir, filterTargetMatId, filterTargetAmountPerCycle, enabledDlcs],
   );
 
   const presetCandidateCounts = useMemo(() => {
@@ -971,7 +981,30 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     [moduleProducedMaterials],
   );
 
+  const currentModuleLink = useMemo(
+    () => includedModules.find((l) => l.moduleId === activeModule.id) || null,
+    [includedModules, activeModule.id],
+  );
+
+  const showBanner = (msg: string) => {
+    setPushedBanner(msg);
+    window.setTimeout(() => setPushedBanner((cur) => (cur === msg ? null : cur)), 3200);
+  };
+
   const handlePushToColony = () => {
+    if (onLinkModuleToColony) {
+      const res = onLinkModuleToColony(activeModule.id, analysis.requiredDlcs);
+      if (!res) return;
+      if (res.status === 'added') {
+        showBanner(`已按模块关联并入总账：「${res.moduleName}」×1套`);
+      } else if (res.status === 'reenabled') {
+        showBanner(`已在总账重新启用模块：「${res.moduleName}」（×${res.copies}套）`);
+      } else {
+        showBanner(`「${res.moduleName}」已在总账中（×${res.copies}套），可在总账调套数或移出`);
+      }
+      return;
+    }
+
     const clonedBuildings = activeModule.buildings.map((b, i) => {
       const detail = analysis.buildingDetails[b.instanceId];
       if (detail?.slotDetails && detail.slotDetails.length > 1 && b.extraRecipes && b.extraRecipes.length > 0) {
@@ -988,7 +1021,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               uptimePercent: sd ? roundDutyPctForInput(sd.effectiveDutyPct) : slot.uptimePercent,
             };
           }),
-          instanceId: `imp-${Date.now()}-${i}`,
+          instanceId: `imp-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
         };
       }
       return {
@@ -996,11 +1029,11 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         uptimePercent: detail?.autoDutyActive
           ? roundDutyPctForInput(detail.effectiveDutyPct)
           : b.uptimePercent,
-        instanceId: `imp-${Date.now()}-${i}`,
+        instanceId: `imp-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
       };
     });
     const clonedRanches: RanchEntry[] = activeModule.critters.map((c, i) => ({
-      instanceId: `imp-r-${Date.now()}-${i}`,
+      instanceId: `imp-r-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
       critterId: c.critterId,
       dietId: c.dietId,
       count: c.count,
@@ -1015,7 +1048,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     }));
     const clonedGeysers = activeModule.geysers.map((g, i) => ({
       ...g,
-      instanceId: `imp-g-${Date.now()}-${i}`,
+      instanceId: `imp-g-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
     }));
     if (
       clonedBuildings.length === 0 &&
@@ -1028,8 +1061,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
       ranches: clonedRanches,
       geysers: clonedGeysers,
     });
-    setPushedBanner(true);
-    setTimeout(() => setPushedBanner(false), 2400);
+    showBanner('已并入综合收支表');
   };
 
   const unitCount = getCustomModuleUnitCount(activeModule);
@@ -1038,8 +1070,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   return (
     <div className="space-y-5">
       {/* Header + Primary Create Blank Button */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-end justify-between gap-4">
+        <div className="min-w-[240px]">
           <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
             自定义模块工作台
           </h1>
@@ -1048,7 +1080,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => handleCreateBlank()}
@@ -1094,12 +1126,21 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             type="button"
             onClick={handlePushToColony}
             disabled={unitCount === 0}
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-md bg-oni-oxygen hover:bg-oni-oxygen-hover disabled:opacity-40 text-ui font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
+            className={`inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-md disabled:opacity-40 text-ui font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              currentModuleLink?.enabled
+                ? 'border border-oni-bio/50 bg-oni-bio/15 text-oni-bio hover:bg-oni-bio/22'
+                : 'bg-oni-oxygen hover:bg-oni-oxygen-hover text-oni-on-accent'
+            }`}
           >
-            {pushedBanner ? (
+            {currentModuleLink?.enabled ? (
               <>
                 <Check className="w-3.5 h-3.5" />
-                已并入综合收支表
+                <span>已并入总账 (×{Number(currentModuleLink.copies.toFixed(1))}套)</span>
+              </>
+            ) : currentModuleLink && !currentModuleLink.enabled ? (
+              <>
+                <span>重新启用并入</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </>
             ) : (
               <>
@@ -1110,6 +1151,24 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
           </button>
         </div>
       </div>
+
+      {pushedBanner && (
+        <div className="rounded-lg border border-oni-bio/40 bg-oni-bio/10 px-3.5 py-2 text-xs font-medium text-oni-bio flex items-center justify-between gap-3">
+          <span className="inline-flex items-center gap-1.5 min-w-0">
+            <Check className="w-4 h-4 shrink-0" />
+            <span className="truncate">{pushedBanner}</span>
+          </span>
+          {onJumpToLedger && (
+            <button
+              type="button"
+              onClick={onJumpToLedger}
+              className="shrink-0 underline font-semibold hover:opacity-80"
+            >
+              前往总账管理 →
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Collapsible Multi-tier Reverse Production Balancer */}
       {showReverseBalancer && (
@@ -1278,7 +1337,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               }
               onChange={(e) => {
                 onSelectCustomModule(e.target.value);
-                setPushedBanner(false);
+                setPushedBanner(null);
               }}
               className="flex-1 min-w-0 rounded-md border border-oni-border-strong bg-oni-bg px-3 py-2 text-sm font-semibold text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
             >
@@ -1345,7 +1404,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   }`}
                   onClick={() => {
                     onSelectCustomModule(mod.id);
-                    setPushedBanner(false);
+                    setPushedBanner(null);
                     setMobileModuleGridOpen(false);
                   }}
                 >
@@ -1424,7 +1483,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
               }`}
               onClick={() => {
                 onSelectCustomModule(mod.id);
-                setPushedBanner(false);
+                setPushedBanner(null);
               }}
             >
               <div className="flex items-center justify-between gap-2 text-xs">
