@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-15T05:55:17.787Z",
+  "generatedAt": "2026-12-15T06:12:22.271Z",
   "baseDir": "public/icons",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -9,8 +9,8 @@
   ],
   "summary": {
     "total": 626,
-    "ready": 554,
-    "placeholder": 72,
+    "ready": 618,
+    "placeholder": 8,
     "byCategory": {
       "building": 200,
       "critter": 60,
@@ -281,7 +281,8 @@
       "dlc": "bionic",
       "gamePrefabId": "CraftingTable",
       "relativePath": "icons/buildings/crafting_table.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "buildings/data_miner",
@@ -304,7 +305,8 @@
       "dlc": "frosty",
       "gamePrefabId": "Deepfryer",
       "relativePath": "icons/buildings/deep_fryer.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "buildings/dehydrator",
@@ -3333,7 +3335,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "GeyserGeneric_MoltenSaltGeyser",
       "relativePath": "icons/geysers/ir_molten_salt_geyser.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "geysers/ir_nitrogen_vent",
@@ -4076,7 +4079,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "DrillGuidanceDevice",
       "relativePath": "icons/materials/drill_guidance.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drill_guidance_aquifer",
@@ -4087,7 +4091,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Mining_GuidanceDevice_Aquifer",
       "relativePath": "icons/materials/drill_guidance_aquifer.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drill_guidance_cryosphere",
@@ -4098,7 +4103,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Mining_GuidanceDevice_Cryosphere",
       "relativePath": "icons/materials/drill_guidance_cryosphere.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drill_guidance_dlc2",
@@ -4109,7 +4115,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Mining_GuidanceDevice_dlc2",
       "relativePath": "icons/materials/drill_guidance_dlc2.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drill_guidance_dlc4",
@@ -4120,7 +4127,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Mining_GuidanceDevice_dlc4",
       "relativePath": "icons/materials/drill_guidance_dlc4.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drill_guidance_dlc5",
@@ -4131,7 +4139,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Mining_GuidanceDevice_dlc5",
       "relativePath": "icons/materials/drill_guidance_dlc5.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drill_guidance_hard_stratum",
@@ -4142,7 +4151,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Mining_GuidanceDevice_hard_stratum",
       "relativePath": "icons/materials/drill_guidance_hard_stratum.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drill_guidance_mantle",
@@ -4153,7 +4163,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Mining_GuidanceDevice_mantle",
       "relativePath": "icons/materials/drill_guidance_mantle.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drill_guidance_oil_reserves",
@@ -4164,7 +4175,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Mining_GuidanceDevice_oil_reserves",
       "relativePath": "icons/materials/drill_guidance_oil_reserves.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drill_guidance_soft_stratum",
@@ -4175,7 +4187,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Mining_GuidanceDevice_soft_stratum",
       "relativePath": "icons/materials/drill_guidance_soft_stratum.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drillbit_copper",
@@ -4210,7 +4223,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Mining_Drillbits_Basic_Item",
       "relativePath": "icons/materials/drillbit_mk2_basic.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drillbit_mk2_steel",
@@ -4221,7 +4235,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Mining_Drillbits_Steel_Item",
       "relativePath": "icons/materials/drillbit_mk2_steel.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drillbit_simple_iron",
@@ -4232,7 +4247,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "AIO_SimpleDrillbit_Iron",
       "relativePath": "icons/materials/drillbit_simple_iron.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/drillbit_steel",
@@ -4339,7 +4355,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "SolidFiberglass",
       "relativePath": "icons/materials/fiberglass.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/food_bammoth_stew",
@@ -4721,7 +4738,8 @@
       "dlc": "base",
       "gamePrefabId": "MilkIce",
       "relativePath": "icons/materials/frozen_brackene.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/frozen_mucin",
@@ -4732,7 +4750,8 @@
       "dlc": "aquatic",
       "gamePrefabId": "SolidMucus",
       "relativePath": "icons/materials/frozen_mucin.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/frozen_ovolene",
@@ -4743,7 +4762,8 @@
       "dlc": "aquatic",
       "gamePrefabId": "FishMilkIce",
       "relativePath": "icons/materials/frozen_ovolene.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/frozen_phyto_oil",
@@ -4754,7 +4774,8 @@
       "dlc": "base",
       "gamePrefabId": "FrozenPhytoOil",
       "relativePath": "icons/materials/frozen_phyto_oil.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/frozen_squid_ink",
@@ -4765,7 +4786,8 @@
       "dlc": "aquatic",
       "gamePrefabId": "FrozenInk",
       "relativePath": "icons/materials/frozen_squid_ink.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/fullerene",
@@ -4788,7 +4810,8 @@
       "dlc": "bionic",
       "gamePrefabId": "BionicBooster",
       "relativePath": "icons/materials/gear_balm.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/glass",
@@ -4967,7 +4990,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Invar",
       "relativePath": "icons/materials/invar.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/iridium",
@@ -5014,7 +5038,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Isopropane",
       "relativePath": "icons/materials/isopropane.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/isoresin",
@@ -5157,7 +5182,8 @@
       "dlc": "base",
       "gamePrefabId": "LiquidPhosphorus",
       "relativePath": "icons/materials/liquid_phosphorus.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/liquid_sulfur",
@@ -5168,7 +5194,8 @@
       "dlc": "spaced_out",
       "gamePrefabId": "LiquidSulfur",
       "relativePath": "icons/materials/liquid_sulfur.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/low_grade_metallic_sand",
@@ -5275,7 +5302,8 @@
       "dlc": "base",
       "gamePrefabId": "MoltenAluminum",
       "relativePath": "icons/materials/molten_aluminum.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_cobalt",
@@ -5286,7 +5314,8 @@
       "dlc": "spaced_out",
       "gamePrefabId": "MoltenCobalt",
       "relativePath": "icons/materials/molten_cobalt.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_copper",
@@ -5297,7 +5326,8 @@
       "dlc": "base",
       "gamePrefabId": "MoltenCopper",
       "relativePath": "icons/materials/molten_copper.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_glass",
@@ -5308,7 +5338,8 @@
       "dlc": "base",
       "gamePrefabId": "MoltenGlass",
       "relativePath": "icons/materials/molten_glass.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_gold",
@@ -5319,7 +5350,8 @@
       "dlc": "base",
       "gamePrefabId": "MoltenGold",
       "relativePath": "icons/materials/molten_gold.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_iridium",
@@ -5330,7 +5362,8 @@
       "dlc": "prehistoric",
       "gamePrefabId": "MoltenIridium",
       "relativePath": "icons/materials/molten_iridium.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_iron",
@@ -5341,7 +5374,8 @@
       "dlc": "base",
       "gamePrefabId": "MoltenIron",
       "relativePath": "icons/materials/molten_iron.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_lead",
@@ -5352,7 +5386,8 @@
       "dlc": "base",
       "gamePrefabId": "MoltenLead",
       "relativePath": "icons/materials/molten_lead.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_nickel",
@@ -5363,7 +5398,8 @@
       "dlc": "prehistoric",
       "gamePrefabId": "MoltenNickel",
       "relativePath": "icons/materials/molten_nickel.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_niobium",
@@ -5374,7 +5410,8 @@
       "dlc": "spaced_out",
       "gamePrefabId": "MoltenNiobium",
       "relativePath": "icons/materials/molten_niobium.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_salt",
@@ -5385,7 +5422,8 @@
       "dlc": "base",
       "gamePrefabId": "MoltenSalt",
       "relativePath": "icons/materials/molten_salt.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_steel",
@@ -5396,7 +5434,8 @@
       "dlc": "base",
       "gamePrefabId": "MoltenSteel",
       "relativePath": "icons/materials/molten_steel.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_sucrose",
@@ -5407,7 +5446,8 @@
       "dlc": "spaced_out",
       "gamePrefabId": "MoltenSucrose",
       "relativePath": "icons/materials/molten_sucrose.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_tungsten",
@@ -5418,7 +5458,8 @@
       "dlc": "base",
       "gamePrefabId": "MoltenTungsten",
       "relativePath": "icons/materials/molten_tungsten.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/molten_uranium",
@@ -5429,7 +5470,8 @@
       "dlc": "spaced_out",
       "gamePrefabId": "MoltenUranium",
       "relativePath": "icons/materials/molten_uranium.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/mucin",
@@ -5464,7 +5506,8 @@
       "dlc": "base",
       "gamePrefabId": "MushBar",
       "relativePath": "icons/materials/mush_bar.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/mushroom",
@@ -5655,7 +5698,8 @@
       "dlc": "base",
       "gamePrefabId": "CookedEgg",
       "relativePath": "icons/materials/omelette.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/ovagro_fig",
@@ -5750,7 +5794,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "Permendur",
       "relativePath": "icons/materials/permendur.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/petroleum",
@@ -5773,7 +5818,8 @@
       "dlc": "industrial_rev",
       "gamePrefabId": "PhosphorBronze",
       "relativePath": "icons/materials/phosphor_bronze.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/phosphorite",
@@ -5940,7 +5986,8 @@
       "dlc": "aquatic",
       "gamePrefabId": "MurkyBrineIce",
       "relativePath": "icons/materials/polluted_brine_ice.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/polluted_dirt",
@@ -6442,7 +6489,8 @@
       "dlc": "base",
       "gamePrefabId": "SolidChlorine",
       "relativePath": "icons/materials/solid_chlorine.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_co2",
@@ -6453,7 +6501,8 @@
       "dlc": "base",
       "gamePrefabId": "SolidCarbonDioxide",
       "relativePath": "icons/materials/solid_co2.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_crude_oil",
@@ -6464,7 +6513,8 @@
       "dlc": "base",
       "gamePrefabId": "SolidCrudeOil",
       "relativePath": "icons/materials/solid_crude_oil.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_ethanol",
@@ -6475,7 +6525,8 @@
       "dlc": "base",
       "gamePrefabId": "SolidEthanol",
       "relativePath": "icons/materials/solid_ethanol.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_gunk",
@@ -6486,7 +6537,8 @@
       "dlc": "bionic",
       "gamePrefabId": "Gunk",
       "relativePath": "icons/materials/solid_gunk.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_hydrogen",
@@ -6497,7 +6549,8 @@
       "dlc": "base",
       "gamePrefabId": "SolidHydrogen",
       "relativePath": "icons/materials/solid_hydrogen.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_mercury",
@@ -6508,7 +6561,8 @@
       "dlc": "frosty",
       "gamePrefabId": "SolidMercury",
       "relativePath": "icons/materials/solid_mercury.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_methane",
@@ -6519,7 +6573,8 @@
       "dlc": "base",
       "gamePrefabId": "SolidMethane",
       "relativePath": "icons/materials/solid_methane.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_naphtha",
@@ -6530,7 +6585,8 @@
       "dlc": "base",
       "gamePrefabId": "SolidNaphtha",
       "relativePath": "icons/materials/solid_naphtha.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_nuclear_waste",
@@ -6541,7 +6597,8 @@
       "dlc": "spaced_out",
       "gamePrefabId": "SolidNuclearWaste",
       "relativePath": "icons/materials/solid_nuclear_waste.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_oxygen",
@@ -6552,7 +6609,8 @@
       "dlc": "base",
       "gamePrefabId": "SolidOxygen",
       "relativePath": "icons/materials/solid_oxygen.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_petroleum",
@@ -6563,7 +6621,8 @@
       "dlc": "base",
       "gamePrefabId": "SolidPetroleum",
       "relativePath": "icons/materials/solid_petroleum.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_resin",
@@ -6574,7 +6633,8 @@
       "dlc": "spaced_out",
       "gamePrefabId": "SolidResin",
       "relativePath": "icons/materials/solid_resin.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_super_coolant",
@@ -6585,7 +6645,8 @@
       "dlc": "base",
       "gamePrefabId": "SolidSuperCoolant",
       "relativePath": "icons/materials/solid_super_coolant.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/solid_visco_gel",
@@ -6596,7 +6657,8 @@
       "dlc": "base",
       "gamePrefabId": "SolidViscoGel",
       "relativePath": "icons/materials/solid_visco_gel.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/sour_gas",
@@ -6631,7 +6693,8 @@
       "dlc": "spaced_out",
       "gamePrefabId": "WormBasicFruit",
       "relativePath": "icons/materials/spindly_grubfruit.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "materials/squid_ink",
@@ -7158,7 +7221,8 @@
       "dlc": "spaced_out",
       "gamePrefabId": "FilterPlant",
       "relativePath": "icons/plants/plant_hydrocactus.png",
-      "status": "placeholder"
+      "status": "ready",
+      "fileExt": "png"
     },
     {
       "key": "plants/plant_lura",
