@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-15T06:12:22.271Z",
+  "generatedAt": "2026-12-16T06:28:26.699Z",
   "baseDir": "public/icons",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -4661,10 +4661,10 @@
       "key": "materials/food_smoked_vegetables",
       "category": "material",
       "id": "food_smoked_vegetables",
-      "name": "蔬菜爆米花 (+2 史前熏炉)",
-      "enName": "Veggie Poppers",
+      "name": "蔬菜爆米花 · 汗甜玉米 (+2 史前熏炉)",
+      "enName": "Veggie Poppers (Sweatcorn)",
       "dlc": "prehistoric",
-      "gamePrefabId": "Veggie Poppers",
+      "gamePrefabId": "Veggie Poppers (Sweatcorn)",
       "relativePath": "icons/materials/food_smoked_vegetables.webp",
       "status": "ready",
       "fileExt": "webp"

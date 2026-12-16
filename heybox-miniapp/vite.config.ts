@@ -36,6 +36,36 @@ export default defineConfig({
     ],
     dedupe: ['react', 'react-dom', 'lucide-react'],
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-icons',
+              test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'data-catalog',
+              test: /(?:shared|shared-data)[\\/]catalog\.json$/,
+              priority: 20,
+            },
+            {
+              name: 'data-icons-manifest',
+              test: /(?:shared|shared-data)[\\/]icons-manifest\.json$/,
+              priority: 20,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     fs: {
       allow: [path.resolve(__dirname, '..')],

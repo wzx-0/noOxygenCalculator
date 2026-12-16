@@ -1,0 +1,465 @@
+import React, { Suspense, lazy, useCallback, useEffect, useTransition } from 'react';
+import { Sidebar } from '../components/Sidebar';
+import { TopControlBar } from '../components/TopControlBar';
+import type { NavTab } from '../types/oni';
+import type { PlatformMode } from '../utils/platformMode';
+import type { PlannerController } from './usePlannerController';
+
+const loadMobileWorkspace = () =>
+  import('../components/mobile/MobileWorkspace').then((m) => ({ default: m.MobileWorkspace }));
+const loadExportImportModal = () =>
+  import('../components/ExportImportModal').then((m) => ({ default: m.ExportImportModal }));
+const loadWikiGraphModule = () =>
+  import('../components/WikiGraphModule').then((m) => ({ default: m.WikiGraphModule }));
+const loadProductionPlannerModule = () =>
+  import('../components/ProductionPlannerModule').then((m) => ({
+    default: m.ProductionPlannerModule,
+  }));
+const loadGeyserCalculatorModule = () =>
+  import('../components/GeyserCalculatorModule').then((m) => ({
+    default: m.GeyserCalculatorModule,
+  }));
+const loadNuclearPowerModule = () =>
+  import('../components/NuclearPowerModule').then((m) => ({ default: m.NuclearPowerModule }));
+const loadRanchingModule = () =>
+  import('../components/RanchingModule').then((m) => ({ default: m.RanchingModule }));
+const loadMaterialLoopModule = () =>
+  import('../components/MaterialLoopModule').then((m) => ({ default: m.MaterialLoopModule }));
+const loadMaterialReferenceModule = () =>
+  import('../components/MaterialReferenceModule').then((m) => ({
+    default: m.MaterialReferenceModule,
+  }));
+
+const DESKTOP_MODULE_LOADERS: Record<NavTab, () => Promise<unknown>> = {
+  wiki_graph: loadWikiGraphModule,
+  production: loadProductionPlannerModule,
+  ranching: loadRanchingModule,
+  geyser_calc: loadGeyserCalculatorModule,
+  nuclear_calc: loadNuclearPowerModule,
+  material_loop: loadMaterialLoopModule,
+  reference: loadMaterialReferenceModule,
+};
+
+const DESKTOP_PREFETCH_ORDER: NavTab[] = [
+  'production',
+  'ranching',
+  'material_loop',
+  'geyser_calc',
+  'nuclear_calc',
+  'reference',
+  'wiki_graph',
+];
+
+const prefetchedKeys = new Set<string>();
+
+function prefetchKey(key: string, loader: () => Promise<unknown>): void {
+  if (prefetchedKeys.has(key)) return;
+  prefetchedKeys.add(key);
+  loader().catch(() => {
+    prefetchedKeys.delete(key);
+  });
+}
+
+function prefetchDesktopTab(tab: NavTab): void {
+  prefetchKey(`desktop:${tab}`, DESKTOP_MODULE_LOADERS[tab]);
+}
+
+const MobileWorkspace = lazy(loadMobileWorkspace);
+const ExportImportModal = lazy(loadExportImportModal);
+const WikiGraphModule = lazy(loadWikiGraphModule);
+const ProductionPlannerModule = lazy(loadProductionPlannerModule);
+const GeyserCalculatorModule = lazy(loadGeyserCalculatorModule);
+const NuclearPowerModule = lazy(loadNuclearPowerModule);
+const RanchingModule = lazy(loadRanchingModule);
+const MaterialLoopModule = lazy(loadMaterialLoopModule);
+const MaterialReferenceModule = lazy(loadMaterialReferenceModule);
+
+const ModuleLoadingFallback: React.FC<{ fullScreen?: boolean }> = ({ fullScreen }) => (
+  <div
+    className={`flex items-center justify-center text-sm text-oni-text-muted ${
+      fullScreen ? 'h-[100dvh] w-full bg-oni-bg' : 'min-h-[320px] w-full'
+    }`}
+  >
+    <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-oni-border bg-oni-surface/80">
+      <span className="inline-block w-4 h-4 rounded-full border-2 border-oni-oxygen/30 border-t-oni-oxygen animate-spin" />
+      <span>正在加载工作台模块…</span>
+    </div>
+  </div>
+);
+
+export interface PlannerShellProps {
+  controller: PlannerController;
+  platformMode: PlatformMode;
+  hostSubtitle: string;
+  onCopyText?: (text: string) => Promise<boolean>;
+  hideFileDownload?: boolean;
+  /** Desktop root height class: e.g. 'h-screen' on Web or 'h-[100dvh]' in Heybox host */
+  rootHeightClass?: string;
+}
+
+export const PlannerShell: React.FC<PlannerShellProps> = ({
+  controller: c,
+  platformMode,
+  hostSubtitle,
+  onCopyText,
+  hideFileDownload,
+  rootHeightClass = 'h-screen',
+}) => {
+  const [isTabPending, startTabTransition] = useTransition();
+
+  const handleSelectDesktopTab = useCallback(
+    (tab: NavTab) => {
+      prefetchDesktopTab(tab);
+      startTabTransition(() => {
+        c.setGraphStandalone(false);
+        c.setActiveTab(tab);
+      });
+    },
+    [c],
+  );
+
+  // Silently pre-warm remaining desktop chunks on idle right after first paint
+  // so switching to any tab feels instantaneous even over remote connections.
+  useEffect(() => {
+    if (platformMode !== 'desktop') return;
+    let cancelled = false;
+    const timers: number[] = [];
+
+    const startWarmup = () => {
+      if (cancelled) return;
+      const queue = DESKTOP_PREFETCH_ORDER.filter((tab) => tab !== c.activeTab);
+      queue.forEach((tab, idx) => {
+        // Stagger gently in pairs so we never starve first-paint interaction
+        const delay = Math.floor(idx / 2) * 140;
+        const t = window.setTimeout(() => {
+          if (!cancelled) prefetchDesktopTab(tab);
+        }, delay);
+        timers.push(t);
+      });
+      const modalTimer = window.setTimeout(() => {
+        if (!cancelled) prefetchKey('exportModal', loadExportImportModal);
+      }, 450);
+      timers.push(modalTimer);
+    };
+
+    const ric = (window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    }).requestIdleCallback;
+    const cic = (window as unknown as {
+      cancelIdleCallback?: (id: number) => void;
+    }).cancelIdleCallback;
+
+    let idleId: number | null = null;
+    if (typeof ric === 'function') {
+      idleId = ric(startWarmup, { timeout: 600 });
+    } else {
+      timers.push(window.setTimeout(startWarmup, 250));
+    }
+
+    return () => {
+      cancelled = true;
+      if (idleId !== null && typeof cic === 'function') cic(idleId);
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, [platformMode]);
+
+  if (platformMode === 'mobile') {
+    return (
+      <>
+        <Suspense fallback={<ModuleLoadingFallback fullScreen />}>
+          <MobileWorkspace
+            activeTab={c.activeTab}
+            onSelectTab={(tab) => {
+              startTabTransition(() => {
+                c.setGraphStandalone(false);
+                c.setActiveTab(tab);
+              });
+            }}
+            hostSubtitle={hostSubtitle}
+            enabledDlcs={c.enabledDlcs}
+            onToggleDlc={c.handleToggleDlc}
+            timeUnit={c.timeUnit}
+            onChangeTimeUnit={c.setTimeUnit}
+            stochasticYieldMode={c.stochasticYieldMode}
+            onChangeStochasticYieldMode={c.setStochasticYieldMode}
+            themePref={c.themePref}
+            onChangeThemePref={c.setThemePref}
+            maps={c.syncedMaps}
+            activeMapId={c.activeMapId}
+            activeMapName={c.activeMapName}
+            onSwitchMap={c.handleSwitchMap}
+            onCreateMap={c.handleCreateMap}
+            onRenameMap={c.handleRenameMap}
+            onDeleteMap={c.handleDeleteMap}
+            onOpenExportModal={c.openExportModal}
+            wikiGraphDataset={c.activeWikiGraph}
+            customModules={c.customModules}
+            activeCustomModuleId={c.activeCustomModuleId}
+            activeCustomModuleName={c.activeCustomModuleName}
+            onChangeCustomModules={c.setCustomModules}
+            onSelectCustomModule={c.setActiveCustomModuleId}
+            onImportModuleToColony={c.handleImportModuleToColony}
+            onLinkModuleToColony={c.handleLinkModuleToColony}
+            onClearLedger={c.handleClearCurrentLedger}
+            onOpenModuleInGraph={(modId) => {
+              c.setActiveCustomModuleId(modId);
+              startTabTransition(() => {
+                c.setGraphStandalone(false);
+                c.setActiveTab('wiki_graph');
+              });
+            }}
+            designerSeed={c.designerSeed}
+            plannerRanches={c.plannerRanches}
+            onChangePlannerRanches={c.setPlannerRanches}
+            plannerPlants={c.plannerPlants}
+            onChangePlannerPlants={c.setPlannerPlants}
+            onMergeDraftToLedger={c.handleMergeDraftToLedger}
+            onLoadDraftFromLedger={c.handleLoadDraftFromLedger}
+            onPushRanchToCurrentModule={c.handlePushRanchToCurrentModule}
+            onCreateModuleFromRanch={c.handleCreateModuleFromRanch}
+            duplicants={c.duplicants}
+            onChangeDuplicants={c.setDuplicants}
+            buildings={c.buildings}
+            onChangeBuildings={c.setBuildings}
+            ranches={c.ranches}
+            onChangeRanches={c.setRanches}
+            plants={c.plants}
+            onChangePlants={c.setPlants}
+            geysers={c.geysers}
+            onChangeGeysers={c.setGeysers}
+            onDesignModuleFromGeyser={c.handleDesignModuleFromGeyser}
+            includedModules={c.includedModules}
+            onChangeIncludedModules={c.setIncludedModules}
+            stockpiles={c.stockpiles}
+            onChangeStockpile={c.handleChangeStockpile}
+            includeBuildingsInLoop={c.includeBuildingsInLoop}
+            onToggleIncludeBuildings={c.setIncludeBuildingsInLoop}
+            includeRanchesInLoop={c.includeRanchesInLoop}
+            onToggleIncludeRanches={c.setIncludeRanchesInLoop}
+            includePlantsInLoop={c.includePlantsInLoop}
+            onToggleIncludePlants={c.setIncludePlantsInLoop}
+            includeGeysersInLoop={c.includeGeysersInLoop}
+            onToggleIncludeGeysers={c.setIncludeGeysersInLoop}
+            balance={c.balance}
+          />
+        </Suspense>
+
+        {c.exportModalOpen && (
+          <Suspense fallback={null}>
+            <ExportImportModal
+              open={c.exportModalOpen}
+              initialTab={c.exportModalTab}
+              markdownReport={c.markdownReport}
+              jsonConfig={c.jsonConfig}
+              onImportJson={c.handleImportJson}
+              onClose={c.closeExportModal}
+              onCopyText={onCopyText}
+              hideFileDownload={hideFileDownload}
+            />
+          </Suspense>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div className={`${rootHeightClass} overflow-hidden bg-oni-bg text-oni-text flex flex-col`}>
+      <TopControlBar
+        enabledDlcs={c.enabledDlcs}
+        onToggleDlc={c.handleToggleDlc}
+        timeUnit={c.timeUnit}
+        onChangeTimeUnit={c.setTimeUnit}
+        themePref={c.themePref}
+        onChangeThemePref={c.setThemePref}
+        maps={c.syncedMaps}
+        activeMapId={c.activeMapId}
+        onSwitchMap={c.handleSwitchMap}
+        onCreateMap={c.handleCreateMap}
+        onRenameMap={c.handleRenameMap}
+        onDeleteMap={c.handleDeleteMap}
+        onOpenExportModal={c.openExportModal}
+        onToggleMobileNav={() => c.setMobileNavOpen((o) => !o)}
+      />
+
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        {!c.graphStandalone && (
+          <Sidebar
+            activeTab={c.activeTab}
+            onSelectTab={handleSelectDesktopTab}
+            onPrefetchTab={prefetchDesktopTab}
+            netPowerW={c.balance.netPowerW}
+            netHeatKdtu={c.balance.netHeatKdtu}
+            deficitCount={c.balance.deficitCount}
+            enabledDlcCount={c.enabledDlcs.filter((d) => d !== 'industrial_rev').length}
+            industrialRevEnabled={c.enabledDlcs.includes('industrial_rev')}
+            mobileOpen={c.mobileNavOpen}
+            onCloseMobile={() => c.setMobileNavOpen(false)}
+          />
+        )}
+
+        <main className="relative flex-1 min-w-0 h-full p-4 sm:p-6 lg:p-7 overflow-y-auto overflow-x-hidden">
+          {isTabPending && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none fixed top-0 left-0 right-0 z-50 h-0.5 bg-oni-oxygen/85 animate-pulse"
+            />
+          )}
+          <div className={c.graphStandalone ? 'max-w-[1720px] mx-auto' : 'max-w-[1440px] mx-auto'}>
+            <Suspense fallback={<ModuleLoadingFallback />}>
+              {(c.activeTab === 'wiki_graph' || c.graphStandalone) && (
+                <WikiGraphModule
+                  dataset={c.activeWikiGraph}
+                  isExternalDataset={Boolean(c.customExternalGraph)}
+                  onLoadExternalDataset={(ds) => c.setCustomExternalGraph(ds)}
+                  onResetDataset={() => c.setCustomExternalGraph(null)}
+                  enabledDlcs={c.enabledDlcs}
+                  timeUnit={c.timeUnit}
+                  stochasticYieldMode={c.stochasticYieldMode}
+                  onChangeStochasticYieldMode={c.setStochasticYieldMode}
+                  analyzedGeysers={c.geysers}
+                  customModules={c.customModules}
+                  activeCustomModuleId={c.activeCustomModuleId}
+                  onChangeCustomModules={c.setCustomModules}
+                  onSelectCustomModule={c.setActiveCustomModuleId}
+                  onOpenPlannerForModule={(modId) => {
+                    c.setActiveCustomModuleId(modId);
+                    handleSelectDesktopTab('production');
+                  }}
+                  standaloneMode={c.graphStandalone}
+                  onToggleStandalone={c.handleToggleGraphStandalone}
+                  onImportBuildingsToColony={c.handleImportModuleToColony}
+                  includedModules={c.includedModules}
+                  onLinkModuleToColony={c.handleLinkModuleToColony}
+                  onJumpToLedger={() => handleSelectDesktopTab('material_loop')}
+                  externalSeed={c.designerSeed}
+                  onCopyText={onCopyText}
+                  hideFileDownload={hideFileDownload}
+                />
+              )}
+
+              {c.activeTab === 'production' && !c.graphStandalone && (
+                <ProductionPlannerModule
+                  enabledDlcs={c.enabledDlcs}
+                  timeUnit={c.timeUnit}
+                  stochasticYieldMode={c.stochasticYieldMode}
+                  onChangeStochasticYieldMode={c.setStochasticYieldMode}
+                  analyzedGeysers={c.geysers}
+                  customModules={c.customModules}
+                  activeCustomModuleId={c.activeCustomModuleId}
+                  onChangeCustomModules={c.setCustomModules}
+                  onSelectCustomModule={c.setActiveCustomModuleId}
+                  onOpenModuleInGraph={(modId) => {
+                    c.setActiveCustomModuleId(modId);
+                    handleSelectDesktopTab('wiki_graph');
+                  }}
+                  includedModules={c.includedModules}
+                  onLinkModuleToColony={c.handleLinkModuleToColony}
+                  onJumpToLedger={() => handleSelectDesktopTab('material_loop')}
+                  onImportModuleToColony={c.handleImportModuleToColony}
+                />
+              )}
+
+              {c.activeTab === 'geyser_calc' && !c.graphStandalone && (
+                <GeyserCalculatorModule
+                  enabledDlcs={c.enabledDlcs}
+                  timeUnit={c.timeUnit}
+                  geysers={c.geysers}
+                  onChangeGeysers={c.setGeysers}
+                  onDesignModuleFromGeyser={c.handleDesignModuleFromGeyser}
+                />
+              )}
+
+              {c.activeTab === 'nuclear_calc' && !c.graphStandalone && (
+                <NuclearPowerModule enabledDlcs={c.enabledDlcs} timeUnit={c.timeUnit} />
+              )}
+
+              {c.activeTab === 'ranching' && !c.graphStandalone && (
+                <RanchingModule
+                  enabledDlcs={c.enabledDlcs}
+                  timeUnit={c.timeUnit}
+                  ranches={c.plannerRanches}
+                  onChangeRanches={c.setPlannerRanches}
+                  plants={c.plannerPlants}
+                  onChangePlants={c.setPlannerPlants}
+                  activeMapName={c.activeMapName}
+                  ledgerRanchCount={c.ranches.length}
+                  ledgerPlantCount={c.plants.length}
+                  onMergeDraftToLedger={c.handleMergeDraftToLedger}
+                  onLoadDraftFromLedger={c.handleLoadDraftFromLedger}
+                  onJumpToLedger={() => handleSelectDesktopTab('material_loop')}
+                  activeCustomModuleName={c.activeCustomModuleName}
+                  onPushRanchToCurrentModule={c.handlePushRanchToCurrentModule}
+                  onCreateModuleFromRanch={c.handleCreateModuleFromRanch}
+                  onJumpToWorkbench={() => handleSelectDesktopTab('production')}
+                />
+              )}
+
+              {c.activeTab === 'material_loop' && !c.graphStandalone && (
+                <MaterialLoopModule
+                  enabledDlcs={c.enabledDlcs}
+                  timeUnit={c.timeUnit}
+                  stochasticYieldMode={c.stochasticYieldMode}
+                  onChangeStochasticYieldMode={c.setStochasticYieldMode}
+                  activeMapName={c.activeMapName}
+                  duplicants={c.duplicants}
+                  onChangeDuplicants={c.setDuplicants}
+                  buildings={c.buildings}
+                  onChangeBuildings={c.setBuildings}
+                  ranches={c.ranches}
+                  onChangeRanches={c.setRanches}
+                  plants={c.plants}
+                  onChangePlants={c.setPlants}
+                  geysers={c.geysers}
+                  onChangeGeysers={c.setGeysers}
+                  customModules={c.customModules}
+                  includedModules={c.includedModules}
+                  onChangeIncludedModules={c.setIncludedModules}
+                  onOpenModuleInWorkbench={(modId) => {
+                    c.setActiveCustomModuleId(modId);
+                    handleSelectDesktopTab('production');
+                  }}
+                  stockpiles={c.stockpiles}
+                  onChangeStockpile={c.handleChangeStockpile}
+                  includeBuildingsInLoop={c.includeBuildingsInLoop}
+                  onToggleIncludeBuildings={c.setIncludeBuildingsInLoop}
+                  includeRanchesInLoop={c.includeRanchesInLoop}
+                  onToggleIncludeRanches={c.setIncludeRanchesInLoop}
+                  includePlantsInLoop={c.includePlantsInLoop}
+                  onToggleIncludePlants={c.setIncludePlantsInLoop}
+                  ranchCount={c.ranches.length}
+                  plantCount={c.plants.length}
+                  includeGeysersInLoop={c.includeGeysersInLoop}
+                  onToggleIncludeGeysers={c.setIncludeGeysersInLoop}
+                  geyserCount={c.geysers.reduce((sum, g) => sum + g.count, 0)}
+                  balance={c.balance}
+                  onClearLedger={c.handleClearCurrentLedger}
+                  onNavigateTab={handleSelectDesktopTab}
+                />
+              )}
+
+              {c.activeTab === 'reference' && !c.graphStandalone && (
+                <MaterialReferenceModule enabledDlcs={c.enabledDlcs} />
+              )}
+            </Suspense>
+          </div>
+        </main>
+      </div>
+
+      {c.exportModalOpen && (
+        <Suspense fallback={null}>
+          <ExportImportModal
+            open={c.exportModalOpen}
+            initialTab={c.exportModalTab}
+            markdownReport={c.markdownReport}
+            jsonConfig={c.jsonConfig}
+            onImportJson={c.handleImportJson}
+            onClose={c.closeExportModal}
+            onCopyText={onCopyText}
+            hideFileDownload={hideFileDownload}
+          />
+        </Suspense>
+      )}
+    </div>
+  );
+};

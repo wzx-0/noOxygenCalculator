@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import {
   ArrowUpDown,
   CheckCircle2,
@@ -203,10 +203,22 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
     setCompareIds((prev) => ({ ...prev, [activeTab]: [] }));
   };
 
-  const qLower = query.trim().toLowerCase();
+  const deferredQuery = useDeferredValue(query);
+  const qLower = deferredQuery.trim().toLowerCase();
+
+  const baseGeyserRows = useMemo(
+    () =>
+      activeGeysers.map((g) => ({
+        spec: g,
+        metrics: calculateGeyserMetrics(createDefaultGeyserInstance(g.id)),
+        tuner: getGeotunerProfile(g),
+      })),
+    [activeGeysers],
+  );
 
   // 1. Buildings filtered
   const filteredBuildings = useMemo(() => {
+    if (activeTab !== 'buildings') return [];
     return activeBuildings.filter((b) => {
       if (respectGlobalDlc && !enabledDlcs.includes(b.dlc)) return false;
       if (buildingCategory !== 'all' && b.category !== buildingCategory) return false;
@@ -232,6 +244,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
       return buildingAsc ? diff : -diff;
     });
   }, [
+    activeTab,
     activeBuildings,
     respectGlobalDlc,
     enabledDlcs,
@@ -246,6 +259,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
 
   // 2. Critters filtered
   const filteredCritters = useMemo(() => {
+    if (activeTab !== 'critters') return [];
     return CRITTERS.filter((c) => {
       if (respectGlobalDlc && !enabledDlcs.includes(c.dlc)) return false;
       if (critterHabitat === 'land' && c.isAquatic) return false;
@@ -277,10 +291,11 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
       }
       return critterAsc ? diff : -diff;
     });
-  }, [respectGlobalDlc, enabledDlcs, critterHabitat, critterCultFilter, qLower, critterSort, critterAsc]);
+  }, [activeTab, respectGlobalDlc, enabledDlcs, critterHabitat, critterCultFilter, qLower, critterSort, critterAsc]);
 
   // 3. Plants filtered
   const filteredPlants = useMemo(() => {
+    if (activeTab !== 'plants') return [];
     return WIKI_PLANTS.filter((p) => {
       if (respectGlobalDlc && !enabledDlcs.includes(p.dlc)) return false;
       const env = getPlantEnvSpec(p.id);
@@ -303,15 +318,12 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
       else diff = (ea?.maxTempC ?? 0) - (eb?.maxTempC ?? 0);
       return plantAsc ? diff : -diff;
     });
-  }, [respectGlobalDlc, enabledDlcs, plantCultFilter, qLower, plantSort, plantAsc]);
+  }, [activeTab, respectGlobalDlc, enabledDlcs, plantCultFilter, qLower, plantSort, plantAsc]);
 
-  // 4. Geysers filtered (with computed default metrics)
+  // 4. Geysers filtered (reusing memoized default metrics)
   const geyserRows = useMemo(() => {
-    return activeGeysers.map((g) => {
-      const metrics = calculateGeyserMetrics(createDefaultGeyserInstance(g.id));
-      const tuner = getGeotunerProfile(g);
-      return { spec: g, metrics, tuner };
-    })
+    if (activeTab !== 'geysers') return [];
+    return baseGeyserRows
       .filter(({ spec, tuner }) => {
         if (respectGlobalDlc && !enabledDlcs.includes(spec.dlc)) return false;
         if (geyserCategory !== 'all' && spec.category !== geyserCategory) return false;
@@ -334,10 +346,11 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
         else diff = (a.metrics?.overallAvgGs ?? 0) - (b.metrics?.overallAvgGs ?? 0);
         return geyserAsc ? diff : -diff;
       });
-  }, [activeGeysers, respectGlobalDlc, enabledDlcs, geyserCategory, qLower, geyserSort, geyserAsc]);
+  }, [activeTab, baseGeyserRows, respectGlobalDlc, enabledDlcs, geyserCategory, qLower, geyserSort, geyserAsc]);
 
   // 5. Materials filtered
   const filteredMaterials = useMemo(() => {
+    if (activeTab !== 'materials') return [];
     return activeMaterials.filter((m) => {
       if (respectGlobalDlc && !enabledDlcs.includes(m.dlc)) return false;
       if (stateFilter !== 'all' && m.state !== stateFilter) return false;
@@ -358,10 +371,11 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
       else diff = (a[matSortKey] ?? -9999) - (b[matSortKey] ?? -9999);
       return matSortAsc ? diff : -diff;
     });
-  }, [activeMaterials, respectGlobalDlc, enabledDlcs, stateFilter, irEnabled, matModOnly, qLower, matSortKey, matSortAsc]);
+  }, [activeTab, activeMaterials, respectGlobalDlc, enabledDlcs, stateFilter, irEnabled, matModOnly, qLower, matSortKey, matSortAsc]);
 
   // 6. Audit findings filtered
   const filteredAuditFindings = useMemo(() => {
+    if (activeTab !== 'audit') return [];
     const domains =
       auditDomainFilter === 'all'
         ? auditReport.domains
@@ -382,7 +396,7 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
           f.detail.toLowerCase().includes(qLower)
         );
       });
-  }, [auditReport, auditDomainFilter, auditSeverityFilter, qLower]);
+  }, [activeTab, auditReport, auditDomainFilter, auditSeverityFilter, qLower]);
 
   const TABS: Array<{ id: ReferenceTab; label: string; count: number }> = [
     { id: 'buildings', label: '建筑配方', count: activeBuildings.length },
@@ -628,8 +642,8 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
 
               {activeTab === 'geysers' && (() => {
                 const items = currentCompareIds
-                  .map((id) => geyserRows.find((x) => x.spec.id === id))
-                  .filter((x): x is (typeof geyserRows)[number] => Boolean(x));
+                  .map((id) => baseGeyserRows.find((x) => x.spec.id === id))
+                  .filter((x): x is (typeof baseGeyserRows)[number] => Boolean(x));
                 return (
                   <>
                     <tr>

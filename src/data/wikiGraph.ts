@@ -432,57 +432,6 @@ export function buildWikiGraphDataset(
   };
 }
 
-const _BASE_GRAPH_FOR_PRESETS = buildWikiGraphDataset(undefined, [
-  'base',
-  'spaced_out',
-  'frosty',
-  'bionic',
-  'prehistoric',
-  'aquatic',
-  'industrial_rev',
-]);
-
-/**
- * Automatically collect 100% of all nodes introduced by a specific DLC
- * (all machines/buildings, critters & morphs, plants, geysers/volcanoes, and materials),
- * plus all directly connected I/O material nodes (and phase-change/evolution neighbors),
- * plus curated cross-DLC bridge nodes so each single-DLC Full-Route Preset has zero omissions.
- */
-function buildDlcFullRouteNodeIds(dlc: DlcId, bridgeNodeIds: string[] = []): string[] {
-  const idSet = new Set<string>();
-  const nodeMap = new Map(_BASE_GRAPH_FOR_PRESETS.nodes.map((n) => [n.id, n]));
-
-  for (const n of _BASE_GRAPH_FOR_PRESETS.nodes) {
-    if (n.dlc === dlc) {
-      idSet.add(n.id);
-    }
-  }
-
-  const ownSet = new Set(idSet);
-  for (const e of _BASE_GRAPH_FOR_PRESETS.edges) {
-    if (ownSet.has(e.source)) {
-      const t = nodeMap.get(e.target);
-      if (t && (t.type === 'material' || t.dlc === dlc)) {
-        idSet.add(t.id);
-      }
-    }
-    if (ownSet.has(e.target)) {
-      const s = nodeMap.get(e.source);
-      if (s && (s.type === 'material' || s.dlc === dlc)) {
-        idSet.add(s.id);
-      }
-    }
-  }
-
-  for (const bId of bridgeNodeIds) {
-    if (nodeMap.has(bId)) {
-      idSet.add(bId);
-    }
-  }
-
-  return Array.from(idSet);
-}
-
 export const DLC_FULL_ROUTE_SHORTCUTS = SHARED_CATALOG.dlcRouteShortcuts;
 
 export const COMMON_HUB_MATERIALS: ReadonlySet<string> = new Set([

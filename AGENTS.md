@@ -18,7 +18,7 @@
 
 > **关键代码复用关系**：
 > - `heybox-miniapp` 通过 `vite.config.ts` 的 `@oni-src` 别名直接引用根目录 `src/`；同时通过 `scripts/sync-catalog-and-icons.ts` 将 `shared/*.json` 与 `public/icons/` 以**实文件复制（零符号链接）**的方式同步到 `heybox-miniapp/src/shared-data/` 与 `heybox-miniapp/public/icons/`。
-> - `heybox-miniapp/src/MiniApp.tsx` 与根目录 `src/App.tsx` 各自维护顶层壳层状态（持久化、主题、宿主桥接），但共享业务组件与计算引擎；修改 `src/App.tsx` 的顶层状态或组件 props 时，**必须**同步检查 `MiniApp.tsx`。
+> - `heybox-miniapp/src/MiniApp.tsx` 与根目录 `src/App.tsx` 均作为薄宿主入口，复用统一的 `src/shell/`（`colonyState.ts`、`usePlannerController.ts`、`PlannerShell.tsx`）管理状态、持久化防抖与懒加载布局；修改顶层状态、互通字段或业务组件 props 时，统一在 `src/shell/` 落地并同步核对两端宿主适配器。
 
 ---
 
@@ -111,6 +111,7 @@
 | [AGENTS.md](./AGENTS.md) | 全仓 AI 开发准则与四端协同 SOP（本文件） | 开发流程、同步顺序或门禁命令变更时 |
 | [GEMINI.md](./GEMINI.md) | Antigravity / Gemini 快捷规则入口（继承 `AGENTS.md`） | 关键摘要规则变更时 |
 | [README.md](./README.md) | 项目总览、四端目录结构、快速开始与常用命令 | 目录结构、脚本命令或四端架构变更时 |
+| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 四端共享壳层、计算引擎分层、懒加载分包与性能优化总览 | 壳层架构、引擎模块拆分或打包优化策略变更时 |
 | [shared/schema-contract.md](./shared/schema-contract.md) | 四端共享数据契约（`catalog.json`、`icons-manifest.json`、互通 JSON） | 数据 Schema、版本号或图标规范变更时 |
 | [heybox-miniapp/README.md](./heybox-miniapp/README.md) | 小黑盒小程序（手机 + PC）架构、本地调试与日常命令 | 小程序目录、平台适配或配置变更时 |
 | [heybox-miniapp/PUBLISH_AND_ICONS_GUIDE.md](./heybox-miniapp/PUBLISH_AND_ICONS_GUIDE.md) | 小黑盒工坊上架流程与实体贴图提取/同步指南 | 上架流程、图标提取脚本或图标进度变更时 |

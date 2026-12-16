@@ -1,0 +1,470 @@
+import { getActiveBuildingMap } from '../../data/activeCatalog';
+import { CRITTER_MAP } from '../../data/critters';
+import { calculateGeyserMetrics } from '../../data/geysers';
+import type {
+  BuildingEntry,
+  DlcId,
+  DuplicantConfig,
+  GeyserInstance,
+  MaterialBalanceRow,
+  PlantEntry,
+  RanchEntry,
+  ResourceFlow,
+  StochasticYieldMode,
+} from '../../types/oni';
+import { getEggModeShortLabel } from '../critterLifecycle';
+import { computePlantEffectiveRates } from '../plantGrowth';
+import {
+  applyCritterByproductProcessing,
+  computeCritterEggAndSpaceMetrics,
+  computeCritterMetabolismMult,
+} from './critterMetrics';
+import {
+  getSupportMultiplier,
+  isStochasticFlow,
+  normalizeLegacyBuildingEntry,
+  resolveBuildingEffectiveRecipe,
+  resolveStochasticFlowAmount,
+} from './recipeResolver';
+
+export interface ColonyBalanceResult {
+  rows: MaterialBalanceRow[];
+  netPowerW: number;
+  powerProducedW: number;
+  powerConsumedW: number;
+  netHeatKdtu: number;
+  deficitCount: number;
+}
+
+export interface LinkedModuleContribution {
+  moduleId: string;
+  name: string;
+  copies: number;
+  powerProducedW: number;
+  powerConsumedW: number;
+  netHeatKdtu: number;
+  foodKcalPerCycle: number;
+  rows: Array<{ materialId: string; net: number }>;
+}
+
+export function computeColonyBalance(
+  enabledDlcs: DlcId[],
+  duplicants: DuplicantConfig,
+  buildings: BuildingEntry[],
+  ranches: RanchEntry[],
+  includeRanchesInLoop: boolean,
+  geysers: GeyserInstance[] = [],
+  plants: PlantEntry[] = [],
+  plantSpecMap?: Record<
+    string,
+    { name: string; dlc: DlcId; inputs: ResourceFlow[]; outputs: ResourceFlow[] }
+  >,
+  linkedModules: LinkedModuleContribution[] = [],
+  includePlantsInLoop: boolean = includeRanchesInLoop,
+  stochasticYieldMode: StochasticYieldMode = 'expected',
+): ColonyBalanceResult {
+  const map = new Map<string, MaterialBalanceRow>();
+
+  const ensureRow = (materialId: string): MaterialBalanceRow => {
+    let row = map.get(materialId);
+    if (!row) {
+      row = {
+        materialId,
+        producedPerCycle: 0,
+        consumedPerCycle: 0,
+        netPerCycle: 0,
+        sources: [],
+        sinks: [],
+      };
+      map.set(materialId, row);
+    }
+    return row;
+  };
+
+  const addProduce = (
+    materialId: string,
+    amount: number,
+    label: string,
+    stochasticBounds?: { min: number; expected: number; max: number },
+  ) => {
+    if (amount <= 0 && !stochasticBounds) return;
+    const row = ensureRow(materialId);
+    if (amount > 0) {
+      row.producedPerCycle += amount;
+      row.sources.push({ label, amountPerCycle: amount });
+    }
+    if (stochasticBounds) {
+      const prevBase = row.producedPerCycle - amount;
+      if (!row.hasStochasticSource) {
+        row.hasStochasticSource = true;
+        row.minProducedPerCycle = prevBase + stochasticBounds.min;
+        row.expectedProducedPerCycle = prevBase + stochasticBounds.expected;
+        row.maxProducedPerCycle = prevBase + stochasticBounds.max;
+      } else {
+        row.minProducedPerCycle = (row.minProducedPerCycle ?? prevBase) + stochasticBounds.min;
+        row.expectedProducedPerCycle =
+          (row.expectedProducedPerCycle ?? prevBase) + stochasticBounds.expected;
+        row.maxProducedPerCycle = (row.maxProducedPerCycle ?? prevBase) + stochasticBounds.max;
+      }
+    } else if (row.hasStochasticSource && amount > 0) {
+      row.minProducedPerCycle = (row.minProducedPerCycle ?? 0) + amount;
+      row.expectedProducedPerCycle = (row.expectedProducedPerCycle ?? 0) + amount;
+      row.maxProducedPerCycle = (row.maxProducedPerCycle ?? 0) + amount;
+    }
+  };
+
+  const addConsume = (materialId: string, amount: number, label: string) => {
+    if (amount <= 0) return;
+    const row = ensureRow(materialId);
+    row.consumedPerCycle += amount;
+    row.sinks.push({ label, amountPerCycle: amount });
+  };
+
+  // 1. Normal Duplicants
+  if (duplicants.normalCount > 0) {
+    const o2PerCycle = 60 * duplicants.normalOxygenModifier * duplicants.normalCount;
+    const co2PerCycle = 1.2 * duplicants.normalCount;
+    addConsume('oxygen', o2PerCycle, `普通复制人 ×${duplicants.normalCount}`);
+    addProduce('carbon_dioxide', co2PerCycle, `普通复制人呼吸 ×${duplicants.normalCount}`);
+    if (duplicants.includeDupeFoodKcal) {
+      addConsume(
+        'food_kcal',
+        1000 * duplicants.normalCount,
+        `普通复制人饮食 ×${duplicants.normalCount}`,
+      );
+    }
+  }
+
+  // 2. Bionic Duplicants (only when bionic DLC enabled)
+  if (enabledDlcs.includes('bionic') && duplicants.bionicCount > 0) {
+    const o2PerCycle = 60 * duplicants.bionicCount;
+    const co2PerCycle = 1.2 * duplicants.bionicCount;
+    const lubePerCycle = 4 * duplicants.bionicCount; // 20 kg per 5 cycles
+    const banksPerCycle = 1.0 * duplicants.bionicCount; // 120 kJ / cycle = 200 W avg
+    addConsume('oxygen', o2PerCycle, `仿生复制人氧气罐 ×${duplicants.bionicCount}`);
+    addProduce('carbon_dioxide', co2PerCycle, `仿生复制人排气 ×${duplicants.bionicCount}`);
+    addConsume('power_bank', banksPerCycle, `仿生复制人能耗 ×${duplicants.bionicCount}`);
+    addConsume('lubricant', lubePerCycle, `仿生复制人润滑油 ×${duplicants.bionicCount}`);
+    addProduce('gunk', lubePerCycle, `仿生复制人粘渣油 ×${duplicants.bionicCount}`);
+  }
+
+  // 3. Flydo Robots (only when bionic DLC enabled)
+  if (enabledDlcs.includes('bionic') && duplicants.flydoCount > 0) {
+    const flydoBanks = 0.5 * duplicants.flydoCount; // 60 kJ / cycle = 100 W avg
+    addConsume('power_bank', flydoBanks, `飞度机器人 (Flydo) ×${duplicants.flydoCount}`);
+  }
+
+  // 4. Buildings
+  let powerProducedW = 0;
+  let powerConsumedW = 0;
+  let netHeatKdtu = 0;
+
+  const activeBuildingMap = getActiveBuildingMap(enabledDlcs);
+  for (const rawEntry of buildings) {
+    const entry = normalizeLegacyBuildingEntry(rawEntry);
+    if (entry.count <= 0) continue;
+
+    // Expand primary + optional extraRecipes on the same physical machine
+    const rawSlots = [
+      {
+        buildingId: entry.buildingId,
+        uptimePercent: entry.uptimePercent,
+        enabledStages: entry.enabledStages,
+        selectedFuelId: entry.selectedFuelId,
+      },
+      ...(entry.extraRecipes || []).map((s) => ({
+        buildingId: s.buildingId,
+        uptimePercent: s.uptimePercent,
+        enabledStages: s.enabledStages,
+        selectedFuelId: s.selectedFuelId,
+      })),
+    ];
+
+    const resolvedSlots = rawSlots
+      .map((slot) => {
+        const normSlot = normalizeLegacyBuildingEntry(slot);
+        const rawRecipe = activeBuildingMap[normSlot.buildingId];
+        if (!rawRecipe || !enabledDlcs.includes(rawRecipe.dlc)) return null;
+        const recipe =
+          resolveBuildingEffectiveRecipe(rawRecipe, normSlot, stochasticYieldMode) || rawRecipe;
+        const expectedRecipe =
+          resolveBuildingEffectiveRecipe(rawRecipe, normSlot, 'expected') || rawRecipe;
+        const rawPct = Math.max(0, Math.min(100, normSlot.uptimePercent));
+        return { slot: normSlot, rawRecipe, recipe, expectedRecipe, rawPct };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+
+    if (resolvedSlots.length === 0) continue;
+
+    const totalRawPct = resolvedSlots.reduce((s, item) => s + item.rawPct, 0);
+    const overloadScale = totalRawPct > 100 ? 100 / totalRawPct : 1;
+    const speedMult = getSupportMultiplier(entry);
+
+    for (const item of resolvedSlots) {
+      const { recipe, expectedRecipe, rawPct } = item;
+      const uptime = (rawPct * overloadScale) / 100;
+      const flowScale = entry.count * uptime * speedMult;
+      const activeScale = entry.count * uptime;
+
+      const labelSuffix =
+        speedMult > 1 ? ` ×${entry.count} (+${Math.round((speedMult - 1) * 100)}%)` : ` ×${entry.count}`;
+      const label = `${recipe.name}${labelSuffix}`;
+
+      if (recipe.powerW < 0) {
+        powerProducedW += Math.abs(recipe.powerW) * activeScale;
+      } else if (recipe.powerW > 0) {
+        powerConsumedW += recipe.powerW * activeScale;
+      }
+
+      netHeatKdtu += recipe.heatKdtu * activeScale + (recipe.coolantHeatKdtu || 0) * flowScale;
+
+      for (const inp of recipe.inputs) {
+        addConsume(inp.materialId, inp.amountPerCycle * flowScale, label);
+      }
+      for (let i = 0; i < recipe.outputs.length; i++) {
+        const out = recipe.outputs[i];
+        const expOut = expectedRecipe.outputs[i] || out;
+        if (isStochasticFlow(expOut)) {
+          addProduce(out.materialId, out.amountPerCycle * flowScale, label, {
+            min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
+            expected: expOut.amountPerCycle * flowScale,
+            max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
+          });
+        } else {
+          addProduce(out.materialId, out.amountPerCycle * flowScale, label);
+        }
+      }
+    }
+  }
+
+  // 5. Optional linked Ranches
+  if (includeRanchesInLoop) {
+    for (const r of ranches) {
+      const critter = CRITTER_MAP[r.critterId];
+      if (!critter || r.count <= 0 || !enabledDlcs.includes(critter.dlc)) continue;
+      const diet = critter.diets.find((d) => d.id === r.dietId) || critter.diets[0];
+      if (!diet) continue;
+
+      const metabolismMult = computeCritterMetabolismMult(critter.isAquatic, r.tameHappy, r.aquaticGroomed);
+      const label = `${critter.name}养殖 ×${r.count}`;
+
+      if (diet.input) {
+        addConsume(diet.input.materialId, diet.input.amountPerCycle * r.count * metabolismMult, label);
+      }
+      if (diet.livePlant && r.plantMode === 'domestic' && diet.livePlant.plantFertilizer) {
+        const plantsNeeded = Math.ceil(diet.livePlant.domesticPerCritter * r.count * metabolismMult);
+        let alreadyPlanted = 0;
+        if (includePlantsInLoop && plants.length > 0 && diet.livePlant.plantId) {
+          alreadyPlanted = plants
+            .filter((p) => p.plantId === diet.livePlant!.plantId && p.count > 0)
+            .reduce((s, p) => s + p.count, 0);
+        }
+        const shortfall = Math.max(0, plantsNeeded - alreadyPlanted);
+        if (shortfall > 0) {
+          addConsume(
+            diet.livePlant.plantFertilizer.materialId,
+            diet.livePlant.plantFertilizer.amountPerCycle * shortfall,
+            `${diet.livePlant.plantName}施肥 (${shortfall}株)`,
+          );
+        }
+      }
+      const metrics = computeCritterEggAndSpaceMetrics(
+        critter,
+        r.count,
+        r.tameHappy,
+        r.aquaticGroomed,
+        r.eggMode,
+        r.incubationBoost,
+        r.seaquineMilkMode,
+        r.happinessBonus,
+      );
+      if (metrics.meatKgPerCycle > 0) {
+        const meatTag =
+          metrics.eggMode === 'bin_heat_omelette' || metrics.eggMode === 'crack_grill_omelette'
+            ? `${critter.name}老死补种产肉`
+            : `${critter.name}${getEggModeShortLabel(metrics.eggMode)}`;
+        addProduce(metrics.meatMaterialId, metrics.meatKgPerCycle, meatTag);
+      }
+      if (metrics.rawEggKgPerCycle > 0) {
+        const isAutoOmelette = metrics.eggMode === 'bin_heat_omelette';
+        const eggTag = isAutoOmelette
+          ? `${critter.name}箱子失活加热煎蛋(>71℃免烤炉)`
+          : `${critter.name}敲蛋桌生蛋`;
+        addProduce(isAutoOmelette ? 'omelette' : 'raw_egg', metrics.rawEggKgPerCycle, eggTag);
+      }
+
+      const rawByproducts: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
+      for (const out of diet.outputs) {
+        rawByproducts.push({
+          materialId: out.materialId,
+          amountPerCycle: out.amountPerCycle * r.count * metabolismMult,
+          sourceTag: label,
+        });
+      }
+      if (metrics.starvationPassiveOutput && metrics.starvationPassiveOutput.amountPerCycle > 0) {
+        rawByproducts.push({
+          materialId: metrics.starvationPassiveOutput.materialId,
+          amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
+          sourceTag: `${critter.name}散养区活体(约${Math.round(metrics.starvationLiveCount)}只)`,
+        });
+      }
+      if (critter.shearingOutputs) {
+        for (const sh of critter.shearingOutputs) {
+          // Seaquine Ovolene milking deducts 50% reproduction progress and scales dynamically by seaquineMilkMode
+          if (critter.id === 'seaquine' && sh.materialId === 'ovolene') {
+            if (metrics.seaquineOvoleneKgPerCycle > 0) {
+              rawByproducts.push({
+                materialId: 'ovolene',
+                amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
+                sourceTag: `${critter.name}抽卵浆(-50%繁育)`,
+              });
+            }
+            continue;
+          }
+          rawByproducts.push({
+            materialId: sh.materialId,
+            amountPerCycle: sh.amountPerCycle * r.count * metabolismMult,
+            sourceTag: `${critter.name}修剪/挤奶`,
+          });
+        }
+      }
+      if (metrics.eggShellKgPerCycle > 0) {
+        rawByproducts.push({
+          materialId: 'egg_shell',
+          amountPerCycle: metrics.eggShellKgPerCycle,
+          sourceTag:
+            metrics.eggMode === 'bin_heat_omelette'
+              ? `${critter.name}失活/补种蛋壳`
+              : metrics.eggMode === 'crack_grill_omelette'
+                ? `${critter.name}敲蛋/补种蛋壳`
+                : `${critter.name}孵化蛋壳`,
+        });
+      }
+
+      const processed = applyCritterByproductProcessing(rawByproducts, r.processingOptions);
+      for (const inp of processed.extraInputs) {
+        addConsume(inp.materialId, inp.amountPerCycle, `${critter.name}${inp.sourceTag}`);
+      }
+      for (const out of processed.finalOutputs) {
+        addProduce(out.materialId, out.amountPerCycle, out.sourceTag);
+      }
+    }
+  }
+
+  // 5b. Linked Plant Cultivation (independent of Animals toggle)
+  if (includePlantsInLoop && plantSpecMap && plants.length > 0) {
+    for (const p of plants) {
+      const spec = plantSpecMap[p.plantId];
+      if (!spec || p.count <= 0 || !enabledDlcs.includes(spec.dlc)) continue;
+      const rates = computePlantEffectiveRates(
+        { id: p.plantId, inputs: spec.inputs, outputs: spec.outputs },
+        {
+          count: p.count,
+          wild: p.wild,
+          flowerPot: p.flowerPot,
+          critterBoost: p.critterBoost,
+          farmerTouch: p.farmerTouch,
+        },
+      );
+      const label = `${spec.name.split('(')[0].trim()} ${rates.modeLabel} ×${p.count}`;
+      for (const inp of rates.inputs) {
+        addConsume(inp.materialId, inp.amountPerCycle, label);
+      }
+      for (const out of rates.outputs) {
+        addProduce(out.materialId, out.amountPerCycle, label);
+      }
+    }
+  }
+
+  // 6. Analyzed Geysers & Volcanoes (including Geotuner amplification & two-stage Marine Drill)
+  for (const g of geysers) {
+    const metrics = calculateGeyserMetrics(g);
+    if (!metrics || !enabledDlcs.includes(metrics.spec.dlc)) continue;
+    const baseLabel = `${g.customLabel || metrics.spec.name}${g.count > 1 ? ` ×${g.count}` : ''}`;
+    const tunerTag =
+      metrics.geotunerCount > 0 ? ` · ${metrics.geotunerCount}台调谐 (+${metrics.geotunerCount * 20}%)` : '';
+    if (metrics.effectiveOutputs.length > 0) {
+      const phaseTag = metrics.phaseChanged ? ' [相变直出]' : '';
+      for (const eff of metrics.effectiveOutputs) {
+        if (eff.amountPerCycle > 0) {
+          addProduce(
+            eff.materialId,
+            eff.amountPerCycle,
+            `${baseLabel}${metrics.spec.twoStageDrill ? ' (第1段喷发)' : ''}${tunerTag}${phaseTag}`,
+          );
+        }
+      }
+    }
+    if (metrics.secondaryOutputMaterialId && metrics.secondaryOutputKgPerCycle > 0) {
+      addProduce(
+        metrics.secondaryOutputMaterialId,
+        metrics.secondaryOutputKgPerCycle,
+        `${baseLabel} (第2段钻机破除)`,
+      );
+    }
+    if (metrics.drillInputMaterialId && metrics.drillInputKgPerCycle > 0) {
+      addConsume(
+        metrics.drillInputMaterialId,
+        metrics.drillInputKgPerCycle,
+        `${baseLabel} ${metrics.spec.twoStageDrill?.drillBuildingName || '海洋钻机'}`,
+      );
+    }
+    if (metrics.drillAvgPowerW > 0) {
+      powerConsumedW += metrics.drillAvgPowerW;
+    }
+    if (metrics.geotunerCount > 0 && metrics.geotunerConsumedKgPerCycle > 0) {
+      addConsume(
+        metrics.geotunerMaterialId,
+        metrics.geotunerConsumedKgPerCycle,
+        `${baseLabel} 地热调谐 ×${metrics.geotunerCount}`,
+      );
+      powerConsumedW += metrics.geotunerPowerW;
+    }
+    if (metrics.extractableHeatKdtu > 0) {
+      netHeatKdtu += metrics.extractableHeatKdtu;
+    }
+  }
+
+  // 7. Independent Custom Modules linked to Colony Loop (separate per-module attribution)
+  for (const mod of linkedModules) {
+    if (!mod || mod.copies <= 0) continue;
+    const copies = mod.copies;
+    const mLabel =
+      Math.abs(copies - 1) > 0.001
+        ? `[模块] ${mod.name} ×${Number(copies.toFixed(1))}`
+        : `[模块] ${mod.name}`;
+    powerProducedW += mod.powerProducedW * copies;
+    powerConsumedW += mod.powerConsumedW * copies;
+    netHeatKdtu += mod.netHeatKdtu * copies;
+    for (const row of mod.rows) {
+      if (row.net > 0.0001) addProduce(row.materialId, row.net * copies, mLabel);
+      else if (row.net < -0.0001) addConsume(row.materialId, Math.abs(row.net) * copies, mLabel);
+    }
+    if (mod.foodKcalPerCycle * copies > 1) {
+      addProduce('food_kcal', mod.foodKcalPerCycle * copies, `${mLabel} 肉蛋估算`);
+    }
+  }
+
+  const rows: MaterialBalanceRow[] = Array.from(map.values())
+    .map((r) => ({
+      ...r,
+      netPerCycle: r.producedPerCycle - r.consumedPerCycle,
+    }))
+    .sort((a, b) => {
+      // Deficits first, then by absolute magnitude
+      if (a.netPerCycle < -0.001 && b.netPerCycle >= -0.001) return -1;
+      if (b.netPerCycle < -0.001 && a.netPerCycle >= -0.001) return 1;
+      return Math.abs(b.netPerCycle) - Math.abs(a.netPerCycle);
+    });
+
+  const deficitCount = rows.filter((r) => r.netPerCycle < -0.001).length;
+
+  return {
+    rows,
+    netPowerW: powerProducedW - powerConsumedW,
+    powerProducedW,
+    powerConsumedW,
+    netHeatKdtu,
+    deficitCount,
+  };
+}

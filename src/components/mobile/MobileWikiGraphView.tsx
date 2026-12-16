@@ -148,9 +148,12 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
     }
   }, [externalSeed?.nonce, externalSeed?.nodeId]);
 
-  // Fullscreen SVG pan/zoom state
+  // Fullscreen SVG pan/zoom state (rAF direct DOM transform during active drag)
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const viewportGroupRef = useRef<SVGGElement | null>(null);
+  const livePanRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const panRafRef = useRef<number | null>(null);
   const dragRef = useRef<{ active: boolean; x: number; y: number; px: number; py: number }>({
     active: false,
     x: 0,
@@ -158,6 +161,18 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
     px: 0,
     py: 0,
   });
+
+  useEffect(() => {
+    livePanRef.current = { x: pan.x, y: pan.y };
+  }, [pan.x, pan.y]);
+
+  useEffect(() => {
+    return () => {
+      if (panRafRef.current !== null) {
+        window.cancelAnimationFrame(panRafRef.current);
+      }
+    };
+  }, []);
 
   const activeBuildingMap = useMemo(() => getActiveBuildingMap(enabledDlcs), [enabledDlcs]);
 
@@ -1412,21 +1427,47 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                   active: true,
                   x: e.clientX,
                   y: e.clientY,
-                  px: pan.x,
-                  py: pan.y,
+                  px: livePanRef.current.x,
+                  py: livePanRef.current.y,
                 };
               }}
               onPointerMove={(e) => {
                 if (!dragRef.current.active) return;
-                const dx = e.clientX - dragRef.current.x;
-                const dy = e.clientY - dragRef.current.y;
-                setPan({ x: dragRef.current.px + dx, y: dragRef.current.py + dy });
+                const nx = dragRef.current.px + (e.clientX - dragRef.current.x);
+                const ny = dragRef.current.py + (e.clientY - dragRef.current.y);
+                livePanRef.current = { x: nx, y: ny };
+                if (panRafRef.current === null) {
+                  panRafRef.current = window.requestAnimationFrame(() => {
+                    panRafRef.current = null;
+                    const g = viewportGroupRef.current;
+                    if (!g) return;
+                    const { x, y } = livePanRef.current;
+                    g.setAttribute(
+                      'transform',
+                      `translate(${canvasLayout.centerX + x}, ${canvasLayout.centerY + y}) scale(${zoom}) translate(${-canvasLayout.centerX}, ${-canvasLayout.centerY})`,
+                    );
+                  });
+                }
               }}
               onPointerUp={() => {
+                if (!dragRef.current.active) return;
                 dragRef.current.active = false;
+                if (panRafRef.current !== null) {
+                  window.cancelAnimationFrame(panRafRef.current);
+                  panRafRef.current = null;
+                }
+                const { x, y } = livePanRef.current;
+                setPan((prev) => (prev.x === x && prev.y === y ? prev : { x, y }));
               }}
               onPointerCancel={() => {
+                if (!dragRef.current.active) return;
                 dragRef.current.active = false;
+                if (panRafRef.current !== null) {
+                  window.cancelAnimationFrame(panRafRef.current);
+                  panRafRef.current = null;
+                }
+                const { x, y } = livePanRef.current;
+                setPan((prev) => (prev.x === x && prev.y === y ? prev : { x, y }));
               }}
             >
               {/* Collapsible Legend Popover (Top-Left, never collides with Bottom-Right zoom) */}
@@ -1459,6 +1500,7 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                 preserveAspectRatio="xMidYMid meet"
               >
                 <g
+                  ref={viewportGroupRef}
                   transform={`translate(${canvasLayout.centerX + pan.x}, ${canvasLayout.centerY + pan.y}) scale(${zoom}) translate(${-canvasLayout.centerX}, ${-canvasLayout.centerY})`}
                 >
                   {/* Upstream Edges */}

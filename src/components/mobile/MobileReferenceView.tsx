@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
@@ -129,9 +129,20 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
     });
   };
 
-  const q = search.trim().toLowerCase();
+  const deferredSearch = useDeferredValue(search);
+  const q = deferredSearch.trim().toLowerCase();
+
+  const activeGeysers = useMemo(() => getActiveGeysers(enabledDlcs), [enabledDlcs]);
+  const geyserMetricsMap = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof calculateGeyserMetrics>>();
+    for (const g of activeGeysers) {
+      map.set(g.id, calculateGeyserMetrics(createDefaultGeyserInstance(g.id)));
+    }
+    return map;
+  }, [activeGeysers]);
 
   const buildings = useMemo(() => {
+    if (tab !== 'buildings') return [];
     const base = getActiveBuildings(enabledDlcs);
     return base.filter((b) => {
       if (onlyEnabledDlc && !enabledDlcs.includes(b.dlc)) return false;
@@ -139,9 +150,10 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
       if (!q) return true;
       return `${b.name} ${b.enName} ${b.id} ${b.note || ''}`.toLowerCase().includes(q);
     });
-  }, [enabledDlcs, onlyEnabledDlc, buildingCat, q]);
+  }, [tab, enabledDlcs, onlyEnabledDlc, buildingCat, q]);
 
   const critters = useMemo(() => {
+    if (tab !== 'critters') return [];
     return CRITTERS.filter((c) => {
       if (onlyEnabledDlc && !enabledDlcs.includes(c.dlc)) return false;
       if (critterHabitat === 'land' && c.isAquatic) return false;
@@ -149,36 +161,43 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
       if (!q) return true;
       return `${c.name} ${c.enName} ${c.id}`.toLowerCase().includes(q);
     });
-  }, [enabledDlcs, onlyEnabledDlc, critterHabitat, q]);
+  }, [tab, enabledDlcs, onlyEnabledDlc, critterHabitat, q]);
 
   const plants = useMemo(() => {
+    if (tab !== 'plants') return [];
     return WIKI_PLANTS.filter((p) => {
       if (onlyEnabledDlc && !enabledDlcs.includes(p.dlc)) return false;
       if (!q) return true;
       return `${p.name} ${p.enName} ${p.id} ${p.category}`.toLowerCase().includes(q);
     });
-  }, [enabledDlcs, onlyEnabledDlc, q]);
+  }, [tab, enabledDlcs, onlyEnabledDlc, q]);
 
   const geysers = useMemo(() => {
-    return getActiveGeysers(enabledDlcs).filter((g) => {
+    if (tab !== 'geysers') return [];
+    return activeGeysers.filter((g) => {
       if (onlyEnabledDlc && !enabledDlcs.includes(g.dlc)) return false;
       if (!q) return true;
       const mat = MATERIAL_MAP[g.outputMaterialId]?.name || '';
       return `${g.name} ${g.enName} ${g.id} ${mat}`.toLowerCase().includes(q);
     });
-  }, [enabledDlcs, onlyEnabledDlc, q]);
+  }, [tab, activeGeysers, enabledDlcs, onlyEnabledDlc, q]);
 
   const materials = useMemo(() => {
+    if (tab !== 'materials') return [];
     return getActiveMaterials(enabledDlcs).filter((m) => {
       if (onlyEnabledDlc && !enabledDlcs.includes(m.dlc)) return false;
       if (materialState !== 'all' && m.state !== materialState) return false;
       if (!q) return true;
       return `${m.name} ${m.enName} ${m.id} ${m.category}`.toLowerCase().includes(q);
     });
-  }, [enabledDlcs, onlyEnabledDlc, materialState, q]);
+  }, [tab, enabledDlcs, onlyEnabledDlc, materialState, q]);
 
-  const auditReport = useMemo(() => runFullDataAudit(enabledDlcs), [enabledDlcs]);
+  const auditReport = useMemo(
+    () => (tab === 'audit' ? runFullDataAudit(enabledDlcs) : null),
+    [tab, enabledDlcs],
+  );
   const auditFindings = useMemo(() => {
+    if (!auditReport) return [];
     return auditReport.domains
       .flatMap((d) => d.findings)
       .filter((f) => {
@@ -515,7 +534,7 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
           <div className="text-xs text-oni-text-subtle px-0.5">共 {geysers.length} 种间歇泉与火山</div>
           {geysers.map((g) => {
             const d = getGeyserDisplay(g);
-            const m = calculateGeyserMetrics(createDefaultGeyserInstance(g.id));
+            const m = geyserMetricsMap.get(g.id);
             const compared = compareIds.includes(g.id);
             return (
               <div
@@ -656,7 +675,7 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
       )}
 
       {/* TAB 6: Data Self-Audit Card Stream */}
-      {tab === 'audit' && (
+      {tab === 'audit' && auditReport && (
         <div className="space-y-3">
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-oni-border bg-oni-surface p-3 text-center">
@@ -873,7 +892,7 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                   </div>
                 )}
 
-                {tab === 'audit' && (
+                {tab === 'audit' && auditReport && (
                   <div className="space-y-3">
                     <div className="space-y-2">
                       <div className="text-xs font-semibold text-oni-text-muted">自检级别</div>
@@ -1073,7 +1092,7 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                     const g = geysers.find((x) => x.id === id);
                     if (!g) return null;
                     const d = getGeyserDisplay(g);
-                    const m = calculateGeyserMetrics(createDefaultGeyserInstance(g.id));
+                    const m = geyserMetricsMap.get(g.id);
                     return (
                       <div
                         key={id}

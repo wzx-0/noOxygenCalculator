@@ -15,6 +15,7 @@ import { useDisplayPrefs } from '../utils/uiPrefs';
 interface SidebarProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
+  onPrefetchTab?: (tab: NavTab) => void;
   netPowerW: number;
   netHeatKdtu: number;
   deficitCount: number;
@@ -77,6 +78,7 @@ const NAV_ITEMS: Array<{
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
   onSelectTab,
+  onPrefetchTab,
   netPowerW,
   netHeatKdtu,
   deficitCount,
@@ -110,6 +112,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={item.id}
               type="button"
               title={item.desc}
+              onMouseEnter={() => onPrefetchTab?.(item.id)}
+              onFocus={() => onPrefetchTab?.(item.id)}
               onClick={() => {
                 onSelectTab(item.id);
                 onCloseMobile();

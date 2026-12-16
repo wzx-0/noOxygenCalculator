@@ -33,12 +33,56 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: 'vendor-icons',
+                test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+                priority: 25,
+              },
+              {
+                name: 'data-catalog',
+                test: /shared[\\/]catalog\.json$/,
+                priority: 20,
+              },
+              {
+                name: 'data-icons-manifest',
+                test: /shared[\\/]icons-manifest\.json$/,
+                priority: 20,
+              },
+            ],
+          },
+        },
+      },
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // Pre-transform lazy tab modules in background on dev startup so tab switching is instant
+      warmup: {
+        clientFiles: [
+          './src/components/WikiGraphModule.tsx',
+          './src/components/ProductionPlannerModule.tsx',
+          './src/components/RanchingModule.tsx',
+          './src/components/GeyserCalculatorModule.tsx',
+          './src/components/NuclearPowerModule.tsx',
+          './src/components/MaterialLoopModule.tsx',
+          './src/components/MaterialReferenceModule.tsx',
+          './src/components/ExportImportModal.tsx',
+          './src/components/mobile/MobileWorkspace.tsx',
+        ],
+      },
     },
   };
 });

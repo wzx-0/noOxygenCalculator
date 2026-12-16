@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Atom,
   BookOpen,
@@ -41,13 +41,67 @@ import type {
 import type { ColonyBalanceResult } from '../../utils/calculations';
 import type { LinkModuleToColonyResult } from '../../utils/ledgerSanitizer';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
-import { MobileColonyLedgerView } from './MobileColonyLedgerView';
-import { MobileGeyserView } from './MobileGeyserView';
-import { MobileNuclearView } from './MobileNuclearView';
-import { MobileProductionView } from './MobileProductionView';
-import { MobileRanchingView } from './MobileRanchingView';
-import { MobileReferenceView } from './MobileReferenceView';
-import { MobileWikiGraphView } from './MobileWikiGraphView';
+const loadMobileColonyLedgerView = () =>
+  import('./MobileColonyLedgerView').then((m) => ({ default: m.MobileColonyLedgerView }));
+const loadMobileGeyserView = () =>
+  import('./MobileGeyserView').then((m) => ({ default: m.MobileGeyserView }));
+const loadMobileNuclearView = () =>
+  import('./MobileNuclearView').then((m) => ({ default: m.MobileNuclearView }));
+const loadMobileProductionView = () =>
+  import('./MobileProductionView').then((m) => ({ default: m.MobileProductionView }));
+const loadMobileRanchingView = () =>
+  import('./MobileRanchingView').then((m) => ({ default: m.MobileRanchingView }));
+const loadMobileReferenceView = () =>
+  import('./MobileReferenceView').then((m) => ({ default: m.MobileReferenceView }));
+const loadMobileWikiGraphView = () =>
+  import('./MobileWikiGraphView').then((m) => ({ default: m.MobileWikiGraphView }));
+
+const MOBILE_VIEW_LOADERS: Record<NavTab, () => Promise<unknown>> = {
+  wiki_graph: loadMobileWikiGraphView,
+  production: loadMobileProductionView,
+  ranching: loadMobileRanchingView,
+  material_loop: loadMobileColonyLedgerView,
+  geyser_calc: loadMobileGeyserView,
+  nuclear_calc: loadMobileNuclearView,
+  reference: loadMobileReferenceView,
+};
+
+const MOBILE_PREFETCH_ORDER: NavTab[] = [
+  'production',
+  'ranching',
+  'material_loop',
+  'geyser_calc',
+  'nuclear_calc',
+  'reference',
+  'wiki_graph',
+];
+
+const prefetchedMobileTabs = new Set<NavTab>();
+
+function prefetchMobileTab(tab: NavTab): void {
+  if (prefetchedMobileTabs.has(tab)) return;
+  prefetchedMobileTabs.add(tab);
+  MOBILE_VIEW_LOADERS[tab]().catch(() => {
+    prefetchedMobileTabs.delete(tab);
+  });
+}
+
+const MobileColonyLedgerView = lazy(loadMobileColonyLedgerView);
+const MobileGeyserView = lazy(loadMobileGeyserView);
+const MobileNuclearView = lazy(loadMobileNuclearView);
+const MobileProductionView = lazy(loadMobileProductionView);
+const MobileRanchingView = lazy(loadMobileRanchingView);
+const MobileReferenceView = lazy(loadMobileReferenceView);
+const MobileWikiGraphView = lazy(loadMobileWikiGraphView);
+
+const MobileTabFallback: React.FC = () => (
+  <div className="flex items-center justify-center min-h-[240px] text-xs text-oni-text-muted">
+    <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-oni-border bg-oni-surface/80">
+      <span className="inline-block w-3.5 h-3.5 rounded-full border-2 border-oni-oxygen/30 border-t-oni-oxygen animate-spin" />
+      <span>正在加载模块…</span>
+    </div>
+  </div>
+);
 
 export interface MobileWorkspaceProps {
   activeTab: NavTab;
@@ -230,6 +284,44 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   const [editingMapName, setEditingMapName] = useState('');
   const prefs = useDisplayPrefs();
 
+  // Pre-warm remaining mobile view chunks on idle right after first paint
+  useEffect(() => {
+    let cancelled = false;
+    const timers: number[] = [];
+
+    const startWarmup = () => {
+      if (cancelled) return;
+      const queue = MOBILE_PREFETCH_ORDER.filter((tab) => tab !== activeTab);
+      queue.forEach((tab, idx) => {
+        const delay = Math.floor(idx / 2) * 160;
+        const t = window.setTimeout(() => {
+          if (!cancelled) prefetchMobileTab(tab);
+        }, delay);
+        timers.push(t);
+      });
+    };
+
+    const ric = (window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    }).requestIdleCallback;
+    const cic = (window as unknown as {
+      cancelIdleCallback?: (id: number) => void;
+    }).cancelIdleCallback;
+
+    let idleId: number | null = null;
+    if (typeof ric === 'function') {
+      idleId = ric(startWarmup, { timeout: 700 });
+    } else {
+      timers.push(window.setTimeout(startWarmup, 300));
+    }
+
+    return () => {
+      cancelled = true;
+      if (idleId !== null && typeof cic === 'function') cic(idleId);
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, []);
+
   const isSecondaryActive =
     activeTab === 'nuclear_calc' || activeTab === 'geyser_calc' || activeTab === 'reference';
   const officialDlcs = DLC_LIST.filter((d) => !d.isMod);
@@ -271,6 +363,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
 
       {/* Scrollable Mobile Workspace Body (Guaranteed Zero Horizontal Overflow) */}
       <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-y-contain px-3 pt-3 pb-4">
+        <Suspense fallback={<MobileTabFallback />}>
         {activeTab === 'wiki_graph' && (
           <MobileWikiGraphView
             dataset={wikiGraphDataset}
@@ -400,6 +493,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
         )}
 
         {activeTab === 'reference' && <MobileReferenceView enabledDlcs={enabledDlcs} />}
+        </Suspense>
       </main>
 
       {/* Non-Overlapping Flex Footer 5-Tab Navigation Bar */}
@@ -415,7 +509,10 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
               <button
                 key={item.id}
                 type="button"
+                onTouchStart={() => prefetchMobileTab(item.id)}
+                onPointerEnter={() => prefetchMobileTab(item.id)}
                 onClick={() => {
+                  prefetchMobileTab(item.id);
                   setConfigOpen(false);
                   onSelectTab(item.id);
                 }}
@@ -499,7 +596,10 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
+                    onTouchStart={() => prefetchMobileTab('nuclear_calc')}
+                    onPointerEnter={() => prefetchMobileTab('nuclear_calc')}
                     onClick={() => {
+                      prefetchMobileTab('nuclear_calc');
                       onSelectTab('nuclear_calc');
                       setConfigOpen(false);
                     }}
@@ -518,7 +618,10 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
 
                   <button
                     type="button"
+                    onTouchStart={() => prefetchMobileTab('geyser_calc')}
+                    onPointerEnter={() => prefetchMobileTab('geyser_calc')}
                     onClick={() => {
+                      prefetchMobileTab('geyser_calc');
                       onSelectTab('geyser_calc');
                       setConfigOpen(false);
                     }}
@@ -537,7 +640,10 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
 
                   <button
                     type="button"
+                    onTouchStart={() => prefetchMobileTab('reference')}
+                    onPointerEnter={() => prefetchMobileTab('reference')}
                     onClick={() => {
+                      prefetchMobileTab('reference');
                       onSelectTab('reference');
                       setConfigOpen(false);
                     }}

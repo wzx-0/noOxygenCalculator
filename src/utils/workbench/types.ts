@@ -1,0 +1,321 @@
+import type {
+  CoolingHeatItem,
+  ModuleCoolingAnalysis,
+} from '../../data/geysers';
+import type {
+  AutoDutyBasis,
+  BuildingEntry,
+  DlcId,
+  PresetFlowDirection,
+} from '../../types/oni';
+import type {
+  AppliedByproductProcessingResult,
+  CritterEggAndSpaceMetrics,
+} from '../calc/critterMetrics';
+
+export type { CoolingHeatItem, ModuleCoolingAnalysis };
+
+export interface WorkbenchFlowRow {
+  materialId: string;
+  produced: number;
+  consumed: number;
+  net: number;
+  internalUsed: number;
+  /** Bio-loop classification for animal/plant internal exchange */
+  loopKind?: 'eat_harvest' | 'fertilize_plant' | 'industrial';
+  loopNote?: string;
+  /** True if at least one contributing building has probabilistic/range mining output */
+  hasStochasticSource?: boolean;
+  minProduced?: number;
+  expectedProduced?: number;
+  maxProduced?: number;
+}
+
+export interface LiveGrazingLoopRow {
+  critterId: string;
+  critterName: string;
+  critterCount: number;
+  plantId?: string;
+  plantName: string;
+  requiredPlants: number;
+  installedPlants: number;
+  wildMode: boolean;
+  satisfied: boolean;
+}
+
+export interface BuildingSlotDutyDetail {
+  slotId: string;
+  slotIndex: number;
+  buildingId: string;
+  autoDutyActive: boolean;
+  autoDutyMode: 'supply' | 'demand' | null;
+  autoDutyBasis?: AutoDutyBasis | null;
+  autoDutyTargetMaterialId?: string | null;
+  limitingMaterialId: string | null;
+  /** Uncapped requested duty % for this slot before joint machine overload scaling */
+  rawDemandPct: number;
+  /** Actual operating duty % after joint machine overload scaling (sum across slots <= 100%) */
+  effectiveDutyPct: number;
+  flowSuggestedDutyPct: number | null;
+  demandSuggestedDutyPct?: number | null;
+  demandLimitingMaterialId?: string | null;
+  avgPowerW: number;
+  effectiveHeatKdtu: number;
+  isGenerator: boolean;
+  isStochastic?: boolean;
+}
+
+export interface BuildingPowerDutyDetail {
+  instanceId: string;
+  buildingId: string;
+  isLogistics: boolean;
+  isUnlimitedPhaseChange: boolean;
+  autoDutyActive: boolean;
+  autoDutyMode: 'logistics' | 'supply' | 'demand' | null;
+  autoDutyBasis?: AutoDutyBasis | null;
+  autoDutyTargetMaterialId?: string | null;
+  limitingMaterialId: string | null;
+  byproductConflictHint?: string;
+  effectiveDutyPct: number;
+  /** Sum of uncapped requested duty % across all slots on this physical machine */
+  rawTotalDemandPct?: number;
+  /** Overload scale factor applied to all slots on this machine (1.0 when <= 100%, else 100 / rawTotalDemandPct) */
+  overloadScale?: number;
+  /** Suggested physical machine count to clear overload */
+  recommendedCount?: number;
+  /** Per-slot resolved details when machine runs 1 or more recipe slots */
+  slotDetails?: BuildingSlotDutyDetail[];
+  flowSuggestedDutyPct: number | null;
+  demandSuggestedDutyPct?: number | null;
+  demandLimitingMaterialId?: string | null;
+  dutyRangePct: [number, number];
+  overloaded: boolean;
+  minPowerW: number;
+  avgPowerW: number;
+  peakPowerW: number;
+  effectiveHeatKdtu: number;
+  isGenerator: boolean;
+  isStochastic?: boolean;
+}
+
+export interface LogisticsChannelEstimate {
+  id: 'gas_pump' | 'liquid_pump' | 'conveyor_loader' | 'auto_sweeper';
+  label: string;
+  medium: 'gas' | 'liquid' | 'solid';
+  flowKgPerCycle: number;
+  topMaterials: Array<{ materialId: string; amountPerCycle: number }>;
+  recommendedBuildingId: string;
+  recommendedCount: number;
+  installedCount: number;
+  installedCapacityKgPerCycle: number;
+  /** Duty cycle % if running on installedCount (or recommendedCount if not yet installed) */
+  estimatedDutyPct: number;
+  dutyRangePct: [number, number];
+  /** Average and peak wattage for this channel (installed if installed > 0, else recommended) */
+  avgPowerW: number;
+  peakPowerW: number;
+  /** Extra wattage needed if missing or underpowered */
+  missingCount: number;
+  missingAvgPowerW: number;
+  missingPeakPowerW: number;
+  status: 'not_needed' | 'ok' | 'missing' | 'underpowered';
+  tip: string;
+}
+
+export interface WireTierRecommendation {
+  label: string;
+  maxW: number;
+  color: string;
+  needTransformerHint: boolean;
+}
+
+export interface LogisticsSummary {
+  gasFlowKgPerCycle: number;
+  liquidFlowKgPerCycle: number;
+  solidInputKgPerCycle: number;
+  solidOutputKgPerCycle: number;
+  solidTotalKgPerCycle: number;
+  channels: LogisticsChannelEstimate[];
+  missingExtraAvgW: number;
+  missingExtraPeakW: number;
+  totalWithRecAvgConsumedW: number;
+  totalWithRecPeakConsumedW: number;
+  hasMissingOrUnderpowered: boolean;
+}
+
+export interface ModuleCritterSummary {
+  totalCritters: number;
+  totalTilesNeeded: number;
+  totalStables96: number;
+  totalEggsPerCycle: number;
+  meatKgPerCycle: number;
+  pacuFilletKgPerCycle: number;
+  toughMeatKgPerCycle: number;
+  rawEggKgPerCycle: number;
+  eggShellKgPerCycle: number;
+  perCritter: Record<string, CritterEggAndSpaceMetrics>;
+  perCritterProcessing: Record<string, AppliedByproductProcessingResult>;
+}
+
+export interface PresetFlowStatus {
+  id: string;
+  direction: PresetFlowDirection;
+  materialId: string;
+  targetPerCycle: number;
+  /** Real net external intake (for 'input') or real net export (for 'output') from real units */
+  actualPerCycle: number;
+  /** targetPerCycle - actualPerCycle (>0 means remaining/shortfall; <0 means exceeded/surplus) */
+  remainingPerCycle: number;
+  status: 'met' | 'under' | 'over';
+}
+
+export interface WorkbenchAnalysis {
+  netInputs: WorkbenchFlowRow[];
+  netOutputs: WorkbenchFlowRow[];
+  internalFlows: WorkbenchFlowRow[];
+  liveGrazingLoops: LiveGrazingLoopRow[];
+  allRows: WorkbenchFlowRow[];
+  presetFlowStatuses: PresetFlowStatus[];
+  powerProducedW: number;
+  powerProducedPeakW: number;
+  powerConsumedW: number;
+  powerConsumedMinW: number;
+  powerConsumedPeakW: number;
+  netPowerW: number;
+  netHeatKdtu: number;
+  potentialTurbineW: number;
+  smartStorageCount: number;
+  bom: Array<{ materialId: string; amountKg: number }>;
+  requiredDlcs: DlcId[];
+  buildingDetails: Record<string, BuildingPowerDutyDetail>;
+  wireTier: WireTierRecommendation;
+  logistics: LogisticsSummary;
+  critterSummary: ModuleCritterSummary;
+  hasStochasticBuildings: boolean;
+  coolingAnalysis: ModuleCoolingAnalysis;
+}
+
+export function resolveEffectiveAutoDutyBasis(
+  entry: Pick<BuildingEntry, 'autoDutyBasis'>,
+  r: { logisticsSpec?: unknown; inputs: unknown[]; outputs: unknown[] } | undefined,
+): AutoDutyBasis | null {
+  if (!r || r.logisticsSpec) return null;
+  if (entry.autoDutyBasis === 'demand') {
+    if (r.outputs.length > 0) return 'demand';
+    return r.inputs.length > 0 ? 'supply' : null;
+  }
+  if (entry.autoDutyBasis === 'supply') {
+    if (r.inputs.length > 0) return 'supply';
+    return r.outputs.length > 0 ? 'demand' : null;
+  }
+  if (r.inputs.length > 0) return 'supply';
+  if (r.outputs.length > 0) return 'demand';
+  return null;
+}
+
+export function resolveEffectiveAutoDutyMaterialId(
+  entry: Pick<BuildingEntry, 'autoDutyMaterialId'>,
+  basis: AutoDutyBasis | null,
+  r: { inputs: Array<{ materialId: string }>; outputs: Array<{ materialId: string }> } | undefined,
+): string | null {
+  if (!r || !basis || !entry.autoDutyMaterialId) return null;
+  const list = basis === 'supply' ? r.inputs : r.outputs;
+  return list.some((io) => io.materialId === entry.autoDutyMaterialId)
+    ? entry.autoDutyMaterialId
+    : null;
+}
+
+export function formatDutyPct(pct: number): string {
+  if (!Number.isFinite(pct) || pct <= 1e-6) return '0';
+  if (pct < 0.001) return '<0.001';
+  if (pct < 0.01) return Number(pct.toFixed(3)).toString();
+  if (pct < 1) return Number(pct.toFixed(2)).toString();
+  if (pct >= 100) return Math.round(pct).toString();
+  return Math.abs(pct - Math.round(pct)) < 0.05
+    ? Math.round(pct).toString()
+    : Number(pct.toFixed(1)).toString();
+}
+
+export function roundDutyPctForInput(pct: number): number {
+  if (!Number.isFinite(pct) || pct <= 1e-6) return 0;
+  if (pct < 0.01) return Number(pct.toFixed(3));
+  if (pct < 1) return Number(pct.toFixed(2));
+  return Number(pct.toFixed(1));
+}
+
+export function formatAvgPowerW(w: number): string {
+  if (!Number.isFinite(w) || Math.abs(w) <= 1e-6) return '0';
+  const abs = Math.abs(w);
+  if (abs < 0.01) return w < 0 ? '>-0.01' : '<0.01';
+  if (abs < 1) return Number(w.toFixed(2)).toString();
+  if (abs < 10) return Number(w.toFixed(1)).toString();
+  return Math.round(w).toString();
+}
+
+export function isUnlimitedPhaseChangeRecipe(
+  r:
+    | {
+        category: string;
+        powerW: number;
+        heatKdtu: number;
+        logisticsSpec?: unknown;
+        inputs: unknown[];
+        outputs: unknown[];
+      }
+    | undefined,
+): boolean {
+  return Boolean(
+    r &&
+      r.category === 'thermal_phase' &&
+      r.powerW === 0 &&
+      r.heatKdtu === 0 &&
+      !r.logisticsSpec &&
+      r.inputs.length > 0 &&
+      r.outputs.length > 0,
+  );
+}
+
+export function getWireTier(peakLoadW: number, avgLoadW: number): WireTierRecommendation {
+  const needTransformerHint = peakLoadW > 2000 && avgLoadW < 1800;
+  if (peakLoadW <= 1000) {
+    return {
+      label: '普通电线 (1 kW)',
+      maxW: 1000,
+      color: '#00E676',
+      needTransformerHint: false,
+    };
+  }
+  if (peakLoadW <= 2000) {
+    return {
+      label: '导线 (2 kW)',
+      maxW: 2000,
+      color: '#00D2FF',
+      needTransformerHint: false,
+    };
+  }
+  if (peakLoadW <= 20000) {
+    return {
+      label: '高负荷电线 (20 kW)',
+      maxW: 20000,
+      color: '#FFD600',
+      needTransformerHint,
+    };
+  }
+  return {
+    label: '高负荷导线 (50 kW)',
+    maxW: 50000,
+    color: '#FF4B4B',
+    needTransformerHint,
+  };
+}
+
+export function makeDutyRange(pct: number, zeroPower: boolean): [number, number] {
+  if (zeroPower) {
+    const r = Math.round(pct);
+    return [r, r];
+  }
+  if (pct <= 0.1) return [0, 0];
+  const low = Math.max(1, Math.round(pct * 0.78));
+  const high = Math.min(100, Math.round(Math.max(pct * 1.22, pct + 6)));
+  return [Math.min(low, high), high];
+}

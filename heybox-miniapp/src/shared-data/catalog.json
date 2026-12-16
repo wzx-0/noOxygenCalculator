@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.1",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-15T06:12:22.243Z",
+  "exportedAt": "2026-12-16T06:28:26.643Z",
   "dlcs": [
     {
       "id": "base",
@@ -2664,7 +2664,7 @@
       "shc": 1.2,
       "tc": 0.4,
       "category": "农作物产物 (眼冒金星)",
-      "note": "未经甜素甲虫/虫果果虫照料的虫果芽产出（800 kcal/份），电动烤炉可烤制为烤虫果坚果（1,200 kcal，+1）。",
+      "note": "未经甜素甲虫/虫果果虫照料的虫果芽产出（800 kcal/份），电动烤炉可烤制为烤虫果坚果（1,200 kcal，+1）；史前熏炉可用 7 份贫瘠虫果 + 100 kg 木材/泥炭熏制为蔬菜爆米花（11,450 kcal，+2）。",
       "iconKey": "materials/spindly_grubfruit",
       "gamePrefabId": "WormBasicFruit"
     },
@@ -12540,6 +12540,132 @@
       "gamePrefabId": "Smoker"
     },
     {
+      "id": "prehistoric_smoker_veggie_poppers_grubfruit",
+      "name": "熏炉 (蔬菜爆米花 · 贫瘠虫果/木材)",
+      "enName": "Smoker (Veggie Poppers - Spindly Grubfruit / Wood)",
+      "recipeLabel": "蔬菜爆米花 · 贫瘠虫果/木材 (7份贫瘠虫果+100kg木材 → 11,450 kcal / +2)",
+      "category": "food",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 9,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "spindly_grubfruit",
+          "amountPerCycle": 7
+        },
+        {
+          "materialId": "wood",
+          "amountPerCycle": 100
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 11450
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 12
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "按官方 Wiki 校准（600s/批，熏炉制作）：7 份贫瘠虫果（未授粉虫果，5,600 kcal）+ 100 kg 木材（或胶合板/粘胶木材）→ 4 份蔬菜爆米花（11,450 kcal，品质 +2）+ 12 kg CO₂。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "iconKey": "buildings/prehistoric_smoker",
+      "gamePrefabId": "Smoker"
+    },
+    {
+      "id": "prehistoric_smoker_veggie_poppers_grubfruit_peat",
+      "name": "熏炉 (蔬菜爆米花 · 贫瘠虫果/泥炭)",
+      "enName": "Smoker (Veggie Poppers - Spindly Grubfruit / Peat)",
+      "recipeLabel": "蔬菜爆米花 · 贫瘠虫果/泥炭 (7份贫瘠虫果+100kg泥炭 → 11,450 kcal / +2)",
+      "category": "food",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 9,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "spindly_grubfruit",
+          "amountPerCycle": 7
+        },
+        {
+          "materialId": "peat",
+          "amountPerCycle": 100
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 11450
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 12
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "史前熏炉 600s/批（泥炭燃料）：7 份贫瘠虫果（未授粉虫果，5,600 kcal）+ 100 kg 泥炭 → 4 份蔬菜爆米花（11,450 kcal，品质 +2）+ 12 kg CO₂。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "iconKey": "buildings/prehistoric_smoker",
+      "gamePrefabId": "Smoker"
+    },
+    {
+      "id": "prehistoric_smoker_veggie_poppers_pikeapple_peat",
+      "name": "熏炉 (蔬菜爆米花 · 刺壳果/泥炭)",
+      "enName": "Smoker (Veggie Poppers - Pikeapple / Peat)",
+      "recipeLabel": "蔬菜爆米花 · 刺壳果/泥炭 (7个刺壳果+100kg泥炭 → 11,450 kcal / +2)",
+      "category": "food",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 9,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "pikeapple",
+          "amountPerCycle": 7
+        },
+        {
+          "materialId": "peat",
+          "amountPerCycle": 100
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 11450
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 12
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "copper_ore",
+          "amountKg": 400
+        }
+      ],
+      "note": "史前熏炉 600s/批（泥炭燃料）：7 个刺壳果（5,600 kcal）+ 100 kg 泥炭 → 4 份蔬菜爆米花（11,450 kcal，品质 +2）+ 12 kg CO₂。",
+      "machineGroup": "prehistoric_smoker",
+      "machineName": "熏炉",
+      "iconKey": "buildings/prehistoric_smoker",
+      "gamePrefabId": "Smoker"
+    },
+    {
       "id": "prehistoric_smoker_veggies_peat",
       "name": "熏炉 (烟熏时蔬 · 泥炭燃料)",
       "enName": "Smoker (Smoked Vegetables - Peat)",
@@ -12949,13 +13075,13 @@
     },
     {
       "id": "prehistoric_smoker_veggies_pikeapple",
-      "name": "熏炉 (烟熏时蔬 · 刺壳果)",
-      "enName": "Smoker (Smoked Vegetables - Pikeapple)",
+      "name": "熏炉 (蔬菜爆米花 · 刺壳果/木材)",
+      "enName": "Smoker (Veggie Poppers - Pikeapple / Wood)",
       "category": "food",
       "dlc": "prehistoric",
       "powerW": 0,
       "heatKdtu": 9,
-      "defaultUptime": 0.5,
+      "defaultUptime": 1,
       "supportCategory": "culinary",
       "inputs": [
         {
@@ -12970,19 +13096,23 @@
       "outputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 16000
+          "amountPerCycle": 11450
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 12
         }
       ],
       "construction": [
         {
-          "materialId": "refined_metal",
+          "materialId": "copper_ore",
           "amountKg": 400
         }
       ],
-      "note": "7 份刺壳果 + 100 kg 木材/泥炭 -> 4 份烟熏时蔬（16,000 kcal，+3 品质）。",
+      "note": "按官方 Wiki 校准（600s/批，熏炉制作）：7 个刺壳果（5,600 kcal）+ 100 kg 木材（或胶合板/粘胶木材）→ 4 份蔬菜爆米花（11,450 kcal，品质 +2）+ 12 kg CO₂。",
       "machineGroup": "prehistoric_smoker",
       "machineName": "熏炉",
-      "recipeLabel": "烟熏时蔬 (刺壳果+木材 → 16,000 kcal)",
+      "recipeLabel": "蔬菜爆米花 · 刺壳果/木材 (7个刺壳果+100kg木材 → 11,450 kcal / +2)",
       "iconKey": "buildings/prehistoric_smoker",
       "gamePrefabId": "Smoker"
     },
@@ -18819,8 +18949,8 @@
     },
     {
       "id": "veggie_poppers",
-      "name": "蔬菜爆米花 (+2 史前熏炉)",
-      "enName": "Veggie Poppers",
+      "name": "蔬菜爆米花 · 汗甜玉米 (+2 史前熏炉)",
+      "enName": "Veggie Poppers (Sweatcorn)",
       "dlc": "prehistoric",
       "kcalPerUnit": 11450,
       "quality": 2,
@@ -18842,7 +18972,70 @@
       "plantSupplementNote": "官方 Wiki 精准配比（熏炉制作）：7 份汗甜玉米每批熏出 11,450 kcal（约 1,636 kcal/份），8 人约需 15 株培育汗甜玉米秆。",
       "cookedIn": "熏炉",
       "buildingId": "prehistoric_smoker_veggie_poppers",
-      "iconKey": "materials/food_smoked_vegetables"
+      "iconKey": "materials/food_smoked_vegetables",
+      "altBuildingIds": [
+        "prehistoric_smoker_veggie_poppers_peat"
+      ]
+    },
+    {
+      "id": "veggie_poppers_grubfruit",
+      "name": "蔬菜爆米花 · 贫瘠虫果 (+2 史前熏炉)",
+      "enName": "Veggie Poppers (Spindly Grubfruit)",
+      "dlc": "prehistoric",
+      "kcalPerUnit": 11450,
+      "quality": 2,
+      "recommendedPlantId": "plant_spindly_grubfruit",
+      "primaryMaterialId": "spindly_grubfruit",
+      "primaryAmountPerUnit": 7,
+      "primaryUnitLabel": "份",
+      "otherIngredients": [
+        {
+          "materialId": "wood",
+          "amountPerUnit": 100,
+          "unitLabel": "kg",
+          "role": "fuel",
+          "note": "每批 100 kg 木材或泥炭（熏炉 1 周期/批）"
+        }
+      ],
+      "ingredientsSummary": "7 份贫瘠虫果 + 100 kg 木材/泥炭 → 11,450 kcal (+2)",
+      "rawMeatKgPer1000Kcal": 0.6114,
+      "plantSupplementNote": "官方 Wiki 精准配比（熏炉制作）：7 份贫瘠虫果（未授粉虫果，800 kcal/份）每批熏出 4 份爆米花共 11,450 kcal（折合 409 kcal/株/周期），8 人约需 20 株培育贫瘠虫果芽。",
+      "cookedIn": "熏炉",
+      "buildingId": "prehistoric_smoker_veggie_poppers_grubfruit",
+      "iconKey": "materials/food_smoked_vegetables",
+      "altBuildingIds": [
+        "prehistoric_smoker_veggie_poppers_grubfruit_peat"
+      ]
+    },
+    {
+      "id": "veggie_poppers_pikeapple",
+      "name": "蔬菜爆米花 · 刺壳果 (+2 史前熏炉)",
+      "enName": "Veggie Poppers (Pikeapple)",
+      "dlc": "prehistoric",
+      "kcalPerUnit": 11450,
+      "quality": 2,
+      "recommendedPlantId": "plant_pikeapple_bush",
+      "primaryMaterialId": "pikeapple",
+      "primaryAmountPerUnit": 7,
+      "primaryUnitLabel": "个",
+      "otherIngredients": [
+        {
+          "materialId": "wood",
+          "amountPerUnit": 100,
+          "unitLabel": "kg",
+          "role": "fuel",
+          "note": "每批 100 kg 木材或泥炭（熏炉 1 周期/批）"
+        }
+      ],
+      "ingredientsSummary": "7 个刺壳果 + 100 kg 木材/泥炭 → 11,450 kcal (+2)",
+      "rawMeatKgPer1000Kcal": 0.6114,
+      "plantSupplementNote": "官方 Wiki 精准配比（熏炉制作）：7 个刺壳果（800 kcal/个）每批熏出 4 份爆米花共 11,450 kcal（折合 545 kcal/株/周期），8 人约需 15 株培育刺壳果灌木。",
+      "cookedIn": "熏炉",
+      "buildingId": "prehistoric_smoker_veggies_pikeapple",
+      "iconKey": "materials/food_smoked_vegetables",
+      "altBuildingIds": [
+        "prehistoric_smoker_veggie_poppers_pikeapple_peat"
+      ]
     },
     {
       "id": "smoked_veggies",
@@ -18871,7 +19064,7 @@
       "buildingId": "prehistoric_smoker_veggies",
       "iconKey": "materials/food_smoked_vegetables",
       "altBuildingIds": [
-        "prehistoric_smoker_veggies_pikeapple"
+        "prehistoric_smoker_veggies_peat"
       ]
     },
     {

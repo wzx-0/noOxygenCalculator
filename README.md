@@ -14,12 +14,13 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| `./` (`src/`, `public/`, `package.json`, `index.html`, `vite.config.ts`) | **Web 端（主开发端）**：React 19 + TypeScript + Vite + Tailwind CSS，包含核心计算引擎（`src/utils/`）、桌面端模块（`src/components/`）与移动端工作台（`src/components/mobile/`） |
+| `./` (`src/`, `public/`, `package.json`, `index.html`, `vite.config.ts`) | **Web 端（主开发端）**：React 19 + TypeScript + Vite + Tailwind CSS，包含共享壳层（`src/shell/`）、分层计算引擎（`src/utils/calc/`、`src/utils/workbench/`）、桌面端模块（`src/components/`）与移动端工作台（`src/components/mobile/`） |
 | `shared/` | **全端共享数据契约（SSOT）**：唯一静态百科与配方目录 `catalog.json`、实体图标清单 `icons-manifest.json`、双端数值校验基线 `parity-fixtures.json` 与契约说明 `schema-contract.md` |
 | `scripts/` | 同步与提取脚本：`export-shared-catalog.ts`（同步数据/图标并刷新校验基线）、`sync-catalog-and-icons.ts`（三端实文件同步）、`icon-extract/`（游戏贴图提取脚本） |
 | `oni-mod/OniModulePlannerMod/` | **游戏内独立 Mod**：C# 计算引擎（`Engine/`）、模型（`Models/`）、存档桥接（`Services/`）与游戏内 UI（`UI/`），支持左上角 HUD 按钮或 `Alt+P` 打开 |
 | `oni-mod/OniModulePlannerMod.Tests/` | **双端数值一致性测试套件**：比对 C# 引擎与 `shared/parity-fixtures.json` 基线，校验误差 `< 0.02` |
-| `heybox-miniapp/` | **小黑盒工坊小程序（手机 + PC）**：基于 `@heybox/hb-sdk`，通过 `@oni-src` 复用根目录 `src/` 业务代码与移动端工作台，壳层位于 `src/MiniApp.tsx` 与 `src/sdk/heyboxBridge.ts` |
+| `heybox-miniapp/` | **小黑盒工坊小程序（手机 + PC）**：基于 `@heybox/hb-sdk`，通过 `@oni-src` 复用根目录 `src/shell/` 与全套业务/移动端组件，薄入口位于 `src/MiniApp.tsx` 与 `src/sdk/heyboxBridge.ts` |
+| `docs/` | 架构与性能设计文档（[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)） |
 | `wiki/` | 从游戏本体、全 DLC 与工业革命 Mod 提取整理的 Wiki 参考文档与 JSON 数据 |
 | `AGENTS.md` / `GEMINI.md` | AI 开发准则与四端协同 SOP（**优先 Web 端 → 同步 Mod → 同步小程序手机 → 同步小程序 PC**） |
 
@@ -92,6 +93,7 @@ npm run build     # 执行 tsc --noEmit && hb-sdk build
 | --- | --- |
 | [AGENTS.md](./AGENTS.md) | 全仓 AI 开发准则、四端同步顺序、改动对照表与校验门禁 |
 | [GEMINI.md](./GEMINI.md) | Antigravity / Gemini 快捷入口约束（继承 `AGENTS.md`） |
+| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 四端共享壳层、计算引擎分层、懒加载分包与图谱 60fps 渲染优化说明 |
 | [shared/schema-contract.md](./shared/schema-contract.md) | 共享百科目录、实体图标清单与跨端 JSON 互通协议（`ONI-U60-Planner-1.1`） |
 | [heybox-miniapp/README.md](./heybox-miniapp/README.md) | 小黑盒小程序（手机 + PC）架构、平台分流与日常命令 |
 | [heybox-miniapp/PUBLISH_AND_ICONS_GUIDE.md](./heybox-miniapp/PUBLISH_AND_ICONS_GUIDE.md) | 小黑盒工坊上架流程与实体贴图提取/同步指南 |

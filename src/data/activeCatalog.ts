@@ -85,18 +85,38 @@ function areBuildingMaterialsEnabled(
   return true;
 }
 
+const ACTIVE_BUILDINGS_CACHE = new Map<string, BuildingRecipe[]>();
+const ACTIVE_BUILDING_MAP_CACHE = new Map<string, Record<string, BuildingRecipe>>();
+const RECIPE_GROUP_INFO_CACHE = new Map<string, Map<string, BuildingRecipeGroupInfo | null>>();
+
+export function getDlcCatalogKey(enabledDlcs?: DlcId[]): string {
+  if (!enabledDlcs || enabledDlcs.length === 0) return '__default__';
+  if (enabledDlcs.length === 1) return enabledDlcs[0];
+  return Array.from(new Set(enabledDlcs)).sort().join(',');
+}
+
 export function getActiveBuildings(enabledDlcs?: DlcId[]): BuildingRecipe[] {
   const baseList = isIndustrialRevEnabled(enabledDlcs) ? IR_MERGED_BUILDINGS : BUILDINGS;
   if (!enabledDlcs) return baseList;
+  const cacheKey = getDlcCatalogKey(enabledDlcs);
+  const cached = ACTIVE_BUILDINGS_CACHE.get(cacheKey);
+  if (cached) return cached;
   const enabledSet = new Set<DlcId>(enabledDlcs);
   const matMap = getActiveMaterialMap(enabledDlcs);
-  return baseList.filter((b) => areBuildingMaterialsEnabled(b, enabledSet, matMap));
+  const filtered = baseList.filter((b) => areBuildingMaterialsEnabled(b, enabledSet, matMap));
+  ACTIVE_BUILDINGS_CACHE.set(cacheKey, filtered);
+  return filtered;
 }
 
 export function getActiveBuildingMap(enabledDlcs?: DlcId[]): Record<string, BuildingRecipe> {
   if (!enabledDlcs) return BUILDING_MAP;
+  const cacheKey = getDlcCatalogKey(enabledDlcs);
+  const cached = ACTIVE_BUILDING_MAP_CACHE.get(cacheKey);
+  if (cached) return cached;
   const list = getActiveBuildings(enabledDlcs);
-  return Object.fromEntries(list.map((b) => [b.id, b]));
+  const map = Object.fromEntries(list.map((b) => [b.id, b]));
+  ACTIVE_BUILDING_MAP_CACHE.set(cacheKey, map);
+  return map;
 }
 
 export function getActiveGeysers(enabledDlcs?: DlcId[]): GeyserSpec[] {
@@ -231,6 +251,10 @@ export const BUILDING_RECIPE_GROUPS: RawMachineGroup[] = [
       'prehistoric_smoker_fish_peat',
       'prehistoric_smoker_veggie_poppers',
       'prehistoric_smoker_veggie_poppers_peat',
+      'prehistoric_smoker_veggie_poppers_grubfruit',
+      'prehistoric_smoker_veggie_poppers_grubfruit_peat',
+      'prehistoric_smoker_veggies_pikeapple',
+      'prehistoric_smoker_veggie_poppers_pikeapple_peat',
       'prehistoric_smoker_veggies',
       'prehistoric_smoker_veggies_peat',
     ],
@@ -920,7 +944,18 @@ export function getBuildingRecipeGroupInfo(
   buildingId: string,
   enabledDlcs?: DlcId[],
 ): BuildingRecipeGroupInfo | null {
+  const dlcKey = getDlcCatalogKey(enabledDlcs);
+  let dlcCache = RECIPE_GROUP_INFO_CACHE.get(dlcKey);
+  if (!dlcCache) {
+    dlcCache = new Map();
+    RECIPE_GROUP_INFO_CACHE.set(dlcKey, dlcCache);
+  }
+  if (dlcCache.has(buildingId)) {
+    return dlcCache.get(buildingId) ?? null;
+  }
+
   const activeMap = getActiveBuildingMap(enabledDlcs);
+  const activeList = getActiveBuildings(enabledDlcs);
   const matMap = getActiveMaterialMap(enabledDlcs);
   const allowedSet = enabledDlcs ? new Set<DlcId>(['base', ...enabledDlcs]) : null;
   const self = activeMap[buildingId];
@@ -933,7 +968,10 @@ export function getBuildingRecipeGroupInfo(
     grp?.groupId ||
     self?.machineGroup ||
     (self && CATALOG_MACHINE_GROUP_IDS.has(self.id) ? self.id : undefined);
-  if (!groupId) return null;
+  if (!groupId) {
+    dlcCache.set(buildingId, null);
+    return null;
+  }
 
   const machineName =
     grp?.machineName ||
@@ -964,16 +1002,20 @@ export function getBuildingRecipeGroupInfo(
   }
 
   // 2. Auto-merge any newly added catalog recipes sharing the same machineGroup (or base groupId)
-  for (const b of Object.values(activeMap)) {
+  for (const b of activeList) {
     if (b.machineGroup === groupId || b.id === groupId) {
       tryPush(b);
     }
   }
 
-  if (options.length <= 1) return null;
-  return {
-    groupId,
-    machineName,
-    options,
-  };
+  const result =
+    options.length <= 1
+      ? null
+      : {
+          groupId,
+          machineName,
+          options,
+        };
+  dlcCache.set(buildingId, result);
+  return result;
 }

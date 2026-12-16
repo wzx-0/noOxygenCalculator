@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { EntityIcon } from './EntityIcon';
@@ -75,6 +75,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
 
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
   const [activeGroup, setActiveGroup] = useState<string>('__all__');
   const [highlightIdx, setHighlightIdx] = useState<number>(0);
 
@@ -93,6 +94,18 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
 
   const defaultVisibleOptions = useMemo(
     () => options.filter((o) => !o.searchOnly),
+    [options],
+  );
+
+  const indexedOptions = useMemo(
+    () =>
+      options.map((opt) => ({
+        opt,
+        hay: (
+          opt.searchText ||
+          `${opt.label} ${opt.badge || ''} ${opt.subtitle || ''} ${opt.value}`
+        ).toLowerCase(),
+      })),
     [options],
   );
 
@@ -117,23 +130,23 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
   }, [defaultVisibleOptions]);
 
   const filteredOptions = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return options.filter((o) => {
-      if (!q && o.searchOnly) return false;
-      if (!q && activeGroup !== '__all__' && o.group !== activeGroup) return false;
-      if (q && activeGroup !== '__all__' && !o.searchOnly && o.group !== activeGroup) return false;
-      if (!q) return true;
-      const hay = (
-        o.searchText ||
-        `${o.label} ${o.badge || ''} ${o.subtitle || ''} ${o.value}`
-      ).toLowerCase();
-      return hay.includes(q);
-    });
-  }, [options, search, activeGroup]);
+    const q = deferredSearch.trim().toLowerCase();
+    const out: EntityPickerOption[] = [];
+    for (let i = 0; i < indexedOptions.length; i++) {
+      const { opt: o, hay } = indexedOptions[i];
+      if (!q && o.searchOnly) continue;
+      if (!q && activeGroup !== '__all__' && o.group !== activeGroup) continue;
+      if (q && activeGroup !== '__all__' && !o.searchOnly && o.group !== activeGroup) continue;
+      if (!q || hay.includes(q)) {
+        out.push(o);
+      }
+    }
+    return out;
+  }, [indexedOptions, deferredSearch, activeGroup]);
 
   const groupedList = useMemo(() => {
     const hasSearchShortcuts =
-      search.trim().length > 0 && filteredOptions.some((o) => o.searchOnly && o.group);
+      deferredSearch.trim().length > 0 && filteredOptions.some((o) => o.searchOnly && o.group);
     if (!hasSearchShortcuts && (groups.length <= 1 || activeGroup !== '__all__')) {
       return [{ group: '', items: filteredOptions }];
     }
@@ -145,7 +158,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
       map.set(g, arr);
     }
     return Array.from(map.entries()).map(([group, items]) => ({ group, items }));
-  }, [filteredOptions, groups, activeGroup, search]);
+  }, [filteredOptions, groups, activeGroup, deferredSearch]);
 
   // Reset transient filters when opened
   useEffect(() => {
