@@ -25,6 +25,10 @@ import {
   parsePlannerImportText,
 } from '../src/shell/stateMigrations';
 import { resolveEntityIcon } from '../src/utils/entityIcons';
+import { PLANT_MUTATIONS, WIKI_PLANT_MAP } from '../src/data/plants';
+import { getEffectivePlantEnvSpec } from '../src/data/envSpecs';
+import { canPlantMutate, computePlantEffectiveRates } from '../src/utils/plantGrowth';
+import { mergeDraftIntoColonyLedger } from '../src/utils/ranchDraftMerge';
 import type { ContentPackDocument } from '../src/data/sharedCatalog';
 import type { DlcId } from '../src/types/oni';
 
@@ -290,3 +294,151 @@ test('9. Compact icons-index.json resolves entity icon URLs correctly', () => {
   assert.equal(missingIcon.url, null, 'Unknown entity should gracefully return null');
   assert.equal(missingIcon.status, 'placeholder');
 });
+
+test('10. Spaced Out! plant mutations cover all 10 Wiki variants with accurate yields, consumption, and Chinese units', () => {
+  assert.equal(PLANT_MUTATIONS.length, 11, 'Expected original + 10 official Wiki mutations');
+
+  const mealwood = WIKI_PLANT_MAP['plant_mealwood'];
+  const blossom = WIKI_PLANT_MAP['plant_bristle_blossom'];
+  const balmLily = WIKI_PLANT_MAP['plant_balm_lily'];
+  const saltvine = WIKI_PLANT_MAP['plant_dasha_saltvine'];
+  const arborTree = WIKI_PLANT_MAP['plant_arbor_tree'];
+  assert.ok(mealwood && blossom && balmLily && saltvine && arborTree);
+
+  // Wild + Exuberant (rottenHeaps): 0.25 * 4.0 = 1.0x speed, 0 fertilizer, +4 kg rot_pile per harvest (3 cycles)
+  const wildExub = computePlantEffectiveRates(mealwood, {
+    count: 3,
+    wild: true,
+    mutation: 'rottenHeaps',
+    spacedOutEnabled: true,
+  });
+  assert.ok(Math.abs(wildExub.harvestFrequencyMultiplier - 1.0) < 1e-4);
+  assert.equal(wildExub.inputs.length, 0);
+  const rotPile = wildExub.outputs.find((o) => o.materialId === 'rot_pile');
+  assert.ok(rotPile && Math.abs(rotPile.amountPerCycle - 4.0) < 1e-4, '3 wild exuberant mealwoods -> 4 kg/cycle rot_pile');
+  assert.ok(wildExub.mutationSpec.germsNote?.includes('10,000'));
+
+  // Domestic Exuberant (rottenHeaps): 4.0x speed, 1.5x fertilizer, forced dark (0 勒克斯)
+  const domExub = computePlantEffectiveRates(mealwood, {
+    count: 1,
+    wild: false,
+    mutation: 'rottenHeaps',
+    spacedOutEnabled: true,
+  });
+  assert.ok(Math.abs(domExub.harvestFrequencyMultiplier - 4.0) < 1e-4);
+  assert.ok(Math.abs((domExub.effectiveGrowthCycles ?? 0) - 0.75) < 1e-4);
+  const domDirt = domExub.inputs.find((i) => i.materialId === 'dirt');
+  assert.ok(domDirt && Math.abs(domDirt.amountPerCycle - 15.0) < 1e-4, 'Domestic exuberant dirt = 10 * 1.5 = 15 kg/cycle');
+
+  // Superspecialized (extremelyTight): yield 2.0x, -80% temp width
+  const superBlossom = computePlantEffectiveRates(blossom, {
+    count: 1,
+    wild: false,
+    mutation: 'extremelyTight',
+    spacedOutEnabled: true,
+  });
+  assert.ok(Math.abs(superBlossom.yieldFactor - 2.0) < 1e-4);
+  const baseBerry = blossom.outputs.find((o) => o.materialId === 'bristle_berry')!.amountPerCycle;
+  const superBerry = superBlossom.outputs.find((o) => o.materialId === 'bristle_berry')!.amountPerCycle;
+  assert.ok(Math.abs(superBerry - baseBerry * 2.0) < 1e-4);
+
+  // Licey (bonusLice): +1 meal_lice per harvest + gas absorption unaffected by fertilizerUsageMod
+  const liceyLily = computePlantEffectiveRates(balmLily, {
+    count: 12,
+    wild: false,
+    mutation: 'bonusLice',
+    spacedOutEnabled: true,
+  });
+  const bonusLiceOut = liceyLily.outputs.find((o) => o.materialId === 'meal_lice');
+  assert.ok(bonusLiceOut && Math.abs(bonusLiceOut.amountPerCycle - 1.0) < 1e-4, '12 licey balm lilies (12c) -> 1 meal_lice/cycle');
+
+  const liceySaltvine = computePlantEffectiveRates(saltvine, {
+    count: 1,
+    wild: false,
+    mutation: 'bonusLice',
+    spacedOutEnabled: true,
+  });
+  const baseChlorine = saltvine.inputs.find((i) => i.materialId === 'chlorine')!.amountPerCycle;
+  const baseSand = saltvine.inputs.find((i) => i.materialId === 'sand')!.amountPerCycle;
+  const effChlorine = liceySaltvine.inputs.find((i) => i.materialId === 'chlorine')!.amountPerCycle;
+  const effSand = liceySaltvine.inputs.find((i) => i.materialId === 'sand')!.amountPerCycle;
+  assert.ok(Math.abs(effChlorine - baseChlorine) < 1e-4, 'Gas absorption must NOT scale by fertilizerUsageMod');
+  assert.ok(Math.abs(effSand - baseSand * 1.25) < 1e-4, 'Solid fertilizer must scale by 1.25x for bonusLice');
+
+  // Remaining mutations: Leafy, Wildish, Easygoing, Bountiful, Blooming, Juicy Fruits
+  const leafy = computePlantEffectiveRates(mealwood, { count: 1, wild: false, mutation: 'sunnySpeed', spacedOutEnabled: true });
+  assert.ok(Math.abs(leafy.harvestFrequencyMultiplier - 2.0) < 1e-4);
+  const wildish = computePlantEffectiveRates(mealwood, { count: 1, wild: false, mutation: 'slowBurn', spacedOutEnabled: true });
+  assert.ok(Math.abs((wildish.effectiveGrowthCycles ?? 0) - 13.5) < 1e-4);
+  assert.ok(Math.abs(wildish.inputs[0].amountPerCycle - 1.0) < 1e-4);
+  const easygoing = computePlantEffectiveRates(mealwood, { count: 1, wild: false, mutation: 'moderatelyLoose', spacedOutEnabled: true });
+  assert.ok(Math.abs(easygoing.yieldFactor - 0.75) < 1e-4);
+  assert.ok(Math.abs(easygoing.inputs[0].amountPerCycle - 5.0) < 1e-4);
+  const bountiful = computePlantEffectiveRates(mealwood, { count: 1, wild: false, mutation: 'loadedWithFruit', spacedOutEnabled: true });
+  assert.ok(Math.abs(bountiful.yieldFactor - 2.0) < 1e-4);
+  assert.ok(Math.abs(bountiful.inputs[0].amountPerCycle - 12.0) < 1e-4);
+
+  // Non-mutatable plant stays original
+  assert.equal(canPlantMutate(arborTree), false);
+  const arborAttempt = computePlantEffectiveRates(arborTree, {
+    count: 1,
+    wild: false,
+    mutation: 'extremelyTight',
+    spacedOutEnabled: true,
+  });
+  assert.equal(arborAttempt.mutation, 'original');
+
+  // Dynamic Chinese env specs (拉德 / 勒克斯, zero English rad/Lux)
+  const exubEnv = getEffectivePlantEnvSpec('plant_mealwood', 'rottenHeaps', true);
+  assert.ok(exubEnv?.lightLux?.includes('0 勒克斯'), `Expected 0 勒克斯, got ${exubEnv?.lightLux}`);
+  assert.ok(exubEnv?.radiationNote?.includes('250 拉德/周期'), `Expected 250 拉德/周期, got ${exubEnv?.radiationNote}`);
+  assert.equal(/lux|rad/i.test(`${exubEnv?.lightLux || ''} ${exubEnv?.radiationNote || ''} ${(exubEnv?.mutationTags || []).map((t) => t.label).join(' ')}`), false);
+
+  const leafyEnv = getEffectivePlantEnvSpec('plant_mealwood', 'sunnySpeed', true);
+  assert.ok(leafyEnv?.lightLux?.includes('1,000 勒克斯'));
+  const bountifulEnv = getEffectivePlantEnvSpec('plant_mealwood', 'loadedWithFruit', true);
+  assert.ok(bountifulEnv?.lightLux?.includes('200 勒克斯'));
+  assert.ok(bountifulEnv?.mutationTags?.some((t) => t.label.includes('采摘耗时')));
+  const bloomEnv = getEffectivePlantEnvSpec('plant_mealwood', 'blooms', true);
+  assert.ok(bloomEnv?.mutationTags?.some((t) => t.label.includes('装饰 +20')));
+  const juicyEnv = getEffectivePlantEnvSpec('plant_mealwood', 'heavyFruit', true);
+  assert.ok(juicyEnv?.mutationTags?.some((t) => t.label.includes('自动掉落')));
+
+  const superEnv = getEffectivePlantEnvSpec('plant_bristle_blossom', 'extremelyTight', true);
+  const baseEnv = getEffectivePlantEnvSpec('plant_bristle_blossom', 'original', true);
+  assert.ok(superEnv && baseEnv);
+  assert.ok(
+    Math.abs((superEnv.maxTempC - superEnv.minTempC) - (baseEnv.maxTempC - baseEnv.minTempC) * 0.2) < 0.05,
+    'Superspecialized must narrow temperature width by 80%',
+  );
+});
+
+test('11. Plant mutations fall back cleanly when Spaced Out! DLC is disabled & stay distinct on ledger merge', () => {
+  const mod = createBlankCustomModule('farming', 'DLC Gating Plant Mutation');
+  mod.plants = [
+    {
+      uid: 'p1',
+      plantId: 'plant_bristle_blossom',
+      count: 2,
+      wild: false,
+      mutation: 'extremelyTight',
+    },
+  ];
+  const withDlc = computeCustomModuleAnalysis(mod, 1.0, ['base', 'spaced_out']);
+  const withoutDlc = computeCustomModuleAnalysis(mod, 1.0, ['base']);
+  const berryWith = withDlc.netOutputs.find((r) => r.materialId === 'bristle_berry')?.net ?? 0;
+  const berryWithout = withoutDlc.netOutputs.find((r) => r.materialId === 'bristle_berry')?.net ?? 0;
+  assert.ok(Math.abs(berryWith - berryWithout * 2) < 1e-4, 'Spaced Out! disabled must fall back to normal yield');
+
+  // Ranch draft merge must keep normal and mutated plants as separate entries
+  const merged = mergeDraftIntoColonyLedger(
+    [],
+    [{ instanceId: 'l1', plantId: 'plant_mealwood', count: 5, wild: false }],
+    [],
+    [{ instanceId: 'd1', plantId: 'plant_mealwood', count: 3, wild: false, mutation: 'rottenHeaps' }],
+  );
+  assert.equal(merged.nextPlants.length, 2, 'Normal and mutated plants must not collapse into one row');
+  assert.equal(merged.plantsAdded, 1);
+  assert.equal(merged.nextPlants[1].mutation, 'rottenHeaps');
+});
+

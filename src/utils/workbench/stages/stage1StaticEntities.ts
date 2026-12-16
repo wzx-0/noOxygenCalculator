@@ -241,6 +241,7 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
   };
 
   // Plants
+  const spacedOutEnabled = !enabledDlcs || enabledDlcs.includes('spaced_out');
   for (const p of mod.plants) {
     const spec = WIKI_PLANT_MAP[p.plantId];
     if (!spec || p.count <= 0) continue;
@@ -252,7 +253,12 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
       flowerPot: p.flowerPot,
       critterBoost: p.critterBoost,
       farmerTouch: p.farmerTouch,
+      mutation: p.mutation,
+      spacedOutEnabled,
     });
+    if (rates.mutation !== 'original') {
+      dlcs.add('spaced_out');
+    }
     for (const inp of rates.inputs) {
       addCons(inp.materialId, inp.amountPerCycle);
       addStaticCons(inp.materialId, inp.amountPerCycle);

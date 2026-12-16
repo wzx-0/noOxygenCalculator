@@ -45,6 +45,9 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("plants")]
         public List<PlantSpec> Plants { get; set; } = new List<PlantSpec>();
 
+        [JsonProperty("plantMutations")]
+        public List<PlantMutationSpec> PlantMutations { get; set; } = new List<PlantMutationSpec>();
+
         [JsonProperty("plantEnvSpecs")]
         public Dictionary<string, EntityEnvSpec> PlantEnvSpecs { get; set; } = new Dictionary<string, EntityEnvSpec>();
 
@@ -672,6 +675,12 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("wildOnly")]
         public bool WildOnly { get; set; }
 
+        [JsonProperty("growthCycles")]
+        public double? GrowthCycles { get; set; }
+
+        [JsonProperty("mutatable")]
+        public bool? Mutatable { get; set; }
+
         [JsonProperty("inputs")]
         public List<ResourceFlow> Inputs { get; set; } = new List<ResourceFlow>();
 
@@ -692,6 +701,78 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("gamePrefabId")]
         public string GamePrefabId { get; set; }
+    }
+
+    public class PlantMutationLightOverride
+    {
+        [JsonProperty("mode")]
+        public string Mode { get; set; } // "darkness" | "min_lux"
+
+        [JsonProperty("minLux")]
+        public double? MinLux { get; set; }
+
+        [JsonProperty("label")]
+        public string Label { get; set; }
+    }
+
+    public class PlantMutationBonusCrop
+    {
+        [JsonProperty("materialId")]
+        public string MaterialId { get; set; }
+
+        [JsonProperty("amountPerHarvest")]
+        public double AmountPerHarvest { get; set; }
+    }
+
+    public class PlantMutationSpec
+    {
+        [JsonProperty("id")]
+        public string Id { get; set; }
+
+        [JsonProperty("name")]
+        public string Name { get; set; }
+
+        [JsonProperty("englishName")]
+        public string EnglishName { get; set; }
+
+        [JsonProperty("dlc")]
+        public string Dlc { get; set; }
+
+        [JsonProperty("maturityMaxMod")]
+        public double MaturityMaxMod { get; set; }
+
+        [JsonProperty("yieldAmountMod")]
+        public double YieldAmountMod { get; set; }
+
+        [JsonProperty("fertilizerUsageMod")]
+        public double FertilizerUsageMod { get; set; }
+
+        [JsonProperty("tempRangeMod")]
+        public double TempRangeMod { get; set; }
+
+        [JsonProperty("minRadiationRads")]
+        public double MinRadiationRads { get; set; }
+
+        [JsonProperty("decorBonus")]
+        public double DecorBonus { get; set; }
+
+        [JsonProperty("harvestTimeMod")]
+        public double HarvestTimeMod { get; set; }
+
+        [JsonProperty("selfHarvestOnGrown")]
+        public bool SelfHarvestOnGrown { get; set; }
+
+        [JsonProperty("lightOverride")]
+        public PlantMutationLightOverride LightOverride { get; set; }
+
+        [JsonProperty("bonusCrop")]
+        public PlantMutationBonusCrop BonusCrop { get; set; }
+
+        [JsonProperty("germsNote")]
+        public string GermsNote { get; set; }
+
+        [JsonProperty("shortSummary")]
+        public string ShortSummary { get; set; }
     }
 
     public class GeyserTwoStageDrillSpec
@@ -851,6 +932,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("farmerTouch")]
         public bool? FarmerTouch { get; set; }
+
+        [JsonProperty("mutation")]
+        public string Mutation { get; set; }
     }
 
     public class TemplateGeyserItem

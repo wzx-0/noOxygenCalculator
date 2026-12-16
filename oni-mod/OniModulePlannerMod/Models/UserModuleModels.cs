@@ -276,6 +276,9 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("farmerTouch")]
         public bool? FarmerTouch { get; set; }
 
+        [JsonProperty("mutation", NullValueHandling = NullValueHandling.Ignore)]
+        public string Mutation { get; set; }
+
         [JsonProperty("includeInLoop")]
         public bool? IncludeInLoop { get; set; }
     }
@@ -392,6 +395,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("farmerTouch")]
         public bool? FarmerTouch { get; set; }
+
+        [JsonProperty("mutation", NullValueHandling = NullValueHandling.Ignore)]
+        public string Mutation { get; set; }
 
         [JsonProperty("includeInLoop")]
         public bool? IncludeInLoop { get; set; }

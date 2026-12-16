@@ -2,6 +2,7 @@ import { CRITTER_MAP } from '../../../data/critters';
 import type { ModuleCoolingAnalysis } from '../../../data/geysers';
 import { WIKI_PLANT_MAP } from '../../../data/plants';
 import { computeCritterMetabolismMult } from '../../calculations';
+import { computePlantEffectiveRates } from '../../plantGrowth';
 import {
   type LiveGrazingLoopRow,
   type LogisticsSummary,
@@ -46,21 +47,31 @@ export function runStage6Summary(
     powerConsumedW,
   );
 
+  const spacedOutEnabled = !input.enabledDlcs || input.enabledDlcs.includes('spaced_out');
   const plantOutMats = new Map<string, string[]>();
   const plantInMats = new Map<string, string[]>();
   for (const p of mod.plants) {
     const spec = WIKI_PLANT_MAP[p.plantId];
     if (!spec || p.count <= 0) continue;
+    const rates = computePlantEffectiveRates(spec, {
+      count: p.count,
+      wild: p.wild,
+      flowerPot: p.flowerPot,
+      critterBoost: p.critterBoost,
+      farmerTouch: p.farmerTouch,
+      mutation: p.mutation,
+      spacedOutEnabled,
+    });
     const pShort = spec.name.split('(')[0].trim();
-    for (const o of spec.outputs) {
+    for (const o of rates.outputs) {
       if (o.amountPerCycle > 0) {
         const list = plantOutMats.get(o.materialId) || [];
         if (!list.includes(pShort)) list.push(pShort);
         plantOutMats.set(o.materialId, list);
       }
     }
-    for (const i of spec.inputs) {
-      if (i.amountPerCycle > 0 && !p.wild && !p.flowerPot) {
+    for (const i of rates.inputs) {
+      if (i.amountPerCycle > 0) {
         const list = plantInMats.get(i.materialId) || [];
         if (!list.includes(pShort)) list.push(pShort);
         plantInMats.set(i.materialId, list);
@@ -106,10 +117,31 @@ export function runStage6Summary(
       });
       const installedPlants = matchedEntries.reduce((s, p) => s + p.count, 0);
       const wildMode = matchedEntries.length > 0 && matchedEntries.every((p) => p.wild);
-      const perCritter = wildMode
-        ? diet.livePlant.wildPerCritter
-        : diet.livePlant.domesticPerCritter;
-      const requiredPlants = Math.ceil(perCritter * c.count * meta - 1e-6);
+      const installedDomesticEquiv = matchedEntries.reduce((s, p) => {
+        const ps = WIKI_PLANT_MAP[p.plantId];
+        if (!ps) return s;
+        const r = computePlantEffectiveRates(ps, {
+          count: p.count,
+          wild: p.wild,
+          flowerPot: p.flowerPot,
+          critterBoost: p.critterBoost,
+          farmerTouch: p.farmerTouch,
+          mutation: p.mutation,
+          spacedOutEnabled,
+        });
+        return s + p.count * r.harvestFrequencyMultiplier;
+      }, 0);
+      const requiredDomesticEquiv = diet.livePlant.domesticPerCritter * c.count * meta;
+      const avgFreqPerPlant = installedPlants > 0 ? installedDomesticEquiv / installedPlants : wildMode ? 0.25 : 1.0;
+      const requiredPlants =
+        avgFreqPerPlant > 0.0001
+          ? Math.ceil(requiredDomesticEquiv / avgFreqPerPlant - 1e-6)
+          : Math.ceil(
+              (wildMode ? diet.livePlant.wildPerCritter : diet.livePlant.domesticPerCritter) *
+                c.count *
+                meta -
+                1e-6,
+            );
       liveGrazingLoops.push({
         critterId: spec.id,
         critterName: cShort,
@@ -119,7 +151,7 @@ export function runStage6Summary(
         requiredPlants,
         installedPlants,
         wildMode,
-        satisfied: installedPlants + 1e-6 >= requiredPlants,
+        satisfied: installedDomesticEquiv + 1e-6 >= requiredDomesticEquiv,
       });
     }
   }

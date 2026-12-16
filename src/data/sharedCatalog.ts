@@ -11,6 +11,7 @@ import type {
   FoodRecipe,
   GeyserSpec,
   MaterialItem,
+  PlantMutationSpec,
   ProductionModuleTemplate,
   SupportToolInfo,
   WikiSubgraphPreset,
@@ -25,6 +26,8 @@ export interface SharedCatalogPlant {
   category: string;
   unitLabel: string;
   wildOnly?: boolean;
+  growthCycles?: number;
+  mutatable?: boolean;
   inputs: Array<{ materialId: string; amountPerCycle: number }>;
   outputs: Array<{ materialId: string; amountPerCycle: number }>;
   note: string;
@@ -104,6 +107,7 @@ export interface SharedCoreCatalogDocument {
   foodRecipes: FoodRecipe[];
   colonyPresets: ColonyPreset[];
   plants: SharedCatalogPlant[];
+  plantMutations?: PlantMutationSpec[];
   plantEnvSpecs: Record<string, EntityEnvironmentSpec>;
   critterEnvSpecs: Record<string, EntityEnvironmentSpec>;
   geysers: GeyserSpec[];

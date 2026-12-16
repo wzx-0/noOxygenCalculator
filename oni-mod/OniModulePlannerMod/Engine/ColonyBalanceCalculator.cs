@@ -360,7 +360,8 @@ namespace OniModulePlannerMod.Engine
                     Wild = p.Wild,
                     FlowerPot = p.FlowerPot,
                     CritterBoost = p.CritterBoost,
-                    FarmerTouch = p.FarmerTouch
+                    FarmerTouch = p.FarmerTouch,
+                    Mutation = p.Mutation
                 }).ToList()
             };
 
@@ -593,13 +594,17 @@ namespace OniModulePlannerMod.Engine
                                 Wild = p.Wild,
                                 FlowerPot = p.FlowerPot,
                                 CritterBoost = p.CritterBoost,
-                                FarmerTouch = p.FarmerTouch
+                                FarmerTouch = p.FarmerTouch,
+                                Mutation = p.Mutation
                             }
                         }
                     };
                     var wbP = WorkbenchCalculator.Analyze(catalog, singleMod, dlcSet);
+                    bool spacedOutOn = dlcSet.Contains("spaced_out");
+                    string effMut = WorkbenchCalculator.NormalizePlantMutation(catalog, spec, p.Mutation, spacedOutOn);
+                    string mutTag = effMut != "original" ? $"·变异({catalog.GetPlantMutation(effMut).Name})" : "";
                     string modeLbl = (spec.WildOnly || p.Wild) ? "野生" : ((p.FlowerPot ?? false) ? "花盆" : "培育");
-                    string pLabel = $"{spec.Name.Split('(')[0].Trim()} {modeLbl} ×{p.Count:0.#}";
+                    string pLabel = $"{spec.Name.Split('(')[0].Trim()} {modeLbl}{mutTag} ×{p.Count:0.#}";
                     foreach (var row in wbP.AllRows)
                     {
                         if (row.Produced > 0.0001) AddProd(row.MaterialId, row.Produced, pLabel);

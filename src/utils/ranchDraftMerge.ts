@@ -100,22 +100,26 @@ export function mergeDraftIntoColonyLedger(
 
     const incPlant = inc.plantId.toLowerCase();
     const incPot = Boolean(inc.flowerPot);
+    const incMut = inc.mutation && inc.mutation !== 'original' ? inc.mutation : 'original';
 
     const existing = nextPlants.find(
       (x) =>
         x.plantId.toLowerCase() === incPlant &&
         Boolean(x.wild) === Boolean(inc.wild) &&
-        Boolean(x.flowerPot) === incPot,
+        Boolean(x.flowerPot) === incPot &&
+        (x.mutation && x.mutation !== 'original' ? x.mutation : 'original') === incMut,
     );
 
     if (existing) {
       existing.count = inc.count;
       existing.critterBoost = inc.critterBoost ?? existing.critterBoost;
       existing.farmerTouch = inc.farmerTouch ?? existing.farmerTouch;
+      existing.mutation = incMut === 'original' ? undefined : incMut;
       plantsUpdated++;
     } else {
       nextPlants.push({
         ...inc,
+        mutation: incMut === 'original' ? undefined : incMut,
         instanceId: `pl-imp-${ts}-${i}-${Math.random().toString(36).slice(2, 6)}`,
       });
       plantsAdded++;

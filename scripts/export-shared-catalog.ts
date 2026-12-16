@@ -251,6 +251,38 @@ async function main() {
     });
   }
 
+  // G. Synthetic Spaced Out! Plant Mutation parity fixture
+  const mutationMod = createBlankCustomModule('farming', 'Fixture Plant Mutations');
+  mutationMod.id = 'fixture-synth-plant-mutations';
+  mutationMod.plants = [
+    {
+      uid: 'pm-meal-exub',
+      plantId: 'plant_mealwood',
+      count: 3,
+      wild: true,
+      mutation: 'rottenHeaps',
+    },
+    {
+      uid: 'pm-berry-super',
+      plantId: 'plant_bristle_blossom',
+      count: 2,
+      wild: false,
+      mutation: 'extremelyTight',
+    },
+    {
+      uid: 'pm-lily-licey',
+      plantId: 'plant_balm_lily',
+      count: 12,
+      wild: false,
+      mutation: 'bonusLice',
+    },
+  ];
+  specs.push({
+    templateId: 'synth-plant-mutations',
+    enabledDlcs: ['base', 'spaced_out'],
+    module: mutationMod,
+  });
+
   const parityFixtures = specs.map(serializeFixture);
   const fixturesPath = path.join(sharedDir, 'parity-fixtures.json');
   fs.writeFileSync(fixturesPath, JSON.stringify(parityFixtures, null, 2), 'utf8');

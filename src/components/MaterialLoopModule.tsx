@@ -58,6 +58,8 @@ import {
   pickSmartNextRecipeId,
 } from '../utils/recipeGrouping';
 import { BuildingFuelSelector } from './BuildingFuelSelector';
+import { PlantMutationSelector } from './PlantMutationSelector';
+import { getPlantMutationSpec } from '../data/plants';
 import { BuildingMultiRecipePanel } from './BuildingMultiRecipePanel';
 import { BuildingRecipeSelector } from './BuildingRecipeSelector';
 import { BuildingStagesToggle } from './BuildingStagesToggle';
@@ -1294,61 +1296,88 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                 {includePlantsInLoop &&
                   plants.map((p) => {
                   const spec = WIKI_PLANT_MAP[p.plantId];
+                  const spacedOutEnabled = enabledDlcs.includes('spaced_out');
                   const modeLabel = p.wild ? '野生' : p.flowerPot ? '花盆' : '培育';
+                  const activeMut =
+                    spacedOutEnabled && p.mutation && p.mutation !== 'original'
+                      ? getPlantMutationSpec(p.mutation)
+                      : null;
                   return (
                     <div
                       key={p.instanceId}
-                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-oni-border bg-oni-bg/60 text-xs"
+                      className="flex flex-col gap-2 px-3 py-2 rounded-md border border-oni-border bg-oni-bg/60 text-xs"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <EntityIcon
-                          category="plant"
-                          entityId={p.plantId}
-                          iconKey={spec?.iconKey}
-                          name={spec?.name || p.plantId}
-                          accentColor="var(--oni-teal)"
-                          size={32}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="text-ui font-medium text-oni-text-strong truncate">
-                            <span className="text-xs text-oni-bio mr-1">植物 ·</span>
-                            {spec?.name || p.plantId}
-                            <span className="ml-1.5 text-xs text-oni-text-subtle font-normal">
-                              {modeLabel}
-                            </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <EntityIcon
+                            category="plant"
+                            entityId={p.plantId}
+                            iconKey={spec?.iconKey}
+                            name={spec?.name || p.plantId}
+                            accentColor="var(--oni-teal)"
+                            size={32}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-ui font-medium text-oni-text-strong truncate">
+                              <span className="text-xs text-oni-bio mr-1">植物 ·</span>
+                              {spec?.name || p.plantId}
+                              <span className="ml-1.5 text-xs text-oni-text-subtle font-normal">
+                                {modeLabel}
+                              </span>
+                              {activeMut && activeMut.id !== 'original' && (
+                                <span className="ml-1.5 text-xs text-oni-rad font-medium">
+                                  · 变异·{activeMut.name}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <NumericInput
+                            min={0}
+                            max={500}
+                            defaultValue={1}
+                            value={p.count}
+                            onChange={(val) =>
+                              onChangePlants((prev) =>
+                                prev.map((item) =>
+                                  item.instanceId === p.instanceId ? { ...item, count: val } : item,
+                                ),
+                              )
+                            }
+                            ariaLabel={`${spec?.name || p.plantId}株数`}
+                            className="w-14 h-7 rounded-md border border-oni-border bg-oni-surface px-2 font-mono text-xs text-oni-text-strong tabular-nums"
+                          />
+                          <span className="text-xs text-oni-text-subtle">株</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChangePlants((prev) =>
+                                prev.filter((item) => item.instanceId !== p.instanceId),
+                              )
+                            }
+                            className="p-1 text-oni-text-subtle hover:text-oni-heat"
+                            title="移除此植物"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <NumericInput
-                          min={0}
-                          max={500}
-                          defaultValue={1}
-                          value={p.count}
-                          onChange={(val) =>
-                            onChangePlants((prev) =>
-                              prev.map((item) =>
-                                item.instanceId === p.instanceId ? { ...item, count: val } : item,
-                              ),
-                            )
-                          }
-                          ariaLabel={`${spec?.name || p.plantId}株数`}
-                          className="w-14 h-7 rounded-md border border-oni-border bg-oni-surface px-2 font-mono text-xs text-oni-text-strong tabular-nums"
-                        />
-                        <span className="text-xs text-oni-text-subtle">株</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onChangePlants((prev) =>
-                              prev.filter((item) => item.instanceId !== p.instanceId),
-                            )
-                          }
-                          className="p-1 text-oni-text-subtle hover:text-oni-heat"
-                          title="移除此植物"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      <PlantMutationSelector
+                        plantId={p.plantId}
+                        mutation={p.mutation}
+                        enabledDlcs={enabledDlcs}
+                        onChange={(nextMutation) =>
+                          onChangePlants((prev) =>
+                            prev.map((item) =>
+                              item.instanceId === p.instanceId
+                                ? { ...item, mutation: nextMutation }
+                                : item,
+                            ),
+                          )
+                        }
+                        compact
+                      />
                     </div>
                   );
                 })}

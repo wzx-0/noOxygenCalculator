@@ -3016,7 +3016,63 @@ namespace OniModulePlannerMod.UI
                 }));
             }
 
+            bool spacedOutOn = store.Document?.EnabledDlcs != null && store.Document.EnabledDlcs.Contains("spaced_out");
+            if (spec != null && WorkbenchCalculator.CanPlantMutate(spec))
+            {
+                string effMutId = WorkbenchCalculator.NormalizePlantMutation(catalog, spec, cap.Mutation, spacedOutOn);
+                var mutSpec = catalog.GetPlantMutation(effMutId);
+                if (spacedOutOn)
+                {
+                    string mutBtnTxt = effMutId == "original" ? "品系:普通 ▼" : $"变异:{mutSpec.Name} ▼";
+                    r2.AddChild(MakeTinyBtn("MutBtn", mutBtnTxt, () =>
+                    {
+                        var mChoices = new List<SelectChoice>();
+                        foreach (var m in catalog.PlantMutationList)
+                        {
+                            mChoices.Add(new SelectChoice
+                            {
+                                Value = m.Id,
+                                Label = m.Id == "original" ? "普通 (无变异)" : $"{m.Name} ({m.EnglishName})",
+                                Description = m.Id == "original"
+                                    ? "标准原始株"
+                                    : $"{m.ShortSummary} · 需 ≥{m.MinRadiationRads:0} 拉德/周期"
+                            });
+                        }
+                        OptionSelectDialog.Show(gameObject, $"选择「{spec.Name}」品系 / 变异", mChoices, effMutId, ch =>
+                        {
+                            cap.Mutation = ch.Value == "original" ? null : ch.Value;
+                            store.Save();
+                            RefreshAll();
+                        });
+                    }));
+                }
+                else if (!string.IsNullOrEmpty(cap.Mutation) && cap.Mutation != "original")
+                {
+                    var savedMut = catalog.GetPlantMutation(cap.Mutation);
+                    r2.AddChild(new PLabel("MutHint")
+                    {
+                        Text = $"<color=#94A3B8>已设变异「{savedMut.Name}」(需开启眼冒金星)</color>",
+                        TextStyle = PUITuning.Fonts.TextLightStyle
+                    });
+                }
+            }
+
             card.AddChild(r2);
+
+            if (spec != null)
+            {
+                string envSummary = WorkbenchCalculator.FormatEffectivePlantEnvSummary(catalog, spec, cap.Mutation, spacedOutOn);
+                if (!string.IsNullOrEmpty(envSummary))
+                {
+                    card.AddChild(new PLabel("EnvLbl")
+                    {
+                        Text = $"<color=#94A3B8>{envSummary}</color>",
+                        TextStyle = PUITuning.Fonts.TextLightStyle,
+                        TextAlignment = TextAnchor.MiddleLeft
+                    });
+                }
+            }
+
             card.AddTo(container);
         }
 

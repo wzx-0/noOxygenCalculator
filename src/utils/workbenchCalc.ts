@@ -222,6 +222,7 @@ export function computeWorkbenchAnalysis(
         flowerPot: e.plantFlowerPot,
         critterBoost: e.plantCritterBoost,
         farmerTouch: e.plantFarmerTouch,
+        mutation: e.plantMutation,
       });
     } else if (e.nodeType === 'geyser') {
       const id = e.nodeId.replace(/^gey:/, '');

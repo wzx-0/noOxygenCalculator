@@ -27,8 +27,9 @@
   - `byproductProcessors`: `CritterByproductProcessor[]`
   - `foodRecipes`: `FoodRecipe[]`
   - `colonyPresets`: `ColonyPreset[]`
-  - `plants`: `EcoConverterSpec[]`（附加 `wildOnly`、`iconKey`、`gamePrefabId`）
-  - `plantEnvSpecs` / `critterEnvSpecs`: 动植物温压介质环境表
+  - `plants`: `EcoConverterSpec[]`（附加 `wildOnly`、`growthCycles?: number`、`mutatable?: boolean`、`iconKey`、`gamePrefabId`）
+  - `plantMutations`: `PlantMutationSpec[]`（眼冒金星 DLC 全部 11 项：基础 `original` + 10 种官方变异；含 `enName`、`minRadiationRads`（拉德/周期）、`maturityMaxMod`、`yieldAmountMod`、`fertilizerUsageMod`、`tempRangeMod`、`lightOverride`、`bonusCrop`（如多虱 `meal_lice`、旺盛 `rot_pile`）、`decorBonus`、`selfHarvestOnGrown`、`harvestTimeMod`、`germsNote`）
+  - `plantEnvSpecs` / `critterEnvSpecs`: 动植物温压介质环境表（辐射与光照单位统一使用中文「拉德」「勒克斯」）
   - `geysers`: `GeyserSpec[]`（含可选 `iconKey`、`gamePrefabId`）
   - `productionModules`: `ProductionModuleTemplate[]`
   - `wikiSubgraphPresets` / `dlcRouteShortcuts` / `graphExtraLinks`: 关系导图主题子图预设、DLC 全路线快捷入口与扩展关系边（运行期拆分至 `shared/runtime/graph-pack.json`）
@@ -57,7 +58,7 @@
 
 ## 3. 双端数值校验基线 (`shared/parity-fixtures.json`)
 
-- 由 `npm run export:catalog` 基于 `src/utils/workbenchCalc.ts` 生成 **10+ 组典型与压力校验场景**（4 大领域预设模板 + 单机多槽位联合超载 + 双向供需闭环阻尼 + 外部边界预设流 + 高温降温目标温度扫描 + 随机矿业保守/乐观口径 + 工业革命模块）。
+- 由 `npm run export:catalog` 基于 `src/utils/workbenchCalc.ts` 生成 **12 组典型与压力校验场景**（4 大领域预设模板 + 单机多槽位联合超载 + 双向供需闭环阻尼 + 外部边界预设流 + 高温降温目标温度扫描 + 随机矿业保守/乐观口径 + 工业革命模块 + 眼冒金星植物变异组合场景）。
 - `oni-mod/OniModulePlannerMod.Tests` 读取此文件并校验 C# 引擎的发电、耗电、净热量、潜在涡轮功率、导线等级、净输入输出、内部流与 BOM，误差阈值 `< 0.02`。
 
 ---
@@ -107,6 +108,8 @@ Web 网页端、游戏内 Mod、小黑盒小程序手机端与 PC 端的 JSON �
   - `coolingTargetTempC?: number`：高温建筑出料与高温泉源/火山的降温目标使用温度（°C），结合精炼冷却液热 `coolantHeatKdtu` 与显热公式 `Q = (kg/s) × SHC × (T_out - T_target)` 计算总排热量（`kDTU/s`）；按 `SteamTurbine.cs` 200°C 闭环自发热回流耦合（单台吸热 `877.59`，自发热 `91.759`，净对外删热 `785.831 kDTU/s`）核算推荐蒸汽机台数与含蒸汽机冷却在内的液冷机总负荷（`lowTempHeatKdtu + turbineSelfHeatKdtu`）。
 - 顶层可选随机矿业统计口径字段（向后兼容，缺省为 `"expected"`）：
   - `stochasticYieldMode?: "conservative" | "expected" | "optimistic"`：控制工业革命随机矿业设备（旋钻、Mk II 激光钻机、球磨破碎机、选择性电弧炉）的汇总统计口径；`"conservative"` 取保底区间下限（概率掉落按 0），`"expected"` 取数学期望（默认），`"optimistic"` 取上限。按输出自动占空与逆向配平始终锁定按 `"expected"` 期望值反推目标矿物。
+- `ModulePlantItem` 与 `PlantEntry` 可选植物变异字段（向后兼容，缺省或 `"original"` 表示普通植物）：
+  - `mutation?: PlantMutationId`：仅在启用 `spaced_out`（眼冒金星）且植物 `mutatable !== false` 时生效；若未启用 `spaced_out`，字段无损保留但计算引擎自动降级为普通植物。游戏内 C# Mod 扫描存档时自动读取 `MutantPlant.MutationIDs` 写入该字段。
 - **版本迁移与紧凑蓝图分享码（`src/shell/stateMigrations.ts`）**：
   - 导入时自动执行 `v1.0 → v1.1 → v1.2` 无损迁移（如旧版含燃料后缀的激光钻机 ID 迁移、DLC 去重与模块字段补全）。
   - 除原始 JSON 外，导入/导出支持 `ONI1:<base64url>` 前缀的紧凑蓝图分享码，便于聊天/社区复制粘贴；解析后与标准 JSON 走同一套迁移与净化管线。

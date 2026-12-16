@@ -722,12 +722,15 @@ namespace OniModulePlannerMod.UI
                     {
                         var cap = p;
                         catalog.Plants.TryGetValue(cap.PlantId, out var spec);
+                        bool spacedOutOn = doc.EnabledDlcs != null && doc.EnabledDlcs.Contains("spaced_out");
+                        string effMut = spec != null ? WorkbenchCalculator.NormalizePlantMutation(catalog, spec, cap.Mutation, spacedOutOn) : "original";
+                        string mutSuffix = effMut != "original" ? $"·变异:{catalog.GetPlantMutation(effMut).Name}" : "";
                         string pMode = (spec != null && spec.WildOnly) || cap.Wild ? "野生" : ((cap.FlowerPot ?? false) ? "花盆白嫖" : "培育");
                         var card = CreateCard($"CL_Pl_{cap.InstanceId}");
                         var row = CreateHRow("R1");
                         row.AddChild(PlannerUiKit.MakeLeftLabel(
                             "Nm",
-                            $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 11)}</b> <color=#94A3B8>[{pMode}]</color>",
+                            $"<b>{PlannerUiKit.CleanCnName(spec?.Name ?? cap.PlantId, 11)}</b> <color=#94A3B8>[{pMode}{mutSuffix}]</color>",
                             spec?.Name ?? cap.PlantId,
                             wrap: false));
                         row.AddChild(MakeTinyBtn("M", "-", () => { cap.Count = Math.Max(1, cap.Count - 1); store.Save(); RefreshAll(); }));
@@ -1291,6 +1294,13 @@ namespace OniModulePlannerMod.UI
             actions.Add(new SelectChoice { Value = "boost", Label = $"小动物照料增益（当前：{PlantBoostLabel(cap.CritterBoost)}）", Description = "甜素虫/拟态虫/蚜虫照料加速" });
             if (!wildOnly && !cap.Wild)
                 actions.Add(new SelectChoice { Value = "ft", Label = $"切换微肥加速（当前：{((cap.FarmerTouch ?? false) ? "开" : "关")}）", Description = "农民的关怀 +100% 生长速度" });
+            bool spacedOutOn = store.Document?.EnabledDlcs != null && store.Document.EnabledDlcs.Contains("spaced_out");
+            if (spacedOutOn && spec != null && WorkbenchCalculator.CanPlantMutate(spec))
+            {
+                string effMut = WorkbenchCalculator.NormalizePlantMutation(catalog, spec, cap.Mutation, true);
+                string curMutLbl = effMut == "original" ? "普通 (无变异)" : $"变异·{catalog.GetPlantMutation(effMut).Name}";
+                actions.Add(new SelectChoice { Value = "mutation", Label = $"切换植物品系 / 变异（当前：{curMutLbl}）", Description = "眼冒金星 10 种官方辐射变异" });
+            }
 
             OptionSelectDialog.Show(gameObject, $"原位细调总账植物：{nm}", actions, "", ch =>
             {
@@ -1321,6 +1331,28 @@ namespace OniModulePlannerMod.UI
                     cap.FarmerTouch = !(cap.FarmerTouch ?? false);
                     store.Save();
                     RefreshAll();
+                }
+                else if (ch.Value == "mutation")
+                {
+                    string curMut = WorkbenchCalculator.NormalizePlantMutation(catalog, spec, cap.Mutation, true);
+                    var mChoices = new List<SelectChoice>();
+                    foreach (var m in catalog.PlantMutationList)
+                    {
+                        mChoices.Add(new SelectChoice
+                        {
+                            Value = m.Id,
+                            Label = m.Id == "original" ? "普通 (无变异)" : $"{m.Name} ({m.EnglishName})",
+                            Description = m.Id == "original"
+                                ? "标准原始株"
+                                : $"{m.ShortSummary} · 需 ≥{m.MinRadiationRads:0} 拉德/周期"
+                        });
+                    }
+                    OptionSelectDialog.Show(gameObject, $"选择「{nm}」品系 / 变异", mChoices, curMut, mc =>
+                    {
+                        cap.Mutation = mc.Value == "original" ? null : mc.Value;
+                        store.Save();
+                        RefreshAll();
+                    });
                 }
                 else if (ch.Value == "boost")
                 {

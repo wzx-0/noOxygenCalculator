@@ -19,10 +19,11 @@ import { ALL_MATERIAL_MAP as MATERIAL_MAP } from '../../data/activeCatalog';
 import { CRITTERS, CRITTER_MAP } from '../../data/critters';
 import {
   getCritterEnvSpec,
-  getPlantEnvSpec,
+  getEffectivePlantEnvSpec,
   isWildOnlyPlant,
 } from '../../data/envSpecs';
 import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../../data/plants';
+import { SHARED_CATALOG } from '../../data/sharedCatalog';
 import type {
   DlcId,
   IncubationBoostMode,
@@ -60,6 +61,7 @@ import { EntityPicker } from '../EntityPicker';
 import { EnvSpecLine } from '../EnvSpecLine';
 import { FoodProcessingPanel } from '../FoodProcessingPanel';
 import { NumericInput } from '../NumericInput';
+import { PlantMutationSelector } from '../PlantMutationSelector';
 import { ResponsiveSelect } from '../ResponsiveSelect';
 
 interface MobileRanchingViewProps {
@@ -388,10 +390,18 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
       }
     }
 
+    const spacedOutEnabled = enabledDlcs.includes('spaced_out');
+    let hasExuberantGerms = false;
     for (const p of plants) {
       const spec = WIKI_PLANT_MAP[p.plantId];
       if (!spec || !enabledDlcs.includes(spec.dlc) || p.count <= 0) continue;
-      const rates = computePlantEffectiveRates(spec, p);
+      const rates = computePlantEffectiveRates(spec, {
+        ...p,
+        spacedOutEnabled,
+      });
+      if (rates.mutation === 'rottenHeaps') {
+        hasExuberantGerms = true;
+      }
       if (rates.effectiveWild) totalWildPlants += p.count;
       else totalDomesticPlants += p.count;
       for (const inp of rates.inputs) {
@@ -499,6 +509,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
       totalDomesticPlants,
       totalWildPlants,
       totalPlants: totalDomesticPlants + totalWildPlants,
+      hasExuberantGerms,
       estimatedDuplicantsFed: totalKcalRawMeat / 1000,
       deficits,
       surpluses,
@@ -1199,6 +1210,8 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                             flowerPot: existingPlant.flowerPot,
                             critterBoost: existingPlant.critterBoost,
                             farmerTouch: existingPlant.farmerTouch,
+                            mutation: existingPlant.mutation,
+                            spacedOutEnabled: enabledDlcs.includes('spaced_out'),
                           }).outputs.find((o) => o.materialId === feedMatId)?.amountPerCycle || 0
                         : 0;
                       const existingHasCustomRate =
@@ -1395,16 +1408,19 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                         : undefined;
                       const existingLiveRates =
                         existingLive && liveSpec
-                          ? computePlantEffectiveRates(liveSpec, existingLive)
+                          ? computePlantEffectiveRates(liveSpec, {
+                              ...existingLive,
+                              spacedOutEnabled: enabledDlcs.includes('spaced_out'),
+                            })
                           : null;
                       const hasCustomLiveSpeed =
                         Boolean(existingLiveRates) &&
-                        existingLiveRates!.growthSpeedFraction > 0 &&
-                        Math.abs(existingLiveRates!.growthSpeedFraction - 1) > 1e-4 &&
-                        Math.abs(existingLiveRates!.growthSpeedFraction - 0.25) > 1e-4;
+                        existingLiveRates!.harvestFrequencyMultiplier > 0 &&
+                        Math.abs(existingLiveRates!.harvestFrequencyMultiplier - 1) > 1e-4 &&
+                        Math.abs(existingLiveRates!.harvestFrequencyMultiplier - 0.25) > 1e-4;
                       const reqBoosted =
                         hasCustomLiveSpeed && existingLiveRates
-                          ? Math.ceil(reqDomExact / existingLiveRates.growthSpeedFraction)
+                          ? Math.ceil(reqDomExact / existingLiveRates.harvestFrequencyMultiplier)
                           : 0;
 
                       const liveCompKey = `live:${r.instanceId}`;
@@ -1634,6 +1650,15 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
             </button>
           </div>
 
+          {summary.hasExuberantGerms && (
+            <div className="rounded-xl border border-oni-power/40 bg-oni-power/10 px-3 py-2 text-xs text-oni-power flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                含「旺盛」变异植物：每次收获额外产出 4 kg 腐烂物，且作物附带 10,000 食物中毒病菌，建议经烹饪/氯气消毒后食用。
+              </span>
+            </div>
+          )}
+
           {plants.length === 0 ? (
             <div className="rounded-xl border border-dashed border-oni-border bg-oni-surface p-6 text-center text-xs text-oni-text-subtle">
               暂无种植植物，可从上方添加或在动物卡片里点击「+ 配齐培育 / 花盆 / 野生」。
@@ -1644,7 +1669,18 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                 const spec = WIKI_PLANT_MAP[p.plantId];
                 if (!spec) return null;
                 const disp = getPlantDisplay(spec);
-                const rates = computePlantEffectiveRates(spec, p);
+                const spacedOutEnabled = enabledDlcs.includes('spaced_out');
+                const rates = computePlantEffectiveRates(spec, {
+                  ...p,
+                  spacedOutEnabled,
+                });
+                const rawKcalPerCycle = rates.outputs.reduce(
+                  (sum, out) =>
+                    sum +
+                    (SHARED_CATALOG.foodEnergyByMaterial?.[out.materialId]?.kcalPerUnit || 0) *
+                      out.amountPerCycle,
+                  0,
+                );
                 const patchP = (patch: Partial<PlantEntry>) =>
                   onChangePlants(
                     plants.map((x) => (x.instanceId === p.instanceId ? { ...x, ...patch } : x)),
@@ -1662,7 +1698,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                 const seen = new Set<string>();
                 for (const lg of crittersByLivePlantId.get(p.plantId) || []) {
                   const supported =
-                    (p.count * rates.growthSpeedFraction) / lg.domesticPerCritter;
+                    (p.count * rates.harvestFrequencyMultiplier) / lg.domesticPerCritter;
                   if (supported > 0.05) {
                     const k = `${lg.critterId}:${lg.dietId}`;
                     if (!seen.has(k)) {
@@ -1738,7 +1774,21 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                       </button>
                     </div>
 
-                    {showEnvSpecs && <EnvSpecLine spec={getPlantEnvSpec(p.plantId)} compact />}
+                    {showEnvSpecs && (
+                      <EnvSpecLine
+                        spec={getEffectivePlantEnvSpec(p.plantId, p.mutation, spacedOutEnabled)}
+                        compact
+                      />
+                    )}
+
+                    <PlantMutationSelector
+                      mode="mobile"
+                      plantId={p.plantId}
+                      mutation={p.mutation}
+                      enabledDlcs={enabledDlcs}
+                      onChange={(nextMutation) => patchP({ mutation: nextMutation })}
+                      className="w-full"
+                    />
 
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {rates.wildOnly ? (
@@ -1833,6 +1883,16 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                           {formatRate(out.amountPerCycle, out.materialId, timeUnit)}
                         </span>
                       ))}
+                      {rates.effectiveGrowthCycles !== undefined && (
+                        <span className="text-oni-text-subtle">
+                          周期 {Number(rates.effectiveGrowthCycles.toFixed(2))}
+                        </span>
+                      )}
+                      {rawKcalPerCycle > 0 && (
+                        <span className="text-oni-bio">
+                          生食 {Math.round(rawKcalPerCycle).toLocaleString()} 千卡/周期
+                        </span>
+                      )}
                     </div>
 
                     {/* Reverse Plant -> Critter 1-Click Pairing (with manual hide/expand) */}
@@ -1872,27 +1932,58 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                               隐藏
                             </button>
                           </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {feedable.slice(0, 4).map((item) => (
-                              <button
-                                key={`${item.critterId}-${item.dietId}`}
-                                type="button"
-                                disabled={item.supportedCount < 1}
-                                onClick={() =>
-                                  upsertMatchingCritter(
-                                    item.critterId,
-                                    item.dietId,
-                                    Math.floor(item.supportedCount),
-                                    item.isAquatic,
-                                    rates.effectiveWild ? 'wild' : 'domestic',
-                                  )
-                                }
-                                className="px-2.5 py-1 rounded-md border border-oni-bio/40 bg-oni-bio/10 text-oni-bio text-xs font-medium disabled:opacity-50"
-                              >
-                                {item.critterName}
-                                {item.isLive ? ' · 活体' : ''} · 配 {Math.floor(item.supportedCount)} 只
-                              </button>
-                            ))}
+                          <div className="divide-y divide-oni-border/60">
+                            {feedable.slice(0, 6).map((item) => {
+                              const wholeCount = Math.floor(item.supportedCount);
+                              const canFullOne = wholeCount >= 1;
+                              const assignCount = canFullOne ? wholeCount : 1;
+                              return (
+                                <div
+                                  key={`${item.critterId}-${item.dietId}`}
+                                  className="flex items-center justify-between gap-2 py-1.5 first:pt-0.5 last:pb-0"
+                                >
+                                  <div className="min-w-0 flex items-center gap-1.5 flex-wrap text-oni-text-body">
+                                    <span className="font-semibold text-oni-text-strong">
+                                      {item.critterName}
+                                    </span>
+                                    {item.isLive && (
+                                      <span className="text-oni-power">· 啃活体</span>
+                                    )}
+                                    <span
+                                      className={`font-mono tabular-nums ${
+                                        canFullOne ? 'text-oni-bio' : 'text-oni-text-muted'
+                                      }`}
+                                    >
+                                      {item.supportedCount.toFixed(1)} 只
+                                    </span>
+                                    {!canFullOne && (
+                                      <span className="text-[11px] text-oni-text-subtle">
+                                        (不足 1 只)
+                                      </span>
+                                    )}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      upsertMatchingCritter(
+                                        item.critterId,
+                                        item.dietId,
+                                        assignCount,
+                                        item.isAquatic,
+                                        rates.effectiveWild ? 'wild' : 'domestic',
+                                      )
+                                    }
+                                    className={`px-2.5 py-1 min-h-[32px] rounded-md border text-xs font-medium whitespace-nowrap shrink-0 ${
+                                      canFullOne
+                                        ? 'border-oni-bio/40 bg-oni-bio/10 text-oni-bio'
+                                        : 'border-oni-border bg-oni-surface text-oni-text-muted'
+                                    }`}
+                                  >
+                                    {canFullOne ? `按此配 ${wholeCount} 只` : '仍配 1 只'}
+                                  </button>
+                                </div>
+                              );
+                            })}
                           </div>
                         </div>
                       );

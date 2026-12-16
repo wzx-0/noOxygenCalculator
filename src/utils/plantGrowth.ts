@@ -1,6 +1,12 @@
 import { ALL_MATERIAL_MAP } from '../data/activeCatalog';
 import { isWildOnlyPlant } from '../data/envSpecs';
-import { PlantCritterBoost, ResourceFlow } from '../types/oni';
+import { getPlantMutationSpec, PLANT_MUTATION_MAP, WIKI_PLANT_MAP } from '../data/plants';
+import {
+  PlantCritterBoost,
+  PlantMutationId,
+  PlantMutationSpec,
+  ResourceFlow,
+} from '../types/oni';
 
 export interface PlantCritterBoostOption {
   id: PlantCritterBoost;
@@ -62,8 +68,25 @@ const NON_POTTABLE_PLANTS = new Set<string>(['plant_bonbon_tree', 'plant_arbor_t
 
 export interface MinimalPlantSpec {
   id: string;
+  growthCycles?: number;
+  mutatable?: boolean;
   inputs: ResourceFlow[];
   outputs: ResourceFlow[];
+}
+
+export function canPlantMutate(plant: { id: string; mutatable?: boolean }): boolean {
+  if (typeof plant.mutatable === 'boolean') return plant.mutatable;
+  return Boolean(WIKI_PLANT_MAP[plant.id]?.mutatable);
+}
+
+export function normalizePlantMutation(
+  plant: { id: string; mutatable?: boolean },
+  mutation?: PlantMutationId | string,
+  spacedOutEnabled = true,
+): PlantMutationId {
+  if (!spacedOutEnabled || !canPlantMutate(plant)) return 'original';
+  if (!mutation || mutation === 'original') return 'original';
+  return PLANT_MUTATION_MAP[mutation as PlantMutationId] ? (mutation as PlantMutationId) : 'original';
 }
 
 /**
@@ -93,25 +116,46 @@ export interface PlantGrowthOptions {
   flowerPot?: boolean;
   critterBoost?: PlantCritterBoost;
   farmerTouch?: boolean;
+  mutation?: PlantMutationId;
+  /** Whether Spaced Out! DLC is enabled (defaults to true if omitted by callers) */
+  spacedOutEnabled?: boolean;
 }
 
 export interface ComputedPlantRates {
   wildOnly: boolean;
   canFlowerPot: boolean;
+  canMutate: boolean;
   effectiveWild: boolean;
   effectiveFlowerPot: boolean;
   critterBoost: PlantCritterBoost;
   critterBonus: number;
   effectiveFarmerTouch: boolean;
   farmerTouchBonus: number;
-  /** Absolute ONI growth speed fraction (e.g. 0.25 wild, 1.0 domestic/pot, 2.5 pot+grubgrub+farmerTouch) */
+  /** Resolved active Spaced Out! mutation ('original' when normal, non-mutatable, or Spaced Out! disabled) */
+  mutation: PlantMutationId;
+  mutationSpec: PlantMutationSpec;
+  /** True when entry has a saved mutation but Spaced Out! DLC is currently disabled */
+  mutationInactiveDueToDlc: boolean;
+  /** Base domestic growth duration in cycles */
+  baseGrowthCycles: number;
+  /** Actual growth duration in cycles accounting for wild, boosts, and mutation MaturityMax */
+  effectiveGrowthCycles: number;
+  /** Absolute ONI additive growth rate fraction (e.g. 0.25 wild, 1.0 domestic/pot, 2.5 pot+grubgrub+farmerTouch) */
   growthSpeedFraction: number;
-  /** Multiplier applied directly to spec.outputs (accounts for wild_only plants whose baseline is already wild 25%) */
+  /** Harvest frequency multiplier relative to domestic baseline (growthSpeedFraction / (1 + maturityMaxMod)) */
+  harvestFrequencyMultiplier: number;
+  /** Harvest yield amount multiplier per harvest (1 + yieldAmountMod) */
+  yieldFactor: number;
+  /** Fertilizer & liquid irrigation multiplier (1 + fertilizerUsageMod) */
+  fertilizerMultiplier: number;
+  /** Final multiplier applied directly to primary spec.outputs (accounts for wild_only, maturityMaxMod, yieldAmountMod) */
   outputMultiplier: number;
   /** Total per-cycle inputs for all `count` plants (merged by materialId) */
   inputs: Array<{ materialId: string; amountPerCycle: number }>;
-  /** Total per-cycle outputs for all `count` plants */
+  /** Total per-cycle outputs for all `count` plants (primary + mutation bonus crops merged by materialId) */
   outputs: Array<{ materialId: string; amountPerCycle: number }>;
+  /** Per-cycle mutation bonus outputs (e.g. Licey +1 meal_lice/harvest, Exuberant +4 kg rot_pile/harvest) */
+  bonusOutputs: Array<{ materialId: string; amountPerCycle: number }>;
   /** Compact cultivation mode label for reports/tooltips */
   modeLabel: string;
 }
@@ -123,6 +167,17 @@ export function computePlantEffectiveRates(
   const count = Math.max(0, opts.count || 0);
   const wildOnly = isWildOnlyPlant(plant.id);
   const canFlowerPot = canPlantUseFlowerPot(plant);
+  const canMutateFlag = canPlantMutate(plant);
+  const spacedOutEnabled = opts.spacedOutEnabled ?? true;
+
+  const hasSavedMutation =
+    Boolean(opts.mutation) &&
+    opts.mutation !== 'original' &&
+    Boolean(PLANT_MUTATION_MAP[opts.mutation as PlantMutationId]);
+  const mutationInactiveDueToDlc = canMutateFlag && hasSavedMutation && !spacedOutEnabled;
+
+  const effectiveMutation = normalizePlantMutation(plant, opts.mutation, spacedOutEnabled);
+  const mutationSpec = getPlantMutationSpec(effectiveMutation);
 
   const effectiveWild = wildOnly || Boolean(opts.wild);
   const effectiveFlowerPot = !effectiveWild && canFlowerPot && Boolean(opts.flowerPot);
@@ -138,9 +193,22 @@ export function computePlantEffectiveRates(
   const baseSpeed = effectiveWild ? 0.25 : 1.0;
   const growthSpeedFraction = baseSpeed + critterBonus + farmerTouchBonus;
 
+  const maturityFactor = Math.max(0.05, 1 + mutationSpec.maturityMaxMod);
+  const yieldFactor = Math.max(0, 1 + mutationSpec.yieldAmountMod);
+  const fertilizerMultiplier = Math.max(0, 1 + mutationSpec.fertilizerUsageMod);
+
+  const baseGrowthCycles = Math.max(
+    0.5,
+    plant.growthCycles ?? WIKI_PLANT_MAP[plant.id]?.growthCycles ?? 4,
+  );
+  const effectiveGrowthCycles = (baseGrowthCycles * maturityFactor) / growthSpeedFraction;
+
   // For wild_only plants, Wiki spec.outputs already represent their native 25% wild yield,
   // so critter pollination (+25% Mimika -> 50% speed) scales their output by growthSpeedFraction / 0.25.
-  const outputMultiplier = wildOnly ? growthSpeedFraction / 0.25 : growthSpeedFraction;
+  const harvestFrequencyMultiplier = wildOnly
+    ? growthSpeedFraction / 0.25 / maturityFactor
+    : growthSpeedFraction / maturityFactor;
+  const outputMultiplier = harvestFrequencyMultiplier * yieldFactor;
 
   // Compute merged inputs
   const inputMap = new Map<string, number>();
@@ -151,12 +219,15 @@ export function computePlantEffectiveRates(
 
   if (!effectiveWild && count > 0) {
     for (const inp of plant.inputs) {
-      if (effectiveFlowerPot) {
-        const mat = ALL_MATERIAL_MAP[inp.materialId];
+      const mat = ALL_MATERIAL_MAP[inp.materialId];
+      if (effectiveFlowerPot && mat?.state === 'solid') {
         // Flower Pot Trick eliminates solid fertilizer inputs while keeping gas absorption (e.g. CO2/Cl2)
-        if (mat?.state === 'solid') continue;
+        continue;
       }
-      addInput(inp.materialId, inp.amountPerCycle * count);
+      // ONI FertilizerUsageMod scales solid fertilizer and liquid irrigation, NOT atmospheric gas absorption
+      const isFertOrIrrig = !mat || mat.state === 'solid' || mat.state === 'liquid';
+      const scale = isFertOrIrrig ? fertilizerMultiplier : 1;
+      addInput(inp.materialId, inp.amountPerCycle * count * scale);
     }
     if (effectiveFarmerTouch) {
       addInput('fertilizer', FARMER_TOUCH_FERTILIZER_KG_PER_CYCLE * count);
@@ -168,9 +239,32 @@ export function computePlantEffectiveRates(
     amountPerCycle,
   }));
 
-  const outputs = plant.outputs.map((out) => ({
-    materialId: out.materialId,
-    amountPerCycle: out.amountPerCycle * count * outputMultiplier,
+  // Compute merged outputs (primary + mutation bonus crops)
+  const outputMap = new Map<string, number>();
+  const addOutput = (materialId: string, amt: number) => {
+    if (amt <= 0) return;
+    outputMap.set(materialId, (outputMap.get(materialId) || 0) + amt);
+  };
+
+  for (const out of plant.outputs) {
+    addOutput(out.materialId, out.amountPerCycle * count * outputMultiplier);
+  }
+
+  const bonusOutputs: Array<{ materialId: string; amountPerCycle: number }> = [];
+  if (mutationSpec.bonusCrop && count > 0 && effectiveGrowthCycles > 0) {
+    const bonusAmt = (mutationSpec.bonusCrop.amountPerHarvest * count) / effectiveGrowthCycles;
+    if (bonusAmt > 0) {
+      bonusOutputs.push({
+        materialId: mutationSpec.bonusCrop.materialId,
+        amountPerCycle: bonusAmt,
+      });
+      addOutput(mutationSpec.bonusCrop.materialId, bonusAmt);
+    }
+  }
+
+  const outputs = Array.from(outputMap.entries()).map(([materialId, amountPerCycle]) => ({
+    materialId,
+    amountPerCycle,
   }));
 
   const parts: string[] = [];
@@ -179,6 +273,9 @@ export function computePlantEffectiveRates(
   else if (effectiveFlowerPot) parts.push('花盆白嫖');
   else parts.push('培育');
 
+  if (effectiveMutation !== 'original') {
+    parts.push(`变异·${mutationSpec.name}`);
+  }
   if (critterBoost !== 'none') {
     parts.push(PLANT_CRITTER_BOOST_MAP[critterBoost].shortLabel);
   }
@@ -189,16 +286,26 @@ export function computePlantEffectiveRates(
   return {
     wildOnly,
     canFlowerPot,
+    canMutate: canMutateFlag,
     effectiveWild,
     effectiveFlowerPot,
     critterBoost,
     critterBonus,
     effectiveFarmerTouch,
     farmerTouchBonus,
+    mutation: effectiveMutation,
+    mutationSpec,
+    mutationInactiveDueToDlc,
+    baseGrowthCycles,
+    effectiveGrowthCycles,
     growthSpeedFraction,
+    harvestFrequencyMultiplier,
+    yieldFactor,
+    fertilizerMultiplier,
     outputMultiplier,
     inputs,
     outputs,
+    bonusOutputs,
     modeLabel: parts.join(' · '),
   };
 }

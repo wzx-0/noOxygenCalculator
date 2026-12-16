@@ -23,6 +23,7 @@ import {
   CULTIVATION_LABELS,
   formatTempRange,
   getCritterEnvSpec,
+  getEffectivePlantEnvSpec,
   getPlantEnvSpec,
   isWildOnlyPlant,
 } from '../data/envSpecs';
@@ -32,8 +33,9 @@ import {
   getGeotunerProfile,
 } from '../data/geysers';
 import { IR_SUBMODULES } from '../data/industrialRevolution';
-import { WIKI_PLANTS } from '../data/plants';
-import { CultivationType, DlcId, MaterialState } from '../types/oni';
+import { PLANT_MUTATIONS, WIKI_PLANTS } from '../data/plants';
+import { CultivationType, DlcId, MaterialState, PlantMutationId } from '../types/oni';
+import { canPlantMutate, computePlantEffectiveRates } from '../utils/plantGrowth';
 import {
   AuditDomainId,
   AuditSeverity,
@@ -140,6 +142,8 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
   const [plantCultFilter, setPlantCultFilter] = useState<'all' | CultivationType>('all');
   const [plantSort, setPlantSort] = useState<PlantSortKey>('name');
   const [plantAsc, setPlantAsc] = useState(true);
+  const [plantPreviewMutation, setPlantPreviewMutation] = useState<PlantMutationId>('original');
+  const spacedOutEnabled = enabledDlcs.includes('spaced_out');
 
   const [geyserCategory, setGeyserCategory] = useState<string>('all');
   const [geyserSort, setGeyserSort] = useState<GeyserSortKey>('overallAvgGs');
@@ -599,10 +603,17 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                     <tr>
                       <td className="py-2 px-4 text-oni-text-muted">温度 / 介质</td>
                       {items.map((p) => {
-                        const env = getPlantEnvSpec(p.id);
+                        const env = getEffectivePlantEnvSpec(
+                          p.id,
+                          plantPreviewMutation,
+                          spacedOutEnabled,
+                        );
                         return (
                           <td key={p.id} className="py-2 px-3 font-mono tabular-nums text-oni-text">
                             {env ? `${formatTempRange(env.minTempC, env.maxTempC)} · ${env.medium}` : '—'}
+                            {env?.radiationNote && (
+                              <span className="ml-1 text-oni-rad">· 辐射 {env.radiationNote}</span>
+                            )}
                           </td>
                         );
                       })}
@@ -610,7 +621,11 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                     <tr>
                       <td className="py-2 px-4 text-oni-text-muted">培育口径 / 占格</td>
                       {items.map((p) => {
-                        const env = getPlantEnvSpec(p.id);
+                        const env = getEffectivePlantEnvSpec(
+                          p.id,
+                          plantPreviewMutation,
+                          spacedOutEnabled,
+                        );
                         const cult = env ? CULTIVATION_LABELS[env.cultivationType] : null;
                         return (
                           <td key={p.id} className="py-2 px-3">
@@ -622,19 +637,33 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                     </tr>
                     <tr>
                       <td className="py-2 px-4 text-oni-text-muted">施肥 / 灌溉 (/周期)</td>
-                      {items.map((p) => (
-                        <td key={p.id} className="py-2 px-3 text-oni-warm">
-                          {isWildOnlyPlant(p.id) ? '仅野生 · 零肥零水' : fmtFlowList(p.inputs)}
-                        </td>
-                      ))}
+                      {items.map((p) => {
+                        const rates = computePlantEffectiveRates(p, {
+                          count: 1,
+                          mutation: plantPreviewMutation,
+                          spacedOutEnabled,
+                        });
+                        return (
+                          <td key={p.id} className="py-2 px-3 text-oni-warm">
+                            {isWildOnlyPlant(p.id) ? '仅野生 · 零肥零水' : fmtFlowList(rates.inputs)}
+                          </td>
+                        );
+                      })}
                     </tr>
                     <tr>
                       <td className="py-2 px-4 text-oni-text-muted">产出 (/周期)</td>
-                      {items.map((p) => (
-                        <td key={p.id} className="py-2 px-3 text-oni-bio">
-                          {fmtFlowList(p.outputs)}
-                        </td>
-                      ))}
+                      {items.map((p) => {
+                        const rates = computePlantEffectiveRates(p, {
+                          count: 1,
+                          mutation: plantPreviewMutation,
+                          spacedOutEnabled,
+                        });
+                        return (
+                          <td key={p.id} className="py-2 px-3 text-oni-bio">
+                            {fmtFlowList(rates.outputs)}
+                          </td>
+                        );
+                      })}
                     </tr>
                   </>
                 );
@@ -1313,6 +1342,32 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
       {/* ======================== TAB 3: PLANTS ======================== */}
       {activeTab === 'plants' && (
         <div className="rounded-lg border border-oni-border bg-oni-surface overflow-hidden">
+          {spacedOutEnabled && (
+            <div className="px-3.5 py-2.5 border-b border-oni-border bg-oni-surface-alt/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-oni-rad">眼冒金星 · 植物变异预览</span>
+                <select
+                  value={plantPreviewMutation}
+                  onChange={(e) => setPlantPreviewMutation(e.target.value as PlantMutationId)}
+                  aria-label="预览植物变异类型"
+                  className="rounded border border-oni-border bg-oni-bg px-2 py-1 text-xs text-oni-text-strong focus:outline-none focus:border-oni-rad"
+                >
+                  {PLANT_MUTATIONS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.id === 'original'
+                        ? '普通原始株 (无变异)'
+                        : `${m.name} (${m.enName}) · ${m.shortSummary}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <span className="text-oni-text-subtle">
+                {plantPreviewMutation === 'original'
+                  ? '切换变异株可实时对照温区、光照、辐射 (≥250 拉德/周期)、肥水与产量变化'
+                  : '不可变异物种（乔木/冰息萝卜/氧齿蕨/捕兽草等）自动保持普通原始数据'}
+              </span>
+            </div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
@@ -1356,7 +1411,17 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
               <tbody className="divide-y divide-oni-border">
                 {filteredPlants.map((p) => {
                   const checked = currentCompareIds.includes(p.id);
-                  const env = getPlantEnvSpec(p.id);
+                  const mutatable = canPlantMutate(p);
+                  const env = getEffectivePlantEnvSpec(
+                    p.id,
+                    plantPreviewMutation,
+                    spacedOutEnabled,
+                  );
+                  const rates = computePlantEffectiveRates(p, {
+                    count: 1,
+                    mutation: plantPreviewMutation,
+                    spacedOutEnabled,
+                  });
                   const wildOnly = isWildOnlyPlant(p.id);
                   return (
                     <tr key={p.id} className="hover:bg-oni-surface-hover transition-colors align-top">
@@ -1381,9 +1446,19 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                             size={36}
                           />
                           <div>
-                            <div className="text-ui font-semibold text-oni-text-strong">{p.name.split('(')[0].trim()}</div>
+                            <div className="text-ui font-semibold text-oni-text-strong">
+                              {p.name.split('(')[0].trim()}
+                              {rates.mutation !== 'original' && (
+                                <span className="ml-1.5 text-xs font-medium text-oni-rad">
+                                  · {rates.mutationSpec.name}
+                                </span>
+                              )}
+                            </div>
                             <div className="text-xs text-oni-text-subtle">
-                              {p.enName} · {dlcNameMap[p.dlc]} · {p.category}
+                              {p.enName} · {dlcNameMap[p.dlc]} · {rates.effectiveGrowthCycles.toFixed(1)}周期/熟
+                              {spacedOutEnabled && !mutatable && (
+                                <span className="ml-1">· 不可变异</span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -1397,14 +1472,14 @@ export const MaterialReferenceModule: React.FC<MaterialReferenceModuleProps> = (
                       <td className="py-2.5 px-3 font-mono tabular-nums">
                         {wildOnly ? (
                           <span className="text-oni-power">仅野生 · 零肥零水</span>
-                        ) : p.inputs.length === 0 ? (
+                        ) : rates.inputs.length === 0 ? (
                           <span className="text-oni-text-subtle">零施肥（依赖环境/捕食）</span>
                         ) : (
-                          <span className="text-oni-warm">{fmtFlowList(p.inputs)}</span>
+                          <span className="text-oni-warm">{fmtFlowList(rates.inputs)}</span>
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-oni-bio font-mono tabular-nums">
-                        {fmtFlowList(p.outputs)}
+                        {fmtFlowList(rates.outputs)}
                       </td>
                     </tr>
                   );

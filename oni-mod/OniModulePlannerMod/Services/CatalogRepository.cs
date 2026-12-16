@@ -27,6 +27,8 @@ namespace OniModulePlannerMod.Services
         public Dictionary<string, CritterLifecycleSpec> CritterLifecycles { get; private set; } = new Dictionary<string, CritterLifecycleSpec>();
         public Dictionary<string, CritterByproductProcessor> ByproductProcessors { get; private set; } = new Dictionary<string, CritterByproductProcessor>();
         public Dictionary<string, PlantSpec> Plants { get; private set; } = new Dictionary<string, PlantSpec>();
+        public List<PlantMutationSpec> PlantMutationList { get; private set; } = new List<PlantMutationSpec>();
+        public Dictionary<string, PlantMutationSpec> PlantMutations { get; private set; } = new Dictionary<string, PlantMutationSpec>();
         public Dictionary<string, GeyserSpec> AllGeysers { get; private set; } = new Dictionary<string, GeyserSpec>();
         public List<ProductionModuleTemplate> AllTemplates { get; private set; } = new List<ProductionModuleTemplate>();
         public List<FoodRecipe> FoodRecipes { get; private set; } = new List<FoodRecipe>();
@@ -74,6 +76,10 @@ namespace OniModulePlannerMod.Services
             CritterLifecycles = Raw.CritterLifecycles ?? new Dictionary<string, CritterLifecycleSpec>();
             ByproductProcessors = Raw.ByproductProcessors.ToDictionary(p => p.Id, p => p);
             Plants = Raw.Plants.ToDictionary(p => p.Id, p => p);
+            PlantMutationList = Raw.PlantMutations ?? new List<PlantMutationSpec>();
+            PlantMutations = PlantMutationList
+                .Where(m => !string.IsNullOrEmpty(m.Id))
+                .ToDictionary(m => m.Id, m => m);
 
             AllGeysers = new Dictionary<string, GeyserSpec>();
             foreach (var g in Raw.Geysers)
@@ -216,6 +222,15 @@ namespace OniModulePlannerMod.Services
             return materialId ?? "未知物质";
         }
 
+        public PlantMutationSpec GetPlantMutation(string mutationId)
+        {
+            if (!string.IsNullOrEmpty(mutationId) && PlantMutations.TryGetValue(mutationId, out var m))
+                return m;
+            if (PlantMutations.TryGetValue("original", out var orig))
+                return orig;
+            return new PlantMutationSpec { Id = "original", Name = "普通", EnglishName = "Original", Dlc = "base" };
+        }
+
         public GeyserInstance CreateDefaultGeyserInstance(string geyserId, string customLabel = null, int geotunerCount = 0)
         {
             if (!AllGeysers.TryGetValue(geyserId, out var spec))
@@ -310,7 +325,8 @@ namespace OniModulePlannerMod.Services
                         Wild = p.Wild ?? false,
                         FlowerPot = p.FlowerPot,
                         CritterBoost = p.CritterBoost,
-                        FarmerTouch = p.FarmerTouch
+                        FarmerTouch = p.FarmerTouch,
+                        Mutation = p.Mutation
                     });
                 }
             }

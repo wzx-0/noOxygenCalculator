@@ -41,6 +41,10 @@ export interface EntityEnvironmentSpec {
   tileOrSpace: string;
   /** Cultivation / ecological mode */
   cultivationType: CultivationType;
+  /** Minimum ambient radiation requirement when mutated (e.g. "≥250 拉德/周期") */
+  radiationNote?: string;
+  /** Additional mutation-derived environmental / hygiene / harvest tags */
+  mutationTags?: Array<{ label: string; tone?: 'rad' | 'bio' | 'power' | 'heat' | 'muted' }>;
   /** Short Wiki caveat or special feeding/environment tip */
   specialNote?: string;
 }
@@ -439,6 +443,55 @@ export interface RanchEntry {
 
 export type PlantCritterBoost = 'none' | 'sweetle' | 'mimika' | 'grubgrub';
 
+export type PlantMutationId =
+  | 'original'
+  | 'moderatelyLoose'
+  | 'moderatelyTight'
+  | 'extremelyTight'
+  | 'bonusLice'
+  | 'sunnySpeed'
+  | 'slowBurn'
+  | 'blooms'
+  | 'loadedWithFruit'
+  | 'heavyFruit'
+  | 'rottenHeaps';
+
+export interface PlantMutationLightOverride {
+  mode: 'darkness' | 'min_lux';
+  minLux?: number;
+  label: string;
+}
+
+export interface PlantMutationSpec {
+  id: PlantMutationId;
+  name: string;
+  enName: string;
+  shortSummary: string;
+  /** Additive modifier to MaturityMax (e.g. -0.75 = 4x faster, +3.5 = 4.5x slower) */
+  maturityMaxMod: number;
+  /** Additive modifier to harvest yield factor (e.g. +1.0 = 2x yield, -0.25 = 0.75x) */
+  yieldAmountMod: number;
+  /** Additive modifier to solid/liquid fertilizer & irrigation usage (e.g. -0.9 = 10% usage, +0.5 = 150%) */
+  fertilizerUsageMod: number;
+  /** Additive modifier to viable temperature half-range around midpoint (e.g. -0.8 = 20% width, +0.5 = 150% width) */
+  tempRangeMod: number;
+  /** Minimum ambient radiation required in rads/cycle (250 for all mutated plants) */
+  minRadiationRads: number;
+  /** Optional light requirement override (darkness or minimum lux) */
+  lightOverride?: PlantMutationLightOverride;
+  /** Additive modifier to harvest chore duration (e.g. +4.0 = 5x chore time for Bountiful) */
+  harvestTimeMod: number;
+  /** Additive decor bonus (e.g. +20 for Blooming) */
+  decorBonus: number;
+  /** True for Juicy Fruits: drops produce immediately upon reaching 100% maturity */
+  selfHarvestOnGrown: boolean;
+  /** Extra crop dropped per single harvest (e.g. Licey: +1 meal_lice, Exuberant: +4 kg rot_pile) */
+  bonusCrop?: { materialId: string; amountPerHarvest: number };
+  /** Germ or floral scent hygiene warning */
+  germsNote?: string;
+  note: string;
+}
+
 export interface PlantEntry {
   instanceId: string;
   plantId: string;
@@ -451,6 +504,8 @@ export interface PlantEntry {
   critterBoost?: PlantCritterBoost;
   /** 农业站微肥加速：+100% 生长速度，消耗 5 kg/周期 肥料（仅培育/花盆生效） */
   farmerTouch?: boolean;
+  /** 《眼冒金星》植物变异基因 ID（缺省或 'original' 为普通植株） */
+  mutation?: PlantMutationId;
 }
 
 export interface FoodRecipeIngredient {
@@ -537,6 +592,7 @@ export interface ProductionModuleTemplate {
     flowerPot?: boolean;
     critterBoost?: PlantCritterBoost;
     farmerTouch?: boolean;
+    mutation?: PlantMutationId;
   }>;
   defaultGeysers?: Array<{
     geyserId: string;
@@ -755,6 +811,8 @@ export interface WorkbenchEntry {
   plantCritterBoost?: PlantCritterBoost;
   /** Plant Farm Station Farmer's Touch (+100% growth, 5 kg/c Fertilizer) */
   plantFarmerTouch?: boolean;
+  /** Spaced Out! plant mutation ID */
+  plantMutation?: PlantMutationId;
   /** Geyser Geotuner count (0..5, +20% each) */
   geotunerCount?: number;
   /** Two-stage fissure mode */
@@ -783,6 +841,7 @@ export interface ModulePlantItem {
   flowerPot?: boolean;
   critterBoost?: PlantCritterBoost;
   farmerTouch?: boolean;
+  mutation?: PlantMutationId;
 }
 
 export type PresetFlowDirection = 'input' | 'output';

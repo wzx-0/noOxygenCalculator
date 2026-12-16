@@ -22,11 +22,11 @@ import {
   CULTIVATION_LABELS,
   formatTempRange,
   getCritterEnvSpec,
-  getPlantEnvSpec,
+  getEffectivePlantEnvSpec,
 } from '../../data/envSpecs';
 import { calculateGeyserMetrics, createDefaultGeyserInstance } from '../../data/geysers';
-import { WIKI_PLANTS } from '../../data/plants';
-import type { DlcId, MaterialState } from '../../types/oni';
+import { MUTATED_PLANT_OPTIONS, WIKI_PLANTS } from '../../data/plants';
+import type { DlcId, MaterialState, PlantMutationId } from '../../types/oni';
 import {
   type AuditDomainId,
   type AuditSeverity,
@@ -40,9 +40,11 @@ import {
   getPlantDisplay,
 } from '../../utils/entityDisplay';
 import type { EntityIconCategory } from '../../utils/entityIcons';
+import { canPlantMutate, computePlantEffectiveRates } from '../../utils/plantGrowth';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import { EntityIcon } from '../EntityIcon';
 import { EnvSpecLine } from '../EnvSpecLine';
+import { ResponsiveSelect } from '../ResponsiveSelect';
 
 interface MobileReferenceViewProps {
   enabledDlcs: DlcId[];
@@ -110,6 +112,8 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
   const [materialState, setMaterialState] = useState<'all' | MaterialState>('all');
   const [auditSeverity, setAuditSeverity] = useState<'all' | AuditSeverity>('all');
   const [auditDomain, setAuditDomain] = useState<'all' | AuditDomainId>('all');
+  const [plantMutationPreview, setPlantMutationPreview] = useState<PlantMutationId>('original');
+  const spacedOutEnabled = enabledDlcs.includes('spaced_out');
 
   // Compare selection (max 4 per tab)
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -462,10 +466,43 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
       {/* TAB 3: Plants Card Stream */}
       {tab === 'plants' && (
         <div className="space-y-2.5">
+          {spacedOutEnabled && (
+            <div className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-1.5">
+              <div className="text-xs font-semibold text-oni-text-strong">
+                眼冒金星 · 植物变异预览
+              </div>
+              <ResponsiveSelect
+                mode="mobile"
+                title="选择植物变异预览"
+                searchable={false}
+                value={plantMutationPreview}
+                options={[
+                  { value: 'original', label: '普通（无变异）', description: '按基础普通植物数值显示' },
+                  ...MUTATED_PLANT_OPTIONS.map((m) => ({
+                    value: m.id,
+                    label: `${m.name} (${m.enName})`,
+                    description: `${m.shortSummary} · 需 ≥${m.minRadiationRads} 拉德/周期`,
+                  })),
+                ]}
+                onChange={(v) => setPlantMutationPreview(v as PlantMutationId)}
+                className="w-full"
+              />
+            </div>
+          )}
           <div className="text-xs text-oni-text-subtle px-0.5">共 {plants.length} 种植物</div>
           {plants.map((p) => {
             const d = getPlantDisplay(p);
-            const env = getPlantEnvSpec(p.id);
+            const activeMutation =
+              spacedOutEnabled && plantMutationPreview !== 'original' && canPlantMutate(p)
+                ? plantMutationPreview
+                : undefined;
+            const env = getEffectivePlantEnvSpec(p.id, activeMutation, spacedOutEnabled);
+            const previewRates = computePlantEffectiveRates(p, {
+              count: 1,
+              wild: false,
+              mutation: activeMutation,
+              spacedOutEnabled,
+            });
             const compared = compareIds.includes(p.id);
             return (
               <div
@@ -486,10 +523,25 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                     size={44}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-bold text-oni-text-strong">{d.name}</div>
+                    <div className="text-sm font-bold text-oni-text-strong flex items-center gap-1.5 flex-wrap">
+                      <span>{d.name}</span>
+                      {activeMutation && (
+                        <span className="text-[11px] font-semibold text-oni-power">
+                          · {previewRates.mutationSpec.name}
+                        </span>
+                      )}
+                      {spacedOutEnabled && plantMutationPreview !== 'original' && !canPlantMutate(p) && (
+                        <span className="text-[11px] font-normal text-oni-text-subtle">
+                          · 不可变异
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs text-oni-text-subtle mt-0.5">
                       <span style={{ color: d.dlcColor }}>{d.dlcShort}</span> ·{' '}
                       {env ? CULTIVATION_LABELS[env.cultivationType].label : p.category}
+                      {previewRates.effectiveGrowthCycles !== undefined
+                        ? ` · 周期 ${Number(previewRates.effectiveGrowthCycles.toFixed(2))}`
+                        : ''}
                     </div>
                   </div>
                   <button
@@ -513,13 +565,18 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                   <div className="text-xs text-oni-text-body pt-1 border-t border-oni-border/60">
                     适温 {formatTempRange(env.minTempC, env.maxTempC)} · {env.medium}
                     {env.lightLux ? ` · ${env.lightLux}` : ''}
+                    {env.radiationNote ? ` · ${env.radiationNote}` : ''}
                   </div>
                 ))}
                 <div className="text-xs text-oni-text-subtle">{d.purpose}</div>
-                {showMachineDetails && (p.inputs.length > 0 || p.outputs.length > 0) && (
+                {showMachineDetails && (previewRates.inputs.length > 0 || previewRates.outputs.length > 0) && (
                   <div className="text-xs font-mono text-oni-text-muted space-y-0.5 pt-1 border-t border-oni-border/50">
-                    {p.inputs.length > 0 && <div>耗：{fmtFlowCompact(p.inputs)} kg/周期</div>}
-                    {p.outputs.length > 0 && <div>产：{fmtFlowCompact(p.outputs)} kg/周期</div>}
+                    {previewRates.inputs.length > 0 && (
+                      <div>耗：{fmtFlowCompact(previewRates.inputs)} kg/周期</div>
+                    )}
+                    {previewRates.outputs.length > 0 && (
+                      <div>产：{fmtFlowCompact(previewRates.outputs)} kg/周期</div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1071,7 +1128,17 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                       const p = plants.find((x) => x.id === id);
                       if (!p) return null;
                       const d = getPlantDisplay(p);
-                      const env = getPlantEnvSpec(p.id);
+                      const activeMutation =
+                        spacedOutEnabled && plantMutationPreview !== 'original' && canPlantMutate(p)
+                          ? plantMutationPreview
+                          : undefined;
+                      const env = getEffectivePlantEnvSpec(p.id, activeMutation, spacedOutEnabled);
+                      const previewRates = computePlantEffectiveRates(p, {
+                        count: 1,
+                        wild: false,
+                        mutation: activeMutation,
+                        spacedOutEnabled,
+                      });
                       return (
                         <div
                           key={id}
@@ -1079,11 +1146,21 @@ export const MobileReferenceView: React.FC<MobileReferenceViewProps> = ({ enable
                         >
                           <div className="flex items-center gap-2">
                             <EntityIcon category="plant" entityId={p.id} iconKey={p.iconKey} name={d.name} size={36} />
-                            <div className="font-bold text-oni-text-strong">{d.name}</div>
+                            <div className="font-bold text-oni-text-strong">
+                              {d.name}
+                              {activeMutation ? `·${previewRates.mutationSpec.name}` : ''}
+                            </div>
                           </div>
                           <div className="pt-2 border-t border-oni-border space-y-1">
                             <div>温度：{env ? formatTempRange(env.minTempC, env.maxTempC) : '—'}</div>
+                            <div>光照：{env?.lightLux || '无'}</div>
+                            {env?.radiationNote && (
+                              <div className="text-oni-power">{env.radiationNote}</div>
+                            )}
                             <div>介质：{env?.medium || '—'}</div>
+                            {previewRates.effectiveGrowthCycles !== undefined && (
+                              <div>周期：{Number(previewRates.effectiveGrowthCycles.toFixed(2))}</div>
+                            )}
                             <div className="text-oni-text-muted">{d.purpose}</div>
                           </div>
                         </div>

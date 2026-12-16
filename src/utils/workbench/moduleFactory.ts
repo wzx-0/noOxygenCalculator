@@ -74,6 +74,7 @@ export function createCustomModuleFromTemplate(
       flowerPot: p.flowerPot,
       critterBoost: p.critterBoost,
       farmerTouch: p.farmerTouch,
+      mutation: p.mutation,
     })),
     geysers: (tpl.defaultGeysers || []).map((g) => {
       const inst = createDefaultGeyserInstance(g.geyserId, g.label, g.geotunerCount || 0);

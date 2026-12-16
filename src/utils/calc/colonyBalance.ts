@@ -57,7 +57,14 @@ export function computeColonyBalance(
   plants: PlantEntry[] = [],
   plantSpecMap?: Record<
     string,
-    { name: string; dlc: DlcId; inputs: ResourceFlow[]; outputs: ResourceFlow[] }
+    {
+      name: string;
+      dlc: DlcId;
+      growthCycles?: number;
+      mutatable?: boolean;
+      inputs: ResourceFlow[];
+      outputs: ResourceFlow[];
+    }
   >,
   linkedModules: LinkedModuleContribution[] = [],
   includePlantsInLoop: boolean = includeRanchesInLoop,
@@ -252,14 +259,39 @@ export function computeColonyBalance(
         addConsume(diet.input.materialId, diet.input.amountPerCycle * r.count * metabolismMult, label);
       }
       if (diet.livePlant && r.plantMode === 'domestic' && diet.livePlant.plantFertilizer) {
+        const spacedOutEnabled = enabledDlcs.includes('spaced_out');
         const plantsNeeded = Math.ceil(diet.livePlant.domesticPerCritter * r.count * metabolismMult);
-        let alreadyPlanted = 0;
+        let alreadyPlantedEquiv = 0;
         if (includePlantsInLoop && plants.length > 0 && diet.livePlant.plantId) {
-          alreadyPlanted = plants
-            .filter((p) => p.plantId === diet.livePlant!.plantId && p.count > 0)
-            .reduce((s, p) => s + p.count, 0);
+          for (const p of plants) {
+            if (p.plantId !== diet.livePlant.plantId || p.count <= 0) continue;
+            const ps = plantSpecMap?.[p.plantId];
+            if (ps) {
+              const pr = computePlantEffectiveRates(
+                {
+                  id: p.plantId,
+                  growthCycles: ps.growthCycles,
+                  mutatable: ps.mutatable,
+                  inputs: ps.inputs,
+                  outputs: ps.outputs,
+                },
+                {
+                  count: p.count,
+                  wild: p.wild,
+                  flowerPot: p.flowerPot,
+                  critterBoost: p.critterBoost,
+                  farmerTouch: p.farmerTouch,
+                  mutation: p.mutation,
+                  spacedOutEnabled,
+                },
+              );
+              alreadyPlantedEquiv += p.count * pr.harvestFrequencyMultiplier;
+            } else {
+              alreadyPlantedEquiv += p.count;
+            }
+          }
         }
-        const shortfall = Math.max(0, plantsNeeded - alreadyPlanted);
+        const shortfall = Math.max(0, Math.ceil(plantsNeeded - alreadyPlantedEquiv - 1e-6));
         if (shortfall > 0) {
           addConsume(
             diet.livePlant.plantFertilizer.materialId,
@@ -353,17 +385,26 @@ export function computeColonyBalance(
 
   // 5b. Linked Plant Cultivation (independent of Animals toggle)
   if (includePlantsInLoop && plantSpecMap && plants.length > 0) {
+    const spacedOutEnabled = enabledDlcs.includes('spaced_out');
     for (const p of plants) {
       const spec = plantSpecMap[p.plantId];
       if (!spec || p.count <= 0 || !enabledDlcs.includes(spec.dlc)) continue;
       const rates = computePlantEffectiveRates(
-        { id: p.plantId, inputs: spec.inputs, outputs: spec.outputs },
+        {
+          id: p.plantId,
+          growthCycles: spec.growthCycles,
+          mutatable: spec.mutatable,
+          inputs: spec.inputs,
+          outputs: spec.outputs,
+        },
         {
           count: p.count,
           wild: p.wild,
           flowerPot: p.flowerPot,
           critterBoost: p.critterBoost,
           farmerTouch: p.farmerTouch,
+          mutation: p.mutation,
+          spacedOutEnabled,
         },
       );
       const label = `${spec.name.split('(')[0].trim()} ${rates.modeLabel} ×${p.count}`;

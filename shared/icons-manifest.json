@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-16T08:18:30.611Z",
+  "generatedAt": "2026-12-16T09:36:07.316Z",
   "baseDir": "public/icons",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -8,14 +8,14 @@
     "png"
   ],
   "summary": {
-    "total": 626,
+    "total": 627,
     "ready": 618,
-    "placeholder": 8,
+    "placeholder": 9,
     "byCategory": {
       "building": 200,
       "critter": 60,
       "plant": 41,
-      "material": 289,
+      "material": 290,
       "geyser": 36
     }
   },
@@ -6239,6 +6239,17 @@
       "relativePath": "icons/materials/resin.webp",
       "status": "ready",
       "fileExt": "webp"
+    },
+    {
+      "key": "materials/rot_pile",
+      "category": "material",
+      "id": "rot_pile",
+      "name": "腐烂物",
+      "enName": "Rot Pile",
+      "dlc": "base",
+      "gamePrefabId": "RotPile",
+      "relativePath": "icons/materials/rot_pile.png",
+      "status": "placeholder"
     },
     {
       "key": "materials/rubber",

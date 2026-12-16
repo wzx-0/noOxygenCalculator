@@ -856,7 +856,8 @@ namespace OniModulePlannerMod.Services
                     Count = p.Count,
                     Wild = p.Wild,
                     FlowerPot = p.FlowerPot,
-                    FarmerTouch = p.FarmerTouch
+                    FarmerTouch = p.FarmerTouch,
+                    Mutation = p.Mutation
                 }).ToList(),
                 Geysers = snap.Geysers.ToList()
             };
@@ -1934,6 +1935,34 @@ namespace OniModulePlannerMod.Services
             }
         }
 
+        private static string TryGetPlantMutationId(CatalogRepository catalog, KMonoBehaviour comp)
+        {
+            if (comp == null || comp.gameObject == null) return null;
+            try
+            {
+                var mp = comp.gameObject.GetComponent("MutantPlant");
+                if (mp == null) return null;
+                var idsProp = mp.GetType().GetProperty("MutationIDs");
+                var ids = idsProp?.GetValue(mp, null) as System.Collections.IEnumerable;
+                if (ids != null)
+                {
+                    foreach (var item in ids)
+                    {
+                        var id = item?.ToString();
+                        if (!string.IsNullOrEmpty(id) &&
+                            !string.Equals(id, "original", StringComparison.OrdinalIgnoreCase) &&
+                            catalog?.PlantMutations != null &&
+                            catalog.PlantMutations.ContainsKey(id))
+                        {
+                            return id;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
         public static List<PlantEntry> ScanColonyPlants(
             CatalogRepository catalog,
             int? worldId = null,
@@ -1943,7 +1972,7 @@ namespace OniModulePlannerMod.Services
             int? minY = null,
             int? maxY = null)
         {
-            var counts = new Dictionary<(string PlantId, bool Wild, bool FlowerPot), int>();
+            var counts = new Dictionary<(string PlantId, bool Wild, bool FlowerPot, string Mutation), int>();
             var seenInstanceIds = new HashSet<int>();
 
             void InspectPlantBehaviour(KMonoBehaviour comp)
@@ -1974,8 +2003,9 @@ namespace OniModulePlannerMod.Services
                     bool isReplanted = (rm != null && rm.Replanted) || inFlowerPot;
                     bool isWild = (spec != null && spec.WildOnly) || !isReplanted;
                     bool isFlowerPot = !isWild && inFlowerPot;
+                    string mutationId = TryGetPlantMutationId(catalog, comp) ?? "";
 
-                    var key = (mappedId, isWild, isFlowerPot);
+                    var key = (mappedId, isWild, isFlowerPot, mutationId);
                     counts[key] = counts.TryGetValue(key, out var c) ? c + 1 : 1;
                 }
                 catch { }
@@ -2011,7 +2041,8 @@ namespace OniModulePlannerMod.Services
                     Count = kv.Value,
                     Wild = kv.Key.Wild,
                     FlowerPot = kv.Key.FlowerPot,
-                    FarmerTouch = false
+                    FarmerTouch = false,
+                    Mutation = string.IsNullOrEmpty(kv.Key.Mutation) ? null : kv.Key.Mutation
                 });
             }
             return list;

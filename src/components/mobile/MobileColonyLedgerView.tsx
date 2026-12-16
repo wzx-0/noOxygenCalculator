@@ -23,7 +23,7 @@ import {
 import { CRITTERS, CRITTER_MAP } from '../../data/critters';
 import { SUPPORT_TOOLS } from '../../data/dlcs';
 import { GEYSERS, GEYSER_MAP, createDefaultGeyserInstance } from '../../data/geysers';
-import { WIKI_PLANT_MAP } from '../../data/plants';
+import { WIKI_PLANT_MAP, getPlantMutationSpec } from '../../data/plants';
 import type {
   BuildingEntry,
   ColonyModuleLink,
@@ -63,6 +63,7 @@ import { useDisplayPrefs } from '../../utils/uiPrefs';
 import { BuildingFuelSelector } from '../BuildingFuelSelector';
 import { BuildingMultiRecipePanel } from '../BuildingMultiRecipePanel';
 import { BuildingRecipeSelector } from '../BuildingRecipeSelector';
+import { PlantMutationSelector } from '../PlantMutationSelector';
 import { BuildingStagesToggle } from '../BuildingStagesToggle';
 import { BuildingStochasticTable } from '../BuildingStochasticTable';
 import { ConfirmActionButton } from '../ConfirmActionButton';
@@ -1237,33 +1238,60 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                 plants.map((p) => {
                   const spec = WIKI_PLANT_MAP[p.plantId];
                   const label = spec?.name || p.plantId;
+                  const mutSpec =
+                    enabledDlcs.includes('spaced_out') && p.mutation && p.mutation !== 'original'
+                      ? getPlantMutationSpec(p.mutation)
+                      : null;
                   return (
-                    <div key={p.instanceId} className="flex items-center gap-2 pt-2 border-t border-oni-border/60">
-                      <EntityIcon category="plant" entityId={p.plantId} iconKey={spec?.iconKey} name={label} size={32} />
-                      <span className="text-sm font-medium text-oni-text-strong truncate flex-1">{label}</span>
-                      <NumericInput
-                        min={1}
-                        max={500}
-                        defaultValue={1}
-                        value={p.count}
-                        onChange={(v) =>
+                    <div key={p.instanceId} className="pt-2 border-t border-oni-border/60 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <EntityIcon category="plant" entityId={p.plantId} iconKey={spec?.iconKey} name={label} size={32} />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-medium text-oni-text-strong truncate">{label}</div>
+                          {mutSpec && (
+                            <div className="text-[11px] text-oni-power truncate">
+                              变异·{mutSpec.name}
+                            </div>
+                          )}
+                        </div>
+                        <NumericInput
+                          min={1}
+                          max={500}
+                          defaultValue={1}
+                          value={p.count}
+                          onChange={(v) =>
+                            onChangePlants((prev) =>
+                              prev.map((x) => (x.instanceId === p.instanceId ? { ...x, count: v } : x)),
+                            )
+                          }
+                          ariaLabel="株数"
+                          className="w-12 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangePlants((prev) => prev.filter((x) => x.instanceId !== p.instanceId))
+                          }
+                          aria-label={`删除 ${label}`}
+                          className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-oni-text-subtle active:bg-oni-heat/15 active:text-oni-heat shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <PlantMutationSelector
+                        mode="mobile"
+                        plantId={p.plantId}
+                        mutation={p.mutation}
+                        enabledDlcs={enabledDlcs}
+                        onChange={(nextMutation) =>
                           onChangePlants((prev) =>
-                            prev.map((x) => (x.instanceId === p.instanceId ? { ...x, count: v } : x)),
+                            prev.map((x) =>
+                              x.instanceId === p.instanceId ? { ...x, mutation: nextMutation } : x,
+                            ),
                           )
                         }
-                        ariaLabel="株数"
-                        className="w-12 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                        className="w-full"
                       />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChangePlants((prev) => prev.filter((x) => x.instanceId !== p.instanceId))
-                        }
-                        aria-label={`删除 ${label}`}
-                        className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-oni-text-subtle active:bg-oni-heat/15 active:text-oni-heat shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
                     </div>
                   );
                 })}

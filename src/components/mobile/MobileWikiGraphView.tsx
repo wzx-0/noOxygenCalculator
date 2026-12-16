@@ -27,6 +27,7 @@ import {
 import { CRITTER_MAP } from '../../data/critters';
 import { getCritterEnvSpec, getPlantEnvSpec } from '../../data/envSpecs';
 import { createDefaultGeyserInstance } from '../../data/geysers';
+import { getPlantMutationSpec } from '../../data/plants';
 import { WIKI_PLANT_MAP, WIKI_SUBGRAPH_PRESETS } from '../../data/wikiGraph';
 import type {
   BuildingEntry,
@@ -68,6 +69,7 @@ import { BuildingStochasticTable } from '../BuildingStochasticTable';
 import { EntityIcon } from '../EntityIcon';
 import { EntityPicker } from '../EntityPicker';
 import { EnvSpecLine } from '../EnvSpecLine';
+import { PlantMutationSelector } from '../PlantMutationSelector';
 import { NumericInput } from '../NumericInput';
 import { ResponsiveSelect, type ResponsiveSelectOption } from '../ResponsiveSelect';
 import { ReverseBalancerPanel } from '../ReverseBalancerPanel';
@@ -1215,52 +1217,74 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
 
                 {activeModule.plants.map((p) => {
                   const spec = WIKI_PLANT_MAP[p.plantId];
+                  const mutSpec =
+                    enabledDlcs.includes('spaced_out') && p.mutation && p.mutation !== 'original'
+                      ? getPlantMutationSpec(p.mutation)
+                      : null;
                   return (
-                    <div key={p.uid} className="py-2.5 flex items-center gap-2.5">
-                      <EntityIcon
-                        category="plant"
-                        entityId={p.plantId}
-                        iconKey={spec?.iconKey}
-                        name={spec?.name || p.plantId}
-                        size={36}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-oni-text-strong truncate">
-                          {spec ? splitEntityNameAndParen(spec.name, spec.enName).cleanName : p.plantId}
+                    <div key={p.uid} className="py-2.5 space-y-2">
+                      <div className="flex items-center gap-2.5">
+                        <EntityIcon
+                          category="plant"
+                          entityId={p.plantId}
+                          iconKey={spec?.iconKey}
+                          name={spec?.name || p.plantId}
+                          size={36}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold text-oni-text-strong truncate">
+                            {spec ? splitEntityNameAndParen(spec.name, spec.enName).cleanName : p.plantId}
+                          </div>
+                          <div className="text-xs text-oni-text-subtle">
+                            {p.wild ? '野生植物' : p.flowerPot ? '花盆白嫖' : '培育植物'}
+                            {mutSpec ? ` · 变异(${mutSpec.name})` : ''}
+                          </div>
                         </div>
-                        <div className="text-xs text-oni-text-subtle">
-                          {p.wild ? '野生植物' : p.flowerPot ? '花盆白嫖' : '培育植物'}
-                        </div>
+                        <NumericInput
+                          min={1}
+                          max={500}
+                          defaultValue={1}
+                          value={p.count}
+                          onChange={(val) =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              plants: cur.plants.map((x) =>
+                                x.uid === p.uid ? { ...x, count: val } : x,
+                              ),
+                            }))
+                          }
+                          ariaLabel="植物株数"
+                          className="w-14 h-9 rounded-lg border border-oni-border bg-oni-bg px-2 font-mono text-sm text-center text-oni-text-strong tabular-nums"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              plants: cur.plants.filter((x) => x.uid !== p.uid),
+                            }))
+                          }
+                          aria-label="删除植物"
+                          className="p-2 text-oni-text-subtle active:text-oni-heat"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
-                      <NumericInput
-                        min={1}
-                        max={500}
-                        defaultValue={1}
-                        value={p.count}
-                        onChange={(val) =>
+                      <PlantMutationSelector
+                        mode="mobile"
+                        plantId={p.plantId}
+                        mutation={p.mutation}
+                        enabledDlcs={enabledDlcs}
+                        onChange={(nextMutation) =>
                           patchActiveModule((cur) => ({
                             ...cur,
                             plants: cur.plants.map((x) =>
-                              x.uid === p.uid ? { ...x, count: val } : x,
+                              x.uid === p.uid ? { ...x, mutation: nextMutation } : x,
                             ),
                           }))
                         }
-                        ariaLabel="植物株数"
-                        className="w-14 h-9 rounded-lg border border-oni-border bg-oni-bg px-2 font-mono text-sm text-center text-oni-text-strong tabular-nums"
+                        className="w-full"
                       />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          patchActiveModule((cur) => ({
-                            ...cur,
-                            plants: cur.plants.filter((x) => x.uid !== p.uid),
-                          }))
-                        }
-                        aria-label="删除植物"
-                        className="p-2 text-oni-text-subtle active:text-oni-heat"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
                     </div>
                   );
                 })}

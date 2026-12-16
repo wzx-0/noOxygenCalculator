@@ -688,10 +688,19 @@ namespace OniModulePlannerMod.Services
             {
                 if (inc == null || string.IsNullOrEmpty(inc.PlantId) || inc.Count <= 0) continue;
                 bool incPot = inc.FlowerPot ?? false;
+                string incMut = string.IsNullOrEmpty(inc.Mutation) || string.Equals(inc.Mutation, "original", StringComparison.OrdinalIgnoreCase)
+                    ? ""
+                    : inc.Mutation;
                 var existing = target.FirstOrDefault(x =>
-                    string.Equals(x.PlantId, inc.PlantId, StringComparison.OrdinalIgnoreCase) &&
-                    x.Wild == inc.Wild &&
-                    (x.FlowerPot ?? false) == incPot);
+                {
+                    string xMut = string.IsNullOrEmpty(x.Mutation) || string.Equals(x.Mutation, "original", StringComparison.OrdinalIgnoreCase)
+                        ? ""
+                        : x.Mutation;
+                    return string.Equals(x.PlantId, inc.PlantId, StringComparison.OrdinalIgnoreCase) &&
+                           x.Wild == inc.Wild &&
+                           (x.FlowerPot ?? false) == incPot &&
+                           string.Equals(xMut, incMut, StringComparison.OrdinalIgnoreCase);
+                });
                 if (existing != null)
                 {
                     existing.Count = inc.Count;
@@ -707,7 +716,8 @@ namespace OniModulePlannerMod.Services
                         Wild = inc.Wild,
                         FlowerPot = inc.FlowerPot,
                         CritterBoost = inc.CritterBoost,
-                        FarmerTouch = inc.FarmerTouch
+                        FarmerTouch = inc.FarmerTouch,
+                        Mutation = string.IsNullOrEmpty(incMut) ? null : incMut
                     });
                     added++;
                 }

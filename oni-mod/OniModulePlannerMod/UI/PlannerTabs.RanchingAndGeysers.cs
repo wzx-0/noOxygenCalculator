@@ -599,7 +599,8 @@ namespace OniModulePlannerMod.UI
                 Wild = p.Wild,
                 FlowerPot = p.FlowerPot,
                 CritterBoost = p.CritterBoost,
-                FarmerTouch = p.FarmerTouch
+                FarmerTouch = p.FarmerTouch,
+                Mutation = p.Mutation
             }).ToList();
 
             if (createNew)
@@ -945,15 +946,72 @@ namespace OniModulePlannerMod.UI
                 bool ft = cap.FarmerTouch ?? false;
                 r2.AddChild(MakeTinyBtn("FtBtn", ft ? "微肥:开" : "微肥:关", () => { cap.FarmerTouch = !ft; store.Save(); RefreshAll(); }));
             }
+
+            bool spacedOutOn = dlcs != null && dlcs.Contains("spaced_out");
+            if (spec != null && WorkbenchCalculator.CanPlantMutate(spec))
+            {
+                string effMutId = WorkbenchCalculator.NormalizePlantMutation(catalog, spec, cap.Mutation, spacedOutOn);
+                var mutSpec = catalog.GetPlantMutation(effMutId);
+                if (spacedOutOn)
+                {
+                    string mutBtnTxt = effMutId == "original" ? "品系:普通 ▼" : $"变异:{mutSpec.Name} ▼";
+                    r2.AddChild(MakeTinyBtn("MutBtn", mutBtnTxt, () =>
+                    {
+                        var mChoices = new List<SelectChoice>();
+                        foreach (var m in catalog.PlantMutationList)
+                        {
+                            mChoices.Add(new SelectChoice
+                            {
+                                Value = m.Id,
+                                Label = m.Id == "original" ? "普通 (无变异)" : $"{m.Name} ({m.EnglishName})",
+                                Description = m.Id == "original"
+                                    ? "标准原始株"
+                                    : $"{m.ShortSummary} · 需 ≥{m.MinRadiationRads:0} 拉德/周期"
+                            });
+                        }
+                        OptionSelectDialog.Show(gameObject, $"选择「{spec.Name}」品系 / 变异", mChoices, effMutId, ch =>
+                        {
+                            cap.Mutation = ch.Value == "original" ? null : ch.Value;
+                            store.Save();
+                            RefreshAll();
+                        });
+                    }));
+                }
+                else if (!string.IsNullOrEmpty(cap.Mutation) && cap.Mutation != "original")
+                {
+                    var savedMut = catalog.GetPlantMutation(cap.Mutation);
+                    r2.AddChild(new PLabel("MutHint")
+                    {
+                        Text = $"<color=#94A3B8>已设变异「{savedMut.Name}」(需开启眼冒金星)</color>",
+                        TextStyle = PUITuning.Fonts.TextLightStyle
+                    });
+                }
+            }
             card.AddChild(r2);
 
-            // Reverse Plant -> ALL matching Critters (harvest feed + live grazing), clean CN names, zero truncation
             if (spec != null)
             {
-                double cBonus = cap.CritterBoost == "sweetle" ? 0.05 : cap.CritterBoost == "mimika" ? 0.25 : cap.CritterBoost == "grubgrub" ? 0.50 : 0;
-                double fBonus = (!effWild && (cap.FarmerTouch ?? false)) ? 1.0 : 0;
-                double gSpd = (effWild ? 0.25 : 1.0) + cBonus + fBonus;
-                double outMult = wildOnly ? gSpd / 0.25 : gSpd;
+                string envSummary = WorkbenchCalculator.FormatEffectivePlantEnvSummary(catalog, spec, cap.Mutation, spacedOutOn);
+                if (!string.IsNullOrEmpty(envSummary))
+                {
+                    card.AddChild(new PLabel("EnvLbl")
+                    {
+                        Text = $"<color=#94A3B8>{envSummary}</color>",
+                        TextStyle = PUITuning.Fonts.TextLightStyle,
+                        TextAlignment = TextAnchor.MiddleLeft
+                    });
+                }
+
+                var pRates = WorkbenchCalculator.ComputePlantEffectiveRates(
+                    catalog,
+                    spec,
+                    cap.Count,
+                    cap.Wild,
+                    cap.FlowerPot,
+                    cap.CritterBoost,
+                    cap.FarmerTouch,
+                    cap.Mutation,
+                    spacedOutOn);
                 string pltCn = PlannerUiKit.CleanCnName(spec.Name, 20);
 
                 var matches = new List<(CritterSpec Critter, CritterDietOption Diet, int CanFeed, bool IsLive)>();
@@ -969,29 +1027,25 @@ namespace OniModulePlannerMod.UI
                     {
                         double domPerC = liveDiet.LivePlant.DomesticPerCritter;
                         double wildPerC = liveDiet.LivePlant.WildPerCritter;
-                        double supported = (effWild && string.IsNullOrEmpty(cap.CritterBoost))
+                        double supported = (effWild && string.IsNullOrEmpty(cap.CritterBoost) && pRates.EffectiveMutationId == "original")
                             ? (wildPerC > 0 ? cap.Count / wildPerC : 0)
-                            : (domPerC > 0 ? (cap.Count * gSpd) / domPerC : 0);
+                            : (domPerC > 0 ? (cap.Count * pRates.HarvestFrequencyMultiplier) / domPerC : 0);
                         int canFeed = (int)Math.Floor(supported + 1e-6);
                         if (canFeed >= 1)
                             matches.Add((c, liveDiet, canFeed, true));
                         continue;
                     }
-                    // 2. Harvest output feed match
-                    if (spec.Outputs != null)
+                    // 2. Harvest output feed match (includes mutation yield & bonus crops)
+                    foreach (var o in pRates.Outputs)
                     {
-                        foreach (var o in spec.Outputs)
+                        if (o.AmountPerCycle <= 0) continue;
+                        var d = c.Diets.FirstOrDefault(x => x.Input != null && x.Input.MaterialId == o.MaterialId && x.Input.AmountPerCycle > 0);
+                        if (d != null)
                         {
-                            if (o.AmountPerCycle <= 0) continue;
-                            var d = c.Diets.FirstOrDefault(x => x.Input != null && x.Input.MaterialId == o.MaterialId && x.Input.AmountPerCycle > 0);
-                            if (d != null)
-                            {
-                                double totalOut = o.AmountPerCycle * cap.Count * outMult;
-                                int canFeed = (int)Math.Floor(totalOut / d.Input.AmountPerCycle + 1e-6);
-                                if (canFeed >= 1)
-                                    matches.Add((c, d, canFeed, false));
-                                break;
-                            }
+                            int canFeed = (int)Math.Floor(o.AmountPerCycle / d.Input.AmountPerCycle + 1e-6);
+                            if (canFeed >= 1)
+                                matches.Add((c, d, canFeed, false));
+                            break;
                         }
                     }
                 }

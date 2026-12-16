@@ -118,6 +118,7 @@ import { EntityIcon } from './EntityIcon';
 import { EntityLabel } from './EntityLabel';
 import { EntityPicker } from './EntityPicker';
 import { NumericInput } from './NumericInput';
+import { PlantMutationSelector } from './PlantMutationSelector';
 import { ResponsiveSelect } from './ResponsiveSelect';
 import {
   GRAPH_BASE_H,
@@ -538,6 +539,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         plantFlowerPot: p.flowerPot,
         plantCritterBoost: p.critterBoost,
         plantFarmerTouch: p.farmerTouch,
+        plantMutation: p.mutation,
       });
     }
     return list;
@@ -1380,6 +1382,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       : p.critterBoost,
                   farmerTouch:
                     patch.plantFarmerTouch !== undefined ? patch.plantFarmerTouch : p.farmerTouch,
+                  mutation:
+                    'plantMutation' in patch ? patch.plantMutation : p.mutation,
                 }
               : p,
           ),
@@ -4489,6 +4493,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                 flowerPot: e.plantFlowerPot,
                                 critterBoost: e.plantCritterBoost,
                                 farmerTouch: e.plantFarmerTouch,
+                                mutation: e.plantMutation,
+                                spacedOutEnabled: enabledDlcs.includes('spaced_out'),
                               });
                               const speedPct = Math.round(pRates.growthSpeedFraction * 100);
                               return (
@@ -4586,8 +4592,19 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                       微肥+100%
                                     </button>
                                   )}
+                                  <PlantMutationSelector
+                                    plantId={plt.id}
+                                    mutation={e.plantMutation}
+                                    enabledDlcs={enabledDlcs}
+                                    onChange={(nextMutation) =>
+                                      handleUpdateWorkbenchEntry(e, {
+                                        plantMutation: nextMutation,
+                                      })
+                                    }
+                                    compact
+                                  />
                                   <span className="font-mono text-oni-bio tabular-nums">
-                                    {speedPct}%
+                                    {speedPct}% · {pRates.effectiveGrowthCycles.toFixed(1)}周期/熟
                                   </span>
                                 </>
                               );

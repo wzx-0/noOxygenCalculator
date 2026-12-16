@@ -288,29 +288,29 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
       } space-y-3`}
     >
       {/* Header + Unified EntityPicker Recipe Selector */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-oni-border pb-2.5">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between sm:justify-start gap-2">
-            <h3 className="text-sm font-bold text-oni-text-strong flex items-center gap-1.5 min-w-0">
+      <div className="space-y-2.5 border-b border-oni-border pb-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-bold text-oni-text-strong flex items-center gap-1.5">
               <Utensils className="w-4 h-4 text-oni-power shrink-0" />
-              <span className="truncate">食物后续加工配方与配料需求</span>
+              <span>食物后续加工配方与配料需求</span>
             </h3>
-            <button
-              type="button"
-              onClick={() => setHideFoodProcessing(true)}
-              title="隐藏此面板（同步更新全局显示设置）"
-              className="inline-flex items-center gap-1 px-2.5 h-7 rounded-md border border-oni-border bg-oni-bg text-xs font-medium text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong transition-colors shrink-0"
-            >
-              <EyeOff className="w-3.5 h-3.5" />
-              隐藏
-            </button>
+            <p className="text-xs text-oni-text-muted mt-0.5 leading-relaxed">
+              覆盖本体与全 DLC 共 {availableRecipes.length} 种料理，自动核算配料缺口与供养人数。
+            </p>
           </div>
-          <p className="text-xs text-oni-text-muted mt-0.5">
-            覆盖本体与全 DLC 共 {availableRecipes.length} 种料理（含浆果糕、烤肉串、火椒面包、炸羽叶薯条等），自动核算配料缺口。
-          </p>
+          <button
+            type="button"
+            onClick={() => setHideFoodProcessing(true)}
+            title="隐藏此面板（同步更新全局显示设置）"
+            className="inline-flex items-center gap-1 px-2.5 h-7 rounded-md border border-oni-border bg-oni-bg text-xs font-medium text-oni-text-muted hover:text-oni-text-strong hover:border-oni-border-strong transition-colors shrink-0"
+          >
+            <EyeOff className="w-3.5 h-3.5" />
+            隐藏
+          </button>
         </div>
 
-        <div className="w-full sm:w-auto sm:min-w-[260px] sm:max-w-[360px] shrink-0">
+        <div className="space-y-1.5">
           <EntityPicker
             title="选择目标料理配方"
             searchPlaceholder="搜索料理名、英文名、食材或烹饪设备（如：浆果糕、火椒面包）..."
@@ -335,8 +335,8 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
               if (variantIds.length <= 1) return null;
               const activeBid = selectedRecipe.buildingId || baseSelectedRecipe.buildingId;
               return (
-                <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                  <span className="text-xs text-oni-text-subtle mr-0.5">配方原料:</span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-oni-text-subtle">配方原料：</span>
                   {variantIds.map((bid) => {
                     const spec = ALL_BUILDING_MAP[bid];
                     const isActive = activeBid === bid;
@@ -349,7 +349,7 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
                         key={bid}
                         type="button"
                         onClick={() => setSelectedAltBuildingId(bid)}
-                        className={`h-7 px-2 rounded-md text-xs border transition-colors ${
+                        className={`h-7 px-2.5 rounded-md text-xs border transition-colors ${
                           isActive
                             ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
                             : 'bg-oni-bg border-oni-border text-oni-text-muted hover:text-oni-text-strong'
@@ -365,80 +365,70 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
         </div>
       </div>
 
-      {/* Current available raw food ingredients summary */}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-oni-text-subtle">当前可用食材产出：</span>
-        {!hasAnyFoodMaterial ? (
-          <span className="text-oni-text-muted">
-            暂无肉蛋或农作物产出（添加动植物后自动换算可做份数与供养人数）
+      {/* Current available raw food ingredients + concise selected recipe meta */}
+      <div className="space-y-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-oni-text-subtle">当前可用食材产出：</span>
+          {!hasAnyFoodMaterial ? (
+            <span className="text-oni-text-muted">
+              暂无肉蛋或农作物产出（添加动植物后自动换算供养人数）
+            </span>
+          ) : (
+            availablePrimarySummary.slice(0, 8).map((item) => {
+              const mat = MATERIAL_MAP[item.materialId];
+              const isPrimary = item.materialId === selectedRecipe.primaryMaterialId;
+              return (
+                <span
+                  key={item.materialId}
+                  className={`px-2 py-0.5 rounded-md border font-mono tabular-nums ${
+                    isPrimary
+                      ? 'border-oni-power/60 bg-oni-power/10 text-oni-power font-semibold'
+                      : 'border-oni-border bg-oni-bg text-oni-text-muted'
+                  }`}
+                >
+                  {mat?.name || item.materialId}: {item.amount.toFixed(2)} {item.unitLabel}/周期
+                </span>
+              );
+            })
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-oni-text-muted">
+          <span className="font-semibold text-oni-text-strong">{selectedRecipe.name}</span>
+          <span className="text-oni-text-subtle">·</span>
+          <span>{selectedRecipe.cookedIn}</span>
+          <span className="text-oni-text-subtle">·</span>
+          <span className="font-mono tabular-nums text-oni-power">
+            {selectedRecipe.quality >= 0 ? `+${selectedRecipe.quality}` : selectedRecipe.quality}{' '}
+            品质 · {selectedRecipe.kcalPerUnit.toLocaleString('zh-CN')} 千卡/份
           </span>
-        ) : (
-          availablePrimarySummary.slice(0, 8).map((item) => {
-            const mat = MATERIAL_MAP[item.materialId];
-            const isPrimary = item.materialId === selectedRecipe.primaryMaterialId;
-            return (
-              <span
-                key={item.materialId}
-                className={`px-2 py-0.5 rounded-md border font-mono tabular-nums ${
-                  isPrimary
-                    ? 'border-oni-power/60 bg-oni-power/10 text-oni-power font-semibold'
-                    : 'border-oni-border bg-oni-bg text-oni-text-muted'
-                }`}
-              >
-                {mat?.name || item.materialId}: {item.amount.toFixed(2)} {item.unitLabel}/周期
-              </span>
-            );
-          })
-        )}
+        </div>
       </div>
 
-      {/* Main Output KPIs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-        <div className="rounded-md border border-oni-border bg-oni-bg p-2.5">
-          <div className="text-xs text-oni-text-muted">目标料理 ({selectedRecipe.cookedIn})</div>
-          <div className="mt-1 text-sm font-bold text-oni-text-strong truncate">
-            {selectedRecipe.name}
+      {/* Prominent 2-Column Hero KPIs: Full-Capacity vs Actual Constrained */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="rounded-lg border border-oni-bio/40 bg-oni-bio/5 p-3.5 space-y-1">
+          <div className="text-xs font-semibold text-oni-text-muted">满额热量 &amp; 供养人数</div>
+          <div className="text-xl font-mono font-bold text-oni-bio tabular-nums leading-tight">
+            {Math.round(chain.potentialKcalPerCycle).toLocaleString('zh-CN')}
+            <span className="text-xs font-normal text-oni-text-muted ml-1">千卡/周期</span>
           </div>
-          <div className="text-xs font-mono text-oni-power mt-0.5 tabular-nums">
-            {selectedRecipe.quality >= 0 ? `+${selectedRecipe.quality}` : selectedRecipe.quality}{' '}
-            品质 · {selectedRecipe.kcalPerUnit} kcal/份
-          </div>
-        </div>
-
-        <div className="rounded-md border border-oni-border bg-oni-bg p-2.5">
-          <div className="text-xs text-oni-text-muted">主料满额可制成品</div>
-          <div className="mt-1 text-base font-mono font-bold text-oni-oxygen tabular-nums">
-            {chain.potentialPortionsPerCycle.toFixed(2)}
-            <span className="text-xs font-normal text-oni-text-muted ml-1">份/周期</span>
-          </div>
-          <div className="text-xs text-oni-text-subtle mt-0.5 font-mono tabular-nums">
-            主料 {primaryMatName} {chain.primaryAvailable.toFixed(2)} {primaryUnit}
-          </div>
-        </div>
-
-        <div className="rounded-md border border-oni-border bg-oni-bg p-2.5">
-          <div className="text-xs text-oni-text-muted">满额热量 &amp; 供养人数</div>
-          <div className="mt-1 text-base font-mono font-bold text-oni-bio tabular-nums">
-            {Math.round(chain.potentialKcalPerCycle).toLocaleString('en-US')}
-            <span className="text-xs font-normal text-oni-text-muted ml-1">kcal</span>
-          </div>
-          <div className="text-xs font-mono text-oni-bio mt-0.5 tabular-nums">
+          <div className="text-sm font-mono font-semibold text-oni-bio tabular-nums">
             可养 {chain.potentialDupesFed.toFixed(1)} 名普通复制人
           </div>
         </div>
 
         <div
-          className={`rounded-md border p-2.5 ${
+          className={`rounded-lg border p-3.5 space-y-1 ${
             chain.potentialPortionsPerCycle <= 0.0001
               ? 'border-oni-border bg-oni-bg'
               : chain.allSupplied
-                ? 'border-oni-bio/40 bg-oni-bio/5'
-                : 'border-oni-heat/50 bg-oni-heat/5'
+                ? 'border-oni-bio/50 bg-oni-bio/10'
+                : 'border-oni-heat/60 bg-oni-heat/10'
           }`}
         >
-          <div className="text-xs text-oni-text-muted">当前配料实际可做</div>
+          <div className="text-xs font-semibold text-oni-text-muted">当前配料实际可做</div>
           <div
-            className={`mt-1 text-base font-mono font-bold tabular-nums ${
+            className={`text-xl font-mono font-bold tabular-nums leading-tight ${
               chain.potentialPortionsPerCycle <= 0.0001
                 ? 'text-oni-text-subtle'
                 : chain.allSupplied
@@ -446,20 +436,20 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
                   : 'text-oni-heat'
             }`}
           >
-            {Math.round(chain.constrainedKcalPerCycle).toLocaleString('en-US')}
-            <span className="text-xs font-normal text-oni-text-muted ml-1">kcal</span>
+            {Math.round(chain.constrainedKcalPerCycle).toLocaleString('zh-CN')}
+            <span className="text-xs font-normal text-oni-text-muted ml-1">千卡/周期</span>
           </div>
-          <div className="text-xs mt-0.5 flex items-center gap-1">
+          <div className="text-sm flex items-center gap-1.5">
             {chain.potentialPortionsPerCycle <= 0.0001 ? (
-              <span className="text-oni-text-subtle">暂无 {primaryMatName} 产出</span>
+              <span className="text-xs text-oni-text-subtle">暂无 {primaryMatName} 产出</span>
             ) : chain.allSupplied ? (
-              <span className="text-oni-bio inline-flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                配料齐全 ({chain.constrainedDupesFed.toFixed(1)} 人)
+              <span className="text-oni-bio inline-flex items-center gap-1 font-semibold font-mono tabular-nums">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                配料齐全 · 实养 {chain.constrainedDupesFed.toFixed(1)} 人
               </span>
             ) : (
-              <span className="text-oni-heat inline-flex items-center gap-1 font-medium">
-                <AlertTriangle className="w-3.5 h-3.5" />
+              <span className="text-oni-heat inline-flex items-center gap-1 font-semibold font-mono tabular-nums">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
                 缺配料 · 仅够 {chain.constrainedDupesFed.toFixed(1)} 人
               </span>
             )}

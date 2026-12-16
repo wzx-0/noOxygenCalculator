@@ -923,6 +923,37 @@ namespace OniModulePlannerMod.Tests
                 !mrScaled.Overloaded && Math.Abs(multiMod.Buildings[0].Count - 2.0) < 0.01 && Math.Abs(mrScaled.EffectiveDutyPct - 60.0) < 0.1,
                 $"overloaded={mrScaled.Overloaded}, count={multiMod.Buildings[0].Count}, eff={mrScaled.EffectiveDutyPct:F2}");
             Console.WriteLine("  Checked [Extended.RecipeGroupingAndMultiRecipe]: OK");
+
+            // 15. Spaced Out! Plant Mutations (10 official Wiki mutations)
+            AssertTrue("PlantMutations.CountIs11", catalog.PlantMutationList.Count == 11, $"count={catalog.PlantMutationList.Count}");
+            if (catalog.Plants.TryGetValue("plant_mealwood", out var mwSpec) &&
+                catalog.Plants.TryGetValue("plant_bristle_blossom", out var bbSpec) &&
+                catalog.Plants.TryGetValue("plant_balm_lily", out var blSpec))
+            {
+                // Wild + Exuberant Mealwood: 0.25 / 0.25 = 1.0x speed, 0 fertilizer, +4 kg rot_pile per 3-cycle harvest = 4/3 kg/c per plant
+                var wildExub = WorkbenchCalculator.ComputePlantEffectiveRates(catalog, mwSpec, 3, true, false, null, false, "rottenHeaps", spacedOutEnabled: true);
+                AssertNear("PlantMut.WildExub.HarvestFreq", 1.0, wildExub.HarvestFrequencyMultiplier, 0.001);
+                AssertNear("PlantMut.WildExub.Cycles", 3.0, wildExub.EffectiveGrowthCycles, 0.001);
+                AssertTrue("PlantMut.WildExub.ZeroInputs", wildExub.Inputs.Count == 0, "wild exuberant should have 0 inputs");
+                var rotOut = wildExub.Outputs.FirstOrDefault(o => o.MaterialId == "rot_pile").AmountPerCycle;
+                AssertNear("PlantMut.WildExub.RotPile", 4.0, rotOut, 0.01); // 3 plants * 4kg / 3c = 4 kg/c
+
+                // Domestic Superspecialized Bristle Blossom: 2.0x output, normal water, -80% temp range
+                var superBb = WorkbenchCalculator.ComputePlantEffectiveRates(catalog, bbSpec, 1, false, false, null, false, "extremelyTight", spacedOutEnabled: true);
+                AssertNear("PlantMut.SuperBb.OutMult", 2.0, superBb.OutputMultiplier, 0.001);
+                string superEnv = WorkbenchCalculator.FormatEffectivePlantEnvSummary(catalog, bbSpec, "extremelyTight", spacedOutEnabled: true);
+                AssertTrue("PlantMut.SuperBb.EnvChineseUnits", superEnv.Contains("拉德/周期") && superEnv.Contains("15~20°C"), $"env={superEnv}");
+
+                // Domestic Licey Balm Lily: bonus +1 meal_lice per 12 cycles; gas absorption unaffected
+                var liceyBl = WorkbenchCalculator.ComputePlantEffectiveRates(catalog, blSpec, 12, false, false, null, false, "bonusLice", spacedOutEnabled: true);
+                var bonusLice = liceyBl.Outputs.FirstOrDefault(o => o.MaterialId == "meal_lice").AmountPerCycle;
+                AssertNear("PlantMut.LiceyBl.BonusMealLice", 1.0, bonusLice, 0.01);
+
+                // DLC gating: spacedOutEnabled=false falls back to original
+                var gated = WorkbenchCalculator.ComputePlantEffectiveRates(catalog, bbSpec, 1, false, false, null, false, "extremelyTight", spacedOutEnabled: false);
+                AssertTrue("PlantMut.DlcGating", gated.EffectiveMutationId == "original" && Math.Abs(gated.OutputMultiplier - 1.0) < 0.001, $"mut={gated.EffectiveMutationId}");
+                Console.WriteLine("  Checked [Extended.PlantMutations]: OK");
+            }
         }
     }
 }

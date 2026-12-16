@@ -777,6 +777,195 @@ namespace OniModulePlannerMod.Engine
             return hasSolid;
         }
 
+        public sealed class ComputedPlantRates
+        {
+            public bool WildOnly { get; set; }
+            public bool CanFlowerPot { get; set; }
+            public bool CanMutate { get; set; }
+            public bool EffectiveWild { get; set; }
+            public bool EffectiveFlowerPot { get; set; }
+            public bool EffectiveFarmerTouch { get; set; }
+            public string EffectiveMutationId { get; set; } = "original";
+            public PlantMutationSpec MutationSpec { get; set; }
+            public double BaseGrowthCycles { get; set; }
+            public double EffectiveGrowthCycles { get; set; }
+            public double GrowthSpeedFraction { get; set; }
+            public double HarvestFrequencyMultiplier { get; set; }
+            public double YieldFactor { get; set; }
+            public double FertilizerMultiplier { get; set; }
+            public double OutputMultiplier { get; set; }
+            public List<(string MaterialId, double AmountPerCycle)> Inputs { get; set; } = new List<(string, double)>();
+            public List<(string MaterialId, double AmountPerCycle)> Outputs { get; set; } = new List<(string, double)>();
+        }
+
+        public static bool CanPlantMutate(PlantSpec plant)
+        {
+            return plant != null && (plant.Mutatable ?? false);
+        }
+
+        public static string NormalizePlantMutation(CatalogRepository catalog, PlantSpec plant, string mutationId, bool spacedOutEnabled)
+        {
+            if (!spacedOutEnabled || !CanPlantMutate(plant)) return "original";
+            if (string.IsNullOrEmpty(mutationId) || string.Equals(mutationId, "original", StringComparison.OrdinalIgnoreCase))
+                return "original";
+            return catalog?.PlantMutations != null && catalog.PlantMutations.ContainsKey(mutationId)
+                ? mutationId
+                : "original";
+        }
+
+        public static ComputedPlantRates ComputePlantEffectiveRates(
+            CatalogRepository catalog,
+            PlantSpec spec,
+            double count,
+            bool wild,
+            bool? flowerPot,
+            string critterBoost,
+            bool? farmerTouch,
+            string mutationId,
+            bool spacedOutEnabled)
+        {
+            double cnt = Math.Max(0, count);
+            bool wildOnly = spec.WildOnly;
+            bool canPot = CanPlantUseFlowerPot(catalog, spec);
+            bool canMutate = CanPlantMutate(spec);
+            string effMutId = NormalizePlantMutation(catalog, spec, mutationId, spacedOutEnabled);
+            var mutSpec = catalog.GetPlantMutation(effMutId);
+
+            bool effWild = wildOnly || wild;
+            bool effPot = !effWild && canPot && (flowerPot ?? false);
+            double critterBonus = GetPlantCritterBonus(critterBoost);
+            bool effFarmer = !effWild && (farmerTouch ?? false);
+            double farmerBonus = effFarmer ? 1.0 : 0.0;
+
+            double baseSpeed = effWild ? 0.25 : 1.0;
+            double growthSpeed = baseSpeed + critterBonus + farmerBonus;
+
+            double maturityFactor = Math.Max(0.05, 1.0 + mutSpec.MaturityMaxMod);
+            double yieldFactor = Math.Max(0.0, 1.0 + mutSpec.YieldAmountMod);
+            double fertMult = Math.Max(0.0, 1.0 + mutSpec.FertilizerUsageMod);
+
+            double baseCycles = Math.Max(0.5, spec.GrowthCycles ?? 4.0);
+            double effCycles = (baseCycles * maturityFactor) / growthSpeed;
+
+            double harvestFreqMult = wildOnly
+                ? (growthSpeed / 0.25) / maturityFactor
+                : growthSpeed / maturityFactor;
+            double outMult = harvestFreqMult * yieldFactor;
+
+            var inputMap = new Dictionary<string, double>();
+            void AddIn(string matId, double amt)
+            {
+                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
+                inputMap[matId] = inputMap.TryGetValue(matId, out var cur) ? cur + amt : amt;
+            }
+
+            if (!effWild && cnt > 0 && spec.Inputs != null)
+            {
+                foreach (var inp in spec.Inputs)
+                {
+                    MaterialItem mat = null;
+                    catalog.AllMaterials.TryGetValue(inp.MaterialId, out mat);
+                    if (effPot && mat != null && mat.State == "solid")
+                        continue;
+                    bool isFertOrIrrig = mat == null || mat.State == "solid" || mat.State == "liquid";
+                    double scale = isFertOrIrrig ? fertMult : 1.0;
+                    AddIn(inp.MaterialId, inp.AmountPerCycle * cnt * scale);
+                }
+                if (effFarmer)
+                {
+                    AddIn("fertilizer", 5.0 * cnt);
+                }
+            }
+
+            var outputMap = new Dictionary<string, double>();
+            void AddOut(string matId, double amt)
+            {
+                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
+                outputMap[matId] = outputMap.TryGetValue(matId, out var cur) ? cur + amt : amt;
+            }
+
+            if (cnt > 0 && spec.Outputs != null)
+            {
+                foreach (var o in spec.Outputs)
+                    AddOut(o.MaterialId, o.AmountPerCycle * cnt * outMult);
+            }
+
+            if (mutSpec.BonusCrop != null && cnt > 0 && effCycles > 0)
+            {
+                double bonusAmt = (mutSpec.BonusCrop.AmountPerHarvest * cnt) / effCycles;
+                AddOut(mutSpec.BonusCrop.MaterialId, bonusAmt);
+            }
+
+            return new ComputedPlantRates
+            {
+                WildOnly = wildOnly,
+                CanFlowerPot = canPot,
+                CanMutate = canMutate,
+                EffectiveWild = effWild,
+                EffectiveFlowerPot = effPot,
+                EffectiveFarmerTouch = effFarmer,
+                EffectiveMutationId = effMutId,
+                MutationSpec = mutSpec,
+                BaseGrowthCycles = baseCycles,
+                EffectiveGrowthCycles = effCycles,
+                GrowthSpeedFraction = growthSpeed,
+                HarvestFrequencyMultiplier = harvestFreqMult,
+                YieldFactor = yieldFactor,
+                FertilizerMultiplier = fertMult,
+                OutputMultiplier = outMult,
+                Inputs = inputMap.Select(kv => (kv.Key, kv.Value)).ToList(),
+                Outputs = outputMap.Select(kv => (kv.Key, kv.Value)).ToList()
+            };
+        }
+
+        public static string FormatEffectivePlantEnvSummary(CatalogRepository catalog, PlantSpec spec, string mutationId, bool spacedOutEnabled)
+        {
+            if (catalog?.Raw?.PlantEnvSpecs == null || spec == null || !catalog.Raw.PlantEnvSpecs.TryGetValue(spec.Id, out var env))
+                return "";
+
+            string effMutId = NormalizePlantMutation(catalog, spec, mutationId, spacedOutEnabled);
+            var mut = catalog.GetPlantMutation(effMutId);
+            double minT = env.MinTempC;
+            double maxT = env.MaxTempC;
+            string light = env.LightLux;
+            var extras = new List<string>();
+
+            if (effMutId != "original")
+            {
+                if (Math.Abs(mut.TempRangeMod) > 1e-6)
+                {
+                    double mid = (minT + maxT) / 2.0;
+                    double half = Math.Max(0.5, ((maxT - minT) / 2.0) * (1.0 + mut.TempRangeMod));
+                    minT = Math.Round(mid - half, 1);
+                    maxT = Math.Round(mid + half, 1);
+                }
+                if (mut.LightOverride != null)
+                {
+                    if (mut.LightOverride.Mode == "darkness")
+                        light = "强制黑暗 (0 勒克斯)";
+                    else if (!string.IsNullOrEmpty(mut.LightOverride.Label))
+                        light = mut.LightOverride.Label;
+                }
+                if (mut.MinRadiationRads > 0)
+                    extras.Add($"辐射 ≥{mut.MinRadiationRads:0} 拉德/周期");
+                if (mut.DecorBonus > 0)
+                    extras.Add($"装饰 +{mut.DecorBonus:0}");
+                if (mut.HarvestTimeMod > 0)
+                    extras.Add($"采摘耗时 ×{(1.0 + mut.HarvestTimeMod):0.#}");
+                if (mut.SelfHarvestOnGrown)
+                    extras.Add("成熟立即自动掉落");
+                if (!string.IsNullOrEmpty(mut.GermsNote))
+                    extras.Add(mut.GermsNote);
+                extras.Add("不育(不掉种)");
+            }
+
+            var parts = new List<string> { $"{minT:0.#}~{maxT:0.#}°C", env.Medium };
+            if (!string.IsNullOrEmpty(light) && light != "无要求")
+                parts.Add(light);
+            parts.AddRange(extras);
+            return string.Join(" · ", parts);
+        }
+
         public static PlantSpec ResolveLivePlantSpec(CatalogRepository catalog, LivePlantGrazing lp)
         {
             if (catalog == null || lp == null)
@@ -1137,6 +1326,7 @@ namespace OniModulePlannerMod.Engine
             critterSummary.TotalCritters = totalCritters;
 
             // Plants
+            bool spacedOutEnabled = enabledDlcs == null || enabledDlcs.Contains("spaced_out");
             if (mod.Plants != null)
             {
                 foreach (var p in mod.Plants)
@@ -1145,38 +1335,26 @@ namespace OniModulePlannerMod.Engine
                         continue;
                     totalPlants += p.Count;
 
-                    bool wildOnly = spec.WildOnly;
-                    bool canPot = CanPlantUseFlowerPot(catalog, spec);
-                    bool effWild = wildOnly || p.Wild;
-                    bool effPot = !effWild && canPot && (p.FlowerPot ?? false);
-                    double critterBonus = GetPlantCritterBonus(p.CritterBoost);
-                    bool effFarmer = !effWild && (p.FarmerTouch ?? false);
-                    double farmerBonus = effFarmer ? 1.0 : 0.0;
+                    var pRates = ComputePlantEffectiveRates(
+                        catalog,
+                        spec,
+                        p.Count,
+                        p.Wild,
+                        p.FlowerPot,
+                        p.CritterBoost,
+                        p.FarmerTouch,
+                        p.Mutation,
+                        spacedOutEnabled);
 
-                    double baseSpeed = effWild ? 0.25 : 1.0;
-                    double growthSpeed = baseSpeed + critterBonus + farmerBonus;
-                    double outMult = wildOnly ? growthSpeed / 0.25 : growthSpeed;
-
-                    if (!effWild)
+                    foreach (var inp in pRates.Inputs)
                     {
-                        foreach (var inp in spec.Inputs)
-                        {
-                            if (effPot && catalog.AllMaterials.TryGetValue(inp.MaterialId, out var m) && m.State == "solid")
-                                continue;
-                            AddCons(inp.MaterialId, inp.AmountPerCycle * p.Count);
-                            AddStaticCons(inp.MaterialId, inp.AmountPerCycle * p.Count);
-                        }
-                        if (effFarmer)
-                        {
-                            AddCons("fertilizer", 5.0 * p.Count);
-                            AddStaticCons("fertilizer", 5.0 * p.Count);
-                        }
+                        AddCons(inp.MaterialId, inp.AmountPerCycle);
+                        AddStaticCons(inp.MaterialId, inp.AmountPerCycle);
                     }
-
-                    foreach (var o in spec.Outputs)
+                    foreach (var o in pRates.Outputs)
                     {
-                        AddProd(o.MaterialId, o.AmountPerCycle * p.Count * outMult);
-                        AddStaticProd(o.MaterialId, o.AmountPerCycle * p.Count * outMult);
+                        AddProd(o.MaterialId, o.AmountPerCycle);
+                        AddStaticProd(o.MaterialId, o.AmountPerCycle);
                     }
                 }
             }
@@ -2187,25 +2365,27 @@ namespace OniModulePlannerMod.Engine
                 {
                     if (p.Count <= 0 || !catalog.Plants.TryGetValue(p.PlantId ?? "", out var ps)) continue;
                     string pShort = ps.Name.Split('(')[0].Trim();
-                    if (ps.Outputs != null)
+                    var pRates = ComputePlantEffectiveRates(
+                        catalog,
+                        ps,
+                        p.Count,
+                        p.Wild,
+                        p.FlowerPot,
+                        p.CritterBoost,
+                        p.FarmerTouch,
+                        p.Mutation,
+                        spacedOutEnabled);
+                    foreach (var o in pRates.Outputs)
                     {
-                        foreach (var o in ps.Outputs)
-                        {
-                            if (o.AmountPerCycle <= 0) continue;
-                            if (!plantOutMats.TryGetValue(o.MaterialId, out var lst)) { lst = new List<string>(); plantOutMats[o.MaterialId] = lst; }
-                            if (!lst.Contains(pShort)) lst.Add(pShort);
-                        }
+                        if (o.AmountPerCycle <= 0) continue;
+                        if (!plantOutMats.TryGetValue(o.MaterialId, out var lst)) { lst = new List<string>(); plantOutMats[o.MaterialId] = lst; }
+                        if (!lst.Contains(pShort)) lst.Add(pShort);
                     }
-                    bool effWild = ps.WildOnly || p.Wild;
-                    bool effPot = !effWild && (p.FlowerPot ?? false) && CanPlantUseFlowerPot(catalog, ps);
-                    if (!effWild && !effPot && ps.Inputs != null)
+                    foreach (var inp in pRates.Inputs)
                     {
-                        foreach (var inp in ps.Inputs)
-                        {
-                            if (inp.AmountPerCycle <= 0) continue;
-                            if (!plantInMats.TryGetValue(inp.MaterialId, out var lst)) { lst = new List<string>(); plantInMats[inp.MaterialId] = lst; }
-                            if (!lst.Contains(pShort)) lst.Add(pShort);
-                        }
+                        if (inp.AmountPerCycle <= 0) continue;
+                        if (!plantInMats.TryGetValue(inp.MaterialId, out var lst)) { lst = new List<string>(); plantInMats[inp.MaterialId] = lst; }
+                        if (!lst.Contains(pShort)) lst.Add(pShort);
                     }
                 }
             }
@@ -2249,9 +2429,16 @@ namespace OniModulePlannerMod.Engine
                                 || (!string.IsNullOrEmpty(diet.LivePlant.EnPlantName) && !string.IsNullOrEmpty(ps.EnName) && ps.EnName.IndexOf(diet.LivePlant.EnPlantName, StringComparison.OrdinalIgnoreCase) >= 0);
                         }).ToList();
                         double installed = matched.Sum(p => p.Count);
+                        double domesticEquivInstalled = matched.Sum(p =>
+                        {
+                            if (!catalog.Plants.TryGetValue(p.PlantId ?? "", out var ps)) return 0;
+                            var pr = ComputePlantEffectiveRates(catalog, ps, p.Count, p.Wild, p.FlowerPot, p.CritterBoost, p.FarmerTouch, p.Mutation, spacedOutEnabled);
+                            return p.Count * pr.HarvestFrequencyMultiplier;
+                        });
                         bool wildMode = matched.Count > 0 && matched.All(p => p.Wild);
                         double perCritter = wildMode ? diet.LivePlant.WildPerCritter : diet.LivePlant.DomesticPerCritter;
                         int req = (int)Math.Ceiling(perCritter * c.Count * meta - 1e-6);
+                        double reqDomesticEquiv = diet.LivePlant.DomesticPerCritter * c.Count * meta;
                         liveGrazingLoops.Add(new LiveGrazingLoopRow
                         {
                             CritterId = cs.Id,
@@ -2262,7 +2449,7 @@ namespace OniModulePlannerMod.Engine
                             RequiredPlants = req,
                             InstalledPlants = installed,
                             WildMode = wildMode,
-                            Satisfied = installed + 1e-6 >= req
+                            Satisfied = matched.Count > 0 ? domesticEquivInstalled + 1e-6 >= reqDomesticEquiv : installed + 1e-6 >= req
                         });
                     }
                 }

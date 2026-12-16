@@ -14,6 +14,17 @@ interface EnvSpecLineProps {
  * Renders temperature range, medium, light/pressure, space, and cultivation mode
  * separated by clean typographic middots.
  */
+const MUTATION_TAG_TONES: Record<
+  NonNullable<NonNullable<EntityEnvironmentSpec['mutationTags']>[number]['tone']>,
+  string
+> = {
+  rad: 'text-oni-rad',
+  bio: 'text-oni-bio',
+  power: 'text-oni-power',
+  heat: 'text-oni-heat',
+  muted: 'text-oni-text-subtle',
+};
+
 export const EnvSpecLine: React.FC<EnvSpecLineProps> = ({
   spec,
   compact = false,
@@ -43,6 +54,14 @@ export const EnvSpecLine: React.FC<EnvSpecLineProps> = ({
             <span className="text-oni-power">{spec.lightLux}</span>
           </>
         )}
+        {spec.radiationNote && (
+          <>
+            <span className="text-oni-text-subtle">·</span>
+            <span className="font-mono tabular-nums font-medium text-oni-rad">
+              辐射 {spec.radiationNote}
+            </span>
+          </>
+        )}
         {!compact && (
           <>
             <span className="text-oni-text-subtle">·</span>
@@ -54,6 +73,16 @@ export const EnvSpecLine: React.FC<EnvSpecLineProps> = ({
           {cult.label}
         </span>
       </div>
+      {spec.mutationTags && spec.mutationTags.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] mt-0.5">
+          {spec.mutationTags.map((tag, idx) => (
+            <React.Fragment key={`${tag.label}-${idx}`}>
+              {idx > 0 && <span className="text-oni-text-subtle">·</span>}
+              <span className={MUTATION_TAG_TONES[tag.tone ?? 'muted']}>{tag.label}</span>
+            </React.Fragment>
+          ))}
+        </div>
+      )}
       {showNote && spec.specialNote && (
         <div className="text-xs text-oni-text-subtle mt-0.5">{spec.specialNote}</div>
       )}
