@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { CRITTERS, CRITTER_MAP, FOOD_RECIPES } from '../data/critters';
 import { ALL_MATERIAL_MAP as MATERIAL_MAP } from '../data/activeCatalog';
-import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
+import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/plants';
 import {
   DlcId,
   IncubationBoostMode,

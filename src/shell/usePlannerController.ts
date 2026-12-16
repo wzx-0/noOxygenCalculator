@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CRITTER_MAP } from '../data/critters';
 import {
-  WIKI_PLANT_MAP,
+  type ContentPackState,
+  ensureContentPackLoaded,
+  getContentPackRegistryVersion,
+  getContentPackStatus,
+  getRequiredPackIdsForDlcs,
+  subscribeContentPacks,
+} from '../data/contentPackRegistry';
+import { CRITTER_MAP } from '../data/critters';
+import { WIKI_PLANT_MAP } from '../data/plants';
+import {
   buildWikiGraphDataset,
   validateExternalGraphJson,
 } from '../data/wikiGraph';
@@ -42,11 +50,17 @@ import { applyResolvedTheme, resolveTheme } from '../utils/theme';
 import { computeCustomModuleAnalysis, createBlankCustomModule } from '../utils/workbenchCalc';
 import {
   type SavedColonyState,
+  PLANNER_JSON_VERSION,
   buildModuleItemsFromRanching,
   createEmptyDuplicants,
   ensureMapsFromState,
   serializeColonyStateJson,
 } from './colonyState';
+import {
+  encodeBlueprintShareCode,
+  migrateRawColonyPayload,
+  parsePlannerImportText,
+} from './stateMigrations';
 
 export interface DesignerSeed {
   nodeId: string;
@@ -97,10 +111,109 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
   const [plannerRanches, setPlannerRanches] = useState<RanchEntry[]>(initial.plannerRanches);
   const [plannerPlants, setPlannerPlants] = useState<PlantEntry[]>(initial.plannerPlants);
   const [geysers, setGeysers] = useState<GeyserInstance[]>(initial.geysers);
-  const [customModules, setCustomModules] = useState<UserCustomModule[]>(initial.customModules);
+  const [customModules, setCustomModulesRaw] = useState<UserCustomModule[]>(initial.customModules);
   const [activeCustomModuleId, setActiveCustomModuleId] = useState<string>(
     initial.activeCustomModuleId,
   );
+
+  // 50-step Undo/Redo history stack for Workbench customModules
+  const MAX_MODULE_HISTORY = 50;
+  const modulePastRef = useRef<UserCustomModule[][]>([]);
+  const moduleFutureRef = useRef<UserCustomModule[][]>([]);
+  const [moduleHistoryCounts, setModuleHistoryCounts] = useState<{ past: number; future: number }>({
+    past: 0,
+    future: 0,
+  });
+
+  const resetModuleHistory = useCallback(() => {
+    modulePastRef.current = [];
+    moduleFutureRef.current = [];
+    setModuleHistoryCounts({ past: 0, future: 0 });
+  }, []);
+
+  const setCustomModules = useCallback(
+    (updater: React.SetStateAction<UserCustomModule[]>) => {
+      setCustomModulesRaw((prev) => {
+        const next =
+          typeof updater === 'function'
+            ? (updater as (p: UserCustomModule[]) => UserCustomModule[])(prev)
+            : updater;
+        if (next === prev) return prev;
+        modulePastRef.current = [...modulePastRef.current.slice(-(MAX_MODULE_HISTORY - 1)), prev];
+        moduleFutureRef.current = [];
+        setModuleHistoryCounts({ past: modulePastRef.current.length, future: 0 });
+        return next;
+      });
+    },
+    [],
+  );
+
+  const undoModules = useCallback(() => {
+    if (modulePastRef.current.length === 0) return;
+    setCustomModulesRaw((cur) => {
+      const previous = modulePastRef.current[modulePastRef.current.length - 1];
+      if (!previous) return cur;
+      modulePastRef.current = modulePastRef.current.slice(0, -1);
+      moduleFutureRef.current = [...moduleFutureRef.current.slice(-(MAX_MODULE_HISTORY - 1)), cur];
+      setModuleHistoryCounts({
+        past: modulePastRef.current.length,
+        future: moduleFutureRef.current.length,
+      });
+      if (previous.length > 0) {
+        setActiveCustomModuleId((curId) =>
+          previous.some((m) => m.id === curId) ? curId : previous[0].id,
+        );
+      }
+      return previous;
+    });
+  }, []);
+
+  const redoModules = useCallback(() => {
+    if (moduleFutureRef.current.length === 0) return;
+    setCustomModulesRaw((cur) => {
+      const next = moduleFutureRef.current[moduleFutureRef.current.length - 1];
+      if (!next) return cur;
+      moduleFutureRef.current = moduleFutureRef.current.slice(0, -1);
+      modulePastRef.current = [...modulePastRef.current.slice(-(MAX_MODULE_HISTORY - 1)), cur];
+      setModuleHistoryCounts({
+        past: modulePastRef.current.length,
+        future: moduleFutureRef.current.length,
+      });
+      if (next.length > 0) {
+        setActiveCustomModuleId((curId) =>
+          next.some((m) => m.id === curId) ? curId : next[0].id,
+        );
+      }
+      return next;
+    });
+  }, []);
+
+  // Reactive ContentPack registry subscription & automatic lazy loading for enabled mod packs
+  const [contentPackVersion, setContentPackVersion] = useState<number>(() =>
+    getContentPackRegistryVersion(),
+  );
+  useEffect(() => {
+    return subscribeContentPacks(() => {
+      setContentPackVersion(getContentPackRegistryVersion());
+    });
+  }, []);
+
+  useEffect(() => {
+    const requiredPacks = getRequiredPackIdsForDlcs(enabledDlcs);
+    for (const packId of requiredPacks) {
+      void ensureContentPackLoaded(packId);
+    }
+  }, [enabledDlcs]);
+
+  const irPackStatus: ContentPackState = useMemo(
+    () => getContentPackStatus('industrial_rev'),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [contentPackVersion],
+  );
+
+  const retryLoadContentPack = useCallback((packId: string) => {
+    void ensureContentPackLoaded(packId);
+  }, []);
   const [includedModules, setIncludedModules] = useState<ColonyModuleLink[]>(
     initial.includedModules,
   );
@@ -161,7 +274,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     setPlannerRanches(next.plannerRanches);
     setPlannerPlants(next.plannerPlants);
     setGeysers(next.geysers);
-    setCustomModules(next.customModules);
+    setCustomModulesRaw(next.customModules);
+    resetModuleHistory();
     setActiveCustomModuleId(next.activeCustomModuleId);
     setIncludedModules(next.includedModules);
     setIncludeBuildingsInLoop(next.includeBuildingsInLoop);
@@ -171,7 +285,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     setMaps(next.maps);
     setActiveMapId(next.activeMapId);
     setThemePref(adapterRef.current.loadTheme(adapter.accountKey));
-  }, [adapter.accountKey, flushPendingPersist]);
+  }, [adapter.accountKey, flushPendingPersist, resetModuleHistory]);
 
   // Apply light/dark theme + sync optional host chrome (e.g. Heybox navbar)
   useEffect(() => {
@@ -193,20 +307,25 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
   const cachedGraphRef = useRef<{
     geysers: GeyserInstance[];
     enabledDlcs: DlcId[];
+    packVersion: number;
     dataset: WikiGraphDataset;
   } | null>(null);
   const builtInGraph = useMemo(() => {
     const cached = cachedGraphRef.current;
     if (cached) {
       if (!needWikiGraph) return cached.dataset;
-      if (cached.geysers === geysers && cached.enabledDlcs === enabledDlcs) {
+      if (
+        cached.geysers === geysers &&
+        cached.enabledDlcs === enabledDlcs &&
+        cached.packVersion === contentPackVersion
+      ) {
         return cached.dataset;
       }
     }
     const dataset = buildWikiGraphDataset(geysers, enabledDlcs);
-    cachedGraphRef.current = { geysers, enabledDlcs, dataset };
+    cachedGraphRef.current = { geysers, enabledDlcs, packVersion: contentPackVersion, dataset };
     return dataset;
-  }, [needWikiGraph, geysers, enabledDlcs]);
+  }, [needWikiGraph, geysers, enabledDlcs, contentPackVersion]);
   const activeWikiGraph = customExternalGraph || builtInGraph;
 
   // Cascade-prune orphan module links across active and inactive maps whenever customModules shrinks
@@ -382,7 +501,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
       });
     }
     return list;
-  }, [includedModules, customModules, enabledDlcs, stochasticYieldMode]);
+  }, [includedModules, customModules, enabledDlcs, stochasticYieldMode, contentPackVersion]);
 
   const balance = useMemo(
     () =>
@@ -412,6 +531,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
       geysers,
       linkedModuleContributions,
       stochasticYieldMode,
+      contentPackVersion,
     ],
   );
 
@@ -770,16 +890,69 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     ],
   );
 
+  const blueprintShareCode = useMemo(
+    () =>
+      exportModalOpen
+        ? encodeBlueprintShareCode({
+            version: PLANNER_JSON_VERSION,
+            enabledDlcs,
+            timeUnit,
+            stochasticYieldMode,
+            duplicants,
+            buildings,
+            stockpiles,
+            ranches,
+            plants,
+            plannerRanches,
+            plannerPlants,
+            geysers,
+            customModules,
+            activeCustomModuleId,
+            includedModules,
+            includeBuildingsInLoop,
+            includeRanchesInLoop,
+            includePlantsInLoop,
+            includeGeysersInLoop,
+            activeMapId,
+            maps: syncedMaps,
+          })
+        : '',
+    [
+      exportModalOpen,
+      enabledDlcs,
+      timeUnit,
+      stochasticYieldMode,
+      duplicants,
+      buildings,
+      stockpiles,
+      ranches,
+      plants,
+      plannerRanches,
+      plannerPlants,
+      geysers,
+      customModules,
+      activeCustomModuleId,
+      includedModules,
+      includeBuildingsInLoop,
+      includeRanchesInLoop,
+      includePlantsInLoop,
+      includeGeysersInLoop,
+      activeMapId,
+      syncedMaps,
+    ],
+  );
+
   const handleImportJson = useCallback(
     (raw: string): { ok: boolean; error?: string } => {
       try {
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object') {
-          return { ok: false, error: '配置必须为合法的 JSON 对象。' };
+        const parsedRes = parsePlannerImportText(raw);
+        if (!parsedRes.ok) {
+          return { ok: false, error: parsedRes.error };
         }
+        const rawObj = parsedRes.data;
         // Also allow importing an external Wiki Graph JSON directly if user pastes it here
-        if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
-          const res = validateExternalGraphJson(raw);
+        if (Array.isArray(rawObj.nodes) && Array.isArray(rawObj.edges)) {
+          const res = validateExternalGraphJson(JSON.stringify(rawObj));
           if (res.ok) {
             setCustomExternalGraph(res.dataset);
             setActiveTab('wiki_graph');
@@ -787,6 +960,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
             return { ok: true };
           }
         }
+        const { payload: parsed } = migrateRawColonyPayload(rawObj);
         if (!parsed.duplicants || !Array.isArray(parsed.buildings)) {
           return { ok: false, error: '缺少必要字段（duplicants 或 buildings）。' };
         }
@@ -861,7 +1035,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
           setGeysers(importedGeysers);
         }
         if (Array.isArray(parsed.customModules) && parsed.customModules.length > 0) {
-          setCustomModules(nextCustomMods);
+          setCustomModulesRaw(nextCustomMods);
+          resetModuleHistory();
           setActiveCustomModuleId(parsed.activeCustomModuleId || nextCustomMods[0].id);
         }
         if (typeof parsed.includeBuildingsInLoop === 'boolean') {
@@ -930,6 +1105,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
       includeRanchesInLoop,
       includePlantsInLoop,
       includeGeysersInLoop,
+      resetModuleHistory,
     ],
   );
 
@@ -976,6 +1152,13 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     setGeysers,
     customModules,
     setCustomModules,
+    canUndoModules: moduleHistoryCounts.past > 0,
+    canRedoModules: moduleHistoryCounts.future > 0,
+    undoModules,
+    redoModules,
+    contentPackVersion,
+    irPackStatus,
+    retryLoadContentPack,
     activeCustomModuleId,
     setActiveCustomModuleId,
     activeCustomModuleName,
@@ -1015,6 +1198,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     closeExportModal,
     markdownReport,
     jsonConfig,
+    blueprintShareCode,
     handleImportJson,
   };
 }

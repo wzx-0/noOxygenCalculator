@@ -5,7 +5,7 @@ import {
   type BuildingRecipeGroupInfo,
 } from '../data/activeCatalog';
 import { calculateGeyserMetrics } from '../data/geysers';
-import type { EcoConverterSpec } from '../data/wikiGraph';
+import type { EcoConverterSpec } from '../data/plants';
 import type {
   BuildingRecipe,
   CritterSpec,

@@ -2,7 +2,7 @@ import React from 'react';
 import { Plus } from 'lucide-react';
 import { ALL_MATERIAL_MAP as MATERIAL_MAP } from '../../data/activeCatalog';
 import { CRITTER_MAP } from '../../data/critters';
-import { WIKI_PLANT_MAP } from '../../data/wikiGraph';
+import { WIKI_PLANT_MAP } from '../../data/plants';
 import type { TimeUnit } from '../../types/oni';
 import { type ReverseRanchPlan, formatRate } from '../../utils/calculations';
 import { EntityIcon } from '../EntityIcon';

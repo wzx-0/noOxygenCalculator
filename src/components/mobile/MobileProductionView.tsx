@@ -18,9 +18,11 @@ import {
   Network,
   Package,
   Plus,
+  Redo2,
   Sprout,
   Trash2,
   Truck,
+  Undo2,
   Wrench,
   X,
   Zap,
@@ -44,7 +46,7 @@ import {
 } from '../../data/envSpecs';
 import { calculateGeyserMetrics, createDefaultGeyserInstance } from '../../data/geysers';
 import { MODULE_DOMAIN_META } from '../../data/modules';
-import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../../data/wikiGraph';
+import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../../data/plants';
 import type {
   AutoDutyBasis,
   BuildingEntry,
@@ -161,6 +163,11 @@ interface MobileProductionViewProps {
   activeCustomModuleId: string;
   onChangeCustomModules: (next: UserCustomModule[]) => void;
   onSelectCustomModule: (id: string) => void;
+  canUndoModules?: boolean;
+  canRedoModules?: boolean;
+  onUndoModules?: () => void;
+  onRedoModules?: () => void;
+  contentPackVersion?: number;
   onImportModuleToColony: (
     entries: BuildingEntry[],
     requiredDlcs: DlcId[],
@@ -189,6 +196,11 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   activeCustomModuleId,
   onChangeCustomModules,
   onSelectCustomModule,
+  canUndoModules = false,
+  canRedoModules = false,
+  onUndoModules,
+  onRedoModules,
+  contentPackVersion = 0,
   onImportModuleToColony,
   includedModules = [],
   onLinkModuleToColony,
@@ -232,14 +244,31 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   const [presetFilterKind, setPresetFilterKind] = useState<'all' | PresetUnitKind>('all');
   const [presetFilterSearch, setPresetFilterSearch] = useState<string>('');
 
-  const activeBuildings = useMemo(() => getActiveBuildings(enabledDlcs), [enabledDlcs]);
-  const activeBuildingMap = useMemo(() => getActiveBuildingMap(enabledDlcs), [enabledDlcs]);
+  const activeBuildings = useMemo(
+    () => getActiveBuildings(enabledDlcs),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enabledDlcs, contentPackVersion],
+  );
+  const activeBuildingMap = useMemo(
+    () => getActiveBuildingMap(enabledDlcs),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enabledDlcs, contentPackVersion],
+  );
   const activeMaterials = useMemo(
     () => getActiveMaterials(enabledDlcs).filter((m) => enabledDlcs.includes(m.dlc)),
-    [enabledDlcs],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enabledDlcs, contentPackVersion],
   );
-  const activeGeysers = useMemo(() => getActiveGeysers(enabledDlcs), [enabledDlcs]);
-  const activeTemplates = useMemo(() => getActiveProductionModules(enabledDlcs), [enabledDlcs]);
+  const activeGeysers = useMemo(
+    () => getActiveGeysers(enabledDlcs),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enabledDlcs, contentPackVersion],
+  );
+  const activeTemplates = useMemo(
+    () => getActiveProductionModules(enabledDlcs),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enabledDlcs, contentPackVersion],
+  );
   const availableCritters = useMemo(
     () => CRITTERS.filter((c) => enabledDlcs.includes(c.dlc)),
     [enabledDlcs],
@@ -374,7 +403,8 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
       activeModule
         ? computeCustomModuleAnalysis(activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode)
         : null,
-    [activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode, contentPackVersion],
   );
 
   const moduleSuppliedMaterialIds = useMemo(() => {
@@ -1049,16 +1079,40 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
           </button>
         </div>
 
-        {onOpenModuleInGraph && (
-          <button
-            type="button"
-            onClick={() => onOpenModuleInGraph(activeModule.id)}
-            className="w-full min-h-[38px] rounded-lg border border-oni-oxygen/40 bg-oni-oxygen/8 text-oni-oxygen text-xs font-semibold flex items-center justify-center gap-1.5"
-          >
-            <Network className="w-3.5 h-3.5" />
-            在关系导图中查看/点选节点
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {(onUndoModules || onRedoModules) && (
+            <div className="inline-flex items-center rounded-lg border border-oni-border bg-oni-bg p-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={onUndoModules}
+                disabled={!canUndoModules}
+                aria-label="撤销改动"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-md text-oni-text-body active:bg-oni-surface-hover disabled:opacity-35 disabled:pointer-events-none"
+              >
+                <Undo2 className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onRedoModules}
+                disabled={!canRedoModules}
+                aria-label="重做改动"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-md text-oni-text-body active:bg-oni-surface-hover disabled:opacity-35 disabled:pointer-events-none"
+              >
+                <Redo2 className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+          {onOpenModuleInGraph && (
+            <button
+              type="button"
+              onClick={() => onOpenModuleInGraph(activeModule.id)}
+              className="flex-1 min-h-[38px] rounded-lg border border-oni-oxygen/40 bg-oni-oxygen/8 text-oni-oxygen text-xs font-semibold flex items-center justify-center gap-1.5"
+            >
+              <Network className="w-3.5 h-3.5" />
+              在关系导图中查看/点选节点
+            </button>
+          )}
+        </div>
       </section>
 
       {pushedToast && (

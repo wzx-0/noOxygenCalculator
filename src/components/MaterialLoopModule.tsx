@@ -22,7 +22,7 @@ import {
 import { CRITTERS, CRITTER_MAP } from '../data/critters';
 import { GEYSERS, GEYSER_MAP, createDefaultGeyserInstance } from '../data/geysers';
 import { SUPPORT_TOOLS } from '../data/dlcs';
-import { WIKI_PLANT_MAP } from '../data/wikiGraph';
+import { WIKI_PLANT_MAP } from '../data/plants';
 import {
   BuildingEntry,
   ColonyModuleLink,

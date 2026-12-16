@@ -6,6 +6,7 @@ interface ExportImportModalProps {
   initialTab: 'markdown' | 'json';
   markdownReport: string;
   jsonConfig: string;
+  blueprintShareCode?: string;
   onImportJson: (raw: string) => { ok: boolean; error?: string };
   onClose: () => void;
   /** Optional platform clipboard writer (e.g. Heybox hbSDK.device.setClipboard) */
@@ -38,13 +39,14 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
   initialTab,
   markdownReport,
   jsonConfig,
+  blueprintShareCode,
   onImportJson,
   onClose,
   onCopyText,
   hideFileDownload = false,
 }) => {
   const [tab, setTab] = useState<'markdown' | 'json'>(initialTab);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'none' | 'main' | 'share'>('none');
   const [copyNote, setCopyNote] = useState<string | null>(null);
   const [importText, setImportText] = useState('');
   const [importFeedback, setImportFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(
@@ -60,7 +62,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
 
   if (!open) return null;
 
-  const handleCopy = async (text: string) => {
+  const handleCopy = async (text: string, kind: 'main' | 'share' = 'main') => {
     let ok = false;
     if (onCopyText) {
       try {
@@ -82,11 +84,11 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
     }
 
     if (ok) {
-      setCopied(true);
+      setCopied(kind);
       setCopyNote(null);
-      setTimeout(() => setCopied(false), 1800);
+      setTimeout(() => setCopied('none'), 1800);
     } else {
-      setCopied(false);
+      setCopied('none');
       setCopyNote('当前环境限制自动剪贴板，已为你选中下方文本，请长按复制。');
       if (exportTextareaRef.current) {
         exportTextareaRef.current.focus();
@@ -107,7 +109,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
 
   const handleRunImport = () => {
     if (!importText.trim()) {
-      setImportFeedback({ type: 'err', msg: '请先粘贴配置 JSON 内容。' });
+      setImportFeedback({ type: 'err', msg: '请先粘贴配置 JSON 或 ONI1: 蓝图分享码。' });
       return;
     }
     const res = onImportJson(importText);
@@ -177,11 +179,15 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
                 </p>
                 <button
                   type="button"
-                  onClick={() => handleCopy(markdownReport)}
+                  onClick={() => handleCopy(markdownReport, 'main')}
                   className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-oni-bio text-oni-on-accent text-ui font-semibold hover:bg-oni-bio-hover transition-colors whitespace-nowrap shrink-0"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? '已复制' : '复制 Markdown'}
+                  {copied === 'main' ? (
+                    <Check className="w-3.5 h-3.5" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  {copied === 'main' ? '已复制' : '复制 Markdown'}
                 </button>
               </div>
               <textarea
@@ -199,15 +205,34 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
                   <span className="text-ui font-semibold text-oni-text-strong">
                     当前殖民地配置 JSON（与网页端 / 游戏内 Mod 互通）
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => handleCopy(jsonConfig)}
+                      onClick={() => handleCopy(jsonConfig, 'main')}
                       className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text hover:border-oni-oxygen whitespace-nowrap"
                     >
-                      {copied ? <Check className="w-3.5 h-3.5 text-oni-bio" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copied ? '已复制' : '复制 JSON'}
+                      {copied === 'main' ? (
+                        <Check className="w-3.5 h-3.5 text-oni-bio" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      {copied === 'main' ? '已复制' : '复制 JSON'}
                     </button>
+                    {blueprintShareCode && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(blueprintShareCode, 'share')}
+                        title="复制单行紧凑蓝图分享码（ONI1:...），适合在评论区或聊天框快速粘贴"
+                        className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-oni-bio/40 bg-oni-bio/10 text-xs font-medium text-oni-bio hover:bg-oni-bio/18 whitespace-nowrap"
+                      >
+                        {copied === 'share' ? (
+                          <Check className="w-3.5 h-3.5" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                        {copied === 'share' ? '已复制分享码' : '复制分享码'}
+                      </button>
+                    )}
                     {!hideFileDownload && (
                       <button
                         type="button"
@@ -230,11 +255,13 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
               </div>
 
               <div className="space-y-2 pt-3 border-t border-oni-border">
-                <span className="text-ui font-semibold text-oni-text-strong">导入配置 JSON</span>
+                <span className="text-ui font-semibold text-oni-text-strong">
+                  导入配置 JSON 或分享码 (ONI1:)
+                </span>
                 <textarea
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}
-                  placeholder="在此粘贴网页端、小黑盒或游戏内 Mod 导出的配置 JSON..."
+                  placeholder="在此粘贴网页端、小黑盒、游戏内 Mod 导出的配置 JSON，或单行 ONI1: 蓝图分享码..."
                   rows={5}
                   className="w-full rounded-md border border-oni-border bg-oni-bg p-2.5 font-mono text-xs text-oni-text-strong placeholder-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
                 />

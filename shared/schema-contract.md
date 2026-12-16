@@ -1,11 +1,11 @@
 # ONI 四端共享数据契约（Web 网页端 / 游戏内 C# Mod / 小黑盒小程序手机端 & PC 端）
 
 本目录维护全仓各端之间的**单一权威数据源（SSOT）**与互通数据结构协议：
-1. **Web 网页端（主开发端，根目录 `src/`）**：直接导入 `shared/catalog.json` 与 `shared/icons-manifest.json`，图标从 `public/icons/` 提供。
-2. **游戏内 C# Unity Mod（`oni-mod/`）**：直接反序列化 `shared/catalog.json`（构建/打包产物同步至 `oni-mod/workshop/OniModulePlanner/data/catalog.json`，兼容可选 `iconKey` / `gamePrefabId` 字段），并通过 `shared/parity-fixtures.json` 校验双端数值一致性。
-3. **小黑盒小程序 · 手机端 & PC 端（`heybox-miniapp/`）**：通过同步脚本将 `catalog.json`、`icons-manifest.json` 与 `public/icons/` 以**实文件复制（零符号链接）**同步至 `heybox-miniapp/src/shared-data/` 与 `heybox-miniapp/public/icons/`，满足 `hb-sdk build` 规范。
+1. **Web 网页端（主开发端，根目录 `src/`）**：编译期消费由 `shared/catalog.json` 拆分生成的 `shared/runtime/core-catalog.json`、`shared/runtime/graph-pack.json`、`shared/runtime/packs/industrial_rev.pack.json` 与紧凑图标索引 `shared/icons-index.json`，图标从 `public/icons/` 提供。
+2. **游戏内 C# Unity Mod（`oni-mod/`）**：直接反序列化完整的 `shared/catalog.json`（同步至 `oni-mod/workshop/OniModulePlanner/data/catalog.json`，向后兼容可选 `iconKey` / `gamePrefabId` 及 V2 规则表字段），并通过 `shared/parity-fixtures.json` 校验双端数值一致性。
+3. **小黑盒小程序 · 手机端 & PC 端（`heybox-miniapp/`）**：通过同步脚本将 `shared/runtime/*`、`icons-index.json`（扁平哈希映射）与图标以**实文件复制（零符号链接）**同步至 `heybox-miniapp/src/shared-data/` 与 `heybox-miniapp/public/i/`，满足 `hb-sdk build` 规范。
 
-> **修改原则**：严禁直接编辑下游同步副本（`heybox-miniapp/src/shared-data/*`、`oni-mod/workshop/.../catalog.json`）。所有静态数据变更只改根目录 `shared/catalog.json`，随后运行 `npm run export:catalog` 一键同步。
+> **修改原则**：严禁直接编辑下游同步副本（`shared/runtime/*`、`shared/icons-index.json`、`heybox-miniapp/src/shared-data/*`、`oni-mod/workshop/.../catalog.json`）。所有静态数据变更只改根目录 `shared/catalog.json`，随后运行 `npm run export:catalog` 一键同步。
 
 ---
 
@@ -13,10 +13,10 @@
 
 - **唯一维护源（SSOT）**：`shared/catalog.json`
 - **同步与校验命令**：
-  - `npm run export:catalog`：执行 `scripts/sync-catalog-and-icons.ts`（补齐 `iconKey`/`gamePrefabId`、刷新 `shared/icons-manifest.json`、实文件同步到 `heybox-miniapp/` 与 `oni-mod/workshop/`）并重新生成 `shared/parity-fixtures.json`。
-  - `npm run sync:catalog`：仅执行目录与图标同步，不重新生成 `parity-fixtures.json`。
+  - `npm run export:catalog`：执行 `scripts/sync-catalog-and-icons.ts`（校验 `machineGroup` 引用完整性、补齐 `iconKey`/`gamePrefabId`、生成 `shared/runtime/*` 拆分运行包与 `shared/icons-index.json`、实文件同步到 `heybox-miniapp/` 与 `oni-mod/workshop/`）并重新生成 `shared/parity-fixtures.json`。
+  - `npm run sync:catalog`：仅执行目录拆分与图标同步，不重新生成 `parity-fixtures.json`。
 - **顶层结构**：
-  - `schemaVersion`: `"ONI-U60-Catalog-1.1"`
+  - `schemaVersion`: `"ONI-U60-Catalog-1.2"`
   - `plannerVersion`: `"ONI-U60-Planner-1.1"`
   - `dlcs`: `DlcInfo[]`
   - `supportTools`: `Record<SupportToolType, SupportToolInfo>`
@@ -31,29 +31,33 @@
   - `plantEnvSpecs` / `critterEnvSpecs`: 动植物温压介质环境表
   - `geysers`: `GeyserSpec[]`（含可选 `iconKey`、`gamePrefabId`）
   - `productionModules`: `ProductionModuleTemplate[]`
-  - `wikiSubgraphPresets` / `dlcRouteShortcuts` / `graphExtraLinks`: 关系导图主题子图预设、DLC 全路线快捷入口与扩展关系边
-  - `industrialRev`: 工业革命（Ronivan's Legacy）子模块表、非守恒白名单、扩展材料、建筑、间歇泉、预设模块与原版配方覆写表
+  - `wikiSubgraphPresets` / `dlcRouteShortcuts` / `graphExtraLinks`: 关系导图主题子图预设、DLC 全路线快捷入口与扩展关系边（运行期拆分至 `shared/runtime/graph-pack.json`）
+  - `machineGroups`: `Array<{ groupId: string; machineName: string; buildingIds: string[] }>`（单机多配方分组权威表，同步脚本强制校验无孤立 `machineGroup`）
+  - `foodEnergyByMaterial`: `Record<string, { kcalPerUnit: number; unitLabel: string; isCookedEnergy?: boolean; basisLabel: string }>`（逆向配平热量换算权威表）
+  - `preferredProducers`: `Record<string, string>`（逆向配平默认首选生产商映射表）
+  - `naturalLeafMaterials`: `string[]`（逆向配平默认外部原料叶节点清单）
+  - `industrialRev`: 工业革命（Ronivan's Legacy）子模块表、非守恒白名单、扩展材料、建筑、间歇泉、预设模块、原版配方覆写表与 `preferredProducerOverrides`（运行期编译为 `ONI-ContentPack-1.0` 格式输出至 `shared/runtime/packs/industrial_rev.pack.json`）
 
 ---
 
-## 2. 实体图标清单协议 (`shared/icons-manifest.json`)
+## 2. 实体图标清单与运行时紧凑索引 (`shared/icons-manifest.json` & `shared/icons-index.json`)
 
-- `schemaVersion`: `"ONI-Icon-Manifest-1.0"`
-- 列出全部原版 + 全 DLC + 工业革命的唯一实体图标键（共 607 项；建筑按 `machineGroup` 去重，避免同一台机器多配方重复存图）。
+- **维护清单（`shared/icons-manifest.json`）**：`schemaVersion: "ONI-Icon-Manifest-1.0"`，列出全部原版 + 全 DLC + 工业革命的唯一实体图标键（建筑按 `machineGroup` 去重），供贴图提取与审计脚本使用。
+- **运行时紧凑索引（`shared/icons-index.json` & `heybox-miniapp/src/shared-data/icons-index.json`）**：由同步脚本自动精简生成（仅保留已就绪图标的 `ext` 扩展名或小程序 `flat` 扁平文件名，体积由 ~210 KB 降至 ~18–22 KB），供 Web/小程序运行时 `getEntityIconUrl()` 零开销查询。
 - **根目录图标路径规范（复数子目录）**：
   - 建筑：`public/icons/buildings/<id>.(webp|png)`
   - 动物：`public/icons/critters/<id>.(webp|png)`
   - 植物：`public/icons/plants/<id>.(webp|png)`
   - 物质：`public/icons/materials/<id>.(webp|png)`
   - 间歇泉：`public/icons/geysers/<id>.(webp|png)`
-- 放入或更新贴图后，在根目录运行 `npm run export:catalog`（或 `npm run sync:catalog`），脚本会自动检测文件存在性，将对应条目标记为 `status: "ready"`、`fileExt: "webp" | "png"` 并同步至 `heybox-miniapp/public/icons/`。
-- 缺失贴图的条目保持 `status: "placeholder"`，运行时自动降级为内置几何 SVG 图标。
+- 放入或更新贴图后，在根目录运行 `npm run export:catalog`（或 `npm run sync:catalog`），脚本会自动检测文件存在性，刷新 `icons-manifest.json` 与 `icons-index.json` 并同步至 `heybox-miniapp/public/i/`。
+- 缺失贴图的条目运行时自动降级为内置几何 SVG 图标。
 
 ---
 
 ## 3. 双端数值校验基线 (`shared/parity-fixtures.json`)
 
-- 由 `npm run export:catalog` 基于 `src/utils/workbenchCalc.ts` 从 4 个典型领域模板（`industrial` / `ranching` / `farming` / `hybrid`）生成。
+- 由 `npm run export:catalog` 基于 `src/utils/workbenchCalc.ts` 生成 **10+ 组典型与压力校验场景**（4 大领域预设模板 + 单机多槽位联合超载 + 双向供需闭环阻尼 + 外部边界预设流 + 高温降温目标温度扫描 + 随机矿业保守/乐观口径 + 工业革命模块）。
 - `oni-mod/OniModulePlannerMod.Tests` 读取此文件并校验 C# 引擎的发电、耗电、净热量、潜在涡轮功率、导线等级、净输入输出、内部流与 BOM，误差阈值 `< 0.02`。
 
 ---
@@ -103,5 +107,8 @@ Web 网页端、游戏内 Mod、小黑盒小程序手机端与 PC 端的 JSON �
   - `coolingTargetTempC?: number`：高温建筑出料与高温泉源/火山的降温目标使用温度（°C），结合精炼冷却液热 `coolantHeatKdtu` 与显热公式 `Q = (kg/s) × SHC × (T_out - T_target)` 计算总排热量（`kDTU/s`）；按 `SteamTurbine.cs` 200°C 闭环自发热回流耦合（单台吸热 `877.59`，自发热 `91.759`，净对外删热 `785.831 kDTU/s`）核算推荐蒸汽机台数与含蒸汽机冷却在内的液冷机总负荷（`lowTempHeatKdtu + turbineSelfHeatKdtu`）。
 - 顶层可选随机矿业统计口径字段（向后兼容，缺省为 `"expected"`）：
   - `stochasticYieldMode?: "conservative" | "expected" | "optimistic"`：控制工业革命随机矿业设备（旋钻、Mk II 激光钻机、球磨破碎机、选择性电弧炉）的汇总统计口径；`"conservative"` 取保底区间下限（概率掉落按 0），`"expected"` 取数学期望（默认），`"optimistic"` 取上限。按输出自动占空与逆向配平始终锁定按 `"expected"` 期望值反推目标矿物。
+- **版本迁移与紧凑蓝图分享码（`src/shell/stateMigrations.ts`）**：
+  - 导入时自动执行 `v1.0 → v1.1 → v1.2` 无损迁移（如旧版含燃料后缀的激光钻机 ID 迁移、DLC 去重与模块字段补全）。
+  - 除原始 JSON 外，导入/导出支持 `ONI1:<base64url>` 前缀的紧凑蓝图分享码，便于聊天/社区复制粘贴；解析后与标准 JSON 走同一套迁移与净化管线。
 
 

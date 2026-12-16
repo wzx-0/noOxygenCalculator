@@ -16,7 +16,7 @@ import {
 import { CRITTER_ENV_SPECS, PLANT_ENV_SPECS } from '../data/envSpecs';
 import { calculateGeyserMetrics, createDefaultGeyserInstance } from '../data/geysers';
 import { IR_INTENTIONAL_NON_MASS_BUILDINGS } from '../data/industrialRevolution';
-import { WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
+import { WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/plants';
 import { DlcId } from '../types/oni';
 import { CRITTER_LIFECYCLE_MAP } from './critterLifecycle';
 import { computeCustomModuleAnalysis, createCustomModuleFromTemplate } from './workbenchCalc';

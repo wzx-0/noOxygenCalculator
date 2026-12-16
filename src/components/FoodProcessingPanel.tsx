@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, Eye, EyeOff, Flame, Sprout, Utensils } fro
 import { ALL_BUILDING_MAP } from '../data/activeCatalog';
 import { FOOD_RECIPES } from '../data/critters';
 import { MATERIAL_MAP } from '../data/materials';
-import { WIKI_PLANT_MAP } from '../data/wikiGraph';
+import { WIKI_PLANT_MAP } from '../data/plants';
 import { DlcId } from '../types/oni';
 import { computeFoodProcessingChain } from '../utils/calculations';
 import { useDisplayPrefs } from '../utils/uiPrefs';

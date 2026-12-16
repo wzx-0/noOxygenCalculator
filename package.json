@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "test:engine": "tsx --test tests/engine.test.ts",
     "export:catalog": "tsx scripts/export-shared-catalog.ts",
     "sync:catalog": "tsx scripts/sync-catalog-and-icons.ts",
     "heybox:build": "npm --prefix heybox-miniapp run build"

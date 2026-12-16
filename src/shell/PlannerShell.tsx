@@ -118,6 +118,39 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
     [c],
   );
 
+  // Desktop Ctrl/Cmd+Z (Undo) & Ctrl/Cmd+Shift+Z / Ctrl/Cmd+Y (Redo) in Workbench
+  useEffect(() => {
+    if (platformMode !== 'desktop') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (c.activeTab !== 'production' || c.graphStandalone) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        if (c.canUndoModules) {
+          e.preventDefault();
+          c.undoModules();
+        }
+      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+        if (c.canRedoModules) {
+          e.preventDefault();
+          c.redoModules();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [platformMode, c.activeTab, c.graphStandalone, c.canUndoModules, c.canRedoModules, c.undoModules, c.redoModules]);
+
   // Silently pre-warm remaining desktop chunks on idle right after first paint
   // so switching to any tab feels instantaneous even over remote connections.
   useEffect(() => {
@@ -199,6 +232,13 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
             activeCustomModuleName={c.activeCustomModuleName}
             onChangeCustomModules={c.setCustomModules}
             onSelectCustomModule={c.setActiveCustomModuleId}
+            canUndoModules={c.canUndoModules}
+            canRedoModules={c.canRedoModules}
+            onUndoModules={c.undoModules}
+            onRedoModules={c.redoModules}
+            contentPackVersion={c.contentPackVersion}
+            irPackStatus={c.irPackStatus}
+            onRetryLoadContentPack={c.retryLoadContentPack}
             onImportModuleToColony={c.handleImportModuleToColony}
             onLinkModuleToColony={c.handleLinkModuleToColony}
             onClearLedger={c.handleClearCurrentLedger}
@@ -252,6 +292,7 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
               initialTab={c.exportModalTab}
               markdownReport={c.markdownReport}
               jsonConfig={c.jsonConfig}
+              blueprintShareCode={c.blueprintShareCode}
               onImportJson={c.handleImportJson}
               onClose={c.closeExportModal}
               onCopyText={onCopyText}
@@ -306,6 +347,25 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
             />
           )}
           <div className={c.graphStandalone ? 'max-w-[1720px] mx-auto' : 'max-w-[1440px] mx-auto'}>
+            {c.enabledDlcs.includes('industrial_rev') &&
+              (c.irPackStatus.status === 'loading' || c.irPackStatus.status === 'error') && (
+                <div className="mb-3 rounded-lg border border-oni-mod/40 bg-oni-mod/10 px-3.5 py-2 text-xs text-oni-mod flex items-center justify-between gap-3">
+                  <span>
+                    {c.irPackStatus.status === 'loading'
+                      ? '正在按需加载「工业革命」扩展包数据…'
+                      : `「工业革命」扩展包加载失败：${c.irPackStatus.error || '网络异常'}`}
+                  </span>
+                  {c.irPackStatus.status === 'error' && (
+                    <button
+                      type="button"
+                      onClick={() => c.retryLoadContentPack('industrial_rev')}
+                      className="px-2.5 py-1 rounded bg-oni-mod text-oni-on-accent font-semibold shrink-0"
+                    >
+                      重试加载
+                    </button>
+                  )}
+                </div>
+              )}
             <Suspense fallback={<ModuleLoadingFallback />}>
               {(c.activeTab === 'wiki_graph' || c.graphStandalone) && (
                 <WikiGraphModule
@@ -349,6 +409,11 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
                   activeCustomModuleId={c.activeCustomModuleId}
                   onChangeCustomModules={c.setCustomModules}
                   onSelectCustomModule={c.setActiveCustomModuleId}
+                  canUndoModules={c.canUndoModules}
+                  canRedoModules={c.canRedoModules}
+                  onUndoModules={c.undoModules}
+                  onRedoModules={c.redoModules}
+                  contentPackVersion={c.contentPackVersion}
                   onOpenModuleInGraph={(modId) => {
                     c.setActiveCustomModuleId(modId);
                     handleSelectDesktopTab('wiki_graph');
@@ -453,6 +518,7 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
             initialTab={c.exportModalTab}
             markdownReport={c.markdownReport}
             jsonConfig={c.jsonConfig}
+            blueprintShareCode={c.blueprintShareCode}
             onImportJson={c.handleImportJson}
             onClose={c.closeExportModal}
             onCopyText={onCopyText}

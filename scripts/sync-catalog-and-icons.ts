@@ -317,41 +317,127 @@ function main() {
     for (const g of catalog.industrialRev.geysers || []) registerEntity('geyser', g);
   }
 
-  // Write enriched canonical shared/catalog.json
+  // Write enriched canonical shared/catalog.json (full expanded SSOT for C# Mod & tooling)
   catalog.exportedAt = new Date().toISOString();
   fs.writeFileSync(catalogPath, JSON.stringify(catalog, null, 2), 'utf8');
 
-  // Build shared/icons-manifest.json for local extraction agents and runtime lookup
+  // Build shared/icons-manifest.json for local extraction agents
   const items = Array.from(entriesByKey.values()).sort((a, b) =>
     a.category === b.category ? a.id.localeCompare(b.id) : a.category.localeCompare(b.category),
   );
   const readyCount = items.filter((i) => i.status === 'ready').length;
+  const summary = {
+    total: items.length,
+    ready: readyCount,
+    placeholder: items.length - readyCount,
+    byCategory: {
+      building: items.filter((i) => i.category === 'building').length,
+      critter: items.filter((i) => i.category === 'critter').length,
+      plant: items.filter((i) => i.category === 'plant').length,
+      material: items.filter((i) => i.category === 'material').length,
+      geyser: items.filter((i) => i.category === 'geyser').length,
+    },
+  };
   const manifest = {
     schemaVersion: 'ONI-Icon-Manifest-1.0',
     generatedAt: new Date().toISOString(),
     baseDir: 'public/icons',
     recommendedSizePx: 96,
     supportedFormats: ['webp', 'png'],
-    summary: {
-      total: items.length,
-      ready: readyCount,
-      placeholder: items.length - readyCount,
-      byCategory: {
-        building: items.filter((i) => i.category === 'building').length,
-        critter: items.filter((i) => i.category === 'critter').length,
-        plant: items.filter((i) => i.category === 'plant').length,
-        material: items.filter((i) => i.category === 'material').length,
-        geyser: items.filter((i) => i.category === 'geyser').length,
-      },
-    },
+    summary,
     items,
   };
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
 
+  // Build compact runtime shared/icons-index.json (~18KB vs 210KB manifest)
+  const webReadyMap: Record<string, 'w' | 'p'> = {};
+  for (const item of items) {
+    if (item.status === 'ready') {
+      webReadyMap[item.key] = item.fileExt === 'png' ? 'p' : 'w';
+    }
+  }
+  const webIconsIndex = {
+    schemaVersion: 'ONI-Icon-Index-1.0',
+    baseDir: 'icons',
+    mode: 'ext',
+    summary,
+    ready: webReadyMap,
+  };
+  const iconsIndexPath = path.join(sharedDir, 'icons-index.json');
+  fs.writeFileSync(iconsIndexPath, JSON.stringify(webIconsIndex), 'utf8');
+
+  // Build split minified runtime JSON bundles under shared/runtime/
+  const runtimeDir = path.join(sharedDir, 'runtime');
+  const runtimePacksDir = path.join(runtimeDir, 'packs');
+  fs.mkdirSync(runtimePacksDir, { recursive: true });
+
+  const {
+    industrialRev,
+    wikiSubgraphPresets,
+    dlcRouteShortcuts,
+    graphExtraLinks,
+    ...coreCatalog
+  } = catalog;
+
+  const coreCatalogPath = path.join(runtimeDir, 'core-catalog.json');
+  const graphPackPath = path.join(runtimeDir, 'graph-pack.json');
+  const irPackPath = path.join(runtimePacksDir, 'industrial_rev.pack.json');
+
+  const graphPack = {
+    schemaVersion: 'ONI-GraphPack-1.0',
+    wikiSubgraphPresets: wikiSubgraphPresets || [],
+    dlcRouteShortcuts: dlcRouteShortcuts || [],
+    graphExtraLinks: graphExtraLinks || [],
+  };
+
+  const irPack = {
+    schemaVersion: 'ONI-ContentPack-1.0',
+    packId: 'industrial_rev',
+    displayName: "工业革命 (Ronivan's Legacy)",
+    requiresDlcs: ['base'],
+    ...(industrialRev || {
+      submodules: [],
+      intentionalNonMassBuildings: [],
+      materials: [],
+      buildings: [],
+      geysers: [],
+      productionModules: [],
+      vanillaBuildingOverrides: {},
+      preferredProducerOverrides: {},
+    }),
+  };
+
+  const coreJsonStr = JSON.stringify(coreCatalog);
+  const graphJsonStr = JSON.stringify(graphPack);
+  const irJsonStr = JSON.stringify(irPack);
+  fs.writeFileSync(coreCatalogPath, coreJsonStr, 'utf8');
+  fs.writeFileSync(graphPackPath, graphJsonStr, 'utf8');
+  fs.writeFileSync(irPackPath, irJsonStr, 'utf8');
+
+  // Referential integrity check across SSOT entities & machineGroups
+  const allBuildingIds = new Set<string>([
+    ...(catalog.buildings || []).map((b: { id: string }) => b.id),
+    ...(industrialRev?.buildings || []).map((b: { id: string }) => b.id),
+  ]);
+  let orphanGroupRefs = 0;
+  for (const grp of catalog.machineGroups || []) {
+    for (const bid of grp.buildingIds || []) {
+      if (!allBuildingIds.has(bid)) orphanGroupRefs += 1;
+    }
+  }
+  if (orphanGroupRefs > 0) {
+    console.warn(`[sync-catalog] Warning: ${orphanGroupRefs} machineGroup buildingIds not found in catalog.`);
+  }
+
   // Sync to Heybox miniapp (real file copies, ZERO symlinks; flattened into public/i/<index>.<ext>)
   if (fs.existsSync(path.join(repoRoot, 'heybox-miniapp'))) {
-    fs.mkdirSync(miniappSharedDir, { recursive: true });
+    const miniappRuntimeDir = path.join(miniappSharedDir, 'runtime');
+    const miniappPacksDir = path.join(miniappRuntimeDir, 'packs');
+    fs.mkdirSync(miniappPacksDir, { recursive: true });
     fs.copyFileSync(catalogPath, path.join(miniappSharedDir, 'catalog.json'));
+    fs.copyFileSync(coreCatalogPath, path.join(miniappRuntimeDir, 'core-catalog.json'));
+    fs.copyFileSync(graphPackPath, path.join(miniappRuntimeDir, 'graph-pack.json'));
+    fs.copyFileSync(irPackPath, path.join(miniappPacksDir, 'industrial_rev.pack.json'));
 
     const miniappFlatIconsDir = path.join(repoRoot, 'heybox-miniapp', 'public', 'i');
     // Remove legacy nested icons/ folder if present so no duplicate icons bloat the bundle
@@ -364,6 +450,7 @@ function main() {
     fs.mkdirSync(miniappFlatIconsDir, { recursive: true });
 
     let flatIdx = 0;
+    const miniappReadyMap: Record<string, string> = {};
     const miniappItems = items.map((item) => {
       if (item.status === 'ready') {
         const srcFile = path.join(repoRoot, 'public', item.relativePath);
@@ -371,6 +458,7 @@ function main() {
           const ext = item.fileExt || path.extname(srcFile).replace(/^\./, '') || 'webp';
           const flatName = `${flatIdx}.${ext}`;
           fs.copyFileSync(srcFile, path.join(miniappFlatIconsDir, flatName));
+          miniappReadyMap[item.key] = flatName;
           flatIdx += 1;
           return {
             ...item,
@@ -391,8 +479,20 @@ function main() {
       JSON.stringify(miniappManifest, null, 2),
       'utf8',
     );
+    const miniappIconsIndex = {
+      schemaVersion: 'ONI-Icon-Index-1.0',
+      baseDir: 'i',
+      mode: 'flat',
+      summary,
+      ready: miniappReadyMap,
+    };
+    fs.writeFileSync(
+      path.join(miniappSharedDir, 'icons-index.json'),
+      JSON.stringify(miniappIconsIndex),
+      'utf8',
+    );
     console.log(
-      `[sync-catalog] Synced catalog.json + flattened icons-manifest.json (${flatIdx} icons -> heybox-miniapp/public/i/)`,
+      `[sync-catalog] Synced runtime split packs + compact icons-index.json (${(JSON.stringify(miniappIconsIndex).length / 1024).toFixed(1)}KB, ${flatIdx} icons -> heybox-miniapp/public/i/)`,
     );
   }
 
@@ -403,7 +503,7 @@ function main() {
   }
 
   console.log(
-    `[sync-catalog] SSOT ready: ${items.length} unique icon keys (${readyCount} ready, ${items.length - readyCount} placeholders).`,
+    `[sync-catalog] SSOT ready: ${items.length} icons (${readyCount} ready) | core=${(coreJsonStr.length / 1024).toFixed(1)}KB, graph=${(graphJsonStr.length / 1024).toFixed(1)}KB, ir-pack=${(irJsonStr.length / 1024).toFixed(1)}KB, icons-index=${(JSON.stringify(webIconsIndex).length / 1024).toFixed(1)}KB.`,
   );
 }
 

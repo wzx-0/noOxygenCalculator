@@ -169,6 +169,33 @@ export interface PresetFlowStatus {
   status: 'met' | 'under' | 'over';
 }
 
+export interface SolverDiagnostics {
+  iterations: number;
+  maxIterations: number;
+  converged: boolean;
+  damped: boolean;
+  oscillatingSlotKeys: string[];
+  maxResidualPct: number;
+}
+
+export interface ModuleContribution {
+  inputs?: Array<{ materialId: string; amountPerCycle: number }>;
+  outputs?: Array<{ materialId: string; amountPerCycle: number }>;
+  powerProducedW?: number;
+  powerProducedPeakW?: number;
+  powerConsumedW?: number;
+  powerConsumedMinW?: number;
+  powerConsumedPeakW?: number;
+  heatKdtu?: number;
+  bom?: Array<{ materialId: string; amountKg: number }>;
+  coolingItems?: CoolingHeatItem[];
+}
+
+export type ModuleContributor = (
+  mod: import('../../types/oni').UserCustomModule,
+  enabledDlcs?: DlcId[],
+) => ModuleContribution | null;
+
 export interface WorkbenchAnalysis {
   netInputs: WorkbenchFlowRow[];
   netOutputs: WorkbenchFlowRow[];
@@ -193,6 +220,7 @@ export interface WorkbenchAnalysis {
   critterSummary: ModuleCritterSummary;
   hasStochasticBuildings: boolean;
   coolingAnalysis: ModuleCoolingAnalysis;
+  solverDiagnostics: SolverDiagnostics;
 }
 
 export function resolveEffectiveAutoDutyBasis(

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bug, Eye, EyeOff, Flame, Gauge, Package, Truck, Zap } from 'lucide-react';
+import { AlertTriangle, Bug, Eye, EyeOff, Flame, Gauge, Package, Truck, Zap } from 'lucide-react';
 import { ALL_MATERIAL_MAP as MATERIAL_MAP } from '../../../data/activeCatalog';
 import type { BuildingRecipe, DlcId, TimeUnit, UserCustomModule } from '../../../types/oni';
 import { formatMassShort, formatRate } from '../../../utils/calculations';
@@ -108,6 +108,17 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
             )}
           </div>
         </div>
+
+        {(analysis.solverDiagnostics.damped || !analysis.solverDiagnostics.converged) && (
+          <div className="rounded-xl border border-oni-power/40 bg-oni-power/10 px-3 py-2 text-xs text-oni-power flex items-start gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+            <span className="leading-snug">
+              {!analysis.solverDiagnostics.converged
+                ? `闭环自动配平 ${analysis.solverDiagnostics.iterations} 轮后残差 ${analysis.solverDiagnostics.maxResidualPct.toFixed(2)}%，建议固定其中 1 台稼动率。`
+                : `已对双向闭环自动阻尼收敛（${analysis.solverDiagnostics.iterations} 轮，残差 ${analysis.solverDiagnostics.maxResidualPct.toFixed(2)}%）。`}
+            </span>
+          </div>
+        )}
 
         {/* Net Inputs */}
         <section className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-2.5">

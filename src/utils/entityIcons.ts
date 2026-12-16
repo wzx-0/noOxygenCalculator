@@ -1,40 +1,22 @@
-import rawManifest from '../../shared/icons-manifest.json';
+import rawIndex from '../../shared/icons-index.json';
 
 export type EntityIconCategory = 'building' | 'critter' | 'plant' | 'material' | 'geyser';
 
-export interface EntityIconManifestEntry {
-  key: string;
-  category: EntityIconCategory;
-  id: string;
-  name: string;
-  enName: string;
-  dlc: string;
-  gamePrefabId: string;
-  relativePath: string;
-  status: 'ready' | 'placeholder';
-  fileExt?: 'webp' | 'png';
-}
-
-export interface EntityIconManifestDocument {
+export interface EntityIconIndexDocument {
   schemaVersion: string;
-  generatedAt: string;
   baseDir: string;
-  recommendedSizePx: number;
-  supportedFormats: string[];
+  /** 'ext': value in ready is 'w' (.webp) or 'p' (.png); 'flat': value in ready is flattened filename like '42.webp' */
+  mode: 'ext' | 'flat';
   summary: {
     total: number;
     ready: number;
     placeholder: number;
     byCategory: Record<EntityIconCategory, number>;
   };
-  items: EntityIconManifestEntry[];
+  ready: Record<string, string>;
 }
 
-export const ICONS_MANIFEST = rawManifest as unknown as EntityIconManifestDocument;
-
-const MANIFEST_BY_KEY: Record<string, EntityIconManifestEntry> = Object.fromEntries(
-  ICONS_MANIFEST.items.map((item) => [item.key, item]),
-);
+export const ICONS_INDEX = rawIndex as unknown as EntityIconIndexDocument;
 
 const CATEGORY_FOLDER: Record<EntityIconCategory, string> = {
   building: 'buildings',
@@ -47,15 +29,15 @@ const CATEGORY_FOLDER: Record<EntityIconCategory, string> = {
 export interface ResolvedEntityIcon {
   iconKey: string;
   category: EntityIconCategory;
-  /** Relative URL (e.g. './icons/buildings/electrolyzer.png') when status === 'ready', else null */
+  /** Relative URL (e.g. './icons/buildings/electrolyzer.webp' or './i/0.webp') when status === 'ready', else null */
   url: string | null;
   status: 'ready' | 'placeholder';
   gamePrefabId?: string;
 }
 
 /**
- * Resolve an entity's icon URL using strictly relative paths ('./icons/...')
- * so both Web SPA root deployments and Heybox Mini-Program CDN subpath sandboxes load reliably.
+ * Resolve an entity's icon URL using strictly relative paths ('./icons/...' or './i/...')
+ * backed by the compact ~18KB runtime icons-index.json (91% smaller than icons-manifest.json).
  */
 export function resolveEntityIcon(
   category: EntityIconCategory,
@@ -63,15 +45,20 @@ export function resolveEntityIcon(
   explicitIconKey?: string,
 ): ResolvedEntityIcon {
   const iconKey = explicitIconKey || `${CATEGORY_FOLDER[category]}/${id}`;
-  const entry = MANIFEST_BY_KEY[iconKey];
-  if (entry && entry.status === 'ready') {
-    const cleanRel = entry.relativePath.replace(/^\/+/, '');
+  const token = ICONS_INDEX.ready[iconKey];
+  if (token) {
+    let relPath: string;
+    if (ICONS_INDEX.mode === 'flat') {
+      relPath = `${ICONS_INDEX.baseDir}/${token}`;
+    } else {
+      const ext = token === 'p' ? 'png' : 'webp';
+      relPath = `${ICONS_INDEX.baseDir}/${iconKey}.${ext}`;
+    }
     return {
       iconKey,
       category,
-      url: `./${cleanRel}`,
+      url: `./${relPath.replace(/^\/+/, '')}`,
       status: 'ready',
-      gamePrefabId: entry.gamePrefabId,
     };
   }
   return {
@@ -79,7 +66,6 @@ export function resolveEntityIcon(
     category,
     url: null,
     status: 'placeholder',
-    gamePrefabId: entry?.gamePrefabId,
   };
 }
 

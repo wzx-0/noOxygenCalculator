@@ -18,9 +18,11 @@ import {
   Network,
   Package,
   Plus,
+  Redo2,
   Sprout,
   Trash2,
   Truck,
+  Undo2,
   Wrench,
   Zap,
 } from 'lucide-react';
@@ -41,7 +43,7 @@ import {
   createDefaultGeyserInstance,
 } from '../data/geysers';
 import { MODULE_DOMAIN_META } from '../data/modules';
-import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
+import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/plants';
 import { useDisplayPrefs } from '../utils/uiPrefs';
 import {
   AutoDutyBasis,
@@ -161,6 +163,11 @@ interface ProductionPlannerModuleProps {
   activeCustomModuleId: string;
   onChangeCustomModules: (next: UserCustomModule[]) => void;
   onSelectCustomModule: (id: string) => void;
+  canUndoModules?: boolean;
+  canRedoModules?: boolean;
+  onUndoModules?: () => void;
+  onRedoModules?: () => void;
+  contentPackVersion?: number;
   onOpenModuleInGraph: (id: string) => void;
   includedModules?: ColonyModuleLink[];
   onLinkModuleToColony?: (moduleId: string, requiredDlcs: DlcId[]) => LinkModuleToColonyResult | null;
@@ -186,6 +193,11 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   activeCustomModuleId,
   onChangeCustomModules,
   onSelectCustomModule,
+  canUndoModules = false,
+  canRedoModules = false,
+  onUndoModules,
+  onRedoModules,
+  contentPackVersion = 0,
   onOpenModuleInGraph,
   includedModules = [],
   onLinkModuleToColony,
@@ -226,14 +238,31 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     setShowFullIoAndBom,
   } = useDisplayPrefs();
 
-  const activeBuildings = useMemo(() => getActiveBuildings(enabledDlcs), [enabledDlcs]);
-  const activeBuildingMap = useMemo(() => getActiveBuildingMap(enabledDlcs), [enabledDlcs]);
+  const activeBuildings = useMemo(
+    () => getActiveBuildings(enabledDlcs),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enabledDlcs, contentPackVersion],
+  );
+  const activeBuildingMap = useMemo(
+    () => getActiveBuildingMap(enabledDlcs),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enabledDlcs, contentPackVersion],
+  );
   const activeMaterials = useMemo(
     () => getActiveMaterials(enabledDlcs).filter((m) => enabledDlcs.includes(m.dlc)),
-    [enabledDlcs],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enabledDlcs, contentPackVersion],
   );
-  const activeGeysers = useMemo(() => getActiveGeysers(enabledDlcs), [enabledDlcs]);
-  const activeTemplates = useMemo(() => getActiveProductionModules(enabledDlcs), [enabledDlcs]);
+  const activeGeysers = useMemo(
+    () => getActiveGeysers(enabledDlcs),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enabledDlcs, contentPackVersion],
+  );
+  const activeTemplates = useMemo(
+    () => getActiveProductionModules(enabledDlcs),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [enabledDlcs, contentPackVersion],
+  );
   const availableCritters = useMemo(
     () => CRITTERS.filter((c) => enabledDlcs.includes(c.dlc)),
     [enabledDlcs],
@@ -954,7 +983,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         enabledDlcs,
         stochasticYieldMode,
       ),
-    [activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode, contentPackVersion],
   );
 
   const dlcNameMap = useMemo(
@@ -1080,6 +1110,31 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+          {(onUndoModules || onRedoModules) && (
+            <div className="col-span-2 sm:col-span-1 inline-flex items-center rounded-md border border-oni-border bg-oni-surface p-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={onUndoModules}
+                disabled={!canUndoModules}
+                title="撤销模块改动 (Ctrl+Z)"
+                aria-label="撤销模块改动"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-sm text-oni-text-body hover:text-oni-text-strong hover:bg-oni-surface-hover disabled:opacity-35 disabled:pointer-events-none transition-colors"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onRedoModules}
+                disabled={!canRedoModules}
+                title="重做模块改动 (Ctrl+Shift+Z)"
+                aria-label="重做模块改动"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-sm text-oni-text-body hover:text-oni-text-strong hover:bg-oni-surface-hover disabled:opacity-35 disabled:pointer-events-none transition-colors"
+              >
+                <Redo2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => handleCreateBlank()}

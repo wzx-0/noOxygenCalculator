@@ -1,0 +1,505 @@
+import { ALL_MATERIAL_MAP } from '../../../data/activeCatalog';
+import { CRITTER_MAP } from '../../../data/critters';
+import { calculateGeyserMetrics, type GeyserCalcMetrics, type CoolingHeatItem } from '../../../data/geysers';
+import { WIKI_PLANT_MAP } from '../../../data/plants';
+import type { BuildingEntry, DlcId } from '../../../types/oni';
+import {
+  type AppliedByproductProcessingResult,
+  type CritterEggAndSpaceMetrics,
+  applyCritterByproductProcessing,
+  computeCritterEggAndSpaceMetrics,
+  computeCritterMetabolismMult,
+  getSupportMultiplier,
+  isStochasticBuilding,
+  isStochasticFlow,
+  normalizeLegacyBuildingEntry,
+  resolveBuildingEffectiveRecipe,
+  resolveStochasticFlowAmount,
+} from '../../calculations';
+import { computePlantEffectiveRates } from '../../plantGrowth';
+import {
+  type ModuleCritterSummary,
+  isUnlimitedPhaseChangeRecipe,
+  resolveEffectiveAutoDutyBasis,
+  resolveEffectiveAutoDutyMaterialId,
+} from '../types';
+import {
+  type ExpandedSlot,
+  type FlowAccumulator,
+  type PipelineInput,
+  type SolverSlotItem,
+  type Stage1StaticResult,
+  type StochasticRangeAccumulator,
+  addFlowCons,
+  addFlowProd,
+  runModuleContributors,
+} from './pipelineContext';
+
+/**
+ * Stage 1: Collect BOM, flags, external preset boundaries, Critters, Plants,
+ * Geysers, manual-only non-logistics buildings, and registered ModuleContributors.
+ */
+export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResult {
+  const { mod, pipeWireFactor, enabledDlcs, stochasticYieldMode, bldMap } = input;
+
+  const flows = new Map<string, FlowAccumulator>();
+  const stochasticRanges = new Map<string, StochasticRangeAccumulator>();
+  const staticProd = new Map<string, number>();
+  const staticCons = new Map<string, number>();
+  const bomMap = new Map<string, number>();
+  const dlcs = new Set<DlcId>(['base']);
+  const entryByInstanceId = new Map<string, BuildingEntry>();
+
+  let baseHeatKdtu = 0;
+  let potentialTurbineW = 0;
+  let smartStorageCount = 0;
+  let hasSteamTurbine = false;
+  let hasStochasticBuildings = false;
+  let solidHandlingBuildings = 0;
+  let totalCritters = 0;
+  let totalPlants = 0;
+
+  const addCons = (matId: string, amt: number) => addFlowCons(flows, matId, amt);
+  const addProd = (
+    matId: string,
+    amt: number,
+    stochBounds?: { min: number; expected: number; max: number },
+  ) => addFlowProd(flows, stochasticRanges, matId, amt, stochBounds);
+
+  const addStaticProd = (matId: string, amt: number) => {
+    if (amt <= 0) return;
+    staticProd.set(matId, (staticProd.get(matId) || 0) + amt);
+  };
+  const addStaticCons = (matId: string, amt: number) => {
+    if (amt <= 0) return;
+    staticCons.set(matId, (staticCons.get(matId) || 0) + amt);
+  };
+
+  for (const ex of mod.extraBom) {
+    bomMap.set(ex.materialId, (bomMap.get(ex.materialId) || 0) + ex.amountKg * pipeWireFactor);
+  }
+
+  // External boundary preset flows (solver boundary & progress tracking only)
+  const presetInputByMat = new Map<string, number>();
+  const presetOutputByMat = new Map<string, number>();
+  for (const pf of mod.presetFlows || []) {
+    if (!pf || !pf.materialId || !(pf.amountPerCycle > 0)) continue;
+    if (pf.direction === 'input') {
+      presetInputByMat.set(pf.materialId, (presetInputByMat.get(pf.materialId) || 0) + pf.amountPerCycle);
+    } else if (pf.direction === 'output') {
+      presetOutputByMat.set(pf.materialId, (presetOutputByMat.get(pf.materialId) || 0) + pf.amountPerCycle);
+    }
+  }
+
+  // Buildings BOM & global flags
+  for (const entry of mod.buildings) {
+    entryByInstanceId.set(entry.instanceId, entry);
+    const r = bldMap[entry.buildingId];
+    if (!r || entry.count <= 0) continue;
+    dlcs.add(r.dlc);
+    if (isStochasticBuilding(r)) hasStochasticBuildings = true;
+    if (r.id === 'smart_storage_bin') smartStorageCount += entry.count;
+    if (
+      r.id === 'steam_turbine' ||
+      r.id === 'steam_turbine_closed_loop' ||
+      r.id === 'steam_condenser_cycle'
+    ) {
+      hasSteamTurbine = true;
+    }
+    const ceilCount = Math.ceil(entry.count);
+    for (const c of r.construction ?? []) {
+      bomMap.set(c.materialId, (bomMap.get(c.materialId) || 0) + c.amountKg * ceilCount);
+    }
+  }
+
+  // Critters
+  const perCritterMetrics: Record<string, CritterEggAndSpaceMetrics> = {};
+  const perCritterProcessing: Record<string, AppliedByproductProcessingResult> = {};
+  let totalCritterTiles = 0;
+  let totalCritterStables96 = 0;
+  let totalEggsPerCycle = 0;
+  let critterMeatKg = 0;
+  let critterFilletKg = 0;
+  let critterToughMeatKg = 0;
+  let critterRawEggKg = 0;
+  let critterEggShellKg = 0;
+
+  for (const c of mod.critters) {
+    const spec = CRITTER_MAP[c.critterId];
+    if (!spec || c.count <= 0) continue;
+    dlcs.add(spec.dlc);
+    totalCritters += c.count;
+    const diet = spec.diets.find((d) => d.id === c.dietId) || spec.diets[0];
+    if (!diet) continue;
+
+    const metaMult = computeCritterMetabolismMult(spec.isAquatic, c.tameHappy, c.aquaticGroomed);
+    const scale = c.count * metaMult;
+
+    if (diet.input) {
+      addCons(diet.input.materialId, diet.input.amountPerCycle * scale);
+      addStaticCons(diet.input.materialId, diet.input.amountPerCycle * scale);
+    }
+
+    const metrics = computeCritterEggAndSpaceMetrics(
+      spec,
+      c.count,
+      c.tameHappy,
+      c.aquaticGroomed,
+      c.eggMode,
+      c.incubationBoost,
+      c.seaquineMilkMode,
+      c.happinessBonus,
+    );
+    perCritterMetrics[c.uid] = metrics;
+    totalCritterTiles += metrics.totalTilesNeeded;
+    totalCritterStables96 += metrics.roomsNeeded96;
+    totalEggsPerCycle += metrics.totalEggsPerCycle;
+
+    if (metrics.meatKgPerCycle > 0) {
+      addProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
+      addStaticProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
+      if (metrics.meatMaterialId === 'meat') critterMeatKg += metrics.meatKgPerCycle;
+      else if (metrics.meatMaterialId === 'pacu_fillet') critterFilletKg += metrics.meatKgPerCycle;
+      else critterToughMeatKg += metrics.meatKgPerCycle;
+    }
+    if (metrics.rawEggKgPerCycle > 0) {
+      const eggMatId = metrics.eggMode === 'bin_heat_omelette' ? 'omelette' : 'raw_egg';
+      addProd(eggMatId, metrics.rawEggKgPerCycle);
+      addStaticProd(eggMatId, metrics.rawEggKgPerCycle);
+      critterRawEggKg += metrics.rawEggKgPerCycle;
+    }
+
+    const rawByproducts: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
+    for (const out of diet.outputs) {
+      rawByproducts.push({
+        materialId: out.materialId,
+        amountPerCycle: out.amountPerCycle * scale,
+        sourceTag: spec.name,
+      });
+    }
+    if (metrics.starvationPassiveOutput && metrics.starvationPassiveOutput.amountPerCycle > 0) {
+      rawByproducts.push({
+        materialId: metrics.starvationPassiveOutput.materialId,
+        amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
+        sourceTag: `${spec.name}散养区活体(约${Math.round(metrics.starvationLiveCount)}只)`,
+      });
+    }
+    if (spec.shearingOutputs) {
+      for (const sh of spec.shearingOutputs) {
+        if (spec.id === 'seaquine' && sh.materialId === 'ovolene') {
+          if (metrics.seaquineOvoleneKgPerCycle > 0) {
+            rawByproducts.push({
+              materialId: 'ovolene',
+              amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
+              sourceTag: `${spec.name}抽卵浆`,
+            });
+          }
+          continue;
+        }
+        rawByproducts.push({
+          materialId: sh.materialId,
+          amountPerCycle: sh.amountPerCycle * scale,
+          sourceTag: spec.name,
+        });
+      }
+    }
+    if (metrics.eggShellKgPerCycle > 0) {
+      rawByproducts.push({
+        materialId: 'egg_shell',
+        amountPerCycle: metrics.eggShellKgPerCycle,
+        sourceTag: spec.name,
+      });
+    }
+
+    const processed = applyCritterByproductProcessing(rawByproducts, c.processingOptions);
+    perCritterProcessing[c.uid] = processed;
+    for (const inp of processed.extraInputs) {
+      addCons(inp.materialId, inp.amountPerCycle);
+      addStaticCons(inp.materialId, inp.amountPerCycle);
+    }
+    for (const out of processed.finalOutputs) {
+      addProd(out.materialId, out.amountPerCycle);
+      addStaticProd(out.materialId, out.amountPerCycle);
+      if (out.materialId === 'egg_shell') {
+        critterEggShellKg += out.amountPerCycle;
+      }
+    }
+  }
+
+  const critterSummary: ModuleCritterSummary = {
+    totalCritters,
+    totalTilesNeeded: totalCritterTiles,
+    totalStables96: totalCritterStables96,
+    totalEggsPerCycle,
+    meatKgPerCycle: critterMeatKg,
+    pacuFilletKgPerCycle: critterFilletKg,
+    toughMeatKgPerCycle: critterToughMeatKg,
+    rawEggKgPerCycle: critterRawEggKg,
+    eggShellKgPerCycle: critterEggShellKg,
+    perCritter: perCritterMetrics,
+    perCritterProcessing,
+  };
+
+  // Plants
+  for (const p of mod.plants) {
+    const spec = WIKI_PLANT_MAP[p.plantId];
+    if (!spec || p.count <= 0) continue;
+    dlcs.add(spec.dlc);
+    totalPlants += p.count;
+    const rates = computePlantEffectiveRates(spec, {
+      count: p.count,
+      wild: p.wild,
+      flowerPot: p.flowerPot,
+      critterBoost: p.critterBoost,
+      farmerTouch: p.farmerTouch,
+    });
+    for (const inp of rates.inputs) {
+      addCons(inp.materialId, inp.amountPerCycle);
+      addStaticCons(inp.materialId, inp.amountPerCycle);
+    }
+    for (const out of rates.outputs) {
+      addProd(out.materialId, out.amountPerCycle);
+      addStaticProd(out.materialId, out.amountPerCycle);
+    }
+  }
+
+  // Geysers / Volcanoes (cached per instanceId for reuse in Stage 5 Thermal)
+  const geyserMetricsByInstanceId = new Map<string, GeyserCalcMetrics>();
+  let geotunerPowerW = 0;
+  let geyserDrillAvgPowerW = 0;
+  let geyserDrillPeakPowerW = 0;
+  for (const g of mod.geysers) {
+    const m = calculateGeyserMetrics(g);
+    if (!m) continue;
+    geyserMetricsByInstanceId.set(g.instanceId, m);
+    dlcs.add(m.spec.dlc);
+    if (m.effectiveOutputs.length > 0) {
+      for (const eff of m.effectiveOutputs) {
+        if (eff.amountPerCycle > 0) {
+          addProd(eff.materialId, eff.amountPerCycle);
+          addStaticProd(eff.materialId, eff.amountPerCycle);
+        }
+      }
+    }
+    if (m.secondaryOutputMaterialId && m.secondaryOutputKgPerCycle > 0) {
+      addProd(m.secondaryOutputMaterialId, m.secondaryOutputKgPerCycle);
+      addStaticProd(m.secondaryOutputMaterialId, m.secondaryOutputKgPerCycle);
+    }
+    if (m.drillInputMaterialId && m.drillInputKgPerCycle > 0) {
+      addCons(m.drillInputMaterialId, m.drillInputKgPerCycle);
+      addStaticCons(m.drillInputMaterialId, m.drillInputKgPerCycle);
+    }
+    if (m.drillAvgPowerW > 0) {
+      geyserDrillAvgPowerW += m.drillAvgPowerW;
+      geyserDrillPeakPowerW += m.drillPeakPowerW;
+    }
+    if (m.geotunerCount > 0 && m.geotunerConsumedKgPerCycle > 0) {
+      addCons(m.geotunerMaterialId, m.geotunerConsumedKgPerCycle);
+      addStaticCons(m.geotunerMaterialId, m.geotunerConsumedKgPerCycle);
+      geotunerPowerW += m.geotunerPowerW;
+    }
+    baseHeatKdtu += m.extractableHeatKdtu;
+    potentialTurbineW += m.estimatedTurbineW;
+  }
+
+  // Pluggable ModuleContributors (extension hook for future features)
+  let contributorPowerProducedW = 0;
+  let contributorPowerProducedPeakW = 0;
+  let contributorPowerConsumedW = 0;
+  let contributorPowerConsumedMinW = 0;
+  let contributorPowerConsumedPeakW = 0;
+  const extraCoolingItems: CoolingHeatItem[] = [];
+
+  for (const contrib of runModuleContributors(mod, enabledDlcs)) {
+    for (const inp of contrib.inputs || []) {
+      addCons(inp.materialId, inp.amountPerCycle);
+      addStaticCons(inp.materialId, inp.amountPerCycle);
+    }
+    for (const out of contrib.outputs || []) {
+      addProd(out.materialId, out.amountPerCycle);
+      addStaticProd(out.materialId, out.amountPerCycle);
+    }
+    for (const b of contrib.bom || []) {
+      bomMap.set(b.materialId, (bomMap.get(b.materialId) || 0) + b.amountKg);
+    }
+    if (contrib.coolingItems?.length) extraCoolingItems.push(...contrib.coolingItems);
+    contributorPowerProducedW += contrib.powerProducedW || 0;
+    contributorPowerProducedPeakW += contrib.powerProducedPeakW || 0;
+    contributorPowerConsumedW += contrib.powerConsumedW || 0;
+    contributorPowerConsumedMinW += contrib.powerConsumedMinW || 0;
+    contributorPowerConsumedPeakW += contrib.powerConsumedPeakW || 0;
+    baseHeatKdtu += contrib.heatKdtu || 0;
+  }
+
+  const getSlotEffRecipe = (slot: {
+    buildingId: string;
+    enabledStages?: string[];
+    selectedFuelId?: string;
+  }) => {
+    const norm = normalizeLegacyBuildingEntry(slot);
+    return resolveBuildingEffectiveRecipe(bldMap[norm.buildingId], norm, stochasticYieldMode);
+  };
+  const getSlotExpectedRecipe = (slot: {
+    buildingId: string;
+    enabledStages?: string[];
+    selectedFuelId?: string;
+  }) => {
+    const norm = normalizeLegacyBuildingEntry(slot);
+    return resolveBuildingEffectiveRecipe(bldMap[norm.buildingId], norm, 'expected');
+  };
+
+  const expandNonLogisticsSlots = (entry: BuildingEntry): ExpandedSlot[] => {
+    const rawSlots = [
+      {
+        slotId: 'primary',
+        slotIndex: 0,
+        buildingId: entry.buildingId,
+        uptimePercent: entry.uptimePercent,
+        autoDutyFromFlow: Boolean(entry.autoDutyFromFlow),
+        autoDutyBasis: entry.autoDutyBasis,
+        autoDutyMaterialId: entry.autoDutyMaterialId,
+        enabledStages: entry.enabledStages,
+        selectedFuelId: entry.selectedFuelId,
+      },
+      ...(entry.extraRecipes || []).map((ex, idx) => ({
+        slotId: ex.slotId || `extra_${idx + 1}`,
+        slotIndex: idx + 1,
+        buildingId: ex.buildingId,
+        uptimePercent: ex.uptimePercent,
+        autoDutyFromFlow: Boolean(ex.autoDutyFromFlow),
+        autoDutyBasis: ex.autoDutyBasis,
+        autoDutyMaterialId: ex.autoDutyMaterialId,
+        enabledStages: ex.enabledStages,
+        selectedFuelId: ex.selectedFuelId,
+      })),
+    ];
+
+    const out: ExpandedSlot[] = [];
+    for (const s of rawSlots) {
+      const effR = getSlotEffRecipe(s);
+      const expR = getSlotExpectedRecipe(s);
+      if (!effR || !expR || effR.logisticsSpec) continue;
+      out.push({
+        key: `${entry.instanceId}#${s.slotIndex}`,
+        entry,
+        ...s,
+        effRecipe: effR,
+        expRecipe: expR,
+      });
+    }
+    return out;
+  };
+
+  // Manual-only non-logistics buildings (fixed uptime with joint multi-slot overload capping)
+  const solverSlots: SolverSlotItem[] = [];
+  const manualMachineSlotEffPct = new Map<string, number>();
+  const manualMachineSlotRawPct = new Map<string, number>();
+  const entryExpandedSlotsMap = new Map<string, ExpandedSlot[]>();
+
+  for (const entry of mod.buildings) {
+    if (entry.count <= 0) continue;
+    const primaryR = getSlotEffRecipe(entry);
+    if (!primaryR || primaryR.logisticsSpec) continue;
+
+    const slots = expandNonLogisticsSlots(entry);
+    if (slots.length === 0) continue;
+    entryExpandedSlotsMap.set(entry.instanceId, slots);
+
+    const anyAuto = slots.some((s) => {
+      if (!s.autoDutyFromFlow) return false;
+      const b = resolveEffectiveAutoDutyBasis(s, s.expRecipe);
+      return b !== null;
+    });
+
+    if (anyAuto) {
+      for (const s of slots) {
+        const b = s.autoDutyFromFlow ? resolveEffectiveAutoDutyBasis(s, s.expRecipe) : null;
+        const targetMat = b ? resolveEffectiveAutoDutyMaterialId(s, b, s.expRecipe) : null;
+        solverSlots.push({
+          slot: s,
+          isAuto: Boolean(s.autoDutyFromFlow && b),
+          basis: b,
+          targetMaterialId: targetMat,
+        });
+      }
+      continue;
+    }
+
+    const allUnlimited = slots.every((s) => isUnlimitedPhaseChangeRecipe(s.effRecipe));
+    const rawPcts = slots.map((s) => Math.max(0, Math.min(100, s.uptimePercent)));
+    const rawSum = rawPcts.reduce((acc, v) => acc + v, 0);
+    const scale = !allUnlimited && rawSum > 100 ? 100 / rawSum : 1;
+    const mult = getSupportMultiplier(entry);
+    let touchesSolid = false;
+
+    slots.forEach((s, idx) => {
+      const rawPct = rawPcts[idx];
+      const effPct = rawPct * scale;
+      manualMachineSlotRawPct.set(s.key, rawPct);
+      manualMachineSlotEffPct.set(s.key, effPct);
+
+      const uptime = effPct / 100;
+      const activeScale = entry.count * uptime;
+      const flowScale = entry.count * uptime * mult;
+
+      for (const inp of s.effRecipe.inputs) {
+        addCons(inp.materialId, inp.amountPerCycle * flowScale);
+        addStaticCons(inp.materialId, inp.amountPerCycle * flowScale);
+        if (ALL_MATERIAL_MAP[inp.materialId]?.state === 'solid') touchesSolid = true;
+      }
+      for (let i = 0; i < s.effRecipe.outputs.length; i++) {
+        const out = s.effRecipe.outputs[i];
+        const expOut = s.expRecipe.outputs[i] || out;
+        if (isStochasticFlow(expOut)) {
+          addProd(out.materialId, out.amountPerCycle * flowScale, {
+            min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
+            expected: expOut.amountPerCycle * flowScale,
+            max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
+          });
+        } else {
+          addProd(out.materialId, out.amountPerCycle * flowScale);
+        }
+        addStaticProd(out.materialId, out.amountPerCycle * flowScale);
+        if (ALL_MATERIAL_MAP[out.materialId]?.state === 'solid') touchesSolid = true;
+      }
+      baseHeatKdtu += s.effRecipe.heatKdtu * activeScale + (s.effRecipe.coolantHeatKdtu || 0) * flowScale;
+    });
+
+    if (touchesSolid) solidHandlingBuildings += entry.count;
+  }
+
+  return {
+    flows,
+    stochasticRanges,
+    staticProd,
+    staticCons,
+    presetInputByMat,
+    presetOutputByMat,
+    bomMap,
+    dlcs,
+    entryByInstanceId,
+    entryExpandedSlotsMap,
+    solverSlots,
+    manualMachineSlotEffPct,
+    manualMachineSlotRawPct,
+    critterSummary,
+    geyserMetricsByInstanceId,
+    extraCoolingItems,
+    baseHeatKdtu,
+    potentialTurbineW,
+    smartStorageCount,
+    hasSteamTurbine,
+    hasStochasticBuildings,
+    solidHandlingBuildings,
+    totalCritters,
+    totalPlants,
+    geotunerPowerW,
+    geyserDrillAvgPowerW,
+    geyserDrillPeakPowerW,
+    contributorPowerProducedW,
+    contributorPowerProducedPeakW,
+    contributorPowerConsumedW,
+    contributorPowerConsumedMinW,
+    contributorPowerConsumedPeakW,
+  };
+}

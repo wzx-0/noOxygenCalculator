@@ -923,6 +923,26 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
         </div>
       </div>
 
+      {result.loopFeedbackRows.length > 0 && (
+        <div className="rounded-md border border-oni-power/40 bg-oni-power/10 px-3 py-2 text-xs text-oni-power space-y-1">
+          <div className="font-semibold inline-flex items-center gap-1.5">
+            <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+            <span>检测到闭环反馈物质（已按外部边界截断防死循环）</span>
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono tabular-nums text-oni-text-body">
+            {result.loopFeedbackRows.map((row) => (
+              <span key={row.materialId}>
+                {activeMaterialMap[row.materialId]?.name || row.materialId}：回流比{' '}
+                <strong>{(row.feedbackRatio * 100).toFixed(1)}%</strong>
+                {row.selfSustaining
+                  ? '（自持或超产）'
+                  : ` · 闭环放缩 ×${row.amplificationFactor.toFixed(2)}`}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Aggregated Balance Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 text-xs">
         <div className="lg:col-span-5 rounded-md border border-oni-border bg-oni-bg p-3 space-y-2">

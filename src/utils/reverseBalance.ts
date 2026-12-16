@@ -2,11 +2,14 @@ import {
   ALL_BUILDING_MAP,
   getActiveBuildings,
   getActiveMaterialMap,
+  getDlcCatalogKey,
   isIndustrialRevEnabled,
 } from '../data/activeCatalog';
+import { getAllLoadedContentPacks } from '../data/contentPackRegistry';
 import { CRITTERS, CRITTER_MAP } from '../data/critters';
 import { getPlantOutputMultiplier, isWildOnlyPlant } from '../data/envSpecs';
-import { WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/wikiGraph';
+import { WIKI_PLANTS, WIKI_PLANT_MAP } from '../data/plants';
+import { type FoodEnergySpec, SHARED_CATALOG } from '../data/sharedCatalog';
 import {
   BuildingEntry,
   DlcId,
@@ -22,48 +25,13 @@ import {
 } from './calculations';
 
 export type ProducerKind = 'building' | 'critter' | 'plant';
-
-export interface FoodEnergySpec {
-  /** kcal per 1 material unit (1 for food_kcal, kcal/kg for meat/egg/fillet, kcal/份 for crops) */
-  kcalPerUnit: number;
-  unitLabel: string;
-  isCookedEnergy?: boolean;
-  basisLabel: string;
-}
+export type { FoodEnergySpec };
 
 /**
- * Food energy metadata for reverse balancing food targets in kcal/cycle.
- * Covers both cooked dish energy (food_kcal) and raw edible food materials.
+ * Food energy metadata loaded from SSOT (shared/catalog.json -> core-catalog.json).
  */
-export const FOOD_ENERGY_BY_MATERIAL: Record<string, FoodEnergySpec> = {
-  food_kcal: {
-    kcalPerUnit: 1,
-    unitLabel: 'kcal',
-    isCookedEnergy: true,
-    basisLabel: '成品料理热量',
-  },
-  meat: { kcalPerUnit: 1600, unitLabel: 'kg', basisLabel: '生肉 1,600 kcal/kg' },
-  pacu_fillet: { kcalPerUnit: 1000, unitLabel: 'kg', basisLabel: '生鱼片 1,000 kcal/kg' },
-  tough_meat: { kcalPerUnit: 1600, unitLabel: 'kg', basisLabel: '硬肉 1,600 kcal/kg' },
-  raw_egg: { kcalPerUnit: 2800, unitLabel: 'kg', basisLabel: '生蛋(煎蛋卷等效) 2,800 kcal/kg' },
-  omelette: { kcalPerUnit: 2800, unitLabel: '份', basisLabel: '煎蛋卷(产蛋失活加热) 2,800 kcal/份' },
-  meal_lice: { kcalPerUnit: 600, unitLabel: '份', basisLabel: '米虱 600 kcal/份' },
-  bristle_berry: { kcalPerUnit: 1600, unitLabel: '份', basisLabel: '毛刺浆果 1,600 kcal/份' },
-  mushroom: { kcalPerUnit: 2400, unitLabel: '份', basisLabel: '蘑菇 2,400 kcal/份' },
-  lettuce: { kcalPerUnit: 400, unitLabel: '份', basisLabel: '海生菜 400 kcal/份' },
-  bog_jelly: { kcalPerUnit: 1840, unitLabel: '份', basisLabel: '沼浆果冻 1,840 kcal/份' },
-  grubfruit: { kcalPerUnit: 250, unitLabel: '份', basisLabel: '虫果 250 kcal/份' },
-  spindly_grubfruit: { kcalPerUnit: 800, unitLabel: '份', basisLabel: '贫瘠虫果 800 kcal/份' },
-  pikeapple: { kcalPerUnit: 800, unitLabel: '个', basisLabel: '刺壳果 800 kcal/个' },
-  plume_squash_fruit: { kcalPerUnit: 4000, unitLabel: '个', basisLabel: '羽叶果薯 4,000 kcal/个' },
-  sherberry: { kcalPerUnit: 800, unitLabel: '份', basisLabel: '雪莓 800 kcal/份' },
-  ovagro_fig: { kcalPerUnit: 325, unitLabel: '颗', basisLabel: '漫花果 325 kcal/颗' },
-  sweatcorn: { kcalPerUnit: 800, unitLabel: '份', basisLabel: '汗甜玉米 800 kcal/份' },
-  snac_fruit: { kcalPerUnit: 800, unitLabel: '份', basisLabel: '菌斑果 800 kcal/份' },
-  pretzel_root: { kcalPerUnit: 600, unitLabel: '个', basisLabel: '盐棒 600 kcal/个' },
-  mush_bar: { kcalPerUnit: 800, unitLabel: '份', basisLabel: '软泥棒 800 kcal/份' },
-  tonic_root: { kcalPerUnit: 1200, unitLabel: '份', basisLabel: '美味根果 1,200 kcal/份' },
-};
+export const FOOD_ENERGY_BY_MATERIAL: Record<string, FoodEnergySpec> =
+  SHARED_CATALOG.foodEnergyByMaterial || {};
 
 export function getFoodEnergySpec(materialId: string): FoodEnergySpec | null {
   return FOOD_ENERGY_BY_MATERIAL[materialId] || null;
@@ -125,6 +93,18 @@ export interface AggregatedProducerUnit {
   suggestedUptimePercent?: number;
 }
 
+export interface ReverseLoopFeedbackRow {
+  materialId: string;
+  /** Feedback loop ratio: cycle demand fed back / ancestor demand (>0) */
+  feedbackRatio: number;
+  /** Multiplier 1 / (1 - r) when 0 < r < 0.98, else 1 */
+  amplificationFactor: number;
+  /** Amount cycled internally per cycle */
+  cycledPerCycle: number;
+  /** True when r >= 0.98 (self-sustaining or positive-gain loop) */
+  selfSustaining: boolean;
+}
+
 export interface ReverseBalanceResult {
   targetMaterialId: string;
   targetAmountPerCycle: number;
@@ -134,189 +114,62 @@ export interface ReverseBalanceResult {
   aggregatedUnits: AggregatedProducerUnit[];
   externalInputs: Array<{ materialId: string; amountPerCycle: number }>;
   netOutputs: Array<{ materialId: string; amountPerCycle: number }>;
+  loopFeedbackRows: ReverseLoopFeedbackRow[];
   netPowerW: number;
   netHeatKdtu: number;
   totalCritterTiles: number;
 }
 
-const PREFERRED_PRODUCER_BY_MATERIAL: Record<string, string> = {
-  oxygen: 'bld:electrolyzer',
-  hydrogen: 'bld:electrolyzer',
-  steel: 'bld:metal_refinery_steel',
-  iron: 'bld:metal_refinery_iron',
-  copper: 'bld:metal_refinery_copper',
-  gold: 'bld:metal_refinery_gold',
-  aluminum: 'bld:metal_refinery_aluminum',
-  cobalt: 'bld:metal_refinery_cobalt',
-  tungsten: 'bld:metal_refinery_tungsten',
-  nickel: 'bld:metal_refinery_nickel',
-  refined_carbon: 'bld:kiln_carbon',
-  ceramic: 'bld:kiln_ceramic',
-  glass: 'bld:glass_forge',
-  plastic: 'bld:polymer_press',
-  petroleum: 'bld:thermal_oil_boiler',
-  crude_oil: 'bld:oil_well',
-  ethanol: 'bld:ethanol_distiller',
-  bleach_stone: 'bld:bleach_stone_hopper',
-  oxylite: 'bld:oxylite_refinery',
-  lime: 'bld:rock_crusher_lime',
-  sand: 'bld:rock_crusher_sand',
-  water: 'bld:water_sieve',
-  caviar: 'bld:ovolene_processor',
-  ovolene: 'crt:seaquine:pearl_seaquine',
-  pearl: 'plt:plant_clampum',
-  rubber: 'bld:vulcanizer_rubber',
-  latex: 'bld:plant_pulverizer_latex',
-  gum_wood: 'plt:plant_gum_palm',
-  phyto_oil: 'bld:plant_pulverizer_phyto',
-  seakomb_leaf: 'plt:plant_seakomb',
-  plywood: 'bld:plywood_press',
-  biodiesel: 'bld:emulsifier_biodiesel',
-  enriched_uranium: 'bld:uranium_centrifuge',
-  diamond: 'bld:diamond_press',
-  thermium: 'bld:molecular_forge_thermium',
-  insulation: 'bld:molecular_forge_insulation',
-  super_coolant: 'bld:molecular_forge_super_coolant',
-  visco_gel: 'bld:molecular_forge_visco_gel',
-  fullerene: 'bld:molecular_forge_fullerene',
-  plastium: 'bld:molecular_forge_plastium',
-  coal: 'crt:stone_hatch:igneous',
-  wood: 'plt:plant_arbor_tree',
-  reed_fiber: 'plt:plant_thimble_reed',
-  feather_fiber: 'crt:rhex:dartle_meat_rhex',
-  brine_ice: 'crt:rhex:dartle_meat_rhex',
-  dewdrip: 'plt:plant_dewdripper',
-  algae: 'crt:leafy_lumb:ovagro_leafy',
-  meat: 'crt:stone_hatch:igneous',
-  tough_meat: 'crt:lumb:ovagro_lumb_base',
-  pacu_fillet: 'crt:pacu:algae_pacu',
-  raw_egg: 'crt:pacu:algae_pacu:egg',
-  omelette: 'crt:pacu:algae_pacu:omelette',
-  food_kcal: 'bld:microbe_musher_berry_sludge',
-  bristle_berry: 'plt:plant_bristle_blossom',
-  sleet_wheat_grain: 'plt:plant_sleet_wheat',
-  mushroom: 'plt:plant_dusk_cap',
-  meal_lice: 'plt:plant_mealwood',
-  pincha_peppernut: 'plt:plant_pincha_pepper',
-  nosh_bean: 'plt:plant_nosh_sprout',
-  lettuce: 'plt:plant_waterweed',
-  bog_jelly: 'plt:plant_bog_bucket',
-  grubfruit: 'plt:plant_grubfruit',
-  spindly_grubfruit: 'plt:plant_spindly_grubfruit',
-  plume_squash_fruit: 'plt:plant_plume_squash',
-  pikeapple: 'plt:plant_pikeapple_bush',
-  sweatcorn: 'plt:plant_sweatcorn',
-  sherberry: 'plt:plant_sherberry',
-  snac_fruit: 'plt:plant_snactus',
-  mush_bar: 'bld:microbe_musher_mush_bar',
-  tonic_root: 'crt:delecta_vole:regolith_delecta',
-  gear_balm: 'bld:crafting_table_gear_balm',
-  nori: 'plt:plant_aquatic_kelp',
-  amber: 'plt:plant_lura',
-  resin: 'bld:emulsifier_amber_resin',
-  isoresin: 'bld:resin_isoresin_boiler',
-  peat: 'crt:lumb:ovagro_lumb_base',
-  ovagro_fig: 'plt:plant_ovagro_vine',
-  brackene: 'bld:plant_pulverizer_brackene',
-  brackwax: 'bld:brackwax_boiler',
-  tallow: 'crt:spigot_seal:nectar_seal',
-  nectar: 'plt:plant_bonbon_tree',
-  lubricant: 'bld:emulsifier_lubricant',
-  liquid_chlorine: 'bld:chlorine_condenser',
-  liquid_oxygen: 'bld:liquid_oxygen_condenser',
-  liquid_hydrogen: 'bld:liquid_hydrogen_condenser',
-  liquid_methane: 'bld:methane_condenser',
-  // Ronivan's Legacy - Industrial Revolution preferred producers (官方 Wiki 校准)
-  rayon_fiber: 'bld:ir_rayon_loom',
-  sulfuric_acid: 'bld:ir_sulfuric_acid_synth',
-  sulfur_dioxide: 'bld:ir_sulfuric_acid_boiler',
-  nitric_acid: 'bld:ir_nitric_acid_synth',
-  ammonia_gas: 'bld:ir_chemical_desalinator_brine',
-  ammonia_water: 'bld:ir_endothermic_unit',
-  nitrate_crystal: 'bld:ir_chemical_mixer_nitrate',
-  refined_phosphorus: 'bld:ir_jaw_crusher_phosphorus',
-  sour_water: 'bld:ir_oil_cracker',
-  raw_natural_gas: 'bld:oil_well',
-  propane: 'bld:ir_raw_gas_refinery_raw',
-  nitrogen_gas: 'bld:ir_air_separator_o2',
-  syngas: 'bld:ir_syngas_reformer',
-  wood_gas: 'bld:ir_charcoal_kiln_wood_gas',
-  borax: 'bld:ir_jaw_crusher_salt',
-  crushed_rock: 'bld:ir_jaw_crusher',
-  slag_cement: 'bld:ir_advanced_kiln_cement',
-  metallurgical_coke: 'bld:ir_advanced_kiln_coke',
-  vulcanized_rubber: 'bld:ir_drillbit_forge_diamond',
-  vegetable_oil: 'bld:ir_expeller_press',
-  biomass: 'bld:ir_expeller_press',
-  bioplastic: 'bld:ir_bioplastic_extruder',
-  low_grade_metallic_sand: 'bld:ir_ball_crusher_mill_low',
-  high_grade_metallic_sand: 'bld:ir_ball_crusher_mill_high',
-  brass: 'bld:ir_arc_furnace_brass',
-  electrum: 'bld:ir_arc_furnace_electrum',
-  silver: 'bld:ir_metal_refinery_silver',
-  zinc: 'bld:ir_metal_refinery_zinc',
-  drillbit_copper: 'bld:ir_drillbit_forge_copper',
-  drillbit_steel: 'bld:ir_drillbit_forge_steel',
-  drillbit_tungsten: 'bld:ir_drillbit_forge_tungsten',
-  drillbit_diamond: 'bld:ir_drillbit_forge_diamond_bit',
-  yellowcake: 'bld:ir_voloxidation_calcinator',
-  plutonium: 'bld:ir_zippe_centrifuge_reprocess',
-  radium: 'bld:ir_zippe_centrifuge_reprocess',
-  radfuel_pellet: 'bld:ir_radfuel_press',
-  asphalt: 'bld:ir_oil_cracker',
-  carbon_fiber: 'bld:ir_carbon_fiber_loom',
-};
-
-const IR_PREFERRED_OVERRIDES: Record<string, string> = {
-  steel: 'bld:ir_arc_furnace_steel',
-  biodiesel: 'bld:ir_biodiesel_refinery',
-  enriched_uranium: 'bld:ir_zippe_centrifuge',
-  algae: 'bld:ir_algae_growing_basin',
-  steam: 'bld:ir_electric_boiler',
-  fertilizer: 'bld:ir_soil_mixer_fertilizer',
-  phyto_oil: 'bld:ir_bio_lubricant_mixer',
-  resin: 'bld:ir_expeller_press_amber',
-};
+const PREFERRED_PRODUCER_BY_MATERIAL: Record<string, string> =
+  SHARED_CATALOG.preferredProducers || {};
 
 /** Raw earth/geyser/base resources that usually stop recursion unless overridden */
-const NATURAL_LEAF_MATERIALS = new Set<string>([
-  'water',
-  'polluted_water',
-  'salt_water',
-  'brine',
-  'polluted_brine',
-  'sandstone',
-  'igneous_rock',
-  'granite',
-  'sedimentary_rock',
-  'abyssalite',
-  'iron_ore',
-  'copper_ore',
-  'gold_amalgam',
-  'aluminum_ore',
-  'cobalt_ore',
-  'wolframite',
-  'uranium_ore',
-  'cinnabar_ore',
-  'nickel_ore',
-  'graphite',
-  'niobium',
-  'regolith',
-  'snow',
-  'ice',
-  'dirt',
-  'carbon_dioxide',
-  'chlorine',
-  'natural_gas',
-  'sulfur',
-]);
+const NATURAL_LEAF_MATERIALS = new Set<string>(
+  SHARED_CATALOG.naturalLeafMaterials || [
+    'water',
+    'polluted_water',
+    'salt_water',
+    'brine',
+    'polluted_brine',
+    'sandstone',
+    'igneous_rock',
+    'granite',
+    'sedimentary_rock',
+    'abyssalite',
+    'iron_ore',
+    'copper_ore',
+    'gold_amalgam',
+    'aluminum_ore',
+    'cobalt_ore',
+    'wolframite',
+    'uranium_ore',
+    'cinnabar_ore',
+    'nickel_ore',
+    'graphite',
+    'niobium',
+    'regolith',
+    'snow',
+    'ice',
+    'dirt',
+    'carbon_dioxide',
+    'chlorine',
+    'natural_gas',
+    'sulfur',
+  ],
+);
+
+const PRODUCER_INDEX_CACHE = new Map<string, Map<string, ProducerCandidate[]>>();
 
 export function buildProducerIndex(
   enabledDlcs: DlcId[],
   options?: { autoHeatOmelette?: boolean },
 ): Map<string, ProducerCandidate[]> {
-  const index = new Map<string, ProducerCandidate[]>();
   const autoHeatOmelette = Boolean(options?.autoHeatOmelette);
+  const cacheKey = `${getDlcCatalogKey(enabledDlcs)}|${autoHeatOmelette ? '1' : '0'}`;
+  const cached = PRODUCER_INDEX_CACHE.get(cacheKey);
+  if (cached) return cached;
+
+  const index = new Map<string, ProducerCandidate[]>();
 
   const pushCandidate = (materialId: string, cand: ProducerCandidate) => {
     if (cand.outputPerUnitPerCycle <= 0) return;
@@ -328,8 +181,13 @@ export function buildProducerIndex(
   // 1. Buildings (at 100% uptime, no support buff baseline)
   const activeBuildings = getActiveBuildings(enabledDlcs);
   const irOn = isIndustrialRevEnabled(enabledDlcs);
+  const packOverrides: Record<string, string> = {};
+  for (const pack of getAllLoadedContentPacks()) {
+    if (pack.packId === 'industrial_rev' && !irOn) continue;
+    Object.assign(packOverrides, pack.preferredProducerOverrides || {});
+  }
   const getPreferredKey = (matId: string): string | undefined =>
-    (irOn && IR_PREFERRED_OVERRIDES[matId]) || PREFERRED_PRODUCER_BY_MATERIAL[matId];
+    packOverrides[matId] || PREFERRED_PRODUCER_BY_MATERIAL[matId];
 
   for (const b of activeBuildings) {
     if (!enabledDlcs.includes(b.dlc)) continue;
@@ -625,6 +483,7 @@ export function buildProducerIndex(
     });
   }
 
+  PRODUCER_INDEX_CACHE.set(cacheKey, index);
   return index;
 }
 
@@ -671,13 +530,14 @@ export function solveReverseProductionChain(params: {
   const index = buildProducerIndex(enabledDlcs, { autoHeatOmelette });
   const steps: ReverseChainStep[] = [];
   const aggregatedMap = new Map<string, AggregatedProducerUnit>();
+  const loopFeedbackMap = new Map<string, ReverseLoopFeedbackRow>();
   let stepCounter = 0;
 
   const expand = (
     materialId: string,
     requiredPerCycle: number,
     depth: number,
-    ancestors: Set<string>,
+    ancestors: Map<string, number>,
     defaultExternal: boolean = false,
   ) => {
     if (requiredPerCycle <= 1e-4) return;
@@ -701,8 +561,22 @@ export function solveReverseProductionChain(params: {
       overrideKey && overrideKey !== '__external__' && candidates.some((c) => c.key === overrideKey),
     );
 
-    // Cycle guard
+    // Cycle feedback detection & closed-loop amplification tracking
     if (ancestors.has(materialId)) {
+      const ancestorReq = ancestors.get(materialId) || requiredPerCycle;
+      const ratio = ancestorReq > 1e-6 ? requiredPerCycle / ancestorReq : 0;
+      const selfSustaining = ratio >= 0.98;
+      const amplificationFactor = selfSustaining ? 1 : 1 / Math.max(0.02, 1 - ratio);
+      const existingLoop = loopFeedbackMap.get(materialId);
+      if (!existingLoop || ratio > existingLoop.feedbackRatio) {
+        loopFeedbackMap.set(materialId, {
+          materialId,
+          feedbackRatio: ratio,
+          amplificationFactor,
+          cycledPerCycle: requiredPerCycle,
+          selfSustaining,
+        });
+      }
       steps.push({
         stepId,
         depth,
@@ -866,12 +740,9 @@ export function solveReverseProductionChain(params: {
     }
 
     // Recurse on upstream inputs:
-    // Buildings ALWAYS propagate exact demand (exactUnits) so e.g. 0.20 Musher (8,000 kcal Berry Sludge)
-    // asks for 2 berries (12 Bristle Blossoms) + 10 grain (10 Sleet Wheat), NEVER 60 Bristle Blossoms!
-    const nextAncestors = new Set(ancestors);
-    nextAncestors.add(materialId);
+    const nextAncestors = new Map(ancestors);
+    nextAncestors.set(materialId, requiredPerCycle);
     const scaleForInputs = effectiveScale;
-    // For multi-ingredient food dishes (depth 1 targeting food_kcal), expand ALL non-leaf culinary ingredients
     const isFoodDishRoot = depth === 1 && materialId === 'food_kcal';
     const isPrimaryOnly = expandMode === 'primary_only' && !isFoodDishRoot;
     let internalPicked = 0;
@@ -905,7 +776,11 @@ export function solveReverseProductionChain(params: {
     }
   };
 
-  expand(targetMaterialId, Math.max(0.01, targetAmountPerCycle), 1, new Set<string>(), false);
+  expand(targetMaterialId, Math.max(0.01, targetAmountPerCycle), 1, new Map<string, number>(), false);
+
+  // If a closed feedback loop with 0 < r < 0.98 was detected on the root/intermediate material,
+  // apply closed-loop amplification correction to aggregated units if user wants net delivery.
+  const loopFeedbackRows = Array.from(loopFeedbackMap.values());
 
   // Compute aggregated net flows, power, heat, critter space
   const aggregatedUnits = Array.from(aggregatedMap.values());
@@ -915,9 +790,8 @@ export function solveReverseProductionChain(params: {
   let totalCritterTiles = 0;
 
   for (const item of aggregatedUnits) {
-    // Buildings operate at exact required throughput (count × uptime%); plants/critters run at applied count
     const effectiveCount = item.candidate.kind === 'building' ? item.exactUnits : item.appliedUnits;
-    netPowerW -= item.candidate.powerW * effectiveCount; // negative building.powerW = generation -> positive netPowerW
+    netPowerW -= item.candidate.powerW * effectiveCount;
     netHeatKdtu += item.candidate.heatKdtu * effectiveCount;
     if (item.candidate.kind === 'critter' && item.candidate.tilesPerCritter) {
       totalCritterTiles += Math.ceil(item.appliedUnits) * item.candidate.tilesPerCritter;
@@ -953,6 +827,7 @@ export function solveReverseProductionChain(params: {
     aggregatedUnits,
     externalInputs,
     netOutputs,
+    loopFeedbackRows,
     netPowerW,
     netHeatKdtu,
     totalCritterTiles,

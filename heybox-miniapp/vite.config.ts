@@ -8,15 +8,29 @@ import { defineConfig } from 'vite';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootSrcDir = path.resolve(__dirname, '../src');
 const localSharedDataDir = path.resolve(__dirname, './src/shared-data');
-const rootSharedCatalog = path.resolve(__dirname, '../shared/catalog.json');
-const rootSharedIconsManifest = path.resolve(__dirname, '../shared/icons-manifest.json');
 
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), miniappManifest()],
   resolve: {
     alias: [
-      // Route shared JSON imports to synced local copies inside heybox-miniapp (zero symlinks)
+      // Route shared JSON imports to synced local real-file copies inside heybox-miniapp (zero symlinks)
+      {
+        find: /^.*(?:^|[\\/])shared[\\/]runtime[\\/]core-catalog\.json$/,
+        replacement: path.join(localSharedDataDir, 'runtime', 'core-catalog.json'),
+      },
+      {
+        find: /^.*(?:^|[\\/])shared[\\/]runtime[\\/]graph-pack\.json$/,
+        replacement: path.join(localSharedDataDir, 'runtime', 'graph-pack.json'),
+      },
+      {
+        find: /^.*(?:^|[\\/])shared[\\/]runtime[\\/]packs[\\/]industrial_rev\.pack\.json$/,
+        replacement: path.join(localSharedDataDir, 'runtime', 'packs', 'industrial_rev.pack.json'),
+      },
+      {
+        find: /^.*(?:^|[\\/])shared[\\/]icons-index\.json$/,
+        replacement: path.join(localSharedDataDir, 'icons-index.json'),
+      },
       {
         find: /^.*(?:^|[\\/])shared[\\/]catalog\.json$/,
         replacement: path.join(localSharedDataDir, 'catalog.json'),
@@ -52,13 +66,23 @@ export default defineConfig({
               priority: 25,
             },
             {
-              name: 'data-catalog',
-              test: /(?:shared|shared-data)[\\/]catalog\.json$/,
+              name: 'data-core-catalog',
+              test: /(?:shared|shared-data)[\\/]runtime[\\/]core-catalog\.json$/,
               priority: 20,
             },
             {
-              name: 'data-icons-manifest',
-              test: /(?:shared|shared-data)[\\/]icons-manifest\.json$/,
+              name: 'data-graph-pack',
+              test: /(?:shared|shared-data)[\\/]runtime[\\/]graph-pack\.json$/,
+              priority: 20,
+            },
+            {
+              name: 'pack-industrial-rev',
+              test: /(?:shared|shared-data)[\\/]runtime[\\/]packs[\\/]industrial_rev\.pack\.json$/,
+              priority: 20,
+            },
+            {
+              name: 'data-icons-index',
+              test: /(?:shared|shared-data)[\\/]icons-index\.json$/,
               priority: 20,
             },
           ],

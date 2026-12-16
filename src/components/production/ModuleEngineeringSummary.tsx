@@ -171,6 +171,19 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
           </div>
         </div>
 
+        {(analysis.solverDiagnostics.damped || !analysis.solverDiagnostics.converged) && (
+          <div className="rounded-lg border border-oni-power/40 bg-oni-power/10 px-3.5 py-2 text-xs text-oni-power flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {!analysis.solverDiagnostics.converged
+                  ? `多级闭环自动使用率在 ${analysis.solverDiagnostics.iterations} 轮后仍存在 ${analysis.solverDiagnostics.maxResidualPct.toFixed(2)}% 残差，建议锁定其中 1 台机器为固定稼动率。`
+                  : `检测到双向闭环震荡（${analysis.solverDiagnostics.oscillatingSlotKeys.length} 个槽位），已自动启用阻尼收敛（${analysis.solverDiagnostics.iterations} 轮，残差 ${analysis.solverDiagnostics.maxResidualPct.toFixed(2)}%）。`}
+              </span>
+            </span>
+          </div>
+        )}
+
         {unitCount === 0 ? (
           <section className="rounded-md border border-dashed border-oni-border bg-oni-surface/40 p-10 text-center space-y-3">
             <div className="text-sm font-semibold text-oni-text-strong">

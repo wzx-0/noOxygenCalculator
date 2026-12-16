@@ -110,10 +110,29 @@ namespace OniModulePlannerMod.Engine
             { "tonic_root", new FoodEnergySpec { KcalPerUnit = 1200, UnitLabel = "份", BasisLabel = "美味根果 1,200 kcal/份" } }
         };
 
-        public static FoodEnergySpec GetFoodEnergySpec(string materialId)
+        public static FoodEnergySpec GetFoodEnergySpec(string materialId, CatalogRepository catalog = null)
         {
             if (string.IsNullOrEmpty(materialId)) return null;
+            var ssot = catalog?.Raw?.FoodEnergyByMaterial;
+            if (ssot != null && ssot.TryGetValue(materialId, out var catSpec) && catSpec != null)
+            {
+                return new FoodEnergySpec
+                {
+                    KcalPerUnit = catSpec.KcalPerUnit,
+                    UnitLabel = catSpec.UnitLabel,
+                    IsCookedEnergy = catSpec.IsCookedEnergy,
+                    BasisLabel = catSpec.BasisLabel
+                };
+            }
             return FoodEnergyByMaterial.TryGetValue(materialId, out var spec) ? spec : null;
+        }
+
+        private static bool IsNaturalLeafMaterial(CatalogRepository catalog, string materialId)
+        {
+            var ssotLeaves = catalog?.Raw?.NaturalLeafMaterials;
+            if (ssotLeaves != null && ssotLeaves.Count > 0)
+                return ssotLeaves.Contains(materialId);
+            return NaturalLeafMaterials.Contains(materialId);
         }
 
         private static readonly Dictionary<string, string> PreferredProducerByMaterial = new Dictionary<string, string>
@@ -277,15 +296,24 @@ namespace OniModulePlannerMod.Engine
             dlcSet.Add("base");
             bool hasIr = catalog.IsIndustrialRevEnabled(dlcSet);
 
+            var ssotIrOverrides = catalog?.Raw?.IndustrialRev?.PreferredProducerOverrides;
+            var ssotPreferred = catalog?.Raw?.PreferredProducers;
+
             string preferredKey = null;
-            if (hasIr && IrPreferredOverrides.TryGetValue(materialId, out var irPref))
+            if (hasIr && ssotIrOverrides != null && ssotIrOverrides.TryGetValue(materialId, out var ssotIrPref))
+                preferredKey = ssotIrPref;
+            else if (hasIr && IrPreferredOverrides.TryGetValue(materialId, out var irPref))
                 preferredKey = irPref;
+            else if (ssotPreferred != null && ssotPreferred.TryGetValue(materialId, out var ssotBasePref))
+                preferredKey = ssotBasePref;
             else if (PreferredProducerByMaterial.TryGetValue(materialId, out var basePref))
                 preferredKey = basePref;
 
-            string preferredRawEggKey = PreferredProducerByMaterial.TryGetValue("raw_egg", out var rawEggPref)
-                ? rawEggPref
-                : "crt:pacu:algae_pacu:egg";
+            string preferredRawEggKey = (ssotPreferred != null && ssotPreferred.TryGetValue("raw_egg", out var ssotRawEggPref))
+                ? ssotRawEggPref
+                : (PreferredProducerByMaterial.TryGetValue("raw_egg", out var rawEggPref)
+                    ? rawEggPref
+                    : "crt:pacu:algae_pacu:egg");
 
             var list = new List<ProducerCandidate>();
 
@@ -658,7 +686,7 @@ namespace OniModulePlannerMod.Engine
                     return;
                 }
 
-                if (depth > 0 && !hasExplicitProducer && NaturalLeafMaterials.Contains(matId))
+                if (depth > 0 && !hasExplicitProducer && IsNaturalLeafMaterial(catalog, matId))
                 {
                     result.Steps.Add(new ReverseChainStep
                     {
@@ -739,7 +767,7 @@ namespace OniModulePlannerMod.Engine
                         bool hasChildInternal = !string.IsNullOrEmpty(childOv)
                             && childOv != "__external__"
                             && childCands.Any(c => c.Key == childOv);
-                        bool canAutoExpand = !NaturalLeafMaterials.Contains(inp.MaterialId)
+                        bool canAutoExpand = !IsNaturalLeafMaterial(catalog, inp.MaterialId)
                             && !nextAncestors.Contains(inp.MaterialId)
                             && childCands.Count > 0;
                         if (hasChildInternal)

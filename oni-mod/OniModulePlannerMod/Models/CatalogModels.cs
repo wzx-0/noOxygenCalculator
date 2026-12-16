@@ -66,8 +66,47 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("graphExtraLinks")]
         public List<GraphExtraLink> GraphExtraLinks { get; set; } = new List<GraphExtraLink>();
 
+        [JsonProperty("machineGroups")]
+        public List<MachineGroupSpec> MachineGroups { get; set; } = new List<MachineGroupSpec>();
+
+        [JsonProperty("foodEnergyByMaterial")]
+        public Dictionary<string, CatalogFoodEnergySpec> FoodEnergyByMaterial { get; set; } = new Dictionary<string, CatalogFoodEnergySpec>();
+
+        [JsonProperty("preferredProducers")]
+        public Dictionary<string, string> PreferredProducers { get; set; } = new Dictionary<string, string>();
+
+        [JsonProperty("naturalLeafMaterials")]
+        public List<string> NaturalLeafMaterials { get; set; } = new List<string>();
+
         [JsonProperty("industrialRev")]
         public IndustrialRevCatalog IndustrialRev { get; set; } = new IndustrialRevCatalog();
+    }
+
+    public class MachineGroupSpec
+    {
+        [JsonProperty("groupId")]
+        public string GroupId { get; set; }
+
+        [JsonProperty("machineName")]
+        public string MachineName { get; set; }
+
+        [JsonProperty("buildingIds")]
+        public List<string> BuildingIds { get; set; } = new List<string>();
+    }
+
+    public class CatalogFoodEnergySpec
+    {
+        [JsonProperty("kcalPerUnit")]
+        public double KcalPerUnit { get; set; }
+
+        [JsonProperty("unitLabel")]
+        public string UnitLabel { get; set; }
+
+        [JsonProperty("isCookedEnergy")]
+        public bool IsCookedEnergy { get; set; }
+
+        [JsonProperty("basisLabel")]
+        public string BasisLabel { get; set; }
     }
 
     public class IndustrialRevCatalog
@@ -92,6 +131,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("vanillaBuildingOverrides")]
         public Dictionary<string, JObject> VanillaBuildingOverrides { get; set; } = new Dictionary<string, JObject>();
+
+        [JsonProperty("preferredProducerOverrides")]
+        public Dictionary<string, string> PreferredProducerOverrides { get; set; } = new Dictionary<string, string>();
     }
 
     public class DlcInfo

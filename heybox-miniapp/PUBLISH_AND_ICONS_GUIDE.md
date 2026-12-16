@@ -1,9 +1,9 @@
 # 《缺氧 ONI 规划器》小黑盒小程序发布 & 全端图标同步指南
 
 本仓库已完成全端一体化底座与实体图标同步：
-1. **全端唯一数据源（SSOT）**：Web 网页端（`src/`）、游戏内 C# Mod（`oni-mod/`）与小黑盒小程序手机/PC 端（`heybox-miniapp/`）统一消费根目录 `shared/catalog.json`。
-2. **小黑盒工坊小程序（`heybox-miniapp/`）**：基于 `@heybox/hb-sdk` 搭建，支持手机端（`MobileWorkspace` 底部导航 + 抽屉面板 + 触控优化）与 PC 端（宽屏双栏可缩放窗口），集成账号隔离存储、系统剪贴板与顶栏主题同步，并通过 `tsc --noEmit && hb-sdk build` 验证。
-3. **实体图标体系（`shared/icons-manifest.json`）**：已登记 **558** 个唯一实体（本体 + 5 大官方 DLC + Ronivan 工业革命 Mod）的 `iconKey` 与 `gamePrefabId`。目前已完成 **511 / 558** 张 96×96 WebP 贴图提取并同步全端，其余 47 项自动降级为内置几何 SVG 占位，随时可增量补齐。
+1. **全端唯一数据源（SSOT V2）**：Web 网页端（`src/`）、游戏内 C# Mod（`oni-mod/`）与小黑盒小程序手机/PC 端（`heybox-miniapp/`）统一以根目录 `shared/catalog.json`（`ONI-U60-Catalog-1.2`）为唯一维护源，通过 `npm run export:catalog` 自动编译为首屏核心包、图谱按需包与工业革命懒加载内容包。
+2. **小黑盒工坊小程序（`heybox-miniapp/`）**：基于 `@heybox/hb-sdk` 搭建，支持手机端（`MobileWorkspace` 底部导航 + 抽屉面板 + 7 个触控优化视图）与 PC 端（宽屏双栏可缩放窗口），集成账号隔离存储、系统剪贴板、顶栏主题同步、工作台 50 步撤销/重做与 `ONI1:` 紧凑蓝图分享码。
+3. **实体图标体系（`shared/icons-manifest.json` & 紧凑运行时索引 `icons-index.json`）**：已登记 **626** 个唯一实体（本体 + 5 大官方 DLC + Ronivan 工业革命 Mod）的 `iconKey` 与 `gamePrefabId`。目前已完成 **618 / 626** 张 96×96 WebP 贴图提取并同步全端（其余 8 项自动降级为内置几何 SVG 占位），运行时仅加载约 **18–22 KB** 的紧凑索引 `icons-index.json`，不再在运行时打包 217 KB 完整清单。
 
 ---
 
@@ -77,11 +77,11 @@ npm run deploy -- --release-note "版本更新说明"
 ```
 
 **根目录图标路径规范（复数子目录，`public/icons/`）**：
-- 建筑：`public/icons/buildings/<id>.webp`（或 `.png`，已就绪 191/223）
-- 动物：`public/icons/critters/<id>.webp`（或 `.png`，已就绪 60/60）
-- 植物：`public/icons/plants/<id>.webp`（或 `.png`，已就绪 40/40）
-- 物质：`public/icons/materials/<id>.webp`（或 `.png`，已就绪 191/200）
-- 间歇泉：`public/icons/geysers/<id>.webp`（或 `.png`，已就绪 29/35）
+- 建筑：`public/icons/buildings/<id>.webp`（或 `.png`，共 200 项）
+- 动物：`public/icons/critters/<id>.webp`（或 `.png`，共 60 项）
+- 植物：`public/icons/plants/<id>.webp`（或 `.png`，共 41 项）
+- 物质：`public/icons/materials/<id>.webp`（或 `.png`，共 289 项）
+- 间歇泉：`public/icons/geysers/<id>.webp`（或 `.png`，共 36 项）
 
 推荐规格：**96×96 透明背景 WebP（或 PNG）**，单图控制在 3~8 KB 左右，便于随小程序包离线分发。
 
@@ -98,13 +98,14 @@ npm run deploy -- --release-note "版本更新说明"
 npm run export:catalog
 ```
 脚本会自动完成：
-1. 扫描 `public/icons/` 中已就绪的 `.webp` / `.png` 文件；
-2. 自动更新 `shared/icons-manifest.json` 中对应条目的 `status: "ready"`、`fileExt` 与 `relativePath`；
-3. 以**实文件复制（零符号链接）**同步 `catalog.json`、`icons-manifest.json` 与全部图标到 `heybox-miniapp/src/shared-data/`、`heybox-miniapp/public/icons/` 以及 `oni-mod/workshop/OniModulePlanner/data/catalog.json`；
-4. 刷新 `shared/parity-fixtures.json`。
+1. 扫描 `public/icons/` 中已就绪的 `.webp` / `.png` 文件，更新 `shared/icons-manifest.json` 并生成极简运行时索引 `shared/icons-index.json`（~18 KB）；
+2. 从 `shared/catalog.json` 编译拆分运行包至 `shared/runtime/`（`core-catalog.json`、`graph-pack.json`、`packs/industrial_rev.pack.json`）；
+3. 以**实文件复制（零符号链接）**同步拆分包、扁平化图标索引 `icons-index.json`（~22 KB）与扁平图标文件到 `heybox-miniapp/src/shared-data/` 与 `heybox-miniapp/public/i/`，同时同步完整 `catalog.json` 至 `oni-mod/workshop/OniModulePlanner/data/catalog.json`；
+4. 刷新 `shared/parity-fixtures.json`（11 组双端校验基线）。
 
 随后按需验证构建即可：
 ```powershell
+npm run test:engine   # 引擎自动化回归测试
 npm run build         # Web 端
 npm run heybox:build  # 小黑盒小程序端（手机 + PC）
 ```

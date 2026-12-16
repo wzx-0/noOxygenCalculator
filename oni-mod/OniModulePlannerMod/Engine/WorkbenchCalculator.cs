@@ -147,6 +147,16 @@ namespace OniModulePlannerMod.Engine
         public bool WildOnly { get; set; }
     }
 
+    public class SolverDiagnostics
+    {
+        public int Iterations { get; set; }
+        public int MaxIterations { get; set; } = 30;
+        public bool Converged { get; set; } = true;
+        public bool Damped { get; set; }
+        public List<string> OscillatingSlotKeys { get; set; } = new List<string>();
+        public double MaxResidualPct { get; set; }
+    }
+
     public class WorkbenchAnalysis
     {
         public List<WorkbenchFlowRow> NetInputs { get; set; } = new List<WorkbenchFlowRow>();
@@ -172,6 +182,7 @@ namespace OniModulePlannerMod.Engine
         public List<BomRow> Bom { get; set; } = new List<BomRow>();
         public bool HasStochasticBuildings { get; set; }
         public ModuleCoolingAnalysis CoolingAnalysis { get; set; } = new ModuleCoolingAnalysis();
+        public SolverDiagnostics SolverDiagnostics { get; set; } = new SolverDiagnostics();
     }
 
     public class CoolingHeatItem
@@ -1358,7 +1369,15 @@ namespace OniModulePlannerMod.Engine
                 }
             }
 
-            // PASS 1C: Bidirectional supply/demand auto-duty non-logistics slots (with joint per-machine <= 100% overload capping)
+            // PASS 1C: Bidirectional supply/demand auto-duty non-logistics slots (with adaptive damping & joint per-machine <= 100% overload capping)
+            const int MaxFlowSolverIterations = 30;
+            const double FlowConvergenceEps = 1e-4;
+            int solverIterations = 0;
+            bool solverConverged = true;
+            bool solverDamped = false;
+            double solverMaxResidualPct = 0.0;
+            var oscillatingSlotKeySet = new HashSet<string>();
+
             if (slotSolverItems.Count > 0)
             {
                 var totalSupplyAutoFullDemand = new Dictionary<string, double>();
@@ -1414,8 +1433,14 @@ namespace OniModulePlannerMod.Engine
                 foreach (var kv in presetOutputByMat)
                     solverStaticCons[kv.Key] = solverStaticCons.TryGetValue(kv.Key, out var cur) ? cur + kv.Value : kv.Value;
 
-                for (int iter = 0; iter < 10; iter++)
+                double dampingAlpha = 1.0;
+                double prevMaxDelta = double.PositiveInfinity;
+                var prevDeltaBySlot = new Dictionary<string, double>();
+                solverConverged = false;
+
+                for (int iter = 0; iter < MaxFlowSolverIterations; iter++)
                 {
+                    solverIterations = iter + 1;
                     var currentProd = new Dictionary<string, double>(solverStaticProd);
                     var currentCons = new Dictionary<string, double>(solverStaticCons);
                     var participatingSupplyCons = new Dictionary<string, double>();
@@ -1534,37 +1559,69 @@ namespace OniModulePlannerMod.Engine
                             slotFinalLimitingMat.Remove(item.SlotKey);
                     }
 
-                    // Apply joint per-machine <= 100% overload capping across sibling slots
-                    double maxDelta = 0;
+                    // Compute capped target per machine and detect 2-cycle sign-flip oscillations
+                    var cappedTargetByKey = new Dictionary<string, double>();
+                    double rawMaxDelta = 0.0;
+                    bool signFlipDetected = false;
+
                     foreach (var kv in itemsByEntry)
                     {
                         var idxs = kv.Value;
-                        if (idxs.Count == 1)
+                        bool allUnlimited = true;
+                        double rawSum = 0.0;
+                        foreach (int idx in idxs)
                         {
-                            var item = slotSolverItems[idxs[0]];
-                            double raw = nextRawBySlot[item.SlotKey];
-                            bool unlimitedPhase = IsUnlimitedPhaseChange(item.ExpR);
-                            double eff = unlimitedPhase ? Math.Max(0, raw) : Math.Min(100, Math.Max(0, raw));
-                            maxDelta = Math.Max(maxDelta, Math.Abs(eff - slotFinalDutyPct[item.SlotKey]));
-                            slotFinalDutyPct[item.SlotKey] = eff;
+                            var item = slotSolverItems[idx];
+                            if (!IsUnlimitedPhaseChange(item.ExpR)) allUnlimited = false;
+                            rawSum += Math.Max(0.0, nextRawBySlot[item.SlotKey]);
                         }
-                        else
+                        double scale = (!allUnlimited && rawSum > 100.0) ? (100.0 / rawSum) : 1.0;
+
+                        foreach (int idx in idxs)
                         {
-                            double rawSum = 0;
-                            foreach (int idx in idxs)
-                                rawSum += Math.Max(0, nextRawBySlot[slotSolverItems[idx].SlotKey]);
-                            double scale = rawSum > 100.0 ? (100.0 / rawSum) : 1.0;
-                            foreach (int idx in idxs)
+                            var item = slotSolverItems[idx];
+                            double clamped = Math.Max(0.0, nextRawBySlot[item.SlotKey]) * scale;
+                            cappedTargetByKey[item.SlotKey] = clamped;
+                            double prev = slotFinalDutyPct[item.SlotKey];
+                            double signedDelta = clamped - prev;
+                            rawMaxDelta = Math.Max(rawMaxDelta, Math.Abs(signedDelta));
+
+                            if (iter >= 2 && prevDeltaBySlot.TryGetValue(item.SlotKey, out var prevSigned) && signedDelta * prevSigned < -1e-3)
                             {
-                                var item = slotSolverItems[idx];
-                                double eff = Math.Max(0, nextRawBySlot[item.SlotKey]) * scale;
-                                maxDelta = Math.Max(maxDelta, Math.Abs(eff - slotFinalDutyPct[item.SlotKey]));
-                                slotFinalDutyPct[item.SlotKey] = eff;
+                                signFlipDetected = true;
+                                oscillatingSlotKeySet.Add(item.SlotKey);
                             }
                         }
                     }
 
-                    if (maxDelta < 1e-4) break;
+                    // Engage adaptive under-relaxation damping only if oscillation or stalled residual is detected
+                    if (rawMaxDelta >= FlowConvergenceEps && (signFlipDetected || (iter >= 4 && rawMaxDelta >= prevMaxDelta * 0.96)))
+                    {
+                        solverDamped = true;
+                        dampingAlpha = dampingAlpha > 0.66 ? 0.65 : Math.Max(0.4, dampingAlpha * 0.85);
+                    }
+
+                    double appliedMaxDelta = 0.0;
+                    foreach (var item in slotSolverItems)
+                    {
+                        string key = item.SlotKey;
+                        double prev = slotFinalDutyPct[key];
+                        double target = cappedTargetByKey.TryGetValue(key, out var tv) ? tv : prev;
+                        double nextVal = dampingAlpha < 0.999 ? prev + (target - prev) * dampingAlpha : target;
+                        double stepDelta = nextVal - prev;
+                        prevDeltaBySlot[key] = stepDelta;
+                        appliedMaxDelta = Math.Max(appliedMaxDelta, Math.Abs(stepDelta));
+                        slotFinalDutyPct[key] = nextVal;
+                    }
+
+                    solverMaxResidualPct = rawMaxDelta;
+                    prevMaxDelta = rawMaxDelta;
+
+                    if (rawMaxDelta < FlowConvergenceEps || (solverDamped && appliedMaxDelta < FlowConvergenceEps * 0.5))
+                    {
+                        solverConverged = true;
+                        break;
+                    }
                 }
 
                 // Commit converged flows and heat
@@ -2432,7 +2489,16 @@ namespace OniModulePlannerMod.Engine
                 CritterSummary = critterSummary,
                 Bom = bom,
                 HasStochasticBuildings = hasStochasticBuildings,
-                CoolingAnalysis = coolingAnalysis
+                CoolingAnalysis = coolingAnalysis,
+                SolverDiagnostics = new SolverDiagnostics
+                {
+                    Iterations = solverIterations,
+                    MaxIterations = MaxFlowSolverIterations,
+                    Converged = solverConverged,
+                    Damped = solverDamped,
+                    OscillatingSlotKeys = oscillatingSlotKeySet.ToList(),
+                    MaxResidualPct = solverMaxResidualPct
+                }
             };
         }
 

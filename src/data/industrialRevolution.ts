@@ -1,65 +1,65 @@
-import {
+import type {
   BuildingRecipe,
   GeyserSpec,
   MaterialItem,
   ProductionModuleTemplate,
 } from '../types/oni';
-import { SHARED_CATALOG } from './sharedCatalog';
-
-export const IR_SUBMODULES = SHARED_CATALOG.industrialRev.submodules;
+import {
+  ensureContentPackLoaded,
+  getLoadedContentPack,
+  isContentPackLoaded,
+  subscribeContentPacks,
+} from './contentPackRegistry';
 
 export type IrSubmodule = string;
 
-export const IR_MATERIALS: MaterialItem[] = SHARED_CATALOG.industrialRev.materials;
+/**
+ * Live-updated mutable references backed by ContentPackRegistry.
+ * Remain empty until 'industrial_rev' pack is lazily loaded, avoiding 251KB startup overhead.
+ */
+export const IR_SUBMODULES: string[] = [];
+export const IR_MATERIALS: MaterialItem[] = [];
+export const IR_BUILDINGS: BuildingRecipe[] = [];
+export const IR_GEYSERS: GeyserSpec[] = [];
+export const IR_PRESET_MODULES: ProductionModuleTemplate[] = [];
+export const IR_INTENTIONAL_NON_MASS_BUILDINGS: string[] = [];
+export const IR_VANILLA_BUILDING_OVERRIDES: Record<string, Partial<BuildingRecipe>> = {};
+export const IR_PREFERRED_PRODUCER_OVERRIDES: Record<string, string> = {};
 
-export const IR_VANILLA_BUILDING_OVERRIDES: Record<string, Partial<BuildingRecipe>> =
-  SHARED_CATALOG.industrialRev.vanillaBuildingOverrides;
-
-const RAW_IR_BUILDINGS: BuildingRecipe[] = SHARED_CATALOG.industrialRev.buildings;
-
-const IR_GROUP_CONSTRUCTION_FALLBACK = new Map<string, BuildingRecipe['construction']>();
-const IR_USED_MACHINE_GROUPS = new Set<string>();
-for (const b of RAW_IR_BUILDINGS) {
-  if (b.machineGroup) IR_USED_MACHINE_GROUPS.add(b.machineGroup);
-  if (Array.isArray(b.construction) && b.construction.length > 0) {
-    if (b.machineGroup && !IR_GROUP_CONSTRUCTION_FALLBACK.has(b.machineGroup)) {
-      IR_GROUP_CONSTRUCTION_FALLBACK.set(b.machineGroup, b.construction);
-    }
-    if (!IR_GROUP_CONSTRUCTION_FALLBACK.has(b.id)) {
-      IR_GROUP_CONSTRUCTION_FALLBACK.set(b.id, b.construction);
-    }
+function syncIrArraysFromRegistry() {
+  const pack = getLoadedContentPack('industrial_rev');
+  IR_SUBMODULES.length = 0;
+  IR_MATERIALS.length = 0;
+  IR_BUILDINGS.length = 0;
+  IR_GEYSERS.length = 0;
+  IR_PRESET_MODULES.length = 0;
+  IR_INTENTIONAL_NON_MASS_BUILDINGS.length = 0;
+  for (const k of Object.keys(IR_VANILLA_BUILDING_OVERRIDES)) {
+    delete IR_VANILLA_BUILDING_OVERRIDES[k];
   }
+  for (const k of Object.keys(IR_PREFERRED_PRODUCER_OVERRIDES)) {
+    delete IR_PREFERRED_PRODUCER_OVERRIDES[k];
+  }
+
+  if (!pack) return;
+  IR_SUBMODULES.push(...(pack.submodules || []));
+  IR_MATERIALS.push(...pack.materials);
+  IR_BUILDINGS.push(...pack.buildings);
+  IR_GEYSERS.push(...(pack.geysers || []));
+  IR_PRESET_MODULES.push(...(pack.productionModules || []));
+  IR_INTENTIONAL_NON_MASS_BUILDINGS.push(...(pack.intentionalNonMassBuildings || []));
+  Object.assign(IR_VANILLA_BUILDING_OVERRIDES, pack.vanillaBuildingOverrides || {});
+  Object.assign(IR_PREFERRED_PRODUCER_OVERRIDES, pack.preferredProducerOverrides || {});
 }
 
-export const IR_BUILDINGS: BuildingRecipe[] = RAW_IR_BUILDINGS.map((b) => {
-  const machineGroup =
-    b.machineGroup || (IR_USED_MACHINE_GROUPS.has(b.id) ? b.id : undefined);
-  const construction = Array.isArray(b.construction)
-    ? b.construction
-    : (machineGroup ? IR_GROUP_CONSTRUCTION_FALLBACK.get(machineGroup) : undefined) ?? [];
-  const inputs = Array.isArray(b.inputs) ? b.inputs : [];
-  const outputs = Array.isArray(b.outputs) ? b.outputs : [];
-  if (
-    machineGroup === b.machineGroup &&
-    construction === b.construction &&
-    inputs === b.inputs &&
-    outputs === b.outputs
-  ) {
-    return b;
-  }
-  return {
-    ...b,
-    machineGroup,
-    inputs,
-    outputs,
-    construction,
-  };
-});
+subscribeContentPacks(syncIrArraysFromRegistry);
+syncIrArraysFromRegistry();
 
-export const IR_GEYSERS: GeyserSpec[] = SHARED_CATALOG.industrialRev.geysers;
+export function isIndustrialRevPackLoaded(): boolean {
+  return isContentPackLoaded('industrial_rev');
+}
 
-export const IR_PRESET_MODULES: ProductionModuleTemplate[] =
-  SHARED_CATALOG.industrialRev.productionModules;
-
-export const IR_INTENTIONAL_NON_MASS_BUILDINGS: string[] =
-  SHARED_CATALOG.industrialRev.intentionalNonMassBuildings;
+export async function ensureIndustrialRevLoaded(): Promise<boolean> {
+  const pack = await ensureContentPackLoaded('industrial_rev');
+  return Boolean(pack);
+}

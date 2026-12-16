@@ -32,7 +32,7 @@ import {
   getGeotunerProfile,
 } from '../data/geysers';
 import { IR_SUBMODULES } from '../data/industrialRevolution';
-import { WIKI_PLANTS } from '../data/wikiGraph';
+import { WIKI_PLANTS } from '../data/plants';
 import { CultivationType, DlcId, MaterialState } from '../types/oni';
 import {
   AuditDomainId,

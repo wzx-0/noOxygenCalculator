@@ -49,13 +49,23 @@ export default defineConfig(() => {
                 priority: 25,
               },
               {
-                name: 'data-catalog',
-                test: /shared[\\/]catalog\.json$/,
+                name: 'data-core-catalog',
+                test: /shared[\\/]runtime[\\/]core-catalog\.json$/,
                 priority: 20,
               },
               {
-                name: 'data-icons-manifest',
-                test: /shared[\\/]icons-manifest\.json$/,
+                name: 'data-graph-pack',
+                test: /shared[\\/]runtime[\\/]graph-pack\.json$/,
+                priority: 20,
+              },
+              {
+                name: 'pack-industrial-rev',
+                test: /shared[\\/]runtime[\\/]packs[\\/]industrial_rev\.pack\.json$/,
+                priority: 20,
+              },
+              {
+                name: 'data-icons-index',
+                test: /shared[\\/]icons-index\.json$/,
                 priority: 20,
               },
             ],

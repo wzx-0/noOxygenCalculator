@@ -1,7 +1,7 @@
 import { CRITTER_MAP } from '../data/critters';
 import { createDefaultGeyserInstance } from '../data/geysers';
 import { COLONY_PRESETS } from '../data/presets';
-import { WIKI_PLANT_MAP } from '../data/wikiGraph';
+import { WIKI_PLANT_MAP } from '../data/plants';
 import type {
   BuildingEntry,
   ColonyMapProfile,
@@ -25,6 +25,7 @@ import {
 } from '../utils/ledgerSanitizer';
 import { clonePlantsForDraft, cloneRanchesForDraft } from '../utils/ranchDraftMerge';
 import { createBlankCustomModule } from '../utils/workbenchCalc';
+import { migrateRawColonyPayload } from './stateMigrations';
 
 export const PLANNER_JSON_VERSION = 'ONI-U60-Planner-1.1';
 
@@ -128,9 +129,10 @@ export function createDefaultColonyState(): SavedColonyState {
 }
 
 export function sanitizeLoadedColonyState(
-  parsed: Partial<SavedColonyState> | null | undefined,
+  rawParsed: Partial<SavedColonyState> | Record<string, unknown> | null | undefined,
 ): SavedColonyState {
   const fallbackMods = defaultInitialCustomModules();
+  const { payload: parsed } = migrateRawColonyPayload(rawParsed);
   if (
     parsed &&
     Array.isArray(parsed.enabledDlcs) &&

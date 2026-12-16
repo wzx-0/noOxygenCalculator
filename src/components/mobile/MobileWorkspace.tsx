@@ -21,6 +21,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import type { ContentPackState } from '../../data/contentPackRegistry';
 import { DLC_LIST } from '../../data/dlcs';
 import type {
   BuildingEntry,
@@ -133,6 +134,13 @@ export interface MobileWorkspaceProps {
   activeCustomModuleName: string;
   onChangeCustomModules: (next: UserCustomModule[]) => void;
   onSelectCustomModule: (id: string) => void;
+  canUndoModules?: boolean;
+  canRedoModules?: boolean;
+  onUndoModules?: () => void;
+  onRedoModules?: () => void;
+  contentPackVersion?: number;
+  irPackStatus?: ContentPackState;
+  onRetryLoadContentPack?: (packId: string) => void;
   onImportModuleToColony: (
     entries: BuildingEntry[],
     requiredDlcs: DlcId[],
@@ -240,6 +248,13 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   activeCustomModuleName,
   onChangeCustomModules,
   onSelectCustomModule,
+  canUndoModules = false,
+  canRedoModules = false,
+  onUndoModules,
+  onRedoModules,
+  contentPackVersion = 0,
+  irPackStatus,
+  onRetryLoadContentPack,
   onImportModuleToColony,
   onLinkModuleToColony,
   onClearLedger,
@@ -363,6 +378,26 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
 
       {/* Scrollable Mobile Workspace Body (Guaranteed Zero Horizontal Overflow) */}
       <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-y-contain px-3 pt-3 pb-4">
+        {enabledDlcs.includes('industrial_rev') &&
+          irPackStatus &&
+          (irPackStatus.status === 'loading' || irPackStatus.status === 'error') && (
+            <div className="mb-3 rounded-xl border border-oni-mod/40 bg-oni-mod/10 px-3 py-2 text-xs text-oni-mod flex items-center justify-between gap-2">
+              <span className="leading-snug">
+                {irPackStatus.status === 'loading'
+                  ? '正在加载「工业革命」扩展包…'
+                  : `「工业革命」加载失败：${irPackStatus.error || '网络异常'}`}
+              </span>
+              {irPackStatus.status === 'error' && onRetryLoadContentPack && (
+                <button
+                  type="button"
+                  onClick={() => onRetryLoadContentPack('industrial_rev')}
+                  className="px-2.5 py-1 rounded-lg bg-oni-mod text-oni-on-accent font-semibold shrink-0"
+                >
+                  重试
+                </button>
+              )}
+            </div>
+          )}
         <Suspense fallback={<MobileTabFallback />}>
         {activeTab === 'wiki_graph' && (
           <MobileWikiGraphView
@@ -403,6 +438,11 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
             activeCustomModuleId={activeCustomModuleId}
             onChangeCustomModules={onChangeCustomModules}
             onSelectCustomModule={onSelectCustomModule}
+            canUndoModules={canUndoModules}
+            canRedoModules={canRedoModules}
+            onUndoModules={onUndoModules}
+            onRedoModules={onRedoModules}
+            contentPackVersion={contentPackVersion}
             onImportModuleToColony={onImportModuleToColony}
             includedModules={includedModules}
             onLinkModuleToColony={onLinkModuleToColony}

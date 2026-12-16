@@ -25,7 +25,7 @@ import {
   getPlantEnvSpec,
 } from '../../data/envSpecs';
 import { calculateGeyserMetrics, createDefaultGeyserInstance } from '../../data/geysers';
-import { WIKI_PLANTS } from '../../data/wikiGraph';
+import { WIKI_PLANTS } from '../../data/plants';
 import type { DlcId, MaterialState } from '../../types/oni';
 import {
   type AuditDomainId,

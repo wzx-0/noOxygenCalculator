@@ -8,12 +8,12 @@
 
 ## 架构与双端分流
 
-- **源码与统一壳层复用（`@oni-src` + `src/shell/`）**：`vite.config.ts` 将 `@oni-src` 指向仓库根目录 `../src`，直接复用共享壳层（`src/shell/PlannerShell.tsx`、`usePlannerController.ts`、`colonyState.ts`）、核心计算引擎（`src/utils/*`）、桌面组件（`src/components/*`）与移动端工作台（`src/components/mobile/*`），所有业务模块均支持 `React.lazy` 按需加载。
+- **源码与统一壳层复用（`@oni-src` + `src/shell/`）**：`vite.config.ts` 将 `@oni-src` 指向仓库根目录 `../src`，直接复用统一壳层（`src/shell/PlannerShell.tsx`、`usePlannerController.ts`、`colonyState.ts`、`stateMigrations.ts`）、六阶段工作台管道（`src/utils/workbench/stages/*`）、通用计算引擎（`src/utils/*`）、可扩展内容包注册中心（`src/data/contentPackRegistry.ts`）、桌面组件（`src/components/*`）与移动端工作台（`src/components/mobile/*`），支持 50 步工作台撤销/重做、v1.0–1.2 状态无损迁移、`ONI1:` 紧凑蓝图分享码及全部业务模块 `React.lazy` 按需加载（核电页面 `NuclearPowerModule` / `MobileNuclearView` 保持独立页签）。
 - **宿主桥接（`src/sdk/heyboxBridge.ts` + 薄入口 `src/MiniApp.tsx`）**：`MiniApp.tsx` 仅作为轻量宿主适配器，接入小黑盒账号隔离本地存储（`readScopedJson` / `writeScopedJson`）、系统剪贴板、顶栏主题同步、后台切出即时落盘与宿主 OS 平台探测。
 - **手机端 vs PC 端分流（`PlannerShell` + `usePlatformMode`）**：
   - **手机端（Android / iOS / OHOS）**：`usePlatformMode(hostPlatform)` 返回 `'mobile'`，按需加载 `MobileWorkspace`（底部导航 + 抽屉配置面板 + 7 个触控优化移动端视图）。
   - **PC 端（Windows / macOS）**：`usePlatformMode(hostPlatform)` 返回 `'desktop'`，渲染桌面端 `Sidebar` + `TopControlBar` + 7 个按需加载宽屏业务模块，兼容可缩放窗口（`minWidth: 375` ~ `defaultWidth: 1240`）。
-- **数据与图标同步（零符号链接）**：`src/shared-data/` 与 `public/i/`（及图标产物）为根目录 `shared/` 与 `public/icons/` 的实文件同步副本，**严禁手工修改**。数据或图标变更后请在仓库根目录运行：
+- **SSOT V2 拆分运行包与扁平图标同步（零符号链接）**：`vite.config.ts` 将 `shared/runtime/core-catalog.json`、`graph-pack.json`、`packs/industrial_rev.pack.json` 与紧凑扁平图标索引 `icons-index.json`（~22 KB）全部路由到小程序本地实文件副本（`src/shared-data/` 与 `public/i/`），工业革命与图谱包均按需懒加载。**严禁手工修改 `src/shared-data/` 或 `public/i/`**，数据或图标变更后请在仓库根目录运行：
   ```powershell
   npm run export:catalog
   ```

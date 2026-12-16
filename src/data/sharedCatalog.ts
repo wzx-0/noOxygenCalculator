@@ -1,5 +1,5 @@
-import rawCatalog from '../../shared/catalog.json';
-import {
+import rawCoreCatalog from '../../shared/runtime/core-catalog.json';
+import type {
   BuildingRecipe,
   ColonyPreset,
   CritterByproductProcessor,
@@ -48,7 +48,49 @@ export interface SharedCatalogGraphExtraLink {
   note: string;
 }
 
-export interface SharedCatalogDocument {
+export interface RawMachineGroup {
+  groupId: string;
+  machineName: string;
+  buildingIds: string[];
+}
+
+export interface FoodEnergySpec {
+  /** kcal per 1 material unit (1 for food_kcal, kcal/kg for meat/egg/fillet, kcal/份 for crops) */
+  kcalPerUnit: number;
+  unitLabel: string;
+  isCookedEnergy?: boolean;
+  basisLabel: string;
+}
+
+export interface GraphPackDocument {
+  schemaVersion: string;
+  wikiSubgraphPresets: WikiSubgraphPreset[];
+  dlcRouteShortcuts: SharedCatalogDlcShortcut[];
+  graphExtraLinks: SharedCatalogGraphExtraLink[];
+}
+
+/**
+ * Generic pluggable Content Pack contract (supports Industrial Revolution, future official DLCs,
+ * and community / user-defined mod packs).
+ */
+export interface ContentPackDocument {
+  schemaVersion: string;
+  packId: string;
+  displayName: string;
+  requiresDlcs?: DlcId[];
+  submodules?: string[];
+  intentionalNonMassBuildings?: string[];
+  materials: MaterialItem[];
+  buildings: BuildingRecipe[];
+  geysers?: GeyserSpec[];
+  productionModules?: ProductionModuleTemplate[];
+  vanillaBuildingOverrides?: Record<string, Partial<BuildingRecipe>>;
+  preferredProducerOverrides?: Record<string, string>;
+  nonConservationWhitelist?: string[];
+  machineGroups?: RawMachineGroup[];
+}
+
+export interface SharedCoreCatalogDocument {
   schemaVersion: string;
   plannerVersion: string;
   exportedAt: string;
@@ -66,24 +108,15 @@ export interface SharedCatalogDocument {
   critterEnvSpecs: Record<string, EntityEnvironmentSpec>;
   geysers: GeyserSpec[];
   productionModules: ProductionModuleTemplate[];
-  wikiSubgraphPresets: WikiSubgraphPreset[];
-  dlcRouteShortcuts: SharedCatalogDlcShortcut[];
-  graphExtraLinks?: SharedCatalogGraphExtraLink[];
-  industrialRev: {
-    submodules: string[];
-    intentionalNonMassBuildings: string[];
-    materials: MaterialItem[];
-    buildings: BuildingRecipe[];
-    geysers: GeyserSpec[];
-    productionModules: ProductionModuleTemplate[];
-    vanillaBuildingOverrides: Record<string, Partial<BuildingRecipe>>;
-  };
+  machineGroups?: RawMachineGroup[];
+  foodEnergyByMaterial?: Record<string, FoodEnergySpec>;
+  preferredProducers?: Record<string, string>;
+  naturalLeafMaterials?: string[];
 }
 
 /**
- * Single Source of Truth (SSOT) catalog shared identically across:
- * 1. Web SPA (src/)
- * 2. Heybox Mini-Program (heybox-miniapp/)
- * 3. ONI In-Game C# Mod (oni-mod/)
+ * Core Single Source of Truth (SSOT) catalog loaded synchronously on startup.
+ * Heavy optional packs (WikiGraph presets, Industrial Revolution & future Mod ContentPacks)
+ * are split into dedicated lazy chunks under shared/runtime/.
  */
-export const SHARED_CATALOG = rawCatalog as unknown as SharedCatalogDocument;
+export const SHARED_CATALOG = rawCoreCatalog as unknown as SharedCoreCatalogDocument;

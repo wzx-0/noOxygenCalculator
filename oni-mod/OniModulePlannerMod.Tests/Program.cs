@@ -17,6 +17,9 @@ namespace OniModulePlannerMod.Tests
         [JsonProperty("enabledDlcs")]
         public List<string> EnabledDlcs { get; set; }
 
+        [JsonProperty("stochasticYieldMode")]
+        public string StochasticYieldMode { get; set; }
+
         [JsonProperty("module")]
         public UserCustomModule Module { get; set; }
 
@@ -89,7 +92,11 @@ namespace OniModulePlannerMod.Tests
 
             foreach (var fx in fixtures)
             {
-                var actual = WorkbenchCalculator.Analyze(catalog, fx.Module, fx.EnabledDlcs);
+                var actual = WorkbenchCalculator.Analyze(
+                    catalog,
+                    fx.Module,
+                    fx.EnabledDlcs,
+                    stochasticYieldMode: string.IsNullOrEmpty(fx.StochasticYieldMode) ? "expected" : fx.StochasticYieldMode);
                 var exp = fx.Expected;
                 string p = fx.TemplateId;
 

@@ -5,8 +5,10 @@ import {
   getActiveMaterialMap,
   getActiveMaterials,
 } from './activeCatalog';
+import rawGraphPack from '../../shared/runtime/graph-pack.json';
 import { CRITTERS } from './critters';
-import { SHARED_CATALOG } from './sharedCatalog';
+import { type EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from './plants';
+import type { GraphPackDocument } from './sharedCatalog';
 import {
   calculateGeyserMetrics,
   createDefaultGeyserInstance,
@@ -27,26 +29,9 @@ import {
   getPlantDisplay,
 } from '../utils/entityDisplay';
 
-export interface EcoConverterSpec {
-  id: string;
-  type: 'plant';
-  name: string;
-  enName: string;
-  dlc: DlcId;
-  category: string;
-  unitLabel: string;
-  inputs: Array<{ materialId: string; amountPerCycle: number }>;
-  outputs: Array<{ materialId: string; amountPerCycle: number }>;
-  note: string;
-  iconKey?: string;
-  gamePrefabId?: string;
-}
+export { type EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP };
 
-export const WIKI_PLANTS: EcoConverterSpec[] = SHARED_CATALOG.plants;
-
-export const WIKI_PLANT_MAP: Record<string, EcoConverterSpec> = Object.fromEntries(
-  WIKI_PLANTS.map((p) => [p.id, p]),
-);
+const GRAPH_PACK = rawGraphPack as unknown as GraphPackDocument;
 
 /**
  * Compile the full ONI Wiki Knowledge Graph dynamically from all verified dictionaries:
@@ -401,7 +386,7 @@ export function buildWikiGraphDataset(
   }
 
   // 6. Complete Ecological Grazing, Phase Change & Critter Morph Evolution Links (SSOT from shared/catalog.json)
-  const extraLinks = SHARED_CATALOG.graphExtraLinks || [];
+  const extraLinks = GRAPH_PACK.graphExtraLinks || [];
 
   const nodeByIdForExtra = new Map(nodes.map((n) => [n.id, n]));
   for (const l of extraLinks) {
@@ -432,7 +417,7 @@ export function buildWikiGraphDataset(
   };
 }
 
-export const DLC_FULL_ROUTE_SHORTCUTS = SHARED_CATALOG.dlcRouteShortcuts;
+export const DLC_FULL_ROUTE_SHORTCUTS = GRAPH_PACK.dlcRouteShortcuts;
 
 export const COMMON_HUB_MATERIALS: ReadonlySet<string> = new Set([
   'mat:water',
@@ -457,7 +442,7 @@ export const COMMON_HUB_MATERIALS: ReadonlySet<string> = new Set([
   'mat:refined_metal',
 ]);
 
-export const WIKI_SUBGRAPH_PRESETS: WikiSubgraphPreset[] = SHARED_CATALOG.wikiSubgraphPresets;
+export const WIKI_SUBGRAPH_PRESETS: WikiSubgraphPreset[] = GRAPH_PACK.wikiSubgraphPresets;
 
 export type EgoDirection = 'both' | 'upstream' | 'downstream';
 

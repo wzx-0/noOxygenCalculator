@@ -1,12 +1,13 @@
-import { IR_GEYSERS, IR_MATERIALS } from './industrialRevolution';
+import {
+  getLoadedPackGeysers,
+  getLoadedPackMaterials,
+  subscribeContentPacks,
+} from './contentPackRegistry';
 import { MATERIAL_MAP } from './materials';
 import { SHARED_CATALOG } from './sharedCatalog';
-import { FissureStageMode, GeyserInstance, GeyserSpec } from '../types/oni';
+import { FissureStageMode, GeyserInstance, GeyserSpec, MaterialItem } from '../types/oni';
 
-const COMBINED_MATERIAL_MAP = Object.fromEntries([
-  ...Object.entries(MATERIAL_MAP),
-  ...IR_MATERIALS.map((m) => [m.id, m] as const),
-]);
+const COMBINED_MATERIAL_MAP: Record<string, MaterialItem> = { ...MATERIAL_MAP };
 
 export const GEYSERS: GeyserSpec[] = SHARED_CATALOG.geysers;
 
@@ -14,9 +15,25 @@ export const GEYSER_MAP: Record<string, GeyserSpec> = Object.fromEntries(
   GEYSERS.map((g) => [g.id, g]),
 );
 
-const COMBINED_GEYSER_MAP: Record<string, GeyserSpec> = Object.fromEntries(
-  [...GEYSERS, ...IR_GEYSERS].map((g) => [g.id, g]),
-);
+const COMBINED_GEYSER_MAP: Record<string, GeyserSpec> = { ...GEYSER_MAP };
+
+function syncCombinedGeyserMaps() {
+  for (const k of Object.keys(COMBINED_MATERIAL_MAP)) {
+    if (!(k in MATERIAL_MAP)) delete COMBINED_MATERIAL_MAP[k];
+  }
+  for (const m of getLoadedPackMaterials()) {
+    COMBINED_MATERIAL_MAP[m.id] = m;
+  }
+  for (const k of Object.keys(COMBINED_GEYSER_MAP)) {
+    if (!(k in GEYSER_MAP)) delete COMBINED_GEYSER_MAP[k];
+  }
+  for (const g of getLoadedPackGeysers()) {
+    COMBINED_GEYSER_MAP[g.id] = g;
+  }
+}
+
+subscribeContentPacks(syncCombinedGeyserMaps);
+syncCombinedGeyserMaps();
 
 export interface GeyserCalcMetrics {
   spec: GeyserSpec;

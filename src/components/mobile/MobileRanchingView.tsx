@@ -22,7 +22,7 @@ import {
   getPlantEnvSpec,
   isWildOnlyPlant,
 } from '../../data/envSpecs';
-import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../../data/wikiGraph';
+import { EcoConverterSpec, WIKI_PLANTS, WIKI_PLANT_MAP } from '../../data/plants';
 import type {
   DlcId,
   IncubationBoostMode,

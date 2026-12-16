@@ -15,7 +15,7 @@
 | 路径 | 说明 |
 | --- | --- |
 | `./` (`src/`, `public/`, `package.json`, `index.html`, `vite.config.ts`) | **Web 端（主开发端）**：React 19 + TypeScript + Vite + Tailwind CSS，包含共享壳层（`src/shell/`）、分层计算引擎（`src/utils/calc/`、`src/utils/workbench/`）、桌面端模块（`src/components/`）与移动端工作台（`src/components/mobile/`） |
-| `shared/` | **全端共享数据契约（SSOT）**：唯一静态百科与配方目录 `catalog.json`、实体图标清单 `icons-manifest.json`、双端数值校验基线 `parity-fixtures.json` 与契约说明 `schema-contract.md` |
+| `shared/` | **全端共享数据契约（SSOT V2）**：唯一静态百科与配方目录 `catalog.json`、拆分运行包 `runtime/`（`core-catalog` / `graph-pack` / `packs/industrial_rev.pack`）、紧凑图标索引 `icons-index.json`、双端数值校验基线 `parity-fixtures.json` 与契约说明 `schema-contract.md` |
 | `scripts/` | 同步与提取脚本：`export-shared-catalog.ts`（同步数据/图标并刷新校验基线）、`sync-catalog-and-icons.ts`（三端实文件同步）、`icon-extract/`（游戏贴图提取脚本） |
 | `oni-mod/OniModulePlannerMod/` | **游戏内独立 Mod**：C# 计算引擎（`Engine/`）、模型（`Models/`）、存档桥接（`Services/`）与游戏内 UI（`UI/`），支持左上角 HUD 按钮或 `Alt+P` 打开 |
 | `oni-mod/OniModulePlannerMod.Tests/` | **双端数值一致性测试套件**：比对 C# 引擎与 `shared/parity-fixtures.json` 基线，校验误差 `< 0.02` |
@@ -31,9 +31,10 @@
 ### 1. 运行与构建 Web 端（根目录）
 ```powershell
 npm install
-npm run dev       # 启动本地开发服务器 (http://localhost:3000)
-npm run lint      # TypeScript 类型检查 (tsc --noEmit)
-npm run build     # 生产构建输出至 dist/
+npm run dev          # 启动本地开发服务器 (http://localhost:3000)
+npm run lint         # TypeScript 类型检查 (tsc --noEmit)
+npm run test:engine  # 运行 TypeScript 计算引擎与迁移/分享码回归测试
+npm run build        # 生产构建输出至 dist/
 ```
 
 ### 2. 同步共享数据源与图标到全端（SSOT）
@@ -42,10 +43,10 @@ npm run build     # 生产构建输出至 dist/
 npm run export:catalog
 ```
 该命令会自动完成：
-1. 补齐 `shared/catalog.json` 中的 `iconKey` / `gamePrefabId`；
-2. 扫描 `public/icons/` 更新 `shared/icons-manifest.json`（当前已就绪 511/558 张 96×96 WebP 贴图）；
-3. 以实文件复制（零符号链接）同步数据与图标至 `heybox-miniapp/src/shared-data/`、`heybox-miniapp/public/icons/` 与 `oni-mod/workshop/OniModulePlanner/data/catalog.json`；
-4. 重新生成 `shared/parity-fixtures.json` 供 Mod 端数值一致性校验。
+1. 校验 `machineGroup` 引用完整性并补齐 `shared/catalog.json` 中的 `iconKey` / `gamePrefabId`；
+2. 扫描 `public/icons/` 更新 `shared/icons-manifest.json` 并编译极简运行时索引 `shared/icons-index.json`（~18 KB）；
+3. 生成拆分运行包 `shared/runtime/`（`core-catalog.json`、`graph-pack.json`、`packs/industrial_rev.pack.json`）并以实文件复制（零符号链接）同步至 `heybox-miniapp/src/shared-data/`、`heybox-miniapp/public/i/` 与 `oni-mod/workshop/OniModulePlanner/data/catalog.json`；
+4. 重新生成 `shared/parity-fixtures.json`（10+ 典型与压力场景）供 Mod 端数值一致性校验。
 
 > 若仅需同步目录与图标、不重新生成 `parity-fixtures.json`，可运行 `npm run sync:catalog`。
 

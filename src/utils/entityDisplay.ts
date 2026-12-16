@@ -1,6 +1,6 @@
 import { ALL_MATERIAL_MAP } from '../data/activeCatalog';
 import { DLC_LIST } from '../data/dlcs';
-import type { EcoConverterSpec } from '../data/wikiGraph';
+import type { EcoConverterSpec } from '../data/plants';
 import { BuildingRecipe, CritterSpec, DlcId, GeyserSpec } from '../types/oni';
 import type { EntityIconCategory } from './entityIcons';
 

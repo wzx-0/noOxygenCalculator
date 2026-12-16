@@ -1,6 +1,6 @@
 import { ALL_MATERIAL_MAP, getActiveBuildings } from '../../data/activeCatalog';
 import { CRITTERS } from '../../data/critters';
-import { WIKI_PLANTS } from '../../data/wikiGraph';
+import { WIKI_PLANTS } from '../../data/plants';
 import type { DlcId, PresetFlowDirection, TimeUnit } from '../../types/oni';
 import { computeCritterEggAndSpaceMetrics } from '../calc/critterMetrics';
 import { computePlantEffectiveRates } from '../plantGrowth';

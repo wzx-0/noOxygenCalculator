@@ -1,0 +1,172 @@
+import type { SavedColonyState } from './colonyState';
+
+export const BLUEPRINT_SHARE_PREFIX = 'ONI1:';
+export const SUPPORTED_PLANNER_VERSIONS = [
+  'ONI-U60-Planner-1.0',
+  'ONI-U60-Planner-1.1',
+  'ONI-U60-Planner-1.2',
+] as const;
+
+export interface StateMigrationResult {
+  payload: Partial<SavedColonyState>;
+  migratedFrom: string;
+  warnings: string[];
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let b64: string;
+  if (typeof Buffer !== 'undefined') {
+    b64 = Buffer.from(bytes).toString('base64');
+  } else {
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    b64 = btoa(binary);
+  }
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function base64UrlToBytes(b64url: string): Uint8Array {
+  const padded = b64url.replace(/-/g, '+').replace(/_/g, '/');
+  const padLen = (4 - (padded.length % 4)) % 4;
+  const b64 = padded + '='.repeat(padLen);
+  if (typeof Buffer !== 'undefined') {
+    return new Uint8Array(Buffer.from(b64, 'base64'));
+  }
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+/**
+ * Encode a colony/blueprint JSON object into a compact single-line share code (`ONI1:<base64url>`).
+ */
+export function encodeBlueprintShareCode(payload: Record<string, unknown>): string {
+  const json = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(json);
+  return `${BLUEPRINT_SHARE_PREFIX}${bytesToBase64Url(bytes)}`;
+}
+
+/**
+ * Decode a compact blueprint share code (`ONI1:<base64url>`) back into a plain object.
+ */
+export function decodeBlueprintShareCode(raw: string): Record<string, unknown> | null {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith(BLUEPRINT_SHARE_PREFIX)) return null;
+  const body = trimmed.slice(BLUEPRINT_SHARE_PREFIX.length).replace(/\s+/g, '');
+  if (!body) return null;
+  const bytes = base64UrlToBytes(body);
+  const json = new TextDecoder().decode(bytes);
+  const parsed = JSON.parse(json);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return null;
+  }
+  return parsed as Record<string, unknown>;
+}
+
+/**
+ * Parse either raw JSON text or a compact `ONI1:` share code.
+ */
+export function parsePlannerImportText(
+  raw: string,
+):
+  | { ok: true; data: Record<string, unknown>; format: 'json' | 'share_code' }
+  | { ok: false; error: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { ok: false, error: '请先粘贴配置 JSON 或分享码内容。' };
+  }
+  try {
+    if (trimmed.startsWith(BLUEPRINT_SHARE_PREFIX)) {
+      const decoded = decodeBlueprintShareCode(trimmed);
+      if (!decoded) {
+        return { ok: false, error: '蓝图分享码格式无效或已损坏。' };
+      }
+      return { ok: true, data: decoded, format: 'share_code' };
+    }
+    const parsed = JSON.parse(trimmed);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, error: '配置必须为合法的 JSON 对象。' };
+    }
+    return { ok: true, data: parsed as Record<string, unknown>, format: 'json' };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? `解析错误：${e.message}` : '配置格式解析失败。',
+    };
+  }
+}
+
+/**
+ * Versioned state migration pipeline for ONI-U60-Planner payloads (v1.0 -> v1.1 -> v1.2).
+ * Always preserves unknown forward-compatible fields while normalizing legacy shapes.
+ */
+export function migrateRawColonyPayload(
+  raw: Record<string, unknown> | Partial<SavedColonyState> | null | undefined,
+): StateMigrationResult {
+  if (!raw || typeof raw !== 'object') {
+    return { payload: {}, migratedFrom: 'none', warnings: [] };
+  }
+  const src = raw as Record<string, unknown>;
+  const warnings: string[] = [];
+  const rawVersion = typeof src.version === 'string' ? src.version : 'ONI-U60-Planner-1.0';
+
+  const next: Record<string, unknown> = { ...src };
+
+  // v1.0 -> v1.1: normalize missing multi-map & plants toggles & stochastic yield mode
+  if (rawVersion === 'ONI-U60-Planner-1.0') {
+    if (!Array.isArray(next.plants)) {
+      next.plants = [];
+    }
+    if (typeof next.includePlantsInLoop !== 'boolean') {
+      next.includePlantsInLoop =
+        typeof next.includeRanchesInLoop === 'boolean' ? next.includeRanchesInLoop : true;
+    }
+    warnings.push('已从 v1.0 存档自动迁移为当前格式。');
+  }
+
+  // v1.1 -> v1.2: ensure stochasticYieldMode & base DLC invariant
+  if (
+    next.stochasticYieldMode !== 'conservative' &&
+    next.stochasticYieldMode !== 'expected' &&
+    next.stochasticYieldMode !== 'optimistic'
+  ) {
+    next.stochasticYieldMode = 'expected';
+  }
+
+  if (Array.isArray(next.enabledDlcs)) {
+    const dlcList = next.enabledDlcs.filter((d): d is string => typeof d === 'string');
+    if (!dlcList.includes('base')) {
+      dlcList.unshift('base');
+    }
+    next.enabledDlcs = Array.from(new Set(dlcList));
+  }
+
+  // Normalize customModules legacy defaults (missing presetFlows/extraBom/geysers/plants/critters)
+  if (Array.isArray(next.customModules)) {
+    next.customModules = next.customModules.map((mod) => {
+      if (!mod || typeof mod !== 'object') return mod;
+      const m = mod as Record<string, unknown>;
+      return {
+        ...m,
+        buildings: Array.isArray(m.buildings) ? m.buildings : [],
+        critters: Array.isArray(m.critters) ? m.critters : [],
+        plants: Array.isArray(m.plants) ? m.plants : [],
+        geysers: Array.isArray(m.geysers) ? m.geysers : [],
+        extraBom: Array.isArray(m.extraBom) ? m.extraBom : [],
+        presetFlows: Array.isArray(m.presetFlows) ? m.presetFlows : [],
+      };
+    });
+  }
+
+  return {
+    payload: next as Partial<SavedColonyState>,
+    migratedFrom: rawVersion,
+    warnings,
+  };
+}
