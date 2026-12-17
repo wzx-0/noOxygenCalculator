@@ -53,6 +53,8 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
+        // Keep chunk filenames short to satisfy hb-sdk upload path length limit
+        chunkFileNames: 'assets/c-[hash].js',
         codeSplitting: {
           groups: [
             {

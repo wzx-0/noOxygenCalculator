@@ -2411,7 +2411,7 @@ namespace OniModulePlannerMod.UI
                     }
                     else
                     {
-                        var mat = catalog.Materials.TryGetValue(r.MaterialId, out var mSpec) ? mSpec : null;
+                        var mat = catalog.AllMaterials.TryGetValue(r.MaterialId, out var mSpec) ? mSpec : null;
                         if (mat == null || string.IsNullOrEmpty(mat.UnitType) || mat.UnitType == "mass")
                             tempTag = " <color=#64748B>[随温]</color>";
                     }
@@ -2446,7 +2446,7 @@ namespace OniModulePlannerMod.UI
                     }
                     else
                     {
-                        var mat = catalog.Materials.TryGetValue(r.MaterialId, out var mSpec) ? mSpec : null;
+                        var mat = catalog.AllMaterials.TryGetValue(r.MaterialId, out var mSpec) ? mSpec : null;
                         tempTag = (mat == null || string.IsNullOrEmpty(mat.UnitType) || mat.UnitType == "mass")
                             ? " <color=#64748B>[随温]</color>"
                             : "";
