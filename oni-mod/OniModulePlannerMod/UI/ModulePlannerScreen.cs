@@ -2398,11 +2398,28 @@ namespace OniModulePlannerMod.UI
                 ? new[] { "<color=#94A3B8>无净对外产出</color>" }
                 : analysis.NetOutputs.Select(r =>
                 {
+                    string tempTag = "";
+                    if (r.OutputTempC.HasValue)
+                    {
+                        double avgT = r.OutputTempC.Value;
+                        bool hasRange = r.OutputTempMinC.HasValue && r.OutputTempMaxC.HasValue && (r.OutputTempMaxC.Value - r.OutputTempMinC.Value) >= 1.0;
+                        string tVal = hasRange
+                            ? $"{r.OutputTempMinC.Value:0.#}~{r.OutputTempMaxC.Value:0.#}°C"
+                            : $"{avgT:0.#}°C";
+                        string tCol = avgT >= 100.0 ? "#FB923C" : (avgT >= 60.0 ? "#FACC15" : (avgT <= 10.0 ? "#38BDF8" : "#94A3B8"));
+                        tempTag = $" <color={tCol}>[{tVal}]</color>";
+                    }
+                    else
+                    {
+                        var mat = catalog.Materials.TryGetValue(r.MaterialId, out var mSpec) ? mSpec : null;
+                        if (mat == null || string.IsNullOrEmpty(mat.UnitType) || mat.UnitType == "mass")
+                            tempTag = " <color=#64748B>[随温]</color>";
+                    }
                     string rangeHint = (r.HasStochasticSource && r.MinProduced.HasValue && r.MaxProduced.HasValue &&
                         Math.Abs(r.MaxProduced.Value - r.MinProduced.Value) > 0.001)
                         ? $" <color=#94A3B8>(产区间 {RateFormatter.FormatRate(catalog, r.MinProduced.Value, r.MaterialId, timeUnit)}~{RateFormatter.FormatRate(catalog, r.MaxProduced.Value, r.MaterialId, timeUnit)})</color>"
                         : "";
-                    return $"<color=#4ADE80>▲</color> {catalog.GetMaterialName(r.MaterialId)}：<b><color=#86EFAC>{RateFormatter.FormatRate(catalog, r.Net, r.MaterialId, timeUnit, true)}</color></b>{rangeHint}";
+                    return $"<color=#4ADE80>▲</color> {catalog.GetMaterialName(r.MaterialId)}{tempTag}：<b><color=#86EFAC>{RateFormatter.FormatRate(catalog, r.Net, r.MaterialId, timeUnit, true)}</color></b>{rangeHint}";
                 }).ToArray();
             AddInfoCard(_rightContainer, $"净产出 / 对外输出 ({analysis.NetOutputs.Count})", outLines,
                 analysis.NetOutputs.Count > 0 ? PlannerUiKit.BgSuccessCard : (Color?)null, "#86EFAC");
@@ -2420,9 +2437,23 @@ namespace OniModulePlannerMod.UI
                         : r.LoopKind == "fertilize_plant"
                             ? "<color=#A78BFA><b>[排泄供植]</b></color>"
                             : "<color=#38BDF8>[闭环]</color>";
+                    string tempTag;
+                    if (r.OutputTempC.HasValue)
+                    {
+                        bool hasRange = r.OutputTempMinC.HasValue && r.OutputTempMaxC.HasValue && (r.OutputTempMaxC.Value - r.OutputTempMinC.Value) >= 1.0;
+                        string tVal = hasRange ? $"{r.OutputTempMinC.Value:0.#}~{r.OutputTempMaxC.Value:0.#}°C" : $"{r.OutputTempC.Value:0.#}°C";
+                        tempTag = $" <color=#94A3B8>[{tVal}]</color>";
+                    }
+                    else
+                    {
+                        var mat = catalog.Materials.TryGetValue(r.MaterialId, out var mSpec) ? mSpec : null;
+                        tempTag = (mat == null || string.IsNullOrEmpty(mat.UnitType) || mat.UnitType == "mass")
+                            ? " <color=#64748B>[随温]</color>"
+                            : "";
+                    }
                     string notePart = !string.IsNullOrEmpty(r.LoopNote) ? $" <color=#94A3B8>({r.LoopNote})</color>" : "";
                     loopCard.AddChild(PlannerUiKit.MakeLeftLabel($"Int_{r.MaterialId}",
-                        $"{tag} {catalog.GetMaterialName(r.MaterialId)}：内部转化 {RateFormatter.FormatRate(catalog, r.InternalUsed, r.MaterialId, timeUnit)}{notePart}"));
+                        $"{tag} {catalog.GetMaterialName(r.MaterialId)}{tempTag}：内部转化 {RateFormatter.FormatRate(catalog, r.InternalUsed, r.MaterialId, timeUnit)}{notePart}"));
                 }
                 if (analysis.LiveGrazingLoops != null)
                 {
@@ -2535,11 +2566,13 @@ namespace OniModulePlannerMod.UI
                     },
                     (recTurbines, exactTurbines) =>
                     {
-                        int added = WorkbenchCalculator.ApplyCoolingEquipmentToModule(mod, "steam_turbine", recTurbines, exactTurbines);
+                        bool isOpenSteam = analysis.CoolingAnalysis.HasOpenSteamSource;
+                        int added = WorkbenchCalculator.ApplyCoolingEquipmentToModule(mod, "steam_turbine", recTurbines, exactTurbines, isOpenSteam);
                         if (added > 0)
                         {
                             store.Save();
-                            SetStatus($"已向模块「{mod.Name}」补齐 {added} 台闭环蒸汽涡轮机（共建议 {recTurbines} 台）。");
+                            string modeLbl = isOpenSteam ? "吸蒸汽产水涡轮机（自动匹配流量）" : "闭环蒸汽涡轮机";
+                            SetStatus($"已向模块「{mod.Name}」补齐 {added} 台{modeLbl}（共建议 {recTurbines} 台）。");
                             RefreshAll();
                         }
                     },

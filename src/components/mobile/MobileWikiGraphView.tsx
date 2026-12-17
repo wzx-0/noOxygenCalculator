@@ -60,7 +60,11 @@ import {
   pickSmartNextRecipeId,
 } from '../../utils/recipeGrouping';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
-import { computeCustomModuleAnalysis, getCustomModuleUnitCount } from '../../utils/workbenchCalc';
+import {
+  computeCustomModuleAnalysis,
+  formatFlowOutputTemp,
+  getCustomModuleUnitCount,
+} from '../../utils/workbenchCalc';
 import { BuildingFuelSelector } from '../BuildingFuelSelector';
 import { BuildingMultiRecipePanel } from '../BuildingMultiRecipePanel';
 import { BuildingRecipeSelector } from '../BuildingRecipeSelector';
@@ -1359,7 +1363,9 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
               {moduleAnalysis.netOutputs.length > 0 && (
                 <div className="space-y-1.5 pt-2 border-t border-oni-border">
                   <div className="text-xs font-bold text-oni-bio">净产出盈余</div>
-                  {moduleAnalysis.netOutputs.map((row) => (
+                  {moduleAnalysis.netOutputs.map((row) => {
+                    const tempInfo = showMachineDetails ? formatFlowOutputTemp(row) : null;
+                    return (
                     <div key={row.materialId} className="flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2 min-w-0">
                         <EntityIcon
@@ -1372,6 +1378,14 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                         <span className="truncate text-oni-text-strong">
                           {ALL_MATERIAL_MAP[row.materialId]?.name || row.materialId}
                         </span>
+                        {tempInfo && (
+                          <span
+                            title={tempInfo.title}
+                            className={`px-1.5 py-0.5 rounded border font-mono text-[11px] leading-none tabular-nums whitespace-nowrap shrink-0 ${tempInfo.badgeClass}`}
+                          >
+                            {tempInfo.label}
+                          </span>
+                        )}
                       </div>
                       <div className="text-right shrink-0">
                         <div className="font-mono font-semibold text-oni-bio tabular-nums">
@@ -1388,7 +1402,8 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                           )}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

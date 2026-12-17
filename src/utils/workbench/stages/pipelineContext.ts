@@ -18,6 +18,10 @@ import type {
 export interface FlowAccumulator {
   prod: number;
   cons: number;
+  tempWeightedSum: number;
+  tempMassSum: number;
+  minTempC?: number;
+  maxTempC?: number;
 }
 
 export interface StochasticRangeAccumulator {
@@ -165,7 +169,7 @@ export function runModuleContributors(
 
 export function addFlowCons(flows: Map<string, FlowAccumulator>, matId: string, amt: number): void {
   if (amt <= 0) return;
-  const cur = flows.get(matId) || { prod: 0, cons: 0 };
+  const cur = flows.get(matId) || { prod: 0, cons: 0, tempWeightedSum: 0, tempMassSum: 0 };
   cur.cons += amt;
   flows.set(matId, cur);
 }
@@ -176,12 +180,19 @@ export function addFlowProd(
   matId: string,
   amt: number,
   stochBounds?: { min: number; expected: number; max: number },
+  outputTempC?: number,
 ): void {
   if (amt <= 0 && !stochBounds) return;
-  const cur = flows.get(matId) || { prod: 0, cons: 0 };
+  const cur = flows.get(matId) || { prod: 0, cons: 0, tempWeightedSum: 0, tempMassSum: 0 };
   const prevProd = cur.prod;
   if (amt > 0) {
     cur.prod += amt;
+    if (outputTempC !== undefined && Number.isFinite(outputTempC)) {
+      cur.tempWeightedSum += amt * outputTempC;
+      cur.tempMassSum += amt;
+      cur.minTempC = cur.minTempC === undefined ? outputTempC : Math.min(cur.minTempC, outputTempC);
+      cur.maxTempC = cur.maxTempC === undefined ? outputTempC : Math.max(cur.maxTempC, outputTempC);
+    }
     flows.set(matId, cur);
   } else if (!flows.has(matId)) {
     flows.set(matId, cur);

@@ -192,7 +192,11 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
 
             <div className="rounded-md border border-oni-border bg-oni-bg p-2.5">
               <div className="flex items-center justify-between text-xs font-sans text-oni-text-muted">
-                <span>推荐蒸汽机 (200°C 闭环)</span>
+                <span>
+                  {analysis.hasOpenSteamSource
+                    ? '推荐蒸汽机 (吸蒸汽产水)'
+                    : '推荐蒸汽机 (200°C 闭环)'}
+                </span>
                 <Thermometer className="w-3.5 h-3.5 text-oni-oxygen" />
               </div>
               <div className="mt-1 text-base font-bold text-oni-text-strong">
@@ -268,7 +272,8 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
                     <>
                       <Plus className="w-3.5 h-3.5" />
                       <span>
-                        一键补齐至 {analysis.recommendedTurbines} 台蒸汽机 (闭环)
+                        一键补齐至 {analysis.recommendedTurbines} 台蒸汽机 (
+                        {analysis.hasOpenSteamSource ? '吸蒸汽产水' : '闭环'})
                       </span>
                     </>
                   )}

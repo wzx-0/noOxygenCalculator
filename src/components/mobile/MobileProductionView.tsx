@@ -963,10 +963,15 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   };
 
   const handleAddCoolingTurbines = (targetCount: number, exactRatioCount?: number) => {
+    const isOpenSteam = Boolean(analysis.coolingAnalysis.hasOpenSteamSource);
     patchActiveModule((cur) =>
-      applyCoolingEquipmentToModule(cur, 'steam_turbine', targetCount, exactRatioCount),
+      applyCoolingEquipmentToModule(cur, 'steam_turbine', targetCount, exactRatioCount, isOpenSteam),
     );
-    flash(`已按蒸汽室需求补齐闭环蒸汽涡轮机至 ${targetCount} 台`);
+    flash(
+      isOpenSteam
+        ? `已按蒸汽供给补齐吸蒸汽产水涡轮机至 ${targetCount} 台（自动匹配流量）`
+        : `已按蒸汽室需求补齐闭环蒸汽涡轮机至 ${targetCount} 台`,
+    );
   };
 
   const handleAddCoolingAquatuners = (targetCount: number, exactRatioCount?: number) => {
@@ -3509,6 +3514,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
           onToggleHideTransportEstimator={() => setHideTransportEstimator((v) => !v)}
           showFullIoAndBom={showFullIoAndBom}
           onToggleShowFullIoAndBom={() => setShowFullIoAndBom((v) => !v)}
+          showMachineDetails={showMachineDetails}
           pipeWireFactor={pipeWireFactor}
           onChangePipeWireFactor={setPipeWireFactor}
           onQuickAddPlantFromFood={handleQuickAddPlantFromFood}

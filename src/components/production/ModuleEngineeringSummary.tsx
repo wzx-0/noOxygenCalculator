@@ -26,6 +26,7 @@ import {
   type PlasmaSmeltPlan,
   type WorkbenchAnalysis,
   computePlasmaSmeltPlan,
+  formatFlowOutputTemp,
 } from '../../utils/workbenchCalc';
 import { CoolingAnalysisCard } from '../CoolingAnalysisCard';
 import { EntityIcon } from '../EntityIcon';
@@ -49,6 +50,7 @@ export interface ModuleEngineeringSummaryProps {
   onToggleHideTransportPanel: () => void;
   showFullIoAndBom: boolean;
   onToggleShowFullIoAndBom: () => void;
+  showMachineDetails?: boolean;
   onOpenModuleInGraph: (moduleId: string) => void;
   onOpenTemplatesDrawer: () => void;
   onQuickAddPlantFromFood: (plantId: string, count: number, wild: boolean) => void;
@@ -78,6 +80,7 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
     onToggleHideTransportPanel,
     showFullIoAndBom,
     onToggleShowFullIoAndBom,
+    showMachineDetails = false,
     onOpenModuleInGraph,
     onOpenTemplatesDrawer,
     onQuickAddPlantFromFood,
@@ -253,7 +256,9 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                   <div className="text-xs text-oni-text-subtle">暂无净盈余产出</div>
                 ) : (
                   <div className="space-y-1.5 font-mono text-xs tabular-nums">
-                    {analysis.netOutputs.map((f) => (
+                    {analysis.netOutputs.map((f) => {
+                      const tempInfo = showMachineDetails ? formatFlowOutputTemp(f) : null;
+                      return (
                       <div key={f.materialId} className="space-y-0.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-2 min-w-0 font-sans text-ui text-oni-text-body">
@@ -266,6 +271,14 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                             <span className="truncate">
                               {MATERIAL_MAP[f.materialId]?.name || f.materialId}
                             </span>
+                            {tempInfo && (
+                              <span
+                                title={tempInfo.title}
+                                className={`px-1.5 py-0.5 rounded border font-mono text-[11px] leading-none tabular-nums whitespace-nowrap shrink-0 ${tempInfo.badgeClass}`}
+                              >
+                                {tempInfo.label}
+                              </span>
+                            )}
                           </span>
                           <span className="text-oni-bio shrink-0">
                             {formatRate(f.net, f.materialId, timeUnit, true)}
@@ -287,7 +300,8 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                             </div>
                           )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -308,6 +322,7 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                           : f.loopKind === 'fertilize_plant'
                             ? { label: '排泄供植', cls: 'text-oni-mod' }
                             : { label: '闭环', cls: 'text-oni-oxygen' };
+                      const tempInfo = showMachineDetails ? formatFlowOutputTemp(f) : null;
                       return (
                         <span key={f.materialId} className="inline-flex items-center gap-1.5 text-oni-text-muted">
                           <EntityIcon
@@ -322,6 +337,14 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                           <span className="font-sans text-oni-text-body">
                             {MATERIAL_MAP[f.materialId]?.name || f.materialId}
                           </span>
+                          {tempInfo && (
+                            <span
+                              title={tempInfo.title}
+                              className={`px-1.5 py-0.5 rounded border font-mono text-[11px] leading-none tabular-nums whitespace-nowrap shrink-0 ${tempInfo.badgeClass}`}
+                            >
+                              {tempInfo.label}
+                            </span>
+                          )}
                           <strong className="text-oni-oxygen">
                             ⇄ {formatRate(f.internalUsed, f.materialId, timeUnit)}
                           </strong>
@@ -615,7 +638,10 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-oni-border/70 font-mono tabular-nums">
-                        {analysis.allRows.map((r) => (
+                        {analysis.allRows.map((r) => {
+                          const tempInfo =
+                            showMachineDetails && r.produced > 0 ? formatFlowOutputTemp(r) : null;
+                          return (
                           <tr key={r.materialId} className="hover:bg-oni-surface-hover">
                             <td className="py-1.5 px-3 font-sans text-xs font-medium text-oni-text-strong">
                               <div className="flex items-center gap-2">
@@ -626,6 +652,14 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                                   size={20}
                                 />
                                 <span className="truncate">{MATERIAL_MAP[r.materialId]?.name || r.materialId}</span>
+                                {tempInfo && (
+                                  <span
+                                    title={tempInfo.title}
+                                    className={`px-1.5 py-0.5 rounded border font-mono text-[11px] leading-none tabular-nums whitespace-nowrap shrink-0 ${tempInfo.badgeClass}`}
+                                  >
+                                    {tempInfo.label}
+                                  </span>
+                                )}
                               </div>
                             </td>
                             <td className="py-1.5 px-2.5 text-right text-oni-text-body whitespace-nowrap">
@@ -646,7 +680,8 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                               {formatRate(r.net, r.materialId, timeUnit, true)}
                             </td>
                           </tr>
-                        ))}
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

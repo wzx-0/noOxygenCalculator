@@ -7,6 +7,7 @@ import {
   type PlasmaSmeltPlan,
   type WorkbenchAnalysis,
   computePlasmaSmeltPlan,
+  formatFlowOutputTemp,
 } from '../../../utils/workbenchCalc';
 import { CoolingAnalysisCard } from '../../CoolingAnalysisCard';
 import { EntityIcon } from '../../EntityIcon';
@@ -26,6 +27,7 @@ export interface MobileProductionBalanceTabProps {
   onToggleHideTransportEstimator: () => void;
   showFullIoAndBom: boolean;
   onToggleShowFullIoAndBom: () => void;
+  showMachineDetails?: boolean;
   pipeWireFactor: number;
   onChangePipeWireFactor: (factor: number) => void;
   onQuickAddPlantFromFood: (plantId: string, count: number, wild: boolean) => void;
@@ -51,6 +53,7 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
     onToggleHideTransportEstimator,
     showFullIoAndBom,
     onToggleShowFullIoAndBom,
+    showMachineDetails = false,
     pipeWireFactor,
     onChangePipeWireFactor,
     onQuickAddPlantFromFood,
@@ -167,7 +170,9 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
             <div className="text-xs text-oni-text-subtle py-1">暂无净产出</div>
           ) : (
             <div className="divide-y divide-oni-border/60">
-              {analysis.netOutputs.map((row) => (
+              {analysis.netOutputs.map((row) => {
+                const tempInfo = showMachineDetails ? formatFlowOutputTemp(row) : null;
+                return (
                 <div key={row.materialId} className="py-2 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <EntityIcon
@@ -180,6 +185,14 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
                     <span className="text-sm font-medium text-oni-text-strong truncate">
                       {MATERIAL_MAP[row.materialId]?.name || row.materialId}
                     </span>
+                    {tempInfo && (
+                      <span
+                        title={tempInfo.title}
+                        className={`px-1.5 py-0.5 rounded border font-mono text-[11px] leading-none tabular-nums whitespace-nowrap shrink-0 ${tempInfo.badgeClass}`}
+                      >
+                        {tempInfo.label}
+                      </span>
+                    )}
                   </div>
                   <div className="text-right shrink-0">
                     <div className="text-sm font-mono font-bold text-oni-bio tabular-nums">
@@ -196,7 +209,8 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
                       )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
@@ -217,14 +231,25 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
                       : f.loopKind === 'fertilize_plant'
                         ? { label: '排泄供植 ·', cls: 'text-oni-teal' }
                         : { label: '内循环 ·', cls: 'text-oni-oxygen' };
+                  const tempInfo = showMachineDetails ? formatFlowOutputTemp(f) : null;
                   return (
                     <div
                       key={f.materialId}
                       className="flex flex-wrap items-center justify-between gap-1 text-oni-text-body"
                     >
-                      <span>
-                        <span className={`font-semibold mr-1 ${kindTag.cls}`}>{kindTag.label}</span>
-                        {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                      <span className="inline-flex items-center gap-1.5 flex-wrap">
+                        <span>
+                          <span className={`font-semibold mr-1 ${kindTag.cls}`}>{kindTag.label}</span>
+                          {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                        </span>
+                        {tempInfo && (
+                          <span
+                            title={tempInfo.title}
+                            className={`px-1.5 py-0.5 rounded border font-mono text-[11px] leading-none tabular-nums whitespace-nowrap ${tempInfo.badgeClass}`}
+                          >
+                            {tempInfo.label}
+                          </span>
+                        )}
                       </span>
                       <span className="font-mono tabular-nums text-oni-oxygen">
                         闭环 {formatRate(f.internalUsed, f.materialId, timeUnit)}
@@ -469,14 +494,27 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
                       全链路物质收支明细 ({analysis.allRows.length})
                     </div>
                     <div className="divide-y divide-oni-border/60 rounded-lg border border-oni-border bg-oni-bg/50 px-2.5">
-                      {analysis.allRows.map((row) => (
+                      {analysis.allRows.map((row) => {
+                        const tempInfo =
+                          showMachineDetails && row.produced > 0 ? formatFlowOutputTemp(row) : null;
+                        return (
                         <div
                           key={row.materialId}
                           className="py-2 flex items-center justify-between gap-2 text-xs"
                         >
                           <div className="min-w-0">
-                            <div className="font-medium text-oni-text-strong truncate">
-                              {MATERIAL_MAP[row.materialId]?.name || row.materialId}
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="font-medium text-oni-text-strong truncate">
+                                {MATERIAL_MAP[row.materialId]?.name || row.materialId}
+                              </span>
+                              {tempInfo && (
+                                <span
+                                  title={tempInfo.title}
+                                  className={`px-1.5 py-0.5 rounded border font-mono text-[11px] leading-none tabular-nums whitespace-nowrap shrink-0 ${tempInfo.badgeClass}`}
+                                >
+                                  {tempInfo.label}
+                                </span>
+                              )}
                             </div>
                             <div className="text-xs font-mono text-oni-text-subtle tabular-nums">
                               产 {formatRate(row.produced, row.materialId, timeUnit)} · 耗{' '}
@@ -497,7 +535,8 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
                               : formatRate(row.net, row.materialId, timeUnit, true)}
                           </span>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}

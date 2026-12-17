@@ -676,7 +676,13 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
 
   const handleAddCoolingTurbines = (targetCount: number, exactCount: number) => {
     patchActiveModule((cur) =>
-      applyCoolingEquipmentToModule(cur, 'steam_turbine', targetCount, exactCount),
+      applyCoolingEquipmentToModule(
+        cur,
+        'steam_turbine',
+        targetCount,
+        exactCount,
+        analysis.coolingAnalysis.hasOpenSteamSource,
+      ),
     );
   };
 
@@ -4365,6 +4371,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
           onToggleHideTransportPanel={() => setHideTransportPanel((v) => !v)}
           showFullIoAndBom={showFullIoAndBom}
           onToggleShowFullIoAndBom={() => setShowFullIoAndBom((v) => !v)}
+          showMachineDetails={showMachineDetails}
           onOpenModuleInGraph={onOpenModuleInGraph}
           onOpenTemplatesDrawer={() => setShowTemplatesDrawer(true)}
           onQuickAddPlantFromFood={handleQuickAddPlantFromFood}

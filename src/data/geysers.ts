@@ -387,6 +387,8 @@ export interface ModuleCoolingAnalysis {
   recommendedAquatuners: number;
   existingTurbines: number;
   existingAquatuners: number;
+  /** True when the module produces open steam (e.g. Steam Vent, geotuned boiling geyser, boiler) so adding a Steam Turbine should condense steam into 95°C water */
+  hasOpenSteamSource?: boolean;
   items: CoolingHeatItem[];
 }
 
@@ -442,6 +444,7 @@ export function finalizeCoolingAnalysis(
   hasHotSources: boolean,
   existingTurbines = 0,
   existingAquatuners = 0,
+  hasOpenSteamSource = false,
 ): ModuleCoolingAnalysis {
   const sorted = [...items].sort((a, b) => b.heatKdtu - a.heatKdtu);
   const totalHeatKdtu = sorted.reduce((s, it) => s + it.heatKdtu, 0);
@@ -478,6 +481,7 @@ export function finalizeCoolingAnalysis(
     recommendedAquatuners,
     existingTurbines,
     existingAquatuners,
+    hasOpenSteamSource,
     items: sorted,
   };
 }

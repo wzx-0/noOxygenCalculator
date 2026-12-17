@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  applyCoolingEquipmentToModule,
   computeCustomModuleAnalysis,
   createBlankCustomModule,
   createCustomModuleFromTemplate,
+  formatFlowOutputTemp,
   registerModuleContributor,
   unregisterModuleContributor,
 } from '../src/utils/workbenchCalc';
+import { buildBuildingPickerOptions } from '../src/utils/entityPickerOptions';
 import { PRODUCTION_MODULES } from '../src/data/modules';
 import {
   ensureContentPackLoaded,
@@ -441,4 +444,167 @@ test('11. Plant mutations fall back cleanly when Spaced Out! DLC is disabled & s
   assert.equal(merged.plantsAdded, 1);
   assert.equal(merged.nextPlants[1].mutation, 'rottenHeaps');
 });
+
+test('12. Steam Turbine picker deduplicates and open-steam cooling outputs 95°C water in net balance without double-counting heat', () => {
+  // Picker should expose a single Steam Turbine entry defaulting to open-steam steam_turbine
+  const activeBuildings = Object.values(getActiveBuildingMap(['base']));
+  const pickerOptions = buildBuildingPickerOptions(activeBuildings);
+  const turbineOptions = pickerOptions.filter((o) => o.label === '蒸汽涡轮机');
+  assert.equal(turbineOptions.length, 1, 'Expected exactly 1 蒸汽涡轮机 entry in building picker');
+  assert.equal(turbineOptions[0].value, 'steam_turbine', 'Default 蒸汽涡轮机 picker value must be steam_turbine');
+
+  const groupInfo = getBuildingRecipeGroupInfo('steam_turbine', ['base']);
+  assert.ok(groupInfo, 'steam_turbine should belong to a machineGroup');
+  assert.deepEqual(
+    groupInfo!.options.map((r) => r.buildingId),
+    ['steam_turbine', 'steam_turbine_closed_loop'],
+    'steam_turbine group should contain open-steam and closed-loop recipes only',
+  );
+
+  // 5x geotuned Salt Water Geyser (195°C -> steam + salt)
+  const mod = createBlankCustomModule('industrial', '5x Geotuned Salt Water Geyser');
+  mod.geysers = [createDefaultGeyserInstance('salt_water_geyser', '盐水泉', 5)];
+  const before = computeCustomModuleAnalysis(mod, 1.0, ['base']);
+  assert.equal(before.coolingAnalysis.hasOpenSteamSource, true);
+  const steamBefore = before.netOutputs.find((r) => r.materialId === 'steam');
+  const saltBefore = before.netOutputs.find((r) => r.materialId === 'salt');
+  assert.ok(steamBefore && steamBefore.net > 3000, '5x geotuned salt water geyser should emit >3000 kg/c steam');
+  assert.equal(steamBefore!.outputTempC, 195);
+  assert.equal(saltBefore?.outputTempC, 195);
+
+  // Clicking 1-click cooling Steam Turbine button should add open-steam steam_turbine with auto-duty
+  const withTurbines = applyCoolingEquipmentToModule(
+    mod,
+    'steam_turbine',
+    before.coolingAnalysis.recommendedTurbines,
+    before.coolingAnalysis.exactTurbines,
+    before.coolingAnalysis.hasOpenSteamSource,
+  );
+  assert.equal(withTurbines.buildings.length, 1);
+  assert.equal(withTurbines.buildings[0].buildingId, 'steam_turbine');
+  assert.equal(withTurbines.buildings[0].autoDutyFromFlow, true);
+
+  const after = computeCustomModuleAnalysis(withTurbines, 1.0, ['base']);
+  const waterAfter = after.netOutputs.find((r) => r.materialId === 'water');
+  const steamNetAfter = after.netOutputs.find((r) => r.materialId === 'steam');
+  const steamInternalAfter = after.internalFlows.find((r) => r.materialId === 'steam');
+  assert.ok(waterAfter, 'Condensed water from Steam Turbine must appear in netOutputs');
+  assert.ok(
+    Math.abs(waterAfter!.net - steamBefore!.net) < 0.5,
+    `Expected net water (~${steamBefore!.net}) to match consumed steam, got ${waterAfter!.net}`,
+  );
+  assert.equal(waterAfter!.outputTempC, 95, 'Steam Turbine water output temperature must be 95°C');
+  assert.equal(steamNetAfter, undefined, 'Steam should be fully consumed internally');
+  assert.ok(steamInternalAfter && Math.abs(steamInternalAfter.internalUsed - steamBefore!.net) < 0.5);
+  // Cooling heat must NOT double-count 95°C water when steam is already accounted for
+  assert.ok(
+    Math.abs(after.coolingAnalysis.totalHeatKdtu - before.coolingAnalysis.totalHeatKdtu) < 0.5,
+    `Cooling heat should remain stable (${before.coolingAnalysis.totalHeatKdtu} vs ${after.coolingAnalysis.totalHeatKdtu})`,
+  );
+  assert.equal(after.coolingAnalysis.recommendedTurbines, before.coolingAnalysis.recommendedTurbines);
+
+  // Non-steam hot module (Iron Volcano) must still add closed-loop steam_turbine_closed_loop
+  const volcanoMod = createBlankCustomModule('industrial', 'Iron Volcano Closed Loop');
+  volcanoMod.geysers = [createDefaultGeyserInstance('iron_volcano', '铁火山', 0)];
+  const volcanoAnalysis = computeCustomModuleAnalysis(volcanoMod, 1.0, ['base']);
+  assert.equal(volcanoAnalysis.coolingAnalysis.hasOpenSteamSource, false);
+  const volcanoWithTurbine = applyCoolingEquipmentToModule(
+    volcanoMod,
+    'steam_turbine',
+    volcanoAnalysis.coolingAnalysis.recommendedTurbines,
+    volcanoAnalysis.coolingAnalysis.exactTurbines,
+    volcanoAnalysis.coolingAnalysis.hasOpenSteamSource,
+  );
+  assert.equal(volcanoWithTurbine.buildings[0].buildingId, 'steam_turbine_closed_loop');
+  assert.equal(volcanoWithTurbine.buildings[0].autoDutyFromFlow, false);
+});
+
+test('13. WorkbenchFlowRow tracks single-source and multi-source weighted output temperatures', () => {
+  const mod = createBlankCustomModule('industrial', 'Mixed Water Temp Test');
+  // 1x Steam Turbine (1200 kg/c water @ 95°C) + 1x Cool Slush Geyser (polluted_water @ -10°C) + 1x Salt Water Geyser (salt_water @ 95°C) + 1x Water Geyser (water @ 95°C)
+  mod.buildings = [
+    {
+      instanceId: 'st-1',
+      buildingId: 'steam_turbine',
+      count: 1,
+      uptimePercent: 100,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+    {
+      instanceId: 'ng-1',
+      buildingId: 'natural_gas_generator',
+      count: 1,
+      uptimePercent: 100,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+  ];
+  mod.geysers = [createDefaultGeyserInstance('cool_slush_geyser', '低温泥浆泉', 0)];
+  const res = computeCustomModuleAnalysis(mod, 1.0, ['base']);
+
+  const waterRow = res.netOutputs.find((r) => r.materialId === 'water');
+  assert.equal(waterRow?.outputTempC, 95);
+  assert.equal(formatFlowOutputTemp(waterRow!)?.label, '95°C');
+
+  // Polluted Water comes from both Natural Gas Generator (40°C) and Cool Slush Geyser (-10°C)
+  const pwaterRow = res.netOutputs.find((r) => r.materialId === 'polluted_water');
+  assert.ok(pwaterRow && pwaterRow.outputTempC !== undefined);
+  assert.equal(pwaterRow!.outputTempMinC, -10);
+  assert.equal(pwaterRow!.outputTempMaxC, 40);
+  assert.ok(pwaterRow!.outputTempC! > -10 && pwaterRow!.outputTempC! < 40, 'Weighted avg should lie strictly between -10°C and 40°C');
+  assert.equal(formatFlowOutputTemp(pwaterRow!)?.label, '-10~40°C');
+
+  // Low-temp fixed building (fertilizer_synthesizer: 50°C < 60°C threshold) must display 50°C
+  // without spuriously triggering the high-temp steam chamber cooling card
+  const warmMod = createBlankCustomModule('industrial', 'Warm Non-Hot Temp Test');
+  warmMod.buildings = [
+    {
+      instanceId: 'fert-1',
+      buildingId: 'fertilizer_synthesizer',
+      count: 1,
+      uptimePercent: 100,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+    {
+      instanceId: 'sieve-1',
+      buildingId: 'water_sieve',
+      count: 1,
+      uptimePercent: 100,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+  ];
+  const warmRes = computeCustomModuleAnalysis(warmMod, 1.0, ['base']);
+  assert.equal(warmRes.coolingAnalysis.hasHotSources, false);
+  assert.equal(warmRes.coolingAnalysis.totalHeatKdtu, 0);
+  const fertRow = warmRes.netOutputs.find((r) => r.materialId === 'fertilizer');
+  assert.equal(fertRow?.outputTempC, 50);
+  assert.equal(formatFlowOutputTemp(fertRow!)?.label, '50°C');
+
+  // Non-fixed-temp physical mass material shows subtle '随温', while non-mass kcal returns null
+  const pdirtRow = warmRes.netOutputs.find((r) => r.materialId === 'polluted_dirt');
+  assert.equal(pdirtRow?.outputTempC, undefined);
+  assert.equal(formatFlowOutputTemp(pdirtRow!)?.label, '随温');
+  assert.equal(formatFlowOutputTemp({ materialId: 'food_kcal', produced: 1000 }), null);
+
+  // Industrial Revolution natural_gas_generator override must preserve 110°C CO2 and 40°C pWater
+  const irNgMod = createBlankCustomModule('industrial', 'IR Natural Gas Override Temp');
+  irNgMod.buildings = [
+    {
+      instanceId: 'ir-ng-1',
+      buildingId: 'natural_gas_generator',
+      count: 1,
+      uptimePercent: 100,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+  ];
+  const irNgRes = computeCustomModuleAnalysis(irNgMod, 1.0, ['base', 'industrial_rev']);
+  assert.equal(irNgRes.netOutputs.find((r) => r.materialId === 'carbon_dioxide')?.outputTempC, 110);
+  assert.equal(irNgRes.netOutputs.find((r) => r.materialId === 'polluted_water')?.outputTempC, 40);
+});
+
+
 

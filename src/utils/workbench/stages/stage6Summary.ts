@@ -177,6 +177,12 @@ export function runStage6Summary(
         }
       }
       const stoch = stochasticRanges.get(materialId);
+      const hasTemp = v.tempMassSum > 1e-6;
+      const outputTempC = hasTemp ? Number((v.tempWeightedSum / v.tempMassSum).toFixed(1)) : undefined;
+      const outputTempMinC =
+        hasTemp && v.minTempC !== undefined ? Number(v.minTempC.toFixed(1)) : undefined;
+      const outputTempMaxC =
+        hasTemp && v.maxTempC !== undefined ? Number(v.maxTempC.toFixed(1)) : undefined;
       return {
         materialId,
         produced: v.prod,
@@ -185,6 +191,13 @@ export function runStage6Summary(
         internalUsed,
         loopKind,
         loopNote,
+        ...(outputTempC !== undefined
+          ? {
+              outputTempC,
+              outputTempMinC,
+              outputTempMaxC,
+            }
+          : {}),
         ...(stoch?.hasStochastic
           ? {
               hasStochasticSource: true,

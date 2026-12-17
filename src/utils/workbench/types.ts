@@ -1,3 +1,4 @@
+import { ALL_MATERIAL_MAP } from '../../data/activeCatalog';
 import type {
   CoolingHeatItem,
   ModuleCoolingAnalysis,
@@ -29,6 +30,10 @@ export interface WorkbenchFlowRow {
   minProduced?: number;
   expectedProduced?: number;
   maxProduced?: number;
+  /** Mass-weighted average output temperature (°C) across producing sources with known output temperature */
+  outputTempC?: number;
+  outputTempMinC?: number;
+  outputTempMaxC?: number;
 }
 
 export interface LiveGrazingLoopRow {
@@ -346,4 +351,53 @@ export function makeDutyRange(pct: number, zeroPower: boolean): [number, number]
   const low = Math.max(1, Math.round(pct * 0.78));
   const high = Math.min(100, Math.round(Math.max(pct * 1.22, pct + 6)));
   return [Math.min(low, high), high];
+}
+
+export interface FormattedFlowTemp {
+  label: string;
+  title: string;
+  badgeClass: string;
+}
+
+function formatTempValue(t: number): string {
+  return Math.abs(t - Math.round(t)) < 0.05 ? Math.round(t).toString() : t.toFixed(1);
+}
+
+export function formatFlowOutputTemp(
+  row: Pick<WorkbenchFlowRow, 'outputTempC' | 'outputTempMinC' | 'outputTempMaxC'> &
+    Partial<Pick<WorkbenchFlowRow, 'materialId' | 'produced'>>,
+): FormattedFlowTemp | null {
+  if (row.outputTempC === undefined || !Number.isFinite(row.outputTempC)) {
+    if (row.materialId && (row.produced === undefined || row.produced > 1e-4)) {
+      const mat = ALL_MATERIAL_MAP[row.materialId];
+      if (!mat?.unitType || mat.unitType === 'mass') {
+        return {
+          label: '随温',
+          title: '游戏内无固定出料温度（产物温度随输入原料、建筑本体或环境温度决定）',
+          badgeClass: 'text-oni-text-subtle bg-oni-bg/60 border-oni-border/70 border-dashed',
+        };
+      }
+    }
+    return null;
+  }
+  const avg = row.outputTempC;
+  const hasRange =
+    row.outputTempMinC !== undefined &&
+    row.outputTempMaxC !== undefined &&
+    row.outputTempMaxC - row.outputTempMinC >= 1;
+  const label = hasRange
+    ? `${formatTempValue(row.outputTempMinC!)}~${formatTempValue(row.outputTempMaxC!)}°C`
+    : `${formatTempValue(avg)}°C`;
+  const title = hasRange
+    ? `多源产物加权均温 ${formatTempValue(avg)}°C（范围 ${formatTempValue(row.outputTempMinC!)}°C ~ ${formatTempValue(row.outputTempMaxC!)}°C）`
+    : `产物出料温度 ${formatTempValue(avg)}°C`;
+  const badgeClass =
+    avg >= 100
+      ? 'text-oni-heat bg-oni-heat/10 border-oni-heat/30'
+      : avg >= 60
+        ? 'text-oni-power bg-oni-power/10 border-oni-power/30'
+        : avg <= 10
+          ? 'text-oni-oxygen bg-oni-oxygen/10 border-oni-oxygen/30'
+          : 'text-oni-text-muted bg-oni-bg border-oni-border';
+  return { label, title, badgeClass };
 }

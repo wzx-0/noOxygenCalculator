@@ -835,7 +835,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
                       },
                       {
                         label: '功率波动、热量与高级规则',
-                        desc: '展开设备峰谷/辅助加速、孵化加速、加工选项与实测参数',
+                        desc: '展开设备峰谷/产物温度、孵化加速、加工选项与实测参数',
                         checked: prefs.showMachineDetails,
                         onToggle: () => prefs.setShowMachineDetails((v) => !v),
                       },

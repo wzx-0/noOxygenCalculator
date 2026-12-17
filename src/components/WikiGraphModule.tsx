@@ -48,7 +48,7 @@ import {
   createDefaultGeyserInstance,
 } from '../data/geysers';
 import { MODULE_DOMAIN_META } from '../data/modules';
-import { UI_PREF_KEYS, usePersistedBoolean } from '../utils/uiPrefs';
+import { UI_PREF_KEYS, useDisplayPrefs, usePersistedBoolean } from '../utils/uiPrefs';
 import {
   DLC_FULL_ROUTE_SHORTCUTS,
   EgoDirection,
@@ -136,6 +136,7 @@ import {
   buildMissingLogisticsEntries,
   computeCustomModuleAnalysis,
   createBlankCustomModule,
+  formatFlowOutputTemp,
   getCustomModuleNodeCountMap,
 } from '../utils/workbenchCalc';
 import {
@@ -350,6 +351,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
     [],
   );
 
+  const { showMachineDetails } = useDisplayPrefs();
   const [hideTransportPanel, setHideTransportPanel] = usePersistedBoolean(
     UI_PREF_KEYS.HIDE_TRANSPORT_ESTIMATOR,
     true,
@@ -4847,16 +4849,29 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         <div className="text-xs text-oni-text-subtle">暂无净盈余产出</div>
                       ) : (
                         <div className="space-y-1 font-mono text-xs tabular-nums max-h-36 overflow-y-auto">
-                          {workbenchAnalysis.netOutputs.map((f) => (
-                            <div key={f.materialId} className="flex items-center justify-between gap-2">
-                              <span className="font-sans text-oni-text-body truncate">
-                                {MATERIAL_MAP[f.materialId]?.name || f.materialId}
-                              </span>
-                              <span className="text-oni-bio shrink-0">
-                                {formatRate(f.net, f.materialId, timeUnit, true)}
-                              </span>
-                            </div>
-                          ))}
+                          {workbenchAnalysis.netOutputs.map((f) => {
+                            const tempInfo = showMachineDetails ? formatFlowOutputTemp(f) : null;
+                            return (
+                              <div key={f.materialId} className="flex items-center justify-between gap-2">
+                                <span className="inline-flex items-center gap-1.5 min-w-0 font-sans text-oni-text-body">
+                                  <span className="truncate">
+                                    {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                                  </span>
+                                  {tempInfo && (
+                                    <span
+                                      title={tempInfo.title}
+                                      className={`px-1 py-0.5 rounded border font-mono text-[10px] leading-none tabular-nums whitespace-nowrap shrink-0 ${tempInfo.badgeClass}`}
+                                    >
+                                      {tempInfo.label}
+                                    </span>
+                                  )}
+                                </span>
+                                <span className="text-oni-bio shrink-0">
+                                  {formatRate(f.net, f.materialId, timeUnit, true)}
+                                </span>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
@@ -4869,14 +4884,25 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         模块内部自消化 / 相变流转 ({workbenchAnalysis.internalFlows.length})
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono tabular-nums">
-                        {workbenchAnalysis.internalFlows.map((f) => (
-                          <span key={f.materialId} className="text-oni-text-muted">
-                            {MATERIAL_MAP[f.materialId]?.name || f.materialId}{' '}
-                            <strong className="text-oni-oxygen">
-                              ⇄ {formatRate(f.internalUsed, f.materialId, timeUnit)}
-                            </strong>
-                          </span>
-                        ))}
+                        {workbenchAnalysis.internalFlows.map((f) => {
+                          const tempInfo = showMachineDetails ? formatFlowOutputTemp(f) : null;
+                          return (
+                            <span key={f.materialId} className="inline-flex items-center gap-1 text-oni-text-muted">
+                              <span>{MATERIAL_MAP[f.materialId]?.name || f.materialId}</span>
+                              {tempInfo && (
+                                <span
+                                  title={tempInfo.title}
+                                  className={`px-1 py-0.5 rounded border font-mono text-[10px] leading-none tabular-nums whitespace-nowrap ${tempInfo.badgeClass}`}
+                                >
+                                  {tempInfo.label}
+                                </span>
+                              )}
+                              <strong className="text-oni-oxygen">
+                                ⇄ {formatRate(f.internalUsed, f.materialId, timeUnit)}
+                              </strong>
+                            </span>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

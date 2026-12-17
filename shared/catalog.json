@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.2",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-16T09:36:07.278Z",
+  "exportedAt": "2026-12-17T02:02:32.177Z",
   "dlcs": [
     {
       "id": "base",
@@ -3398,7 +3398,8 @@
       "outputs": [
         {
           "materialId": "oxygen",
-          "amountPerCycle": 300
+          "amountPerCycle": 300,
+          "outputTempC": 30
         }
       ],
       "construction": [
@@ -3805,11 +3806,13 @@
       "outputs": [
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 180
+          "amountPerCycle": 180,
+          "outputTempC": 110
         },
         {
           "materialId": "polluted_water",
-          "amountPerCycle": 360
+          "amountPerCycle": 360,
+          "outputTempC": 40
         }
       ],
       "construction": [
@@ -3845,7 +3848,8 @@
       "outputs": [
         {
           "materialId": "water",
-          "amountPerCycle": 1200
+          "amountPerCycle": 1200,
+          "outputTempC": 95
         }
       ],
       "construction": [
@@ -3860,7 +3864,11 @@
       ],
       "note": "吞噬 2 kg/s 200°C 蒸汽输出 95°C 水与 850 W，同时高效删热（自身发热约 91.8 kDTU/s，总删热 877 kDTU/s）。",
       "iconKey": "buildings/steam_turbine",
-      "gamePrefabId": "SteamTurbine2"
+      "gamePrefabId": "SteamTurbine2",
+      "machineGroup": "steam_turbine",
+      "machineName": "蒸汽涡轮机",
+      "recipeLabel": "吸蒸汽发电产水 (200°C 蒸汽 → 95°C 清水)",
+      "outputTempC": 95
     },
     {
       "id": "steam_turbine_closed_loop",
@@ -3888,7 +3896,7 @@
       "gamePrefabId": "SteamTurbine2",
       "machineGroup": "steam_turbine",
       "machineName": "蒸汽涡轮机",
-      "recipeLabel": "闭环蒸汽室删热 (自循环回水)"
+      "recipeLabel": "闭环蒸汽室删热 (自循环回水 · 0 净水)"
     },
     {
       "id": "gas_pump",
@@ -4830,7 +4838,8 @@
       "outputs": [
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 30
         }
       ],
       "construction": [
@@ -4984,11 +4993,13 @@
       "outputs": [
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 24
+          "amountPerCycle": 24,
+          "outputTempC": 110
         },
         {
           "materialId": "polluted_water",
-          "amountPerCycle": 120
+          "amountPerCycle": 120,
+          "outputTempC": 110
         }
       ],
       "construction": [
@@ -5157,7 +5168,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -5199,7 +5211,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -5463,11 +5476,13 @@
       "outputs": [
         {
           "materialId": "algae",
-          "amountPerCycle": 120
+          "amountPerCycle": 120,
+          "outputTempC": 30
         },
         {
           "materialId": "polluted_water",
-          "amountPerCycle": 240
+          "amountPerCycle": 240,
+          "outputTempC": 30
         }
       ],
       "construction": [
@@ -5506,7 +5521,8 @@
       "outputs": [
         {
           "materialId": "fertilizer",
-          "amountPerCycle": 72
+          "amountPerCycle": 72,
+          "outputTempC": 50
         },
         {
           "materialId": "natural_gas",
@@ -5770,7 +5786,8 @@
       "outputs": [
         {
           "materialId": "oxylite",
-          "amountPerCycle": 360
+          "amountPerCycle": 360,
+          "outputTempC": 30
         }
       ],
       "construction": [
@@ -6400,7 +6417,8 @@
       "outputs": [
         {
           "materialId": "dirt",
-          "amountPerCycle": 60
+          "amountPerCycle": 60,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -6568,7 +6586,8 @@
       "outputs": [
         {
           "materialId": "polluted_oxygen",
-          "amountPerCycle": 396
+          "amountPerCycle": 396,
+          "outputTempC": 30
         }
       ],
       "construction": [
@@ -6607,11 +6626,13 @@
       "outputs": [
         {
           "materialId": "oxygen",
-          "amountPerCycle": 24
+          "amountPerCycle": 24,
+          "outputTempC": 30
         },
         {
           "materialId": "polluted_water",
-          "amountPerCycle": 174
+          "amountPerCycle": 174,
+          "outputTempC": 30
         }
       ],
       "construction": [
@@ -7920,7 +7941,8 @@
       "outputs": [
         {
           "materialId": "water",
-          "amountPerCycle": 1200
+          "amountPerCycle": 1200,
+          "outputTempC": 95
         }
       ],
       "construction": [
@@ -7935,7 +7957,8 @@
       ],
       "note": "蒸汽涡轮满载 2 kg/s (1,200 kg/周期) 吞吐 200°C 蒸汽输出 850 W 电力与等量 95°C 纯净水，与盐水/污水平衡蒸发组成闭环！",
       "iconKey": "buildings/steam_condenser_cycle",
-      "gamePrefabId": "SteamTurbineCondenser"
+      "gamePrefabId": "SteamTurbineCondenser",
+      "outputTempC": 95
     },
     {
       "id": "petroleum_sour_gas_cracker",
@@ -9346,7 +9369,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 60
+          "amountPerCycle": 60,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -10045,7 +10069,8 @@
       "outputs": [
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 3
+          "amountPerCycle": 3,
+          "outputTempC": 75
         },
         {
           "materialId": "water",
@@ -12068,7 +12093,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -12110,7 +12136,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -12456,7 +12483,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -12498,7 +12526,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -12540,7 +12569,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -12582,7 +12612,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -12624,7 +12655,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -12666,7 +12698,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -12708,7 +12741,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -13116,7 +13150,8 @@
         },
         {
           "materialId": "carbon_dioxide",
-          "amountPerCycle": 12
+          "amountPerCycle": 12,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -28047,7 +28082,8 @@
           },
           {
             "materialId": "rust",
-            "amountPerCycle": 6
+            "amountPerCycle": 6,
+            "outputTempC": 34
           }
         ],
         "construction": [
@@ -28085,7 +28121,8 @@
         "outputs": [
           {
             "materialId": "liquid_ammonia",
-            "amountPerCycle": 600
+            "amountPerCycle": 600,
+            "outputTempC": -61
           }
         ],
         "construction": [
@@ -28315,7 +28352,8 @@
         "outputs": [
           {
             "materialId": "ammonia_water",
-            "amountPerCycle": 600
+            "amountPerCycle": 600,
+            "outputTempC": -18
           }
         ],
         "construction": [
@@ -30475,7 +30513,8 @@
         "outputs": [
           {
             "materialId": "salt_water",
-            "amountPerCycle": 3000
+            "amountPerCycle": 3000,
+            "outputTempC": 27
           }
         ],
         "construction": [
@@ -31042,7 +31081,8 @@
         "outputs": [
           {
             "materialId": "algae",
-            "amountPerCycle": 300
+            "amountPerCycle": 300,
+            "outputTempC": 23
           }
         ],
         "construction": [
@@ -31371,11 +31411,13 @@
         "outputs": [
           {
             "materialId": "ethanol",
-            "amountPerCycle": 480
+            "amountPerCycle": 480,
+            "outputTempC": 74
           },
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 120
+            "amountPerCycle": 120,
+            "outputTempC": 42
           },
           {
             "materialId": "polluted_dirt",
@@ -31745,7 +31787,8 @@
         "outputs": [
           {
             "materialId": "bioplastic",
-            "amountPerCycle": 300
+            "amountPerCycle": 300,
+            "outputTempC": 23
           },
           {
             "materialId": "polluted_water",
@@ -36889,7 +36932,8 @@
         "outputs": [
           {
             "materialId": "polluted_water",
-            "amountPerCycle": 86.58
+            "amountPerCycle": 86.58,
+            "outputTempC": 40
           }
         ],
         "construction": [
@@ -36922,7 +36966,8 @@
         "outputs": [
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 6
+            "amountPerCycle": 6,
+            "outputTempC": 110
           }
         ],
         "construction": [
@@ -36955,11 +37000,13 @@
         "outputs": [
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 100
+            "amountPerCycle": 100,
+            "outputTempC": 110
           },
           {
             "materialId": "polluted_water",
-            "amountPerCycle": 150
+            "amountPerCycle": 150,
+            "outputTempC": 40
           }
         ],
         "construction": [
@@ -36995,11 +37042,13 @@
         "outputs": [
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 100
+            "amountPerCycle": 100,
+            "outputTempC": 110
           },
           {
             "materialId": "polluted_water",
-            "amountPerCycle": 150
+            "amountPerCycle": 150,
+            "outputTempC": 40
           }
         ],
         "construction": [
@@ -37035,11 +37084,13 @@
         "outputs": [
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 100
+            "amountPerCycle": 100,
+            "outputTempC": 110
           },
           {
             "materialId": "polluted_water",
-            "amountPerCycle": 150
+            "amountPerCycle": 150,
+            "outputTempC": 40
           }
         ],
         "construction": [
@@ -37075,11 +37126,13 @@
         "outputs": [
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 4.5
+            "amountPerCycle": 4.5,
+            "outputTempC": 110
           },
           {
             "materialId": "polluted_water",
-            "amountPerCycle": 13.5
+            "amountPerCycle": 13.5,
+            "outputTempC": 40
           }
         ],
         "construction": [
@@ -37115,11 +37168,13 @@
         "outputs": [
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 4.5
+            "amountPerCycle": 4.5,
+            "outputTempC": 110
           },
           {
             "materialId": "polluted_water",
-            "amountPerCycle": 13.5
+            "amountPerCycle": 13.5,
+            "outputTempC": 40
           }
         ],
         "construction": [
@@ -37155,11 +37210,13 @@
         "outputs": [
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 4.5
+            "amountPerCycle": 4.5,
+            "outputTempC": 110
           },
           {
             "materialId": "polluted_water",
-            "amountPerCycle": 13.5
+            "amountPerCycle": 13.5,
+            "outputTempC": 40
           }
         ],
         "construction": [
@@ -37195,7 +37252,8 @@
         "outputs": [
           {
             "materialId": "water",
-            "amountPerCycle": 400
+            "amountPerCycle": 400,
+            "outputTempC": 95
           }
         ],
         "construction": [
@@ -37210,7 +37268,8 @@
         ],
         "note": "[Custom Generators · 小型蒸汽涡轮机 1×5 · 发电 283W]：原版 1/3 发电功率的 1 格宽单口蒸汽机，直接从地基下方吸蒸汽并管道排 95°C 水。",
         "iconKey": "buildings/ir_steam_engine_generator",
-        "gamePrefabId": "SmallSteamTurbine"
+        "gamePrefabId": "SmallSteamTurbine",
+        "outputTempC": 95
       },
       {
         "id": "ir_small_solar_panel",
@@ -40868,11 +40927,13 @@
         "outputs": [
           {
             "materialId": "polluted_water",
-            "amountPerCycle": 40.5
+            "amountPerCycle": 40.5,
+            "outputTempC": 40
           },
           {
             "materialId": "carbon_dioxide",
-            "amountPerCycle": 13.5
+            "amountPerCycle": 13.5,
+            "outputTempC": 110
           }
         ],
         "modSubmodule": "定制发电",
@@ -41116,8 +41177,7 @@
       "machineName": "蒸汽涡轮机",
       "buildingIds": [
         "steam_turbine",
-        "steam_turbine_closed_loop",
-        "steam_condenser_cycle"
+        "steam_turbine_closed_loop"
       ]
     },
     {

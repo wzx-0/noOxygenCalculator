@@ -321,14 +321,22 @@ export function runStage2FlowSolver(stage1: Stage1StaticResult): Stage2FlowResul
       for (let i = 0; i < r.outputs.length; i++) {
         const out = r.outputs[i];
         const expOut = expR.outputs[i] || out;
+        const outTemp = out.outputTempC ?? r.outputTempC;
         if (isStochasticFlow(expOut)) {
-          addFlowProd(flows, stochasticRanges, out.materialId, out.amountPerCycle * flowScale, {
-            min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
-            expected: expOut.amountPerCycle * flowScale,
-            max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
-          });
+          addFlowProd(
+            flows,
+            stochasticRanges,
+            out.materialId,
+            out.amountPerCycle * flowScale,
+            {
+              min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
+              expected: expOut.amountPerCycle * flowScale,
+              max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
+            },
+            outTemp,
+          );
         } else {
-          addFlowProd(flows, stochasticRanges, out.materialId, out.amountPerCycle * flowScale);
+          addFlowProd(flows, stochasticRanges, out.materialId, out.amountPerCycle * flowScale, undefined, outTemp);
         }
         if (ALL_MATERIAL_MAP[out.materialId]?.state === 'solid') {
           solidTouchedMachines.add(slot.entry.instanceId);

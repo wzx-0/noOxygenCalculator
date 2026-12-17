@@ -1,5 +1,5 @@
 import { ALL_BUILDING_MAP } from '../../data/activeCatalog';
-import { createDefaultGeyserInstance } from '../../data/geysers';
+import { calculateGeyserMetrics, createDefaultGeyserInstance } from '../../data/geysers';
 import type {
   BuildingEntry,
   ModuleDomain,
@@ -110,7 +110,38 @@ export function duplicateCustomModule(mod: UserCustomModule): UserCustomModule {
 }
 
 /**
- * Add or top-up closed-loop Steam Turbines or Thermo Aquatuners into a module
+ * Detect whether a module has an open steam source (e.g. Steam Vent, Cool Steam Vent,
+ * geotuned boiling water/salt-water geyser, steam boiler, or preset steam input)
+ * so adding Steam Turbines should condense steam into 95°C water in the balance.
+ */
+export function hasOpenSteamSourceInModule(mod: UserCustomModule): boolean {
+  for (const g of mod.geysers || []) {
+    const m = calculateGeyserMetrics(g);
+    if (m?.effectiveOutputs.some((o) => o.materialId === 'steam' && o.amountPerCycle > 0.001)) {
+      return true;
+    }
+  }
+  for (const b of mod.buildings || []) {
+    if (b.count <= 0) continue;
+    const ids = [b.buildingId, ...(b.extraRecipes || []).map((s) => s.buildingId)];
+    for (const id of ids) {
+      const r = ALL_BUILDING_MAP[id];
+      if (r?.outputs.some((o) => o.materialId === 'steam' && o.amountPerCycle > 0.001)) {
+        return true;
+      }
+    }
+  }
+  for (const pf of mod.presetFlows || []) {
+    if (pf.direction === 'input' && pf.materialId === 'steam' && pf.amountPerCycle > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Add or top-up Steam Turbines (open-steam condensing when module produces steam,
+ * or closed-loop chamber otherwise) or Thermo Aquatuners into a module
  * based on its coolingAnalysis recommendation without duplicating entries.
  */
 export function applyCoolingEquipmentToModule(
@@ -118,6 +149,7 @@ export function applyCoolingEquipmentToModule(
   kind: 'steam_turbine' | 'thermo_aquatuner',
   targetCount: number,
   exactRatioCount?: number,
+  preferOpenSteamTurbine?: boolean,
 ): UserCustomModule {
   const desired = Math.max(1, Math.ceil(targetCount));
   const turbineIds = new Set([
@@ -125,6 +157,8 @@ export function applyCoolingEquipmentToModule(
     'steam_turbine',
     'steam_condenser_cycle',
   ]);
+  const useOpenSteam =
+    kind === 'steam_turbine' && (preferOpenSteamTurbine ?? hasOpenSteamSourceInModule(mod));
 
   const matching = mod.buildings.filter((b) =>
     kind === 'steam_turbine' ? turbineIds.has(b.buildingId) : b.buildingId === 'thermo_aquatuner',
@@ -141,10 +175,13 @@ export function applyCoolingEquipmentToModule(
         : 50;
 
   if (matching.length > 0) {
-    // Prefer topping up closed-loop turbine if present, otherwise first matching entry
     const preferred =
       (kind === 'steam_turbine'
-        ? matching.find((b) => b.buildingId === 'steam_turbine_closed_loop')
+        ? useOpenSteam
+          ? matching.find(
+              (b) => b.buildingId === 'steam_turbine' || b.buildingId === 'steam_condenser_cycle',
+            )
+          : matching.find((b) => b.buildingId === 'steam_turbine_closed_loop')
         : matching[0]) || matching[0];
     return {
       ...mod,
@@ -155,13 +192,19 @@ export function applyCoolingEquipmentToModule(
     };
   }
 
-  const buildingId = kind === 'steam_turbine' ? 'steam_turbine_closed_loop' : 'thermo_aquatuner';
+  const buildingId =
+    kind === 'steam_turbine'
+      ? useOpenSteam
+        ? 'steam_turbine'
+        : 'steam_turbine_closed_loop'
+      : 'thermo_aquatuner';
   const newEntry: BuildingEntry = {
     instanceId: `ub-cool-${Date.now()}-${kind}-${Math.random().toString(36).slice(2, 5)}`,
     buildingId,
     count: desired,
     uptimePercent: dutyPct,
-    autoDutyFromFlow: false,
+    autoDutyFromFlow: useOpenSteam,
+    ...(useOpenSteam ? { autoDutyBasis: 'supply' as const, autoDutyMaterialId: 'steam' } : {}),
     supportEnabled: false,
     supportStacks: 1,
   };

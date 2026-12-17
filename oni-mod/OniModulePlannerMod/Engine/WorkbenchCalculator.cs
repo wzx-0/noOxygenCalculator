@@ -19,6 +19,9 @@ namespace OniModulePlannerMod.Engine
         public double? MinProduced { get; set; }
         public double? ExpectedProduced { get; set; }
         public double? MaxProduced { get; set; }
+        public double? OutputTempC { get; set; }
+        public double? OutputTempMinC { get; set; }
+        public double? OutputTempMaxC { get; set; }
     }
 
     public class LiveGrazingLoopRow
@@ -218,6 +221,7 @@ namespace OniModulePlannerMod.Engine
         public int RecommendedAquatuners { get; set; }
         public double ExistingTurbines { get; set; }
         public double ExistingAquatuners { get; set; }
+        public bool HasOpenSteamSource { get; set; }
         public List<CoolingHeatItem> Items { get; set; } = new List<CoolingHeatItem>();
     }
 
@@ -1053,17 +1057,31 @@ namespace OniModulePlannerMod.Engine
             var prodMinMap = new Dictionary<string, double>();
             var prodExpMap = new Dictionary<string, double>();
             var prodMaxMap = new Dictionary<string, double>();
+            var tempWeightedMap = new Dictionary<string, double>();
+            var tempMassMap = new Dictionary<string, double>();
+            var tempMinMap = new Dictionary<string, double>();
+            var tempMaxMap = new Dictionary<string, double>();
             var stochasticMatSet = new HashSet<string>();
             var staticProd = new Dictionary<string, double>();
             var staticCons = new Dictionary<string, double>();
             var bomMap = new Dictionary<string, double>();
             bool hasStochasticBuildings = false;
 
-            void AddProd(string matId, double amt, double? minAmt = null, double? expAmt = null, double? maxAmt = null, bool isStochastic = false)
+            void AddProd(string matId, double amt, double? minAmt = null, double? expAmt = null, double? maxAmt = null, bool isStochastic = false, double? outputTempC = null)
             {
                 if (string.IsNullOrEmpty(matId)) return;
                 if (amt > 0)
+                {
                     prodMap[matId] = prodMap.TryGetValue(matId, out var cur) ? cur + amt : amt;
+                    if (outputTempC.HasValue && !double.IsNaN(outputTempC.Value) && !double.IsInfinity(outputTempC.Value))
+                    {
+                        double t = outputTempC.Value;
+                        tempWeightedMap[matId] = tempWeightedMap.TryGetValue(matId, out var cw) ? cw + amt * t : amt * t;
+                        tempMassMap[matId] = tempMassMap.TryGetValue(matId, out var cm) ? cm + amt : amt;
+                        tempMinMap[matId] = tempMinMap.TryGetValue(matId, out var cMin) ? Math.Min(cMin, t) : t;
+                        tempMaxMap[matId] = tempMaxMap.TryGetValue(matId, out var cMax) ? Math.Max(cMax, t) : t;
+                    }
+                }
                 double lo = minAmt ?? amt;
                 double ex = expAmt ?? amt;
                 double hi = maxAmt ?? amt;
@@ -1400,7 +1418,7 @@ namespace OniModulePlannerMod.Engine
                         {
                             if (eff.AmountPerCycle > 0)
                             {
-                                AddProd(eff.MaterialId, eff.AmountPerCycle);
+                                AddProd(eff.MaterialId, eff.AmountPerCycle, outputTempC: tunedTempC);
                                 AddStaticProd(eff.MaterialId, eff.AmountPerCycle);
                             }
                         }
@@ -1537,7 +1555,8 @@ namespace OniModulePlannerMod.Engine
                             double minAmt = ResolveStochasticFlowAmount(o, "conservative") * flowScale;
                             double expAmt = o.AmountPerCycle * flowScale;
                             double maxAmt = ResolveStochasticFlowAmount(o, "optimistic") * flowScale;
-                            AddProd(o.MaterialId, actAmt, minAmt, expAmt, maxAmt, st);
+                            double? outTemp = o.OutputTempC ?? item.ExpR.OutputTempC ?? item.YieldR.OutputTempC;
+                            AddProd(o.MaterialId, actAmt, minAmt, expAmt, maxAmt, st, outTemp);
                             AddStaticProd(o.MaterialId, expAmt);
                             if (catalog.AllMaterials.TryGetValue(o.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
                         }
@@ -1823,7 +1842,8 @@ namespace OniModulePlannerMod.Engine
                         double minAmt = ResolveStochasticFlowAmount(o, "conservative") * flowScale;
                         double expAmt = o.AmountPerCycle * flowScale;
                         double maxAmt = ResolveStochasticFlowAmount(o, "optimistic") * flowScale;
-                        AddProd(o.MaterialId, actAmt, minAmt, expAmt, maxAmt, st);
+                        double? outTemp = o.OutputTempC ?? item.ExpR.OutputTempC;
+                        AddProd(o.MaterialId, actAmt, minAmt, expAmt, maxAmt, st, outTemp);
                         if (catalog.AllMaterials.TryGetValue(o.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
                     }
                     if (touchesSolid && solidCountedEntries.Add(item.EntryKey))
@@ -2481,6 +2501,10 @@ namespace OniModulePlannerMod.Engine
                         }
                     }
                     bool isStoch = stochasticMatSet.Contains(matId);
+                    bool hasTemp = tempMassMap.TryGetValue(matId, out var tMass) && tMass > 1e-6;
+                    double? outTempC = hasTemp ? (double?)Math.Round(tempWeightedMap[matId] / tMass, 1) : null;
+                    double? outTempMinC = hasTemp && tempMinMap.TryGetValue(matId, out var tMin) ? (double?)Math.Round(tMin, 1) : null;
+                    double? outTempMaxC = hasTemp && tempMaxMap.TryGetValue(matId, out var tMax) ? (double?)Math.Round(tMax, 1) : null;
                     return new WorkbenchFlowRow
                     {
                         MaterialId = matId,
@@ -2493,7 +2517,10 @@ namespace OniModulePlannerMod.Engine
                         HasStochasticSource = isStoch,
                         MinProduced = isStoch ? (double?)(prodMinMap.TryGetValue(matId, out var pMin) ? pMin : 0) : null,
                         ExpectedProduced = isStoch ? (double?)(prodExpMap.TryGetValue(matId, out var pExp) ? pExp : 0) : null,
-                        MaxProduced = isStoch ? (double?)(prodMaxMap.TryGetValue(matId, out var pMax) ? pMax : 0) : null
+                        MaxProduced = isStoch ? (double?)(prodMaxMap.TryGetValue(matId, out var pMax) ? pMax : 0) : null,
+                        OutputTempC = outTempC,
+                        OutputTempMinC = outTempMinC,
+                        OutputTempMaxC = outTempMaxC
                     };
                 })
                 .OrderByDescending(r => Math.Abs(r.Net))
@@ -2552,6 +2579,9 @@ namespace OniModulePlannerMod.Engine
             bool hasHotCoolingSources = false;
             double existingTurbines = 0;
             double existingAquatuners = 0;
+            double inModuleSteamProduced = prodMap.TryGetValue("steam", out var stProd) ? stProd : 0.0;
+            double remainingCoveredSteamWater = inModuleSteamProduced;
+            bool hasOpenSteamSource = inModuleSteamProduced > 0.001 || (presetInputByMat.TryGetValue("steam", out var stPre) && stPre > 0.001);
 
             if (mod.Buildings != null)
             {
@@ -2606,6 +2636,9 @@ namespace OniModulePlannerMod.Engine
                                 LowTempHeatKdtu = 0.0
                             });
                         }
+                        bool isOpenSteamTurbine = sl.BuildingId == "steam_turbine"
+                            || sl.BuildingId == "steam_condenser_cycle"
+                            || sl.BuildingId == "ir_steam_engine_generator";
                         foreach (var o in effRec.Outputs)
                         {
                             if (o == null || string.IsNullOrEmpty(o.MaterialId)) continue;
@@ -2613,6 +2646,13 @@ namespace OniModulePlannerMod.Engine
                             if (!outTemp.HasValue) continue;
                             double totalAmt = o.AmountPerCycle * flowScale;
                             if (totalAmt <= 0) continue;
+                            if (o.MaterialId == "water" && isOpenSteamTurbine && remainingCoveredSteamWater > 0.001)
+                            {
+                                double covered = Math.Min(totalAmt, remainingCoveredSteamWater);
+                                remainingCoveredSteamWater -= covered;
+                                totalAmt -= covered;
+                                if (totalAmt <= 0.001) continue;
+                            }
                             if (outTemp.Value >= HotSourceThresholdC)
                                 hasHotCoolingSources = true;
                             if (outTemp.Value > coolingTargetTempC)
@@ -2650,7 +2690,7 @@ namespace OniModulePlannerMod.Engine
                 }
             }
 
-            var coolingAnalysis = FinalizeCoolingAnalysis(coolingItems, coolingTargetTempC, hasHotCoolingSources, existingTurbines, existingAquatuners);
+            var coolingAnalysis = FinalizeCoolingAnalysis(hasHotCoolingSources ? coolingItems : new List<CoolingHeatItem>(), coolingTargetTempC, hasHotCoolingSources, existingTurbines, existingAquatuners, hasOpenSteamSource);
 
             return new WorkbenchAnalysis
             {
@@ -2737,7 +2777,8 @@ namespace OniModulePlannerMod.Engine
             double targetTempC,
             bool hasHotSources,
             double existingTurbines = 0,
-            double existingAquatuners = 0)
+            double existingAquatuners = 0,
+            bool hasOpenSteamSource = false)
         {
             var sorted = (items ?? new List<CoolingHeatItem>()).OrderByDescending(i => i.HeatKdtu).ToList();
             double totalHeat = sorted.Sum(i => i.HeatKdtu);
@@ -2769,6 +2810,7 @@ namespace OniModulePlannerMod.Engine
                 RecommendedAquatuners = recAt,
                 ExistingTurbines = existingTurbines,
                 ExistingAquatuners = existingAquatuners,
+                HasOpenSteamSource = hasOpenSteamSource,
                 Items = sorted
             };
         }
@@ -2833,12 +2875,14 @@ namespace OniModulePlannerMod.Engine
             UserCustomModule mod,
             string kind,
             int targetCount,
-            double exactRatioCount = 0)
+            double exactRatioCount = 0,
+            bool preferOpenSteamTurbine = false)
         {
             if (mod == null) return 0;
             if (mod.Buildings == null) mod.Buildings = new List<BuildingEntry>();
             int desired = Math.Max(1, targetCount);
             bool isTurbine = string.Equals(kind, "steam_turbine", StringComparison.OrdinalIgnoreCase);
+            bool useOpenSteam = isTurbine && preferOpenSteamTurbine;
 
             var matching = mod.Buildings.Where(b => isTurbine
                 ? (b.BuildingId == "steam_turbine_closed_loop" || b.BuildingId == "steam_turbine" || b.BuildingId == "steam_condenser_cycle")
@@ -2850,7 +2894,11 @@ namespace OniModulePlannerMod.Engine
 
             if (matching.Count > 0)
             {
-                var preferred = (isTurbine ? matching.FirstOrDefault(b => b.BuildingId == "steam_turbine_closed_loop") : matching[0]) ?? matching[0];
+                var preferred = (isTurbine
+                    ? (useOpenSteam
+                        ? matching.FirstOrDefault(b => b.BuildingId == "steam_turbine" || b.BuildingId == "steam_condenser_cycle")
+                        : matching.FirstOrDefault(b => b.BuildingId == "steam_turbine_closed_loop"))
+                    : matching[0]) ?? matching[0];
                 preferred.Count += delta;
                 return delta;
             }
@@ -2862,10 +2910,12 @@ namespace OniModulePlannerMod.Engine
             mod.Buildings.Add(new BuildingEntry
             {
                 InstanceId = $"ub-cool-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{kind}",
-                BuildingId = isTurbine ? "steam_turbine_closed_loop" : "thermo_aquatuner",
+                BuildingId = isTurbine ? (useOpenSteam ? "steam_turbine" : "steam_turbine_closed_loop") : "thermo_aquatuner",
                 Count = desired,
                 UptimePercent = dutyPct,
-                AutoDutyFromFlow = false,
+                AutoDutyFromFlow = useOpenSteam,
+                AutoDutyBasis = useOpenSteam ? "supply" : null,
+                AutoDutyMaterialId = useOpenSteam ? "steam" : null,
                 SupportEnabled = false,
                 SupportStacks = 1
             });

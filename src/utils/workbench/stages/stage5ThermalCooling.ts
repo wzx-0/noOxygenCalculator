@@ -50,6 +50,15 @@ export function runStage5ThermalCooling(
   let hasHotCoolingSources = extraCoolingItems.some((it) => it.outputTempC >= HOT_SOURCE_THRESHOLD_C);
   let existingTurbines = 0;
   let existingAquatuners = 0;
+  const openSteamTurbineIds = new Set([
+    'steam_turbine',
+    'steam_condenser_cycle',
+    'ir_steam_engine_generator',
+  ]);
+  const inModuleSteamProduced = stage1.flows.get('steam')?.prod || 0;
+  let remainingCoveredSteamWater = inModuleSteamProduced;
+  const hasOpenSteamSource =
+    inModuleSteamProduced > 0.001 || (stage1.presetInputByMat.get('steam') || 0) > 0.001;
 
   for (const entry of mod.buildings) {
     if (entry.count <= 0) continue;
@@ -122,8 +131,20 @@ export function runStage5ThermalCooling(
         if (outTemp === undefined || !Number.isFinite(outTemp)) continue;
         const mat = ALL_MATERIAL_MAP[out.materialId];
         if (mat?.unitType && mat.unitType !== 'mass') continue;
-        const totalAmount = out.amountPerCycle * flowScale;
+        let totalAmount = out.amountPerCycle * flowScale;
         if (totalAmount <= 0) continue;
+        // Avoid double-counting 95°C condensed water cooling when the upstream steam
+        // inside the same module is already accounted for down to coolingTargetTempC.
+        if (
+          out.materialId === 'water' &&
+          openSteamTurbineIds.has(sItem.buildingId) &&
+          remainingCoveredSteamWater > 0.001
+        ) {
+          const covered = Math.min(totalAmount, remainingCoveredSteamWater);
+          remainingCoveredSteamWater -= covered;
+          totalAmount -= covered;
+          if (totalAmount <= 0.001) continue;
+        }
         if (outTemp >= HOT_SOURCE_THRESHOLD_C) {
           hasHotCoolingSources = true;
         }
@@ -173,10 +194,11 @@ export function runStage5ThermalCooling(
   }
 
   return finalizeCoolingAnalysis(
-    coolingItems,
+    hasHotCoolingSources ? coolingItems : [],
     coolingTargetTempC,
     hasHotCoolingSources,
     existingTurbines,
     existingAquatuners,
+    hasOpenSteamSource,
   );
 }

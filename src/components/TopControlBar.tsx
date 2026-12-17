@@ -306,7 +306,7 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
                     <div>
                       <div className="text-oni-text-strong font-medium">功率波动、热量与高级规则</div>
                       <div className="text-xs text-oni-text-subtle">
-                        展开设备峰谷功耗、动物孵化加速与加工选项
+                        展开设备峰谷功耗、产物温度、动物孵化加速与加工选项
                       </div>
                     </div>
                     <input

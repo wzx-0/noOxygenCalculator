@@ -1418,8 +1418,9 @@ namespace OniModulePlannerMod.UI
                 if (onAddTurbines != null && cooling.RecommendedTurbines > 0)
                 {
                     bool met = cooling.ExistingTurbines >= cooling.RecommendedTurbines;
+                    string modeTag = cooling.HasOpenSteamSource ? "吸蒸汽产水" : "闭环";
                     btnRow.AddChild(MakeTinyBtn("AddCoolTurbineBtn",
-                        met ? $"<color=#4ADE80>蒸汽机已配齐({cooling.ExistingTurbines:0.#}/{cooling.RecommendedTurbines})</color>" : $"<color=#38BDF8>+补齐至 {cooling.RecommendedTurbines} 台蒸汽机(闭环)</color>",
+                        met ? $"<color=#4ADE80>蒸汽机已配齐({cooling.ExistingTurbines:0.#}/{cooling.RecommendedTurbines})</color>" : $"<color=#38BDF8>+补齐至 {cooling.RecommendedTurbines} 台蒸汽机({modeTag})</color>",
                         () => { if (!met) onAddTurbines(cooling.RecommendedTurbines, cooling.ExactTurbines); }));
                 }
                 if (onAddAquatuners != null && cooling.TargetTempC < 125.0 && cooling.RecommendedAquatuners > 0)

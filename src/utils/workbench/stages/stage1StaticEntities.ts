@@ -64,7 +64,8 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
     matId: string,
     amt: number,
     stochBounds?: { min: number; expected: number; max: number },
-  ) => addFlowProd(flows, stochasticRanges, matId, amt, stochBounds);
+    outputTempC?: number,
+  ) => addFlowProd(flows, stochasticRanges, matId, amt, stochBounds, outputTempC);
 
   const addStaticProd = (matId: string, amt: number) => {
     if (amt <= 0) return;
@@ -282,7 +283,7 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
     if (m.effectiveOutputs.length > 0) {
       for (const eff of m.effectiveOutputs) {
         if (eff.amountPerCycle > 0) {
-          addProd(eff.materialId, eff.amountPerCycle);
+          addProd(eff.materialId, eff.amountPerCycle, undefined, m.tunedTempC);
           addStaticProd(eff.materialId, eff.amountPerCycle);
         }
       }
@@ -453,17 +454,24 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
         addStaticCons(inp.materialId, inp.amountPerCycle * flowScale);
         if (ALL_MATERIAL_MAP[inp.materialId]?.state === 'solid') touchesSolid = true;
       }
+      const rawRecipe = bldMap[s.buildingId];
       for (let i = 0; i < s.effRecipe.outputs.length; i++) {
         const out = s.effRecipe.outputs[i];
         const expOut = s.expRecipe.outputs[i] || out;
+        const outTemp = out.outputTempC ?? rawRecipe?.outputTempC ?? s.effRecipe.outputTempC;
         if (isStochasticFlow(expOut)) {
-          addProd(out.materialId, out.amountPerCycle * flowScale, {
-            min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
-            expected: expOut.amountPerCycle * flowScale,
-            max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
-          });
+          addProd(
+            out.materialId,
+            out.amountPerCycle * flowScale,
+            {
+              min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
+              expected: expOut.amountPerCycle * flowScale,
+              max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
+            },
+            outTemp,
+          );
         } else {
-          addProd(out.materialId, out.amountPerCycle * flowScale);
+          addProd(out.materialId, out.amountPerCycle * flowScale, undefined, outTemp);
         }
         addStaticProd(out.materialId, out.amountPerCycle * flowScale);
         if (ALL_MATERIAL_MAP[out.materialId]?.state === 'solid') touchesSolid = true;
