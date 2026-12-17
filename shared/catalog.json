@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.2",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-17T07:24:01.500Z",
+  "exportedAt": "2026-12-17T08:54:48.238Z",
   "dlcs": [
     {
       "id": "base",
@@ -15149,8 +15149,8 @@
             "plantId": "plant_pincha_pepper",
             "plantName": "火椒藤",
             "enPlantName": "Pincha Pepperplant",
-            "domesticPerCritter": 1,
-            "wildPerCritter": 4,
+            "domesticPerCritter": 0.75,
+            "wildPerCritter": 3,
             "plantFertilizer": {
               "materialId": "polluted_water",
               "amountPerCycle": 35
@@ -15171,8 +15171,8 @@
             "plantId": "plant_mealwood",
             "plantName": "米虱木",
             "enPlantName": "Mealwood",
-            "domesticPerCritter": 0.78,
-            "wildPerCritter": 3.12,
+            "domesticPerCritter": 0.75,
+            "wildPerCritter": 3,
             "plantFertilizer": {
               "materialId": "dirt",
               "amountPerCycle": 10
@@ -15216,13 +15216,13 @@
             "plantId": "plant_mealwood",
             "plantName": "米虱木",
             "enPlantName": "Mealwood",
-            "domesticPerCritter": 0.78,
-            "wildPerCritter": 3.12,
+            "domesticPerCritter": 1,
+            "wildPerCritter": 4,
             "plantFertilizer": {
               "materialId": "dirt",
               "amountPerCycle": 10
             },
-            "note": "标准 8 只畜舍仅需 7 株米虱木，免石油免高温量产塑料。"
+            "note": "每只滑鳞壁虎需 1 株培育米虱木（8 只畜舍配 8 株），免石油免高温量产塑料。"
           },
           "outputs": [
             {
@@ -15238,8 +15238,8 @@
             "plantId": "plant_bristle_blossom",
             "plantName": "毛刺花",
             "enPlantName": "Bristle Blossom",
-            "domesticPerCritter": 1.5,
-            "wildPerCritter": 6,
+            "domesticPerCritter": 1,
+            "wildPerCritter": 4,
             "plantFertilizer": {
               "materialId": "water",
               "amountPerCycle": 20
@@ -15273,7 +15273,7 @@
       "diets": [
         {
           "id": "algae_pacu",
-          "label": "藻类 (7.5 kg/周期 -> 3.75 kg 污染土)",
+          "label": "藻类 (7.5 kg/周期 -> 5 kg 污染土)",
           "input": {
             "materialId": "algae",
             "amountPerCycle": 7.5
@@ -15281,13 +15281,13 @@
           "outputs": [
             {
               "materialId": "polluted_dirt",
-              "amountPerCycle": 3.75
+              "amountPerCycle": 5
             }
           ]
         },
         {
           "id": "seeds_pacu",
-          "label": "植物种子 / 外壳 (1 kg/周期 -> 0.5 kg 污染土)",
+          "label": "植物种子 (1 粒/周期 -> 3 kg 污染土)",
           "input": {
             "materialId": "plant_husk",
             "amountPerCycle": 1
@@ -15295,7 +15295,7 @@
           "outputs": [
             {
               "materialId": "polluted_dirt",
-              "amountPerCycle": 0.5
+              "amountPerCycle": 3
             }
           ]
         }
@@ -15319,7 +15319,7 @@
       "diets": [
         {
           "id": "algae_tropical_pacu",
-          "label": "藻类 (7.5 kg/周期 -> 3.75 kg 污染土 + 高装饰)",
+          "label": "藻类 (7.5 kg/周期 -> 5 kg 污染土 + 高装饰)",
           "input": {
             "materialId": "algae",
             "amountPerCycle": 7.5
@@ -15327,7 +15327,7 @@
           "outputs": [
             {
               "materialId": "polluted_dirt",
-              "amountPerCycle": 3.75
+              "amountPerCycle": 5
             }
           ]
         }
@@ -15366,7 +15366,7 @@
         },
         {
           "id": "algae_gulp",
-          "label": "藻类 (7.5 kg/周期 -> 3.75 kg 污染土)",
+          "label": "藻类 (7.5 kg/周期 -> 5 kg 污染土)",
           "input": {
             "materialId": "algae",
             "amountPerCycle": 7.5
@@ -15374,7 +15374,7 @@
           "outputs": [
             {
               "materialId": "polluted_dirt",
-              "amountPerCycle": 3.75
+              "amountPerCycle": 5
             }
           ]
         }
@@ -15391,8 +15391,8 @@
       "tilesPerCritter": 12,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 0,
-      "meatType": "meat",
+      "meatKgPerDeath": 1.2,
+      "meatType": "pacu_fillet",
       "eggShellKgPerEgg": 0,
       "shearingOutputs": [
         {
@@ -15444,19 +15444,19 @@
       "tilesPerCritter": 12,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 0,
-      "meatType": "meat",
+      "meatKgPerDeath": 1.2,
+      "meatType": "pacu_fillet",
       "eggShellKgPerEgg": 0,
       "shearingOutputs": [
         {
           "materialId": "oakshell_molt",
-          "amountPerCycle": 50
+          "amountPerCycle": 100
         }
       ],
       "diets": [
         {
           "id": "pdirt_oak",
-          "label": "污染土 (70 kg/周期 -> 17.5 kg 沙子 + 50 kg 木壳蜕壳)",
+          "label": "污染土 (70 kg/周期 -> 17.5 kg 沙子 + 100 kg 木壳蜕壳)",
           "input": {
             "materialId": "polluted_dirt",
             "amountPerCycle": 70
@@ -15497,19 +15497,14 @@
       "tilesPerCritter": 12,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 1,
+      "meatKgPerDeath": 4,
       "meatType": "pacu_fillet",
       "eggShellKgPerEgg": 0,
-      "shearingOutputs": [
-        {
-          "materialId": "pokeshell_molt",
-          "amountPerCycle": 1.5
-        }
-      ],
+      "shearingOutputs": [],
       "diets": [
         {
           "id": "pdirt_sani",
-          "label": "污染土 (15 kg -> 7.5 kg 沙子 + 液体自动杀菌 + 掉落鱼片)",
+          "label": "污染土 / 菌泥 (15 kg -> 10 kg 沙子 + 液体自动杀菌 + 4 kg 生壳肉)",
           "input": {
             "materialId": "polluted_dirt",
             "amountPerCycle": 15
@@ -15517,7 +15512,7 @@
           "outputs": [
             {
               "materialId": "sand",
-              "amountPerCycle": 7.5
+              "amountPerCycle": 10
             }
           ],
           "environmentNote": "浸泡于纯净水中由抛壳蟹变异，死亡掉落可食用蟹肉（鱼片）并能快速消灭所在水体病菌。"
@@ -15807,13 +15802,13 @@
             "plantId": "plant_arbor_tree",
             "plantName": "乔木树",
             "enPlantName": "Arbor Tree",
-            "domesticPerCritter": 0.17,
-            "wildPerCritter": 0.67,
+            "domesticPerCritter": 0.08,
+            "wildPerCritter": 0.32,
             "plantFertilizer": {
               "materialId": "polluted_water",
               "amountPerCycle": 70
             },
-            "note": "每棵野生乔木树养 1.5 只树鼠，零耗材产泥土并可自然种植任意种子。"
+            "note": "每只树鼠每周期啃食 8.89% 单枝（0.08 株培育 5 枝树 / 0.32 株野生 5 枝树；8 只标准畜舍配 3 株野生乔木树即可稳养）。"
           },
           "outputs": [
             {
@@ -15829,8 +15824,8 @@
             "plantId": "plant_thimble_reed",
             "plantName": "顶针芦苇",
             "enPlantName": "Thimble Reed",
-            "domesticPerCritter": 0.5,
-            "wildPerCritter": 2,
+            "domesticPerCritter": 0.4,
+            "wildPerCritter": 1.6,
             "plantFertilizer": {
               "materialId": "polluted_water",
               "amountPerCycle": 160
@@ -15863,7 +15858,7 @@
       "diets": [
         {
           "id": "reed_cuddle",
-          "label": "啃食顶针芦苇/乔木 -> 泥土 (10 kg) + 零耗电拥抱孵蛋 (+100%)",
+          "label": "啃食顶针芦苇/乔木 -> 泥土 (12.5 kg/周期) + 零耗电拥抱孵蛋 (+100%)",
           "livePlant": {
             "plantId": "plant_thimble_reed",
             "plantName": "顶针芦苇",
@@ -15879,7 +15874,7 @@
           "outputs": [
             {
               "materialId": "dirt",
-              "amountPerCycle": 10
+              "amountPerCycle": 12.5
             }
           ]
         }
@@ -15896,17 +15891,17 @@
       "tilesPerCritter": 12,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 1.5,
+      "meatKgPerDeath": 2,
       "meatType": "pacu_fillet",
       "eggShellKgPerEgg": 1,
       "u60Note": "水下自然种植水生种子，食用鱼子酱、缓螺/金螺壳 (20 kg)、抛壳蟹蜕壳 (12 kg) 或木壳蟹蜕壳 (20 kg)，统一排泄 20 kg/周期壳灰岩。",
       "diets": [
         {
           "id": "caviar_merpip",
-          "label": "食用鱼子酱 + 水下自然种植 -> 壳灰岩 (20 kg/周期)",
+          "label": "食用鱼子酱 (1 kg/周期) + 水下自然种植 -> 壳灰岩 (20 kg/周期)",
           "input": {
             "materialId": "caviar",
-            "amountPerCycle": 4
+            "amountPerCycle": 1
           },
           "outputs": [
             {
@@ -15969,7 +15964,7 @@
       "enName": "Shove Vole",
       "dlc": "base",
       "isAquatic": false,
-      "tilesPerCritter": 12,
+      "tilesPerCritter": 0,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
       "meatKgPerDeath": 10,
@@ -16015,10 +16010,10 @@
       "enName": "Delecta Vole",
       "dlc": "base",
       "isAquatic": false,
-      "tilesPerCritter": 12,
+      "tilesPerCritter": 0,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 10,
+      "meatKgPerDeath": 5,
       "meatType": "meat",
       "eggShellKgPerEgg": 1,
       "shearingOutputs": [
@@ -16030,7 +16025,7 @@
       "diets": [
         {
           "id": "regolith_delecta",
-          "label": "低温环境喂表土/泥土 -> 修剪美味根果 + 10 kg 肉",
+          "label": "低温环境喂表土/泥土 -> 修剪美味根果 + 5 kg 肉",
           "input": {
             "materialId": "regolith",
             "amountPerCycle": 4800
@@ -16053,7 +16048,7 @@
       "enName": "Shine Bug",
       "dlc": "base",
       "isAquatic": false,
-      "tilesPerCritter": 12,
+      "tilesPerCritter": 6,
       "eggsPerCycleHappy": 0.6666666666666666,
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
@@ -16062,10 +16057,10 @@
       "diets": [
         {
           "id": "phosphorite_shine",
-          "label": "磷矿 (0.25 kg/周期) -> 免费照明 + 辐射 + 蛋壳",
+          "label": "磷矿 (0.166 kg/周期) -> 免费照明 + 辐射 + 蛋壳",
           "input": {
             "materialId": "phosphorite",
-            "amountPerCycle": 0.25
+            "amountPerCycle": 0.166
           },
           "outputs": [],
           "environmentNote": "喂烤毛刺浆果诱导产阳光虫蛋；压缩太阳能反应堆与零成本辐射源基础。"
@@ -16080,7 +16075,7 @@
       "enName": "Sun Bug",
       "dlc": "base",
       "isAquatic": false,
-      "tilesPerCritter": 12,
+      "tilesPerCritter": 6,
       "eggsPerCycleHappy": 0.6666666666666666,
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
@@ -16089,10 +16084,10 @@
       "diets": [
         {
           "id": "berry_sun",
-          "label": "毛刺浆果 (0.1 kg/周期) -> 进阶产皇家虫蛋",
+          "label": "蘑菇 / 磷矿 (0.25 kg/周期) -> 进阶产皇家虫蛋",
           "input": {
-            "materialId": "bristle_berry",
-            "amountPerCycle": 0.1
+            "materialId": "mushroom",
+            "amountPerCycle": 0.25
           },
           "outputs": []
         }
@@ -16106,7 +16101,7 @@
       "enName": "Royal Bug",
       "dlc": "base",
       "isAquatic": false,
-      "tilesPerCritter": 12,
+      "tilesPerCritter": 6,
       "eggsPerCycleHappy": 0.6666666666666666,
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
@@ -16115,10 +16110,10 @@
       "diets": [
         {
           "id": "mushroom_royal",
-          "label": "煎蘑菇 / 蘑菇 (0.1 kg/周期) -> 进阶产珊瑚虫蛋",
+          "label": "煎蘑菇 / 磷矿 (1 kg/周期) -> 进阶产珊瑚虫蛋",
           "input": {
             "materialId": "mushroom",
-            "amountPerCycle": 0.1
+            "amountPerCycle": 1
           },
           "outputs": []
         }
@@ -16132,7 +16127,7 @@
       "enName": "Coral Bug",
       "dlc": "base",
       "isAquatic": false,
-      "tilesPerCritter": 12,
+      "tilesPerCritter": 6,
       "eggsPerCycleHappy": 0.6666666666666666,
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
@@ -16141,10 +16136,10 @@
       "diets": [
         {
           "id": "wheat_coral",
-          "label": "冰霜麦粒 / 火椒面包 -> 进阶产天蓝虫蛋",
+          "label": "烤刺果 / 磷矿 (1 kg/周期) -> 进阶产天蓝虫蛋",
           "input": {
             "materialId": "sleet_wheat_grain",
-            "amountPerCycle": 0.1
+            "amountPerCycle": 1
           },
           "outputs": []
         }
@@ -16158,7 +16153,7 @@
       "enName": "Azure Bug",
       "dlc": "base",
       "isAquatic": false,
-      "tilesPerCritter": 12,
+      "tilesPerCritter": 6,
       "eggsPerCycleHappy": 0.6666666666666666,
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
@@ -16167,10 +16162,10 @@
       "diets": [
         {
           "id": "pepper_azure",
-          "label": "火椒粒 / 浆果糕 -> 进阶产深渊虫蛋",
+          "label": "火椒面包 / 磷矿 (1 kg/周期) -> 进阶产深渊虫蛋",
           "input": {
             "materialId": "pincha_peppernut",
-            "amountPerCycle": 0.1
+            "amountPerCycle": 1
           },
           "outputs": []
         }
@@ -16184,19 +16179,19 @@
       "enName": "Abyss Bug",
       "dlc": "base",
       "isAquatic": false,
-      "tilesPerCritter": 12,
-      "eggsPerCycleHappy": 0.6666666666666666,
-      "eggsPerCycleWild": 0.06666666666666667,
+      "tilesPerCritter": 6,
+      "eggsPerCycleHappy": 0.2222222222222222,
+      "eggsPerCycleWild": 0.022222222222222223,
       "meatKgPerDeath": 0,
       "meatType": "meat",
       "eggShellKgPerEgg": 0.25,
       "diets": [
         {
           "id": "meat_abyss",
-          "label": "烤肉串 / 肉 (0.1 kg/周期) -> 终阶产光耀虫蛋",
+          "label": "肉 / 烤肉串 (1 kg/周期) -> 终阶产光耀虫蛋",
           "input": {
             "materialId": "meat",
-            "amountPerCycle": 0.1
+            "amountPerCycle": 1
           },
           "outputs": [],
           "environmentNote": "不发光但装饰高，喂食烤肉串可进化出终极光耀虫。"
@@ -16211,19 +16206,19 @@
       "enName": "Radiant Bug",
       "dlc": "base",
       "isAquatic": false,
-      "tilesPerCritter": 12,
-      "eggsPerCycleHappy": 0.6666666666666666,
-      "eggsPerCycleWild": 0.06666666666666667,
+      "tilesPerCritter": 6,
+      "eggsPerCycleHappy": 0.2222222222222222,
+      "eggsPerCycleWild": 0.022222222222222223,
       "meatKgPerDeath": 0,
       "meatType": "meat",
       "eggShellKgPerEgg": 0.25,
       "diets": [
         {
           "id": "phosphorite_radiant",
-          "label": "磷矿 (0.25 kg) -> 200 装饰 + 超强照明 + 高拉德辐射源",
+          "label": "烤肉串 / 钻石 (1 kg/周期) -> 200 装饰 + 超强照明 + 高拉德辐射源",
           "input": {
             "materialId": "phosphorite",
-            "amountPerCycle": 0.25
+            "amountPerCycle": 1
           },
           "outputs": [],
           "environmentNote": "终极发光虫变种：提供超高装饰 (+200) 与极强辐射，用于构建零核废料太阳能+辐射粒子塔！"
@@ -16272,6 +16267,20 @@
               "amountPerCycle": 10
             }
           ]
+        },
+        {
+          "id": "plant_husk_moo",
+          "label": "投喂植物外壳 (200 kg/周期) -> 天然气 (10 kg) + 咸乳 (50 kg/周期)",
+          "input": {
+            "materialId": "plant_husk",
+            "amountPerCycle": 200
+          },
+          "outputs": [
+            {
+              "materialId": "natural_gas",
+              "amountPerCycle": 10
+            }
+          ]
         }
       ],
       "iconKey": "critters/gassy_moo",
@@ -16286,36 +16295,50 @@
       "tilesPerCritter": 16,
       "eggsPerCycleHappy": 0,
       "eggsPerCycleWild": 0,
-      "meatKgPerDeath": 14,
+      "meatKgPerDeath": 10,
       "meatType": "meat",
       "eggShellKgPerEgg": 0,
       "shearingOutputs": [
         {
           "materialId": "biodiesel",
-          "amountPerCycle": 45
+          "amountPerCycle": 200
         }
       ],
       "u60Note": "变种：挤取生物柴油直接供给 2,000 W 生物柴油引擎，同步产出天然气与优质肉。",
       "diets": [
         {
           "id": "gas_grass_husky",
-          "label": "啃食释气草 -> 生物柴油 (45 kg) + 天然气 (12 kg/周期)",
+          "label": "啃食释气草 (2 株培育) -> 二氧化碳 (10 kg/周期) + 挤取生物柴油 (200 kg/周期)",
           "livePlant": {
             "plantId": "plant_gas_grass",
             "plantName": "释气草",
             "enPlantName": "Gas Grass",
-            "domesticPerCritter": 2.5,
-            "wildPerCritter": 10,
+            "domesticPerCritter": 2,
+            "wildPerCritter": 8,
             "plantFertilizer": {
               "materialId": "liquid_chlorine",
               "amountPerCycle": 0.5
             },
-            "note": "每头魁梧海牛每日提供约 45 kg 生物柴油与 12 kg 天然气。"
+            "note": "每头魁梧海牛需 2 株培育释气草，每 4 周期挤取 800 kg 生物柴油（200 kg/周期）并排泄 10 kg/周期二氧化碳。"
           },
           "outputs": [
             {
-              "materialId": "natural_gas",
-              "amountPerCycle": 12
+              "materialId": "carbon_dioxide",
+              "amountPerCycle": 10
+            }
+          ]
+        },
+        {
+          "id": "plant_husk_husky",
+          "label": "投喂植物外壳 (200 kg/周期) -> 二氧化碳 (10 kg/周期) + 挤取生物柴油 (200 kg/周期)",
+          "input": {
+            "materialId": "plant_husk",
+            "amountPerCycle": 200
+          },
+          "outputs": [
+            {
+              "materialId": "carbon_dioxide",
+              "amountPerCycle": 10
             }
           ]
         }
@@ -16384,15 +16407,15 @@
       "diets": [
         {
           "id": "ore_smog_slug",
-          "label": "金属矿石 (60 kg) -> 3 kg 氢气 + 白天吸气/夜间免费泵入气管",
+          "label": "金属矿石 (30 kg) -> 1.5 kg 氢气 + 白天吸气/夜间免费泵入气管",
           "input": {
             "materialId": "copper_ore",
-            "amountPerCycle": 60
+            "amountPerCycle": 30
           },
           "outputs": [
             {
               "materialId": "hydrogen",
-              "amountPerCycle": 3
+              "amountPerCycle": 1.5
             }
           ],
           "environmentNote": "置身不可呼吸气体中由电弧蛞蝓变异：生物版零功耗气泵！"
@@ -16416,15 +16439,15 @@
       "diets": [
         {
           "id": "ore_sponge_slug",
-          "label": "金属矿石 (60 kg) -> 3 kg 氢气 + 白天吸水/夜间免费泵入液管",
+          "label": "金属矿石 (30 kg) -> 1.5 kg 氢气 + 白天吸水/夜间免费泵入液管",
           "input": {
             "materialId": "copper_ore",
-            "amountPerCycle": 60
+            "amountPerCycle": 30
           },
           "outputs": [
             {
               "materialId": "hydrogen",
-              "amountPerCycle": 3
+              "amountPerCycle": 1.5
             }
           ],
           "environmentNote": "浸泡浅液中由电弧蛞蝓变异：生物版零功耗液泵！"
@@ -16473,13 +16496,13 @@
       "tilesPerCritter": 16,
       "eggsPerCycleHappy": 0.1111111111111111,
       "eggsPerCycleWild": 0.011111111111111112,
-      "meatKgPerDeath": 4,
+      "meatKgPerDeath": 3,
       "meatType": "meat",
       "eggShellKgPerEgg": 1,
       "diets": [
         {
           "id": "sulfur_grubgrub",
-          "label": "硫磺 (50 kg/周期 -> 25 kg 泥浆 + 作物加速 +50%)",
+          "label": "硫磺 (50 kg/周期 -> 5 kg 泥浆 + 作物加速 +50%)",
           "input": {
             "materialId": "sulfur",
             "amountPerCycle": 50
@@ -16487,14 +16510,14 @@
           "outputs": [
             {
               "materialId": "mud",
-              "amountPerCycle": 25
+              "amountPerCycle": 5
             }
           ],
           "environmentNote": "喂甜素甲虫吃蔗糖可诱导变异虫果果虫；磨蹭温室作物使其生长速度 +50%！"
         },
         {
           "id": "sucrose_grubgrub",
-          "label": "蔗糖 (30 kg/周期 -> 15 kg 泥浆)",
+          "label": "蔗糖 (30 kg/周期 -> 30 kg 泥浆)",
           "input": {
             "materialId": "sucrose",
             "amountPerCycle": 30
@@ -16502,7 +16525,7 @@
           "outputs": [
             {
               "materialId": "mud",
-              "amountPerCycle": 15
+              "amountPerCycle": 30
             }
           ]
         }
@@ -16516,7 +16539,7 @@
       "enName": "Beeta Hive",
       "dlc": "spaced_out",
       "isAquatic": false,
-      "tilesPerCritter": 12,
+      "tilesPerCritter": 4,
       "eggsPerCycleHappy": 0,
       "eggsPerCycleWild": 0,
       "meatKgPerDeath": 0,
@@ -16551,49 +16574,71 @@
       "tilesPerCritter": 12,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 2,
+      "meatKgPerDeath": 1,
       "meatType": "meat",
       "eggShellKgPerEgg": 1,
       "shearingOutputs": [
         {
           "materialId": "wood",
-          "amountPerCycle": 30
+          "amountPerCycle": 60
         }
       ],
       "diets": [
         {
           "id": "pikeapple_flox",
-          "label": "啃食活体刺壳果灌木 -> 修剪鹿角产木材 (30 kg) + 泥土 (15 kg)",
+          "label": "啃食活体刺壳果灌木 (0.6 株/只) -> 修剪鹿角产木材 (60 kg/周期) + 泥土 (5 kg/周期)",
           "livePlant": {
             "plantId": "plant_pikeapple_bush",
             "plantName": "刺壳果灌木",
             "enPlantName": "Pikeapple Bush",
-            "domesticPerCritter": 0.75,
-            "wildPerCritter": 3,
+            "domesticPerCritter": 0.6,
+            "wildPerCritter": 2.4,
             "plantFertilizer": {
               "materialId": "phosphorite",
               "amountPerCycle": 5
             },
-            "note": "寒霜低温生态：每只狐鹿每周期剪角产出 30 kg 木材与 15 kg 泥土。"
+            "note": "寒霜低温生态：每只狐鹿每 6 周期剪角产出 360 kg 木材（60 kg/周期）并排泄 5 kg/周期泥土。"
           },
           "outputs": [
             {
               "materialId": "dirt",
-              "amountPerCycle": 15
+              "amountPerCycle": 5
             }
           ]
         },
         {
           "id": "pikeapple_direct",
-          "label": "直接投喂刺壳果 / 毛刺浆果 -> 木材 + 泥土",
+          "label": "直接投喂刺壳果 (0.2 个/周期) -> 木材 (60 kg/周期) + 泥土 (5 kg/周期)",
           "input": {
             "materialId": "pikeapple",
-            "amountPerCycle": 0.5
+            "amountPerCycle": 0.2
           },
           "outputs": [
             {
               "materialId": "dirt",
-              "amountPerCycle": 15
+              "amountPerCycle": 5
+            }
+          ]
+        },
+        {
+          "id": "bristle_flox",
+          "label": "啃食活体毛刺花 (0.6 株/只) -> 木材 (60 kg/周期) + 泥土 (5 kg/周期)",
+          "livePlant": {
+            "plantId": "plant_bristle_blossom",
+            "plantName": "毛刺花",
+            "enPlantName": "Bristle Blossom",
+            "domesticPerCritter": 0.6,
+            "wildPerCritter": 2.4,
+            "plantFertilizer": {
+              "materialId": "water",
+              "amountPerCycle": 20
+            },
+            "note": "啃食毛刺花每只仅需 0.6 株培育植株（10% 生长进度/周期）。"
+          },
+          "outputs": [
+            {
+              "materialId": "dirt",
+              "amountPerCycle": 5
             }
           ]
         }
@@ -16610,7 +16655,7 @@
       "tilesPerCritter": 12,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 2,
+      "meatKgPerDeath": 1,
       "meatType": "meat",
       "eggShellKgPerEgg": 1,
       "shearingOutputs": [
@@ -16621,54 +16666,60 @@
       ],
       "diets": [
         {
-          "id": "bristle_shatter",
-          "label": "深渊晶石 (20 kg/周期) + 啃食毛刺花 (1.5 株/只) -> 修剪玻璃 (10 kg/周期) + 泥土 (24 kg/周期)",
+          "id": "abyssalite_shatter",
+          "label": "投喂深渊晶石 (20 kg/周期 · 长玻璃角必需) -> 修剪玻璃 (10 kg/周期) + 泥土 (10 kg/周期)",
           "input": {
             "materialId": "abyssalite",
             "amountPerCycle": 20
           },
+          "outputs": [
+            {
+              "materialId": "dirt",
+              "amountPerCycle": 10
+            }
+          ]
+        },
+        {
+          "id": "bristle_shatter",
+          "label": "啃食活体毛刺花 (0.6 株/只 · 仅维持生存不长玻璃角) -> 泥土 (5 kg/周期)",
           "livePlant": {
             "plantId": "plant_bristle_blossom",
             "plantName": "毛刺花",
             "enPlantName": "Bristle Blossom",
-            "domesticPerCritter": 1.5,
-            "wildPerCritter": 6,
+            "domesticPerCritter": 0.6,
+            "wildPerCritter": 2.4,
             "plantFertilizer": {
               "materialId": "water",
               "amountPerCycle": 20
             },
-            "note": "高装饰 (>100) 环境诱导变异；必须进食深渊晶石 (20 kg/周期) 才长出玻璃角（每 6 周期修剪 60 kg 纯净玻璃 = 10 kg/周期），同时排泄双倍泥土！"
+            "note": "仅啃食植物时只排泄 5 kg/周期泥土，需喂食深渊晶石才会长出可修剪的玻璃角。"
           },
           "outputs": [
             {
               "materialId": "dirt",
-              "amountPerCycle": 24
+              "amountPerCycle": 5
             }
           ]
         },
         {
           "id": "pikeapple_shatter",
-          "label": "深渊晶石 (20 kg/周期) + 啃食刺壳果灌木 (0.75 株/只) -> 修剪玻璃 (10 kg/周期) + 泥土 (24 kg/周期)",
-          "input": {
-            "materialId": "abyssalite",
-            "amountPerCycle": 20
-          },
+          "label": "啃食活体刺壳果灌木 (0.6 株/只 · 仅维持生存不长玻璃角) -> 泥土 (5 kg/周期)",
           "livePlant": {
             "plantId": "plant_pikeapple_bush",
             "plantName": "刺壳果灌木",
             "enPlantName": "Pikeapple Bush",
-            "domesticPerCritter": 0.75,
-            "wildPerCritter": 3,
+            "domesticPerCritter": 0.6,
+            "wildPerCritter": 2.4,
             "plantFertilizer": {
               "materialId": "phosphorite",
               "amountPerCycle": 5
             },
-            "note": "寒霜原生低温组合：刺壳果灌木 + 深渊晶石，零耗电免高温产出玻璃。"
+            "note": "仅啃食植物时只排泄 5 kg/周期泥土，需喂食深渊晶石才会长出可修剪的玻璃角。"
           },
           "outputs": [
             {
               "materialId": "dirt",
-              "amountPerCycle": 24
+              "amountPerCycle": 5
             }
           ]
         }
@@ -16697,27 +16748,45 @@
       "diets": [
         {
           "id": "plume_squash",
-          "label": "啃食羽叶果薯植株 -> 芦苇纤维 + 粘土/磷矿排泄 + 14 kg 超高肉量",
+          "label": "啃食羽叶果薯植株 (4 株培育) -> 芦苇纤维 (0.5/周期) + 30 kg 碎糜 (≈22 kg 粘土 + 8 kg 磷矿)",
           "livePlant": {
             "plantId": "plant_plume_squash",
             "plantName": "羽叶果薯植株",
             "enPlantName": "Plume Squash Plant",
-            "domesticPerCritter": 2,
-            "wildPerCritter": 8,
+            "domesticPerCritter": 4,
+            "wildPerCritter": 16,
             "plantFertilizer": {
               "materialId": "ethanol",
               "amountPerCycle": 15
             },
-            "note": "大型寒霜巨兽（96 格养 6 只），粪块碾碎可得大量粘土与磷矿。"
+            "note": "大型寒霜巨兽（96 格养 6 只），每只需 4 株培育羽叶果薯，排泄 30 kg/周期碎糜（粉碎得 22 kg 粘土 + 8 kg 磷矿）。"
           },
           "outputs": [
             {
               "materialId": "clay",
-              "amountPerCycle": 20
+              "amountPerCycle": 22
             },
             {
               "materialId": "phosphorite",
-              "amountPerCycle": 10
+              "amountPerCycle": 8
+            }
+          ]
+        },
+        {
+          "id": "plume_squash_fruit_bammoth",
+          "label": "投喂收获羽叶果薯 (0.44 个/周期) -> 30 kg 碎糜 (≈22 kg 粘土 + 8 kg 磷矿)",
+          "input": {
+            "materialId": "plume_squash_fruit",
+            "amountPerCycle": 0.4444
+          },
+          "outputs": [
+            {
+              "materialId": "clay",
+              "amountPerCycle": 22
+            },
+            {
+              "materialId": "phosphorite",
+              "amountPerCycle": 8
             }
           ]
         }
@@ -16746,15 +16815,19 @@
       "diets": [
         {
           "id": "plume_regal",
-          "label": "喂食羽叶果薯/果薯条 -> 修剪金冠产 25 kg/周期 金汞齐 + 磷矿",
+          "label": "喂食羽叶果薯 (0.44 个/周期；长金冠需喂 0.25 份果薯条) -> 金汞齐 (25 kg/周期) + 22 kg 粘土 + 8 kg 磷矿",
           "input": {
             "materialId": "plume_squash_fruit",
-            "amountPerCycle": 2
+            "amountPerCycle": 0.4444
           },
           "outputs": [
             {
+              "materialId": "clay",
+              "amountPerCycle": 22
+            },
+            {
               "materialId": "phosphorite",
-              "amountPerCycle": 12
+              "amountPerCycle": 8
             }
           ],
           "environmentNote": "寒霜金冠变种：10 周期长满金冠修剪得 250 kg 金汞齐（折合 25 kg/周期），可持续生物再生金矿！"
@@ -16772,13 +16845,13 @@
       "tilesPerCritter": 12,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 2,
+      "meatKgPerDeath": 0,
       "meatType": "meat",
       "eggShellKgPerEgg": 1,
       "shearingOutputs": [
         {
           "materialId": "tallow",
-          "amountPerCycle": 15
+          "amountPerCycle": 8.33
         }
       ],
       "diets": [
@@ -16799,10 +16872,10 @@
         },
         {
           "id": "sucrose_seal",
-          "label": "食用蔗糖 (40 kg/周期) -> 乙醇 (40 kg) + 动物油脂",
+          "label": "食用蔗糖 (30.8 kg/周期) -> 乙醇 (40 kg/周期) + 死亡掉落动物油脂",
           "input": {
             "materialId": "sucrose",
-            "amountPerCycle": 40
+            "amountPerCycle": 30.8
           },
           "outputs": [
             {
@@ -16824,7 +16897,7 @@
       "tilesPerCritter": 16,
       "eggsPerCycleHappy": 0.08333333333333333,
       "eggsPerCycleWild": 0.008333333333333333,
-      "meatKgPerDeath": 8,
+      "meatKgPerDeath": 12,
       "meatType": "tough_meat",
       "eggShellKgPerEgg": 1.5,
       "diets": [
@@ -16886,7 +16959,7 @@
       "tilesPerCritter": 16,
       "eggsPerCycleHappy": 0.08333333333333333,
       "eggsPerCycleWild": 0.008333333333333333,
-      "meatKgPerDeath": 8,
+      "meatKgPerDeath": 12,
       "meatType": "tough_meat",
       "eggShellKgPerEgg": 1.5,
       "diets": [
@@ -16948,14 +17021,14 @@
       "tilesPerCritter": 12,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 5,
+      "meatKgPerDeath": 12,
       "meatType": "pacu_fillet",
       "eggShellKgPerEgg": 2,
       "u60Note": "捕食帕库排泄 60 kg/周期 铁锈 (Rust)，连接铁锈脱氧机可构建永动制氧+铁矿循环！配合全版本水生梳理站高产卵。",
       "diets": [
         {
           "id": "pacu_predator",
-          "label": "捕食帕库鱼/鱼片 (1 kg) -> 排泄铁锈 (60 kg/周期) + 5 kg 颚鱼片",
+          "label": "捕食帕库鱼/鱼片 (1 kg) -> 排泄铁锈 (60 kg/周期) + 12 kg 颚鱼片",
           "input": {
             "materialId": "pacu_fillet",
             "amountPerCycle": 1
@@ -16980,7 +17053,7 @@
       "tilesPerCritter": 16,
       "eggsPerCycleHappy": 0.08333333333333333,
       "eggsPerCycleWild": 0.008333333333333333,
-      "meatKgPerDeath": 10,
+      "meatKgPerDeath": 5,
       "meatType": "tough_meat",
       "eggShellKgPerEgg": 2,
       "shearingOutputs": [
@@ -16992,10 +17065,10 @@
       "diets": [
         {
           "id": "dartle_meat_rhex",
-          "label": "喂食肉类 (2 kg/周期 = 800 kcal) -> 浓盐冰 (64 kg/周期) + 羽纤维 (1/周期)",
+          "label": "喂食肉类 (0.5 kg/周期 = 800 kcal) -> 浓盐冰 (64 kg/周期) + 羽纤维 (1/周期)",
           "input": {
             "materialId": "meat",
-            "amountPerCycle": 2
+            "amountPerCycle": 0.5
           },
           "outputs": [
             {
@@ -17018,10 +17091,10 @@
         },
         {
           "id": "tough_meat_rhex",
-          "label": "喂食硬肉 (1 kg/周期 = 800 kcal) -> 浓盐冰 (64 kg/周期) + 羽纤维 (1/周期)",
+          "label": "喂食硬肉 (0.5 kg/周期 = 800 kcal) -> 浓盐冰 (64 kg/周期) + 羽纤维 (1/周期)",
           "input": {
             "materialId": "tough_meat",
-            "amountPerCycle": 1
+            "amountPerCycle": 0.5
           },
           "outputs": [
             {
@@ -17040,10 +17113,10 @@
       "enName": "Dartle",
       "dlc": "prehistoric",
       "isAquatic": false,
-      "tilesPerCritter": 12,
+      "tilesPerCritter": 4,
       "eggsPerCycleHappy": 0.3333333333333333,
       "eggsPerCycleWild": 0.03333333333333333,
-      "meatKgPerDeath": 1,
+      "meatKgPerDeath": 0.5,
       "meatType": "meat",
       "eggShellKgPerEgg": 0.5,
       "diets": [
@@ -17076,7 +17149,7 @@
       "enName": "Mimika",
       "dlc": "prehistoric",
       "isAquatic": false,
-      "tilesPerCritter": 12,
+      "tilesPerCritter": 8,
       "eggsPerCycleHappy": 0,
       "eggsPerCycleWild": 0,
       "meatKgPerDeath": 0,
@@ -17099,10 +17172,10 @@
       "enName": "Gnit",
       "dlc": "prehistoric",
       "isAquatic": false,
-      "tilesPerCritter": 12,
-      "eggsPerCycleHappy": 0.5,
+      "tilesPerCritter": 4,
+      "eggsPerCycleHappy": 2.2222222222222223,
       "eggsPerCycleWild": 0.2222222222222222,
-      "meatKgPerDeath": 0.5,
+      "meatKgPerDeath": 0,
       "meatType": "meat",
       "eggShellKgPerEgg": 0.25,
       "diets": [
@@ -17300,16 +17373,16 @@
       "enName": "Seaquine",
       "dlc": "aquatic",
       "isAquatic": true,
-      "tilesPerCritter": 12,
+      "tilesPerCritter": 8,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 2,
+      "meatKgPerDeath": 1,
       "meatType": "pacu_fillet",
       "eggShellKgPerEgg": 1,
       "shearingOutputs": [
         {
           "materialId": "ovolene",
-          "amountPerCycle": 25
+          "amountPerCycle": 33.33
         }
       ],
       "u60Note": "需在水生挤奶站挤取卵浆 (每次 100 kg，消耗 50% 繁育度)，可在提炼器按 81% 粘蛋白 + 9% 鱼子酱 + 10% CO₂ 分离（若已在模块中添加独立提炼器建筑，请保持海马卵浆副产物为「原样」以免重复扣除）！",
@@ -17339,10 +17412,10 @@
       "enName": "Kelpole",
       "dlc": "aquatic",
       "isAquatic": true,
-      "tilesPerCritter": 4,
+      "tilesPerCritter": 8,
       "eggsPerCycleHappy": 0,
       "eggsPerCycleWild": 0,
-      "meatKgPerDeath": 0.5,
+      "meatKgPerDeath": 0,
       "meatType": "pacu_fillet",
       "eggShellKgPerEgg": 0,
       "diets": [
@@ -17370,13 +17443,13 @@
       "tilesPerCritter": 12,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 2,
+      "meatKgPerDeath": 6,
       "meatType": "pacu_fillet",
       "eggShellKgPerEgg": 1,
       "shearingOutputs": [
         {
           "materialId": "iron_ore",
-          "amountPerCycle": 40
+          "amountPerCycle": 25
         }
       ],
       "u60Note": "藻林核心产矿巨兽：在水生修剪站收割可再生铁矿石，排泄 50 kg/周期 污染泥（泥浆分离器回收污染土+污染水反哺塔藻）！",
@@ -17395,20 +17468,6 @@
             }
           ],
           "environmentNote": "每只耗 2 单位藻蝌蚪/周期（约 1 株满枝塔藻可供 1~1.3 只矿甲龟），排出 50 kg/周期 污染泥 + 无限铁矿石！"
-        },
-        {
-          "id": "lettuce_orehull",
-          "label": "食用海生菜 / 水草 (15 kg/周期) -> 污染泥 (50 kg/周期) + 剪铁矿",
-          "input": {
-            "materialId": "lettuce",
-            "amountPerCycle": 15
-          },
-          "outputs": [
-            {
-              "materialId": "polluted_mud",
-              "amountPerCycle": 50
-            }
-          ]
         }
       ],
       "iconKey": "critters/orehull",
@@ -17423,35 +17482,38 @@
       "tilesPerCritter": 12,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 0.8,
+      "meatKgPerDeath": 9.6,
       "meatType": "pacu_fillet",
       "eggShellKgPerEgg": 1,
       "shearingOutputs": [
         {
           "materialId": "squid_ink",
           "amountPerCycle": 50
-        },
-        {
-          "materialId": "calamari",
-          "amountPerCycle": 0.4
         }
       ],
       "u60Note": "深渊终极小动物：每只啃食 25% 管虫生长进度/周期（即 2 株培育管虫养 1 只），排 20 kg/周期 深渊晶石并可挤取每次 200 kg 鱿鱼墨汁！",
       "diets": [
         {
           "id": "tublia_glo_squid",
-          "label": "啃食活体管虫 (25%生长/周期 = 2 株培育管虫 ≈ 50 kg 塑料) -> 深渊晶石 (20 kg/周期)",
-          "input": {
-            "materialId": "plastic",
-            "amountPerCycle": 50
+          "label": "啃食活体管虫 (25% 生长/周期 = 2 株培育管虫) -> 深渊晶石 (20 kg/周期) + 鱿鱼墨汁 (50 kg/周期)",
+          "livePlant": {
+            "plantId": "plant_tublia",
+            "plantName": "管虫",
+            "enPlantName": "Tublia",
+            "domesticPerCritter": 2,
+            "wildPerCritter": 8,
+            "plantFertilizer": {
+              "materialId": "sulfur",
+              "amountPerCycle": 20
+            },
+            "note": "每只彩斑鱿需 2 株培育管虫（每株耗 20 kg 硫 + 30 kg 污染浓盐水或浓盐水），每 4 周期挤取 200 kg 鱿鱼墨汁。"
           },
           "outputs": [
             {
               "materialId": "abyssalite",
               "amountPerCycle": 20
             }
-          ],
-          "environmentNote": "1 株培育管虫 8 周期成熟产 200 kg 塑料 (25 kg/周期)，故 2 株培育管虫（或 8 株野生管虫）正好供养 1 只彩斑鱿！"
+          ]
         }
       ],
       "iconKey": "critters/glo_squid",
@@ -17670,15 +17732,15 @@
       "canDrown": true
     },
     "abyss_bug": {
-      "lifespanCycles": 25,
-      "incubationCycles": 5,
+      "lifespanCycles": 75,
+      "incubationCycles": 15,
       "babyCycles": 5,
       "starveCycles": 10,
       "canDrown": true
     },
     "radiant_bug": {
-      "lifespanCycles": 25,
-      "incubationCycles": 5,
+      "lifespanCycles": 75,
+      "incubationCycles": 15,
       "babyCycles": 5,
       "starveCycles": 10,
       "canDrown": true
@@ -17735,7 +17797,7 @@
     "beeta": {
       "lifespanCycles": 5,
       "incubationCycles": 0,
-      "babyCycles": 0,
+      "babyCycles": 2,
       "starveCycles": 5,
       "canDrown": true
     },
@@ -17820,7 +17882,7 @@
     "gnit": {
       "lifespanCycles": 10,
       "incubationCycles": 2,
-      "babyCycles": 2,
+      "babyCycles": 5,
       "starveCycles": 5,
       "canDrown": true
     },
@@ -19863,7 +19925,7 @@
         },
         {
           "materialId": "plant_husk",
-          "amountPerCycle": 10
+          "amountPerCycle": 4
         }
       ],
       "note": "10 kg/周期 泥土，3 周期成熟产 1 份米虱 (600 kcal)；活体供滑鳞壁虎啃食。",
@@ -19894,7 +19956,7 @@
         },
         {
           "materialId": "plant_husk",
-          "amountPerCycle": 12
+          "amountPerCycle": 8
         }
       ],
       "note": "需光照 + 20 kg/周期 清水，6 周期收获毛刺浆果 (1,600 kcal)；可制作浆果糕或喂碎晶狐鹿。",
@@ -19953,10 +20015,6 @@
         {
           "materialId": "sleet_wheat_grain",
           "amountPerCycle": 1
-        },
-        {
-          "materialId": "plant_husk",
-          "amountPerCycle": 18
         }
       ],
       "note": "-55°C~5°C，20 kg 水 + 5 kg 泥土/周期，18 周期产 18 粒冰霜麦粒 (1 粒/周期)，植物粉碎机榨咸乳或做浆果糕/冰霜汉堡。",
@@ -19988,6 +20046,10 @@
         {
           "materialId": "pincha_peppernut",
           "amountPerCycle": 0.5
+        },
+        {
+          "materialId": "plant_husk",
+          "amountPerCycle": 2
         }
       ],
       "note": "需倒挂 + 35°C~85°C，8 周期产 4 份火椒粒 (0.5 份/周期)，制作火椒面包/浓缩咖啡/香料。",
@@ -20019,6 +20081,10 @@
         {
           "materialId": "nosh_bean",
           "amountPerCycle": 0.5714
+        },
+        {
+          "materialId": "plant_husk",
+          "amountPerCycle": 2
         }
       ],
       "note": "0°C~30°C，20 kg 乙醇 + 5 kg 泥土/周期，21 周期产 12 粒小吃豆；植物粉碎机可压榨咸乳。",
@@ -20040,10 +20106,6 @@
         {
           "materialId": "salt_water",
           "amountPerCycle": 20
-        },
-        {
-          "materialId": "bleach_stone",
-          "amountPerCycle": 0.5
         }
       ],
       "outputs": [
@@ -20052,7 +20114,7 @@
           "amountPerCycle": 1
         }
       ],
-      "note": "22°C~65°C 水淹生长，12 周期产 12 份海生菜 (1 份/周期)，冰霜汉堡核心配菜。",
+      "note": "22°C~65°C 水淹生长，每周期仅耗 20 kg 盐水（U59+ 已取消漂白石施肥），12 周期产 12 份海生菜 (1 份/周期)，冰霜汉堡核心配菜。",
       "wildOnly": false,
       "iconKey": "plants/plant_waterweed",
       "gamePrefabId": "SeaLettuce",
@@ -20071,10 +20133,14 @@
       "outputs": [
         {
           "materialId": "balm_lily_flower",
-          "amountPerCycle": 0.083
+          "amountPerCycle": 0.1667
+        },
+        {
+          "materialId": "plant_husk",
+          "amountPerCycle": 2
         }
       ],
-      "note": "需氯气环境（35°C~85°C），零施肥零灌溉且不消耗氯气！每 12 周期产香脂百合花，毛鳞壁虎零成本牧草。",
+      "note": "需氯气环境（35°C~85°C），零施肥零灌溉且不消耗氯气！每 12 周期产 2 份香脂百合花 (0.167 份/周期) 与 24 kg 植物外壳 (2 kg/周期)，毛鳞壁虎零成本牧草。",
       "wildOnly": false,
       "iconKey": "plants/plant_balm_lily",
       "gamePrefabId": "SwampLily",
@@ -20103,13 +20169,9 @@
         {
           "materialId": "wood",
           "amountPerCycle": 333.33
-        },
-        {
-          "materialId": "plant_husk",
-          "amountPerCycle": 25
         }
       ],
-      "note": "70 kg 污染水 + 10 kg 泥土/周期 -> ~333.3 kg/周期木材（5 枝干），U60 副产植物外壳。",
+      "note": "70 kg 污染水 + 10 kg 泥土/周期 -> 5 枝干每 4.5 周期各产 300 kg 木材（合计 ~333.3 kg/周期）。",
       "wildOnly": false,
       "iconKey": "plants/plant_arbor_tree",
       "gamePrefabId": "ForestTree",
@@ -20168,7 +20230,7 @@
       "outputs": [
         {
           "materialId": "oxygen",
-          "amountPerCycle": 18.8
+          "amountPerCycle": 18.75
         }
       ],
       "note": "消耗 0.625 g/s CO2 释放 31.3 g/s O2（约 3.2 株供 1 名复制人，野生 12.8 株）。",
@@ -20199,7 +20261,7 @@
       "outputs": [
         {
           "materialId": "salt",
-          "amountPerCycle": 10.83
+          "amountPerCycle": 10.8333
         }
       ],
       "note": "消耗 6 g/s 氯气 + 7 kg/周期沙子，每 6 周期产 65 kg 盐（10.83 kg/周期）。",
@@ -20312,6 +20374,10 @@
         {
           "materialId": "grubfruit",
           "amountPerCycle": 1
+        },
+        {
+          "materialId": "plant_husk",
+          "amountPerCycle": 2
         }
       ],
       "note": "10 kg/周期 硫，8 周期成熟；有虫果果虫/甜素甲虫照料时结出 8 份高营养虫果 (1.0 份/周期)，可制虫果果酱。",
@@ -20339,13 +20405,9 @@
         {
           "materialId": "hydrogen",
           "amountPerCycle": 25
-        },
-        {
-          "materialId": "plant_husk",
-          "amountPerCycle": 15
         }
       ],
-      "note": "捕食陆生小动物后持续释放 41.7 g/s 氢气（25 kg/周期）；人工种植需 10 kg/周期 污染水，树鼠野生种植零耗水。",
+      "note": "捕食陆生小动物后持续释放 41.7 g/s 氢气（25 kg/周期），30 周期成熟收获 10 份植物肉（12,000 kcal，折合 400 kcal/周期）；人工种植需 10 kg/周期 污染水，树鼠野生种植零耗水。",
       "wildOnly": false,
       "iconKey": "plants/plant_saturn_critter_trap",
       "gamePrefabId": "CritterTrapPlant",
@@ -20370,6 +20432,10 @@
         {
           "materialId": "spindly_grubfruit",
           "amountPerCycle": 0.25
+        },
+        {
+          "materialId": "plant_husk",
+          "amountPerCycle": 2
         }
       ],
       "note": "未授粉虫果芽（4 周期产 1 份贫瘠虫果 = 800 kcal，0.25 份/周期 = 200 kcal/周期），可在电动烤炉烤成烤虫果坚果（1,200 kcal）。",
@@ -20431,7 +20497,7 @@
         },
         {
           "materialId": "wood",
-          "amountPerCycle": 83.3
+          "amountPerCycle": 83.33
         }
       ],
       "note": "100 kg/周期 雪 + 强光 (10,000 lux)，5 枝留树满产 80 kg/周期 花蜜（野生 20 kg/周期），1 株培育正好养 2 只栓角海豹；砍伐枝干每枝产 75 kg 木材。",
@@ -20459,10 +20525,6 @@
         {
           "materialId": "plume_squash_fruit",
           "amountPerCycle": 0.1111
-        },
-        {
-          "materialId": "plant_husk",
-          "amountPerCycle": 15
         }
       ],
       "note": "寒霜低温作物：每周期耗 15 kg 乙醇，9 周期收获羽叶果薯 (4,000 kcal)；绒犸兔与皇犸兔主粮。",
@@ -20490,6 +20552,10 @@
         {
           "materialId": "pikeapple",
           "amountPerCycle": 0.3333
+        },
+        {
+          "materialId": "plant_husk",
+          "amountPerCycle": 4
         }
       ],
       "note": "寒霜开局作物：5 kg/周期 磷矿，3 周期结 1 个刺壳果 (800 kcal)，狐鹿主食。",
@@ -20512,10 +20578,6 @@
         {
           "materialId": "sherberry",
           "amountPerCycle": 0.25
-        },
-        {
-          "materialId": "plant_husk",
-          "amountPerCycle": 8
         }
       ],
       "note": "寒霜野生不可人工培育植物（零施肥零灌溉，仅野外直接采摘雪莓用于前期过渡）。",
@@ -20543,6 +20605,10 @@
         {
           "materialId": "ovagro_fig",
           "amountPerCycle": 8
+        },
+        {
+          "materialId": "plant_husk",
+          "amountPerCycle": 48
         }
       ],
       "note": "史前特殊蔓生植物：1 株母节点固定耗 90 kg/周期 清水，会自动向外沿实体砖蔓延最多 24 格藤蔓枝条（水耗不随枝条增加）；满 24 格每 3 周期结 24 颗漫花果（8 颗/周期 = 2,600 kcal/周期），1 株满蔓延正好供养 2 只尖块兽（4 颗/只/周期），野生满蔓延产 2 颗/周期（2 株养 1 只）。",
@@ -20619,6 +20685,10 @@
         {
           "materialId": "dewdrip",
           "amountPerCycle": 0.5
+        },
+        {
+          "materialId": "plant_husk",
+          "amountPerCycle": 1
         }
       ],
       "note": "史前低温倒挂植物，耗 10 kg/周期 浓盐冰，2 周期产 1 份露滴 (0.5 份/周期)：2 株供养 1 只逸蜥，或送入植物粉碎机免水榨取 10 kg/份咸乳 (折合 5 kg/周期/株)。",
@@ -20646,10 +20716,6 @@
         {
           "materialId": "sleet_wheat_grain",
           "amountPerCycle": 4
-        },
-        {
-          "materialId": "plant_husk",
-          "amountPerCycle": 22
         }
       ],
       "note": "消耗 90 g/s (54 kg/周期) 氯气、零固液施肥，9 周期收获 36 粒巨蕨谷粒 (4.0 粒/周期，可替代冰霜麦粒)。",
@@ -20677,13 +20743,9 @@
         {
           "materialId": "sweatcorn",
           "amountPerCycle": 0.3333
-        },
-        {
-          "materialId": "plant_husk",
-          "amountPerCycle": 12
         }
       ],
-      "note": "史前沼泽主粮：10 kg/周期 泥炭，3 周期结汗甜玉米并副产植物外壳，与块兽产泥炭形成自循环。",
+      "note": "史前沼泽主粮：10 kg/周期 泥炭，3 周期结 1 份汗甜玉米 (800 kcal)，与块兽产泥炭形成自循环。",
       "wildOnly": false,
       "iconKey": "plants/plant_sweatcorn",
       "gamePrefabId": "SweatcornStalk",
@@ -20726,12 +20788,7 @@
           "amountPerCycle": 10
         }
       ],
-      "outputs": [
-        {
-          "materialId": "plant_husk",
-          "amountPerCycle": 8
-        }
-      ],
+      "outputs": [],
       "note": "史前奇观伴生植物：消耗泥土培育并定时孵化拟蛾 (Mimika)，为温室全作物提供 +25% 免费授粉加速。",
       "wildOnly": false,
       "iconKey": "plants/plant_mimika_bud",
@@ -20760,18 +20817,14 @@
       "outputs": [
         {
           "materialId": "nori",
-          "amountPerCycle": 20
-        },
-        {
-          "materialId": "plant_husk",
-          "amountPerCycle": 10
+          "amountPerCycle": 26.67
         }
       ],
-      "note": "耗 40 kg/周期 污染土 + 30 kg/周期 污染水，孕育藻蝌蚪产出海苔 (Nori) 与植物外壳，供矿甲龟与寿司台使用。",
+      "note": "耗 40 kg/周期 污染土 + 30 kg/周期 污染水，最多 8 节枝杈每 3 周期各孕育 1 只藻蝌蚪（每只掉落 10 kg 海苔，满 8 枝合计约 26.67 kg/周期海苔），供矿甲龟与寿司台使用。",
       "wildOnly": false,
       "iconKey": "plants/plant_aquatic_kelp",
       "gamePrefabId": "TowerKelp",
-      "growthCycles": 5,
+      "growthCycles": 3,
       "mutatable": false
     },
     {
@@ -20821,8 +20874,8 @@
           "amountPerCycle": 0.25
         },
         {
-          "materialId": "food_kcal",
-          "amountPerCycle": 150
+          "materialId": "plant_husk",
+          "amountPerCycle": 0.5
         }
       ],
       "note": "耗 10 kg/周期 盐，4 周期成熟收获 600 kcal 盐棒 (150 kcal/周期)，汪洋星前期耐盐口粮。",
@@ -21017,6 +21070,10 @@
         {
           "materialId": "sand",
           "amountPerCycle": 5
+        },
+        {
+          "materialId": "oxygen",
+          "amountPerCycle": 5
         }
       ],
       "outputs": [
@@ -21025,7 +21082,7 @@
           "amountPerCycle": 35
         }
       ],
-      "note": "20°C~110°C，氧气环境，消耗 65 kg/周期 污染水 + 5 kg/周期 沙子，每 10 周期收获 350 kg 清水（折合 35 kg/周期）。",
+      "note": "20°C~110°C，氧气环境，消耗 65 kg/周期 污染水 + 5 kg/周期 沙子 + 5 kg/周期 氧气，每 10 周期收获 350 kg 清水（折合 35 kg/周期）。",
       "wildOnly": false,
       "iconKey": "plants/plant_hydrocactus",
       "gamePrefabId": "FilterPlant",
@@ -21223,7 +21280,7 @@
       "lightLux": "强光照 (每枝 ≥10,000 勒克斯 满产花蜜)",
       "tileOrSpace": "3×3 (5枝干 · 积雪灌溉)",
       "cultivationType": "domestic",
-      "specialNote": "单株 5 枝满照度产 160 kg/周期花蜜，配汞吸顶灯最省空间"
+      "specialNote": "单株 5 枝满照度每周期产 80 kg 花蜜（野生 20 kg/周期），配汞吸顶灯最省空间"
     },
     "plant_plume_squash": {
       "minTempC": -85,
@@ -21340,7 +21397,7 @@
       "lightLux": "无要求",
       "tileOrSpace": "1×4 高塔液培砖 (水下)",
       "cultivationType": "domestic",
-      "specialNote": "藻林主食作物，产海苔与植物外壳，并伴生藻蝌蚪"
+      "specialNote": "藻林主食作物，满 8 枝每 3 周期产 8 只藻蝌蚪（折合 26.67 kg/周期海苔）"
     },
     "plant_gum_palm": {
       "minTempC": 15,
@@ -21684,7 +21741,7 @@
       "medium": "任意气体 + 释气草 (配挤奶站)",
       "tileOrSpace": "16 格/只 (96格=6只)",
       "cultivationType": "symbiotic",
-      "specialNote": "U60 变种，挤取生物柴油并排泄天然气"
+      "specialNote": "U60 变种，每 4 周期挤取 800 kg 生物柴油（200 kg/周期），排泄 10 kg/周期二氧化碳"
     },
     "plug_slug": {
       "minTempC": 10,
@@ -21769,7 +21826,7 @@
       "medium": "寒霜低温陆生 (糖心树伴生)",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "domestic",
-      "specialNote": "吃花蜜产乙醇，死亡产肉与动物油脂"
+      "specialNote": "吃花蜜或蔗糖产乙醇，死亡掉落 50 kg 动物油脂（不掉肉；满幸福产蛋稳态折合 ~8.33 kg/周期）"
     },
     "lumb": {
       "minTempC": 15,
@@ -23021,7 +23078,7 @@
       ],
       "ratioAdvice": [
         "18 株培育冰霜小麦产出 18 粒/周期，6 株水草产出 6 份/周期海生菜，恰好匹配 12,000 kcal/周期（供养 12 名复制人）的冰霜汉堡配比。",
-        "副产 324 kg/周期植物外壳可直接送往 U60 胶合板压机。"
+        "U59+ 版本水草已取消漂白石施肥，仅需每株 20 kg/周期盐水即可稳定量产。"
       ],
       "u60Notes": [
         "燃气灶受 U60 烹饪工具 +25% 提速",
@@ -23081,7 +23138,7 @@
         }
       ],
       "ratioAdvice": [
-        "6 株糖心树产出 960 kg/周期花蜜，不仅 100% 满足 1 台花蜜聚合物压塑器产 300+ kg 塑料，还剩余花蜜可喂栓角海豹！",
+        "6 株满照度糖心树产出 480 kg/周期花蜜（每株 80 kg/周期），可稳定满足聚合物压塑器造塑料，并余出花蜜喂养栓角海豹！",
         "12 株气囊芦荟每周期消耗 240 kg 冰与 14.4 kg CO2，产出 216 kg 氧石（养活 3.6 名复制人且顺带吸碳）。"
       ],
       "u60Notes": [
@@ -23220,8 +23277,8 @@
         }
       ],
       "ratioAdvice": [
-        "20 株释气草刚好喂饱 8 头驯化魁梧海牛（2.5 株/头），海牛挤取生物柴油 + 排泄天然气双能源输出！",
-        "20 株释气草副产 400 kg/周期植物外壳，恰好供应胶合板压机量产隔热胶合板。"
+        "16 株培育释气草刚好喂饱 8 头驯化魁梧海牛（2 株/头），每头每 4 周期挤取 800 kg 生物柴油（200 kg/周期）并排泄 10 kg/周期二氧化碳！",
+        "也可直接收割释气草（每株 100 kg/周期植物外壳）送往胶合板压机或投喂海牛（200 kg/头/周期）。"
       ],
       "u60Notes": [
         "魁梧海牛为 U60 核心生物柴油产线",
@@ -23268,8 +23325,8 @@
         }
       ],
       "ratioAdvice": [
-        "12 只滑鳞壁虎在氢气层每 3 周期修剪 150 kg 塑料，合计 600 kg/周期塑料 + 120 kg/周期磷矿（零石油零热量）！",
-        "18 株培育米虱木仅耗 180 kg/周期泥土，顺带副产 180 kg/周期植物外壳。"
+        "12 只滑鳞壁虎在氢气层每 3 周期修剪 150 kg 塑料，合计 600 kg/周期塑料 + 108 kg/周期磷矿（零石油零热量）！",
+        "每只滑鳞壁虎需 1 株培育米虱木（12 只配 12 株，耗 120 kg/周期泥土，收割副产 4 kg/株/周期植物外壳）。"
       ],
       "u60Notes": [
         "18 株米虱木副产的植物外壳可直接转供 U60 胶合板压机"
@@ -23392,7 +23449,7 @@
         }
       ],
       "ratioAdvice": [
-        "32 株野生乔木树零耗水零泥土，每周期白嫖 2,667 kg 木材 + 200 kg 植物外壳！",
+        "32 株野生乔木树零耗水零泥土，每周期白嫖 ~2,667 kg 木材！",
         "4 台乙醇蒸馏器副产 800 kg/周期污染土，8 只抛壳蟹刚好消化并产出 400 kg 沙子 + 炼钢石灰。",
         "石油发电机燃烧乙醇还能倒吐 450 kg/周期纯盈利污染水！"
       ],
@@ -23667,8 +23724,8 @@
         }
       ],
       "ratioAdvice": [
-        "10 株塔藻每周期产出 200 kg 海苔 + 100 kg 植物外壳，充足喂饱 8 只矿甲龟并余出大量海苔做高士气寿司卷。",
-        "8 只矿甲龟经水生修剪站每周期稳定收割 320 kg 可再生铁矿石，同时排泄污染泥可经泥浆分离器回收水分！"
+        "10 株满 8 枝塔藻每周期孕育 ~26.7 只藻蝌蚪（折合 ~266.7 kg/周期海苔），充足喂饱 8 只矿甲龟（160 kg/周期）并余出大量海苔做高士气寿司卷。",
+        "8 只矿甲龟经水生修剪站每周期稳定收割 200 kg 可再生铁矿石（25 kg/只/周期），同时排泄 400 kg/周期污染泥可经泥浆分离器回收水分！"
       ],
       "u60Notes": [
         "寿司台受 U60 烹饪工具 +25% 提速",

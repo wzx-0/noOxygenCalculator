@@ -29,6 +29,7 @@ import {
 } from '../src/shell/stateMigrations';
 import { resolveEntityIcon } from '../src/utils/entityIcons';
 import { PLANT_MUTATIONS, WIKI_PLANT_MAP } from '../src/data/plants';
+import { CRITTER_MAP } from '../src/data/critters';
 import { getEffectivePlantEnvSpec } from '../src/data/envSpecs';
 import { canPlantMutate, computePlantEffectiveRates } from '../src/utils/plantGrowth';
 import { mergeDraftIntoColonyLedger } from '../src/utils/ranchDraftMerge';
@@ -604,6 +605,49 @@ test('13. WorkbenchFlowRow tracks single-source and multi-source weighted output
   const irNgRes = computeCustomModuleAnalysis(irNgMod, 1.0, ['base', 'industrial_rev']);
   assert.equal(irNgRes.netOutputs.find((r) => r.materialId === 'carbon_dioxide')?.outputTempC, 110);
   assert.equal(irNgRes.netOutputs.find((r) => r.materialId === 'polluted_water')?.outputTempC, 40);
+});
+
+test('14. BWIKI-verified plant and critter production/consumption rates stay accurate', () => {
+  // Plants (BWIKI Module:Data/Plants)
+  const gasGrass = WIKI_PLANT_MAP['plant_gas_grass'];
+  assert.equal(gasGrass.outputs.find((o) => o.materialId === 'plant_husk')?.amountPerCycle, 100);
+  assert.equal(WIKI_PLANT_MAP['plant_mealwood'].outputs.find((o) => o.materialId === 'plant_husk')?.amountPerCycle, 4);
+  assert.equal(WIKI_PLANT_MAP['plant_bristle_blossom'].outputs.find((o) => o.materialId === 'plant_husk')?.amountPerCycle, 8);
+  assert.equal(WIKI_PLANT_MAP['plant_sleet_wheat'].outputs.find((o) => o.materialId === 'plant_husk'), undefined);
+  assert.equal(WIKI_PLANT_MAP['plant_balm_lily'].outputs.find((o) => o.materialId === 'balm_lily_flower')?.amountPerCycle, 0.1667);
+  assert.equal(WIKI_PLANT_MAP['plant_balm_lily'].outputs.find((o) => o.materialId === 'plant_husk')?.amountPerCycle, 2);
+  assert.equal(WIKI_PLANT_MAP['plant_waterweed'].inputs.find((i) => i.materialId === 'bleach_stone'), undefined);
+  assert.equal(WIKI_PLANT_MAP['plant_aquatic_kelp'].outputs.find((o) => o.materialId === 'nori')?.amountPerCycle, 26.67);
+  assert.equal(WIKI_PLANT_MAP['plant_sodicane'].outputs.find((o) => o.materialId === 'food_kcal'), undefined);
+  assert.equal(WIKI_PLANT_MAP['plant_sodicane'].outputs.find((o) => o.materialId === 'plant_husk')?.amountPerCycle, 0.5);
+
+  // Critters (BWIKI Module:Data/Critters)
+  const huskyMoo = CRITTER_MAP['husky_moo'];
+  assert.equal(huskyMoo.shearingOutputs?.find((s) => s.materialId === 'biodiesel')?.amountPerCycle, 200);
+  assert.equal(huskyMoo.diets[0].livePlant?.domesticPerCritter, 2);
+  assert.equal(huskyMoo.diets[0].outputs.find((o) => o.materialId === 'carbon_dioxide')?.amountPerCycle, 10);
+
+  const flox = CRITTER_MAP['flox'];
+  assert.equal(flox.shearingOutputs?.find((s) => s.materialId === 'wood')?.amountPerCycle, 60);
+  assert.equal(flox.diets[0].livePlant?.domesticPerCritter, 0.6);
+  assert.equal(flox.diets[0].outputs.find((o) => o.materialId === 'dirt')?.amountPerCycle, 5);
+
+  const bammoth = CRITTER_MAP['bammoth'];
+  assert.equal(bammoth.diets[0].livePlant?.domesticPerCritter, 4);
+  assert.equal(bammoth.diets[0].outputs.find((o) => o.materialId === 'clay')?.amountPerCycle, 22);
+  assert.equal(bammoth.diets[0].outputs.find((o) => o.materialId === 'phosphorite')?.amountPerCycle, 8);
+
+  const orehull = CRITTER_MAP['orehull'];
+  assert.equal(orehull.shearingOutputs?.find((s) => s.materialId === 'iron_ore')?.amountPerCycle, 25);
+  assert.equal(orehull.meatKgPerDeath, 6);
+
+  const gloSquid = CRITTER_MAP['glo_squid'];
+  assert.equal(gloSquid.diets[0].livePlant?.plantId, 'plant_tublia');
+  assert.equal(gloSquid.diets[0].livePlant?.domesticPerCritter, 2);
+
+  const rhex = CRITTER_MAP['rhex'];
+  assert.equal(rhex.meatKgPerDeath, 5);
+  assert.equal(rhex.diets.find((d) => d.id === 'dartle_meat_rhex')?.input?.amountPerCycle, 0.5);
 });
 
 
