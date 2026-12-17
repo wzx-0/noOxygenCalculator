@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.2",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-17T02:02:32.177Z",
+  "exportedAt": "2026-12-17T07:24:01.500Z",
   "dlcs": [
     {
       "id": "base",
@@ -20230,7 +20230,7 @@
       "outputs": [
         {
           "materialId": "plant_husk",
-          "amountPerCycle": 20
+          "amountPerCycle": 100
         }
       ],
       "note": "消耗 500 g/周期 液态氯 + 强光（>10,000 lux），供释气海牛与 U60 魁梧海牛啃食（2~2.5 株/头）。",
