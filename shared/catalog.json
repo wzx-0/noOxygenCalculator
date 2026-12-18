@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.2",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-17T08:54:48.238Z",
+  "exportedAt": "2026-12-18T03:32:19.761Z",
   "dlcs": [
     {
       "id": "base",
@@ -9162,7 +9162,7 @@
       "category": "logistics",
       "dlc": "base",
       "powerW": 240,
-      "heatKdtu": 0.5,
+      "heatKdtu": 1,
       "defaultUptime": 0.12,
       "logisticsSpec": {
         "medium": "solid",
@@ -9489,8 +9489,8 @@
       "enName": "Aquatic Shearing Station",
       "category": "ranching_farm",
       "dlc": "aquatic",
-      "powerW": 120,
-      "heatKdtu": 1,
+      "powerW": 60,
+      "heatKdtu": 0.625,
       "defaultUptime": 0.25,
       "logisticsSpec": {
         "medium": "control",
@@ -10690,7 +10690,7 @@
       "category": "science_rad",
       "dlc": "base",
       "powerW": 120,
-      "heatKdtu": 1.125,
+      "heatKdtu": 4.5,
       "defaultUptime": 0.3,
       "supportCategory": "research",
       "inputs": [
@@ -15268,7 +15268,7 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 1,
       "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 2,
+      "eggShellKgPerEgg": 0.375,
       "u60Note": "U60 全版本水生梳理站：稳定维持驯化快乐，每 1.5 周期产 1 枚卵（大量鱼片 + 蛋壳）。",
       "diets": [
         {
@@ -15314,7 +15314,7 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 1,
       "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 2,
+      "eggShellKgPerEgg": 0.375,
       "u60Note": "高温水体（35°C~55°C）诱导帕库变异产出，提供超高装饰度 (+25) 并同样产鱼片与蛋壳。",
       "diets": [
         {
@@ -15346,7 +15346,7 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 1,
       "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 2,
+      "eggShellKgPerEgg": 0.375,
       "u60Note": "低温水体（<5°C）变异帕库：零耗沙零耗电！每只每周期直接将 120 kg 污染水净化为 120 kg 纯净水！",
       "diets": [
         {
@@ -15547,7 +15547,7 @@
       "eggsPerCycleWild": 0.022222222222222223,
       "meatKgPerDeath": 1,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.5,
+      "eggShellKgPerEgg": 0.25,
       "diets": [
         {
           "id": "po2_slime",
@@ -15578,7 +15578,7 @@
       "eggsPerCycleWild": 0.022222222222222223,
       "meatKgPerDeath": 1,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.5,
+      "eggShellKgPerEgg": 0.25,
       "diets": [
         {
           "id": "po2_prince",
@@ -15638,7 +15638,7 @@
       "eggsPerCycleWild": 0.022222222222222223,
       "meatKgPerDeath": 1,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.5,
+      "eggShellKgPerEgg": 0.25,
       "diets": [
         {
           "id": "o2_dense",
@@ -15670,7 +15670,7 @@
       "eggsPerCycleWild": 0.022222222222222223,
       "meatKgPerDeath": 1,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.5,
+      "eggShellKgPerEgg": 0.25,
       "diets": [
         {
           "id": "cl2_squeaky",
@@ -15762,8 +15762,8 @@
       "dlc": "base",
       "isAquatic": false,
       "tilesPerCritter": 12,
-      "eggsPerCycleHappy": 0.16666666666666666,
-      "eggsPerCycleWild": 0.016666666666666666,
+      "eggsPerCycleHappy": 0.1111111111111111,
+      "eggsPerCycleWild": 0.011111111111111112,
       "meatKgPerDeath": 2,
       "meatType": "meat",
       "eggShellKgPerEgg": 1,
@@ -15793,7 +15793,7 @@
       "eggsPerCycleWild": 0.016666666666666666,
       "meatKgPerDeath": 1,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.5,
+      "eggShellKgPerEgg": 1,
       "diets": [
         {
           "id": "arbor_tree",
@@ -15854,7 +15854,7 @@
       "eggsPerCycleWild": 0.016666666666666666,
       "meatKgPerDeath": 1,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.5,
+      "eggShellKgPerEgg": 1,
       "diets": [
         {
           "id": "reed_cuddle",
@@ -16053,7 +16053,7 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.25,
+      "eggShellKgPerEgg": 0.1,
       "diets": [
         {
           "id": "phosphorite_shine",
@@ -16080,7 +16080,7 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.25,
+      "eggShellKgPerEgg": 0.1,
       "diets": [
         {
           "id": "berry_sun",
@@ -16106,7 +16106,7 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.25,
+      "eggShellKgPerEgg": 0.1,
       "diets": [
         {
           "id": "mushroom_royal",
@@ -16132,7 +16132,7 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.25,
+      "eggShellKgPerEgg": 0.1,
       "diets": [
         {
           "id": "wheat_coral",
@@ -16158,7 +16158,7 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.25,
+      "eggShellKgPerEgg": 0.1,
       "diets": [
         {
           "id": "pepper_azure",
@@ -16184,7 +16184,7 @@
       "eggsPerCycleWild": 0.022222222222222223,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.25,
+      "eggShellKgPerEgg": 0.1,
       "diets": [
         {
           "id": "meat_abyss",
@@ -16211,7 +16211,7 @@
       "eggsPerCycleWild": 0.022222222222222223,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.25,
+      "eggShellKgPerEgg": 0.1,
       "diets": [
         {
           "id": "phosphorite_radiant",
@@ -16467,7 +16467,7 @@
       "eggsPerCycleWild": 0.022222222222222223,
       "meatKgPerDeath": 1,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.5,
+      "eggShellKgPerEgg": 1,
       "diets": [
         {
           "id": "sulfur_sweetle",
@@ -16738,7 +16738,7 @@
       "eggsPerCycleWild": 0.008333333333333333,
       "meatKgPerDeath": 14,
       "meatType": "meat",
-      "eggShellKgPerEgg": 2,
+      "eggShellKgPerEgg": 4,
       "shearingOutputs": [
         {
           "materialId": "reed_fiber",
@@ -16805,7 +16805,7 @@
       "eggsPerCycleWild": 0.008333333333333333,
       "meatKgPerDeath": 14,
       "meatType": "meat",
-      "eggShellKgPerEgg": 2,
+      "eggShellKgPerEgg": 4,
       "shearingOutputs": [
         {
           "materialId": "gold_amalgam",
@@ -16899,7 +16899,7 @@
       "eggsPerCycleWild": 0.008333333333333333,
       "meatKgPerDeath": 12,
       "meatType": "tough_meat",
-      "eggShellKgPerEgg": 1.5,
+      "eggShellKgPerEgg": 4,
       "diets": [
         {
           "id": "ovagro_lumb_base",
@@ -16961,7 +16961,7 @@
       "eggsPerCycleWild": 0.008333333333333333,
       "meatKgPerDeath": 12,
       "meatType": "tough_meat",
-      "eggShellKgPerEgg": 1.5,
+      "eggShellKgPerEgg": 4,
       "diets": [
         {
           "id": "ovagro_leafy",
@@ -17023,7 +17023,7 @@
       "eggsPerCycleWild": 0.016666666666666666,
       "meatKgPerDeath": 12,
       "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 2,
+      "eggShellKgPerEgg": 1.5,
       "u60Note": "捕食帕库排泄 60 kg/周期 铁锈 (Rust)，连接铁锈脱氧机可构建永动制氧+铁矿循环！配合全版本水生梳理站高产卵。",
       "diets": [
         {
@@ -17055,7 +17055,7 @@
       "eggsPerCycleWild": 0.008333333333333333,
       "meatKgPerDeath": 5,
       "meatType": "tough_meat",
-      "eggShellKgPerEgg": 2,
+      "eggShellKgPerEgg": 4,
       "shearingOutputs": [
         {
           "materialId": "feather_fiber",
@@ -17118,7 +17118,7 @@
       "eggsPerCycleWild": 0.03333333333333333,
       "meatKgPerDeath": 0.5,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.5,
+      "eggShellKgPerEgg": 1,
       "diets": [
         {
           "id": "dew_dartle",
@@ -17228,7 +17228,7 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0.5,
       "meatType": "meat",
-      "eggShellKgPerEgg": 1,
+      "eggShellKgPerEgg": 0.25,
       "shearingOutputs": [
         {
           "materialId": "slogo_shell",
@@ -17270,7 +17270,7 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0.5,
       "meatType": "meat",
-      "eggShellKgPerEgg": 1,
+      "eggShellKgPerEgg": 0.25,
       "shearingOutputs": [
         {
           "materialId": "glidgo_shell",
@@ -17312,7 +17312,7 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 1,
       "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 0.5,
+      "eggShellKgPerEgg": 1,
       "u60Note": "配合全版本水生梳理站维持快乐高产卵，啃食水草持续释放 15 kg/周期 纯净氧气！",
       "diets": [
         {
@@ -17345,7 +17345,7 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 1,
       "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 0.75,
+      "eggShellKgPerEgg": 0.375,
       "u60Note": "快乐时发光并呼吸纯氧；寿命 25 周期，掉 1 kg 鱼片 (1,000 kcal / 烤海鲜 1,600 kcal)，蛋重 1.5 kg (0.75 kg 生蛋 = 2,100 kcal 煎蛋卷)；满幸福 +10 时繁殖度高达 156.7%/周期！",
       "diets": [
         {
@@ -17445,7 +17445,7 @@
       "eggsPerCycleWild": 0.016666666666666666,
       "meatKgPerDeath": 6,
       "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 1,
+      "eggShellKgPerEgg": 1.5,
       "shearingOutputs": [
         {
           "materialId": "iron_ore",
@@ -17654,8 +17654,8 @@
       "canDrown": true
     },
     "longhair_slickster": {
-      "lifespanCycles": 100,
-      "incubationCycles": 20,
+      "lifespanCycles": 150,
+      "incubationCycles": 30,
       "babyCycles": 5,
       "starveCycles": 10,
       "canDrown": true
@@ -19152,11 +19152,11 @@
     },
     {
       "id": "smoked_veggies",
-      "name": "烟熏时蔬 (+3 史前熏炉)",
+      "name": "烟熏时蔬 (+2 史前熏炉)",
       "enName": "Smoked Vegetables",
       "dlc": "prehistoric",
-      "kcalPerUnit": 10400,
-      "quality": 3,
+      "kcalPerUnit": 11450,
+      "quality": 2,
       "recommendedPlantId": "plant_ovagro_vine",
       "primaryMaterialId": "ovagro_fig",
       "primaryAmountPerUnit": 16,
@@ -19170,7 +19170,7 @@
           "note": "每批 100 kg 木材或泥炭（熏炉 1 周期/批）"
         }
       ],
-      "ingredientsSummary": "16 个漫花果 + 100 kg 木材/泥炭 → 10,400 kcal (+3)",
+      "ingredientsSummary": "16 个漫花果 + 100 kg 木材/泥炭 → 11,400 kcal (+3)",
       "rawMeatKgPer1000Kcal": 1.5385,
       "plantSupplementNote": "漫殖藤产出的漫花果直接入熏炉：满 24 格漫殖藤 1 株即可日产 8 个漫花果（5,200 kcal/株/周期，2 株养 10 人！）。",
       "cookedIn": "熏炉",
