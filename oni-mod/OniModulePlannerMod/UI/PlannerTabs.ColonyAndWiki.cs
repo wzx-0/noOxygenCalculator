@@ -139,11 +139,11 @@ namespace OniModulePlannerMod.UI
                 store.Save();
                 RefreshAll();
             }));
-            bool hasColonyStochastic = dlcs.Contains("industrial_rev")
-                || doc.Buildings.Any(b => bldMap.TryGetValue(b.BuildingId ?? "", out var bs) && WorkbenchCalculator.IsStochasticBuilding(bs))
+            bool hasColonyStochastic =
+                doc.Buildings.Any(b => b.Count > 0 && bldMap.TryGetValue(b.BuildingId ?? "", out var bs) && WorkbenchCalculator.IsStochasticBuilding(bs))
                 || (doc.IncludedModules != null && doc.CustomModules != null && doc.IncludedModules.Any(l =>
                     l.Enabled && doc.CustomModules.Any(m => m.Id == l.ModuleId && m.Buildings != null &&
-                        m.Buildings.Any(b => bldMap.TryGetValue(b.BuildingId ?? "", out var bs) && WorkbenchCalculator.IsStochasticBuilding(bs)))));
+                        m.Buildings.Any(b => b.Count > 0 && bldMap.TryGetValue(b.BuildingId ?? "", out var bs) && WorkbenchCalculator.IsStochasticBuilding(bs)))));
             if (hasColonyStochastic)
             {
                 togRow.AddChild(MakeStochasticModeButton(store));

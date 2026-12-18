@@ -99,6 +99,9 @@ import {
   buildGeyserPickerOptions,
   buildMaterialPickerOptions,
   buildPlantPickerOptions,
+  buildWorkbenchPickerContext,
+  resolveEffectivePickerValue,
+  resolvePickerAddPlan,
 } from '../utils/entityPickerOptions';
 import {
   appendBuildingRecipeSlot,
@@ -272,6 +275,10 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     () => CRITTERS.filter((c) => enabledDlcs.includes(c.dlc)),
     [enabledDlcs],
   );
+  const availablePlants = useMemo(
+    () => WIKI_PLANTS.filter((p) => enabledDlcs.includes(p.dlc)),
+    [enabledDlcs],
+  );
 
   const activeModule = useMemo(() => {
     return (
@@ -434,33 +441,69 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     }
   };
 
+  const analysis = useMemo(
+    () =>
+      computeCustomModuleAnalysis(
+        activeModule,
+        pipeWireFactor,
+        enabledDlcs,
+        stochasticYieldMode,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode, contentPackVersion],
+  );
+
+  const workbenchPickerContext = useMemo(
+    () =>
+      buildWorkbenchPickerContext({
+        flows: analysis.allRows,
+        presetFlows: activeModule.presetFlows,
+        critters: activeModule.critters,
+        plants: activeModule.plants,
+        enabledDlcs,
+      }),
+    [analysis.allRows, activeModule.presetFlows, activeModule.critters, activeModule.plants, enabledDlcs],
+  );
+
   const buildingPickerOptions = useMemo(
-    () => buildBuildingPickerOptions(activeBuildings, true),
-    [activeBuildings],
+    () => buildBuildingPickerOptions(activeBuildings, true, true, workbenchPickerContext),
+    [activeBuildings, workbenchPickerContext],
   );
   const materialPickerOptions = useMemo(
     () => buildMaterialPickerOptions(activeMaterials),
     [activeMaterials],
   );
-  const critterPickerOptions = useMemo(() => buildCritterPickerOptions(CRITTERS), []);
-  const plantPickerOptions = useMemo(() => buildPlantPickerOptions(WIKI_PLANTS), []);
+  const critterPickerOptions = useMemo(
+    () => buildCritterPickerOptions(availableCritters, workbenchPickerContext),
+    [availableCritters, workbenchPickerContext],
+  );
+  const plantPickerOptions = useMemo(
+    () => buildPlantPickerOptions(availablePlants, workbenchPickerContext),
+    [availablePlants, workbenchPickerContext],
+  );
   const geyserPickerOptions = useMemo(
     () => buildGeyserPickerOptions(activeGeysers, analyzedGeysers, true),
     [activeGeysers, analyzedGeysers],
   );
 
-  const effectiveAddBuildingId = buildingPickerOptions.some((o) => o.value === addBuildingId)
-    ? addBuildingId
-    : buildingPickerOptions[0]?.value || activeBuildings[0]?.id || '';
+  const effectiveAddBuildingId = resolveEffectivePickerValue(
+    addBuildingId,
+    buildingPickerOptions,
+    activeBuildings[0]?.id || '',
+  );
   const effectiveAddPresetMatId = activeMaterials.some((m) => m.id === addPresetMatId)
     ? addPresetMatId
     : activeMaterials[0]?.id || 'water';
-  const effectiveAddCritterId = CRITTERS.some((c) => c.id === addCritterId)
-    ? addCritterId
-    : CRITTERS[0]?.id || '';
-  const effectiveAddPlantId = WIKI_PLANTS.some((p) => p.id === addPlantId)
-    ? addPlantId
-    : WIKI_PLANTS[0]?.id || '';
+  const effectiveAddCritterId = resolveEffectivePickerValue(
+    addCritterId,
+    critterPickerOptions,
+    availableCritters[0]?.id || '',
+  );
+  const effectiveAddPlantId = resolveEffectivePickerValue(
+    addPlantId,
+    plantPickerOptions,
+    availablePlants[0]?.id || '',
+  );
 
   const activePresetFlows = activeModule.presetFlows || [];
   const activeFilterPreset: ModulePresetFlow | null = useMemo(() => {
@@ -603,7 +646,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   };
 
   const handleAddBuilding = () => {
-    const recipe = activeBuildingMap[effectiveAddBuildingId];
+    const plan = resolvePickerAddPlan(effectiveAddBuildingId, buildingPickerOptions);
+    const recipe = activeBuildingMap[plan.entityId];
     if (!recipe) return;
     const isLogisticsAuto = Boolean(
       recipe.logisticsSpec &&
@@ -612,9 +656,10 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         ),
     );
     const isUnlimitedPhase = isUnlimitedPhaseChangeRecipe(recipe);
+    const align = plan.autoAlign;
     // Automatically follow upstream supply for unlimited phase-change scenes or when upstream exists
     let autoSupplyMatch = isUnlimitedPhase;
-    if (!autoSupplyMatch && !recipe.logisticsSpec && recipe.inputs.length > 0) {
+    if (!align && !autoSupplyMatch && !recipe.logisticsSpec && recipe.inputs.length > 0) {
       let minSupplyRatio: number | null = null;
       for (const inp of recipe.inputs) {
         const produced = moduleProducedMaterials[inp.materialId] || 0;
@@ -636,9 +681,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         {
           instanceId: `ub-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
           buildingId: recipe.id,
-          count: 1,
-          uptimePercent: Math.round(recipe.defaultUptime * 100),
-          autoDutyFromFlow: isLogisticsAuto || autoSupplyMatch,
+          count: align?.suggestedCount ?? 1,
+          uptimePercent: align?.suggestedUptimePercent ?? Math.round(recipe.defaultUptime * 100),
+          autoDutyFromFlow: align
+            ? isLogisticsAuto || Boolean(align.autoDutyBasis)
+            : isLogisticsAuto || autoSupplyMatch,
+          ...(align?.autoDutyBasis ? { autoDutyBasis: align.autoDutyBasis } : {}),
+          ...(align?.autoDutyMaterialId ? { autoDutyMaterialId: align.autoDutyMaterialId } : {}),
+          ...(align?.matchedFuelId ? { selectedFuelId: align.matchedFuelId } : {}),
           supportEnabled: false,
           supportStacks: 1,
         },
@@ -701,8 +751,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   };
 
   const handleAddCritter = () => {
-    const spec = CRITTER_MAP[effectiveAddCritterId];
+    const plan = resolvePickerAddPlan(effectiveAddCritterId, critterPickerOptions);
+    const spec = CRITTER_MAP[plan.entityId];
     if (!spec) return;
+    const matchedDiet =
+      plan.matchedDietId && spec.diets.some((d) => d.id === plan.matchedDietId)
+        ? plan.matchedDietId
+        : spec.diets[0]?.id || '';
+    const defaultCount = Math.max(1, Math.min(8, Math.floor(96 / Math.max(1, spec.tilesPerCritter))));
     patchActiveModule((cur) => ({
       ...cur,
       critters: [
@@ -710,8 +766,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         {
           uid: `uc-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
           critterId: spec.id,
-          dietId: spec.diets[0]?.id || '',
-          count: Math.max(1, Math.min(8, Math.floor(96 / Math.max(1, spec.tilesPerCritter)))),
+          dietId: matchedDiet,
+          count: plan.autoAlign?.suggestedCount ?? defaultCount,
           tameHappy: true,
           aquaticGroomed: spec.isAquatic,
           eggMode: 'hatch_meat',
@@ -721,7 +777,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   };
 
   const handleAddPlant = () => {
-    const spec = WIKI_PLANT_MAP[effectiveAddPlantId];
+    const plan = resolvePickerAddPlan(effectiveAddPlantId, plantPickerOptions);
+    const spec = WIKI_PLANT_MAP[plan.entityId];
     if (!spec) return;
     patchActiveModule((cur) => ({
       ...cur,
@@ -730,7 +787,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
         {
           uid: `up-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
           plantId: spec.id,
-          count: 6,
+          count: plan.autoAlign?.suggestedCount ?? 6,
           wild: isWildOnlyPlant(spec.id),
         },
       ],
@@ -988,18 +1045,6 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
       geysers: [...cur.geysers, added!],
     }));
   };
-
-  const analysis = useMemo(
-    () =>
-      computeCustomModuleAnalysis(
-        activeModule,
-        pipeWireFactor,
-        enabledDlcs,
-        stochasticYieldMode,
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode, contentPackVersion],
-  );
 
   const dlcNameMap = useMemo(
     () => Object.fromEntries(DLC_LIST.map((d) => [d.id, d.shortName])),
@@ -1297,13 +1342,12 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             );
           })}
         </div>
-        {onChangeStochasticYieldMode &&
-          (enabledDlcs.includes('industrial_rev') || analysis.hasStochasticBuildings) && (
-            <StochasticYieldModeSwitch
-              mode={stochasticYieldMode}
-              onChange={onChangeStochasticYieldMode}
-            />
-          )}
+        {onChangeStochasticYieldMode && analysis.hasStochasticBuildings && (
+          <StochasticYieldModeSwitch
+            mode={stochasticYieldMode}
+            onChange={onChangeStochasticYieldMode}
+          />
+        )}
       </div>
 
       {/* My Saved Custom Modules: Mobile Dropdown + Optional 2-Col Grid */}

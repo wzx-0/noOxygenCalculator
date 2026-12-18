@@ -4024,15 +4024,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                     ))}
                   </div>
                   <div className="flex items-center gap-2">
-                    {onChangeStochasticYieldMode &&
-                      (enabledDlcs.includes('industrial_rev') ||
-                        workbenchAnalysis.hasStochasticBuildings) && (
-                        <StochasticYieldModeSwitch
-                          mode={stochasticYieldMode}
-                          onChange={onChangeStochasticYieldMode}
-                          compact
-                        />
-                      )}
+                    {onChangeStochasticYieldMode && workbenchAnalysis.hasStochasticBuildings && (
+                      <StochasticYieldModeSwitch
+                        mode={stochasticYieldMode}
+                        onChange={onChangeStochasticYieldMode}
+                        compact
+                      />
+                    )}
                     <span className="text-xs text-oni-bio">已自动保存</span>
                   </div>
                 </div>

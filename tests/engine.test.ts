@@ -9,7 +9,18 @@ import {
   registerModuleContributor,
   unregisterModuleContributor,
 } from '../src/utils/workbenchCalc';
-import { buildBuildingPickerOptions } from '../src/utils/entityPickerOptions';
+import {
+  REC_GROUP_AVAILABLE,
+  REC_GROUP_DEFICIT,
+  buildBuildingPickerOptions,
+  buildColonyPickerContext,
+  buildCritterPickerOptions,
+  buildPlantPickerOptions,
+  buildWorkbenchPickerContext,
+  decodePickerSelection,
+  resolveEffectivePickerValue,
+  resolvePickerAddPlan,
+} from '../src/utils/entityPickerOptions';
 import { PRODUCTION_MODULES } from '../src/data/modules';
 import {
   ensureContentPackLoaded,
@@ -28,8 +39,8 @@ import {
   parsePlannerImportText,
 } from '../src/shell/stateMigrations';
 import { resolveEntityIcon } from '../src/utils/entityIcons';
-import { PLANT_MUTATIONS, WIKI_PLANT_MAP } from '../src/data/plants';
-import { CRITTER_MAP } from '../src/data/critters';
+import { PLANT_MUTATIONS, WIKI_PLANTS, WIKI_PLANT_MAP } from '../src/data/plants';
+import { CRITTERS, CRITTER_MAP } from '../src/data/critters';
 import { getEffectivePlantEnvSpec } from '../src/data/envSpecs';
 import { canPlantMutate, computePlantEffectiveRates } from '../src/utils/plantGrowth';
 import { mergeDraftIntoColonyLedger } from '../src/utils/ranchDraftMerge';
@@ -648,6 +659,181 @@ test('14. BWIKI-verified plant and critter production/consumption rates stay acc
   const rhex = CRITTER_MAP['rhex'];
   assert.equal(rhex.meatKgPerDeath, 5);
   assert.equal(rhex.diets.find((d) => d.id === 'dartle_meat_rhex')?.input?.amountPerCycle, 0.5);
+});
+
+test('15. Smart EntityPicker recommendations group missing sources & available materials and auto-lock recipe/diet', () => {
+  const baseBuildings = Object.values(getActiveBuildingMap(['base']));
+  const baseCritters = CRITTERS.filter((c) => c.dlc === 'base');
+  const basePlants = WIKI_PLANTS.filter((p) => p.dlc === 'base');
+
+  // 1. Empty context hides both pinned recommendation groups cleanly
+  const emptyCtx = buildWorkbenchPickerContext({
+    flows: [],
+    critters: [],
+    plants: [],
+    enabledDlcs: ['base'],
+  });
+  const emptyBldOpts = buildBuildingPickerOptions(baseBuildings, true, true, emptyCtx);
+  const emptyCrtOpts = buildCritterPickerOptions(baseCritters, emptyCtx);
+  const emptyPltOpts = buildPlantPickerOptions(basePlants, emptyCtx);
+  assert.equal(
+    emptyBldOpts.some((o) => o.group === REC_GROUP_DEFICIT || o.group === REC_GROUP_AVAILABLE),
+    false,
+    'Empty context must not add recommendation groups to buildings',
+  );
+  assert.equal(
+    emptyCrtOpts.some((o) => o.group === REC_GROUP_DEFICIT || o.group === REC_GROUP_AVAILABLE),
+    false,
+    'Empty context must not add recommendation groups to critters',
+  );
+  assert.equal(
+    emptyPltOpts.some((o) => o.group === REC_GROUP_DEFICIT || o.group === REC_GROUP_AVAILABLE),
+    false,
+    'Empty context must not add recommendation groups to plants',
+  );
+
+  // 2. Context with deficit in oxygen + refined iron (multi-recipe Metal Refinery!) and surplus in polluted_water + dirt
+  const ctx = buildColonyPickerContext({
+    rows: [
+      { materialId: 'oxygen', producedPerCycle: 0, consumedPerCycle: 600, netPerCycle: -600 },
+      { materialId: 'iron', producedPerCycle: 0, consumedPerCycle: 200, netPerCycle: -200 },
+      { materialId: 'polluted_water', producedPerCycle: 500, consumedPerCycle: 0, netPerCycle: 500 },
+      { materialId: 'dirt', producedPerCycle: 300, consumedPerCycle: 0, netPerCycle: 300 },
+    ],
+    ranches: [
+      {
+        critterId: 'glossy_drecko',
+        dietId: CRITTER_MAP['glossy_drecko'].diets[0].id,
+        count: 4,
+      },
+    ],
+    plants: [{ plantId: 'plant_balm_lily', count: 6 }],
+    enabledDlcs: ['base'],
+  });
+
+  // Buildings: Electrolyzer in deficit group, Metal Refinery (iron recipe!) in deficit group, Water Sieve in available group
+  const bldOpts = buildBuildingPickerOptions(baseBuildings, true, true, ctx);
+  const bldDeficits = bldOpts.filter((o) => o.group === REC_GROUP_DEFICIT);
+  const bldAvail = bldOpts.filter((o) => o.group === REC_GROUP_AVAILABLE);
+  assert.ok(bldDeficits.length > 0, 'Expected deficit building recommendations');
+  assert.ok(bldAvail.length > 0, 'Expected available-input building recommendations');
+  assert.equal(bldOpts[0].group, REC_GROUP_DEFICIT, 'Deficit group must be pinned at top');
+
+  const electrolyzerDef = bldDeficits.find(
+    (o) => decodePickerSelection(o.value).entityId === 'electrolyzer',
+  );
+  assert.ok(electrolyzerDef, 'Electrolyzer should appear in deficit group for oxygen');
+  const electrolyzerPlan = resolvePickerAddPlan(electrolyzerDef!.value, bldOpts);
+  assert.ok(electrolyzerPlan.autoAlign, 'Electrolyzer deficit recommendation should carry autoAlign');
+  assert.equal(electrolyzerPlan.autoAlign!.suggestedCount, 2, '600 kg/c O2 needs 2 electrolyzers (532.8 kg/c each)');
+  assert.equal(electrolyzerPlan.autoAlign!.suggestedUptimePercent, 56, '2 electrolyzers align 600 kg/c O2 at 56% duty');
+  assert.equal(electrolyzerPlan.autoAlign!.autoDutyBasis, 'demand');
+  assert.equal(electrolyzerPlan.autoAlign!.autoDutyMaterialId, 'oxygen');
+  assert.ok(electrolyzerDef!.subtitle?.includes('自动对齐'), 'Subtitle should preview auto-aligned count/efficiency');
+
+  const ironRefineryRec = bldDeficits.find((o) => {
+    const decoded = decodePickerSelection(o.value);
+    const b = baseBuildings.find((x) => x.id === decoded.entityId);
+    return Boolean(b && b.machineGroup === 'metal_refinery' && b.outputs.some((out) => out.materialId === 'iron'));
+  });
+  assert.ok(ironRefineryRec, 'Multi-recipe Metal Refinery iron recipe should surface in deficit group');
+  assert.equal(
+    decodePickerSelection(ironRefineryRec!.value).recommendationKind,
+    'deficit',
+  );
+
+  const sieveAvail = bldAvail.find(
+    (o) => decodePickerSelection(o.value).entityId === 'water_sieve',
+  );
+  assert.ok(sieveAvail, 'Water Sieve should appear in available group for polluted_water');
+  const sievePlan = resolvePickerAddPlan(sieveAvail!.value, bldOpts);
+  assert.ok(sievePlan.autoAlign, 'Water Sieve available recommendation should carry autoAlign');
+  assert.equal(sievePlan.autoAlign!.suggestedCount, 1, '500 kg/c polluted water fits in 1 water sieve (3000 kg/c)');
+  assert.equal(sievePlan.autoAlign!.suggestedUptimePercent, 17, '500/3000 polluted water aligns Water Sieve to 17% duty');
+  assert.equal(sievePlan.autoAlign!.autoDutyBasis, 'supply');
+  assert.equal(sievePlan.autoAlign!.autoDutyMaterialId, 'polluted_water');
+
+  // Critters: Drecko grazing already-planted Balm Lily should surface in available group with exact dietId & count
+  const crtOpts = buildCritterPickerOptions(baseCritters, ctx);
+  const crtAvail = crtOpts.filter((o) => o.group === REC_GROUP_AVAILABLE);
+  const dreckoLilyRec = crtAvail.find((o) => {
+    const d = decodePickerSelection(o.value);
+    return d.entityId === 'drecko' && Boolean(d.matchedDietId);
+  });
+  assert.ok(dreckoLilyRec, 'Drecko should surface in available group for planted Balm Lily');
+  const dreckoPlan = resolvePickerAddPlan(dreckoLilyRec!.value, crtOpts);
+  const dreckoDiet = CRITTER_MAP['drecko'].diets.find((d) => d.id === dreckoPlan.matchedDietId);
+  assert.ok(
+    dreckoDiet?.livePlant?.plantId === 'plant_balm_lily',
+    'Decoded critter dietId must auto-lock the Balm Lily live-plant diet',
+  );
+  const expectedDreckoCount = Math.max(
+    1,
+    Math.floor(6 / (dreckoDiet!.livePlant!.domesticPerCritter || 1) + 1e-4),
+  );
+  assert.equal(
+    dreckoPlan.autoAlign?.suggestedCount,
+    expectedDreckoCount,
+    'Drecko autoAlign count should match 6 planted Balm Lilies',
+  );
+
+  // Plants: Glossy Drecko needs Mealwood live plant -> Mealwood surfaces at top of deficit group with exact shortfall
+  const pltOpts = buildPlantPickerOptions(basePlants, ctx);
+  const pltDeficits = pltOpts.filter((o) => o.group === REC_GROUP_DEFICIT);
+  const pltAvail = pltOpts.filter((o) => o.group === REC_GROUP_AVAILABLE);
+  const mealwoodDef = pltDeficits.find(
+    (o) => decodePickerSelection(o.value).entityId === 'plant_mealwood',
+  );
+  assert.ok(mealwoodDef, 'Mealwood should surface in plant deficit group for Glossy Drecko live grazing');
+  const glossyMealDiet = CRITTER_MAP['glossy_drecko'].diets[0];
+  const expectedMealwoodShortfall = Math.ceil((glossyMealDiet.livePlant?.domesticPerCritter || 0) * 4 - 1e-6);
+  const mealwoodDefPlan = resolvePickerAddPlan(mealwoodDef!.value, pltOpts);
+  assert.equal(
+    mealwoodDefPlan.autoAlign?.suggestedCount,
+    expectedMealwoodShortfall,
+    'Mealwood deficit autoAlign count should match 4 Glossy Dreckos live-plant shortfall',
+  );
+
+  const mealwoodAvail = pltAvail.find(
+    (o) => decodePickerSelection(o.value).entityId === 'plant_mealwood',
+  );
+  assert.ok(mealwoodAvail, 'Mealwood should surface in plant available group for surplus dirt');
+  const mealwoodAvailPlan = resolvePickerAddPlan(mealwoodAvail!.value, pltOpts);
+  assert.equal(
+    mealwoodAvailPlan.autoAlign?.suggestedCount,
+    30,
+    '300 kg/c surplus dirt should auto-align Mealwood (10 kg/c) to 30 plants',
+  );
+
+  // Surplus-preferring alignment in workbench context: 1500 produced, 1000 consumed -> 500 net surplus
+  const wbSurplusCtx = buildWorkbenchPickerContext({
+    flows: [{ materialId: 'polluted_water', produced: 1500, consumed: 1000, net: 500 }],
+    critters: [],
+    plants: [],
+    enabledDlcs: ['base'],
+  });
+  const wbBldOpts = buildBuildingPickerOptions(baseBuildings, true, true, wbSurplusCtx);
+  const wbSieveAvail = wbBldOpts.find(
+    (o) => o.group === REC_GROUP_AVAILABLE && decodePickerSelection(o.value).entityId === 'water_sieve',
+  );
+  assert.ok(wbSieveAvail, 'Water Sieve should appear in workbench available group');
+  assert.equal(
+    resolvePickerAddPlan(wbSieveAvail!.value, wbBldOpts).autoAlign?.suggestedUptimePercent,
+    17,
+    'Available alignment should target 500 kg/c net surplus (17%) rather than 1500 kg/c gross production (50%)',
+  );
+
+  // Fallback resolution when a recommended value disappears after deficit is resolved
+  const resolvedAfterFix = resolveEffectivePickerValue(
+    electrolyzerDef!.value,
+    emptyBldOpts,
+    'electrolyzer',
+  );
+  assert.equal(
+    resolvedAfterFix,
+    'electrolyzer',
+    'Vanished recommendation value should smoothly fall back to regular entity option',
+  );
 });
 
 

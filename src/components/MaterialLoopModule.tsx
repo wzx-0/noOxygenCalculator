@@ -20,6 +20,7 @@ import {
   getBuildingRecipeGroupInfo,
 } from '../data/activeCatalog';
 import { CRITTERS, CRITTER_MAP } from '../data/critters';
+import { isWildOnlyPlant } from '../data/envSpecs';
 import { GEYSERS, GEYSER_MAP, createDefaultGeyserInstance } from '../data/geysers';
 import { SUPPORT_TOOLS } from '../data/dlcs';
 import { WIKI_PLANT_MAP } from '../data/plants';
@@ -47,9 +48,12 @@ import {
 import { getBuildingDisplay } from '../utils/entityDisplay';
 import {
   buildBuildingPickerOptions,
+  buildColonyPickerContext,
   buildCritterPickerOptions,
   buildGeyserPickerOptions,
   buildPlantPickerOptions,
+  resolveEffectivePickerValue,
+  resolvePickerAddPlan,
 } from '../utils/entityPickerOptions';
 import {
   appendBuildingRecipeSlot,
@@ -176,42 +180,62 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
     [enabledDlcs],
   );
 
+  const colonyPickerContext = useMemo(
+    () =>
+      buildColonyPickerContext({
+        rows: balance.rows,
+        ranches,
+        plants,
+        enabledDlcs,
+      }),
+    [balance.rows, ranches, plants, enabledDlcs],
+  );
+
   const buildingPickerOptions = useMemo(
-    () => buildBuildingPickerOptions(availableBuildings, true),
-    [availableBuildings],
+    () => buildBuildingPickerOptions(availableBuildings, true, true, colonyPickerContext),
+    [availableBuildings, colonyPickerContext],
   );
   const critterPickerOptions = useMemo(
-    () => buildCritterPickerOptions(availableCritters),
-    [availableCritters],
+    () => buildCritterPickerOptions(availableCritters, colonyPickerContext),
+    [availableCritters, colonyPickerContext],
   );
   const plantPickerOptions = useMemo(
-    () => buildPlantPickerOptions(availablePlants),
-    [availablePlants],
+    () => buildPlantPickerOptions(availablePlants, colonyPickerContext),
+    [availablePlants, colonyPickerContext],
   );
   const geyserPickerOptions = useMemo(
     () => buildGeyserPickerOptions(availableGeysers),
     [availableGeysers],
   );
 
-  const effectiveSelectedCritterId = availableCritters.some((c) => c.id === selectedCritterToAdd)
-    ? selectedCritterToAdd
-    : availableCritters[0]?.id || '';
-  const effectiveSelectedPlantId = availablePlants.some((p) => p.id === selectedPlantToAdd)
-    ? selectedPlantToAdd
-    : availablePlants[0]?.id || '';
+  const effectiveSelectedCritterId = resolveEffectivePickerValue(
+    selectedCritterToAdd,
+    critterPickerOptions,
+    availableCritters[0]?.id || '',
+  );
+  const effectiveSelectedPlantId = resolveEffectivePickerValue(
+    selectedPlantToAdd,
+    plantPickerOptions,
+    availablePlants[0]?.id || '',
+  );
   const effectiveSelectedGeyserId = availableGeysers.some((g) => g.id === selectedGeyserToAdd)
     ? selectedGeyserToAdd
     : availableGeysers[0]?.id || '';
 
   const handleAddCritter = () => {
-    const spec = CRITTER_MAP[effectiveSelectedCritterId];
+    const plan = resolvePickerAddPlan(effectiveSelectedCritterId, critterPickerOptions);
+    const spec = CRITTER_MAP[plan.entityId];
     if (!spec) return;
+    const matchedDiet =
+      plan.matchedDietId && spec.diets.some((d) => d.id === plan.matchedDietId)
+        ? plan.matchedDietId
+        : spec.diets[0]?.id || '';
     const maxStable = spec.tilesPerCritter > 0 ? Math.max(1, Math.floor(96 / spec.tilesPerCritter)) : 8;
     const fresh: RanchEntry = {
       instanceId: makeUniqueInstanceId('rn-loop'),
       critterId: spec.id,
-      dietId: spec.diets[0]?.id || '',
-      count: maxStable,
+      dietId: matchedDiet,
+      count: plan.autoAlign?.suggestedCount ?? maxStable,
       tameHappy: true,
       aquaticGroomed: spec.isAquatic,
       plantMode: 'domestic',
@@ -222,13 +246,14 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
   };
 
   const handleAddPlant = () => {
-    const spec = WIKI_PLANT_MAP[effectiveSelectedPlantId];
+    const plan = resolvePickerAddPlan(effectiveSelectedPlantId, plantPickerOptions);
+    const spec = WIKI_PLANT_MAP[plan.entityId];
     if (!spec) return;
     const fresh: PlantEntry = {
       instanceId: makeUniqueInstanceId('pl-loop'),
       plantId: spec.id,
-      count: 4,
-      wild: false,
+      count: plan.autoAlign?.suggestedCount ?? 4,
+      wild: isWildOnlyPlant(spec.id),
       flowerPot: false,
       farmerTouch: false,
     };
@@ -246,19 +271,24 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
     onChangeGeysers((prev) => [fresh, ...prev]);
   };
 
-  // Ensure selectedBuildingToAdd stays valid when DLC changes or list is compressed by machine
-  const effectiveSelectedId = buildingPickerOptions.some((o) => o.value === selectedBuildingToAdd)
-    ? selectedBuildingToAdd
-    : buildingPickerOptions[0]?.value || availableBuildings[0]?.id || 'electrolyzer';
+  // Ensure selectedBuildingToAdd stays valid when DLC changes or recommendation set updates
+  const effectiveSelectedId = resolveEffectivePickerValue(
+    selectedBuildingToAdd,
+    buildingPickerOptions,
+    availableBuildings[0]?.id || 'electrolyzer',
+  );
 
   const handleAddBuilding = () => {
-    const recipe = activeBuildingMap[effectiveSelectedId];
+    const plan = resolvePickerAddPlan(effectiveSelectedId, buildingPickerOptions);
+    const recipe = activeBuildingMap[plan.entityId];
     if (!recipe) return;
+    const align = plan.autoAlign;
     const newEntry: BuildingEntry = {
       instanceId: makeUniqueInstanceId('b'),
       buildingId: recipe.id,
-      count: 1,
-      uptimePercent: Math.round(recipe.defaultUptime * 100),
+      count: align?.suggestedCount ?? 1,
+      uptimePercent: align?.suggestedUptimePercent ?? Math.round(recipe.defaultUptime * 100),
+      ...(align?.matchedFuelId ? { selectedFuelId: align.matchedFuelId } : {}),
       supportEnabled: false,
       supportStacks: 1,
     };
@@ -377,9 +407,27 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             <span>计入散种植物 ({plantCount} 组)</span>
           </label>
           {onChangeStochasticYieldMode &&
-            (enabledDlcs.includes('industrial_rev') ||
-              balance.rows.some((r) => r.hasStochasticSource) ||
-              buildings.some((b) => isStochasticBuilding(activeBuildingMap[b.buildingId]))) && (
+            (balance.rows.some((r) => r.hasStochasticSource) ||
+              buildings.some(
+                (b) =>
+                  b.count > 0 &&
+                  getBuildingSlots(b).some((s) => isStochasticBuilding(activeBuildingMap[s.buildingId])),
+              ) ||
+              includedModules.some(
+                (l) =>
+                  l.enabled &&
+                  customModules.some(
+                    (m) =>
+                      m.id === l.moduleId &&
+                      m.buildings.some(
+                        (b) =>
+                          b.count > 0 &&
+                          getBuildingSlots(b).some((s) =>
+                            isStochasticBuilding(activeBuildingMap[s.buildingId]),
+                          ),
+                      ),
+                  ),
+              )) && (
               <StochasticYieldModeSwitch
                 mode={stochasticYieldMode}
                 onChange={onChangeStochasticYieldMode}

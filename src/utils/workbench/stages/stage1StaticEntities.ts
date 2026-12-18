@@ -99,6 +99,14 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
     if (!r || entry.count <= 0) continue;
     dlcs.add(r.dlc);
     if (isStochasticBuilding(r)) hasStochasticBuildings = true;
+    if (!hasStochasticBuildings && entry.extraRecipes?.length) {
+      for (const ex of entry.extraRecipes) {
+        if (isStochasticBuilding(bldMap[ex.buildingId])) {
+          hasStochasticBuildings = true;
+          break;
+        }
+      }
+    }
     if (r.id === 'smart_storage_bin') smartStorageCount += entry.count;
     if (
       r.id === 'steam_turbine' ||

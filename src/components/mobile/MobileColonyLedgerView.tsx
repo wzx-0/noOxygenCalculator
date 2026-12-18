@@ -22,6 +22,7 @@ import {
 } from '../../data/activeCatalog';
 import { CRITTERS, CRITTER_MAP } from '../../data/critters';
 import { SUPPORT_TOOLS } from '../../data/dlcs';
+import { isWildOnlyPlant } from '../../data/envSpecs';
 import { GEYSERS, GEYSER_MAP, createDefaultGeyserInstance } from '../../data/geysers';
 import { WIKI_PLANT_MAP, getPlantMutationSpec } from '../../data/plants';
 import type {
@@ -48,9 +49,12 @@ import {
 import { getBuildingDisplay } from '../../utils/entityDisplay';
 import {
   buildBuildingPickerOptions,
+  buildColonyPickerContext,
   buildCritterPickerOptions,
   buildGeyserPickerOptions,
   buildPlantPickerOptions,
+  resolveEffectivePickerValue,
+  resolvePickerAddPlan,
 } from '../../utils/entityPickerOptions';
 import {
   appendBuildingRecipeSlot,
@@ -169,17 +173,28 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
     [enabledDlcs],
   );
 
+  const colonyPickerContext = useMemo(
+    () =>
+      buildColonyPickerContext({
+        rows: balance.rows,
+        ranches,
+        plants,
+        enabledDlcs,
+      }),
+    [balance.rows, ranches, plants, enabledDlcs],
+  );
+
   const buildingOptions = useMemo(
-    () => buildBuildingPickerOptions(availableBuildings, true),
-    [availableBuildings],
+    () => buildBuildingPickerOptions(availableBuildings, true, true, colonyPickerContext),
+    [availableBuildings, colonyPickerContext],
   );
   const critterOptions = useMemo(
-    () => buildCritterPickerOptions(availableCritters),
-    [availableCritters],
+    () => buildCritterPickerOptions(availableCritters, colonyPickerContext),
+    [availableCritters, colonyPickerContext],
   );
   const plantOptions = useMemo(
-    () => buildPlantPickerOptions(availablePlants),
-    [availablePlants],
+    () => buildPlantPickerOptions(availablePlants, colonyPickerContext),
+    [availablePlants, colonyPickerContext],
   );
   const geyserOptions = useMemo(
     () => buildGeyserPickerOptions(availableGeysers),
@@ -202,9 +217,21 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
   const effectiveAddModuleId = unlinkedModules.some((m) => m.id === addModuleId)
     ? addModuleId
     : unlinkedModules[0]?.id || '';
-  const effectiveAddBuildingId = buildingOptions.some((o) => o.value === addBuildingId)
-    ? addBuildingId
-    : buildingOptions[0]?.value || availableBuildings[0]?.id || 'electrolyzer';
+  const effectiveAddBuildingId = resolveEffectivePickerValue(
+    addBuildingId,
+    buildingOptions,
+    availableBuildings[0]?.id || 'electrolyzer',
+  );
+  const effectiveAddCritterId = resolveEffectivePickerValue(
+    addCritterId,
+    critterOptions,
+    availableCritters[0]?.id || 'stone_hatch',
+  );
+  const effectiveAddPlantId = resolveEffectivePickerValue(
+    addPlantId,
+    plantOptions,
+    availablePlants[0]?.id || 'plant_mealwood',
+  );
 
   const totalDupes = duplicants.normalCount + duplicants.bionicCount;
   const hasAnyLedgerItems =
@@ -274,8 +301,27 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
       )}
 
       {onChangeStochasticYieldMode &&
-        (enabledDlcs.includes('industrial_rev') ||
-          balance.rows.some((r) => r.hasStochasticSource)) && (
+        (balance.rows.some((r) => r.hasStochasticSource) ||
+          buildings.some(
+            (b) =>
+              b.count > 0 &&
+              getBuildingSlots(b).some((s) => isStochasticBuilding(activeBuildingMap[s.buildingId])),
+          ) ||
+          includedModules.some(
+            (l) =>
+              l.enabled &&
+              customModules.some(
+                (m) =>
+                  m.id === l.moduleId &&
+                  m.buildings.some(
+                    (b) =>
+                      b.count > 0 &&
+                      getBuildingSlots(b).some((s) =>
+                        isStochasticBuilding(activeBuildingMap[s.buildingId]),
+                      ),
+                  ),
+              ),
+          )) && (
           <div className="rounded-xl border border-oni-border bg-oni-surface px-3 py-2 flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-oni-text-muted whitespace-nowrap">
               随机矿业产出
@@ -798,14 +844,17 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const spec = activeBuildingMap[effectiveAddBuildingId] || availableBuildings[0];
+                    const plan = resolvePickerAddPlan(effectiveAddBuildingId, buildingOptions);
+                    const spec = activeBuildingMap[plan.entityId] || availableBuildings[0];
                     if (!spec) return;
+                    const align = plan.autoAlign;
                     onChangeBuildings((prev) => [
                       {
                         instanceId: makeUniqueInstanceId('lb'),
                         buildingId: spec.id,
-                        count: 1,
-                        uptimePercent: Math.round((spec.defaultUptime || 1) * 100),
+                        count: align?.suggestedCount ?? 1,
+                        uptimePercent: align?.suggestedUptimePercent ?? Math.round((spec.defaultUptime || 1) * 100),
+                        ...(align?.matchedFuelId ? { selectedFuelId: align.matchedFuelId } : {}),
                         supportEnabled: false,
                         supportStacks: 1,
                       },
@@ -1140,7 +1189,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                   <EntityPicker
                     mode="mobile"
                     options={critterOptions}
-                    value={addCritterId}
+                    value={effectiveAddCritterId}
                     onChange={setAddCritterId}
                     title="添加散养小动物"
                     className="flex-1 min-w-0"
@@ -1148,14 +1197,19 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      const spec = CRITTER_MAP[addCritterId] || availableCritters[0];
+                      const plan = resolvePickerAddPlan(effectiveAddCritterId, critterOptions);
+                      const spec = CRITTER_MAP[plan.entityId] || availableCritters[0];
                       if (!spec) return;
+                      const matchedDiet =
+                        plan.matchedDietId && spec.diets.some((d) => d.id === plan.matchedDietId)
+                          ? plan.matchedDietId
+                          : spec.diets[0]?.id || '';
                       onChangeRanches((prev) => [
                         {
                           instanceId: makeUniqueInstanceId('lr'),
                           critterId: spec.id,
-                          dietId: spec.diets[0]?.id || '',
-                          count: 8,
+                          dietId: matchedDiet,
+                          count: plan.autoAlign?.suggestedCount ?? 8,
                           tameHappy: true,
                           aquaticGroomed: spec.isAquatic,
                           plantMode: 'domestic',
@@ -1174,7 +1228,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                   <EntityPicker
                     mode="mobile"
                     options={plantOptions}
-                    value={addPlantId}
+                    value={effectiveAddPlantId}
                     onChange={setAddPlantId}
                     title="添加散种植物"
                     className="flex-1 min-w-0"
@@ -1182,14 +1236,15 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      const spec = WIKI_PLANT_MAP[addPlantId] || availablePlants[0];
+                      const plan = resolvePickerAddPlan(effectiveAddPlantId, plantOptions);
+                      const spec = WIKI_PLANT_MAP[plan.entityId] || availablePlants[0];
                       if (!spec) return;
                       onChangePlants((prev) => [
                         {
                           instanceId: makeUniqueInstanceId('lp'),
                           plantId: spec.id,
-                          count: 4,
-                          wild: false,
+                          count: plan.autoAlign?.suggestedCount ?? 4,
+                          wild: isWildOnlyPlant(spec.id),
                         },
                         ...prev,
                       ]);

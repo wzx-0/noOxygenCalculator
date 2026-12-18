@@ -5,6 +5,22 @@ import { EntityIcon } from './EntityIcon';
 import type { EntityIconCategory } from '../utils/entityIcons';
 import { usePlatformMode } from '../utils/platformMode';
 
+export interface PickerAutoAlignPlan {
+  kind: 'deficit' | 'available';
+  /** Suggested physical entity count (buildings / critters / plants) */
+  suggestedCount: number;
+  /** Suggested operating efficiency / uptime percent (1..100, used by buildings) */
+  suggestedUptimePercent?: number;
+  /** Auto-duty direction for workbench buildings ('demand' for deficit, 'supply' for available) */
+  autoDutyBasis?: 'supply' | 'demand';
+  /** Target materialId driving auto-duty alignment (when applicable) */
+  autoDutyMaterialId?: string;
+  /** Optional matched fuel materialId for buildings with fuelOptions */
+  matchedFuelId?: string;
+  /** Concise alignment preview text, e.g. '2台·94%' / '4只' / '8株' */
+  summaryLabel: string;
+}
+
 export interface EntityPickerOption {
   value: string;
   label: string;
@@ -14,8 +30,10 @@ export interface EntityPickerOption {
   /** Optional right-aligned quiet tabular text (e.g. conversion ratio or module supply marker) */
   rightTag?: string;
   rightTagColor?: string;
-  /** Subtle surface highlight for context-prioritized rows (e.g. module-supplied inputs) */
+  /** Subtle surface highlight for context-prioritized rows (e.g. deficit producers or available-input consumers) */
   highlight?: boolean;
+  /** Semantic tint when highlight is true (defaults to 'bio') */
+  highlightTone?: 'bio' | 'heat' | 'oxygen';
   /** Render subtitle in tabular monospace font for rate/ratio comparisons */
   subtitleMono?: boolean;
   /** Hidden when search is empty; surfaces only when user searches (for direct shortcut jumping) */
@@ -24,6 +42,14 @@ export interface EntityPickerOption {
   subtitle?: string;
   /** Optional group header & quick-filter category */
   group?: string;
+  /** Compact label for the horizontal filter tab when group header is longer */
+  groupShortLabel?: string;
+  /** Semantic accent tone for pinned recommendation groups & filter tabs */
+  groupTone?: 'bio' | 'heat' | 'oxygen';
+  /** Deduplication key applied while searching in 'all' view so recommended + regular clones don't repeat */
+  dedupeKey?: string;
+  /** Auto-aligned count/efficiency plan attached to recommended options */
+  autoAlign?: PickerAutoAlignPlan;
   iconCategory: EntityIconCategory;
   iconEntityId: string;
   iconKey?: string;
@@ -119,25 +145,60 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
     [options, defaultVisibleOptions, value],
   );
 
-  const groups = useMemo(() => {
-    const seen: string[] = [];
+  const groupMeta = useMemo(() => {
+    const map = new Map<
+      string,
+      { name: string; shortLabel: string; count: number; tone?: 'bio' | 'heat' | 'oxygen' }
+    >();
     for (const o of defaultVisibleOptions) {
-      if (o.group && !seen.includes(o.group)) {
-        seen.push(o.group);
+      if (!o.group) continue;
+      const existing = map.get(o.group);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(o.group, {
+          name: o.group,
+          shortLabel: o.groupShortLabel || o.group,
+          count: 1,
+          tone: o.groupTone,
+        });
       }
     }
-    return seen;
+    return Array.from(map.values());
   }, [defaultVisibleOptions]);
+
+  const groupToneMap = useMemo(() => {
+    const map = new Map<string, 'bio' | 'heat' | 'oxygen' | undefined>();
+    for (const g of groupMeta) {
+      map.set(g.name, g.tone);
+    }
+    return map;
+  }, [groupMeta]);
+
+  const uniqueVisibleCount = useMemo(() => {
+    const seen = new Set<string>();
+    for (const o of defaultVisibleOptions) {
+      seen.add(o.dedupeKey || o.value);
+    }
+    return seen.size;
+  }, [defaultVisibleOptions]);
+
+  const groups = useMemo(() => groupMeta.map((g) => g.name), [groupMeta]);
 
   const filteredOptions = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
     const out: EntityPickerOption[] = [];
+    const seenSearchKeys = q && activeGroup === '__all__' ? new Set<string>() : null;
     for (let i = 0; i < indexedOptions.length; i++) {
       const { opt: o, hay } = indexedOptions[i];
       if (!q && o.searchOnly) continue;
       if (!q && activeGroup !== '__all__' && o.group !== activeGroup) continue;
       if (q && activeGroup !== '__all__' && !o.searchOnly && o.group !== activeGroup) continue;
       if (!q || hay.includes(q)) {
+        if (seenSearchKeys && o.dedupeKey) {
+          if (seenSearchKeys.has(o.dedupeKey)) continue;
+          seenSearchKeys.add(o.dedupeKey);
+        }
         out.push(o);
       }
     }
@@ -288,7 +349,11 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
             : highlighted
               ? 'bg-oni-surface-hover text-oni-text-strong'
               : opt.highlight
-                ? 'bg-oni-bio/6 text-oni-text-body hover:bg-oni-bio/12'
+                ? opt.highlightTone === 'heat'
+                  ? 'bg-oni-heat/6 text-oni-text-body hover:bg-oni-heat/12'
+                  : opt.highlightTone === 'oxygen'
+                    ? 'bg-oni-oxygen/6 text-oni-text-body hover:bg-oni-oxygen/12'
+                    : 'bg-oni-bio/6 text-oni-text-body hover:bg-oni-bio/12'
                 : 'text-oni-text-body hover:bg-oni-surface-hover'
         }`}
       >
@@ -470,33 +535,45 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
                 </div>
 
                 {/* Group Quick-Filter Bar */}
-                {groups.length > 1 && (
+                {groupMeta.length > 1 && (
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1">
                     <button
                       type="button"
                       onClick={() => setActiveGroup('__all__')}
-                      className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 border transition-colors ${
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 border transition-colors tabular-nums ${
                         activeGroup === '__all__'
                           ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen font-semibold'
                           : 'border-oni-border bg-oni-bg text-oni-text-muted'
                       }`}
                     >
-                      全部 ({options.length})
+                      全部 ({uniqueVisibleCount})
                     </button>
-                    {groups.map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        onClick={() => setActiveGroup(g)}
-                        className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 border transition-colors ${
-                          activeGroup === g
-                            ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen font-semibold'
-                            : 'border-oni-border bg-oni-bg text-oni-text-muted'
-                        }`}
-                      >
-                        {g}
-                      </button>
-                    ))}
+                    {groupMeta.map((g) => {
+                      const isActive = activeGroup === g.name;
+                      const toneCls =
+                        g.tone === 'heat'
+                          ? isActive
+                            ? 'border-oni-heat bg-oni-heat/14 text-oni-heat font-semibold'
+                            : 'border-oni-heat/35 bg-oni-heat/6 text-oni-heat'
+                          : g.tone === 'bio'
+                            ? isActive
+                              ? 'border-oni-bio bg-oni-bio/14 text-oni-bio font-semibold'
+                              : 'border-oni-bio/35 bg-oni-bio/6 text-oni-bio'
+                            : isActive
+                              ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen font-semibold'
+                              : 'border-oni-border bg-oni-bg text-oni-text-muted';
+                      return (
+                        <button
+                          key={g.name}
+                          type="button"
+                          onClick={() => setActiveGroup(g.name)}
+                          className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 border transition-colors tabular-nums ${toneCls}`}
+                        >
+                          {g.shortLabel}
+                          {g.tone ? ` ${g.count}` : ''}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -518,21 +595,32 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
                     </button>
                   </div>
                 ) : (
-                  groupedList.map((sec) => (
-                    <div key={sec.group || '__default__'}>
-                      {sec.group && (
-                        <div className="sticky top-0 z-10 bg-oni-surface-alt/95 backdrop-blur-xs px-3.5 py-1.5 text-xs font-semibold text-oni-text-muted border-b border-oni-border/70">
-                          {sec.group} ({sec.items.length})
+                  groupedList.map((sec) => {
+                    const secTone = sec.group ? groupToneMap.get(sec.group) : undefined;
+                    const headerToneCls =
+                      secTone === 'heat'
+                        ? 'text-oni-heat border-oni-heat/25'
+                        : secTone === 'bio'
+                          ? 'text-oni-bio border-oni-bio/25'
+                          : 'text-oni-text-muted border-oni-border/70';
+                    return (
+                      <div key={sec.group || '__default__'}>
+                        {sec.group && (
+                          <div
+                            className={`sticky top-0 z-10 bg-oni-surface-alt/95 backdrop-blur-xs px-3.5 py-1.5 text-xs font-semibold border-b tabular-nums ${headerToneCls}`}
+                          >
+                            {sec.group} ({sec.items.length})
+                          </div>
+                        )}
+                        <div className="divide-y divide-oni-border/50">
+                          {sec.items.map((opt) => {
+                            const idx = runningIdx++;
+                            return renderOptionRow(opt, idx, true);
+                          })}
                         </div>
-                      )}
-                      <div className="divide-y divide-oni-border/50">
-                        {sec.items.map((opt) => {
-                          const idx = runningIdx++;
-                          return renderOptionRow(opt, idx, true);
-                        })}
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -587,8 +675,8 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
                 )}
               </div>
 
-              {groups.length > 1 && (
-                <div className="flex items-center gap-1 overflow-x-auto">
+              {groupMeta.length > 1 && (
+                <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -603,23 +691,35 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
                   >
                     全部
                   </button>
-                  {groups.map((g) => (
-                    <button
-                      key={g}
-                      type="button"
-                      onClick={() => {
-                        setActiveGroup(g);
-                        setHighlightIdx(0);
-                      }}
-                      className={`px-2.5 py-1 rounded-md text-xs whitespace-nowrap shrink-0 transition-colors ${
-                        activeGroup === g
-                          ? 'bg-oni-oxygen/15 text-oni-oxygen font-semibold'
-                          : 'text-oni-text-muted hover:text-oni-text-strong'
-                      }`}
-                    >
-                      {g}
-                    </button>
-                  ))}
+                  {groupMeta.map((g) => {
+                    const isActive = activeGroup === g.name;
+                    const toneCls =
+                      g.tone === 'heat'
+                        ? isActive
+                          ? 'bg-oni-heat/18 text-oni-heat font-semibold'
+                          : 'bg-oni-heat/8 text-oni-heat hover:bg-oni-heat/14'
+                        : g.tone === 'bio'
+                          ? isActive
+                            ? 'bg-oni-bio/18 text-oni-bio font-semibold'
+                            : 'bg-oni-bio/8 text-oni-bio hover:bg-oni-bio/14'
+                          : isActive
+                            ? 'bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                            : 'text-oni-text-muted hover:text-oni-text-strong';
+                    return (
+                      <button
+                        key={g.name}
+                        type="button"
+                        onClick={() => {
+                          setActiveGroup(g.name);
+                          setHighlightIdx(0);
+                        }}
+                        className={`px-2.5 py-1 rounded-md text-xs whitespace-nowrap shrink-0 transition-colors tabular-nums ${toneCls}`}
+                      >
+                        {g.shortLabel}
+                        {g.tone ? ` ${g.count}` : ''}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -631,21 +731,32 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
                   未找到匹配项
                 </div>
               ) : (
-                groupedList.map((sec) => (
-                  <div key={sec.group || '__default__'}>
-                    {sec.group && (
-                      <div className="sticky top-0 z-10 bg-oni-surface-alt/95 px-3 py-1.5 text-xs font-semibold text-oni-text-subtle border-b border-oni-border/60">
-                        {sec.group} ({sec.items.length})
+                groupedList.map((sec) => {
+                  const secTone = sec.group ? groupToneMap.get(sec.group) : undefined;
+                  const headerToneCls =
+                    secTone === 'heat'
+                      ? 'text-oni-heat border-oni-heat/25'
+                      : secTone === 'bio'
+                        ? 'text-oni-bio border-oni-bio/25'
+                        : 'text-oni-text-subtle border-oni-border/60';
+                  return (
+                    <div key={sec.group || '__default__'}>
+                      {sec.group && (
+                        <div
+                          className={`sticky top-0 z-10 bg-oni-surface-alt/95 px-3 py-1.5 text-xs font-semibold border-b tabular-nums ${headerToneCls}`}
+                        >
+                          {sec.group} ({sec.items.length})
+                        </div>
+                      )}
+                      <div className="divide-y divide-oni-border/30">
+                        {sec.items.map((opt) => {
+                          const idx = runningIdx++;
+                          return renderOptionRow(opt, idx, false);
+                        })}
                       </div>
-                    )}
-                    <div className="divide-y divide-oni-border/30">
-                      {sec.items.map((opt) => {
-                        const idx = runningIdx++;
-                        return renderOptionRow(opt, idx, false);
-                      })}
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>,

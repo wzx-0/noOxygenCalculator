@@ -95,6 +95,9 @@ import {
   buildGeyserPickerOptions,
   buildMaterialPickerOptions,
   buildPlantPickerOptions,
+  buildWorkbenchPickerContext,
+  resolveEffectivePickerValue,
+  resolvePickerAddPlan,
 } from '../../utils/entityPickerOptions';
 import {
   appendBuildingRecipeSlot,
@@ -280,24 +283,64 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
     [enabledDlcs],
   );
 
-  const buildingOptions = useMemo(
-    () => buildBuildingPickerOptions(activeBuildings, true),
-    [activeBuildings],
+  const activeModule = useMemo(
+    () => customModules.find((m) => m.id === activeCustomModuleId) || customModules[0],
+    [customModules, activeCustomModuleId],
   );
-  const effectiveAddBuildingId = buildingOptions.some((o) => o.value === addBuildingId)
-    ? addBuildingId
-    : buildingOptions[0]?.value || activeBuildings[0]?.id || 'electrolyzer';
+
+  const analysis = useMemo(
+    () =>
+      activeModule
+        ? computeCustomModuleAnalysis(activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode)
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode, contentPackVersion],
+  );
+
+  const workbenchPickerContext = useMemo(
+    () =>
+      analysis && activeModule
+        ? buildWorkbenchPickerContext({
+            flows: analysis.allRows,
+            presetFlows: activeModule.presetFlows,
+            critters: activeModule.critters,
+            plants: activeModule.plants,
+            enabledDlcs,
+          })
+        : undefined,
+    [analysis, activeModule, enabledDlcs],
+  );
+
+  const buildingOptions = useMemo(
+    () => buildBuildingPickerOptions(activeBuildings, true, true, workbenchPickerContext),
+    [activeBuildings, workbenchPickerContext],
+  );
+  const effectiveAddBuildingId = resolveEffectivePickerValue(
+    addBuildingId,
+    buildingOptions,
+    activeBuildings[0]?.id || 'electrolyzer',
+  );
   const materialOptions = useMemo(
     () => buildMaterialPickerOptions(activeMaterials),
     [activeMaterials],
   );
   const critterOptions = useMemo(
-    () => buildCritterPickerOptions(availableCritters),
-    [availableCritters],
+    () => buildCritterPickerOptions(availableCritters, workbenchPickerContext),
+    [availableCritters, workbenchPickerContext],
+  );
+  const effectiveAddCritterId = resolveEffectivePickerValue(
+    addCritterId,
+    critterOptions,
+    availableCritters[0]?.id || '',
   );
   const plantOptions = useMemo(
-    () => buildPlantPickerOptions(availablePlants),
-    [availablePlants],
+    () => buildPlantPickerOptions(availablePlants, workbenchPickerContext),
+    [availablePlants, workbenchPickerContext],
+  );
+  const effectiveAddPlantId = resolveEffectivePickerValue(
+    addPlantId,
+    plantOptions,
+    availablePlants[0]?.id || '',
   );
   const geyserOptions = useMemo(
     () => buildGeyserPickerOptions(activeGeysers, analyzedGeysers, true),
@@ -394,20 +437,6 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
     }
     return map;
   }, [availableCritters]);
-
-  const activeModule = useMemo(
-    () => customModules.find((m) => m.id === activeCustomModuleId) || customModules[0],
-    [customModules, activeCustomModuleId],
-  );
-
-  const analysis = useMemo(
-    () =>
-      activeModule
-        ? computeCustomModuleAnalysis(activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode)
-        : null,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeModule, pipeWireFactor, enabledDlcs, stochasticYieldMode, contentPackVersion],
-  );
 
   const moduleSuppliedMaterialIds = useMemo(() => {
     const s = new Set<string>();
@@ -883,14 +912,23 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   };
 
   const handleAddBuilding = () => {
-    const id = effectiveAddBuildingId;
-    const recipe = id ? activeBuildingMap[id] : undefined;
+    const plan = resolvePickerAddPlan(effectiveAddBuildingId, buildingOptions);
+    const recipe = plan.entityId ? activeBuildingMap[plan.entityId] : undefined;
     if (!recipe) return;
+    const align = plan.autoAlign;
     const entry: BuildingEntry = {
       instanceId: `mb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       buildingId: recipe.id,
-      count: 1,
-      uptimePercent: Math.round((recipe.defaultUptime || 1) * 100),
+      count: align?.suggestedCount ?? 1,
+      uptimePercent: align?.suggestedUptimePercent ?? Math.round((recipe.defaultUptime || 1) * 100),
+      ...(align?.autoDutyBasis
+        ? {
+            autoDutyFromFlow: true,
+            autoDutyBasis: align.autoDutyBasis,
+            ...(align.autoDutyMaterialId ? { autoDutyMaterialId: align.autoDutyMaterialId } : {}),
+          }
+        : {}),
+      ...(align?.matchedFuelId ? { selectedFuelId: align.matchedFuelId } : {}),
       supportEnabled: false,
       supportStacks: 1,
     };
@@ -898,16 +936,22 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   };
 
   const handleAddCritter = () => {
+    const plan = resolvePickerAddPlan(effectiveAddCritterId, critterOptions);
     const spec =
-      availableCritters.find((c) => c.id === addCritterId) ||
+      availableCritters.find((c) => c.id === plan.entityId) ||
       availableCritters[0] ||
       CRITTERS[0];
     if (!spec) return;
+    const matchedDiet =
+      plan.matchedDietId && spec.diets.some((d) => d.id === plan.matchedDietId)
+        ? plan.matchedDietId
+        : spec.diets[0]?.id || '';
+    const defaultCount = Math.max(1, Math.min(8, Math.floor(96 / (spec.tilesPerCritter || 12))));
     const item: ModuleCritterItem = {
       uid: `mc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       critterId: spec.id,
-      dietId: spec.diets[0]?.id || '',
-      count: Math.max(1, Math.min(8, Math.floor(96 / (spec.tilesPerCritter || 12)))),
+      dietId: matchedDiet,
+      count: plan.autoAlign?.suggestedCount ?? defaultCount,
       tameHappy: true,
       aquaticGroomed: spec.isAquatic,
       eggMode: 'hatch_meat',
@@ -917,15 +961,16 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   };
 
   const handleAddPlant = () => {
+    const plan = resolvePickerAddPlan(effectiveAddPlantId, plantOptions);
     const spec =
-      availablePlants.find((p) => p.id === addPlantId) ||
+      availablePlants.find((p) => p.id === plan.entityId) ||
       availablePlants[0] ||
       WIKI_PLANTS[0];
     if (!spec) return;
     const item: ModulePlantItem = {
       uid: `mp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       plantId: spec.id,
-      count: 4,
+      count: plan.autoAlign?.suggestedCount ?? 4,
       wild: isWildOnlyPlant(spec.id),
     };
     patchActiveModule((cur) => ({ ...cur, plants: [...cur.plants, item] }));
@@ -1144,20 +1189,19 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
         </div>
       )}
 
-      {onChangeStochasticYieldMode &&
-        (enabledDlcs.includes('industrial_rev') || analysis.hasStochasticBuildings) && (
-          <div className="rounded-xl border border-oni-border bg-oni-surface px-3 py-2 flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-oni-text-muted whitespace-nowrap">
-              随机矿业产出
-            </span>
-            <StochasticYieldModeSwitch
-              mode={stochasticYieldMode}
-              onChange={onChangeStochasticYieldMode}
-              compact
-              touchFriendly
-            />
-          </div>
-        )}
+      {onChangeStochasticYieldMode && analysis.hasStochasticBuildings && (
+        <div className="rounded-xl border border-oni-border bg-oni-surface px-3 py-2 flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-oni-text-muted whitespace-nowrap">
+            随机矿业产出
+          </span>
+          <StochasticYieldModeSwitch
+            mode={stochasticYieldMode}
+            onChange={onChangeStochasticYieldMode}
+            compact
+            touchFriendly
+          />
+        </div>
+      )}
 
       {/* 2-Segment Tabs */}
       <div className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-oni-border bg-oni-surface">
@@ -2239,7 +2283,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
               <EntityPicker
                 mode="mobile"
                 options={critterOptions}
-                value={addCritterId}
+                value={effectiveAddCritterId}
                 onChange={setAddCritterId}
                 title="选择养殖小动物"
                 searchPlaceholder="搜哈奇、海马、毛鳞壁虎、帕库..."
@@ -3025,7 +3069,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
               <EntityPicker
                 mode="mobile"
                 options={plantOptions}
-                value={addPlantId}
+                value={effectiveAddPlantId}
                 onChange={setAddPlantId}
                 title="选择种植植物"
                 searchPlaceholder="搜冰霜小麦、巨钳蚌、乔木树..."

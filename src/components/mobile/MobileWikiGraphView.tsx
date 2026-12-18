@@ -958,15 +958,14 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                 <Layers className="w-4 h-4 text-oni-oxygen" />
                 已加入单元 ({moduleUnitCount})
               </h3>
-              {onChangeStochasticYieldMode &&
-                (enabledDlcs.includes('industrial_rev') || moduleAnalysis.hasStochasticBuildings) && (
-                  <StochasticYieldModeSwitch
-                    mode={stochasticYieldMode}
-                    onChange={onChangeStochasticYieldMode}
-                    compact
-                    touchFriendly
-                  />
-                )}
+              {onChangeStochasticYieldMode && moduleAnalysis.hasStochasticBuildings && (
+                <StochasticYieldModeSwitch
+                  mode={stochasticYieldMode}
+                  onChange={onChangeStochasticYieldMode}
+                  compact
+                  touchFriendly
+                />
+              )}
             </div>
 
             {moduleUnitCount === 0 ? (

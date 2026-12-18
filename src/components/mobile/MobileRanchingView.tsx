@@ -49,6 +49,9 @@ import { getCritterDisplay, getPlantDisplay } from '../../utils/entityDisplay';
 import {
   buildCritterPickerOptions,
   buildPlantPickerOptions,
+  buildRanchingPickerContext,
+  resolveEffectivePickerValue,
+  resolvePickerAddPlan,
 } from '../../utils/entityPickerOptions';
 import {
   PLANT_CRITTER_BOOST_OPTIONS,
@@ -136,22 +139,6 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
     () => WIKI_PLANTS.filter((p) => enabledDlcs.includes(p.dlc)),
     [enabledDlcs],
   );
-
-  const critterOptions = useMemo(
-    () => buildCritterPickerOptions(availableCritters),
-    [availableCritters],
-  );
-  const plantOptions = useMemo(
-    () => buildPlantPickerOptions(availablePlants),
-    [availablePlants],
-  );
-
-  const effectiveCritterId = availableCritters.some((c) => c.id === selectedCritterId)
-    ? selectedCritterId
-    : availableCritters[0]?.id || 'stone_hatch';
-  const effectivePlantId = availablePlants.some((p) => p.id === selectedPlantId)
-    ? selectedPlantId
-    : availablePlants[0]?.id || 'plant_mealwood';
 
   const shortName = (name: string) => name.split('(')[0].trim();
 
@@ -497,6 +484,9 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
     sharedLoops.sort((a, b) => a.net - b.net);
 
     return {
+      critterInputs,
+      critterOutputs,
+      plantInputs,
       plantOutputs,
       totalProducedByMaterial,
       sharedLoops,
@@ -516,19 +506,64 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
     };
   }, [ranches, plants, enabledDlcs, plantsByOutputMaterial]);
 
+  const ranchingPickerContext = useMemo(
+    () =>
+      buildRanchingPickerContext({
+        critterInputs: summary.critterInputs,
+        critterOutputs: summary.critterOutputs,
+        plantInputs: summary.plantInputs,
+        plantOutputs: summary.plantOutputs,
+        livePlants: summary.livePlants.map((lp) => ({
+          critterName: lp.critterName,
+          plantId: lp.plantId,
+          count: lp.requiredCount,
+          installedCount: lp.installedCount,
+        })),
+        plants,
+        enabledDlcs,
+      }),
+    [summary, plants, enabledDlcs],
+  );
+
+  const critterOptions = useMemo(
+    () => buildCritterPickerOptions(availableCritters, ranchingPickerContext),
+    [availableCritters, ranchingPickerContext],
+  );
+  const plantOptions = useMemo(
+    () => buildPlantPickerOptions(availablePlants, ranchingPickerContext),
+    [availablePlants, ranchingPickerContext],
+  );
+
+  const effectiveCritterId = resolveEffectivePickerValue(
+    selectedCritterId,
+    critterOptions,
+    availableCritters[0]?.id || 'stone_hatch',
+  );
+  const effectivePlantId = resolveEffectivePickerValue(
+    selectedPlantId,
+    plantOptions,
+    availablePlants[0]?.id || 'plant_mealwood',
+  );
+
   const flash = (text: string, action?: 'ledger' | 'workbench') => {
     setToast({ text, action });
     window.setTimeout(() => setToast((cur) => (cur?.text === text ? null : cur)), 3200);
   };
 
   const handleAddCritter = () => {
-    const spec = CRITTER_MAP[effectiveCritterId];
+    const plan = resolvePickerAddPlan(effectiveCritterId, critterOptions);
+    const spec = CRITTER_MAP[plan.entityId];
     if (!spec) return;
+    const matchedDiet =
+      plan.matchedDietId && spec.diets.some((d) => d.id === plan.matchedDietId)
+        ? plan.matchedDietId
+        : spec.diets[0]?.id || '';
+    const defaultCount = Math.max(1, Math.min(8, Math.floor(96 / (spec.tilesPerCritter || 12))));
     const fresh: RanchEntry = {
       instanceId: `mr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       critterId: spec.id,
-      dietId: spec.diets[0]?.id || '',
-      count: Math.max(1, Math.min(8, Math.floor(96 / (spec.tilesPerCritter || 12)))),
+      dietId: matchedDiet,
+      count: plan.autoAlign?.suggestedCount ?? defaultCount,
       tameHappy: true,
       aquaticGroomed: spec.isAquatic,
       plantMode: 'domestic',
@@ -539,12 +574,13 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
   };
 
   const handleAddPlant = () => {
-    const spec = WIKI_PLANT_MAP[effectivePlantId];
+    const plan = resolvePickerAddPlan(effectivePlantId, plantOptions);
+    const spec = WIKI_PLANT_MAP[plan.entityId];
     if (!spec) return;
     const fresh: PlantEntry = {
       instanceId: `mp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       plantId: spec.id,
-      count: 4,
+      count: plan.autoAlign?.suggestedCount ?? 4,
       wild: isWildOnlyPlant(spec.id),
     };
     onChangePlants([fresh, ...plants]);

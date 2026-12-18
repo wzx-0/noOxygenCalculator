@@ -1196,7 +1196,7 @@ namespace OniModulePlannerMod.UI
             {
                 StartRegionDragCapture();
             }));
-            if (dlcs.Contains("industrial_rev") || analysis.HasStochasticBuildings)
+            if (analysis.HasStochasticBuildings)
             {
                 actionRow2.AddChild(MakeStochasticModeButton(store));
             }
