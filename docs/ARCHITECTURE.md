@@ -28,7 +28,7 @@ src/                                               (Web 与小程序共享业务
   └── components/mobile/  移动端工作台（MobileWorkspace + 7 个按需加载视图）
 
 宿主薄入口：
-  ├── src/App.tsx                    (~70 行)  Web 宿主适配（localStorage + ?view=graph URL 同步）
+  ├── src/App.tsx                    Web 与安卓 APK 宿主适配（localStorage + 运行时隔离的 capacitorBridge 原生能力）
   ├── heybox-miniapp/src/MiniApp.tsx (~85 行)  小黑盒宿主适配（heyboxBridge 账号隔离/剪贴板/顶栏配色）
   └── oni-mod/OniModulePlannerMod/             游戏内独立 C# Mod（兼容 ONI-U60-Planner-1.1 与 ONI-U60-Catalog-1.2）
 ```

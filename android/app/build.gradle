@@ -1,0 +1,98 @@
+import groovy.json.JsonSlurper
+
+apply plugin: 'com.android.application'
+
+def pkgJsonFile = file('../../package.json')
+def pkgVersion = '0.1.9'
+if (pkgJsonFile.exists()) {
+    def parsedPkg = new JsonSlurper().parseText(pkgJsonFile.text)
+    if (parsedPkg?.version) {
+        pkgVersion = parsedPkg.version.toString()
+    }
+}
+
+def resolvedVersionName = System.getenv('ANDROID_VERSION_NAME') ?: pkgVersion
+def computeVersionCode = { String ver ->
+    def clean = ver.replaceFirst(/^v/, '').split('-')[0]
+    def parts = clean.tokenize('.').collect { it.isInteger() ? it.toInteger() : 0 }
+    def major = parts.size() > 0 ? parts[0] : 0
+    def minor = parts.size() > 1 ? parts[1] : 0
+    def patch = parts.size() > 2 ? parts[2] : 1
+    return Math.max(1, major * 10000 + minor * 100 + patch)
+}
+def envVersionCode = System.getenv('ANDROID_VERSION_CODE')
+def resolvedVersionCode = (envVersionCode && envVersionCode.isInteger())
+    ? envVersionCode.toInteger()
+    : computeVersionCode(resolvedVersionName)
+
+def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+def keystorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+def keyAliasName = System.getenv('ANDROID_KEY_ALIAS')
+def keyPasswordValue = System.getenv('ANDROID_KEY_PASSWORD')
+def hasReleaseSigning = keystorePath && file(keystorePath).exists() && keystorePassword && keyAliasName && keyPasswordValue
+
+android {
+    namespace = "com.oni.moduleplanner"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.oni.moduleplanner"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode resolvedVersionCode
+        versionName resolvedVersionName
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(keystorePath)
+                storePassword keystorePassword
+                keyAlias keyAliasName
+                keyPassword keyPasswordValue
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

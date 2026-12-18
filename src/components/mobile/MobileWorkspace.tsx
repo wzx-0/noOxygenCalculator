@@ -108,6 +108,9 @@ export interface MobileWorkspaceProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   hostSubtitle?: string;
+  /** Optional controlled state for the slide-up config drawer (e.g. Android back-button handling) */
+  configOpen?: boolean;
+  onConfigOpenChange?: (open: boolean) => void;
 
   // Global config
   enabledDlcs: DlcId[];
@@ -226,6 +229,8 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   activeTab,
   onSelectTab,
   hostSubtitle = '移动端专属工作台',
+  configOpen: controlledConfigOpen,
+  onConfigOpenChange,
   enabledDlcs,
   onToggleDlc,
   timeUnit,
@@ -293,7 +298,12 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   onToggleIncludeGeysers,
   balance,
 }) => {
-  const [configOpen, setConfigOpen] = useState(false);
+  const [internalConfigOpen, setInternalConfigOpen] = useState(false);
+  const configOpen = controlledConfigOpen ?? internalConfigOpen;
+  const setConfigOpen = (next: boolean) => {
+    setInternalConfigOpen(next);
+    onConfigOpenChange?.(next);
+  };
   const [newMapName, setNewMapName] = useState('');
   const [editingMapId, setEditingMapId] = useState<string | null>(null);
   const [editingMapName, setEditingMapName] = useState('');

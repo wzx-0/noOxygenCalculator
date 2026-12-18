@@ -22,4 +22,10 @@ obj/
 .DS_Store
 Thumbs.db
 
+# Android / Capacitor
+*.jks
+*.keystore
+*.apk
+*.aab
+
 scratch/

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Check, Copy, Download, Upload, X } from 'lucide-react';
+import { Check, ClipboardPaste, Copy, Download, FileUp, Upload, X } from 'lucide-react';
 
 interface ExportImportModalProps {
   open: boolean;
@@ -9,8 +9,14 @@ interface ExportImportModalProps {
   blueprintShareCode?: string;
   onImportJson: (raw: string) => { ok: boolean; error?: string };
   onClose: () => void;
-  /** Optional platform clipboard writer (e.g. Heybox hbSDK.device.setClipboard) */
+  /** Optional platform clipboard writer (e.g. Heybox hbSDK.device.setClipboard or Capacitor Clipboard) */
   onCopyText?: (text: string) => Promise<boolean>;
+  /** Optional platform clipboard reader (e.g. Capacitor Clipboard.read) */
+  onReadClipboard?: () => Promise<string | null>;
+  /** Optional platform file exporter (e.g. Capacitor Filesystem + Share sheet on Android) */
+  onExportFile?: (filename: string, content: string) => Promise<boolean>;
+  /** Optional label override for the JSON file export button */
+  exportFileLabel?: string;
   /** Hide file download button in restricted mobile WebView environments when desired */
   hideFileDownload?: boolean;
 }
@@ -43,6 +49,9 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
   onImportJson,
   onClose,
   onCopyText,
+  onReadClipboard,
+  onExportFile,
+  exportFileLabel = '下载文件',
   hideFileDownload = false,
 }) => {
   const [tab, setTab] = useState<'markdown' | 'json'>(initialTab);
@@ -53,6 +62,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
     null,
   );
   const exportTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     setTab(initialTab);
@@ -97,14 +107,85 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
     }
   };
 
-  const handleDownloadJson = () => {
+  const handleDownloadJson = async () => {
+    const filename = `oni-u60-colony-config-${new Date().toISOString().slice(0, 10)}.json`;
+    if (onExportFile) {
+      try {
+        const handled = await onExportFile(filename, jsonConfig);
+        if (handled) {
+          setCopyNote(null);
+          return;
+        }
+      } catch {
+        // Fall through to standard browser download
+      }
+    }
     const blob = new Blob([jsonConfig], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `oni-u60-colony-config-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handlePasteFromClipboard = async () => {
+    let text: string | null = null;
+    if (onReadClipboard) {
+      try {
+        text = await onReadClipboard();
+      } catch {
+        text = null;
+      }
+    }
+    if (!text && navigator.clipboard?.readText) {
+      try {
+        text = await navigator.clipboard.readText();
+      } catch {
+        text = null;
+      }
+    }
+    if (text && text.trim()) {
+      setImportText(text.trim());
+      setImportFeedback({
+        type: 'ok',
+        msg: '已从剪贴板填入内容，请点击「应用导入配置」生效。',
+      });
+    } else {
+      setImportFeedback({
+        type: 'err',
+        msg: '剪贴板为空或当前环境不允许自动读取，请直接长按输入框粘贴。',
+      });
+    }
+  };
+
+  const handleSelectJsonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const content = await file.text();
+      if (!content.trim()) {
+        setImportFeedback({ type: 'err', msg: '所选文件内容为空。' });
+        return;
+      }
+      const res = onImportJson(content);
+      if (res.ok) {
+        setImportText('');
+        setImportFeedback({
+          type: 'ok',
+          msg: `已从文件「${file.name}」成功导入配置并重新计算。`,
+        });
+      } else {
+        setImportText(content);
+        setImportFeedback({
+          type: 'err',
+          msg: res.error || '所选 JSON 文件格式解析失败，请检查内容。',
+        });
+      }
+    } catch {
+      setImportFeedback({ type: 'err', msg: '读取所选文件失败，请重试。' });
+    }
   };
 
   const handleRunImport = () => {
@@ -127,7 +208,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="导出报告与配置管理"
-        className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-xl border border-oni-border bg-oni-surface shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-xl border border-oni-border bg-oni-surface shadow-2xl overflow-hidden pb-safe-hb sm:pb-0"
       >
         <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-oni-border shrink-0">
           <div className="flex items-center gap-2">
@@ -236,11 +317,11 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
                     {!hideFileDownload && (
                       <button
                         type="button"
-                        onClick={handleDownloadJson}
+                        onClick={() => void handleDownloadJson()}
                         className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-oni-oxygen text-oni-on-accent text-xs font-semibold hover:bg-oni-oxygen-hover whitespace-nowrap"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        下载文件
+                        {exportFileLabel}
                       </button>
                     )}
                   </div>
@@ -255,9 +336,36 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
               </div>
 
               <div className="space-y-2 pt-3 border-t border-oni-border">
-                <span className="text-ui font-semibold text-oni-text-strong">
-                  导入配置 JSON 或分享码 (ONI1:)
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-ui font-semibold text-oni-text-strong">
+                    导入配置 JSON 或分享码 (ONI1:)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handlePasteFromClipboard()}
+                      className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text hover:border-oni-oxygen whitespace-nowrap"
+                    >
+                      <ClipboardPaste className="w-3.5 h-3.5" />
+                      从剪贴板粘贴
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text hover:border-oni-oxygen whitespace-nowrap"
+                    >
+                      <FileUp className="w-3.5 h-3.5" />
+                      从文件导入
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".json,application/json,text/plain"
+                      onChange={(e) => void handleSelectJsonFile(e)}
+                      className="hidden"
+                    />
+                  </div>
+                </div>
                 <textarea
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}

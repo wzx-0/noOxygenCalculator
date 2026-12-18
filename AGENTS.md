@@ -120,6 +120,7 @@
 | [GEMINI.md](./GEMINI.md) | Antigravity / Gemini 快捷规则入口（继承 `AGENTS.md`） | 关键摘要规则变更时 |
 | [README.md](./README.md) | 项目总览、四端目录结构、快速开始与常用命令 | 目录结构、脚本命令或四端架构变更时 |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | SSOT V2 拆分包、统一壳层、六阶段引擎、内容包注册、状态迁移与性能优化总览 | 壳层架构、引擎管道、内容包机制或打包策略变更时 |
+| [docs/ANDROID_APK_GUIDE.md](./docs/ANDROID_APK_GUIDE.md) | 安卓离线 APK（Capacitor）原生适配、签名密钥与 GitHub Actions 自动发布指南 | 安卓配置、Capacitor 插件或 APK 发布工作流变更时 |
 | [shared/schema-contract.md](./shared/schema-contract.md) | 四端共享数据契约（`ONI-U60-Catalog-1.2`、`ONI-ContentPack-1.0`、`icons-index.json`、互通 JSON 与 `ONI1:` 分享码） | 数据 Schema、版本号、规则字段或图标规范变更时 |
 | [heybox-miniapp/README.md](./heybox-miniapp/README.md) | 小黑盒小程序（手机 + PC）架构、拆分包别名、本地调试与日常命令 | 小程序目录、平台适配、分包别名或配置变更时 |
 | [heybox-miniapp/PUBLISH_AND_ICONS_GUIDE.md](./heybox-miniapp/PUBLISH_AND_ICONS_GUIDE.md) | 小黑盒工坊上架流程与实体贴图提取/扁平图标同步指南 | 上架流程、图标提取脚本或图标进度变更时 |

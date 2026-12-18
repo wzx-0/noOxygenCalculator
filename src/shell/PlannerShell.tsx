@@ -92,7 +92,12 @@ export interface PlannerShellProps {
   platformMode: PlatformMode;
   hostSubtitle: string;
   onCopyText?: (text: string) => Promise<boolean>;
+  onReadClipboard?: () => Promise<string | null>;
+  onExportFile?: (filename: string, content: string) => Promise<boolean>;
+  exportFileLabel?: string;
   hideFileDownload?: boolean;
+  mobileConfigOpen?: boolean;
+  onMobileConfigOpenChange?: (open: boolean) => void;
   /** Desktop root height class: e.g. 'h-screen' on Web or 'h-[100dvh]' in Heybox host */
   rootHeightClass?: string;
 }
@@ -102,7 +107,12 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
   platformMode,
   hostSubtitle,
   onCopyText,
+  onReadClipboard,
+  onExportFile,
+  exportFileLabel,
   hideFileDownload,
+  mobileConfigOpen,
+  onMobileConfigOpenChange,
   rootHeightClass = 'h-screen',
 }) => {
   const [isTabPending, startTabTransition] = useTransition();
@@ -210,6 +220,8 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
               });
             }}
             hostSubtitle={hostSubtitle}
+            configOpen={mobileConfigOpen}
+            onConfigOpenChange={onMobileConfigOpenChange}
             enabledDlcs={c.enabledDlcs}
             onToggleDlc={c.handleToggleDlc}
             timeUnit={c.timeUnit}
@@ -296,6 +308,9 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
               onImportJson={c.handleImportJson}
               onClose={c.closeExportModal}
               onCopyText={onCopyText}
+              onReadClipboard={onReadClipboard}
+              onExportFile={onExportFile}
+              exportFileLabel={exportFileLabel}
               hideFileDownload={hideFileDownload}
             />
           </Suspense>
@@ -305,7 +320,7 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
   }
 
   return (
-    <div className={`${rootHeightClass} overflow-hidden bg-oni-bg text-oni-text flex flex-col`}>
+    <div className={`${rootHeightClass} overflow-hidden bg-oni-bg text-oni-text flex flex-col pt-safe-hb`}>
       <TopControlBar
         enabledDlcs={c.enabledDlcs}
         onToggleDlc={c.handleToggleDlc}
@@ -522,6 +537,9 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
             onImportJson={c.handleImportJson}
             onClose={c.closeExportModal}
             onCopyText={onCopyText}
+            onReadClipboard={onReadClipboard}
+            onExportFile={onExportFile}
+            exportFileLabel={exportFileLabel}
             hideFileDownload={hideFileDownload}
           />
         </Suspense>
