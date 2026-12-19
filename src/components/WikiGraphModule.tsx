@@ -133,11 +133,13 @@ import {
   getNodeLabelShort,
 } from '../utils/mindMapGraph';
 import {
+  MAX_UNLIMITED_PHASE_DUTY_PCT,
   buildMissingLogisticsEntries,
   computeCustomModuleAnalysis,
   createBlankCustomModule,
   formatFlowOutputTemp,
   getCustomModuleNodeCountMap,
+  isUnlimitedPhaseChangeRecipe,
 } from '../utils/workbenchCalc';
 import {
   NODE_STYLE,
@@ -4296,7 +4298,11 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                         : isSupplyAutoCapable &&
                                             bDetail?.flowSuggestedDutyPct !== null &&
                                             bDetail?.flowSuggestedDutyPct !== undefined
-                                          ? `按产出${fmtPct(Math.min(100, bDetail.flowSuggestedDutyPct))}%`
+                                          ? `按产出${fmtPct(
+                                              bDetail.isUnlimitedPhaseChange
+                                                ? bDetail.flowSuggestedDutyPct
+                                                : Math.min(100, bDetail.flowSuggestedDutyPct),
+                                            )}%`
                                           : '手动%'}
                                     </button>
                                   )}
@@ -4312,10 +4318,20 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                     </span>
                                   ) : (
                                     <>
-                                      <span className="text-oni-text-subtle">开工率</span>
+                                      <span className="text-oni-text-subtle">
+                                        {(bDetail?.isUnlimitedPhaseChange ??
+                                        isUnlimitedPhaseChangeRecipe(bld))
+                                          ? '倍率'
+                                          : '开工率'}
+                                      </span>
                                       <NumericInput
                                         min={0}
-                                        max={100}
+                                        max={
+                                          (bDetail?.isUnlimitedPhaseChange ??
+                                          isUnlimitedPhaseChangeRecipe(bld))
+                                            ? MAX_UNLIMITED_PHASE_DUTY_PCT
+                                            : 100
+                                        }
                                         step={5}
                                         allowDecimal
                                         defaultValue={100}
@@ -4325,8 +4341,18 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                             uptimePercent: val,
                                           })
                                         }
-                                        ariaLabel="开工率"
-                                        className="w-12 rounded border border-oni-border bg-oni-surface px-1 py-0.5 font-mono text-oni-text-strong tabular-nums"
+                                        ariaLabel={
+                                          (bDetail?.isUnlimitedPhaseChange ??
+                                          isUnlimitedPhaseChangeRecipe(bld))
+                                            ? '相变倍率'
+                                            : '开工率'
+                                        }
+                                        className={`${
+                                          (bDetail?.isUnlimitedPhaseChange ??
+                                          isUnlimitedPhaseChangeRecipe(bld))
+                                            ? 'w-14'
+                                            : 'w-12'
+                                        } rounded border border-oni-border bg-oni-surface px-1 py-0.5 font-mono text-oni-text-strong tabular-nums`}
                                       />
                                       <span className="text-oni-text-subtle">%</span>
                                     </>

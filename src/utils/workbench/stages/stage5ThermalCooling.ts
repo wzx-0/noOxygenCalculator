@@ -14,6 +14,7 @@ import {
   normalizeLegacyBuildingEntry,
   resolveBuildingEffectiveRecipe,
 } from '../../calculations';
+import { clampBuildingDutyPct } from '../types';
 import type { PipelineInput, Stage1StaticResult, Stage3PowerResult } from './pipelineContext';
 
 /**
@@ -84,7 +85,7 @@ export function runStage5ThermalCooling(
             effRecipe: s.effRecipe,
             effDutyPct:
               detail?.slotDetails?.find((sd) => sd.slotIndex === s.slotIndex)?.effectiveDutyPct ??
-              Math.max(0, Math.min(100, s.uptimePercent)),
+              clampBuildingDutyPct(s.uptimePercent, s.effRecipe),
           }))
         : (() => {
             const normEntry = normalizeLegacyBuildingEntry(entry);
@@ -95,7 +96,7 @@ export function runStage5ThermalCooling(
                 buildingId: normEntry.buildingId,
                 effRecipe,
                 effDutyPct:
-                  detail?.effectiveDutyPct ?? Math.max(0, Math.min(100, entry.uptimePercent)),
+                  detail?.effectiveDutyPct ?? clampBuildingDutyPct(entry.uptimePercent, effRecipe),
               },
             ];
           })();

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using KSerialization;
 using OniRecipeStockControlMod.Engine;
 using OniRecipeStockControlMod.Models;
@@ -467,10 +468,75 @@ namespace OniRecipeStockControlMod.Components
             return true;
         }
 
+        private static bool possibleMaterialsFieldInit;
+        private static FieldInfo possibleMaterialsField;
+
+        private static Tag[] GetPossibleMaterialsSafe(ComplexRecipe.RecipeElement element)
+        {
+            if (element == null)
+                return null;
+            if (!possibleMaterialsFieldInit)
+            {
+                possibleMaterialsFieldInit = true;
+                try
+                {
+                    possibleMaterialsField = typeof(ComplexRecipe.RecipeElement).GetField(
+                        "possibleMaterials",
+                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                }
+                catch { }
+            }
+            if (possibleMaterialsField == null)
+                return null;
+            try
+            {
+                return possibleMaterialsField.GetValue(element) as Tag[];
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void AddProtectedTagIfValid(StockRuleEvaluator.StorageRetentionContext ctx, HashSet<Tag> tagSet, Tag tag)
+        {
+            if (!tag.IsValid || tag == GameTags.Any)
+                return;
+            if (tag == SimHashes.Vacuum.CreateTag() || tag == SimHashes.Void.CreateTag())
+                return;
+            ctx.AddProtectedTag(tag.Name);
+            tagSet.Add(tag);
+        }
+
+        private static void CollectRecipeIngredientTags(StockRuleEvaluator.StorageRetentionContext ctx, HashSet<Tag> tagSet, ComplexRecipe recipe)
+        {
+            if (recipe == null || recipe.ingredients == null)
+                return;
+
+            for (int j = 0; j < recipe.ingredients.Length; j++)
+            {
+                var ing = recipe.ingredients[j];
+                if (ing == null)
+                    continue;
+
+                AddProtectedTagIfValid(ctx, tagSet, ing.material);
+
+                var possible = GetPossibleMaterialsSafe(ing);
+                if (possible != null)
+                {
+                    for (int k = 0; k < possible.Length; k++)
+                        AddProtectedTagIfValid(ctx, tagSet, possible[k]);
+                }
+            }
+        }
+
         /// <summary>
         /// 当 ComplexFabricator 准备调用 DropExcessIngredients(inStorage) 排出内部原料时：
-        /// 若存在被本 Mod 暂停（满停或原料不足）的受控配方，保留属于活跃队列或被暂停受控配方的原料在仓内，
-        /// 仅排出真正无关的多余物品，彻底避免停产时把内部材料吐回地面引发反复搬运鬼畜。
+        /// 若存在被本 Mod 暂停（满停或原料不足）的受控配方，保留属于以下全部合法来源的气体/液体/固体在仓内，
+        /// 仅排出真正无关的多余物品，彻底杜绝：
+        /// 1. 燃气灶天然气等管道气体被反复以气罐形式弹出并吞气卡死其他菜谱；
+        /// 2. 金属精炼器冷却液等管道液体被误当多余物排成瓶装液；
+        /// 3. 熏炉木材/泥炭、脱水机塑料、轨道进料固体与多选原料被误抛回地面引发鬼畜搬运。
         /// </summary>
         public bool ShouldRetainInStorageItems(Storage storage)
         {
@@ -491,7 +557,18 @@ namespace OniRecipeStockControlMod.Components
             if (!hasPausedControlledRecipe)
                 return false;
 
+            var ctx = new StockRuleEvaluator.StorageRetentionContext();
             var protectedTags = new HashSet<Tag>();
+
+            // 1. 原版 ComplexFabricator 自带保留策略：额外保留标签（如燃气灶天然气、熏炉燃料、脱水机塑料）与液体冷却剂保留标记（如金属精炼器）
+            AddProtectedTagIfValid(ctx, protectedTags, fabricator.keepAdditionalTag);
+            if (fabricator.keepExcessLiquids)
+                ctx.KeepAllLiquids = true;
+
+            // 2. 正在制作中的当前工作单 + 所有活跃队列配方 + 所有被本 Mod 暂停的受控配方原料（含 possibleMaterials 多选材料）
+            if (fabricator.CurrentWorkingOrder != null)
+                CollectRecipeIngredientTags(ctx, protectedTags, fabricator.CurrentWorkingOrder);
+
             var recipes = fabricator.GetRecipes();
             if (recipes != null)
             {
@@ -509,18 +586,102 @@ namespace OniRecipeStockControlMod.Components
                     if (!keepForQueue && !keepForPausedRule)
                         continue;
 
-                    for (int j = 0; j < recipe.ingredients.Length; j++)
+                    CollectRecipeIngredientTags(ctx, protectedTags, recipe);
+                }
+            }
+
+            // 3. 管道输入保护（气体 / 液体 / 固体 ConduitConsumer）
+            var conduitConsumers = fabricator.GetComponents<ConduitConsumer>();
+            if (conduitConsumers != null)
+            {
+                for (int i = 0; i < conduitConsumers.Length; i++)
+                {
+                    var cc = conduitConsumers[i];
+                    if (cc == null)
+                        continue;
+                    if (cc.storage != null && cc.storage != storage)
+                        continue;
+
+                    if (cc.capacityTag.IsValid && cc.capacityTag != GameTags.Any)
                     {
-                        if (recipe.ingredients[j].material.IsValid)
-                            protectedTags.Add(recipe.ingredients[j].material);
+                        AddProtectedTagIfValid(ctx, protectedTags, cc.capacityTag);
+                    }
+                    else
+                    {
+                        if (cc.conduitType == ConduitType.Gas)
+                            ctx.KeepAllGases = true;
+                        else if (cc.conduitType == ConduitType.Liquid)
+                            ctx.KeepAllLiquids = true;
+                        else if (cc.conduitType == ConduitType.Solid)
+                            ctx.KeepAllSolids = true;
                     }
                 }
             }
 
-            if (protectedTags.Count == 0)
+            // 4. 固体轨道输入保护（SolidConduitConsumer）
+            var solidConsumers = fabricator.GetComponents<SolidConduitConsumer>();
+            if (solidConsumers != null)
+            {
+                for (int i = 0; i < solidConsumers.Length; i++)
+                {
+                    var scc = solidConsumers[i];
+                    if (scc == null)
+                        continue;
+                    if (scc.storage != null && scc.storage != storage)
+                        continue;
+
+                    if (scc.capacityTag.IsValid && scc.capacityTag != GameTags.Any)
+                        AddProtectedTagIfValid(ctx, protectedTags, scc.capacityTag);
+                    else
+                        ctx.KeepAllSolids = true;
+                }
+            }
+
+            // 5. 建筑内置转化器耗材保护（如燃气灶消耗天然气、熏炉消耗木材/泥炭、各类 Mod 化学/工业制造机辅助耗气/耗液/耗固）
+            var converters = fabricator.GetComponents<ElementConverter>();
+            if (converters != null)
+            {
+                for (int i = 0; i < converters.Length; i++)
+                {
+                    var conv = converters[i];
+                    if (conv == null || conv.consumedElements == null)
+                        continue;
+                    for (int j = 0; j < conv.consumedElements.Length; j++)
+                        AddProtectedTagIfValid(ctx, protectedTags, conv.consumedElements[j].Tag);
+                }
+            }
+
+            // 6. 建筑内置手动搬运燃料/耗材保护（ManualDeliveryKG，如熏炉燃料、脱水机塑料、Mod 辅助催化剂）
+            var deliveries = fabricator.GetComponents<ManualDeliveryKG>();
+            if (deliveries != null)
+            {
+                for (int i = 0; i < deliveries.Length; i++)
+                {
+                    var md = deliveries[i];
+                    if (md == null)
+                        continue;
+                    AddProtectedTagIfValid(ctx, protectedTags, md.RequestedItemTag);
+                }
+            }
+
+            // 7. 兼顾附带 EnergyGenerator 燃料消耗的 Mod 制造建筑
+            var generators = fabricator.GetComponents<EnergyGenerator>();
+            if (generators != null)
+            {
+                for (int i = 0; i < generators.Length; i++)
+                {
+                    var gen = generators[i];
+                    if (gen == null || gen.formula.inputs == null)
+                        continue;
+                    for (int j = 0; j < gen.formula.inputs.Length; j++)
+                        AddProtectedTagIfValid(ctx, protectedTags, gen.formula.inputs[j].tag);
+                }
+            }
+
+            if (!ctx.HasAnyProtection)
                 return false;
 
-            // 仅主动排出不属于任何在队/暂停受控配方的多余物品，其余受保护原料留在 inStorage 内
+            // 仅主动排出不属于上述任何合法输入/受控配方的多余物品，其余全部保留在 inStorage 内
             for (int i = storage.items.Count - 1; i >= 0; i--)
             {
                 GameObject item = storage.items[i];
@@ -528,16 +689,33 @@ namespace OniRecipeStockControlMod.Components
                     continue;
 
                 var kpid = item.GetComponent<KPrefabID>();
-                if (kpid == null)
+                var pe = item.GetComponent<PrimaryElement>();
+                if (kpid == null && pe == null)
                     continue;
 
-                bool isProtected = false;
-                foreach (var tag in protectedTags)
+                string prefabName = kpid != null && kpid.PrefabTag.IsValid ? kpid.PrefabTag.Name : string.Empty;
+                string elemName = pe != null ? pe.ElementID.CreateTag().Name : string.Empty;
+                bool isGas = pe != null && pe.Element != null && pe.Element.IsGas;
+                bool isLiquid = pe != null && pe.Element != null && pe.Element.IsLiquid;
+                bool isSolid = pe != null && pe.Element != null && pe.Element.IsSolid;
+
+                bool isProtected = StockRuleEvaluator.ShouldRetainStorageItem(
+                    ctx,
+                    prefabName,
+                    elemName,
+                    isGas,
+                    isLiquid,
+                    isSolid);
+
+                if (!isProtected && kpid != null && protectedTags.Count > 0)
                 {
-                    if (kpid.HasTag(tag))
+                    foreach (var tag in protectedTags)
                     {
-                        isProtected = true;
-                        break;
+                        if (kpid.HasTag(tag))
+                        {
+                            isProtected = true;
+                            break;
+                        }
                     }
                 }
 

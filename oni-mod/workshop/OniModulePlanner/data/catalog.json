@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.2",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-18T05:56:44.205Z",
+  "exportedAt": "2026-12-19T05:36:05.160Z",
   "dlcs": [
     {
       "id": "base",
@@ -544,17 +544,34 @@
       "name": "树液",
       "enName": "Sap",
       "state": "liquid",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "freezeTemp": 20,
-      "freezeProduct": "固态树脂",
+      "freezeProduct": "固态树液",
       "boilTemp": 125,
       "boilProduct": "异构树液 (25%) + 蒸汽 (75%)",
       "shc": 1.11,
       "tc": 0.15,
-      "category": "液体 (U60/眼冒金星/史前)",
-      "note": "实验体 52B（食物->树液）或史前琥珀（>98°C 热解 80% / 植物粉碎机 50%）产出；核心去向：①聚合物压塑器直压塑料（500 kg→300 kg）；②胶合板压机配植物外壳（1:9）压制胶合板；③>125°C（触发 128°C）沸腾提纯 25% 异构树液 + 75% 蒸汽（合成隔热质/黏性凝胶）。",
+      "category": "液体 (眼冒金星)",
+      "note": "实验体 52B（消耗食物分泌）专属产物；>125°C（触发 128°C）沸腾提纯 25% 异构树液 + 75% 蒸汽（用于合成隔热质/黏性凝胶）。注意：树液 (Resin/Sap) 与琥珀提取的树脂 (NaturalResin/Resin) 是两种不同物质，树液不能直接进聚合物压塑器或胶合板压机。",
       "iconKey": "materials/resin",
-      "gamePrefabId": "Sap"
+      "gamePrefabId": "Resin"
+    },
+    {
+      "id": "natural_resin",
+      "name": "树脂",
+      "enName": "Resin",
+      "state": "liquid",
+      "dlc": "base",
+      "freezeTemp": 20,
+      "freezeProduct": "固态树脂",
+      "boilTemp": 125,
+      "boilProduct": "精炼碳 (25%) + 蒸汽 (75%)",
+      "shc": 1.11,
+      "tc": 0.15,
+      "category": "液体 (U60/史前)",
+      "note": "史前琥珀通过高温热解（>98°C，80% 树脂 + 20% 化石）或植物粉碎机/榨油机（50% 树脂 + 25% 化石 + 25% 沙子）产出。核心去向：①聚合物压塑器直压塑料（500 kg → 300 kg）；②胶合板压机配植物外壳（1:9）压制胶合板；③>125°C 沸腾产出 25% 精炼碳 + 75% 蒸汽（不会生成异构树液，区别于实验体 52B 的树液）。",
+      "iconKey": "materials/natural_resin",
+      "gamePrefabId": "NaturalResin"
     },
     {
       "id": "nuclear_waste",
@@ -1180,11 +1197,11 @@
       "dlc": "prehistoric",
       "freezeTemp": null,
       "boilTemp": 95,
-      "boilProduct": "树液 (80%) + 化石 (20%)",
+      "boilProduct": "树脂 (80%) + 化石 (20%)",
       "shc": 1.3,
       "tc": 0.17,
       "category": "有机固体 (史前)",
-      "note": "史前露饵花 (Lura) 捕食飞行小动物产出：加热至 >98°C（95°C+3°C 滞后）可直接热解为 80% 树液 + 20% 化石（收率最高）；或用植物粉碎机分离 50% 树液 + 25% 化石 + 25% 沙子。",
+      "note": "史前露饵花 (Lura) 捕食飞行小动物产出：加热至 >98°C（95°C+3°C 滞后）可直接热解为 80% 树脂 (NaturalResin) + 20% 化石（收率最高）；或用植物粉碎机分离 50% 树脂 + 25% 化石 + 25% 沙子。注意：产物是树脂而非实验体 52B 的树液，树脂沸腾后变为精炼碳而非异构树液。",
       "iconKey": "materials/amber",
       "gamePrefabId": "Amber"
     },
@@ -2846,6 +2863,22 @@
       "iconKey": "materials/solid_resin"
     },
     {
+      "id": "natural_solid_resin",
+      "name": "固态树脂",
+      "enName": "Solid Resin",
+      "state": "solid",
+      "dlc": "base",
+      "freezeTemp": null,
+      "boilTemp": 20,
+      "boilProduct": "树脂",
+      "shc": 1.3,
+      "tc": 0.17,
+      "category": "冰与雪",
+      "note": "树脂低温固化态（<20°C），>20°C 1:1 融化为液态树脂（可用于聚合物压塑器与胶合板压机）。",
+      "gamePrefabId": "NaturalSolidResin",
+      "iconKey": "materials/natural_solid_resin"
+    },
+    {
       "id": "solid_nuclear_waste",
       "name": "固态核废料",
       "enName": "Solid Nuclear Waste",
@@ -3410,7 +3443,7 @@
       ],
       "note": "550 g/s 藻类 -> 500 g/s 氧气，可供 5 名复制人。",
       "iconKey": "buildings/oxygen_diffuser",
-      "gamePrefabId": "OxygenDiffuser"
+      "gamePrefabId": "MineralDeoxidizer"
     },
     {
       "id": "deodorizer",
@@ -3949,7 +3982,7 @@
       "note": "U60 生活质量更新：智能存储箱已移除 60 W 电力消耗与产热，完全零功耗运行！",
       "u60Highlight": "U60: 0 W 零耗电",
       "iconKey": "buildings/smart_storage_bin",
-      "gamePrefabId": "SmartStorageBin"
+      "gamePrefabId": "StorageLockerSmart"
     },
     {
       "id": "plywood_press",
@@ -3967,7 +4000,7 @@
           "amountPerCycle": 360
         },
         {
-          "materialId": "resin",
+          "materialId": "natural_resin",
           "amountPerCycle": 40
         }
       ],
@@ -3987,10 +4020,10 @@
           "amountKg": 200
         }
       ],
-      "note": "9:1 配方（90 kg 植物外壳 + 10 kg 树液 -> 100 kg 胶合板，按 4 批次/周期计），可替代木材用于窑炉、熏炉与乙醇蒸馏，受“工坊工具”+25% 提速。",
+      "note": "9:1 配方（90 kg 植物外壳 + 10 kg 树脂 -> 100 kg 胶合板，按 4 批次/周期计），可替代木材用于窑炉、熏炉与乙醇蒸馏，受“工坊工具”+25% 提速。",
       "u60Highlight": "支持工坊工具 +25%",
       "iconKey": "buildings/plywood_press",
-      "gamePrefabId": "PlywoodPress"
+      "gamePrefabId": "FabricatedWoodMaker"
     },
     {
       "id": "oil_refinery",
@@ -4607,7 +4640,7 @@
       "note": "U60 全版本通用：安放于水池旁，为帕库鱼、颚鱼、树鼠鱼施加梳理增益，维持驯化快乐高产卵率。",
       "u60Highlight": "U60 全版本水生梳理",
       "iconKey": "buildings/aquatic_grooming_station",
-      "gamePrefabId": "AquaticGroomingStation"
+      "gamePrefabId": "UnderwaterRanchStation"
     },
     {
       "id": "super_computer",
@@ -4635,7 +4668,7 @@
       "note": "U60 支持相邻最多 4 台“研究工具”叠加（最高 +80% 研究速度），同步增加水消耗速率。",
       "u60Highlight": "研究工具可叠加最高 +80%",
       "iconKey": "buildings/super_computer",
-      "gamePrefabId": "SuperComputer"
+      "gamePrefabId": "AdvancedResearchCenter"
     },
     {
       "id": "research_reactor",
@@ -4736,7 +4769,7 @@
       "note": "消耗辐射粒子进行应用科学研究，支持 U60 “研究工具”相邻叠加加速！",
       "u60Highlight": "研究工具可叠加最高 +80%",
       "iconKey": "buildings/materials_study_terminal",
-      "gamePrefabId": "MaterialsStudyTerminal"
+      "gamePrefabId": "NuclearResearchCenter"
     },
     {
       "id": "sludge_press",
@@ -4850,7 +4883,7 @@
       ],
       "note": "寒霜行星开局保暖建筑，250 g/s 木材释放 18 kDTU/s 热量。",
       "iconKey": "buildings/wood_heater",
-      "gamePrefabId": "WoodHeater"
+      "gamePrefabId": "Campfire"
     },
     {
       "id": "mercury_ceiling_light",
@@ -4906,7 +4939,7 @@
       ],
       "note": "480 W 满载充电（288 kJ/周期 = 2.4 块 120 kJ 生态能量块/周期），1 台满载可养 2.4 名仿生人。",
       "iconKey": "buildings/power_bank_charger",
-      "gamePrefabId": "PowerBankCharger"
+      "gamePrefabId": "ElectrobankCharger"
     },
     {
       "id": "lubrication_station",
@@ -4937,7 +4970,7 @@
       ],
       "note": "直接向仿生复制人补给原油/植物油/齿轮膏润滑，替代传统如厕并回收粘渣油。",
       "iconKey": "buildings/lubrication_station",
-      "gamePrefabId": "LubricationStation"
+      "gamePrefabId": "OilChanger"
     },
     {
       "id": "gunk_extractor",
@@ -4973,7 +5006,7 @@
       ],
       "note": "将仿生人排出的粘渣油（Gunk）加热裂解或提取，50% 回收为石油再供发电或润滑。",
       "iconKey": "buildings/gunk_extractor",
-      "gamePrefabId": "GunkRefinerLoop"
+      "gamePrefabId": "GunkEmptier"
     },
     {
       "id": "peat_burner",
@@ -5010,7 +5043,7 @@
       ],
       "note": "史前行星特色生物质发电，1 kg/s 泥炭输出 480 W + 200 g/s 污染水 + 40 g/s CO2。",
       "iconKey": "buildings/peat_burner",
-      "gamePrefabId": "PeatBurner"
+      "gamePrefabId": "PeatGenerator"
     },
     {
       "id": "prehistoric_smoker",
@@ -5372,7 +5405,7 @@
       ],
       "note": "1,000 g/s 水 -> 3,333.33 g/s 原油 + 33.33 g/s 天然气（泄压释放），3 座油井满载供 10 kg/s 石油裂解。",
       "iconKey": "buildings/oil_well",
-      "gamePrefabId": "OilWell",
+      "gamePrefabId": "OilWellCap",
       "outputTempC": 90
     },
     {
@@ -5493,7 +5526,7 @@
       ],
       "note": "600 g/s 菌泥 -> 200 g/s 藻类 + 400 g/s 污染水，连接喷浮飞鱼与帕库鱼的关键转换器。",
       "iconKey": "buildings/algae_distiller",
-      "gamePrefabId": "AlgaeDistiller"
+      "gamePrefabId": "AlgaeDistillery"
     },
     {
       "id": "fertilizer_synthesizer",
@@ -5572,7 +5605,7 @@
       "machineName": "木材燃烧器",
       "recipeLabel": "兼容胶合板 (木材 → 二氧化碳)",
       "iconKey": "buildings/wood_burner",
-      "gamePrefabId": "WoodBurner"
+      "gamePrefabId": "WoodGasGenerator"
     },
     {
       "id": "wood_burner_plywood",
@@ -5607,7 +5640,7 @@
       "machineName": "木材燃烧器",
       "recipeLabel": "胶合板 (胶合板 → 二氧化碳)",
       "iconKey": "buildings/wood_burner",
-      "gamePrefabId": "WoodBurner"
+      "gamePrefabId": "WoodGasGenerator"
     },
     {
       "id": "wood_burner_gum_wood",
@@ -5642,7 +5675,7 @@
       "machineName": "木材燃烧器",
       "recipeLabel": "粘胶木材 (粘胶木材 → 二氧化碳)",
       "iconKey": "buildings/wood_burner",
-      "gamePrefabId": "WoodBurner"
+      "gamePrefabId": "WoodGasGenerator"
     },
     {
       "id": "kiln_ceramic",
@@ -5861,9 +5894,9 @@
         }
       ],
       "construction": [],
-      "note": "每消耗 200 kcal 食物分泌 1 kg 树液；加热 >125°C 得 25% 异构树液，或在 U60 胶合板压机压制胶合板。",
+      "note": "每消耗 200 kcal 食物分泌 1 kg 树液 (Resin/Sap)；加热 >125°C 沸腾得 25% 异构树液 + 75% 蒸汽（注意：实验体 52B 产树液，与琥珀产的树脂是两种物质）。",
       "iconKey": "buildings/experiment_52b",
-      "gamePrefabId": "Experiment52B"
+      "gamePrefabId": "SapTree"
     },
     {
       "id": "polymer_press_nectar",
@@ -5914,7 +5947,7 @@
     },
     {
       "id": "polymer_press_resin",
-      "name": "聚合物压塑器 (树液配方)",
+      "name": "聚合物压塑器 (树脂配方)",
       "enName": "Polymer Press (Resin)",
       "category": "refining",
       "dlc": "prehistoric",
@@ -5924,7 +5957,7 @@
       "supportCategory": "workshop",
       "inputs": [
         {
-          "materialId": "resin",
+          "materialId": "natural_resin",
           "amountPerCycle": 500
         }
       ],
@@ -5951,10 +5984,10 @@
           "amountKg": 400
         }
       ],
-      "note": "史前行星包官方配方：833.33 g/s 树液（来自琥珀高温热解/植物粉碎或实验体 52B）-> 500 g/s 塑料 + 8.33 g/s 蒸汽 + 8.33 g/s CO2，无需石油井直出塑料，受 U60 “工坊工具”+25% 提速。",
+      "note": "史前行星包官方配方：833.33 g/s 树脂（NaturalResin，来自琥珀高温热解或植物粉碎机）-> 500 g/s 塑料 + 8.33 g/s 蒸汽 + 8.33 g/s CO2，无需石油井直出塑料，受 U60 “工坊工具”+25% 提速。",
       "machineGroup": "polymer_press",
       "machineName": "聚合物压塑器",
-      "recipeLabel": "树液配方 (树液 → 塑料+蒸汽)",
+      "recipeLabel": "树脂配方 (树脂 → 塑料+蒸汽)",
       "iconKey": "buildings/polymer_press",
       "gamePrefabId": "Polymerizer",
       "outputTempC": 75
@@ -6519,7 +6552,7 @@
       "machineName": "分子熔炉",
       "recipeLabel": "隔热质 (异构树液+深渊晶石 → 隔热质)",
       "iconKey": "buildings/molecular_forge",
-      "gamePrefabId": "MolecularForge"
+      "gamePrefabId": "SupermaterialRefinery"
     },
     {
       "id": "molecular_forge_insulation_feather",
@@ -6566,7 +6599,7 @@
       "machineName": "分子熔炉",
       "recipeLabel": "隔热质 · 羽纤维 (异构树液+深渊晶石 → 隔热质)",
       "iconKey": "buildings/molecular_forge",
-      "gamePrefabId": "MolecularForge"
+      "gamePrefabId": "SupermaterialRefinery"
     },
     {
       "id": "sublimation_station",
@@ -6888,7 +6921,7 @@
       "machineName": "植物粉碎机",
       "recipeLabel": "露滴免水榨咸乳 (露滴 → 咸乳)",
       "iconKey": "buildings/plant_pulverizer",
-      "gamePrefabId": "PlantPulverizer"
+      "gamePrefabId": "MilkPress"
     },
     {
       "id": "plant_pulverizer_phyto",
@@ -6927,7 +6960,7 @@
       "machineName": "植物粉碎机",
       "recipeLabel": "榨植物油 (海梳蕨叶+水 → 植物润滑油)",
       "iconKey": "buildings/plant_pulverizer",
-      "gamePrefabId": "PlantPulverizer"
+      "gamePrefabId": "MilkPress"
     },
     {
       "id": "plant_pulverizer_phyto_slime",
@@ -6966,7 +6999,7 @@
       "machineName": "植物粉碎机",
       "recipeLabel": "菌泥榨植物油 (菌泥 → 植物润滑油+泥土)",
       "iconKey": "buildings/plant_pulverizer",
-      "gamePrefabId": "PlantPulverizer"
+      "gamePrefabId": "MilkPress"
     },
     {
       "id": "brackwax_boiler",
@@ -7081,7 +7114,7 @@
       "machineName": "乳化器",
       "recipeLabel": "油脂+乙醇制生物柴油 (动物油脂+乙醇 → 生物柴油)",
       "iconKey": "buildings/emulsifier",
-      "gamePrefabId": "Emulsifier"
+      "gamePrefabId": "ChemicalRefinery"
     },
     {
       "id": "emulsifier_biodiesel_phyto",
@@ -7120,7 +7153,7 @@
       "machineName": "乳化器",
       "recipeLabel": "植物油+漂白石制生物柴油 (植物润滑油+漂白石 → 生物柴油)",
       "iconKey": "buildings/emulsifier",
-      "gamePrefabId": "Emulsifier"
+      "gamePrefabId": "ChemicalRefinery"
     },
     {
       "id": "emulsifier_lubricant",
@@ -7155,11 +7188,11 @@
       "machineName": "乳化器",
       "recipeLabel": "植物油制润滑油 (植物润滑油 → 齿轮膏)",
       "iconKey": "buildings/emulsifier",
-      "gamePrefabId": "MilkFatSeparator"
+      "gamePrefabId": "ChemicalRefinery"
     },
     {
       "id": "emulsifier_amber_resin",
-      "name": "植物粉碎机 (琥珀分离树液)",
+      "name": "植物粉碎机 (琥珀分离树脂)",
       "enName": "Plant Pulverizer (Amber to Resin)",
       "category": "aquatic_prehistoric",
       "dlc": "prehistoric",
@@ -7175,7 +7208,7 @@
       ],
       "outputs": [
         {
-          "materialId": "resin",
+          "materialId": "natural_resin",
           "amountPerCycle": 150
         },
         {
@@ -7193,12 +7226,12 @@
           "amountKg": 400
         }
       ],
-      "note": "植物粉碎机按 50% 树液 + 25% 化石 + 25% 沙子分离琥珀；若直接加热至 >98°C 高温相变可得 80% 树液 + 20% 化石！",
+      "note": "植物粉碎机按 50% 树脂 (NaturalResin) + 25% 化石 + 25% 沙子分离琥珀；若直接加热至 >98°C 高温相变可得 80% 树脂 + 20% 化石！",
       "machineGroup": "plant_pulverizer",
       "machineName": "植物粉碎机",
-      "recipeLabel": "琥珀分离树液 (琥珀 → 树液+化石)",
+      "recipeLabel": "琥珀分离树脂 (琥珀 → 树脂+化石)",
       "iconKey": "buildings/plant_pulverizer",
-      "gamePrefabId": "PlantPulverizer"
+      "gamePrefabId": "MilkPress"
     },
     {
       "id": "molecular_forge_fullerene",
@@ -7245,7 +7278,7 @@
       "machineName": "分子熔炉",
       "recipeLabel": "合成富勒烯 (石墨+硫 → 富勒烯)",
       "iconKey": "buildings/molecular_forge",
-      "gamePrefabId": "MolecularForge"
+      "gamePrefabId": "SupermaterialRefinery"
     },
     {
       "id": "molecular_forge_super_coolant",
@@ -7292,7 +7325,7 @@
       "machineName": "分子熔炉",
       "recipeLabel": "超级冷却剂 (富勒烯+精炼金 → 超级冷却剂)",
       "iconKey": "buildings/molecular_forge",
-      "gamePrefabId": "Emulsifier"
+      "gamePrefabId": "ChemicalRefinery"
     },
     {
       "id": "molecular_forge_visco_gel",
@@ -7335,7 +7368,7 @@
       "machineName": "分子熔炉",
       "recipeLabel": "粘性凝胶流体 (异构树液+石油 → 粘性凝胶流体)",
       "iconKey": "buildings/molecular_forge",
-      "gamePrefabId": "Emulsifier"
+      "gamePrefabId": "ChemicalRefinery"
     },
     {
       "id": "molecular_forge_plastium",
@@ -7382,7 +7415,7 @@
       "machineName": "分子熔炉",
       "recipeLabel": "合成塑钢 (导热质+塑料 → 塑料质)",
       "iconKey": "buildings/molecular_forge",
-      "gamePrefabId": "MolecularForge"
+      "gamePrefabId": "SupermaterialRefinery"
     },
     {
       "id": "metal_refinery_nickel",
@@ -8077,7 +8110,7 @@
     },
     {
       "id": "amber_thermal_melter",
-      "name": "琥珀高温热解分离树液 (>98°C 相变)",
+      "name": "琥珀高温热解分离树脂 (>98°C 相变)",
       "enName": "Amber Thermal Melter",
       "category": "thermal_phase",
       "dlc": "prehistoric",
@@ -8092,7 +8125,7 @@
       ],
       "outputs": [
         {
-          "materialId": "resin",
+          "materialId": "natural_resin",
           "amountPerCycle": 400
         },
         {
@@ -8106,12 +8139,12 @@
           "amountKg": 200
         }
       ],
-      "note": "史前行星包官方相变：琥珀在 95°C（触发点 >98°C）直接热解为 80% 树液 + 20% 化石（质量 100% 守恒），树液收率远高于植物粉碎机（50%）；控温在 100~124°C 可直接液泵输出树液供聚合物压塑器或胶合板压机。",
+      "note": "史前行星包官方相变：琥珀在 95°C（触发点 >98°C）直接热解为 80% 树脂 (NaturalResin) + 20% 化石（质量 100% 守恒），树脂收率远高于植物粉碎机（50%）；控温在 100~124°C 可直接液泵输出树脂供聚合物压塑器或胶合板压机。",
       "iconKey": "buildings/thermal_organic_phase",
       "gamePrefabId": "AmberThermalMelter",
       "machineGroup": "thermal_organic_phase",
       "machineName": "热相变 · 有机/化工熔化与热解",
-      "recipeLabel": "琥珀 → 树液 (>98°C)"
+      "recipeLabel": "琥珀 → 树脂 (>98°C)"
     },
     {
       "id": "peat_coal_cooker",
@@ -8285,12 +8318,51 @@
           "amountKg": 400
         }
       ],
-      "note": "实验体 52B 或史前琥珀产出的树液加热至 >125°C（触发点 >128°C）沸腾，精确产出 25% 异构树液（分子熔炉制隔热质/黏性凝胶）+ 75% 蒸汽。",
+      "note": "实验体 52B 产出的树液 (Resin/Sap) 加热至 >125°C（触发点 >128°C）沸腾，精确产出 25% 异构树液（分子熔炉制隔热质/黏性凝胶）+ 75% 蒸汽。注意：琥珀热解/粉碎产的是树脂 (NaturalResin)，沸腾产物为精炼碳而非异构树液。",
       "iconKey": "buildings/thermal_liquid_boiler",
       "gamePrefabId": "ResinThermalBoiler",
       "machineGroup": "thermal_liquid_boiler",
       "machineName": "热相变 · 液体蒸发与高温裂解",
       "recipeLabel": "树液提纯异构树液 (>125°C)",
+      "outputTempC": 130
+    },
+    {
+      "id": "natural_resin_carbon_boiler",
+      "name": "树脂加热沸腾制精炼碳 (>125°C)",
+      "enName": "Natural Resin Thermal Boiler",
+      "category": "thermal_phase",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "natural_resin",
+          "amountPerCycle": 400
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "refined_carbon",
+          "amountPerCycle": 100
+        },
+        {
+          "materialId": "steam",
+          "amountPerCycle": 300
+        }
+      ],
+      "construction": [
+        {
+          "materialId": "steel",
+          "amountKg": 400
+        }
+      ],
+      "note": "琥珀热解/粉碎产出的树脂 (NaturalResin) 加热至 >125°C（触发点 >128°C）沸腾，精确产出 25% 精炼碳 + 75% 蒸汽（质量 100% 守恒；注意不会产出异构树液）。",
+      "iconKey": "buildings/thermal_liquid_boiler",
+      "gamePrefabId": "NaturalResinThermalBoiler",
+      "machineGroup": "thermal_liquid_boiler",
+      "machineName": "热相变 · 液体蒸发与高温裂解",
+      "recipeLabel": "树脂沸腾制精炼碳 (>125°C)",
       "outputTempC": 130
     },
     {
@@ -8566,7 +8638,7 @@
       ],
       "note": "配合气体元素/温度传感器实现 10 W 超低功耗自动分气，仅为气体筛选器功耗的 1/12。",
       "iconKey": "buildings/gas_shutoff",
-      "gamePrefabId": "GasShutoff"
+      "gamePrefabId": "GasLogicValve"
     },
     {
       "id": "gas_reservoir",
@@ -8628,7 +8700,7 @@
       ],
       "note": "零耗电将管道气体装瓶，常用于为仿生复制人灌装氧气罐或向小型太空舱运气。",
       "iconKey": "buildings/canister_filler",
-      "gamePrefabId": "CanisterFiller"
+      "gamePrefabId": "GasBottler"
     },
     {
       "id": "liquid_pump",
@@ -8752,7 +8824,7 @@
       ],
       "note": "仅 10 W 功耗控制 10 kg/s 液管开关，配合温度/元素传感器精准控温与分液。",
       "iconKey": "buildings/liquid_shutoff",
-      "gamePrefabId": "LiquidShutoff"
+      "gamePrefabId": "LiquidLogicValve"
     },
     {
       "id": "liquid_reservoir",
@@ -8907,7 +8979,7 @@
       ],
       "note": "零耗电接收来自运输轨道的固体货物（上限 100 kg 缓存），配合自动清扫器自动向周边机器供料。",
       "iconKey": "buildings/conveyor_receptacle",
-      "gamePrefabId": "ConveyorReceptacle"
+      "gamePrefabId": "SolidConduitOutbox"
     },
     {
       "id": "solid_filter",
@@ -8969,7 +9041,7 @@
       ],
       "note": "仅 10 W 功耗控制 20 kg/s 固体轨道分流，金属火山降温循环与精炼模块必备。",
       "iconKey": "buildings/conveyor_shutoff",
-      "gamePrefabId": "ConveyorShutoff"
+      "gamePrefabId": "SolidLogicValve"
     },
     {
       "id": "conveyor_chute",
@@ -9000,7 +9072,7 @@
       ],
       "note": "零耗电将轨道物品直接投放到地面/淹死房/深冷食物坑，支持自动化信号闭锁。",
       "iconKey": "buildings/conveyor_chute",
-      "gamePrefabId": "ConveyorChute"
+      "gamePrefabId": "SolidVent"
     },
     {
       "id": "robo_miner",
@@ -9031,7 +9103,7 @@
       ],
       "note": "自动挖掘太空浮土陨石、火山凝固岩浆块或产砖小动物生成的自然砖，平时待机 0 W，挖掘时 120 W。",
       "iconKey": "buildings/robo_miner",
-      "gamePrefabId": "RoboMiner"
+      "gamePrefabId": "AutoMiner"
     },
     {
       "id": "thermo_aquatuner",
@@ -9123,7 +9195,7 @@
       ],
       "note": "超高能效产热（960 W 产生 4,064 kDTU/s），寒霜星融冰或暖水灌溉常用，温控下通常仅 5%~25% 使用率。",
       "iconKey": "buildings/liquid_tepidizer",
-      "gamePrefabId": "LiquidTepidizer"
+      "gamePrefabId": "LiquidHeater"
     },
     {
       "id": "incubator",
@@ -9153,7 +9225,7 @@
       ],
       "note": "满载 240 W；配循环传感器每天仅开启 45s 触发复制人抱蛋即可维持全天加速，使用率仅 ~12%（平均 ~29 W）！",
       "iconKey": "buildings/incubator",
-      "gamePrefabId": "Incubator"
+      "gamePrefabId": "EggIncubator"
     },
     {
       "id": "sweepy_dock",
@@ -9183,7 +9255,7 @@
       ],
       "note": "仅在扫扫回站充电时消耗 120 W，适合整层牧场或农田低功耗自动收集杂物。",
       "iconKey": "buildings/sweepy_dock",
-      "gamePrefabId": "SweepyDock"
+      "gamePrefabId": "SweepBotStation"
     },
     {
       "id": "mechanized_airlock",
@@ -9213,7 +9285,7 @@
       ],
       "note": "通电仅在开关瞬间耗电 120 W（平均 2~18 W）；用于火山/核电热注入控温门时可直接不接电（0 W）。",
       "iconKey": "buildings/mechanized_airlock",
-      "gamePrefabId": "MechanizedAirlock"
+      "gamePrefabId": "PressureDoor"
     },
     {
       "id": "power_transformer",
@@ -9243,7 +9315,7 @@
       ],
       "note": "将高压主干网降压分配至模块支路（普通变压器 1 kW / 大型变压器 4 kW），自身不耗电仅产热 1 kDTU/s。",
       "iconKey": "buildings/power_transformer",
-      "gamePrefabId": "LargePowerTransformer"
+      "gamePrefabId": "PowerTransformer"
     },
     {
       "id": "radbolt_reflector",
@@ -9273,7 +9345,7 @@
       ],
       "note": "眼冒金星零电耗将辐射粒子束折射至材料研究终端、钻石压机或火箭引擎。",
       "iconKey": "buildings/radbolt_reflector",
-      "gamePrefabId": "RadboltReflector"
+      "gamePrefabId": "HighEnergyParticleRedirector"
     },
     {
       "id": "plant_pulverizer_latex",
@@ -9308,7 +9380,7 @@
       "machineName": "植物粉碎机",
       "recipeLabel": "粘胶木材榨胶乳 (粘胶木材 → 胶乳)",
       "iconKey": "buildings/plant_pulverizer",
-      "gamePrefabId": "PlantPulverizer"
+      "gamePrefabId": "MilkPress"
     },
     {
       "id": "vulcanizer_rubber",
@@ -9340,7 +9412,7 @@
       ],
       "note": "每批 40 秒将 100 kg 胶乳硫化为 100 kg 橡胶（满载 1500 kg/周期）并排放少量 CO₂；用于橡胶砖、水密垫圈与潜水装备，受工坊工具 +25% 提速。",
       "iconKey": "buildings/vulcanizer_rubber",
-      "gamePrefabId": "Vulcanizer"
+      "gamePrefabId": "RubberMaker"
     },
     {
       "id": "ovolene_processor",
@@ -9381,7 +9453,7 @@
       ],
       "note": "消耗 1 kg/s 卵浆分离出 0.81 kg/s 粘蛋白 + 0.09 kg/s 鱼子酱 + 0.1 kg/s CO₂。",
       "iconKey": "buildings/ovolene_processor",
-      "gamePrefabId": "BrackwaxSeparator"
+      "gamePrefabId": "MilkFatSeparator"
     },
     {
       "id": "sushi_bar",
@@ -9446,7 +9518,7 @@
       ],
       "note": "部署于潮汐水流通道中，利用水流脉冲零燃料发电 300 W。",
       "iconKey": "buildings/tidal_turbine",
-      "gamePrefabId": "TidalTurbine"
+      "gamePrefabId": "ReefGenerator"
     },
     {
       "id": "marine_drill",
@@ -9481,7 +9553,7 @@
       ],
       "note": "架设于深海热气裂缝上，消耗钻石破除硫堵塞产出固态硫（~500 kg/周期）并恢复天然气喷发；若已在裂缝中启用「两段完整循环」则无需重复添加本建筑。",
       "iconKey": "buildings/marine_drill",
-      "gamePrefabId": "MarineDrill"
+      "gamePrefabId": "UnderwaterVentDrill"
     },
     {
       "id": "aquatic_shearing_station",
@@ -9515,7 +9587,7 @@
       ],
       "note": "水生修剪站：修剪矿甲龟 (Orehull) 稳定获取可再生铁矿石，平时待机 0 W，修剪瞬间耗电 120 W。",
       "iconKey": "buildings/aquatic_shearing_station",
-      "gamePrefabId": "AquaticShearingStation"
+      "gamePrefabId": "UnderwaterShearingStation"
     },
     {
       "id": "aquatic_milking_station",
@@ -9549,7 +9621,7 @@
       ],
       "note": "水下零耗电挤奶设施，专用于挤取海马 (Seaquine) 卵浆与彩斑鱿 (Glo Squid) 鱿鱼墨汁。",
       "iconKey": "buildings/aquatic_milking_station",
-      "gamePrefabId": "AquaticMilkingStation"
+      "gamePrefabId": "UnderwaterMilkingStation"
     },
     {
       "id": "rock_crusher_slogo",
@@ -9767,7 +9839,7 @@
       ],
       "note": "按1 人次/周期计：耗 5 kg 水 → 产 11.7 kg 含菌污染水（净增 +6.7 kg/人次），构成厕所净水器闭环正产出水核心；数量可按使用人数填写。",
       "iconKey": "buildings/lavatory",
-      "gamePrefabId": "Lavatory"
+      "gamePrefabId": "FlushToilet"
     },
     {
       "id": "sink",
@@ -9798,7 +9870,7 @@
       ],
       "note": "按1 人次/周期计：水 1:1 转为等温含菌污染水（5 kg/次），通常与抽水马桶 1:1 配套使用。",
       "iconKey": "buildings/sink",
-      "gamePrefabId": "Sink"
+      "gamePrefabId": "WashSink"
     },
     {
       "id": "shower",
@@ -10085,7 +10157,7 @@
       ],
       "note": "按0W · +4 kDTU/s：通入天然气 20 g/s（12 kg/周期）+ 塑料（12 kg/批）封装永久保质脱水食物包，排 CO₂ 5 g/s（3 kg/周期）并析出 1 kg 清水/包。",
       "iconKey": "buildings/dehydrator",
-      "gamePrefabId": "Dehydrator"
+      "gamePrefabId": "FoodDehydrator"
     },
     {
       "id": "rehydrator",
@@ -10111,7 +10183,7 @@
       ],
       "note": "零耗电将脱水食品包加水还原为高士气热食（1 kg 清水/包，默认按 10 包/周期基准估算）。",
       "iconKey": "buildings/rehydrator",
-      "gamePrefabId": "Rehydrator"
+      "gamePrefabId": "FoodRehydrator"
     },
     {
       "id": "spice_grinder_freshener",
@@ -10361,7 +10433,7 @@
       ],
       "note": "按60 W · 50 s/批 30 kg 水→30 kg 冰 = 360 kg/周期：自带热删除（制冰吸热远超机台 16 kDTU/s 发热，净删热约 20 kDTU/s），前期无液冷控温利器。",
       "iconKey": "buildings/ice_maker",
-      "gamePrefabId": "IceMaker"
+      "gamePrefabId": "IceMachine"
     },
     {
       "id": "rock_crusher_copper",
@@ -10654,7 +10726,7 @@
       ],
       "note": "按120 W · +1 kDTU/s：每台使绑定的间歇泉产率 +20%（最多叠 5 台 = +100%）。水系泉喷发期耗 50 g/s 漂白石（满载 30 kg/周期，请按泉实际喷发占比调稼动率）。",
       "iconKey": "buildings/geotuner",
-      "gamePrefabId": "Geotuner"
+      "gamePrefabId": "GeoTuner"
     },
     {
       "id": "research_station",
@@ -10681,7 +10753,7 @@
       ],
       "note": "按60 W · +1.125 kDTU/s：每点初级科研消耗 50 kg 泥土（满载约 150 kg/周期），受科研工具提速。",
       "iconKey": "buildings/research_station",
-      "gamePrefabId": "ResearchStation"
+      "gamePrefabId": "ResearchCenter"
     },
     {
       "id": "virtual_planetarium",
@@ -10712,7 +10784,7 @@
       ],
       "note": "按120 W · +1.125 kDTU/s：消耗数据磁盘完成星际/数据分析科研（满载约 6 块/周期）。",
       "iconKey": "buildings/virtual_planetarium",
-      "gamePrefabId": "VirtualPlanetarium"
+      "gamePrefabId": "CosmicResearchCenter"
     },
     {
       "id": "data_miner",
@@ -10778,7 +10850,7 @@
       ],
       "note": "按眼冒金星 · 60 W · +0.5 kDTU/s：消耗 16.7 g/s 铀矿（10 kg/周期）→ 产出 8.3 g/s 贫铀（5 kg/周期），定向发射 720 rads/周期辐射，用于作物变异或辐射粒子收集。",
       "iconKey": "buildings/radiation_lamp",
-      "gamePrefabId": "RadiationLamp"
+      "gamePrefabId": "RadiationLight"
     },
     {
       "id": "textile_loom",
@@ -10807,7 +10879,7 @@
       "machineName": "纺织机",
       "recipeLabel": "纺织机",
       "iconKey": "buildings/textile_loom",
-      "gamePrefabId": "TextileLoom"
+      "gamePrefabId": "ClothingFabricator"
     },
     {
       "id": "textile_loom_feather",
@@ -10836,7 +10908,7 @@
       "machineName": "纺织机",
       "recipeLabel": "羽纤维",
       "iconKey": "buildings/textile_loom",
-      "gamePrefabId": "TextileLoom"
+      "gamePrefabId": "ClothingFabricator"
     },
     {
       "id": "exosuit_forge_atmo",
@@ -10869,7 +10941,7 @@
       "machineGroup": "exosuit_forge",
       "machineName": "太空服锻造台",
       "iconKey": "buildings/exosuit_forge",
-      "gamePrefabId": "ExosuitForge"
+      "gamePrefabId": "SuitFabricator"
     },
     {
       "id": "exosuit_forge_atmo_feather",
@@ -10902,7 +10974,7 @@
       "machineGroup": "exosuit_forge",
       "machineName": "太空服锻造台",
       "iconKey": "buildings/exosuit_forge",
-      "gamePrefabId": "ExosuitForge"
+      "gamePrefabId": "SuitFabricator"
     },
     {
       "id": "exosuit_forge_lead",
@@ -10935,7 +11007,7 @@
       "machineGroup": "exosuit_forge",
       "machineName": "太空服锻造台",
       "iconKey": "buildings/exosuit_forge",
-      "gamePrefabId": "ExosuitForge"
+      "gamePrefabId": "SuitFabricator"
     },
     {
       "id": "exosuit_forge_mask",
@@ -10964,7 +11036,7 @@
       "machineGroup": "exosuit_forge",
       "machineName": "太空服锻造台",
       "iconKey": "buildings/exosuit_forge",
-      "gamePrefabId": "ExosuitForge"
+      "gamePrefabId": "SuitFabricator"
     },
     {
       "id": "liquid_bottler",
@@ -11026,7 +11098,7 @@
       ],
       "note": "零耗电将气罐气体释放至房间，常用于向温室、菌房或无菌食物库注入氯气/氢气/二氧化碳。",
       "iconKey": "buildings/canister_emptier",
-      "gamePrefabId": "CanisterEmptier"
+      "gamePrefabId": "BottleEmptierGas"
     },
     {
       "id": "chlorine_condenser",
@@ -11198,7 +11270,7 @@
       ],
       "note": "每批 40 秒消耗 93 kg 水 + 7 kg 盐产出 100 kg 盐水（满载 1500 kg/周期），适合无盐水泉时人工配制盐水（供水草/盐藤/水生生态）。",
       "iconKey": "buildings/emulsifier",
-      "gamePrefabId": "Emulsifier",
+      "gamePrefabId": "ChemicalRefinery",
       "machineGroup": "emulsifier",
       "machineName": "乳化器",
       "recipeLabel": "水+盐制盐水"
@@ -11233,7 +11305,7 @@
       ],
       "note": "每批 80 秒消耗 10 kg 浓缩铀产出 1 枚自充电原子能能量块（满载 7.5 枚/周期，需同时启用仿生与眼冒金星）。",
       "iconKey": "buildings/molecular_forge",
-      "gamePrefabId": "MolecularForge",
+      "gamePrefabId": "SupermaterialRefinery",
       "machineGroup": "molecular_forge",
       "machineName": "分子熔炉",
       "recipeLabel": "原子能能量块 (浓缩铀)"
@@ -11370,7 +11442,7 @@
       "construction": [],
       "note": "冰原遗迹设备：每周期仅消耗 6 kg 氢气（10 g/s）即可提供 -80 kDTU/s 稳定深冷（最低至 -173.15°C），适合液化氯气/天然气或给电解制氧降温。",
       "iconKey": "buildings/aetn",
-      "gamePrefabId": "AntiEntropyThermoNullifier"
+      "gamePrefabId": "MassiveHeatSink"
     },
     {
       "id": "electric_grill_gristle_berry",
@@ -12866,7 +12938,7 @@
       "machineGroup": "exosuit_forge",
       "machineName": "太空服锻造台",
       "iconKey": "buildings/exosuit_forge",
-      "gamePrefabId": "ExosuitForge"
+      "gamePrefabId": "SuitFabricator"
     },
     {
       "id": "apothecary_immuno",
@@ -13688,6 +13760,35 @@
       "machineGroup": "thermal_organic_phase",
       "machineName": "热相变 · 有机/化工熔化与热解",
       "recipeLabel": "固态树液 → 树液 (>20°C)"
+    },
+    {
+      "id": "natural_solid_resin_melter",
+      "name": "热相变：固态树脂融化制树脂 (>20°C)",
+      "enName": "Thermal Melt: Solid Resin to Resin",
+      "category": "thermal_phase",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "natural_solid_resin",
+          "amountPerCycle": 600
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "natural_resin",
+          "amountPerCycle": 600
+        }
+      ],
+      "construction": [],
+      "note": "固态树脂 (NaturalSolidResin) 在 >20°C 1:1 融化为液态树脂 (NaturalResin)。",
+      "iconKey": "buildings/thermal_organic_phase",
+      "gamePrefabId": "ThermalMeltSolidResinToResin",
+      "machineGroup": "thermal_organic_phase",
+      "machineName": "热相变 · 有机/化工熔化与热解",
+      "recipeLabel": "固态树脂 → 树脂 (>20°C)"
     },
     {
       "id": "solid_nuclear_waste_melter",
@@ -18217,7 +18318,7 @@
       "station": "琥珀热解相变",
       "outputsPerKg": [
         {
-          "materialId": "resin",
+          "materialId": "natural_resin",
           "ratio": 0.8
         },
         {
@@ -18225,7 +18326,7 @@
           "ratio": 0.2
         }
       ],
-      "note": "1 kg 琥珀 >98°C 相变产出 80% 树液 + 20% 化石（树液得率高于植物粉碎机）。"
+      "note": "1 kg 琥珀 >98°C 相变产出 80% 树脂 (NaturalResin) + 20% 化石（树脂得率高于植物粉碎机）。"
     },
     {
       "id": "amber_pulverize_resin",
@@ -18234,7 +18335,7 @@
       "station": "植物粉碎机",
       "outputsPerKg": [
         {
-          "materialId": "resin",
+          "materialId": "natural_resin",
           "ratio": 0.5
         },
         {
@@ -18246,7 +18347,7 @@
           "ratio": 0.25
         }
       ],
-      "note": "植物粉碎机每 100 kg 琥珀分离出 50 kg 树脂 + 25 kg 化石 + 25 kg 沙子。"
+      "note": "植物粉碎机每 100 kg 琥珀分离出 50 kg 树脂 (NaturalResin) + 25 kg 化石 + 25 kg 沙子。"
     },
     {
       "id": "brine_ice_to_brine",
@@ -23155,7 +23256,7 @@
         "prehistoric"
       ],
       "category": "种植 · 史前化工",
-      "description": "纯绿色无石油化工农场：培育海梳蕨通过植物粉碎机批量榨取植物油，配合乳化器合成生物柴油或仿生润滑油；露饵花产琥珀经 >98°C 热解（80% 树液+20% 化石）或植物粉碎机提炼树液，直送聚合物压塑器直出塑料。",
+      "description": "纯绿色无石油化工农场：培育海梳蕨通过植物粉碎机批量榨取植物油，配合乳化器合成生物柴油或仿生润滑油；露饵花产琥珀经 >98°C 热解（80% 树脂+20% 化石）或植物粉碎机提炼树脂，直送聚合物压塑器直出塑料。",
       "buildings": [
         {
           "buildingId": "plant_pulverizer_phyto",
@@ -23797,7 +23898,9 @@
         "mat:isoresin",
         "mat:brackene",
         "bld:brackwax_boiler",
-        "mat:brackwax"
+        "mat:brackwax",
+        "mat:natural_resin",
+        "bld:natural_resin_carbon_boiler"
       ]
     },
     {
@@ -24025,7 +24128,8 @@
         "mat:latex",
         "bld:latex_plastic_cooker",
         "bld:vulcanizer_rubber",
-        "mat:rubber"
+        "mat:rubber",
+        "mat:natural_resin"
       ]
     },
     {
@@ -24802,21 +24906,19 @@
       ],
       "defaultTargetNodeId": "mat:plywood",
       "defaultTargetRate": 720,
-      "description": "U60 胶合板、树液塑料与生物柴油全路线对比：植物外壳（本体乔木/冰霜小麦、寒霜羽叶果薯/雪莓、史前漫殖藤/汗甜玉米、水生塔藻）+ 树液（眼冒 52B、史前琥珀 >98°C 热解 80% 或植物粉碎 50%）可压制胶合板、直压塑料或沸腾提纯异构树液；生物柴油支持本体魁梧海牛与史前海梳蕨植物润滑油乳化双路线！",
+      "description": "U60 胶合板、树脂塑料与生物柴油全路线对比：植物外壳（本体乔木/冰霜小麦、寒霜羽叶果薯/雪莓、史前漫殖藤/汗甜玉米、水生塔藻）+ 树脂（史前琥珀热解/粉碎）可压制胶合板、直压塑料或沸腾提纯异构树液；生物柴油支持本体魁梧海牛与史前海梳蕨植物润滑油乳化双路线！",
       "nodeIds": [
         "plt:plant_arbor_tree",
         "plt:plant_sleet_wheat",
         "plt:plant_plume_squash",
         "plt:plant_ovagro_vine",
         "plt:plant_aquatic_kelp",
-        "bld:experiment_52b",
         "plt:plant_lura",
         "mat:amber",
         "bld:emulsifier_amber_resin",
         "bld:amber_thermal_melter",
         "mat:food_kcal",
         "mat:plant_husk",
-        "mat:resin",
         "bld:plywood_press",
         "mat:plywood",
         "bld:ethanol_distiller_plywood",
@@ -24828,8 +24930,6 @@
         "mat:ceramic",
         "bld:polymer_press_resin",
         "mat:plastic",
-        "bld:resin_isoresin_boiler",
-        "mat:isoresin",
         "mat:chlorine",
         "mat:liquid_chlorine",
         "plt:plant_gas_grass",
@@ -24845,7 +24945,8 @@
         "bld:biodiesel_generator",
         "bld:petroleum_generator_biodiesel",
         "mat:natural_gas",
-        "mat:polluted_water"
+        "mat:polluted_water",
+        "mat:natural_resin"
       ]
     },
     {
@@ -24996,7 +25097,7 @@
       ],
       "defaultTargetNodeId": "mat:oxygen",
       "defaultTargetRate": 684,
-      "description": "《史前行星包》100% 新增全路线全景图：零遗漏涵盖尖块兽/叶块兽（漫殖藤→泥炭燃烧器/烧陶/熏炉/>229.9°C 热解变煤、CO2→产藻→帕库→颚鱼产铁锈脱氧/熔铁）、霸王鹦（捕逸蜥产浓盐冰+羽纤维替代芦苇制气压服/隔热质+硬肉熏炉）、露饵花捕蚋虱产琥珀（>98°C 热解 80% 树液+20% 化石 或 植物粉碎 50% 树液 → 聚合物压塑器直出塑料 / 胶合板压机 / 化石碎石灰）、海梳蕨榨植物润滑油（配漂白石乳化生物柴油）、露珠藤咸乳、巨蕨、汗甜玉米+拟蛾授粉、菌斑果、页岩碾沙、铱与镍火山精炼全生态链！",
+      "description": "《史前行星包》100% 新增全路线全景图：零遗漏涵盖尖块兽/叶块兽（漫殖藤→泥炭燃烧器/烧陶/熏炉/>229.9°C 热解变煤、CO2→产藻→帕库→颚鱼产铁锈脱氧/熔铁）、霸王鹦（捕逸蜥产浓盐冰+羽纤维替代芦苇制气压服/隔热质+硬肉熏炉）、露饵花捕蚋虱产琥珀（>98°C 热解 80% 树脂+20% 化石 或 植物粉碎 50% 树脂 → 聚合物压塑器直出塑料 / 胶合板压机 / 化石碎石灰）、海梳蕨榨植物润滑油（配漂白石乳化生物柴油）、露珠藤咸乳、巨蕨、汗甜玉米+拟蛾授粉、菌斑果、页岩碾沙、铱与镍火山精炼全生态链！",
       "nodeIds": [
         "mat:feather_fiber",
         "mat:amber",
@@ -25052,7 +25153,7 @@
         "mat:plywood",
         "mat:clay",
         "mat:ceramic",
-        "mat:resin",
+        "mat:natural_resin",
         "mat:plastic",
         "mat:steam",
         "mat:isoresin",
@@ -25097,7 +25198,8 @@
         "mat:dewdrip",
         "bld:plant_pulverizer_dewdrip",
         "bld:prehistoric_smoker_tough_meat",
-        "bld:prehistoric_smoker_tough_meat_peat"
+        "bld:prehistoric_smoker_tough_meat_peat",
+        "bld:natural_resin_carbon_boiler"
       ]
     },
     {
@@ -25426,7 +25528,8 @@
         "mat:enriched_uranium",
         "bld:metal_refinery_steel",
         "bld:oil_well",
-        "bld:natural_gas_generator"
+        "bld:natural_gas_generator",
+        "mat:natural_resin"
       ]
     },
     {
@@ -25830,6 +25933,15 @@
       "note": ">125°C 沸腾 (25%)"
     },
     {
+      "id": "ex:mat:natural_resin->mat:refined_carbon:phase_change",
+      "source": "mat:natural_resin",
+      "target": "mat:refined_carbon",
+      "ratePerCycle": 25,
+      "materialId": "refined_carbon",
+      "relation": "phase_change",
+      "note": ">125°C 沸腾 (25% 精炼碳)"
+    },
+    {
       "id": "ex:mat:brine_ice->mat:brine:phase_change",
       "source": "mat:brine_ice",
       "target": "mat:brine",
@@ -26037,11 +26149,11 @@
       "note": ">200°C 高温裂解回收石油"
     },
     {
-      "id": "ex:mat:amber->mat:resin:phase_change",
+      "id": "ex:mat:amber->mat:natural_resin:phase_change",
       "source": "mat:amber",
-      "target": "mat:resin",
+      "target": "mat:natural_resin",
       "ratePerCycle": 80,
-      "materialId": "resin",
+      "materialId": "natural_resin",
       "relation": "phase_change",
       "note": ">98°C 热解 80% 树脂"
     },
@@ -27677,7 +27789,7 @@
         "machineName": "硫酸合成器",
         "recipeLabel": "硫磺法 (蒸汽+硫 → 硫酸)",
         "iconKey": "buildings/ir_sulfuric_acid",
-        "gamePrefabId": "SulfuricAcidSynthesizer",
+        "gamePrefabId": "Chemical_SynthesizerSulfuric",
         "outputTempC": 72
       },
       {
@@ -27730,7 +27842,7 @@
         "machineName": "硫酸合成器",
         "recipeLabel": "黄铁矿法 (蒸汽+黄铁矿 → 硫酸+铁锈)",
         "iconKey": "buildings/ir_sulfuric_acid",
-        "gamePrefabId": "SulfuricAcidSynthesizer",
+        "gamePrefabId": "Chemical_SynthesizerSulfuric",
         "outputTempC": 72
       },
       {
@@ -27817,7 +27929,7 @@
         "machineName": "硝酸合成器",
         "recipeLabel": "氨氧化法 (氧气+氨气 → 硝酸+蒸汽)",
         "iconKey": "buildings/ir_nitric_acid",
-        "gamePrefabId": "NitricAcidSynthesizer",
+        "gamePrefabId": "Chemical_SynthesizerNitric",
         "outputTempC": 68
       },
       {
@@ -27868,7 +27980,7 @@
         "machineName": "硝酸合成器",
         "recipeLabel": "盐+硫酸法 (盐+硫酸 → 硝酸+沙子)",
         "iconKey": "buildings/ir_nitric_acid",
-        "gamePrefabId": "NitricAcidSynthesizer",
+        "gamePrefabId": "Chemical_SynthesizerNitric",
         "outputTempC": 68
       },
       {
@@ -27917,7 +28029,7 @@
         "machineName": "化学混合装置",
         "recipeLabel": "硝酸盐结晶 (氮气+水 → 硝酸盐结晶)",
         "iconKey": "buildings/ir_chemical_mixer",
-        "gamePrefabId": "ChemicalMixingUnit"
+        "gamePrefabId": "Chemical_MixingUnit"
       },
       {
         "id": "ir_chemical_mixer_sulfuric",
@@ -27961,7 +28073,7 @@
         "machineName": "化学混合装置",
         "recipeLabel": "合成硫酸 (硫+水 → 硫酸)",
         "iconKey": "buildings/ir_chemical_mixer",
-        "gamePrefabId": "ChemicalMixingUnit"
+        "gamePrefabId": "Chemical_MixingUnit"
       },
       {
         "id": "ir_chemical_mixer_nitric",
@@ -28005,7 +28117,7 @@
         "machineName": "化学混合装置",
         "recipeLabel": "合成硝酸 (氮气+水 → 硝酸)",
         "iconKey": "buildings/ir_chemical_mixer",
-        "gamePrefabId": "ChemicalMixingUnit"
+        "gamePrefabId": "Chemical_MixingUnit"
       },
       {
         "id": "ir_chemical_mixer_fertilizer",
@@ -28057,7 +28169,7 @@
         "machineName": "化学混合装置",
         "recipeLabel": "合成肥料 (氨气+泥土 → 肥料)",
         "iconKey": "buildings/ir_chemical_mixer",
-        "gamePrefabId": "ChemicalMixingUnit"
+        "gamePrefabId": "Chemical_MixingUnit"
       },
       {
         "id": "ir_chemical_mixer_supercoolant",
@@ -28105,7 +28217,7 @@
         "machineName": "化学混合装置",
         "recipeLabel": "超级冷却剂 (石油+氮气 → 超级冷却剂)",
         "iconKey": "buildings/ir_chemical_mixer",
-        "gamePrefabId": "ChemicalMixingUnit"
+        "gamePrefabId": "Chemical_MixingUnit"
       },
       {
         "id": "ir_air_separator_o2",
@@ -28155,7 +28267,7 @@
         ],
         "note": "[氨气裂解炉 3×3 · 840W]：氨气 1000g/s + 铁催化 10g/s → 氢气 176g/s (98°C) + 氮气 824g/s (98°C) + 铁锈 10g/s。须全接口连通。",
         "iconKey": "buildings/ir_air_separator_o2",
-        "gamePrefabId": "AmmoniaCracker",
+        "gamePrefabId": "Chemical_AmmoniaBreaker",
         "outputTempC": 98
       },
       {
@@ -28194,7 +28306,7 @@
         ],
         "note": "[氨气压缩机 3×3 · 480W · 储量 3000kg]：氨气 1000g/s → 液氨 1000g/s (-61°C) 并全隔热储存。",
         "iconKey": "buildings/ir_ammonia_compressor",
-        "gamePrefabId": "AmmoniaCompressor"
+        "gamePrefabId": "Chemical_AmmoniaCompressor"
       },
       {
         "id": "ir_co2_compressor",
@@ -28231,7 +28343,7 @@
         ],
         "note": "[二氧化碳压缩机 3×3 · 480W · 储量 3000kg]：CO₂ 1000g/s → 液态CO₂ 1000g/s (-56°C)，直供碳回收装置萨巴捷反应。",
         "iconKey": "buildings/ir_co2_compressor",
-        "gamePrefabId": "CO2Compressor"
+        "gamePrefabId": "Chemical_CarbonDioxideCompressor"
       },
       {
         "id": "ir_chlorine_compressor",
@@ -28421,7 +28533,7 @@
         ],
         "note": "[吸热装置 2×2 · 仅 50W]：水 890g/s + 硝酸盐结晶 110g/s → 氨水 1000g/s，通过强烈吸热反应持续冷却环境（氨水可送热脱盐器闭环再生）。",
         "iconKey": "buildings/ir_endothermic_unit",
-        "gamePrefabId": "EndothermicUnit"
+        "gamePrefabId": "Chemical_EndothermicUnit"
       },
       {
         "id": "ir_chemical_desalinator",
@@ -28581,7 +28693,7 @@
         ],
         "note": "[原油精炼厂 4×5 · 480W · 10 kDTU/s]：最新版工业革命已将单级产耗与多级原油精炼厂第一阶段完全对齐：原油 9.5kg/s + 蒸汽 0.5kg/s → 石油 5kg/s (50%) + 石脑油 2.5kg/s (25%) + 天然气 1kg/s (10%) + 酸水 1kg/s (10%) + 沥青 0.5kg/s (5%)。串联 1 台石脑油重整器后总产量与多级原油精炼厂完全一致（总功耗 840W < 多级 960W）。须全接口连通！",
         "iconKey": "buildings/ir_oil_cracker",
-        "gamePrefabId": "CrudeOilRefinery"
+        "gamePrefabId": "Chemical_CrudeOilRefinery"
       },
       {
         "id": "ir_naphtha_reformer",
@@ -28633,7 +28745,7 @@
         ],
         "note": "[石脑油重整器 4×7 · 360W · 8 kDTU/s]：与多级原油精炼厂第二阶段产耗完全一致：石脑油 2.5kg/s + 氢气 210g/s → 石油 1.125kg/s + 天然气 250g/s + 沥青 1.125kg/s。可叠建在精炼厂上方，须全接口连通。",
         "iconKey": "buildings/ir_naphtha_reformer",
-        "gamePrefabId": "NaphthaReformer"
+        "gamePrefabId": "Chemical_NaphthaReformer"
       },
       {
         "id": "ir_crude_oil_refinery_staged",
@@ -28830,7 +28942,7 @@
         ],
         "note": "[原料气精炼厂 4×5 · 420W · 18 kDTU/s]：原料天然气 1000g/s + 蒸汽 500g/s → 天然气 750g/s + 丙烷 525g/s + 酸水 225g/s。须全接口连通。",
         "iconKey": "buildings/ir_raw_gas_refinery_raw",
-        "gamePrefabId": "RawGasRefinery"
+        "gamePrefabId": "Chemical_RawGasRefinery"
       },
       {
         "id": "ir_raw_gas_refinery_staged",
@@ -29154,7 +29266,7 @@
         ],
         "note": "[高硫天然气脱硫塔 3×4 · 120W · 3 kDTU/s]：高硫天然气 1000g/s + 精炼碳 100g/s → 天然气 600g/s (62°C) + 硫 400g/s (72°C) + 煤炭 100g/s。",
         "iconKey": "buildings/ir_raw_gas_refinery",
-        "gamePrefabId": "SourGasSweetener"
+        "gamePrefabId": "Chemical_SourGasSweetener"
       },
       {
         "id": "ir_syngas_reformer",
@@ -29400,7 +29512,7 @@
         "machineName": "木材热解窑",
         "recipeLabel": "木材→煤炭 (木材 → 煤炭+二氧化碳)",
         "iconKey": "buildings/ir_charcoal_kiln",
-        "gamePrefabId": "PyrolysisKiln"
+        "gamePrefabId": "Metallurgy_PyrolysisKiln"
       },
       {
         "id": "ir_charcoal_kiln_plywood",
@@ -29441,7 +29553,7 @@
         "machineName": "木材热解窑",
         "recipeLabel": "胶合板→煤炭 (胶合板 → 煤炭+二氧化碳)",
         "iconKey": "buildings/ir_charcoal_kiln",
-        "gamePrefabId": "PyrolysisKiln"
+        "gamePrefabId": "Metallurgy_PyrolysisKiln"
       },
       {
         "id": "ir_charcoal_kiln_gum_wood",
@@ -29482,7 +29594,7 @@
         "machineName": "木材热解窑",
         "recipeLabel": "粘胶木材→煤炭 (粘胶木材 → 煤炭+二氧化碳)",
         "iconKey": "buildings/ir_charcoal_kiln",
-        "gamePrefabId": "PyrolysisKiln"
+        "gamePrefabId": "Metallurgy_PyrolysisKiln"
       },
       {
         "id": "ir_charcoal_kiln_wood_gas",
@@ -29522,7 +29634,7 @@
         "machineName": "木材热解窑",
         "recipeLabel": "木材干馏→木煤气+煤炭 (木材 → 煤炭+木煤气)",
         "iconKey": "buildings/ir_charcoal_kiln",
-        "gamePrefabId": "PyrolysisKiln"
+        "gamePrefabId": "Metallurgy_PyrolysisKiln"
       },
       {
         "id": "ir_rayon_loom",
@@ -29568,7 +29680,7 @@
         "machineName": "人造丝织机",
         "recipeLabel": "木材+合成气→人造纤维 (合成气+木材 → 人造纤维+蒸汽)",
         "iconKey": "buildings/ir_rayon_loom",
-        "gamePrefabId": "RayonLoom",
+        "gamePrefabId": "Chemical_RayonLoom",
         "outputTempC": 75
       },
       {
@@ -29615,7 +29727,7 @@
         "machineName": "人造丝织机",
         "recipeLabel": "海梳蕨叶+合成气→人造纤维 (合成气+海梳蕨叶 → 人造纤维+蒸汽)",
         "iconKey": "buildings/ir_rayon_loom",
-        "gamePrefabId": "RayonLoom",
+        "gamePrefabId": "Chemical_RayonLoom",
         "outputTempC": 75
       },
       {
@@ -29662,7 +29774,7 @@
         "machineName": "人造丝织机",
         "recipeLabel": "胶合板+合成气→人造纤维 (合成气+胶合板 → 人造纤维+蒸汽)",
         "iconKey": "buildings/ir_rayon_loom",
-        "gamePrefabId": "RayonLoom",
+        "gamePrefabId": "Chemical_RayonLoom",
         "outputTempC": 75
       },
       {
@@ -29709,7 +29821,7 @@
         "machineName": "人造丝织机",
         "recipeLabel": "粘胶木材+合成气→人造纤维 (合成气+粘胶木材 → 人造纤维+蒸汽)",
         "iconKey": "buildings/ir_rayon_loom",
-        "gamePrefabId": "RayonLoom",
+        "gamePrefabId": "Chemical_RayonLoom",
         "outputTempC": 75
       },
       {
@@ -29758,7 +29870,7 @@
         "machineName": "分子熔炉",
         "recipeLabel": "隔热质 · 人造纤维 (异构树液+深渊晶石 → 隔热质)",
         "iconKey": "buildings/molecular_forge",
-        "gamePrefabId": "MolecularForge"
+        "gamePrefabId": "SupermaterialRefinery"
       },
       {
         "id": "ir_exosuit_forge_atmo_rayon",
@@ -29792,7 +29904,7 @@
         "machineGroup": "exosuit_forge",
         "machineName": "太空服锻造台",
         "iconKey": "buildings/exosuit_forge",
-        "gamePrefabId": "ExosuitForge"
+        "gamePrefabId": "SuitFabricator"
       },
       {
         "id": "ir_textile_loom_rayon",
@@ -29822,7 +29934,7 @@
         "machineName": "纺织机",
         "recipeLabel": "人造纤维",
         "iconKey": "buildings/textile_loom",
-        "gamePrefabId": "TextileLoom"
+        "gamePrefabId": "ClothingFabricator"
       },
       {
         "id": "ir_electric_boiler",
@@ -30582,7 +30694,7 @@
         ],
         "note": "[盐水混合器 1×4 · 90W]：水 4650g/s + 盐 350g/s → 盐水 5000g/s (27°C)。",
         "iconKey": "buildings/ir_brine_mixer",
-        "gamePrefabId": "BrineMixer"
+        "gamePrefabId": "Chemical_SynthesizerSaltWater"
       },
       {
         "id": "ir_ethanol_polymer_press",
@@ -30661,7 +30773,7 @@
         "machineName": "先进窑炉",
         "recipeLabel": "高速精炼碳 (煤炭 → 精炼碳)",
         "iconKey": "buildings/ir_advanced_kiln",
-        "gamePrefabId": "AdvancedKiln",
+        "gamePrefabId": "Chemical_AdvancedKiln",
         "outputTempC": 47
       },
       {
@@ -30697,7 +30809,7 @@
         "machineName": "先进窑炉",
         "recipeLabel": "木材高速炼碳 (木材 → 精炼碳)",
         "iconKey": "buildings/ir_advanced_kiln",
-        "gamePrefabId": "AdvancedKiln",
+        "gamePrefabId": "Chemical_AdvancedKiln",
         "outputTempC": 47
       },
       {
@@ -30733,7 +30845,7 @@
         "machineName": "先进窑炉",
         "recipeLabel": "胶合板高速炼碳 (胶合板 → 精炼碳)",
         "iconKey": "buildings/ir_advanced_kiln",
-        "gamePrefabId": "AdvancedKiln",
+        "gamePrefabId": "Chemical_AdvancedKiln",
         "outputTempC": 47
       },
       {
@@ -30769,7 +30881,7 @@
         "machineName": "先进窑炉",
         "recipeLabel": "粘胶木材高速炼碳 (粘胶木材 → 精炼碳)",
         "iconKey": "buildings/ir_advanced_kiln",
-        "gamePrefabId": "AdvancedKiln",
+        "gamePrefabId": "Chemical_AdvancedKiln",
         "outputTempC": 47
       },
       {
@@ -30805,7 +30917,7 @@
         "machineName": "先进窑炉",
         "recipeLabel": "泥炭高速炼碳 (泥炭 → 精炼碳)",
         "iconKey": "buildings/ir_advanced_kiln",
-        "gamePrefabId": "AdvancedKiln",
+        "gamePrefabId": "Chemical_AdvancedKiln",
         "outputTempC": 47
       },
       {
@@ -30845,7 +30957,7 @@
         "machineName": "先进窑炉",
         "recipeLabel": "高速陶瓷 (粘土+沙子 → 陶瓷)",
         "iconKey": "buildings/ir_advanced_kiln",
-        "gamePrefabId": "AdvancedKiln",
+        "gamePrefabId": "Chemical_AdvancedKiln",
         "outputTempC": 47
       },
       {
@@ -30893,7 +31005,7 @@
         "machineName": "先进窑炉",
         "recipeLabel": "矿渣水泥 (沙 100 + 碎岩 200 + 炉渣 200 + 水 25 → 500kg)",
         "iconKey": "buildings/ir_advanced_kiln",
-        "gamePrefabId": "AdvancedKiln",
+        "gamePrefabId": "Chemical_AdvancedKiln",
         "outputTempC": 47
       },
       {
@@ -30929,7 +31041,7 @@
         "machineName": "先进窑炉",
         "recipeLabel": "煤炭→冶金焦炭 (煤炭 → 冶金焦炭)",
         "iconKey": "buildings/ir_advanced_kiln",
-        "gamePrefabId": "AdvancedKiln",
+        "gamePrefabId": "Chemical_AdvancedKiln",
         "outputTempC": 47
       },
       {
@@ -30977,7 +31089,7 @@
         "machineName": "先进窑炉",
         "recipeLabel": "复合碳纤维 · 芦苇纤维 (沥青+富勒烯 → 复合碳纤维)",
         "iconKey": "buildings/ir_advanced_kiln",
-        "gamePrefabId": "AdvancedKiln",
+        "gamePrefabId": "Chemical_AdvancedKiln",
         "outputTempC": 47
       },
       {
@@ -31025,7 +31137,7 @@
         "machineName": "先进窑炉",
         "recipeLabel": "复合碳纤维 · 人造纤维 (沥青+富勒烯 → 复合碳纤维)",
         "iconKey": "buildings/ir_advanced_kiln",
-        "gamePrefabId": "AdvancedKiln",
+        "gamePrefabId": "Chemical_AdvancedKiln",
         "outputTempC": 47
       },
       {
@@ -31073,7 +31185,7 @@
         "machineName": "先进窑炉",
         "recipeLabel": "复合碳纤维 · 羽纤维 (沥青+富勒烯 → 复合碳纤维)",
         "iconKey": "buildings/ir_advanced_kiln",
-        "gamePrefabId": "AdvancedKiln",
+        "gamePrefabId": "Chemical_AdvancedKiln",
         "outputTempC": 47
       },
       {
@@ -31111,7 +31223,7 @@
         ],
         "note": "[工业玻璃熔炉 3×3 · 2.4kW · 30s/批]：沙子 300kg → 熔融玻璃 100kg（转化率 33.3%，另支持 10s 极速融化各类冰/雪 500kg）。",
         "iconKey": "buildings/ir_glass_foundry",
-        "gamePrefabId": "IndustrialGlassForge",
+        "gamePrefabId": "Chemical_GlassFoundry",
         "outputTempC": 1941.85
       },
       {
@@ -31150,7 +31262,7 @@
         ],
         "note": "[Biochemistry_AlgaeGrowingBasin 9×3 · 90W · 需光照与控温]：植物油 50g/s (30kg/c) + 泥土 450g/s (270kg/c) → 藻类 500g/s (300kg/c 于 23°C)。",
         "iconKey": "buildings/ir_algae_growing_basin",
-        "gamePrefabId": "AlgaeGrowingBasin"
+        "gamePrefabId": "Biochemistry_AlgaeGrowingBasin"
       },
       {
         "id": "ir_algae_photobioreactor",
@@ -31198,7 +31310,7 @@
         "machineName": "藻类光合缸",
         "recipeLabel": "标准·耗藻制氧 (藻类+水 → 氧气+污染水)",
         "iconKey": "buildings/ir_algae_photobioreactor",
-        "gamePrefabId": "AlgaePhotobioreactor",
+        "gamePrefabId": "AlgaeVat",
         "stages": [
           {
             "id": "stage_1",
@@ -31302,7 +31414,7 @@
         "machineName": "藻类光合缸",
         "recipeLabel": "含 CO₂ 过滤满载 (藻类+水 → 氧气+污染水)",
         "iconKey": "buildings/ir_algae_photobioreactor",
-        "gamePrefabId": "AlgaePhotobioreactor"
+        "gamePrefabId": "AlgaeVat"
       },
       {
         "id": "ir_slime_cultivator",
@@ -31342,7 +31454,7 @@
         "machineName": "粘液培养缸",
         "recipeLabel": "水培产菌泥 (水 → 菌泥)",
         "iconKey": "buildings/ir_slime_cultivator",
-        "gamePrefabId": "SlimeCultivator",
+        "gamePrefabId": "SlimeVat",
         "stages": [
           {
             "id": "stage_1",
@@ -31438,7 +31550,7 @@
         "machineName": "粘液培养缸",
         "recipeLabel": "含污染氧过滤高产 (水+污染氧 → 菌泥)",
         "iconKey": "buildings/ir_slime_cultivator",
-        "gamePrefabId": "SlimeCultivator"
+        "gamePrefabId": "SlimeVat"
       },
       {
         "id": "ir_bioreactor_ethanol",
@@ -31537,7 +31649,7 @@
         "machineName": "珊瑚培育池",
         "recipeLabel": "盐水脱盐+漂白石 (盐水+沙子 → 水+漂白石)",
         "iconKey": "buildings/ir_coral_cultivator",
-        "gamePrefabId": "CoralCultivator",
+        "gamePrefabId": "CoralVat",
         "stages": [
           {
             "id": "stage_1",
@@ -31641,7 +31753,7 @@
         "machineName": "珊瑚培育池",
         "recipeLabel": "浓盐水脱盐+漂白石 (浓盐水+沙子 → 水+漂白石)",
         "iconKey": "buildings/ir_coral_cultivator",
-        "gamePrefabId": "CoralCultivator",
+        "gamePrefabId": "CoralVat",
         "stages": [
           {
             "id": "stage_1",
@@ -31740,7 +31852,7 @@
         "machineName": "珊瑚培育池",
         "recipeLabel": "氯气过滤制漂白石 (氯气+沙子 → 漂白石)",
         "iconKey": "buildings/ir_coral_cultivator",
-        "gamePrefabId": "CoralCultivator"
+        "gamePrefabId": "CoralVat"
       },
       {
         "id": "ir_bio_lubricant_mixer",
@@ -31777,7 +31889,7 @@
         ],
         "note": "[植物润滑油混合器 1×4 · 90W]：水 850g/s + 植物油 150g/s → 植物润滑油 1000g/s (10°C)，直供生物塑料打印机或仿生人润滑。",
         "iconKey": "buildings/ir_bio_lubricant_mixer",
-        "gamePrefabId": "PhytoOilMixer"
+        "gamePrefabId": "Biochemistry_SynthesizerPhytoOil"
       },
       {
         "id": "ir_biodiesel_refinery",
@@ -31818,7 +31930,7 @@
         ],
         "note": "[可再生燃油精炼器 7×5 · 仅 60W]：植物油 437.5g/s + 乙醇 187.5g/s → 可再生柴油 587.5g/s (52°C) + 污染水 37.5g/s (42°C)。1 台可供近 2 台 3.2kW 环保型柴油发电机！",
         "iconKey": "buildings/ir_biodiesel_refinery",
-        "gamePrefabId": "BiodieselRefinery"
+        "gamePrefabId": "Biochemistry_BiodieselRefinery"
       },
       {
         "id": "ir_bioplastic_extruder",
@@ -31860,7 +31972,7 @@
         ],
         "note": "[生物塑料打印机 4×4 · 240W]：植物润滑油 900g/s + CO₂ 100g/s (+ 软泥膏 333.3mg/s 作酶源) → 生物塑料 500g/s (23°C) + 污染水 400g/s。",
         "iconKey": "buildings/ir_bioplastic_extruder",
-        "gamePrefabId": "BioplasticPrinter"
+        "gamePrefabId": "Biochemistry_BioplasticPrinter"
       },
       {
         "id": "ir_expeller_press",
@@ -31900,7 +32012,7 @@
         "machineName": "榨油机",
         "recipeLabel": "冰霜麦粒 (冰霜麦粒 → 植物油+压缩生物质)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_nosh_bean",
@@ -31940,7 +32052,7 @@
         "machineName": "榨油机",
         "recipeLabel": "小吃豆 (小吃豆 → 植物油+压缩生物质)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_pincha",
@@ -31980,7 +32092,7 @@
         "machineName": "榨油机",
         "recipeLabel": "火椒粒 (火椒粒 → 植物油+压缩生物质)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_meal_lice",
@@ -32020,7 +32132,7 @@
         "machineName": "榨油机",
         "recipeLabel": "米虱 (米虱 → 植物油+压缩生物质)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_balm_lily",
@@ -32060,7 +32172,7 @@
         "machineName": "榨油机",
         "recipeLabel": "香脂百合花 (香脂百合花 → 植物油+压缩生物质)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_grubfruit",
@@ -32100,7 +32212,7 @@
         "machineName": "榨油机",
         "recipeLabel": "虫果 (虫果 → 植物油+压缩生物质)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_sweatcorn",
@@ -32140,7 +32252,7 @@
         "machineName": "榨油机",
         "recipeLabel": "汗甜玉米 (汗甜玉米 → 植物油+压缩生物质)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_seakomb",
@@ -32180,7 +32292,7 @@
         "machineName": "榨油机",
         "recipeLabel": "海梳蕨叶→植物油 (海梳蕨叶 → 植物油+压缩生物质)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_plume_squash",
@@ -32220,7 +32332,7 @@
         "machineName": "榨油机",
         "recipeLabel": "羽叶果薯 (羽叶果薯 → 植物油+压缩生物质)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_pikeapple",
@@ -32260,7 +32372,7 @@
         "machineName": "榨油机",
         "recipeLabel": "刺壳果 (刺壳果 → 植物油+压缩生物质)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_slime",
@@ -32300,7 +32412,7 @@
         "machineName": "榨油机",
         "recipeLabel": "菌泥→植物润滑油 (菌泥 → 植物润滑油+泥土)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_seakomb_phyto",
@@ -32340,11 +32452,11 @@
         "machineName": "榨油机",
         "recipeLabel": "海梳蕨叶+水→植物润滑油 (海梳蕨叶+水 → 植物润滑油)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_amber",
-        "name": "榨油机（琥珀→树液）",
+        "name": "榨油机（琥珀→树脂）",
         "enName": "Expeller Press (Amber)",
         "category": "refining",
         "dlc": "industrial_rev",
@@ -32361,7 +32473,7 @@
         ],
         "outputs": [
           {
-            "materialId": "resin",
+            "materialId": "natural_resin",
             "amountPerCycle": 1500
           },
           {
@@ -32379,12 +32491,12 @@
             "amountKg": 200
           }
         ],
-        "note": "[榨油机兼容植物粉碎机配方 · 40s/批]：琥珀 200kg → 树液 100kg + 化石 50kg + 沙子 50kg。",
+        "note": "[榨油机兼容植物粉碎机配方 · 40s/批]：琥珀 200kg → 树脂 100kg + 化石 50kg + 沙子 50kg。",
         "machineGroup": "ir_expeller_press",
         "machineName": "榨油机",
-        "recipeLabel": "琥珀→树液 (琥珀 → 树液+化石)",
+        "recipeLabel": "琥珀→树脂 (琥珀 → 树脂+化石)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_expeller_press_gum_wood",
@@ -32420,7 +32532,7 @@
         "machineName": "榨油机",
         "recipeLabel": "粘胶木材→胶乳 (粘胶木材 → 胶乳)",
         "iconKey": "buildings/ir_expeller_press",
-        "gamePrefabId": "ExpellerPress"
+        "gamePrefabId": "Biochemistry_ExpellerPress"
       },
       {
         "id": "ir_anaerobic_digester",
@@ -32468,7 +32580,7 @@
         "machineName": "厌氧分解机",
         "recipeLabel": "压缩生物质→天然气 (压缩生物质+沙子 → 天然气+泥土)",
         "iconKey": "buildings/ir_anaerobic_digester",
-        "gamePrefabId": "AnaerobicDigester"
+        "gamePrefabId": "Biochemistry_AnaerobicDigester"
       },
       {
         "id": "ir_anaerobic_digester_algae",
@@ -32516,7 +32628,7 @@
         "machineName": "厌氧分解机",
         "recipeLabel": "藻类→天然气 (藻类+沙子 → 天然气+泥土)",
         "iconKey": "buildings/ir_anaerobic_digester",
-        "gamePrefabId": "AnaerobicDigester"
+        "gamePrefabId": "Biochemistry_AnaerobicDigester"
       },
       {
         "id": "ir_anaerobic_digester_husk",
@@ -32564,7 +32676,7 @@
         "machineName": "厌氧分解机",
         "recipeLabel": "植物外壳→天然气 (植物外壳+沙子 → 天然气+泥土)",
         "iconKey": "buildings/ir_anaerobic_digester",
-        "gamePrefabId": "AnaerobicDigester"
+        "gamePrefabId": "Biochemistry_AnaerobicDigester"
       },
       {
         "id": "ir_anaerobic_digester_meal_lice",
@@ -32612,7 +32724,7 @@
         "machineName": "厌氧分解机",
         "recipeLabel": "米虱→天然气 (米虱+沙子 → 天然气+泥土)",
         "iconKey": "buildings/ir_anaerobic_digester",
-        "gamePrefabId": "AnaerobicDigester"
+        "gamePrefabId": "Biochemistry_AnaerobicDigester"
       },
       {
         "id": "ir_anaerobic_digester_bristle_berry",
@@ -32660,7 +32772,7 @@
         "machineName": "厌氧分解机",
         "recipeLabel": "毛刺浆果→天然气 (毛刺浆果+沙子 → 天然气+泥土)",
         "iconKey": "buildings/ir_anaerobic_digester",
-        "gamePrefabId": "AnaerobicDigester"
+        "gamePrefabId": "Biochemistry_AnaerobicDigester"
       },
       {
         "id": "ir_anaerobic_digester_mushroom",
@@ -32708,7 +32820,7 @@
         "machineName": "厌氧分解机",
         "recipeLabel": "蘑菇→天然气 (蘑菇+沙子 → 天然气+泥土)",
         "iconKey": "buildings/ir_anaerobic_digester",
-        "gamePrefabId": "AnaerobicDigester"
+        "gamePrefabId": "Biochemistry_AnaerobicDigester"
       },
       {
         "id": "ir_anaerobic_digester_bog_jelly",
@@ -32756,7 +32868,7 @@
         "machineName": "厌氧分解机",
         "recipeLabel": "沼浆果冻→天然气 (沼浆果冻+沙子 → 天然气+泥土)",
         "iconKey": "buildings/ir_anaerobic_digester",
-        "gamePrefabId": "AnaerobicDigester"
+        "gamePrefabId": "Biochemistry_AnaerobicDigester"
       },
       {
         "id": "ir_anaerobic_digester_lettuce",
@@ -32804,7 +32916,7 @@
         "machineName": "厌氧分解机",
         "recipeLabel": "海生菜→天然气 (海生菜+沙子 → 天然气+泥土)",
         "iconKey": "buildings/ir_anaerobic_digester",
-        "gamePrefabId": "AnaerobicDigester"
+        "gamePrefabId": "Biochemistry_AnaerobicDigester"
       },
       {
         "id": "ir_anaerobic_digester_sweatcorn",
@@ -32852,7 +32964,7 @@
         "machineName": "厌氧分解机",
         "recipeLabel": "汗甜玉米→天然气 (汗甜玉米+沙子 → 天然气+泥土)",
         "iconKey": "buildings/ir_anaerobic_digester",
-        "gamePrefabId": "AnaerobicDigester"
+        "gamePrefabId": "Biochemistry_AnaerobicDigester"
       },
       {
         "id": "ir_anaerobic_digester_grubfruit",
@@ -32900,7 +33012,7 @@
         "machineName": "厌氧分解机",
         "recipeLabel": "虫果→天然气 (虫果+沙子 → 天然气+泥土)",
         "iconKey": "buildings/ir_anaerobic_digester",
-        "gamePrefabId": "AnaerobicDigester"
+        "gamePrefabId": "Biochemistry_AnaerobicDigester"
       },
       {
         "id": "ir_anaerobic_digester_plume_squash",
@@ -32948,7 +33060,7 @@
         "machineName": "厌氧分解机",
         "recipeLabel": "羽叶果薯→天然气 (羽叶果薯+沙子 → 天然气+泥土)",
         "iconKey": "buildings/ir_anaerobic_digester",
-        "gamePrefabId": "AnaerobicDigester"
+        "gamePrefabId": "Biochemistry_AnaerobicDigester"
       },
       {
         "id": "ir_ball_crusher_mill_low",
@@ -33047,7 +33159,7 @@
         "machineName": "球磨机 - 化学型",
         "recipeLabel": "硫酸洗砂岩 (砂岩+水 → 低级金属砂+有毒泥浆)",
         "iconKey": "buildings/ir_ball_crusher_mill",
-        "gamePrefabId": "ChemicalBallCrusherMill",
+        "gamePrefabId": "Metallurgy_BallCrusherMill",
         "stochasticMeta": {
           "batchSeconds": 50,
           "modelLabel": "固定泥浆 + 低级金属砂/伴生矿波动",
@@ -33151,7 +33263,7 @@
         "machineName": "球磨机 - 化学型",
         "recipeLabel": "硝酸洗火成岩 (火成岩+水 → 高级金属砂+有毒泥浆)",
         "iconKey": "buildings/ir_ball_crusher_mill",
-        "gamePrefabId": "ChemicalBallCrusherMill",
+        "gamePrefabId": "Metallurgy_BallCrusherMill",
         "stochasticMeta": {
           "batchSeconds": 50,
           "modelLabel": "固定泥浆 + 高级金属砂/伴生矿波动",
@@ -33249,7 +33361,7 @@
         "machineName": "球磨机 - 化学型",
         "recipeLabel": "硫酸洗碎岩 (碎岩+硫酸 → 低/高级金属砂)",
         "iconKey": "buildings/ir_ball_crusher_mill",
-        "gamePrefabId": "ChemicalBallCrusherMill"
+        "gamePrefabId": "Metallurgy_BallCrusherMill"
       },
       {
         "id": "ir_arc_furnace_steel",
@@ -33301,7 +33413,7 @@
         "machineName": "选择性电弧炉",
         "recipeLabel": "高效炼钢 (精炼铁+精炼碳 → 钢)",
         "iconKey": "buildings/ir_arc_furnace",
-        "gamePrefabId": "SelectiveArcFurnace",
+        "gamePrefabId": "Chemical_SelectiveArcFurnace",
         "outputTempC": 47,
         "coolantHeatKdtu": 2099.03
       },
@@ -33347,7 +33459,7 @@
         "machineName": "选择性电弧炉",
         "recipeLabel": "黄铜合金 (精炼铜+精炼锌 → 黄铜)",
         "iconKey": "buildings/ir_arc_furnace",
-        "gamePrefabId": "SelectiveArcFurnace",
+        "gamePrefabId": "Chemical_SelectiveArcFurnace",
         "outputTempC": 47,
         "coolantHeatKdtu": 746.42
       },
@@ -33393,7 +33505,7 @@
         "machineName": "选择性电弧炉",
         "recipeLabel": "琥珀金合金 (精炼金+精炼银 → 琥珀金)",
         "iconKey": "buildings/ir_arc_furnace",
-        "gamePrefabId": "SelectiveArcFurnace",
+        "gamePrefabId": "Chemical_SelectiveArcFurnace",
         "outputTempC": 47,
         "coolantHeatKdtu": 343.19
       },
@@ -33494,7 +33606,7 @@
         "machineName": "选择性电弧炉",
         "recipeLabel": "高级金属砂分选 (高级金属砂+精炼碳 → 精炼钨+精炼铌)",
         "iconKey": "buildings/ir_arc_furnace",
-        "gamePrefabId": "SelectiveArcFurnace",
+        "gamePrefabId": "Chemical_SelectiveArcFurnace",
         "stochasticMeta": {
           "batchSeconds": 50,
           "modelLabel": "高级金属砂稀有金属品位浮动",
@@ -33607,7 +33719,7 @@
         "machineName": "选择性电弧炉",
         "recipeLabel": "低级金属砂分选 (低级金属砂+硼砂 → 精炼铁+精炼铜)",
         "iconKey": "buildings/ir_arc_furnace",
-        "gamePrefabId": "SelectiveArcFurnace",
+        "gamePrefabId": "Chemical_SelectiveArcFurnace",
         "stochasticMeta": {
           "batchSeconds": 50,
           "modelLabel": "低级金属砂多金属品位浮动",
@@ -33662,7 +33774,7 @@
         "machineName": "选择性电弧炉",
         "recipeLabel": "纯石灰炼钢 (铁+碳+石灰 → 钢)",
         "iconKey": "buildings/ir_arc_furnace",
-        "gamePrefabId": "SelectiveArcFurnace",
+        "gamePrefabId": "Chemical_SelectiveArcFurnace",
         "outputTempC": 47,
         "coolantHeatKdtu": 2099.03
       },
@@ -33704,7 +33816,7 @@
         "machineName": "选择性电弧炉",
         "recipeLabel": "导热质回炼铌 (导热质 → 精炼铌)",
         "iconKey": "buildings/ir_arc_furnace",
-        "gamePrefabId": "SelectiveArcFurnace",
+        "gamePrefabId": "Chemical_SelectiveArcFurnace",
         "outputTempC": 47,
         "coolantHeatKdtu": 2099.03
       },
@@ -33942,7 +34054,7 @@
         "machineName": "先进金属精炼器",
         "recipeLabel": "大规模炼铁 (铁矿+精炼碳 → 精炼铁+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
-        "gamePrefabId": "AdvancedMetalRefinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery",
         "outputTempC": 47,
         "coolantHeatKdtu": 5561.47
       },
@@ -33996,7 +34108,7 @@
         "machineName": "先进金属精炼器",
         "recipeLabel": "大规模炼铜 (铜矿+精炼碳 → 精炼铜+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
-        "gamePrefabId": "AdvancedMetalRefinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery",
         "outputTempC": 47,
         "coolantHeatKdtu": 3323.23
       },
@@ -34050,7 +34162,7 @@
         "machineName": "先进金属精炼器",
         "recipeLabel": "大规模炼钨 (黑钨矿+精炼碳 → 精炼钨+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
-        "gamePrefabId": "AdvancedMetalRefinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery",
         "outputTempC": 47,
         "coolantHeatKdtu": 3764.81
       },
@@ -34104,7 +34216,7 @@
         "machineName": "先进金属精炼器",
         "recipeLabel": "大规模炼金 (金汞齐+碳+沙 → 精炼金+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
-        "gamePrefabId": "AdvancedMetalRefinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery",
         "outputTempC": 47,
         "coolantHeatKdtu": 880
       },
@@ -34158,7 +34270,7 @@
         "machineName": "先进金属精炼器",
         "recipeLabel": "大规模炼铝 (铝矿+碳+沙 → 精炼铝+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
-        "gamePrefabId": "AdvancedMetalRefinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery",
         "outputTempC": 47,
         "coolantHeatKdtu": 3650
       },
@@ -34212,7 +34324,7 @@
         "machineName": "先进金属精炼器",
         "recipeLabel": "大规模炼钴 (钴矿+碳+沙 → 精炼钴+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
-        "gamePrefabId": "AdvancedMetalRefinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery",
         "outputTempC": 47,
         "coolantHeatKdtu": 3750
       },
@@ -34266,7 +34378,7 @@
         "machineName": "先进金属精炼器",
         "recipeLabel": "大规模炼镍 (镍矿+碳+沙 → 精炼镍+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
-        "gamePrefabId": "AdvancedMetalRefinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery",
         "outputTempC": 47,
         "coolantHeatKdtu": 3880
       },
@@ -34320,7 +34432,7 @@
         "machineName": "先进金属精炼器",
         "recipeLabel": "大规模炼银 (辉银矿+碳+沙 → 精炼银+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
-        "gamePrefabId": "AdvancedMetalRefinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery",
         "outputTempC": 47,
         "coolantHeatKdtu": 1250
       },
@@ -34374,7 +34486,7 @@
         "machineName": "先进金属精炼器",
         "recipeLabel": "大规模炼锌 (锌矿+碳+沙 → 精炼锌+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
-        "gamePrefabId": "AdvancedMetalRefinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery",
         "outputTempC": 47,
         "coolantHeatKdtu": 960
       },
@@ -34428,7 +34540,7 @@
         "machineName": "先进金属精炼器",
         "recipeLabel": "大规模黄铁矿炼铁 (黄铁矿+碳+沙 → 精炼铁+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
-        "gamePrefabId": "AdvancedMetalRefinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery",
         "outputTempC": 47,
         "coolantHeatKdtu": 2900
       },
@@ -34482,7 +34594,7 @@
         "machineName": "先进金属精炼器",
         "recipeLabel": "大规模琥珀金炼金 (琥珀金+碳+沙 → 精炼金+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
-        "gamePrefabId": "AdvancedMetalRefinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery",
         "outputTempC": 47,
         "coolantHeatKdtu": 880
       },
@@ -34536,7 +34648,7 @@
         "machineName": "先进金属精炼器",
         "recipeLabel": "大规模朱砂提汞 (朱砂矿+碳+沙 → 汞+炉渣)",
         "iconKey": "buildings/ir_adv_metal_refinery",
-        "gamePrefabId": "AdvancedMetalRefinery",
+        "gamePrefabId": "Chemical_AdvancedMetalRefinery",
         "outputTempC": 47,
         "coolantHeatKdtu": 650
       },
@@ -34592,7 +34704,7 @@
         "machineName": "等离子熔炉",
         "recipeLabel": "98% 高效炼铜 (铜矿+沙子 → 精炼铜+炉渣)",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace"
+        "gamePrefabId": "Metallurgy_PlasmaFurnace"
       },
       {
         "id": "ir_plasma_furnace_iron",
@@ -34646,7 +34758,7 @@
         "machineName": "等离子熔炉",
         "recipeLabel": "98% 高效炼铁 (铁矿+沙子 → 精炼铁+炉渣)",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace"
+        "gamePrefabId": "Metallurgy_PlasmaFurnace"
       },
       {
         "id": "ir_plasma_furnace_gold",
@@ -34700,7 +34812,7 @@
         "machineName": "等离子熔炉",
         "recipeLabel": "98% 高效炼金 (金汞齐+沙子 → 精炼金+炉渣)",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace"
+        "gamePrefabId": "Metallurgy_PlasmaFurnace"
       },
       {
         "id": "ir_plasma_furnace_aluminum",
@@ -34754,7 +34866,7 @@
         "machineName": "等离子熔炉",
         "recipeLabel": "98% 高效炼铝 (铝矿+沙子 → 精炼铝+炉渣)",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace"
+        "gamePrefabId": "Metallurgy_PlasmaFurnace"
       },
       {
         "id": "ir_plasma_furnace_tungsten",
@@ -34808,7 +34920,7 @@
         "machineName": "等离子熔炉",
         "recipeLabel": "98% 高效炼钨 (黑钨矿+沙子 → 精炼钨+炉渣)",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace"
+        "gamePrefabId": "Metallurgy_PlasmaFurnace"
       },
       {
         "id": "ir_plasma_furnace_cobalt",
@@ -34862,7 +34974,7 @@
         "machineName": "等离子熔炉",
         "recipeLabel": "98% 高效炼钴 (钴矿+沙子 → 精炼钴+炉渣)",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace"
+        "gamePrefabId": "Metallurgy_PlasmaFurnace"
       },
       {
         "id": "ir_plasma_furnace_nickel",
@@ -34916,7 +35028,7 @@
         "machineName": "等离子熔炉",
         "recipeLabel": "98% 高效炼镍 (镍矿+沙子 → 精炼镍+炉渣)",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace"
+        "gamePrefabId": "Metallurgy_PlasmaFurnace"
       },
       {
         "id": "ir_plasma_furnace_silver",
@@ -34970,7 +35082,7 @@
         "machineName": "等离子熔炉",
         "recipeLabel": "98% 高效炼银 (辉银矿+沙子 → 精炼银+炉渣)",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace"
+        "gamePrefabId": "Metallurgy_PlasmaFurnace"
       },
       {
         "id": "ir_plasma_furnace_zinc",
@@ -35024,7 +35136,7 @@
         "machineName": "等离子熔炉",
         "recipeLabel": "98% 高效炼锌 (锌矿+沙子 → 精炼锌+炉渣)",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace"
+        "gamePrefabId": "Metallurgy_PlasmaFurnace"
       },
       {
         "id": "ir_plasma_furnace_pyrite",
@@ -35078,7 +35190,7 @@
         "machineName": "等离子熔炉",
         "recipeLabel": "98% 黄铁矿炼铁 (黄铁矿+沙子 → 精炼铁+炉渣)",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace"
+        "gamePrefabId": "Metallurgy_PlasmaFurnace"
       },
       {
         "category": "refining",
@@ -35101,7 +35213,7 @@
         "machineGroup": "ir_plasma_furnace",
         "machineName": "等离子熔炉",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace",
+        "gamePrefabId": "Metallurgy_PlasmaFurnace",
         "id": "ir_plasma_furnace_electrum",
         "name": "等离子熔炉（98% 琥珀金炼金）",
         "enName": "Plasma Furnace (Electrum)",
@@ -35155,7 +35267,7 @@
         "machineGroup": "ir_plasma_furnace",
         "machineName": "等离子熔炉",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace",
+        "gamePrefabId": "Metallurgy_PlasmaFurnace",
         "id": "ir_plasma_furnace_cinnabar",
         "name": "等离子熔炉（98% 朱砂矿提汞）",
         "enName": "Plasma Furnace (Cinnabar Ore)",
@@ -35209,7 +35321,7 @@
         "machineGroup": "ir_plasma_furnace",
         "machineName": "等离子熔炉",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace",
+        "gamePrefabId": "Metallurgy_PlasmaFurnace",
         "id": "ir_plasma_furnace_steel",
         "name": "等离子熔炉（高速炼钢）",
         "enName": "Plasma Furnace (Molten Steel)",
@@ -35262,7 +35374,7 @@
         "machineGroup": "ir_plasma_furnace",
         "machineName": "等离子熔炉",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace",
+        "gamePrefabId": "Metallurgy_PlasmaFurnace",
         "id": "ir_plasma_furnace_abyssalite",
         "name": "等离子熔炉（深渊晶石炼钨）",
         "enName": "Plasma Furnace (Abyssalite to Tungsten)",
@@ -35316,7 +35428,7 @@
         "machineGroup": "ir_plasma_furnace",
         "machineName": "等离子熔炉",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace",
+        "gamePrefabId": "Metallurgy_PlasmaFurnace",
         "id": "ir_plasma_furnace_low_sand",
         "name": "等离子熔炉（低级金属砂熔炼分选）",
         "enName": "Plasma Furnace (Low-Grade Metallic Sand)",
@@ -35421,7 +35533,7 @@
         "machineName": "等离子熔炉",
         "recipeLabel": "沙子+硼砂制玻璃 (沙子+硼砂 → 玻璃+炉渣)",
         "iconKey": "buildings/ir_plasma_furnace",
-        "gamePrefabId": "PlasmaFurnace"
+        "gamePrefabId": "Metallurgy_PlasmaFurnace"
       },
       {
         "id": "ir_soil_mixer",
@@ -35836,7 +35948,7 @@
         "machineName": "颚式破碎机",
         "recipeLabel": "岩石→碎岩 (火成岩 → 碎岩)",
         "iconKey": "buildings/ir_jaw_crusher",
-        "gamePrefabId": "JawCrusher"
+        "gamePrefabId": "Chemical_SmallCrusherMill"
       },
       {
         "id": "ir_jaw_crusher_salt",
@@ -35875,7 +35987,7 @@
         "machineName": "颚式破碎机",
         "recipeLabel": "食盐提硼砂 (盐 → 硼砂+沙子)",
         "iconKey": "buildings/ir_jaw_crusher",
-        "gamePrefabId": "JawCrusher"
+        "gamePrefabId": "Chemical_SmallCrusherMill"
       },
       {
         "id": "ir_jaw_crusher_fossil",
@@ -35918,7 +36030,7 @@
         "machineName": "颚式破碎机",
         "recipeLabel": "化石→石灰+碎岩+沥青 (化石 → 石灰+碎岩)",
         "iconKey": "buildings/ir_jaw_crusher",
-        "gamePrefabId": "JawCrusher"
+        "gamePrefabId": "Chemical_SmallCrusherMill"
       },
       {
         "id": "ir_jaw_crusher_phosphorus",
@@ -35957,7 +36069,7 @@
         "machineName": "颚式破碎机",
         "recipeLabel": "磷矿提磷 (磷矿 100 → 精炼磷 70 + 碎岩 30kg)",
         "iconKey": "buildings/ir_jaw_crusher",
-        "gamePrefabId": "JawCrusher"
+        "gamePrefabId": "Chemical_SmallCrusherMill"
       },
       {
         "id": "ir_jaw_crusher_crushed_rock_sand",
@@ -35992,7 +36104,7 @@
         "machineName": "颚式破碎机",
         "recipeLabel": "碎岩制沙 (碎岩 → 沙子)",
         "iconKey": "buildings/ir_jaw_crusher",
-        "gamePrefabId": "JawCrusher"
+        "gamePrefabId": "Chemical_SmallCrusherMill"
       },
       {
         "id": "ir_jaw_crusher_obsidian_sand",
@@ -36027,7 +36139,7 @@
         "machineName": "颚式破碎机",
         "recipeLabel": "黑曜石制沙 (黑曜石 → 沙子)",
         "iconKey": "buildings/ir_jaw_crusher",
-        "gamePrefabId": "JawCrusher"
+        "gamePrefabId": "Chemical_SmallCrusherMill"
       },
       {
         "id": "ir_jaw_crusher_fullerene",
@@ -36066,7 +36178,7 @@
         "machineName": "颚式破碎机",
         "recipeLabel": "富勒烯提石墨 (富勒烯 → 石墨+沙子)",
         "iconKey": "buildings/ir_jaw_crusher",
-        "gamePrefabId": "JawCrusher"
+        "gamePrefabId": "Chemical_SmallCrusherMill"
       },
       {
         "id": "ir_jaw_crusher_eggshell",
@@ -36101,7 +36213,7 @@
         "machineName": "颚式破碎机",
         "recipeLabel": "蛋壳制石灰 (蛋壳 → 石灰)",
         "iconKey": "buildings/ir_jaw_crusher",
-        "gamePrefabId": "JawCrusher"
+        "gamePrefabId": "Chemical_SmallCrusherMill"
       },
       {
         "id": "ir_drillbit_forge_copper",
@@ -36568,7 +36680,7 @@
         "machineName": "小行星旋钻机",
         "recipeLabel": "简易基本钻头 (铜/镍/锌/钴钻头 → 浅层矿池)",
         "iconKey": "buildings/ir_auger_drill",
-        "gamePrefabId": "AsteroidAugerDrill",
+        "gamePrefabId": "Mining_MineralDrill",
         "stochasticMeta": {
           "batchSeconds": 300,
           "modelLabel": "保底碎岩 + 浅层矿藏随机池",
@@ -36694,7 +36806,7 @@
         "machineName": "小行星旋钻机",
         "recipeLabel": "简易硬质钻头 (钢钻头 → 深层硬岩矿池)",
         "iconKey": "buildings/ir_auger_drill",
-        "gamePrefabId": "AsteroidAugerDrill",
+        "gamePrefabId": "Mining_MineralDrill",
         "stochasticMeta": {
           "batchSeconds": 400,
           "modelLabel": "保底碎岩 + 深层硬岩矿池",
@@ -36719,7 +36831,7 @@
         "machineGroup": "ir_laser_drill",
         "machineName": "Mk II 型小行星旋钻机",
         "iconKey": "buildings/ir_laser_drill",
-        "gamePrefabId": "AsteroidAugerDrillMkII",
+        "gamePrefabId": "Mining_AugerDrill",
         "id": "ir_laser_drill",
         "name": "Mk II 型小行星旋钻机（钨钻头 · 常规深层）",
         "enName": "Asteroid Auger Drill Mk II (Tungsten / Petroleum)",
@@ -36949,7 +37061,7 @@
         "machineName": "Mk II 型小行星旋钻机",
         "recipeLabel": "引导 · 坚硬地层（铁/铝/铜/金/钨矿）",
         "iconKey": "buildings/ir_laser_drill",
-        "gamePrefabId": "AsteroidAugerDrillMkII",
+        "gamePrefabId": "Mining_AugerDrill",
         "fuelOptions": [
           {
             "materialId": "petroleum",
@@ -37325,7 +37437,7 @@
         ],
         "note": "[Custom Generators · 小型蒸汽涡轮机 1×5 · 发电 283W]：原版 1/3 发电功率的 1 格宽单口蒸汽机，直接从地基下方吸蒸汽并管道排 95°C 水。",
         "iconKey": "buildings/ir_steam_engine_generator",
-        "gamePrefabId": "SmallSteamTurbine",
+        "gamePrefabId": "CustomSteamGenerator",
         "outputTempC": 95
       },
       {
@@ -37348,7 +37460,7 @@
         ],
         "note": "[Custom Generators · 小型太阳能板 1×5 · 发电 80W]：仅需 50kg 玻璃且支持旋转排布，适合火箭顶部与狭窄地表。",
         "iconKey": "buildings/ir_small_solar_panel",
-        "gamePrefabId": "SmallSolarPanel"
+        "gamePrefabId": "CustomSolarPanel"
       },
       {
         "id": "ir_voloxidation_calcinator",
@@ -37395,7 +37507,7 @@
         "machineName": "体积氧化煅烧炉",
         "recipeLabel": "铀矿制黄饼 (铀矿+氧石 → 黄饼 (U₃O₈))",
         "iconKey": "buildings/ir_voloxidation",
-        "gamePrefabId": "VoloxidationCalcinator"
+        "gamePrefabId": "HepCalcinator"
       },
       {
         "id": "ir_voloxidation_calcinator_waste",
@@ -37446,7 +37558,7 @@
         "machineName": "体积氧化煅烧炉",
         "recipeLabel": "核废料+贫铀再生黄饼 (贫铀+液态核废料 → 黄饼 (U₃O₈))",
         "iconKey": "buildings/ir_voloxidation",
-        "gamePrefabId": "VoloxidationCalcinator"
+        "gamePrefabId": "HepCalcinator"
       },
       {
         "id": "ir_zippe_centrifuge",
@@ -37489,7 +37601,7 @@
         "machineName": "齐佩型气态离心机",
         "recipeLabel": "黄饼→70%浓缩铀 (黄饼 (U₃O₈) → 浓缩铀+贫铀)",
         "iconKey": "buildings/ir_zippe_centrifuge",
-        "gamePrefabId": "ZippeTypeCentrifuge"
+        "gamePrefabId": "HepCentrifuge"
       },
       {
         "id": "ir_zippe_centrifuge_reprocess",
@@ -37532,7 +37644,7 @@
         "machineName": "齐佩型气态离心机",
         "recipeLabel": "核废料提取钚/镭 (液态核废料 → 精炼钚+精炼镭)",
         "iconKey": "buildings/ir_zippe_centrifuge",
-        "gamePrefabId": "ZippeTypeCentrifuge"
+        "gamePrefabId": "HepCentrifuge"
       },
       {
         "id": "ir_radfuel_press",
@@ -37613,7 +37725,7 @@
         ],
         "note": "[Nuclear · 放射源投射器 3×1 · 0W]：消耗铀矿 8g/s (4.8kg/c) 持续释放穿透性电离辐射，并管道输出液态核废料 8g/s (60°C)。",
         "iconKey": "buildings/ir_rad_projector",
-        "gamePrefabId": "RadiationProjector"
+        "gamePrefabId": "HepProjector"
       },
       {
         "id": "ir_abwr_reactor",
@@ -37656,7 +37768,7 @@
         ],
         "note": "[Nuclear · ABWR 反应堆 2×6 · 0W]：紧凑型非加压沸水堆，从中心下方释放高温蒸汽供蒸汽涡轮机发电，需持续供水防熔毁。",
         "iconKey": "buildings/ir_abwr_reactor",
-        "gamePrefabId": "ABWRNuclearReactor",
+        "gamePrefabId": "AIO_BigNuclearReactor",
         "outputTempC": 250
       },
       {
@@ -37693,7 +37805,7 @@
         ],
         "note": "[High Pressure · 高压气泵 2×3 · 2.4kW]：需配高压气体管道与密封圈建造，必须完全浸没于气体中。",
         "iconKey": "buildings/ir_hp_gas_pump",
-        "gamePrefabId": "HighPressureGasPump"
+        "gamePrefabId": "PressureGasPump"
       },
       {
         "id": "ir_hp_liquid_pump",
@@ -37729,7 +37841,7 @@
         ],
         "note": "[High Pressure · 高压液泵 2×3 · 960W]：搭配高压液体管道实现超大流量输液。",
         "iconKey": "buildings/ir_hp_liquid_pump",
-        "gamePrefabId": "HighPressureLiquidPump"
+        "gamePrefabId": "PressureLiquidPump"
       },
       {
         "id": "ir_hp_conveyor_loader",
@@ -37765,7 +37877,7 @@
         ],
         "note": "[High Pressure · 重型轨道装载器 960W]：匹配重型运输轨道与隔热重型轨道，满足大宗矿石与工业物流吞吐。",
         "iconKey": "buildings/ir_hp_conveyor_loader",
-        "gamePrefabId": "HeavyDutyConveyorLoader"
+        "gamePrefabId": "HPA_InBox"
       },
       {
         "id": "ir_hp_gas_filter",
@@ -37801,7 +37913,7 @@
         ],
         "note": "[High Pressure · 高压气体筛选器 3×1 · 360W]：兼容高压及普通全部气体管道。",
         "iconKey": "buildings/ir_hp_gas_filter",
-        "gamePrefabId": "HighPressureGasFilter"
+        "gamePrefabId": "HPA_MultiGasFilter"
       },
       {
         "id": "ir_hp_liquid_filter",
@@ -37837,7 +37949,7 @@
         ],
         "note": "[High Pressure · 高压液体管道筛选器 3×1 · 360W]：兼容所有液体管道。",
         "iconKey": "buildings/ir_hp_liquid_filter",
-        "gamePrefabId": "HighPressureLiquidFilter"
+        "gamePrefabId": "HPA_MultiLiquidFilter"
       },
       {
         "id": "ir_hp_gas_vent",
@@ -37873,7 +37985,7 @@
         ],
         "note": "[High Pressure · 120W]：匹配高压气体管道的高压排气装置。",
         "iconKey": "buildings/ir_hp_gas_vent",
-        "gamePrefabId": "HighPressureGasVent"
+        "gamePrefabId": "HPAVentGas"
       },
       {
         "id": "ir_hp_liquid_vent",
@@ -37909,7 +38021,7 @@
         ],
         "note": "[High Pressure · 120W]：匹配高压液体管道的大流量排液装置。",
         "iconKey": "buildings/ir_hp_liquid_vent",
-        "gamePrefabId": "HighPressureLiquidVent"
+        "gamePrefabId": "HPAVentLiquid"
       },
       {
         "id": "ir_hp_decompress_valve",
@@ -37945,7 +38057,7 @@
         ],
         "note": "[High Pressure · 重型轨道减压阀 1×2 · 0W]：将高压/重型主干流量无损降至普通管道/轨道，避免过载掉落。",
         "iconKey": "buildings/ir_hp_decompress_valve",
-        "gamePrefabId": "DecompressingValve"
+        "gamePrefabId": "DecompressionGasValve"
       },
       {
         "id": "ir_hp_conveyor_chute",
@@ -37981,7 +38093,7 @@
         ],
         "note": "[High Pressure · 重型轨道筛选器 3×1 · 360W]：兼容重型与常规所有运输轨道。",
         "iconKey": "buildings/ir_hp_conveyor_chute",
-        "gamePrefabId": "HeavyDutyConveyorFilter"
+        "gamePrefabId": "HPA_MultiSolidFilter"
       },
       {
         "id": "ir_large_liquid_reservoir",
@@ -38012,7 +38124,7 @@
         ],
         "note": "[Custom Reservoirs · 中型储液罐 3×4 · 0W]：容量 7.5 吨，配备双输入与双输出端口便于多路合流分流。",
         "iconKey": "buildings/ir_large_liquid_reservoir",
-        "gamePrefabId": "MediumLiquidReservoir"
+        "gamePrefabId": "MedLiquidReservoir"
       },
       {
         "id": "ir_large_gas_reservoir",
@@ -38043,7 +38155,7 @@
         ],
         "note": "[Custom Reservoirs · 中型储气罐 3×4 · 0W]：容量 750 kg，配备双输入与双输出端口。",
         "iconKey": "buildings/ir_large_gas_reservoir",
-        "gamePrefabId": "MediumGasReservoir"
+        "gamePrefabId": "MedGasReservoir"
       },
       {
         "id": "ir_small_liquid_reservoir",
@@ -38074,7 +38186,7 @@
         ],
         "note": "[Custom Reservoirs · 小型储液罐 1×3 · 0W]：仅占 1 格宽，容量 2.5 吨（另有壁式储液罐 3×1 容量 1.5 吨）。",
         "iconKey": "buildings/ir_small_liquid_reservoir",
-        "gamePrefabId": "SmallLiquidReservoir"
+        "gamePrefabId": "SmallLiquidReservoirDefault"
       },
       {
         "id": "ir_small_gas_reservoir",
@@ -38105,7 +38217,7 @@
         ],
         "note": "[Custom Reservoirs · 小型储气罐 1×3 · 0W]：仅占 1 格宽，容量 250 kg（另有壁式储气罐 3×1 容量 150 kg）。",
         "iconKey": "buildings/ir_small_gas_reservoir",
-        "gamePrefabId": "SmallGasReservoir"
+        "gamePrefabId": "SmallGasReservoirDefault"
       },
       {
         "id": "ir_industrial_sweeper",
@@ -38137,7 +38249,7 @@
         ],
         "note": "[Dupes Logistics · 物流自动清扫器 3×1 · 60W]：半功耗机械臂，搭配 60W 物流装载器与物流轨道实现低功耗精细物资配送。",
         "iconKey": "buildings/ir_industrial_sweeper",
-        "gamePrefabId": "LogisticsAutoSweeper"
+        "gamePrefabId": "LogisticTransferArm"
       },
       {
         "id": "ir_thermal_storage_cabinet",
@@ -38172,7 +38284,7 @@
         ],
         "note": "[Dupes Logistics · 冷藏存储柜 1×2 · 480W]：20 吨容量并主动将柜内高温固体降至 24°C（另有 0W 隔热存储柜）。",
         "iconKey": "buildings/ir_thermal_storage_cabinet",
-        "gamePrefabId": "CooledStorageCabinet"
+        "gamePrefabId": "CabinetFrozen"
       },
       {
         "id": "ir_filtered_gas_pump",
@@ -38204,7 +38316,7 @@
         ],
         "note": "[Dupes Machinery & Chemical IO · 二氧化碳过滤器 / 氯气过滤器 1×1 · 仅 10W]：极低功耗智能抽排微量杂气。",
         "iconKey": "buildings/ir_filtered_gas_pump",
-        "gamePrefabId": "CO2"
+        "gamePrefabId": "Chemical_Co2Pump"
       },
       {
         "id": "ir_industrial_fridge",
@@ -38239,7 +38351,7 @@
         ],
         "note": "[Dupes Refrigeration · 高科技冰箱 1×2 · 240W]：支持固体轨道自动进粮与接入无菌气体实现深冷保鲜。",
         "iconKey": "buildings/ir_industrial_fridge",
-        "gamePrefabId": "HiTechRefrigerator"
+        "gamePrefabId": "HightechSmallFridge"
       },
       {
         "id": "ir_cryo_freezer",
@@ -38274,7 +38386,7 @@
         ],
         "note": "[Dupes Refrigeration · 大型高科技冰箱 2×3 · 480W]：300 kg 极低温度储粮，接通水管后可同时提供瓶装水。",
         "iconKey": "buildings/ir_cryo_freezer",
-        "gamePrefabId": "LargeHiTechRefrigerator"
+        "gamePrefabId": "HightechBigFridge"
       },
       {
         "id": "ir_auger_drill_iron",
@@ -40335,7 +40447,7 @@
         "machineName": "球磨机 - 化学型",
         "recipeLabel": "深渊晶石混酸浸出 (深渊晶石 300 + 水 100 + 硝酸 25 + 硫酸 25)",
         "iconKey": "buildings/ir_ball_crusher_mill",
-        "gamePrefabId": "Chemical_BallCrusherMill"
+        "gamePrefabId": "Metallurgy_BallCrusherMill"
       },
       {
         "id": "ir_ball_crusher_mill_regolith",
@@ -40384,7 +40496,7 @@
         "machineName": "球磨机 - 化学型",
         "recipeLabel": "浮土混酸浸出 (浮土 300 + 水 100 + 硝酸 50 + 硫酸 50)",
         "iconKey": "buildings/ir_ball_crusher_mill",
-        "gamePrefabId": "Chemical_BallCrusherMill"
+        "gamePrefabId": "Metallurgy_BallCrusherMill"
       }
     ],
     "geysers": [
@@ -41033,7 +41145,7 @@
       "steam": "bld:ir_electric_boiler",
       "fertilizer": "bld:ir_soil_mixer_fertilizer",
       "phyto_oil": "bld:ir_bio_lubricant_mixer",
-      "resin": "bld:ir_expeller_press_amber"
+      "natural_resin": "bld:ir_expeller_press_amber"
     }
   },
   "machineGroups": [
@@ -42011,7 +42123,7 @@
     "gear_balm": "bld:crafting_table_gear_balm",
     "nori": "plt:plant_aquatic_kelp",
     "amber": "plt:plant_lura",
-    "resin": "bld:emulsifier_amber_resin",
+    "resin": "bld:experiment_52b",
     "isoresin": "bld:resin_isoresin_boiler",
     "peat": "crt:lumb:ovagro_lumb_base",
     "ovagro_fig": "plt:plant_ovagro_vine",
@@ -42061,7 +42173,8 @@
     "radium": "bld:ir_zippe_centrifuge_reprocess",
     "radfuel_pellet": "bld:ir_radfuel_press",
     "asphalt": "bld:ir_oil_cracker",
-    "carbon_fiber": "bld:ir_carbon_fiber_loom"
+    "carbon_fiber": "bld:ir_carbon_fiber_loom",
+    "natural_resin": "bld:emulsifier_amber_resin"
   },
   "naturalLeafMaterials": [
     "water",

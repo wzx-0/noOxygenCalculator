@@ -1,7 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using HarmonyLib;
 using Klei.AI;
 using OniModulePlannerMod.Engine;
@@ -26,7 +28,7 @@ namespace OniModulePlannerMod.Services
             public int LiveActiveCount { get; set; }
             public int LiveDisabledCount { get; set; }
             public double EstimatedUptimePct { get; set; } = 100;
-            public string UptimeSource { get; set; } = "Default"; // LiveDisabled | FlowEstimate | LiveActive | Default
+            public string UptimeSource { get; set; } = "Default"; // FiveCycleAvg | CurrentCycle | LiveDisabled | FlowEstimate | LiveActive | Default
             public string UptimeHint { get; set; } = "";
             public bool UseAutoDuty { get; set; }
         }
@@ -126,7 +128,9 @@ namespace OniModulePlannerMod.Services
             { "PeatGenerator", "peat_burner" },
             { "BiodieselGenerator", "biodiesel_generator" },
             { "SteamTurbine2", "steam_turbine" },
+            { "SteamTurbine", "steam_turbine" },
             { "TidalTurbine", "tidal_turbine" },
+            { "ReefGenerator", "tidal_turbine" },
             { "SolarPanel", "solar_panel" },
             { "ManualGenerator", "manual_generator" },
             { "OilWellCap", "oil_well" },
@@ -139,8 +143,11 @@ namespace OniModulePlannerMod.Services
             { "MilkSeparator", "ovolene_processor" },
             { "OvoleneProcessor", "ovolene_processor" },
             { "Emulsifier", "emulsifier_biodiesel" },
+            { "ChemicalRefinery", "emulsifier_biodiesel" },
             { "PlywoodPress", "plywood_press" },
+            { "FabricatedWoodMaker", "plywood_press" },
             { "Vulcanizer", "vulcanizer_rubber" },
+            { "RubberMaker", "vulcanizer_rubber" },
             { "LiquidConditioner", "thermo_aquatuner" },
             { "AirConditioner", "thermo_regulator" },
             { "LiquidHeater", "liquid_tepidizer" },
@@ -149,6 +156,7 @@ namespace OniModulePlannerMod.Services
             { "IceMachine", "ice_maker" },
             { "IceKettle", "ice_kettle" },
             { "MassiveHeatSink", "aetn" },
+            { "SapTree", "experiment_52b" },
             { "GasPump", "gas_pump" },
             { "GasMiniPump", "mini_gas_pump" },
             { "LiquidPump", "liquid_pump" },
@@ -156,12 +164,22 @@ namespace OniModulePlannerMod.Services
             { "SolidTransferArm", "auto_sweeper" },
             { "SolidConduitInbox", "conveyor_loader" },
             { "SolidConduitOutbox", "conveyor_receptacle" },
+            { "SolidLogicValve", "conveyor_shutoff" },
+            { "SolidVent", "conveyor_chute" },
             { "AutoMiner", "robo_miner" },
+            { "SweepBotStation", "sweepy_dock" },
             { "GasFilter", "gas_filter" },
             { "LiquidFilter", "liquid_filter" },
             { "SolidFilter", "solid_filter" },
             { "GasLogicValve", "gas_shutoff" },
             { "LiquidLogicValve", "liquid_shutoff" },
+            { "GasBottler", "canister_filler" },
+            { "BottleEmptierGas", "canister_emptier" },
+            { "StorageLockerSmart", "smart_storage_bin" },
+            { "PressureDoor", "mechanized_airlock" },
+            { "PowerTransformer", "power_transformer" },
+            { "PowerTransformerSmall", "power_transformer" },
+            { "HighEnergyParticleRedirector", "radbolt_reflector" },
             { "Kiln", "kiln_ceramic" },
             { "GlassForge", "glass_forge" },
             { "MetalRefinery", "metal_refinery_iron" },
@@ -171,7 +189,7 @@ namespace OniModulePlannerMod.Services
             { "UraniumCentrifuge", "uranium_centrifuge" },
             { "NuclearReactor", "research_reactor" },
             { "HighEnergyParticleSpawner", "radbolt_generator" },
-            { "SupermaterialRefinery", "molecular_forge_super_coolant" },
+            { "SupermaterialRefinery", "molecular_forge_insulation" },
             { "DiamondPress", "diamond_press" },
             { "SludgePress", "sludge_press" },
             { "FertilizerMaker", "fertilizer_synthesizer" },
@@ -195,13 +213,16 @@ namespace OniModulePlannerMod.Services
             { "ResearchCenter", "research_station" },
             { "AdvancedResearchCenter", "super_computer" },
             { "CosmicResearchCenter", "virtual_planetarium" },
+            { "DLC1CosmicResearchCenter", "virtual_planetarium" },
             { "NuclearResearchCenter", "materials_study_terminal" },
             { "DataMiner", "data_miner" },
             { "MercuryCeilingLight", "mercury_ceiling_light" },
             { "RadiationLight", "radiation_lamp" },
             { "CraftingTable", "crafting_table_metal_power_bank" },
             { "PowerBankCharger", "power_bank_charger" },
+            { "ElectrobankCharger", "power_bank_charger" },
             { "LubricationStation", "lubrication_station" },
+            { "OilChanger", "lubrication_station" },
             { "GunkEmptier", "gunk_extractor" },
             { "FlushToilet", "lavatory" },
             { "WashSink", "sink" },
@@ -216,7 +237,16 @@ namespace OniModulePlannerMod.Services
             { "AquaticMilkingStation", "aquatic_milking_station" },
             { "UnderwaterMilkingStation", "aquatic_milking_station" },
             { "MarineDrill", "marine_drill" },
-            { "UnderwaterVentDrill", "marine_drill" }
+            { "UnderwaterVentDrill", "marine_drill" },
+            // Industrial Revolution (Ronivan's Legacy) extra multi-prefab aliases
+            { "DecompressionLiquidValve", "ir_hp_decompress_valve" },
+            { "Chemical_AIO_ChlorinePump", "ir_filtered_gas_pump" },
+            { "Chemical_CrudeOilRefineryStaged", "ir_oil_cracker" },
+            { "AIO_FridgeLarge", "ir_cryo_freezer" },
+            { "LightReactor", "ir_abwr_reactor" },
+            { "HPA_TransferArm", "ir_industrial_sweeper" },
+            { "WallGasTank", "ir_small_gas_reservoir" },
+            { "WallLiquidTank", "ir_small_liquid_reservoir" }
         };
 
         // Verified against wiki/data/critters.json + base/DLC game Prefab IDs
@@ -438,7 +468,22 @@ namespace OniModulePlannerMod.Services
             { "Milk", "brackene" },
             { "SeaLettuce", "lettuce" },
             { "Kelp", "nori" },
-            { "DinoMeat", "tough_meat" }
+            { "DinoMeat", "tough_meat" },
+            { "Resin", "resin" },
+            { "SolidResin", "solid_resin" },
+            { "NaturalResin", "natural_resin" },
+            { "NaturalSolidResin", "natural_solid_resin" },
+            { "Methane", "natural_gas" },
+            { "SugarWater", "nectar" },
+            { "RefinedCarbon", "refined_carbon" },
+            { "FabricatedWood", "plywood" },
+            { "PlantFiber", "plant_husk" },
+            { "BasicFabric", "reed_fiber" },
+            { "FeatherFabric", "feather_fiber" },
+            { "SuperCoolant", "super_coolant" },
+            { "ViscoGel", "visco_gel" },
+            { "SuperInsulator", "insulation" },
+            { "HardPolypropylene", "plastium" }
         };
 
         private sealed class CavityRanchProfile
@@ -511,17 +556,30 @@ namespace OniModulePlannerMod.Services
                 if (IsDlcActiveSafe("DLC4_ID")) result.Add("prehistoric");
                 if (IsDlcActiveSafe("DLC5_ID")) result.Add("aquatic");
 
+                bool hasIr = false;
                 var mods = Global.Instance?.modManager?.mods;
                 if (mods != null)
                 {
-                    bool hasIr = mods.Any(m =>
+                    hasIr = mods.Any(m =>
                         m != null &&
                         m.IsActive() &&
-                        ((m.staticID != null && m.staticID.IndexOf("Ronivan", StringComparison.OrdinalIgnoreCase) >= 0) ||
+                        ((m.staticID != null && (m.staticID.IndexOf("Ronivan", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 m.staticID.IndexOf("IndustrialRevolution", StringComparison.OrdinalIgnoreCase) >= 0)) ||
                          (m.title != null && (m.title.IndexOf("Industrial Revolution", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                              m.title.IndexOf("Ronivan", StringComparison.OrdinalIgnoreCase) >= 0))));
-                    if (hasIr) result.Add("industrial_rev");
+                                              m.title.IndexOf("Ronivan", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                              m.title.IndexOf("工业革命", StringComparison.Ordinal) >= 0))));
                 }
+                if (!hasIr)
+                {
+                    try
+                    {
+                        hasIr = Assets.GetBuildingDef("Chemical_AdvancedKiln") != null
+                             || Assets.GetBuildingDef("Biochemistry_ExpellerPress") != null
+                             || Assets.GetBuildingDef("PressureGasPump") != null;
+                    }
+                    catch { }
+                }
+                if (hasIr) result.Add("industrial_rev");
             }
             catch (Exception ex)
             {
@@ -633,8 +691,13 @@ namespace OniModulePlannerMod.Services
                 int origin = Grid.PosToCell(bc);
                 if (IsCellInRect(origin, minX, maxX, minY, maxY))
                     return true;
-                var cells = Traverse.Create(bc).Property("PlacementCells").GetValue<int[]>()
-                    ?? Traverse.Create(bc).Field("placementCells").GetValue<int[]>();
+                var bld = bc as Building ?? bc.GetComponent<Building>();
+                int[] cells = bld != null ? bld.PlacementCells : null;
+                if (cells == null)
+                {
+                    cells = Traverse.Create(bc).Property("PlacementCells").GetValue<int[]>()
+                        ?? Traverse.Create(bc).Field("placementCells").GetValue<int[]>();
+                }
                 if (cells != null)
                 {
                     for (int i = 0; i < cells.Length; i++)
@@ -784,7 +847,16 @@ namespace OniModulePlannerMod.Services
             int? maxY,
             bool isRegionScan)
         {
-            var dlcList = enabledDlcs != null ? enabledDlcs.ToList() : new List<string> { "base" };
+            var dlcList = new List<string>();
+            if (enabledDlcs != null)
+            {
+                foreach (var d in enabledDlcs)
+                    if (!string.IsNullOrEmpty(d) && !dlcList.Contains(d)) dlcList.Add(d);
+            }
+            foreach (var detected in DetectActiveDlcs())
+                if (!string.IsNullOrEmpty(detected) && !dlcList.Contains(detected)) dlcList.Add(detected);
+            if (dlcList.Count == 0) dlcList.Add("base");
+
             var (norm, bio, fly) = isRegionScan ? (0, 0, 0) : ScanColonyDuplicants(worldId);
             var unknownPlants = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var unknownBuildings = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -903,6 +975,7 @@ namespace OniModulePlannerMod.Services
                 var entry = sb.Entry;
                 bldMap.TryGetValue(entry.BuildingId ?? "", out var spec);
                 bool allDisabled = sb.LiveDisabledCount > 0 && sb.LiveDisabledCount >= (int)Math.Round(entry.Count);
+                bool hasMeasuredUptime = sb.UptimeSource == "FiveCycleAvg" || sb.UptimeSource == "CurrentCycle";
                 bool hasInternalSupply = spec != null && spec.LogisticsSpec == null && spec.Inputs != null &&
                     spec.Inputs.Any(inp => internalProducedMats.Contains(inp.MaterialId));
                 bool isLogistics = spec != null && spec.LogisticsSpec != null;
@@ -912,9 +985,11 @@ namespace OniModulePlannerMod.Services
                     InstanceId = entry.InstanceId,
                     BuildingId = entry.BuildingId,
                     Count = entry.Count,
-                    UptimePercent = allDisabled ? 0 : Math.Round((spec?.DefaultUptime ?? 1.0) * 100),
-                    AutoDutyFromFlow = !allDisabled && (isLogistics || hasInternalSupply),
-                    AutoDutyBasis = hasInternalSupply ? "supply" : null,
+                    UptimePercent = hasMeasuredUptime
+                        ? entry.UptimePercent
+                        : (allDisabled ? 0 : Math.Round((spec?.DefaultUptime ?? 1.0) * 100)),
+                    AutoDutyFromFlow = !hasMeasuredUptime && !allDisabled && (isLogistics || hasInternalSupply),
+                    AutoDutyBasis = (!hasMeasuredUptime && hasInternalSupply) ? "supply" : null,
                     SupportEnabled = entry.SupportEnabled,
                     SupportStacks = entry.SupportStacks,
                     EnabledStages = entry.EnabledStages,
@@ -937,6 +1012,10 @@ namespace OniModulePlannerMod.Services
                 var entry = sb.Entry;
                 bldMap.TryGetValue(entry.BuildingId ?? "", out var spec);
                 int totalCnt = Math.Max(1, (int)Math.Round(entry.Count));
+
+                // Preserve genuine in-game 5-cycle / current-cycle Operational average uptime
+                if (sb.UptimeSource == "FiveCycleAvg" || sb.UptimeSource == "CurrentCycle")
+                    continue;
 
                 if (sb.LiveDisabledCount >= totalCnt)
                 {
@@ -1093,6 +1172,140 @@ namespace OniModulePlannerMod.Services
             return (normal, bionic, flydo);
         }
 
+        private static bool _opReflectionInit;
+        private static MethodInfo _opGetUptimeOverCycles;
+        private static MethodInfo _opGetCurrentCycleUptime;
+        private static MethodInfo _opGetLastCycleUptime;
+        private static FieldInfo _opUptimeDataField;
+
+        private static readonly string[] ModPrefabPrefixes =
+        {
+            "Chemical_",
+            "Biochemistry_",
+            "Metallurgy_",
+            "Mining_",
+            "HPA_",
+            "AIO_",
+            "Custom_",
+            "DLC1"
+        };
+
+        private static void EnsureOperationalReflection()
+        {
+            if (_opReflectionInit) return;
+            _opReflectionInit = true;
+            try
+            {
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                var opType = typeof(Operational);
+                _opGetUptimeOverCycles = opType.GetMethod("GetUptimeOverCycles", flags, null, new[] { typeof(int) }, null);
+                _opGetCurrentCycleUptime = opType.GetMethod("GetCurrentCycleUptime", flags, null, Type.EmptyTypes, null);
+                _opGetLastCycleUptime = opType.GetMethod("GetLastCycleUptime", flags, null, Type.EmptyTypes, null);
+                _opUptimeDataField = opType.GetField("uptimeData", flags);
+            }
+            catch { }
+        }
+
+        private static bool TryReadBuilding5CycleUptime(KMonoBehaviour bc, out double uptimePct, out bool hasFiveCycleHistory)
+        {
+            uptimePct = 0;
+            hasFiveCycleHistory = false;
+            if (bc == null) return false;
+            try
+            {
+                var op = bc.GetComponent<Operational>();
+                if (op == null) return false;
+
+                EnsureOperationalReflection();
+
+                int histCount = 0;
+                object rawHist = _opUptimeDataField != null ? _opUptimeDataField.GetValue(op) : null;
+                if (rawHist is ICollection col) histCount = col.Count;
+
+                // Prefer Operational.GetUptimeOverCycles(5) (built-in ONI 5-cycle moving average)
+                if (_opGetUptimeOverCycles != null)
+                {
+                    object res = _opGetUptimeOverCycles.Invoke(op, new object[] { 5 });
+                    if (res is float f5 && !float.IsNaN(f5) && !float.IsInfinity(f5))
+                    {
+                        if (histCount > 0)
+                        {
+                            uptimePct = Math.Max(0.0, Math.Min(100.0, f5 * 100.0));
+                            hasFiveCycleHistory = true;
+                            return true;
+                        }
+                        if (f5 > 0.0001f)
+                        {
+                            uptimePct = Math.Max(0.0, Math.Min(100.0, f5 * 100.0));
+                            hasFiveCycleHistory = false;
+                            return true;
+                        }
+                    }
+                }
+
+                // Fallback: average up to last 5 elements directly from uptimeData if present
+                if (histCount > 0 && rawHist is IEnumerable enumerable)
+                {
+                    var vals = new List<double>();
+                    foreach (var item in enumerable)
+                    {
+                        if (item is float fv && !float.IsNaN(fv) && !float.IsInfinity(fv))
+                            vals.Add(fv);
+                        else if (item is double dv && !double.IsNaN(dv) && !double.IsInfinity(dv))
+                            vals.Add(dv);
+                    }
+                    if (vals.Count > 0)
+                    {
+                        int take = Math.Min(5, vals.Count);
+                        double sum = 0;
+                        for (int i = vals.Count - take; i < vals.Count; i++) sum += vals[i];
+                        uptimePct = Math.Max(0.0, Math.Min(100.0, (sum / take) * 100.0));
+                        hasFiveCycleHistory = true;
+                        return true;
+                    }
+                }
+
+                // Brand new building (< 1 completed cycle): read current cycle uptime
+                if (_opGetCurrentCycleUptime != null)
+                {
+                    object cur = _opGetCurrentCycleUptime.Invoke(op, null);
+                    if (cur is float fc && !float.IsNaN(fc) && !float.IsInfinity(fc))
+                    {
+                        uptimePct = Math.Max(0.0, Math.Min(100.0, fc * 100.0));
+                        hasFiveCycleHistory = false;
+                        return true;
+                    }
+                }
+
+                if (_opGetLastCycleUptime != null)
+                {
+                    object last = _opGetLastCycleUptime.Invoke(op, null);
+                    if (last is float fl && !float.IsNaN(fl) && !float.IsInfinity(fl))
+                    {
+                        uptimePct = Math.Max(0.0, Math.Min(100.0, fl * 100.0));
+                        hasFiveCycleHistory = true;
+                        return true;
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private static string StripBaseDisplayName(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return "";
+            string s = System.Text.RegularExpressions.Regex.Replace(raw, "<[^>]+>", "").Trim();
+            int p1 = s.IndexOf('(');
+            int p2 = s.IndexOf('（');
+            int cut = -1;
+            if (p1 > 0 && p2 > 0) cut = Math.Min(p1, p2);
+            else if (p1 > 0) cut = p1;
+            else if (p2 > 0) cut = p2;
+            if (cut > 0) s = s.Substring(0, cut).Trim();
+            return s;
+        }
+
         private static Dictionary<string, List<BuildingRecipe>> BuildPrefabToRecipesIndex(Dictionary<string, BuildingRecipe> bldMap)
         {
             var idx = new Dictionary<string, List<BuildingRecipe>>(StringComparer.OrdinalIgnoreCase);
@@ -1109,50 +1322,170 @@ namespace OniModulePlannerMod.Services
             return idx;
         }
 
+        private static Dictionary<string, List<BuildingRecipe>> BuildDisplayNameToRecipesIndex(Dictionary<string, BuildingRecipe> bldMap)
+        {
+            var idx = new Dictionary<string, List<BuildingRecipe>>(StringComparer.OrdinalIgnoreCase);
+            void AddKey(string key, BuildingRecipe r)
+            {
+                if (string.IsNullOrWhiteSpace(key)) return;
+                string k = key.Trim();
+                if (!idx.TryGetValue(k, out var list))
+                {
+                    list = new List<BuildingRecipe>();
+                    idx[k] = list;
+                }
+                if (!list.Contains(r)) list.Add(r);
+            }
+
+            foreach (var r in bldMap.Values)
+            {
+                if (r == null) continue;
+                if (string.Equals(r.Category, "thermal_phase", StringComparison.OrdinalIgnoreCase) &&
+                    r.Id != "ice_maker" && r.Id != "ice_kettle" && r.Id != "aetn")
+                    continue;
+                AddKey(r.MachineName, r);
+                AddKey(StripBaseDisplayName(r.Name), r);
+                AddKey(StripBaseDisplayName(r.EnName), r);
+            }
+            return idx;
+        }
+
+        private static bool MatchesMaterialTagSet(string materialId, HashSet<string> rawTags)
+        {
+            if (string.IsNullOrEmpty(materialId) || rawTags == null || rawTags.Count == 0) return false;
+            string compact = materialId.Replace("_", "");
+            foreach (var rawTag in rawTags)
+            {
+                if (string.IsNullOrEmpty(rawTag)) continue;
+                string mapped = ResolveMaterialIdFromGameTag(rawTag);
+                if (string.Equals(mapped, materialId, StringComparison.OrdinalIgnoreCase))
+                    return true;
+                if (string.Equals(rawTag.Replace("_", ""), compact, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
         private static string DisambiguateBuildingRecipe(KMonoBehaviour bc, string prefab, List<BuildingRecipe> candidates, Dictionary<string, BuildingRecipe> bldMap)
         {
             if (candidates == null || candidates.Count == 0) return null;
             if (candidates.Count == 1) return candidates[0].Id;
 
-            // Try inspecting stored/configured fuel/element tags on the live building instance
             try
             {
-                var foundTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var storage = bc.GetComponent<Storage>();
-                if (storage != null && storage.items != null)
+                // 1. ComplexFabricator: inspect active working order or queued recipes first (most authoritative)
+                var fab = bc.GetComponent<ComplexFabricator>();
+                if (fab != null)
                 {
-                    foreach (var item in storage.items)
+                    var activeRecipes = new List<ComplexRecipe>();
+                    if (fab.CurrentWorkingOrder != null)
+                        activeRecipes.Add(fab.CurrentWorkingOrder);
+                    var allRecipes = fab.GetRecipes();
+                    if (allRecipes != null)
                     {
-                        if (item == null) continue;
-                        var kpid = item.GetComponent<KPrefabID>();
-                        if (kpid != null) foundTags.Add(kpid.PrefabTag.Name);
+                        foreach (var r in allRecipes)
+                        {
+                            if (r == null || activeRecipes.Contains(r)) continue;
+                            if (fab.GetRecipeQueueCount(r) != 0)
+                                activeRecipes.Add(r);
+                        }
+                    }
+
+                    if (activeRecipes.Count > 0)
+                    {
+                        var fabInTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        var fabOutTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var r in activeRecipes)
+                        {
+                            if (r.ingredients != null)
+                                foreach (var ing in r.ingredients)
+                                    if (ing != null && ing.material.IsValid) fabInTags.Add(ing.material.Name);
+                            if (r.results != null)
+                                foreach (var res in r.results)
+                                    if (res != null && res.material.IsValid) fabOutTags.Add(res.material.Name);
+                        }
+
+                        BuildingRecipe bestCand = null;
+                        int bestScore = 0;
+                        foreach (var cand in candidates)
+                        {
+                            int score = 0;
+                            if (cand.Inputs != null)
+                                foreach (var inp in cand.Inputs)
+                                    if (MatchesMaterialTagSet(inp.MaterialId, fabInTags)) score += 2;
+                            if (cand.Outputs != null)
+                                foreach (var outp in cand.Outputs)
+                                    if (MatchesMaterialTagSet(outp.MaterialId, fabOutTags)) score += 3;
+                            if (score > bestScore)
+                            {
+                                bestScore = score;
+                                bestCand = cand;
+                            }
+                        }
+                        if (bestCand != null && bestScore > 0)
+                            return bestCand.Id;
+                    }
+                }
+
+                // 2. Inspect stored items across ALL Storage components, ConduitConsumer, ElementConverter & TreeFilterable
+                var foundTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var storages = bc.GetComponents<Storage>();
+                if (storages != null)
+                {
+                    foreach (var st in storages)
+                    {
+                        if (st == null || st.items == null) continue;
+                        foreach (var item in st.items)
+                        {
+                            if (item == null) continue;
+                            var kpid = item.GetComponent<KPrefabID>();
+                            if (kpid != null && kpid.PrefabTag.IsValid) foundTags.Add(kpid.PrefabTag.Name);
+                            var pe = item.GetComponent<PrimaryElement>();
+                            if (pe != null) foundTags.Add(pe.ElementID.ToString());
+                        }
+                    }
+                }
+                var consumers = bc.GetComponents<ConduitConsumer>();
+                if (consumers != null)
+                {
+                    foreach (var cc in consumers)
+                    {
+                        if (cc == null) continue;
+                        if (cc.capacityTag.IsValid && cc.capacityTag != GameTags.Any)
+                            foundTags.Add(cc.capacityTag.Name);
                     }
                 }
                 var tf = bc.GetComponent<TreeFilterable>();
                 if (tf != null)
                 {
-                    var tags = Traverse.Create(tf).Method("GetTags").GetValue<HashSet<Tag>>();
+                    var tags = tf.GetTags();
                     if (tags != null)
                         foreach (var t in tags) foundTags.Add(t.Name);
                 }
 
                 if (foundTags.Count > 0)
                 {
+                    BuildingRecipe bestCand = null;
+                    int bestScore = 0;
                     foreach (var cand in candidates)
                     {
                         if (cand.Inputs == null) continue;
+                        int score = 0;
                         foreach (var inp in cand.Inputs)
+                            if (MatchesMaterialTagSet(inp.MaterialId, foundTags)) score += 2;
+                        if (score > bestScore)
                         {
-                            string matKey = inp.MaterialId.Replace("_", "");
-                            if (foundTags.Any(t => string.Equals(t.Replace("_", ""), matKey, StringComparison.OrdinalIgnoreCase)))
-                                return cand.Id;
+                            bestScore = score;
+                            bestCand = cand;
                         }
                     }
+                    if (bestCand != null && bestScore > 0)
+                        return bestCand.Id;
                 }
             }
             catch { }
 
-            // Fallback: prefer explicit OnGameBuildingIdMap primary entry, else first candidate
+            // Fallback: prefer explicit OnGameBuildingIdMap primary entry, else shortest candidate ID
             if (OnGameBuildingIdMap.TryGetValue(prefab, out var preferred) && candidates.Any(c => c.Id == preferred))
                 return preferred;
             return candidates.OrderBy(c => c.Id.Length).First().Id;
@@ -1180,6 +1513,168 @@ namespace OniModulePlannerMod.Services
             return (isActive, isDisabled);
         }
 
+        private sealed class BuildingScanAccumulator
+        {
+            public int Total;
+            public int Active;
+            public int Disabled;
+            public double UptimeSum;
+            public int UptimeSampleCount;
+            public int FiveCycleSampleCount;
+            public int CurrentCycleSampleCount;
+        }
+
+        private static string ResolveBuildingCatalogId(
+            KMonoBehaviour bc,
+            string prefab,
+            Dictionary<string, BuildingRecipe> bldMap,
+            Dictionary<string, List<BuildingRecipe>> prefabIndex,
+            Dictionary<string, List<BuildingRecipe>> nameIndex)
+        {
+            if (string.IsNullOrEmpty(prefab)) return null;
+
+            // 1. Direct match against catalog gamePrefabId index
+            if (prefabIndex.TryGetValue(prefab, out var candidates) && candidates.Count > 0)
+                return DisambiguateBuildingRecipe(bc, prefab, candidates, bldMap);
+
+            // 2. Explicit alias table (and expand to sibling recipes sharing the same GamePrefabId / MachineGroup)
+            if (OnGameBuildingIdMap.TryGetValue(prefab, out var known) && bldMap.TryGetValue(known, out var knownSpec))
+            {
+                if (!string.IsNullOrEmpty(knownSpec.GamePrefabId) &&
+                    prefabIndex.TryGetValue(knownSpec.GamePrefabId, out var aliasCands) &&
+                    aliasCands.Count > 1)
+                {
+                    return DisambiguateBuildingRecipe(bc, prefab, aliasCands, bldMap);
+                }
+                return known;
+            }
+
+            // 3. Stripped mod/DLC prefix match (Chemical_, Biochemistry_, Metallurgy_, HPA_, AIO_, DLC1...)
+            foreach (var pfx in ModPrefabPrefixes)
+            {
+                if (prefab.StartsWith(pfx, StringComparison.OrdinalIgnoreCase) && prefab.Length > pfx.Length)
+                {
+                    string stripped = prefab.Substring(pfx.Length);
+                    if (prefabIndex.TryGetValue(stripped, out var strippedCands) && strippedCands.Count > 0)
+                        return DisambiguateBuildingRecipe(bc, stripped, strippedCands, bldMap);
+                    if (OnGameBuildingIdMap.TryGetValue(stripped, out var strippedKnown) && bldMap.ContainsKey(strippedKnown))
+                        return strippedKnown;
+                }
+            }
+
+            // 4. Snake-case exact or ir_ prefixed match
+            string snake = ToSnakeCase(prefab);
+            if (bldMap.ContainsKey(snake)) return snake;
+            if (bldMap.ContainsKey("ir_" + snake)) return "ir_" + snake;
+
+            // 5. Fallback: live localized display name (handles renamed/modded prefabs)
+            try
+            {
+                string rawName = bc.GetProperName();
+                if (!string.IsNullOrWhiteSpace(rawName))
+                {
+                    string cleanName = StripBaseDisplayName(rawName);
+                    if (!string.IsNullOrEmpty(cleanName) && nameIndex.TryGetValue(cleanName, out var nameCands) && nameCands.Count > 0)
+                        return DisambiguateBuildingRecipe(bc, prefab, nameCands, bldMap);
+                }
+            }
+            catch { }
+
+            return null;
+        }
+
+        private static List<KMonoBehaviour> CollectCandidateBuildingObjects(
+            int? worldId,
+            int? minX,
+            int? maxX,
+            int? minY,
+            int? maxY)
+        {
+            var result = new List<KMonoBehaviour>();
+            var visitedGoIds = new HashSet<int>();
+
+            void TryAdd(GameObject go, KMonoBehaviour compHint = null)
+            {
+                if (go == null) return;
+                int id = go.GetInstanceID();
+                if (!visitedGoIds.Add(id)) return;
+                // Skip unbuilt blueprints / construction errands
+                if (go.GetComponent<Constructable>() != null || go.GetComponent<BuildingUnderConstruction>() != null)
+                    return;
+                var comp = compHint ?? (KMonoBehaviour)go.GetComponent<BuildingComplete>() ?? go.GetComponent<KPrefabID>();
+                if (comp == null) return;
+                if (worldId.HasValue && comp.GetMyWorldId() != worldId.Value) return;
+                if (!IsBuildingInRect(comp, minX, maxX, minY, maxY)) return;
+                result.Add(comp);
+            }
+
+            // 1. Primary source: Components.BuildingCompletes
+            if (Components.BuildingCompletes != null)
+            {
+                foreach (var bc in Components.BuildingCompletes.Items)
+                {
+                    try
+                    {
+                        if (bc != null) TryAdd(bc.gameObject, bc);
+                    }
+                    catch { }
+                }
+            }
+
+            // 2. Secondary sweep: Grid.Objects on Building / AttachableBuilding / Backwall layers
+            //    Catches POI buildings (SapTree / Experiment 52B, MassiveHeatSink / AETN) and modded structures
+            //    that do not register into Components.BuildingCompletes.
+            int[] scanLayers = { (int)ObjectLayer.Building, (int)ObjectLayer.AttachableBuilding, (int)ObjectLayer.Backwall };
+            if (minX.HasValue && maxX.HasValue && minY.HasValue && maxY.HasValue)
+            {
+                int x0 = Math.Max(0, minX.Value);
+                int x1 = Math.Min(Grid.WidthInCells - 1, maxX.Value);
+                int y0 = Math.Max(0, minY.Value);
+                int y1 = Math.Min(Grid.HeightInCells - 1, maxY.Value);
+                for (int y = y0; y <= y1; y++)
+                {
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        int cell = Grid.XYToCell(x, y);
+                        if (!Grid.IsValidCell(cell)) continue;
+                        for (int li = 0; li < scanLayers.Length; li++)
+                        {
+                            var go = Grid.Objects[cell, scanLayers[li]];
+                            if (go != null) TryAdd(go);
+                        }
+                    }
+                }
+            }
+            else if (ClusterManager.Instance != null && ClusterManager.Instance.WorldContainers != null)
+            {
+                foreach (var w in ClusterManager.Instance.WorldContainers)
+                {
+                    if (w == null || w.IsModuleInterior) continue;
+                    if (!w.IsDiscovered && !w.IsStartWorld) continue;
+                    if (worldId.HasValue && w.id != worldId.Value) continue;
+                    int x0 = Math.Max(0, w.WorldOffset.x);
+                    int x1 = Math.Min(Grid.WidthInCells - 1, w.WorldOffset.x + w.WorldSize.x - 1);
+                    int y0 = Math.Max(0, w.WorldOffset.y);
+                    int y1 = Math.Min(Grid.HeightInCells - 1, w.WorldOffset.y + w.WorldSize.y - 1);
+                    for (int y = y0; y <= y1; y++)
+                    {
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            int cell = Grid.XYToCell(x, y);
+                            if (!Grid.IsValidCell(cell)) continue;
+                            for (int li = 0; li < scanLayers.Length; li++)
+                            {
+                                var go = Grid.Objects[cell, scanLayers[li]];
+                                if (go != null) TryAdd(go);
+                            }
+                        }
+                    }
+                }
+            }
+
+            return result;
+        }
+
         public static List<BuildingEntry> ScanColonyBuildings(CatalogRepository catalog, IEnumerable<string> enabledDlcs, int? worldId = null)
         {
             return ScanBuildingsDetailed(catalog, enabledDlcs, worldId, null, null, null, null, null)
@@ -1197,53 +1692,54 @@ namespace OniModulePlannerMod.Services
             int? maxY,
             HashSet<string> unknownPrefabs)
         {
-            var counts = new Dictionary<string, (int Total, int Active, int Disabled)>();
+            var counts = new Dictionary<string, BuildingScanAccumulator>();
             var bldMap = catalog.GetActiveBuildingMap(enabledDlcs);
             var prefabIndex = BuildPrefabToRecipesIndex(bldMap);
+            var nameIndex = BuildDisplayNameToRecipesIndex(bldMap);
 
             try
             {
-                if (Components.BuildingCompletes != null)
+                var candidates = CollectCandidateBuildingObjects(worldId, minX, maxX, minY, maxY);
+                foreach (var bc in candidates)
                 {
-                    foreach (var bc in Components.BuildingCompletes.Items)
+                    try
                     {
-                        try
+                        if (bc == null) continue;
+                        string prefab = TryGetPrefabName(bc);
+                        if (string.IsNullOrEmpty(prefab)) continue;
+
+                        string mappedId = ResolveBuildingCatalogId(bc, prefab, bldMap, prefabIndex, nameIndex);
+                        if (string.IsNullOrEmpty(mappedId))
                         {
-                            if (bc == null) continue;
-                            if (worldId.HasValue && bc.GetMyWorldId() != worldId.Value) continue;
-                            if (!IsBuildingInRect(bc, minX, maxX, minY, maxY)) continue;
-
-                            string prefab = TryGetPrefabName(bc);
-                            if (string.IsNullOrEmpty(prefab)) continue;
-
-                            string mappedId = null;
-                            if (prefabIndex.TryGetValue(prefab, out var candidates) && candidates.Count > 0)
-                                mappedId = DisambiguateBuildingRecipe(bc, prefab, candidates, bldMap);
-                            else if (OnGameBuildingIdMap.TryGetValue(prefab, out var known) && bldMap.ContainsKey(known))
-                                mappedId = known;
-                            else
-                            {
-                                string snake = ToSnakeCase(prefab);
-                                if (bldMap.ContainsKey(snake))
-                                    mappedId = snake;
-                                else if (bldMap.ContainsKey("ir_" + snake))
-                                    mappedId = "ir_" + snake;
-                            }
-
-                            if (string.IsNullOrEmpty(mappedId))
-                            {
-                                unknownPrefabs?.Add(prefab);
-                                continue;
-                            }
-
-                            var (isActive, isDisabled) = InspectBuildingLiveStatus(bc);
-                            if (counts.TryGetValue(mappedId, out var cur))
-                                counts[mappedId] = (cur.Total + 1, cur.Active + (isActive ? 1 : 0), cur.Disabled + (isDisabled ? 1 : 0));
-                            else
-                                counts[mappedId] = (1, isActive ? 1 : 0, isDisabled ? 1 : 0);
+                            unknownPrefabs?.Add(prefab);
+                            continue;
                         }
-                        catch { }
+
+                        var (isActive, isDisabled) = InspectBuildingLiveStatus(bc);
+                        bool hasUptime = TryReadBuilding5CycleUptime(bc, out double uptimePct, out bool isFiveCycle);
+
+                        if (!counts.TryGetValue(mappedId, out var acc))
+                        {
+                            acc = new BuildingScanAccumulator();
+                            counts[mappedId] = acc;
+                        }
+                        acc.Total++;
+                        if (isActive) acc.Active++;
+                        if (isDisabled) acc.Disabled++;
+                        if (hasUptime)
+                        {
+                            acc.UptimeSum += uptimePct;
+                            acc.UptimeSampleCount++;
+                            if (isFiveCycle) acc.FiveCycleSampleCount++;
+                            else acc.CurrentCycleSampleCount++;
+                        }
+                        else if (isDisabled)
+                        {
+                            acc.UptimeSum += 0.0;
+                            acc.UptimeSampleCount++;
+                        }
                     }
+                    catch { }
                 }
             }
             catch (Exception ex)
@@ -1257,26 +1753,60 @@ namespace OniModulePlannerMod.Services
             foreach (var kv in counts.OrderByDescending(k => k.Value.Total))
             {
                 var spec = bldMap[kv.Key];
-                double defUptime = kv.Value.Disabled >= kv.Value.Total ? 0 : Math.Round(spec.DefaultUptime * 100);
+                var acc = kv.Value;
+
+                double resolvedUptime;
+                string uptimeSource;
+                string uptimeHint;
+
+                if (acc.UptimeSampleCount > 0)
+                {
+                    resolvedUptime = Math.Round(Math.Max(0.0, Math.Min(100.0, acc.UptimeSum / acc.UptimeSampleCount)), 1);
+                    if (acc.FiveCycleSampleCount > 0)
+                    {
+                        uptimeSource = "FiveCycleAvg";
+                        uptimeHint = acc.Disabled >= acc.Total && resolvedUptime < 0.1
+                            ? "近5周期 0% (已禁用)"
+                            : $"近5周期均值 {resolvedUptime:0.#}%";
+                    }
+                    else if (acc.CurrentCycleSampleCount > 0)
+                    {
+                        uptimeSource = "CurrentCycle";
+                        uptimeHint = $"本周期均值 {resolvedUptime:0.#}%";
+                    }
+                    else
+                    {
+                        uptimeSource = "LiveDisabled";
+                        uptimeHint = "已禁用";
+                    }
+                }
+                else
+                {
+                    resolvedUptime = acc.Disabled >= acc.Total ? 0 : Math.Round(spec.DefaultUptime * 100);
+                    uptimeSource = acc.Disabled >= acc.Total ? "LiveDisabled" : (acc.Active > 0 ? "LiveActive" : "Default");
+                    uptimeHint = acc.Disabled >= acc.Total
+                        ? "已禁用"
+                        : (acc.Active > 0 ? $"运行中 {acc.Active}/{acc.Total}" : "默认基准");
+                }
+
                 var entry = new BuildingEntry
                 {
                     InstanceId = $"save-bld-{ts}-{idx++}-{kv.Key}",
                     BuildingId = kv.Key,
-                    Count = kv.Value.Total,
-                    UptimePercent = defUptime,
+                    Count = acc.Total,
+                    UptimePercent = resolvedUptime,
+                    AutoDutyFromFlow = false,
                     SupportEnabled = false,
                     SupportStacks = 1
                 };
                 list.Add(new ScannedBuildingItem
                 {
                     Entry = entry,
-                    LiveActiveCount = kv.Value.Active,
-                    LiveDisabledCount = kv.Value.Disabled,
-                    EstimatedUptimePct = defUptime,
-                    UptimeSource = kv.Value.Disabled >= kv.Value.Total ? "LiveDisabled" : (kv.Value.Active > 0 ? "LiveActive" : "Default"),
-                    UptimeHint = kv.Value.Disabled >= kv.Value.Total
-                        ? "已禁用"
-                        : (kv.Value.Active > 0 ? $"运行中 {kv.Value.Active}/{kv.Value.Total}" : "默认基准")
+                    LiveActiveCount = acc.Active,
+                    LiveDisabledCount = acc.Disabled,
+                    EstimatedUptimePct = resolvedUptime,
+                    UptimeSource = uptimeSource,
+                    UptimeHint = uptimeHint
                 });
             }
             return list;

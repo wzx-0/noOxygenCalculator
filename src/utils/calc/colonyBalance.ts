@@ -19,6 +19,7 @@ import {
   computeCritterEggAndSpaceMetrics,
   computeCritterMetabolismMult,
 } from './critterMetrics';
+import { clampBuildingDutyPct, isUnlimitedPhaseChangeRecipe } from '../workbench/types';
 import {
   getSupportMultiplier,
   isStochasticFlow,
@@ -196,15 +197,16 @@ export function computeColonyBalance(
           resolveBuildingEffectiveRecipe(rawRecipe, normSlot, stochasticYieldMode) || rawRecipe;
         const expectedRecipe =
           resolveBuildingEffectiveRecipe(rawRecipe, normSlot, 'expected') || rawRecipe;
-        const rawPct = Math.max(0, Math.min(100, normSlot.uptimePercent));
+        const rawPct = clampBuildingDutyPct(normSlot.uptimePercent, recipe);
         return { slot: normSlot, rawRecipe, recipe, expectedRecipe, rawPct };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
 
     if (resolvedSlots.length === 0) continue;
 
+    const allUnlimited = resolvedSlots.every((item) => isUnlimitedPhaseChangeRecipe(item.recipe));
     const totalRawPct = resolvedSlots.reduce((s, item) => s + item.rawPct, 0);
-    const overloadScale = totalRawPct > 100 ? 100 / totalRawPct : 1;
+    const overloadScale = !allUnlimited && totalRawPct > 100 ? 100 / totalRawPct : 1;
     const speedMult = getSupportMultiplier(entry);
 
     for (const item of resolvedSlots) {

@@ -285,6 +285,8 @@ export function formatAvgPowerW(w: number): string {
   return Math.round(w).toString();
 }
 
+export const MAX_UNLIMITED_PHASE_DUTY_PCT = 10000;
+
 export function isUnlimitedPhaseChangeRecipe(
   r:
     | {
@@ -306,6 +308,15 @@ export function isUnlimitedPhaseChangeRecipe(
       r.inputs.length > 0 &&
       r.outputs.length > 0,
   );
+}
+
+export function clampBuildingDutyPct(
+  pct: number,
+  r?: Parameters<typeof isUnlimitedPhaseChangeRecipe>[0],
+): number {
+  const safe = Number.isFinite(pct) ? pct : 0;
+  const maxPct = isUnlimitedPhaseChangeRecipe(r) ? MAX_UNLIMITED_PHASE_DUTY_PCT : 100;
+  return Math.max(0, Math.min(maxPct, safe));
 }
 
 export function getWireTier(peakLoadW: number, avgLoadW: number): WireTierRecommendation {

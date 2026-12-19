@@ -64,6 +64,11 @@ import {
 } from '../../utils/recipeGrouping';
 import { makeUniqueInstanceId } from '../../utils/ledgerSanitizer';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
+import {
+  MAX_UNLIMITED_PHASE_DUTY_PCT,
+  clampBuildingDutyPct,
+  isUnlimitedPhaseChangeRecipe,
+} from '../../utils/workbenchCalc';
 import { BuildingFuelSelector } from '../BuildingFuelSelector';
 import { BuildingMultiRecipePanel } from '../BuildingMultiRecipePanel';
 import { BuildingRecipeSelector } from '../BuildingRecipeSelector';
@@ -908,8 +913,16 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                   const expanded = bldExpanded[b.instanceId] ?? showMachineDetails;
                   const isMultiRecipe = Boolean(recipeGroup && hasMultipleRecipeSlots(b));
                   const slots = isMultiRecipe ? getBuildingSlots(b) : [];
+                  const isUnlimitedPhase = isUnlimitedPhaseChangeRecipe(effSpec);
+                  const allSlotsUnlimited = isMultiRecipe
+                    ? slots.every((s) => isUnlimitedPhaseChangeRecipe(activeBuildingMap[s.buildingId]))
+                    : isUnlimitedPhase;
                   const manualSumPct = isMultiRecipe
-                    ? slots.reduce((acc, s) => acc + Math.max(0, Math.min(100, s.uptimePercent)), 0)
+                    ? slots.reduce(
+                        (acc, s) =>
+                          acc + clampBuildingDutyPct(s.uptimePercent, activeBuildingMap[s.buildingId]),
+                        0,
+                      )
                     : b.uptimePercent;
                   const handleAddExtra =
                     recipeGroup && !spec?.logisticsSpec
@@ -972,8 +985,10 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                             )}
                             <span>
                               {isMultiRecipe
-                                ? `合计 ${Math.round(manualSumPct)}%${manualSumPct > 100.5 ? ' 超载' : ''}`
-                                : `${b.uptimePercent}% 运行`}
+                                ? `合计 ${Math.round(manualSumPct)}%${
+                                    !allSlotsUnlimited && manualSumPct > 100.5 ? ' 超载' : ''
+                                  }`
+                                : `${b.uptimePercent}% ${isUnlimitedPhase ? '倍率' : '运行'}`}
                               {effSpec
                                 ? ` · ${effSpec.powerW < 0 ? `+${Math.abs(effSpec.powerW)}` : `-${effSpec.powerW}`}W`
                                 : ''}
@@ -1101,11 +1116,14 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                         <div className="rounded-lg border border-oni-border/70 bg-oni-bg p-2.5 space-y-2 text-xs">
                           {!isMultiRecipe && (
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-oni-text-muted">运行时间占比 (%)</span>
+                              <span className="text-oni-text-muted">
+                                {isUnlimitedPhase ? '相变倍率 (%)' : '运行时间占比 (%)'}
+                              </span>
                               <NumericInput
-                                min={1}
-                                max={100}
+                                min={0}
+                                max={isUnlimitedPhase ? MAX_UNLIMITED_PHASE_DUTY_PCT : 100}
                                 defaultValue={100}
+                                allowDecimal
                                 value={b.uptimePercent}
                                 onChange={(v) =>
                                   onChangeBuildings((prev) =>
@@ -1114,7 +1132,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                                     ),
                                   )
                                 }
-                                ariaLabel="运行时间占比"
+                                ariaLabel={isUnlimitedPhase ? '相变倍率' : '运行时间占比'}
                                 className="w-16 h-8 rounded-lg border border-oni-border bg-oni-surface px-2 font-mono text-xs text-center tabular-nums"
                               />
                             </div>

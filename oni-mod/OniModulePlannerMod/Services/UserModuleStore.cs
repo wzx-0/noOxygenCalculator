@@ -574,6 +574,9 @@ namespace OniModulePlannerMod.Services
                 if (existing != null)
                 {
                     existing.Count = inc.Count;
+                    existing.UptimePercent = inc.UptimePercent;
+                    if (inc.AutoDutyFromFlow.HasValue)
+                        existing.AutoDutyFromFlow = inc.AutoDutyFromFlow;
                     updated++;
                 }
                 else

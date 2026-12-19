@@ -1549,19 +1549,22 @@ namespace OniModulePlannerMod.UI
                         }, true));
                         card.AddChild(sRow1);
 
+                        bool slotUnlimited = WorkbenchCalculator.IsUnlimitedPhaseChange(slotEffSpec);
+                        double slotMaxDuty = slotUnlimited ? WorkbenchCalculator.MaxUnlimitedPhaseDutyPct : 100.0;
                         var sRow2 = CreateFlowRow($"Slot_{capSlotIdx}_R2");
                         sRow2.AddChild(MakeTinyBtn($"SDown_{capSlotIdx}", "-10%", () => mutateSlot(
                             p => { p.AutoDutyFromFlow = false; p.UptimePercent = Math.Max(0, p.UptimePercent - 10); },
                             ex => { ex.AutoDutyFromFlow = false; ex.UptimePercent = Math.Max(0, ex.UptimePercent - 10); })));
                         sRow2.AddChild(MakeTinyBtn($"SVal_{capSlotIdx}", sAuto ? $"自动({FormatDutyPct(slotRt?.EffectiveDutyPct ?? 0)}%)" : $"{slot.UptimePercent:0.#}%", () =>
                         {
-                            NumberInputDialog.Show(gameObject, $"设置配方 #{capSlotIdx + 1} 占空比 (%)", $"{slotSpec?.Name ?? slot.BuildingId} 占空比 (0-100%)：", slot.UptimePercent, 0, 100, v => mutateSlot(
+                            string kindLbl = slotUnlimited ? "相变倍率" : "占空比";
+                            NumberInputDialog.Show(gameObject, $"设置配方 #{capSlotIdx + 1} {kindLbl} (%)", $"{slotSpec?.Name ?? slot.BuildingId} {kindLbl} (0-{slotMaxDuty:0}%)：", slot.UptimePercent, 0, slotMaxDuty, v => mutateSlot(
                                 p => { p.AutoDutyFromFlow = false; p.UptimePercent = v; },
                                 ex => { ex.AutoDutyFromFlow = false; ex.UptimePercent = v; }));
                         }));
                         sRow2.AddChild(MakeTinyBtn($"SUp_{capSlotIdx}", "+10%", () => mutateSlot(
-                            p => { p.AutoDutyFromFlow = false; p.UptimePercent = Math.Min(100, p.UptimePercent + 10); },
-                            ex => { ex.AutoDutyFromFlow = false; ex.UptimePercent = Math.Min(100, ex.UptimePercent + 10); })));
+                            p => { p.AutoDutyFromFlow = false; p.UptimePercent = Math.Min(slotMaxDuty, p.UptimePercent + 10); },
+                            ex => { ex.AutoDutyFromFlow = false; ex.UptimePercent = Math.Min(slotMaxDuty, ex.UptimePercent + 10); })));
                         sRow2.AddChild(MakeTinyBtn($"SAuto_{capSlotIdx}", sAuto ? "切手动" : "切自动", () => mutateSlot(
                             p =>
                             {

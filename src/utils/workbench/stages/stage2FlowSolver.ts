@@ -5,7 +5,11 @@ import {
   isStochasticFlow,
   resolveStochasticFlowAmount,
 } from '../../calculations';
-import { type SolverDiagnostics, isUnlimitedPhaseChangeRecipe } from '../types';
+import {
+  type SolverDiagnostics,
+  clampBuildingDutyPct,
+  isUnlimitedPhaseChangeRecipe,
+} from '../types';
 import {
   type SolverSlotItem,
   type Stage1StaticResult,
@@ -52,7 +56,9 @@ export function runStage2FlowSolver(stage1: Stage1StaticResult): Stage2FlowResul
   if (solverSlots.length > 0) {
     for (const item of solverSlots) {
       const key = item.slot.key;
-      const initPct = item.isAuto ? 0 : Math.max(0, Math.min(100, item.slot.uptimePercent));
+      const initPct = item.isAuto
+        ? 0
+        : clampBuildingDutyPct(item.slot.uptimePercent, item.slot.effRecipe);
       flowAutoDutyPct.set(key, initPct);
       flowAutoSuggestedPct.set(key, initPct);
       flowAutoLimitingMat.set(key, null);
@@ -166,7 +172,7 @@ export function runStage2FlowSolver(stage1: Stage1StaticResult): Stage2FlowResul
       const nextRawByKey = new Map<string, number>();
       for (const { slot, isAuto, basis, targetMaterialId } of solverSlots) {
         if (!isAuto || !basis) {
-          const fixedRaw = Math.max(0, Math.min(100, slot.uptimePercent));
+          const fixedRaw = clampBuildingDutyPct(slot.uptimePercent, slot.effRecipe);
           nextRawByKey.set(slot.key, fixedRaw);
           flowAutoSuggestedPct.set(slot.key, fixedRaw);
           flowAutoLimitingMat.set(slot.key, null);

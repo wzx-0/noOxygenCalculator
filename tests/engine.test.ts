@@ -9,6 +9,7 @@ import {
   registerModuleContributor,
   unregisterModuleContributor,
 } from '../src/utils/workbenchCalc';
+import { computeColonyBalance } from '../src/utils/calc/colonyBalance';
 import {
   REC_GROUP_AVAILABLE,
   REC_GROUP_DEFICIT,
@@ -835,6 +836,145 @@ test('15. Smart EntityPicker recommendations group missing sources & available m
     'Vanished recommendation value should smoothly fall back to regular entity option',
   );
 });
+
+test('16. Amber produces natural_resin (树脂) distinct from Experiment 52B resin (树液 -> isoresin)', async () => {
+  await ensureContentPackLoaded('industrial_rev');
+  const allDlcs = ['base', 'spaced_out', 'prehistoric', 'industrial_rev'] as const;
+  const bldMap = getActiveBuildingMap([...allDlcs]);
+
+  for (const bldId of ['amber_thermal_melter', 'emulsifier_amber_resin', 'ir_expeller_press_amber']) {
+    const b = bldMap[bldId];
+    assert.ok(b, `Expected building ${bldId} to exist`);
+    assert.ok(
+      b.outputs.some((o) => o.materialId === 'natural_resin'),
+      `${bldId} should output natural_resin (树脂)`,
+    );
+    assert.ok(
+      !b.outputs.some((o) => o.materialId === 'resin'),
+      `${bldId} must NOT output resin (树液)`,
+    );
+  }
+
+  for (const bldId of ['polymer_press_resin', 'plywood_press', 'natural_resin_carbon_boiler']) {
+    const b = bldMap[bldId];
+    assert.ok(b, `Expected building ${bldId} to exist`);
+    assert.ok(
+      b.inputs.some((i) => i.materialId === 'natural_resin'),
+      `${bldId} should consume natural_resin (树脂)`,
+    );
+  }
+
+  const natBoiler = bldMap['natural_resin_carbon_boiler'];
+  assert.ok(natBoiler.outputs.some((o) => o.materialId === 'refined_carbon'));
+  assert.ok(!natBoiler.outputs.some((o) => o.materialId === 'isoresin'));
+
+  assert.ok(bldMap['experiment_52b'].outputs.some((o) => o.materialId === 'resin'));
+  assert.ok(bldMap['resin_isoresin_boiler'].inputs.some((i) => i.materialId === 'resin'));
+  assert.ok(bldMap['resin_isoresin_boiler'].outputs.some((o) => o.materialId === 'isoresin'));
+
+  const isoChain = solveReverseProductionChain({
+    targetMaterialId: 'isoresin',
+    targetAmountPerCycle: 100,
+    maxDepth: 5,
+    enabledDlcs: ['base', 'spaced_out', 'prehistoric'],
+  });
+  const isoIds = isoChain.steps.map((s) => s.selectedKey);
+  assert.ok(isoIds.includes('bld:experiment_52b'), 'isoresin reverse chain must use Experiment 52B');
+  assert.ok(!isoIds.includes('bld:emulsifier_amber_resin'), 'isoresin reverse chain must NOT use Amber');
+
+  const natChain = solveReverseProductionChain({
+    targetMaterialId: 'natural_resin',
+    targetAmountPerCycle: 150,
+    maxDepth: 5,
+    enabledDlcs: ['base', 'spaced_out', 'prehistoric'],
+  });
+  const natIds = natChain.steps.map((s) => s.selectedKey);
+  assert.ok(
+    natIds.includes('bld:emulsifier_amber_resin') || natIds.includes('bld:amber_thermal_melter'),
+    'natural_resin reverse chain must use an Amber producer',
+  );
+  assert.ok(!natIds.includes('bld:experiment_52b'), 'natural_resin reverse chain must NOT use Experiment 52B');
+});
+
+test('17. Unlimited thermal phase-change recipes allow manual rate > 100% while normal machines stay capped at 100%', () => {
+  const dlcs = ['base', 'spaced_out', 'prehistoric'] as const;
+  const bldMap = getActiveBuildingMap([...dlcs]);
+  const melter = bldMap['amber_thermal_melter'];
+  const emulsifier = bldMap['emulsifier_amber_resin'];
+  assert.ok(melter && emulsifier);
+
+  const amberInBase = melter.inputs.find((i) => i.materialId === 'amber')!.amountPerCycle;
+  const resinOutBase = melter.outputs.find((o) => o.materialId === 'natural_resin')!.amountPerCycle;
+  const fossilOutBase = melter.outputs.find((o) => o.materialId === 'fossil')!.amountPerCycle;
+
+  // 1) Workbench: manual 250% on amber_thermal_melter scales inputs & outputs 2.5x without clamping or overload
+  const mod = createBlankCustomModule('industrial', 'Manual >100% Phase Change Test');
+  mod.buildings = [
+    {
+      instanceId: 'amb-phase-1',
+      buildingId: 'amber_thermal_melter',
+      count: 1,
+      uptimePercent: 250,
+      autoDutyFromFlow: false,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+    {
+      instanceId: 'norm-emul-1',
+      buildingId: 'emulsifier_amber_resin',
+      count: 1,
+      uptimePercent: 250,
+      autoDutyFromFlow: false,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+  ];
+  const wb = computeCustomModuleAnalysis(mod, 1.0, [...dlcs]);
+
+  const phaseDetail = wb.buildingDetails['amb-phase-1'];
+  assert.equal(phaseDetail.isUnlimitedPhaseChange, true);
+  assert.equal(phaseDetail.effectiveDutyPct, 250);
+  assert.equal(phaseDetail.rawTotalDemandPct, 250);
+  assert.equal(phaseDetail.overloaded, false);
+
+  const normDetail = wb.buildingDetails['norm-emul-1'];
+  assert.equal(normDetail.isUnlimitedPhaseChange, false);
+  assert.equal(normDetail.effectiveDutyPct, 100, 'Normal rate-limited building must remain capped at 100%');
+
+  const emulAmberBase = emulsifier.inputs.find((i) => i.materialId === 'amber')!.amountPerCycle;
+  const emulResinBase = emulsifier.outputs.find((o) => o.materialId === 'natural_resin')!.amountPerCycle;
+  const emulFossilBase = emulsifier.outputs.find((o) => o.materialId === 'fossil')?.amountPerCycle ?? 0;
+  const totalAmberNeed = wb.netInputs.find((r) => r.materialId === 'amber')?.consumed ?? 0;
+  const totalResinOut = wb.netOutputs.find((r) => r.materialId === 'natural_resin')?.net ?? 0;
+  const totalFossilOut = wb.netOutputs.find((r) => r.materialId === 'fossil')?.net ?? 0;
+
+  assert.ok(Math.abs(totalAmberNeed - (amberInBase * 2.5 + emulAmberBase)) < 1e-4);
+  assert.ok(Math.abs(totalResinOut - (resinOutBase * 2.5 + emulResinBase)) < 1e-4);
+  assert.ok(Math.abs(totalFossilOut - (fossilOutBase * 2.5 + emulFossilBase)) < 1e-4);
+
+  // 2) Colony Balance ledger: same >100% manual scaling for unlimited phase-change, 100% cap for normal machine
+  const bal = computeColonyBalance(
+    [...dlcs],
+    {
+      normalCount: 0,
+      bionicCount: 0,
+      flydoCount: 0,
+      normalOxygenModifier: 1.0,
+      bionicPowerBankType: 'eco',
+      includeDupeFoodKcal: false,
+    },
+    mod.buildings,
+    [],
+    false,
+  );
+  const balAmberCons = bal.rows.find((r) => r.materialId === 'amber')?.consumedPerCycle ?? 0;
+  const balResin = bal.rows.find((r) => r.materialId === 'natural_resin')?.producedPerCycle ?? 0;
+  const balFossil = bal.rows.find((r) => r.materialId === 'fossil')?.producedPerCycle ?? 0;
+  assert.ok(Math.abs(balAmberCons - (amberInBase * 2.5 + emulAmberBase)) < 1e-4);
+  assert.ok(Math.abs(balResin - (resinOutBase * 2.5 + emulResinBase)) < 1e-4);
+  assert.ok(Math.abs(balFossil - (fossilOutBase * 2.5 + emulFossilBase)) < 1e-4);
+});
+
 
 
 

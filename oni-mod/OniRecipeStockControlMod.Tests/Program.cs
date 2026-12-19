@@ -221,6 +221,51 @@ namespace OniRecipeStockControlMod.Tests
             Assert(StockRuleEvaluator.ComputeDesiredFabricatorQueueCount(false, true, -1) == 1, "Queue: stop while working current order => 1 (finish batch cleanly)");
             Assert(StockRuleEvaluator.ComputeDesiredFabricatorQueueCount(false, false, -1) == 0, "Queue: stop while idle => 0");
 
+            // 12. 配方满停时输入仓气/液/固保护（燃气灶天然气、金属精炼器冷却液、熏炉固体燃料、轨道进料、无关物正常排出）
+            var gasRangeCtx = new StockRuleEvaluator.StorageRetentionContext();
+            gasRangeCtx.AddProtectedTag("Methane");       // keepAdditionalTag / ConduitConsumer(Gas) / ElementConverter
+            gasRangeCtx.AddProtectedTag("ColdWheatSeed"); // 活跃配方原料
+            gasRangeCtx.AddProtectedTag("CookedMeat");    // 满停受控配方原料
+            Assert(StockRuleEvaluator.ShouldRetainStorageItem(gasRangeCtx, "Methane", "Methane", isGas: true, isLiquid: false, isSolid: false),
+                "GasRange: retains piped Methane gas when another recipe is paused");
+            Assert(StockRuleEvaluator.ShouldRetainStorageItem(gasRangeCtx, "ColdWheatSeed", "Creature", isGas: false, isLiquid: false, isSolid: true),
+                "GasRange: retains active recipe solid ingredient");
+            Assert(!StockRuleEvaluator.ShouldRetainStorageItem(gasRangeCtx, "SpiceNut", "Creature", isGas: false, isLiquid: false, isSolid: true),
+                "GasRange: drops unrelated manually-canceled solid ingredient");
+
+            var metalRefineryCtx = new StockRuleEvaluator.StorageRetentionContext
+            {
+                KeepAllLiquids = true // keepExcessLiquids / ConduitConsumer(Liquid, Any)
+            };
+            metalRefineryCtx.AddProtectedTag("IronOre");
+            Assert(StockRuleEvaluator.ShouldRetainStorageItem(metalRefineryCtx, "DirtyWater", "DirtyWater", isGas: false, isLiquid: true, isSolid: false),
+                "MetalRefinery: retains arbitrary liquid coolant (DirtyWater) when a recipe pauses");
+            Assert(StockRuleEvaluator.ShouldRetainStorageItem(metalRefineryCtx, "SuperCoolant", "SuperCoolant", isGas: false, isLiquid: true, isSolid: false),
+                "MetalRefinery: retains arbitrary liquid coolant (SuperCoolant)");
+            Assert(!StockRuleEvaluator.ShouldRetainStorageItem(metalRefineryCtx, "CopperOre", "CopperOre", isGas: false, isLiquid: false, isSolid: true),
+                "MetalRefinery: still drops unqueued unrelated ore");
+
+            var genericGasPipeCtx = new StockRuleEvaluator.StorageRetentionContext { KeepAllGases = true };
+            Assert(StockRuleEvaluator.ShouldRetainStorageItem(genericGasPipeCtx, "Hydrogen", "Hydrogen", isGas: true, isLiquid: false, isSolid: false),
+                "Generic Gas ConduitConsumer(Any): retains piped Hydrogen gas");
+
+            var smokerCtx = new StockRuleEvaluator.StorageRetentionContext();
+            smokerCtx.AddProtectedTag("BuildingWood"); // ManualDeliveryKG / ElementConverter 通用固体燃料标签
+            smokerCtx.AddProtectedTag("Peat");
+            Assert(StockRuleEvaluator.ShouldRetainStorageItem(
+                smokerCtx,
+                "WoodLog",
+                "WoodLog",
+                isGas: false,
+                isLiquid: false,
+                isSolid: true,
+                itemHasTagPredicate: tag => tag == "BuildingWood"),
+                "Smoker: retains WoodLog fuel matched via category tag BuildingWood");
+
+            var solidRailCtx = new StockRuleEvaluator.StorageRetentionContext { KeepAllSolids = true };
+            Assert(StockRuleEvaluator.ShouldRetainStorageItem(solidRailCtx, "Sand", "Sand", isGas: false, isLiquid: false, isSolid: true),
+                "Generic SolidConduitConsumer(Any): retains rail-delivered solid");
+
             Console.WriteLine($"\nSummary: {passed} passed, {failed} failed.");
             return failed == 0 ? 0 : 1;
         }

@@ -23,7 +23,10 @@ import {
 } from '../utils/recipeGrouping';
 import {
   BuildingPowerDutyDetail,
+  MAX_UNLIMITED_PHASE_DUTY_PCT,
+  clampBuildingDutyPct,
   formatDutyPct,
+  isUnlimitedPhaseChangeRecipe,
   resolveEffectiveAutoDutyBasis,
   resolveEffectiveAutoDutyMaterialId,
 } from '../utils/workbenchCalc';
@@ -69,12 +72,26 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
   const isMobile = mode === 'mobile';
 
   // Compute summary overload metrics (fall back to direct manual sum when `detail` is not provided, e.g. Colony Ledger)
-  const manualSumPct = slots.reduce((acc, s) => acc + Math.max(0, Math.min(100, s.uptimePercent)), 0);
+  const resolvedSlotRecipes = slots.map((s) => {
+    const norm = normalizeLegacyBuildingEntry(s);
+    const rawR = activeBuildingMap[norm.buildingId];
+    return (rawR && resolveBuildingEffectiveRecipe(rawR, norm, stochasticYieldMode)) || rawR;
+  });
+  const allUnlimited =
+    detail?.isUnlimitedPhaseChange ??
+    (resolvedSlotRecipes.length > 0 &&
+      resolvedSlotRecipes.every((r) => isUnlimitedPhaseChangeRecipe(r)));
+  const manualSumPct = slots.reduce(
+    (acc, s, idx) => acc + clampBuildingDutyPct(s.uptimePercent, resolvedSlotRecipes[idx]),
+    0,
+  );
   const rawTotalDemandPct = detail?.rawTotalDemandPct ?? manualSumPct;
-  const effectiveTotalPct = detail?.effectiveDutyPct ?? Math.min(100, manualSumPct);
-  const isOverloaded = detail ? detail.overloaded : rawTotalDemandPct > 100.5;
+  const effectiveTotalPct =
+    detail?.effectiveDutyPct ?? (allUnlimited ? manualSumPct : Math.min(100, manualSumPct));
+  const isOverloaded = detail ? detail.overloaded : !allUnlimited && rawTotalDemandPct > 100.5;
   const overloadScale =
-    detail?.overloadScale ?? (rawTotalDemandPct > 100 ? 100 / rawTotalDemandPct : 1);
+    detail?.overloadScale ??
+    (!allUnlimited && rawTotalDemandPct > 100 ? 100 / rawTotalDemandPct : 1);
   const recommendedCount =
     detail?.recommendedCount ??
     (isOverloaded
@@ -151,10 +168,10 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
           if (!rawSlotRecipe || !slotRecipe) return null;
 
           const slotDetail = detail?.slotDetails?.find((sd) => sd.slotIndex === slot.index);
-          const slotRawPct = slotDetail?.rawDemandPct ?? Math.max(0, Math.min(100, slot.uptimePercent));
-          const slotEffPct =
-            slotDetail?.effectiveDutyPct ??
-            Math.max(0, Math.min(100, slot.uptimePercent)) * overloadScale;
+          const slotUnlimited = isUnlimitedPhaseChangeRecipe(slotRecipe);
+          const slotClampedPct = clampBuildingDutyPct(slot.uptimePercent, slotRecipe);
+          const slotRawPct = slotDetail?.rawDemandPct ?? slotClampedPct;
+          const slotEffPct = slotDetail?.effectiveDutyPct ?? slotClampedPct * overloadScale;
           const slotAutoActive = Boolean(enableAutoDuty && slotDetail?.autoDutyActive);
           const slotCanAuto =
             enableAutoDuty && (slotRecipe.inputs.length > 0 || slotRecipe.outputs.length > 0);
@@ -221,7 +238,7 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
                 <div className="inline-flex items-center gap-1">
                   <NumericInput
                     min={0}
-                    max={100}
+                    max={slotUnlimited ? MAX_UNLIMITED_PHASE_DUTY_PCT : 100}
                     step={5}
                     defaultValue={50}
                     allowDecimal
@@ -234,11 +251,11 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
                         }),
                       )
                     }
-                    ariaLabel={`配方 #${slot.index + 1} 效率`}
+                    ariaLabel={`配方 #${slot.index + 1} ${slotUnlimited ? '倍率' : '效率'}`}
                     className={`border border-oni-border bg-oni-surface font-mono text-oni-text-strong tabular-nums ${
                       isMobile
-                        ? 'w-14 h-8 px-2 rounded-lg text-xs text-center'
-                        : 'w-14 h-7 px-2 rounded-md text-xs'
+                        ? `${slotUnlimited ? 'w-16' : 'w-14'} h-8 px-2 rounded-lg text-xs text-center`
+                        : `${slotUnlimited ? 'w-16' : 'w-14'} h-7 px-2 rounded-md text-xs`
                     }`}
                   />
                   <span className="text-xs text-oni-text-subtle">%</span>

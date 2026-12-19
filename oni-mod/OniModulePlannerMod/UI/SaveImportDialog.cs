@@ -75,7 +75,8 @@ namespace OniModulePlannerMod.UI
             Action<SaveImportSelection> onConfirm)
         {
             if (snapshot == null) return;
-            var bldMap = catalog.GetActiveBuildingMap(enabledDlcs);
+            var mergedDlcs = (enabledDlcs ?? new List<string>()).Concat(SaveGameBridge.DetectActiveDlcs()).Distinct().ToList();
+            var bldMap = catalog.GetActiveBuildingMap(mergedDlcs);
 
             bool replaceMode = false;
             bool includeWild = false;
@@ -282,8 +283,8 @@ namespace OniModulePlannerMod.UI
                             bool dup = IsExistingBuilding(b, out double oldC);
                             string nm = bldMap.TryGetValue(b.BuildingId, out var sp) ? sp.Name : b.BuildingId;
                             string liveTag = sb != null && !string.IsNullOrEmpty(sb.UptimeHint)
-                                ? $" <color=#94A3B8>({sb.UptimeHint})</color>"
-                                : "";
+                                ? $" <color={(sb.UptimeSource == "FiveCycleAvg" ? "#4ADE80" : (sb.UptimeSource == "CurrentCycle" ? "#38BDF8" : "#94A3B8"))}>({sb.UptimeHint})</color>"
+                                : $" <color=#94A3B8>(使用率 {b.UptimePercent:0.#}%)</color>";
                             string tag = replaceMode
                                 ? "<color=#FB923C>[将替换旧项]</color>"
                                 : (dup ? $"<color=#FACC15>[已有×{oldC:0.#} · 去重更新]</color>" : "<color=#4ADE80>[新增]</color>");
@@ -698,7 +699,8 @@ namespace OniModulePlannerMod.UI
             Action<RegionModuleImportResult> onConfirm)
         {
             if (snapshot == null) return;
-            var bldMap = catalog.GetActiveBuildingMap(enabledDlcs);
+            var mergedDlcs = (enabledDlcs ?? new List<string>()).Concat(SaveGameBridge.DetectActiveDlcs()).Distinct().ToList();
+            var bldMap = catalog.GetActiveBuildingMap(mergedDlcs);
 
             string moduleName = string.IsNullOrWhiteSpace(snapshot.SuggestedModuleName)
                 ? $"框选模块 ({snapshot.RegionWidth}×{snapshot.RegionHeight})"
@@ -802,6 +804,8 @@ namespace OniModulePlannerMod.UI
                         bool isSel = selBuildings.Contains(idx);
                         string nm = bldMap.TryGetValue(b.BuildingId, out var sp) ? sp.Name : b.BuildingId;
                         string srcColor = sb.UptimeSource == "LiveDisabled" ? "#FCA5A5"
+                            : sb.UptimeSource == "FiveCycleAvg" ? "#4ADE80"
+                            : sb.UptimeSource == "CurrentCycle" ? "#38BDF8"
                             : sb.UptimeSource == "FlowEstimate" ? "#38BDF8"
                             : sb.UptimeSource == "LiveActive" ? "#4ADE80" : "#94A3B8";
 

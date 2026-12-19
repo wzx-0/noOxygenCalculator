@@ -429,19 +429,22 @@ namespace OniModulePlannerMod.UI
                             }, true));
                             card.AddChild(sr1);
 
+                            bool slotUnlimited = WorkbenchCalculator.IsUnlimitedPhaseChange(slotSpec);
+                            double slotMaxDuty = slotUnlimited ? WorkbenchCalculator.MaxUnlimitedPhaseDutyPct : 100.0;
                             var sr2 = CreateFlowRow($"CbSlot_{capSlotIdx}_R2");
                             sr2.AddChild(MakeTinyBtn($"CbSDown_{capSlotIdx}", "-10%", () => mutateSlot(
                                 p => { p.UptimePercent = Math.Max(0, p.UptimePercent - 10); },
                                 ex => { ex.UptimePercent = Math.Max(0, ex.UptimePercent - 10); })));
-                            sr2.AddChild(MakeTinyBtn($"CbSVal_{capSlotIdx}", $"占空:{slot.UptimePercent:0.#}%", () =>
+                            sr2.AddChild(MakeTinyBtn($"CbSVal_{capSlotIdx}", $"{(slotUnlimited ? "倍率" : "占空")}:{slot.UptimePercent:0.#}%", () =>
                             {
-                                NumberInputDialog.Show(gameObject, $"设置配方 #{capSlotIdx + 1} 稼动率 (%)", $"{slotSpec?.Name ?? slot.BuildingId} 稼动率 (0-100%)：", slot.UptimePercent, 0, 100, v => mutateSlot(
+                                string kindLbl = slotUnlimited ? "相变倍率" : "稼动率";
+                                NumberInputDialog.Show(gameObject, $"设置配方 #{capSlotIdx + 1} {kindLbl} (%)", $"{slotSpec?.Name ?? slot.BuildingId} {kindLbl} (0-{slotMaxDuty:0}%)：", slot.UptimePercent, 0, slotMaxDuty, v => mutateSlot(
                                     p => { p.UptimePercent = v; },
                                     ex => { ex.UptimePercent = v; }));
                             }));
                             sr2.AddChild(MakeTinyBtn($"CbSUp_{capSlotIdx}", "+10%", () => mutateSlot(
-                                p => { p.UptimePercent = Math.Min(100, p.UptimePercent + 10); },
-                                ex => { ex.UptimePercent = Math.Min(100, ex.UptimePercent + 10); })));
+                                p => { p.UptimePercent = Math.Min(slotMaxDuty, p.UptimePercent + 10); },
+                                ex => { ex.UptimePercent = Math.Min(slotMaxDuty, ex.UptimePercent + 10); })));
                             card.AddChild(sr2);
 
                             if (slotSpec?.FuelOptions != null && slotSpec.FuelOptions.Count > 1)
@@ -511,14 +514,17 @@ namespace OniModulePlannerMod.UI
                         continue;
                     }
 
+                    bool cbUnlimited = WorkbenchCalculator.IsUnlimitedPhaseChange(spec);
+                    double cbMaxDuty = cbUnlimited ? WorkbenchCalculator.MaxUnlimitedPhaseDutyPct : 100.0;
                     var r2 = CreateHRow("R2");
-                    r2.AddChild(new PLabel("CbDutyLbl") { Text = "<color=#94A3B8>占空:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                    r2.AddChild(new PLabel("CbDutyLbl") { Text = cbUnlimited ? "<color=#94A3B8>倍率:</color>" : "<color=#94A3B8>占空:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                     r2.AddChild(MakeTinyBtn("DDown", "-10%", () => { cap.UptimePercent = Math.Max(0, cap.UptimePercent - 10); store.Save(); RefreshAll(); }));
-                    r2.AddChild(MakeTinyBtn("DutyVal", $"占空:{cap.UptimePercent:0}%", () =>
+                    r2.AddChild(MakeTinyBtn("DutyVal", $"{(cbUnlimited ? "倍率" : "占空")}:{cap.UptimePercent:0.#}%", () =>
                     {
-                        NumberInputDialog.Show(gameObject, "设置稼动率 (%)", $"{spec?.Name ?? cap.BuildingId} 稼动率 (0-100%)：", cap.UptimePercent, 0, 100, v => { cap.UptimePercent = v; store.Save(); RefreshAll(); });
+                        string kindLbl = cbUnlimited ? "相变倍率" : "稼动率";
+                        NumberInputDialog.Show(gameObject, $"设置{kindLbl} (%)", $"{spec?.Name ?? cap.BuildingId} {kindLbl} (0-{cbMaxDuty:0}%)：", cap.UptimePercent, 0, cbMaxDuty, v => { cap.UptimePercent = v; store.Save(); RefreshAll(); });
                     }));
-                    r2.AddChild(MakeTinyBtn("DUp", "+10%", () => { cap.UptimePercent = Math.Min(100, cap.UptimePercent + 10); store.Save(); RefreshAll(); }));
+                    r2.AddChild(MakeTinyBtn("DUp", "+10%", () => { cap.UptimePercent = Math.Min(cbMaxDuty, cap.UptimePercent + 10); store.Save(); RefreshAll(); }));
                     card.AddChild(r2);
 
                     if (spec?.FuelOptions != null && spec.FuelOptions.Count > 1)

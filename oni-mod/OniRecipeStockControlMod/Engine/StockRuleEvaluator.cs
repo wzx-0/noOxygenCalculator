@@ -170,5 +170,73 @@ namespace OniRecipeStockControlMod.Engine
                 return $"{safeKg / KgPerTon:0.##} t";
             return $"{safeKg:0.#} kg";
         }
+
+        /// <summary>
+        /// ComplexFabricator 输入仓 (inStorage) 物品保留上下文（纯 C# 模型，便于跨气体/液体/固体做单元测试）：
+        /// 统一汇总配方原料、keepAdditionalTag、keepExcessLiquids、管道进气/进液/进固 (ConduitConsumer / SolidConduitConsumer)、
+        /// 内部转化器 (ElementConverter)、手动燃料/耗材搬运 (ManualDeliveryKG) 与发电机燃料 (EnergyGenerator)。
+        /// </summary>
+        public sealed class StorageRetentionContext
+        {
+            public HashSet<string> ProtectedTagNames { get; } = new HashSet<string>(StringComparer.Ordinal);
+            public bool KeepAllGases { get; set; }
+            public bool KeepAllLiquids { get; set; }
+            public bool KeepAllSolids { get; set; }
+
+            public bool HasAnyProtection =>
+                KeepAllGases || KeepAllLiquids || KeepAllSolids || ProtectedTagNames.Count > 0;
+
+            public void AddProtectedTag(string tagName)
+            {
+                if (!string.IsNullOrEmpty(tagName))
+                    ProtectedTagNames.Add(tagName);
+            }
+        }
+
+        /// <summary>
+        /// 判定输入仓中的某件物品（气体/液体/固体）是否应当保留在仓内、避免被 DropExcessIngredients 弹出：
+        /// - 若该物品为气体且 KeepAllGases，或为液体且 KeepAllLiquids，或为固体且 KeepAllSolids，则保留；
+        /// - 若物品 PrefabID、ElementID 或其任意 Tag（含分类标签如 BuildingWood/Edible）命中 ProtectedTagNames，则保留；
+        /// - 其余真正与当前建筑无关的多余物品返回 false（允许正常排出）。
+        /// </summary>
+        public static bool ShouldRetainStorageItem(
+            StorageRetentionContext context,
+            string itemPrefabTagName,
+            string itemElementTagName,
+            bool isGas,
+            bool isLiquid,
+            bool isSolid,
+            Func<string, bool> itemHasTagPredicate = null)
+        {
+            if (context == null)
+                return false;
+
+            if (isGas && context.KeepAllGases)
+                return true;
+            if (isLiquid && context.KeepAllLiquids)
+                return true;
+            if (isSolid && context.KeepAllSolids)
+                return true;
+
+            if (context.ProtectedTagNames.Count == 0)
+                return false;
+
+            if (!string.IsNullOrEmpty(itemPrefabTagName) && context.ProtectedTagNames.Contains(itemPrefabTagName))
+                return true;
+
+            if (!string.IsNullOrEmpty(itemElementTagName) && context.ProtectedTagNames.Contains(itemElementTagName))
+                return true;
+
+            if (itemHasTagPredicate != null)
+            {
+                foreach (var tagName in context.ProtectedTagNames)
+                {
+                    if (itemHasTagPredicate(tagName))
+                        return true;
+                }
+            }
+
+            return false;
+        }
     }
 }

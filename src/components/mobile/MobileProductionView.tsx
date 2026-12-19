@@ -117,6 +117,7 @@ import {
 } from '../../utils/ledgerSanitizer';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import {
+  MAX_UNLIMITED_PHASE_DUTY_PCT,
   MineProcessorPlan,
   PlasmaSmeltPlan,
   PresetUnitCandidate,
@@ -137,6 +138,7 @@ import {
   formatDutyPct,
   getCustomModuleUnitCount,
   getPresetUnitLabel,
+  isUnlimitedPhaseChangeRecipe,
   presetAmountToDisplay,
   resolveEffectiveAutoDutyBasis,
   resolveEffectiveAutoDutyMaterialId,
@@ -1971,11 +1973,21 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   : 'text-oni-text-muted'
                               }
                             >
-                              {entry.autoDutyFromFlow ? '自动%' : '运行%'}
+                              {entry.autoDutyFromFlow
+                                ? '自动%'
+                                : (detail?.isUnlimitedPhaseChange ??
+                                    isUnlimitedPhaseChangeRecipe(effR))
+                                  ? '倍率%'
+                                  : '运行%'}
                             </span>
                             <NumericInput
                               min={0}
-                              max={100}
+                              max={
+                                (detail?.isUnlimitedPhaseChange ??
+                                isUnlimitedPhaseChangeRecipe(effR))
+                                  ? MAX_UNLIMITED_PHASE_DUTY_PCT
+                                  : 100
+                              }
                               defaultValue={100}
                               allowDecimal
                               value={
@@ -1993,7 +2005,12 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   ),
                                 }))
                               }
-                              ariaLabel={`${disp.name}运行效率`}
+                              ariaLabel={
+                                (detail?.isUnlimitedPhaseChange ??
+                                isUnlimitedPhaseChangeRecipe(effR))
+                                  ? `${disp.name}相变倍率`
+                                  : `${disp.name}运行效率`
+                              }
                               className="w-16 text-right font-mono text-sm font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
                             />
                           </label>

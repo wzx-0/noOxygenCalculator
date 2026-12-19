@@ -19,6 +19,7 @@ import {
 import { computePlantEffectiveRates } from '../../plantGrowth';
 import {
   type ModuleCritterSummary,
+  clampBuildingDutyPct,
   isUnlimitedPhaseChangeRecipe,
   resolveEffectiveAutoDutyBasis,
   resolveEffectiveAutoDutyMaterialId,
@@ -441,7 +442,7 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
     }
 
     const allUnlimited = slots.every((s) => isUnlimitedPhaseChangeRecipe(s.effRecipe));
-    const rawPcts = slots.map((s) => Math.max(0, Math.min(100, s.uptimePercent)));
+    const rawPcts = slots.map((s) => clampBuildingDutyPct(s.uptimePercent, s.effRecipe));
     const rawSum = rawPcts.reduce((acc, v) => acc + v, 0);
     const scale = !allUnlimited && rawSum > 100 ? 100 / rawSum : 1;
     const mult = getSupportMultiplier(entry);

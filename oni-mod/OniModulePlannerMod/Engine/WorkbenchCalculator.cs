@@ -249,6 +249,8 @@ namespace OniModulePlannerMod.Engine
             CanDrown = true
         };
 
+        public const double MaxUnlimitedPhaseDutyPct = 10000.0;
+
         public static bool IsUnlimitedPhaseChange(BuildingRecipe r)
         {
             return r != null
@@ -258,6 +260,13 @@ namespace OniModulePlannerMod.Engine
                 && r.LogisticsSpec == null
                 && r.Inputs != null && r.Inputs.Count > 0
                 && r.Outputs != null && r.Outputs.Count > 0;
+        }
+
+        public static double ClampBuildingDutyPct(double pct, BuildingRecipe r)
+        {
+            if (double.IsNaN(pct) || double.IsInfinity(pct)) return 0.0;
+            double maxPct = IsUnlimitedPhaseChange(r) ? MaxUnlimitedPhaseDutyPct : 100.0;
+            return Math.Max(0.0, Math.Min(maxPct, pct));
         }
 
         public static List<string> ResolveEnabledStageIds(BuildingRecipe recipe, BuildingEntry entry = null)
@@ -1523,17 +1532,18 @@ namespace OniModulePlannerMod.Engine
                         continue;
                     }
 
-                    // Purely manual machine (1 or N slots): apply proportional overload capping if raw sum > 100%
+                    // Purely manual machine (1 or N slots): apply proportional overload capping if raw sum > 100% (skip for unlimited phase-change)
+                    bool allUnlimited = resolved.All(item => IsUnlimitedPhaseChange(item.YieldR));
                     double rawSum = 0;
                     foreach (var item in resolved)
-                        rawSum += Math.Max(0, Math.Min(100, item.Slot.UptimePercent));
-                    double overloadScale = rawSum > 100.0 ? (100.0 / rawSum) : 1.0;
+                        rawSum += ClampBuildingDutyPct(item.Slot.UptimePercent, item.YieldR);
+                    double overloadScale = (!allUnlimited && rawSum > 100.0) ? (100.0 / rawSum) : 1.0;
                     double mult = GetSupportMultiplier(catalog, bldMap, entry);
                     bool touchesSolid = false;
 
                     foreach (var item in resolved)
                     {
-                        double rawPct = Math.Max(0, Math.Min(100, item.Slot.UptimePercent));
+                        double rawPct = ClampBuildingDutyPct(item.Slot.UptimePercent, item.YieldR);
                         double effPct = rawPct * overloadScale;
                         slotFinalRawPct[item.SlotKey] = rawPct;
                         slotFinalDutyPct[item.SlotKey] = effPct;
@@ -1591,7 +1601,7 @@ namespace OniModulePlannerMod.Engine
                     }
                     idxList.Add(idx);
 
-                    double initRaw = item.IsAuto ? 0 : Math.Max(0, Math.Min(100, item.Slot.UptimePercent));
+                    double initRaw = item.IsAuto ? 0 : ClampBuildingDutyPct(item.Slot.UptimePercent, item.YieldR);
                     slotFinalDutyPct[item.SlotKey] = initRaw;
                     slotFinalRawPct[item.SlotKey] = initRaw;
                     if (item.IsAuto)
@@ -1683,7 +1693,7 @@ namespace OniModulePlannerMod.Engine
                     {
                         if (!item.IsAuto)
                         {
-                            double manRaw = Math.Max(0, Math.Min(100, item.Slot.UptimePercent));
+                            double manRaw = ClampBuildingDutyPct(item.Slot.UptimePercent, item.YieldR);
                             nextRawBySlot[item.SlotKey] = manRaw;
                             slotFinalRawPct[item.SlotKey] = manRaw;
                             continue;
@@ -1947,6 +1957,7 @@ namespace OniModulePlannerMod.Engine
                         double totalHeatKdtu = 0;
                         bool anyAuto = false;
                         bool anyStochastic = false;
+                        bool allUnlimitedMulti = true;
 
                         foreach (var sl in slots)
                         {
@@ -1955,11 +1966,12 @@ namespace OniModulePlannerMod.Engine
                             if (IsStochasticBuilding(slRawR)) anyStochastic = true;
                             var proxy = sl.ToProxyEntry(entry);
                             var slR = ResolveEffectiveRecipe(slRawR, proxy);
+                            if (!IsUnlimitedPhaseChange(slR)) allUnlimitedMulti = false;
                             string sk = $"{entryKey}::slot:{sl.Index}";
 
                             double slRaw = slotFinalRawPct.TryGetValue(sk, out var rVal)
                                 ? rVal
-                                : Math.Max(0, Math.Min(100, sl.UptimePercent));
+                                : ClampBuildingDutyPct(sl.UptimePercent, slR);
                             double slEff = slotFinalDutyPct.TryGetValue(sk, out var eVal)
                                 ? eVal
                                 : slRaw;
@@ -2003,8 +2015,8 @@ namespace OniModulePlannerMod.Engine
                         double peakWMulti = maxSlotPeakUnitW * entry.Count;
                         double avgWMulti = Math.Abs(totalAvgSignedW);
                         double minWMulti = effTotalDutyPct < 95 ? 0 : peakWMulti;
-                        bool overloadedMulti = rawTotalDemandPct > 100.5;
-                        double overloadScaleMulti = rawTotalDemandPct > 100.0 ? (100.0 / rawTotalDemandPct) : 1.0;
+                        bool overloadedMulti = !allUnlimitedMulti && rawTotalDemandPct > 100.5;
+                        double overloadScaleMulti = (!allUnlimitedMulti && rawTotalDemandPct > 100.0) ? (100.0 / rawTotalDemandPct) : 1.0;
                         int recCountMulti = overloadedMulti
                             ? Math.Max((int)Math.Ceiling(entry.Count) + 1, (int)Math.Ceiling(entry.Count * (rawTotalDemandPct / 100.0) - 1e-6))
                             : (int)Math.Ceiling(entry.Count);
@@ -2016,7 +2028,7 @@ namespace OniModulePlannerMod.Engine
                         {
                             buildingDetails[entryKey] = new BuildingRuntimeDetail
                             {
-                                EffectiveDutyPct = Math.Min(100.0, effTotalDutyPct),
+                                EffectiveDutyPct = allUnlimitedMulti ? effTotalDutyPct : Math.Min(100.0, effTotalDutyPct),
                                 RawTotalDemandPct = rawTotalDemandPct,
                                 OverloadScale = overloadScaleMulti,
                                 AutoDutyActive = anyAuto,
@@ -2029,6 +2041,7 @@ namespace OniModulePlannerMod.Engine
                                 PeakPowerW = peakWMulti,
                                 EffectiveHeatKdtu = totalHeatKdtu,
                                 IsGenerator = isGenMulti,
+                                IsUnlimitedPhaseChange = allUnlimitedMulti,
                                 IsStochastic = anyStochastic,
                                 SlotDetails = slotDetails
                             };
@@ -2123,7 +2136,7 @@ namespace OniModulePlannerMod.Engine
                         else
                         {
                             double mult = GetSupportMultiplier(catalog, bldMap, entry);
-                            double curFlowScale = entry.Count * (Math.Max(0, Math.Min(100, entry.UptimePercent)) / 100.0) * mult;
+                            double curFlowScale = entry.Count * (ClampBuildingDutyPct(entry.UptimePercent, r) / 100.0) * mult;
 
                             double? minRatioPct = null;
                             string limInMat = null;
@@ -2230,7 +2243,7 @@ namespace OniModulePlannerMod.Engine
 
                     double effDutyPct = autoActive
                         ? (unlimitedPhase ? Math.Max(0, flowSuggested.Value) : Math.Min(100, Math.Max(0, flowSuggested.Value)))
-                        : Math.Min(100, Math.Max(0, entry.UptimePercent));
+                        : ClampBuildingDutyPct(entry.UptimePercent, r);
 
                     bool overloaded = !unlimitedPhase && flowSuggested.HasValue && flowSuggested.Value > 100.5
                         && (autoActive || (spec != null && spec.Role != "sweeper"));
@@ -2609,7 +2622,7 @@ namespace OniModulePlannerMod.Engine
                             ? bd.SlotDetails[si].EffectiveDutyPct
                             : (bd != null && slots.Count == 1
                                 ? bd.EffectiveDutyPct
-                                : Math.Max(0, Math.Min(100, sl.UptimePercent)));
+                                : ClampBuildingDutyPct(sl.UptimePercent, effRec));
                         double flowScale = entry.Count * (effDutyPct / 100.0) * GetSupportMultiplier(catalog, bldMap, entry);
                         if (flowScale <= 0) continue;
 

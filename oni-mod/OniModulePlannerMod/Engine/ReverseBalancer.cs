@@ -210,7 +210,8 @@ namespace OniModulePlannerMod.Engine
             { "gear_balm", "bld:crafting_table_gear_balm" },
             { "nori", "plt:plant_aquatic_kelp" },
             { "amber", "plt:plant_lura" },
-            { "resin", "bld:emulsifier_amber_resin" },
+            { "resin", "bld:experiment_52b" },
+            { "natural_resin", "bld:emulsifier_amber_resin" },
             { "isoresin", "bld:resin_isoresin_boiler" },
             { "peat", "crt:lumb:ovagro_lumb_base" },
             { "ovagro_fig", "plt:plant_ovagro_vine" },
@@ -273,7 +274,7 @@ namespace OniModulePlannerMod.Engine
             { "steam", "bld:ir_electric_boiler" },
             { "fertilizer", "bld:ir_soil_mixer_fertilizer" },
             { "phyto_oil", "bld:ir_bio_lubricant_mixer" },
-            { "resin", "bld:ir_expeller_press_amber" }
+            { "natural_resin", "bld:ir_expeller_press_amber" }
         };
 
         private static readonly HashSet<string> NaturalLeafMaterials = new HashSet<string>

@@ -131,6 +131,7 @@ import { ReverseBalancerPanel } from './ReverseBalancerPanel';
 import { ModuleEngineeringSummary } from './production/ModuleEngineeringSummary';
 import { ReferenceTemplatesDrawer } from './production/ReferenceTemplatesDrawer';
 import {
+  MAX_UNLIMITED_PHASE_DUTY_PCT,
   MineProcessorPlan,
   PlasmaSmeltPlan,
   PresetUnitCandidate,
@@ -2488,7 +2489,12 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 <>
                                   <NumericInput
                                     min={0}
-                                    max={100}
+                                    max={
+                                      (detail?.isUnlimitedPhaseChange ??
+                                      isUnlimitedPhaseChangeRecipe(r))
+                                        ? MAX_UNLIMITED_PHASE_DUTY_PCT
+                                        : 100
+                                    }
                                     step={5}
                                     defaultValue={100}
                                     allowDecimal
@@ -2507,8 +2513,18 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                         ),
                                       }))
                                     }
-                                    ariaLabel={`${r.name}稼动率`}
-                                    className="w-14 h-7 rounded-md border border-oni-border bg-oni-surface px-2 font-mono text-xs text-oni-text-strong tabular-nums"
+                                    ariaLabel={
+                                      (detail?.isUnlimitedPhaseChange ??
+                                      isUnlimitedPhaseChangeRecipe(r))
+                                        ? `${r.name}相变倍率`
+                                        : `${r.name}稼动率`
+                                    }
+                                    className={`${
+                                      (detail?.isUnlimitedPhaseChange ??
+                                      isUnlimitedPhaseChangeRecipe(r))
+                                        ? 'w-16'
+                                        : 'w-14'
+                                    } h-7 rounded-md border border-oni-border bg-oni-surface px-2 font-mono text-xs text-oni-text-strong tabular-nums`}
                                   />
                                   <span className="text-xs text-oni-text-subtle">%</span>
                                 </>

@@ -75,6 +75,11 @@ import { EntityPicker } from './EntityPicker';
 import { NumericInput } from './NumericInput';
 import { StochasticYieldModeSwitch } from './StochasticYieldModeSwitch';
 import { makeUniqueInstanceId } from '../utils/ledgerSanitizer';
+import {
+  MAX_UNLIMITED_PHASE_DUTY_PCT,
+  clampBuildingDutyPct,
+  isUnlimitedPhaseChangeRecipe,
+} from '../utils/workbenchCalc';
 
 interface MaterialLoopModuleProps {
   enabledDlcs: DlcId[];
@@ -946,8 +951,19 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                   const recipeGroup = getBuildingRecipeGroupInfo(entry.buildingId, enabledDlcs);
                   const isMultiRecipe = Boolean(recipeGroup && hasMultipleRecipeSlots(entry));
                   const slots = isMultiRecipe ? getBuildingSlots(entry) : [];
+                  const isUnlimitedPhase = isUnlimitedPhaseChangeRecipe(recipe);
+                  const allSlotsUnlimited = isMultiRecipe
+                    ? slots.every((s) => {
+                        const sr = activeBuildingMap[s.buildingId];
+                        return isUnlimitedPhaseChangeRecipe(sr);
+                      })
+                    : isUnlimitedPhase;
                   const manualSumPct = isMultiRecipe
-                    ? slots.reduce((acc, s) => acc + Math.max(0, Math.min(100, s.uptimePercent)), 0)
+                    ? slots.reduce(
+                        (acc, s) =>
+                          acc + clampBuildingDutyPct(s.uptimePercent, activeBuildingMap[s.buildingId]),
+                        0,
+                      )
                     : entry.uptimePercent;
                   const handleAddExtra =
                     recipeGroup && !recipe.logisticsSpec
@@ -1005,10 +1021,18 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                               : `耗电 ${recipe.powerW} W`}{' '}
                             · 产热 {recipe.heatKdtu} kDTU/s
                             {isMultiRecipe && (
-                              <span className={manualSumPct > 100.5 ? 'text-oni-heat' : 'text-oni-oxygen'}>
+                              <span
+                                className={
+                                  !allSlotsUnlimited && manualSumPct > 100.5
+                                    ? 'text-oni-heat'
+                                    : 'text-oni-oxygen'
+                                }
+                              >
                                 {' '}
                                 · 合计效率 {Math.round(manualSumPct)}%
-                                {manualSumPct > 100.5 ? '（超载限产至100%）' : ''}
+                                {!allSlotsUnlimited && manualSumPct > 100.5
+                                  ? '（超载限产至100%）'
+                                  : ''}
                               </span>
                             )}
                             {mult > 1 && (
@@ -1092,10 +1116,12 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
 
                         {!isMultiRecipe && (
                           <div className="flex items-center gap-1.5">
-                            <span className="text-oni-text-muted">稼动率</span>
+                            <span className="text-oni-text-muted">
+                              {isUnlimitedPhase ? '相变倍率' : '稼动率'}
+                            </span>
                             <NumericInput
                               min={0}
-                              max={100}
+                              max={isUnlimitedPhase ? MAX_UNLIMITED_PHASE_DUTY_PCT : 100}
                               step={5}
                               defaultValue={100}
                               allowDecimal
@@ -1103,7 +1129,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                               onChange={(val) =>
                                 updateBuilding(entry.instanceId, { uptimePercent: val })
                               }
-                              ariaLabel={`${recipe.name}稼动率`}
+                              ariaLabel={isUnlimitedPhase ? `${recipe.name}相变倍率` : `${recipe.name}稼动率`}
                               className="w-16 h-8 rounded-md border border-oni-border bg-oni-bg px-2 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
                             />
                             <span className="text-oni-text-subtle font-mono">%</span>

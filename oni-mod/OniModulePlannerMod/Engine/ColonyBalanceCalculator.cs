@@ -470,12 +470,13 @@ namespace OniModulePlannerMod.Engine
                         if (!bldMap.TryGetValue(sl.BuildingId ?? "", out var rawSlotR)) continue;
                         if (!dlcSet.Contains(rawSlotR.Dlc)) continue;
                         var effSlotR = WorkbenchCalculator.ResolveEffectiveRecipe(rawSlotR, sl.ToProxyEntry(entry), "expected");
-                        resolvedSlots.Add((effSlotR, Math.Max(0, Math.Min(100, sl.UptimePercent))));
+                        resolvedSlots.Add((effSlotR, WorkbenchCalculator.ClampBuildingDutyPct(sl.UptimePercent, effSlotR)));
                     }
                     if (resolvedSlots.Count == 0) continue;
 
+                    bool allUnlimited = resolvedSlots.All(s => WorkbenchCalculator.IsUnlimitedPhaseChange(s.Recipe));
                     double totalRawPct = resolvedSlots.Sum(s => s.RawPct);
-                    double overloadScale = totalRawPct > 100.0 ? (100.0 / totalRawPct) : 1.0;
+                    double overloadScale = (!allUnlimited && totalRawPct > 100.0) ? (100.0 / totalRawPct) : 1.0;
                     double speedMult = WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, entry);
                     string suffix = speedMult > 1.001 ? $" ×{entry.Count:0.#} (+{(speedMult - 1) * 100:0}%)" : $" ×{entry.Count:0.#}";
 

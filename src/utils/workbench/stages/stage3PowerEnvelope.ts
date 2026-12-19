@@ -10,6 +10,7 @@ import {
 import {
   type BuildingPowerDutyDetail,
   type BuildingSlotDutyDetail,
+  clampBuildingDutyPct,
   isUnlimitedPhaseChangeRecipe,
   makeDutyRange,
   resolveEffectiveAutoDutyBasis,
@@ -340,7 +341,7 @@ export function runStage3PowerEnvelope(
       let slotDemandSuggested: number | null = null;
       let slotDemandLimiting: string | null = null;
       let slotLimiting: string | null = null;
-      let slotRawDemandPct = Math.max(0, Math.min(100, s.uptimePercent));
+      let slotRawDemandPct = clampBuildingDutyPct(s.uptimePercent, sr);
       let slotEffDutyPct = slotRawDemandPct;
 
       if (flowAutoDutyPct.has(s.key)) {
