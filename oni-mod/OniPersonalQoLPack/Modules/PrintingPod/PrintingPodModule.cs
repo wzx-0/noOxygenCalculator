@@ -5,6 +5,7 @@ using HarmonyLib;
 using Klei.AI;
 using TUNING;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace OniPersonalQoLPack.Modules.PrintingPod
 {
@@ -34,12 +35,17 @@ namespace OniPersonalQoLPack.Modules.PrintingPod
         private static readonly AccessTools.FieldRef<CharacterSelectionController, List<ITelepadDeliverableContainer>> ContainersRef =
             AccessTools.FieldRefAccess<CharacterSelectionController, List<ITelepadDeliverableContainer>>("containers");
 
+        private static readonly AccessTools.FieldRef<CharacterSelectionController, GameObject> ContainerParentRef =
+            AccessTools.FieldRefAccess<CharacterSelectionController, GameObject>("containerParent");
+
         public static void Register(Harmony harmony, ModOptions cfg)
         {
             if (cfg.EnablePrintingPodDupeSelector)
             {
                 ModEntry.PatchClasses(harmony,
+                    typeof(ImmigrantScreen_InitializeImmigrantScreen_Patch),
                     typeof(ImmigrantScreen_Initialize_Patch),
+                    typeof(ImmigrantScreen_OnShow_Patch),
                     typeof(CharacterContainer_Reshuffle_Patch),
                     typeof(DropDown_Open_Patch));
             }
@@ -93,6 +99,147 @@ namespace OniPersonalQoLPack.Modules.PrintingPod
             {
                 dropDown.scrollRect.transform.SetParent(targetRoot.transform, false);
                 dropDown.scrollRect.transform.SetAsLastSibling();
+                SyncDropDownScrollCanvas(dropDown, targetRoot);
+            }
+        }
+
+        /// <summary>
+        /// ModelDropDown/ScrollRect 在预制体上自带独立 Canvas (overrideSorting=true, sortingOrder=1)，
+        /// 而 ImmigrantScreen 根 Canvas 的 sortingOrder=10。仅靠 SetAsLastSibling 无法跨 Canvas 置顶，
+        /// 必须把子 Canvas 的 sortingOrder 提升到 ImmigrantScreen 之上（并在 Open 激活后再次同步）。
+        /// </summary>
+        private static void SyncDropDownScrollCanvas(DropDown dropDown, GameObject screenRoot)
+        {
+            if (dropDown == null || dropDown.scrollRect == null || screenRoot == null)
+                return;
+
+            var scrollCanvas = dropDown.scrollRect.GetComponent<Canvas>();
+            if (scrollCanvas == null)
+                return;
+
+            var screenCanvas = screenRoot.GetComponentInParent<Canvas>();
+            if (screenCanvas != null)
+            {
+                scrollCanvas.overrideSorting = true;
+                scrollCanvas.sortingLayerID = screenCanvas.sortingLayerID;
+                int targetOrder = screenCanvas.sortingOrder + 5;
+                if (scrollCanvas.sortingOrder < targetOrder)
+                {
+                    scrollCanvas.sortingOrder = targetOrder;
+                }
+            }
+
+            var raycaster = dropDown.scrollRect.GetComponent<GraphicRaycaster>();
+            if (raycaster != null && !raycaster.enabled)
+            {
+                raycaster.enabled = true;
+            }
+        }
+
+        private static void CloseContainerDropDowns(CharacterContainer cc)
+        {
+            if (cc == null)
+                return;
+
+            var modelDd = ModelDropDownRef(cc);
+            if (modelDd != null && modelDd.open)
+                modelDd.Close();
+
+            var archDd = ArchetypeDropDownRef(cc);
+            if (archDd != null && archDd.open)
+                archDd.Close();
+        }
+
+        /// <summary>
+        /// 兼容 PrintListSelect 的“全部刷新”：当打印舱已处于打开状态时再次调用 InitializeImmigrantScreen，
+        /// 避免重复触发 KScreen.fadeIn（WidgetTransition 将整屏 CanvasGroup.alpha 清零导致闪屏），
+        /// 并立刻隐藏等待帧末 Object.Destroy 的旧卡片，防止新旧 8 张卡片同帧挤压布局。
+        /// </summary>
+        [HarmonyPatch(typeof(ImmigrantScreen), nameof(ImmigrantScreen.InitializeImmigrantScreen))]
+        private static class ImmigrantScreen_InitializeImmigrantScreen_Patch
+        {
+            private struct RefreshState
+            {
+                public bool SuppressedFadeIn;
+                public bool OriginalFadeIn;
+            }
+
+            private static void Prefix(out RefreshState __state)
+            {
+                __state = default;
+                var screen = ImmigrantScreen.instance;
+                if (screen == null || !ModOptions.Instance.EnablePrintingPodDupeSelector)
+                    return;
+
+                if (!screen.gameObject.activeInHierarchy)
+                    return;
+
+                // 1. 临时关闭 fadeIn，避免 Show() 再次触发 WidgetTransition.StartTransition() 造成整屏闪烁
+                if (screen.fadeIn)
+                {
+                    __state.SuppressedFadeIn = true;
+                    __state.OriginalFadeIn = screen.fadeIn;
+                    screen.fadeIn = false;
+                }
+
+                var transition = screen.GetComponent<WidgetTransition>();
+                if (transition != null)
+                    transition.StopTransition();
+
+                var cg = screen.GetComponent<CanvasGroup>();
+                if (cg != null && cg.alpha < 1f)
+                    cg.alpha = 1f;
+
+                // 2. 若 containers 已被清空（如 PrintListSelect 调用 Destroy + Clear），先隐藏待销毁的旧卡片与旧下拉框
+                var containers = ContainersRef(screen);
+                var parentGo = ContainerParentRef(screen);
+                if (parentGo != null && (containers == null || containers.Count == 0))
+                {
+                    var parentTransform = parentGo.transform;
+                    for (int i = 0; i < parentTransform.childCount; i++)
+                    {
+                        var child = parentTransform.GetChild(i);
+                        if (child == null || !child.gameObject.activeSelf)
+                            continue;
+
+                        var oldCc = child.GetComponent<CharacterContainer>();
+                        if (oldCc != null)
+                            CloseContainerDropDowns(oldCc);
+
+                        child.gameObject.SetActive(false);
+                    }
+                }
+            }
+
+            private static Exception Finalizer(Exception __exception, RefreshState __state)
+            {
+                if (__state.SuppressedFadeIn && ImmigrantScreen.instance != null)
+                {
+                    ImmigrantScreen.instance.fadeIn = __state.OriginalFadeIn;
+                }
+
+                return __exception;
+            }
+        }
+
+        [HarmonyPatch(typeof(ImmigrantScreen), "OnShow")]
+        private static class ImmigrantScreen_OnShow_Patch
+        {
+            private static void Prefix(ImmigrantScreen __instance, bool show)
+            {
+                if (__instance == null || show || !ModOptions.Instance.EnablePrintingPodDupeSelector)
+                    return;
+
+                // 关闭打印舱时同步收起下拉框，避免下次重开时 DropDown.open 状态残留
+                var containers = ContainersRef(__instance);
+                if (containers == null)
+                    return;
+
+                for (int i = 0; i < containers.Count; i++)
+                {
+                    if (containers[i] is CharacterContainer cc)
+                        CloseContainerDropDowns(cc);
+                }
             }
         }
 
@@ -146,10 +293,10 @@ namespace OniPersonalQoLPack.Modules.PrintingPod
                 if (__instance == null || !ModOptions.Instance.EnablePrintingPodDupeSelector)
                     return;
 
-                if (__instance.targetDropDownContainer == null && ImmigrantScreen.instance != null &&
-                    __instance.GetComponentInParent<ImmigrantScreen>() != null)
+                var screen = __instance.GetComponentInParent<ImmigrantScreen>();
+                if (screen != null && __instance.targetDropDownContainer != screen.gameObject)
                 {
-                    __instance.targetDropDownContainer = ImmigrantScreen.instance.gameObject;
+                    __instance.targetDropDownContainer = screen.gameObject;
                 }
             }
 
@@ -158,9 +305,15 @@ namespace OniPersonalQoLPack.Modules.PrintingPod
                 if (__instance == null || __instance.scrollRect == null || !ModOptions.Instance.EnablePrintingPodDupeSelector)
                     return;
 
-                if (__instance.GetComponentInParent<ImmigrantScreen>() != null)
+                var screen = __instance.GetComponentInParent<ImmigrantScreen>();
+                if (screen != null)
                 {
+                    if (__instance.scrollRect.transform.parent != screen.transform)
+                    {
+                        __instance.scrollRect.transform.SetParent(screen.transform, true);
+                    }
                     __instance.scrollRect.transform.SetAsLastSibling();
+                    SyncDropDownScrollCanvas(__instance, screen.gameObject);
                 }
             }
         }
