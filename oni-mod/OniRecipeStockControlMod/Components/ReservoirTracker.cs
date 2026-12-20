@@ -10,11 +10,13 @@ namespace OniRecipeStockControlMod.Components
     public sealed class ReservoirTracker : KMonoBehaviour
     {
         private Storage[] storages;
+        private Component fullReservoirComponent;
 
         protected override void OnSpawn()
         {
             base.OnSpawn();
             storages = GetComponents<Storage>();
+            fullReservoirComponent = FullReservoirAdapter.FindComponent(gameObject);
             ReservoirRegistry.Register(this);
         }
 
@@ -22,19 +24,37 @@ namespace OniRecipeStockControlMod.Components
         {
             ReservoirRegistry.Unregister(this);
             storages = null;
+            fullReservoirComponent = null;
             base.OnCleanUp();
         }
 
         /// <summary>
         /// 统计本储库内指定气体/液体元素的质量 (kg)。
-        /// 严格跳过 allowItemRemoval == true 的常规可取物容器，防止与 WorldInventory 重复计数。
+        /// 1. 若为《真·无限气液库》(FullReservoir)，优先经零依赖反射适配器读取 double 级真实存量并避免与缓冲 Storage 重复计数；
+        /// 2. 常规储库严格跳过 allowItemRemoval == true 的可取物容器，防止与 WorldInventory 重复计数。
         /// </summary>
         public float GetStoredElementMassKg(Tag elementTag)
         {
-            if (!elementTag.IsValid || storages == null || storages.Length == 0)
+            if (!elementTag.IsValid)
                 return 0f;
 
             float sum = 0f;
+            if (fullReservoirComponent != null &&
+                FullReservoirAdapter.TryGetStoredElementMassKg(
+                    fullReservoirComponent,
+                    elementTag,
+                    out float infiniteMassKg,
+                    out bool includesBufferStorages))
+            {
+                if (includesBufferStorages)
+                    return infiniteMassKg;
+
+                sum += infiniteMassKg;
+            }
+
+            if (storages == null || storages.Length == 0)
+                return sum;
+
             for (int s = 0; s < storages.Length; s++)
             {
                 var storage = storages[s];

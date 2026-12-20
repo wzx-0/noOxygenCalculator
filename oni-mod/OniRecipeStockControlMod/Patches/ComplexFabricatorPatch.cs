@@ -21,8 +21,10 @@ namespace OniRecipeStockControlMod.Patches
 
                 GameObject go = def.BuildingComplete;
 
-                // 0. 所有储气库 / 储液库（含原版、工业革命及第三方 Mod 储库）挂载轻量储库追踪器
-                if (go.GetComponent<Reservoir>() != null || go.GetComponent<SmartReservoir>() != null)
+                // 0. 所有储气库 / 储液库（含原版、工业革命、真·无限气液库及第三方 Mod 储库）挂载轻量储库追踪器
+                if (go.GetComponent<Reservoir>() != null
+                    || go.GetComponent<SmartReservoir>() != null
+                    || FullReservoirAdapter.IsFullReservoirBuilding(go))
                 {
                     go.AddOrGet<ReservoirTracker>();
                 }

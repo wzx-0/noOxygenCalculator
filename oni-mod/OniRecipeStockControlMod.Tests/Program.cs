@@ -266,8 +266,88 @@ namespace OniRecipeStockControlMod.Tests
             Assert(StockRuleEvaluator.ShouldRetainStorageItem(solidRailCtx, "Sand", "Sand", isGas: false, isLiquid: false, isSolid: true),
                 "Generic SolidConduitConsumer(Any): retains rail-delivered solid");
 
+            // 13. 《真·无限气液库》(FullCapacityReservoir) 零依赖反射适配器测试
+            Assert(FullReservoirReflectionHelper.IsFullReservoirType(typeof(FullCapacityReservoir.FullReservoir)),
+                "FullReservoir type match: FullCapacityReservoir.FullReservoir");
+            Assert(!FullReservoirReflectionHelper.IsFullReservoirType(typeof(string)),
+                "FullReservoir type reject: non-matching type");
+
+            Assert(Math.Abs(FullReservoirReflectionHelper.ClampReservoirMassKg(25000000.5) - 25000000.5f) < 10f,
+                "FullReservoir clamp: 25,000,000.5 kg converts cleanly");
+            Assert(FullReservoirReflectionHelper.ClampReservoirMassKg(double.NaN) == 0f,
+                "FullReservoir clamp: NaN -> 0");
+            Assert(FullReservoirReflectionHelper.ClampReservoirMassKg(-50.0) == 0f,
+                "FullReservoir clamp: negative -> 0");
+            Assert(FullReservoirReflectionHelper.ClampReservoirMassKg(double.MaxValue) == FullReservoirReflectionHelper.MaxSafeStockKg,
+                "FullReservoir clamp: double.MaxValue -> MaxSafeStockKg");
+
+            var mockInfiniteTank = new FullCapacityReservoir.FullReservoir("CrudeOil", 123456.75, 40.0, 25.0);
+            Assert(
+                FullReservoirReflectionHelper.TryReadState(mockInfiniteTank, out object readTag, out float readMass, out bool includesBuffers)
+                && readTag is Tag tTag && tTag.Name == "CrudeOil"
+                && Math.Abs(readMass - 123521.75f) < 0.1f
+                && includesBuffers == true,
+                "FullReservoir reflection (method d): reads Tag + total mass (m_i + mainBuffer + twinBuffer) and flags includesBuffers=true");
+
+            var mockFieldOnlyTank = new MockFieldOnlyFullReservoir("Hydrogen", 98765.0);
+            Assert(
+                FullReservoirReflectionHelper.TryReadState(mockFieldOnlyTank, out object fTag, out float fMass, out bool fIncludesBuffers)
+                && fTag is Tag ft && ft.Name == "Hydrogen"
+                && Math.Abs(fMass - 98765f) < 0.1f
+                && fIncludesBuffers == false,
+                "FullReservoir reflection (field fallback): reads m_i and flags includesBuffers=false");
+
             Console.WriteLine($"\nSummary: {passed} passed, {failed} failed.");
             return failed == 0 ? 0 : 1;
         }
+
+        private sealed class MockFieldOnlyFullReservoir
+        {
+            [KSerialization.Serialize]
+            private double m_i;
+
+            [KSerialization.Serialize]
+            private Tag m_d;
+
+            public MockFieldOnlyFullReservoir(string tagName, double massKg)
+            {
+                m_d = new Tag(tagName);
+                m_i = massKg;
+            }
+        }
     }
+}
+
+namespace FullCapacityReservoir
+{
+    internal sealed class FullReservoir
+    {
+        [KSerialization.Serialize]
+        private double m_i;
+
+        [KSerialization.Serialize]
+        private Tag m_d;
+
+        private readonly double mainBuffer;
+        private readonly double twinBuffer;
+
+        public FullReservoir(string tagName, double massKg, double mainBufferKg, double twinBufferKg)
+        {
+            m_d = new Tag(tagName);
+            m_i = massKg;
+            mainBuffer = mainBufferKg;
+            twinBuffer = twinBufferKg;
+        }
+
+        internal double d()
+        {
+            return mainBuffer + m_i + twinBuffer;
+        }
+    }
+}
+
+public struct Tag
+{
+    public string Name;
+    public Tag(string name) { Name = name; }
 }
