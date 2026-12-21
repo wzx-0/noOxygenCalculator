@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\OniRocketMiningTimerMod\Models\MiningElementShare.cs" Link="Models\MiningElementShare.cs" />
+    <Compile Include="..\OniRocketMiningTimerMod\Models\PoiMiningSnapshot.cs" Link="Models\PoiMiningSnapshot.cs" />
+    <Compile Include="..\OniRocketMiningTimerMod\Models\RocketMiningSnapshot.cs" Link="Models\RocketMiningSnapshot.cs" />
+    <Compile Include="..\OniRocketMiningTimerMod\Models\RocketMiningCalculationOptions.cs" Link="Models\RocketMiningCalculationOptions.cs" />
+    <Compile Include="..\OniRocketMiningTimerMod\Models\MiningCalculationResults.cs" Link="Models\MiningCalculationResults.cs" />
+    <Compile Include="..\OniRocketMiningTimerMod\Engine\RocketMiningCalculator.cs" Link="Engine\RocketMiningCalculator.cs" />
+  </ItemGroup>
+
+</Project>

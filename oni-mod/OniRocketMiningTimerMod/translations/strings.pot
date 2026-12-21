@@ -1,0 +1,339 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: OniRocketMiningTimerMod\n"
+"POT-Creation-Date: 2026-12-20 00:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Application: Oxygen Not Included\n"
+"POT Version: 2.0\n"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_PANEL_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_PANEL_TITLE"
+msgid "Space POI Recovery"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_PANEL_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_PANEL_TITLE"
+msgid "Rocket Mining Timer"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLES
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLES"
+msgid "cycles"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLE_SHORT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLE_SHORT"
+msgid "cyc"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.UNIT_SEC_SHORT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.UNIT_SEC_SHORT"
+msgid "s"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.UNIT_HEXES
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.UNIT_HEXES"
+msgid "hex"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.UNIT_HEX_PER_CYCLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.UNIT_HEX_PER_CYCLE"
+msgid "hex/cyc"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_FULL_RECHARGE_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_FULL_RECHARGE_LABEL"
+msgid "Full Recharge (0% -> 100%)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_RECHARGE_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_RECHARGE_LABEL"
+msgid "Time to Full"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_FULL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_FULL"
+msgid "Full (0 cycles)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_RECHARGE_RATE_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_RECHARGE_RATE_LABEL"
+msgid "Recharge Rate"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LABEL"
+msgid "Current / Max Mass"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_STATE_RATIO_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_STATE_RATIO_LABEL"
+msgid "Matter States"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_NO_RECHARGE_HINT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_NO_RECHARGE_HINT"
+msgid "This space POI does not regenerate harvestable mass."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.STATE_SOLID
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.STATE_SOLID"
+msgid "Solid"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.STATE_LIQUID
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.STATE_LIQUID"
+msgid "Liquid"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.STATE_GAS
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.STATE_GAS"
+msgid "Gas"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_TARGET_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_TARGET_FMT"
+msgid "Target: {0} ({1} hex round-trip)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_SPEED_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_SPEED_FMT"
+msgid "Effective Speed: {0} ({1})"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_NO_DEST_HINT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_NO_DEST_HINT"
+msgid "Set a harvestable Space POI destination on the Starmap to calculate mining cycle times."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_NO_CARGO_HINT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_NO_CARGO_HINT"
+msgid "No cargo bay matches this POI's resource states (Solid/Liquid/Gas). Add a matching cargo bay."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_INVALID_SPEED_HINT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_INVALID_SPEED_HINT"
+msgid "Rocket speed is 0. Ensure a valid engine module is installed."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_ZERO_RECHARGE_HINT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_ZERO_RECHARGE_HINT"
+msgid "Target Space POI has no regeneration rate."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_HARDWARE_SUMMARY_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_HARDWARE_SUMMARY_FMT"
+msgid "Drillcones: {0} ({1} max)  |  Speed: {2}"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_CARGO_SUMMARY_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_CARGO_SUMMARY_FMT"
+msgid "Cargo Bays: S {0} / L {1} / G {2}"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.RECOMMENDED_INTERVAL_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.RECOMMENDED_INTERVAL_LABEL"
+msgid "Recommended Interval (Zc)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.RECOMMENDED_INTERVAL_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.RECOMMENDED_INTERVAL_TOOLTIP_FMT"
+msgid "Wait time after landing before next launch.\nFormula: Zc = C - (Rc + Wc) = {0} - ({1} + {2}) = {3} cycles.\nGround prep margin: {4} cycles."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.MARGIN_CLAMP_NOTE_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.MARGIN_CLAMP_NOTE_FMT"
+msgid "POI regenerates faster than trip; clamped to prep margin ({0})."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_RECOVERY_TIME_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_RECOVERY_TIME_LABEL"
+msgid "POI Recovery Time (C)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_RECOVERY_TIME_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_RECOVERY_TIME_TOOLTIP_FMT"
+msgid "Cycles for the POI to regenerate the {0} mined per trip (at {1})."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.RESIDENCE_TIME_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.RESIDENCE_TIME_LABEL"
+msgid "Mining Residence (Rc)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.RESIDENCE_TIME_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.RESIDENCE_TIME_TOOLTIP_FMT"
+msgid "Cycles spent drilling {0} at {1} kg/s ({2} drillcone(s))."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_LABEL"
+msgid "Rocket Round-Trip (Wc)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_TOOLTIP_FMT"
+msgid "Flight time for {0} hexes ({1} each way) at {2} hex/cycle.\nBase speed RsB = {3}, Multiplier = {4}x ({5})."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SENSOR_SECTION_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SENSOR_SECTION_TITLE"
+msgid "Automation Sensor Setup"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SENSOR_COUNTER_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SENSOR_COUNTER_FMT"
+msgid "Timer (Cycle): Red {0} / Green {0}  |  Counter: {1}"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SENSOR_SINGLE_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SENSOR_SINGLE_FMT"
+msgid "Timer (Cycle): Red {0} / Green {1} (Direct)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SENSOR_LIMIT_WARN_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SENSOR_LIMIT_WARN_FMT"
+msgid "Exceeds 200-cycle timer limit! Increase Counter to >= {0}."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SENSOR_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SENSOR_TOOLTIP_FMT"
+msgid "Counter Split Mode: Red = Green = Zc / (2 x {0}) = {1} cycles.\nDirect Single Timer Alt: Red {2} / Green {3} cycles.\nCustomize margin, mode & counter in Mod Options."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.YIELD_SECTION_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.YIELD_SECTION_TITLE"
+msgid "Yield & Amortized Output"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.PER_TRIP_YIELD_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.PER_TRIP_YIELD_LABEL"
+msgid "Per-Trip Yield Cap"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.PER_TRIP_NET_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.PER_TRIP_NET_FMT"
+msgid "{0} (Mined {1})"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.LOOP_CYCLE_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.LOOP_CYCLE_LABEL"
+msgid "Full Loop (Wc+Rc+Zc)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.AVG_YIELD_RATE_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.AVG_YIELD_RATE_LABEL"
+msgid "Avg Net Output"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.DIAMOND_LOW_NOTE_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.DIAMOND_LOW_NOTE_FMT"
+msgid "Loaded diamond only mines {0} (full capacity {1})."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.WASTED_STATE_NOTE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.WASTED_STATE_NOTE"
+msgid "Missing cargo bay for some POI states; partial mass vented."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_TOOLTIP_HEADER
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_TOOLTIP_HEADER"
+msgid "Amortized Net Output by Element:"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_ROW_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_ROW_FMT"
+msgid "  • {0} ({1}%): {2}/trip -> {3}"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_NO_CARGO_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_NO_CARGO_FMT"
+msgid "  • {0} ({1}%): no matching cargo bay"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_LIVE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_LIVE"
+msgid "In-Flight Live"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_PILOT_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_PILOT_FMT"
+msgid "Pilot Lv.{0}"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_ROBO
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_ROBO"
+msgid "Robo-Pilot"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_PILOT_ROBO_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_PILOT_ROBO_FMT"
+msgid "Pilot Lv.{0} + Robo"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_AUTOPILOT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_AUTOPILOT"
+msgid "Unmanned 0.5x"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.GROUND_MARGIN_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.GROUND_MARGIN_TITLE"
+msgid "Ground Prep Margin (cycles)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.GROUND_MARGIN_TOOLTIP
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.GROUND_MARGIN_TOOLTIP"
+msgid "Minimum ground wait interval reserved for unloading cargo, refilling diamond, and pilot boarding when POI regenerates quickly (default 0.5 cycles)."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_TITLE"
+msgid "Automation Sensor Mode"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_TOOLTIP
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_TOOLTIP"
+msgid "Choose how Recommended Interval (Zc) is converted into automation timer settings."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_COUNTER_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_COUNTER_TITLE"
+msgid "Signal Counter Multiplier (N)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_COUNTER_TOOLTIP
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_COUNTER_TOOLTIP"
+msgid "Counter count N for Counter Split Mode: Red = Green = Zc / (2 x N). Default 10 corresponds to dividing Zc by 20."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SINGLE_PULSE_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SINGLE_PULSE_TITLE"
+msgid "Single Timer Green Pulse (cycles)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SINGLE_PULSE_TOOLTIP
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SINGLE_PULSE_TOOLTIP"
+msgid "Green launch pulse duration when using Single Timer Direct Mode (default 0.1 cycles = 60s)."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.REFRESH_INTERVAL_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.REFRESH_INTERVAL_TITLE"
+msgid "UI Refresh Interval (s)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.REFRESH_INTERVAL_TOOLTIP
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.REFRESH_INTERVAL_TOOLTIP"
+msgid "How often the open side screen recalculates live rocket and POI stats (1-5 seconds)."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_COUNTER
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_COUNTER"
+msgid "Timer + Signal Counter (Red/Green Split)"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_SINGLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_SINGLE"
+msgid "Single Timer Direct Pulse"
+msgstr ""
