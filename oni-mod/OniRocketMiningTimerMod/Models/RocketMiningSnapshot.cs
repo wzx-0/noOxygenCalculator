@@ -9,7 +9,8 @@ namespace OniRocketMiningTimerMod.Models
         HumanPilot = 1,
         RoboPilotOnly = 2,
         HumanAndRoboPilot = 3,
-        UnmannedAutopilot = 4
+        UnmannedAutopilot = 4,
+        NoPilotControl = 5
     }
 
     /// <summary>
@@ -20,6 +21,7 @@ namespace OniRocketMiningTimerMod.Models
         public const float DefaultDrillconeDiamondCapacityKg = 1000f;
         public const float DefaultDiamondConsumedPerHarvestKg = 0.05f;
         public const float DefaultDrillconeHarvestSpeedKgPerSec = 7.5f;
+        public const float DefaultCargoBayFillSeconds = 3600f;
 
         public string RocketName { get; set; } = string.Empty;
         public int DrillconeCount { get; set; }
@@ -45,11 +47,19 @@ namespace OniRocketMiningTimerMod.Models
         public float TotalHarvestSpeedKgPerSec { get; set; }
 
         /// <summary>
-        /// 火箭各物态有效货舱容量上限（kg，尊重玩家货舱滑块上限）。
+        /// 火箭各物态有效货舱容量上限（kg，尊重玩家货舱滑块上限，含 0）。
         /// </summary>
         public float SolidCargoCapacityKg { get; set; }
         public float LiquidCargoCapacityKg { get; set; }
         public float GasCargoCapacityKg { get; set; }
+
+        /// <summary>
+        /// 火箭各物态货舱从星图格背包吸取资源的总速率（kg/s）。
+        /// 若为 0 且对应货舱容量大于 0，计算引擎按原版公式 capacity / 3600 估算。
+        /// </summary>
+        public float SolidCollectSpeedKgPerSec { get; set; }
+        public float LiquidCollectSpeedKgPerSec { get; set; }
+        public float GasCollectSpeedKgPerSec { get; set; }
 
         /// <summary>
         /// 火箭基础航速 RsB = EnginePower / TotalBurden（格/周期）。
@@ -62,14 +72,27 @@ namespace OniRocketMiningTimerMod.Models
         public float EffectiveSpeedHexPerCycle { get; set; }
 
         /// <summary>
-        /// 航速倍率（例如人工驾驶 1.30x、智控 1.00x、人工+智控 1.80x、无控 0.50x）。
+        /// 航速倍率（例如人工 Lv.12 1.30x、智控 1.00x、人工 Lv.12+智控 1.95x、有乘员舱无控 0.50x）。
+        /// 默认 0 表示由计算引擎根据驾驶/智控/控制站状态自动计算。
         /// </summary>
-        public float SpeedMultiplier { get; set; } = 1f;
+        public float SpeedMultiplier { get; set; } = 0f;
 
         public RocketSpeedSource SpeedSource { get; set; } = RocketSpeedSource.UnmannedAutopilot;
         public int PilotSkillLevel { get; set; }
         public bool HasRoboPilot { get; set; }
+        /// <summary>
+        /// 智控模块当前是否存有足够数据盘（原版要求 > 1 个）。为 null 时默认与 HasRoboPilot 一致。
+        /// </summary>
+        public bool? RoboPilotHasDataBanks { get; set; }
         public bool HasHumanPilot { get; set; }
+        /// <summary>
+        /// 是否装有乘员舱。为 null 时纯数值快照默认按 true 处理以兼容自动驾驶测试。
+        /// </summary>
+        public bool? HasPassengerModule { get; set; }
+        /// <summary>
+        /// 是否受任务控制站加速 Buff 影响（原版 +0.2 * baseSpeed）。
+        /// </summary>
+        public bool HasMissionControlBuff { get; set; }
         public bool IsInFlight { get; set; }
 
         /// <summary>

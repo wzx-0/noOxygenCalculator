@@ -77,7 +77,6 @@ const INTENTIONAL_NON_MASS_BUILDINGS = new Set<string>([
   'petroleum_generator', // 2000 pet -> 750 pwater + 500 CO2
   'petroleum_generator_ethanol', // 2000 ethanol -> 750 pwater + 500 CO2
   'petroleum_generator_biodiesel', // 2000 biodiesel -> 750 pwater + 500 CO2
-  'biodiesel_generator', // 1500 biodiesel -> 600 pwater + 300 CO2
   'oil_refinery', // 10 kg crude -> 5 kg pet + 90 g NG
   'polymer_press', // 833.33 g pet -> 500 g plastic + 8.33 steam + 8.33 CO2
   'polymer_press_nectar', // 833.33 g nectar -> 500 g plastic + 8.33 steam + 8.33 CO2
@@ -104,8 +103,6 @@ const INTENTIONAL_NON_MASS_BUILDINGS = new Set<string>([
   'algae_terrarium', // 30 algae + 300 water + 0.33 CO2 -> 40 O2 + 290 pwater
   'gunk_extractor', // 50% oil recovery
   'coquina_pearl_press', // 300 coquina + 120 salt_water -> 180 pearl + 90 lime + 30 sand (water wash)
-  'coral_calcifier', // 240 salt_water -> 36 bleach + 60 sand
-  'roe_collector', // 30 algae -> 24 caviar + 36 exoskeleton
   'marine_drill', // 10 diamond drill bit -> 500 sulfur extracted from fissure
   'super_computer', // consumes water for research points
   'materials_study_terminal', // consumes radbolts for research points
@@ -124,7 +121,7 @@ const INTENTIONAL_NON_MASS_BUILDINGS = new Set<string>([
   'plant_pulverizer_latex', // MilkPressConfig DLC5: 100 kg PalmWood -> 50 kg Latex (50% yield)
   'lavatory', // 5 water -> 11.7 pwater (net +6.7 kg dupe waste)
   'outhouse', // 13 dirt -> 6.7 pdirt
-  'dehydrator', // 12 NG + 12 plastic -> 3 CO2 + 1 water + dehydrated food pack
+  'dehydrator', // 12 NG + 28.8 plastic -> 3 CO2 + 14.4 water + dehydrated food packs (2.4 batches/c @ 250s)
   'radiation_lamp', // 10 uranium_ore -> 5 depleted_uranium + directional rads
   ...IR_INTENTIONAL_NON_MASS_BUILDINGS,
 ]);
@@ -316,7 +313,12 @@ export function runFullDataAudit(enabledDlcs?: DlcId[]): FullAuditReport {
 
     // 2b. Egg interval sanity (happy vs wild ratio === 10x except Gnit 4.5/2.0 and non-egg-laying 0/0)
     if (c.eggsPerCycleHappy === 0 && c.eggsPerCycleWild === 0) {
-      if (c.eggShellKgPerEgg !== 0) {
+      if (
+        c.eggShellKgPerEgg !== 0 ||
+        (c.rawEggKgPerEgg ?? 0) !== 0 ||
+        (c.crackEggShellKgPerEgg ?? 0) !== 0 ||
+        (c.crackRawEggKgPerEgg ?? 0) !== 0
+      ) {
         hasIssue = true;
         critterFindings.push({
           id: `crt-noegg-${c.id}`,
@@ -324,8 +326,8 @@ export function runFullDataAudit(enabledDlcs?: DlcId[]): FullAuditReport {
           entityId: c.id,
           entityName: c.name,
           severity: 'error',
-          rule: '不产蛋动物蛋壳非零',
-          detail: `产蛋率为 0 但 eggShellKgPerEgg=${c.eggShellKgPerEgg}`,
+          rule: '不产蛋动物蛋壳/生蛋非零',
+          detail: `产蛋率为 0 但 eggShellKgPerEgg=${c.eggShellKgPerEgg}, rawEggKgPerEgg=${c.rawEggKgPerEgg ?? 0}, crackEggShell=${c.crackEggShellKgPerEgg ?? 0}, crackRawEgg=${c.crackRawEggKgPerEgg ?? 0}`,
         });
       }
     } else if (c.eggsPerCycleHappy > 0 && c.eggsPerCycleWild > 0) {

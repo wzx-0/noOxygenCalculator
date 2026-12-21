@@ -37,8 +37,12 @@ namespace OniRocketMiningTimerMod.Adapters
             float solidCap = 0f;
             float liquidCap = 0f;
             float gasCap = 0f;
+            float solidCollectSpeed = 0f;
+            float liquidCollectSpeed = 0f;
+            float gasCollectSpeed = 0f;
             bool hasRoboPilot = false;
-            PassengerRocketModule passengerMod = null;
+            bool roboPilotHasDataBanks = false;
+            PassengerRocketModule passengerMod = craftInterface.GetPassengerModule();
 
             var modules = craftInterface.ClusterModules;
             if (modules != null)
@@ -71,34 +75,66 @@ namespace OniRocketMiningTimerMod.Adapters
                         }
                     }
 
-                    // 货舱（遵循玩家在货舱上设定的 UserMaxCapacity 上限）
+                    // 货舱（严格尊重玩家在货舱上设定的 UserMaxCapacity 上限，含拉到 0 kg 禁用）
                     var cargoBay = mod.GetComponent<CargoBayCluster>();
                     if (cargoBay != null)
                     {
-                        float cap = cargoBay.UserMaxCapacity > 0.01f ? cargoBay.UserMaxCapacity : cargoBay.MaxCapacity;
+                        float cap = (cargoBay.UserMaxCapacity >= 0f && cargoBay.UserMaxCapacity <= cargoBay.MaxCapacity + 0.01f)
+                            ? cargoBay.UserMaxCapacity
+                            : cargoBay.MaxCapacity;
                         if (cap > 0f)
                         {
+                            var collectorSmi = mod.GetSMI<RocketModuleHexCellCollector.Instance>();
+                            float collectSpeed = (collectorSmi != null && collectorSmi.def != null && collectorSmi.def.collectSpeed > 0f)
+                                ? collectorSmi.def.collectSpeed
+                                : (cap / RocketMiningSnapshot.DefaultCargoBayFillSeconds);
+
                             switch (cargoBay.storageType)
                             {
                                 case CargoBay.CargoType.Solids:
                                     solidCap += cap;
+                                    solidCollectSpeed += collectSpeed;
                                     break;
                                 case CargoBay.CargoType.Liquids:
                                     liquidCap += cap;
+                                    liquidCollectSpeed += collectSpeed;
                                     break;
-                                case CargoBay.CargoType.Gases:
+                                case CargoBay.CargoType.Gasses:
                                     gasCap += cap;
+                                    gasCollectSpeed += collectSpeed;
                                     break;
                             }
                         }
                     }
 
-                    // 智控模块（通过类型名反射检测，兼容各 DLC 与 U60）
-                    if (!hasRoboPilot && HasRoboPilotComponent(mod.gameObject))
-                        hasRoboPilot = true;
+                    // 智控模块（强类型检查数据盘余量 > 1，兼容反射兜底）
+                    if (!hasRoboPilot)
+                    {
+                        var roboMod = mod.GetComponent<RoboPilotModule>();
+                        if (roboMod != null)
+                        {
+                            hasRoboPilot = true;
+                            roboPilotHasDataBanks = roboMod.GetDataBanksStored() > 1f;
+                        }
+                        else if (HasRoboPilotComponent(mod.gameObject))
+                        {
+                            hasRoboPilot = true;
+                            roboPilotHasDataBanks = true;
+                        }
+                    }
 
                     if (passengerMod == null)
                         passengerMod = mod.GetComponent<PassengerRocketModule>();
+                }
+            }
+
+            if (!hasRoboPilot)
+            {
+                var primaryRobo = craftInterface.GetRobotPilotModule();
+                if (primaryRobo != null)
+                {
+                    hasRoboPilot = true;
+                    roboPilotHasDataBanks = primaryRobo.GetDataBanksStored() > 1f;
                 }
             }
 
@@ -109,9 +145,15 @@ namespace OniRocketMiningTimerMod.Adapters
             snapshot.SolidCargoCapacityKg = solidCap;
             snapshot.LiquidCargoCapacityKg = liquidCap;
             snapshot.GasCargoCapacityKg = gasCap;
+            snapshot.SolidCollectSpeedKgPerSec = solidCollectSpeed;
+            snapshot.LiquidCollectSpeedKgPerSec = liquidCollectSpeed;
+            snapshot.GasCollectSpeedKgPerSec = gasCollectSpeed;
             snapshot.HasRoboPilot = hasRoboPilot;
+            snapshot.RoboPilotHasDataBanks = roboPilotHasDataBanks;
+            snapshot.HasPassengerModule = passengerMod != null;
+            snapshot.HasMissionControlBuff = craft.controlStationBuffTimeRemaining > 0f;
 
-            // 2. 检测指派/在舱驾驶员与最高驾驶属性等级
+            // 2. 检测指派/在舱且具备火箭驾驶技能特权的驾驶员与最高驾驶属性等级
             int maxPilotSkill = DetectPilotSkill(craft, passengerMod, out bool hasHumanPilot);
             snapshot.HasHumanPilot = hasHumanPilot;
             snapshot.PilotSkillLevel = maxPilotSkill;
@@ -135,11 +177,14 @@ namespace OniRocketMiningTimerMod.Adapters
 
             if (snapshot.EffectiveSpeedHexPerCycle <= 0.0001f && baseSpeed > 0.0001f)
             {
+                bool effectiveRobo = hasRoboPilot && roboPilotHasDataBanks;
                 float mult = RocketMiningCalculator.ComputeGroundedSpeedMultiplier(
                     hasHumanPilot,
                     maxPilotSkill,
-                    hasRoboPilot,
-                    out RocketSpeedSource src);
+                    effectiveRobo,
+                    out RocketSpeedSource src,
+                    passengerMod != null,
+                    snapshot.HasMissionControlBuff);
                 snapshot.SpeedMultiplier = mult;
                 snapshot.EffectiveSpeedHexPerCycle = baseSpeed * mult;
                 snapshot.SpeedSource = src;
@@ -331,47 +376,63 @@ namespace OniRocketMiningTimerMod.Adapters
             hasHumanPilot = false;
             int maxSkill = 0;
 
-            var spaceNavAttr = Db.Get()?.Attributes?.SpaceNavigation;
+            if (passengerMod == null)
+                return 0;
 
-            // A. 检查乘员舱指派列表中的复制人（火箭停靠地面尚未登舱时也能准确识别驾驶员等级）
-            if (passengerMod != null)
+            // 若乘员舱内部世界已初始化且没有建造火箭控制台，则复制人无法驾驶
+            WorldContainer interiorWorld = ResolveInteriorWorld(craft);
+            try
             {
-                try
+                if (interiorWorld != null && Components.RocketControlStations != null)
                 {
-                    var groupController = passengerMod.GetComponent<AssignmentGroupController>();
-                    if (groupController != null)
-                    {
-                        var members = groupController.GetMembers();
-                        if (members != null)
-                        {
-                            for (int i = 0; i < members.Count; i++)
-                            {
-                                IAssignableIdentity identity = members[i];
-                                if (identity == null)
-                                    continue;
+                    var stations = Components.RocketControlStations.GetWorldItems(interiorWorld.id);
+                    if (stations == null || stations.Count == 0)
+                        return 0;
+                }
+            }
+            catch
+            {
+                // 忽略控制台列表检查异常
+            }
 
-                                MinionIdentity minion = ResolveMinionIdentity(identity);
-                                if (minion != null)
-                                {
-                                    hasHumanPilot = true;
-                                    int lv = ReadSpaceNavigationLevel(minion, spaceNavAttr);
-                                    if (lv > maxSkill)
-                                        maxSkill = lv;
-                                }
+            var spaceNavAttr = Db.Get()?.Attributes?.SpaceNavigation;
+            var pilotPerk = Db.Get()?.SkillPerks?.CanUseRocketControlStation;
+
+            // A. 检查乘员舱指派列表中的具备驾驶技能特权的复制人（火箭停靠地面尚未登舱时也能准确识别）
+            try
+            {
+                var groupController = passengerMod.GetComponent<AssignmentGroupController>();
+                if (groupController != null)
+                {
+                    var members = groupController.GetMembers();
+                    if (members != null)
+                    {
+                        for (int i = 0; i < members.Count; i++)
+                        {
+                            IAssignableIdentity identity = members[i];
+                            if (identity == null)
+                                continue;
+
+                            MinionIdentity minion = ResolveMinionIdentity(identity);
+                            if (minion != null && HasPilotPerk(minion, pilotPerk))
+                            {
+                                hasHumanPilot = true;
+                                int lv = ReadSpaceNavigationLevel(minion, spaceNavAttr);
+                                if (lv > maxSkill)
+                                    maxSkill = lv;
                             }
                         }
                     }
                 }
-                catch
-                {
-                    // 忽略指派列表读取异常
-                }
+            }
+            catch
+            {
+                // 忽略指派列表读取异常
             }
 
-            // B. 检查火箭乘员舱内部世界的在舱复制人
+            // B. 检查火箭乘员舱内部世界的在舱合格驾驶员
             try
             {
-                WorldContainer interiorWorld = ResolveInteriorWorld(craft);
                 if (interiorWorld != null && Components.LiveMinionIdentities != null)
                 {
                     var crew = Components.LiveMinionIdentities.GetWorldItems(interiorWorld.id);
@@ -380,7 +441,7 @@ namespace OniRocketMiningTimerMod.Adapters
                         for (int i = 0; i < crew.Count; i++)
                         {
                             MinionIdentity minion = crew[i];
-                            if (minion == null)
+                            if (minion == null || !HasPilotPerk(minion, pilotPerk))
                                 continue;
 
                             hasHumanPilot = true;
@@ -397,6 +458,24 @@ namespace OniRocketMiningTimerMod.Adapters
             }
 
             return maxSkill;
+        }
+
+        private static bool HasPilotPerk(MinionIdentity minion, Database.SkillPerk pilotPerk)
+        {
+            if (minion == null)
+                return false;
+            if (pilotPerk == null)
+                return true;
+
+            try
+            {
+                var resume = minion.GetComponent<MinionResume>();
+                return resume != null && resume.HasPerk(pilotPerk);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static MinionIdentity ResolveMinionIdentity(IAssignableIdentity assignable)
@@ -496,7 +575,7 @@ namespace OniRocketMiningTimerMod.Adapters
         {
             try
             {
-                var f = AccessTools.Field(typeof(ResourceHarvestModule), "DIAMOND_CONSUMED_PER_HARVEST_KG");
+                var f = AccessTools.Field(typeof(NoseconeHarvestConfig), "DIAMOND_CONSUMED_PER_HARVEST_KG");
                 if (f != null && f.IsStatic && f.GetValue(null) is float v && v > 0.0001f)
                     return v;
             }

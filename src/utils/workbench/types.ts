@@ -156,6 +156,7 @@ export interface ModuleCritterSummary {
   meatKgPerCycle: number;
   pacuFilletKgPerCycle: number;
   toughMeatKgPerCycle: number;
+  squidMeatKgPerCycle: number;
   rawEggKgPerCycle: number;
   eggShellKgPerCycle: number;
   perCritter: Record<string, CritterEggAndSpaceMetrics>;

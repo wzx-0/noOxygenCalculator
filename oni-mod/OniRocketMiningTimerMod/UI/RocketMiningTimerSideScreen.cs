@@ -475,7 +475,9 @@ namespace OniRocketMiningTimerMod.UI
                         ModStrings.UI.RESIDENCE_TIME_TOOLTIP_FMT.text,
                         RocketMiningCalculator.FormatMassKgOrTons(plan.TripMinedMassKg),
                         plan.TotalHarvestSpeedKgPerSec.ToString("0.#", CultureInfo.InvariantCulture),
-                        plan.DrillconeCount));
+                        plan.DrillconeCount,
+                        RocketMiningCalculator.FormatCycles(plan.DrillTimeCycles),
+                        RocketMiningCalculator.FormatCycles(plan.CargoCollectTimeCycles)));
             }
 
             // 4. 火箭往返时间 Wc
@@ -491,7 +493,8 @@ namespace OniRocketMiningTimerMod.UI
                         plan.EffectiveSpeedHexPerCycle.ToString("0.##", CultureInfo.InvariantCulture),
                         plan.BaseSpeedHexPerCycle.ToString("0.##", CultureInfo.InvariantCulture),
                         plan.SpeedMultiplier.ToString("0.##", CultureInfo.InvariantCulture),
-                        speedSourceText));
+                        speedSourceText,
+                        plan.EffectiveRoundTripHexes));
             }
 
             // 5. 3A 自动化传感器推荐值
@@ -627,7 +630,7 @@ namespace OniRocketMiningTimerMod.UI
                         RocketMiningCalculator.FormatMassKgOrTons(plan.CurrentDiamondYieldKg),
                         RocketMiningCalculator.FormatMassKgOrTons(plan.DiamondCapacityYieldKg)));
                 }
-                if (plan.HasWastedElementStates)
+                if (plan.HasStarmapLeftovers)
                 {
                     notes.Add(ModStrings.UI.WASTED_STATE_NOTE.text);
                 }
@@ -684,6 +687,8 @@ namespace OniRocketMiningTimerMod.UI
                     return ModStrings.UI.SPEED_SRC_ROBO.text;
                 case RocketSpeedSource.HumanAndRoboPilot:
                     return string.Format(ModStrings.UI.SPEED_SRC_PILOT_ROBO_FMT.text, pilotSkill);
+                case RocketSpeedSource.NoPilotControl:
+                    return ModStrings.UI.SPEED_SRC_NO_PILOT.text;
                 default:
                     return ModStrings.UI.SPEED_SRC_AUTOPILOT.text;
             }

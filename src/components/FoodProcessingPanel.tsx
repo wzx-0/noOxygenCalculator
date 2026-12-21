@@ -21,7 +21,14 @@ interface FoodProcessingPanelProps {
   compact?: boolean;
 }
 
-const ANIMAL_RAW_FOOD_IDS = new Set(['meat', 'pacu_fillet', 'tough_meat', 'raw_egg', 'omelette']);
+const ANIMAL_RAW_FOOD_IDS = new Set([
+  'meat',
+  'pacu_fillet',
+  'tough_meat',
+  'squid_meat',
+  'raw_egg',
+  'omelette',
+]);
 
 export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
   enabledDlcs,
@@ -85,7 +92,7 @@ export const FoodProcessingPanel: React.FC<FoodProcessingPanelProps> = ({
     const rawEgg = avail('raw_egg');
     const omelette = avail('omelette');
     const eggTotal = rawEgg + omelette;
-    const fillet = avail('pacu_fillet');
+    const fillet = avail('pacu_fillet') + avail('shellfish_meat') + avail('prehistoric_pacu_fillet');
     const tough = avail('tough_meat');
     if (eggTotal > 0.001 && eggTotal >= meat && eggTotal >= fillet && eggTotal >= tough) {
       if (has('mushroom_quiche') && avail('mushroom') > 0) return 'mushroom_quiche';

@@ -118,14 +118,13 @@ export function resolveGeyserPhaseOutputs(
       outputs: [{ materialId: 'steam', amountPerCycle: overallKgPerCycle }],
     };
   }
-  if (outputMaterialId === 'polluted_brine' && tunedTempC >= 109.8) {
+  if (outputMaterialId === 'polluted_brine' && tunedTempC >= 109.75) {
     return {
       phaseChanged: true,
-      phaseChangeNote: `调谐后 ${tunedTempC}°C 超过污染浓盐水沸点 (106.8°C)，直出 68% 蒸汽 + 28% 盐 + 4% 污染土`,
+      phaseChangeNote: `调谐后 ${tunedTempC}°C 超过污染浓盐水沸点 (106.75°C)，直出 70% 污染水 + 30% 盐（污染水至 119.35°C 才继续沸腾）`,
       outputs: [
-        { materialId: 'steam', amountPerCycle: overallKgPerCycle * 0.68 },
-        { materialId: 'salt', amountPerCycle: overallKgPerCycle * 0.28 },
-        { materialId: 'polluted_dirt', amountPerCycle: overallKgPerCycle * 0.04 },
+        { materialId: 'polluted_water', amountPerCycle: overallKgPerCycle * 0.7 },
+        { materialId: 'salt', amountPerCycle: overallKgPerCycle * 0.3 },
       ],
     };
   }

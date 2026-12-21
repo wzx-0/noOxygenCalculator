@@ -205,6 +205,13 @@ namespace OniRocketMiningTimerMod.UI
                 remainingRechargeRow.ValueText.text = res.IsFull
                     ? $"<color=#15803D>{ModStrings.UI.POI_REMAINING_FULL.text}</color>"
                     : $"<color=#B45309>{RocketMiningCalculator.FormatCycles(res.RemainingToFullCycles, cycUnit)}</color>";
+                string remTip = res.IsFull
+                    ? string.Empty
+                    : string.Format(
+                        ModStrings.UI.POI_REMAINING_RECHARGE_TOOLTIP_FMT.text,
+                        RocketMiningCalculator.FormatCycles(res.RemainingToFullCycles),
+                        res.RemainingToFullNewDayCycles);
+                MiningUiHelpers.SetToolTipText(remainingRechargeRow.ToolTip, remTip);
             }
 
             if (rechargeRateRow?.ValueText != null)

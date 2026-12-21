@@ -147,6 +147,51 @@ export function migrateRawColonyPayload(
     next.enabledDlcs = Array.from(new Set(dlcList));
   }
 
+const LEGACY_BUILDING_ID_MAP: Record<string, string> = {
+  biodiesel_generator: 'petroleum_generator_biodiesel',
+  prehistoric_smoker: 'prehistoric_smoker_tough_meat',
+  prehistoric_smoker_plywood: 'prehistoric_smoker_tough_meat',
+  prehistoric_smoker_peat: 'prehistoric_smoker_tough_meat_peat',
+  prehistoric_smoker_veggies: 'prehistoric_smoker_veggie_poppers',
+  prehistoric_smoker_veggies_peat: 'prehistoric_smoker_veggie_poppers_peat',
+};
+
+function migrateBuildingEntries(list: unknown, warnings: string[]): unknown {
+  if (!Array.isArray(list)) return list;
+  let renamed = false;
+  const out = list.map((item) => {
+    if (!item || typeof item !== 'object') return item;
+    const rec = item as Record<string, unknown>;
+    const rawId = typeof rec.buildingId === 'string' ? rec.buildingId : '';
+    const mappedId = LEGACY_BUILDING_ID_MAP[rawId];
+    const nextRec: Record<string, unknown> = mappedId ? { ...rec, buildingId: mappedId } : { ...rec };
+    if (mappedId) renamed = true;
+    if (Array.isArray(rec.extraRecipes)) {
+      nextRec.extraRecipes = rec.extraRecipes.map((slot) => {
+        if (!slot || typeof slot !== 'object') return slot;
+        const sRec = slot as Record<string, unknown>;
+        const sid = typeof sRec.buildingId === 'string' ? sRec.buildingId : '';
+        const ms = LEGACY_BUILDING_ID_MAP[sid];
+        if (ms) {
+          renamed = true;
+          return { ...sRec, buildingId: ms };
+        }
+        return slot;
+      });
+    }
+    return nextRec;
+  });
+  if (renamed) {
+    warnings.push('已将已移除/修正的旧版建筑配方 ID 自动迁移为原版对应配方。');
+  }
+  return out;
+}
+
+  // Normalize top-level buildings legacy IDs
+  if (Array.isArray(next.buildings)) {
+    next.buildings = migrateBuildingEntries(next.buildings, warnings);
+  }
+
   // Normalize customModules legacy defaults (missing presetFlows/extraBom/geysers/plants/critters)
   if (Array.isArray(next.customModules)) {
     next.customModules = next.customModules.map((mod) => {
@@ -154,7 +199,7 @@ export function migrateRawColonyPayload(
       const m = mod as Record<string, unknown>;
       return {
         ...m,
-        buildings: Array.isArray(m.buildings) ? m.buildings : [],
+        buildings: Array.isArray(m.buildings) ? migrateBuildingEntries(m.buildings, warnings) : [],
         critters: Array.isArray(m.critters) ? m.critters : [],
         plants: Array.isArray(m.plants) ? m.plants : [],
         geysers: Array.isArray(m.geysers) ? m.geysers : [],

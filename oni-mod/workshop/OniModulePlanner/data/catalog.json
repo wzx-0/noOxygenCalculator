@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.2",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-21T02:23:49.196Z",
+  "exportedAt": "2026-12-21T09:42:36.001Z",
   "dlcs": [
     {
       "id": "base",
@@ -477,12 +477,12 @@
       "enName": "Gear Balm",
       "state": "liquid",
       "dlc": "bionic",
-      "freezeTemp": -25,
+      "freezeTemp": -40.15,
       "freezeProduct": "固态油脂",
-      "boilTemp": 336.85,
+      "boilTemp": 399.85,
       "boilProduct": "二氧化碳",
-      "shc": 1.85,
-      "tc": 0.16,
+      "shc": 1.69,
+      "tc": 2,
       "category": "液体 (仿生)",
       "note": "仿生复制人专用润滑介质（每名仿生人消耗 4 kg/周期，产出等量粘渣油 Gunk）。",
       "iconKey": "materials/lubricant",
@@ -492,16 +492,16 @@
       "id": "gunk",
       "name": "粘渣油",
       "enName": "Gunk",
-      "state": "liquid",
+      "state": "solid",
       "dlc": "bionic",
       "freezeTemp": -8.15,
       "freezeProduct": "固态粘渣油",
-      "boilTemp": 447.85,
-      "boilProduct": "石油 (50%) + 硫 (50%)",
+      "boilTemp": -8.15,
+      "boilProduct": "液态粘渣油",
       "shc": 1.2,
       "tc": 1.5,
       "category": "液体 (仿生)",
-      "note": "仿生人排出的废弃润滑油，可用粘渣油提取器或热沸腾回收为石油与硫。",
+      "note": "固态粘渣油（Gunk）在 -8.15°C 熔化为液态粘渣油（LiquidGunk，447.85°C 裂解为石油与硫）。",
       "iconKey": "materials/gunk",
       "gamePrefabId": "Gunk"
     },
@@ -2038,6 +2038,48 @@
       "gamePrefabId": "PacuFillet"
     },
     {
+      "id": "shellfish_meat",
+      "name": "生壳肉",
+      "enName": "Raw Shellfish",
+      "state": "solid",
+      "dlc": "base",
+      "shc": 2,
+      "tc": 0.2,
+      "category": "食物",
+      "note": "抛壳蟹、木壳蟹、洁壳蟹与矿甲龟死亡掉落（1,000 kcal/kg，品质 +2；电动烤炉烤海鲜 1,600 kcal）。",
+      "iconKey": "materials/shellfish_meat",
+      "gamePrefabId": "ShellfishMeat"
+    },
+    {
+      "id": "prehistoric_pacu_fillet",
+      "name": "颚鱼片",
+      "enName": "Jawbo Fillet",
+      "state": "solid",
+      "dlc": "prehistoric",
+      "shc": 2,
+      "tc": 0.2,
+      "category": "食物",
+      "note": "颚鱼（Jawbo）死亡掉落（12 kg，1,000 kcal/kg，品质 +3；熏炉熏鱼 6 kg -> 4×2,800 = 11,200 kcal）。",
+      "iconKey": "materials/prehistoric_pacu_fillet",
+      "gamePrefabId": "PrehistoricPacuFillet"
+    },
+    {
+      "id": "squid_meat",
+      "name": "鱿鱼肉",
+      "enName": "Squid Meat",
+      "state": "solid",
+      "dlc": "aquatic",
+      "freezeTemp": null,
+      "boilTemp": 120,
+      "boilProduct": "泥土",
+      "shc": 1.5,
+      "tc": 0.5,
+      "category": "食物原料 (水生)",
+      "note": "彩斑鱿死亡掉落 (12 kg/只)，生食 800 kcal/kg（不可直接烤成烤海鲜），可在寿司台搭配营养棒与海苔制作握寿司 (3,600 kcal)。",
+      "iconKey": "materials/squid_meat",
+      "gamePrefabId": "SquidMeat"
+    },
+    {
       "id": "tough_meat",
       "name": "硬肉",
       "enName": "Tough Meat",
@@ -3182,7 +3224,7 @@
       "boilTemp": 2561.85,
       "boilProduct": "铜气",
       "shc": 0.386,
-      "tc": 60,
+      "tc": 12,
       "category": "高温熔融",
       "note": "铜矿/精炼铜 >1083.85°C 熔融，冷却 100% 得精炼铜。",
       "gamePrefabId": "MoltenCopper",
@@ -3199,7 +3241,7 @@
       "boilTemp": 2750,
       "boilProduct": "铁气",
       "shc": 0.449,
-      "tc": 55,
+      "tc": 4,
       "category": "高温熔融",
       "note": "铁矿/精炼铁/铁锈 >1534.85°C 或黄铁矿 >1083.85°C 熔融，冷却 100% 得精炼铁。",
       "gamePrefabId": "MoltenIron",
@@ -3216,7 +3258,7 @@
       "boilTemp": 2855.85,
       "boilProduct": "金气",
       "shc": 0.129,
-      "tc": 60,
+      "tc": 6,
       "category": "高温熔融",
       "note": "金汞齐/精炼金 >1063.85°C 熔融，冷却 100% 得精炼金。",
       "gamePrefabId": "MoltenGold",
@@ -3233,7 +3275,7 @@
       "boilTemp": 2469.85,
       "boilProduct": "铝气",
       "shc": 0.91,
-      "tc": 205,
+      "tc": 20.5,
       "category": "高温熔融",
       "note": "铝矿/精炼铝 >660.3°C 熔融，冷却 100% 得精炼铝。",
       "gamePrefabId": "MoltenAluminum",
@@ -3250,7 +3292,7 @@
       "boilTemp": 2926.85,
       "boilProduct": "钴气",
       "shc": 0.42,
-      "tc": 100,
+      "tc": 4,
       "category": "高温熔融",
       "note": "钴矿/精炼钴 >1494.85°C 熔融，冷却 100% 得精炼钴。",
       "gamePrefabId": "MoltenCobalt",
@@ -3267,7 +3309,7 @@
       "boilTemp": 5929.85,
       "boilProduct": "钨气",
       "shc": 0.134,
-      "tc": 60,
+      "tc": 4,
       "category": "高温熔融",
       "note": "黑钨矿 >2926.85°C、深渊晶石/精炼钨 >3421.85°C 熔融，冷却 100% 得精炼钨。",
       "gamePrefabId": "MoltenTungsten",
@@ -3284,7 +3326,7 @@
       "boilTemp": 1748.85,
       "boilProduct": "铅气",
       "shc": 0.128,
-      "tc": 35,
+      "tc": 11,
       "category": "高温熔融",
       "note": "精炼铅 >327.5°C 熔融，低熔点优良高温热媒。",
       "gamePrefabId": "MoltenLead",
@@ -3296,12 +3338,12 @@
       "enName": "Molten Steel",
       "state": "liquid",
       "dlc": "base",
-      "freezeTemp": 2426.85,
+      "freezeTemp": 1083.85,
       "freezeProduct": "钢",
       "boilTemp": 3826.85,
       "boilProduct": "铁气",
       "shc": 0.386,
-      "tc": 54,
+      "tc": 80,
       "category": "高温熔融",
       "note": "钢 >2426.85°C 熔融形成的高温钢液。",
       "gamePrefabId": "MoltenSteel",
@@ -3332,7 +3374,7 @@
       "dlc": "prehistoric",
       "freezeTemp": 2445.85,
       "freezeProduct": "精炼铱",
-      "boilTemp": 4427.85,
+      "boilTemp": 4129.85,
       "boilProduct": "铱气",
       "shc": 0.131,
       "tc": 170,
@@ -3349,10 +3391,10 @@
       "dlc": "prehistoric",
       "freezeTemp": 1454.85,
       "freezeProduct": "精炼镍",
-      "boilTemp": 2912.85,
+      "boilTemp": 2729.85,
       "boilProduct": "镍气",
       "shc": 0.44,
-      "tc": 91,
+      "tc": 30,
       "category": "高温熔融",
       "note": "镍矿/精炼镍 >1454.85°C 熔融，冷却 100% 得精炼镍。",
       "gamePrefabId": "MoltenNickel",
@@ -3369,7 +3411,7 @@
       "boilTemp": 4131.85,
       "boilProduct": "铀气",
       "shc": 1.69,
-      "tc": 20,
+      "tc": 2,
       "category": "高温熔融",
       "note": "铀矿 >132.85°C 熔融，低温冷却得贫铀（常用超低熔点液态金属）。",
       "gamePrefabId": "MoltenUranium",
@@ -3820,48 +3862,6 @@
       "recipeLabel": "石油发电机 (石油 → 二氧化碳+污染水)",
       "iconKey": "buildings/petroleum_generator",
       "gamePrefabId": "PetroleumGenerator"
-    },
-    {
-      "id": "biodiesel_generator",
-      "name": "生物柴油引擎",
-      "enName": "Biodiesel Generator",
-      "category": "power",
-      "dlc": "base",
-      "powerW": -2000,
-      "heatKdtu": 4,
-      "defaultUptime": 1,
-      "inputs": [
-        {
-          "materialId": "biodiesel",
-          "amountPerCycle": 900
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "carbon_dioxide",
-          "amountPerCycle": 180,
-          "outputTempC": 110
-        },
-        {
-          "materialId": "polluted_water",
-          "amountPerCycle": 360,
-          "outputTempC": 40
-        }
-      ],
-      "construction": [
-        {
-          "materialId": "refined_metal",
-          "amountKg": 600
-        },
-        {
-          "materialId": "steel",
-          "amountKg": 200
-        }
-      ],
-      "note": "生物柴油动力：1.5 kg/s 生物柴油 -> 2000 W，比传统石油发电产热更低、更省燃料。",
-      "u60Highlight": "生物柴油循环",
-      "iconKey": "buildings/biodiesel_generator",
-      "gamePrefabId": "BiodieselGenerator"
     },
     {
       "id": "steam_turbine",
@@ -4551,13 +4551,13 @@
       "inputs": [
         {
           "materialId": "meat",
-          "amountPerCycle": 12
+          "amountPerCycle": 24
         }
       ],
       "outputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 24000
+          "amountPerCycle": 48000
         }
       ],
       "construction": [
@@ -4586,7 +4586,7 @@
       "inputs": [
         {
           "materialId": "natural_gas",
-          "amountPerCycle": 60
+          "amountPerCycle": 25
         },
         {
           "materialId": "meat",
@@ -4601,6 +4601,11 @@
         {
           "materialId": "food_kcal",
           "amountPerCycle": 30000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 6.25,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -4692,11 +4697,11 @@
       "outputs": [
         {
           "materialId": "steam",
-          "amountPerCycle": 2910
+          "amountPerCycle": 3000
         },
         {
           "materialId": "nuclear_waste",
-          "amountPerCycle": 100
+          "amountPerCycle": 1000
         }
       ],
       "construction": [
@@ -5046,135 +5051,6 @@
       "gamePrefabId": "PeatGenerator"
     },
     {
-      "id": "prehistoric_smoker",
-      "name": "熏炉",
-      "enName": "Smoker",
-      "category": "aquatic_prehistoric",
-      "dlc": "prehistoric",
-      "powerW": 0,
-      "heatKdtu": 9,
-      "defaultUptime": 0.4,
-      "supportCategory": "culinary",
-      "inputs": [
-        {
-          "materialId": "meat",
-          "amountPerCycle": 12
-        },
-        {
-          "materialId": "wood",
-          "amountPerCycle": 30
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "food_kcal",
-          "amountPerCycle": 28800
-        }
-      ],
-      "construction": [
-        {
-          "materialId": "refined_metal",
-          "amountKg": 200
-        },
-        {
-          "materialId": "sand",
-          "amountKg": 200
-        }
-      ],
-      "note": "消耗木材将史前兽肉/颚鱼熏制为高士气、超长保质期烟熏料理，受“烹饪工具”+25% 提速。",
-      "machineGroup": "prehistoric_smoker",
-      "machineName": "熏炉",
-      "recipeLabel": "熏炉 (肉+木材 → 成品食物热量 (kcal))",
-      "iconKey": "buildings/prehistoric_smoker",
-      "gamePrefabId": "Smoker"
-    },
-    {
-      "id": "prehistoric_smoker_plywood",
-      "name": "熏炉 (胶合板燃料)",
-      "enName": "Smoker (Plywood Fuel)",
-      "category": "aquatic_prehistoric",
-      "dlc": "prehistoric",
-      "powerW": 0,
-      "heatKdtu": 9,
-      "defaultUptime": 0.4,
-      "supportCategory": "culinary",
-      "inputs": [
-        {
-          "materialId": "meat",
-          "amountPerCycle": 12
-        },
-        {
-          "materialId": "plywood",
-          "amountPerCycle": 30
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "food_kcal",
-          "amountPerCycle": 28800
-        }
-      ],
-      "construction": [
-        {
-          "materialId": "refined_metal",
-          "amountKg": 200
-        },
-        {
-          "materialId": "sand",
-          "amountKg": 200
-        }
-      ],
-      "note": "替代燃料：可用胶合板 1:1 替代木材驱动熏炉（每批 100 kg 燃料），受“烹饪工具”+25% 提速。",
-      "machineGroup": "prehistoric_smoker",
-      "machineName": "熏炉",
-      "recipeLabel": "胶合板燃料 (肉+胶合板 → 成品食物热量 (kcal))",
-      "iconKey": "buildings/prehistoric_smoker",
-      "gamePrefabId": "Smoker"
-    },
-    {
-      "id": "prehistoric_smoker_peat",
-      "name": "熏炉 (泥炭燃料)",
-      "enName": "Smoker (Peat Fuel)",
-      "category": "aquatic_prehistoric",
-      "dlc": "prehistoric",
-      "powerW": 0,
-      "heatKdtu": 9,
-      "defaultUptime": 0.4,
-      "supportCategory": "culinary",
-      "inputs": [
-        {
-          "materialId": "meat",
-          "amountPerCycle": 12
-        },
-        {
-          "materialId": "peat",
-          "amountPerCycle": 30
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "food_kcal",
-          "amountPerCycle": 28800
-        }
-      ],
-      "construction": [
-        {
-          "materialId": "refined_metal",
-          "amountKg": 200
-        },
-        {
-          "materialId": "sand",
-          "amountKg": 200
-        }
-      ],
-      "note": "替代燃料：史前生态直接烧泥炭熏制肉类与颚鱼（每批 100 kg 泥炭），无需外调木材。",
-      "machineGroup": "prehistoric_smoker",
-      "machineName": "熏炉",
-      "recipeLabel": "泥炭燃料 (肉+泥炭 → 成品食物热量 (kcal))",
-      "iconKey": "buildings/prehistoric_smoker",
-      "gamePrefabId": "Smoker"
-    },
-    {
       "id": "prehistoric_smoker_tough_meat",
       "name": "熏炉 (嫩肋排 · 木材燃料)",
       "enName": "Smoker (Tender Brisket - Wood)",
@@ -5299,76 +5175,6 @@
       "machineGroup": "diamond_press",
       "machineName": "钻石压机",
       "recipeLabel": "壳灰岩压制珍珠"
-    },
-    {
-      "id": "coral_calcifier",
-      "name": "珊瑚漂白石采集器",
-      "enName": "Coral Reef Calcifier",
-      "category": "aquatic_prehistoric",
-      "dlc": "aquatic",
-      "powerW": 60,
-      "heatKdtu": 1,
-      "defaultUptime": 0.8,
-      "inputs": [
-        {
-          "materialId": "salt_water",
-          "amountPerCycle": 240
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "bleach_stone",
-          "amountPerCycle": 36
-        },
-        {
-          "materialId": "sand",
-          "amountPerCycle": 60
-        }
-      ],
-      "construction": [
-        {
-          "materialId": "refined_metal",
-          "amountKg": 200
-        }
-      ],
-      "note": "汪洋星浅滩珊瑚生态设施，低耗电持续生产漂白石与沙子。",
-      "iconKey": "buildings/coral_calcifier",
-      "gamePrefabId": "CoralReefCalcifier"
-    },
-    {
-      "id": "roe_collector",
-      "name": "鱼子酱与甲壳采集器",
-      "enName": "Roe & Exoskeleton Collector",
-      "category": "aquatic_prehistoric",
-      "dlc": "aquatic",
-      "powerW": 60,
-      "heatKdtu": 0.5,
-      "defaultUptime": 0.8,
-      "inputs": [
-        {
-          "materialId": "algae",
-          "amountPerCycle": 30
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "caviar",
-          "amountPerCycle": 24
-        },
-        {
-          "materialId": "shed_exoskeleton",
-          "amountPerCycle": 36
-        }
-      ],
-      "construction": [
-        {
-          "materialId": "refined_metal",
-          "amountKg": 200
-        }
-      ],
-      "note": "自动从水生生态池收集鱼子酱与甲壳类蜕下的外骨骼，直接供给树鼠鱼 (Merpip) 繁殖链。",
-      "iconKey": "buildings/roe_collector",
-      "gamePrefabId": "RoeExoskeletonCollector"
     },
     {
       "id": "oil_well",
@@ -5884,25 +5690,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 80000
+          "amountPerCycle": 70588.24
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 400
+          "amountPerCycle": 352.94
         }
       ],
       "foodSpec": {
         "foodName": "浆果糕",
         "enFoodName": "Berry Sludge",
         "kcalPerKg": 4000,
-        "massKgPerCycle": 20,
-        "kcalPerCycle": 80000,
+        "massKgPerCycle": 17.65,
+        "kcalPerCycle": 70588.24,
         "iconKey": "materials/food_berry_sludge"
       },
       "construction": [],
-      "note": "喂食浆果糕（4,000 kcal/kg · 永不腐败 · 经典）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 66.7%），每周期消耗 20 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食浆果糕（4,000 kcal/kg · 永不腐败 · 经典）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 5s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 58.8%），每周期消耗 17.65 kg（70,588 kcal）→ 产出 352.94 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "浆果糕 (4,000 kcal/kg)",
@@ -5921,25 +5727,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 106666.67
+          "amountPerCycle": 94814.81
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 533.33
+          "amountPerCycle": 474.07
         }
       ],
       "foodSpec": {
         "foodName": "蘑菇乳蛋饼",
         "enFoodName": "Mushroom Quiche",
         "kcalPerKg": 6400,
-        "massKgPerCycle": 16.67,
-        "kcalPerCycle": 106666.67,
+        "massKgPerCycle": 14.81,
+        "kcalPerCycle": 94814.81,
         "iconKey": "materials/food_mushroom_quiche"
       },
       "construction": [],
-      "note": "喂食蘑菇乳蛋饼（6,400 kcal/kg · 最高效）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 55.6%），每周期消耗 16.67 kg（106,667 kcal）→ 产出 533.33 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食蘑菇乳蛋饼（6,400 kcal/kg · 最高效）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 4s 蓄 6.40 kg、SIM_200ms 分泌 3.2s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 49.4%），每周期消耗 14.81 kg（94,815 kcal）→ 产出 474.07 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "蘑菇乳蛋饼 (6,400 kcal/kg)",
@@ -5958,25 +5764,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 102857.14
+          "amountPerCycle": 91139.24
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 514.29
+          "amountPerCycle": 455.7
         }
       ],
       "foodSpec": {
         "foodName": "冰霜汉堡",
         "enFoodName": "Frost Burger",
         "kcalPerKg": 6000,
-        "massKgPerCycle": 17.14,
-        "kcalPerCycle": 102857.14,
+        "massKgPerCycle": 15.19,
+        "kcalPerCycle": 91139.24,
         "iconKey": "materials/food_frost_burger"
       },
       "construction": [],
-      "note": "喂食冰霜汉堡（6,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 57.1%），每周期消耗 17.14 kg（102,857 kcal）→ 产出 514.29 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食冰霜汉堡（6,000 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 4s 蓄 6.00 kg、SIM_200ms 分泌 3.0s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 50.6%），每周期消耗 15.19 kg（91,139 kcal）→ 产出 455.7 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "冰霜汉堡 (6,000 kcal/kg)",
@@ -5995,25 +5801,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 102857.14
+          "amountPerCycle": 91139.24
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 514.29
+          "amountPerCycle": 455.7
         }
       ],
       "foodSpec": {
         "foodName": "海陆双拼",
         "enFoodName": "Surf'n'Turf",
         "kcalPerKg": 6000,
-        "massKgPerCycle": 17.14,
-        "kcalPerCycle": 102857.14,
+        "massKgPerCycle": 15.19,
+        "kcalPerCycle": 91139.24,
         "iconKey": "materials/food_surf_and_turf"
       },
       "construction": [],
-      "note": "喂食海陆双拼（6,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 57.1%），每周期消耗 17.14 kg（102,857 kcal）→ 产出 514.29 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食海陆双拼（6,000 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 4s 蓄 6.00 kg、SIM_200ms 分泌 3.0s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 50.6%），每周期消耗 15.19 kg（91,139 kcal）→ 产出 455.7 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "海陆双拼 (6,000 kcal/kg)",
@@ -6032,25 +5838,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 92307.69
+          "amountPerCycle": 80000
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 461.54
+          "amountPerCycle": 400
         }
       ],
       "foodSpec": {
         "foodName": "咖喱豆",
         "enFoodName": "Curried Beans",
         "kcalPerKg": 5000,
-        "massKgPerCycle": 18.46,
-        "kcalPerCycle": 92307.69,
-        "iconKey": "materials/nosh_bean"
+        "massKgPerCycle": 16,
+        "kcalPerCycle": 80000,
+        "iconKey": "materials/food_curry"
       },
       "construction": [],
-      "note": "喂食咖喱豆（5,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 61.5%），每周期消耗 18.46 kg（92,308 kcal）→ 产出 461.54 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食咖喱豆（5,000 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 4s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 53.3%），每周期消耗 16 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "咖喱豆 (5,000 kcal/kg)",
@@ -6069,25 +5875,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 90000
+          "amountPerCycle": 80898.88
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 450
+          "amountPerCycle": 404.49
         }
       ],
       "foodSpec": {
         "foodName": "蘑菇卷",
         "enFoodName": "Mushroom Wrap",
         "kcalPerKg": 4800,
-        "massKgPerCycle": 18.75,
-        "kcalPerCycle": 90000,
+        "massKgPerCycle": 16.85,
+        "kcalPerCycle": 80898.88,
         "iconKey": "materials/food_mushroom_wrap"
       },
       "construction": [],
-      "note": "喂食蘑菇卷（4,800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 62.5%），每周期消耗 18.75 kg（90,000 kcal）→ 产出 450 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食蘑菇卷（4,800 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 5s 蓄 6.00 kg、SIM_200ms 分泌 3.0s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 56.2%），每周期消耗 16.85 kg（80,899 kcal）→ 产出 404.49 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "蘑菇卷 (4,800 kcal/kg)",
@@ -6106,25 +5912,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 85161.29
+          "amountPerCycle": 75862.07
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 425.81
+          "amountPerCycle": 379.31
         }
       ],
       "foodSpec": {
         "foodName": "酿浆果",
         "enFoodName": "Stuffed Berry",
         "kcalPerKg": 4400,
-        "massKgPerCycle": 19.35,
-        "kcalPerCycle": 85161.29,
-        "iconKey": "materials/bristle_berry"
+        "massKgPerCycle": 17.24,
+        "kcalPerCycle": 75862.07,
+        "iconKey": "materials/food_salsa"
       },
       "construction": [],
-      "note": "喂食酿浆果（4,400 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 64.5%），每周期消耗 19.35 kg（85,161 kcal）→ 产出 425.81 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食酿浆果（4,400 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 5s 蓄 5.50 kg、SIM_200ms 分泌 2.8s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 57.5%），每周期消耗 17.24 kg（75,862 kcal）→ 产出 379.31 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "酿浆果 (4,400 kcal/kg)",
@@ -6143,25 +5949,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 82622.95
+          "amountPerCycle": 72413.79
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 413.11
+          "amountPerCycle": 362.07
         }
       ],
       "foodSpec": {
         "foodName": "混合浆果派",
         "enFoodName": "Mixed Berry Pie",
         "kcalPerKg": 4200,
-        "massKgPerCycle": 19.67,
-        "kcalPerCycle": 82622.95,
+        "massKgPerCycle": 17.24,
+        "kcalPerCycle": 72413.79,
         "iconKey": "materials/food_berry_pie"
       },
       "construction": [],
-      "note": "喂食混合浆果派（4,200 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 65.6%），每周期消耗 19.67 kg（82,623 kcal）→ 产出 413.11 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食混合浆果派（4,200 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 5s 蓄 5.25 kg、SIM_200ms 分泌 2.8s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 57.5%），每周期消耗 17.24 kg（72,414 kcal）→ 产出 362.07 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "混合浆果派 (4,200 kcal/kg)",
@@ -6180,25 +5986,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 80000
+          "amountPerCycle": 70588.24
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 400
+          "amountPerCycle": 352.94
         }
       ],
       "foodSpec": {
         "foodName": "烤肉串",
         "enFoodName": "Barbeque",
         "kcalPerKg": 4000,
-        "massKgPerCycle": 20,
-        "kcalPerCycle": 80000,
+        "massKgPerCycle": 17.65,
+        "kcalPerCycle": 70588.24,
         "iconKey": "materials/food_barbeque"
       },
       "construction": [],
-      "note": "喂食烤肉串（4,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 66.7%），每周期消耗 20 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食烤肉串（4,000 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 5s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 58.8%），每周期消耗 17.65 kg（70,588 kcal）→ 产出 352.94 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "烤肉串 (4,000 kcal/kg)",
@@ -6217,25 +6023,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 80000
+          "amountPerCycle": 70588.24
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 400
+          "amountPerCycle": 352.94
         }
       ],
       "foodSpec": {
         "foodName": "火椒面包",
         "enFoodName": "Pepper Bread",
         "kcalPerKg": 4000,
-        "massKgPerCycle": 20,
-        "kcalPerCycle": 80000,
+        "massKgPerCycle": 17.65,
+        "kcalPerCycle": 70588.24,
         "iconKey": "materials/food_pepper_bread"
       },
       "construction": [],
-      "note": "喂食火椒面包（4,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 66.7%），每周期消耗 20 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食火椒面包（4,000 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 5s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 58.8%），每周期消耗 17.65 kg（70,588 kcal）→ 产出 352.94 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "火椒面包 (4,000 kcal/kg)",
@@ -6254,25 +6060,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 80000
+          "amountPerCycle": 70588.24
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 400
+          "amountPerCycle": 352.94
         }
       ],
       "foodSpec": {
         "foodName": "五香豆腐",
         "enFoodName": "Spicy Tofu",
         "kcalPerKg": 4000,
-        "massKgPerCycle": 20,
-        "kcalPerCycle": 80000,
+        "massKgPerCycle": 17.65,
+        "kcalPerCycle": 70588.24,
         "iconKey": "materials/food_spicy_tofu"
       },
       "construction": [],
-      "note": "喂食五香豆腐（4,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 66.7%），每周期消耗 20 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食五香豆腐（4,000 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 5s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 58.8%），每周期消耗 17.65 kg（70,588 kcal）→ 产出 352.94 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "五香豆腐 (4,000 kcal/kg)",
@@ -6291,25 +6097,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 74482.76
+          "amountPerCycle": 66804.12
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 372.41
+          "amountPerCycle": 334.02
         }
       ],
       "foodSpec": {
         "foodName": "豆腐",
         "enFoodName": "Tofu",
         "kcalPerKg": 3600,
-        "massKgPerCycle": 20.69,
-        "kcalPerCycle": 74482.76,
-        "iconKey": "materials/food_spicy_tofu"
+        "massKgPerCycle": 18.56,
+        "kcalPerCycle": 66804.12,
+        "iconKey": "materials/food_tofu"
       },
       "construction": [],
-      "note": "喂食豆腐（3,600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 69%），每周期消耗 20.69 kg（74,483 kcal）→ 产出 372.41 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食豆腐（3,600 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 6s 蓄 5.40 kg、SIM_200ms 分泌 2.8s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 61.9%），每周期消耗 18.56 kg（66,804 kcal）→ 产出 334.02 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "豆腐 (3,600 kcal/kg)",
@@ -6328,25 +6134,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 62222.22
+          "amountPerCycle": 57435.9
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 311.11
+          "amountPerCycle": 287.18
         }
       ],
       "foodSpec": {
         "foodName": "煎蛋卷",
         "enFoodName": "Omelette",
         "kcalPerKg": 2800,
-        "massKgPerCycle": 22.22,
-        "kcalPerCycle": 62222.22,
+        "massKgPerCycle": 20.51,
+        "kcalPerCycle": 57435.9,
         "iconKey": "materials/food_omelette"
       },
       "construction": [],
-      "note": "喂食煎蛋卷（2,800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 74.1%），每周期消耗 22.22 kg（62,222 kcal）→ 产出 311.11 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食煎蛋卷（2,800 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 8s 蓄 5.60 kg、SIM_200ms 分泌 2.8s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 68.4%），每周期消耗 20.51 kg（57,436 kcal）→ 产出 287.18 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "煎蛋卷 (2,800 kcal/kg)",
@@ -6365,25 +6171,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 62222.22
+          "amountPerCycle": 57435.9
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 311.11
+          "amountPerCycle": 287.18
         }
       ],
       "foodSpec": {
         "foodName": "烤蘑菇",
         "enFoodName": "Fried Mushroom",
         "kcalPerKg": 2800,
-        "massKgPerCycle": 22.22,
-        "kcalPerCycle": 62222.22,
+        "massKgPerCycle": 20.51,
+        "kcalPerCycle": 57435.9,
         "iconKey": "materials/food_fried_mushroom"
       },
       "construction": [],
-      "note": "喂食烤蘑菇（2,800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 74.1%），每周期消耗 22.22 kg（62,222 kcal）→ 产出 311.11 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食烤蘑菇（2,800 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 8s 蓄 5.60 kg、SIM_200ms 分泌 2.8s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 68.4%），每周期消耗 20.51 kg（57,436 kcal）→ 产出 287.18 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "烤蘑菇 (2,800 kcal/kg)",
@@ -6402,25 +6208,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 55384.62
+          "amountPerCycle": 51023.62
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 276.92
+          "amountPerCycle": 255.12
         }
       ],
       "foodSpec": {
         "foodName": "虫果蜜饯",
         "enFoodName": "Grubfruit Preserve",
         "kcalPerKg": 2400,
-        "massKgPerCycle": 23.08,
-        "kcalPerCycle": 55384.62,
-        "iconKey": "materials/grubfruit"
+        "massKgPerCycle": 21.26,
+        "kcalPerCycle": 51023.62,
+        "iconKey": "materials/food_grubfruit_preserve"
       },
       "construction": [],
-      "note": "喂食虫果蜜饯（2,400 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 76.9%），每周期消耗 23.08 kg（55,385 kcal）→ 产出 276.92 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食虫果蜜饯（2,400 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 9s 蓄 5.40 kg、SIM_200ms 分泌 2.8s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 70.9%），每周期消耗 21.26 kg（51,024 kcal）→ 产出 255.12 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "虫果蜜饯 (2,400 kcal/kg)",
@@ -6439,25 +6245,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 52500
+          "amountPerCycle": 48384
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 262.5
+          "amountPerCycle": 241.92
         }
       ],
       "foodSpec": {
         "foodName": "烤沼浆果冻",
         "enFoodName": "Swampy Delights",
         "kcalPerKg": 2240,
-        "massKgPerCycle": 23.44,
-        "kcalPerCycle": 52500,
+        "massKgPerCycle": 21.6,
+        "kcalPerCycle": 48384,
         "iconKey": "materials/food_swamp_delights"
       },
       "construction": [],
-      "note": "喂食烤沼浆果冻（2,240 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 78.1%），每周期消耗 23.44 kg（52,500 kcal）→ 产出 262.5 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食烤沼浆果冻（2,240 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 9s 蓄 5.04 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 72.0%），每周期消耗 21.6 kg（48,384 kcal）→ 产出 241.92 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "烤沼浆果冻 (2,240 kcal/kg)",
@@ -6476,25 +6282,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 48000
+          "amountPerCycle": 44444.44
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 240
+          "amountPerCycle": 222.22
         }
       ],
       "foodSpec": {
         "foodName": "炙烤刺果",
         "enFoodName": "Gristle Berry",
         "kcalPerKg": 2000,
-        "massKgPerCycle": 24,
-        "kcalPerCycle": 48000,
+        "massKgPerCycle": 22.22,
+        "kcalPerCycle": 44444.44,
         "iconKey": "materials/food_gristle_berry"
       },
       "construction": [],
-      "note": "喂食炙烤刺果（2,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 80%），每周期消耗 24 kg（48,000 kcal）→ 产出 240 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食炙烤刺果（2,000 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 10s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 74.1%），每周期消耗 22.22 kg（44,444 kcal）→ 产出 222.22 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "炙烤刺果 (2,000 kcal/kg)",
@@ -6513,25 +6319,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 44081.63
+          "amountPerCycle": 41273.89
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 220.41
+          "amountPerCycle": 206.37
         }
       ],
       "foodSpec": {
         "foodName": "腌制米虱",
         "enFoodName": "Pickled Meal",
         "kcalPerKg": 1800,
-        "massKgPerCycle": 24.49,
-        "kcalPerCycle": 44081.63,
+        "massKgPerCycle": 22.93,
+        "kcalPerCycle": 41273.89,
         "iconKey": "materials/food_pickled_meal"
       },
       "construction": [],
-      "note": "喂食腌制米虱（1,800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 81.6%），每周期消耗 24.49 kg（44,082 kcal）→ 产出 220.41 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食腌制米虱（1,800 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 12s 蓄 5.40 kg、SIM_200ms 分泌 2.8s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 76.4%），每周期消耗 22.93 kg（41,274 kcal）→ 产出 206.37 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "腌制米虱 (1,800 kcal/kg)",
@@ -6550,25 +6356,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 42061.86
+          "amountPerCycle": 39483.87
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 210.31
+          "amountPerCycle": 197.42
         }
       ],
       "foodSpec": {
         "foodName": "米虱面包",
         "enFoodName": "Liceloaf",
         "kcalPerKg": 1700,
-        "massKgPerCycle": 24.74,
-        "kcalPerCycle": 42061.86,
+        "massKgPerCycle": 23.23,
+        "kcalPerCycle": 39483.87,
         "iconKey": "materials/food_liceloaf"
       },
       "construction": [],
-      "note": "喂食米虱面包（1,700 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 82.5%），每周期消耗 24.74 kg（42,062 kcal）→ 产出 210.31 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食米虱面包（1,700 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 12s 蓄 5.10 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 77.4%），每周期消耗 23.23 kg（39,484 kcal）→ 产出 197.42 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "米虱面包 (1,700 kcal/kg)",
@@ -6587,25 +6393,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 40000
+          "amountPerCycle": 37818.18
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 200
+          "amountPerCycle": 189.09
         }
       ],
       "foodSpec": {
         "foodName": "烤海鲜",
         "enFoodName": "Cooked Seafood",
         "kcalPerKg": 1600,
-        "massKgPerCycle": 25,
-        "kcalPerCycle": 40000,
+        "massKgPerCycle": 23.64,
+        "kcalPerCycle": 37818.18,
         "iconKey": "materials/food_cooked_fish"
       },
       "construction": [],
-      "note": "喂食烤海鲜（1,600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 83.3%），每周期消耗 25 kg（40,000 kcal）→ 产出 200 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食烤海鲜（1,600 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 13s 蓄 5.20 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 78.8%），每周期消耗 23.64 kg（37,818 kcal）→ 产出 189.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "烤海鲜 (1,600 kcal/kg)",
@@ -6624,25 +6430,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 31304.35
+          "amountPerCycle": 29853.66
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 156.52
+          "amountPerCycle": 149.27
         }
       ],
       "foodSpec": {
         "foodName": "霜面包",
         "enFoodName": "Frost Bun",
         "kcalPerKg": 1200,
-        "massKgPerCycle": 26.09,
-        "kcalPerCycle": 31304.35,
+        "massKgPerCycle": 24.88,
+        "kcalPerCycle": 29853.66,
         "iconKey": "materials/food_frost_bun"
       },
       "construction": [],
-      "note": "喂食霜面包（1,200 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 87%），每周期消耗 26.09 kg（31,304 kcal）→ 产出 156.52 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食霜面包（1,200 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 17s 蓄 5.10 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 82.9%），每周期消耗 24.88 kg（29,854 kcal）→ 产出 149.27 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "霜面包 (1,200 kcal/kg)",
@@ -6661,25 +6467,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 31304.35
+          "amountPerCycle": 29853.66
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 156.52
+          "amountPerCycle": 149.27
         }
       ],
       "foodSpec": {
         "foodName": "烤虫果坚果",
         "enFoodName": "Roast Grubfruit Nut",
         "kcalPerKg": 1200,
-        "massKgPerCycle": 26.09,
-        "kcalPerCycle": 31304.35,
+        "massKgPerCycle": 24.88,
+        "kcalPerCycle": 29853.66,
         "iconKey": "materials/food_roast_grubfruit"
       },
       "construction": [],
-      "note": "喂食烤虫果坚果（1,200 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 87%），每周期消耗 26.09 kg（31,304 kcal）→ 产出 156.52 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食烤虫果坚果（1,200 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 17s 蓄 5.10 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 82.9%），每周期消耗 24.88 kg（29,854 kcal）→ 产出 149.27 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "烤虫果坚果 (1,200 kcal/kg)",
@@ -6698,25 +6504,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 27845.3
+          "amountPerCycle": 26582.28
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 139.23
+          "amountPerCycle": 132.91
         }
       ],
       "foodSpec": {
         "foodName": "炸软泥棒",
         "enFoodName": "Mush Fry",
         "kcalPerKg": 1050,
-        "massKgPerCycle": 26.52,
-        "kcalPerCycle": 27845.3,
-        "iconKey": "materials/food_mush_bar"
+        "massKgPerCycle": 25.32,
+        "kcalPerCycle": 26582.28,
+        "iconKey": "materials/food_mush_fry"
       },
       "construction": [],
-      "note": "喂食炸软泥棒（1,050 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 88.4%），每周期消耗 26.52 kg（27,845 kcal）→ 产出 139.23 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食炸软泥棒（1,050 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 20s 蓄 5.25 kg、SIM_200ms 分泌 2.8s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 84.4%），每周期消耗 25.32 kg（26,582 kcal）→ 产出 132.91 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "炸软泥棒 (1,050 kcal/kg)",
@@ -6735,26 +6541,26 @@
       "inputs": [
         {
           "materialId": "mushroom",
-          "amountPerCycle": 23.08
+          "amountPerCycle": 21.26
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 276.92
+          "amountPerCycle": 255.12
         }
       ],
       "foodSpec": {
         "foodName": "蘑菇 (生食)",
         "enFoodName": "Mushroom",
         "kcalPerKg": 2400,
-        "massKgPerCycle": 23.08,
-        "kcalPerCycle": 55384.62,
+        "massKgPerCycle": 21.26,
+        "kcalPerCycle": 51023.62,
         "iconKey": "materials/mushroom",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食蘑菇 (生食)（2,400 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 76.9%），每周期消耗 23.08 kg（55,385 kcal）→ 产出 276.92 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食蘑菇 (生食)（2,400 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 9s 蓄 5.40 kg、SIM_200ms 分泌 2.8s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 70.9%），每周期消耗 21.26 kg（51,024 kcal）→ 产出 255.12 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "蘑菇 (生食) (2,400 kcal/kg)",
@@ -6773,26 +6579,26 @@
       "inputs": [
         {
           "materialId": "bog_jelly",
-          "amountPerCycle": 24.39
+          "amountPerCycle": 22.76
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 224.39
+          "amountPerCycle": 209.38
         }
       ],
       "foodSpec": {
         "foodName": "沼浆果冻 (生食)",
         "enFoodName": "Bog Jelly",
         "kcalPerKg": 1840,
-        "massKgPerCycle": 24.39,
-        "kcalPerCycle": 44878.05,
+        "massKgPerCycle": 22.76,
+        "kcalPerCycle": 41875.86,
         "iconKey": "materials/bog_jelly",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食沼浆果冻 (生食)（1,840 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 81.3%），每周期消耗 24.39 kg（44,878 kcal）→ 产出 224.39 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食沼浆果冻 (生食)（1,840 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 11s 蓄 5.06 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 75.9%），每周期消耗 22.76 kg（41,876 kcal）→ 产出 209.38 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "沼浆果冻 (生食) (1,840 kcal/kg)",
@@ -6811,26 +6617,26 @@
       "inputs": [
         {
           "materialId": "bristle_berry",
-          "amountPerCycle": 25
+          "amountPerCycle": 23.64
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 200
+          "amountPerCycle": 189.09
         }
       ],
       "foodSpec": {
         "foodName": "毛刺浆果 (生食)",
         "enFoodName": "Bristle Berry",
         "kcalPerKg": 1600,
-        "massKgPerCycle": 25,
-        "kcalPerCycle": 40000,
+        "massKgPerCycle": 23.64,
+        "kcalPerCycle": 37818.18,
         "iconKey": "materials/bristle_berry",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食毛刺浆果 (生食)（1,600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 83.3%），每周期消耗 25 kg（40,000 kcal）→ 产出 200 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食毛刺浆果 (生食)（1,600 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 13s 蓄 5.20 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 78.8%），每周期消耗 23.64 kg（37,818 kcal）→ 产出 189.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "毛刺浆果 (生食) (1,600 kcal/kg)",
@@ -6849,26 +6655,26 @@
       "inputs": [
         {
           "materialId": "meat",
-          "amountPerCycle": 25
+          "amountPerCycle": 23.64
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 200
+          "amountPerCycle": 189.09
         }
       ],
       "foodSpec": {
         "foodName": "生肉 (生食)",
         "enFoodName": "Meat",
         "kcalPerKg": 1600,
-        "massKgPerCycle": 25,
-        "kcalPerCycle": 40000,
+        "massKgPerCycle": 23.64,
+        "kcalPerCycle": 37818.18,
         "iconKey": "materials/meat",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食生肉 (生食)（1,600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 83.3%），每周期消耗 25 kg（40,000 kcal）→ 产出 200 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食生肉 (生食)（1,600 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 13s 蓄 5.20 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 78.8%），每周期消耗 23.64 kg（37,818 kcal）→ 产出 189.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "生肉 (生食) (1,600 kcal/kg)",
@@ -6887,26 +6693,26 @@
       "inputs": [
         {
           "materialId": "pacu_fillet",
-          "amountPerCycle": 26.67
+          "amountPerCycle": 25.53
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 133.33
+          "amountPerCycle": 127.66
         }
       ],
       "foodSpec": {
         "foodName": "生鱼片 (生食)",
         "enFoodName": "Pacu Fillet",
         "kcalPerKg": 1000,
-        "massKgPerCycle": 26.67,
-        "kcalPerCycle": 26666.67,
+        "massKgPerCycle": 25.53,
+        "kcalPerCycle": 25531.91,
         "iconKey": "materials/pacu_fillet",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食生鱼片 (生食)（1,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 88.9%），每周期消耗 26.67 kg（26,667 kcal）→ 产出 133.33 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食生鱼片 (生食)（1,000 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 20s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 85.1%），每周期消耗 25.53 kg（25,532 kcal）→ 产出 127.66 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "生鱼片 (生食) (1,000 kcal/kg)",
@@ -6925,26 +6731,26 @@
       "inputs": [
         {
           "materialId": "mush_bar",
-          "amountPerCycle": 27.27
+          "amountPerCycle": 26.32
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 109.09
+          "amountPerCycle": 105.26
         }
       ],
       "foodSpec": {
         "foodName": "软泥棒 (生食)",
         "enFoodName": "Mush Bar",
         "kcalPerKg": 800,
-        "massKgPerCycle": 27.27,
-        "kcalPerCycle": 21818.18,
+        "massKgPerCycle": 26.32,
+        "kcalPerCycle": 21052.63,
         "iconKey": "materials/mush_bar",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食软泥棒 (生食)（800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 90.9%），每周期消耗 27.27 kg（21,818 kcal）→ 产出 109.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食软泥棒 (生食)（800 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 25s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 87.7%），每周期消耗 26.32 kg（21,053 kcal）→ 产出 105.26 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "软泥棒 (生食) (800 kcal/kg)",
@@ -6963,26 +6769,26 @@
       "inputs": [
         {
           "materialId": "spindly_grubfruit",
-          "amountPerCycle": 27.27
+          "amountPerCycle": 26.32
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 109.09
+          "amountPerCycle": 105.26
         }
       ],
       "foodSpec": {
         "foodName": "贫瘠虫果 (生食)",
         "enFoodName": "Spindly Grubfruit",
         "kcalPerKg": 800,
-        "massKgPerCycle": 27.27,
-        "kcalPerCycle": 21818.18,
+        "massKgPerCycle": 26.32,
+        "kcalPerCycle": 21052.63,
         "iconKey": "materials/spindly_grubfruit",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食贫瘠虫果 (生食)（800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 90.9%），每周期消耗 27.27 kg（21,818 kcal）→ 产出 109.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食贫瘠虫果 (生食)（800 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 25s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 87.7%），每周期消耗 26.32 kg（21,053 kcal）→ 产出 105.26 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "贫瘠虫果 (生食) (800 kcal/kg)",
@@ -7001,26 +6807,26 @@
       "inputs": [
         {
           "materialId": "meal_lice",
-          "amountPerCycle": 27.91
+          "amountPerCycle": 27.2
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 83.72
+          "amountPerCycle": 81.6
         }
       ],
       "foodSpec": {
         "foodName": "米虱 (生食)",
         "enFoodName": "Meal Lice",
         "kcalPerKg": 600,
-        "massKgPerCycle": 27.91,
-        "kcalPerCycle": 16744.19,
+        "massKgPerCycle": 27.2,
+        "kcalPerCycle": 16320,
         "iconKey": "materials/meal_lice",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食米虱 (生食)（600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 93%），每周期消耗 27.91 kg（16,744 kcal）→ 产出 83.72 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食米虱 (生食)（600 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 34s 蓄 5.10 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 90.7%），每周期消耗 27.2 kg（16,320 kcal）→ 产出 81.6 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "米虱 (生食) (600 kcal/kg)",
@@ -7039,26 +6845,26 @@
       "inputs": [
         {
           "materialId": "lettuce",
-          "amountPerCycle": 28.57
+          "amountPerCycle": 28.04
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 57.14
+          "amountPerCycle": 56.07
         }
       ],
       "foodSpec": {
         "foodName": "海生菜 (生食)",
         "enFoodName": "Lettuce",
         "kcalPerKg": 400,
-        "massKgPerCycle": 28.57,
-        "kcalPerCycle": 11428.57,
+        "massKgPerCycle": 28.04,
+        "kcalPerCycle": 11214.95,
         "iconKey": "materials/lettuce",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食海生菜 (生食)（400 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 95.2%），每周期消耗 28.57 kg（11,429 kcal）→ 产出 57.14 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食海生菜 (生食)（400 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 50s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 93.5%），每周期消耗 28.04 kg（11,215 kcal）→ 产出 56.07 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "海生菜 (生食) (400 kcal/kg)",
@@ -7077,66 +6883,29 @@
       "inputs": [
         {
           "materialId": "grubfruit",
-          "amountPerCycle": 29.09
+          "amountPerCycle": 28.74
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 36.36
+          "amountPerCycle": 35.93
         }
       ],
       "foodSpec": {
         "foodName": "虫果 (生食)",
         "enFoodName": "Grubfruit",
         "kcalPerKg": 250,
-        "massKgPerCycle": 29.09,
-        "kcalPerCycle": 7272.73,
+        "massKgPerCycle": 28.74,
+        "kcalPerCycle": 7185.63,
         "iconKey": "materials/grubfruit",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食虫果 (生食)（250 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 97%），每周期消耗 29.09 kg（7,273 kcal）→ 产出 36.36 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食虫果 (生食)（250 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 80s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 95.8%），每周期消耗 28.74 kg（7,186 kcal）→ 产出 35.93 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "虫果 (生食) (250 kcal/kg)",
-      "iconKey": "buildings/experiment_52b",
-      "gamePrefabId": "SapTree"
-    },
-    {
-      "id": "experiment_52b_bammoth_stew",
-      "name": "实验体 52B (寒霜绒犸炖肉)",
-      "enName": "Experiment 52B (Bammoth Patty)",
-      "category": "ranching_farm",
-      "dlc": "frosty",
-      "powerW": 0,
-      "heatKdtu": 0,
-      "defaultUptime": 1,
-      "inputs": [
-        {
-          "materialId": "food_kcal",
-          "amountPerCycle": 98823.53
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "resin",
-          "amountPerCycle": 494.12
-        }
-      ],
-      "foodSpec": {
-        "foodName": "寒霜绒犸炖肉",
-        "enFoodName": "Bammoth Patty",
-        "kcalPerKg": 5600,
-        "massKgPerCycle": 17.65,
-        "kcalPerCycle": 98823.53,
-        "iconKey": "materials/food_bammoth_stew"
-      },
-      "construction": [],
-      "note": "喂食寒霜绒犸炖肉（5,600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 58.8%），每周期消耗 17.65 kg（98,824 kcal）→ 产出 494.12 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
-      "machineGroup": "experiment_52b",
-      "machineName": "实验体 52B (树液树)",
-      "recipeLabel": "寒霜绒犸炖肉 (5,600 kcal/kg)",
       "iconKey": "buildings/experiment_52b",
       "gamePrefabId": "SapTree"
     },
@@ -7152,25 +6921,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 96716.42
+          "amountPerCycle": 84155.84
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 483.58
+          "amountPerCycle": 420.78
         }
       ],
       "foodSpec": {
         "foodName": "炸羽叶薯条",
         "enFoodName": "Squash Fries",
         "kcalPerKg": 5400,
-        "massKgPerCycle": 17.91,
-        "kcalPerCycle": 96716.42,
-        "iconKey": "materials/food_cooked_squash"
+        "massKgPerCycle": 15.58,
+        "kcalPerCycle": 84155.84,
+        "iconKey": "materials/food_fries_carrot"
       },
       "construction": [],
-      "note": "喂食炸羽叶薯条（5,400 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 59.7%），每周期消耗 17.91 kg（96,716 kcal）→ 产出 483.58 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食炸羽叶薯条（5,400 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 4s 蓄 5.40 kg、SIM_200ms 分泌 2.8s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 51.9%），每周期消耗 15.58 kg（84,156 kcal）→ 产出 420.78 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "炸羽叶薯条 (5,400 kcal/kg)",
@@ -7189,25 +6958,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 92307.69
+          "amountPerCycle": 80000
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 461.54
+          "amountPerCycle": 400
         }
       ],
       "foodSpec": {
         "foodName": "油炸豆饼",
         "enFoodName": "Deep Fried Nosh",
         "kcalPerKg": 5000,
-        "massKgPerCycle": 18.46,
-        "kcalPerCycle": 92307.69,
+        "massKgPerCycle": 16,
+        "kcalPerCycle": 80000,
         "iconKey": "materials/food_deep_fried_nosh"
       },
       "construction": [],
-      "note": "喂食油炸豆饼（5,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 61.5%），每周期消耗 18.46 kg（92,308 kcal）→ 产出 461.54 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食油炸豆饼（5,000 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 4s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 53.3%），每周期消耗 16 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "油炸豆饼 (5,000 kcal/kg)",
@@ -7226,25 +6995,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 82622.95
+          "amountPerCycle": 72413.79
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 413.11
+          "amountPerCycle": 362.07
         }
       ],
       "foodSpec": {
         "foodName": "鱼肉卷饼",
         "enFoodName": "Fish Taco",
         "kcalPerKg": 4200,
-        "massKgPerCycle": 19.67,
-        "kcalPerCycle": 82622.95,
+        "massKgPerCycle": 17.24,
+        "kcalPerCycle": 72413.79,
         "iconKey": "materials/food_deep_fried_fish"
       },
       "construction": [],
-      "note": "喂食鱼肉卷饼（4,200 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 65.6%），每周期消耗 19.67 kg（82,623 kcal）→ 产出 413.11 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食鱼肉卷饼（4,200 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 5s 蓄 5.25 kg、SIM_200ms 分泌 2.8s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 57.5%），每周期消耗 17.24 kg（72,414 kcal）→ 产出 362.07 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "鱼肉卷饼 (4,200 kcal/kg)",
@@ -7263,26 +7032,26 @@
       "inputs": [
         {
           "materialId": "plume_squash_fruit",
-          "amountPerCycle": 20
+          "amountPerCycle": 17.65
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 400
+          "amountPerCycle": 352.94
         }
       ],
       "foodSpec": {
         "foodName": "羽叶果薯 (生食)",
         "enFoodName": "Plume Squash",
         "kcalPerKg": 4000,
-        "massKgPerCycle": 20,
-        "kcalPerCycle": 80000,
+        "massKgPerCycle": 17.65,
+        "kcalPerCycle": 70588.24,
         "iconKey": "materials/plume_squash_fruit",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食羽叶果薯 (生食)（4,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 66.7%），每周期消耗 20 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食羽叶果薯 (生食)（4,000 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 5s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 58.8%），每周期消耗 17.65 kg（70,588 kcal）→ 产出 352.94 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "羽叶果薯 (生食) (4,000 kcal/kg)",
@@ -7301,25 +7070,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 58867.92
+          "amountPerCycle": 54260.87
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 294.34
+          "amountPerCycle": 271.3
         }
       ],
       "foodSpec": {
         "foodName": "干肉饼",
         "enFoodName": "Pemmican",
         "kcalPerKg": 2600,
-        "massKgPerCycle": 22.64,
-        "kcalPerCycle": 58867.92,
+        "massKgPerCycle": 20.87,
+        "kcalPerCycle": 54260.87,
         "iconKey": "materials/food_pemmican"
       },
       "construction": [],
-      "note": "喂食干肉饼（2,600 kcal/kg · 永不腐败）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 75.5%），每周期消耗 22.64 kg（58,868 kcal）→ 产出 294.34 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食干肉饼（2,600 kcal/kg · 永不腐败）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 8s 蓄 5.20 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 69.6%），每周期消耗 20.87 kg（54,261 kcal）→ 产出 271.3 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "干肉饼 (2,600 kcal/kg)",
@@ -7338,26 +7107,26 @@
       "inputs": [
         {
           "materialId": "pikeapple",
-          "amountPerCycle": 27.27
+          "amountPerCycle": 26.32
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 109.09
+          "amountPerCycle": 105.26
         }
       ],
       "foodSpec": {
         "foodName": "刺壳果 (生食)",
         "enFoodName": "Pikeapple",
         "kcalPerKg": 800,
-        "massKgPerCycle": 27.27,
-        "kcalPerCycle": 21818.18,
+        "massKgPerCycle": 26.32,
+        "kcalPerCycle": 21052.63,
         "iconKey": "materials/pikeapple",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食刺壳果 (生食)（800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 90.9%），每周期消耗 27.27 kg（21,818 kcal）→ 产出 109.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食刺壳果 (生食)（800 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 25s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 87.7%），每周期消耗 26.32 kg（21,053 kcal）→ 产出 105.26 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "刺壳果 (生食) (800 kcal/kg)",
@@ -7376,26 +7145,26 @@
       "inputs": [
         {
           "materialId": "sherberry",
-          "amountPerCycle": 27.27
+          "amountPerCycle": 26.32
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 109.09
+          "amountPerCycle": 105.26
         }
       ],
       "foodSpec": {
         "foodName": "雪莓 (生食)",
         "enFoodName": "Sherberry",
         "kcalPerKg": 800,
-        "massKgPerCycle": 27.27,
-        "kcalPerCycle": 21818.18,
+        "massKgPerCycle": 26.32,
+        "kcalPerCycle": 21052.63,
         "iconKey": "materials/sherberry",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食雪莓 (生食)（800 kcal/kg · 永不腐败）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 90.9%），每周期消耗 27.27 kg（21,818 kcal）→ 产出 109.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食雪莓 (生食)（800 kcal/kg · 永不腐败）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 25s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 87.7%），每周期消耗 26.32 kg（21,053 kcal）→ 产出 105.26 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "雪莓 (生食) (800 kcal/kg)",
@@ -7414,25 +7183,25 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 92307.69
+          "amountPerCycle": 80000
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 461.54
+          "amountPerCycle": 400
         }
       ],
       "foodSpec": {
         "foodName": "嫩肋排",
         "enFoodName": "Tender Brisket",
         "kcalPerKg": 5000,
-        "massKgPerCycle": 18.46,
-        "kcalPerCycle": 92307.69,
+        "massKgPerCycle": 16,
+        "kcalPerCycle": 80000,
         "iconKey": "materials/food_smoked_dino_meat"
       },
       "construction": [],
-      "note": "喂食嫩肋排（5,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 61.5%），每周期消耗 18.46 kg（92,308 kcal）→ 产出 461.54 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食嫩肋排（5,000 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 4s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 53.3%），每周期消耗 16 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "嫩肋排 (5,000 kcal/kg)",
@@ -7451,26 +7220,26 @@
       "inputs": [
         {
           "materialId": "sweatcorn",
-          "amountPerCycle": 27.27
+          "amountPerCycle": 26.32
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 109.09
+          "amountPerCycle": 105.26
         }
       ],
       "foodSpec": {
         "foodName": "汗甜玉米 (生食)",
         "enFoodName": "Sweatcorn",
         "kcalPerKg": 800,
-        "massKgPerCycle": 27.27,
-        "kcalPerCycle": 21818.18,
+        "massKgPerCycle": 26.32,
+        "kcalPerCycle": 21052.63,
         "iconKey": "materials/sweatcorn",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食汗甜玉米 (生食)（800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 90.9%），每周期消耗 27.27 kg（21,818 kcal）→ 产出 109.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食汗甜玉米 (生食)（800 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 25s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 87.7%），每周期消耗 26.32 kg（21,053 kcal）→ 产出 105.26 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "汗甜玉米 (生食) (800 kcal/kg)",
@@ -7489,103 +7258,29 @@
       "inputs": [
         {
           "materialId": "snac_fruit",
-          "amountPerCycle": 27.27
+          "amountPerCycle": 26.32
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 109.09
+          "amountPerCycle": 105.26
         }
       ],
       "foodSpec": {
         "foodName": "菌斑果 (生食)",
         "enFoodName": "Snac Fruit",
         "kcalPerKg": 800,
-        "massKgPerCycle": 27.27,
-        "kcalPerCycle": 21818.18,
+        "massKgPerCycle": 26.32,
+        "kcalPerCycle": 21052.63,
         "iconKey": "materials/snac_fruit",
         "isRawMaterial": true
       },
       "construction": [],
-      "note": "喂食菌斑果 (生食)（800 kcal/kg · 永不腐败）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 90.9%），每周期消耗 27.27 kg（21,818 kcal）→ 产出 109.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "note": "喂食菌斑果 (生食)（800 kcal/kg · 永不腐败）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 25s 蓄 5.00 kg、SIM_200ms 分泌 2.6s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 87.7%），每周期消耗 26.32 kg（21,053 kcal）→ 产出 105.26 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",
       "machineGroup": "experiment_52b",
       "machineName": "实验体 52B (树液树)",
       "recipeLabel": "菌斑果 (生食) (800 kcal/kg)",
-      "iconKey": "buildings/experiment_52b",
-      "gamePrefabId": "SapTree"
-    },
-    {
-      "id": "experiment_52b_caviar_platter",
-      "name": "实验体 52B (鱼子酱拼盘)",
-      "enName": "Experiment 52B (Caviar Platter)",
-      "category": "ranching_farm",
-      "dlc": "aquatic",
-      "powerW": 0,
-      "heatKdtu": 0,
-      "defaultUptime": 1,
-      "inputs": [
-        {
-          "materialId": "food_kcal",
-          "amountPerCycle": 92307.69
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "resin",
-          "amountPerCycle": 461.54
-        }
-      ],
-      "foodSpec": {
-        "foodName": "鱼子酱拼盘",
-        "enFoodName": "Caviar Platter",
-        "kcalPerKg": 5000,
-        "massKgPerCycle": 18.46,
-        "kcalPerCycle": 92307.69,
-        "iconKey": "materials/food_caviar_platter"
-      },
-      "construction": [],
-      "note": "喂食鱼子酱拼盘（5,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 61.5%），每周期消耗 18.46 kg（92,308 kcal）→ 产出 461.54 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
-      "machineGroup": "experiment_52b",
-      "machineName": "实验体 52B (树液树)",
-      "recipeLabel": "鱼子酱拼盘 (5,000 kcal/kg)",
-      "iconKey": "buildings/experiment_52b",
-      "gamePrefabId": "SapTree"
-    },
-    {
-      "id": "experiment_52b_sushi_roll",
-      "name": "实验体 52B (海苔寿司卷)",
-      "enName": "Experiment 52B (Sushi Roll)",
-      "category": "ranching_farm",
-      "dlc": "aquatic",
-      "powerW": 0,
-      "heatKdtu": 0,
-      "defaultUptime": 1,
-      "inputs": [
-        {
-          "materialId": "food_kcal",
-          "amountPerCycle": 74482.76
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "resin",
-          "amountPerCycle": 372.41
-        }
-      ],
-      "foodSpec": {
-        "foodName": "海苔寿司卷",
-        "enFoodName": "Sushi Roll",
-        "kcalPerKg": 3600,
-        "massKgPerCycle": 20.69,
-        "kcalPerCycle": 74482.76,
-        "iconKey": "materials/food_sushi_roll"
-      },
-      "construction": [],
-      "note": "喂食海苔寿司卷（3,600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 69%），每周期消耗 20.69 kg（74,483 kcal）→ 产出 372.41 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
-      "machineGroup": "experiment_52b",
-      "machineName": "实验体 52B (树液树)",
-      "recipeLabel": "海苔寿司卷 (3,600 kcal/kg)",
       "iconKey": "buildings/experiment_52b",
       "gamePrefabId": "SapTree"
     },
@@ -8694,7 +8389,7 @@
     },
     {
       "id": "brackwax_boiler",
-      "name": "咸乳加热相变煮沸 (>82°C 提咸乳蜡)",
+      "name": "咸乳加热相变煮沸 (>80°C 提咸乳蜡)",
       "enName": "Brackene Boiler (Brackwax)",
       "category": "thermal_phase",
       "dlc": "base",
@@ -8853,7 +8548,7 @@
       "category": "bionic",
       "dlc": "bionic",
       "powerW": 480,
-      "heatKdtu": 8,
+      "heatKdtu": 1,
       "defaultUptime": 0.4,
       "supportCategory": "workshop",
       "inputs": [
@@ -9453,7 +9148,7 @@
       "inputs": [
         {
           "materialId": "natural_gas",
-          "amountPerCycle": 60
+          "amountPerCycle": 25
         },
         {
           "materialId": "meat",
@@ -9472,6 +9167,11 @@
         {
           "materialId": "food_kcal",
           "amountPerCycle": 30000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 6.25,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -9500,7 +9200,7 @@
       "inputs": [
         {
           "materialId": "natural_gas",
-          "amountPerCycle": 60
+          "amountPerCycle": 25
         },
         {
           "materialId": "sleet_wheat_grain",
@@ -9515,6 +9215,11 @@
         {
           "materialId": "food_kcal",
           "amountPerCycle": 20000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 6.25,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -9801,7 +9506,7 @@
     },
     {
       "id": "amber_thermal_melter",
-      "name": "琥珀高温热解分离树脂 (>98°C 相变)",
+      "name": "琥珀高温热解分离树脂 (>95°C 相变)",
       "enName": "Amber Thermal Melter",
       "category": "thermal_phase",
       "dlc": "prehistoric",
@@ -9839,7 +9544,7 @@
     },
     {
       "id": "peat_coal_cooker",
-      "name": "泥炭高温热解制煤 (>229.9°C 相变)",
+      "name": "泥炭高温热解制煤 (>226.85°C 相变)",
       "enName": "Peat Thermal Coal Cooker",
       "category": "thermal_phase",
       "dlc": "prehistoric",
@@ -9912,7 +9617,7 @@
     },
     {
       "id": "tallow_biodiesel_melter",
-      "name": "动物油脂高温熔化制生物柴油 (>83°C 相变)",
+      "name": "动物油脂高温熔化制生物柴油 (>80°C 相变)",
       "enName": "Tallow to Biodiesel Melter",
       "category": "thermal_phase",
       "dlc": "frosty",
@@ -9943,40 +9648,6 @@
       "machineGroup": "thermal_organic_phase",
       "machineName": "热相变 · 有机/化工熔化与热解",
       "recipeLabel": "动物油脂 → 生物柴油 (>83°C)"
-    },
-    {
-      "id": "latex_plastic_cooker",
-      "name": "乳胶高温固化制塑料 (>140°C 相变)",
-      "enName": "Latex to Plastic Cooker",
-      "category": "thermal_phase",
-      "dlc": "aquatic",
-      "powerW": 0,
-      "heatKdtu": 0,
-      "defaultUptime": 1,
-      "inputs": [
-        {
-          "materialId": "latex",
-          "amountPerCycle": 300
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "plastic",
-          "amountPerCycle": 300
-        }
-      ],
-      "construction": [
-        {
-          "materialId": "refined_metal",
-          "amountKg": 200
-        }
-      ],
-      "note": "水生 DLC 相变：粘胶木材榨取的胶乳加热至 >140°C 直接 1:1 固化为塑料，无需石油井与聚合物压塑器即可量产塑料！",
-      "iconKey": "buildings/thermal_organic_phase",
-      "gamePrefabId": "LatexToPlasticCooker",
-      "machineGroup": "thermal_organic_phase",
-      "machineName": "热相变 · 有机/化工熔化与热解",
-      "recipeLabel": "乳胶 → 塑料 (>140°C)"
     },
     {
       "id": "resin_isoresin_boiler",
@@ -11093,6 +10764,11 @@
         {
           "materialId": "rubber",
           "amountPerCycle": 1500
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 30,
+          "outputTempC": 76
         }
       ],
       "construction": [
@@ -11148,7 +10824,7 @@
     },
     {
       "id": "sushi_bar",
-      "name": "寿司台 (海苔寿司卷)",
+      "name": "寿司台 (海苔卷寿司 Maki)",
       "enName": "Sushi Bar",
       "category": "food",
       "dlc": "aquatic",
@@ -11159,21 +10835,25 @@
       "inputs": [
         {
           "materialId": "pacu_fillet",
-          "amountPerCycle": 8
+          "amountPerCycle": 12
         },
         {
           "materialId": "nori",
-          "amountPerCycle": 16
+          "amountPerCycle": 12
         },
         {
-          "materialId": "caviar",
-          "amountPerCycle": 8
+          "materialId": "meal_lice",
+          "amountPerCycle": 24
+        },
+        {
+          "materialId": "water",
+          "amountPerCycle": 600
         }
       ],
       "outputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 28800
+          "amountPerCycle": 43200
         }
       ],
       "construction": [
@@ -11386,7 +11066,7 @@
     },
     {
       "id": "mucin_boiler",
-      "name": "粘蛋白加热相变煮沸 (>100°C)",
+      "name": "粘蛋白加热相变煮沸 (>90°C)",
       "enName": "Mucin Thermal Boiler",
       "category": "thermal_phase",
       "dlc": "aquatic",
@@ -11425,7 +11105,7 @@
     },
     {
       "id": "polluted_brine_boiler",
-      "name": "污染浓盐水蒸发淡化 (>103.5°C 相变)",
+      "name": "污染浓盐水蒸发浓缩 (>106.75°C 相变)",
       "enName": "Polluted Brine Thermal Boiler",
       "category": "thermal_phase",
       "dlc": "aquatic",
@@ -11440,16 +11120,12 @@
       ],
       "outputs": [
         {
-          "materialId": "steam",
-          "amountPerCycle": 680
+          "materialId": "polluted_water",
+          "amountPerCycle": 700
         },
         {
           "materialId": "salt",
-          "amountPerCycle": 280
-        },
-        {
-          "materialId": "polluted_dirt",
-          "amountPerCycle": 40
+          "amountPerCycle": 300
         }
       ],
       "construction": [
@@ -11464,7 +11140,7 @@
       "machineGroup": "thermal_liquid_boiler",
       "machineName": "热相变 · 液体蒸发与高温裂解",
       "recipeLabel": "污染浓盐水蒸发淡化 (>103.5°C)",
-      "outputTempC": 115
+      "outputTempC": 110
     },
     {
       "id": "crafting_table_metal_power_bank",
@@ -11508,7 +11184,7 @@
       "category": "utility",
       "dlc": "base",
       "powerW": 0,
-      "heatKdtu": 0,
+      "heatKdtu": 0.25,
       "defaultUptime": 1,
       "inputs": [
         {
@@ -11684,7 +11360,7 @@
       "category": "food",
       "dlc": "base",
       "powerW": 120,
-      "heatKdtu": 0.375,
+      "heatKdtu": 0.125,
       "defaultUptime": 0.35,
       "logisticsSpec": {
         "medium": "thermal",
@@ -11826,7 +11502,7 @@
         },
         {
           "materialId": "plastic",
-          "amountPerCycle": 12
+          "amountPerCycle": 28.8
         }
       ],
       "outputs": [
@@ -11837,7 +11513,7 @@
         },
         {
           "materialId": "water",
-          "amountPerCycle": 1
+          "amountPerCycle": 14.4
         }
       ],
       "construction": [
@@ -11856,7 +11532,7 @@
       "enName": "Rehydrator",
       "category": "food",
       "dlc": "base",
-      "powerW": 0,
+      "powerW": 60,
       "heatKdtu": 0.5,
       "defaultUptime": 0.3,
       "inputs": [
@@ -12101,19 +11777,19 @@
       "enName": "Ice Maker",
       "category": "thermal_phase",
       "dlc": "base",
-      "powerW": 60,
+      "powerW": 240,
       "heatKdtu": -64,
       "defaultUptime": 0.5,
       "inputs": [
         {
           "materialId": "water",
-          "amountPerCycle": 360
+          "amountPerCycle": 300
         }
       ],
       "outputs": [
         {
           "materialId": "ice",
-          "amountPerCycle": 360
+          "amountPerCycle": 300
         }
       ],
       "construction": [
@@ -13257,13 +12933,13 @@
       "inputs": [
         {
           "materialId": "meal_lice",
-          "amountPerCycle": 36
+          "amountPerCycle": 60
         }
       ],
       "outputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 21600
+          "amountPerCycle": 36000
         }
       ],
       "construction": [
@@ -13485,7 +13161,7 @@
       "inputs": [
         {
           "materialId": "natural_gas",
-          "amountPerCycle": 60
+          "amountPerCycle": 25
         },
         {
           "materialId": "mushroom",
@@ -13500,6 +13176,11 @@
         {
           "materialId": "food_kcal",
           "amountPerCycle": 24000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 6.25,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -13528,7 +13209,7 @@
       "inputs": [
         {
           "materialId": "natural_gas",
-          "amountPerCycle": 60
+          "amountPerCycle": 25
         },
         {
           "materialId": "raw_egg",
@@ -13547,6 +13228,11 @@
         {
           "materialId": "food_kcal",
           "amountPerCycle": 32000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 6.25,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -13575,7 +13261,7 @@
       "inputs": [
         {
           "materialId": "natural_gas",
-          "amountPerCycle": 60
+          "amountPerCycle": 25
         },
         {
           "materialId": "omelette",
@@ -13594,6 +13280,11 @@
         {
           "materialId": "food_kcal",
           "amountPerCycle": 32000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 6.25,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -13622,7 +13313,7 @@
       "inputs": [
         {
           "materialId": "natural_gas",
-          "amountPerCycle": 60
+          "amountPerCycle": 25
         },
         {
           "materialId": "nosh_bean",
@@ -13641,6 +13332,11 @@
         {
           "materialId": "food_kcal",
           "amountPerCycle": 20000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 6.25,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -13668,7 +13364,7 @@
       "inputs": [
         {
           "materialId": "natural_gas",
-          "amountPerCycle": 60
+          "amountPerCycle": 25
         },
         {
           "materialId": "nosh_bean",
@@ -13683,6 +13379,11 @@
         {
           "materialId": "food_kcal",
           "amountPerCycle": 25000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 6.25,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -13710,7 +13411,7 @@
       "inputs": [
         {
           "materialId": "natural_gas",
-          "amountPerCycle": 60
+          "amountPerCycle": 25
         },
         {
           "materialId": "bristle_berry",
@@ -13729,6 +13430,11 @@
         {
           "materialId": "food_kcal",
           "amountPerCycle": 21000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 6.25,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -13738,92 +13444,6 @@
         }
       ],
       "note": "按官方 Wiki 校准（5 份/周期基准）：1 份毛刺浆果（炙烤刺果 2,000 kcal）+ 4 份虫果 (1,000 kcal) + 3 粒冰霜麦粒 → 4,200 kcal（+5）。",
-      "machineGroup": "gas_range",
-      "machineName": "燃气灶",
-      "iconKey": "buildings/gas_range",
-      "gamePrefabId": "GourmetCookingStation"
-    },
-    {
-      "id": "gas_range_bammoth_stew",
-      "name": "燃气灶 (寒霜绒犸炖肉 +5)",
-      "enName": "Gas Range (Frost Bammoth Stew)",
-      "recipeLabel": "寒霜绒犸炖肉 +5 (肉+羽叶果薯 → 5,600 kcal/份)",
-      "category": "food",
-      "dlc": "frosty",
-      "powerW": 240,
-      "heatKdtu": 9,
-      "defaultUptime": 0.3,
-      "supportCategory": "culinary",
-      "inputs": [
-        {
-          "materialId": "natural_gas",
-          "amountPerCycle": 60
-        },
-        {
-          "materialId": "meat",
-          "amountPerCycle": 10
-        },
-        {
-          "materialId": "plume_squash_fruit",
-          "amountPerCycle": 5
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "food_kcal",
-          "amountPerCycle": 28000
-        }
-      ],
-      "construction": [
-        {
-          "materialId": "refined_metal",
-          "amountKg": 400
-        }
-      ],
-      "note": "寒霜高士气炖菜：2 kg 肉 + 1 个羽叶果薯 -> 5,600 kcal（+5 士气），按 5 批/周期计 28,000 kcal。",
-      "machineGroup": "gas_range",
-      "machineName": "燃气灶",
-      "iconKey": "buildings/gas_range",
-      "gamePrefabId": "GourmetCookingStation"
-    },
-    {
-      "id": "gas_range_caviar_platter",
-      "name": "燃气灶 (海鲜鱼子酱拼盘 +5)",
-      "enName": "Gas Range (Caviar Seafood Platter)",
-      "recipeLabel": "海鲜鱼子酱拼盘 +5 (鱼片+鱼子酱 → 5,000 kcal/份)",
-      "category": "food",
-      "dlc": "aquatic",
-      "powerW": 240,
-      "heatKdtu": 9,
-      "defaultUptime": 0.3,
-      "supportCategory": "culinary",
-      "inputs": [
-        {
-          "materialId": "natural_gas",
-          "amountPerCycle": 60
-        },
-        {
-          "materialId": "pacu_fillet",
-          "amountPerCycle": 7.5
-        },
-        {
-          "materialId": "caviar",
-          "amountPerCycle": 10
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "food_kcal",
-          "amountPerCycle": 25000
-        }
-      ],
-      "construction": [
-        {
-          "materialId": "refined_metal",
-          "amountKg": 400
-        }
-      ],
-      "note": "汪洋星高士气海鲜拼盘：2 kg 鱼片 + 1 kg 鱼子酱 -> 5,000 kcal（+5 士气），按 5 批/周期计 25,000 kcal。",
       "machineGroup": "gas_range",
       "machineName": "燃气灶",
       "iconKey": "buildings/gas_range",
@@ -13867,49 +13487,6 @@
         }
       ],
       "note": "史前熏炉 600s/批：6 kg 鱼片 (6,000 kcal) + 100 kg 木材 → 11,200 kcal 熏鱼（品质 +3，自带抗辐射增益）。",
-      "machineGroup": "prehistoric_smoker",
-      "machineName": "熏炉",
-      "iconKey": "buildings/prehistoric_smoker",
-      "gamePrefabId": "Smoker"
-    },
-    {
-      "id": "prehistoric_smoker_veggies",
-      "name": "熏炉 (烟熏时蔬 · 木材燃料)",
-      "enName": "Smoker (Smoked Vegetables - Wood)",
-      "recipeLabel": "烟熏时蔬 · 木材 (16漫花果+100kg木材 → 10,400 kcal / +3)",
-      "category": "food",
-      "dlc": "prehistoric",
-      "powerW": 0,
-      "heatKdtu": 9,
-      "defaultUptime": 1,
-      "inputs": [
-        {
-          "materialId": "ovagro_fig",
-          "amountPerCycle": 16
-        },
-        {
-          "materialId": "wood",
-          "amountPerCycle": 100
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "food_kcal",
-          "amountPerCycle": 10400
-        },
-        {
-          "materialId": "carbon_dioxide",
-          "amountPerCycle": 12,
-          "outputTempC": 75
-        }
-      ],
-      "construction": [
-        {
-          "materialId": "copper_ore",
-          "amountKg": 400
-        }
-      ],
-      "note": "史前熏炉 600s/批：16 个漫花果 + 100 kg 木材 → 10,400 kcal 烟熏时蔬（品质 +3，每 8 个漫花果折算 5,200 kcal）。",
       "machineGroup": "prehistoric_smoker",
       "machineName": "熏炉",
       "iconKey": "buildings/prehistoric_smoker",
@@ -14034,7 +13611,7 @@
       "inputs": [
         {
           "materialId": "natural_gas",
-          "amountPerCycle": 60
+          "amountPerCycle": 25
         },
         {
           "materialId": "bristle_berry",
@@ -14049,6 +13626,11 @@
         {
           "materialId": "food_kcal",
           "amountPerCycle": 22000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 6.25,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -14478,49 +14060,6 @@
       "gamePrefabId": "Smoker"
     },
     {
-      "id": "prehistoric_smoker_veggies_peat",
-      "name": "熏炉 (烟熏时蔬 · 泥炭燃料)",
-      "enName": "Smoker (Smoked Vegetables - Peat)",
-      "recipeLabel": "烟熏时蔬 · 泥炭 (16漫花果+100kg泥炭 → 10,400 kcal / +3)",
-      "category": "food",
-      "dlc": "prehistoric",
-      "powerW": 0,
-      "heatKdtu": 9,
-      "defaultUptime": 1,
-      "inputs": [
-        {
-          "materialId": "ovagro_fig",
-          "amountPerCycle": 16
-        },
-        {
-          "materialId": "peat",
-          "amountPerCycle": 100
-        }
-      ],
-      "outputs": [
-        {
-          "materialId": "food_kcal",
-          "amountPerCycle": 10400
-        },
-        {
-          "materialId": "carbon_dioxide",
-          "amountPerCycle": 12,
-          "outputTempC": 75
-        }
-      ],
-      "construction": [
-        {
-          "materialId": "copper_ore",
-          "amountKg": 400
-        }
-      ],
-      "note": "史前熏炉 600s/批（泥炭燃料）：16 个漫花果 + 100 kg 泥炭 → 10,400 kcal 烟熏时蔬（品质 +3）。",
-      "machineGroup": "prehistoric_smoker",
-      "machineName": "熏炉",
-      "iconKey": "buildings/prehistoric_smoker",
-      "gamePrefabId": "Smoker"
-    },
-    {
       "id": "rock_crusher_wolframite",
       "name": "碎石机 (黑钨矿提钨 50%)",
       "enName": "Rock Crusher (Wolframite)",
@@ -14852,7 +14391,7 @@
       "inputs": [
         {
           "materialId": "natural_gas",
-          "amountPerCycle": 60
+          "amountPerCycle": 25
         },
         {
           "materialId": "sleet_wheat_grain",
@@ -14871,6 +14410,11 @@
         {
           "materialId": "food_kcal",
           "amountPerCycle": 21000
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "amountPerCycle": 6.25,
+          "outputTempC": 75
         }
       ],
       "construction": [
@@ -17060,8 +16604,9 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 1,
       "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 0.375,
-      "u60Note": "U60 全版本水生梳理站：稳定维持驯化快乐，每 1.5 周期产 1 枚卵（大量鱼片 + 蛋壳）。",
+      "eggShellKgPerEgg": 0,
+      "rawEggKgPerEgg": 0.75,
+      "u60Note": "U60 全版本水生梳理站：稳定维持驯化快乐，每 1.5 周期产 1 枚卵（蛋重 0.75 kg，0% 蛋壳、100% 生蛋；大量鱼片）。",
       "diets": [
         {
           "id": "algae_pacu",
@@ -17106,8 +16651,9 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 1,
       "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 0.375,
-      "u60Note": "高温水体（35°C~55°C）诱导帕库变异产出，提供超高装饰度 (+25) 并同样产鱼片与蛋壳。",
+      "eggShellKgPerEgg": 0,
+      "rawEggKgPerEgg": 0.75,
+      "u60Note": "高温水体（35°C~55°C）诱导帕库变异产出，提供超高装饰度 (+25) 并同样产鱼片（蛋重 0.75 kg，0% 蛋壳）。",
       "diets": [
         {
           "id": "algae_tropical_pacu",
@@ -17138,7 +16684,8 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 1,
       "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 0.375,
+      "eggShellKgPerEgg": 0,
+      "rawEggKgPerEgg": 0.75,
       "u60Note": "低温水体（<5°C）变异帕库：零耗沙零耗电！每只每周期直接将 120 kg 污染水净化为 120 kg 纯净水！",
       "diets": [
         {
@@ -17184,14 +16731,10 @@
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
       "meatKgPerDeath": 1.2,
-      "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 0,
-      "shearingOutputs": [
-        {
-          "materialId": "pokeshell_molt",
-          "amountPerCycle": 2.5
-        }
-      ],
+      "meatType": "shellfish_meat",
+      "eggShellKgPerEgg": 1,
+      "rawEggKgPerEgg": 1,
+      "shearingOutputs": [],
       "diets": [
         {
           "id": "pdirt_poke",
@@ -17225,7 +16768,14 @@
         }
       ],
       "iconKey": "critters/pokeshell",
-      "gamePrefabId": "Crab"
+      "gamePrefabId": "Crab",
+      "deathDropOutputs": [
+        {
+          "materialId": "pokeshell_molt",
+          "amountPerDeath": 60
+        }
+      ],
+      "u60Note": "无周期蜕壳；幼体长大或死亡掉 30 kg 蟹壳，成体死亡掉 60 kg 蟹壳（及 1.2 kg 生壳肉）。"
     },
     {
       "id": "oakshell",
@@ -17237,8 +16787,9 @@
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
       "meatKgPerDeath": 1.2,
-      "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 0,
+      "meatType": "shellfish_meat",
+      "eggShellKgPerEgg": 1,
+      "rawEggKgPerEgg": 1,
       "shearingOutputs": [
         {
           "materialId": "oakshell_molt",
@@ -17278,7 +16829,14 @@
         }
       ],
       "iconKey": "critters/oakshell",
-      "gamePrefabId": "CrabWood"
+      "gamePrefabId": "CrabWood",
+      "deathDropOutputs": [
+        {
+          "materialId": "oakshell_molt",
+          "amountPerDeath": 500
+        }
+      ],
+      "u60Note": "周期蜕壳 100 kg/c；幼体长大掉 50 kg / 死亡掉 100 kg 木壳，成体死亡掉 500 kg 木壳（及 1.2 kg 生壳肉）。"
     },
     {
       "id": "sanishell",
@@ -17290,8 +16848,9 @@
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
       "meatKgPerDeath": 4,
-      "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 0,
+      "meatType": "shellfish_meat",
+      "eggShellKgPerEgg": 1,
+      "rawEggKgPerEgg": 1,
       "shearingOutputs": [],
       "diets": [
         {
@@ -17811,7 +17370,7 @@
       "shearingOutputs": [
         {
           "materialId": "tonic_root",
-          "amountPerCycle": 1.5
+          "amountPerCycle": 1
         }
       ],
       "diets": [
@@ -17845,7 +17404,13 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.1,
+      "eggShellKgPerEgg": 0.5,
+      "crackBonusOutputsPerEgg": [
+        {
+          "materialId": "natural_resin",
+          "amountPerEgg": 5
+        }
+      ],
       "diets": [
         {
           "id": "phosphorite_shine",
@@ -17859,7 +17424,10 @@
         }
       ],
       "iconKey": "critters/shine_bug",
-      "gamePrefabId": "LightBug"
+      "gamePrefabId": "LightBug",
+      "rawEggKgPerEgg": 0.5,
+      "crackEggShellKgPerEgg": 0.1,
+      "crackRawEggKgPerEgg": 0.1
     },
     {
       "id": "sun_bug",
@@ -17872,20 +17440,29 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.1,
+      "eggShellKgPerEgg": 0.5,
+      "crackBonusOutputsPerEgg": [
+        {
+          "materialId": "natural_resin",
+          "amountPerEgg": 5
+        }
+      ],
       "diets": [
         {
           "id": "berry_sun",
-          "label": "蘑菇 / 磷矿 (0.25 kg/周期) -> 进阶产皇家虫蛋",
+          "label": "蘑菇 / 烤刺果 / 磷矿 (0.25 kg/周期) -> 进阶产皇家虫蛋",
           "input": {
-            "materialId": "mushroom",
+            "materialId": "phosphorite",
             "amountPerCycle": 0.25
           },
           "outputs": []
         }
       ],
       "iconKey": "critters/sun_bug",
-      "gamePrefabId": "SunBug"
+      "gamePrefabId": "SunBug",
+      "rawEggKgPerEgg": 0.5,
+      "crackEggShellKgPerEgg": 0.1,
+      "crackRawEggKgPerEgg": 0.1
     },
     {
       "id": "royal_bug",
@@ -17898,20 +17475,29 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.1,
+      "eggShellKgPerEgg": 0.5,
+      "crackBonusOutputsPerEgg": [
+        {
+          "materialId": "natural_resin",
+          "amountPerEgg": 5
+        }
+      ],
       "diets": [
         {
           "id": "mushroom_royal",
-          "label": "煎蘑菇 / 磷矿 (1 kg/周期) -> 进阶产珊瑚虫蛋",
+          "label": "火椒粒 / 煎蘑菇 / 烤刺果 / 磷矿 (1 kg/周期) -> 进阶产珊瑚虫蛋",
           "input": {
-            "materialId": "mushroom",
+            "materialId": "phosphorite",
             "amountPerCycle": 1
           },
           "outputs": []
         }
       ],
       "iconKey": "critters/royal_bug",
-      "gamePrefabId": "RoyalBug"
+      "gamePrefabId": "RoyalBug",
+      "rawEggKgPerEgg": 0.5,
+      "crackEggShellKgPerEgg": 0.1,
+      "crackRawEggKgPerEgg": 0.1
     },
     {
       "id": "coral_bug",
@@ -17924,20 +17510,29 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.1,
+      "eggShellKgPerEgg": 0.5,
+      "crackBonusOutputsPerEgg": [
+        {
+          "materialId": "natural_resin",
+          "amountPerEgg": 5
+        }
+      ],
       "diets": [
         {
           "id": "wheat_coral",
-          "label": "烤刺果 / 磷矿 (1 kg/周期) -> 进阶产天蓝虫蛋",
+          "label": "毛刺浆果 / 烤蘑菇 / 火椒面包 / 磷矿 (1 kg/周期) -> 进阶产天蓝虫蛋",
           "input": {
-            "materialId": "sleet_wheat_grain",
+            "materialId": "bristle_berry",
             "amountPerCycle": 1
           },
           "outputs": []
         }
       ],
       "iconKey": "critters/coral_bug",
-      "gamePrefabId": "CoralBug"
+      "gamePrefabId": "CoralBug",
+      "rawEggKgPerEgg": 0.5,
+      "crackEggShellKgPerEgg": 0.1,
+      "crackRawEggKgPerEgg": 0.1
     },
     {
       "id": "azure_bug",
@@ -17950,20 +17545,29 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.1,
+      "eggShellKgPerEgg": 0.5,
+      "crackBonusOutputsPerEgg": [
+        {
+          "materialId": "natural_resin",
+          "amountPerEgg": 5
+        }
+      ],
       "diets": [
         {
           "id": "pepper_azure",
-          "label": "火椒面包 / 磷矿 (1 kg/周期) -> 进阶产深渊虫蛋",
+          "label": "磷矿 / 精炼磷 / 火椒面包 / 莎莎酱 (1 kg/周期) -> 进阶产深渊虫蛋",
           "input": {
-            "materialId": "pincha_peppernut",
+            "materialId": "phosphorite",
             "amountPerCycle": 1
           },
           "outputs": []
         }
       ],
       "iconKey": "critters/azure_bug",
-      "gamePrefabId": "AzureBug"
+      "gamePrefabId": "AzureBug",
+      "rawEggKgPerEgg": 0.5,
+      "crackEggShellKgPerEgg": 0.1,
+      "crackRawEggKgPerEgg": 0.1
     },
     {
       "id": "abyss_bug",
@@ -17976,21 +17580,29 @@
       "eggsPerCycleWild": 0.022222222222222223,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.1,
+      "eggShellKgPerEgg": 0.5,
+      "crackBonusOutputsPerEgg": [
+        {
+          "materialId": "natural_resin",
+          "amountPerEgg": 5
+        }
+      ],
       "diets": [
         {
           "id": "meat_abyss",
-          "label": "肉 / 烤肉串 (1 kg/周期) -> 终阶产光耀虫蛋",
+          "label": "肉 / 烤肉串 / 精炼磷 / 深渊晶石 (1 kg/周期) -> 终阶产光耀虫蛋",
           "input": {
             "materialId": "meat",
             "amountPerCycle": 1
           },
-          "outputs": [],
-          "environmentNote": "不发光但装饰高，喂食烤肉串可进化出终极光耀虫。"
+          "outputs": []
         }
       ],
       "iconKey": "critters/abyss_bug",
-      "gamePrefabId": "AbyssBug"
+      "gamePrefabId": "AbyssBug",
+      "rawEggKgPerEgg": 0.5,
+      "crackEggShellKgPerEgg": 0.1,
+      "crackRawEggKgPerEgg": 0.1
     },
     {
       "id": "radiant_bug",
@@ -18003,21 +17615,29 @@
       "eggsPerCycleWild": 0.022222222222222223,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.1,
+      "eggShellKgPerEgg": 0.5,
+      "crackBonusOutputsPerEgg": [
+        {
+          "materialId": "natural_resin",
+          "amountPerEgg": 5
+        }
+      ],
       "diets": [
         {
-          "id": "phosphorite_radiant",
-          "label": "烤肉串 / 钻石 (1 kg/周期) -> 200 装饰 + 超强照明 + 高拉德辐射源",
+          "id": "diamond_radiant",
+          "label": "钻石 / 烤肉串 (1 kg/周期) -> 200 装饰 + 超强照明 + 高拉德辐射源",
           "input": {
-            "materialId": "phosphorite",
+            "materialId": "diamond",
             "amountPerCycle": 1
           },
-          "outputs": [],
-          "environmentNote": "终极发光虫变种：提供超高装饰 (+200) 与极强辐射，用于构建零核废料太阳能+辐射粒子塔！"
+          "outputs": []
         }
       ],
       "iconKey": "critters/radiant_bug",
-      "gamePrefabId": "RadiantBug"
+      "gamePrefabId": "RadiantBug",
+      "rawEggKgPerEgg": 0.5,
+      "crackEggShellKgPerEgg": 0.1,
+      "crackRawEggKgPerEgg": 0.1
     },
     {
       "id": "gassy_moo",
@@ -18640,12 +18260,7 @@
       "meatKgPerDeath": 0,
       "meatType": "meat",
       "eggShellKgPerEgg": 1,
-      "shearingOutputs": [
-        {
-          "materialId": "tallow",
-          "amountPerCycle": 8.33
-        }
-      ],
+      "shearingOutputs": [],
       "diets": [
         {
           "id": "nectar_seal",
@@ -18678,7 +18293,13 @@
         }
       ],
       "iconKey": "critters/spigot_seal",
-      "gamePrefabId": "SpigotSeal"
+      "gamePrefabId": "SpigotSeal",
+      "deathDropOutputs": [
+        {
+          "materialId": "tallow",
+          "amountPerDeath": 50
+        }
+      ]
     },
     {
       "id": "lumb",
@@ -18814,8 +18435,9 @@
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
       "meatKgPerDeath": 12,
-      "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 1.5,
+      "meatType": "prehistoric_pacu_fillet",
+      "eggShellKgPerEgg": 1,
+      "rawEggKgPerEgg": 2,
       "u60Note": "捕食帕库排泄 60 kg/周期 铁锈 (Rust)，连接铁锈脱氧机可构建永动制氧+铁矿循环！配合全版本水生梳理站高产卵。",
       "diets": [
         {
@@ -18914,7 +18536,7 @@
       "diets": [
         {
           "id": "dew_dartle",
-          "label": "露滴 (1 份/周期 = 2 株培育露珠藤) -> 漂白石 (10 kg/周期) + 氯气 (10 kg/周期)",
+          "label": "露滴 (1 份/周期 = 2 株培育露珠藤) -> 漂白石 (10 kg/周期) + 氯气 (3 kg/周期)",
           "input": {
             "materialId": "dewdrip",
             "amountPerCycle": 1
@@ -18926,7 +18548,7 @@
             },
             {
               "materialId": "chlorine",
-              "amountPerCycle": 10
+              "amountPerCycle": 3
             }
           ],
           "environmentNote": "每只逸蜥消耗 1 份/周期露滴（需 2 株培育露珠藤或 8 株野生露珠藤），排泄 10 kg/周期 漂白石 + 10 kg/周期 氯气；约 3.25 只逸蜥可供养 1 只霸王鹦形成永动闭环。"
@@ -18956,7 +18578,8 @@
         }
       ],
       "iconKey": "critters/mimika",
-      "gamePrefabId": "Mimika"
+      "gamePrefabId": "Mimika",
+      "u60Note": "寿命 5 周期死亡掉落 1 枚拟芽种子 (ButterflyPlantSeed)。"
     },
     {
       "id": "gnit",
@@ -18969,7 +18592,8 @@
       "eggsPerCycleWild": 0.2222222222222222,
       "meatKgPerDeath": 0,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.25,
+      "eggShellKgPerEgg": 0,
+      "rawEggKgPerEgg": 0,
       "diets": [
         {
           "id": "pwater_gnit",
@@ -19020,7 +18644,8 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 0.5,
       "meatType": "meat",
-      "eggShellKgPerEgg": 0.25,
+      "eggShellKgPerEgg": 0,
+      "rawEggKgPerEgg": 0.5,
       "shearingOutputs": [
         {
           "materialId": "slogo_shell",
@@ -19137,12 +18762,13 @@
       "eggsPerCycleWild": 0.06666666666666667,
       "meatKgPerDeath": 1,
       "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 0.375,
-      "u60Note": "快乐时发光并呼吸纯氧；寿命 25 周期，掉 1 kg 鱼片 (1,000 kcal / 烤海鲜 1,600 kcal)，蛋重 1.5 kg (0.75 kg 生蛋 = 2,100 kcal 煎蛋卷)；满幸福 +10 时繁殖度高达 156.7%/周期！",
+      "eggShellKgPerEgg": 0,
+      "rawEggKgPerEgg": 0.75,
+      "u60Note": "快乐时发光并呼吸纯氧；寿命 25 周期，掉 1 kg 鱼片 (1,000 kcal / 烤海鲜 1,600 kcal)，蛋重 0.75 kg (0% 蛋壳，0.75 kg 生蛋 = 2,100 kcal 煎蛋卷)；满幸福 +10 时繁殖度高达 156.7%/周期！",
       "diets": [
         {
           "id": "phosphorite_beakon",
-          "label": "食用磷矿 / 藤壶星 (10 kg/周期) -> 产出石灰 (5 kg/周期) + 厚蛋壳",
+          "label": "食用磷矿 / 藤壶星 (10 kg/周期) -> 产出石灰 (5 kg/周期)",
           "input": {
             "materialId": "phosphorite",
             "amountPerCycle": 10
@@ -19213,11 +18839,11 @@
       "diets": [
         {
           "id": "kelp_kelpole",
-          "label": "由塔藻 (Tower Kelp) 孕育 -> 收获海苔 (Nori) / 供矿甲龟捕食",
+          "label": "由塔藻孕育 -> 死亡掉落 10 kg 海苔（5 周期寿命折均 2 kg/周期）",
           "outputs": [
             {
               "materialId": "nori",
-              "amountPerCycle": 10
+              "amountPerCycle": 2
             }
           ],
           "environmentNote": "寿命 5 周期的藻林共生小动物，1 株塔藻每周期产 0.33~2.67 只藻蝌蚪，作为矿甲龟活体饲料（2 只/周期/龟）。"
@@ -19236,8 +18862,9 @@
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
       "meatKgPerDeath": 6,
-      "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 1.5,
+      "meatType": "shellfish_meat",
+      "eggShellKgPerEgg": 1,
+      "rawEggKgPerEgg": 2,
       "shearingOutputs": [
         {
           "materialId": "iron_ore",
@@ -19274,9 +18901,10 @@
       "tilesPerCritter": 12,
       "eggsPerCycleHappy": 0.16666666666666666,
       "eggsPerCycleWild": 0.016666666666666666,
-      "meatKgPerDeath": 9.6,
-      "meatType": "pacu_fillet",
-      "eggShellKgPerEgg": 1,
+      "meatKgPerDeath": 12,
+      "meatType": "squid_meat",
+      "eggShellKgPerEgg": 0,
+      "rawEggKgPerEgg": 2,
       "shearingOutputs": [
         {
           "materialId": "squid_ink",
@@ -19345,21 +18973,21 @@
       "lifespanCycles": 150,
       "incubationCycles": 30,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": true
     },
     "glossy_drecko": {
       "lifespanCycles": 150,
       "incubationCycles": 30,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": true
     },
     "pacu": {
       "lifespanCycles": 25,
       "incubationCycles": 5,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": false,
       "nonDrownReason": "水生呼吸生物，无法淹死；多余幼体需置于无水格自然饿死或人工屠宰"
     },
@@ -19367,7 +18995,7 @@
       "lifespanCycles": 25,
       "incubationCycles": 5,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": false,
       "nonDrownReason": "水生呼吸生物，无法淹死；多余幼体需置于无水格自然饿死或人工屠宰"
     },
@@ -19375,7 +19003,7 @@
       "lifespanCycles": 25,
       "incubationCycles": 5,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": false,
       "nonDrownReason": "水生呼吸生物，无法淹死；多余幼体需置于无水格自然饿死或人工屠宰"
     },
@@ -19407,49 +19035,49 @@
       "lifespanCycles": 75,
       "incubationCycles": 15,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 6,
       "canDrown": true
     },
     "puft_prince": {
       "lifespanCycles": 75,
       "incubationCycles": 15,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 6,
       "canDrown": true
     },
     "dense_puft": {
       "lifespanCycles": 75,
       "incubationCycles": 15,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 6,
       "canDrown": true
     },
     "squeaky_puft": {
       "lifespanCycles": 75,
       "incubationCycles": 15,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 6,
       "canDrown": true
     },
     "slickster": {
       "lifespanCycles": 100,
       "incubationCycles": 20,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": true
     },
     "molten_slickster": {
       "lifespanCycles": 100,
       "incubationCycles": 20,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": true
     },
     "longhair_slickster": {
       "lifespanCycles": 150,
       "incubationCycles": 30,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": true
     },
     "pip": {
@@ -19492,85 +19120,88 @@
       "lifespanCycles": 25,
       "incubationCycles": 5,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 8,
       "canDrown": true
     },
     "sun_bug": {
       "lifespanCycles": 25,
       "incubationCycles": 5,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 8,
       "canDrown": true
     },
     "royal_bug": {
       "lifespanCycles": 25,
       "incubationCycles": 5,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 8,
       "canDrown": true
     },
     "coral_bug": {
       "lifespanCycles": 25,
       "incubationCycles": 5,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 8,
       "canDrown": true
     },
     "azure_bug": {
       "lifespanCycles": 25,
       "incubationCycles": 5,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 8,
       "canDrown": true
     },
     "abyss_bug": {
       "lifespanCycles": 75,
       "incubationCycles": 15,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 8,
       "canDrown": true
     },
     "radiant_bug": {
       "lifespanCycles": 75,
       "incubationCycles": 15,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 8,
       "canDrown": true
     },
     "gassy_moo": {
       "lifespanCycles": 75,
       "incubationCycles": 0,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 6,
       "canDrown": true
     },
     "husky_moo": {
       "lifespanCycles": 75,
       "incubationCycles": 0,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 6,
       "canDrown": true
     },
     "plug_slug": {
       "lifespanCycles": 100,
       "incubationCycles": 20,
       "babyCycles": 5,
-      "starveCycles": 10,
-      "canDrown": true
+      "starveCycles": 5,
+      "canDrown": false,
+      "nonDrownReason": "电能蛞蝓不受淹死影响（BaseStaterpillarConfig drownVulnerable=false）"
     },
     "smog_slug": {
       "lifespanCycles": 100,
       "incubationCycles": 20,
       "babyCycles": 5,
-      "starveCycles": 10,
-      "canDrown": true
+      "starveCycles": 5,
+      "canDrown": false,
+      "nonDrownReason": "电能蛞蝓不受淹死影响（BaseStaterpillarConfig drownVulnerable=false）"
     },
     "sponge_slug": {
       "lifespanCycles": 100,
       "incubationCycles": 20,
       "babyCycles": 5,
-      "starveCycles": 10,
-      "canDrown": true
+      "starveCycles": 5,
+      "canDrown": false,
+      "nonDrownReason": "电能蛞蝓不受淹死影响（BaseStaterpillarConfig drownVulnerable=false）"
     },
     "sweetle": {
       "lifespanCycles": 75,
@@ -19626,7 +19257,8 @@
       "incubationCycles": 20,
       "babyCycles": 5,
       "starveCycles": 10,
-      "canDrown": true
+      "canDrown": false,
+      "nonDrownReason": "栓角海豹可水下呼吸不会淹死（BaseSealConfig drownVulnerable=false）"
     },
     "lumb": {
       "lifespanCycles": 200,
@@ -19646,7 +19278,7 @@
       "lifespanCycles": 100,
       "incubationCycles": 20,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": false,
       "nonDrownReason": "水生呼吸生物，无法淹死；多余幼体需置于无水格自然饿死或人工屠宰"
     },
@@ -19661,7 +19293,7 @@
       "lifespanCycles": 50,
       "incubationCycles": 10,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": true
     },
     "mimika": {
@@ -19683,16 +19315,15 @@
       "incubationCycles": 0,
       "babyCycles": 0,
       "starveCycles": 9999,
-      "canDrown": false,
-      "nonDrownReason": "疫病章永生不老死且不会淹死"
+      "canDrown": true
     },
     "slogo": {
       "lifespanCycles": 25,
       "incubationCycles": 5,
       "babyCycles": 5,
-      "starveCycles": 25,
+      "starveCycles": 3,
       "canDrown": false,
-      "nonDrownReason": "两栖耐水生物，不会淹死；多余蛋在散养区孵化后进入忧郁低代谢 (-80%) 可活满约 25 周期，期间持续分泌粘蛋白直至老死/饿死产肉",
+      "nonDrownReason": "两栖耐水生物，不会淹死；SnailTuning 基础饥饿寿命 3 周期（忧郁 -80% 代谢时实际约 15 周期）",
       "starvationPassiveOutput": {
         "materialId": "mucin",
         "amountPerCycle": 15,
@@ -19703,9 +19334,9 @@
       "lifespanCycles": 25,
       "incubationCycles": 5,
       "babyCycles": 5,
-      "starveCycles": 25,
+      "starveCycles": 3,
       "canDrown": false,
-      "nonDrownReason": "两栖耐水生物，不会淹死；多余蛋在散养区孵化后进入忧郁低代谢 (-80%) 可活满约 25 周期，期间持续分泌粘蛋白直至老死/饿死产肉",
+      "nonDrownReason": "两栖耐水生物，不会淹死；SnailTuning 基础饥饿寿命 3 周期（忧郁 -80% 代谢时实际约 15 周期）",
       "starvationPassiveOutput": {
         "materialId": "mucin",
         "amountPerCycle": 15,
@@ -19716,7 +19347,7 @@
       "lifespanCycles": 25,
       "incubationCycles": 5,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": false,
       "nonDrownReason": "水生呼吸生物，无法淹死；多余幼体需置于无水格自然饿死或人工屠宰"
     },
@@ -19724,7 +19355,7 @@
       "lifespanCycles": 25,
       "incubationCycles": 5,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": false,
       "nonDrownReason": "水生呼吸生物，无法淹死；多余幼体需置于无水格自然饿死或人工屠宰"
     },
@@ -19732,7 +19363,7 @@
       "lifespanCycles": 100,
       "incubationCycles": 20,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": false,
       "nonDrownReason": "水生呼吸生物，无法淹死；多余幼体需置于无水格自然饿死或人工屠宰"
     },
@@ -19748,7 +19379,7 @@
       "lifespanCycles": 100,
       "incubationCycles": 20,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": false,
       "nonDrownReason": "水生呼吸生物，无法淹死；多余幼体需置于无水格自然饿死或人工屠宰"
     },
@@ -19756,7 +19387,7 @@
       "lifespanCycles": 100,
       "incubationCycles": 20,
       "babyCycles": 5,
-      "starveCycles": 10,
+      "starveCycles": 5,
       "canDrown": false,
       "nonDrownReason": "水生呼吸生物，无法淹死；多余幼体需置于无水格自然饿死或人工屠宰"
     }
@@ -19816,11 +19447,15 @@
       "outputsPerKg": [
         {
           "materialId": "brackwax",
-          "ratio": 0.1
+          "ratio": 0.09
         },
         {
           "materialId": "brine",
-          "ratio": 0.9
+          "ratio": 0.81
+        },
+        {
+          "materialId": "carbon_dioxide",
+          "ratio": 0.1
         }
       ],
       "note": "释气海牛挤出的咸乳加热沸腾产出 10% 咸乳蜡 + 90% 浓盐水。"
@@ -20274,40 +19909,6 @@
       "iconKey": "materials/food_pemmican"
     },
     {
-      "id": "frost_bammoth_stew",
-      "name": "寒霜绒犸炖肉",
-      "enName": "Frosty Bammoth Roast",
-      "dlc": "frosty",
-      "kcalPerUnit": 5600,
-      "quality": 4,
-      "recommendedCritterId": "bammoth",
-      "primaryMaterialId": "meat",
-      "primaryAmountPerUnit": 2,
-      "otherIngredients": [
-        {
-          "materialId": "plume_squash_fruit",
-          "amountPerUnit": 1,
-          "unitLabel": "个",
-          "role": "secondary",
-          "suggestedPlantId": "plant_plume_squash"
-        },
-        {
-          "materialId": "natural_gas",
-          "amountPerUnit": 5,
-          "unitLabel": "kg",
-          "role": "fuel",
-          "note": "燃气灶 100 g/s × 50 s 耗气"
-        }
-      ],
-      "ingredientsSummary": "2 kg 肉 + 1 个羽叶果薯 -> 5,600 kcal（寒霜高士气主食）",
-      "rawMeatKgPer1000Kcal": 0.357,
-      "plantSupplementNote": "每做 1 份需 1 个羽叶果薯，约合 9 株培育羽叶果薯植株产 1 份/周期。",
-      "cookedIn": "燃气灶",
-      "primaryUnitLabel": "kg",
-      "buildingId": "gas_range_bammoth_stew",
-      "iconKey": "materials/food_bammoth_stew"
-    },
-    {
       "id": "smoked_dino_meat",
       "name": "嫩肋排 (+3 史前熏炉)",
       "enName": "Tender Brisket",
@@ -20365,68 +19966,40 @@
       "iconKey": "materials/food_smoked_fish"
     },
     {
-      "id": "aquatic_caviar_platter",
-      "name": "汪洋星海鲜鱼子酱拼盘",
-      "enName": "Aquatic Caviar Platter",
-      "dlc": "aquatic",
-      "kcalPerUnit": 5000,
-      "quality": 5,
-      "recommendedCritterId": "merpip",
-      "primaryMaterialId": "pacu_fillet",
-      "primaryAmountPerUnit": 1.5,
-      "otherIngredients": [
-        {
-          "materialId": "caviar",
-          "amountPerUnit": 2,
-          "unitLabel": "kg",
-          "role": "secondary",
-          "suggestedCritterId": "seaquine",
-          "note": "水生鱼卵 / 海马卵浆提炼"
-        },
-        {
-          "materialId": "natural_gas",
-          "amountPerUnit": 5,
-          "unitLabel": "kg",
-          "role": "fuel",
-          "note": "燃气灶 100 g/s × 50 s 耗气"
-        }
-      ],
-      "ingredientsSummary": "1.5 kg 鱼片 + 2 kg 鱼子酱 -> 5,000 kcal（+5 顶级士气）",
-      "rawMeatKgPer1000Kcal": 0.3,
-      "plantSupplementNote": "树鼠鱼养殖链可同步收获壳灰岩用于压制珍珠与石灰。",
-      "cookedIn": "燃气灶",
-      "primaryUnitLabel": "kg",
-      "buildingId": "gas_range_caviar_platter",
-      "iconKey": "materials/food_caviar_platter"
-    },
-    {
       "id": "aquatic_sushi_roll",
-      "name": "寿司卷",
-      "enName": "Sushi Roll",
+      "name": "海苔卷寿司 (Maki)",
+      "enName": "Maki Roll",
       "dlc": "aquatic",
       "kcalPerUnit": 3600,
-      "quality": 5,
+      "quality": 4,
       "recommendedCritterId": "seaquine",
       "primaryMaterialId": "pacu_fillet",
       "primaryAmountPerUnit": 1,
       "otherIngredients": [
         {
           "materialId": "nori",
-          "amountPerUnit": 2,
-          "unitLabel": "kg",
+          "amountPerUnit": 1,
+          "unitLabel": "份",
           "role": "secondary",
           "suggestedPlantId": "plant_aquatic_kelp"
         },
         {
-          "materialId": "caviar",
-          "amountPerUnit": 1,
+          "materialId": "meal_lice",
+          "amountPerUnit": 2,
+          "unitLabel": "份",
+          "role": "secondary",
+          "intermediateLabel": "先制为 1 份米虱面包",
+          "suggestedPlantId": "plant_mealwood"
+        },
+        {
+          "materialId": "water",
+          "amountPerUnit": 50,
           "unitLabel": "kg",
           "role": "secondary",
-          "suggestedCritterId": "seaquine",
-          "note": "由海马卵浆提炼或鱼卵加工"
+          "note": "米虱面包需 50 kg 水"
         }
       ],
-      "ingredientsSummary": "1 kg 鱼片 + 2 kg 海苔 (塔藻) + 1 kg 鱼子酱 -> 3,600 kcal (+5 品质)",
+      "ingredientsSummary": "1 kg 鱼肉 + 1 海苔 + 1 米虱面包 (2 米虱+50 水) -> 3,600 kcal（品质 +4）",
       "rawMeatKgPer1000Kcal": 0.278,
       "plantSupplementNote": "由塔藻供应海苔、海马产卵浆制鱼子酱，在寿司台批量烹制。",
       "cookedIn": "寿司台",
@@ -20486,10 +20059,10 @@
         },
         {
           "materialId": "natural_gas",
-          "amountPerUnit": 0.6,
+          "amountPerUnit": 5,
           "unitLabel": "kg",
           "role": "fuel",
-          "note": "燃气灶燃料"
+          "note": "燃气灶 100 g/s × 50 s 耗气"
         }
       ],
       "ingredientsSummary": "10 粒冰霜麦粒 + 1 份火椒粒 + 天然气",
@@ -20521,10 +20094,10 @@
         },
         {
           "materialId": "natural_gas",
-          "amountPerUnit": 12,
+          "amountPerUnit": 5,
           "unitLabel": "kg",
           "role": "fuel",
-          "note": "燃气灶燃料"
+          "note": "燃气灶 100 g/s × 50 s 耗气"
         }
       ],
       "ingredientsSummary": "1 份蘑菇（烤蘑菇）+ 4 份海生菜 → 4,800 kcal",
@@ -20552,14 +20125,14 @@
           "unitLabel": "份",
           "role": "secondary",
           "suggestedCritterId": "delecta_vole",
-          "note": "4 份美味根果（修剪珍馐田鼠产出 1.5 份/只/周期）"
+          "note": "4 份美味根果（修剪珍馐田鼠产出 1 份/只/周期）"
         },
         {
           "materialId": "natural_gas",
-          "amountPerUnit": 12,
+          "amountPerUnit": 5,
           "unitLabel": "kg",
           "role": "fuel",
-          "note": "燃气灶燃料"
+          "note": "燃气灶 100 g/s × 50 s 耗气"
         }
       ],
       "ingredientsSummary": "4 粒小吃豆 + 4 份美味根果 → 5,000 kcal",
@@ -20567,7 +20140,7 @@
       "plantSupplementNote": "官方 Wiki 配比：4 粒小吃豆 + 4 份美味根果（珍馐田鼠修剪）→ 5,000 kcal (+4)，附带 +3 力量/+3 运动炽热增益。",
       "cookedIn": "燃气灶",
       "buildingId": "gas_range_curried_beans",
-      "iconKey": "materials/food_deep_fried_nosh"
+      "iconKey": "materials/food_curry"
     },
     {
       "id": "spicy_tofu",
@@ -20597,10 +20170,10 @@
         },
         {
           "materialId": "natural_gas",
-          "amountPerUnit": 0.6,
+          "amountPerUnit": 5,
           "unitLabel": "kg",
           "role": "fuel",
-          "note": "燃气灶燃料"
+          "note": "燃气灶 100 g/s × 50 s 耗气"
         }
       ],
       "ingredientsSummary": "1 份豆腐 (6 粒小吃豆 + 50 kg 水) + 1 份火椒粒 + 天然气",
@@ -20634,7 +20207,7 @@
       "plantSupplementNote": "五香豆腐的前置半成品，也可直接食用 (+2 士气)。",
       "cookedIn": "食物压制器",
       "buildingId": "microbe_musher_tofu",
-      "iconKey": "materials/food_spicy_tofu"
+      "iconKey": "materials/food_tofu"
     },
     {
       "id": "fried_mushroom",
@@ -20742,10 +20315,10 @@
         },
         {
           "materialId": "natural_gas",
-          "amountPerUnit": 12,
+          "amountPerUnit": 5,
           "unitLabel": "kg",
           "role": "fuel",
-          "note": "燃气灶燃料"
+          "note": "燃气灶 100 g/s × 50 s 耗气"
         }
       ],
       "ingredientsSummary": "1 份炙烤刺果 + 4 份虫果 + 3 粒冰霜麦粒 → 4,200 kcal",
@@ -20784,7 +20357,7 @@
       "plantSupplementNote": "16 周期超长保质期，搭配甜素甲虫照料虫果树可形成硫→蔗糖+虫果闭环。",
       "cookedIn": "电动烤炉",
       "buildingId": "electric_grill_grubfruit_preserve",
-      "iconKey": "materials/food_roast_grubfruit"
+      "iconKey": "materials/food_grubfruit_preserve"
     },
     {
       "id": "swampy_delights",
@@ -20822,7 +20395,7 @@
       "plantSupplementNote": "寒霜行星开局主粮，磷矿种刺壳果灌木经电动烤炉即可直接提质增热。",
       "cookedIn": "电动烤炉",
       "buildingId": "electric_grill_pikeapple_skewer",
-      "iconKey": "materials/pikeapple"
+      "iconKey": "materials/food_cooked_pikeapple"
     },
     {
       "id": "squash_fries",
@@ -20943,36 +20516,6 @@
       ]
     },
     {
-      "id": "smoked_veggies",
-      "name": "烟熏时蔬 (+2 史前熏炉)",
-      "enName": "Smoked Vegetables",
-      "dlc": "prehistoric",
-      "kcalPerUnit": 11450,
-      "quality": 2,
-      "recommendedPlantId": "plant_ovagro_vine",
-      "primaryMaterialId": "ovagro_fig",
-      "primaryAmountPerUnit": 16,
-      "primaryUnitLabel": "个",
-      "otherIngredients": [
-        {
-          "materialId": "wood",
-          "amountPerUnit": 100,
-          "unitLabel": "kg",
-          "role": "fuel",
-          "note": "每批 100 kg 木材或泥炭（熏炉 1 周期/批）"
-        }
-      ],
-      "ingredientsSummary": "16 个漫花果 + 100 kg 木材/泥炭 → 11,400 kcal (+3)",
-      "rawMeatKgPer1000Kcal": 1.5385,
-      "plantSupplementNote": "漫殖藤产出的漫花果直接入熏炉：满 24 格漫殖藤 1 株即可日产 8 个漫花果（5,200 kcal/株/周期，2 株养 10 人！）。",
-      "cookedIn": "熏炉",
-      "buildingId": "prehistoric_smoker_veggies",
-      "iconKey": "materials/food_smoked_vegetables",
-      "altBuildingIds": [
-        "prehistoric_smoker_veggies_peat"
-      ]
-    },
-    {
       "id": "stuffed_berry",
       "name": "酿浆果 (+4 素食)",
       "enName": "Stuffed Berry",
@@ -20994,10 +20537,10 @@
         },
         {
           "materialId": "natural_gas",
-          "amountPerUnit": 12,
+          "amountPerUnit": 5,
           "unitLabel": "kg",
           "role": "fuel",
-          "note": "燃气灶燃料"
+          "note": "燃气灶 100 g/s × 50 s 耗气"
         }
       ],
       "ingredientsSummary": "2 份炙烤刺果 (毛刺浆果) + 2 份火椒粒 → 4,400 kcal",
@@ -21005,7 +20548,7 @@
       "plantSupplementNote": "本体高性价比素食 (+4)：只需水+光种毛刺花与污水+磷矿种火椒藤，无需冰霜小麦冷库即可稳定高士气。",
       "cookedIn": "燃气灶",
       "buildingId": "gas_range_stuffed_berry",
-      "iconKey": "materials/food_gristle_berry"
+      "iconKey": "materials/food_salsa"
     },
     {
       "id": "liceloaf",
@@ -21076,7 +20619,7 @@
       "plantSupplementNote": "将软泥棒在电动烤炉油煎至 1,050 kcal（品质 0），可彻底杀灭食物中毒菌。",
       "cookedIn": "电动烤炉",
       "buildingId": "electric_grill_mush_fry",
-      "iconKey": "materials/food_mush_bar"
+      "iconKey": "materials/food_mush_fry"
     },
     {
       "id": "roast_grubfruit_nut",
@@ -21187,7 +20730,7 @@
       "plantSupplementNote": "寒霜行星包油炸锅肉类主粮：配合绒犸兔肉与栓角海豹油脂快速供给。",
       "cookedIn": "油炸锅",
       "buildingId": "deep_fryer_steak",
-      "iconKey": "materials/food_bammoth_stew"
+      "iconKey": "materials/food_deep_fried_meat"
     },
     {
       "id": "sherberry_raw",
@@ -21223,7 +20766,7 @@
       "rawMeatKgPer1000Kcal": 1.25,
       "plantSupplementNote": "史前永不腐败直食果：无需冷库和烹饪设备，4 周期/份（200 kcal/株/周期）。",
       "cookedIn": "直食 (免烹饪)",
-      "iconKey": "materials/grubfruit"
+      "iconKey": "materials/snac_fruit"
     }
   ],
   "colonyPresets": [
@@ -21262,7 +20805,7 @@
         },
         {
           "instanceId": "p1-b3",
-          "buildingId": "biodiesel_generator",
+          "buildingId": "petroleum_generator_biodiesel",
           "count": 1,
           "uptimePercent": 75,
           "supportEnabled": false,
@@ -21412,27 +20955,11 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "p2-b5",
-          "buildingId": "roe_collector",
-          "count": 2,
-          "uptimePercent": 80,
-          "supportEnabled": false,
-          "supportStacks": 1
-        },
-        {
           "instanceId": "p2-b6",
           "buildingId": "coquina_pearl_press",
           "count": 1,
           "uptimePercent": 70,
           "supportEnabled": true,
-          "supportStacks": 1
-        },
-        {
-          "instanceId": "p2-b7",
-          "buildingId": "coral_calcifier",
-          "count": 1,
-          "uptimePercent": 80,
-          "supportEnabled": false,
           "supportStacks": 1
         },
         {
@@ -21610,7 +21137,7 @@
         },
         {
           "instanceId": "p4-b3",
-          "buildingId": "biodiesel_generator",
+          "buildingId": "petroleum_generator_biodiesel",
           "count": 1,
           "uptimePercent": 80,
           "supportEnabled": false,
@@ -21642,7 +21169,7 @@
         },
         {
           "instanceId": "p4-b7",
-          "buildingId": "prehistoric_smoker",
+          "buildingId": "prehistoric_smoker_tough_meat",
           "count": 1,
           "uptimePercent": 45,
           "supportEnabled": true,
@@ -22930,8 +22457,8 @@
       "cultivationType": "domestic"
     },
     "plant_nosh_sprout": {
-      "minTempC": 0,
-      "maxTempC": 30,
+      "minTempC": -25,
+      "maxTempC": 0,
       "medium": "氧气 / 污染氧 / CO₂",
       "pressureNote": ">150 g",
       "lightLux": "无要求",
@@ -23075,8 +22602,8 @@
       "specialNote": "单株 5 枝满照度每周期产 80 kg 花蜜（野生 20 kg/周期），配汞吸顶灯最省空间"
     },
     "plant_plume_squash": {
-      "minTempC": -85,
-      "maxTempC": -15,
+      "minTempC": -55,
+      "maxTempC": -14,
       "medium": "氧气 / 污染氧 / CO₂",
       "pressureNote": ">150 g",
       "lightLux": "无要求",
@@ -23084,8 +22611,8 @@
       "cultivationType": "domestic"
     },
     "plant_pikeapple_bush": {
-      "minTempC": -60,
-      "maxTempC": -5,
+      "minTempC": -55,
+      "maxTempC": -14,
       "medium": "氧气 / 污染氧 / CO₂",
       "pressureNote": ">150 g",
       "lightLux": "无要求",
@@ -23113,8 +22640,8 @@
       "specialNote": "单根固定耗 90 kg/周期清水并沿实体砖向外蔓延至多 24 格枝条，满蔓每 3 周期结 24 颗漫花果（8 颗/周期），恰好养 2 只尖块兽"
     },
     "plant_seakomb": {
-      "minTempC": 10,
-      "maxTempC": 45,
+      "minTempC": -10,
+      "maxTempC": 85,
       "medium": "水 / 污染水 / 盐水 / 浓盐水浸没",
       "pressureNote": "完全水下浸没",
       "lightLux": "无要求",
@@ -23133,8 +22660,8 @@
       "specialNote": "严格零肥零水，直接捕食蚋虱 (Gnit) 等飞行小动物，每 12 周期产 264 kg 琥珀"
     },
     "plant_dewdripper": {
-      "minTempC": -55,
-      "maxTempC": 15,
+      "minTempC": -35,
+      "maxTempC": 5,
       "medium": "氧气 / 污染氧 / CO₂",
       "pressureNote": ">150 g",
       "lightLux": "无要求",
@@ -23143,8 +22670,8 @@
       "specialNote": "消化霸王鹦排泄的浓盐冰，稳定分泌咸乳 (Brackene)"
     },
     "plant_megafrond": {
-      "minTempC": 15,
-      "maxTempC": 55,
+      "minTempC": -45,
+      "maxTempC": 15,
       "medium": "氯气 (Cl₂)",
       "pressureNote": ">150 g",
       "lightLux": "无要求",
@@ -23153,8 +22680,8 @@
       "specialNote": "大耗氯气 (90 g/s = 54 kg/周期) 换取高产巨蕨谷粒"
     },
     "plant_sweatcorn": {
-      "minTempC": 10,
-      "maxTempC": 45,
+      "minTempC": -5,
+      "maxTempC": 40,
       "medium": "氧气 / 污染氧 / CO₂",
       "pressureNote": ">150 g",
       "lightLux": "无要求",
@@ -23192,8 +22719,8 @@
       "specialNote": "藻林主食作物，满 8 枝每 3 周期产 8 只藻蝌蚪（折合 26.67 kg/周期海苔）"
     },
     "plant_gum_palm": {
-      "minTempC": 15,
-      "maxTempC": 45,
+      "minTempC": 24,
+      "maxTempC": 54,
       "medium": "氧气 / 污染氧 / CO₂",
       "pressureNote": ">150 g",
       "lightLux": "需光照 (>0 勒克斯)",
@@ -23202,8 +22729,8 @@
       "specialNote": "耗硫产粘胶木材，粉碎榨胶乳后硫化制橡胶"
     },
     "plant_sodicane": {
-      "minTempC": 15,
-      "maxTempC": 45,
+      "minTempC": 10,
+      "maxTempC": 40,
       "medium": "氧气 / 污染氧 / CO₂ / 水下浅层",
       "pressureNote": ">150 g",
       "lightLux": "无要求",
@@ -23221,7 +22748,7 @@
       "specialNote": "沙滩生态野生采集贝类，不可人工施肥培育"
     },
     "plant_flue_coral": {
-      "minTempC": 15,
+      "minTempC": 25,
       "maxTempC": 45,
       "medium": "盐水 / 浓盐水浸没",
       "pressureNote": "完全水下浸没",
@@ -23231,7 +22758,7 @@
       "specialNote": "单株 150 g/s 纯净氧气零电释放，与藤壶星/灯喙鱼成 1:2:2 黄金闭环"
     },
     "plant_starnacle": {
-      "minTempC": 15,
+      "minTempC": 25,
       "maxTempC": 45,
       "medium": "盐水 / 浓盐水浸没",
       "pressureNote": "完全水下浸没",
@@ -23240,7 +22767,7 @@
       "cultivationType": "domestic"
     },
     "plant_clampum": {
-      "minTempC": 15,
+      "minTempC": 25,
       "maxTempC": 45,
       "medium": "盐水 / 浓盐水浸没",
       "pressureNote": "完全水下浸没",
@@ -23250,8 +22777,8 @@
       "specialNote": "1 株巨钳蚌产 20 kg 珍珠刚好供养 2 只海马 (1:2 黄金比)"
     },
     "plant_tublia": {
-      "minTempC": 30,
-      "maxTempC": 95,
+      "minTempC": 50,
+      "maxTempC": 110,
       "medium": "污染浓盐水 / 盐水浸没 (深渊高温)",
       "pressureNote": "完全水下浸没",
       "lightLux": "无要求",
@@ -23260,8 +22787,8 @@
       "specialNote": "高温深渊产塑料核心植物，亦是彩斑鱿活体主粮"
     },
     "plant_pinpoket": {
-      "minTempC": 30,
-      "maxTempC": 95,
+      "minTempC": 40,
+      "maxTempC": 80,
       "medium": "污染浓盐水 / 盐水浸没 (深渊高温)",
       "pressureNote": "完全水下浸没",
       "lightLux": "无要求",
@@ -23282,21 +22809,21 @@
   "critterEnvSpecs": {
     "hatch": {
       "minTempC": 10,
-      "maxTempC": 30,
+      "maxTempC": 40,
       "medium": "陆生呼吸气体 (避免溺水)",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "domestic"
     },
     "stone_hatch": {
-      "minTempC": -10,
-      "maxTempC": 50,
+      "minTempC": 10,
+      "maxTempC": 40,
       "medium": "陆生呼吸气体 (耐高温火成岩)",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "domestic"
     },
     "smooth_hatch": {
       "minTempC": 10,
-      "maxTempC": 50,
+      "maxTempC": 40,
       "medium": "陆生呼吸气体",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "domestic",
@@ -23304,14 +22831,14 @@
     },
     "sage_hatch": {
       "minTempC": 10,
-      "maxTempC": 30,
+      "maxTempC": 40,
       "medium": "陆生呼吸气体",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "domestic",
       "specialNote": "吃有机物 100% 转化为煤炭"
     },
     "drecko": {
-      "minTempC": 35,
+      "minTempC": 10,
       "maxTempC": 60,
       "medium": "上层氢气长毛 + 下层氯气/O₂种食草",
       "tileOrSpace": "12 格/只 (96格=8只)",
@@ -23319,16 +22846,16 @@
       "specialNote": "鳞片/纤维仅在氢气中生长，需配修剪站"
     },
     "glossy_drecko": {
-      "minTempC": 15,
-      "maxTempC": 40,
+      "minTempC": 20,
+      "maxTempC": 50,
       "medium": "上层氢气长塑料鳞 + 下层种米虱木",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "symbiotic",
       "specialNote": "氢气中每 3 周期剪 150 kg 塑料，零油零热"
     },
     "pacu": {
-      "minTempC": 5,
-      "maxTempC": 45,
+      "minTempC": 0,
+      "maxTempC": 60,
       "medium": "水 / 污染水 / 盐水 / 浓盐水",
       "tileOrSpace": "8 格水体/只 (需水生梳理站)",
       "cultivationType": "domestic",
@@ -23336,14 +22863,14 @@
     },
     "tropical_pacu": {
       "minTempC": 30,
-      "maxTempC": 55,
+      "maxTempC": 80,
       "medium": "温水池 (35°C~55°C 诱导变异)",
       "tileOrSpace": "8 格水体/只",
       "cultivationType": "domestic"
     },
     "gulp_fish": {
-      "minTempC": -20,
-      "maxTempC": 10,
+      "minTempC": -30,
+      "maxTempC": 5,
       "medium": "低温污染水 (<5°C 诱导变异)",
       "tileOrSpace": "8 格水体/只",
       "cultivationType": "symbiotic",
@@ -23373,7 +22900,7 @@
       "cultivationType": "symbiotic"
     },
     "puft": {
-      "minTempC": 20,
+      "minTempC": 15,
       "maxTempC": 55,
       "medium": "污染氧 (PO₂) 飞行空间",
       "tileOrSpace": "16 格/只 (96格=6只)",
@@ -23381,29 +22908,29 @@
     },
     "puft_prince": {
       "minTempC": 20,
-      "maxTempC": 55,
+      "maxTempC": 40,
       "medium": "污染氧 / 氧气 / 氯气",
       "tileOrSpace": "16 格/只 (96格=6只)",
       "cultivationType": "symbiotic",
       "specialNote": "需留 1 只王子在畜舍防止飞鱼全转王子蛋"
     },
     "dense_puft": {
-      "minTempC": 20,
-      "maxTempC": 55,
+      "minTempC": 0,
+      "maxTempC": 60,
       "medium": "氧气 (O₂) 飞行空间",
       "tileOrSpace": "16 格/只 (96格=6只)",
       "cultivationType": "domestic"
     },
     "squeaky_puft": {
-      "minTempC": 10,
-      "maxTempC": 45,
+      "minTempC": 0,
+      "maxTempC": 60,
       "medium": "氯气 (Cl₂) 飞行空间",
       "tileOrSpace": "16 格/只 (96格=6只)",
       "cultivationType": "domestic"
     },
     "slickster": {
-      "minTempC": 55,
-      "maxTempC": 115,
+      "minTempC": 50,
+      "maxTempC": 140,
       "medium": "高温二氧化碳 (CO₂)",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "domestic"
@@ -23417,8 +22944,8 @@
       "specialNote": "直接排泄石油，省去原油精炼器 50% 损耗"
     },
     "longhair_slickster": {
-      "minTempC": 20,
-      "maxTempC": 60,
+      "minTempC": 0,
+      "maxTempC": 50,
       "medium": "常温氧气 (O₂)",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "symbiotic",
@@ -23456,64 +22983,64 @@
       "specialNote": "饥饿繁殖法或喂浮土，极高肉量产出"
     },
     "delecta_vole": {
-      "minTempC": 60,
-      "maxTempC": 110,
+      "minTempC": -100,
+      "maxTempC": 100,
       "medium": "60°C~100°C 封闭金属畜舍",
       "tileOrSpace": "12 格/只",
       "cultivationType": "symbiotic",
       "specialNote": "在适宜温度修剪根果滋补品"
     },
     "shine_bug": {
-      "minTempC": 10,
-      "maxTempC": 45,
+      "minTempC": -70,
+      "maxTempC": 40,
       "medium": "陆生飞行空间 (提供光照与微弱辐射)",
       "lightLux": "自发光 1,800 Lux",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "domestic"
     },
     "sun_bug": {
-      "minTempC": 10,
-      "maxTempC": 50,
+      "minTempC": -70,
+      "maxTempC": 40,
       "medium": "陆生飞行空间 (喂烤刺果诱导)",
       "lightLux": "自发光 1,800 Lux",
       "tileOrSpace": "12 格/只",
       "cultivationType": "domestic"
     },
     "royal_bug": {
-      "minTempC": 10,
-      "maxTempC": 55,
+      "minTempC": -70,
+      "maxTempC": 40,
       "medium": "陆生飞行空间 (喂毛刺浆果诱导)",
       "lightLux": "自发光 1,800 Lux",
       "tileOrSpace": "12 格/只",
       "cultivationType": "domestic"
     },
     "coral_bug": {
-      "minTempC": 10,
-      "maxTempC": 60,
+      "minTempC": -70,
+      "maxTempC": 40,
       "medium": "陆生飞行空间 (喂火椒面包诱导)",
       "lightLux": "自发光 1,800 Lux",
       "tileOrSpace": "12 格/只",
       "cultivationType": "domestic"
     },
     "azure_bug": {
-      "minTempC": 10,
-      "maxTempC": 65,
+      "minTempC": -70,
+      "maxTempC": 40,
       "medium": "陆生飞行空间 (喂麻婆豆腐诱导)",
       "lightLux": "自发光 1,800 Lux",
       "tileOrSpace": "12 格/只",
       "cultivationType": "domestic"
     },
     "abyss_bug": {
-      "minTempC": 10,
-      "maxTempC": 70,
+      "minTempC": -70,
+      "maxTempC": 40,
       "medium": "陆生飞行空间 (喂烤肉串诱导 · 无光)",
       "lightLux": "暗光隐身",
       "tileOrSpace": "12 格/只",
       "cultivationType": "domestic"
     },
     "radiant_bug": {
-      "minTempC": 10,
-      "maxTempC": 75,
+      "minTempC": -70,
+      "maxTempC": 40,
       "medium": "陆生飞行空间 (极高装饰与强辐射源)",
       "lightLux": "强自发光 + 高拉德",
       "tileOrSpace": "12 格/只",
@@ -23537,22 +23064,22 @@
     },
     "plug_slug": {
       "minTempC": 10,
-      "maxTempC": 45,
+      "maxTempC": 40,
       "medium": "陆生天花板倒挂 (夜晚发电)",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "domestic",
       "specialNote": "吃金属矿，夜晚挂电线发电 (最高 1,600 W)"
     },
     "smog_slug": {
-      "minTempC": 10,
-      "maxTempC": 45,
+      "minTempC": -10,
+      "maxTempC": 40,
       "medium": "陆生气体环境 (白吸夜排气管)",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "symbiotic"
     },
     "sponge_slug": {
-      "minTempC": 10,
-      "maxTempC": 45,
+      "minTempC": -10,
+      "maxTempC": 40,
       "medium": "浅液面环境 (白吸夜排液管)",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "symbiotic"
@@ -23637,8 +23164,8 @@
       "specialNote": "吸收 CO₂ 产藻类，史前铁锈制氧链上游核心"
     },
     "jawbo": {
-      "minTempC": 15,
-      "maxTempC": 50,
+      "minTempC": 0,
+      "maxTempC": 60,
       "medium": "水 / 盐水 / 污染水池 (捕食帕库)",
       "tileOrSpace": "12 格水体/只 (需水生梳理站)",
       "cultivationType": "predator",
@@ -23653,8 +23180,8 @@
       "specialNote": "产浓盐冰供露珠藤，修剪羽毛纤维"
     },
     "dartle": {
-      "minTempC": 15,
-      "maxTempC": 50,
+      "minTempC": -40,
+      "maxTempC": 20,
       "medium": "氯气 / 陆生气体 (吃露滴果)",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "domestic",
@@ -23669,55 +23196,55 @@
       "specialNote": "由拟态花蕾生成，为周边植物授粉 +25%，不产蛋"
     },
     "gnit": {
-      "minTempC": 10,
-      "maxTempC": 50,
+      "minTempC": 5,
+      "maxTempC": 65,
       "medium": "湿润陆生飞行 (寿命仅 9 周期)",
       "tileOrSpace": "12 格/只 (野生4.5c / 快乐2c产卵)",
       "cultivationType": "symbiotic",
       "specialNote": "露饵花 (Lura) 首选活体猎物，短周期极速繁殖"
     },
     "morb": {
-      "minTempC": 0,
-      "maxTempC": 70,
+      "minTempC": 30,
+      "maxTempC": 100,
       "medium": "陆生 (满脏厕所自发生成 · 不产蛋)",
       "tileOrSpace": "12 格/只 (无拥挤限制)",
       "cultivationType": "symbiotic",
       "specialNote": "零消耗持续排放污染氧，不可驯化不产蛋"
     },
     "slogo": {
-      "minTempC": 10,
-      "maxTempC": 45,
+      "minTempC": 5,
+      "maxTempC": 75,
       "medium": "潮湿陆生 / 沙滩两栖",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "domestic",
       "specialNote": "产粘蛋白 (煮沸得污水+菌泥) 与缓螺壳 (磨石灰)"
     },
     "glidgo": {
-      "minTempC": 30,
-      "maxTempC": 90,
+      "minTempC": 60,
+      "maxTempC": 115,
       "medium": "深渊高温环境 (吃硫产黑曜石与金壳)",
       "tileOrSpace": "12 格/只 (96格=8只)",
       "cultivationType": "domestic",
       "specialNote": "蜕壳碎石机 1:1 磨金汞齐，水生星可再生金源"
     },
     "blowter": {
-      "minTempC": 10,
-      "maxTempC": 45,
+      "minTempC": 0,
+      "maxTempC": 60,
       "medium": "水 / 盐水池 (水下产氧)",
       "tileOrSpace": "8 格水体/只 (需水生梳理站)",
       "cultivationType": "domestic"
     },
     "beakon": {
-      "minTempC": 15,
-      "maxTempC": 45,
+      "minTempC": 0,
+      "maxTempC": 60,
       "medium": "盐水 / 浓盐水珊瑚礁池",
       "tileOrSpace": "8 格水体/只 (需水生梳理站)",
       "cultivationType": "domestic",
       "specialNote": "吃磷矿产石灰，与藤壶星/烟囱珊瑚组成 1:2:2 零电制氧环"
     },
     "seaquine": {
-      "minTempC": 15,
-      "maxTempC": 45,
+      "minTempC": 0,
+      "maxTempC": 60,
       "medium": "盐水 / 浓盐水池 (配水生挤奶站)",
       "tileOrSpace": "12 格水体/只 (需水生梳理站)",
       "cultivationType": "domestic",
@@ -23732,16 +23259,16 @@
       "specialNote": "与塔藻伴生，不独立产蛋，维护藻林生态"
     },
     "orehull": {
-      "minTempC": 10,
-      "maxTempC": 40,
+      "minTempC": 0,
+      "maxTempC": 60,
       "medium": "藻林水体 (配水生梳理站+水生修剪站)",
       "tileOrSpace": "12 格水体/只 (96格=8只)",
       "cultivationType": "domestic",
       "specialNote": "吃海苔，水下修剪产铁矿石 + 排污染泥浆"
     },
     "glo_squid": {
-      "minTempC": 30,
-      "maxTempC": 90,
+      "minTempC": 40,
+      "maxTempC": 100,
       "medium": "深渊高温水体 (配水生挤奶站)",
       "lightLux": "自发光",
       "tileOrSpace": "12 格水体/只 (需水生梳理站)",
@@ -24183,12 +23710,12 @@
       "category": "metal_volcano",
       "outputMaterialId": "niobium",
       "outputTempC": 3226.85,
-      "defaultEruptionRateGs": 25000,
+      "defaultEruptionRateGs": 60000,
       "defaultEruptionDurationSec": 18,
       "defaultEruptionPeriodSec": 600,
-      "defaultActiveCycles": 65,
-      "defaultTotalPeriodCycles": 115,
-      "note": "眼冒金星超导星专属，产出高价值精炼铌（均值约 400~800 g/s），用于合成导热质。",
+      "defaultActiveCycles": 100,
+      "defaultTotalPeriodCycles": 150,
+      "note": "眼冒金星超导星专属，产出高价值精炼铌（游戏生成总均值 800~1,600 g/s，喷发期占比 0.5%~1%），用于合成导热质。",
       "iconKey": "geysers/niobium_volcano",
       "gamePrefabId": "GeyserGeneric_molten_niobium"
     },
@@ -24233,12 +23760,12 @@
       "dlc": "aquatic",
       "category": "gas",
       "outputMaterialId": "natural_gas",
-      "outputTempC": 150,
-      "defaultEruptionRateGs": 260,
-      "defaultEruptionDurationSec": 360,
+      "outputTempC": 100,
+      "defaultEruptionRateGs": 83.33,
+      "defaultEruptionDurationSec": 600,
       "defaultEruptionPeriodSec": 600,
-      "defaultActiveCycles": 65,
-      "defaultTotalPeriodCycles": 115,
+      "defaultActiveCycles": 100,
+      "defaultTotalPeriodCycles": 100,
       "twoStageDrill": {
         "drillOutputMaterialId": "sulfur",
         "defaultDrillOutputKgPerCycle": 500,
@@ -24250,7 +23777,7 @@
         "stage2Label": "第二段：钻机破除产硫",
         "drillBuildingName": "海洋钻机"
       },
-      "note": "水生深渊两段式裂缝：① 喷发段释放 150°C 高压天然气，随喷发逐渐凝结硫壳并堵塞；② 破除段需架设海洋钻机（峰值 960W、耗钻石）清理硫堵塞产出固态硫（默认 ~500 kg/周期）后方可恢复天然气喷发。",
+      "note": "水生深渊两段式裂缝：① 喷发段恒定释放 100°C 天然气（1/12 kg/s = 83.33 g/s），随喷发累积 1,000 kg 硫壳并堵塞（1200s）；② 破除段需架设海洋钻机（峰值 960W、耗钻石）清理硫堵塞后恢复喷发。",
       "iconKey": "geysers/thermal_gas_fissure",
       "gamePrefabId": "GeyserGeneric_thermal_gas_fissure"
     },
@@ -24679,11 +24206,6 @@
           "uptimePercent": 100
         },
         {
-          "buildingId": "roe_collector",
-          "count": 2,
-          "uptimePercent": 85
-        },
-        {
           "buildingId": "coquina_pearl_press",
           "count": 2,
           "uptimePercent": 75,
@@ -24718,7 +24240,7 @@
       ],
       "ratioAdvice": [
         "12 只经水生梳理站驯化的树鼠鱼每周期产出 540 kg 壳灰岩，精确匹配 2 台开启工坊工具的壳灰岩珍珠压机。",
-        "8 只水生梳理帕库鱼提供稳定鱼片与蛋壳。"
+        "8 只水生梳理帕库鱼提供稳定鱼片（蛋无蛋壳，可转煎蛋）。"
       ],
       "u60Notes": [
         "水生梳理站零耗电（0 W）且全版本通用"
@@ -25015,7 +24537,7 @@
       "description": "U60 标志性动植物混养能源模块：液态氯灌溉 20 株释气草喂养 8 头魁梧海牛挤取生物柴油驱动 4,000 W 发电，同时用植物外壳压制低导热胶合板建材。",
       "buildings": [
         {
-          "buildingId": "biodiesel_generator",
+          "buildingId": "petroleum_generator_biodiesel",
           "count": 2,
           "uptimePercent": 100
         },
@@ -25817,7 +25339,6 @@
         "mat:gum_wood",
         "bld:plant_pulverizer_latex",
         "mat:latex",
-        "bld:latex_plastic_cooker",
         "bld:vulcanizer_rubber",
         "mat:rubber",
         "mat:natural_resin"
@@ -26042,7 +25563,7 @@
         "mat:phyto_oil",
         "bld:emulsifier_biodiesel",
         "mat:biodiesel",
-        "bld:biodiesel_generator",
+        "bld:petroleum_generator_biodiesel",
         "mat:peat",
         "bld:peat_burner",
         "bld:tidal_turbine",
@@ -26302,12 +25823,9 @@
         "bld:kiln_carbon_gum_wood",
         "bld:ethanol_distiller_gum_wood",
         "bld:coquina_pearl_press",
-        "bld:coral_calcifier",
-        "bld:roe_collector",
         "bld:wood_burner_gum_wood",
         "bld:desalinator_murky_brine",
         "bld:rock_crusher_exoskeleton",
-        "bld:latex_plastic_cooker",
         "bld:plant_pulverizer_latex",
         "bld:vulcanizer_rubber",
         "bld:ovolene_processor",
@@ -26572,10 +26090,9 @@
         "bld:electric_grill",
         "bld:gas_range_pepper_bread",
         "bld:gas_range_frost_burger",
-        "bld:prehistoric_smoker",
+        "bld:prehistoric_smoker_tough_meat",
         "bld:sushi_bar",
         "mat:food_kcal",
-        "bld:prehistoric_smoker_tough_meat",
         "bld:prehistoric_smoker_tough_meat_peat"
       ]
     },
@@ -26633,7 +26150,6 @@
         "bld:emulsifier_biodiesel_phyto",
         "bld:emulsifier_biodiesel",
         "mat:biodiesel",
-        "bld:biodiesel_generator",
         "bld:petroleum_generator_biodiesel",
         "mat:natural_gas",
         "mat:polluted_water",
@@ -26805,9 +26321,8 @@
         "mat:ovagro_fig",
         "bld:kiln_carbon_peat",
         "bld:peat_burner",
-        "bld:prehistoric_smoker",
-        "bld:prehistoric_smoker_plywood",
-        "bld:prehistoric_smoker_peat",
+        "bld:prehistoric_smoker_tough_meat",
+        "bld:prehistoric_smoker_tough_meat_peat",
         "bld:kiln_ceramic_peat",
         "bld:polymer_press_resin",
         "bld:molecular_forge_insulation_feather",
@@ -26881,15 +26396,13 @@
         "mat:iron",
         "bld:emulsifier_biodiesel_phyto",
         "mat:biodiesel",
-        "bld:biodiesel_generator",
+        "bld:petroleum_generator_biodiesel",
         "bld:plywood_press",
         "bld:rock_crusher_fossil",
         "mat:lime",
         "bld:rock_crusher_sand",
         "mat:dewdrip",
         "bld:plant_pulverizer_dewdrip",
-        "bld:prehistoric_smoker_tough_meat",
-        "bld:prehistoric_smoker_tough_meat_peat",
         "bld:natural_resin_carbon_boiler"
       ]
     },
@@ -42942,9 +42455,6 @@
       "groupId": "prehistoric_smoker",
       "machineName": "熏炉",
       "buildingIds": [
-        "prehistoric_smoker",
-        "prehistoric_smoker_plywood",
-        "prehistoric_smoker_peat",
         "prehistoric_smoker_tough_meat",
         "prehistoric_smoker_tough_meat_peat",
         "prehistoric_smoker_fish",
@@ -42954,9 +42464,7 @@
         "prehistoric_smoker_veggie_poppers_grubfruit",
         "prehistoric_smoker_veggie_poppers_grubfruit_peat",
         "prehistoric_smoker_veggies_pikeapple",
-        "prehistoric_smoker_veggie_poppers_pikeapple_peat",
-        "prehistoric_smoker_veggies",
-        "prehistoric_smoker_veggies_peat"
+        "prehistoric_smoker_veggie_poppers_pikeapple_peat"
       ]
     },
     {
@@ -43082,9 +42590,7 @@
         "gas_range_mushroom_quiche_omelette",
         "gas_range_spicy_tofu",
         "gas_range_curried_beans",
-        "gas_range_mixed_berry_pie",
-        "gas_range_bammoth_stew",
-        "gas_range_caviar_platter"
+        "gas_range_mixed_berry_pie"
       ]
     },
     {
@@ -43584,7 +43090,6 @@
         "peat_coal_cooker",
         "phyto_oil_algae_boiler",
         "tallow_biodiesel_melter",
-        "latex_plastic_cooker",
         "coal_carbon_cooker",
         "dirt_sand_cooker",
         "slime_dirt_cooker",
@@ -43663,7 +43168,6 @@
         "experiment_52b_meal_lice",
         "experiment_52b_lettuce",
         "experiment_52b_grubfruit",
-        "experiment_52b_bammoth_stew",
         "experiment_52b_squash_fries",
         "experiment_52b_deep_fried_nosh",
         "experiment_52b_fish_taco",
@@ -43673,9 +43177,7 @@
         "experiment_52b_sherberry",
         "experiment_52b_smoked_dino_meat",
         "experiment_52b_sweatcorn",
-        "experiment_52b_snac_fruit",
-        "experiment_52b_caviar_platter",
-        "experiment_52b_sushi_roll"
+        "experiment_52b_snac_fruit"
       ]
     }
   ],
@@ -43696,15 +43198,20 @@
       "unitLabel": "kg",
       "basisLabel": "生鱼片 1,000 kcal/kg"
     },
-    "tough_meat": {
-      "kcalPerUnit": 1600,
+    "squid_meat": {
+      "kcalPerUnit": 800,
       "unitLabel": "kg",
-      "basisLabel": "硬肉 1,600 kcal/kg"
+      "basisLabel": "生鱿鱼肉 800 kcal/kg"
+    },
+    "tough_meat": {
+      "kcalPerUnit": 0,
+      "unitLabel": "kg",
+      "basisLabel": "生硬肉不可直食（熏炉嫩肋排折合 2,667 kcal/kg）"
     },
     "raw_egg": {
-      "kcalPerUnit": 2800,
+      "kcalPerUnit": 1600,
       "unitLabel": "kg",
-      "basisLabel": "生蛋(煎蛋卷等效) 2,800 kcal/kg"
+      "basisLabel": "生蛋 1,600 kcal/kg（烤熟/热熟为煎蛋卷 2,800）"
     },
     "omelette": {
       "kcalPerUnit": 2800,
@@ -43787,9 +43294,19 @@
       "basisLabel": "软泥棒 800 kcal/份"
     },
     "tonic_root": {
-      "kcalPerUnit": 1200,
+      "kcalPerUnit": 0,
       "unitLabel": "份",
-      "basisLabel": "美味根果 1,200 kcal/份"
+      "basisLabel": "美味根果（烹饪/医药原料，不可直食）"
+    },
+    "shellfish_meat": {
+      "kcalPerUnit": 1000,
+      "unitLabel": "kg",
+      "basisLabel": "生壳肉 1,000 kcal/kg（烤海鲜 1,600）"
+    },
+    "prehistoric_pacu_fillet": {
+      "kcalPerUnit": 1000,
+      "unitLabel": "kg",
+      "basisLabel": "生颚鱼片 1,000 kcal/kg（熏鱼折合 1,867）"
     }
   },
   "preferredProducers": {

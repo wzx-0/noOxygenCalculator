@@ -488,7 +488,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
         wb.critterSummary.meatKgPerCycle * 2000 +
         wb.critterSummary.pacuFilletKgPerCycle * 1600 +
         wb.critterSummary.rawEggKgPerCycle * 2800 +
-        wb.critterSummary.toughMeatKgPerCycle * 2400;
+        wb.critterSummary.toughMeatKgPerCycle * 2400 +
+        wb.critterSummary.squidMeatKgPerCycle * 800;
       list.push({
         moduleId: mod.id,
         name: mod.name,

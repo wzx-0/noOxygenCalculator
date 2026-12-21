@@ -89,9 +89,12 @@ namespace OniModulePlannerMod.Engine
             { "food_kcal", new FoodEnergySpec { KcalPerUnit = 1, UnitLabel = "kcal", IsCookedEnergy = true, BasisLabel = "成品料理热量" } },
             { "meat", new FoodEnergySpec { KcalPerUnit = 1600, UnitLabel = "kg", BasisLabel = "生肉 1,600 kcal/kg" } },
             { "pacu_fillet", new FoodEnergySpec { KcalPerUnit = 1000, UnitLabel = "kg", BasisLabel = "生鱼片 1,000 kcal/kg" } },
-            { "tough_meat", new FoodEnergySpec { KcalPerUnit = 1600, UnitLabel = "kg", BasisLabel = "硬肉 1,600 kcal/kg" } },
-            { "raw_egg", new FoodEnergySpec { KcalPerUnit = 2800, UnitLabel = "kg", BasisLabel = "生蛋(煎蛋卷等效) 2,800 kcal/kg" } },
+            { "squid_meat", new FoodEnergySpec { KcalPerUnit = 800, UnitLabel = "kg", BasisLabel = "生鱿鱼肉 800 kcal/kg" } },
+            { "tough_meat", new FoodEnergySpec { KcalPerUnit = 0, UnitLabel = "kg", BasisLabel = "生硬肉不可直食（熏炉嫩肋排折合 2,667 kcal/kg）" } },
+            { "raw_egg", new FoodEnergySpec { KcalPerUnit = 1600, UnitLabel = "kg", BasisLabel = "生蛋 1,600 kcal/kg（烤熟/热熟为煎蛋卷 2,800）" } },
             { "omelette", new FoodEnergySpec { KcalPerUnit = 2800, UnitLabel = "份", BasisLabel = "煎蛋卷(产蛋失活加热) 2,800 kcal/份" } },
+            { "shellfish_meat", new FoodEnergySpec { KcalPerUnit = 1000, UnitLabel = "kg", BasisLabel = "生壳肉 1,000 kcal/kg（烤海鲜 1,600）" } },
+            { "prehistoric_pacu_fillet", new FoodEnergySpec { KcalPerUnit = 1000, UnitLabel = "kg", BasisLabel = "生颚鱼片 1,000 kcal/kg（熏鱼折合 1,867）" } },
             { "meal_lice", new FoodEnergySpec { KcalPerUnit = 600, UnitLabel = "份", BasisLabel = "米虱 600 kcal/份" } },
             { "bristle_berry", new FoodEnergySpec { KcalPerUnit = 1600, UnitLabel = "份", BasisLabel = "毛刺浆果 1,600 kcal/份" } },
             { "mushroom", new FoodEnergySpec { KcalPerUnit = 2400, UnitLabel = "份", BasisLabel = "蘑菇 2,400 kcal/份" } },
@@ -107,7 +110,7 @@ namespace OniModulePlannerMod.Engine
             { "snac_fruit", new FoodEnergySpec { KcalPerUnit = 800, UnitLabel = "份", BasisLabel = "菌斑果 800 kcal/份" } },
             { "pretzel_root", new FoodEnergySpec { KcalPerUnit = 600, UnitLabel = "个", BasisLabel = "盐棒 600 kcal/个" } },
             { "mush_bar", new FoodEnergySpec { KcalPerUnit = 800, UnitLabel = "份", BasisLabel = "软泥棒 800 kcal/份" } },
-            { "tonic_root", new FoodEnergySpec { KcalPerUnit = 1200, UnitLabel = "份", BasisLabel = "美味根果 1,200 kcal/份" } }
+            { "tonic_root", new FoodEnergySpec { KcalPerUnit = 0, UnitLabel = "份", BasisLabel = "美味根果（烹饪/医药原料，不可直食）" } }
         };
 
         public static FoodEnergySpec GetFoodEnergySpec(string materialId, CatalogRepository catalog = null)
@@ -406,7 +409,10 @@ namespace OniModulePlannerMod.Engine
 
                     double effEggs = c.Id == "seaquine" ? Math.Min(slotEggs, reqRep) : slotEggs;
                     string meatId = c.MeatType == "pacu_fillet" ? "pacu_fillet"
-                        : c.MeatType == "tough_meat" ? "tough_meat" : "meat";
+                        : c.MeatType == "shellfish_meat" ? "shellfish_meat"
+                        : c.MeatType == "prehistoric_pacu_fillet" ? "prehistoric_pacu_fillet"
+                        : c.MeatType == "tough_meat" ? "tough_meat"
+                        : c.MeatType == "squid_meat" ? "squid_meat" : "meat";
 
                     var inputs = new List<ResourceFlow>();
                     if (diet.Input != null && diet.Input.AmountPerCycle > 0)
@@ -424,6 +430,14 @@ namespace OniModulePlannerMod.Engine
                         meatOutputs.Add(new ResourceFlow { MaterialId = meatId, AmountPerCycle = effEggs * c.MeatKgPerDeath });
                     if (effEggs > 0 && c.EggShellKgPerEgg > 0)
                         meatOutputs.Add(new ResourceFlow { MaterialId = "egg_shell", AmountPerCycle = effEggs * c.EggShellKgPerEgg });
+                    if (effEggs > 0 && c.DeathDropOutputs != null)
+                    {
+                        foreach (var d in c.DeathDropOutputs)
+                        {
+                            if (d.AmountPerDeath > 0)
+                                meatOutputs.Add(new ResourceFlow { MaterialId = d.MaterialId, AmountPerCycle = effEggs * d.AmountPerDeath });
+                        }
+                    }
 
                     var matchedOut = meatOutputs.Where(o => o.MaterialId == materialId && o.AmountPerCycle > 0).ToList();
                     if (matchedOut.Count > 0)
@@ -453,21 +467,42 @@ namespace OniModulePlannerMod.Engine
                     {
                         double repEggs = Math.Min(effEggs, reqRep);
                         double excessEggs = Math.Max(0, effEggs - repEggs);
-                        double eggMassKg = c.EggShellKgPerEgg > 0 ? c.EggShellKgPerEgg * 2.0 : 2.0;
-                        double rawEggPerUnit = excessEggs * (eggMassKg * 0.5);
+                        double rawEggPerEggKg = c.GetRawEggKgPerEgg();
+                        double crackRawEggPerEggKg = c.GetCrackRawEggKgPerEgg();
+                        double rawEggPerUnit = excessEggs * rawEggPerEggKg;
+                        double crackRawEggPerUnit = excessEggs * crackRawEggPerEggKg;
                         double repMeatPerUnit = repEggs * c.MeatKgPerDeath;
-                        double eggShellPerUnit = repEggs * c.EggShellKgPerEgg + rawEggPerUnit;
+                        double eggShellPerUnit = effEggs > 0 && c.EggShellKgPerEgg > 0 ? effEggs * c.EggShellKgPerEgg : 0;
+                        double crackEggShellPerUnit =
+                            repEggs * Math.Max(0, c.EggShellKgPerEgg) +
+                            excessEggs * Math.Max(0, c.GetCrackEggShellKgPerEgg());
 
-                        if (rawEggPerUnit > 1e-4 && materialId == "raw_egg")
+                        if (crackRawEggPerUnit > 1e-4 && materialId == "raw_egg")
                         {
                             var eggOutputs = new List<ResourceFlow>(outputs)
                             {
-                                new ResourceFlow { MaterialId = "raw_egg", AmountPerCycle = rawEggPerUnit }
+                                new ResourceFlow { MaterialId = "raw_egg", AmountPerCycle = crackRawEggPerUnit }
                             };
-                            if (eggShellPerUnit > 0)
-                                eggOutputs.Add(new ResourceFlow { MaterialId = "egg_shell", AmountPerCycle = eggShellPerUnit });
+                            if (crackEggShellPerUnit > 0)
+                                eggOutputs.Add(new ResourceFlow { MaterialId = "egg_shell", AmountPerCycle = crackEggShellPerUnit });
+                            if (c.CrackBonusOutputsPerEgg != null)
+                            {
+                                foreach (var bonus in c.CrackBonusOutputsPerEgg)
+                                {
+                                    if (bonus.AmountPerEgg > 0)
+                                        eggOutputs.Add(new ResourceFlow { MaterialId = bonus.MaterialId, AmountPerCycle = excessEggs * bonus.AmountPerEgg });
+                                }
+                            }
                             if (repMeatPerUnit > 0)
                                 eggOutputs.Add(new ResourceFlow { MaterialId = meatId, AmountPerCycle = repMeatPerUnit });
+                            if (repEggs > 0 && c.DeathDropOutputs != null)
+                            {
+                                foreach (var d in c.DeathDropOutputs)
+                                {
+                                    if (d.AmountPerDeath > 0)
+                                        eggOutputs.Add(new ResourceFlow { MaterialId = d.MaterialId, AmountPerCycle = repEggs * d.AmountPerDeath });
+                                }
+                            }
 
                             string eggKey = $"crt:{c.Id}:{diet.Id}:egg";
                             list.Add(new ProducerCandidate
@@ -480,7 +515,7 @@ namespace OniModulePlannerMod.Engine
                                 Dlc = c.Dlc,
                                 Label = $"[产蛋] {c.Name} [{diet.Label}]",
                                 UnitLabel = "只",
-                                OutputPerUnitPerCycle = rawEggPerUnit,
+                                OutputPerUnitPerCycle = crackRawEggPerUnit,
                                 InputsPerUnit = inputs,
                                 OutputsPerUnit = eggOutputs,
                                 TilesPerCritter = c.TilesPerCritter,
@@ -498,6 +533,14 @@ namespace OniModulePlannerMod.Engine
                                 omOutputs.Add(new ResourceFlow { MaterialId = "egg_shell", AmountPerCycle = eggShellPerUnit });
                             if (repMeatPerUnit > 0)
                                 omOutputs.Add(new ResourceFlow { MaterialId = meatId, AmountPerCycle = repMeatPerUnit });
+                            if (repEggs > 0 && c.DeathDropOutputs != null)
+                            {
+                                foreach (var d in c.DeathDropOutputs)
+                                {
+                                    if (d.AmountPerDeath > 0)
+                                        omOutputs.Add(new ResourceFlow { MaterialId = d.MaterialId, AmountPerCycle = repEggs * d.AmountPerDeath });
+                                }
+                            }
 
                             string omKey = $"crt:{c.Id}:{diet.Id}:omelette";
                             list.Add(new ProducerCandidate

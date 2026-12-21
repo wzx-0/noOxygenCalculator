@@ -53,6 +53,11 @@ msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_RECHARGE_LABEL"
 msgid "Time to Full"
 msgstr ""
 
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_RECHARGE_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_RECHARGE_TOOLTIP_FMT"
+msgid "Average remaining: {0} cycles.\nIn game, POIs recharge once per New Day (~{1} whole cycles)."
+msgstr ""
+
 #. OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_FULL
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_FULL"
 msgid "Full (0 cycles)"
@@ -115,7 +120,7 @@ msgstr ""
 
 #. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_INVALID_SPEED_HINT
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_INVALID_SPEED_HINT"
-msgid "Rocket speed is 0. Ensure a valid engine module is installed."
+msgid "Rocket speed is 0. Ensure an engine and a pilot module or fueled Robo-Pilot (>1 data bank) are installed."
 msgstr ""
 
 #. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_ZERO_RECHARGE_HINT
@@ -165,7 +170,7 @@ msgstr ""
 
 #. OniRocketMiningTimerMod.ModStrings.UI.RESIDENCE_TIME_TOOLTIP_FMT
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.RESIDENCE_TIME_TOOLTIP_FMT"
-msgid "Cycles spent drilling {0} at {1} kg/s ({2} drillcone(s))."
+msgid "Max of drilling {0} at {1} kg/s ({2} drillcone(s)) = {3} cyc, and cargo bay collection = {4} cyc."
 msgstr ""
 
 #. OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_LABEL
@@ -175,7 +180,7 @@ msgstr ""
 
 #. OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_TOOLTIP_FMT
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_TOOLTIP_FMT"
-msgid "Flight time for {0} hexes ({1} each way) at {2} hex/cycle.\nBase speed RsB = {3}, Multiplier = {4}x ({5})."
+msgid "Flight time for {6} effective hexes ({0} route / {1} each way; launch & landing skip 1 hex each) at {2} hex/cycle.\nBase speed RsB = {3}, Multiplier = {4}x ({5})."
 msgstr ""
 
 #. OniRocketMiningTimerMod.ModStrings.UI.SENSOR_SECTION_TITLE
@@ -235,7 +240,7 @@ msgstr ""
 
 #. OniRocketMiningTimerMod.ModStrings.UI.WASTED_STATE_NOTE
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.WASTED_STATE_NOTE"
-msgid "Missing cargo bay for some POI states; partial mass vented."
+msgid "Cargo bays do not stop drilling when full; excess/unmatched mass remains in the starmap hex inventory."
 msgstr ""
 
 #. OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_TOOLTIP_HEADER
@@ -278,6 +283,11 @@ msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_AUTOPILOT"
 msgid "Unmanned 0.5x"
 msgstr ""
 
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_NO_PILOT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_NO_PILOT"
+msgid "No Pilot/Robo"
+msgstr ""
+
 #. OniRocketMiningTimerMod.ModStrings.OPTIONS.GROUND_MARGIN_TITLE
 msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.GROUND_MARGIN_TITLE"
 msgid "Ground Prep Margin (cycles)"
@@ -305,7 +315,7 @@ msgstr ""
 
 #. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_COUNTER_TOOLTIP
 msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_COUNTER_TOOLTIP"
-msgid "Counter count N for Counter Split Mode: Red = Green = Zc / (2 x N). Default 10 corresponds to dividing Zc by 20."
+msgid "Counter count N for Counter Split Mode: Red = Green = Zc / (2 x N). Vanilla single Signal Counter max is 10 (default 10 divides Zc by 20)."
 msgstr ""
 
 #. OniRocketMiningTimerMod.ModStrings.OPTIONS.SINGLE_PULSE_TITLE

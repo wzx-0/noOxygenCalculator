@@ -119,9 +119,9 @@ export const EntityIcon: React.FC<EntityIconProps> = ({
   size = 28,
   className = '',
 }) => {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const resolved = resolveEntityIcon(category, entityId, iconKey);
-  const showImage = Boolean(resolved.url && !imgFailed);
+  const showImage = Boolean(resolved.url && failedUrl !== resolved.url);
 
   const boxStyle: React.CSSProperties = {
     width: `${size}px`,
@@ -148,7 +148,7 @@ export const EntityIcon: React.FC<EntityIconProps> = ({
           alt={name}
           loading="lazy"
           referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
+          onError={() => setFailedUrl(resolved.url)}
           className="w-full h-full object-contain p-[1px]"
         />
       ) : (

@@ -25,7 +25,7 @@ export function computeCritterMetabolismMult(
 ): number {
   if (isAquatic) {
     if (tameHappy && aquaticGroomed) return 1.0;
-    if (tameHappy) return 0.65; // Tame without Aquatic Grooming Station (ungroomed / glum penalty)
+    if (tameHappy) return 0.2; // Tame Glum (-1 happiness): HappinessMonitor -80% metabolism
     return 0.25; // Wild
   }
   return tameHappy ? 1.0 : 0.25;
@@ -49,7 +49,7 @@ export function computeEggsPerCycle(
 
   if (critter.isAquatic) {
     if (tameHappy && aquaticGroomed) return scaledHappyRate;
-    if (tameHappy) return critter.eggsPerCycleHappy * 0.45;
+    if (tameHappy) return critter.eggsPerCycleWild; // Tame Glum (-1 happiness): +0% fertility bonus -> 1x wild rate
     return critter.eggsPerCycleWild;
   }
   return tameHappy ? scaledHappyRate : critter.eggsPerCycleWild;
@@ -104,10 +104,20 @@ export interface CritterEggAndSpaceMetrics {
   totalTilesNeeded: number;
   roomsNeeded96: number;
   eggMassKg: number;
-  meatMaterialId: 'meat' | 'pacu_fillet' | 'tough_meat';
+  meatMaterialId:
+    | 'meat'
+    | 'pacu_fillet'
+    | 'tough_meat'
+    | 'squid_meat'
+    | 'shellfish_meat'
+    | 'prehistoric_pacu_fillet';
   meatKgPerCycle: number;
   rawEggKgPerCycle: number;
   eggShellKgPerCycle: number;
+  /** Extra outputs dropped at the Egg Cracker only in crack_grill_omelette mode (e.g. LightBug 5 kg NaturalResin/egg). */
+  crackBonusOutputs: Array<{ materialId: string; amountPerCycle: number }>;
+  /** Non-meat adult death drops (e.g. Spigot Seal 50 kg Tallow, Pokeshell 60 kg CrabShell, Oakshell 500 kg CrabWoodShell). */
+  deathDropOutputs: Array<{ materialId: string; amountPerCycle: number }>;
   /** Side-by-side comparison yields for Hatch vs Crack/Bin Egg (excess eggs + replacement meat) */
   hatchMeatKgPerCycle: number;
   hatchEggShellKgPerCycle: number;
@@ -117,13 +127,74 @@ export interface CritterEggAndSpaceMetrics {
   startup: CritterStartupSimulationResult;
 }
 
-export function getCritterEggMassKg(
-  critter: Pick<CritterSpec, 'id' | 'eggShellKgPerEgg' | 'eggsPerCycleHappy'>,
+export function getCritterRawEggKgPerEgg(
+  critter: Pick<CritterSpec, 'eggShellKgPerEgg' | 'rawEggKgPerEgg' | 'eggsPerCycleHappy'>,
 ): number {
   if (critter.eggsPerCycleHappy <= 0) return 0;
-  // Standard ONI rule: hatching drops 50% of egg mass as Egg Shell; cracking splits 50% Raw Egg + 50% Egg Shell.
-  // Pokeshell / Oakshell / Sanishell drop molts instead of egg_shell on hatch (eggShellKgPerEgg = 0), while their roe weighs 2 kg when cracked.
-  return critter.eggShellKgPerEgg > 0 ? critter.eggShellKgPerEgg * 2 : 2;
+  // Standard ONI critters split egg mass 50% Raw Egg / 50% Egg Shell.
+  // Exceptions (Pacu/Beakon/Snail/Squid = 0% shell, Jawbo/Orehull = 1/3 shell, Gnit = preventEggDrops,
+  // LightBug = 0.5 kg on storage bin inactivation vs 0.1 kg at Egg Cracker) specify rawEggKgPerEgg explicitly.
+  return critter.rawEggKgPerEgg !== undefined
+    ? Math.max(0, critter.rawEggKgPerEgg)
+    : Math.max(0, critter.eggShellKgPerEgg);
+}
+
+export function getCritterCrackRawEggKgPerEgg(
+  critter: Pick<
+    CritterSpec,
+    'eggShellKgPerEgg' | 'rawEggKgPerEgg' | 'crackRawEggKgPerEgg' | 'eggsPerCycleHappy'
+  >,
+): number {
+  if (critter.eggsPerCycleHappy <= 0) return 0;
+  if (critter.crackRawEggKgPerEgg !== undefined) {
+    return Math.max(0, critter.crackRawEggKgPerEgg);
+  }
+  return getCritterRawEggKgPerEgg(critter);
+}
+
+export function getCritterCrackEggShellKgPerEgg(
+  critter: Pick<CritterSpec, 'eggShellKgPerEgg' | 'crackEggShellKgPerEgg' | 'eggsPerCycleHappy'>,
+): number {
+  if (critter.eggsPerCycleHappy <= 0) return 0;
+  if (critter.crackEggShellKgPerEgg !== undefined) {
+    return Math.max(0, critter.crackEggShellKgPerEgg);
+  }
+  return Math.max(0, critter.eggShellKgPerEgg);
+}
+
+export function getCritterEggMassKg(
+  critter: Pick<CritterSpec, 'id' | 'eggShellKgPerEgg' | 'rawEggKgPerEgg' | 'eggsPerCycleHappy'>,
+): number {
+  if (critter.eggsPerCycleHappy <= 0) return 0;
+  return Math.max(0, critter.eggShellKgPerEgg) + getCritterRawEggKgPerEgg(critter);
+}
+
+/**
+ * Calibrated cooked-equivalent kcal/kg for ranch food summaries (raw_egg & squid_meat stay raw kcal).
+ * Matches TUNING/FOOD.cs & SmokerConfig.cs:
+ *   meat -> CookedMeat 2,000 | pacu_fillet / shellfish_meat -> CookedFish 1,600
+ *   prehistoric_pacu_fillet -> SmokedFish 4*2800/6 = 1,866.67 | tough_meat -> SmokedDinosaurMeat 3.2*5000/6 = 2,666.67
+ *   squid_meat -> raw 800 | raw_egg -> raw 1,600 | omelette -> CookedEgg 2,800
+ */
+export function getRanchFoodEquivKcalPerKg(materialId: string): number {
+  switch (materialId) {
+    case 'pacu_fillet':
+    case 'shellfish_meat':
+      return 1600;
+    case 'prehistoric_pacu_fillet':
+      return (4 * 2800) / 6;
+    case 'tough_meat':
+      return (3.2 * 5000) / 6;
+    case 'squid_meat':
+      return 800;
+    case 'raw_egg':
+      return 1600;
+    case 'omelette':
+      return 2800;
+    case 'meat':
+    default:
+      return 2000;
+  }
 }
 
 export function computeCritterEggAndSpaceMetrics(
@@ -137,6 +208,11 @@ export function computeCritterEggAndSpaceMetrics(
     | 'meatKgPerDeath'
     | 'meatType'
     | 'eggShellKgPerEgg'
+    | 'rawEggKgPerEgg'
+    | 'crackEggShellKgPerEgg'
+    | 'crackRawEggKgPerEgg'
+    | 'crackBonusOutputsPerEgg'
+    | 'deathDropOutputs'
   >,
   count: number,
   tameHappy: boolean,
@@ -244,12 +320,27 @@ export function computeCritterEggAndSpaceMetrics(
     safeCount > 0 && tilesPerCritter > 0 ? Math.ceil(safeCount / maxPer96Room) : 0;
 
   const eggMassKg = getCritterEggMassKg(critter);
-  const meatMaterialId: 'meat' | 'pacu_fillet' | 'tough_meat' =
+  const rawEggPerEggKg = getCritterRawEggKgPerEgg(critter);
+  const crackRawEggPerEggKg = getCritterCrackRawEggKgPerEgg(critter);
+  const crackEggShellPerEggKg = getCritterCrackEggShellKgPerEgg(critter);
+  const meatMaterialId:
+    | 'meat'
+    | 'pacu_fillet'
+    | 'tough_meat'
+    | 'squid_meat'
+    | 'shellfish_meat'
+    | 'prehistoric_pacu_fillet' =
     critter.meatType === 'pacu_fillet'
       ? 'pacu_fillet'
-      : critter.meatType === 'tough_meat'
-        ? 'tough_meat'
-        : 'meat';
+      : critter.meatType === 'shellfish_meat'
+        ? 'shellfish_meat'
+        : critter.meatType === 'prehistoric_pacu_fillet'
+          ? 'prehistoric_pacu_fillet'
+          : critter.meatType === 'tough_meat'
+            ? 'tough_meat'
+            : critter.meatType === 'squid_meat'
+              ? 'squid_meat'
+              : 'meat';
 
   // Hatch-all modes (hatch_drown / hatch_starve): replacement eggs replace dying adults + excess eggs hatch & die
   const hatchMeatKgPerCycle =
@@ -262,23 +353,51 @@ export function computeCritterEggAndSpaceMetrics(
       : 0;
 
   // Egg-to-Omelette modes (bin_heat_omelette / crack_grill_omelette):
-  // replacement eggs MUST hatch (yielding dying-adult meat + hatch shell), ONLY excess eggs yield Raw Egg + crack shell!
+  // - Replacement eggs ALWAYS hatch (using prefab Mass × eggShellRatio for shell + adult meat).
+  // - bin_heat_omelette inactivates excess eggs via IncubationMonitor (uses prefab Mass × eggShellRatio).
+  // - crack_grill_omelette cracks excess eggs via EggCrackerConfig (uses eggMassToDrop × eggShellRatio; differs for LightBugs!).
+  const isBinHeatMode = resolvedMode === 'bin_heat_omelette';
+  const isCrackMode = resolvedMode === 'crack_grill_omelette';
+  const isOmeletteMode = isBinHeatMode || isCrackMode;
+  const excessRawEggUnitKg = isCrackMode ? crackRawEggPerEggKg : rawEggPerEggKg;
+  const excessShellUnitKg = isCrackMode ? crackEggShellPerEggKg : critter.eggShellKgPerEgg;
+
   const crackRawEggKgPerCycle =
-    excessEggsPerCycle > 0 && eggMassKg > 0 ? excessEggsPerCycle * (eggMassKg * 0.5) : 0;
+    excessEggsPerCycle > 0 && excessRawEggUnitKg > 0 ? excessEggsPerCycle * excessRawEggUnitKg : 0;
   const crackReplacementMeatKgPerCycle =
     replacementEggsPerCycle > 0 && critter.meatKgPerDeath > 0
       ? replacementEggsPerCycle * critter.meatKgPerDeath
       : 0;
   const crackEggShellKgPerCycle =
-    replacementEggsPerCycle * critter.eggShellKgPerEgg + crackRawEggKgPerCycle;
+    replacementEggsPerCycle * Math.max(0, critter.eggShellKgPerEgg) +
+    excessEggsPerCycle * Math.max(0, excessShellUnitKg);
 
-  const isOmeletteMode =
-    resolvedMode === 'bin_heat_omelette' || resolvedMode === 'crack_grill_omelette';
   const meatKgPerCycle = isOmeletteMode ? crackReplacementMeatKgPerCycle : hatchMeatKgPerCycle;
   const rawEggKgPerCycle = isOmeletteMode ? crackRawEggKgPerCycle : 0;
   const eggShellKgPerCycle = isOmeletteMode ? crackEggShellKgPerCycle : hatchEggShellKgPerCycle;
-  const autoHeatedOmeletteKcalPerCycle =
-    resolvedMode === 'bin_heat_omelette' ? rawEggKgPerCycle * 2800 : 0;
+  const crackBonusOutputs =
+    isCrackMode &&
+    excessEggsPerCycle > 0 &&
+    critter.crackBonusOutputsPerEgg &&
+    critter.crackBonusOutputsPerEgg.length > 0
+      ? critter.crackBonusOutputsPerEgg
+          .filter((b) => b.amountPerEgg > 0)
+          .map((b) => ({
+            materialId: b.materialId,
+            amountPerCycle: excessEggsPerCycle * b.amountPerEgg,
+          }))
+      : [];
+  const deathCountPerCycle = isOmeletteMode ? replacementEggsPerCycle : totalEggsPerCycle;
+  const deathDropOutputs =
+    deathCountPerCycle > 0 && critter.deathDropOutputs && critter.deathDropOutputs.length > 0
+      ? critter.deathDropOutputs
+          .filter((d) => d.amountPerDeath > 0)
+          .map((d) => ({
+            materialId: d.materialId,
+            amountPerCycle: deathCountPerCycle * d.amountPerDeath,
+          }))
+      : [];
+  const autoHeatedOmeletteKcalPerCycle = isBinHeatMode ? rawEggKgPerCycle * 2800 : 0;
 
   // Pass adult laying rate to discrete simulator (it simulates babyCycles + adultLifespan explicitly!)
   const startup = simulateCritterStartupToSteadyState(
@@ -321,6 +440,8 @@ export function computeCritterEggAndSpaceMetrics(
     meatKgPerCycle,
     rawEggKgPerCycle,
     eggShellKgPerCycle,
+    crackBonusOutputs,
+    deathDropOutputs,
     hatchMeatKgPerCycle,
     hatchEggShellKgPerCycle,
     crackRawEggKgPerCycle,

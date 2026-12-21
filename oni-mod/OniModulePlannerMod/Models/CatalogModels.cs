@@ -559,6 +559,15 @@ namespace OniModulePlannerMod.Models
         public string EnvironmentNote { get; set; }
     }
 
+    public class CrackBonusOutput
+    {
+        [JsonProperty("materialId")]
+        public string MaterialId { get; set; }
+
+        [JsonProperty("amountPerEgg")]
+        public double AmountPerEgg { get; set; }
+    }
+
     public class CritterSpec
     {
         [JsonProperty("id")]
@@ -589,10 +598,58 @@ namespace OniModulePlannerMod.Models
         public double MeatKgPerDeath { get; set; }
 
         [JsonProperty("meatType")]
-        public string MeatType { get; set; } // meat | pacu_fillet | tough_meat
+        public string MeatType { get; set; } // meat | pacu_fillet | tough_meat | squid_meat | shellfish_meat | prehistoric_pacu_fillet
 
         [JsonProperty("eggShellKgPerEgg")]
         public double EggShellKgPerEgg { get; set; }
+
+        [JsonProperty("rawEggKgPerEgg")]
+        public double? RawEggKgPerEgg { get; set; }
+
+        [JsonProperty("crackEggShellKgPerEgg")]
+        public double? CrackEggShellKgPerEgg { get; set; }
+
+        [JsonProperty("crackRawEggKgPerEgg")]
+        public double? CrackRawEggKgPerEgg { get; set; }
+
+        [JsonProperty("crackBonusOutputsPerEgg")]
+        public List<CrackBonusOutput> CrackBonusOutputsPerEgg { get; set; }
+
+        [JsonProperty("deathDropOutputs")]
+        public List<DeathDropOutput> DeathDropOutputs { get; set; }
+
+        public double GetRawEggKgPerEgg()
+        {
+            if (EggsPerCycleHappy <= 0) return 0;
+            return RawEggKgPerEgg.HasValue ? System.Math.Max(0, RawEggKgPerEgg.Value) : System.Math.Max(0, EggShellKgPerEgg);
+        }
+
+        public double GetCrackRawEggKgPerEgg()
+        {
+            if (EggsPerCycleHappy <= 0) return 0;
+            return CrackRawEggKgPerEgg.HasValue ? System.Math.Max(0, CrackRawEggKgPerEgg.Value) : GetRawEggKgPerEgg();
+        }
+
+        public double GetCrackEggShellKgPerEgg()
+        {
+            if (EggsPerCycleHappy <= 0) return 0;
+            return CrackEggShellKgPerEgg.HasValue ? System.Math.Max(0, CrackEggShellKgPerEgg.Value) : System.Math.Max(0, EggShellKgPerEgg);
+        }
+
+        public double GetEggMassKg()
+        {
+            if (EggsPerCycleHappy <= 0) return 0;
+            return System.Math.Max(0, EggShellKgPerEgg) + GetRawEggKgPerEgg();
+        }
+
+        public class DeathDropOutput
+        {
+            [JsonProperty("materialId")]
+            public string MaterialId { get; set; }
+
+            [JsonProperty("amountPerDeath")]
+            public double AmountPerDeath { get; set; }
+        }
 
         [JsonProperty("shearingOutputs")]
         public List<ResourceFlow> ShearingOutputs { get; set; }

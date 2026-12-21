@@ -594,19 +594,24 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
         critterOutputs[metrics.meatMaterialId] =
           (critterOutputs[metrics.meatMaterialId] || 0) + metrics.meatKgPerCycle;
         const kcalPerKg =
-          metrics.meatMaterialId === 'pacu_fillet'
+          metrics.meatMaterialId === 'pacu_fillet' || metrics.meatMaterialId === 'shellfish_meat'
             ? 1600
-            : metrics.meatMaterialId === 'tough_meat'
-              ? 2400
-              : 2000;
+            : metrics.meatMaterialId === 'prehistoric_pacu_fillet'
+              ? (4 * 2800) / 6
+              : metrics.meatMaterialId === 'tough_meat'
+                ? (3.2 * 5000) / 6
+                : metrics.meatMaterialId === 'squid_meat'
+                  ? 800
+                  : 2000;
         totalKcalRawMeat += metrics.meatKgPerCycle * kcalPerKg;
       }
       if (metrics.rawEggKgPerCycle > 0) {
-        const eggMatKey = metrics.eggMode === 'bin_heat_omelette' ? 'omelette' : 'raw_egg';
+        const isAutoOmelette = metrics.eggMode === 'bin_heat_omelette';
+        const eggMatKey = isAutoOmelette ? 'omelette' : 'raw_egg';
         critterOutputs[eggMatKey] =
           (critterOutputs[eggMatKey] || 0) + metrics.rawEggKgPerCycle;
-        // 1 kg Raw Egg / 1 portion Omelette -> 2,800 kcal
-        totalKcalRawMeat += metrics.rawEggKgPerCycle * 2800;
+        // bin_heat_omelette cooks automatically (>70.85°C) to Omelette (2,800 kcal/kg); crack mode outputs raw egg (1,600 kcal/kg)
+        totalKcalRawMeat += metrics.rawEggKgPerCycle * (isAutoOmelette ? 2800 : 1600);
       }
 
       const rawByproducts: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
@@ -649,6 +654,24 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
           amountPerCycle: metrics.eggShellKgPerCycle,
           sourceTag: c.name,
         });
+      }
+      for (const bonus of metrics.crackBonusOutputs) {
+        if (bonus.amountPerCycle > 0) {
+          rawByproducts.push({
+            materialId: bonus.materialId,
+            amountPerCycle: bonus.amountPerCycle,
+            sourceTag: `${c.name}敲蛋副产`,
+          });
+        }
+      }
+      for (const drop of metrics.deathDropOutputs) {
+        if (drop.amountPerCycle > 0) {
+          rawByproducts.push({
+            materialId: drop.materialId,
+            amountPerCycle: drop.amountPerCycle,
+            sourceTag: `${c.name}死亡掉落`,
+          });
+        }
       }
 
       const processed = applyCritterByproductProcessing(rawByproducts, r.processingOptions);
@@ -2207,6 +2230,15 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                     ? '失活/敲蛋+补种'
                                     : '孵化',
                               });
+                            }
+                            for (const bonus of metrics.crackBonusOutputs) {
+                              if (bonus.amountPerCycle > 0) {
+                                rawByproducts.push({
+                                  materialId: bonus.materialId,
+                                  amountPerCycle: bonus.amountPerCycle,
+                                  sourceTag: '敲蛋副产',
+                                });
+                              }
                             }
                             const procRes = applyCritterByproductProcessing(
                               rawByproducts,

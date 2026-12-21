@@ -55,6 +55,11 @@ msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_RECHARGE_LABEL"
 msgid "Time to Full"
 msgstr "当前回满剩余时间"
 
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_RECHARGE_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_RECHARGE_TOOLTIP_FMT"
+msgid "Average remaining: {0} cycles.\nIn game, POIs recharge once per New Day (~{1} whole cycles)."
+msgstr "按均摊速率剩余：{0} 周期。\n游戏内仅在每日切换（NewDay）时按天结算恢复（预计约 {1} 整周期回满）。"
+
 #. OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_FULL
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_FULL"
 msgid "Full (0 cycles)"
@@ -117,8 +122,8 @@ msgstr "当前火箭缺少匹配目标矿带物态（固/液/气）的货舱，�
 
 #. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_INVALID_SPEED_HINT
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_INVALID_SPEED_HINT"
-msgid "Rocket speed is 0. Ensure a valid engine module is installed."
-msgstr "火箭有效航速为 0，请确认已安装有效引擎模块。"
+msgid "Rocket speed is 0. Ensure an engine and a pilot module or fueled Robo-Pilot (>1 data bank) are installed."
+msgstr "火箭有效航速为 0，请确认已安装有效引擎，以及乘员舱或数据盘大于 1 的智控模块。"
 
 #. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_ZERO_RECHARGE_HINT
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_ZERO_RECHARGE_HINT"
@@ -167,8 +172,8 @@ msgstr "挖矿滞留时间 (Rc)"
 
 #. OniRocketMiningTimerMod.ModStrings.UI.RESIDENCE_TIME_TOOLTIP_FMT
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.RESIDENCE_TIME_TOOLTIP_FMT"
-msgid "Cycles spent drilling {0} at {1} kg/s ({2} drillcone(s))."
-msgstr "钻头在矿带停留开采 {0} 所需时间（{2} 个钻头，总速率 {1} kg/秒）。"
+msgid "Max of drilling {0} at {1} kg/s ({2} drillcone(s)) = {3} cyc, and cargo bay collection = {4} cyc."
+msgstr "取钻头采掘与货舱并行吸取的较大值：\n钻头采掘 {0}（{2} 个钻头，{1} kg/秒）= {3} 周期\n货舱吸取耗时 = {4} 周期。"
 
 #. OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_LABEL
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_LABEL"
@@ -177,8 +182,8 @@ msgstr "火箭往返时间 (Wc)"
 
 #. OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_TOOLTIP_FMT
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_TOOLTIP_FMT"
-msgid "Flight time for {0} hexes ({1} each way) at {2} hex/cycle.\nBase speed RsB = {3}, Multiplier = {4}x ({5})."
-msgstr "往返共 {0} 格（单程 {1} 格），按有效航速 {2} 格/周期计算。\n基础航速 RsB = {3}，倍率 = {4}x（{5}）。"
+msgid "Flight time for {6} effective hexes ({0} route / {1} each way; launch & landing skip 1 hex each) at {2} hex/cycle.\nBase speed RsB = {3}, Multiplier = {4}x ({5})."
+msgstr "实际按航速飞行 {6} 格（航线往返 {0} 格 / 单程 {1} 格；发射与进轨道降落各免飞 1 格），按有效航速 {2} 格/周期计算。\n基础航速 RsB = {3}，倍率 = {4}x（{5}）。"
 
 #. OniRocketMiningTimerMod.ModStrings.UI.SENSOR_SECTION_TITLE
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SENSOR_SECTION_TITLE"
@@ -237,8 +242,8 @@ msgstr "当前实装钻石仅够采 {0}（满钻上限 {1}）。"
 
 #. OniRocketMiningTimerMod.ModStrings.UI.WASTED_STATE_NOTE
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.WASTED_STATE_NOTE"
-msgid "Missing cargo bay for some POI states; partial mass vented."
-msgstr "缺少部分物态货舱，未装载物态将在开采中逸散。"
+msgid "Cargo bays do not stop drilling when full; excess/unmatched mass remains in the starmap hex inventory."
+msgstr "货舱满不会停止钻头/返航；超出或未匹配物态的矿物将滞留在星图格背包中。"
 
 #. OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_TOOLTIP_HEADER
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_TOOLTIP_HEADER"
@@ -280,6 +285,11 @@ msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_AUTOPILOT"
 msgid "Unmanned 0.5x"
 msgstr "无控 0.5x"
 
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_NO_PILOT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_NO_PILOT"
+msgid "No Pilot/Robo"
+msgstr "无乘员舱/无智控"
+
 #. OniRocketMiningTimerMod.ModStrings.OPTIONS.GROUND_MARGIN_TITLE
 msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.GROUND_MARGIN_TITLE"
 msgid "Ground Prep Margin (cycles)"
@@ -307,8 +317,8 @@ msgstr "信号计数器分频次数 (N)"
 
 #. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_COUNTER_TOOLTIP
 msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_COUNTER_TOOLTIP"
-msgid "Counter count N for Counter Split Mode: Red = Green = Zc / (2 x N). Default 10 corresponds to dividing Zc by 20."
-msgstr "红绿均分模式下的信号计数器次数 N：单段时长 = Zc ÷ (2 × N)。默认 10 次即语雀攻略经典的 ÷20 红绿均分方案。"
+msgid "Counter count N for Counter Split Mode: Red = Green = Zc / (2 x N). Vanilla single Signal Counter max is 10 (default 10 divides Zc by 20)."
+msgstr "红绿均分模式下的信号计数器次数 N：单段时长 = Zc ÷ (2 × N)。原版单个信号计数器上限为 10 次（默认 10 次即 ÷20 红绿均分方案）。"
 
 #. OniRocketMiningTimerMod.ModStrings.OPTIONS.SINGLE_PULSE_TITLE
 msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SINGLE_PULSE_TITLE"

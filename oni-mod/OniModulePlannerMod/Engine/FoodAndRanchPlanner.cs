@@ -449,15 +449,21 @@ namespace OniModulePlannerMod.Engine
                     }
                 };
                 var oneAnalysis = WorkbenchCalculator.Analyze(catalog, oneMod, new[] { "base", critter.Dlc });
-                double metMult = critter.IsAquatic ? (aquaticGroomed ? 1.0 : 0.65) : 1.0;
+                double metMult = critter.IsAquatic ? (aquaticGroomed ? 1.0 : 0.2) : 1.0;
 
                 double perOneRate;
                 if (isEgg)
                     perOneRate = oneAnalysis.CritterSummary.RawEggKgPerCycle;
                 else if (matId == "pacu_fillet" && critter.MeatType == "pacu_fillet")
                     perOneRate = oneAnalysis.CritterSummary.PacuFilletKgPerCycle;
+                else if (matId == "shellfish_meat" && critter.MeatType == "shellfish_meat")
+                    perOneRate = oneAnalysis.AllRows.FirstOrDefault(r => r.MaterialId == "shellfish_meat")?.Produced ?? 0;
+                else if (matId == "prehistoric_pacu_fillet" && critter.MeatType == "prehistoric_pacu_fillet")
+                    perOneRate = oneAnalysis.AllRows.FirstOrDefault(r => r.MaterialId == "prehistoric_pacu_fillet")?.Produced ?? 0;
                 else if (matId == "tough_meat" && critter.MeatType == "tough_meat")
                     perOneRate = oneAnalysis.CritterSummary.ToughMeatKgPerCycle;
+                else if (matId == "squid_meat" && critter.MeatType == "squid_meat")
+                    perOneRate = oneAnalysis.CritterSummary.SquidMeatKgPerCycle;
                 else if (matId == "meat" && (string.IsNullOrEmpty(critter.MeatType) || critter.MeatType == "meat"))
                     perOneRate = oneAnalysis.CritterSummary.MeatKgPerCycle;
                 else
@@ -694,7 +700,7 @@ namespace OniModulePlannerMod.Engine
                 scaledHappy = critter.EggsPerCycleHappy * ((1 + 2.25 * totalHappy) / 10.0);
 
             double eggsBase = critter.IsAquatic
-                ? (tameHappy && aquaticGroomed ? scaledHappy : tameHappy ? critter.EggsPerCycleHappy * 0.45 : critter.EggsPerCycleWild)
+                ? (tameHappy && aquaticGroomed ? scaledHappy : critter.EggsPerCycleWild)
                 : (tameHappy ? scaledHappy : critter.EggsPerCycleWild);
 
             double disposalLag = resolvedEggMode == "hatch_drown"

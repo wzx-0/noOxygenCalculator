@@ -153,7 +153,7 @@ export function computeColonyBalance(
   if (enabledDlcs.includes('bionic') && duplicants.bionicCount > 0) {
     const o2PerCycle = 60 * duplicants.bionicCount;
     const co2PerCycle = 1.2 * duplicants.bionicCount;
-    const lubePerCycle = 4 * duplicants.bionicCount; // 20 kg per 5 cycles
+    const lubePerCycle = 20 * duplicants.bionicCount; // 200 kg per 10 cycles (BionicOilMonitor: -1/30 kg/s)
     const banksPerCycle = 1.0 * duplicants.bionicCount; // 120 kJ / cycle = 200 W avg
     addConsume('oxygen', o2PerCycle, `仿生复制人氧气罐 ×${duplicants.bionicCount}`);
     addProduce('carbon_dioxide', co2PerCycle, `仿生复制人排气 ×${duplicants.bionicCount}`);
@@ -164,7 +164,7 @@ export function computeColonyBalance(
 
   // 3. Flydo Robots (only when bionic DLC enabled)
   if (enabledDlcs.includes('bionic') && duplicants.flydoCount > 0) {
-    const flydoBanks = 0.5 * duplicants.flydoCount; // 60 kJ / cycle = 100 W avg
+    const flydoBanks = 0.25 * duplicants.flydoCount; // 30 kJ / cycle = 50 W avg (FetchDroneConfig: -50 J/s, Electrobank 120 kJ)
     addConsume('power_bank', flydoBanks, `飞度机器人 (Flydo) ×${duplicants.flydoCount}`);
   }
 
@@ -411,6 +411,24 @@ export function computeColonyBalance(
                 ? `${critter.name}敲蛋/补种蛋壳`
                 : `${critter.name}孵化蛋壳`,
         });
+      }
+      for (const bonus of metrics.crackBonusOutputs) {
+        if (bonus.amountPerCycle > 0) {
+          rawByproducts.push({
+            materialId: bonus.materialId,
+            amountPerCycle: bonus.amountPerCycle,
+            sourceTag: `${critter.name}敲蛋副产`,
+          });
+        }
+      }
+      for (const drop of metrics.deathDropOutputs) {
+        if (drop.amountPerCycle > 0) {
+          rawByproducts.push({
+            materialId: drop.materialId,
+            amountPerCycle: drop.amountPerCycle,
+            sourceTag: `${critter.name}死亡掉落`,
+          });
+        }
       }
 
       const processed = applyCritterByproductProcessing(rawByproducts, r.processingOptions);

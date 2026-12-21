@@ -33,6 +33,10 @@ src/                                               (Web 与小程序共享业务
   └── oni-mod/OniModulePlannerMod/             游戏内独立 C# Mod（兼容 ONI-U60-Planner-1.1 与 ONI-U60-Catalog-1.2）
 ```
 
+> **本地参考资产（`.gitignore` 已通过 `scratch/` 排除提交）**：
+> - `scratch/decomp_latest/`：ONI 最新反编译 C# 源码，核对配方/数值/状态机逻辑时默认优先查阅。
+> - `scratch/ONI_Icons_Export/`：ONI 全量导出原生图标包（`all_by_prefab/`、`matched/`、`export_report.json`），补全图标时默认从此取图并转制至 `public/icons/`（96×96 WebP）后再跑 `npm run export:catalog`。
+
 ---
 
 ## 2. 统一应用壳层与状态演进（`src/shell/`）

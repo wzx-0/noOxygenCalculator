@@ -310,6 +310,9 @@ export function buildProducerIndex(
             addOut(sh.materialId, sh.amountPerCycle);
           }
         }
+        for (const drop of m.deathDropOutputs) {
+          if (drop.amountPerCycle > 0) addOut(drop.materialId, drop.amountPerCycle);
+        }
         return { map, addOut };
       };
 
@@ -359,6 +362,11 @@ export function buildProducerIndex(
         addEggOut('raw_egg', eggMetrics.rawEggKgPerCycle);
         if (eggMetrics.eggShellKgPerCycle > 0) {
           addEggOut('egg_shell', eggMetrics.eggShellKgPerCycle);
+        }
+        for (const bonus of eggMetrics.crackBonusOutputs) {
+          if (bonus.amountPerCycle > 0) {
+            addEggOut(bonus.materialId, bonus.amountPerCycle);
+          }
         }
         if (eggMetrics.meatKgPerCycle > 0) {
           addEggOut(eggMetrics.meatMaterialId, eggMetrics.meatKgPerCycle);

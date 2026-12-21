@@ -10,7 +10,7 @@ import {
   unregisterModuleContributor,
 } from '../src/utils/workbenchCalc';
 import { computeColonyBalance } from '../src/utils/calc/colonyBalance';
-import { formatFoodDualHint } from '../src/utils/calculations';
+import { computeCritterEggAndSpaceMetrics, formatFoodDualHint } from '../src/utils/calculations';
 import {
   REC_GROUP_AVAILABLE,
   REC_GROUP_DEFICIT,
@@ -31,7 +31,7 @@ import {
   unregisterExternalContentPack,
 } from '../src/data/contentPackRegistry';
 import { getActiveBuildingMap, getBuildingRecipeGroupInfo } from '../src/data/activeCatalog';
-import { createDefaultGeyserInstance } from '../src/data/geysers';
+import { createDefaultGeyserInstance, resolveGeyserPhaseOutputs } from '../src/data/geysers';
 import { solveReverseProductionChain } from '../src/utils/reverseBalance';
 import {
   BLUEPRINT_SHARE_PREFIX,
@@ -991,19 +991,19 @@ test('18. Experiment 52B multi-food efficiency, raw crop auto-link, and kg+kcal 
   assert.ok(groupInfo && groupInfo.options.length >= 30, 'Experiment 52B should expose selectable food recipes in one machineGroup');
 
   assert.equal(berrySludge.foodSpec?.kcalPerKg, 4000);
-  assert.ok(Math.abs((berrySludge.foodSpec?.massKgPerCycle ?? 0) - 20) < 0.05);
-  assert.ok(Math.abs((berrySludge.foodSpec?.kcalPerCycle ?? 0) - 80000) < 5);
-  assert.ok(Math.abs((berrySludge.outputs.find((o) => o.materialId === 'resin')?.amountPerCycle ?? 0) - 400) < 0.1);
+  assert.ok(Math.abs((berrySludge.foodSpec?.massKgPerCycle ?? 0) - 17.65) < 0.05);
+  assert.ok(Math.abs((berrySludge.foodSpec?.kcalPerCycle ?? 0) - 70588.24) < 5);
+  assert.ok(Math.abs((berrySludge.outputs.find((o) => o.materialId === 'resin')?.amountPerCycle ?? 0) - 352.94) < 0.1);
 
   assert.equal(quiche.foodSpec?.kcalPerKg, 6400);
-  assert.ok(Math.abs((quiche.foodSpec?.massKgPerCycle ?? 0) - 16.67) < 0.05);
-  assert.ok(Math.abs((quiche.foodSpec?.kcalPerCycle ?? 0) - 106666.67) < 5);
-  assert.ok(Math.abs((quiche.outputs.find((o) => o.materialId === 'resin')?.amountPerCycle ?? 0) - 533.33) < 0.1);
+  assert.ok(Math.abs((quiche.foodSpec?.massKgPerCycle ?? 0) - 14.81) < 0.05);
+  assert.ok(Math.abs((quiche.foodSpec?.kcalPerCycle ?? 0) - 94814.81) < 5);
+  assert.ok(Math.abs((quiche.outputs.find((o) => o.materialId === 'resin')?.amountPerCycle ?? 0) - 474.07) < 0.1);
 
   assert.equal(mealLice.foodSpec?.kcalPerKg, 600);
-  assert.ok(Math.abs((mealLice.foodSpec?.massKgPerCycle ?? 0) - 27.91) < 0.05);
-  assert.ok(Math.abs((mealLice.foodSpec?.kcalPerCycle ?? 0) - 16744.19) < 5);
-  assert.ok(Math.abs((mealLice.outputs.find((o) => o.materialId === 'resin')?.amountPerCycle ?? 0) - 83.72) < 0.1);
+  assert.ok(Math.abs((mealLice.foodSpec?.massKgPerCycle ?? 0) - 27.2) < 0.05);
+  assert.ok(Math.abs((mealLice.foodSpec?.kcalPerCycle ?? 0) - 16320) < 5);
+  assert.ok(Math.abs((mealLice.outputs.find((o) => o.materialId === 'resin')?.amountPerCycle ?? 0) - 81.6) < 0.1);
 
   // Workbench: Berry Sludge at 50% duty + Bristle Berry fed by Bristle Blossom farm
   const mod = createBlankCustomModule('industrial', '52B Food Stats Test');
@@ -1042,24 +1042,24 @@ test('18. Experiment 52B multi-food efficiency, raw crop auto-link, and kg+kcal 
   const cookedRow = wb.sapTreeFoodConsumptions.find((r) => r.buildingId === 'experiment_52b');
   const rawRow = wb.sapTreeFoodConsumptions.find((r) => r.buildingId === 'experiment_52b_bristle_berry');
   assert.ok(cookedRow && rawRow);
-  assert.ok(Math.abs(cookedRow.massKgPerCycle - 10) < 0.05, '50% duty Berry Sludge should consume 10 kg/cycle');
-  assert.ok(Math.abs(cookedRow.kcalPerCycle - 40000) < 5, '50% duty Berry Sludge should consume 40,000 kcal/cycle');
-  assert.ok(Math.abs(cookedRow.sapKgPerCycle - 200) < 0.1, '50% duty Berry Sludge should produce 200 kg/cycle sap');
-  assert.ok(Math.abs(rawRow.massKgPerCycle - 25) < 0.05, '100% duty Bristle Berry should consume 25 kg/cycle');
-  assert.ok(Math.abs(rawRow.kcalPerCycle - 40000) < 5, '100% duty Bristle Berry should consume 40,000 kcal/cycle');
-  assert.ok(Math.abs(rawRow.sapKgPerCycle - 200) < 0.1, '100% duty Bristle Berry should produce 200 kg/cycle sap');
+  assert.ok(Math.abs(cookedRow.massKgPerCycle - 8.82) < 0.05, '50% duty Berry Sludge should consume 8.82 kg/cycle');
+  assert.ok(Math.abs(cookedRow.kcalPerCycle - 35294.12) < 5, '50% duty Berry Sludge should consume 35,294 kcal/cycle');
+  assert.ok(Math.abs(cookedRow.sapKgPerCycle - 176.47) < 0.1, '50% duty Berry Sludge should produce 176.47 kg/cycle sap');
+  assert.ok(Math.abs(rawRow.massKgPerCycle - 23.64) < 0.05, '100% duty Bristle Berry should consume 23.64 kg/cycle');
+  assert.ok(Math.abs(rawRow.kcalPerCycle - 37818.18) < 5, '100% duty Bristle Berry should consume 37,818 kcal/cycle');
+  assert.ok(Math.abs(rawRow.sapKgPerCycle - 189.09) < 0.1, '100% duty Bristle Berry should produce 189.09 kg/cycle sap');
 
   // Bristle Blossom (40 plants = 40/6 * 1 = 6.67 kg/c? Actually 1 berry = 1 kg every 6c -> 40/6 = 6.67 kg/c) partially offsets raw bristle_berry input
   const berryFlow = wb.allRows.find((r) => r.materialId === 'bristle_berry');
-  assert.ok(berryFlow && berryFlow.produced > 0 && berryFlow.consumed > 24.9, 'Raw 52B food must auto-link with farm production');
+  assert.ok(berryFlow && berryFlow.produced > 0 && berryFlow.consumed > 23.5, 'Raw 52B food must auto-link with farm production');
 
   // Dual hints: raw food kg->kcal and pure cooked 52B food_kcal->kg
-  const rawHint = formatFoodDualHint('bristle_berry', -25, 'kg_per_cycle');
-  assert.ok(rawHint && rawHint.includes('40,000') && rawHint.includes('kcal/周期'), `Expected kcal hint for raw berry, got ${rawHint}`);
-  const pureCookedHint = formatFoodDualHint('food_kcal', -40000, 'kg_per_cycle', wb.sapTreeFoodConsumptions);
-  assert.ok(pureCookedHint && pureCookedHint.includes('10') && pureCookedHint.includes('kg/周期'), `Expected kg hint for pure 52B food_kcal, got ${pureCookedHint}`);
+  const rawHint = formatFoodDualHint('bristle_berry', -23.64, 'kg_per_cycle');
+  assert.ok(rawHint && rawHint.includes('37,824') && rawHint.includes('kcal/周期'), `Expected kcal hint for raw berry, got ${rawHint}`);
+  const pureCookedHint = formatFoodDualHint('food_kcal', -35294.12, 'kg_per_cycle', wb.sapTreeFoodConsumptions);
+  assert.ok(pureCookedHint && pureCookedHint.includes('8.82') && pureCookedHint.includes('kg/周期'), `Expected kg hint for pure 52B food_kcal, got ${pureCookedHint}`);
 
-  // Colony Balance: 10 duplicants (10,000 kcal/c) + 50% Berry Sludge 52B (40,000 kcal/c) -> total 50,000 kcal/c food_kcal
+  // Colony Balance: 10 duplicants (10,000 kcal/c) + 50% Berry Sludge 52B (35,294.12 kcal/c) -> total 45,294.12 kcal/c food_kcal
   const bal = computeColonyBalance(
     dlcs,
     {
@@ -1075,9 +1075,9 @@ test('18. Experiment 52B multi-food efficiency, raw crop auto-link, and kg+kcal 
     false,
   );
   assert.equal(bal.sapTreeFoodConsumptions.length, 1);
-  assert.ok(Math.abs(bal.sapTreeFoodConsumptions[0].massKgPerCycle - 10) < 0.05);
-  const mixedHint = formatFoodDualHint('food_kcal', -50000, 'kg_per_cycle', bal.sapTreeFoodConsumptions);
-  assert.ok(mixedHint && mixedHint.includes('含树液树') && mixedHint.includes('10') && mixedHint.includes('40,000'), `Expected mixed hint, got ${mixedHint}`);
+  assert.ok(Math.abs(bal.sapTreeFoodConsumptions[0].massKgPerCycle - 8.82) < 0.05);
+  const mixedHint = formatFoodDualHint('food_kcal', -45294.12, 'kg_per_cycle', bal.sapTreeFoodConsumptions);
+  assert.ok(mixedHint && mixedHint.includes('含树液树') && mixedHint.includes('8.82') && mixedHint.includes('35,294'), `Expected mixed hint, got ${mixedHint}`);
 });
 
 test('19. Picker search emits direct recipe/fuel/diet shortcuts and auto-resolves exact recipe on add', async () => {
@@ -1129,6 +1129,151 @@ test('19. Picker search emits direct recipe/fuel/diet shortcuts and auto-resolve
   const hatchPlan = resolvePickerAddPlan(hatchDietShortcut!.value, crtOpts);
   assert.equal(hatchPlan.entityId, 'hatch');
   assert.ok(hatchPlan.matchedDietId && hatchPlan.matchedDietId.length > 0, 'Critter diet shortcut must resolve matchedDietId');
+});
+
+test('Non-50/50 critter egg mass and eggShellRatio match decompiled game tuning', () => {
+  // Beakon (ParrotFish): EGG_MASS=0.75, EGG_SHELL_RATIO=0 => 4 critters @ H=+10 (bonus=6)
+  const beakon = CRITTER_MAP['beakon'];
+  const beakonMetrics = computeCritterEggAndSpaceMetrics(
+    beakon,
+    4,
+    true,
+    true,
+    'bin_heat_omelette',
+    'natural',
+    'sustain_milk',
+    6,
+  );
+  assert.equal(beakonMetrics.eggMassKg, 0.75);
+  assert.ok(Math.abs(beakonMetrics.totalEggsPerCycle - 5.0133333333) < 0.01);
+  assert.ok(Math.abs(beakonMetrics.rawEggKgPerCycle - 3.64) < 0.01);
+  assert.equal(beakonMetrics.eggShellKgPerCycle, 0);
+  assert.ok(Math.abs(beakonMetrics.meatKgPerCycle - 0.16) < 0.001);
+  assert.ok(Math.abs(beakonMetrics.autoHeatedOmeletteKcalPerCycle - 10192) < 10);
+
+  // Zero-shell egg species: Pacu family, Slogo (Snail), Glo Squid
+  for (const [id, expectedRawEgg] of [
+    ['pacu', 0.75],
+    ['tropical_pacu', 0.75],
+    ['gulp_fish', 0.75],
+    ['slogo', 0.5],
+    ['glo_squid', 2],
+  ] as const) {
+    const m = computeCritterEggAndSpaceMetrics(CRITTER_MAP[id], 1, true, true, 'crack_grill_omelette');
+    assert.equal(m.eggMassKg, expectedRawEgg, `${id} eggMassKg`);
+    assert.equal(m.eggShellKgPerCycle, 0, `${id} eggShellKgPerCycle must be 0`);
+    assert.ok(m.rawEggKgPerCycle > 0, `${id} rawEggKgPerCycle must be > 0`);
+  }
+
+  // 1/3 shell ratio species: Jawbo (PrehistoricPacu), Orehull (SeaTurtle) -> 1 kg shell + 2 kg raw egg
+  for (const id of ['jawbo', 'orehull'] as const) {
+    const m = computeCritterEggAndSpaceMetrics(CRITTER_MAP[id], 1, true, true, 'crack_grill_omelette');
+    assert.equal(m.eggMassKg, 3, `${id} eggMassKg`);
+    assert.ok(Math.abs(m.rawEggKgPerCycle - m.excessEggsPerCycle * 2) < 1e-6, `${id} raw egg = 2 kg/egg`);
+    assert.ok(Math.abs(m.eggShellKgPerCycle - m.totalEggsPerCycle * 1) < 1e-6, `${id} egg shell = 1 kg/egg`);
+  }
+
+  // Gnit (Mosquito): preventEggFromDroppingProducts=true
+  const gnitMetrics = computeCritterEggAndSpaceMetrics(CRITTER_MAP['gnit'], 4, true, false, 'crack_grill_omelette');
+  assert.equal(gnitMetrics.eggMassKg, 0);
+  assert.equal(gnitMetrics.rawEggKgPerCycle, 0);
+  assert.equal(gnitMetrics.eggShellKgPerCycle, 0);
+
+  // Crab family: default 50/50 split (1 kg shell + 1 kg raw egg) separate from molt
+  for (const id of ['pokeshell', 'oakshell', 'sanishell'] as const) {
+    const m = computeCritterEggAndSpaceMetrics(CRITTER_MAP[id], 1, true, false, 'crack_grill_omelette');
+    assert.equal(m.eggMassKg, 2, `${id} eggMassKg`);
+    assert.ok(Math.abs(m.rawEggKgPerCycle - m.excessEggsPerCycle * 1) < 1e-6, `${id} raw egg = 1 kg/egg`);
+    assert.ok(Math.abs(m.eggShellKgPerCycle - m.totalEggsPerCycle * 1) < 1e-6, `${id} egg shell = 1 kg/egg`);
+  }
+
+  // Glidgo (SnailIron): SnailIronConfig omits eggShellRatio -> default 0.5 (0.25 shell + 0.25 raw egg)
+  const glidgoMetrics = computeCritterEggAndSpaceMetrics(CRITTER_MAP['glidgo'], 1, true, false, 'crack_grill_omelette');
+  assert.equal(glidgoMetrics.eggMassKg, 0.5);
+  assert.ok(Math.abs(glidgoMetrics.eggShellKgPerCycle - glidgoMetrics.totalEggsPerCycle * 0.25) < 1e-6);
+});
+
+test('Glo Squid drops 12 kg squid_meat and LightBug variants match EggCracker vs IncubationMonitor egg masses', () => {
+  const squidMetrics = computeCritterEggAndSpaceMetrics(CRITTER_MAP['glo_squid'], 1, true, true, 'hatch_starve');
+  assert.equal(squidMetrics.meatMaterialId, 'squid_meat');
+  assert.ok(Math.abs(squidMetrics.meatKgPerCycle - squidMetrics.totalEggsPerCycle * 12) < 1e-6);
+
+  const lightBugIds = [
+    'shine_bug',
+    'sun_bug',
+    'royal_bug',
+    'coral_bug',
+    'azure_bug',
+    'abyss_bug',
+    'radiant_bug',
+  ] as const;
+  for (const id of lightBugIds) {
+    const crack = computeCritterEggAndSpaceMetrics(CRITTER_MAP[id], 4, true, false, 'crack_grill_omelette');
+    const resinBonus = crack.crackBonusOutputs.find((b) => b.materialId === 'natural_resin');
+    assert.ok(resinBonus, `${id} crack_grill_omelette must include natural_resin bonus`);
+    assert.ok(Math.abs(resinBonus!.amountPerCycle - crack.excessEggsPerCycle * 5) < 1e-6, `${id} resin = 5 kg/excess egg`);
+    assert.ok(Math.abs(crack.rawEggKgPerCycle - crack.excessEggsPerCycle * 0.1) < 1e-6, `${id} cracked rawEgg = 0.1 kg/excess egg`);
+    assert.ok(
+      Math.abs(crack.eggShellKgPerCycle - (crack.replacementEggsPerCycle * 0.5 + crack.excessEggsPerCycle * 0.1)) < 1e-6,
+      `${id} crack shell = 0.5/rep + 0.1/excess`,
+    );
+
+    const binHeat = computeCritterEggAndSpaceMetrics(CRITTER_MAP[id], 4, true, false, 'bin_heat_omelette');
+    assert.equal(binHeat.crackBonusOutputs.length, 0, `${id} bin_heat_omelette must NOT drop natural_resin`);
+    assert.ok(Math.abs(binHeat.rawEggKgPerCycle - binHeat.excessEggsPerCycle * 0.5) < 1e-6, `${id} bin heat rawEgg = 0.5 kg/excess egg`);
+    assert.ok(Math.abs(binHeat.eggShellKgPerCycle - binHeat.totalEggsPerCycle * 0.5) < 1e-6, `${id} bin heat shell = 0.5 kg/egg`);
+
+    const hatch = computeCritterEggAndSpaceMetrics(CRITTER_MAP[id], 4, true, false, 'hatch_drown');
+    assert.equal(hatch.crackBonusOutputs.length, 0, `${id} hatch_drown must NOT drop natural_resin`);
+    assert.ok(Math.abs(hatch.eggShellKgPerCycle - hatch.totalEggsPerCycle * 0.5) < 1e-6, `${id} hatch shell = 0.5 kg/egg`);
+  }
+});
+
+test('Audit regression: ungroomed aquatic Glum penalty, bionic lube/Flydo, death drops, shellfish/jawbo meat, and polluted_brine phase change', () => {
+  // 1. Ungroomed tame aquatic critters are Glum (-1 happiness): metabolism 0.2x, eggs 1x wild
+  const pacuGlum = computeCritterEggAndSpaceMetrics(CRITTER_MAP['pacu'], 4, true, false, 'bin_heat_omelette');
+  assert.ok(
+    Math.abs(pacuGlum.eggsPerCritterPerCycle - CRITTER_MAP['pacu'].eggsPerCycleWild * (20 / 25)) < 1e-6,
+    'ungroomed tame pacu must lay at 1x wild rate (adult-fraction adjusted)',
+  );
+
+  // 2. Spigot Seal drops 50 kg tallow on adult death; crabs/orehull drop shellfish_meat; jawbo drops prehistoric_pacu_fillet
+  const sealHatch = computeCritterEggAndSpaceMetrics(CRITTER_MAP['spigot_seal'], 1, true, false, 'hatch_starve');
+  const tallowDrop = sealHatch.deathDropOutputs.find((d) => d.materialId === 'tallow');
+  assert.ok(tallowDrop && Math.abs(tallowDrop.amountPerCycle - sealHatch.totalEggsPerCycle * 50) < 1e-6);
+  assert.equal(sealHatch.lifecycle.canDrown, false);
+  assert.equal(CRITTER_MAP['pokeshell'].meatType, 'shellfish_meat');
+  assert.equal(CRITTER_MAP['jawbo'].meatType, 'prehistoric_pacu_fillet');
+
+  // 3. Bionic lube = 20 kg/c, gunk = 20 kg/c, Flydo = 0.25 power_bank/c
+  const colRes = computeColonyBalance(
+    ['base', 'bionic'],
+    {
+      normalCount: 0,
+      bionicCount: 2,
+      flydoCount: 2,
+      normalOxygenModifier: 1,
+      bionicPowerBankType: 'eco',
+      includeDupeFoodKcal: false,
+    },
+    [],
+    [],
+    false,
+    [],
+    [],
+  );
+  const lubeRow = colRes.rows.find((r) => r.materialId === 'lubricant');
+  const gunkRow = colRes.rows.find((r) => r.materialId === 'gunk');
+  const bankRow = colRes.rows.find((r) => r.materialId === 'power_bank');
+  assert.equal(lubeRow?.consumedPerCycle, 40);
+  assert.equal(gunkRow?.producedPerCycle, 40);
+  assert.equal(bankRow?.consumedPerCycle, 2.5);
+
+  // 4. MurkyBrine boils at 106.75°C into 70% polluted_water + 30% salt (NOT steam + polluted_dirt)
+  const pbPhase = resolveGeyserPhaseOutputs('polluted_brine', 110, 1000);
+  assert.equal(pbPhase.phaseChanged, true);
+  assert.equal(pbPhase.outputs.find((o) => o.materialId === 'polluted_water')?.amountPerCycle, 700);
+  assert.equal(pbPhase.outputs.find((o) => o.materialId === 'salt')?.amountPerCycle, 300);
 });
 
 

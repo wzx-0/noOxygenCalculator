@@ -2295,8 +2295,12 @@ namespace OniModulePlannerMod.UI
             // Food conversion inside module
             double modFoodKcal = analysis.CritterSummary.MeatKgPerCycle * 2000.0
                 + analysis.CritterSummary.PacuFilletKgPerCycle * 1600.0
-                + analysis.CritterSummary.RawEggKgPerCycle * 2800.0
-                + analysis.CritterSummary.ToughMeatKgPerCycle * 1600.0;
+                + analysis.CritterSummary.ShellfishMeatKgPerCycle * 1600.0
+                + analysis.CritterSummary.PrehistoricPacuFilletKgPerCycle * (4.0 * 2800.0 / 6.0)
+                + (analysis.AllRows.FirstOrDefault(x => x.MaterialId == "omelette")?.Produced ?? 0) * 2800.0
+                + (analysis.AllRows.FirstOrDefault(x => x.MaterialId == "raw_egg")?.Produced ?? 0) * 1600.0
+                + analysis.CritterSummary.ToughMeatKgPerCycle * (3.2 * 5000.0 / 6.0)
+                + analysis.CritterSummary.SquidMeatKgPerCycle * 800.0;
             foreach (var row in analysis.NetOutputs)
                 if (catalog.AllMaterials.TryGetValue(row.MaterialId, out var mat) && mat.UnitType == "kcal")
                     modFoodKcal += row.Net;

@@ -375,8 +375,25 @@ export interface CritterSpec {
   eggsPerCycleWild: number;
   /** Meat kcal equivalent per egg/critter lifecycle (or raw meat kg per critter) */
   meatKgPerDeath: number;
-  meatType: 'meat' | 'pacu_fillet' | 'tough_meat';
+  meatType:
+    | 'meat'
+    | 'pacu_fillet'
+    | 'tough_meat'
+    | 'squid_meat'
+    | 'shellfish_meat'
+    | 'prehistoric_pacu_fillet';
+  /** Egg shell (kg) dropped when hatching or inactivating in a storage bin (PrimaryElement.Mass × eggShellRatio). */
   eggShellKgPerEgg: number;
+  /** Optional raw egg (kg) per egg when egg composition differs from standard 50/50 split (e.g. Pacu/Beakon/Snail/Squid = 0 shell / 100% raw egg; Jawbo/Orehull = 1 kg shell / 2 kg raw egg; Gnit = 0; LightBug = 0.5 kg on bin inactivation). */
+  rawEggKgPerEgg?: number;
+  /** Optional Egg Cracker shell drop (kg) when EggCracker eggMassToDrop differs from prefab mass (e.g. LightBug 0.2 kg -> 0.1 kg shell). */
+  crackEggShellKgPerEgg?: number;
+  /** Optional Egg Cracker raw egg drop (kg) when EggCracker eggMassToDrop differs from prefab mass (e.g. LightBug 0.2 kg -> 0.1 kg raw egg). */
+  crackRawEggKgPerEgg?: number;
+  /** Optional extra outputs dropped per cracked egg at the Egg Cracker only (e.g. LightBug CUSTOM_EGG_OUTPUTS -> 5 kg NaturalResin). */
+  crackBonusOutputsPerEgg?: Array<{ materialId: string; amountPerEgg: number }>;
+  /** Optional non-meat outputs dropped on adult death (e.g. Spigot Seal 50 kg Tallow, Pokeshell 60 kg CrabShell, Oakshell 500 kg CrabWoodShell). */
+  deathDropOutputs?: Array<{ materialId: string; amountPerDeath: number }>;
   /** Extra shearing / shedding output per cycle when tame & happy */
   shearingOutputs?: ResourceFlow[];
   diets: CritterDietOption[];

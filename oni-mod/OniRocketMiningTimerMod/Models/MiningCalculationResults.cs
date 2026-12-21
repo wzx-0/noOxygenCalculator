@@ -12,7 +12,10 @@ namespace OniRocketMiningTimerMod.Models
         public float MaxCapacityKg { get; set; }
         public float CurrentCapacityKg { get; set; }
         public float FullRechargeCycles { get; set; }
+        /// <summary>按长期均摊速率计算的回满剩余周期（小数）。</summary>
         public float RemainingToFullCycles { get; set; }
+        /// <summary>按原版 NewDay 每日结算口径向上取整后的预计回满整周期数。</summary>
+        public int RemainingToFullNewDayCycles { get; set; }
         public float RechargeRateKgPerCycle { get; set; }
         public float RechargeRateKgPerSecond { get; set; }
         public bool IsFull { get; set; }
@@ -93,9 +96,15 @@ namespace OniRocketMiningTimerMod.Models
         public float RawIntervalCycles { get; set; }
         /// <summary>矿带恢复本次开采质量所需时间 C。</summary>
         public float PoiRecoveryTimeCycles { get; set; }
-        /// <summary>挖矿滞留时间 Rc。</summary>
+        /// <summary>挖矿滞留时间 Rc = max(钻头开采耗时, 货舱收集耗时)。</summary>
         public float MiningResidenceTimeCycles { get; set; }
-        /// <summary>火箭最终往返时间 Wc。</summary>
+        /// <summary>钻头采掘 M_trip 所需周期。</summary>
+        public float DrillTimeCycles { get; set; }
+        /// <summary>各物态货舱从星图格并行吸取资源所需的最大周期。</summary>
+        public float CargoCollectTimeCycles { get; set; }
+        /// <summary>是否受货舱吸取速率限制（CargoCollectTimeCycles > DrillTimeCycles）。</summary>
+        public bool ResidenceLimitedByCargoCollect { get; set; }
+        /// <summary>火箭最终往返时间 Wc（按实际需飞行的 EffectiveRoundTripHexes 计算）。</summary>
         public float RoundTripTimeCycles { get; set; }
         /// <summary>完整单轮闭环总周期 T_loop = Wc + Rc + Zc。</summary>
         public float TotalLoopCycles { get; set; }
@@ -109,11 +118,14 @@ namespace OniRocketMiningTimerMod.Models
         public float DiamondCapacityYieldKg { get; set; }
         public float CurrentDiamondYieldKg { get; set; }
         public float CargoRawYieldKg { get; set; }
-        /// <summary>单次从矿带扣除的总开采质量 M_trip（kg）。</summary>
+        /// <summary>单次从矿带扣除的总开采质量 M_trip（kg，实际钻头会挖到钻石耗尽或矿带空）。</summary>
         public float TripMinedMassKg { get; set; }
         /// <summary>单次实际装入火箭货舱的净收获质量 M_net（kg）。</summary>
         public float TripNetHarvestMassKg { get; set; }
+        /// <summary>单次开采是否存在超出货舱上限或无匹配货舱而滞留在星图格的矿物（kg）。</summary>
+        public float TripStarmapLeftoverKg { get; set; }
         public bool HasWastedElementStates { get; set; }
+        public bool HasStarmapLeftovers { get; set; }
         public bool CurrentDiamondInsufficient { get; set; }
         /// <summary>周期均摊净产出速率 Y_avg = M_net / T_loop（kg/周期）。</summary>
         public float AvgNetYieldKgPerCycle { get; set; }
@@ -121,6 +133,8 @@ namespace OniRocketMiningTimerMod.Models
         // 航速与距离明细
         public int OneWayHexes { get; set; }
         public int RoundTripHexes { get; set; }
+        /// <summary>实际按航速计时的往返飞行格数 = 2 * max(0, OneWayHexes - 1)（发射与进轨道降落各免飞 1 格）。</summary>
+        public int EffectiveRoundTripHexes { get; set; }
         public float BaseSpeedHexPerCycle { get; set; }
         public float EffectiveSpeedHexPerCycle { get; set; }
         public float SpeedMultiplier { get; set; }

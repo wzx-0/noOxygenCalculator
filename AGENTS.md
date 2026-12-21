@@ -12,6 +12,9 @@
 | **共享数据源（SSOT）** | `shared/catalog.json` | 唯一静态数据主源，经脚本编译并同步至全端 |
 
 - **共享壳层**：顶层状态、迁移、分享码与跨端回调统一维护在 `src/shell/`。
+- **本地参考资产（已排除 Git 提交）**：
+  - `scratch/decomp_latest/`：ONI 最新反编译 C# 源码（含 `TUNING/FOOD.cs`、`STRINGS/ITEMS.cs`、`SapTree.cs`、`SapTreeConfig.cs` 等）。核对数值、配方、状态机或 DLC 机制时**默认优先查阅**此目录，而非凭记忆猜测。
+  - `scratch/ONI_Icons_Export/`：游戏全量导出原生图标包（含 `export_report.json`、`matched/` 与 `all_by_prefab/{building,critter,element,geyser,item,plant}/`）。补全缺失图标或校验实体图标时**默认优先从此目录选取**，转制写入 `public/icons/`（建议 96×96 RGBA WebP）后执行 `npm run export:catalog`。
 - **延伸文档（按需查阅）**：`docs/ARCHITECTURE.md`（架构与引擎管道）、`shared/schema-contract.md`（数据契约）、`heybox-miniapp/README.md`（小程序配置）、`docs/ANDROID_APK_GUIDE.md`（安卓 APK）、`README.md`。
 
 ## 开发与四端同步顺序

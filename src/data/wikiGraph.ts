@@ -216,9 +216,15 @@ export function buildWikiGraphDataset(
       const meatId =
         c.meatType === 'pacu_fillet'
           ? 'pacu_fillet'
-          : c.meatType === 'tough_meat'
-            ? 'tough_meat'
-            : 'meat';
+          : c.meatType === 'shellfish_meat'
+            ? 'shellfish_meat'
+            : c.meatType === 'prehistoric_pacu_fillet'
+              ? 'prehistoric_pacu_fillet'
+              : c.meatType === 'tough_meat'
+                ? 'tough_meat'
+                : c.meatType === 'squid_meat'
+                  ? 'squid_meat'
+                  : 'meat';
       if (MATERIAL_MAP[meatId]) {
         pushEdge({
           id: `e:${cNodeId}->meat:${meatId}`,
@@ -227,7 +233,18 @@ export function buildWikiGraphDataset(
           ratePerCycle: Number((c.eggsPerCycleHappy * c.meatKgPerDeath).toFixed(3)),
           materialId: meatId,
           relation: 'produces',
-          note: meatId === 'tough_meat' ? '产硬肉' : meatId === 'pacu_fillet' ? '产鱼片' : '产肉',
+          note:
+            meatId === 'tough_meat'
+              ? '产硬肉'
+              : meatId === 'pacu_fillet'
+                ? '产鱼片'
+                : meatId === 'shellfish_meat'
+                  ? '产生壳肉'
+                  : meatId === 'prehistoric_pacu_fillet'
+                    ? '产颚鱼片'
+                    : meatId === 'squid_meat'
+                      ? '产鱿鱼肉'
+                      : '产肉',
         });
       }
     }

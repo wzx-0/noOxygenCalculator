@@ -729,6 +729,51 @@ namespace OniModulePlannerMod.Tests
                 $"units={revAutoOmelette.AggregatedUnits.Count}, power={revAutoOmelette.NetPowerW}");
             Console.WriteLine("  Checked [Extended.CritterEggAndAutoOmelette]: OK");
 
+            // #14: Non-50/50 egg mass & eggShellRatio parity (Beakon/Pacu/Snail/Squid = 0 shell; Jawbo/Orehull = 1/3 shell; Gnit = 0; Crab = 1/1)
+            var beakonMod = new UserCustomModule { Id = "test-beakon-egg", Name = "BeakonEggTest" };
+            beakonMod.Critters.Add(new ModuleCritterItem
+            {
+                Uid = "c-beakon",
+                CritterId = "beakon",
+                DietId = "phosphorite_beakon",
+                Count = 4,
+                TameHappy = true,
+                AquaticGroomed = true,
+                EggMode = "bin_heat_omelette",
+                HappinessBonus = 6
+            });
+            var beakonAnalysis = WorkbenchCalculator.Analyze(catalog, beakonMod, allDlcs);
+            AssertTrue("CritterEgg.BeakonZeroShellFullRawEgg",
+                Math.Abs(beakonAnalysis.CritterSummary.RawEggKgPerCycle - 3.64) < 0.02 &&
+                Math.Abs(beakonAnalysis.CritterSummary.EggShellKgPerCycle) < 1e-6 &&
+                Math.Abs(beakonAnalysis.CritterSummary.PacuFilletKgPerCycle - 0.16) < 0.01,
+                $"rawEgg={beakonAnalysis.CritterSummary.RawEggKgPerCycle}, shell={beakonAnalysis.CritterSummary.EggShellKgPerCycle}, fillet={beakonAnalysis.CritterSummary.PacuFilletKgPerCycle}");
+            Console.WriteLine("  Checked [Extended.NonStandardEggRatios]: OK");
+
+            // #15: Glo Squid drops 12 kg squid_meat (800 kcal/kg) & LightBug drops 5 kg natural_resin only in crack_grill_omelette
+            var squidMod = new UserCustomModule { Id = "test-squid-meat", Name = "SquidMeatTest" };
+            squidMod.Critters.Add(new ModuleCritterItem { Uid = "c-squid", CritterId = "glo_squid", DietId = "tublia_glo_squid", Count = 1, TameHappy = true, AquaticGroomed = true, EggMode = "hatch_starve" });
+            var squidAnalysis = WorkbenchCalculator.Analyze(catalog, squidMod, allDlcs);
+            AssertTrue("CritterMeat.GloSquidUsesSquidMeat",
+                squidAnalysis.CritterSummary.SquidMeatKgPerCycle > 1.0 &&
+                Math.Abs(squidAnalysis.CritterSummary.PacuFilletKgPerCycle) < 1e-6,
+                $"squidMeat={squidAnalysis.CritterSummary.SquidMeatKgPerCycle}, fillet={squidAnalysis.CritterSummary.PacuFilletKgPerCycle}");
+
+            var bugCrackMod = new UserCustomModule { Id = "test-bug-crack", Name = "BugCrackTest" };
+            bugCrackMod.Critters.Add(new ModuleCritterItem { Uid = "c-bug", CritterId = "shine_bug", DietId = "phosphorite_shine", Count = 4, TameHappy = true, EggMode = "crack_grill_omelette" });
+            var bugCrackAnalysis = WorkbenchCalculator.Analyze(catalog, bugCrackMod, allDlcs);
+            AssertTrue("CritterEgg.LightBugCrackDropsResin",
+                bugCrackAnalysis.NetOutputs.Any(r => r.MaterialId == "natural_resin" && r.Net > 1.0),
+                "expected natural_resin output from shine_bug in crack_grill_omelette mode");
+
+            var bugBinMod = new UserCustomModule { Id = "test-bug-bin", Name = "BugBinTest" };
+            bugBinMod.Critters.Add(new ModuleCritterItem { Uid = "c-bug-b", CritterId = "shine_bug", DietId = "phosphorite_shine", Count = 4, TameHappy = true, EggMode = "bin_heat_omelette" });
+            var bugBinAnalysis = WorkbenchCalculator.Analyze(catalog, bugBinMod, allDlcs);
+            AssertTrue("CritterEgg.LightBugBinHeatNoResin",
+                !bugBinAnalysis.NetOutputs.Any(r => r.MaterialId == "natural_resin" && r.Net > 0.01),
+                "expected NO natural_resin output from shine_bug in bin_heat_omelette mode");
+            Console.WriteLine("  Checked [Extended.SquidMeatAndLightBugResin]: OK");
+
             // #14: NuclearPowerEngine (Official Wiki 4-temp calibration, 1,000 kg/c waste, 0 g/s makeup, Aquatuner 6/11/12 ratios, CLRR)
             var nucWiki200 = NuclearPowerEngine.Compute(new NuclearCalcInput { ReactorType = "research_reactor", ReactorCount = 1, WaterFlowPerReactorGs = 5000, WaterInletTempC = 30, SteamRoomTempC = 200, UseAquatunerCooling = true, CoolantType = "polluted_water" }, allDlcs);
             AssertTrue("Nuclear.WikiWasteAndZeroMakeup",
@@ -969,10 +1014,10 @@ namespace OniModulePlannerMod.Tests
             if (soBldMap.TryGetValue("experiment_52b", out var sbRec) &&
                 soBldMap.TryGetValue("experiment_52b_mushroom_quiche", out var sqRec))
             {
-                AssertNear("SapTree.BerrySludge.Mass", 20.0, sbRec.FoodSpec.MassKgPerCycle, 0.05);
-                AssertNear("SapTree.BerrySludge.Kcal", 80000.0, sbRec.FoodSpec.KcalPerCycle, 5.0);
-                AssertNear("SapTree.BerrySludge.Sap", 400.0, sbRec.Outputs.First(o => o.MaterialId == "resin").AmountPerCycle, 0.1);
-                AssertNear("SapTree.Quiche.Sap", 533.33, sqRec.Outputs.First(o => o.MaterialId == "resin").AmountPerCycle, 0.1);
+                AssertNear("SapTree.BerrySludge.Mass", 17.65, sbRec.FoodSpec.MassKgPerCycle, 0.05);
+                AssertNear("SapTree.BerrySludge.Kcal", 70588.24, sbRec.FoodSpec.KcalPerCycle, 5.0);
+                AssertNear("SapTree.BerrySludge.Sap", 352.94, sbRec.Outputs.First(o => o.MaterialId == "resin").AmountPerCycle, 0.1);
+                AssertNear("SapTree.Quiche.Sap", 474.07, sqRec.Outputs.First(o => o.MaterialId == "resin").AmountPerCycle, 0.1);
 
                 var sapSiblings = soBldMap.Values.Where(b => b.MachineGroup == "experiment_52b").ToList();
                 var sapClusters = RecipeGroupingHelper.BuildOutputClusters(catalog, sapSiblings);
@@ -994,14 +1039,14 @@ namespace OniModulePlannerMod.Tests
                 AssertTrue("SapTree.WbFoodRows", sapWb.SapTreeFoodConsumptions != null && sapWb.SapTreeFoodConsumptions.Count == 2,
                     $"count={sapWb.SapTreeFoodConsumptions?.Count ?? 0}");
                 var wbCooked = sapWb.SapTreeFoodConsumptions.First(r => r.BuildingId == "experiment_52b");
-                AssertNear("SapTree.WbCooked.Mass", 10.0, wbCooked.MassKgPerCycle, 0.05);
-                AssertNear("SapTree.WbCooked.Kcal", 40000.0, wbCooked.KcalPerCycle, 5.0);
+                AssertNear("SapTree.WbCooked.Mass", 8.82, wbCooked.MassKgPerCycle, 0.05);
+                AssertNear("SapTree.WbCooked.Kcal", 35294.12, wbCooked.KcalPerCycle, 5.0);
 
-                string rawHint = RateFormatter.FormatFoodDualHint(catalog, "bristle_berry", -25.0, "kg_per_cycle");
-                string cookedHint = RateFormatter.FormatFoodDualHint(catalog, "food_kcal", -40000.0, "kg_per_cycle", sapWb.SapTreeFoodConsumptions);
+                string rawHint = RateFormatter.FormatFoodDualHint(catalog, "bristle_berry", -23.64, "kg_per_cycle");
+                string cookedHint = RateFormatter.FormatFoodDualHint(catalog, "food_kcal", -35294.12, "kg_per_cycle", sapWb.SapTreeFoodConsumptions);
                 AssertTrue("SapTree.DualHints",
                     !string.IsNullOrEmpty(rawHint) && rawHint.Contains("kcal") &&
-                    !string.IsNullOrEmpty(cookedHint) && cookedHint.Contains("10") && cookedHint.Contains("kg"),
+                    !string.IsNullOrEmpty(cookedHint) && (cookedHint.Contains("8.82") || cookedHint.Contains("8.83")) && cookedHint.Contains("kg"),
                     $"rawHint={rawHint}, cookedHint={cookedHint}");
 
                 var sapColDoc = new PlannerExchangeDocument
@@ -1013,7 +1058,7 @@ namespace OniModulePlannerMod.Tests
                 var sapColBal = ColonyBalanceCalculator.ComputeColonyBalance(catalog, sapColDoc);
                 AssertTrue("SapTree.ColonyFoodRows", sapColBal.SapTreeFoodConsumptions != null && sapColBal.SapTreeFoodConsumptions.Count == 1,
                     $"colonyCount={sapColBal.SapTreeFoodConsumptions?.Count ?? 0}");
-                string mixedHint = RateFormatter.FormatFoodDualHint(catalog, "food_kcal", -50000.0, "kg_per_cycle", sapColBal.SapTreeFoodConsumptions);
+                string mixedHint = RateFormatter.FormatFoodDualHint(catalog, "food_kcal", -45294.12, "kg_per_cycle", sapColBal.SapTreeFoodConsumptions);
                 AssertTrue("SapTree.ColonyMixedHint", !string.IsNullOrEmpty(mixedHint) && mixedHint.Contains("含树液树"),
                     $"mixedHint={mixedHint}");
                 Console.WriteLine($"  Checked [Extended.Experiment52BFoods]: OK ({sapSiblings.Count} foods)");

@@ -19,8 +19,9 @@ namespace OniRocketMiningTimerMod.Engine
     {
         public const float SecondsPerCycle = 600f;
         public const float PilotSkillBonusPerLevel = 0.025f;
-        public const float RoboPilotCoPilotBonus = 0.5f;
+        public const float RoboPilotCoPilotFactor = 1.5f;
         public const float UnmannedAutopilotMultiplier = 0.5f;
+        public const float MissionControlSpeedBonus = 0.2f;
         private const float Epsilon = 1e-4f;
 
         /// <summary>
@@ -59,41 +60,59 @@ namespace OniRocketMiningTimerMod.Engine
             result.IsValid = true;
             result.FullRechargeCycles = fullCycles;
             result.RemainingToFullCycles = remainingCycles;
+            result.RemainingToFullNewDayCycles = result.IsFull ? 0 : (int)Math.Ceiling(remainingCycles - Epsilon);
             result.RechargeRateKgPerSecond = ratePerSec;
             result.RechargeRateKgPerCycle = ratePerCycle;
             return result;
         }
 
         /// <summary>
-        /// 计算地面停靠态火箭的有效航速倍率与来源（对齐 ONI Spaced Out! U60 规则）。
+        /// 计算地面停靠态火箭的有效航速倍率与来源（严格对齐 ONI Spaced Out! Clustercraft.Speed）。
         /// </summary>
         public static float ComputeGroundedSpeedMultiplier(
             bool hasHumanPilot,
             int pilotSkillLevel,
             bool hasRoboPilot,
-            out RocketSpeedSource source)
+            out RocketSpeedSource source,
+            bool hasPassengerModule = true,
+            bool hasMissionControlBuff = false)
         {
             int safeSkill = Math.Max(0, pilotSkillLevel);
+            float skillMult = hasHumanPilot ? (1f + safeSkill * PilotSkillBonusPerLevel) : 1f;
+            float mult;
+
             if (hasHumanPilot && hasRoboPilot)
             {
                 source = RocketSpeedSource.HumanAndRoboPilot;
-                return 1f + safeSkill * PilotSkillBonusPerLevel + RoboPilotCoPilotBonus;
+                mult = skillMult * RoboPilotCoPilotFactor;
             }
-
-            if (hasHumanPilot)
+            else if (hasHumanPilot)
             {
                 source = RocketSpeedSource.HumanPilot;
-                return 1f + safeSkill * PilotSkillBonusPerLevel;
+                mult = skillMult;
             }
-
-            if (hasRoboPilot)
+            else if (hasRoboPilot)
             {
                 source = RocketSpeedSource.RoboPilotOnly;
-                return 1f;
+                mult = 1f;
+            }
+            else if (hasPassengerModule)
+            {
+                source = RocketSpeedSource.UnmannedAutopilot;
+                mult = UnmannedAutopilotMultiplier;
+            }
+            else
+            {
+                source = RocketSpeedSource.NoPilotControl;
+                return 0f;
             }
 
-            source = RocketSpeedSource.UnmannedAutopilot;
-            return UnmannedAutopilotMultiplier;
+            if (hasMissionControlBuff)
+            {
+                mult += MissionControlSpeedBonus;
+            }
+
+            return mult;
         }
 
         /// <summary>
@@ -153,11 +172,15 @@ namespace OniRocketMiningTimerMod.Engine
             {
                 if (speedMult <= Epsilon)
                 {
+                    bool effectiveRobo = rocket.HasRoboPilot && (rocket.RoboPilotHasDataBanks ?? true);
+                    bool effectivePassenger = rocket.HasPassengerModule ?? true;
                     speedMult = ComputeGroundedSpeedMultiplier(
                         rocket.HasHumanPilot,
                         rocket.PilotSkillLevel,
-                        rocket.HasRoboPilot,
-                        out speedSource);
+                        effectiveRobo,
+                        out speedSource,
+                        effectivePassenger,
+                        rocket.HasMissionControlBuff);
                 }
                 effSpeed = baseSpeed * speedMult;
             }
@@ -194,17 +217,16 @@ namespace OniRocketMiningTimerMod.Engine
                 return result;
             }
 
-            // 计算物态匹配货舱对应的最大矿带采掘量 M_cargo_raw
+            // 计算物态匹配货舱对应的最大矿带采掘量 M_cargo_raw 与滞留状态判定
             float cargoRawYieldKg = ComputeCargoRawYieldLimit(
                 poiRecovery,
                 result.SolidCargoCapacityKg,
                 result.LiquidCargoCapacityKg,
                 result.GasCargoCapacityKg,
                 out bool hasAnyMatchingCargo,
-                out bool hasWastedStates);
+                out bool hasUnmatchedStates);
 
             result.CargoRawYieldKg = cargoRawYieldKg;
-            result.HasWastedElementStates = hasWastedStates;
 
             if (!hasAnyMatchingCargo || cargoRawYieldKg <= Epsilon)
             {
@@ -218,35 +240,48 @@ namespace OniRocketMiningTimerMod.Engine
                 return result;
             }
 
-            // 单次从矿带实际扣除的总质量 M_trip = min(钻头满钻石上限, 货舱装满所需采掘量, 矿带最大储量)
-            float tripMinedKg = Math.Min(
-                Math.Min(result.DiamondCapacityYieldKg, cargoRawYieldKg),
-                poiRecovery.MaxCapacityKg);
+            // 游戏真实机制（ResourceHarvestModule + RocketClusterDestinationSelector）：
+            // 货舱装满不会停止钻头或触发返航，钻头会持续把矿挖入星图格背包直到钻石耗尽或矿带挖空。
+            // 因此单次从矿带实际扣除的总质量 M_trip = min(钻头满钻石上限, 矿带最大储量)。
+            float tripMinedKg = Math.Min(result.DiamondCapacityYieldKg, poiRecovery.MaxCapacityKg);
 
             result.TripMinedMassKg = tripMinedKg;
             result.CurrentDiamondInsufficient = result.CurrentDiamondYieldKg + 1f < tripMinedKg;
 
-            // 单次实际装入货舱的有效净收获量 M_net（按各物态上限截断）
+            // 单次实际装入货舱的有效净收获量 M_net（按各物态上限截断，超出部分滞留星图格）
             float netSolid = ComputeStateNetHarvest(poiRecovery.SolidFraction, result.SolidCargoCapacityKg, tripMinedKg);
             float netLiquid = ComputeStateNetHarvest(poiRecovery.LiquidFraction, result.LiquidCargoCapacityKg, tripMinedKg);
             float netGas = ComputeStateNetHarvest(poiRecovery.GasFraction, result.GasCargoCapacityKg, tripMinedKg);
             float tripNetKg = netSolid + netLiquid + netGas;
-            result.TripNetHarvestMassKg = tripNetKg;
+            float leftoverKg = Math.Max(0f, tripMinedKg - tripNetKg);
 
-            // 语雀四项核心时间计算
+            result.TripNetHarvestMassKg = tripNetKg;
+            result.TripStarmapLeftoverKg = leftoverKg;
+            result.HasStarmapLeftovers = hasUnmatchedStates || leftoverKg > 1f;
+            result.HasWastedElementStates = result.HasStarmapLeftovers;
+
+            // 语雀四项核心时间计算（对齐 ONI 实际飞行与并行收集机制）
             int oneWayHexes = Math.Max(0, rocket.OneWayHexDistance);
             int roundTripHexes = oneWayHexes * 2;
+            // Clustercraft.Launch() 发射瞬间前进 1 格；ClusterTraveler.quickTravelToAsteroidIfInOrbit 进轨道即降落免飞 1 格
+            int effectiveRoundTripHexes = Math.Max(0, oneWayHexes - 1) * 2;
             result.OneWayHexes = oneWayHexes;
             result.RoundTripHexes = roundTripHexes;
+            result.EffectiveRoundTripHexes = effectiveRoundTripHexes;
 
             // 1. 矿带质量恢复时间 C（恢复本次开采量 M_trip 所需周期）
             float cCycles = tripMinedKg / poiRecovery.RechargeRateKgPerCycle;
 
-            // 2. 挖矿滞留时间 Rc（钻头持续开采 M_trip 所需周期）
-            float rcCycles = tripMinedKg / (totalHarvestSpeed * SecondsPerCycle);
+            // 2. 挖矿滞留时间 Rc = max(钻头持续开采耗时, 各物态货舱并行收集耗时)
+            float drillCycles = tripMinedKg / (totalHarvestSpeed * SecondsPerCycle);
+            float collectSolidCycles = ComputeStateCollectCycles(netSolid, result.SolidCargoCapacityKg, rocket.SolidCollectSpeedKgPerSec);
+            float collectLiquidCycles = ComputeStateCollectCycles(netLiquid, result.LiquidCargoCapacityKg, rocket.LiquidCollectSpeedKgPerSec);
+            float collectGasCycles = ComputeStateCollectCycles(netGas, result.GasCargoCapacityKg, rocket.GasCollectSpeedKgPerSec);
+            float maxCollectCycles = Math.Max(collectSolidCycles, Math.Max(collectLiquidCycles, collectGasCycles));
+            float rcCycles = Math.Max(drillCycles, maxCollectCycles);
 
-            // 3. 火箭最终往返时间 Wc（往返总星图格数 / 有效航速）
-            float wcCycles = roundTripHexes / effSpeed;
+            // 3. 火箭最终往返时间 Wc（实际按航速计时的往返格数 / 有效航速）
+            float wcCycles = effectiveRoundTripHexes / effSpeed;
 
             // 4. 推荐设计间隔时间 Zc = max(安全余量, C - (Rc + Wc))
             float zcRawCycles = cCycles - (rcCycles + wcCycles);
@@ -257,6 +292,9 @@ namespace OniRocketMiningTimerMod.Engine
             float avgNetYieldPerCycle = totalLoopCycles > Epsilon ? (tripNetKg / totalLoopCycles) : 0f;
 
             result.PoiRecoveryTimeCycles = cCycles;
+            result.DrillTimeCycles = drillCycles;
+            result.CargoCollectTimeCycles = maxCollectCycles;
+            result.ResidenceLimitedByCargoCollect = maxCollectCycles > drillCycles + Epsilon;
             result.MiningResidenceTimeCycles = rcCycles;
             result.RoundTripTimeCycles = wcCycles;
             result.RawIntervalCycles = zcRawCycles;
@@ -466,6 +504,18 @@ namespace OniRocketMiningTimerMod.Engine
             if (stateFraction <= Epsilon || cargoCapKg <= Epsilon || tripMinedKg <= Epsilon)
                 return 0f;
             return Math.Min(cargoCapKg, tripMinedKg * stateFraction);
+        }
+
+        private static float ComputeStateCollectCycles(float netMassKg, float cargoCapKg, float collectSpeedKgPerSec)
+        {
+            if (netMassKg <= Epsilon || cargoCapKg <= Epsilon)
+                return 0f;
+            float speed = collectSpeedKgPerSec > Epsilon
+                ? collectSpeedKgPerSec
+                : (cargoCapKg / RocketMiningSnapshot.DefaultCargoBayFillSeconds);
+            if (speed <= Epsilon)
+                return 0f;
+            return netMassKg / (speed * SecondsPerCycle);
         }
 
         private static void PopulateElementYields(

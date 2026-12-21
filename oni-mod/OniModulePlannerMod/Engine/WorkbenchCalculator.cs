@@ -69,7 +69,10 @@ namespace OniModulePlannerMod.Engine
         public double TotalEggsPerCycle { get; set; }
         public double MeatKgPerCycle { get; set; }
         public double PacuFilletKgPerCycle { get; set; }
+        public double ShellfishMeatKgPerCycle { get; set; }
+        public double PrehistoricPacuFilletKgPerCycle { get; set; }
         public double ToughMeatKgPerCycle { get; set; }
+        public double SquidMeatKgPerCycle { get; set; }
         public double RawEggKgPerCycle { get; set; }
         public double EggShellKgPerCycle { get; set; }
     }
@@ -721,7 +724,7 @@ namespace OniModulePlannerMod.Engine
             if (isAquatic)
             {
                 if (tameHappy && aquaticGroomed) return 1.0;
-                if (tameHappy) return 0.65;
+                if (tameHappy) return 0.2; // Glum (-1 happiness): -80% metabolism
                 return 0.25;
             }
             return tameHappy ? 1.0 : 0.25;
@@ -748,7 +751,7 @@ namespace OniModulePlannerMod.Engine
             if (critter.IsAquatic)
             {
                 if (tameHappy && aquaticGroomed) return scaledHappyRate;
-                if (tameHappy) return critter.EggsPerCycleHappy * 0.45;
+                if (tameHappy) return critter.EggsPerCycleWild; // Glum (-1 happiness): 1x wild rate
                 return critter.EggsPerCycleWild;
             }
             return tameHappy ? scaledHappyRate : critter.EggsPerCycleWild;
@@ -1263,20 +1266,34 @@ namespace OniModulePlannerMod.Engine
                     critterSummary.TotalStables96 += c.Count > 0 && spec.TilesPerCritter > 0 ? (int)Math.Ceiling(c.Count / maxPer96) : 0;
                     critterSummary.TotalEggsPerCycle += totalEggs;
 
-                    double eggMassKg = spec.EggsPerCycleHappy <= 0 ? 0 : (spec.EggShellKgPerEgg > 0 ? spec.EggShellKgPerEgg * 2 : 2);
+                    double rawEggPerEggKg = spec.GetRawEggKgPerEgg();
+                    double crackRawEggPerEggKg = spec.GetCrackRawEggKgPerEgg();
+                    double crackShellPerEggKg = spec.GetCrackEggShellKgPerEgg();
                     string meatMatId = spec.MeatType == "pacu_fillet"
                         ? "pacu_fillet"
-                        : spec.MeatType == "tough_meat"
-                            ? "tough_meat"
-                            : "meat";
+                        : spec.MeatType == "shellfish_meat"
+                            ? "shellfish_meat"
+                            : spec.MeatType == "prehistoric_pacu_fillet"
+                                ? "prehistoric_pacu_fillet"
+                                : spec.MeatType == "tough_meat"
+                                    ? "tough_meat"
+                                    : spec.MeatType == "squid_meat"
+                                        ? "squid_meat"
+                                        : "meat";
+
+                    bool isCrackMode = resolvedMode == "crack_grill_omelette";
+                    bool isOmelette = resolvedMode == "bin_heat_omelette" || isCrackMode;
+                    double excessRawEggUnitKg = isCrackMode ? crackRawEggPerEggKg : rawEggPerEggKg;
+                    double excessShellUnitKg = isCrackMode ? crackShellPerEggKg : spec.EggShellKgPerEgg;
 
                     double hatchMeat = totalEggs > 0 && spec.MeatKgPerDeath > 0 ? totalEggs * spec.MeatKgPerDeath : 0;
                     double hatchShell = totalEggs > 0 && spec.EggShellKgPerEgg > 0 ? totalEggs * spec.EggShellKgPerEgg : 0;
-                    double crackRawEgg = excessEggs > 0 && eggMassKg > 0 ? excessEggs * (eggMassKg * 0.5) : 0;
+                    double crackRawEgg = excessEggs > 0 && excessRawEggUnitKg > 0 ? excessEggs * excessRawEggUnitKg : 0;
                     double crackRepMeat = repEggs > 0 && spec.MeatKgPerDeath > 0 ? repEggs * spec.MeatKgPerDeath : 0;
-                    double crackShell = repEggs * spec.EggShellKgPerEgg + crackRawEgg;
+                    double crackShell =
+                        repEggs * Math.Max(0, spec.EggShellKgPerEgg) +
+                        excessEggs * Math.Max(0, excessShellUnitKg);
 
-                    bool isOmelette = resolvedMode == "bin_heat_omelette" || resolvedMode == "crack_grill_omelette";
                     double meatKg = isOmelette ? crackRepMeat : hatchMeat;
                     double rawEggKg = isOmelette ? crackRawEgg : 0;
                     double eggShellKg = isOmelette ? crackShell : hatchShell;
@@ -1287,7 +1304,10 @@ namespace OniModulePlannerMod.Engine
                         AddStaticProd(meatMatId, meatKg);
                         if (meatMatId == "meat") critterSummary.MeatKgPerCycle += meatKg;
                         else if (meatMatId == "pacu_fillet") critterSummary.PacuFilletKgPerCycle += meatKg;
-                        else critterSummary.ToughMeatKgPerCycle += meatKg;
+                        else if (meatMatId == "shellfish_meat") critterSummary.ShellfishMeatKgPerCycle += meatKg;
+                        else if (meatMatId == "prehistoric_pacu_fillet") critterSummary.PrehistoricPacuFilletKgPerCycle += meatKg;
+                        else if (meatMatId == "tough_meat") critterSummary.ToughMeatKgPerCycle += meatKg;
+                        else critterSummary.SquidMeatKgPerCycle += meatKg;
                     }
                     if (rawEggKg > 0)
                     {
@@ -1324,6 +1344,23 @@ namespace OniModulePlannerMod.Engine
                     }
                     if (eggShellKg > 0)
                         rawByproducts.Add(("egg_shell", eggShellKg));
+                    if (resolvedMode == "crack_grill_omelette" && excessEggs > 0 && spec.CrackBonusOutputsPerEgg != null)
+                    {
+                        foreach (var bonus in spec.CrackBonusOutputsPerEgg)
+                        {
+                            if (bonus.AmountPerEgg > 0)
+                                rawByproducts.Add((bonus.MaterialId, excessEggs * bonus.AmountPerEgg));
+                        }
+                    }
+                    double deathCount = isOmelette ? repEggs : totalEggs;
+                    if (deathCount > 0 && spec.DeathDropOutputs != null)
+                    {
+                        foreach (var drop in spec.DeathDropOutputs)
+                        {
+                            if (drop.AmountPerDeath > 0)
+                                rawByproducts.Add((drop.MaterialId, deathCount * drop.AmountPerDeath));
+                        }
+                    }
 
                     // Apply byproduct processors
                     foreach (var item in rawByproducts)
@@ -3582,7 +3619,7 @@ namespace OniModulePlannerMod.Engine
                             else if (sh.AmountPerCycle > 0) passiveRate += sh.AmountPerCycle;
                         }
                     }
-                    string meatMatId = c.MeatType == "pacu_fillet" ? "pacu_fillet" : c.MeatType == "tough_meat" ? "tough_meat" : "meat";
+                    string meatMatId = c.MeatType == "pacu_fillet" ? "pacu_fillet" : c.MeatType == "tough_meat" ? "tough_meat" : c.MeatType == "squid_meat" ? "squid_meat" : "meat";
                     if (materialId == meatMatId && eggsForHatch > 0 && c.MeatKgPerDeath > 0)
                         passiveRate += eggsForHatch * c.MeatKgPerDeath;
                     if (materialId == "egg_shell" && eggsForHatch > 0 && c.EggShellKgPerEgg > 0)

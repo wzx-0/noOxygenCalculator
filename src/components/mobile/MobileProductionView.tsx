@@ -560,9 +560,12 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
     return (
       ((moduleProducedMaterials.meat || 0) * 2000 +
         (moduleProducedMaterials.pacu_fillet || 0) * 1600 +
-        (moduleProducedMaterials.tough_meat || 0) * 2400 +
-        ((moduleProducedMaterials.raw_egg || 0) + (moduleProducedMaterials.omelette || 0)) *
-          2800) /
+        (moduleProducedMaterials.shellfish_meat || 0) * 1600 +
+        (moduleProducedMaterials.prehistoric_pacu_fillet || 0) * ((4 * 2800) / 6) +
+        (moduleProducedMaterials.tough_meat || 0) * ((3.2 * 5000) / 6) +
+        (moduleProducedMaterials.squid_meat || 0) * 800 +
+        (moduleProducedMaterials.raw_egg || 0) * 1600 +
+        (moduleProducedMaterials.omelette || 0) * 2800) /
       1000
     );
   }, [moduleProducedMaterials]);

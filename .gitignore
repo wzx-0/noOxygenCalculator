@@ -28,4 +28,5 @@ Thumbs.db
 *.apk
 *.aab
 
+# Local decompiled ONI source & exported full icons (never commit)
 scratch/

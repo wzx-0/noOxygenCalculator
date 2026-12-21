@@ -131,6 +131,7 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
   let critterMeatKg = 0;
   let critterFilletKg = 0;
   let critterToughMeatKg = 0;
+  let critterSquidMeatKg = 0;
   let critterRawEggKg = 0;
   let critterEggShellKg = 0;
 
@@ -169,8 +170,14 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
       addProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
       addStaticProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
       if (metrics.meatMaterialId === 'meat') critterMeatKg += metrics.meatKgPerCycle;
-      else if (metrics.meatMaterialId === 'pacu_fillet') critterFilletKg += metrics.meatKgPerCycle;
-      else critterToughMeatKg += metrics.meatKgPerCycle;
+      else if (
+        metrics.meatMaterialId === 'pacu_fillet' ||
+        metrics.meatMaterialId === 'shellfish_meat' ||
+        metrics.meatMaterialId === 'prehistoric_pacu_fillet'
+      ) {
+        critterFilletKg += metrics.meatKgPerCycle;
+      } else if (metrics.meatMaterialId === 'tough_meat') critterToughMeatKg += metrics.meatKgPerCycle;
+      else critterSquidMeatKg += metrics.meatKgPerCycle;
     }
     if (metrics.rawEggKgPerCycle > 0) {
       const eggMatId = metrics.eggMode === 'bin_heat_omelette' ? 'omelette' : 'raw_egg';
@@ -220,6 +227,24 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
         sourceTag: spec.name,
       });
     }
+    for (const bonus of metrics.crackBonusOutputs) {
+      if (bonus.amountPerCycle > 0) {
+        rawByproducts.push({
+          materialId: bonus.materialId,
+          amountPerCycle: bonus.amountPerCycle,
+          sourceTag: `${spec.name}敲蛋副产`,
+        });
+      }
+    }
+    for (const drop of metrics.deathDropOutputs) {
+      if (drop.amountPerCycle > 0) {
+        rawByproducts.push({
+          materialId: drop.materialId,
+          amountPerCycle: drop.amountPerCycle,
+          sourceTag: `${spec.name}死亡掉落`,
+        });
+      }
+    }
 
     const processed = applyCritterByproductProcessing(rawByproducts, c.processingOptions);
     perCritterProcessing[c.uid] = processed;
@@ -244,6 +269,7 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
     meatKgPerCycle: critterMeatKg,
     pacuFilletKgPerCycle: critterFilletKg,
     toughMeatKgPerCycle: critterToughMeatKg,
+    squidMeatKgPerCycle: critterSquidMeatKg,
     rawEggKgPerCycle: critterRawEggKg,
     eggShellKgPerCycle: critterEggShellKg,
     perCritter: perCritterMetrics,

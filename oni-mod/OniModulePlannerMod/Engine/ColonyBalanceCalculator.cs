@@ -43,8 +43,9 @@ namespace OniModulePlannerMod.Engine
         public double CookedFishKcalPerCycle { get; set; }
         public double OmeletteKcalPerCycle { get; set; }
         public double ToughMeatKcalPerCycle { get; set; }
+        public double SquidMeatKcalPerCycle { get; set; }
         public double PlantKcalPerCycle { get; set; }
-        public double TotalKcalPerCycle => BarbecueKcalPerCycle + CookedFishKcalPerCycle + OmeletteKcalPerCycle + ToughMeatKcalPerCycle + PlantKcalPerCycle;
+        public double TotalKcalPerCycle => BarbecueKcalPerCycle + CookedFishKcalPerCycle + OmeletteKcalPerCycle + ToughMeatKcalPerCycle + SquidMeatKcalPerCycle + PlantKcalPerCycle;
         public double SupportedDuplicants => TotalKcalPerCycle / 1000.0;
     }
 
@@ -307,12 +308,11 @@ namespace OniModulePlannerMod.Engine
                 list.Add(new ResourceFlow { MaterialId = "steam", AmountPerCycle = overallKgPerCycle });
                 return (true, $"调谐后 {tunedTempC:0.#}°C 超过清水沸点 (99.4°C)，直出 100% 蒸汽", list);
             }
-            if (outputMaterialId == "polluted_brine" && tunedTempC >= 109.8)
+            if (outputMaterialId == "polluted_brine" && tunedTempC >= 109.75)
             {
-                list.Add(new ResourceFlow { MaterialId = "steam", AmountPerCycle = overallKgPerCycle * 0.68 });
-                list.Add(new ResourceFlow { MaterialId = "salt", AmountPerCycle = overallKgPerCycle * 0.28 });
-                list.Add(new ResourceFlow { MaterialId = "polluted_dirt", AmountPerCycle = overallKgPerCycle * 0.04 });
-                return (true, $"调谐后 {tunedTempC:0.#}°C 超过污染浓盐水沸点 (106.8°C)，直出 68% 蒸汽 + 28% 盐 + 4% 污染土", list);
+                list.Add(new ResourceFlow { MaterialId = "polluted_water", AmountPerCycle = overallKgPerCycle * 0.7 });
+                list.Add(new ResourceFlow { MaterialId = "salt", AmountPerCycle = overallKgPerCycle * 0.3 });
+                return (true, $"调谐后 {tunedTempC:0.#}°C 超过污染浓盐水沸点 (106.75°C)，直出 70% 污染水 + 30% 盐（污染水至 119.35°C 才继续沸腾）", list);
             }
             if (outputMaterialId == "liquid_co2" && tunedTempC >= -45.15)
             {
@@ -367,12 +367,16 @@ namespace OniModulePlannerMod.Engine
             };
 
             var analysis = WorkbenchCalculator.Analyze(catalog, virtualMod, enabledDlcs);
+            double GetProd(WorkbenchAnalysis a, string id) => a.AllRows.FirstOrDefault(x => x.MaterialId == id)?.Produced ?? 0;
             var food = new FoodConversionSummary
             {
                 BarbecueKcalPerCycle = analysis.CritterSummary.MeatKgPerCycle * 2000.0,
-                CookedFishKcalPerCycle = analysis.CritterSummary.PacuFilletKgPerCycle * 1600.0,
-                OmeletteKcalPerCycle = analysis.CritterSummary.RawEggKgPerCycle * 2800.0,
-                ToughMeatKcalPerCycle = analysis.CritterSummary.ToughMeatKgPerCycle * 2400.0
+                CookedFishKcalPerCycle = analysis.CritterSummary.PacuFilletKgPerCycle * 1600.0
+                    + analysis.CritterSummary.ShellfishMeatKgPerCycle * 1600.0
+                    + analysis.CritterSummary.PrehistoricPacuFilletKgPerCycle * (4.0 * 2800.0 / 6.0),
+                OmeletteKcalPerCycle = GetProd(analysis, "omelette") * 2800.0 + GetProd(analysis, "raw_egg") * 1600.0,
+                ToughMeatKcalPerCycle = analysis.CritterSummary.ToughMeatKgPerCycle * (3.2 * 5000.0 / 6.0),
+                SquidMeatKcalPerCycle = analysis.CritterSummary.SquidMeatKgPerCycle * 800.0
             };
 
             foreach (var row in analysis.NetOutputs)
@@ -446,12 +450,12 @@ namespace OniModulePlannerMod.Engine
                 AddCons("oxygen", 60.0 * dupes.BionicCount, $"仿生复制人氧气罐 ×{dupes.BionicCount}");
                 AddProd("carbon_dioxide", 1.2 * dupes.BionicCount, $"仿生复制人排气 ×{dupes.BionicCount}");
                 AddCons("power_bank", 1.0 * dupes.BionicCount, $"仿生复制人能耗 ×{dupes.BionicCount}");
-                AddCons("lubricant", 4.0 * dupes.BionicCount, $"仿生复制人润滑油 ×{dupes.BionicCount}");
-                AddProd("gunk", 4.0 * dupes.BionicCount, $"仿生复制人粘渣油 ×{dupes.BionicCount}");
+                AddCons("lubricant", 20.0 * dupes.BionicCount, $"仿生复制人润滑油 ×{dupes.BionicCount}");
+                AddProd("gunk", 20.0 * dupes.BionicCount, $"仿生复制人粘渣油 ×{dupes.BionicCount}");
             }
             if (dlcSet.Contains("bionic") && dupes.FlydoCount > 0)
             {
-                AddCons("power_bank", 0.5 * dupes.FlydoCount, $"飞度机器人 ×{dupes.FlydoCount}");
+                AddCons("power_bank", 0.25 * dupes.FlydoCount, $"飞度机器人 ×{dupes.FlydoCount}");
             }
 
             double powerProducedW = 0;
@@ -563,7 +567,7 @@ namespace OniModulePlannerMod.Engine
                     if (diet == null) continue;
 
                     double metMult = spec.IsAquatic
-                        ? (r.TameHappy && r.AquaticGroomed ? 1.0 : r.TameHappy ? 0.65 : 0.25)
+                        ? (r.TameHappy && r.AquaticGroomed ? 1.0 : r.TameHappy ? 0.2 : 0.25)
                         : (r.TameHappy ? 1.0 : 0.25);
 
                     // Live plant grazing fertilizer (when plantMode == domestic; avoid double-counting if already in Plants)
@@ -613,8 +617,12 @@ namespace OniModulePlannerMod.Engine
 
                     double ranchKcal = wbR.CritterSummary.MeatKgPerCycle * 2000.0
                         + wbR.CritterSummary.PacuFilletKgPerCycle * 1600.0
-                        + wbR.CritterSummary.RawEggKgPerCycle * 2800.0
-                        + wbR.CritterSummary.ToughMeatKgPerCycle * 2400.0;
+                        + wbR.CritterSummary.ShellfishMeatKgPerCycle * 1600.0
+                        + wbR.CritterSummary.PrehistoricPacuFilletKgPerCycle * (4.0 * 2800.0 / 6.0)
+                        + (wbR.AllRows.FirstOrDefault(x => x.MaterialId == "omelette")?.Produced ?? 0) * 2800.0
+                        + (wbR.AllRows.FirstOrDefault(x => x.MaterialId == "raw_egg")?.Produced ?? 0) * 1600.0
+                        + wbR.CritterSummary.ToughMeatKgPerCycle * (3.2 * 5000.0 / 6.0)
+                        + wbR.CritterSummary.SquidMeatKgPerCycle * 800.0;
                     if (ranchKcal > 1)
                         AddProd("food_kcal", ranchKcal, $"{spec.Name}肉蛋估算");
                 }
@@ -739,8 +747,12 @@ namespace OniModulePlannerMod.Engine
 
                     double modFoodKcal = (wbM.CritterSummary.MeatKgPerCycle * 2000.0
                         + wbM.CritterSummary.PacuFilletKgPerCycle * 1600.0
-                        + wbM.CritterSummary.RawEggKgPerCycle * 2800.0
-                        + wbM.CritterSummary.ToughMeatKgPerCycle * 2400.0) * copies;
+                        + wbM.CritterSummary.ShellfishMeatKgPerCycle * 1600.0
+                        + wbM.CritterSummary.PrehistoricPacuFilletKgPerCycle * (4.0 * 2800.0 / 6.0)
+                        + (wbM.AllRows.FirstOrDefault(x => x.MaterialId == "omelette")?.Produced ?? 0) * 2800.0
+                        + (wbM.AllRows.FirstOrDefault(x => x.MaterialId == "raw_egg")?.Produced ?? 0) * 1600.0
+                        + wbM.CritterSummary.ToughMeatKgPerCycle * (3.2 * 5000.0 / 6.0)
+                        + wbM.CritterSummary.SquidMeatKgPerCycle * 800.0) * copies;
                     if (modFoodKcal > 1)
                         AddProd("food_kcal", modFoodKcal, $"{mLabel} 肉蛋估算");
                     if (wbM.SapTreeFoodConsumptions != null)

@@ -48,14 +48,14 @@ namespace OniModulePlannerMod.Engine
             "oxygen_diffuser", "carbon_skimmer", "water_sieve", "water_sieve_regolith",
             "hydrogen_generator", "coal_generator", "natural_gas_generator",
             "petroleum_generator", "petroleum_generator_ethanol", "petroleum_generator_biodiesel",
-            "biodiesel_generator", "oil_refinery",
+            "oil_refinery",
             "polymer_press", "polymer_press_nectar", "polymer_press_resin",
             "kiln_carbon", "kiln_carbon_wood", "kiln_carbon_plywood", "kiln_carbon_gum_wood", "kiln_carbon_peat",
             "kiln_ceramic", "kiln_ceramic_plywood", "kiln_ceramic_peat",
             "glass_forge", "wood_heater", "wood_burner", "wood_burner_plywood", "wood_burner_gum_wood",
             "mercury_ceiling_light", "peat_burner", "oil_well",
             "oxylite_refinery", "bleach_stone_hopper", "sublimation_station", "algae_terrarium",
-            "gunk_extractor", "coquina_pearl_press", "coral_calcifier", "roe_collector",
+            "gunk_extractor", "coquina_pearl_press",
             "marine_drill", "super_computer", "materials_study_terminal", "radbolt_generator",
             "power_bank_charger", "crafting_table_metal_power_bank", "crafting_table_uranium_power_bank",
             "molecular_forge_atomic_power_bank", "ice_kettle", "aetn", "experiment_52b",
@@ -236,10 +236,10 @@ namespace OniModulePlannerMod.Engine
 
                 if (c.EggsPerCycleHappy == 0 && c.EggsPerCycleWild == 0)
                 {
-                    if (c.EggShellKgPerEgg != 0)
+                    if (c.EggShellKgPerEgg != 0 || (c.RawEggKgPerEgg ?? 0) != 0 || (c.CrackEggShellKgPerEgg ?? 0) != 0 || (c.CrackRawEggKgPerEgg ?? 0) != 0)
                     {
                         hasIssue = true;
-                        crtFindings.Add(new AuditFinding { Id = $"crt-noegg-{c.Id}", Domain = "critters", EntityId = c.Id, EntityName = c.Name, Severity = "error", Rule = "不产蛋动物蛋壳非零", Detail = $"eggShellKgPerEgg={c.EggShellKgPerEgg}" });
+                        crtFindings.Add(new AuditFinding { Id = $"crt-noegg-{c.Id}", Domain = "critters", EntityId = c.Id, EntityName = c.Name, Severity = "error", Rule = "不产蛋动物蛋壳/生蛋非零", Detail = $"eggShellKgPerEgg={c.EggShellKgPerEgg}, rawEggKgPerEgg={c.RawEggKgPerEgg ?? 0}, crackEggShell={c.CrackEggShellKgPerEgg ?? 0}, crackRawEgg={c.CrackRawEggKgPerEgg ?? 0}" });
                     }
                 }
                 else if (c.EggsPerCycleHappy > 0 && c.EggsPerCycleWild > 0)

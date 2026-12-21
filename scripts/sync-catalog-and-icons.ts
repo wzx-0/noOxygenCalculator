@@ -284,7 +284,26 @@ function main() {
   };
 
   for (const m of catalog.materials || []) registerEntity('material', m);
-  for (const b of catalog.buildings || []) registerEntity('building', b);
+  for (const b of catalog.buildings || []) {
+    registerEntity('building', b);
+    const fsIconKey = b?.foodSpec?.iconKey;
+    if (typeof fsIconKey === 'string' && fsIconKey.startsWith('materials/') && !entriesByKey.has(fsIconKey)) {
+      const iconFileBase = fsIconKey.slice('materials/'.length);
+      const physical = resolvePhysicalIcon('materials', iconFileBase);
+      entriesByKey.set(fsIconKey, {
+        key: fsIconKey,
+        category: 'material',
+        id: iconFileBase,
+        name: b.foodSpec.foodName || b.name,
+        enName: b.foodSpec.enFoodName || b.enName || b.id,
+        dlc: b.dlc || 'base',
+        gamePrefabId: b.foodSpec.enFoodName || b.gamePrefabId || b.id,
+        relativePath: physical.relativePath,
+        status: physical.status,
+        ...(physical.fileExt ? { fileExt: physical.fileExt } : {}),
+      });
+    }
+  }
   for (const c of catalog.critters || []) registerEntity('critter', c);
   for (const p of catalog.plants || []) registerEntity('plant', p);
   for (const g of catalog.geysers || []) registerEntity('geyser', g);

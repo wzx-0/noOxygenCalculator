@@ -25,7 +25,7 @@ namespace OniRocketMiningTimerMod
         /// <summary>
         /// 用户在游戏内 Mod 选项保存后触发，便于已打开的侧边栏立刻重算刷新。
         /// </summary>
-        public static event Action OptionsReloaded;
+        public static event System.Action OptionsReloaded;
 
         public static ModOptions Current
         {
@@ -47,7 +47,7 @@ namespace OniRocketMiningTimerMod
         public ModSensorModeOption SensorMode { get; set; } = ModSensorModeOption.CounterSplitHalf;
 
         [Option(ModStrings.OPTIONS.SENSOR_COUNTER_TITLE_KEY, ModStrings.OPTIONS.SENSOR_COUNTER_TOOLTIP_KEY)]
-        [Limit(1, 20)]
+        [Limit(1, 10)]
         [JsonProperty]
         public int SensorCounterCount { get; set; } = RocketMiningCalculationOptions.DefaultSensorCounterCount;
 
@@ -85,7 +85,7 @@ namespace OniRocketMiningTimerMod
                 SensorMode = SensorMode == ModSensorModeOption.SingleTimerPulse
                     ? AutomationSensorMode.SingleTimerPulse
                     : AutomationSensorMode.CounterSplitHalf,
-                SensorCounterCount = ClampInt(SensorCounterCount, 1, 20),
+                SensorCounterCount = ClampInt(SensorCounterCount, 1, 10),
                 SingleTimerGreenPulseCycles = Clamp(SingleTimerGreenPulseCycles, 0.05f, 1f)
             };
         }

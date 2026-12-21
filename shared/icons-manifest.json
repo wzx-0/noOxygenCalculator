@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-21T02:23:49.238Z",
+  "generatedAt": "2026-12-21T09:42:36.028Z",
   "baseDir": "public/icons",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -8,14 +8,14 @@
     "png"
   ],
   "summary": {
-    "total": 629,
-    "ready": 618,
-    "placeholder": 11,
+    "total": 634,
+    "ready": 634,
+    "placeholder": 0,
     "byCategory": {
-      "building": 200,
+      "building": 197,
       "critter": 60,
       "plant": 41,
-      "material": 292,
+      "material": 300,
       "geyser": 36
     }
   },
@@ -113,18 +113,6 @@
       "dlc": "base",
       "gamePrefabId": "SolidTransferArm",
       "relativePath": "icons/buildings/auto_sweeper.webp",
-      "status": "ready",
-      "fileExt": "webp"
-    },
-    {
-      "key": "buildings/biodiesel_generator",
-      "category": "building",
-      "id": "biodiesel_generator",
-      "name": "生物柴油引擎",
-      "enName": "Biodiesel Generator",
-      "dlc": "base",
-      "gamePrefabId": "BiodieselGenerator",
-      "relativePath": "icons/buildings/biodiesel_generator.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -257,18 +245,6 @@
       "dlc": "base",
       "gamePrefabId": "SolidLogicValve",
       "relativePath": "icons/buildings/conveyor_shutoff.webp",
-      "status": "ready",
-      "fileExt": "webp"
-    },
-    {
-      "key": "buildings/coral_calcifier",
-      "category": "building",
-      "id": "coral_calcifier",
-      "name": "珊瑚漂白石采集器",
-      "enName": "Coral Reef Calcifier",
-      "dlc": "aquatic",
-      "gamePrefabId": "CoralReefCalcifier",
-      "relativePath": "icons/buildings/coral_calcifier.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -1920,8 +1896,8 @@
       "key": "buildings/prehistoric_smoker",
       "category": "building",
       "id": "prehistoric_smoker",
-      "name": "熏炉",
-      "enName": "Smoker",
+      "name": "熏炉 (嫩肋排 · 木材燃料)",
+      "enName": "Smoker (Tender Brisket - Wood)",
       "dlc": "prehistoric",
       "gamePrefabId": "Smoker",
       "relativePath": "icons/buildings/prehistoric_smoker.webp",
@@ -2033,18 +2009,6 @@
       "dlc": "base",
       "gamePrefabId": "RockCrusher",
       "relativePath": "icons/buildings/rock_crusher.webp",
-      "status": "ready",
-      "fileExt": "webp"
-    },
-    {
-      "key": "buildings/roe_collector",
-      "category": "building",
-      "id": "roe_collector",
-      "name": "鱼子酱与甲壳采集器",
-      "enName": "Roe & Exoskeleton Collector",
-      "dlc": "aquatic",
-      "gamePrefabId": "RoeExoskeletonCollector",
-      "relativePath": "icons/buildings/roe_collector.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -2208,7 +2172,7 @@
       "key": "buildings/sushi_bar",
       "category": "building",
       "id": "sushi_bar",
-      "name": "寿司台 (海苔寿司卷)",
+      "name": "寿司台 (海苔卷寿司 Maki)",
       "enName": "Sushi Bar",
       "dlc": "aquatic",
       "gamePrefabId": "SushiBar",
@@ -2248,8 +2212,9 @@
       "enName": "Thermal Melt: Solid CO2 to Liquid CO2",
       "dlc": "base",
       "gamePrefabId": "ThermalMeltSolidCO2ToLiquidCO2",
-      "relativePath": "icons/buildings/thermal_cryo_melter.png",
-      "status": "placeholder"
+      "relativePath": "icons/buildings/thermal_cryo_melter.webp",
+      "status": "ready",
+      "fileExt": "webp"
     },
     {
       "key": "buildings/thermal_gas_condenser",
@@ -2259,8 +2224,9 @@
       "enName": "Sour Gas Cryo Condenser",
       "dlc": "base",
       "gamePrefabId": "SourGasCryoCondenser",
-      "relativePath": "icons/buildings/thermal_gas_condenser.png",
-      "status": "placeholder"
+      "relativePath": "icons/buildings/thermal_gas_condenser.webp",
+      "status": "ready",
+      "fileExt": "webp"
     },
     {
       "key": "buildings/thermal_ice_melter",
@@ -2270,8 +2236,9 @@
       "enName": "Thermal Melt: Ice to Water",
       "dlc": "base",
       "gamePrefabId": "ThermalMeltIceToWater",
-      "relativePath": "icons/buildings/thermal_ice_melter.png",
-      "status": "placeholder"
+      "relativePath": "icons/buildings/thermal_ice_melter.webp",
+      "status": "ready",
+      "fileExt": "webp"
     },
     {
       "key": "buildings/thermal_liquid_boiler",
@@ -2281,8 +2248,9 @@
       "enName": "Petroleum Boiler (Thermal)",
       "dlc": "base",
       "gamePrefabId": "PetroleumBoiler",
-      "relativePath": "icons/buildings/thermal_liquid_boiler.png",
-      "status": "placeholder"
+      "relativePath": "icons/buildings/thermal_liquid_boiler.webp",
+      "status": "ready",
+      "fileExt": "webp"
     },
     {
       "key": "buildings/thermal_metal_melter",
@@ -2292,8 +2260,9 @@
       "enName": "Regolith Melter (Thermal)",
       "dlc": "base",
       "gamePrefabId": "RegolithMelter",
-      "relativePath": "icons/buildings/thermal_metal_melter.png",
-      "status": "placeholder"
+      "relativePath": "icons/buildings/thermal_metal_melter.webp",
+      "status": "ready",
+      "fileExt": "webp"
     },
     {
       "key": "buildings/thermal_organic_phase",
@@ -2303,8 +2272,9 @@
       "enName": "Plastic to Naphtha Melter",
       "dlc": "base",
       "gamePrefabId": "PlasticToNaphthaMelter",
-      "relativePath": "icons/buildings/thermal_organic_phase.png",
-      "status": "placeholder"
+      "relativePath": "icons/buildings/thermal_organic_phase.webp",
+      "status": "ready",
+      "fileExt": "webp"
     },
     {
       "key": "buildings/thermo_aquatuner",
@@ -4359,24 +4329,12 @@
       "fileExt": "png"
     },
     {
-      "key": "materials/food_bammoth_stew",
-      "category": "material",
-      "id": "food_bammoth_stew",
-      "name": "寒霜绒犸炖肉",
-      "enName": "Frosty Bammoth Roast",
-      "dlc": "frosty",
-      "gamePrefabId": "Frosty Bammoth Roast",
-      "relativePath": "icons/materials/food_bammoth_stew.webp",
-      "status": "ready",
-      "fileExt": "webp"
-    },
-    {
       "key": "materials/food_barbeque",
       "category": "material",
       "id": "food_barbeque",
       "name": "烤肉串",
       "enName": "Barbeque",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Barbeque",
       "relativePath": "icons/materials/food_barbeque.webp",
       "status": "ready",
@@ -4386,7 +4344,7 @@
       "key": "materials/food_berry_pie",
       "category": "material",
       "id": "food_berry_pie",
-      "name": "混合浆果派 (+5 眼冒金星)",
+      "name": "混合浆果派",
       "enName": "Mixed Berry Pie",
       "dlc": "spaced_out",
       "gamePrefabId": "Mixed Berry Pie",
@@ -4398,23 +4356,11 @@
       "key": "materials/food_berry_sludge",
       "category": "material",
       "id": "food_berry_sludge",
-      "name": "浆果糕 (永不腐败)",
+      "name": "浆果糕",
       "enName": "Berry Sludge",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Berry Sludge",
       "relativePath": "icons/materials/food_berry_sludge.webp",
-      "status": "ready",
-      "fileExt": "webp"
-    },
-    {
-      "key": "materials/food_caviar_platter",
-      "category": "material",
-      "id": "food_caviar_platter",
-      "name": "汪洋星海鲜鱼子酱拼盘",
-      "enName": "Aquatic Caviar Platter",
-      "dlc": "aquatic",
-      "gamePrefabId": "Aquatic Caviar Platter",
-      "relativePath": "icons/materials/food_caviar_platter.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4422,11 +4368,35 @@
       "key": "materials/food_cooked_fish",
       "category": "material",
       "id": "food_cooked_fish",
-      "name": "烤海鲜 (水生梳理帕库)",
+      "name": "烤海鲜",
       "enName": "Cooked Seafood",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Cooked Seafood",
       "relativePath": "icons/materials/food_cooked_fish.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "materials/food_cooked_pikeapple",
+      "category": "material",
+      "id": "food_cooked_pikeapple",
+      "name": "烤刺壳果",
+      "enName": "Pikeapple Skewer",
+      "dlc": "frosty",
+      "gamePrefabId": "Pikeapple Skewer",
+      "relativePath": "icons/materials/food_cooked_pikeapple.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "materials/food_curry",
+      "category": "material",
+      "id": "food_curry",
+      "name": "咖喱豆",
+      "enName": "Curried Beans",
+      "dlc": "spaced_out",
+      "gamePrefabId": "Curried Beans",
+      "relativePath": "icons/materials/food_curry.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4434,7 +4404,7 @@
       "key": "materials/food_deep_fried_fish",
       "category": "material",
       "id": "food_deep_fried_fish",
-      "name": "鱼肉卷饼 (+4 寒霜)",
+      "name": "鱼肉卷饼",
       "enName": "Fish Taco",
       "dlc": "frosty",
       "gamePrefabId": "Fish Taco",
@@ -4443,13 +4413,25 @@
       "fileExt": "webp"
     },
     {
+      "key": "materials/food_deep_fried_meat",
+      "category": "material",
+      "id": "food_deep_fried_meat",
+      "name": "油炸肉排 (+3 寒霜)",
+      "enName": "Deep Fried Steak",
+      "dlc": "frosty",
+      "gamePrefabId": "Deep Fried Steak",
+      "relativePath": "icons/materials/food_deep_fried_meat.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
       "key": "materials/food_deep_fried_nosh",
       "category": "material",
       "id": "food_deep_fried_nosh",
-      "name": "咖喱豆 (+4 抗寒)",
-      "enName": "Curried Beans",
-      "dlc": "base",
-      "gamePrefabId": "Curried Beans",
+      "name": "油炸豆饼",
+      "enName": "Deep Fried Nosh",
+      "dlc": "frosty",
+      "gamePrefabId": "Deep Fried Nosh",
       "relativePath": "icons/materials/food_deep_fried_nosh.webp",
       "status": "ready",
       "fileExt": "webp"
@@ -4460,7 +4442,7 @@
       "id": "food_fried_mushroom",
       "name": "烤蘑菇",
       "enName": "Fried Mushroom",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Fried Mushroom",
       "relativePath": "icons/materials/food_fried_mushroom.webp",
       "status": "ready",
@@ -4470,7 +4452,7 @@
       "key": "materials/food_fries_carrot",
       "category": "material",
       "id": "food_fries_carrot",
-      "name": "炸羽叶薯条 (+3 寒霜)",
+      "name": "炸羽叶薯条",
       "enName": "Squash Fries",
       "dlc": "frosty",
       "gamePrefabId": "Squash Fries",
@@ -4484,7 +4466,7 @@
       "id": "food_frost_bun",
       "name": "霜面包",
       "enName": "Frost Bun",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Frost Bun",
       "relativePath": "icons/materials/food_frost_bun.webp",
       "status": "ready",
@@ -4494,9 +4476,9 @@
       "key": "materials/food_frost_burger",
       "category": "material",
       "id": "food_frost_burger",
-      "name": "冰霜汉堡 (+6 最高品质)",
+      "name": "冰霜汉堡",
       "enName": "Frost Burger",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Frost Burger",
       "relativePath": "icons/materials/food_frost_burger.webp",
       "status": "ready",
@@ -4508,9 +4490,21 @@
       "id": "food_gristle_berry",
       "name": "炙烤刺果",
       "enName": "Gristle Berry",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Gristle Berry",
       "relativePath": "icons/materials/food_gristle_berry.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "materials/food_grubfruit_preserve",
+      "category": "material",
+      "id": "food_grubfruit_preserve",
+      "name": "虫果蜜饯",
+      "enName": "Grubfruit Preserve",
+      "dlc": "spaced_out",
+      "gamePrefabId": "Grubfruit Preserve",
+      "relativePath": "icons/materials/food_grubfruit_preserve.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4522,8 +4516,9 @@
       "enName": "Food Calories",
       "dlc": "base",
       "gamePrefabId": "FoodCalories",
-      "relativePath": "icons/materials/food_kcal.png",
-      "status": "placeholder"
+      "relativePath": "icons/materials/food_kcal.webp",
+      "status": "ready",
+      "fileExt": "webp"
     },
     {
       "key": "materials/food_liceloaf",
@@ -4531,7 +4526,7 @@
       "id": "food_liceloaf",
       "name": "米虱面包",
       "enName": "Liceloaf",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Liceloaf",
       "relativePath": "icons/materials/food_liceloaf.webp",
       "status": "ready",
@@ -4550,12 +4545,24 @@
       "fileExt": "webp"
     },
     {
+      "key": "materials/food_mush_fry",
+      "category": "material",
+      "id": "food_mush_fry",
+      "name": "炸软泥棒",
+      "enName": "Mush Fry",
+      "dlc": "spaced_out",
+      "gamePrefabId": "Mush Fry",
+      "relativePath": "icons/materials/food_mush_fry.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
       "key": "materials/food_mushroom_quiche",
       "category": "material",
       "id": "food_mushroom_quiche",
-      "name": "蘑菇乳蛋饼 (+5 高士气)",
+      "name": "蘑菇乳蛋饼",
       "enName": "Mushroom Quiche",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Mushroom Quiche",
       "relativePath": "icons/materials/food_mushroom_quiche.webp",
       "status": "ready",
@@ -4565,9 +4572,9 @@
       "key": "materials/food_mushroom_wrap",
       "category": "material",
       "id": "food_mushroom_wrap",
-      "name": "蘑菇卷 (+4 素食)",
+      "name": "蘑菇卷",
       "enName": "Mushroom Wrap",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Mushroom Wrap",
       "relativePath": "icons/materials/food_mushroom_wrap.webp",
       "status": "ready",
@@ -4577,9 +4584,9 @@
       "key": "materials/food_omelette",
       "category": "material",
       "id": "food_omelette",
-      "name": "煎蛋卷 (直接打蛋)",
+      "name": "煎蛋卷",
       "enName": "Omelette",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Omelette",
       "relativePath": "icons/materials/food_omelette.webp",
       "status": "ready",
@@ -4589,7 +4596,7 @@
       "key": "materials/food_pemmican",
       "category": "material",
       "id": "food_pemmican",
-      "name": "干肉饼 (永不腐败)",
+      "name": "干肉饼",
       "enName": "Pemmican",
       "dlc": "frosty",
       "gamePrefabId": "Pemmican",
@@ -4601,9 +4608,9 @@
       "key": "materials/food_pepper_bread",
       "category": "material",
       "id": "food_pepper_bread",
-      "name": "火椒面包 (+5 素食)",
+      "name": "火椒面包",
       "enName": "Pepper Bread",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Pepper Bread",
       "relativePath": "icons/materials/food_pepper_bread.webp",
       "status": "ready",
@@ -4613,9 +4620,9 @@
       "key": "materials/food_pickled_meal",
       "category": "material",
       "id": "food_pickled_meal",
-      "name": "腌制米虱 (耐储存)",
+      "name": "腌制米虱",
       "enName": "Pickled Meal",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Pickled Meal",
       "relativePath": "icons/materials/food_pickled_meal.webp",
       "status": "ready",
@@ -4625,11 +4632,23 @@
       "key": "materials/food_roast_grubfruit",
       "category": "material",
       "id": "food_roast_grubfruit",
-      "name": "虫果蜜饯 (长保质期)",
-      "enName": "Grubfruit Preserve",
+      "name": "烤虫果坚果",
+      "enName": "Roast Grubfruit Nut",
       "dlc": "spaced_out",
-      "gamePrefabId": "Grubfruit Preserve",
+      "gamePrefabId": "Roast Grubfruit Nut",
       "relativePath": "icons/materials/food_roast_grubfruit.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "materials/food_salsa",
+      "category": "material",
+      "id": "food_salsa",
+      "name": "酿浆果",
+      "enName": "Stuffed Berry",
+      "dlc": "spaced_out",
+      "gamePrefabId": "Stuffed Berry",
+      "relativePath": "icons/materials/food_salsa.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4637,7 +4656,7 @@
       "key": "materials/food_smoked_dino_meat",
       "category": "material",
       "id": "food_smoked_dino_meat",
-      "name": "嫩肋排 (+3 史前熏炉)",
+      "name": "嫩肋排",
       "enName": "Tender Brisket",
       "dlc": "prehistoric",
       "gamePrefabId": "Tender Brisket",
@@ -4673,9 +4692,9 @@
       "key": "materials/food_spicy_tofu",
       "category": "material",
       "id": "food_spicy_tofu",
-      "name": "五香豆腐 (+5 素食)",
+      "name": "五香豆腐",
       "enName": "Spicy Tofu",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Spicy Tofu",
       "relativePath": "icons/materials/food_spicy_tofu.webp",
       "status": "ready",
@@ -4687,7 +4706,7 @@
       "id": "food_surf_and_turf",
       "name": "海陆双拼",
       "enName": "Surf'n'Turf",
-      "dlc": "base",
+      "dlc": "spaced_out",
       "gamePrefabId": "Surf'n'Turf",
       "relativePath": "icons/materials/food_surf_and_turf.webp",
       "status": "ready",
@@ -4697,10 +4716,10 @@
       "key": "materials/food_sushi_roll",
       "category": "material",
       "id": "food_sushi_roll",
-      "name": "寿司卷",
-      "enName": "Sushi Roll",
+      "name": "海苔卷寿司 (Maki)",
+      "enName": "Maki Roll",
       "dlc": "aquatic",
-      "gamePrefabId": "Sushi Roll",
+      "gamePrefabId": "Maki Roll",
       "relativePath": "icons/materials/food_sushi_roll.webp",
       "status": "ready",
       "fileExt": "webp"
@@ -4714,6 +4733,18 @@
       "dlc": "spaced_out",
       "gamePrefabId": "Swampy Delights",
       "relativePath": "icons/materials/food_swamp_delights.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "materials/food_tofu",
+      "category": "material",
+      "id": "food_tofu",
+      "name": "豆腐",
+      "enName": "Tofu",
+      "dlc": "spaced_out",
+      "gamePrefabId": "Tofu",
+      "relativePath": "icons/materials/food_tofu.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -5553,8 +5584,9 @@
       "enName": "Resin",
       "dlc": "base",
       "gamePrefabId": "NaturalResin",
-      "relativePath": "icons/materials/natural_resin.png",
-      "status": "placeholder"
+      "relativePath": "icons/materials/natural_resin.webp",
+      "status": "ready",
+      "fileExt": "webp"
     },
     {
       "key": "materials/natural_solid_resin",
@@ -5564,8 +5596,9 @@
       "enName": "Solid Resin",
       "dlc": "base",
       "gamePrefabId": "NaturalSolidResin",
-      "relativePath": "icons/materials/natural_solid_resin.png",
-      "status": "placeholder"
+      "relativePath": "icons/materials/natural_solid_resin.webp",
+      "status": "ready",
+      "fileExt": "webp"
     },
     {
       "key": "materials/nectar",
@@ -6084,6 +6117,18 @@
       "fileExt": "webp"
     },
     {
+      "key": "materials/prehistoric_pacu_fillet",
+      "category": "material",
+      "id": "prehistoric_pacu_fillet",
+      "name": "颚鱼片",
+      "enName": "Jawbo Fillet",
+      "dlc": "prehistoric",
+      "gamePrefabId": "PrehistoricPacuFillet",
+      "relativePath": "icons/materials/prehistoric_pacu_fillet.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
       "key": "materials/pretzel_root",
       "category": "material",
       "id": "pretzel_root",
@@ -6223,8 +6268,9 @@
       "enName": "Refined Metal",
       "dlc": "base",
       "gamePrefabId": "RefinedMetal",
-      "relativePath": "icons/materials/refined_metal.png",
-      "status": "placeholder"
+      "relativePath": "icons/materials/refined_metal.webp",
+      "status": "ready",
+      "fileExt": "webp"
     },
     {
       "key": "materials/refined_phosphorus",
@@ -6270,8 +6316,9 @@
       "enName": "Rot Pile",
       "dlc": "base",
       "gamePrefabId": "RotPile",
-      "relativePath": "icons/materials/rot_pile.png",
-      "status": "placeholder"
+      "relativePath": "icons/materials/rot_pile.webp",
+      "status": "ready",
+      "fileExt": "webp"
     },
     {
       "key": "materials/rubber",
@@ -6390,6 +6437,18 @@
       "dlc": "aquatic",
       "gamePrefabId": "ShedExoskeleton",
       "relativePath": "icons/materials/shed_exoskeleton.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "materials/shellfish_meat",
+      "category": "material",
+      "id": "shellfish_meat",
+      "name": "生壳肉",
+      "enName": "Raw Shellfish",
+      "dlc": "base",
+      "gamePrefabId": "ShellfishMeat",
+      "relativePath": "icons/materials/shellfish_meat.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -6738,6 +6797,18 @@
       "dlc": "aquatic",
       "gamePrefabId": "SquidInk",
       "relativePath": "icons/materials/squid_ink.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "materials/squid_meat",
+      "category": "material",
+      "id": "squid_meat",
+      "name": "鱿鱼肉",
+      "enName": "Squid Meat",
+      "dlc": "aquatic",
+      "gamePrefabId": "SquidMeat",
+      "relativePath": "icons/materials/squid_meat.webp",
       "status": "ready",
       "fileExt": "webp"
     },
