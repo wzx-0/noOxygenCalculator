@@ -2449,6 +2449,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                               autoDutyFromFlow: !b.autoDutyFromFlow,
                                               autoDutyBasis:
                                                 b.autoDutyBasis ??
+                                                detail?.autoDutyBasis ??
                                                 (r.inputs.length > 0 ? 'supply' : 'demand'),
                                             }
                                           : b,

@@ -440,6 +440,7 @@ export function runStage3PowerEnvelope(
         } else if (maxDemPct !== null) {
           slotFlowSuggested = maxDemPct;
           slotLimiting = limOutMat;
+          slotAutoBasis = 'demand';
         }
       }
 

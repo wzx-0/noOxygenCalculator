@@ -1276,6 +1276,93 @@ test('Audit regression: ungroomed aquatic Glum penalty, bionic lube/Flydo, death
   assert.equal(pbPhase.outputs.find((o) => o.materialId === 'salt')?.amountPerCycle, 300);
 });
 
+test('SapTree omelette links directly with beakon bin_heat_omelette and prevents misleading supply label', () => {
+  const dlcs: DlcId[] = ['base', 'spaced_out', 'aquatic'];
+  const linkedMod = createBlankCustomModule('hybrid');
+  linkedMod.name = 'SapTree + Beakon Omelette';
+  linkedMod.critters = [
+    {
+      uid: 'bk-1',
+      critterId: 'beakon',
+      dietId: 'phosphorite_beakon',
+      count: 4,
+      tameHappy: true,
+      aquaticGroomed: true,
+      eggMode: 'bin_heat_omelette',
+      happinessBonus: 6,
+    },
+  ];
+  linkedMod.buildings = [
+    {
+      instanceId: 'sap-om',
+      buildingId: 'experiment_52b_omelette',
+      count: 1,
+      uptimePercent: 100,
+      autoDutyFromFlow: true,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+    {
+      instanceId: 'res-boil',
+      buildingId: 'resin_isoresin_boiler',
+      count: 1,
+      uptimePercent: 100,
+      autoDutyFromFlow: true,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+  ];
+
+  const wb = computeCustomModuleAnalysis(linkedMod, 1.0, dlcs);
+  const omFlow = wb.allRows.find((r) => r.materialId === 'omelette');
+  assert.ok(omFlow && omFlow.produced > 3.5 && omFlow.consumed > 3.5, 'omelette must loop between beakon and 52B');
+  assert.ok(Math.abs(omFlow.net) < 0.05, `omelette net should close to 0, got ${omFlow.net}`);
+  assert.equal(wb.netInputs.find((r) => r.materialId === 'food_kcal'), undefined, 'no abstract food_kcal deficit');
+  assert.equal(wb.netOutputs.find((r) => r.materialId === 'omelette'), undefined, 'no leftover omelette surplus');
+
+  const sapDetail = wb.buildingDetails['sap-om'];
+  assert.equal(sapDetail.autoDutyMode, 'supply');
+  assert.equal(sapDetail.limitingMaterialId, 'omelette');
+  const expectedSapDutyPct = (omFlow.produced / 20.51) * 100;
+  assert.ok(
+    Math.abs(sapDetail.effectiveDutyPct - expectedSapDutyPct) < 0.15,
+    `expected ~${expectedSapDutyPct.toFixed(2)}%, got ${sapDetail.effectiveDutyPct.toFixed(2)}%`,
+  );
+
+  const boilDetail = wb.buildingDetails['res-boil'];
+  const resinFlow = wb.allRows.find((r) => r.materialId === 'resin');
+  assert.ok(resinFlow && resinFlow.produced > 45 && Math.abs(resinFlow.net) < 0.05);
+  assert.ok(Math.abs(boilDetail.effectiveDutyPct - (resinFlow.produced / 400) * 100) < 0.15);
+
+  // Manual 52B without any omelette producer + downstream boiler must label preview as demand, not supply
+  const noSupplyMod = createBlankCustomModule('hybrid');
+  noSupplyMod.name = 'SapTree Manual Demand Preview';
+  noSupplyMod.buildings = [
+    {
+      instanceId: 'sap-om-manual',
+      buildingId: 'experiment_52b_omelette',
+      count: 1,
+      uptimePercent: 100,
+      autoDutyFromFlow: false,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+    {
+      instanceId: 'res-boil-auto',
+      buildingId: 'resin_isoresin_boiler',
+      count: 1,
+      uptimePercent: 100,
+      autoDutyFromFlow: true,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+  ];
+  const noSupplyWb = computeCustomModuleAnalysis(noSupplyMod, 1.0, dlcs);
+  const manualDetail = noSupplyWb.buildingDetails['sap-om-manual'];
+  assert.equal(manualDetail.autoDutyBasis, 'demand', 'demand fallback preview must not report supply basis');
+  assert.equal(manualDetail.limitingMaterialId, 'resin');
+});
+
 
 
 

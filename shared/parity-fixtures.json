@@ -9,10 +9,10 @@
       "name": "全满载高压制氧 SPOM (3 kg/s)",
       "domain": "industrial",
       "notes": "经典 4 电解器自供电制氧模块，支持接入调谐清水泉或盐水热力淡化直供，氢气自给发电并向外输送净盈余氢气与电力，搭配 U60 零耗电智能存储箱。\n• 4 台电解器消耗 2,400 kg/周期 (4 kg/s) 清水，产出 2,131 kg/周期氧气（稳定供养 30+ 复制人）。\n• 1 座标准清水泉开启 1 台地质调谐仪 (+20%) 即可全周期均值产出 ~2,160 kg/周期，接近 100% 喂饱整座 SPOM！\n• U60 更新：模块附属智能存储箱耗电 0 W，节省整套自动化供电负载。",
-      "updatedAt": "2026-12-21T09:42:36.557Z",
+      "updatedAt": "2026-12-21T09:59:07.678Z",
       "buildings": [
         {
-          "instanceId": "ub-1797846156556-0-electrolyzer",
+          "instanceId": "ub-1797847147678-0-electrolyzer",
           "buildingId": "electrolyzer",
           "count": 4,
           "uptimePercent": 100,
@@ -20,7 +20,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1797846156556-1-gas_pump",
+          "instanceId": "ub-1797847147678-1-gas_pump",
           "buildingId": "gas_pump",
           "count": 7,
           "uptimePercent": 85,
@@ -28,7 +28,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1797846156556-2-hydrogen_generator",
+          "instanceId": "ub-1797847147678-2-hydrogen_generator",
           "buildingId": "hydrogen_generator",
           "count": 4,
           "uptimePercent": 100,
@@ -36,7 +36,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1797846156556-3-smart_storage_bin",
+          "instanceId": "ub-1797847147678-3-smart_storage_bin",
           "buildingId": "smart_storage_bin",
           "count": 2,
           "uptimePercent": 100,
@@ -48,7 +48,7 @@
       "plants": [],
       "geysers": [
         {
-          "instanceId": "gey-1797846156557-avyc",
+          "instanceId": "gey-1797847147679-5eyg",
           "geyserId": "water_geyser",
           "customLabel": "清水泉 (1台调谐 +20%)",
           "count": 1,
@@ -174,10 +174,10 @@
       "name": "石壳哈奇双牧场 · 火山火成岩采煤与烤肉串",
       "domain": "ranching",
       "notes": "标准 2 间 96 格自动化孵化/溺水牧场：喂食火成岩（可接入火山固化永动供应），稳定产出 1,120 kg/周期煤炭、烤肉串（养 10+ 复制人）与蛋壳石灰。\n• 16 只驯化快乐石壳哈奇每周期消耗 2,240 kg 火成岩，产出 1,120 kg 煤炭（可喂饱近 2 台满载煤炭发电机输出 1,200 W）。\n• 每周期稳定产出 ~5.33 kg 肉（烤肉串 10,660 kcal，供养 10 名复制人）+ 5.33 kg 蛋壳。",
-      "updatedAt": "2026-12-21T09:42:36.558Z",
+      "updatedAt": "2026-12-21T09:59:07.679Z",
       "buildings": [
         {
-          "instanceId": "ub-1797846156558-0-coal_generator",
+          "instanceId": "ub-1797847147679-0-coal_generator",
           "buildingId": "coal_generator",
           "count": 2,
           "uptimePercent": 90,
@@ -185,7 +185,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1797846156558-1-electric_grill",
+          "instanceId": "ub-1797847147679-1-electric_grill",
           "buildingId": "electric_grill",
           "count": 1,
           "uptimePercent": 25,
@@ -193,7 +193,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1797846156558-2-rock_crusher_lime",
+          "instanceId": "ub-1797847147679-2-rock_crusher_lime",
           "buildingId": "rock_crusher_lime",
           "count": 1,
           "uptimePercent": 15,
@@ -203,7 +203,7 @@
       ],
       "critters": [
         {
-          "uid": "uc-1797846156558-0-stone_hatch",
+          "uid": "uc-1797847147679-0-stone_hatch",
           "critterId": "stone_hatch",
           "dietId": "igneous",
           "count": 16,
@@ -215,7 +215,7 @@
       "plants": [],
       "geysers": [
         {
-          "instanceId": "gey-1797846156558-imqc",
+          "instanceId": "gey-1797847147679-mcri",
           "geyserId": "major_volcano",
           "customLabel": "火山 (固化火成岩参考)",
           "count": 1,
@@ -366,10 +366,10 @@
       "name": "冰霜汉堡 (+6 士气) 核心农作物农场",
       "domain": "farming",
       "notes": "专为大后期 +6 士气顶级食物冰霜汉堡设计的双温区精准农场（低温区冰霜小麦 + 温水区水草），配套燃气灶（需外接烤肉串与少量天然气）。\n• 18 株培育冰霜小麦产出 18 粒/周期，6 株水草产出 6 份/周期海生菜，恰好匹配 12,000 kcal/周期（供养 12 名复制人）的冰霜汉堡配比。\n• U59+ 版本水草已取消漂白石施肥，仅需每株 20 kg/周期盐水即可稳定量产。",
-      "updatedAt": "2026-12-21T09:42:36.558Z",
+      "updatedAt": "2026-12-21T09:59:07.680Z",
       "buildings": [
         {
-          "instanceId": "ub-1797846156558-0-gas_range_frost_burger",
+          "instanceId": "ub-1797847147680-0-gas_range_frost_burger",
           "buildingId": "gas_range_frost_burger",
           "count": 1,
           "uptimePercent": 40,
@@ -380,13 +380,13 @@
       "critters": [],
       "plants": [
         {
-          "uid": "up-1797846156558-0-plant_sleet_wheat",
+          "uid": "up-1797847147680-0-plant_sleet_wheat",
           "plantId": "plant_sleet_wheat",
           "count": 18,
           "wild": false
         },
         {
-          "uid": "up-1797846156558-1-plant_waterweed",
+          "uid": "up-1797847147680-1-plant_waterweed",
           "plantId": "plant_waterweed",
           "count": 6,
           "wild": false
@@ -527,10 +527,10 @@
       "name": "U60 释气草 + 魁梧海牛生物柴油与胶合板混养模块",
       "domain": "hybrid",
       "notes": "U60 标志性动植物混养能源模块：液态氯灌溉 20 株释气草喂养 8 头魁梧海牛挤取生物柴油驱动 4,000 W 发电，同时用植物外壳压制低导热胶合板建材。\n• 16 株培育释气草刚好喂饱 8 头驯化魁梧海牛（2 株/头），每头每 4 周期挤取 800 kg 生物柴油（200 kg/周期）并排泄 10 kg/周期二氧化碳！\n• 也可直接收割释气草（每株 100 kg/周期植物外壳）送往胶合板压机或投喂海牛（200 kg/头/周期）。",
-      "updatedAt": "2026-12-21T09:42:36.558Z",
+      "updatedAt": "2026-12-21T09:59:07.680Z",
       "buildings": [
         {
-          "instanceId": "ub-1797846156558-0-petroleum_generator_biodiesel",
+          "instanceId": "ub-1797847147680-0-petroleum_generator_biodiesel",
           "buildingId": "petroleum_generator_biodiesel",
           "count": 2,
           "uptimePercent": 100,
@@ -538,7 +538,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1797846156558-1-plywood_press",
+          "instanceId": "ub-1797847147680-1-plywood_press",
           "buildingId": "plywood_press",
           "count": 2,
           "uptimePercent": 60,
@@ -546,7 +546,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1797846156558-2-water_sieve",
+          "instanceId": "ub-1797847147680-2-water_sieve",
           "buildingId": "water_sieve",
           "count": 1,
           "uptimePercent": 30,
@@ -556,7 +556,7 @@
       ],
       "critters": [
         {
-          "uid": "uc-1797846156558-0-husky_moo",
+          "uid": "uc-1797847147680-0-husky_moo",
           "critterId": "husky_moo",
           "dietId": "gas_grass_husky",
           "count": 8,
@@ -567,7 +567,7 @@
       ],
       "plants": [
         {
-          "uid": "up-1797846156558-0-plant_gas_grass",
+          "uid": "up-1797847147680-0-plant_gas_grass",
           "plantId": "plant_gas_grass",
           "count": 20,
           "wild": false
@@ -575,7 +575,7 @@
       ],
       "geysers": [
         {
-          "instanceId": "gey-1797846156558-r96u",
+          "instanceId": "gey-1797847147680-bz70",
           "geyserId": "chlorine_gas_vent",
           "customLabel": "氯气喷孔 (液化供草)",
           "count": 1,
@@ -765,7 +765,7 @@
       "name": "Fixture Multi-Slot Overload",
       "domain": "industrial",
       "notes": "",
-      "updatedAt": "2026-12-21T09:42:36.558Z",
+      "updatedAt": "2026-12-21T09:59:07.680Z",
       "buildings": [
         {
           "instanceId": "ms-ref-1",
@@ -867,7 +867,7 @@
       "name": "Fixture Bidirectional Closed Loop",
       "domain": "industrial",
       "notes": "",
-      "updatedAt": "2026-12-21T09:42:36.558Z",
+      "updatedAt": "2026-12-21T09:59:07.680Z",
       "buildings": [
         {
           "instanceId": "bi-el-1",
@@ -1002,7 +1002,7 @@
       "name": "Fixture Preset Boundaries",
       "domain": "industrial",
       "notes": "",
-      "updatedAt": "2026-12-21T09:42:36.558Z",
+      "updatedAt": "2026-12-21T09:59:07.680Z",
       "buildings": [
         {
           "instanceId": "pb-ws-1",
@@ -1125,7 +1125,7 @@
       "name": "Fixture Cooling Sweep 25C",
       "domain": "industrial",
       "notes": "",
-      "updatedAt": "2026-12-21T09:42:36.558Z",
+      "updatedAt": "2026-12-21T09:59:07.680Z",
       "buildings": [
         {
           "instanceId": "cool-ref-1",
@@ -1228,10 +1228,10 @@
       "name": "榨油机 + 藻类培养池（产藻）+ 光合缸（耗藻制氧）+ 净水器闭环",
       "domain": "hybrid",
       "notes": "严格对照官方 Wiki 参数构建的微藻供氧闭环：1 台榨油机供给 30 kg/c 植物油，驱动 1 台藻类培养池（90W）消耗 30 kg/c 植物油 + 270 kg/c 泥土产出 300 kg/c 藻类；藻类直供 3 台藻类光合缸（每台 60W）稳定输出 720 kg/c 氧气（供 12 名复制人），排出的 1,684 kg/c 污染水由 1 台原版净水器（56% 稼动率）直接净化回流，水损仅 ~116 kg/c！\n• 1 台藻类培养池（产 300 kg/c 藻类）正好满载供养 3.33 台藻类光合缸（每台耗 90 kg/c 藻类 → 产 240 kg/c 氧气供 4 人）\n• 藻类培养池仅需 30 kg/c 植物油（0.63 台冰霜麦粒榨油机或 0.31 台小吃豆榨油机即可满足）+ 270 kg/c 泥土\n• 1 台原版净水器（约 56% 稼动率，支持沙子/浮土切换）即可将 3 台光合缸排出的 1,684 kg/c 污染水闭环回用为清水，全套平均功耗仅 ~413 W！",
-      "updatedAt": "2026-12-21T09:42:36.558Z",
+      "updatedAt": "2026-12-21T09:59:07.680Z",
       "buildings": [
         {
-          "instanceId": "ub-1797846156558-0-ir_expeller_press",
+          "instanceId": "ub-1797847147680-0-ir_expeller_press",
           "buildingId": "ir_expeller_press",
           "count": 1,
           "uptimePercent": 63,
@@ -1239,7 +1239,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1797846156558-1-ir_algae_growing_basin",
+          "instanceId": "ub-1797847147680-1-ir_algae_growing_basin",
           "buildingId": "ir_algae_growing_basin",
           "count": 1,
           "uptimePercent": 100,
@@ -1247,7 +1247,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1797846156558-2-ir_algae_photobioreactor",
+          "instanceId": "ub-1797847147680-2-ir_algae_photobioreactor",
           "buildingId": "ir_algae_photobioreactor",
           "count": 3,
           "uptimePercent": 100,
@@ -1255,7 +1255,7 @@
           "supportStacks": 1
         },
         {
-          "instanceId": "ub-1797846156558-3-water_sieve",
+          "instanceId": "ub-1797847147680-3-water_sieve",
           "buildingId": "water_sieve",
           "count": 1,
           "uptimePercent": 56,
@@ -1435,7 +1435,7 @@
       "name": "Fixture Stochastic conservative",
       "domain": "industrial",
       "notes": "",
-      "updatedAt": "2026-12-21T09:42:36.558Z",
+      "updatedAt": "2026-12-21T09:59:07.680Z",
       "buildings": [
         {
           "instanceId": "stoch-conservative-1",
@@ -1568,7 +1568,7 @@
       "name": "Fixture Stochastic optimistic",
       "domain": "industrial",
       "notes": "",
-      "updatedAt": "2026-12-21T09:42:36.558Z",
+      "updatedAt": "2026-12-21T09:59:07.680Z",
       "buildings": [
         {
           "instanceId": "stoch-optimistic-1",
@@ -1699,7 +1699,7 @@
       "name": "Fixture Plant Mutations",
       "domain": "farming",
       "notes": "",
-      "updatedAt": "2026-12-21T09:42:36.558Z",
+      "updatedAt": "2026-12-21T09:59:07.680Z",
       "buildings": [],
       "critters": [],
       "plants": [

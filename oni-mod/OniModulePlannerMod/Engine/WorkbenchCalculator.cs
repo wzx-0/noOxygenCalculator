@@ -2269,6 +2269,7 @@ namespace OniModulePlannerMod.Engine
                             {
                                 flowSuggested = maxDemPct.Value;
                                 limitingMatId = limOutMat;
+                                autoBasis = "demand";
                             }
                         }
 

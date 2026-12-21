@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.2",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-21T09:42:36.001Z",
+  "exportedAt": "2026-12-21T09:59:06.985Z",
   "dlcs": [
     {
       "id": "base",
@@ -6133,8 +6133,8 @@
       "defaultUptime": 1,
       "inputs": [
         {
-          "materialId": "food_kcal",
-          "amountPerCycle": 57435.9
+          "materialId": "omelette",
+          "amountPerCycle": 20.51
         }
       ],
       "outputs": [
@@ -6149,7 +6149,8 @@
         "kcalPerKg": 2800,
         "massKgPerCycle": 20.51,
         "kcalPerCycle": 57435.9,
-        "iconKey": "materials/food_omelette"
+        "iconKey": "materials/food_omelette",
+        "isRawMaterial": true
       },
       "construction": [],
       "note": "喂食煎蛋卷（2,800 kcal/kg）：按源码 SapTree.cs + 动画实测（SIM_1000ms 进食 50 g/s、每轮 8s 蓄 5.60 kg、SIM_200ms 分泌 2.8s、退出动画 eat_pst+ooze_pst=0.9s，进食占比 68.4%），每周期消耗 20.51 kg（57,436 kcal）→ 产出 287.18 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽；实机首 tick 存在 0~50g 相位微调）。",

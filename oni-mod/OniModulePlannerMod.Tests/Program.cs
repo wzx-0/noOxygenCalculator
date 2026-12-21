@@ -1061,6 +1061,62 @@ namespace OniModulePlannerMod.Tests
                 string mixedHint = RateFormatter.FormatFoodDualHint(catalog, "food_kcal", -45294.12, "kg_per_cycle", sapColBal.SapTreeFoodConsumptions);
                 AssertTrue("SapTree.ColonyMixedHint", !string.IsNullOrEmpty(mixedHint) && mixedHint.Contains("含树液树"),
                     $"mixedHint={mixedHint}");
+
+                // Beakon bin_heat_omelette -> experiment_52b_omelette -> resin_isoresin_boiler closed loop
+                var omDlcs = new List<string> { "base", "spaced_out", "aquatic" };
+                var sapOmMod = new UserCustomModule
+                {
+                    Id = "test-sap-om",
+                    Name = "SapTreeOmeletteTest",
+                    Critters = new List<ModuleCritterItem>
+                    {
+                        new ModuleCritterItem
+                        {
+                            Uid = "bk-1",
+                            CritterId = "beakon",
+                            DietId = "phosphorite_beakon",
+                            Count = 4,
+                            TameHappy = true,
+                            AquaticGroomed = true,
+                            EggMode = "bin_heat_omelette",
+                            HappinessBonus = 6
+                        }
+                    },
+                    Buildings = new List<BuildingEntry>
+                    {
+                        new BuildingEntry { InstanceId = "sap-om", BuildingId = "experiment_52b_omelette", Count = 1, UptimePercent = 100, AutoDutyFromFlow = true },
+                        new BuildingEntry { InstanceId = "res-boil", BuildingId = "resin_isoresin_boiler", Count = 1, UptimePercent = 100, AutoDutyFromFlow = true }
+                    }
+                };
+                var sapOmWb = WorkbenchCalculator.Analyze(catalog, sapOmMod, omDlcs);
+                var omFlow = sapOmWb.AllRows.FirstOrDefault(r => r.MaterialId == "omelette");
+                AssertTrue("SapTree.OmeletteClosesLoop",
+                    omFlow != null && omFlow.Produced > 3.5 && Math.Abs(omFlow.Net) < 0.05 &&
+                    !sapOmWb.NetInputs.Any(r => r.MaterialId == "food_kcal"),
+                    $"omProd={omFlow?.Produced ?? 0}, omNet={omFlow?.Net ?? 0}");
+                var sapOmDet = sapOmWb.BuildingDetails["sap-om"];
+                AssertTrue("SapTree.OmeletteAutoDuty",
+                    sapOmDet.AutoDutyMode == "supply" && sapOmDet.LimitingMaterialId == "omelette" &&
+                    Math.Abs(sapOmDet.EffectiveDutyPct - ((omFlow.Produced / 20.51) * 100.0)) < 0.2,
+                    $"mode={sapOmDet.AutoDutyMode}, lim={sapOmDet.LimitingMaterialId}, duty={sapOmDet.EffectiveDutyPct:0.00}%");
+
+                // Manual 52B without upstream omelette producer + downstream boiler must label preview as demand
+                var sapNoSupMod = new UserCustomModule
+                {
+                    Id = "test-sap-om-manual",
+                    Name = "SapTreeOmeletteManualTest",
+                    Buildings = new List<BuildingEntry>
+                    {
+                        new BuildingEntry { InstanceId = "sap-om-m", BuildingId = "experiment_52b_omelette", Count = 1, UptimePercent = 100, AutoDutyFromFlow = false },
+                        new BuildingEntry { InstanceId = "res-boil-a", BuildingId = "resin_isoresin_boiler", Count = 1, UptimePercent = 100, AutoDutyFromFlow = true }
+                    }
+                };
+                var sapNoSupWb = WorkbenchCalculator.Analyze(catalog, sapNoSupMod, omDlcs);
+                var sapManDet = sapNoSupWb.BuildingDetails["sap-om-m"];
+                AssertTrue("SapTree.ManualDemandPreview",
+                    sapManDet.AutoDutyBasis == "demand" && sapManDet.LimitingMaterialId == "resin",
+                    $"basis={sapManDet.AutoDutyBasis}, lim={sapManDet.LimitingMaterialId}");
+
                 Console.WriteLine($"  Checked [Extended.Experiment52BFoods]: OK ({sapSiblings.Count} foods)");
             }
         }
