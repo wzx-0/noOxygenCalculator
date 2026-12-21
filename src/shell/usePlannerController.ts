@@ -498,6 +498,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
         netHeatKdtu: wb.netHeatKdtu,
         foodKcalPerCycle: foodKcal,
         rows: wb.allRows.map((r) => ({ materialId: r.materialId, net: r.net })),
+        sapTreeFoodConsumptions: wb.sapTreeFoodConsumptions,
       });
     }
     return list;

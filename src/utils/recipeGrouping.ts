@@ -100,6 +100,8 @@ export interface RecipeInputRoute {
   cleanRecipeLabel: string;
   /** Material ID used for the route icon (prefers distinguishing input material!) */
   inputIconMatId?: string;
+  /** Optional explicit iconKey override (e.g. cooked dish icon for Experiment 52B foodSpec) */
+  inputIconKey?: string;
   /** Tabular I/O rate comparison string respecting active timeUnit */
   ioRateSummary: string;
   /** Optional primary output/input mass conversion ratio badge text (e.g. "主产 6.30×" or "得率 50%") */
@@ -214,41 +216,55 @@ export function buildOutputRecipeClusters(
         if (hasFuelOptions && inputLabelParts.length === 0) {
           inputLabelParts.push('可选燃料');
         }
-        const inputLabel =
-          inputLabelParts.length > 0
+        const inputLabel = b.foodSpec
+          ? b.foodSpec.foodName
+          : inputLabelParts.length > 0
             ? inputLabelParts.join(' + ')
             : cleanRecipeLabel || b.name;
 
         // Build full I/O rate summary in tabular units
-        const inRateParts = visibleInputs.map((i) => {
-          const mName = ALL_MATERIAL_MAP[i.materialId]?.name || i.materialId;
-          const amt = formatCompactAmount(i.amountPerCycle, i.materialId, timeUnit);
-          return `${mName} ${amt}`;
-        });
-        if (hasFuelOptions) {
-          inRateParts.push('可选燃料');
-        }
-        const outRateParts = b.outputs.map((o) => {
-          const mName = ALL_MATERIAL_MAP[o.materialId]?.name || o.materialId;
-          const amt = formatCompactAmount(o.amountPerCycle, o.materialId, timeUnit);
-          return `${mName} ${amt}`;
-        });
-
         let ioRateSummary = '';
-        if (inRateParts.length > 0 && outRateParts.length > 0) {
-          ioRateSummary = `${inRateParts.join(' + ')} → ${outRateParts.join(' + ')} (${unitSuffix})`;
-        } else if (inRateParts.length > 0) {
-          ioRateSummary = `耗 ${inRateParts.join(' + ')} (${unitSuffix})`;
-        } else if (outRateParts.length > 0) {
-          ioRateSummary = `产 ${outRateParts.join(' + ')} (${unitSuffix})`;
+        if (b.foodSpec) {
+          const massAmt = formatCompactAmount(b.foodSpec.massKgPerCycle, 'bristle_berry', timeUnit);
+          const kcalAmt = `${Math.round(b.foodSpec.kcalPerCycle).toLocaleString('en-US')} kcal`;
+          const primaryOut = b.outputs[0];
+          const sapAmt = primaryOut
+            ? formatCompactAmount(primaryOut.amountPerCycle, primaryOut.materialId, timeUnit)
+            : '0';
+          ioRateSummary = `${massAmt} (${kcalAmt}/c) → 树液 ${sapAmt} (${unitSuffix})`;
         } else {
-          ioRateSummary = disp.purpose || b.name;
+          const inRateParts = visibleInputs.map((i) => {
+            const mName = ALL_MATERIAL_MAP[i.materialId]?.name || i.materialId;
+            const amt = formatCompactAmount(i.amountPerCycle, i.materialId, timeUnit);
+            return `${mName} ${amt}`;
+          });
+          if (hasFuelOptions) {
+            inRateParts.push('可选燃料');
+          }
+          const outRateParts = b.outputs.map((o) => {
+            const mName = ALL_MATERIAL_MAP[o.materialId]?.name || o.materialId;
+            const amt = formatCompactAmount(o.amountPerCycle, o.materialId, timeUnit);
+            return `${mName} ${amt}`;
+          });
+
+          if (inRateParts.length > 0 && outRateParts.length > 0) {
+            ioRateSummary = `${inRateParts.join(' + ')} → ${outRateParts.join(' + ')} (${unitSuffix})`;
+          } else if (inRateParts.length > 0) {
+            ioRateSummary = `耗 ${inRateParts.join(' + ')} (${unitSuffix})`;
+          } else if (outRateParts.length > 0) {
+            ioRateSummary = `产 ${outRateParts.join(' + ')} (${unitSuffix})`;
+          } else {
+            ioRateSummary = disp.purpose || b.name;
+          }
         }
 
         // Compute primary output / primary distinguishing input mass conversion ratio
         let ratioText: string | undefined;
         const primaryOut = b.outputs[0];
-        if (
+        if (b.foodSpec && primaryOut) {
+          const sapAmt = formatCompactAmount(primaryOut.amountPerCycle, primaryOut.materialId, timeUnit);
+          ratioText = `${b.foodSpec.kcalPerKg.toLocaleString('en-US')} kcal/kg · 产 ${sapAmt}`;
+        } else if (
           primaryInput &&
           primaryOut &&
           primaryInput.amountPerCycle > 0 &&
@@ -284,6 +300,9 @@ export function buildOutputRecipeClusters(
           cleanRecipeLabel,
           opt.recipeLabel,
           inputLabel,
+          b.foodSpec?.foodName || '',
+          b.foodSpec?.enFoodName || '',
+          b.foodSpec ? `${b.foodSpec.kcalPerKg} kcal 食物 树液` : '',
           b.name,
           b.enName,
           b.id,
@@ -309,6 +328,7 @@ export function buildOutputRecipeClusters(
           inputLabel,
           cleanRecipeLabel: cleanRecipeLabel || inputLabel,
           inputIconMatId: primaryInput?.materialId || primaryOut?.materialId,
+          inputIconKey: b.foodSpec?.iconKey,
           ioRateSummary,
           ratioText,
           powerTag,

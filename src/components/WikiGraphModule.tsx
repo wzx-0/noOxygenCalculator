@@ -87,9 +87,11 @@ import { BuildingMultiRecipePanel } from './BuildingMultiRecipePanel';
 import { BuildingRecipeSelector } from './BuildingRecipeSelector';
 import { BuildingStagesToggle } from './BuildingStagesToggle';
 import { BuildingStochasticTable } from './BuildingStochasticTable';
+import { SapTreeFoodSummaryCard } from './SapTreeFoodSummaryCard';
 import { StochasticYieldModeSwitch } from './StochasticYieldModeSwitch';
 import {
   computeCritterEggAndSpaceMetrics,
+  formatFoodDualHint,
   formatMassShort,
   formatRate,
   getSupportMultiplier,
@@ -4851,16 +4853,31 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         <div className="text-xs text-oni-bio">零外部原料输入（完全自循环）</div>
                       ) : (
                         <div className="space-y-1 font-mono text-xs tabular-nums max-h-36 overflow-y-auto">
-                          {workbenchAnalysis.netInputs.map((f) => (
-                            <div key={f.materialId} className="flex items-center justify-between gap-2">
-                              <span className="font-sans text-oni-text-body truncate">
-                                {MATERIAL_MAP[f.materialId]?.name || f.materialId}
-                              </span>
-                              <span className="text-oni-heat shrink-0">
-                                {formatRate(f.net, f.materialId, timeUnit, true)}
-                              </span>
-                            </div>
-                          ))}
+                          {workbenchAnalysis.netInputs.map((f) => {
+                            const dualHint = formatFoodDualHint(
+                              f.materialId,
+                              f.net,
+                              timeUnit,
+                              workbenchAnalysis.sapTreeFoodConsumptions,
+                            );
+                            return (
+                              <div key={f.materialId} className="space-y-0.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-sans text-oni-text-body truncate">
+                                    {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                                  </span>
+                                  <span className="text-oni-heat shrink-0">
+                                    {formatRate(f.net, f.materialId, timeUnit, true)}
+                                  </span>
+                                </div>
+                                {dualHint && (
+                                  <div className="text-[11px] text-oni-text-subtle text-right">
+                                    {dualHint}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
@@ -4875,24 +4892,37 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                         <div className="space-y-1 font-mono text-xs tabular-nums max-h-36 overflow-y-auto">
                           {workbenchAnalysis.netOutputs.map((f) => {
                             const tempInfo = showMachineDetails ? formatFlowOutputTemp(f) : null;
+                            const dualHint = formatFoodDualHint(
+                              f.materialId,
+                              f.net,
+                              timeUnit,
+                              workbenchAnalysis.sapTreeFoodConsumptions,
+                            );
                             return (
-                              <div key={f.materialId} className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1.5 min-w-0 font-sans text-oni-text-body">
-                                  <span className="truncate">
-                                    {MATERIAL_MAP[f.materialId]?.name || f.materialId}
-                                  </span>
-                                  {tempInfo && (
-                                    <span
-                                      title={tempInfo.title}
-                                      className={`px-1 py-0.5 rounded border font-mono text-[10px] leading-none tabular-nums whitespace-nowrap shrink-0 ${tempInfo.badgeClass}`}
-                                    >
-                                      {tempInfo.label}
+                              <div key={f.materialId} className="space-y-0.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="inline-flex items-center gap-1.5 min-w-0 font-sans text-oni-text-body">
+                                    <span className="truncate">
+                                      {MATERIAL_MAP[f.materialId]?.name || f.materialId}
                                     </span>
-                                  )}
-                                </span>
-                                <span className="text-oni-bio shrink-0">
-                                  {formatRate(f.net, f.materialId, timeUnit, true)}
-                                </span>
+                                    {tempInfo && (
+                                      <span
+                                        title={tempInfo.title}
+                                        className={`px-1 py-0.5 rounded border font-mono text-[10px] leading-none tabular-nums whitespace-nowrap shrink-0 ${tempInfo.badgeClass}`}
+                                      >
+                                        {tempInfo.label}
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="text-oni-bio shrink-0">
+                                    {formatRate(f.net, f.materialId, timeUnit, true)}
+                                  </span>
+                                </div>
+                                {dualHint && (
+                                  <div className="text-[11px] text-oni-text-subtle text-right">
+                                    {dualHint}
+                                  </div>
+                                )}
                               </div>
                             );
                           })}
@@ -4900,6 +4930,13 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       )}
                     </div>
                   </div>
+
+                  {workbenchAnalysis.sapTreeFoodConsumptions.length > 0 && (
+                    <SapTreeFoodSummaryCard
+                      rows={workbenchAnalysis.sapTreeFoodConsumptions}
+                      timeUnit={timeUnit}
+                    />
+                  )}
 
                   {/* Internal Self-Consumed Intermediates */}
                   {workbenchAnalysis.internalFlows.length > 0 && (

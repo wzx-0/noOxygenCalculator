@@ -41,6 +41,7 @@ import type {
 } from '../../types/oni';
 import {
   type ColonyBalanceResult,
+  formatFoodDualHint,
   formatRate,
   getSupportMultiplier,
   isStochasticBuilding,
@@ -63,6 +64,7 @@ import {
   pickSmartNextRecipeId,
 } from '../../utils/recipeGrouping';
 import { makeUniqueInstanceId } from '../../utils/ledgerSanitizer';
+import { SapTreeFoodSummaryCard } from '../SapTreeFoodSummaryCard';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import {
   MAX_UNLIMITED_PHASE_DUTY_PCT,
@@ -386,6 +388,14 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
             ))}
           </div>
 
+          {balance.sapTreeFoodConsumptions.length > 0 && (
+            <SapTreeFoodSummaryCard
+              rows={balance.sapTreeFoodConsumptions}
+              timeUnit={timeUnit}
+              compact
+            />
+          )}
+
           {filteredRows.length === 0 ? (
             <div className="rounded-xl border border-oni-border bg-oni-surface p-6 text-center space-y-1">
               <CheckCircle2 className="w-7 h-7 text-oni-bio mx-auto" />
@@ -455,6 +465,21 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                         >
                           {formatRate(row.netPerCycle, row.materialId, timeUnit, true)}
                         </div>
+                        {(() => {
+                          const dualHint = formatFoodDualHint(
+                            row.materialId,
+                            Math.abs(row.netPerCycle) > 0.01
+                              ? row.netPerCycle
+                              : row.consumedPerCycle,
+                            timeUnit,
+                            balance.sapTreeFoodConsumptions,
+                          );
+                          return dualHint ? (
+                            <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
+                              {dualHint}
+                            </div>
+                          ) : null;
+                        })()}
                         {daysLeft !== null && (
                           <div className="text-xs font-mono text-oni-power tabular-nums">
                             库存约 {daysLeft} 周期
@@ -859,7 +884,9 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                         buildingId: spec.id,
                         count: align?.suggestedCount ?? 1,
                         uptimePercent: align?.suggestedUptimePercent ?? Math.round((spec.defaultUptime || 1) * 100),
-                        ...(align?.matchedFuelId ? { selectedFuelId: align.matchedFuelId } : {}),
+                        ...(plan.matchedFuelId || align?.matchedFuelId
+                          ? { selectedFuelId: plan.matchedFuelId || align?.matchedFuelId }
+                          : {}),
                         supportEnabled: false,
                         supportStacks: 1,
                       },

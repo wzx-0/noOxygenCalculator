@@ -44,10 +44,12 @@ import type {
   WikiNodeType,
 } from '../../types/oni';
 import {
+  formatFoodDualHint,
   formatRate,
   getSupportMultiplier,
   isStochasticBuilding,
 } from '../../utils/calculations';
+import { SapTreeFoodSummaryCard } from '../SapTreeFoodSummaryCard';
 import { getDlcMeta, splitEntityNameAndParen } from '../../utils/entityDisplay';
 import { resolveWikiNodeIconMeta } from '../../utils/entityIcons';
 import {
@@ -1337,25 +1339,50 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
               {moduleAnalysis.netInputs.length > 0 && (
                 <div className="space-y-1.5">
                   <div className="text-xs font-bold text-oni-heat">净输入消耗</div>
-                  {moduleAnalysis.netInputs.map((row) => (
-                    <div key={row.materialId} className="flex items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <EntityIcon
-                          category="material"
-                          entityId={row.materialId}
-                          iconKey={ALL_MATERIAL_MAP[row.materialId]?.iconKey}
-                          name={ALL_MATERIAL_MAP[row.materialId]?.name || row.materialId}
-                          size={24}
-                        />
-                        <span className="truncate text-oni-text-strong">
-                          {ALL_MATERIAL_MAP[row.materialId]?.name || row.materialId}
-                        </span>
+                  {moduleAnalysis.netInputs.map((row) => {
+                    const dualHint = formatFoodDualHint(
+                      row.materialId,
+                      row.net,
+                      timeUnit,
+                      moduleAnalysis.sapTreeFoodConsumptions,
+                    );
+                    return (
+                      <div key={row.materialId} className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <EntityIcon
+                            category="material"
+                            entityId={row.materialId}
+                            iconKey={ALL_MATERIAL_MAP[row.materialId]?.iconKey}
+                            name={ALL_MATERIAL_MAP[row.materialId]?.name || row.materialId}
+                            size={24}
+                          />
+                          <span className="truncate text-oni-text-strong">
+                            {ALL_MATERIAL_MAP[row.materialId]?.name || row.materialId}
+                          </span>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-mono font-semibold text-oni-heat tabular-nums">
+                            -{formatRate(Math.abs(row.net), row.materialId, timeUnit)}
+                          </div>
+                          {dualHint && (
+                            <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
+                              {dualHint}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <span className="font-mono font-semibold text-oni-heat tabular-nums shrink-0">
-                        -{formatRate(Math.abs(row.net), row.materialId, timeUnit)}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
+                </div>
+              )}
+
+              {moduleAnalysis.sapTreeFoodConsumptions.length > 0 && (
+                <div className="pt-2 border-t border-oni-border">
+                  <SapTreeFoodSummaryCard
+                    rows={moduleAnalysis.sapTreeFoodConsumptions}
+                    timeUnit={timeUnit}
+                    compact
+                  />
                 </div>
               )}
 

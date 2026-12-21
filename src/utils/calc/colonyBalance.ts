@@ -19,7 +19,11 @@ import {
   computeCritterEggAndSpaceMetrics,
   computeCritterMetabolismMult,
 } from './critterMetrics';
-import { clampBuildingDutyPct, isUnlimitedPhaseChangeRecipe } from '../workbench/types';
+import {
+  clampBuildingDutyPct,
+  isUnlimitedPhaseChangeRecipe,
+  type SapTreeFoodConsumptionRow,
+} from '../workbench/types';
 import {
   getSupportMultiplier,
   isStochasticFlow,
@@ -30,6 +34,7 @@ import {
 
 export interface ColonyBalanceResult {
   rows: MaterialBalanceRow[];
+  sapTreeFoodConsumptions: SapTreeFoodConsumptionRow[];
   netPowerW: number;
   powerProducedW: number;
   powerConsumedW: number;
@@ -46,6 +51,7 @@ export interface LinkedModuleContribution {
   netHeatKdtu: number;
   foodKcalPerCycle: number;
   rows: Array<{ materialId: string; net: number }>;
+  sapTreeFoodConsumptions?: SapTreeFoodConsumptionRow[];
 }
 
 export function computeColonyBalance(
@@ -166,6 +172,23 @@ export function computeColonyBalance(
   let powerProducedW = 0;
   let powerConsumedW = 0;
   let netHeatKdtu = 0;
+  const sapFoodMap = new Map<string, SapTreeFoodConsumptionRow>();
+  const addSapFood = (row: SapTreeFoodConsumptionRow, scale = 1) => {
+    if (scale <= 1e-6) return;
+    const existing = sapFoodMap.get(row.buildingId);
+    if (existing) {
+      existing.massKgPerCycle += row.massKgPerCycle * scale;
+      existing.kcalPerCycle += row.kcalPerCycle * scale;
+      existing.sapKgPerCycle += row.sapKgPerCycle * scale;
+    } else {
+      sapFoodMap.set(row.buildingId, {
+        ...row,
+        massKgPerCycle: row.massKgPerCycle * scale,
+        kcalPerCycle: row.kcalPerCycle * scale,
+        sapKgPerCycle: row.sapKgPerCycle * scale,
+      });
+    }
+  };
 
   const activeBuildingMap = getActiveBuildingMap(enabledDlcs);
   for (const rawEntry of buildings) {
@@ -242,6 +265,21 @@ export function computeColonyBalance(
         } else {
           addProduce(out.materialId, out.amountPerCycle * flowScale, label);
         }
+      }
+
+      if (recipe.foodSpec && flowScale > 1e-6) {
+        const sapOut = recipe.outputs.find((o) => o.materialId === 'resin')?.amountPerCycle || 0;
+        addSapFood({
+          buildingId: recipe.id,
+          foodName: recipe.foodSpec.foodName,
+          materialId: recipe.inputs[0]?.materialId || 'food_kcal',
+          iconKey: recipe.foodSpec.iconKey,
+          kcalPerKg: recipe.foodSpec.kcalPerKg,
+          massKgPerCycle: recipe.foodSpec.massKgPerCycle,
+          kcalPerCycle: recipe.foodSpec.kcalPerCycle,
+          sapKgPerCycle: sapOut,
+          isRawMaterial: Boolean(recipe.foodSpec.isRawMaterial),
+        }, flowScale);
       }
     }
   }
@@ -486,6 +524,11 @@ export function computeColonyBalance(
     if (mod.foodKcalPerCycle * copies > 1) {
       addProduce('food_kcal', mod.foodKcalPerCycle * copies, `${mLabel} 肉蛋估算`);
     }
+    if (mod.sapTreeFoodConsumptions && mod.sapTreeFoodConsumptions.length > 0) {
+      for (const sf of mod.sapTreeFoodConsumptions) {
+        addSapFood(sf, copies);
+      }
+    }
   }
 
   const rows: MaterialBalanceRow[] = Array.from(map.values())
@@ -500,10 +543,14 @@ export function computeColonyBalance(
       return Math.abs(b.netPerCycle) - Math.abs(a.netPerCycle);
     });
 
+  const sapTreeFoodConsumptions = Array.from(sapFoodMap.values()).sort(
+    (a, b) => b.kcalPerCycle - a.kcalPerCycle,
+  );
   const deficitCount = rows.filter((r) => r.netPerCycle < -0.001).length;
 
   return {
     rows,
+    sapTreeFoodConsumptions,
     netPowerW: powerProducedW - powerConsumedW,
     powerProducedW,
     powerConsumedW,

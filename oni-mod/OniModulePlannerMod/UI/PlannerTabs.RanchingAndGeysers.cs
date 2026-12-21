@@ -179,11 +179,15 @@ namespace OniModulePlannerMod.UI
                     if (catalog.Critters.TryGetValue(opt.Id, out var spec))
                     {
                         int maxStable = spec.TilesPerCritter > 0 ? Math.Max(1, (int)Math.Floor(96.0 / spec.TilesPerCritter)) : 8;
+                        string matchedDietId = !string.IsNullOrEmpty(opt.MatchedDietId) &&
+                            spec.Diets.Any(d => d.Id == opt.MatchedDietId)
+                            ? opt.MatchedDietId
+                            : (spec.Diets.FirstOrDefault()?.Id ?? "");
                         doc.PlannerRanches.Add(new RanchEntry
                         {
                             InstanceId = $"rn-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
                             CritterId = spec.Id,
-                            DietId = spec.Diets.FirstOrDefault()?.Id ?? "",
+                            DietId = matchedDietId,
                             Count = maxStable,
                             TameHappy = true,
                             AquaticGroomed = spec.IsAquatic,

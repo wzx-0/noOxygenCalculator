@@ -160,6 +160,19 @@ namespace OniModulePlannerMod.Engine
         public double MaxResidualPct { get; set; }
     }
 
+    public class SapTreeFoodConsumptionRow
+    {
+        public string BuildingId { get; set; }
+        public string FoodName { get; set; }
+        public string MaterialId { get; set; }
+        public string IconKey { get; set; }
+        public double KcalPerKg { get; set; }
+        public double MassKgPerCycle { get; set; }
+        public double KcalPerCycle { get; set; }
+        public double SapKgPerCycle { get; set; }
+        public bool IsRawMaterial { get; set; }
+    }
+
     public class WorkbenchAnalysis
     {
         public List<WorkbenchFlowRow> NetInputs { get; set; } = new List<WorkbenchFlowRow>();
@@ -186,6 +199,7 @@ namespace OniModulePlannerMod.Engine
         public bool HasStochasticBuildings { get; set; }
         public ModuleCoolingAnalysis CoolingAnalysis { get; set; } = new ModuleCoolingAnalysis();
         public SolverDiagnostics SolverDiagnostics { get; set; } = new SolverDiagnostics();
+        public List<SapTreeFoodConsumptionRow> SapTreeFoodConsumptions { get; set; } = new List<SapTreeFoodConsumptionRow>();
     }
 
     public class CoolingHeatItem
@@ -2596,6 +2610,7 @@ namespace OniModulePlannerMod.Engine
             double remainingCoveredSteamWater = inModuleSteamProduced;
             bool hasOpenSteamSource = inModuleSteamProduced > 0.001 || (presetInputByMat.TryGetValue("steam", out var stPre) && stPre > 0.001);
 
+            var sapTreeFoodMap = new Dictionary<string, SapTreeFoodConsumptionRow>(StringComparer.Ordinal);
             if (mod.Buildings != null)
             {
                 foreach (var entry in mod.Buildings)
@@ -2625,6 +2640,33 @@ namespace OniModulePlannerMod.Engine
                                 : ClampBuildingDutyPct(sl.UptimePercent, effRec));
                         double flowScale = entry.Count * (effDutyPct / 100.0) * GetSupportMultiplier(catalog, bldMap, entry);
                         if (flowScale <= 0) continue;
+
+                        if (rawRec.FoodSpec != null)
+                        {
+                            double sapOut = (effRec.Outputs.FirstOrDefault(o => o.MaterialId == "resin")?.AmountPerCycle ?? 0.0) * flowScale;
+                            string inMatId = effRec.Inputs != null && effRec.Inputs.Count > 0 ? effRec.Inputs[0].MaterialId : "food_kcal";
+                            if (sapTreeFoodMap.TryGetValue(rawRec.Id, out var existingFood))
+                            {
+                                existingFood.MassKgPerCycle += rawRec.FoodSpec.MassKgPerCycle * flowScale;
+                                existingFood.KcalPerCycle += rawRec.FoodSpec.KcalPerCycle * flowScale;
+                                existingFood.SapKgPerCycle += sapOut;
+                            }
+                            else
+                            {
+                                sapTreeFoodMap[rawRec.Id] = new SapTreeFoodConsumptionRow
+                                {
+                                    BuildingId = rawRec.Id,
+                                    FoodName = rawRec.FoodSpec.FoodName,
+                                    MaterialId = inMatId,
+                                    IconKey = rawRec.FoodSpec.IconKey,
+                                    KcalPerKg = rawRec.FoodSpec.KcalPerKg,
+                                    MassKgPerCycle = rawRec.FoodSpec.MassKgPerCycle * flowScale,
+                                    KcalPerCycle = rawRec.FoodSpec.KcalPerCycle * flowScale,
+                                    SapKgPerCycle = sapOut,
+                                    IsRawMaterial = rawRec.FoodSpec.IsRawMaterial
+                                };
+                            }
+                        }
 
                         string sourceLabel = entry.Count > 1 ? $"{rawRec.Name} ×{entry.Count:0.#}" : rawRec.Name;
                         double coolantHeat = (effRec.CoolantHeatKdtu ?? 0.0) * flowScale;
@@ -2738,7 +2780,8 @@ namespace OniModulePlannerMod.Engine
                     Damped = solverDamped,
                     OscillatingSlotKeys = oscillatingSlotKeySet.ToList(),
                     MaxResidualPct = solverMaxResidualPct
-                }
+                },
+                SapTreeFoodConsumptions = sapTreeFoodMap.Values.OrderByDescending(f => f.KcalPerCycle).ToList()
             };
         }
 

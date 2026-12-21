@@ -213,7 +213,7 @@ export function runFullDataAudit(enabledDlcs?: DlcId[]): FullAuditReport {
         const outSum = b.outputs.reduce((s, o) => s + o.amountPerCycle, 0);
         const relDiff = Math.abs(inSum - outSum) / Math.max(inSum, outSum, 1e-6);
         if (relDiff > 0.015) {
-          if (INTENTIONAL_NON_MASS_BUILDINGS.has(b.id)) {
+          if (INTENTIONAL_NON_MASS_BUILDINGS.has(b.id) || b.machineGroup === 'experiment_52b') {
             buildingFindings.push({
               id: `bld-mass-info-${b.id}`,
               domain: 'buildings',

@@ -78,6 +78,7 @@ namespace OniModulePlannerMod.Engine
         public int DeficitCount { get; set; }
         public double OxygenNetPerCycle { get; set; }
         public double FoodKcalNetPerCycle { get; set; }
+        public List<SapTreeFoodConsumptionRow> SapTreeFoodConsumptions { get; set; } = new List<SapTreeFoodConsumptionRow>();
     }
 
     public static class ColonyBalanceCalculator
@@ -456,6 +457,33 @@ namespace OniModulePlannerMod.Engine
             double powerProducedW = 0;
             double powerConsumedW = 0;
             double netHeatKdtu = 0;
+            var sapTreeFoodMap = new Dictionary<string, SapTreeFoodConsumptionRow>(StringComparer.Ordinal);
+
+            void AddSapTreeFood(SapTreeFoodConsumptionRow row, double mult = 1.0)
+            {
+                if (row == null || mult <= 0) return;
+                if (sapTreeFoodMap.TryGetValue(row.BuildingId, out var existing))
+                {
+                    existing.MassKgPerCycle += row.MassKgPerCycle * mult;
+                    existing.KcalPerCycle += row.KcalPerCycle * mult;
+                    existing.SapKgPerCycle += row.SapKgPerCycle * mult;
+                }
+                else
+                {
+                    sapTreeFoodMap[row.BuildingId] = new SapTreeFoodConsumptionRow
+                    {
+                        BuildingId = row.BuildingId,
+                        FoodName = row.FoodName,
+                        MaterialId = row.MaterialId,
+                        IconKey = row.IconKey,
+                        KcalPerKg = row.KcalPerKg,
+                        MassKgPerCycle = row.MassKgPerCycle * mult,
+                        KcalPerCycle = row.KcalPerCycle * mult,
+                        SapKgPerCycle = row.SapKgPerCycle * mult,
+                        IsRawMaterial = row.IsRawMaterial
+                    };
+                }
+            }
 
             // 2. Buildings (per-building source/sink attribution, supporting single & concurrent multi-recipe slots)
             if (doc.IncludeBuildingsInLoop)
@@ -502,6 +530,23 @@ namespace OniModulePlannerMod.Engine
                             double ex = o.AmountPerCycle * flowScale;
                             double hi = WorkbenchCalculator.ResolveStochasticFlowAmount(o, "optimistic") * flowScale;
                             AddProd(o.MaterialId, act, label, lo, ex, hi, st);
+                        }
+                        if (recipe.FoodSpec != null && flowScale > 0)
+                        {
+                            double sapOut = (recipe.Outputs?.FirstOrDefault(o => o.MaterialId == "resin")?.AmountPerCycle ?? 0.0) * flowScale;
+                            string inMatId = recipe.Inputs != null && recipe.Inputs.Count > 0 ? recipe.Inputs[0].MaterialId : "food_kcal";
+                            AddSapTreeFood(new SapTreeFoodConsumptionRow
+                            {
+                                BuildingId = recipe.Id,
+                                FoodName = recipe.FoodSpec.FoodName,
+                                MaterialId = inMatId,
+                                IconKey = recipe.FoodSpec.IconKey,
+                                KcalPerKg = recipe.FoodSpec.KcalPerKg,
+                                MassKgPerCycle = recipe.FoodSpec.MassKgPerCycle * flowScale,
+                                KcalPerCycle = recipe.FoodSpec.KcalPerCycle * flowScale,
+                                SapKgPerCycle = sapOut,
+                                IsRawMaterial = recipe.FoodSpec.IsRawMaterial
+                            });
                         }
                     }
                 }
@@ -698,6 +743,11 @@ namespace OniModulePlannerMod.Engine
                         + wbM.CritterSummary.ToughMeatKgPerCycle * 2400.0) * copies;
                     if (modFoodKcal > 1)
                         AddProd("food_kcal", modFoodKcal, $"{mLabel} 肉蛋估算");
+                    if (wbM.SapTreeFoodConsumptions != null)
+                    {
+                        foreach (var sf in wbM.SapTreeFoodConsumptions)
+                            AddSapTreeFood(sf, copies);
+                    }
                 }
             }
 
@@ -711,6 +761,7 @@ namespace OniModulePlannerMod.Engine
             res.DeficitCount = res.Rows.Count(r => r.NetPerCycle < -0.001);
             res.OxygenNetPerCycle = map.TryGetValue("oxygen", out var o2Row) ? o2Row.NetPerCycle : 0;
             res.FoodKcalNetPerCycle = map.TryGetValue("food_kcal", out var foodRow) ? foodRow.NetPerCycle : 0;
+            res.SapTreeFoodConsumptions = sapTreeFoodMap.Values.OrderByDescending(f => f.KcalPerCycle).ToList();
 
             return res;
         }

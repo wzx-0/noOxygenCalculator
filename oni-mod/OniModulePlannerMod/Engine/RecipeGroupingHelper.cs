@@ -155,6 +155,15 @@ namespace OniModulePlannerMod.Engine
         {
             var ins = b.Inputs ?? new List<ResourceFlow>();
             var outs = b.Outputs ?? new List<ResourceFlow>();
+            if (b.FoodSpec != null)
+            {
+                string massStr = FormatRateShort(catalog, b.FoodSpec.MassKgPerCycle, "bristle_berry", timeUnit);
+                string kcalStr = $"{Math.Round(b.FoodSpec.KcalPerCycle):N0} kcal/c";
+                string outStrFood = outs.Count > 0
+                    ? string.Join(" + ", outs.Select(o => $"{catalog.GetMaterialName(o.MaterialId)} {FormatRateShort(catalog, o.AmountPerCycle, o.MaterialId, timeUnit)}"))
+                    : "无物质产出";
+                return $"{b.FoodSpec.FoodName} {massStr} ({kcalStr}) → {outStrFood}";
+            }
             string inStr = ins.Count > 0
                 ? string.Join(" + ", ins.Select(i => $"{catalog.GetMaterialName(i.MaterialId)} {FormatRateShort(catalog, i.AmountPerCycle, i.MaterialId, timeUnit)}"))
                 : "无原料";
@@ -171,6 +180,11 @@ namespace OniModulePlannerMod.Engine
         {
             var ins = b.Inputs ?? new List<ResourceFlow>();
             var outs = b.Outputs ?? new List<ResourceFlow>();
+            if (b.FoodSpec != null)
+            {
+                double sapAmt = outs.Count > 0 ? outs[0].AmountPerCycle : 0;
+                return $"{Math.Round(b.FoodSpec.KcalPerKg):N0} kcal/kg · 产 {sapAmt:0.#} kg";
+            }
             if (ins.Count == 0 || outs.Count == 0) return null;
 
             var primaryIn = !string.IsNullOrEmpty(distinguishingInputMatId)
@@ -211,6 +225,8 @@ namespace OniModulePlannerMod.Engine
             BuildingRecipe b,
             string distinguishingMatId)
         {
+            if (b.FoodSpec != null)
+                return b.FoodSpec.FoodName;
             var ins = b.Inputs ?? new List<ResourceFlow>();
             if (ins.Count == 0)
             {
@@ -370,6 +386,8 @@ namespace OniModulePlannerMod.Engine
                     string searchTxt = string.Join(" ", new[]
                     {
                         b.Id, b.Name, b.EnName, b.RecipeLabel, inputLabel,
+                        b.FoodSpec?.FoodName, b.FoodSpec?.EnFoodName,
+                        b.FoodSpec != null ? $"{Math.Round(b.FoodSpec.KcalPerKg)}kcal" : null,
                         string.Join(" ", ins.Select(i => catalog.GetMaterialName(i.MaterialId))),
                         string.Join(" ", outs.Select(o => catalog.GetMaterialName(o.MaterialId)))
                     }.Where(s => !string.IsNullOrEmpty(s)));
@@ -396,14 +414,17 @@ namespace OniModulePlannerMod.Engine
                     .ToList();
 
                 string outLabel = BuildMergedOutputLabel(catalog, group[0]);
+                bool isFoodCluster = group.All(b => b.FoodSpec != null);
                 var previewNames = sortedRoutes
                     .Take(4)
-                    .Select(r => !string.IsNullOrEmpty(r.DistinguishingInputMatId)
-                        ? catalog.GetMaterialName(r.DistinguishingInputMatId)
-                        : r.InputLabel)
+                    .Select(r => isFoodCluster
+                        ? r.InputLabel
+                        : (!string.IsNullOrEmpty(r.DistinguishingInputMatId)
+                            ? catalog.GetMaterialName(r.DistinguishingInputMatId)
+                            : r.InputLabel))
                     .ToList();
-                string moreSuffix = sortedRoutes.Count > 4 ? $" 等{sortedRoutes.Count}种原料" : "";
-                string subtitle = $"可选原料：{string.Join(" / ", previewNames)}{moreSuffix}";
+                string moreSuffix = sortedRoutes.Count > 4 ? $" 等{sortedRoutes.Count}种{(isFoodCluster ? "食物" : "原料")}" : "";
+                string subtitle = $"可选{(isFoodCluster ? "食物" : "原料")}：{string.Join(" / ", previewNames)}{moreSuffix}";
                 bool hasSupplied = sortedRoutes.Any(r => r.IsModuleSupplied);
 
                 result.Add(new OutputRecipeCluster

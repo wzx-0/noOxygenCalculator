@@ -1276,6 +1276,7 @@ namespace OniModulePlannerMod.UI
                             Count = 1,
                             UptimePercent = Math.Round(spec.DefaultUptime * 100),
                             AutoDutyFromFlow = isLogAuto || autoSupply,
+                            SelectedFuelId = !string.IsNullOrEmpty(opt.SelectedFuelId) ? opt.SelectedFuelId : null,
                             SupportEnabled = false,
                             SupportStacks = 1
                         });
@@ -1937,11 +1938,15 @@ namespace OniModulePlannerMod.UI
                 {
                     if (catalog.Critters.TryGetValue(opt.Id, out var spec))
                     {
+                        string matchedDietId = !string.IsNullOrEmpty(opt.MatchedDietId) &&
+                            spec.Diets.Any(d => d.Id == opt.MatchedDietId)
+                            ? opt.MatchedDietId
+                            : (spec.Diets.FirstOrDefault()?.Id ?? "");
                         mod.Critters.Add(new ModuleCritterItem
                         {
                             Uid = $"uc-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
                             CritterId = spec.Id,
-                            DietId = spec.Diets.FirstOrDefault()?.Id ?? "",
+                            DietId = matchedDietId,
                             Count = 8,
                             TameHappy = true,
                             AquaticGroomed = true,
@@ -2052,68 +2057,78 @@ namespace OniModulePlannerMod.UI
             var (activeCluster, activeRoute) = RecipeGroupingHelper.ResolveClusterForBuilding(clusters, currentBuildingId);
             if (activeCluster == null) return;
 
-            string tier1Txt = activeCluster.IsMerged
-                ? $"产物:{ShortLabel(activeCluster.OutputLabel, 8)} ▼"
-                : $"配方:{ShortLabel(activeCluster.OutputLabel, 8)} ▼";
+            bool isFoodSelector = activeRoute?.Building?.FoodSpec != null;
+            bool hideRedundantTier1 = clusters.Count == 1 && activeCluster.IsMerged;
 
-            row.AddChild(MakeTinyBtn($"{keyPrefix}Tier1Rec", tier1Txt, () =>
+            if (!hideRedundantTier1)
             {
-                var choices = new List<SelectChoice>();
-                foreach (var c in clusters)
-                {
-                    string badge = c.IsMerged ? $" ({c.Routes.Count}种原料)" : "";
-                    string supTag = c.HasModuleSuppliedRoute ? " <color=#4ADE80>[模块有原料]</color>" : "";
-                    string ratioStr = (!c.IsMerged && c.Routes.Count > 0 && !string.IsNullOrEmpty(c.Routes[0].RatioText))
-                        ? $" · {c.Routes[0].RatioText}"
-                        : "";
-                    choices.Add(new SelectChoice
-                    {
-                        Value = c.ClusterKey,
-                        Label = $"{c.OutputLabel}{badge}{supTag}",
-                        Description = $"{c.Subtitle}{ratioStr}",
-                        SearchText = c.SearchText,
-                        Highlight = c.HasModuleSuppliedRoute
-                    });
-                }
+                string tier1Txt = activeCluster.IsMerged
+                    ? $"产物:{ShortLabel(activeCluster.OutputLabel, 8)} ▼"
+                    : $"配方:{ShortLabel(activeCluster.OutputLabel, 8)} ▼";
 
-                // Direct raw-material search shortcuts (SearchOnly = true)
-                foreach (var c in clusters)
+                row.AddChild(MakeTinyBtn($"{keyPrefix}Tier1Rec", tier1Txt, () =>
                 {
-                    if (!c.IsMerged) continue;
-                    foreach (var r in c.Routes)
+                    var choices = new List<SelectChoice>();
+                    foreach (var c in clusters)
                     {
-                        string supTag = r.IsModuleSupplied ? " <color=#4ADE80>[模块已有]</color>" : "";
-                        string ratioPrefix = !string.IsNullOrEmpty(r.RatioText) ? $"[{r.RatioText}] " : "";
+                        string badge = c.IsMerged ? $" ({c.Routes.Count}种原料)" : "";
+                        string supTag = c.HasModuleSuppliedRoute ? " <color=#4ADE80>[模块有原料]</color>" : "";
+                        string ratioStr = (!c.IsMerged && c.Routes.Count > 0 && !string.IsNullOrEmpty(c.Routes[0].RatioText))
+                            ? $" · {c.Routes[0].RatioText}"
+                            : "";
                         choices.Add(new SelectChoice
                         {
-                            Value = "__direct__:" + r.BuildingId,
-                            Label = $"<color=#38BDF8>[直达]</color> {r.InputLabel} → {c.OutputLabel}{supTag}",
-                            Description = $"{ratioPrefix}{r.IoRateSummary} ({r.PowerTag})",
-                            SearchText = $"{r.SearchText} {c.OutputLabel}",
-                            Highlight = r.IsModuleSupplied,
-                            SearchOnly = true
+                            Value = c.ClusterKey,
+                            Label = $"{c.OutputLabel}{badge}{supTag}",
+                            Description = $"{c.Subtitle}{ratioStr}",
+                            SearchText = c.SearchText,
+                            Highlight = c.HasModuleSuppliedRoute
                         });
                     }
-                }
 
-                OptionSelectDialog.Show(gameObject, $"选择「{machineDisplayName}」产物 / 配方（可搜原料直达）", choices, activeCluster.ClusterKey, ch =>
-                {
-                    if (ch.Value.StartsWith("__direct__:", StringComparison.Ordinal))
+                    // Direct raw-material search shortcuts (SearchOnly = true)
+                    foreach (var c in clusters)
                     {
-                        onSelectBuildingId(ch.Value.Substring("__direct__:".Length));
-                        return;
+                        if (!c.IsMerged) continue;
+                        foreach (var r in c.Routes)
+                        {
+                            string supTag = r.IsModuleSupplied ? " <color=#4ADE80>[模块已有]</color>" : "";
+                            string ratioPrefix = !string.IsNullOrEmpty(r.RatioText) ? $"[{r.RatioText}] " : "";
+                            choices.Add(new SelectChoice
+                            {
+                                Value = "__direct__:" + r.BuildingId,
+                                Label = $"<color=#38BDF8>[直达]</color> {r.InputLabel} → {c.OutputLabel}{supTag}",
+                                Description = $"{ratioPrefix}{r.IoRateSummary} ({r.PowerTag})",
+                                SearchText = $"{r.SearchText} {c.OutputLabel}",
+                                Highlight = r.IsModuleSupplied,
+                                SearchOnly = true
+                            });
+                        }
                     }
-                    var picked = clusters.FirstOrDefault(x => x.ClusterKey == ch.Value);
-                    if (picked == null) return;
-                    if (picked.Routes.Any(r => r.BuildingId == currentBuildingId))
-                        return;
-                    onSelectBuildingId(picked.DefaultBuildingId);
-                });
-            }));
+
+                    OptionSelectDialog.Show(gameObject, $"选择「{machineDisplayName}」产物 / 配方（可搜原料直达）", choices, activeCluster.ClusterKey, ch =>
+                    {
+                        if (ch.Value.StartsWith("__direct__:", StringComparison.Ordinal))
+                        {
+                            onSelectBuildingId(ch.Value.Substring("__direct__:".Length));
+                            return;
+                        }
+                        var picked = clusters.FirstOrDefault(x => x.ClusterKey == ch.Value);
+                        if (picked == null) return;
+                        if (picked.Routes.Any(r => r.BuildingId == currentBuildingId))
+                            return;
+                        onSelectBuildingId(picked.DefaultBuildingId);
+                    });
+                }));
+            }
 
             if (activeCluster.IsMerged && activeCluster.Routes.Count >= 2)
             {
-                string tier2Txt = $"原料:{ShortLabel(activeRoute?.InputLabel ?? "", 8)} ▼";
+                string tier2Prefix = isFoodSelector ? "食物" : "原料";
+                string tier2Txt = $"{tier2Prefix}:{ShortLabel(activeRoute?.InputLabel ?? "", 10)} ▼";
+                string tier2Title = isFoodSelector
+                    ? $"选择喂食食物 ({activeCluster.Routes.Count}种，按树液产出对比)"
+                    : $"选择「{activeCluster.OutputLabel}」原料入口 ({activeCluster.Routes.Count}种)";
                 row.AddChild(MakeTinyBtn($"{keyPrefix}Tier2In", tier2Txt, () =>
                 {
                     var routeChoices = activeCluster.Routes.Select(r =>
@@ -2130,7 +2145,7 @@ namespace OniModulePlannerMod.UI
                         };
                     }).ToList();
 
-                    OptionSelectDialog.Show(gameObject, $"选择「{activeCluster.OutputLabel}」原料入口 ({activeCluster.Routes.Count}种)", routeChoices, currentBuildingId, ch =>
+                    OptionSelectDialog.Show(gameObject, tier2Title, routeChoices, currentBuildingId, ch =>
                     {
                         onSelectBuildingId(ch.Value);
                     });
@@ -2372,10 +2387,12 @@ namespace OniModulePlannerMod.UI
                 foreach (var row in analysis.NetInputs)
                 {
                     var capRow = row;
+                    string dualHint = RateFormatter.FormatFoodDualHint(catalog, capRow.MaterialId, capRow.Net, timeUnit, analysis.SapTreeFoodConsumptions);
+                    string dualTag = !string.IsNullOrEmpty(dualHint) ? $" <color=#94A3B8>({dualHint})</color>" : "";
                     var line = CreateHRow($"In_{capRow.MaterialId}");
                     line.AddChild(PlannerUiKit.MakeLeftLabel(
                         "Lbl",
-                        $"<color=#F87171>▼</color> {catalog.GetMaterialName(capRow.MaterialId)}：<b><color=#FCA5A5>{RateFormatter.FormatRate(catalog, capRow.Net, capRow.MaterialId, timeUnit, true)}</color></b>"));
+                        $"<color=#F87171>▼</color> {catalog.GetMaterialName(capRow.MaterialId)}：<b><color=#FCA5A5>{RateFormatter.FormatRate(catalog, capRow.Net, capRow.MaterialId, timeUnit, true)}</color></b>{dualTag}"));
                     line.AddChild(MakeTinyBtn("AutoFill", "+自动补齐", () =>
                     {
                         double deficit = Math.Abs(capRow.Net);
@@ -2422,10 +2439,29 @@ namespace OniModulePlannerMod.UI
                         Math.Abs(r.MaxProduced.Value - r.MinProduced.Value) > 0.001)
                         ? $" <color=#94A3B8>(产区间 {RateFormatter.FormatRate(catalog, r.MinProduced.Value, r.MaterialId, timeUnit)}~{RateFormatter.FormatRate(catalog, r.MaxProduced.Value, r.MaterialId, timeUnit)})</color>"
                         : "";
-                    return $"<color=#4ADE80>▲</color> {catalog.GetMaterialName(r.MaterialId)}{tempTag}：<b><color=#86EFAC>{RateFormatter.FormatRate(catalog, r.Net, r.MaterialId, timeUnit, true)}</color></b>{rangeHint}";
+                    string dualHint = RateFormatter.FormatFoodDualHint(catalog, r.MaterialId, r.Net, timeUnit, analysis.SapTreeFoodConsumptions);
+                    string dualTag = !string.IsNullOrEmpty(dualHint) ? $" <color=#94A3B8>({dualHint})</color>" : "";
+                    return $"<color=#4ADE80>▲</color> {catalog.GetMaterialName(r.MaterialId)}{tempTag}：<b><color=#86EFAC>{RateFormatter.FormatRate(catalog, r.Net, r.MaterialId, timeUnit, true)}</color></b>{rangeHint}{dualTag}";
                 }).ToArray();
             AddInfoCard(_rightContainer, $"净产出 / 对外输出 ({analysis.NetOutputs.Count})", outLines,
                 analysis.NetOutputs.Count > 0 ? PlannerUiKit.BgSuccessCard : (Color?)null, "#86EFAC");
+
+            // Experiment 52B Food Consumption Breakdown (kg + kcal -> sap)
+            if (analysis.SapTreeFoodConsumptions != null && analysis.SapTreeFoodConsumptions.Count > 0)
+            {
+                double totMass = analysis.SapTreeFoodConsumptions.Sum(x => x.MassKgPerCycle);
+                double totKcal = analysis.SapTreeFoodConsumptions.Sum(x => x.KcalPerCycle);
+                double totSap = analysis.SapTreeFoodConsumptions.Sum(x => x.SapKgPerCycle);
+                var sapLines = new List<string>
+                {
+                    $"合计：<b><color=#FCA5A5>-{RateFormatter.FormatRate(catalog, totMass, "bristle_berry", timeUnit)}</color></b> · <b><color=#FACC15>-{Math.Round(totKcal):N0} kcal/周期</color></b> → <b><color=#86EFAC>+{RateFormatter.FormatRate(catalog, totSap, "resin", timeUnit)} 树液</color></b>"
+                };
+                foreach (var sf in analysis.SapTreeFoodConsumptions)
+                {
+                    sapLines.Add($"• <b>{sf.FoodName}</b> ({Math.Round(sf.KcalPerKg):N0} kcal/kg)：<color=#FCA5A5>-{RateFormatter.FormatRate(catalog, sf.MassKgPerCycle, "bristle_berry", timeUnit)}</color> · <color=#FACC15>-{Math.Round(sf.KcalPerCycle):N0} kcal/周期</color> → <color=#86EFAC>+{RateFormatter.FormatRate(catalog, sf.SapKgPerCycle, "resin", timeUnit)} 树液</color>");
+                }
+                AddInfoCard(_rightContainer, "实验体 52B 喂食消耗统计", sapLines.ToArray(), PlannerUiKit.BgSuccessCard, "#86EFAC");
+            }
 
             // Internal Flows + Live Grazing Loops (distinguish [吃产出] / [排泄供植] / [啃成熟度] / [闭环])
             if (analysis.InternalFlows.Count > 0 || (analysis.LiveGrazingLoops != null && analysis.LiveGrazingLoops.Count > 0))
@@ -3537,6 +3573,19 @@ namespace OniModulePlannerMod.UI
                         sb.Append(mm.EnName).Append(' ');
                 }
             }
+            if (b.FoodSpec != null)
+            {
+                sb.Append(b.FoodSpec.FoodName).Append(' ').Append(b.FoodSpec.EnFoodName).Append(' ');
+            }
+            if (b.FuelOptions != null)
+            {
+                foreach (var f in b.FuelOptions)
+                {
+                    sb.Append(f.MaterialId).Append(' ').Append(f.Label).Append(' ').Append(catalog.GetMaterialName(f.MaterialId)).Append(' ');
+                    if (catalog.AllMaterials.TryGetValue(f.MaterialId, out var fm))
+                        sb.Append(fm.EnName).Append(' ');
+                }
+            }
             // Common ONI player aliases so searching "油" / "榨油机" / "卵浆" / "相变" always finds matching machines
             if (!string.IsNullOrEmpty(b.Id))
             {
@@ -3628,13 +3677,13 @@ namespace OniModulePlannerMod.UI
                     searchSb.Append(BuildBuildingSearchText(catalog, it)).Append(' ');
                 }
 
+                string machineName = !string.IsNullOrEmpty(rep.MachineName)
+                    ? rep.MachineName
+                    : PlannerUiKit.CleanCnName(rep.Name, 24);
                 string title;
                 string subtitle;
                 if (isMulti)
                 {
-                    string machineName = !string.IsNullOrEmpty(rep.MachineName)
-                        ? rep.MachineName
-                        : PlannerUiKit.CleanCnName(rep.Name, 24);
                     title = $"{machineName} [{items.Count}配方]";
                     var preview = items.Take(3)
                         .Select(it =>
@@ -3655,6 +3704,10 @@ namespace OniModulePlannerMod.UI
                     subtitle = $"{rep.EnName} · {(rep.PowerW < 0 ? $"发电+{Math.Abs(rep.PowerW)}W" : $"{rep.PowerW}W")} · {rep.HeatKdtu:0.#}kDTU";
                 }
 
+                string parentKey = !string.IsNullOrEmpty(rep.MachineGroup) ? "grp:" + rep.MachineGroup : "id:" + rep.Id;
+                bool hasFuelChoices = items.Any(it => it.FuelOptions != null && it.FuelOptions.Count > 1);
+                string primarySearch = $"{machineName} {rep.Name} {rep.EnName} {rep.MachineGroup} {rep.Id}";
+
                 result.Add(new PickerOption
                 {
                     Id = rep.Id,
@@ -3663,32 +3716,155 @@ namespace OniModulePlannerMod.UI
                     Category = rep.Category ?? "utility",
                     Dlc = rep.Dlc ?? "base",
                     ExtraTag = string.Join(",", tags),
-                    SearchText = searchSb.ToString()
+                    SearchText = searchSb.ToString(),
+                    SearchParentKey = (isMulti || hasFuelChoices) ? parentKey : null,
+                    PrimarySearchText = (isMulti || hasFuelChoices) ? primarySearch : null
                 });
+
+                // Search-only direct recipe & fuel shortcuts so searching a material adds the matching recipe directly
+                if (isMulti)
+                {
+                    foreach (var it in items)
+                    {
+                        string recLbl = it.FoodSpec != null
+                            ? $"喂食 {it.FoodSpec.FoodName}"
+                            : (!string.IsNullOrEmpty(it.RecipeLabel) ? it.RecipeLabel : it.Name);
+                        string ioDesc = it.FoodSpec != null
+                            ? $"{it.FoodSpec.MassKgPerCycle:0.#}kg ({Math.Round(it.FoodSpec.KcalPerCycle):N0}kcal) → 树液 {(it.Outputs?.FirstOrDefault()?.AmountPerCycle ?? 0):0.#}kg/c"
+                            : $"{(it.PowerW < 0 ? $"发电+{Math.Abs(it.PowerW)}W" : $"{it.PowerW}W")} · {it.HeatKdtu:0.#}kDTU";
+                        var itTags = new List<string>();
+                        if (it.PowerW < 0) itTags.Add("gen");
+                        else if (it.PowerW > 0) itTags.Add("cons");
+                        if (!string.IsNullOrEmpty(it.SupportCategory)) itTags.Add("u60");
+                        if (it.LogisticsSpec != null) itTags.Add("logistics");
+                        if (!string.IsNullOrEmpty(it.MachineGroup)) itTags.Add("multi_recipe");
+
+                        result.Add(new PickerOption
+                        {
+                            Id = it.Id,
+                            Title = $"{machineName} · {recLbl}",
+                            Subtitle = $"[直达配方] {ioDesc}",
+                            Category = it.Category ?? "utility",
+                            Dlc = it.Dlc ?? "base",
+                            ExtraTag = string.Join(",", itTags),
+                            SearchText = BuildBuildingSearchText(catalog, it),
+                            SearchOnly = true,
+                            SearchChildOfKey = parentKey
+                        });
+
+                        if (it.FuelOptions != null && it.FuelOptions.Count > 1)
+                        {
+                            foreach (var fuel in it.FuelOptions)
+                            {
+                                string fuelName = catalog.GetMaterialName(fuel.MaterialId);
+                                result.Add(new PickerOption
+                                {
+                                    Id = it.Id,
+                                    SelectedFuelId = fuel.MaterialId,
+                                    Title = $"{machineName} · {recLbl}（燃料：{fuelName}）",
+                                    Subtitle = $"[直达燃料] {fuelName} {fuel.AmountPerCycle:0.#} kg/c",
+                                    Category = it.Category ?? "utility",
+                                    Dlc = it.Dlc ?? "base",
+                                    ExtraTag = string.Join(",", itTags),
+                                    SearchText = $"{BuildBuildingSearchText(catalog, it)} {fuelName} {fuel.MaterialId} {fuel.Label}",
+                                    SearchOnly = true,
+                                    SearchChildOfKey = parentKey
+                                });
+                            }
+                        }
+                    }
+                }
+                else if (rep.FuelOptions != null && rep.FuelOptions.Count > 1)
+                {
+                    foreach (var fuel in rep.FuelOptions)
+                    {
+                        string fuelName = catalog.GetMaterialName(fuel.MaterialId);
+                        result.Add(new PickerOption
+                        {
+                            Id = rep.Id,
+                            SelectedFuelId = fuel.MaterialId,
+                            Title = $"{rep.Name} · 燃料：{fuelName}",
+                            Subtitle = $"[直达燃料] {fuelName} {fuel.AmountPerCycle:0.#} kg/c",
+                            Category = rep.Category ?? "utility",
+                            Dlc = rep.Dlc ?? "base",
+                            ExtraTag = string.Join(",", tags),
+                            SearchText = $"{BuildBuildingSearchText(catalog, rep)} {fuelName} {fuel.MaterialId} {fuel.Label}",
+                            SearchOnly = true,
+                            SearchChildOfKey = parentKey
+                        });
+                    }
+                }
             }
             return result;
         }
 
         private static List<PickerOption> BuildCritterPickerOptions(CatalogRepository catalog, List<string> dlcs)
         {
-            return catalog.GetActiveCritters(dlcs).Select(c =>
+            var list = new List<PickerOption>();
+            foreach (var c in catalog.GetActiveCritters(dlcs))
             {
                 var tags = new List<string>();
                 if (c.MeatKgPerDeath > 0) tags.Add("meat");
                 if (c.ShearingOutputs != null && c.ShearingOutputs.Count > 0) tags.Add("shear");
                 if (c.EggsPerCycleHappy > 0) tags.Add("eggs");
                 if (c.Diets != null && c.Diets.Any(d => d.LivePlant != null)) tags.Add("live_plant");
-                return new PickerOption
+                string tagStr = string.Join(",", tags);
+                bool hasMultiDiets = c.Diets != null && c.Diets.Count > 1;
+                string parentKey = "crt:" + c.Id;
+
+                list.Add(new PickerOption
                 {
                     Id = c.Id,
                     Title = c.Name,
                     Subtitle = $"{c.EnName} · {(c.IsAquatic ? "水生" : "陆生")} · {c.TilesPerCritter}格/只 · 蛋{c.EggsPerCycleHappy:0.##}/周期",
                     Category = c.IsAquatic ? "aquatic" : "land",
                     Dlc = c.Dlc ?? "base",
-                    ExtraTag = string.Join(",", tags),
-                    SearchText = BuildCritterSearchText(catalog, c)
-                };
-            }).ToList();
+                    ExtraTag = tagStr,
+                    SearchText = BuildCritterSearchText(catalog, c),
+                    SearchParentKey = hasMultiDiets ? parentKey : null,
+                    PrimarySearchText = hasMultiDiets ? $"{c.Name} {c.EnName} {c.Id}" : null
+                });
+
+                if (hasMultiDiets)
+                {
+                    foreach (var d in c.Diets)
+                    {
+                        var dietSb = new System.Text.StringBuilder();
+                        dietSb.Append(c.Name).Append(' ').Append(c.EnName).Append(' ').Append(c.Id).Append(' ').Append(d.Label).Append(' ');
+                        if (d.Input != null)
+                        {
+                            dietSb.Append(catalog.GetMaterialName(d.Input.MaterialId)).Append(' ').Append(d.Input.MaterialId).Append(' ');
+                            if (catalog.AllMaterials.TryGetValue(d.Input.MaterialId, out var dm))
+                                dietSb.Append(dm.EnName).Append(' ');
+                        }
+                        if (d.LivePlant != null)
+                            dietSb.Append(d.LivePlant.PlantName).Append(' ').Append(d.LivePlant.EnPlantName).Append(' ');
+                        if (d.Outputs != null)
+                        {
+                            foreach (var o in d.Outputs)
+                            {
+                                dietSb.Append(catalog.GetMaterialName(o.MaterialId)).Append(' ').Append(o.MaterialId).Append(' ');
+                                if (catalog.AllMaterials.TryGetValue(o.MaterialId, out var om))
+                                    dietSb.Append(om.EnName).Append(' ');
+                            }
+                        }
+                        list.Add(new PickerOption
+                        {
+                            Id = c.Id,
+                            MatchedDietId = d.Id,
+                            Title = $"{c.Name} · {d.Label}",
+                            Subtitle = $"[直达食谱] {(c.IsAquatic ? "水生" : "陆生")} · {c.TilesPerCritter}格/只",
+                            Category = c.IsAquatic ? "aquatic" : "land",
+                            Dlc = !string.IsNullOrEmpty(d.Dlc) ? d.Dlc : (c.Dlc ?? "base"),
+                            ExtraTag = tagStr,
+                            SearchText = dietSb.ToString(),
+                            SearchOnly = true,
+                            SearchChildOfKey = parentKey
+                        });
+                    }
+                }
+            }
+            return list;
         }
 
         private static List<PickerOption> BuildPlantPickerOptions(CatalogRepository catalog, List<string> dlcs)

@@ -1,12 +1,13 @@
 import { CRITTER_MAP } from '../../../data/critters';
 import type { ModuleCoolingAnalysis } from '../../../data/geysers';
 import { WIKI_PLANT_MAP } from '../../../data/plants';
-import { computeCritterMetabolismMult } from '../../calculations';
+import { computeCritterMetabolismMult, getSupportMultiplier } from '../../calculations';
 import { computePlantEffectiveRates } from '../../plantGrowth';
 import {
   type LiveGrazingLoopRow,
   type LogisticsSummary,
   type PresetFlowStatus,
+  type SapTreeFoodConsumptionRow,
   type WorkbenchAnalysis,
   type WorkbenchFlowRow,
   getWireTier,
@@ -24,6 +25,7 @@ export interface Stage6PreThermalSummary {
   internalFlows: WorkbenchFlowRow[];
   liveGrazingLoops: LiveGrazingLoopRow[];
   allRows: WorkbenchFlowRow[];
+  sapTreeFoodConsumptions: SapTreeFoodConsumptionRow[];
   presetFlowStatuses: PresetFlowStatus[];
   bom: Array<{ materialId: string; amountKg: number }>;
   wireTier: ReturnType<typeof getWireTier>;
@@ -250,12 +252,55 @@ export function runStage6Summary(
       };
     });
 
+  // Aggregate Experiment 52B (SapTree) food mass (kg) & calorie (kcal) consumption
+  const sapFoodMap = new Map<string, SapTreeFoodConsumptionRow>();
+  for (const [instanceId, slots] of stage1.entryExpandedSlotsMap.entries()) {
+    const detail = stage3.buildingDetails[instanceId];
+    for (const slot of slots) {
+      const foodSpec = slot.effRecipe.foodSpec;
+      if (!foodSpec || slot.entry.count <= 0) continue;
+      const slotDetail = detail?.slotDetails?.find((sd) => sd.slotIndex === slot.slotIndex);
+      const effDutyPct = slotDetail?.effectiveDutyPct ?? detail?.effectiveDutyPct ?? slot.uptimePercent;
+      const speedMult = getSupportMultiplier(slot.entry);
+      const flowScale = slot.entry.count * (effDutyPct / 100) * speedMult;
+      if (flowScale <= 1e-6) continue;
+      const massKg = foodSpec.massKgPerCycle * flowScale;
+      const kcal = foodSpec.kcalPerCycle * flowScale;
+      const sapOut =
+        (slot.effRecipe.outputs.find((o) => o.materialId === 'resin')?.amountPerCycle || 0) *
+        flowScale;
+      const inputMatId = slot.effRecipe.inputs[0]?.materialId || 'food_kcal';
+      const existing = sapFoodMap.get(slot.buildingId);
+      if (existing) {
+        existing.massKgPerCycle += massKg;
+        existing.kcalPerCycle += kcal;
+        existing.sapKgPerCycle += sapOut;
+      } else {
+        sapFoodMap.set(slot.buildingId, {
+          buildingId: slot.buildingId,
+          foodName: foodSpec.foodName,
+          materialId: inputMatId,
+          iconKey: foodSpec.iconKey,
+          kcalPerKg: foodSpec.kcalPerKg,
+          massKgPerCycle: massKg,
+          kcalPerCycle: kcal,
+          sapKgPerCycle: sapOut,
+          isRawMaterial: Boolean(foodSpec.isRawMaterial),
+        });
+      }
+    }
+  }
+  const sapTreeFoodConsumptions = Array.from(sapFoodMap.values()).sort(
+    (a, b) => b.kcalPerCycle - a.kcalPerCycle,
+  );
+
   return {
     netInputs,
     netOutputs,
     internalFlows,
     liveGrazingLoops,
     allRows,
+    sapTreeFoodConsumptions,
     presetFlowStatuses,
     bom,
     wireTier,
@@ -276,6 +321,7 @@ export function assembleWorkbenchAnalysis(
     internalFlows: summary.internalFlows,
     liveGrazingLoops: summary.liveGrazingLoops,
     allRows: summary.allRows,
+    sapTreeFoodConsumptions: summary.sapTreeFoodConsumptions,
     presetFlowStatuses: summary.presetFlowStatuses,
     powerProducedW: stage3.powerProducedW,
     powerProducedPeakW: stage3.powerProducedPeakW,

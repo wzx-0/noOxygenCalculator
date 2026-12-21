@@ -10,6 +10,7 @@ import {
   unregisterModuleContributor,
 } from '../src/utils/workbenchCalc';
 import { computeColonyBalance } from '../src/utils/calc/colonyBalance';
+import { formatFoodDualHint } from '../src/utils/calculations';
 import {
   REC_GROUP_AVAILABLE,
   REC_GROUP_DEFICIT,
@@ -974,6 +975,162 @@ test('17. Unlimited thermal phase-change recipes allow manual rate > 100% while 
   assert.ok(Math.abs(balResin - (resinOutBase * 2.5 + emulResinBase)) < 1e-4);
   assert.ok(Math.abs(balFossil - (fossilOutBase * 2.5 + emulFossilBase)) < 1e-4);
 });
+
+test('18. Experiment 52B multi-food efficiency, raw crop auto-link, and kg+kcal summary stats', () => {
+  const dlcs: DlcId[] = ['base', 'spaced_out'];
+  const bldMap = getActiveBuildingMap(dlcs);
+
+  // Canonical default recipe is Berry Sludge (4,000 kcal/kg): 20 kg / 80,000 kcal -> 400 kg sap/cycle
+  const berrySludge = bldMap['experiment_52b'];
+  const quiche = bldMap['experiment_52b_mushroom_quiche'];
+  const mealLice = bldMap['experiment_52b_meal_lice'];
+  const bristleBerry = bldMap['experiment_52b_bristle_berry'];
+  assert.ok(berrySludge && quiche && mealLice && bristleBerry, 'Expected core Experiment 52B food recipes to exist');
+
+  const groupInfo = getBuildingRecipeGroupInfo('experiment_52b', dlcs);
+  assert.ok(groupInfo && groupInfo.options.length >= 30, 'Experiment 52B should expose selectable food recipes in one machineGroup');
+
+  assert.equal(berrySludge.foodSpec?.kcalPerKg, 4000);
+  assert.ok(Math.abs((berrySludge.foodSpec?.massKgPerCycle ?? 0) - 20) < 0.05);
+  assert.ok(Math.abs((berrySludge.foodSpec?.kcalPerCycle ?? 0) - 80000) < 5);
+  assert.ok(Math.abs((berrySludge.outputs.find((o) => o.materialId === 'resin')?.amountPerCycle ?? 0) - 400) < 0.1);
+
+  assert.equal(quiche.foodSpec?.kcalPerKg, 6400);
+  assert.ok(Math.abs((quiche.foodSpec?.massKgPerCycle ?? 0) - 16.67) < 0.05);
+  assert.ok(Math.abs((quiche.foodSpec?.kcalPerCycle ?? 0) - 106666.67) < 5);
+  assert.ok(Math.abs((quiche.outputs.find((o) => o.materialId === 'resin')?.amountPerCycle ?? 0) - 533.33) < 0.1);
+
+  assert.equal(mealLice.foodSpec?.kcalPerKg, 600);
+  assert.ok(Math.abs((mealLice.foodSpec?.massKgPerCycle ?? 0) - 27.91) < 0.05);
+  assert.ok(Math.abs((mealLice.foodSpec?.kcalPerCycle ?? 0) - 16744.19) < 5);
+  assert.ok(Math.abs((mealLice.outputs.find((o) => o.materialId === 'resin')?.amountPerCycle ?? 0) - 83.72) < 0.1);
+
+  // Workbench: Berry Sludge at 50% duty + Bristle Berry fed by Bristle Blossom farm
+  const mod = createBlankCustomModule('industrial', '52B Food Stats Test');
+  mod.buildings = [
+    {
+      instanceId: 'sap-cooked',
+      buildingId: 'experiment_52b',
+      count: 1,
+      uptimePercent: 50,
+      autoDutyFromFlow: false,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+    {
+      instanceId: 'sap-raw',
+      buildingId: 'experiment_52b_bristle_berry',
+      count: 1,
+      uptimePercent: 100,
+      autoDutyFromFlow: false,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+  ];
+  mod.plants = [
+    {
+      uid: 'bb-farm',
+      plantId: 'plant_bristle_blossom',
+      count: 40,
+      wild: false,
+      farmerTouch: false,
+    },
+  ];
+  const wb = computeCustomModuleAnalysis(mod, 1.0, dlcs);
+
+  assert.equal(wb.sapTreeFoodConsumptions.length, 2, 'Workbench should aggregate both 52B food consumption rows');
+  const cookedRow = wb.sapTreeFoodConsumptions.find((r) => r.buildingId === 'experiment_52b');
+  const rawRow = wb.sapTreeFoodConsumptions.find((r) => r.buildingId === 'experiment_52b_bristle_berry');
+  assert.ok(cookedRow && rawRow);
+  assert.ok(Math.abs(cookedRow.massKgPerCycle - 10) < 0.05, '50% duty Berry Sludge should consume 10 kg/cycle');
+  assert.ok(Math.abs(cookedRow.kcalPerCycle - 40000) < 5, '50% duty Berry Sludge should consume 40,000 kcal/cycle');
+  assert.ok(Math.abs(cookedRow.sapKgPerCycle - 200) < 0.1, '50% duty Berry Sludge should produce 200 kg/cycle sap');
+  assert.ok(Math.abs(rawRow.massKgPerCycle - 25) < 0.05, '100% duty Bristle Berry should consume 25 kg/cycle');
+  assert.ok(Math.abs(rawRow.kcalPerCycle - 40000) < 5, '100% duty Bristle Berry should consume 40,000 kcal/cycle');
+  assert.ok(Math.abs(rawRow.sapKgPerCycle - 200) < 0.1, '100% duty Bristle Berry should produce 200 kg/cycle sap');
+
+  // Bristle Blossom (40 plants = 40/6 * 1 = 6.67 kg/c? Actually 1 berry = 1 kg every 6c -> 40/6 = 6.67 kg/c) partially offsets raw bristle_berry input
+  const berryFlow = wb.allRows.find((r) => r.materialId === 'bristle_berry');
+  assert.ok(berryFlow && berryFlow.produced > 0 && berryFlow.consumed > 24.9, 'Raw 52B food must auto-link with farm production');
+
+  // Dual hints: raw food kg->kcal and pure cooked 52B food_kcal->kg
+  const rawHint = formatFoodDualHint('bristle_berry', -25, 'kg_per_cycle');
+  assert.ok(rawHint && rawHint.includes('40,000') && rawHint.includes('kcal/周期'), `Expected kcal hint for raw berry, got ${rawHint}`);
+  const pureCookedHint = formatFoodDualHint('food_kcal', -40000, 'kg_per_cycle', wb.sapTreeFoodConsumptions);
+  assert.ok(pureCookedHint && pureCookedHint.includes('10') && pureCookedHint.includes('kg/周期'), `Expected kg hint for pure 52B food_kcal, got ${pureCookedHint}`);
+
+  // Colony Balance: 10 duplicants (10,000 kcal/c) + 50% Berry Sludge 52B (40,000 kcal/c) -> total 50,000 kcal/c food_kcal
+  const bal = computeColonyBalance(
+    dlcs,
+    {
+      normalCount: 10,
+      bionicCount: 0,
+      flydoCount: 0,
+      normalOxygenModifier: 1.0,
+      bionicPowerBankType: 'eco',
+      includeDupeFoodKcal: true,
+    },
+    [mod.buildings[0]],
+    [],
+    false,
+  );
+  assert.equal(bal.sapTreeFoodConsumptions.length, 1);
+  assert.ok(Math.abs(bal.sapTreeFoodConsumptions[0].massKgPerCycle - 10) < 0.05);
+  const mixedHint = formatFoodDualHint('food_kcal', -50000, 'kg_per_cycle', bal.sapTreeFoodConsumptions);
+  assert.ok(mixedHint && mixedHint.includes('含树液树') && mixedHint.includes('10') && mixedHint.includes('40,000'), `Expected mixed hint, got ${mixedHint}`);
+});
+
+test('19. Picker search emits direct recipe/fuel/diet shortcuts and auto-resolves exact recipe on add', async () => {
+  await ensureContentPackLoaded('industrial_rev');
+  const dlcs: DlcId[] = ['base', 'spaced_out', 'industrial_rev'];
+  const activeBuildings = Object.values(getActiveBuildingMap(dlcs));
+  const bldOpts = buildBuildingPickerOptions(activeBuildings, true, true);
+
+  // Collapsed parent for metal_refinery carries searchParentKey & primarySearchText
+  const refineryParent = bldOpts.find((o) => !o.searchOnly && o.searchParentKey === 'bld_grp:metal_refinery');
+  assert.ok(refineryParent && refineryParent.primarySearchText, 'Multi-recipe parent option should have searchParentKey and primarySearchText');
+
+  // Direct recipe shortcut for steel exists as searchOnly child of bld_grp:metal_refinery
+  const steelShortcut = bldOpts.find(
+    (o) => o.searchOnly && o.searchChildOfKey === 'bld_grp:metal_refinery' && decodePickerSelection(o.value).entityId === 'metal_refinery_steel',
+  );
+  assert.ok(steelShortcut, 'Searching steel should have a direct metal_refinery_steel shortcut');
+  const steelPlan = resolvePickerAddPlan(steelShortcut!.value, bldOpts);
+  assert.equal(steelPlan.entityId, 'metal_refinery_steel', 'Selecting search shortcut must resolve directly to metal_refinery_steel');
+
+  // Direct Experiment 52B food shortcut for mushroom quiche
+  const quicheShortcut = bldOpts.find(
+    (o) => o.searchOnly && o.searchChildOfKey === 'bld_grp:experiment_52b' && decodePickerSelection(o.value).entityId === 'experiment_52b_mushroom_quiche',
+  );
+  assert.ok(quicheShortcut, 'Experiment 52B should emit direct food shortcuts');
+  assert.equal(resolvePickerAddPlan(quicheShortcut!.value, bldOpts).entityId, 'experiment_52b_mushroom_quiche');
+
+  // Direct fuel shortcut for a building with selectable fuelOptions (e.g., IR drill with petroleum/biodiesel/ethanol)
+  const fuelBuilding = activeBuildings.find((b) => b.fuelOptions && b.fuelOptions.length > 1);
+  assert.ok(fuelBuilding, 'Expected at least one active building with selectable fuelOptions');
+  const targetFuelId = fuelBuilding!.fuelOptions![1].materialId;
+  const fuelShortcut = bldOpts.find((o) => {
+    if (!o.searchOnly) return false;
+    const dec = decodePickerSelection(o.value);
+    return dec.entityId === fuelBuilding!.id && dec.matchedFuelId === targetFuelId;
+  });
+  assert.ok(fuelShortcut, 'Multi-fuel building should emit direct fuel shortcut');
+  const fuelPlan = resolvePickerAddPlan(fuelShortcut!.value, bldOpts);
+  assert.equal(fuelPlan.entityId, fuelBuilding!.id);
+  assert.equal(fuelPlan.matchedFuelId, targetFuelId);
+
+  // Direct critter diet shortcut
+  const activeCritters = CRITTERS.filter((c) => dlcs.includes(c.dlc));
+  const crtOpts = buildCritterPickerOptions(activeCritters);
+  const hatchParent = crtOpts.find((o) => !o.searchOnly && o.searchParentKey === 'crt:hatch');
+  assert.ok(hatchParent && hatchParent.primarySearchText, 'Multi-diet critter parent should have searchParentKey');
+  const hatchDietShortcut = crtOpts.find((o) => o.searchOnly && o.searchChildOfKey === 'crt:hatch');
+  assert.ok(hatchDietShortcut, 'Multi-diet critter should emit direct diet shortcuts');
+  const hatchPlan = resolvePickerAddPlan(hatchDietShortcut!.value, crtOpts);
+  assert.equal(hatchPlan.entityId, 'hatch');
+  assert.ok(hatchPlan.matchedDietId && hatchPlan.matchedDietId.length > 0, 'Critter diet shortcut must resolve matchedDietId');
+});
+
 
 
 

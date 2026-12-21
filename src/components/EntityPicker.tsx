@@ -48,6 +48,12 @@ export interface EntityPickerOption {
   groupTone?: 'bio' | 'heat' | 'oxygen';
   /** Deduplication key applied while searching in 'all' view so recommended + regular clones don't repeat */
   dedupeKey?: string;
+  /** Key identifying a collapsed multi-recipe/multi-diet parent option (suppressed during material search when child recipe hits match) */
+  searchParentKey?: string;
+  /** Parent key that this searchOnly child recipe/fuel/diet shortcut belongs to */
+  searchChildOfKey?: string;
+  /** Name-only search text for a collapsed parent (if query matches this, parent stays visible alongside child recipes) */
+  primarySearchText?: string;
   /** Auto-aligned count/efficiency plan attached to recommended options */
   autoAlign?: PickerAutoAlignPlan;
   iconCategory: EntityIconCategory;
@@ -131,6 +137,7 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
           opt.searchText ||
           `${opt.label} ${opt.badge || ''} ${opt.subtitle || ''} ${opt.value}`
         ).toLowerCase(),
+        primaryHay: (opt.primarySearchText || opt.label).toLowerCase(),
       })),
     [options],
   );
@@ -187,14 +194,44 @@ export const EntityPicker: React.FC<EntityPickerProps> = ({
 
   const filteredOptions = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    const matchesAll = (text: string) => {
+      for (let t = 0; t < tokens.length; t++) {
+        if (!text.includes(tokens[t])) return false;
+      }
+      return true;
+    };
+
+    // Pass 1: when searching, find collapsed parents that have matching specific child recipes/diets
+    const matchedParentsWithChildren = tokens.length > 0 ? new Set<string>() : null;
+    if (matchedParentsWithChildren) {
+      for (let i = 0; i < indexedOptions.length; i++) {
+        const { opt: o, hay } = indexedOptions[i];
+        if (!o.searchOnly || !o.searchChildOfKey) continue;
+        if (matchesAll(hay)) {
+          matchedParentsWithChildren.add(o.searchChildOfKey);
+        }
+      }
+    }
+
     const out: EntityPickerOption[] = [];
-    const seenSearchKeys = q && activeGroup === '__all__' ? new Set<string>() : null;
+    const seenSearchKeys = tokens.length > 0 && activeGroup === '__all__' ? new Set<string>() : null;
     for (let i = 0; i < indexedOptions.length; i++) {
-      const { opt: o, hay } = indexedOptions[i];
-      if (!q && o.searchOnly) continue;
-      if (!q && activeGroup !== '__all__' && o.group !== activeGroup) continue;
-      if (q && activeGroup !== '__all__' && !o.searchOnly && o.group !== activeGroup) continue;
-      if (!q || hay.includes(q)) {
+      const { opt: o, hay, primaryHay } = indexedOptions[i];
+      if (tokens.length === 0 && o.searchOnly) continue;
+      if (tokens.length === 0 && activeGroup !== '__all__' && o.group !== activeGroup) continue;
+      if (tokens.length > 0 && activeGroup !== '__all__' && !o.searchOnly && o.group !== activeGroup) continue;
+      if (tokens.length === 0 || matchesAll(hay)) {
+        // When user searched for a material/ingredient (not the machine's own name), hide the generic
+        // collapsed machine row so selecting a hit always auto-locks the exact matched recipe/diet.
+        if (
+          matchedParentsWithChildren &&
+          o.searchParentKey &&
+          matchedParentsWithChildren.has(o.searchParentKey) &&
+          !matchesAll(primaryHay)
+        ) {
+          continue;
+        }
         if (seenSearchKeys && o.dedupeKey) {
           if (seenSearchKeys.has(o.dedupeKey)) continue;
           seenSearchKeys.add(o.dedupeKey);

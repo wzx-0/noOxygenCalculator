@@ -1,5 +1,6 @@
 import { ALL_BUILDING_MAP, ALL_MATERIAL_MAP } from '../../data/activeCatalog';
 import { SUPPORT_TOOLS } from '../../data/dlcs';
+import { SHARED_CATALOG } from '../../data/sharedCatalog';
 import type {
   BuildingEntry,
   BuildingFuelOption,
@@ -8,6 +9,7 @@ import type {
   StochasticYieldMode,
   TimeUnit,
 } from '../../types/oni';
+import type { SapTreeFoodConsumptionRow } from '../workbench/types';
 
 export const SECONDS_PER_CYCLE = 600;
 
@@ -60,6 +62,48 @@ export function formatMassShort(kg: number): string {
     return `${(kg / 1000).toFixed(2)} t`;
   }
   return `${kg.toLocaleString('en-US', { maximumFractionDigits: 1 })} kg`;
+}
+
+/**
+ * Return a companion kg or kcal annotation for food rows in net IO / balance statistics:
+ * - For concrete edible materials (e.g. bristle_berry, meal_lice, meat), converts mass -> kcal/周期.
+ * - For abstract `food_kcal` rows when Experiment 52B cooked-food consumption is active, converts kcal -> kg/周期 (or g/s).
+ */
+export function formatFoodDualHint(
+  materialId: string,
+  amountPerCycle: number,
+  timeUnit: TimeUnit,
+  sapTreeFoods?: SapTreeFoodConsumptionRow[],
+): string | null {
+  const abs = Math.abs(amountPerCycle);
+  if (abs <= 1e-4) return null;
+
+  if (materialId === 'food_kcal') {
+    const cooked = (sapTreeFoods || []).filter((f) => !f.isRawMaterial && f.kcalPerCycle > 1e-4);
+    if (cooked.length === 0) return null;
+    const totalKcal = cooked.reduce((s, f) => s + f.kcalPerCycle, 0);
+    const totalMassKg = cooked.reduce((s, f) => s + f.massKgPerCycle, 0);
+    if (totalKcal <= 1e-4 || totalMassKg <= 1e-4) return null;
+    const foodTag = cooked.length === 1 ? cooked[0].foodName : `${cooked.length}种食物`;
+    if (Math.abs(abs - totalKcal) / totalKcal <= 0.01) {
+      const massStr = formatRate(totalMassKg, 'bristle_berry', timeUnit, false);
+      return `≈ ${massStr} · ${foodTag}`;
+    }
+    if (abs < totalKcal) {
+      const massStr = formatRate((abs / totalKcal) * totalMassKg, 'bristle_berry', timeUnit, false);
+      return `≈ ${massStr} · ${foodTag}`;
+    }
+    const massStr = formatRate(totalMassKg, 'bristle_berry', timeUnit, false);
+    return `含树液树 ${massStr} (${Math.round(totalKcal).toLocaleString('en-US')} kcal) · ${foodTag}`;
+  }
+
+  const spec = SHARED_CATALOG.foodEnergyByMaterial?.[materialId];
+  if (!spec || spec.isCookedEnergy || !spec.kcalPerUnit || spec.kcalPerUnit <= 0) {
+    return null;
+  }
+  const kcal = Math.round(abs * spec.kcalPerUnit);
+  if (kcal <= 0) return null;
+  return `≈ ${kcal.toLocaleString('en-US')} kcal/周期`;
 }
 
 /**

@@ -16,6 +16,12 @@ namespace OniModulePlannerMod.UI
         public string Dlc { get; set; }
         public string ExtraTag { get; set; }
         public string SearchText { get; set; }
+        public bool SearchOnly { get; set; }
+        public string SearchParentKey { get; set; }
+        public string SearchChildOfKey { get; set; }
+        public string PrimarySearchText { get; set; }
+        public string SelectedFuelId { get; set; }
+        public string MatchedDietId { get; set; }
     }
 
     public sealed class PickerCategoryFilter
@@ -124,19 +130,20 @@ namespace OniModulePlannerMod.UI
             GameObject dialogGo = null;
             PickerHelperBehaviour helper = null;
 
-            // Auto-detect distinct DLCs present in allOptions
+            // Auto-detect distinct DLCs present in visible (non-searchOnly) options
+            var baseVisibleOptions = allOptions.Where(o => !o.SearchOnly).ToList();
             var presentDlcs = new HashSet<string>(
-                allOptions.Where(o => !string.IsNullOrEmpty(o.Dlc)).Select(o => o.Dlc),
+                baseVisibleOptions.Where(o => !string.IsNullOrEmpty(o.Dlc)).Select(o => o.Dlc),
                 StringComparer.OrdinalIgnoreCase);
             var dlcChoices = new List<SelectChoice>
             {
-                new SelectChoice { Value = "all", Label = "全部 DLC / Mod", Description = $"显示全部 {allOptions.Count} 条" }
+                new SelectChoice { Value = "all", Label = "全部 DLC / Mod", Description = $"显示全部 {baseVisibleOptions.Count} 条" }
             };
             foreach (var d in KnownDlcs)
             {
                 if (presentDlcs.Contains(d.Id))
                 {
-                    int cnt = allOptions.Count(o => string.Equals(o.Dlc, d.Id, StringComparison.OrdinalIgnoreCase));
+                    int cnt = baseVisibleOptions.Count(o => string.Equals(o.Dlc, d.Id, StringComparison.OrdinalIgnoreCase));
                     dlcChoices.Add(new SelectChoice { Value = d.Id, Label = d.Label, Description = $"{cnt} 条" });
                 }
             }
@@ -154,24 +161,46 @@ namespace OniModulePlannerMod.UI
                         o.ExtraTag.IndexOf(activeExtra, StringComparison.OrdinalIgnoreCase) >= 0);
 
                 var q = (query ?? "").Trim();
-                if (!string.IsNullOrEmpty(q))
+                if (string.IsNullOrEmpty(q))
                 {
-                    var tokens = q.Split(new[] { ' ', '\t', '　' }, StringSplitOptions.RemoveEmptyEntries);
-                    src = src.Where(o =>
-                    {
-                        string hay = $"{o.Title} {o.Subtitle} {o.SearchText} {o.Id}";
-                        for (int t = 0; t < tokens.Length; t++)
-                        {
-                            if (hay.IndexOf(tokens[t], StringComparison.OrdinalIgnoreCase) < 0)
-                                return false;
-                        }
-                        return true;
-                    })
-                    .OrderByDescending(o => !string.IsNullOrEmpty(o.Title) && o.Title.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
-                    .ThenByDescending(o => !string.IsNullOrEmpty(o.Title) && tokens.All(tk => o.Title.IndexOf(tk, StringComparison.OrdinalIgnoreCase) >= 0));
+                    return src.Where(o => !o.SearchOnly).ToList();
                 }
 
-                return src.ToList();
+                var tokens = q.Split(new[] { ' ', '\t', '　' }, StringSplitOptions.RemoveEmptyEntries);
+                bool MatchesAll(string text)
+                {
+                    if (string.IsNullOrEmpty(text)) return false;
+                    for (int t = 0; t < tokens.Length; t++)
+                    {
+                        if (text.IndexOf(tokens[t], StringComparison.OrdinalIgnoreCase) < 0)
+                            return false;
+                    }
+                    return true;
+                }
+
+                var rawMatched = src.Where(o => MatchesAll($"{o.Title} {o.Subtitle} {o.SearchText} {o.Id}")).ToList();
+                var matchedChildParents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var o in rawMatched)
+                {
+                    if (o.SearchOnly && !string.IsNullOrEmpty(o.SearchChildOfKey))
+                        matchedChildParents.Add(o.SearchChildOfKey);
+                }
+
+                var filtered = rawMatched.Where(o =>
+                {
+                    if (!string.IsNullOrEmpty(o.SearchParentKey) && matchedChildParents.Contains(o.SearchParentKey))
+                    {
+                        string primary = !string.IsNullOrEmpty(o.PrimarySearchText) ? o.PrimarySearchText : o.Title;
+                        return MatchesAll(primary);
+                    }
+                    return true;
+                });
+
+                return filtered
+                    .OrderByDescending(o => !string.IsNullOrEmpty(o.Title) && o.Title.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
+                    .ThenByDescending(o => !string.IsNullOrEmpty(o.Title) && tokens.All(tk => o.Title.IndexOf(tk, StringComparison.OrdinalIgnoreCase) >= 0))
+                    .ThenByDescending(o => o.SearchOnly)
+                    .ToList();
             }
 
             void UpdateFilterButtonLabels()
@@ -350,8 +379,8 @@ namespace OniModulePlannerMod.UI
                         Value = c.Key,
                         Label = c.Label,
                         Description = c.Key == "all"
-                            ? $"全部 {allOptions.Count} 条"
-                            : $"{allOptions.Count(o => string.Equals(o.Category, c.Key, StringComparison.OrdinalIgnoreCase))} 条"
+                            ? $"全部 {baseVisibleOptions.Count} 条"
+                            : $"{baseVisibleOptions.Count(o => string.Equals(o.Category, c.Key, StringComparison.OrdinalIgnoreCase))} 条"
                     }).ToList();
                     var catBtn = new PButton("CatFilterBtn")
                     {
@@ -380,7 +409,7 @@ namespace OniModulePlannerMod.UI
                         Label = e.Label,
                         Description = e.Key == "all"
                             ? "不限制"
-                            : $"{allOptions.Count(o => !string.IsNullOrEmpty(o.ExtraTag) && o.ExtraTag.IndexOf(e.Key, StringComparison.OrdinalIgnoreCase) >= 0)} 条"
+                            : $"{baseVisibleOptions.Count(o => !string.IsNullOrEmpty(o.ExtraTag) && o.ExtraTag.IndexOf(e.Key, StringComparison.OrdinalIgnoreCase) >= 0)} 条"
                     }).ToList();
                     var extBtn = new PButton("ExtFilterBtn")
                     {

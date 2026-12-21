@@ -432,6 +432,9 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("stochasticMeta")]
         public BuildingStochasticMeta StochasticMeta { get; set; }
 
+        [JsonProperty("foodSpec")]
+        public BuildingFoodSpec FoodSpec { get; set; }
+
         [JsonProperty("construction")]
         public List<ConstructionMaterial> Construction { get; set; } = new List<ConstructionMaterial>();
 
@@ -476,6 +479,30 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("amountPerCycle")]
         public double AmountPerCycle { get; set; }
+    }
+
+    public class BuildingFoodSpec
+    {
+        [JsonProperty("foodName")]
+        public string FoodName { get; set; }
+
+        [JsonProperty("enFoodName")]
+        public string EnFoodName { get; set; }
+
+        [JsonProperty("kcalPerKg")]
+        public double KcalPerKg { get; set; }
+
+        [JsonProperty("massKgPerCycle")]
+        public double MassKgPerCycle { get; set; }
+
+        [JsonProperty("kcalPerCycle")]
+        public double KcalPerCycle { get; set; }
+
+        [JsonProperty("iconKey")]
+        public string IconKey { get; set; }
+
+        [JsonProperty("isRawMaterial")]
+        public bool IsRawMaterial { get; set; }
     }
 
     public class LivePlantGrazing

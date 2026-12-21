@@ -2,7 +2,7 @@ import React from 'react';
 import { AlertTriangle, Bug, Eye, EyeOff, Flame, Gauge, Package, Truck, Zap } from 'lucide-react';
 import { ALL_MATERIAL_MAP as MATERIAL_MAP } from '../../../data/activeCatalog';
 import type { BuildingRecipe, DlcId, TimeUnit, UserCustomModule } from '../../../types/oni';
-import { formatMassShort, formatRate } from '../../../utils/calculations';
+import { formatFoodDualHint, formatMassShort, formatRate } from '../../../utils/calculations';
 import {
   type PlasmaSmeltPlan,
   type WorkbenchAnalysis,
@@ -12,6 +12,7 @@ import {
 import { CoolingAnalysisCard } from '../../CoolingAnalysisCard';
 import { EntityIcon } from '../../EntityIcon';
 import { FoodProcessingPanel } from '../../FoodProcessingPanel';
+import { SapTreeFoodSummaryCard } from '../../SapTreeFoodSummaryCard';
 
 export interface MobileProductionBalanceTabProps {
   activeModule: UserCustomModule;
@@ -135,25 +136,40 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
             <div className="text-xs text-oni-bio py-1">零外部原料输入（完全自给）</div>
           ) : (
             <div className="divide-y divide-oni-border/60">
-              {analysis.netInputs.map((row) => (
-                <div key={row.materialId} className="py-2 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <EntityIcon
-                      category="material"
-                      entityId={row.materialId}
-                      iconKey={MATERIAL_MAP[row.materialId]?.iconKey}
-                      name={MATERIAL_MAP[row.materialId]?.name || row.materialId}
-                      size={28}
-                    />
-                    <span className="text-sm font-medium text-oni-text-strong truncate">
-                      {MATERIAL_MAP[row.materialId]?.name || row.materialId}
-                    </span>
+              {analysis.netInputs.map((row) => {
+                const dualHint = formatFoodDualHint(
+                  row.materialId,
+                  row.net,
+                  timeUnit,
+                  analysis.sapTreeFoodConsumptions,
+                );
+                return (
+                  <div key={row.materialId} className="py-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <EntityIcon
+                        category="material"
+                        entityId={row.materialId}
+                        iconKey={MATERIAL_MAP[row.materialId]?.iconKey}
+                        name={MATERIAL_MAP[row.materialId]?.name || row.materialId}
+                        size={28}
+                      />
+                      <span className="text-sm font-medium text-oni-text-strong truncate">
+                        {MATERIAL_MAP[row.materialId]?.name || row.materialId}
+                      </span>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-sm font-mono font-bold text-oni-heat tabular-nums">
+                        -{formatRate(Math.abs(row.net), row.materialId, timeUnit)}
+                      </div>
+                      {dualHint && (
+                        <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
+                          {dualHint}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <span className="text-sm font-mono font-bold text-oni-heat tabular-nums shrink-0">
-                    -{formatRate(Math.abs(row.net), row.materialId, timeUnit)}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
@@ -207,6 +223,19 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
                           {formatRate(row.maxProduced, row.materialId, timeUnit)}
                         </div>
                       )}
+                    {(() => {
+                      const dualHint = formatFoodDualHint(
+                        row.materialId,
+                        row.net,
+                        timeUnit,
+                        analysis.sapTreeFoodConsumptions,
+                      );
+                      return dualHint ? (
+                        <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
+                          {dualHint}
+                        </div>
+                      ) : null;
+                    })()}
                   </div>
                 </div>
                 );
@@ -214,6 +243,14 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
             </div>
           )}
         </section>
+
+        {analysis.sapTreeFoodConsumptions.length > 0 && (
+          <SapTreeFoodSummaryCard
+            rows={analysis.sapTreeFoodConsumptions}
+            timeUnit={timeUnit}
+            compact
+          />
+        )}
 
         {/* Internal Self-Loop & Live Grazing Flows */}
         {(analysis.internalFlows.length > 0 || analysis.liveGrazingLoops.length > 0) && (
@@ -497,6 +534,12 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
                       {analysis.allRows.map((row) => {
                         const tempInfo =
                           showMachineDetails && row.produced > 0 ? formatFlowOutputTemp(row) : null;
+                        const dualHint = formatFoodDualHint(
+                          row.materialId,
+                          Math.abs(row.net) > 1e-4 ? row.net : row.consumed,
+                          timeUnit,
+                          analysis.sapTreeFoodConsumptions,
+                        );
                         return (
                         <div
                           key={row.materialId}
@@ -520,6 +563,11 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
                               产 {formatRate(row.produced, row.materialId, timeUnit)} · 耗{' '}
                               {formatRate(row.consumed, row.materialId, timeUnit)}
                             </div>
+                            {dualHint && (
+                              <div className="text-[11px] font-mono text-oni-text-subtle tabular-nums">
+                                {dualHint}
+                              </div>
+                            )}
                           </div>
                           <span
                             className={`font-mono font-bold tabular-nums shrink-0 ${

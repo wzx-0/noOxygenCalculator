@@ -302,6 +302,7 @@ namespace OniModulePlannerMod.UI
                                 BuildingId = spec.Id,
                                 Count = 1,
                                 UptimePercent = Math.Round(spec.DefaultUptime * 100),
+                                SelectedFuelId = !string.IsNullOrEmpty(opt.SelectedFuelId) ? opt.SelectedFuelId : null,
                                 SupportEnabled = false,
                                 SupportStacks = 1
                             });
@@ -645,11 +646,15 @@ namespace OniModulePlannerMod.UI
                         if (catalog.Critters.TryGetValue(opt.Id, out var spec))
                         {
                             int maxStable = spec.TilesPerCritter > 0 ? Math.Max(1, (int)Math.Floor(96.0 / spec.TilesPerCritter)) : 8;
+                            string matchedDietId = !string.IsNullOrEmpty(opt.MatchedDietId) &&
+                                spec.Diets.Any(d => d.Id == opt.MatchedDietId)
+                                ? opt.MatchedDietId
+                                : (spec.Diets.FirstOrDefault()?.Id ?? "");
                             doc.Ranches.Add(new RanchEntry
                             {
                                 InstanceId = $"rn-loop-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid().ToString("N").Substring(0, 4)}",
                                 CritterId = spec.Id,
-                                DietId = spec.Diets.FirstOrDefault()?.Id ?? "",
+                                DietId = matchedDietId,
                                 Count = maxStable,
                                 TameHappy = true,
                                 AquaticGroomed = spec.IsAquatic,
@@ -841,6 +846,22 @@ namespace OniModulePlannerMod.UI
                 return catalog.AllMaterials.TryGetValue(row.MaterialId, out var m) && m.State == _colonyRowFilter;
             }).ToList();
 
+            if (bal.SapTreeFoodConsumptions != null && bal.SapTreeFoodConsumptions.Count > 0)
+            {
+                double totMass = bal.SapTreeFoodConsumptions.Sum(x => x.MassKgPerCycle);
+                double totKcal = bal.SapTreeFoodConsumptions.Sum(x => x.KcalPerCycle);
+                double totSap = bal.SapTreeFoodConsumptions.Sum(x => x.SapKgPerCycle);
+                var sapLines = new List<string>
+                {
+                    $"合计：<b><color=#FCA5A5>-{RateFormatter.FormatRate(catalog, totMass, "bristle_berry", timeUnit)}</color></b> · <b><color=#FACC15>-{Math.Round(totKcal):N0} kcal/周期</color></b> → <b><color=#86EFAC>+{RateFormatter.FormatRate(catalog, totSap, "resin", timeUnit)} 树液</color></b>"
+                };
+                foreach (var sf in bal.SapTreeFoodConsumptions)
+                {
+                    sapLines.Add($"• <b>{sf.FoodName}</b> ({Math.Round(sf.KcalPerKg):N0} kcal/kg)：<color=#FCA5A5>-{RateFormatter.FormatRate(catalog, sf.MassKgPerCycle, "bristle_berry", timeUnit)}</color> · <color=#FACC15>-{Math.Round(sf.KcalPerCycle):N0} kcal/周期</color> → <color=#86EFAC>+{RateFormatter.FormatRate(catalog, sf.SapKgPerCycle, "resin", timeUnit)} 树液</color>");
+                }
+                AddInfoCard(_rightContainer, "实验体 52B 喂食消耗统计", sapLines.ToArray(), PlannerUiKit.BgSuccessCard, "#86EFAC");
+            }
+
             if (visibleRows.Count == 0)
             {
                 AddInfoCard(_rightContainer, "物质净收支表", new[] { "<color=#94A3B8>当前筛选条件下无物质收支记录。</color>" });
@@ -894,8 +915,15 @@ namespace OniModulePlannerMod.UI
                     Math.Abs(capRow.MaxProducedPerCycle.Value - capRow.MinProducedPerCycle.Value) > 0.001)
                     ? $" · 产区间 {RateFormatter.FormatRate(catalog, capRow.MinProducedPerCycle.Value, capRow.MaterialId, timeUnit)}~{RateFormatter.FormatRate(catalog, capRow.MaxProducedPerCycle.Value, capRow.MaterialId, timeUnit)}"
                     : "";
+                string dualHint = RateFormatter.FormatFoodDualHint(
+                    catalog,
+                    capRow.MaterialId,
+                    Math.Abs(capRow.NetPerCycle) > 0.001 ? capRow.NetPerCycle : capRow.ConsumedPerCycle,
+                    timeUnit,
+                    bal.SapTreeFoodConsumptions);
+                string dualTag = !string.IsNullOrEmpty(dualHint) ? $" · {dualHint}" : "";
                 rCard.AddChild(PlannerUiKit.MakeLeftLabel("Sub",
-                    $"<color=#94A3B8>产出 {RateFormatter.FormatRate(catalog, capRow.ProducedPerCycle, capRow.MaterialId, timeUnit)}{subRangeHint} · 消耗 {RateFormatter.FormatRate(catalog, capRow.ConsumedPerCycle, capRow.MaterialId, timeUnit)}</color>"));
+                    $"<color=#94A3B8>产出 {RateFormatter.FormatRate(catalog, capRow.ProducedPerCycle, capRow.MaterialId, timeUnit)}{subRangeHint} · 消耗 {RateFormatter.FormatRate(catalog, capRow.ConsumedPerCycle, capRow.MaterialId, timeUnit)}{dualTag}</color>"));
 
                 if (isExpanded)
                 {

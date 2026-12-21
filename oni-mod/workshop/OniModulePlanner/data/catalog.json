@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.2",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-19T05:36:05.160Z",
+  "exportedAt": "2026-12-21T02:23:49.196Z",
   "dlcs": [
     {
       "id": "base",
@@ -5874,8 +5874,8 @@
     },
     {
       "id": "experiment_52b",
-      "name": "实验体 52B (树液树)",
-      "enName": "Experiment 52B",
+      "name": "实验体 52B (浆果糕)",
+      "enName": "Experiment 52B (Berry Sludge)",
       "category": "ranching_farm",
       "dlc": "spaced_out",
       "powerW": 0,
@@ -5884,17 +5884,1708 @@
       "inputs": [
         {
           "materialId": "food_kcal",
-          "amountPerCycle": 20000
+          "amountPerCycle": 80000
         }
       ],
       "outputs": [
         {
           "materialId": "resin",
-          "amountPerCycle": 100
+          "amountPerCycle": 400
         }
       ],
+      "foodSpec": {
+        "foodName": "浆果糕",
+        "enFoodName": "Berry Sludge",
+        "kcalPerKg": 4000,
+        "massKgPerCycle": 20,
+        "kcalPerCycle": 80000,
+        "iconKey": "materials/food_berry_sludge"
+      },
       "construction": [],
-      "note": "每消耗 200 kcal 食物分泌 1 kg 树液 (Resin/Sap)；加热 >125°C 沸腾得 25% 异构树液 + 75% 蒸汽（注意：实验体 52B 产树液，与琥珀产的树脂是两种物质）。",
+      "note": "喂食浆果糕（4,000 kcal/kg · 永不腐败 · 经典）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 66.7%），每周期消耗 20 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "浆果糕 (4,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_mushroom_quiche",
+      "name": "实验体 52B (蘑菇乳蛋饼)",
+      "enName": "Experiment 52B (Mushroom Quiche)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 106666.67
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 533.33
+        }
+      ],
+      "foodSpec": {
+        "foodName": "蘑菇乳蛋饼",
+        "enFoodName": "Mushroom Quiche",
+        "kcalPerKg": 6400,
+        "massKgPerCycle": 16.67,
+        "kcalPerCycle": 106666.67,
+        "iconKey": "materials/food_mushroom_quiche"
+      },
+      "construction": [],
+      "note": "喂食蘑菇乳蛋饼（6,400 kcal/kg · 最高效）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 55.6%），每周期消耗 16.67 kg（106,667 kcal）→ 产出 533.33 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "蘑菇乳蛋饼 (6,400 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_frost_burger",
+      "name": "实验体 52B (冰霜汉堡)",
+      "enName": "Experiment 52B (Frost Burger)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 102857.14
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 514.29
+        }
+      ],
+      "foodSpec": {
+        "foodName": "冰霜汉堡",
+        "enFoodName": "Frost Burger",
+        "kcalPerKg": 6000,
+        "massKgPerCycle": 17.14,
+        "kcalPerCycle": 102857.14,
+        "iconKey": "materials/food_frost_burger"
+      },
+      "construction": [],
+      "note": "喂食冰霜汉堡（6,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 57.1%），每周期消耗 17.14 kg（102,857 kcal）→ 产出 514.29 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "冰霜汉堡 (6,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_surf_and_turf",
+      "name": "实验体 52B (海陆双拼)",
+      "enName": "Experiment 52B (Surf'n'Turf)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 102857.14
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 514.29
+        }
+      ],
+      "foodSpec": {
+        "foodName": "海陆双拼",
+        "enFoodName": "Surf'n'Turf",
+        "kcalPerKg": 6000,
+        "massKgPerCycle": 17.14,
+        "kcalPerCycle": 102857.14,
+        "iconKey": "materials/food_surf_and_turf"
+      },
+      "construction": [],
+      "note": "喂食海陆双拼（6,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 57.1%），每周期消耗 17.14 kg（102,857 kcal）→ 产出 514.29 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "海陆双拼 (6,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_curried_beans",
+      "name": "实验体 52B (咖喱豆)",
+      "enName": "Experiment 52B (Curried Beans)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 92307.69
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 461.54
+        }
+      ],
+      "foodSpec": {
+        "foodName": "咖喱豆",
+        "enFoodName": "Curried Beans",
+        "kcalPerKg": 5000,
+        "massKgPerCycle": 18.46,
+        "kcalPerCycle": 92307.69,
+        "iconKey": "materials/nosh_bean"
+      },
+      "construction": [],
+      "note": "喂食咖喱豆（5,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 61.5%），每周期消耗 18.46 kg（92,308 kcal）→ 产出 461.54 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "咖喱豆 (5,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_mushroom_wrap",
+      "name": "实验体 52B (蘑菇卷)",
+      "enName": "Experiment 52B (Mushroom Wrap)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 90000
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 450
+        }
+      ],
+      "foodSpec": {
+        "foodName": "蘑菇卷",
+        "enFoodName": "Mushroom Wrap",
+        "kcalPerKg": 4800,
+        "massKgPerCycle": 18.75,
+        "kcalPerCycle": 90000,
+        "iconKey": "materials/food_mushroom_wrap"
+      },
+      "construction": [],
+      "note": "喂食蘑菇卷（4,800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 62.5%），每周期消耗 18.75 kg（90,000 kcal）→ 产出 450 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "蘑菇卷 (4,800 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_stuffed_berry",
+      "name": "实验体 52B (酿浆果)",
+      "enName": "Experiment 52B (Stuffed Berry)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 85161.29
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 425.81
+        }
+      ],
+      "foodSpec": {
+        "foodName": "酿浆果",
+        "enFoodName": "Stuffed Berry",
+        "kcalPerKg": 4400,
+        "massKgPerCycle": 19.35,
+        "kcalPerCycle": 85161.29,
+        "iconKey": "materials/bristle_berry"
+      },
+      "construction": [],
+      "note": "喂食酿浆果（4,400 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 64.5%），每周期消耗 19.35 kg（85,161 kcal）→ 产出 425.81 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "酿浆果 (4,400 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_mixed_berry_pie",
+      "name": "实验体 52B (混合浆果派)",
+      "enName": "Experiment 52B (Mixed Berry Pie)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 82622.95
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 413.11
+        }
+      ],
+      "foodSpec": {
+        "foodName": "混合浆果派",
+        "enFoodName": "Mixed Berry Pie",
+        "kcalPerKg": 4200,
+        "massKgPerCycle": 19.67,
+        "kcalPerCycle": 82622.95,
+        "iconKey": "materials/food_berry_pie"
+      },
+      "construction": [],
+      "note": "喂食混合浆果派（4,200 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 65.6%），每周期消耗 19.67 kg（82,623 kcal）→ 产出 413.11 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "混合浆果派 (4,200 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_barbeque",
+      "name": "实验体 52B (烤肉串)",
+      "enName": "Experiment 52B (Barbeque)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 80000
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 400
+        }
+      ],
+      "foodSpec": {
+        "foodName": "烤肉串",
+        "enFoodName": "Barbeque",
+        "kcalPerKg": 4000,
+        "massKgPerCycle": 20,
+        "kcalPerCycle": 80000,
+        "iconKey": "materials/food_barbeque"
+      },
+      "construction": [],
+      "note": "喂食烤肉串（4,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 66.7%），每周期消耗 20 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "烤肉串 (4,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_pepper_bread",
+      "name": "实验体 52B (火椒面包)",
+      "enName": "Experiment 52B (Pepper Bread)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 80000
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 400
+        }
+      ],
+      "foodSpec": {
+        "foodName": "火椒面包",
+        "enFoodName": "Pepper Bread",
+        "kcalPerKg": 4000,
+        "massKgPerCycle": 20,
+        "kcalPerCycle": 80000,
+        "iconKey": "materials/food_pepper_bread"
+      },
+      "construction": [],
+      "note": "喂食火椒面包（4,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 66.7%），每周期消耗 20 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "火椒面包 (4,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_spicy_tofu",
+      "name": "实验体 52B (五香豆腐)",
+      "enName": "Experiment 52B (Spicy Tofu)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 80000
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 400
+        }
+      ],
+      "foodSpec": {
+        "foodName": "五香豆腐",
+        "enFoodName": "Spicy Tofu",
+        "kcalPerKg": 4000,
+        "massKgPerCycle": 20,
+        "kcalPerCycle": 80000,
+        "iconKey": "materials/food_spicy_tofu"
+      },
+      "construction": [],
+      "note": "喂食五香豆腐（4,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 66.7%），每周期消耗 20 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "五香豆腐 (4,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_tofu",
+      "name": "实验体 52B (豆腐)",
+      "enName": "Experiment 52B (Tofu)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 74482.76
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 372.41
+        }
+      ],
+      "foodSpec": {
+        "foodName": "豆腐",
+        "enFoodName": "Tofu",
+        "kcalPerKg": 3600,
+        "massKgPerCycle": 20.69,
+        "kcalPerCycle": 74482.76,
+        "iconKey": "materials/food_spicy_tofu"
+      },
+      "construction": [],
+      "note": "喂食豆腐（3,600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 69%），每周期消耗 20.69 kg（74,483 kcal）→ 产出 372.41 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "豆腐 (3,600 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_omelette",
+      "name": "实验体 52B (煎蛋卷)",
+      "enName": "Experiment 52B (Omelette)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 62222.22
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 311.11
+        }
+      ],
+      "foodSpec": {
+        "foodName": "煎蛋卷",
+        "enFoodName": "Omelette",
+        "kcalPerKg": 2800,
+        "massKgPerCycle": 22.22,
+        "kcalPerCycle": 62222.22,
+        "iconKey": "materials/food_omelette"
+      },
+      "construction": [],
+      "note": "喂食煎蛋卷（2,800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 74.1%），每周期消耗 22.22 kg（62,222 kcal）→ 产出 311.11 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "煎蛋卷 (2,800 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_fried_mushroom",
+      "name": "实验体 52B (烤蘑菇)",
+      "enName": "Experiment 52B (Fried Mushroom)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 62222.22
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 311.11
+        }
+      ],
+      "foodSpec": {
+        "foodName": "烤蘑菇",
+        "enFoodName": "Fried Mushroom",
+        "kcalPerKg": 2800,
+        "massKgPerCycle": 22.22,
+        "kcalPerCycle": 62222.22,
+        "iconKey": "materials/food_fried_mushroom"
+      },
+      "construction": [],
+      "note": "喂食烤蘑菇（2,800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 74.1%），每周期消耗 22.22 kg（62,222 kcal）→ 产出 311.11 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "烤蘑菇 (2,800 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_grubfruit_preserve",
+      "name": "实验体 52B (虫果蜜饯)",
+      "enName": "Experiment 52B (Grubfruit Preserve)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 55384.62
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 276.92
+        }
+      ],
+      "foodSpec": {
+        "foodName": "虫果蜜饯",
+        "enFoodName": "Grubfruit Preserve",
+        "kcalPerKg": 2400,
+        "massKgPerCycle": 23.08,
+        "kcalPerCycle": 55384.62,
+        "iconKey": "materials/grubfruit"
+      },
+      "construction": [],
+      "note": "喂食虫果蜜饯（2,400 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 76.9%），每周期消耗 23.08 kg（55,385 kcal）→ 产出 276.92 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "虫果蜜饯 (2,400 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_swampy_delights",
+      "name": "实验体 52B (烤沼浆果冻)",
+      "enName": "Experiment 52B (Swampy Delights)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 52500
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 262.5
+        }
+      ],
+      "foodSpec": {
+        "foodName": "烤沼浆果冻",
+        "enFoodName": "Swampy Delights",
+        "kcalPerKg": 2240,
+        "massKgPerCycle": 23.44,
+        "kcalPerCycle": 52500,
+        "iconKey": "materials/food_swamp_delights"
+      },
+      "construction": [],
+      "note": "喂食烤沼浆果冻（2,240 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 78.1%），每周期消耗 23.44 kg（52,500 kcal）→ 产出 262.5 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "烤沼浆果冻 (2,240 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_gristle_berry",
+      "name": "实验体 52B (炙烤刺果)",
+      "enName": "Experiment 52B (Gristle Berry)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 48000
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 240
+        }
+      ],
+      "foodSpec": {
+        "foodName": "炙烤刺果",
+        "enFoodName": "Gristle Berry",
+        "kcalPerKg": 2000,
+        "massKgPerCycle": 24,
+        "kcalPerCycle": 48000,
+        "iconKey": "materials/food_gristle_berry"
+      },
+      "construction": [],
+      "note": "喂食炙烤刺果（2,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 80%），每周期消耗 24 kg（48,000 kcal）→ 产出 240 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "炙烤刺果 (2,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_pickled_meal",
+      "name": "实验体 52B (腌制米虱)",
+      "enName": "Experiment 52B (Pickled Meal)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 44081.63
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 220.41
+        }
+      ],
+      "foodSpec": {
+        "foodName": "腌制米虱",
+        "enFoodName": "Pickled Meal",
+        "kcalPerKg": 1800,
+        "massKgPerCycle": 24.49,
+        "kcalPerCycle": 44081.63,
+        "iconKey": "materials/food_pickled_meal"
+      },
+      "construction": [],
+      "note": "喂食腌制米虱（1,800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 81.6%），每周期消耗 24.49 kg（44,082 kcal）→ 产出 220.41 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "腌制米虱 (1,800 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_liceloaf",
+      "name": "实验体 52B (米虱面包)",
+      "enName": "Experiment 52B (Liceloaf)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 42061.86
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 210.31
+        }
+      ],
+      "foodSpec": {
+        "foodName": "米虱面包",
+        "enFoodName": "Liceloaf",
+        "kcalPerKg": 1700,
+        "massKgPerCycle": 24.74,
+        "kcalPerCycle": 42061.86,
+        "iconKey": "materials/food_liceloaf"
+      },
+      "construction": [],
+      "note": "喂食米虱面包（1,700 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 82.5%），每周期消耗 24.74 kg（42,062 kcal）→ 产出 210.31 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "米虱面包 (1,700 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_cooked_fish",
+      "name": "实验体 52B (烤海鲜)",
+      "enName": "Experiment 52B (Cooked Seafood)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 40000
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 200
+        }
+      ],
+      "foodSpec": {
+        "foodName": "烤海鲜",
+        "enFoodName": "Cooked Seafood",
+        "kcalPerKg": 1600,
+        "massKgPerCycle": 25,
+        "kcalPerCycle": 40000,
+        "iconKey": "materials/food_cooked_fish"
+      },
+      "construction": [],
+      "note": "喂食烤海鲜（1,600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 83.3%），每周期消耗 25 kg（40,000 kcal）→ 产出 200 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "烤海鲜 (1,600 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_frost_bun",
+      "name": "实验体 52B (霜面包)",
+      "enName": "Experiment 52B (Frost Bun)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 31304.35
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 156.52
+        }
+      ],
+      "foodSpec": {
+        "foodName": "霜面包",
+        "enFoodName": "Frost Bun",
+        "kcalPerKg": 1200,
+        "massKgPerCycle": 26.09,
+        "kcalPerCycle": 31304.35,
+        "iconKey": "materials/food_frost_bun"
+      },
+      "construction": [],
+      "note": "喂食霜面包（1,200 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 87%），每周期消耗 26.09 kg（31,304 kcal）→ 产出 156.52 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "霜面包 (1,200 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_roast_grubfruit",
+      "name": "实验体 52B (烤虫果坚果)",
+      "enName": "Experiment 52B (Roast Grubfruit Nut)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 31304.35
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 156.52
+        }
+      ],
+      "foodSpec": {
+        "foodName": "烤虫果坚果",
+        "enFoodName": "Roast Grubfruit Nut",
+        "kcalPerKg": 1200,
+        "massKgPerCycle": 26.09,
+        "kcalPerCycle": 31304.35,
+        "iconKey": "materials/food_roast_grubfruit"
+      },
+      "construction": [],
+      "note": "喂食烤虫果坚果（1,200 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 87%），每周期消耗 26.09 kg（31,304 kcal）→ 产出 156.52 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "烤虫果坚果 (1,200 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_mush_fry",
+      "name": "实验体 52B (炸软泥棒)",
+      "enName": "Experiment 52B (Mush Fry)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 27845.3
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 139.23
+        }
+      ],
+      "foodSpec": {
+        "foodName": "炸软泥棒",
+        "enFoodName": "Mush Fry",
+        "kcalPerKg": 1050,
+        "massKgPerCycle": 26.52,
+        "kcalPerCycle": 27845.3,
+        "iconKey": "materials/food_mush_bar"
+      },
+      "construction": [],
+      "note": "喂食炸软泥棒（1,050 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 88.4%），每周期消耗 26.52 kg（27,845 kcal）→ 产出 139.23 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "炸软泥棒 (1,050 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_mushroom",
+      "name": "实验体 52B (蘑菇 (生食))",
+      "enName": "Experiment 52B (Mushroom)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "mushroom",
+          "amountPerCycle": 23.08
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 276.92
+        }
+      ],
+      "foodSpec": {
+        "foodName": "蘑菇 (生食)",
+        "enFoodName": "Mushroom",
+        "kcalPerKg": 2400,
+        "massKgPerCycle": 23.08,
+        "kcalPerCycle": 55384.62,
+        "iconKey": "materials/mushroom",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食蘑菇 (生食)（2,400 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 76.9%），每周期消耗 23.08 kg（55,385 kcal）→ 产出 276.92 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "蘑菇 (生食) (2,400 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_bog_jelly",
+      "name": "实验体 52B (沼浆果冻 (生食))",
+      "enName": "Experiment 52B (Bog Jelly)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "bog_jelly",
+          "amountPerCycle": 24.39
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 224.39
+        }
+      ],
+      "foodSpec": {
+        "foodName": "沼浆果冻 (生食)",
+        "enFoodName": "Bog Jelly",
+        "kcalPerKg": 1840,
+        "massKgPerCycle": 24.39,
+        "kcalPerCycle": 44878.05,
+        "iconKey": "materials/bog_jelly",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食沼浆果冻 (生食)（1,840 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 81.3%），每周期消耗 24.39 kg（44,878 kcal）→ 产出 224.39 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "沼浆果冻 (生食) (1,840 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_bristle_berry",
+      "name": "实验体 52B (毛刺浆果 (生食))",
+      "enName": "Experiment 52B (Bristle Berry)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "bristle_berry",
+          "amountPerCycle": 25
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 200
+        }
+      ],
+      "foodSpec": {
+        "foodName": "毛刺浆果 (生食)",
+        "enFoodName": "Bristle Berry",
+        "kcalPerKg": 1600,
+        "massKgPerCycle": 25,
+        "kcalPerCycle": 40000,
+        "iconKey": "materials/bristle_berry",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食毛刺浆果 (生食)（1,600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 83.3%），每周期消耗 25 kg（40,000 kcal）→ 产出 200 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "毛刺浆果 (生食) (1,600 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_meat",
+      "name": "实验体 52B (生肉 (生食))",
+      "enName": "Experiment 52B (Meat)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "meat",
+          "amountPerCycle": 25
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 200
+        }
+      ],
+      "foodSpec": {
+        "foodName": "生肉 (生食)",
+        "enFoodName": "Meat",
+        "kcalPerKg": 1600,
+        "massKgPerCycle": 25,
+        "kcalPerCycle": 40000,
+        "iconKey": "materials/meat",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食生肉 (生食)（1,600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 83.3%），每周期消耗 25 kg（40,000 kcal）→ 产出 200 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "生肉 (生食) (1,600 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_pacu_fillet",
+      "name": "实验体 52B (生鱼片 (生食))",
+      "enName": "Experiment 52B (Pacu Fillet)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "pacu_fillet",
+          "amountPerCycle": 26.67
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 133.33
+        }
+      ],
+      "foodSpec": {
+        "foodName": "生鱼片 (生食)",
+        "enFoodName": "Pacu Fillet",
+        "kcalPerKg": 1000,
+        "massKgPerCycle": 26.67,
+        "kcalPerCycle": 26666.67,
+        "iconKey": "materials/pacu_fillet",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食生鱼片 (生食)（1,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 88.9%），每周期消耗 26.67 kg（26,667 kcal）→ 产出 133.33 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "生鱼片 (生食) (1,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_mush_bar",
+      "name": "实验体 52B (软泥棒 (生食))",
+      "enName": "Experiment 52B (Mush Bar)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "mush_bar",
+          "amountPerCycle": 27.27
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 109.09
+        }
+      ],
+      "foodSpec": {
+        "foodName": "软泥棒 (生食)",
+        "enFoodName": "Mush Bar",
+        "kcalPerKg": 800,
+        "massKgPerCycle": 27.27,
+        "kcalPerCycle": 21818.18,
+        "iconKey": "materials/mush_bar",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食软泥棒 (生食)（800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 90.9%），每周期消耗 27.27 kg（21,818 kcal）→ 产出 109.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "软泥棒 (生食) (800 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_spindly_grubfruit",
+      "name": "实验体 52B (贫瘠虫果 (生食))",
+      "enName": "Experiment 52B (Spindly Grubfruit)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "spindly_grubfruit",
+          "amountPerCycle": 27.27
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 109.09
+        }
+      ],
+      "foodSpec": {
+        "foodName": "贫瘠虫果 (生食)",
+        "enFoodName": "Spindly Grubfruit",
+        "kcalPerKg": 800,
+        "massKgPerCycle": 27.27,
+        "kcalPerCycle": 21818.18,
+        "iconKey": "materials/spindly_grubfruit",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食贫瘠虫果 (生食)（800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 90.9%），每周期消耗 27.27 kg（21,818 kcal）→ 产出 109.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "贫瘠虫果 (生食) (800 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_meal_lice",
+      "name": "实验体 52B (米虱 (生食))",
+      "enName": "Experiment 52B (Meal Lice)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "meal_lice",
+          "amountPerCycle": 27.91
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 83.72
+        }
+      ],
+      "foodSpec": {
+        "foodName": "米虱 (生食)",
+        "enFoodName": "Meal Lice",
+        "kcalPerKg": 600,
+        "massKgPerCycle": 27.91,
+        "kcalPerCycle": 16744.19,
+        "iconKey": "materials/meal_lice",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食米虱 (生食)（600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 93%），每周期消耗 27.91 kg（16,744 kcal）→ 产出 83.72 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "米虱 (生食) (600 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_lettuce",
+      "name": "实验体 52B (海生菜 (生食))",
+      "enName": "Experiment 52B (Lettuce)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "lettuce",
+          "amountPerCycle": 28.57
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 57.14
+        }
+      ],
+      "foodSpec": {
+        "foodName": "海生菜 (生食)",
+        "enFoodName": "Lettuce",
+        "kcalPerKg": 400,
+        "massKgPerCycle": 28.57,
+        "kcalPerCycle": 11428.57,
+        "iconKey": "materials/lettuce",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食海生菜 (生食)（400 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 95.2%），每周期消耗 28.57 kg（11,429 kcal）→ 产出 57.14 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "海生菜 (生食) (400 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_grubfruit",
+      "name": "实验体 52B (虫果 (生食))",
+      "enName": "Experiment 52B (Grubfruit)",
+      "category": "ranching_farm",
+      "dlc": "spaced_out",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "grubfruit",
+          "amountPerCycle": 29.09
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 36.36
+        }
+      ],
+      "foodSpec": {
+        "foodName": "虫果 (生食)",
+        "enFoodName": "Grubfruit",
+        "kcalPerKg": 250,
+        "massKgPerCycle": 29.09,
+        "kcalPerCycle": 7272.73,
+        "iconKey": "materials/grubfruit",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食虫果 (生食)（250 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 97%），每周期消耗 29.09 kg（7,273 kcal）→ 产出 36.36 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "虫果 (生食) (250 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_bammoth_stew",
+      "name": "实验体 52B (寒霜绒犸炖肉)",
+      "enName": "Experiment 52B (Bammoth Patty)",
+      "category": "ranching_farm",
+      "dlc": "frosty",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 98823.53
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 494.12
+        }
+      ],
+      "foodSpec": {
+        "foodName": "寒霜绒犸炖肉",
+        "enFoodName": "Bammoth Patty",
+        "kcalPerKg": 5600,
+        "massKgPerCycle": 17.65,
+        "kcalPerCycle": 98823.53,
+        "iconKey": "materials/food_bammoth_stew"
+      },
+      "construction": [],
+      "note": "喂食寒霜绒犸炖肉（5,600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 58.8%），每周期消耗 17.65 kg（98,824 kcal）→ 产出 494.12 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "寒霜绒犸炖肉 (5,600 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_squash_fries",
+      "name": "实验体 52B (炸羽叶薯条)",
+      "enName": "Experiment 52B (Squash Fries)",
+      "category": "ranching_farm",
+      "dlc": "frosty",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 96716.42
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 483.58
+        }
+      ],
+      "foodSpec": {
+        "foodName": "炸羽叶薯条",
+        "enFoodName": "Squash Fries",
+        "kcalPerKg": 5400,
+        "massKgPerCycle": 17.91,
+        "kcalPerCycle": 96716.42,
+        "iconKey": "materials/food_cooked_squash"
+      },
+      "construction": [],
+      "note": "喂食炸羽叶薯条（5,400 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 59.7%），每周期消耗 17.91 kg（96,716 kcal）→ 产出 483.58 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "炸羽叶薯条 (5,400 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_deep_fried_nosh",
+      "name": "实验体 52B (油炸豆饼)",
+      "enName": "Experiment 52B (Deep Fried Nosh)",
+      "category": "ranching_farm",
+      "dlc": "frosty",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 92307.69
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 461.54
+        }
+      ],
+      "foodSpec": {
+        "foodName": "油炸豆饼",
+        "enFoodName": "Deep Fried Nosh",
+        "kcalPerKg": 5000,
+        "massKgPerCycle": 18.46,
+        "kcalPerCycle": 92307.69,
+        "iconKey": "materials/food_deep_fried_nosh"
+      },
+      "construction": [],
+      "note": "喂食油炸豆饼（5,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 61.5%），每周期消耗 18.46 kg（92,308 kcal）→ 产出 461.54 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "油炸豆饼 (5,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_fish_taco",
+      "name": "实验体 52B (鱼肉卷饼)",
+      "enName": "Experiment 52B (Fish Taco)",
+      "category": "ranching_farm",
+      "dlc": "frosty",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 82622.95
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 413.11
+        }
+      ],
+      "foodSpec": {
+        "foodName": "鱼肉卷饼",
+        "enFoodName": "Fish Taco",
+        "kcalPerKg": 4200,
+        "massKgPerCycle": 19.67,
+        "kcalPerCycle": 82622.95,
+        "iconKey": "materials/food_deep_fried_fish"
+      },
+      "construction": [],
+      "note": "喂食鱼肉卷饼（4,200 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 65.6%），每周期消耗 19.67 kg（82,623 kcal）→ 产出 413.11 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "鱼肉卷饼 (4,200 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_plume_squash",
+      "name": "实验体 52B (羽叶果薯 (生食))",
+      "enName": "Experiment 52B (Plume Squash)",
+      "category": "ranching_farm",
+      "dlc": "frosty",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "plume_squash_fruit",
+          "amountPerCycle": 20
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 400
+        }
+      ],
+      "foodSpec": {
+        "foodName": "羽叶果薯 (生食)",
+        "enFoodName": "Plume Squash",
+        "kcalPerKg": 4000,
+        "massKgPerCycle": 20,
+        "kcalPerCycle": 80000,
+        "iconKey": "materials/plume_squash_fruit",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食羽叶果薯 (生食)（4,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 66.7%），每周期消耗 20 kg（80,000 kcal）→ 产出 400 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "羽叶果薯 (生食) (4,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_pemmican",
+      "name": "实验体 52B (干肉饼)",
+      "enName": "Experiment 52B (Pemmican)",
+      "category": "ranching_farm",
+      "dlc": "frosty",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 58867.92
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 294.34
+        }
+      ],
+      "foodSpec": {
+        "foodName": "干肉饼",
+        "enFoodName": "Pemmican",
+        "kcalPerKg": 2600,
+        "massKgPerCycle": 22.64,
+        "kcalPerCycle": 58867.92,
+        "iconKey": "materials/food_pemmican"
+      },
+      "construction": [],
+      "note": "喂食干肉饼（2,600 kcal/kg · 永不腐败）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 75.5%），每周期消耗 22.64 kg（58,868 kcal）→ 产出 294.34 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "干肉饼 (2,600 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_pikeapple",
+      "name": "实验体 52B (刺壳果 (生食))",
+      "enName": "Experiment 52B (Pikeapple)",
+      "category": "ranching_farm",
+      "dlc": "frosty",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "pikeapple",
+          "amountPerCycle": 27.27
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 109.09
+        }
+      ],
+      "foodSpec": {
+        "foodName": "刺壳果 (生食)",
+        "enFoodName": "Pikeapple",
+        "kcalPerKg": 800,
+        "massKgPerCycle": 27.27,
+        "kcalPerCycle": 21818.18,
+        "iconKey": "materials/pikeapple",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食刺壳果 (生食)（800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 90.9%），每周期消耗 27.27 kg（21,818 kcal）→ 产出 109.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "刺壳果 (生食) (800 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_sherberry",
+      "name": "实验体 52B (雪莓 (生食))",
+      "enName": "Experiment 52B (Sherberry)",
+      "category": "ranching_farm",
+      "dlc": "frosty",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "sherberry",
+          "amountPerCycle": 27.27
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 109.09
+        }
+      ],
+      "foodSpec": {
+        "foodName": "雪莓 (生食)",
+        "enFoodName": "Sherberry",
+        "kcalPerKg": 800,
+        "massKgPerCycle": 27.27,
+        "kcalPerCycle": 21818.18,
+        "iconKey": "materials/sherberry",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食雪莓 (生食)（800 kcal/kg · 永不腐败）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 90.9%），每周期消耗 27.27 kg（21,818 kcal）→ 产出 109.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "雪莓 (生食) (800 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_smoked_dino_meat",
+      "name": "实验体 52B (嫩肋排)",
+      "enName": "Experiment 52B (Tender Brisket)",
+      "category": "ranching_farm",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 92307.69
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 461.54
+        }
+      ],
+      "foodSpec": {
+        "foodName": "嫩肋排",
+        "enFoodName": "Tender Brisket",
+        "kcalPerKg": 5000,
+        "massKgPerCycle": 18.46,
+        "kcalPerCycle": 92307.69,
+        "iconKey": "materials/food_smoked_dino_meat"
+      },
+      "construction": [],
+      "note": "喂食嫩肋排（5,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 61.5%），每周期消耗 18.46 kg（92,308 kcal）→ 产出 461.54 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "嫩肋排 (5,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_sweatcorn",
+      "name": "实验体 52B (汗甜玉米 (生食))",
+      "enName": "Experiment 52B (Sweatcorn)",
+      "category": "ranching_farm",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "sweatcorn",
+          "amountPerCycle": 27.27
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 109.09
+        }
+      ],
+      "foodSpec": {
+        "foodName": "汗甜玉米 (生食)",
+        "enFoodName": "Sweatcorn",
+        "kcalPerKg": 800,
+        "massKgPerCycle": 27.27,
+        "kcalPerCycle": 21818.18,
+        "iconKey": "materials/sweatcorn",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食汗甜玉米 (生食)（800 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 90.9%），每周期消耗 27.27 kg（21,818 kcal）→ 产出 109.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "汗甜玉米 (生食) (800 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_snac_fruit",
+      "name": "实验体 52B (菌斑果 (生食))",
+      "enName": "Experiment 52B (Snac Fruit)",
+      "category": "ranching_farm",
+      "dlc": "prehistoric",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "snac_fruit",
+          "amountPerCycle": 27.27
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 109.09
+        }
+      ],
+      "foodSpec": {
+        "foodName": "菌斑果 (生食)",
+        "enFoodName": "Snac Fruit",
+        "kcalPerKg": 800,
+        "massKgPerCycle": 27.27,
+        "kcalPerCycle": 21818.18,
+        "iconKey": "materials/snac_fruit",
+        "isRawMaterial": true
+      },
+      "construction": [],
+      "note": "喂食菌斑果 (生食)（800 kcal/kg · 永不腐败）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 90.9%），每周期消耗 27.27 kg（21,818 kcal）→ 产出 109.09 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "菌斑果 (生食) (800 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_caviar_platter",
+      "name": "实验体 52B (鱼子酱拼盘)",
+      "enName": "Experiment 52B (Caviar Platter)",
+      "category": "ranching_farm",
+      "dlc": "aquatic",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 92307.69
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 461.54
+        }
+      ],
+      "foodSpec": {
+        "foodName": "鱼子酱拼盘",
+        "enFoodName": "Caviar Platter",
+        "kcalPerKg": 5000,
+        "massKgPerCycle": 18.46,
+        "kcalPerCycle": 92307.69,
+        "iconKey": "materials/food_caviar_platter"
+      },
+      "construction": [],
+      "note": "喂食鱼子酱拼盘（5,000 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 61.5%），每周期消耗 18.46 kg（92,308 kcal）→ 产出 461.54 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "鱼子酱拼盘 (5,000 kcal/kg)",
+      "iconKey": "buildings/experiment_52b",
+      "gamePrefabId": "SapTree"
+    },
+    {
+      "id": "experiment_52b_sushi_roll",
+      "name": "实验体 52B (海苔寿司卷)",
+      "enName": "Experiment 52B (Sushi Roll)",
+      "category": "ranching_farm",
+      "dlc": "aquatic",
+      "powerW": 0,
+      "heatKdtu": 0,
+      "defaultUptime": 1,
+      "inputs": [
+        {
+          "materialId": "food_kcal",
+          "amountPerCycle": 74482.76
+        }
+      ],
+      "outputs": [
+        {
+          "materialId": "resin",
+          "amountPerCycle": 372.41
+        }
+      ],
+      "foodSpec": {
+        "foodName": "海苔寿司卷",
+        "enFoodName": "Sushi Roll",
+        "kcalPerKg": 3600,
+        "massKgPerCycle": 20.69,
+        "kcalPerCycle": 74482.76,
+        "iconKey": "materials/food_sushi_roll"
+      },
+      "construction": [],
+      "note": "喂食海苔寿司卷（3,600 kcal/kg）：进食 50 g/s，满 5 kg 树液暂停分泌 2.5s（进食占比 69%），每周期消耗 20.69 kg（74,483 kcal）→ 产出 372.41 kg 树液（200 kcal = 1 kg 树液；加热 >125°C 得 25% 异构树液 + 75% 蒸汽）。",
+      "machineGroup": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "recipeLabel": "海苔寿司卷 (3,600 kcal/kg)",
       "iconKey": "buildings/experiment_52b",
       "gamePrefabId": "SapTree"
     },
@@ -41933,6 +43624,58 @@
         "liquid_oxygen_condenser",
         "liquid_hydrogen_condenser",
         "chlorine_condenser"
+      ]
+    },
+    {
+      "groupId": "experiment_52b",
+      "machineName": "实验体 52B (树液树)",
+      "buildingIds": [
+        "experiment_52b",
+        "experiment_52b_mushroom_quiche",
+        "experiment_52b_frost_burger",
+        "experiment_52b_surf_and_turf",
+        "experiment_52b_curried_beans",
+        "experiment_52b_mushroom_wrap",
+        "experiment_52b_stuffed_berry",
+        "experiment_52b_mixed_berry_pie",
+        "experiment_52b_barbeque",
+        "experiment_52b_pepper_bread",
+        "experiment_52b_spicy_tofu",
+        "experiment_52b_tofu",
+        "experiment_52b_omelette",
+        "experiment_52b_fried_mushroom",
+        "experiment_52b_grubfruit_preserve",
+        "experiment_52b_swampy_delights",
+        "experiment_52b_gristle_berry",
+        "experiment_52b_pickled_meal",
+        "experiment_52b_liceloaf",
+        "experiment_52b_cooked_fish",
+        "experiment_52b_frost_bun",
+        "experiment_52b_roast_grubfruit",
+        "experiment_52b_mush_fry",
+        "experiment_52b_mushroom",
+        "experiment_52b_bog_jelly",
+        "experiment_52b_bristle_berry",
+        "experiment_52b_meat",
+        "experiment_52b_pacu_fillet",
+        "experiment_52b_mush_bar",
+        "experiment_52b_spindly_grubfruit",
+        "experiment_52b_meal_lice",
+        "experiment_52b_lettuce",
+        "experiment_52b_grubfruit",
+        "experiment_52b_bammoth_stew",
+        "experiment_52b_squash_fries",
+        "experiment_52b_deep_fried_nosh",
+        "experiment_52b_fish_taco",
+        "experiment_52b_plume_squash",
+        "experiment_52b_pemmican",
+        "experiment_52b_pikeapple",
+        "experiment_52b_sherberry",
+        "experiment_52b_smoked_dino_meat",
+        "experiment_52b_sweatcorn",
+        "experiment_52b_snac_fruit",
+        "experiment_52b_caviar_platter",
+        "experiment_52b_sushi_roll"
       ]
     }
   ],

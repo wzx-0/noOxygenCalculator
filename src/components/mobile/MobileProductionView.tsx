@@ -930,7 +930,9 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
             ...(align.autoDutyMaterialId ? { autoDutyMaterialId: align.autoDutyMaterialId } : {}),
           }
         : {}),
-      ...(align?.matchedFuelId ? { selectedFuelId: align.matchedFuelId } : {}),
+      ...(plan.matchedFuelId || align?.matchedFuelId
+        ? { selectedFuelId: plan.matchedFuelId || align?.matchedFuelId }
+        : {}),
       supportEnabled: false,
       supportStacks: 1,
     };

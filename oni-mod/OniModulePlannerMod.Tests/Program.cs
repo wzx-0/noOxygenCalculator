@@ -954,6 +954,70 @@ namespace OniModulePlannerMod.Tests
                 AssertTrue("PlantMut.DlcGating", gated.EffectiveMutationId == "original" && Math.Abs(gated.OutputMultiplier - 1.0) < 0.001, $"mut={gated.EffectiveMutationId}");
                 Console.WriteLine("  Checked [Extended.PlantMutations]: OK");
             }
+
+            // 16. Experiment 52B multi-food recipes, food kg+kcal summary stats & single-output cluster grouping
+            var soDlcs = new[] { "base", "spaced_out" };
+            var soBldMap = catalog.GetActiveBuildingMap(soDlcs);
+            AssertTrue("SapTree.CoreRecipesExist",
+                soBldMap.TryGetValue("experiment_52b", out var sapBerry) &&
+                soBldMap.TryGetValue("experiment_52b_mushroom_quiche", out var sapQuiche) &&
+                soBldMap.TryGetValue("experiment_52b_meal_lice", out var sapLice) &&
+                soBldMap.TryGetValue("experiment_52b_bristle_berry", out var sapBristle) &&
+                sapBerry.FoodSpec != null && sapQuiche.FoodSpec != null && sapLice.FoodSpec != null && sapBristle.FoodSpec != null,
+                "expected core Experiment 52B recipes with FoodSpec");
+
+            if (soBldMap.TryGetValue("experiment_52b", out var sbRec) &&
+                soBldMap.TryGetValue("experiment_52b_mushroom_quiche", out var sqRec))
+            {
+                AssertNear("SapTree.BerrySludge.Mass", 20.0, sbRec.FoodSpec.MassKgPerCycle, 0.05);
+                AssertNear("SapTree.BerrySludge.Kcal", 80000.0, sbRec.FoodSpec.KcalPerCycle, 5.0);
+                AssertNear("SapTree.BerrySludge.Sap", 400.0, sbRec.Outputs.First(o => o.MaterialId == "resin").AmountPerCycle, 0.1);
+                AssertNear("SapTree.Quiche.Sap", 533.33, sqRec.Outputs.First(o => o.MaterialId == "resin").AmountPerCycle, 0.1);
+
+                var sapSiblings = soBldMap.Values.Where(b => b.MachineGroup == "experiment_52b").ToList();
+                var sapClusters = RecipeGroupingHelper.BuildOutputClusters(catalog, sapSiblings);
+                AssertTrue("SapTree.SingleResinCluster",
+                    sapClusters.Count == 1 && sapClusters[0].IsMerged && sapClusters[0].Routes.Count >= 30,
+                    $"clusters={sapClusters.Count}, routes={sapClusters.FirstOrDefault()?.Routes.Count ?? 0}");
+
+                var sapMod = new UserCustomModule
+                {
+                    Id = "test-sap-tree",
+                    Name = "SapTreeTest",
+                    Buildings = new List<BuildingEntry>
+                    {
+                        new BuildingEntry { InstanceId = "st1", BuildingId = "experiment_52b", Count = 1, UptimePercent = 50 },
+                        new BuildingEntry { InstanceId = "st2", BuildingId = "experiment_52b_bristle_berry", Count = 1, UptimePercent = 100 }
+                    }
+                };
+                var sapWb = WorkbenchCalculator.Analyze(catalog, sapMod, soDlcs);
+                AssertTrue("SapTree.WbFoodRows", sapWb.SapTreeFoodConsumptions != null && sapWb.SapTreeFoodConsumptions.Count == 2,
+                    $"count={sapWb.SapTreeFoodConsumptions?.Count ?? 0}");
+                var wbCooked = sapWb.SapTreeFoodConsumptions.First(r => r.BuildingId == "experiment_52b");
+                AssertNear("SapTree.WbCooked.Mass", 10.0, wbCooked.MassKgPerCycle, 0.05);
+                AssertNear("SapTree.WbCooked.Kcal", 40000.0, wbCooked.KcalPerCycle, 5.0);
+
+                string rawHint = RateFormatter.FormatFoodDualHint(catalog, "bristle_berry", -25.0, "kg_per_cycle");
+                string cookedHint = RateFormatter.FormatFoodDualHint(catalog, "food_kcal", -40000.0, "kg_per_cycle", sapWb.SapTreeFoodConsumptions);
+                AssertTrue("SapTree.DualHints",
+                    !string.IsNullOrEmpty(rawHint) && rawHint.Contains("kcal") &&
+                    !string.IsNullOrEmpty(cookedHint) && cookedHint.Contains("10") && cookedHint.Contains("kg"),
+                    $"rawHint={rawHint}, cookedHint={cookedHint}");
+
+                var sapColDoc = new PlannerExchangeDocument
+                {
+                    EnabledDlcs = new List<string>(soDlcs),
+                    Duplicants = new DuplicantConfig { NormalCount = 10, IncludeDupeFoodKcal = true },
+                    Buildings = new List<BuildingEntry> { new BuildingEntry { InstanceId = "st1", BuildingId = "experiment_52b", Count = 1, UptimePercent = 50 } }
+                };
+                var sapColBal = ColonyBalanceCalculator.ComputeColonyBalance(catalog, sapColDoc);
+                AssertTrue("SapTree.ColonyFoodRows", sapColBal.SapTreeFoodConsumptions != null && sapColBal.SapTreeFoodConsumptions.Count == 1,
+                    $"colonyCount={sapColBal.SapTreeFoodConsumptions?.Count ?? 0}");
+                string mixedHint = RateFormatter.FormatFoodDualHint(catalog, "food_kcal", -50000.0, "kg_per_cycle", sapColBal.SapTreeFoodConsumptions);
+                AssertTrue("SapTree.ColonyMixedHint", !string.IsNullOrEmpty(mixedHint) && mixedHint.Contains("含树液树"),
+                    $"mixedHint={mixedHint}");
+                Console.WriteLine($"  Checked [Extended.Experiment52BFoods]: OK ({sapSiblings.Count} foods)");
+            }
         }
     }
 }

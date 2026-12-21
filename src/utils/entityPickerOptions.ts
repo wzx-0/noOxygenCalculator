@@ -61,6 +61,7 @@ export interface PickerRecommendationContext {
 export interface DecodedPickerSelection {
   entityId: string;
   matchedDietId?: string;
+  matchedFuelId?: string;
   recommendationKind?: 'deficit' | 'available';
 }
 
@@ -69,6 +70,28 @@ export interface ResolvedPickerAddPlan extends DecodedPickerSelection {
 }
 
 export function decodePickerSelection(value: string): DecodedPickerSelection {
+  if (value.startsWith('srch:bld:')) {
+    const rest = value.slice('srch:bld:'.length);
+    const sep = rest.indexOf('::');
+    if (sep >= 0) {
+      return {
+        entityId: rest.slice(0, sep),
+        matchedFuelId: rest.slice(sep + 2) || undefined,
+      };
+    }
+    return { entityId: rest };
+  }
+  if (value.startsWith('srch:crt:')) {
+    const rest = value.slice('srch:crt:'.length);
+    const sep = rest.indexOf('::');
+    if (sep >= 0) {
+      return {
+        entityId: rest.slice(0, sep),
+        matchedDietId: rest.slice(sep + 2) || undefined,
+      };
+    }
+    return { entityId: rest };
+  }
   if (value.startsWith('rec:def:bld:')) {
     return { entityId: value.slice('rec:def:bld:'.length), recommendationKind: 'deficit' };
   }
@@ -105,6 +128,7 @@ export function resolvePickerAddPlan(
   const matchedOption = options.find((o) => o.value === selectedValue);
   return {
     ...decoded,
+    matchedFuelId: decoded.matchedFuelId || matchedOption?.autoAlign?.matchedFuelId,
     autoAlign: matchedOption?.autoAlign,
   };
 }
@@ -118,11 +142,11 @@ export function resolveEffectivePickerValue(
     return currentValue;
   }
   const decoded = decodePickerSelection(currentValue);
-  if (decoded.recommendationKind) {
+  if (decoded.recommendationKind || currentValue.startsWith('srch:')) {
     const direct = options.find((o) => o.value === decoded.entityId);
     if (direct) return direct.value;
   }
-  const firstRegular = options.find((o) => !o.value.startsWith('rec:'));
+  const firstRegular = options.find((o) => !o.searchOnly && !o.value.startsWith('rec:'));
   return firstRegular?.value || options[0]?.value || fallbackValue;
 }
 
@@ -786,11 +810,18 @@ export function buildBuildingPickerOptions(
     bucket.items.push(b);
   }
 
+  const searchRecipeShortcuts: EntityPickerOption[] = [];
+
   const baseOptions: EntityPickerOption[] = buckets.map(({ items }) => {
     const rep = items[0];
     const disp = getBuildingDisplay(rep);
     const isMulti = items.length > 1;
     const label = isMulti ? rep.machineName || disp.name : disp.name;
+    const parentKey = isMulti
+      ? `bld_grp:${rep.machineGroup}`
+      : rep.fuelOptions && rep.fuelOptions.length > 1
+        ? `bld_fuel:${rep.id}`
+        : undefined;
 
     const group = grouped
       ? rep.logisticsSpec
@@ -822,6 +853,15 @@ export function buildBuildingPickerOptions(
     searchParts.add(label);
     if (rep.machineGroup) searchParts.add(rep.machineGroup);
     if (rep.machineName) searchParts.add(rep.machineName);
+    const primaryParts = new Set<string>([
+      label,
+      disp.name,
+      rep.machineName || '',
+      rep.machineGroup || '',
+      rep.enName,
+      rep.id,
+    ]);
+
     for (const it of items) {
       const itDisp = getBuildingDisplay(it);
       searchParts.add(itDisp.name);
@@ -832,17 +872,121 @@ export function buildBuildingPickerOptions(
       if (it.recipeLabel) searchParts.add(it.recipeLabel);
       if (itDisp.purpose) searchParts.add(itDisp.purpose);
       if (it.modSubmodule) searchParts.add(it.modSubmodule);
+      if (it.foodSpec) {
+        searchParts.add(it.foodSpec.foodName);
+        if (it.foodSpec.enFoodName) searchParts.add(it.foodSpec.enFoodName);
+      }
       for (const inp of it.inputs) {
-        searchParts.add(ALL_MATERIAL_MAP[inp.materialId]?.name || inp.materialId);
+        const m = ALL_MATERIAL_MAP[inp.materialId];
+        searchParts.add(m?.name || inp.materialId);
+        if (m?.enName) searchParts.add(m.enName);
       }
       if (it.fuelOptions) {
         for (const f of it.fuelOptions) {
-          searchParts.add(f.label || ALL_MATERIAL_MAP[f.materialId]?.name || f.materialId);
+          const m = ALL_MATERIAL_MAP[f.materialId];
+          searchParts.add(f.label || m?.name || f.materialId);
+          if (m?.enName) searchParts.add(m.enName);
           searchParts.add(f.materialId);
         }
       }
       for (const out of it.outputs) {
-        searchParts.add(ALL_MATERIAL_MAP[out.materialId]?.name || out.materialId);
+        const m = ALL_MATERIAL_MAP[out.materialId];
+        searchParts.add(m?.name || out.materialId);
+        if (m?.enName) searchParts.add(m.enName);
+      }
+
+      // Emit searchOnly direct recipe shortcuts for multi-recipe machines so searching a material
+      // immediately surfaces and auto-locks the matching recipe when added.
+      if (isMulti && parentKey) {
+        const rawRecipeLabel = (
+          it.foodSpec?.foodName ||
+          it.recipeLabel ||
+          itDisp.purpose ||
+          it.name
+        )
+          .split('(')[0]
+          .trim();
+        const shortRecipe =
+          rawRecipeLabel.length > 18 ? `${rawRecipeLabel.slice(0, 18)}…` : rawRecipeLabel;
+        const baseName = it.machineName || label;
+        const shortcutLabel =
+          shortRecipe && shortRecipe !== baseName ? `${baseName} · ${shortRecipe}` : itDisp.name;
+        const ioSummary = it.foodSpec
+          ? `耗 ${it.foodSpec.massKgPerCycle} kg (${Math.round(it.foodSpec.kcalPerCycle).toLocaleString('en-US')} kcal) → 产 树液 ${it.outputs[0]?.amountPerCycle ?? 0} kg/周期`
+          : buildBuildingIoSummary(it, itDisp.purpose);
+        const itMatKeywords = [
+          it.foodSpec?.foodName || '',
+          it.foodSpec?.enFoodName || '',
+          ...it.inputs.flatMap((inp) => {
+            const m = ALL_MATERIAL_MAP[inp.materialId];
+            return m ? [m.name, m.enName, m.id] : [inp.materialId];
+          }),
+          ...it.outputs.flatMap((out) => {
+            const m = ALL_MATERIAL_MAP[out.materialId];
+            return m ? [m.name, m.enName, m.id] : [out.materialId];
+          }),
+          ...(it.fuelOptions || []).flatMap((f) => {
+            const m = ALL_MATERIAL_MAP[f.materialId];
+            return m ? [f.label || '', m.name, m.enName, m.id] : [f.label || '', f.materialId];
+          }),
+        ].join(' ');
+
+        searchRecipeShortcuts.push({
+          value: `srch:bld:${it.id}`,
+          label: shortcutLabel,
+          badge: it.foodSpec
+            ? `${itDisp.dlcShort} · ${it.foodSpec.kcalPerKg.toLocaleString('en-US')} kcal/kg`
+            : itDisp.dlcShort,
+          badgeColor: itDisp.dlcColor,
+          rightTag: it.foodSpec
+            ? `树液 ${it.outputs[0]?.amountPerCycle ?? 0} kg/c`
+            : '自动带出配方',
+          rightTagColor: 'var(--oni-oxygen)',
+          subtitle: ioSummary,
+          group: '匹配配方 · 自动带出',
+          searchOnly: true,
+          searchChildOfKey: parentKey,
+          dedupeKey: `bld:${it.id}`,
+          iconCategory: 'building',
+          iconEntityId: it.machineGroup || it.id,
+          iconKey: it.iconKey,
+          accentColor: itDisp.dlcColor,
+          searchText: `${shortcutLabel} ${baseName} ${itDisp.name} ${it.name} ${it.enName} ${it.id} ${it.recipeLabel || ''} ${itDisp.dlcShort} ${itDisp.purpose} ${it.modSubmodule || ''} ${itMatKeywords}`,
+        });
+      }
+
+      // Emit searchOnly fuel shortcuts when a building supports selectable fuelOptions
+      if (it.fuelOptions && it.fuelOptions.length > 1 && parentKey) {
+        const baseName = isMulti ? it.machineName || label : itDisp.name;
+        const rawRecipeLabel = isMulti
+          ? (it.recipeLabel || itDisp.purpose || it.name).split('(')[0].trim()
+          : '';
+        for (const f of it.fuelOptions) {
+          const fMat = ALL_MATERIAL_MAP[f.materialId];
+          const fName = f.label || fMat?.name || f.materialId;
+          const fuelShortcutLabel = rawRecipeLabel && rawRecipeLabel !== baseName
+            ? `${baseName} · ${rawRecipeLabel} (${fName})`
+            : `${baseName} · ${fName}燃料`;
+          const fuelIo = `燃料 ${fName} ${f.amountPerCycle} kg/周期 · ${buildBuildingIoSummary(it, itDisp.purpose)}`;
+          searchRecipeShortcuts.push({
+            value: `srch:bld:${it.id}::${f.materialId}`,
+            label: fuelShortcutLabel,
+            badge: itDisp.dlcShort,
+            badgeColor: itDisp.dlcColor,
+            rightTag: `锁燃料 ${fName}`,
+            rightTagColor: 'var(--oni-warm)',
+            subtitle: fuelIo,
+            group: '匹配配方 · 自动带出',
+            searchOnly: true,
+            searchChildOfKey: parentKey,
+            dedupeKey: `bld:${it.id}::${f.materialId}`,
+            iconCategory: 'building',
+            iconEntityId: it.machineGroup || it.id,
+            iconKey: it.iconKey,
+            accentColor: itDisp.dlcColor,
+            searchText: `${fuelShortcutLabel} ${fName} ${fMat?.enName || ''} ${f.materialId} ${it.name} ${it.enName} ${it.id}`,
+          });
+        }
       }
     }
 
@@ -854,6 +998,8 @@ export function buildBuildingPickerOptions(
       subtitle,
       group,
       dedupeKey: isMulti ? `bld_grp:${rep.machineGroup}` : `bld:${rep.id}`,
+      searchParentKey: parentKey,
+      primarySearchText: Array.from(primaryParts).filter(Boolean).join(' '),
       iconCategory: 'building',
       iconEntityId: rep.machineGroup || rep.id,
       iconKey: rep.iconKey,
@@ -862,7 +1008,7 @@ export function buildBuildingPickerOptions(
     };
   });
 
-  return [...recOptions, ...baseOptions];
+  return [...recOptions, ...searchRecipeShortcuts, ...baseOptions];
 }
 
 /**
@@ -1233,8 +1379,12 @@ export function buildCritterPickerOptions(
     ? buildCritterRecommendations(critters, context!)
     : [];
 
+  const searchDietShortcuts: EntityPickerOption[] = [];
+
   const baseOptions: EntityPickerOption[] = critters.map((c) => {
     const disp = getCritterDisplay(c);
+    const isMultiDiet = c.diets.length > 1;
+    const parentKey = isMultiDiet ? `crt:${c.id}` : undefined;
     const matKeywords = [
       ...c.diets.flatMap((d) => [
         d.label,
@@ -1244,6 +1394,52 @@ export function buildCritterPickerOptions(
       ]),
       ...(c.shearingOutputs || []).map((s) => ALL_MATERIAL_MAP[s.materialId]?.name || s.materialId),
     ].join(' ');
+
+    if (isMultiDiet && parentKey) {
+      for (const d of c.diets) {
+        const shortDiet = d.label.split('(')[0].trim();
+        const compactDiet = shortDiet.length > 16 ? `${shortDiet.slice(0, 16)}…` : shortDiet;
+        const dietMatKeywords = [
+          d.label,
+          d.input
+            ? [
+                ALL_MATERIAL_MAP[d.input.materialId]?.name || d.input.materialId,
+                ALL_MATERIAL_MAP[d.input.materialId]?.enName || '',
+                d.input.materialId,
+              ].join(' ')
+            : '',
+          d.livePlant ? `${d.livePlant.plantName} ${d.livePlant.enPlantName}` : '',
+          ...d.outputs.flatMap((o) => {
+            const m = ALL_MATERIAL_MAP[o.materialId];
+            return m ? [m.name, m.enName, m.id] : [o.materialId];
+          }),
+          ...(c.shearingOutputs || []).flatMap((s) => {
+            const m = ALL_MATERIAL_MAP[s.materialId];
+            return m ? [m.name, m.enName, m.id] : [s.materialId];
+          }),
+        ].join(' ');
+
+        searchDietShortcuts.push({
+          value: `srch:crt:${c.id}::${d.id}`,
+          label: `${disp.name} · ${compactDiet}`,
+          badge: disp.dlcShort,
+          badgeColor: disp.dlcColor,
+          rightTag: '自动带出食谱',
+          rightTagColor: 'var(--oni-oxygen)',
+          subtitle: buildCritterDietSummary(c, d),
+          group: '匹配食谱 · 自动带出',
+          searchOnly: true,
+          searchChildOfKey: parentKey,
+          dedupeKey: `crt:${c.id}::${d.id}`,
+          iconCategory: 'critter',
+          iconEntityId: c.id,
+          iconKey: c.iconKey,
+          accentColor: disp.dlcColor,
+          searchText: `${disp.name} ${c.name} ${c.enName} ${c.id} ${disp.dlcShort} ${dietMatKeywords}`,
+        });
+      }
+    }
+
     return {
       value: c.id,
       label: disp.name,
@@ -1252,6 +1448,8 @@ export function buildCritterPickerOptions(
       subtitle: disp.purpose,
       group: c.isAquatic ? '水生小动物' : '陆生 / 飞行小动物',
       dedupeKey: `crt:${c.id}`,
+      searchParentKey: parentKey,
+      primarySearchText: `${disp.name} ${c.name} ${c.enName} ${c.id}`,
       iconCategory: 'critter',
       iconEntityId: c.id,
       iconKey: c.iconKey,
@@ -1260,7 +1458,7 @@ export function buildCritterPickerOptions(
     };
   });
 
-  return [...recOptions, ...baseOptions];
+  return [...recOptions, ...searchDietShortcuts, ...baseOptions];
 }
 
 function buildPlantRecommendations(

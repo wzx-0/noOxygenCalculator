@@ -100,9 +100,9 @@ export const BuildingRecipeSelector: React.FC<BuildingRecipeSelectorProps> = ({
           subtitleMono: true,
           searchOnly: true,
           group: '直达指定原料配方',
-          iconCategory: inMat ? 'material' : 'building',
+          iconCategory: r.inputIconKey || inMat ? 'material' : 'building',
           iconEntityId: inMat ? inMat.id : r.building.machineGroup || r.buildingId,
-          iconKey: inMat ? inMat.iconKey : r.building.iconKey,
+          iconKey: r.inputIconKey || (inMat ? inMat.iconKey : r.building.iconKey),
           accentColor: r.dlcColor,
           searchText: r.searchText,
         });
@@ -131,9 +131,9 @@ export const BuildingRecipeSelector: React.FC<BuildingRecipeSelectorProps> = ({
         highlight: r.isModuleSupplied,
         subtitle: r.ioRateSummary,
         subtitleMono: true,
-        iconCategory: inMat ? 'material' : 'building',
+        iconCategory: r.inputIconKey || inMat ? 'material' : 'building',
         iconEntityId: inMat ? inMat.id : r.building.machineGroup || r.buildingId,
-        iconKey: inMat ? inMat.iconKey : r.building.iconKey,
+        iconKey: r.inputIconKey || (inMat ? inMat.iconKey : r.building.iconKey),
         accentColor: r.dlcColor,
         searchText: r.searchText,
       };
@@ -156,33 +156,44 @@ export const BuildingRecipeSelector: React.FC<BuildingRecipeSelectorProps> = ({
   if (!activeCluster) return null;
 
   const isMobileMode = mode === 'mobile';
+  const isFoodSelector = Boolean(activeRoute?.building.foodSpec);
+  const hideRedundantTier1 = clusters.length === 1 && activeCluster.isMerged;
+  const tier2Label = isFoodSelector ? '食物' : '原料';
+  const tier2Title = isFoodSelector
+    ? `选择喂食食物 (${activeCluster.routes.length}种)`
+    : `选择「${activeCluster.outputLabel}」原料入口 (${activeCluster.routes.length}种)`;
+  const tier2Placeholder = isFoodSelector
+    ? '搜食物名称（浆果糕、烤肉串、蘑菇乳蛋饼、米虱）或对比树液产出...'
+    : '搜原料名称或对比产出效率...';
 
   if (isMobileMode) {
     return (
       <div className={`flex flex-col gap-1.5 w-full min-w-0 ${className}`}>
-        {/* Tier 1: Product / Output Selector (Full-width mobile row) */}
-        <div className="flex items-center gap-2 w-full min-w-0">
-          {showLabels && (
-            <span className="w-8 text-xs font-medium text-oni-text-subtle shrink-0 whitespace-nowrap">
-              {activeCluster.isMerged ? '产物' : '配方'}
-            </span>
-          )}
-          <EntityPicker
-            mode={mode}
-            compact={compact}
-            popoverMinWidth={460}
-            popoverMaxWidth={580}
-            options={tier1Options}
-            value={activeCluster.clusterKey}
-            onChange={handleTier1Change}
-            title={`切换「${recipeGroup.machineName}」产物 / 配方`}
-            searchPlaceholder="搜产物或直接输原料名（如汗甜玉米、泥炭）..."
-            ariaLabel={`${recipeGroup.machineName} 产物与配方切换`}
-            className="flex-1 min-w-0"
-          />
-        </div>
+        {/* Tier 1: Product / Output Selector (hidden when machine only has 1 merged output cluster) */}
+        {!hideRedundantTier1 && (
+          <div className="flex items-center gap-2 w-full min-w-0">
+            {showLabels && (
+              <span className="w-8 text-xs font-medium text-oni-text-subtle shrink-0 whitespace-nowrap">
+                {activeCluster.isMerged ? '产物' : '配方'}
+              </span>
+            )}
+            <EntityPicker
+              mode={mode}
+              compact={compact}
+              popoverMinWidth={460}
+              popoverMaxWidth={580}
+              options={tier1Options}
+              value={activeCluster.clusterKey}
+              onChange={handleTier1Change}
+              title={`切换「${recipeGroup.machineName}」产物 / 配方`}
+              searchPlaceholder="搜产物或直接输原料名（如汗甜玉米、泥炭）..."
+              ariaLabel={`${recipeGroup.machineName} 产物与配方切换`}
+              className="flex-1 min-w-0"
+            />
+          </div>
+        )}
 
-        {/* Tier 2: Input / Raw Material Selector (Full-width mobile row) */}
+        {/* Tier 2: Input / Food Selector (Full-width mobile row) */}
         {activeCluster.isMerged && activeRoute && (
           <div className="flex items-center gap-2 w-full min-w-0">
             {showLabels && (
@@ -193,7 +204,7 @@ export const BuildingRecipeSelector: React.FC<BuildingRecipeSelectorProps> = ({
                     : 'font-medium text-oni-text-subtle'
                 }`}
               >
-                原料
+                {tier2Label}
               </span>
             )}
             <EntityPicker
@@ -204,9 +215,9 @@ export const BuildingRecipeSelector: React.FC<BuildingRecipeSelectorProps> = ({
               options={tier2Options}
               value={activeRoute.buildingId}
               onChange={onChange}
-              title={`选择「${activeCluster.outputLabel}」原料入口 (${activeCluster.routes.length}种)`}
-              searchPlaceholder="搜原料名称或对比产出效率..."
-              ariaLabel={`${activeCluster.outputLabel} 原料入口切换`}
+              title={tier2Title}
+              searchPlaceholder={tier2Placeholder}
+              ariaLabel={`${activeCluster.outputLabel} ${tier2Label}切换`}
               accentClass={
                 activeRoute.isModuleSupplied
                   ? 'border-oni-bio/50 focus:border-oni-bio'
@@ -235,38 +246,44 @@ export const BuildingRecipeSelector: React.FC<BuildingRecipeSelectorProps> = ({
 
   return (
     <div className={`flex flex-wrap items-center gap-2 min-w-0 ${className}`}>
-      {/* Tier 1: Product / Output Selector */}
-      <div className="flex items-center gap-1.5 min-w-0 flex-1 basis-[156px] max-w-[260px]">
-        {showLabels && (
-          <span className="text-xs font-medium text-oni-text-subtle shrink-0 whitespace-nowrap">
-            {activeCluster.isMerged ? '产物' : '配方'}
-          </span>
-        )}
-        <EntityPicker
-          mode={mode}
-          compact={compact}
-          popoverMinWidth={460}
-          popoverMaxWidth={580}
-          options={tier1Options}
-          value={activeCluster.clusterKey}
-          onChange={handleTier1Change}
-          title={`切换「${recipeGroup.machineName}」产物 / 配方`}
-          searchPlaceholder="搜产物或直接输原料名（如汗甜玉米、泥炭）..."
-          ariaLabel={`${recipeGroup.machineName} 产物与配方切换`}
-          className="w-full min-w-[120px]"
-        />
-      </div>
+      {/* Tier 1: Product / Output Selector (hidden when machine only has 1 merged output cluster) */}
+      {!hideRedundantTier1 && (
+        <div className="flex items-center gap-1.5 min-w-0 flex-1 basis-[156px] max-w-[260px]">
+          {showLabels && (
+            <span className="text-xs font-medium text-oni-text-subtle shrink-0 whitespace-nowrap">
+              {activeCluster.isMerged ? '产物' : '配方'}
+            </span>
+          )}
+          <EntityPicker
+            mode={mode}
+            compact={compact}
+            popoverMinWidth={460}
+            popoverMaxWidth={580}
+            options={tier1Options}
+            value={activeCluster.clusterKey}
+            onChange={handleTier1Change}
+            title={`切换「${recipeGroup.machineName}」产物 / 配方`}
+            searchPlaceholder="搜产物或直接输原料名（如汗甜玉米、泥炭）..."
+            ariaLabel={`${recipeGroup.machineName} 产物与配方切换`}
+            className="w-full min-w-[120px]"
+          />
+        </div>
+      )}
 
-      {/* Tier 2: Input / Raw Material Selector (only when output cluster has 2+ input routes) */}
+      {/* Tier 2: Input / Food Selector (only when output cluster has 2+ input routes) */}
       {activeCluster.isMerged && activeRoute && (
-        <div className="flex items-center gap-1.5 min-w-0 flex-1 basis-[132px] max-w-[220px]">
+        <div
+          className={`flex items-center gap-1.5 min-w-0 flex-1 ${
+            hideRedundantTier1 ? 'basis-[220px] max-w-[340px]' : 'basis-[132px] max-w-[220px]'
+          }`}
+        >
           {showLabels && (
             <span
               className={`text-xs shrink-0 whitespace-nowrap ${
                 activeRoute.isModuleSupplied ? 'text-oni-bio font-semibold' : 'font-medium text-oni-text-subtle'
               }`}
             >
-              原料
+              {tier2Label}
             </span>
           )}
           <EntityPicker
@@ -277,9 +294,9 @@ export const BuildingRecipeSelector: React.FC<BuildingRecipeSelectorProps> = ({
             options={tier2Options}
             value={activeRoute.buildingId}
             onChange={onChange}
-            title={`选择「${activeCluster.outputLabel}」原料入口 (${activeCluster.routes.length}种)`}
-            searchPlaceholder="搜原料名称或对比产出效率..."
-            ariaLabel={`${activeCluster.outputLabel} 原料入口切换`}
+            title={tier2Title}
+            searchPlaceholder={tier2Placeholder}
+            ariaLabel={`${activeCluster.outputLabel} ${tier2Label}切换`}
             accentClass={
               activeRoute.isModuleSupplied ? 'border-oni-bio/50 focus:border-oni-bio' : 'focus:border-oni-oxygen'
             }

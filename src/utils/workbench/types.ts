@@ -201,12 +201,25 @@ export type ModuleContributor = (
   enabledDlcs?: DlcId[],
 ) => ModuleContribution | null;
 
+export interface SapTreeFoodConsumptionRow {
+  buildingId: string;
+  foodName: string;
+  materialId: string;
+  iconKey?: string;
+  kcalPerKg: number;
+  massKgPerCycle: number;
+  kcalPerCycle: number;
+  sapKgPerCycle: number;
+  isRawMaterial: boolean;
+}
+
 export interface WorkbenchAnalysis {
   netInputs: WorkbenchFlowRow[];
   netOutputs: WorkbenchFlowRow[];
   internalFlows: WorkbenchFlowRow[];
   liveGrazingLoops: LiveGrazingLoopRow[];
   allRows: WorkbenchFlowRow[];
+  sapTreeFoodConsumptions: SapTreeFoodConsumptionRow[];
   presetFlowStatuses: PresetFlowStatus[];
   powerProducedW: number;
   powerProducedPeakW: number;

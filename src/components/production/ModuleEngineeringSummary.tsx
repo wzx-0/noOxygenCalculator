@@ -21,7 +21,7 @@ import type {
   TimeUnit,
   UserCustomModule,
 } from '../../types/oni';
-import { formatMassShort, formatRate } from '../../utils/calculations';
+import { formatFoodDualHint, formatMassShort, formatRate } from '../../utils/calculations';
 import {
   type PlasmaSmeltPlan,
   type WorkbenchAnalysis,
@@ -31,6 +31,7 @@ import {
 import { CoolingAnalysisCard } from '../CoolingAnalysisCard';
 import { EntityIcon } from '../EntityIcon';
 import { FoodProcessingPanel } from '../FoodProcessingPanel';
+import { SapTreeFoodSummaryCard } from '../SapTreeFoodSummaryCard';
 
 export interface ModuleEngineeringSummaryProps {
   activeModule: UserCustomModule;
@@ -226,24 +227,39 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                   <div className="text-xs text-oni-bio">零外部原料输入（完全自给）</div>
                 ) : (
                   <div className="space-y-1.5 font-mono text-xs tabular-nums">
-                    {analysis.netInputs.map((f) => (
-                      <div key={f.materialId} className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-2 min-w-0 font-sans text-ui text-oni-text-body">
-                          <EntityIcon
-                            category="material"
-                            entityId={f.materialId}
-                            name={MATERIAL_MAP[f.materialId]?.name || f.materialId}
-                            size={24}
-                          />
-                          <span className="truncate">
-                            {MATERIAL_MAP[f.materialId]?.name || f.materialId}
-                          </span>
-                        </span>
-                        <span className="text-oni-heat shrink-0">
-                          {formatRate(f.net, f.materialId, timeUnit, true)}
-                        </span>
-                      </div>
-                    ))}
+                    {analysis.netInputs.map((f) => {
+                      const dualHint = formatFoodDualHint(
+                        f.materialId,
+                        f.net,
+                        timeUnit,
+                        analysis.sapTreeFoodConsumptions,
+                      );
+                      return (
+                        <div key={f.materialId} className="space-y-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-2 min-w-0 font-sans text-ui text-oni-text-body">
+                              <EntityIcon
+                                category="material"
+                                entityId={f.materialId}
+                                name={MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                                size={24}
+                              />
+                              <span className="truncate">
+                                {MATERIAL_MAP[f.materialId]?.name || f.materialId}
+                              </span>
+                            </span>
+                            <span className="text-oni-heat shrink-0">
+                              {formatRate(f.net, f.materialId, timeUnit, true)}
+                            </span>
+                          </div>
+                          {dualHint && (
+                            <div className="pl-8 text-[11px] font-mono tabular-nums text-oni-text-subtle">
+                              {dualHint}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -299,6 +315,19 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                                 )}
                             </div>
                           )}
+                        {(() => {
+                          const dualHint = formatFoodDualHint(
+                            f.materialId,
+                            f.net,
+                            timeUnit,
+                            analysis.sapTreeFoodConsumptions,
+                          );
+                          return dualHint ? (
+                            <div className="pl-8 text-[11px] font-mono tabular-nums text-oni-text-subtle">
+                              {dualHint}
+                            </div>
+                          ) : null;
+                        })()}
                       </div>
                       );
                     })}
@@ -306,6 +335,13 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                 )}
               </div>
             </div>
+
+            {analysis.sapTreeFoodConsumptions.length > 0 && (
+              <SapTreeFoodSummaryCard
+                rows={analysis.sapTreeFoodConsumptions}
+                timeUnit={timeUnit}
+              />
+            )}
 
             {(analysis.internalFlows.length > 0 || analysis.liveGrazingLoops.length > 0) && (
               <div className="rounded-lg border border-oni-oxygen/30 bg-oni-surface p-3.5 space-y-2">
@@ -641,6 +677,24 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                         {analysis.allRows.map((r) => {
                           const tempInfo =
                             showMachineDetails && r.produced > 0 ? formatFlowOutputTemp(r) : null;
+                          const consumedDual =
+                            r.consumed > 0
+                              ? formatFoodDualHint(
+                                  r.materialId,
+                                  r.consumed,
+                                  timeUnit,
+                                  analysis.sapTreeFoodConsumptions,
+                                )
+                              : null;
+                          const netDual =
+                            Math.abs(r.net) > 0.001
+                              ? formatFoodDualHint(
+                                  r.materialId,
+                                  r.net,
+                                  timeUnit,
+                                  analysis.sapTreeFoodConsumptions,
+                                )
+                              : null;
                           return (
                           <tr key={r.materialId} className="hover:bg-oni-surface-hover">
                             <td className="py-1.5 px-3 font-sans text-xs font-medium text-oni-text-strong">
@@ -663,7 +717,10 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                               </div>
                             </td>
                             <td className="py-1.5 px-2.5 text-right text-oni-text-body whitespace-nowrap">
-                              {r.consumed > 0 ? formatRate(r.consumed, r.materialId, timeUnit) : '—'}
+                              <div>{r.consumed > 0 ? formatRate(r.consumed, r.materialId, timeUnit) : '—'}</div>
+                              {consumedDual && (
+                                <div className="text-[11px] text-oni-text-subtle">{consumedDual}</div>
+                              )}
                             </td>
                             <td className="py-1.5 px-2.5 text-right text-oni-bio whitespace-nowrap">
                               {r.produced > 0 ? formatRate(r.produced, r.materialId, timeUnit) : '—'}
@@ -677,7 +734,10 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                                     : 'text-oni-text-muted'
                               }`}
                             >
-                              {formatRate(r.net, r.materialId, timeUnit, true)}
+                              <div>{formatRate(r.net, r.materialId, timeUnit, true)}</div>
+                              {netDual && (
+                                <div className="text-[11px] font-normal text-oni-text-subtle">{netDual}</div>
+                              )}
                             </td>
                           </tr>
                           );

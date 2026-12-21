@@ -198,6 +198,23 @@ export interface BuildingFuelOption {
   amountPerCycle: number;
 }
 
+export interface BuildingFoodSpec {
+  /** Display name of the consumed food (e.g. '浆果糕', '烤肉串', '毛刺浆果') */
+  foodName: string;
+  /** Optional English name for search matching */
+  enFoodName?: string;
+  /** Caloric density in kcal per kg (1 ONI food unit = 1 kg) */
+  kcalPerKg: number;
+  /** Physical food mass consumed per cycle at 100% uptime (kg/cycle) */
+  massKgPerCycle: number;
+  /** Food calories consumed per cycle at 100% uptime (kcal/cycle) */
+  kcalPerCycle: number;
+  /** Optional food iconKey (e.g. 'materials/food_berry_sludge') */
+  iconKey?: string;
+  /** True when the recipe consumes a concrete raw food materialId directly in kg rather than abstract food_kcal */
+  isRawMaterial?: boolean;
+}
+
 export interface BuildingRecipe {
   id: string;
   name: string;
@@ -232,6 +249,8 @@ export interface BuildingRecipe {
   stages?: BuildingStageSpec[];
   /** Optional selectable fuel options (e.g. Mk II Asteroid Auger Drill: petroleum / biodiesel / ethanol); swaps matching fuel input */
   fuelOptions?: BuildingFuelOption[];
+  /** Optional food-consumption metadata for Experiment 52B (SapTree) food recipes */
+  foodSpec?: BuildingFoodSpec;
   /** Optional stochastic output metadata for mining/metallurgy recipes with probabilistic/range outputs */
   stochasticMeta?: BuildingStochasticMeta;
   /** Optional default output temperature in °C for high-temperature building products (used in Steam Chamber cooling analysis) */

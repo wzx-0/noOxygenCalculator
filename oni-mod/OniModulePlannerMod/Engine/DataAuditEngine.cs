@@ -158,7 +158,7 @@ namespace OniModulePlannerMod.Engine
                         double relDiff = Math.Abs(inSum - outSum) / Math.Max(Math.Max(inSum, outSum), 1e-6);
                         if (relDiff > 0.015)
                         {
-                            if (nonMassSet.Contains(b.Id))
+                            if (nonMassSet.Contains(b.Id) || b.MachineGroup == "experiment_52b")
                             {
                                 bldFindings.Add(new AuditFinding
                                 {

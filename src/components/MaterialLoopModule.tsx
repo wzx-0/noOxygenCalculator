@@ -40,6 +40,7 @@ import {
 } from '../types/oni';
 import {
   ColonyBalanceResult,
+  formatFoodDualHint,
   formatRate,
   getSupportMultiplier,
   isStochasticBuilding,
@@ -63,6 +64,7 @@ import {
 } from '../utils/recipeGrouping';
 import { BuildingFuelSelector } from './BuildingFuelSelector';
 import { PlantMutationSelector } from './PlantMutationSelector';
+import { SapTreeFoodSummaryCard } from './SapTreeFoodSummaryCard';
 import { getPlantMutationSpec } from '../data/plants';
 import { BuildingMultiRecipePanel } from './BuildingMultiRecipePanel';
 import { BuildingRecipeSelector } from './BuildingRecipeSelector';
@@ -293,7 +295,9 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
       buildingId: recipe.id,
       count: align?.suggestedCount ?? 1,
       uptimePercent: align?.suggestedUptimePercent ?? Math.round(recipe.defaultUptime * 100),
-      ...(align?.matchedFuelId ? { selectedFuelId: align.matchedFuelId } : {}),
+      ...(plan.matchedFuelId || align?.matchedFuelId
+        ? { selectedFuelId: plan.matchedFuelId || align?.matchedFuelId }
+        : {}),
       supportEnabled: false,
       supportStacks: 1,
     };
@@ -1626,6 +1630,15 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             </div>
           </div>
 
+          {balance.sapTreeFoodConsumptions.length > 0 && (
+            <div className="p-3 border-b border-oni-border bg-oni-bg/40">
+              <SapTreeFoodSummaryCard
+                rows={balance.sapTreeFoodConsumptions}
+                timeUnit={timeUnit}
+              />
+            </div>
+          )}
+
           {visibleRows.length === 0 ? (
             <div className="p-10 text-center text-xs text-oni-text-subtle">
               当前筛选条件下无物质收支记录。
@@ -1714,9 +1727,22 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                           </td>
 
                           <td className="py-2.5 px-3 text-right font-mono tabular-nums text-oni-text-body whitespace-nowrap">
-                            {row.consumedPerCycle > 0
-                              ? formatRate(row.consumedPerCycle, row.materialId, timeUnit)
-                              : '—'}
+                            <div>
+                              {row.consumedPerCycle > 0
+                                ? formatRate(row.consumedPerCycle, row.materialId, timeUnit)
+                                : '—'}
+                            </div>
+                            {row.consumedPerCycle > 0 && (() => {
+                              const dualHint = formatFoodDualHint(
+                                row.materialId,
+                                row.consumedPerCycle,
+                                timeUnit,
+                                balance.sapTreeFoodConsumptions,
+                              );
+                              return dualHint ? (
+                                <div className="text-[11px] text-oni-text-subtle">{dualHint}</div>
+                              ) : null;
+                            })()}
                           </td>
 
                           {/* Bidirectional Bar */}
@@ -1748,9 +1774,24 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                                   : 'text-oni-bio'
                             }`}
                           >
-                            {isDeficit && '▼ '}
-                            {!isDeficit && !isBalanced && '▲ '}
-                            {formatRate(row.netPerCycle, row.materialId, timeUnit, true)}
+                            <div>
+                              {isDeficit && '▼ '}
+                              {!isDeficit && !isBalanced && '▲ '}
+                              {formatRate(row.netPerCycle, row.materialId, timeUnit, true)}
+                            </div>
+                            {!isBalanced && (() => {
+                              const dualHint = formatFoodDualHint(
+                                row.materialId,
+                                row.netPerCycle,
+                                timeUnit,
+                                balance.sapTreeFoodConsumptions,
+                              );
+                              return dualHint ? (
+                                <div className="text-[11px] font-normal text-oni-text-subtle">
+                                  {dualHint}
+                                </div>
+                              ) : null;
+                            })()}
                           </td>
 
                           <td

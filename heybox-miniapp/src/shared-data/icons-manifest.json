@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-19T05:36:05.196Z",
+  "generatedAt": "2026-12-21T02:23:49.238Z",
   "baseDir": "public/i",
   "recommendedSizePx": 96,
   "supportedFormats": [
@@ -432,8 +432,8 @@
       "key": "buildings/experiment_52b",
       "category": "building",
       "id": "experiment_52b",
-      "name": "实验体 52B (树液树)",
-      "enName": "Experiment 52B",
+      "name": "实验体 52B (浆果糕)",
+      "enName": "Experiment 52B (Berry Sludge)",
       "dlc": "spaced_out",
       "gamePrefabId": "SapTree",
       "relativePath": "i/34.webp",

@@ -689,7 +689,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             : isLogisticsAuto || autoSupplyMatch,
           ...(align?.autoDutyBasis ? { autoDutyBasis: align.autoDutyBasis } : {}),
           ...(align?.autoDutyMaterialId ? { autoDutyMaterialId: align.autoDutyMaterialId } : {}),
-          ...(align?.matchedFuelId ? { selectedFuelId: align.matchedFuelId } : {}),
+          ...(plan.matchedFuelId || align?.matchedFuelId
+            ? { selectedFuelId: plan.matchedFuelId || align?.matchedFuelId }
+            : {}),
           supportEnabled: false,
           supportStacks: 1,
         },

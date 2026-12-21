@@ -146,12 +146,38 @@ namespace OniModulePlannerMod.Services
             return IsIndustrialRevEnabled(enabledDlcs) ? IrMergedBuildings : BaseBuildings;
         }
 
+        public bool AreBuildingMaterialsEnabled(BuildingRecipe b, HashSet<string> dlcSet)
+        {
+            if (b == null) return false;
+            if (b.Inputs != null)
+            {
+                foreach (var inp in b.Inputs)
+                {
+                    if (inp != null && !string.IsNullOrEmpty(inp.MaterialId) &&
+                        AllMaterials.TryGetValue(inp.MaterialId, out var mat) &&
+                        !string.IsNullOrEmpty(mat.Dlc) && !dlcSet.Contains(mat.Dlc))
+                        return false;
+                }
+            }
+            if (b.Outputs != null)
+            {
+                foreach (var o in b.Outputs)
+                {
+                    if (o != null && !string.IsNullOrEmpty(o.MaterialId) &&
+                        AllMaterials.TryGetValue(o.MaterialId, out var mat) &&
+                        !string.IsNullOrEmpty(mat.Dlc) && !dlcSet.Contains(mat.Dlc))
+                        return false;
+                }
+            }
+            return true;
+        }
+
         public List<BuildingRecipe> GetActiveBuildings(IEnumerable<string> enabledDlcs)
         {
             var dlcSet = new HashSet<string>(enabledDlcs ?? new[] { "base" });
             dlcSet.Add("base");
             var map = GetActiveBuildingMap(dlcSet);
-            return map.Values.Where(b => dlcSet.Contains(b.Dlc)).ToList();
+            return map.Values.Where(b => dlcSet.Contains(b.Dlc) && AreBuildingMaterialsEnabled(b, dlcSet)).ToList();
         }
 
         public List<CritterSpec> GetActiveCritters(IEnumerable<string> enabledDlcs)
