@@ -34,6 +34,7 @@ import { BuildingFuelSelector } from './BuildingFuelSelector';
 import { BuildingRecipeSelector } from './BuildingRecipeSelector';
 import { BuildingStagesToggle } from './BuildingStagesToggle';
 import { NumericInput } from './NumericInput';
+import { ResponsiveSelect } from './ResponsiveSelect';
 
 interface BuildingMultiRecipePanelProps {
   entry: BuildingEntry;
@@ -393,29 +394,34 @@ export const BuildingMultiRecipePanel: React.FC<BuildingMultiRecipePanelProps> =
                     )}
                   </div>
                   {basisMats.length > 1 && (
-                    <select
-                      aria-label={`配方 #${slot.index + 1} 自动效率目标物质`}
+                    <ResponsiveSelect
+                      mode={isMobile ? 'mobile' : 'desktop'}
+                      title={`配方 #${slot.index + 1} 自动效率目标物质`}
+                      ariaLabel={`配方 #${slot.index + 1} 自动效率目标物质`}
                       value={slotTargetMat || ''}
-                      onChange={(e) =>
+                      options={[
+                        {
+                          value: '',
+                          label: slotBasis === 'demand' ? '全部输出' : '全部输入',
+                        },
+                        ...basisMats.map((mId) => ({
+                          value: mId,
+                          label: `仅「${ALL_MATERIAL_MAP[mId]?.name || mId}」`,
+                        })),
+                      ]}
+                      onChange={(val) =>
                         onUpdateEntry((cur) =>
                           patchBuildingSlot(cur, slot.index, {
-                            autoDutyMaterialId: e.target.value || null,
+                            autoDutyMaterialId: val || null,
                           }),
                         )
                       }
-                      className={`rounded-md border border-oni-border bg-oni-surface px-2 text-xs text-oni-text-body max-w-[168px] ${
-                        isMobile ? 'h-8 flex-1 min-w-[104px]' : 'h-[26px]'
-                      }`}
-                    >
-                      <option value="">
-                        {slotBasis === 'demand' ? '全部输出' : '全部输入'}
-                      </option>
-                      {basisMats.map((mId) => (
-                        <option key={mId} value={mId}>
-                          仅「{ALL_MATERIAL_MAP[mId]?.name || mId}」
-                        </option>
-                      ))}
-                    </select>
+                      className={
+                        isMobile
+                          ? 'flex-1 min-w-[104px] max-w-full'
+                          : 'h-[26px] rounded-md border border-oni-border bg-oni-surface px-2 text-xs text-oni-text-body max-w-[168px]'
+                      }
+                    />
                   )}
                   {slotDetail?.limitingMaterialId && (
                     <span className="text-oni-text-subtle whitespace-nowrap">

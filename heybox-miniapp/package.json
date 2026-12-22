@@ -1,6 +1,6 @@
 {
   "name": "oni-u60-heybox-miniapp",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "private": true,
   "type": "module",
   "heybox": {

@@ -10,6 +10,7 @@ export interface ResponsiveSelectOption {
   group?: string;
   disabled?: boolean;
   searchText?: string;
+  icon?: React.ReactNode;
 }
 
 interface ResponsiveSelectProps {
@@ -18,6 +19,8 @@ interface ResponsiveSelectProps {
   onChange: (nextValue: string) => void;
   title?: string;
   ariaLabel?: string;
+  /** Optional placeholder shown when value === '' and no option has value '' (not listed as a selectable row on mobile) */
+  placeholder?: string;
   className?: string;
   /** Force mobile sheet or desktop native select when inside a dedicated shell */
   mode?: 'auto' | 'mobile' | 'desktop';
@@ -39,6 +42,7 @@ export const ResponsiveSelect: React.FC<ResponsiveSelectProps> = ({
   onChange,
   title = '请选择',
   ariaLabel,
+  placeholder,
   className = '',
   mode = 'auto',
   disabled = false,
@@ -53,8 +57,11 @@ export const ResponsiveSelect: React.FC<ResponsiveSelectProps> = ({
   const showSearch = searchable ?? options.length >= 8;
 
   const selectedOption = useMemo(
-    () => options.find((o) => o.value === value) || options[0] || null,
-    [options, value],
+    () =>
+      options.find((o) => o.value === value) ||
+      (placeholder !== undefined && !value ? null : options[0]) ||
+      null,
+    [options, value, placeholder],
   );
 
   const filteredOptions = useMemo(() => {
@@ -96,6 +103,9 @@ export const ResponsiveSelect: React.FC<ResponsiveSelectProps> = ({
           'rounded border border-oni-border bg-oni-bg px-2 py-1 text-xs text-oni-text-strong focus:outline-none focus:border-oni-oxygen'
         }
       >
+        {placeholder !== undefined && !options.some((o) => o.value === '') && (
+          <option value="">{placeholder}</option>
+        )}
         {groups.length > 0
           ? groups.map((g) => (
               <optgroup key={g} label={g}>
@@ -117,6 +127,9 @@ export const ResponsiveSelect: React.FC<ResponsiveSelectProps> = ({
     );
   }
 
+  const borderColorClass = className.includes('border-oni-') ? '' : 'border-oni-border';
+  const textColorClass = className.includes('text-oni-') ? '' : 'text-oni-text-strong';
+
   return (
     <>
       <button
@@ -124,9 +137,14 @@ export const ResponsiveSelect: React.FC<ResponsiveSelectProps> = ({
         disabled={disabled}
         aria-label={ariaLabel || title}
         onClick={() => setOpen(true)}
-        className={`inline-flex items-center justify-between gap-1.5 rounded-md border border-oni-border bg-oni-bg px-2.5 py-2 min-h-[38px] text-left text-xs text-oni-text-strong active:bg-oni-surface-hover disabled:opacity-50 min-w-0 ${className}`}
+        className={`inline-flex items-center justify-between gap-1.5 rounded-md border ${borderColorClass} bg-oni-bg px-2.5 py-2 min-h-[38px] text-left text-xs ${textColorClass} active:bg-oni-surface-hover disabled:opacity-50 min-w-0 ${className}`}
       >
-        <span className="truncate">{selectedOption?.label || title}</span>
+        <span className="inline-flex items-center gap-1.5 min-w-0">
+          {selectedOption?.icon && (
+            <span className="shrink-0 inline-flex items-center">{selectedOption.icon}</span>
+          )}
+          <span className="truncate">{selectedOption?.label || placeholder || title}</span>
+        </span>
         <ChevronDown className="w-3.5 h-3.5 text-oni-text-subtle shrink-0" />
       </button>
 
@@ -206,13 +224,18 @@ export const ResponsiveSelect: React.FC<ResponsiveSelectProps> = ({
                             : 'text-oni-text-strong active:bg-oni-surface-hover'
                         }`}
                       >
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm leading-snug">{opt.label}</div>
-                          {opt.description && (
-                            <div className="text-xs text-oni-text-subtle mt-0.5 leading-snug">
-                              {opt.description}
-                            </div>
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          {opt.icon && (
+                            <span className="shrink-0 inline-flex items-center">{opt.icon}</span>
                           )}
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm leading-snug">{opt.label}</div>
+                            {opt.description && (
+                              <div className="text-xs text-oni-text-subtle mt-0.5 leading-snug">
+                                {opt.description}
+                              </div>
+                            )}
+                          </div>
                         </div>
                         {active && <Check className="w-4 h-4 text-oni-oxygen shrink-0" />}
                       </button>

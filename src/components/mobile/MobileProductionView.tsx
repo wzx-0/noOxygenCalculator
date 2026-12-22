@@ -2474,11 +2474,19 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               );
                             })}
                             {addableDiets.length > 0 && (
-                              <select
+                              <ResponsiveSelect
+                                mode="mobile"
+                                title="添加内部循环次食谱"
+                                ariaLabel="添加内部循环次食谱"
+                                placeholder="+ 吃内部循环"
                                 value=""
-                                aria-label="添加内部循环次食谱"
-                                onChange={(e) => {
-                                  const picked = e.target.value;
+                                options={addableDiets.map((d) => ({
+                                  value: d.id,
+                                  label: d.label.split('(')[0].trim(),
+                                  description: d.label,
+                                  searchText: `${d.label} ${d.id}`,
+                                }))}
+                                onChange={(picked) => {
                                   if (!picked) return;
                                   const nextExtras: ExtraCritterDietSlot[] = [
                                     ...existingExtras,
@@ -2486,15 +2494,8 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   ];
                                   patchC({ extraDiets: nextExtras });
                                 }}
-                                className="h-7 rounded-md border border-dashed border-oni-border bg-oni-bg px-2 text-xs text-oni-text-muted max-w-full"
-                              >
-                                <option value="">+ 吃内部循环</option>
-                                {addableDiets.map((d) => (
-                                  <option key={d.id} value={d.id}>
-                                    {d.label}
-                                  </option>
-                                ))}
-                              </select>
+                                className="border-dashed text-oni-text-muted max-w-full"
+                              />
                             )}
                           </div>
                         );
@@ -2758,30 +2759,48 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   </button>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <select
+                                  <ResponsiveSelect
+                                    mode="mobile"
+                                    title="选择活体猎物物种"
+                                    ariaLabel="选择活体猎物物种"
                                     value={chosenPreyId}
-                                    onChange={(e) =>
-                                      patchC({ preferredPreyCritterId: e.target.value })
-                                    }
-                                    aria-label="选择活体猎物物种"
-                                    className="h-8 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-power max-w-full"
-                                  >
-                                    {compatiblePrey.map((pc) => {
+                                    searchPlaceholder="搜索猎物名称..."
+                                    options={compatiblePrey.map((pc) => {
                                       const k = getCritterEffectivePreyKcal(lp, pc.id);
-                                      const babyTag = lp.babyOnlyPreyIds?.includes(pc.id)
-                                        ? ' · 仅幼体'
-                                        : '';
-                                      return (
-                                        <option key={pc.id} value={pc.id}>
-                                          {pc.name.split('(')[0].trim()}
-                                          {babyTag}
-                                          {lp.consumptionUnit === 'kcal' && k > 0
+                                      const isBabyOnly = !!lp.babyOnlyPreyIds?.includes(pc.id);
+                                      const shortLabel = pc.name.split('(')[0].trim();
+                                      const descParts: string[] = [];
+                                      if (isBabyOnly) descParts.push('仅幼体（成体不吃）');
+                                      if (lp.consumptionUnit === 'kcal' && k > 0) {
+                                        descParts.push(`${k} kcal`);
+                                      }
+                                      return {
+                                        value: pc.id,
+                                        label: `${shortLabel}${isBabyOnly ? ' · 仅幼体' : ''}${
+                                          lp.consumptionUnit === 'kcal' && k > 0
                                             ? ` (${k} kcal)`
-                                            : ''}
-                                        </option>
-                                      );
+                                            : ''
+                                        }`,
+                                        description:
+                                          descParts.length > 0 ? descParts.join(' · ') : undefined,
+                                        searchText: `${pc.name} ${pc.enName || ''} ${pc.id}${
+                                          isBabyOnly ? ' 仅幼体 baby' : ''
+                                        }`,
+                                        icon: (
+                                          <EntityIcon
+                                            category="critter"
+                                            entityId={pc.id}
+                                            name={shortLabel}
+                                            size={20}
+                                          />
+                                        ),
+                                      };
                                     })}
-                                  </select>
+                                    onChange={(nextPreyId) =>
+                                      patchC({ preferredPreyCritterId: nextPreyId })
+                                    }
+                                    className="text-oni-power max-w-full flex-1 min-w-[160px]"
+                                  />
                                   <span
                                     className={`font-mono tabular-nums ${
                                       satisfied ? 'text-oni-bio' : 'text-oni-heat'
@@ -3734,20 +3753,33 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               </button>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <select
+                              <ResponsiveSelect
+                                mode="mobile"
+                                title="选择捕食植物活体猎物"
+                                ariaLabel="选择捕食植物活体猎物"
                                 value={chosenPreyId}
-                                onChange={(e) =>
-                                  patchP({ preferredPreyCritterId: e.target.value })
+                                searchPlaceholder="搜索猎物名称..."
+                                options={compatiblePrey.map((pc) => {
+                                  const shortLabel = pc.name.split('(')[0].trim();
+                                  return {
+                                    value: pc.id,
+                                    label: shortLabel,
+                                    searchText: `${pc.name} ${pc.enName || ''} ${pc.id}`,
+                                    icon: (
+                                      <EntityIcon
+                                        category="critter"
+                                        entityId={pc.id}
+                                        name={shortLabel}
+                                        size={20}
+                                      />
+                                    ),
+                                  };
+                                })}
+                                onChange={(nextPreyId) =>
+                                  patchP({ preferredPreyCritterId: nextPreyId })
                                 }
-                                aria-label="选择捕食植物活体猎物"
-                                className="h-8 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-power max-w-full"
-                              >
-                                {compatiblePrey.map((pc) => (
-                                  <option key={pc.id} value={pc.id}>
-                                    {pc.name.split('(')[0].trim()}
-                                  </option>
-                                ))}
-                              </select>
+                                className="text-oni-power max-w-full flex-1 min-w-[140px]"
+                              />
                               <span
                                 className={`font-mono tabular-nums ${
                                   satisfied ? 'text-oni-bio' : 'text-oni-heat'
