@@ -9,9 +9,11 @@ import type {
 } from '../../../types/oni';
 import type {
   BuildingPowerDutyDetail,
+  LivePredationLoopRow,
   ModuleContribution,
   ModuleContributor,
   ModuleCritterSummary,
+  ResolvedCritterDietBreakdown,
   SolverDiagnostics,
 } from '../types';
 
@@ -77,6 +79,8 @@ export interface Stage1StaticResult {
   manualMachineSlotEffPct: Map<string, number>;
   manualMachineSlotRawPct: Map<string, number>;
   critterSummary: ModuleCritterSummary;
+  livePredationLoops: LivePredationLoopRow[];
+  dietBreakdowns: Record<string, ResolvedCritterDietBreakdown>;
   geyserMetricsByInstanceId: Map<string, GeyserCalcMetrics>;
   extraCoolingItems: CoolingHeatItem[];
   baseHeatKdtu: number;

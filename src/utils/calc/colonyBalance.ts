@@ -15,10 +15,12 @@ import type {
 import { getEggModeShortLabel } from '../critterLifecycle';
 import { computePlantEffectiveRates } from '../plantGrowth';
 import {
+  type CritterEggAndSpaceMetrics,
   applyCritterByproductProcessing,
   computeCritterEggAndSpaceMetrics,
   computeCritterMetabolismMult,
 } from './critterMetrics';
+import { resolveCritterDietsAndLivePredation } from './livePredation';
 import {
   clampBuildingDutyPct,
   isUnlimitedPhaseChangeRecipe,
@@ -284,169 +286,14 @@ export function computeColonyBalance(
     }
   }
 
-  // 5. Optional linked Ranches
-  if (includeRanchesInLoop) {
-    for (const r of ranches) {
-      const critter = CRITTER_MAP[r.critterId];
-      if (!critter || r.count <= 0 || !enabledDlcs.includes(critter.dlc)) continue;
-      const diet = critter.diets.find((d) => d.id === r.dietId) || critter.diets[0];
-      if (!diet) continue;
-
-      const metabolismMult = computeCritterMetabolismMult(critter.isAquatic, r.tameHappy, r.aquaticGroomed);
-      const label = `${critter.name}养殖 ×${r.count}`;
-
-      if (diet.input) {
-        addConsume(diet.input.materialId, diet.input.amountPerCycle * r.count * metabolismMult, label);
-      }
-      if (diet.livePlant && r.plantMode === 'domestic' && diet.livePlant.plantFertilizer) {
-        const spacedOutEnabled = enabledDlcs.includes('spaced_out');
-        const plantsNeeded = Math.ceil(diet.livePlant.domesticPerCritter * r.count * metabolismMult);
-        let alreadyPlantedEquiv = 0;
-        if (includePlantsInLoop && plants.length > 0 && diet.livePlant.plantId) {
-          for (const p of plants) {
-            if (p.plantId !== diet.livePlant.plantId || p.count <= 0) continue;
-            const ps = plantSpecMap?.[p.plantId];
-            if (ps) {
-              const pr = computePlantEffectiveRates(
-                {
-                  id: p.plantId,
-                  growthCycles: ps.growthCycles,
-                  mutatable: ps.mutatable,
-                  inputs: ps.inputs,
-                  outputs: ps.outputs,
-                },
-                {
-                  count: p.count,
-                  wild: p.wild,
-                  flowerPot: p.flowerPot,
-                  critterBoost: p.critterBoost,
-                  farmerTouch: p.farmerTouch,
-                  mutation: p.mutation,
-                  spacedOutEnabled,
-                },
-              );
-              alreadyPlantedEquiv += p.count * pr.harvestFrequencyMultiplier;
-            } else {
-              alreadyPlantedEquiv += p.count;
-            }
-          }
-        }
-        const shortfall = Math.max(0, Math.ceil(plantsNeeded - alreadyPlantedEquiv - 1e-6));
-        if (shortfall > 0) {
-          addConsume(
-            diet.livePlant.plantFertilizer.materialId,
-            diet.livePlant.plantFertilizer.amountPerCycle * shortfall,
-            `${diet.livePlant.plantName}施肥 (${shortfall}株)`,
-          );
-        }
-      }
-      const metrics = computeCritterEggAndSpaceMetrics(
-        critter,
-        r.count,
-        r.tameHappy,
-        r.aquaticGroomed,
-        r.eggMode,
-        r.incubationBoost,
-        r.seaquineMilkMode,
-        r.happinessBonus,
-      );
-      if (metrics.meatKgPerCycle > 0) {
-        const meatTag =
-          metrics.eggMode === 'bin_heat_omelette' || metrics.eggMode === 'crack_grill_omelette'
-            ? `${critter.name}老死补种产肉`
-            : `${critter.name}${getEggModeShortLabel(metrics.eggMode)}`;
-        addProduce(metrics.meatMaterialId, metrics.meatKgPerCycle, meatTag);
-      }
-      if (metrics.rawEggKgPerCycle > 0) {
-        const isAutoOmelette = metrics.eggMode === 'bin_heat_omelette';
-        const eggTag = isAutoOmelette
-          ? `${critter.name}箱子失活加热煎蛋(>71℃免烤炉)`
-          : `${critter.name}敲蛋桌生蛋`;
-        addProduce(isAutoOmelette ? 'omelette' : 'raw_egg', metrics.rawEggKgPerCycle, eggTag);
-      }
-
-      const rawByproducts: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
-      for (const out of diet.outputs) {
-        rawByproducts.push({
-          materialId: out.materialId,
-          amountPerCycle: out.amountPerCycle * r.count * metabolismMult,
-          sourceTag: label,
-        });
-      }
-      if (metrics.starvationPassiveOutput && metrics.starvationPassiveOutput.amountPerCycle > 0) {
-        rawByproducts.push({
-          materialId: metrics.starvationPassiveOutput.materialId,
-          amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
-          sourceTag: `${critter.name}散养区活体(约${Math.round(metrics.starvationLiveCount)}只)`,
-        });
-      }
-      if (critter.shearingOutputs) {
-        for (const sh of critter.shearingOutputs) {
-          // Seaquine Ovolene milking deducts 50% reproduction progress and scales dynamically by seaquineMilkMode
-          if (critter.id === 'seaquine' && sh.materialId === 'ovolene') {
-            if (metrics.seaquineOvoleneKgPerCycle > 0) {
-              rawByproducts.push({
-                materialId: 'ovolene',
-                amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
-                sourceTag: `${critter.name}抽卵浆(-50%繁育)`,
-              });
-            }
-            continue;
-          }
-          rawByproducts.push({
-            materialId: sh.materialId,
-            amountPerCycle: sh.amountPerCycle * r.count * metabolismMult,
-            sourceTag: `${critter.name}修剪/挤奶`,
-          });
-        }
-      }
-      if (metrics.eggShellKgPerCycle > 0) {
-        rawByproducts.push({
-          materialId: 'egg_shell',
-          amountPerCycle: metrics.eggShellKgPerCycle,
-          sourceTag:
-            metrics.eggMode === 'bin_heat_omelette'
-              ? `${critter.name}失活/补种蛋壳`
-              : metrics.eggMode === 'crack_grill_omelette'
-                ? `${critter.name}敲蛋/补种蛋壳`
-                : `${critter.name}孵化蛋壳`,
-        });
-      }
-      for (const bonus of metrics.crackBonusOutputs) {
-        if (bonus.amountPerCycle > 0) {
-          rawByproducts.push({
-            materialId: bonus.materialId,
-            amountPerCycle: bonus.amountPerCycle,
-            sourceTag: `${critter.name}敲蛋副产`,
-          });
-        }
-      }
-      for (const drop of metrics.deathDropOutputs) {
-        if (drop.amountPerCycle > 0) {
-          rawByproducts.push({
-            materialId: drop.materialId,
-            amountPerCycle: drop.amountPerCycle,
-            sourceTag: `${critter.name}死亡掉落`,
-          });
-        }
-      }
-
-      const processed = applyCritterByproductProcessing(rawByproducts, r.processingOptions);
-      for (const inp of processed.extraInputs) {
-        addConsume(inp.materialId, inp.amountPerCycle, `${critter.name}${inp.sourceTag}`);
-      }
-      for (const out of processed.finalOutputs) {
-        addProduce(out.materialId, out.amountPerCycle, out.sourceTag);
-      }
-    }
-  }
-
-  // 5b. Linked Plant Cultivation (independent of Animals toggle)
+  // 5a. Linked Plant Cultivation (independent of Animals toggle; runs before Ranches for extraDiets supply visibility)
+  const spacedOutEnabled = enabledDlcs.includes('spaced_out');
+  const activePlants: PlantEntry[] = [];
   if (includePlantsInLoop && plantSpecMap && plants.length > 0) {
-    const spacedOutEnabled = enabledDlcs.includes('spaced_out');
     for (const p of plants) {
       const spec = plantSpecMap[p.plantId];
       if (!spec || p.count <= 0 || !enabledDlcs.includes(spec.dlc)) continue;
+      activePlants.push(p);
       const rates = computePlantEffectiveRates(
         {
           id: p.plantId,
@@ -521,6 +368,256 @@ export function computeColonyBalance(
     }
     if (metrics.extractableHeatKdtu > 0) {
       netHeatKdtu += metrics.extractableHeatKdtu;
+    }
+  }
+
+  // 5b. Optional linked Ranches (with single-pass extraDiets & live-prey predation + overflow meat)
+  if (includeRanchesInLoop) {
+    const activeRanches = ranches.filter((r) => {
+      const critter = CRITTER_MAP[r.critterId];
+      return Boolean(critter && r.count > 0 && enabledDlcs.includes(critter.dlc));
+    });
+
+    const ranchMetrics: Record<string, CritterEggAndSpaceMetrics> = {};
+    const fixedRawByUid = new Map<
+      string,
+      Array<{ materialId: string; amountPerCycle: number; sourceTag: string }>
+    >();
+    const baselineProd = new Map<string, number>();
+    const baselineCons = new Map<string, number>();
+    for (const [matId, row] of map.entries()) {
+      if (row.producedPerCycle > 0) baselineProd.set(matId, row.producedPerCycle);
+      if (row.consumedPerCycle > 0) baselineCons.set(matId, row.consumedPerCycle);
+    }
+    const addBaseProd = (m: string, a: number) => {
+      if (a > 0) baselineProd.set(m, (baselineProd.get(m) || 0) + a);
+    };
+    const addBaseCons = (m: string, a: number) => {
+      if (a > 0) baselineCons.set(m, (baselineCons.get(m) || 0) + a);
+    };
+
+    for (const r of activeRanches) {
+      const critter = CRITTER_MAP[r.critterId]!;
+      const primaryDiet = critter.diets.find((d) => d.id === r.dietId) || critter.diets[0];
+      if (!primaryDiet) continue;
+      const metabolismMult = computeCritterMetabolismMult(
+        critter.isAquatic,
+        r.tameHappy,
+        r.aquaticGroomed,
+      );
+      const scale = r.count * metabolismMult;
+      const metrics = computeCritterEggAndSpaceMetrics(
+        critter,
+        r.count,
+        r.tameHappy,
+        r.aquaticGroomed,
+        r.eggMode,
+        r.incubationBoost,
+        r.seaquineMilkMode,
+        r.happinessBonus,
+      );
+      ranchMetrics[r.instanceId] = metrics;
+
+      if (metrics.meatKgPerCycle > 0) addBaseProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
+      if (metrics.rawEggKgPerCycle > 0) {
+        addBaseProd(metrics.eggMode === 'bin_heat_omelette' ? 'omelette' : 'raw_egg', metrics.rawEggKgPerCycle);
+      }
+
+      const fixedRaw: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
+      if (metrics.starvationPassiveOutput && metrics.starvationPassiveOutput.amountPerCycle > 0) {
+        fixedRaw.push({
+          materialId: metrics.starvationPassiveOutput.materialId,
+          amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
+          sourceTag: `${critter.name}散养区活体(约${Math.round(metrics.starvationLiveCount)}只)`,
+        });
+      }
+      if (critter.shearingOutputs) {
+        for (const sh of critter.shearingOutputs) {
+          if (critter.id === 'seaquine' && sh.materialId === 'ovolene') {
+            if (metrics.seaquineOvoleneKgPerCycle > 0) {
+              fixedRaw.push({
+                materialId: 'ovolene',
+                amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
+                sourceTag: `${critter.name}抽卵浆(-50%繁育)`,
+              });
+            }
+            continue;
+          }
+          fixedRaw.push({
+            materialId: sh.materialId,
+            amountPerCycle: sh.amountPerCycle * scale,
+            sourceTag: `${critter.name}修剪/挤奶`,
+          });
+        }
+      }
+      if (metrics.eggShellKgPerCycle > 0) {
+        fixedRaw.push({
+          materialId: 'egg_shell',
+          amountPerCycle: metrics.eggShellKgPerCycle,
+          sourceTag:
+            metrics.eggMode === 'bin_heat_omelette'
+              ? `${critter.name}失活/补种蛋壳`
+              : metrics.eggMode === 'crack_grill_omelette'
+                ? `${critter.name}敲蛋/补种蛋壳`
+                : `${critter.name}孵化蛋壳`,
+        });
+      }
+      for (const bonus of metrics.crackBonusOutputs) {
+        if (bonus.amountPerCycle > 0) {
+          fixedRaw.push({
+            materialId: bonus.materialId,
+            amountPerCycle: bonus.amountPerCycle,
+            sourceTag: `${critter.name}敲蛋副产`,
+          });
+        }
+      }
+      for (const drop of metrics.deathDropOutputs) {
+        if (drop.amountPerCycle > 0) {
+          fixedRaw.push({
+            materialId: drop.materialId,
+            amountPerCycle: drop.amountPerCycle,
+            sourceTag: `${critter.name}死亡掉落`,
+          });
+        }
+      }
+      fixedRawByUid.set(r.instanceId, fixedRaw);
+
+      const fixedProc = applyCritterByproductProcessing(fixedRaw, r.processingOptions);
+      for (const inp of fixedProc.extraInputs) addBaseCons(inp.materialId, inp.amountPerCycle);
+      for (const out of fixedProc.finalOutputs) addBaseProd(out.materialId, out.amountPerCycle);
+
+      const hasExtras = Boolean(
+        r.extraDiets && r.extraDiets.some((ex) => ex && ex.dietId && ex.dietId !== primaryDiet.id),
+      );
+      if (!hasExtras) {
+        if (primaryDiet.input) addBaseCons(primaryDiet.input.materialId, primaryDiet.input.amountPerCycle * scale);
+        const dietRaw = primaryDiet.outputs.map((o) => ({
+          materialId: o.materialId,
+          amountPerCycle: o.amountPerCycle * scale,
+          sourceTag: critter.name,
+        }));
+        if (dietRaw.length > 0) {
+          const dietProc = applyCritterByproductProcessing(dietRaw, r.processingOptions);
+          for (const inp of dietProc.extraInputs) addBaseCons(inp.materialId, inp.amountPerCycle);
+          for (const out of dietProc.finalOutputs) addBaseProd(out.materialId, out.amountPerCycle);
+        }
+      }
+    }
+
+    const availInternal = new Map<string, number>();
+    for (const [m, p] of baselineProd.entries()) {
+      const net = Math.max(0, p - (baselineCons.get(m) || 0));
+      if (net > 1e-6) availInternal.set(m, net);
+    }
+
+    const predation = resolveCritterDietsAndLivePredation({
+      critters: activeRanches.map((r) => ({ ...r, uid: r.instanceId })),
+      critterMetrics: ranchMetrics,
+      plants: activePlants.map((p) => ({ ...p, uid: p.instanceId })),
+      availableInternalMaterialSupply: availInternal,
+      spacedOutEnabled,
+    });
+
+    for (const r of activeRanches) {
+      const critter = CRITTER_MAP[r.critterId]!;
+      const metrics = ranchMetrics[r.instanceId];
+      const breakdown = predation.dietBreakdowns[r.instanceId];
+      if (!metrics || !breakdown) continue;
+      const label = `${critter.name}养殖 ×${r.count}`;
+
+      const rawByproducts: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
+      for (const slot of breakdown.slots) {
+        if (slot.effectiveScale <= 1e-6) continue;
+        const diet = slot.diet;
+        if (diet.input) {
+          addConsume(diet.input.materialId, diet.input.amountPerCycle * slot.effectiveScale, label);
+        }
+        if (diet.livePlant && r.plantMode === 'domestic' && diet.livePlant.plantFertilizer) {
+          const plantsNeeded = Math.ceil(diet.livePlant.domesticPerCritter * slot.effectiveScale);
+          let alreadyPlantedEquiv = 0;
+          if (includePlantsInLoop && plants.length > 0 && diet.livePlant.plantId) {
+            for (const p of plants) {
+              if (p.plantId !== diet.livePlant.plantId || p.count <= 0) continue;
+              const ps = plantSpecMap?.[p.plantId];
+              if (ps) {
+                const pr = computePlantEffectiveRates(
+                  {
+                    id: p.plantId,
+                    growthCycles: ps.growthCycles,
+                    mutatable: ps.mutatable,
+                    inputs: ps.inputs,
+                    outputs: ps.outputs,
+                  },
+                  {
+                    count: p.count,
+                    wild: p.wild,
+                    flowerPot: p.flowerPot,
+                    critterBoost: p.critterBoost,
+                    farmerTouch: p.farmerTouch,
+                    mutation: p.mutation,
+                    spacedOutEnabled,
+                  },
+                );
+                alreadyPlantedEquiv += p.count * pr.harvestFrequencyMultiplier;
+              } else {
+                alreadyPlantedEquiv += p.count;
+              }
+            }
+          }
+          const shortfall = Math.max(0, Math.ceil(plantsNeeded - alreadyPlantedEquiv - 1e-6));
+          if (shortfall > 0) {
+            addConsume(
+              diet.livePlant.plantFertilizer.materialId,
+              diet.livePlant.plantFertilizer.amountPerCycle * shortfall,
+              `${diet.livePlant.plantName}施肥 (${shortfall}株)`,
+            );
+          }
+        }
+        for (const out of diet.outputs) {
+          rawByproducts.push({
+            materialId: out.materialId,
+            amountPerCycle: out.amountPerCycle * slot.effectiveScale,
+            sourceTag: label,
+          });
+        }
+      }
+
+      if (metrics.meatKgPerCycle > 0) {
+        const meatTag =
+          metrics.eggMode === 'bin_heat_omelette' ||
+          metrics.eggMode === 'crack_grill_omelette' ||
+          metrics.eggMode === 'hatch_live_prey'
+            ? `${critter.name}老死补种产肉`
+            : `${critter.name}${getEggModeShortLabel(metrics.eggMode)}`;
+        addProduce(metrics.meatMaterialId, metrics.meatKgPerCycle, meatTag);
+      }
+      if (metrics.rawEggKgPerCycle > 0) {
+        const isAutoOmelette = metrics.eggMode === 'bin_heat_omelette';
+        const eggTag = isAutoOmelette
+          ? `${critter.name}箱子失活加热煎蛋(>71℃免烤炉)`
+          : `${critter.name}敲蛋桌生蛋`;
+        addProduce(isAutoOmelette ? 'omelette' : 'raw_egg', metrics.rawEggKgPerCycle, eggTag);
+      }
+
+      const fixedRaw = fixedRawByUid.get(r.instanceId);
+      if (fixedRaw?.length) rawByproducts.push(...fixedRaw);
+
+      const processed = applyCritterByproductProcessing(rawByproducts, r.processingOptions);
+      for (const inp of processed.extraInputs) {
+        addConsume(inp.materialId, inp.amountPerCycle, `${critter.name}${inp.sourceTag}`);
+      }
+      for (const out of processed.finalOutputs) {
+        addProduce(out.materialId, out.amountPerCycle, out.sourceTag);
+      }
+    }
+
+    for (const ov of predation.overflowMeatFlows) {
+      if (ov.amountPerCycle <= 1e-6) continue;
+      addProduce(
+        ov.materialId,
+        ov.amountPerCycle,
+        `${ov.critterName}活体饲料溢出饿死产肉 (${ov.overflowHeads.toFixed(2)}只/c)`,
+      );
     }
   }
 

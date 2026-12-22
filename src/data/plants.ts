@@ -1,4 +1,4 @@
-import { DlcId, PlantMutationId, PlantMutationSpec } from '../types/oni';
+import { DlcId, LivePreySpec, PlantMutationId, PlantMutationSpec } from '../types/oni';
 import { SHARED_CATALOG } from './sharedCatalog';
 
 export interface EcoConverterSpec {
@@ -14,6 +14,7 @@ export interface EcoConverterSpec {
   mutatable?: boolean;
   inputs: Array<{ materialId: string; amountPerCycle: number }>;
   outputs: Array<{ materialId: string; amountPerCycle: number }>;
+  livePrey?: LivePreySpec;
   note: string;
   iconKey?: string;
   gamePrefabId?: string;

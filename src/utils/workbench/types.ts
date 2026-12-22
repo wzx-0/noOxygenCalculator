@@ -13,8 +13,19 @@ import type {
   AppliedByproductProcessingResult,
   CritterEggAndSpaceMetrics,
 } from '../calc/critterMetrics';
+import type {
+  LivePredationLoopRow,
+  LivePreySupplyStatus,
+  ResolvedCritterDietBreakdown,
+} from '../calc/livePredation';
 
-export type { CoolingHeatItem, ModuleCoolingAnalysis };
+export type {
+  CoolingHeatItem,
+  ModuleCoolingAnalysis,
+  LivePredationLoopRow,
+  LivePreySupplyStatus,
+  ResolvedCritterDietBreakdown,
+};
 
 export interface WorkbenchFlowRow {
   materialId: string;
@@ -161,6 +172,8 @@ export interface ModuleCritterSummary {
   eggShellKgPerCycle: number;
   perCritter: Record<string, CritterEggAndSpaceMetrics>;
   perCritterProcessing: Record<string, AppliedByproductProcessingResult>;
+  perCritterDietBreakdown?: Record<string, ResolvedCritterDietBreakdown>;
+  perCritterLivePrey?: Record<string, LivePreySupplyStatus>;
 }
 
 export interface PresetFlowStatus {
@@ -219,6 +232,7 @@ export interface WorkbenchAnalysis {
   netOutputs: WorkbenchFlowRow[];
   internalFlows: WorkbenchFlowRow[];
   liveGrazingLoops: LiveGrazingLoopRow[];
+  livePredationLoops: LivePredationLoopRow[];
   allRows: WorkbenchFlowRow[];
   sapTreeFoodConsumptions: SapTreeFoodConsumptionRow[];
   presetFlowStatuses: PresetFlowStatus[];

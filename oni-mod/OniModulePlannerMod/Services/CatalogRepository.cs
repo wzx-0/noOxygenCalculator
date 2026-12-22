@@ -333,6 +333,14 @@ namespace OniModulePlannerMod.Services
                         HappinessBonus = c.HappinessBonus,
                         ProcessingOptions = c.ProcessingOptions != null
                             ? new Dictionary<string, string>(c.ProcessingOptions)
+                            : null,
+                        PreferredPreyCritterId = c.PreferredPreyCritterId,
+                        ExtraDiets = c.ExtraDiets != null
+                            ? c.ExtraDiets.Select(ex => new ExtraCritterDietSlot
+                            {
+                                DietId = ex.DietId,
+                                PreferredPreyCritterId = ex.PreferredPreyCritterId
+                            }).ToList()
                             : null
                     });
                 }
@@ -352,7 +360,8 @@ namespace OniModulePlannerMod.Services
                         FlowerPot = p.FlowerPot,
                         CritterBoost = p.CritterBoost,
                         FarmerTouch = p.FarmerTouch,
-                        Mutation = p.Mutation
+                        Mutation = p.Mutation,
+                        PreferredPreyCritterId = p.PreferredPreyCritterId
                     });
                 }
             }

@@ -1119,6 +1119,79 @@ namespace OniModulePlannerMod.Tests
 
                 Console.WriteLine($"  Checked [Extended.Experiment52BFoods]: OK ({sapSiblings.Count} foods)");
             }
+
+            // 18. Live-prey predation (Rhex+Dartle, Jawbo+Pacu, Lura+Gnit), Multi-Diet auto-deduction & Reverse Closed-Loop Amplification
+            {
+                var preDlcs = new List<string> { "base", "prehistoric" };
+                var rhexMod = new UserCustomModule
+                {
+                    Id = "test-rhex-live",
+                    Name = "RhexLivePreyTest",
+                    Critters = new List<ModuleCritterItem>
+                    {
+                        new ModuleCritterItem { Uid = "rx-1", CritterId = "rhex", DietId = "live_dartle_rhex", Count = 4, TameHappy = true, EggMode = "hatch_drown", PreferredPreyCritterId = "dartle" },
+                        new ModuleCritterItem { Uid = "dt-1", CritterId = "dartle", DietId = "dew_drip_dartle", Count = 15, TameHappy = true, EggMode = "hatch_live_prey" }
+                    },
+                    Plants = new List<ModulePlantItem>
+                    {
+                        new ModulePlantItem { Uid = "dw-1", PlantId = "plant_dewdripper", Count = 30, Wild = false }
+                    }
+                };
+                var rhexWb = WorkbenchCalculator.Analyze(catalog, rhexMod, preDlcs);
+                double brineNet = rhexWb.AllRows.FirstOrDefault(r => r.MaterialId == "brine_ice")?.Net ?? 0;
+                double meatNet = rhexWb.AllRows.FirstOrDefault(r => r.MaterialId == "meat")?.Net ?? 0;
+                AssertNear("LivePrey.RhexBrineNet", 212.0, brineNet, 0.2);
+                AssertNear("LivePrey.DartleOverflowAndRepMeat", 0.25, meatNet, 0.02);
+                AssertTrue("LivePrey.RhexLoopSatisfied",
+                    rhexWb.LivePredationLoops.Count == 1 && rhexWb.LivePredationLoops[0].Satisfied,
+                    $"loops={rhexWb.LivePredationLoops.Count}");
+
+                // Multi-diet: 4 Rhex primary meat + extra tough_meat auto-deduction
+                var multiMod = new UserCustomModule
+                {
+                    Id = "test-rhex-multi",
+                    Name = "RhexMultiDietTest",
+                    Critters = new List<ModuleCritterItem>
+                    {
+                        new ModuleCritterItem
+                        {
+                            Uid = "rx-m",
+                            CritterId = "rhex",
+                            DietId = "dartle_meat_rhex",
+                            Count = 4,
+                            TameHappy = true,
+                            EggMode = "hatch_drown",
+                            ExtraDiets = new List<ExtraCritterDietSlot> { new ExtraCritterDietSlot { DietId = "tough_meat_rhex" } }
+                        }
+                    }
+                };
+                var multiWb = WorkbenchCalculator.Analyze(catalog, multiMod, preDlcs);
+                double toughNet = multiWb.AllRows.FirstOrDefault(r => r.MaterialId == "tough_meat")?.Net ?? 99;
+                double meatCons = multiWb.AllRows.FirstOrDefault(r => r.MaterialId == "meat")?.Consumed ?? 0;
+                AssertNear("MultiDiet.RhexToughMeatNetZero", 0.0, toughNet, 0.02);
+                AssertNear("MultiDiet.RhexMeatDeducted", 0.375, meatCons, 0.02);
+
+                // Reverse balancer closed-loop amplification for brine_ice = 212 kg/c
+                var revClosed = ReverseBalancer.Solve(
+                    catalog,
+                    "brine_ice",
+                    212.0,
+                    preDlcs,
+                    maxDepth: 4,
+                    roundUp: true,
+                    producerOverrides: new Dictionary<string, string> { { "brine_ice", "crt:rhex:live_dartle_rhex" } },
+                    amplifyClosedLoop: true);
+                var revRhex = revClosed.AggregatedUnits.FirstOrDefault(u => u.Candidate.EntityId == "rhex");
+                var revDartle = revClosed.AggregatedUnits.FirstOrDefault(u => u.Candidate.EntityId == "dartle");
+                var revDew = revClosed.AggregatedUnits.FirstOrDefault(u => u.Candidate.EntityId == "plant_dewdripper");
+                AssertTrue("Reverse.RhexClosedLoop",
+                    revRhex != null && Math.Abs(revRhex.AppliedUnits - 4) < 0.01 &&
+                    revDartle != null && Math.Abs(revDartle.AppliedUnits - 15) < 0.01 &&
+                    revDew != null && Math.Abs(revDew.AppliedUnits - 30) < 0.01,
+                    $"rhex={revRhex?.AppliedUnits}, dartle={revDartle?.AppliedUnits}, dew={revDew?.AppliedUnits}");
+
+                Console.WriteLine("  Checked [Extended.LivePredationAndMultiDiet]: OK");
+            }
         }
     }
 }

@@ -14,6 +14,7 @@ import type {
 import {
   type CritterStartupSimulationResult,
   getCritterLifecycleSpec,
+  getIncubationSpeedMultiplier,
   resolveEggOutputMode,
   simulateCritterStartupToSteadyState,
 } from '../critterLifecycle';
@@ -62,6 +63,14 @@ export interface StarvationPassiveOutputSummary {
   note: string;
 }
 
+export type CritterMeatMaterialId =
+  | 'meat'
+  | 'pacu_fillet'
+  | 'tough_meat'
+  | 'squid_meat'
+  | 'shellfish_meat'
+  | 'prehistoric_pacu_fillet';
+
 export interface CritterEggAndSpaceMetrics {
   canLayEggs: boolean;
   eggMode: ResolvedEggOutputMode;
@@ -85,7 +94,7 @@ export interface CritterEggAndSpaceMetrics {
   replacementEggsPerCycle: number;
   /** True when totalEggsPerCycle >= required replacement rate (herd is self-sustaining) */
   isSelfSustaining: boolean;
-  /** Surplus eggs/cycle available for excess slaughter / starvation room / bin inactivation / cracking */
+  /** Surplus eggs/cycle available for excess slaughter / starvation room / live prey / bin inactivation / cracking */
   excessEggsPerCycle: number;
   /** Steady-state live critters resident in starvation room (only >0 in hatch_starve mode) */
   starvationLiveCount: number;
@@ -93,6 +102,10 @@ export interface CritterEggAndSpaceMetrics {
   starvationEggBufferCount: number;
   /** Steady-state total entities (live + eggs) in starvation room */
   starvationTotalPeakCount: number;
+  /** Live prey heads/cycle supplied to predators (only >0 in hatch_live_prey mode) */
+  livePreyHeadsPerCycle: number;
+  /** Steady-state incubating excess eggs in isolated hatching room (only >0 in hatch_live_prey mode) */
+  livePreyEggBufferCount: number;
   /** Passive material secreted by live critters in starvation room (e.g. Slogo/Glidgo Mucin) */
   starvationPassiveOutput: StarvationPassiveOutputSummary | null;
   /** Dynamic Seaquine Ovolene output (kg/cycle) considering -50% fertility per 100 kg milking */
@@ -104,13 +117,9 @@ export interface CritterEggAndSpaceMetrics {
   totalTilesNeeded: number;
   roomsNeeded96: number;
   eggMassKg: number;
-  meatMaterialId:
-    | 'meat'
-    | 'pacu_fillet'
-    | 'tough_meat'
-    | 'squid_meat'
-    | 'shellfish_meat'
-    | 'prehistoric_pacu_fillet';
+  meatMaterialId: CritterMeatMaterialId;
+  /** Old-age replacement adult meat (kg/cycle), always produced when breeders replace aging adults */
+  replacementMeatKgPerCycle: number;
   meatKgPerCycle: number;
   rawEggKgPerCycle: number;
   eggShellKgPerCycle: number;
@@ -323,13 +332,7 @@ export function computeCritterEggAndSpaceMetrics(
   const rawEggPerEggKg = getCritterRawEggKgPerEgg(critter);
   const crackRawEggPerEggKg = getCritterCrackRawEggKgPerEgg(critter);
   const crackEggShellPerEggKg = getCritterCrackEggShellKgPerEgg(critter);
-  const meatMaterialId:
-    | 'meat'
-    | 'pacu_fillet'
-    | 'tough_meat'
-    | 'squid_meat'
-    | 'shellfish_meat'
-    | 'prehistoric_pacu_fillet' =
+  const meatMaterialId: CritterMeatMaterialId =
     critter.meatType === 'pacu_fillet'
       ? 'pacu_fillet'
       : critter.meatType === 'shellfish_meat'
@@ -356,15 +359,19 @@ export function computeCritterEggAndSpaceMetrics(
   // - Replacement eggs ALWAYS hatch (using prefab Mass × eggShellRatio for shell + adult meat).
   // - bin_heat_omelette inactivates excess eggs via IncubationMonitor (uses prefab Mass × eggShellRatio).
   // - crack_grill_omelette cracks excess eggs via EggCrackerConfig (uses eggMassToDrop × eggShellRatio; differs for LightBugs!).
+  // Live-prey mode (hatch_live_prey):
+  // - Replacement eggs hatch to maintain breeders (yielding old-age replacementMeatKgPerCycle + egg shells).
+  // - Excess eggs hatch naturally into livePreyHeadsPerCycle (yielding egg shells, NO automatic dead meat until overflow resolver).
   const isBinHeatMode = resolvedMode === 'bin_heat_omelette';
   const isCrackMode = resolvedMode === 'crack_grill_omelette';
   const isOmeletteMode = isBinHeatMode || isCrackMode;
+  const isLivePreyMode = resolvedMode === 'hatch_live_prey';
   const excessRawEggUnitKg = isCrackMode ? crackRawEggPerEggKg : rawEggPerEggKg;
   const excessShellUnitKg = isCrackMode ? crackEggShellPerEggKg : critter.eggShellKgPerEgg;
 
   const crackRawEggKgPerCycle =
     excessEggsPerCycle > 0 && excessRawEggUnitKg > 0 ? excessEggsPerCycle * excessRawEggUnitKg : 0;
-  const crackReplacementMeatKgPerCycle =
+  const replacementMeatKgPerCycle =
     replacementEggsPerCycle > 0 && critter.meatKgPerDeath > 0
       ? replacementEggsPerCycle * critter.meatKgPerDeath
       : 0;
@@ -372,7 +379,14 @@ export function computeCritterEggAndSpaceMetrics(
     replacementEggsPerCycle * Math.max(0, critter.eggShellKgPerEgg) +
     excessEggsPerCycle * Math.max(0, excessShellUnitKg);
 
-  const meatKgPerCycle = isOmeletteMode ? crackReplacementMeatKgPerCycle : hatchMeatKgPerCycle;
+  const livePreyHeadsPerCycle = isLivePreyMode ? excessEggsPerCycle : 0;
+  const effIncubationCycles =
+    lifecycle.incubationCycles / Math.max(1, getIncubationSpeedMultiplier(incubationBoost));
+  const livePreyEggBufferCount =
+    isLivePreyMode && excessEggsPerCycle > 0 ? excessEggsPerCycle * effIncubationCycles : 0;
+
+  const meatKgPerCycle =
+    isOmeletteMode || isLivePreyMode ? replacementMeatKgPerCycle : hatchMeatKgPerCycle;
   const rawEggKgPerCycle = isOmeletteMode ? crackRawEggKgPerCycle : 0;
   const eggShellKgPerCycle = isOmeletteMode ? crackEggShellKgPerCycle : hatchEggShellKgPerCycle;
   const crackBonusOutputs =
@@ -387,7 +401,8 @@ export function computeCritterEggAndSpaceMetrics(
             amountPerCycle: excessEggsPerCycle * b.amountPerEgg,
           }))
       : [];
-  const deathCountPerCycle = isOmeletteMode ? replacementEggsPerCycle : totalEggsPerCycle;
+  const deathCountPerCycle =
+    isOmeletteMode || isLivePreyMode ? replacementEggsPerCycle : totalEggsPerCycle;
   const deathDropOutputs =
     deathCountPerCycle > 0 && critter.deathDropOutputs && critter.deathDropOutputs.length > 0
       ? critter.deathDropOutputs
@@ -428,6 +443,8 @@ export function computeCritterEggAndSpaceMetrics(
     starvationLiveCount,
     starvationEggBufferCount,
     starvationTotalPeakCount,
+    livePreyHeadsPerCycle,
+    livePreyEggBufferCount,
     starvationPassiveOutput,
     seaquineOvoleneKgPerCycle,
     autoHeatedOmeletteKcalPerCycle,
@@ -437,6 +454,7 @@ export function computeCritterEggAndSpaceMetrics(
     roomsNeeded96,
     eggMassKg,
     meatMaterialId,
+    replacementMeatKgPerCycle,
     meatKgPerCycle,
     rawEggKgPerCycle,
     eggShellKgPerCycle,

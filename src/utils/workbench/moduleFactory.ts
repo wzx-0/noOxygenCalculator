@@ -65,6 +65,8 @@ export function createCustomModuleFromTemplate(
       incubationBoost: c.incubationBoost,
       seaquineMilkMode: c.seaquineMilkMode,
       processingOptions: c.processingOptions ? { ...c.processingOptions } : undefined,
+      preferredPreyCritterId: c.preferredPreyCritterId,
+      extraDiets: c.extraDiets ? c.extraDiets.map((ex) => ({ ...ex })) : undefined,
     })),
     plants: (tpl.plants || []).map((p, idx) => ({
       uid: `up-${ts}-${idx}-${p.plantId}`,
@@ -75,6 +77,7 @@ export function createCustomModuleFromTemplate(
       critterBoost: p.critterBoost,
       farmerTouch: p.farmerTouch,
       mutation: p.mutation,
+      preferredPreyCritterId: p.preferredPreyCritterId,
     })),
     geysers: (tpl.defaultGeysers || []).map((g) => {
       const inst = createDefaultGeyserInstance(g.geyserId, g.label, g.geotunerCount || 0);
@@ -101,6 +104,7 @@ export function duplicateCustomModule(mod: UserCustomModule): UserCustomModule {
       ...c,
       uid: `uc-${ts}-${i}`,
       processingOptions: c.processingOptions ? { ...c.processingOptions } : undefined,
+      extraDiets: c.extraDiets ? c.extraDiets.map((ex) => ({ ...ex })) : undefined,
     })),
     plants: mod.plants.map((p, i) => ({ ...p, uid: `up-${ts}-${i}` })),
     geysers: mod.geysers.map((g, i) => ({ ...g, instanceId: `ug-${ts}-${i}` })),

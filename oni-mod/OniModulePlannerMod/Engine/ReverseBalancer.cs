@@ -65,6 +65,8 @@ namespace OniModulePlannerMod.Engine
         public double TargetAmountPerCycle { get; set; }
         public int MaxDepth { get; set; }
         public bool RoundUp { get; set; }
+        public bool AmplifyClosedLoop { get; set; }
+        public double ClosedLoopMultiplier { get; set; } = 1.0;
         public List<ReverseChainStep> Steps { get; set; } = new List<ReverseChainStep>();
         public List<AggregatedProducerUnit> AggregatedUnits { get; set; } = new List<AggregatedProducerUnit>();
         public List<ResourceFlow> ExternalInputs { get; set; } = new List<ResourceFlow>();
@@ -192,6 +194,9 @@ namespace OniModulePlannerMod.Engine
             { "pacu_fillet", "crt:pacu:algae_pacu" },
             { "raw_egg", "crt:pacu:algae_pacu:egg" },
             { "omelette", "crt:pacu:algae_pacu:omelette" },
+            { "live_prey:rhex_land_prey", "crt:dartle:dew_drip_dartle:live_prey" },
+            { "live_prey:aquatic_pacu", "crt:pacu:algae_pacu:live_prey" },
+            { "live_prey:flying_critter", "crt:gnit:wild_gnit:live_prey" },
             { "food_kcal", "bld:microbe_musher_berry_sludge" },
             { "bristle_berry", "plt:plant_bristle_blossom" },
             { "sleet_wheat_grain", "plt:plant_sleet_wheat" },
@@ -350,13 +355,42 @@ namespace OniModulePlannerMod.Engine
             }
 
             // 2. Plants
-            foreach (var p in catalog.GetActivePlants(dlcSet))
+            var activePlants = catalog.GetActivePlants(dlcSet);
+            var activeCritters = catalog.GetActiveCritters(dlcSet);
+            var preyCompatibleGroups = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            void RegisterLivePreySpec(LivePreySpec lp)
+            {
+                if (lp == null || string.IsNullOrEmpty(lp.PreyGroup) || lp.CompatiblePreyIds == null) return;
+                foreach (var cid in lp.CompatiblePreyIds)
+                {
+                    if (!preyCompatibleGroups.TryGetValue(cid, out var set))
+                    {
+                        set = new HashSet<string>(StringComparer.Ordinal);
+                        preyCompatibleGroups[cid] = set;
+                    }
+                    set.Add(lp.PreyGroup);
+                }
+            }
+            foreach (var p in activePlants) RegisterLivePreySpec(p.LivePrey);
+            foreach (var c in activeCritters)
+                if (c.Diets != null)
+                    foreach (var d in c.Diets) RegisterLivePreySpec(d.LivePrey);
+
+            foreach (var p in activePlants)
             {
                 if (p.Outputs == null) continue;
                 var match = p.Outputs.FirstOrDefault(o => o.MaterialId == materialId && o.AmountPerCycle > 0);
                 if (match == null) continue;
                 string key = $"plt:{p.Id}";
                 var inputs = p.WildOnly ? new List<ResourceFlow>() : (p.Inputs != null ? p.Inputs.ToList() : new List<ResourceFlow>());
+                if (p.LivePrey != null && p.LivePrey.AmountPerCycle > 0 && !string.IsNullOrEmpty(p.LivePrey.PreyGroup))
+                {
+                    inputs.Add(new ResourceFlow
+                    {
+                        MaterialId = LivePredationResolver.GetVirtualMaterialId(p.LivePrey.PreyGroup),
+                        AmountPerCycle = p.LivePrey.AmountPerCycle
+                    });
+                }
                 list.Add(new ProducerCandidate
                 {
                     Key = key,
@@ -374,7 +408,8 @@ namespace OniModulePlannerMod.Engine
             }
 
             // 3. Critters
-            foreach (var c in catalog.GetActiveCritters(dlcSet))
+            string requestedLivePreyGroup = LivePredationResolver.ParseGroupFromMaterialId(materialId);
+            foreach (var c in activeCritters)
             {
                 var lifecycle = WorkbenchCalculator.GetCritterLifecycle(catalog, c.Id);
                 double adultLifespan = Math.Max(1, lifecycle.LifespanCycles - lifecycle.BabyCycles);
@@ -422,6 +457,14 @@ namespace OniModulePlannerMod.Engine
                         double amt = diet.LivePlant.PlantFertilizer.AmountPerCycle * diet.LivePlant.DomesticPerCritter;
                         if (amt > 0)
                             inputs.Add(new ResourceFlow { MaterialId = diet.LivePlant.PlantFertilizer.MaterialId, AmountPerCycle = amt });
+                    }
+                    if (diet.LivePrey != null && diet.LivePrey.AmountPerCycle > 0 && !string.IsNullOrEmpty(diet.LivePrey.PreyGroup))
+                    {
+                        inputs.Add(new ResourceFlow
+                        {
+                            MaterialId = LivePredationResolver.GetVirtualMaterialId(diet.LivePrey.PreyGroup),
+                            AmountPerCycle = diet.LivePrey.AmountPerCycle
+                        });
                     }
 
                     // 3a. Standard hatch-for-meat ranching candidate
@@ -592,6 +635,56 @@ namespace OniModulePlannerMod.Engine
                                 Priority = isPreferredAuto ? 0 : 12
                             });
                         }
+
+                        // 3d. Live-prey feeder candidates (hatch_live_prey)
+                        if (!string.IsNullOrEmpty(requestedLivePreyGroup) &&
+                            excessEggs > 1e-4 &&
+                            preyCompatibleGroups.TryGetValue(c.Id, out var cGroups) &&
+                            cGroups.Contains(requestedLivePreyGroup) &&
+                            LivePredationResolver.GroupMeta.TryGetValue(requestedLivePreyGroup, out var gMeta))
+                        {
+                            double kcalPerHead = LivePredationResolver.GetCritterLivePreyKcalPerHead(c);
+                            double outputUnits = gMeta.ConsumptionUnit == "kcal"
+                                ? excessEggs * kcalPerHead
+                                : excessEggs;
+                            if (outputUnits > 1e-4)
+                            {
+                                var lpOutputs = new List<ResourceFlow>(outputs)
+                                {
+                                    new ResourceFlow { MaterialId = materialId, AmountPerCycle = outputUnits }
+                                };
+                                if (eggShellPerUnit > 0)
+                                    lpOutputs.Add(new ResourceFlow { MaterialId = "egg_shell", AmountPerCycle = eggShellPerUnit });
+                                if (repMeatPerUnit > 0)
+                                    lpOutputs.Add(new ResourceFlow { MaterialId = meatId, AmountPerCycle = repMeatPerUnit });
+                                if (repEggs > 0 && c.DeathDropOutputs != null)
+                                {
+                                    foreach (var d in c.DeathDropOutputs)
+                                    {
+                                        if (d.AmountPerDeath > 0)
+                                            lpOutputs.Add(new ResourceFlow { MaterialId = d.MaterialId, AmountPerCycle = repEggs * d.AmountPerDeath });
+                                    }
+                                }
+
+                                string lpKey = $"crt:{c.Id}:{diet.Id}:live_prey";
+                                list.Add(new ProducerCandidate
+                                {
+                                    Key = lpKey,
+                                    Kind = "critter",
+                                    EntityId = c.Id,
+                                    DietId = diet.Id,
+                                    EggMode = "hatch_live_prey",
+                                    Dlc = c.Dlc,
+                                    Label = $"[活体饲料] {c.Name} [{diet.Label}]",
+                                    UnitLabel = "只",
+                                    OutputPerUnitPerCycle = outputUnits,
+                                    InputsPerUnit = inputs,
+                                    OutputsPerUnit = lpOutputs,
+                                    TilesPerCritter = c.TilesPerCritter,
+                                    Priority = lpKey == preferredKey ? 0 : 16
+                                });
+                            }
+                        }
                     }
                 }
             }
@@ -621,14 +714,17 @@ namespace OniModulePlannerMod.Engine
             bool roundUp = true,
             Dictionary<string, string> producerOverrides = null,
             string expandMode = "all",
-            bool autoHeatOmelette = false)
+            bool autoHeatOmelette = false,
+            bool amplifyClosedLoop = false)
         {
             var result = new ReverseBalanceResult
             {
                 TargetMaterialId = targetMaterialId,
                 TargetAmountPerCycle = targetAmountPerCycle,
                 MaxDepth = Math.Max(1, Math.Min(5, maxDepth)),
-                RoundUp = roundUp
+                RoundUp = roundUp,
+                AmplifyClosedLoop = amplifyClosedLoop,
+                ClosedLoopMultiplier = 1.0
             };
 
             if (string.IsNullOrEmpty(targetMaterialId) || targetAmountPerCycle <= 0)
@@ -638,6 +734,8 @@ namespace OniModulePlannerMod.Engine
             var extInputs = new Dictionary<string, double>();
             var totalProduced = new Dictionary<string, double>();
             var totalConsumed = new Dictionary<string, double>();
+            var loopFeedbackRatioByMat = new Dictionary<string, double>(StringComparer.Ordinal);
+            bool activeRoundUp = roundUp;
 
             void AddMap(Dictionary<string, double> map, string matId, double amt)
             {
@@ -647,7 +745,7 @@ namespace OniModulePlannerMod.Engine
 
             bool isPrimaryOnly = string.Equals(expandMode, "primary_only", StringComparison.OrdinalIgnoreCase);
 
-            void Expand(string matId, double needed, int depth, HashSet<string> ancestors, bool defaultExternal)
+            void Expand(string matId, double needed, int depth, Dictionary<string, double> ancestors, bool defaultExternal)
             {
                 if (needed <= 1e-6) return;
 
@@ -670,8 +768,12 @@ namespace OniModulePlannerMod.Engine
                     && overrideKey != "__external__"
                     && candidates.Any(c => c.Key == overrideKey);
 
-                if (ancestors.Contains(matId))
+                if (ancestors.TryGetValue(matId, out var ancestorReq))
                 {
+                    double ratio = ancestorReq > 1e-6 ? needed / ancestorReq : 0;
+                    if (!loopFeedbackRatioByMat.TryGetValue(matId, out var prevR) || ratio > prevR)
+                        loopFeedbackRatioByMat[matId] = ratio;
+
                     result.Steps.Add(new ReverseChainStep
                     {
                         Depth = depth,
@@ -764,11 +866,11 @@ namespace OniModulePlannerMod.Engine
                     ? (candidates.FirstOrDefault(c => c.Key == overrideKey) ?? candidates[0])
                     : candidates[0];
                 double exact = needed / chosen.OutputPerUnitPerCycle;
-                double applied = roundUp ? Math.Ceiling(exact - 1e-6) : Math.Round(exact, 2);
-                if (applied < 1 && roundUp) applied = 1;
+                double applied = activeRoundUp ? Math.Ceiling(exact - 1e-6) : Math.Round(exact, 2);
+                if (applied < 1 && activeRoundUp) applied = 1;
                 // Buildings can run at partial uptime (e.g. 1 Microbe Musher at 20% uptime for 8 dupes Berry Sludge);
                 // propagate exactUnits downstream so rounding up a machine never inflates upstream crops/inputs!
-                double downstreamScale = chosen.Kind == "building" ? exact : applied;
+                double downstreamScale = chosen.Kind == "building" ? exact : (activeRoundUp ? applied : exact);
                 double actualOut = downstreamScale * chosen.OutputPerUnitPerCycle;
                 double? suggestedUptime = chosen.Kind == "building" && applied > 0
                     ? (double?)Math.Min(100.0, Math.Max(1.0, Math.Round((exact / applied) * 100.0, 1)))
@@ -796,7 +898,10 @@ namespace OniModulePlannerMod.Engine
                 agg.ExactUnits += exact;
                 agg.AppliedUnits += applied;
 
-                var nextAncestors = new HashSet<string>(ancestors) { matId };
+                var nextAncestors = new Dictionary<string, double>(ancestors, StringComparer.Ordinal)
+                {
+                    [matId] = needed
+                };
                 int internalPicked = 0;
                 bool isDishRootStep = depth == 0 && matId == "food_kcal" && chosen.Kind == "building";
                 foreach (var inp in chosen.InputsPerUnit)
@@ -812,7 +917,7 @@ namespace OniModulePlannerMod.Engine
                             && childOv != "__external__"
                             && childCands.Any(c => c.Key == childOv);
                         bool canAutoExpand = !IsNaturalLeafMaterial(catalog, inp.MaterialId)
-                            && !nextAncestors.Contains(inp.MaterialId)
+                            && !nextAncestors.ContainsKey(inp.MaterialId)
                             && childCands.Count > 0;
                         if (hasChildInternal)
                         {
@@ -837,7 +942,26 @@ namespace OniModulePlannerMod.Engine
                 }
             }
 
-            Expand(targetMaterialId, targetAmountPerCycle, 0, new HashSet<string>(), false);
+            if (amplifyClosedLoop)
+            {
+                activeRoundUp = false;
+                Expand(targetMaterialId, targetAmountPerCycle, 0, new Dictionary<string, double>(StringComparer.Ordinal), false);
+                if (loopFeedbackRatioByMat.TryGetValue(targetMaterialId, out var rootR) && rootR > 1e-4 && rootR < 0.98)
+                {
+                    result.ClosedLoopMultiplier = 1.0 / Math.Max(0.02, 1.0 - rootR);
+                }
+                result.Steps.Clear();
+                aggregated.Clear();
+                extInputs.Clear();
+                loopFeedbackRatioByMat.Clear();
+                activeRoundUp = roundUp;
+                Expand(targetMaterialId, targetAmountPerCycle * result.ClosedLoopMultiplier, 0, new Dictionary<string, double>(StringComparer.Ordinal), false);
+            }
+            else
+            {
+                activeRoundUp = roundUp;
+                Expand(targetMaterialId, targetAmountPerCycle, 0, new Dictionary<string, double>(StringComparer.Ordinal), false);
+            }
 
             result.AggregatedUnits = aggregated.Values.ToList();
             foreach (var u in result.AggregatedUnits)
@@ -896,6 +1020,17 @@ namespace OniModulePlannerMod.Engine
             int addedCount = 0;
             long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
+            var chosenPreyByGroup = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (result.Steps != null)
+            {
+                foreach (var st in result.Steps)
+                {
+                    string grp = LivePredationResolver.ParseGroupFromMaterialId(st.MaterialId);
+                    if (!string.IsNullOrEmpty(grp) && st.SelectedProducer?.Kind == "critter")
+                        chosenPreyByGroup[grp] = st.SelectedProducer.EntityId;
+                }
+            }
+
             foreach (var unit in result.AggregatedUnits)
             {
                 var c = unit.Candidate;
@@ -933,10 +1068,18 @@ namespace OniModulePlannerMod.Engine
                 else if (c.Kind == "critter")
                 {
                     string eggMode = string.IsNullOrEmpty(c.EggMode) ? "hatch_meat" : c.EggMode;
+                    string chosenPrey = null;
+                    if (catalog.Critters.TryGetValue(c.EntityId ?? "", out var crtSpec))
+                    {
+                        var dietObj = crtSpec.Diets?.FirstOrDefault(d => d.Id == c.DietId);
+                        if (dietObj?.LivePrey != null && !string.IsNullOrEmpty(dietObj.LivePrey.PreyGroup))
+                            chosenPreyByGroup.TryGetValue(dietObj.LivePrey.PreyGroup, out chosenPrey);
+                    }
                     var existing = mod.Critters.FirstOrDefault(x => x.CritterId == c.EntityId && x.DietId == c.DietId && (x.EggMode ?? "hatch_meat") == eggMode);
                     if (existing != null)
                     {
                         existing.Count += cnt;
+                        if (!string.IsNullOrEmpty(chosenPrey)) existing.PreferredPreyCritterId = chosenPrey;
                     }
                     else
                     {
@@ -949,17 +1092,25 @@ namespace OniModulePlannerMod.Engine
                             TameHappy = true,
                             AquaticGroomed = true,
                             EggMode = eggMode,
-                            SeaquineMilkMode = c.EntityId == "seaquine" ? "sustain_milk" : null
+                            SeaquineMilkMode = c.EntityId == "seaquine" ? "sustain_milk" : null,
+                            PreferredPreyCritterId = chosenPrey
                         });
                     }
                     addedCount++;
                 }
                 else if (c.Kind == "plant")
                 {
+                    string chosenPrey = null;
+                    if (catalog.Plants.TryGetValue(c.EntityId ?? "", out var pltSpec) &&
+                        pltSpec.LivePrey != null && !string.IsNullOrEmpty(pltSpec.LivePrey.PreyGroup))
+                    {
+                        chosenPreyByGroup.TryGetValue(pltSpec.LivePrey.PreyGroup, out chosenPrey);
+                    }
                     var existing = mod.Plants.FirstOrDefault(x => x.PlantId == c.EntityId && x.Wild == c.IsWildOnly);
                     if (existing != null)
                     {
                         existing.Count += cnt;
+                        if (!string.IsNullOrEmpty(chosenPrey)) existing.PreferredPreyCritterId = chosenPrey;
                     }
                     else
                     {
@@ -970,7 +1121,8 @@ namespace OniModulePlannerMod.Engine
                             Count = cnt,
                             Wild = c.IsWildOnly,
                             FlowerPot = false,
-                            FarmerTouch = false
+                            FarmerTouch = false,
+                            PreferredPreyCritterId = chosenPrey
                         });
                     }
                     addedCount++;

@@ -18,6 +18,7 @@ export function cloneRanchesForDraft(src: RanchEntry[], idPrefix = 'draft-rn'): 
     ...r,
     instanceId: `${idPrefix}-${ts}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
     processingOptions: r.processingOptions ? { ...r.processingOptions } : undefined,
+    extraDiets: r.extraDiets ? r.extraDiets.map((ex) => ({ ...ex })) : undefined,
   }));
 }
 
@@ -48,6 +49,7 @@ export function mergeDraftIntoColonyLedger(
   const nextRanches = ledgerRanches.map((r) => ({
     ...r,
     processingOptions: r.processingOptions ? { ...r.processingOptions } : undefined,
+    extraDiets: r.extraDiets ? r.extraDiets.map((ex) => ({ ...ex })) : undefined,
   }));
   const nextPlants = ledgerPlants.map((p) => ({ ...p }));
 
@@ -77,6 +79,10 @@ export function mergeDraftIntoColonyLedger(
       existing.incubationBoost = inc.incubationBoost ?? existing.incubationBoost;
       existing.seaquineMilkMode = inc.seaquineMilkMode ?? existing.seaquineMilkMode;
       existing.happinessBonus = inc.happinessBonus ?? existing.happinessBonus;
+      existing.preferredPreyCritterId = inc.preferredPreyCritterId ?? existing.preferredPreyCritterId;
+      if (inc.extraDiets !== undefined) {
+        existing.extraDiets = inc.extraDiets.map((ex) => ({ ...ex }));
+      }
       if (inc.processingOptions) {
         existing.processingOptions = { ...inc.processingOptions };
       }
@@ -86,6 +92,7 @@ export function mergeDraftIntoColonyLedger(
         ...inc,
         instanceId: `rn-imp-${ts}-${i}-${Math.random().toString(36).slice(2, 6)}`,
         processingOptions: inc.processingOptions ? { ...inc.processingOptions } : undefined,
+        extraDiets: inc.extraDiets ? inc.extraDiets.map((ex) => ({ ...ex })) : undefined,
       });
       ranchesAdded++;
     }
@@ -115,6 +122,7 @@ export function mergeDraftIntoColonyLedger(
       existing.critterBoost = inc.critterBoost ?? existing.critterBoost;
       existing.farmerTouch = inc.farmerTouch ?? existing.farmerTouch;
       existing.mutation = incMut === 'original' ? undefined : incMut;
+      existing.preferredPreyCritterId = inc.preferredPreyCritterId ?? existing.preferredPreyCritterId;
       plantsUpdated++;
     } else {
       nextPlants.push({

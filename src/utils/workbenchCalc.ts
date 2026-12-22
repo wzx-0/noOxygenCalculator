@@ -212,6 +212,8 @@ export function computeWorkbenchAnalysis(
         incubationBoost: e.incubationBoost,
         seaquineMilkMode: e.seaquineMilkMode,
         processingOptions: e.processingOptions ? { ...e.processingOptions } : undefined,
+        preferredPreyCritterId: e.preferredPreyCritterId,
+        extraDiets: e.extraDiets ? e.extraDiets.map((ex) => ({ ...ex })) : undefined,
       });
     } else if (e.nodeType === 'plant') {
       mod.plants.push({
@@ -223,6 +225,7 @@ export function computeWorkbenchAnalysis(
         critterBoost: e.plantCritterBoost,
         farmerTouch: e.plantFarmerTouch,
         mutation: e.plantMutation,
+        preferredPreyCritterId: e.preferredPreyCritterId,
       });
     } else if (e.nodeType === 'geyser') {
       const id = e.nodeId.replace(/^gey:/, '');

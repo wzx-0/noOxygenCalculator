@@ -264,6 +264,8 @@ export function buildModuleItemsFromRanching(
         incubationBoost: r.incubationBoost,
         seaquineMilkMode: r.seaquineMilkMode,
         processingOptions: r.processingOptions ? { ...r.processingOptions } : undefined,
+        preferredPreyCritterId: r.preferredPreyCritterId,
+        extraDiets: r.extraDiets ? r.extraDiets.map((ex) => ({ ...ex })) : undefined,
       };
     });
   const modPlants: ModulePlantItem[] = srcPlants
@@ -279,6 +281,8 @@ export function buildModuleItemsFromRanching(
         flowerPot: p.flowerPot,
         critterBoost: p.critterBoost,
         farmerTouch: p.farmerTouch,
+        mutation: p.mutation,
+        preferredPreyCritterId: p.preferredPreyCritterId,
       };
     });
   return { critters, plants: modPlants, requiredDlcs: Array.from(dlcSet) };

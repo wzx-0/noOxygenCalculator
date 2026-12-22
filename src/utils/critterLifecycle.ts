@@ -51,6 +51,7 @@ export function resolveEggOutputMode(
   if (!canLayEggs) return lifecycle.canDrown ? 'hatch_drown' : 'hatch_starve';
   if (mode === 'bin_heat_omelette') return 'bin_heat_omelette';
   if (mode === 'crack_grill_omelette' || mode === 'crack_egg') return 'crack_grill_omelette';
+  if (mode === 'hatch_live_prey') return 'hatch_live_prey';
   if (mode === 'hatch_starve') return 'hatch_starve';
   if (mode === 'hatch_drown') return 'hatch_drown';
   // Legacy 'hatch_meat' or undefined: pick drown for drownable land critters, starve for aquatic/amphibious
@@ -63,6 +64,8 @@ export function getEggModeShortLabel(mode: ResolvedEggOutputMode): string {
       return '孵化淹死产肉';
     case 'hatch_starve':
       return '孵化饿死产肉';
+    case 'hatch_live_prey':
+      return '自然孵化作活体饲料';
     case 'bin_heat_omelette':
       return '箱子失活+加热煎蛋';
     case 'crack_grill_omelette':
@@ -196,7 +199,7 @@ export function simulateCritterStartupToSteadyState(
   const safeTarget = Math.max(1, Math.round(targetCount));
 
   const disposalLag =
-    resolvedEggMode === 'hatch_drown'
+    resolvedEggMode === 'hatch_drown' || resolvedEggMode === 'hatch_live_prey'
       ? effIncub + 0.25
       : resolvedEggMode === 'hatch_starve'
         ? effIncub + lifecycle.starveCycles
@@ -486,11 +489,13 @@ export function simulateCritterStartupToSteadyState(
         ? '满编抽卵浆稳态'
         : resolvedEggMode === 'hatch_drown'
           ? '多余蛋孵化淹死延迟'
-          : resolvedEggMode === 'hatch_starve'
-            ? '多余蛋孵化+饿死延迟'
-            : resolvedEggMode === 'bin_heat_omelette'
-              ? '箱子10周期失活+加热煎蛋'
-              : '敲蛋桌即时出粮';
+          : resolvedEggMode === 'hatch_live_prey'
+            ? '多余蛋自然孵化供活体捕食'
+            : resolvedEggMode === 'hatch_starve'
+              ? '多余蛋孵化+饿死延迟'
+              : resolvedEggMode === 'bin_heat_omelette'
+                ? '箱子10周期失活+加热煎蛋'
+                : '敲蛋桌即时出粮';
     stages.push({
       label: tailLabel,
       startCycle: Number(targetAdultsReachedCycle.toFixed(1)),

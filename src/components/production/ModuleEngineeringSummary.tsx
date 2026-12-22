@@ -346,11 +346,16 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
               />
             )}
 
-            {(analysis.internalFlows.length > 0 || analysis.liveGrazingLoops.length > 0) && (
+            {(analysis.internalFlows.length > 0 ||
+              analysis.liveGrazingLoops.length > 0 ||
+              analysis.livePredationLoops.length > 0) && (
               <div className="rounded-lg border border-oni-oxygen/30 bg-oni-surface p-3.5 space-y-2">
                 <div className="text-ui font-semibold text-oni-oxygen">
                   模块内部自循环 / 动植物生态流转 (
-                  {analysis.internalFlows.length + analysis.liveGrazingLoops.length})
+                  {analysis.internalFlows.length +
+                    analysis.liveGrazingLoops.length +
+                    analysis.livePredationLoops.length}
+                  )
                 </div>
                 {analysis.internalFlows.length > 0 && (
                   <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-mono tabular-nums">
@@ -419,6 +424,43 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
                             ? ' (已满足)'
                             : ` (差 ${Math.max(0, g.requiredPlants - g.installedPlants)} 株)`}
                         </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {analysis.livePredationLoops.length > 0 && (
+                  <div className="pt-2 border-t border-oni-border/60 space-y-1 text-xs">
+                    {analysis.livePredationLoops.map((lp, idx) => (
+                      <div
+                        key={`${lp.predatorUid}-${lp.preferredPreyCritterId}-${idx}`}
+                        className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-oni-text-body"
+                      >
+                        <span className="font-semibold text-oni-heat">活体捕食 ·</span>
+                        <span>
+                          {lp.predatorName} ×{lp.predatorCount}
+                          {lp.predatorDietShare < 0.999 && (
+                            <span className="text-oni-text-subtle ml-1">
+                              ({Math.round(lp.predatorDietShare * 100)}% 食谱占比)
+                            </span>
+                          )}{' '}
+                          捕食活体「{lp.preferredPreyName}」
+                        </span>
+                        <span
+                          className={`font-mono tabular-nums ${
+                            lp.satisfied ? 'text-oni-bio' : 'text-oni-heat'
+                          }`}
+                        >
+                          已供 {lp.suppliedHeadsPerCycle.toFixed(2)} / 需{' '}
+                          {lp.requiredHeadsPerCycle.toFixed(2)} 只/周期
+                          {lp.satisfied
+                            ? ' (已闭环)'
+                            : ` (缺 ${lp.deficitHeadsPerCycle.toFixed(2)} 只/c · 建议补 +${lp.suggestedExtraBreeders} 只${lp.preferredPreyName})`}
+                        </span>
+                        {lp.eggBufferCount > 0.05 && (
+                          <span className="text-oni-text-subtle font-mono tabular-nums">
+                            · 孵化区在孵约 {lp.eggBufferCount.toFixed(1)} 枚蛋
+                          </span>
+                        )}
                       </div>
                     ))}
                   </div>

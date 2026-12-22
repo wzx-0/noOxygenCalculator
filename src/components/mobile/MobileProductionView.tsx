@@ -53,6 +53,7 @@ import type {
   BuildingEntry,
   ColonyModuleLink,
   DlcId,
+  ExtraCritterDietSlot,
   FissureStageMode,
   GeyserInstance,
   IncubationBoostMode,
@@ -74,9 +75,13 @@ import {
   computeCritterMetabolismMult,
   formatMassShort,
   formatRate,
+  getCritterLivePreyKcalPerHead,
+  getLivePreyExcessRatePerBreeder,
+  getRequiredLivePreyHeadsPerPredatorUnit,
   getSupportMultiplier,
   isStochasticBuilding,
   resolveBuildingEffectiveRecipe,
+  resolvePreferredPreyCritterId,
 } from '../../utils/calculations';
 import {
   HAPPINESS_BONUS_OPTIONS,
@@ -904,6 +909,8 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
       seaquineMilkMode: c.seaquineMilkMode,
       happinessBonus: c.happinessBonus,
       processingOptions: c.processingOptions,
+      preferredPreyCritterId: c.preferredPreyCritterId,
+      extraDiets: c.extraDiets?.map((d) => ({ ...d })),
     }));
     const clonedGeysers: GeyserInstance[] = activeModule.geysers.map((g) => ({
       ...g,
@@ -981,6 +988,49 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
       wild: isWildOnlyPlant(spec.id),
     };
     patchActiveModule((cur) => ({ ...cur, plants: [...cur.plants, item] }));
+  };
+
+  const upsertLivePreyCritterInModule = (preyCritterId: string, neededHeadsPerCycle: number) => {
+    const preySpec = CRITTER_MAP[preyCritterId];
+    if (!preySpec || neededHeadsPerCycle <= 1e-6) return;
+    const existing =
+      activeModule.critters.find(
+        (x) => x.critterId === preyCritterId && x.eggMode === 'hatch_live_prey',
+      ) || activeModule.critters.find((x) => x.critterId === preyCritterId);
+    const perBreeder = getLivePreyExcessRatePerBreeder(preyCritterId, {
+      tameHappy: existing ? existing.tameHappy : true,
+      aquaticGroomed: existing ? existing.aquaticGroomed : preySpec.isAquatic,
+      happinessBonus: existing?.happinessBonus ?? 0,
+      seaquineMilkMode: existing?.seaquineMilkMode,
+    });
+    if (perBreeder <= 1e-6) return;
+    const targetCount = Math.max(1, Math.ceil(neededHeadsPerCycle / perBreeder - 1e-6));
+    if (existing) {
+      patchActiveModule((cur) => ({
+        ...cur,
+        critters: cur.critters.map((x) =>
+          x.uid === existing.uid
+            ? { ...x, eggMode: 'hatch_live_prey', count: Math.max(x.count, targetCount) }
+            : x,
+        ),
+      }));
+      flash(`已配齐 ${preySpec.name.split('(')[0].trim()} ×${targetCount}（自然孵化活体饲料）`);
+      return;
+    }
+    const defaultDiet =
+      preySpec.diets.find((d) => !d.dlc || enabledDlcs.includes(d.dlc)) || preySpec.diets[0];
+    const item: ModuleCritterItem = {
+      uid: `mc-prey-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      critterId: preySpec.id,
+      dietId: defaultDiet?.id || '',
+      count: targetCount,
+      tameHappy: true,
+      aquaticGroomed: preySpec.isAquatic,
+      eggMode: 'hatch_live_prey',
+      seaquineMilkMode: preySpec.id === 'seaquine' ? 'sustain_milk' : undefined,
+    };
+    patchActiveModule((cur) => ({ ...cur, critters: [...cur.critters, item] }));
+    flash(`已新增猎物畜舍：${preySpec.name.split('(')[0].trim()} ×${targetCount}`);
   };
 
   const handleAddGeyser = () => {
@@ -2348,8 +2398,17 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                     c.tameHappy,
                     c.aquaticGroomed,
                   );
+                  const dietBreakdown = analysis.critterSummary.perCritterDietBreakdown?.[c.uid];
+                  const preySupply = analysis.critterSummary.perCritterLivePrey?.[c.uid];
+                  const primarySlot = dietBreakdown?.slots[0];
+                  const primaryShare = primarySlot ? primarySlot.share : 1;
+                  const effectivePrimaryScale = primarySlot
+                    ? primarySlot.effectiveScale
+                    : c.count * mult;
                   const feedMatId = diet?.input?.materialId;
-                  const feedRequired = diet?.input ? diet.input.amountPerCycle * c.count * mult : 0;
+                  const feedRequired = diet?.input
+                    ? diet.input.amountPerCycle * effectivePrimaryScale
+                    : 0;
                   const plantSuppliers = feedMatId
                     ? plantsByOutputMaterial.get(feedMatId) || []
                     : [];
@@ -2359,6 +2418,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                     plantSuppliers[0];
                   const hasHarvestPairing = Boolean(activeSupplier && feedMatId && feedRequired > 0);
                   const hasLivePlant = Boolean(diet?.livePlant);
+                  const hasLivePrey = Boolean(diet?.livePrey && effectivePrimaryScale > 1e-6);
                   const specificGroups = (procRes?.processableGroups || []).filter(
                     (g) => g.inputMaterialId !== 'egg_shell',
                   );
@@ -2415,10 +2475,101 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         mode="mobile"
                         title={`${disp.name} 食谱路线`}
                         value={c.dietId}
-                        options={spec.diets.map((d) => ({ value: d.id, label: d.label }))}
-                        onChange={(v) => patchC({ dietId: v })}
+                        options={spec.diets
+                          .filter((d) => !d.dlc || enabledDlcs.includes(d.dlc) || d.id === c.dietId)
+                          .map((d) => ({ value: d.id, label: d.label }))}
+                        onChange={(v) => {
+                          const nextExtras = (c.extraDiets || []).filter((ed) => ed.dietId !== v);
+                          patchC({
+                            dietId: v,
+                            extraDiets: nextExtras.length > 0 ? nextExtras : undefined,
+                          });
+                        }}
                         className="w-full"
                       />
+
+                      {/* Multi-Diet (+ 吃内部循环) */}
+                      {(() => {
+                        const eligibleDiets = spec.diets.filter(
+                          (d) => !d.dlc || enabledDlcs.includes(d.dlc),
+                        );
+                        if (eligibleDiets.length <= 1) return null;
+                        const existingExtras = c.extraDiets || [];
+                        const usedIds = new Set<string>([
+                          c.dietId,
+                          ...existingExtras.map((ed) => ed.dietId),
+                        ]);
+                        const addableDiets = eligibleDiets.filter((d) => !usedIds.has(d.id));
+                        return (
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                            {existingExtras.length > 0 && (
+                              <span className="font-mono tabular-nums text-oni-text-muted px-2 py-0.5 rounded-md bg-oni-bg border border-oni-border">
+                                主食 {Math.round(primaryShare * 100)}%
+                              </span>
+                            )}
+                            {existingExtras.map((ed) => {
+                              const extraSpec = spec.diets.find((d) => d.id === ed.dietId);
+                              const slot = dietBreakdown?.slots.find(
+                                (s) => !s.isPrimary && s.dietId === ed.dietId,
+                              );
+                              const pct = Math.round((slot?.share ?? 0) * 100);
+                              return (
+                                <span
+                                  key={ed.dietId}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-mono tabular-nums ${
+                                    pct > 0
+                                      ? 'border-oni-bio/45 bg-oni-bio/10 text-oni-bio'
+                                      : 'border-oni-border bg-oni-bg text-oni-text-subtle'
+                                  }`}
+                                >
+                                  <span className="font-sans truncate max-w-[140px]">
+                                    {extraSpec ? extraSpec.label.split('(')[0].trim() : ed.dietId}
+                                  </span>
+                                  <span>{pct}%</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const nextExtras = existingExtras.filter(
+                                        (x) => x.dietId !== ed.dietId,
+                                      );
+                                      patchC({
+                                        extraDiets: nextExtras.length > 0 ? nextExtras : undefined,
+                                      });
+                                    }}
+                                    aria-label="移除次食谱"
+                                    className="px-0.5 text-oni-text-subtle active:text-oni-heat"
+                                  >
+                                    ×
+                                  </button>
+                                </span>
+                              );
+                            })}
+                            {addableDiets.length > 0 && (
+                              <select
+                                value=""
+                                aria-label="添加内部循环次食谱"
+                                onChange={(e) => {
+                                  const picked = e.target.value;
+                                  if (!picked) return;
+                                  const nextExtras: ExtraCritterDietSlot[] = [
+                                    ...existingExtras,
+                                    { dietId: picked },
+                                  ];
+                                  patchC({ extraDiets: nextExtras });
+                                }}
+                                className="h-7 rounded-md border border-dashed border-oni-border bg-oni-bg px-2 text-xs text-oni-text-muted max-w-full"
+                              >
+                                <option value="">+ 吃内部循环</option>
+                                {addableDiets.map((d) => (
+                                  <option key={d.id} value={d.id}>
+                                    {d.label}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       <div className="flex items-center gap-2 flex-wrap">
                         <button
@@ -2487,6 +2638,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   [
                                     'hatch_drown',
                                     'hatch_starve',
+                                    'hatch_live_prey',
                                     'bin_heat_omelette',
                                     'crack_grill_omelette',
                                   ] as ResolvedEggOutputMode[]
@@ -2608,9 +2760,143 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         </div>
                       )}
 
-                      {/* Always-Visible Critter -> Plant Pairing (Harvest Feed + Live Grazing) */}
-                      {(hasHarvestPairing || hasLivePlant) && (
+                      {/* Always-Visible Critter -> Plant / Live-Prey Pairing */}
+                      {(hasHarvestPairing || hasLivePlant || hasLivePrey) && (
                         <div className="space-y-2">
+                          {hasLivePrey && diet?.livePrey && (() => {
+                            const lp = diet.livePrey;
+                            const preyCompKey = `prey:${c.uid}`;
+                            const chosenPreyId = resolvePreferredPreyCritterId(
+                              lp,
+                              c.preferredPreyCritterId,
+                            );
+                            const preySpec = CRITTER_MAP[chosenPreyId];
+                            const compatiblePrey = lp.compatiblePreyIds
+                              .map((id) => CRITTER_MAP[id])
+                              .filter(
+                                (x): x is NonNullable<typeof x> =>
+                                  Boolean(x) &&
+                                  (enabledDlcs.includes(x.dlc) || x.id === chosenPreyId),
+                              );
+                            const loopRow = analysis.livePredationLoops.find(
+                              (row) => row.predatorUid === c.uid,
+                            );
+                            const reqHeads =
+                              loopRow?.requiredHeadsPerCycle ??
+                              getRequiredLivePreyHeadsPerPredatorUnit(lp, chosenPreyId) *
+                                effectivePrimaryScale;
+                            const suppliedHeads = loopRow?.suppliedHeadsPerCycle ?? 0;
+                            const deficitHeads = loopRow?.deficitHeadsPerCycle ?? reqHeads;
+                            const satisfied = loopRow?.satisfied ?? false;
+                            const perBreeder = getLivePreyExcessRatePerBreeder(chosenPreyId);
+                            const totalBreeders =
+                              loopRow?.totalRecommendedBreeders ??
+                              (perBreeder > 1e-6 ? Math.ceil(reqHeads / perBreeder - 1e-6) : 0);
+
+                            if (hiddenCompanion[preyCompKey]) {
+                              return (
+                                <div className="rounded-lg border border-oni-power/35 bg-oni-power/5 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+                                  <span className="inline-flex items-center gap-1.5 text-oni-text-muted truncate">
+                                    <Bug className="w-3.5 h-3.5 text-oni-power shrink-0" />
+                                    活体捕食配套：{preySpec?.name.split('(')[0].trim() || chosenPreyId}（已隐藏）
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleCompanionHidden(preyCompKey)}
+                                    className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded-md border border-oni-border bg-oni-surface text-xs font-medium text-oni-oxygen shrink-0"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    展开
+                                  </button>
+                                </div>
+                              );
+                            }
+
+                            return (
+                              <div className="rounded-lg border border-oni-power/40 bg-oni-power/5 p-2.5 space-y-2 text-xs">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-semibold text-oni-power">
+                                    活体捕食配套（需 {reqHeads.toFixed(2)} 只/c）
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleCompanionHidden(preyCompKey)}
+                                    aria-label="隐藏活体捕食配套"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 min-h-[28px] rounded-md border border-oni-border bg-oni-surface text-xs text-oni-text-muted shrink-0"
+                                  >
+                                    <EyeOff className="w-3 h-3" />
+                                    隐藏
+                                  </button>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <select
+                                    value={chosenPreyId}
+                                    onChange={(e) =>
+                                      patchC({ preferredPreyCritterId: e.target.value })
+                                    }
+                                    aria-label="选择活体猎物物种"
+                                    className="h-8 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-power max-w-full"
+                                  >
+                                    {compatiblePrey.map((pc) => {
+                                      const k = getCritterLivePreyKcalPerHead(pc);
+                                      return (
+                                        <option key={pc.id} value={pc.id}>
+                                          {pc.name.split('(')[0].trim()}
+                                          {lp.consumptionUnit === 'kcal' && k > 0
+                                            ? ` (${k} kcal)`
+                                            : ''}
+                                        </option>
+                                      );
+                                    })}
+                                  </select>
+                                  <span
+                                    className={`font-mono tabular-nums ${
+                                      satisfied ? 'text-oni-bio' : 'text-oni-heat'
+                                    }`}
+                                  >
+                                    已供 {suppliedHeads.toFixed(2)} 只/c
+                                    {satisfied ? ' (已满足)' : ` (缺 ${deficitHeads.toFixed(2)})`}
+                                  </span>
+                                  {loopRow && loopRow.eggBufferCount > 0.05 && (
+                                    <span className="font-mono tabular-nums text-oni-text-subtle">
+                                      孵蛋房≈{loopRow.eggBufferCount.toFixed(1)}枚
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {totalBreeders > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        upsertLivePreyCritterInModule(chosenPreyId, reqHeads)
+                                      }
+                                      className="px-2.5 py-1.5 rounded-md bg-oni-power/15 border border-oni-power/50 text-oni-power font-medium text-xs"
+                                    >
+                                      + 一键补足 {totalBreeders} 只
+                                      {preySpec?.name.split('(')[0].trim() || chosenPreyId}
+                                    </button>
+                                  )}
+                                  {chosenPreyId === 'dartle' &&
+                                    totalBreeders > 0 &&
+                                    WIKI_PLANT_MAP['plant_dew_dripper'] && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          upsertMatchingPlantInModule(
+                                            'plant_dew_dripper',
+                                            totalBreeders * 2,
+                                            { wild: false, flowerPot: false },
+                                          )
+                                        }
+                                        className="px-2.5 py-1.5 rounded-md bg-oni-bio/15 border border-oni-bio/50 text-oni-bio font-medium text-xs"
+                                      >
+                                        + 配套露珠藤 ({totalBreeders * 2}株)
+                                      </button>
+                                    )}
+                                </div>
+                              </div>
+                            );
+                          })()}
                           {hasHarvestPairing && activeSupplier && feedMatId && (() => {
                             const supPlant = activeSupplier.plant;
                             const supWildOnly = isWildOnlyPlant(supPlant.id);
@@ -2984,19 +3270,113 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                       {/* Quick Metrics Readout */}
                       {metrics && (
                         <div className="text-xs leading-relaxed font-mono tabular-nums text-oni-text-muted flex flex-wrap gap-x-2.5 gap-y-1">
-                          {diet?.input && feedRequired > 0 && (
-                            <span className="text-oni-heat font-medium">
-                              -耗 {MATERIAL_MAP[diet.input.materialId]?.name || diet.input.materialId}{' '}
-                              {formatRate(feedRequired, diet.input.materialId, timeUnit)}
-                            </span>
-                          )}
-                          {!diet?.input && diet?.livePlant && (
-                            <span className="text-oni-heat/90 font-medium">
-                              -啃 {diet.livePlant.plantName}{' '}
-                              {(diet.livePlant.domesticPerCritter * c.count * mult).toFixed(1)} 株
-                            </span>
+                          {(dietBreakdown?.slots || [
+                            {
+                              slotIndex: 0,
+                              dietId: diet?.id || c.dietId,
+                              diet,
+                              isPrimary: true,
+                              share: 1,
+                              effectiveScale: c.count * mult,
+                              preferredPreyCritterId: c.preferredPreyCritterId,
+                            },
+                          ]).map((slot) => {
+                            if (!slot.diet || slot.effectiveScale <= 1e-6) return null;
+                            const activeSlotsCount = (dietBreakdown?.slots || []).filter(
+                              (x) => x.effectiveScale > 1e-6,
+                            ).length;
+                            const pctTag =
+                              activeSlotsCount > 1 ? `(${Math.round(slot.share * 100)}%)` : '';
+                            if (slot.diet.input) {
+                              return (
+                                <span
+                                  key={`mdin-${slot.dietId}`}
+                                  className={
+                                    slot.isPrimary
+                                      ? 'text-oni-heat font-medium'
+                                      : 'text-oni-oxygen font-medium'
+                                  }
+                                >
+                                  -耗 {MATERIAL_MAP[slot.diet.input.materialId]?.name || slot.diet.input.materialId}
+                                  {pctTag}{' '}
+                                  {formatRate(
+                                    slot.diet.input.amountPerCycle * slot.effectiveScale,
+                                    slot.diet.input.materialId,
+                                    timeUnit,
+                                  )}
+                                </span>
+                              );
+                            }
+                            if (slot.diet.livePrey) {
+                              const preyId = resolvePreferredPreyCritterId(
+                                slot.diet.livePrey,
+                                slot.preferredPreyCritterId,
+                              );
+                              const pSpec = CRITTER_MAP[preyId];
+                              const heads =
+                                getRequiredLivePreyHeadsPerPredatorUnit(
+                                  slot.diet.livePrey,
+                                  preyId,
+                                ) * slot.effectiveScale;
+                              return (
+                                <span
+                                  key={`mdprey-${slot.dietId}`}
+                                  className="text-oni-power font-medium"
+                                >
+                                  -捕食 {pSpec ? pSpec.name.split('(')[0].trim() : preyId}
+                                  {pctTag} {heads.toFixed(2)}只/c
+                                </span>
+                              );
+                            }
+                            if (slot.diet.livePlant) {
+                              return (
+                                <span
+                                  key={`mdlp-${slot.dietId}`}
+                                  className="text-oni-heat/90 font-medium"
+                                >
+                                  -啃 {slot.diet.livePlant.plantName}
+                                  {pctTag}{' '}
+                                  {(
+                                    slot.diet.livePlant.domesticPerCritter * slot.effectiveScale
+                                  ).toFixed(1)}{' '}
+                                  株
+                                </span>
+                              );
+                            }
+                            return null;
+                          })}
+                          {metrics.canLayEggs && metrics.eggMode === 'hatch_live_prey' && (
+                            <>
+                              <span className="text-oni-power font-medium">
+                                +活体饲料 {metrics.livePreyHeadsPerCycle.toFixed(2)}只/c
+                                {metrics.livePreyEggBufferCount > 0.05
+                                  ? ` (孵蛋≈${metrics.livePreyEggBufferCount.toFixed(1)}枚)`
+                                  : ''}
+                              </span>
+                              {preySupply && preySupply.overflowMeatKgPerCycle > 1e-6 && (
+                                <span className="text-oni-oxygen">
+                                  +溢出饿死肉{' '}
+                                  {formatRate(
+                                    preySupply.overflowMeatKgPerCycle,
+                                    preySupply.overflowMeatMaterialId,
+                                    timeUnit,
+                                  )}
+                                </span>
+                              )}
+                              {metrics.replacementMeatKgPerCycle > 1e-6 && (
+                                <span className="text-oni-text-body">
+                                  +老死肉{' '}
+                                  {formatRate(
+                                    metrics.replacementMeatKgPerCycle,
+                                    metrics.meatMaterialId,
+                                    timeUnit,
+                                  )}
+                                </span>
+                              )}
+                            </>
                           )}
                           {metrics.canLayEggs &&
+                            metrics.eggMode !== 'hatch_live_prey' &&
                             metrics.eggMode !== 'bin_heat_omelette' &&
                             metrics.eggMode !== 'crack_grill_omelette' &&
                             metrics.meatKgPerCycle > 0 && (
@@ -3339,6 +3719,111 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                           </span>
                         )}
                       </div>
+
+                      {/* Predatory Plant Live-Prey Pairing (e.g. Lura Plant -> Gnit, with hide/expand) */}
+                      {spec.livePrey && (() => {
+                        const lp = spec.livePrey;
+                        const plantPreyKey = `plantPrey:${p.uid}`;
+                        const chosenPreyId = resolvePreferredPreyCritterId(
+                          lp,
+                          p.preferredPreyCritterId,
+                        );
+                        const preySpec = CRITTER_MAP[chosenPreyId];
+                        const compatiblePrey = lp.compatiblePreyIds
+                          .map((id) => CRITTER_MAP[id])
+                          .filter(
+                            (x): x is NonNullable<typeof x> =>
+                              Boolean(x) &&
+                              (enabledDlcs.includes(x.dlc) || x.id === chosenPreyId),
+                          );
+                        const loopRow = analysis.livePredationLoops.find(
+                          (row) => row.predatorUid === p.uid,
+                        );
+                        const reqHeads =
+                          loopRow?.requiredHeadsPerCycle ??
+                          lp.amountPerCycle * p.count * rates.harvestFrequencyMultiplier;
+                        const suppliedHeads = loopRow?.suppliedHeadsPerCycle ?? 0;
+                        const deficitHeads = loopRow?.deficitHeadsPerCycle ?? reqHeads;
+                        const satisfied = loopRow?.satisfied ?? false;
+                        const perBreeder = getLivePreyExcessRatePerBreeder(chosenPreyId);
+                        const totalBreeders =
+                          loopRow?.totalRecommendedBreeders ??
+                          (perBreeder > 1e-6 ? Math.ceil(reqHeads / perBreeder - 1e-6) : 0);
+
+                        if (hiddenCompanion[plantPreyKey]) {
+                          return (
+                            <div className="rounded-lg border border-oni-power/35 bg-oni-power/5 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+                              <span className="inline-flex items-center gap-1.5 text-oni-text-muted truncate">
+                                <Bug className="w-3.5 h-3.5 text-oni-power shrink-0" />
+                                活体捕食配套：{preySpec?.name.split('(')[0].trim() || chosenPreyId}（已隐藏）
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => toggleCompanionHidden(plantPreyKey)}
+                                className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded-md border border-oni-border bg-oni-surface text-xs font-medium text-oni-oxygen shrink-0"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                展开
+                              </button>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div className="rounded-lg border border-oni-power/40 bg-oni-power/5 p-2.5 space-y-2 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-oni-power">
+                                活体猎物配套（需 {reqHeads.toFixed(2)} 只/c）
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => toggleCompanionHidden(plantPreyKey)}
+                                aria-label="隐藏植物活体捕食配套"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 min-h-[28px] rounded-md border border-oni-border bg-oni-surface text-xs text-oni-text-muted shrink-0"
+                              >
+                                <EyeOff className="w-3 h-3" />
+                                隐藏
+                              </button>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <select
+                                value={chosenPreyId}
+                                onChange={(e) =>
+                                  patchP({ preferredPreyCritterId: e.target.value })
+                                }
+                                aria-label="选择捕食植物活体猎物"
+                                className="h-8 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-power max-w-full"
+                              >
+                                {compatiblePrey.map((pc) => (
+                                  <option key={pc.id} value={pc.id}>
+                                    {pc.name.split('(')[0].trim()}
+                                  </option>
+                                ))}
+                              </select>
+                              <span
+                                className={`font-mono tabular-nums ${
+                                  satisfied ? 'text-oni-bio' : 'text-oni-heat'
+                                }`}
+                              >
+                                已供 {suppliedHeads.toFixed(2)} 只/c
+                                {satisfied ? ' (已满足)' : ` (缺 ${deficitHeads.toFixed(2)})`}
+                              </span>
+                            </div>
+                            {totalBreeders > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  upsertLivePreyCritterInModule(chosenPreyId, reqHeads)
+                                }
+                                className="px-2.5 py-1.5 rounded-md bg-oni-power/15 border border-oni-power/50 text-oni-power font-medium text-xs"
+                              >
+                                + 一键补足 {totalBreeders} 只
+                                {preySpec?.name.split('(')[0].trim() || chosenPreyId}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       {/* Reverse Plant -> Critter 1-Click Pairing (with manual hide/expand) */}
                       {feedable.length > 0 && (() => {

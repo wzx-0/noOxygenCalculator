@@ -21,7 +21,12 @@ import {
   ModulePlantItem,
   TimeUnit,
 } from '../types/oni';
-import { formatRate } from '../utils/calculations';
+import {
+  LIVE_PREY_GROUP_META,
+  formatRate,
+  getLivePreyVirtualLabel,
+  parseLivePreyGroupFromMaterialId,
+} from '../utils/calculations';
 import {
   buildModuleEntitiesFromReverseResult,
   getFoodEnergySpec,
@@ -103,6 +108,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
   const [expandMode, setExpandMode] = useState<'primary_only' | 'all'>('primary_only');
   const [producerOverrides, setProducerOverrides] = useState<Record<string, string>>({});
   const [autoHeatOmelette, setAutoHeatOmelette] = useState<boolean>(false);
+  const [amplifyClosedLoop, setAmplifyClosedLoop] = useState<boolean>(false);
   const [appliedToast, setAppliedToast] = useState<string | null>(null);
 
   const activeFoodRecipes = useMemo(
@@ -274,6 +280,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
         roundUp,
         expandMode,
         autoHeatOmelette: effectiveAutoHeatOmelette,
+        amplifyClosedLoop,
       }),
     [
       effectiveTarget,
@@ -284,6 +291,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
       roundUp,
       expandMode,
       effectiveAutoHeatOmelette,
+      amplifyClosedLoop,
     ],
   );
 
@@ -296,7 +304,20 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
     [enabledDlcs, producibleIds],
   );
 
+  const getMaterialLabel = (materialId: string): string => {
+    const lpLabel = getLivePreyVirtualLabel(materialId);
+    if (lpLabel) return lpLabel;
+    return activeMaterialMap[materialId]?.name || materialId;
+  };
+
   const formatStepRate = (amountPerCycle: number, materialId: string): string => {
+    const lpGroup = parseLivePreyGroupFromMaterialId(materialId);
+    if (lpGroup) {
+      const meta = LIVE_PREY_GROUP_META[lpGroup];
+      return meta.consumptionUnit === 'kcal'
+        ? `${Math.round(amountPerCycle).toLocaleString('en-US')} kcal/周期`
+        : `${amountPerCycle.toFixed(2)} 只/周期`;
+    }
     const fSpec = getFoodEnergySpec(materialId);
     if (fSpec && materialId === effectiveTarget && !fSpec.isCookedEnergy) {
       const kcal = Math.round(amountPerCycle * fSpec.kcalPerUnit);
@@ -323,8 +344,10 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
     }
     for (const c of step.candidates) {
       const fSpec = getFoodEnergySpec(step.materialId);
-      const rateDesc =
-        fSpec && !fSpec.isCookedEnergy && step.materialId === effectiveTarget
+      const lpGroup = parseLivePreyGroupFromMaterialId(step.materialId);
+      const rateDesc = lpGroup
+        ? `单${c.unitLabel} ${formatStepRate(c.outputPerUnitPerCycle, step.materialId)}`
+        : fSpec && !fSpec.isCookedEnergy && step.materialId === effectiveTarget
           ? `单${c.unitLabel} ${Math.round(c.outputPerUnitPerCycle * fSpec.kcalPerUnit).toLocaleString('en-US')} kcal/周期 (${c.outputPerUnitPerCycle.toFixed(2)} ${fSpec.unitLabel})`
           : `单${c.unitLabel} ${formatRate(c.outputPerUnitPerCycle, step.materialId, timeUnit)}`;
       const powerPart =
@@ -339,21 +362,25 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
             ? c.isWildOnly
               ? '野生植物'
               : '植物'
-            : c.eggMode === 'bin_heat_omelette'
-              ? '热室煎蛋'
-              : c.eggMode === 'crack_grill_omelette'
-                ? '动物产蛋'
-                : '动物';
+            : c.eggMode === 'hatch_live_prey'
+              ? '活体饲料'
+              : c.eggMode === 'bin_heat_omelette'
+                ? '热室煎蛋'
+                : c.eggMode === 'crack_grill_omelette'
+                  ? '动物产蛋'
+                  : '动物';
       const groupLabel =
         c.kind === 'building'
           ? '建筑生产'
           : c.kind === 'plant'
             ? '植物种植'
-            : c.eggMode === 'bin_heat_omelette'
-              ? '热室自动煎蛋 (0W)'
-              : c.eggMode === 'crack_grill_omelette'
-                ? '动物产蛋'
-                : '动物养殖';
+            : c.eggMode === 'hatch_live_prey'
+              ? '活体饲料孵化 (供捕食)'
+              : c.eggMode === 'bin_heat_omelette'
+                ? '热室自动煎蛋 (0W)'
+                : c.eggMode === 'crack_grill_omelette'
+                  ? '动物产蛋'
+                  : '动物养殖';
       opts.push({
         value: c.key,
         label: cleanName,
@@ -750,11 +777,11 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                       category="material"
                       entityId={step.materialId}
                       iconKey={mat?.iconKey}
-                      name={mat?.name || step.materialId}
+                      name={getMaterialLabel(step.materialId)}
                       size={24}
                     />
                     <span className="font-semibold text-sm text-oni-text-strong truncate">
-                      {mat?.name || step.materialId}
+                      {getMaterialLabel(step.materialId)}
                     </span>
                   </div>
                   <span className="text-xs font-mono font-semibold text-oni-oxygen tabular-nums shrink-0">
@@ -765,7 +792,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                 {step.candidates.length > 0 && step.stoppedReason !== 'cycle_guard' ? (
                   <EntityPicker
                     mode="mobile"
-                    title={`选择「${mat?.name || step.materialId}」产出方案`}
+                    title={`选择「${getMaterialLabel(step.materialId)}」产出方案`}
                     searchPlaceholder="搜索建筑、动物、植物或食谱..."
                     value={step.selectedKey}
                     options={pickerOptions}
@@ -853,11 +880,11 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                           category="material"
                           entityId={step.materialId}
                           iconKey={mat?.iconKey}
-                          name={mat?.name || step.materialId}
+                          name={getMaterialLabel(step.materialId)}
                           size={20}
                         />
                         <span className="font-semibold text-oni-text-strong">
-                          {mat?.name || step.materialId}
+                          {getMaterialLabel(step.materialId)}
                         </span>
                       </div>
                     </td>
@@ -869,7 +896,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                         <EntityPicker
                           mode="desktop"
                           compact
-                          title={`选择「${mat?.name || step.materialId}」产出方案`}
+                          title={`选择「${getMaterialLabel(step.materialId)}」产出方案`}
                           searchPlaceholder="搜索建筑、动物、植物或食谱..."
                           value={step.selectedKey}
                           options={pickerOptions}
@@ -924,15 +951,36 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
       </div>
 
       {result.loopFeedbackRows.length > 0 && (
-        <div className="rounded-md border border-oni-power/40 bg-oni-power/10 px-3 py-2 text-xs text-oni-power space-y-1">
-          <div className="font-semibold inline-flex items-center gap-1.5">
-            <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-            <span>检测到闭环反馈物质（已按外部边界截断防死循环）</span>
+        <div className="rounded-md border border-oni-power/40 bg-oni-power/10 px-3 py-2 text-xs text-oni-power space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-semibold inline-flex items-center gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {amplifyClosedLoop && (result.closedLoopMultiplier || 1) > 1.001
+                  ? `已启用净产自循环放大 (×${(result.closedLoopMultiplier || 1).toFixed(2)})`
+                  : '检测到闭环反馈物质（默认按毛产反推，可切换按净产自循环放大）'}
+              </span>
+            </div>
+            {result.loopFeedbackRows.some(
+              (r) => r.materialId === effectiveTarget && !r.selfSustaining && r.feedbackRatio < 0.98,
+            ) && (
+              <button
+                type="button"
+                onClick={() => setAmplifyClosedLoop((v) => !v)}
+                className={`h-6 px-2 rounded border text-xs font-medium transition-colors ${
+                  amplifyClosedLoop
+                    ? 'border-oni-bio bg-oni-bio/20 text-oni-bio'
+                    : 'border-oni-power/50 bg-oni-bg text-oni-power hover:bg-oni-power/15'
+                }`}
+              >
+                {amplifyClosedLoop ? '✓ 已按净产放大 ×1/(1-r)' : '开启按净产自循环放大'}
+              </button>
+            )}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono tabular-nums text-oni-text-body">
             {result.loopFeedbackRows.map((row) => (
               <span key={row.materialId}>
-                {activeMaterialMap[row.materialId]?.name || row.materialId}：回流比{' '}
+                {getMaterialLabel(row.materialId)}：回流比{' '}
                 <strong>{(row.feedbackRatio * 100).toFixed(1)}%</strong>
                 {row.selfSustaining
                   ? '（自持或超产）'
@@ -1032,10 +1080,10 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                     className="flex items-center justify-between text-xs font-mono tabular-nums"
                   >
                     <span className="font-sans text-oni-text-body truncate">
-                      {activeMaterialMap[row.materialId]?.name || row.materialId}
+                      {getMaterialLabel(row.materialId)}
                     </span>
                     <span className="text-oni-heat shrink-0 ml-2">
-                      -{formatRate(row.amountPerCycle, row.materialId, timeUnit)}
+                      -{formatStepRate(row.amountPerCycle, row.materialId)}
                     </span>
                   </div>
                 ))}
@@ -1057,7 +1105,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
                     className="flex items-center justify-between text-xs font-mono tabular-nums"
                   >
                     <span className="font-sans text-oni-text-body truncate">
-                      {activeMaterialMap[row.materialId]?.name || row.materialId}
+                      {getMaterialLabel(row.materialId)}
                     </span>
                     <span className="text-oni-bio shrink-0 ml-2">
                       +{formatStepRate(row.amountPerCycle, row.materialId)}

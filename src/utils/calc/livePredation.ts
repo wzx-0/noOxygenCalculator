@@ -1,0 +1,742 @@
+import { CRITTER_MAP } from '../../data/critters';
+import { WIKI_PLANT_MAP } from '../../data/plants';
+import type {
+  CritterDietOption,
+  CritterSpec,
+  EggOutputMode,
+  ExtraCritterDietSlot,
+  IncubationBoostMode,
+  LivePreyGroup,
+  LivePreySpec,
+  PlantCritterBoost,
+  PlantMutationId,
+  SeaquineMilkMode,
+} from '../../types/oni';
+import { computePlantEffectiveRates } from '../plantGrowth';
+import {
+  type CritterEggAndSpaceMetrics,
+  type CritterMeatMaterialId,
+  computeCritterEggAndSpaceMetrics,
+  computeCritterMetabolismMult,
+} from './critterMetrics';
+
+export const LIVE_PREY_VIRTUAL_PREFIX = 'live_prey:';
+
+export const LIVE_PREY_GROUP_META: Record<
+  LivePreyGroup,
+  { label: string; shortLabel: string; unitLabel: string; consumptionUnit: 'kcal' | 'count' }
+> = {
+  rhex_land_prey: {
+    label: '活体陆生猎物 (霸王鹦捕食)',
+    shortLabel: '陆生活体猎物',
+    unitLabel: 'kcal',
+    consumptionUnit: 'kcal',
+  },
+  aquatic_pacu: {
+    label: '活体帕库鱼类 (颚鱼捕食)',
+    shortLabel: '活体帕库',
+    unitLabel: 'kcal',
+    consumptionUnit: 'kcal',
+  },
+  flying_critter: {
+    label: '活体飞行小动物 (露饵花捕食)',
+    shortLabel: '飞行活体',
+    unitLabel: '只',
+    consumptionUnit: 'count',
+  },
+};
+
+export function getLivePreyVirtualMaterialId(group: LivePreyGroup): string {
+  return `${LIVE_PREY_VIRTUAL_PREFIX}${group}`;
+}
+
+export function parseLivePreyGroupFromMaterialId(materialId: string): LivePreyGroup | null {
+  if (!materialId.startsWith(LIVE_PREY_VIRTUAL_PREFIX)) return null;
+  const raw = materialId.slice(LIVE_PREY_VIRTUAL_PREFIX.length) as LivePreyGroup;
+  return raw in LIVE_PREY_GROUP_META ? raw : null;
+}
+
+export function getLivePreyVirtualLabel(materialId: string): string | null {
+  const group = parseLivePreyGroupFromMaterialId(materialId);
+  return group ? LIVE_PREY_GROUP_META[group].label : null;
+}
+
+/**
+ * Caloric value of 1 live head of a critter species based on its raw meat drop.
+ * Pacu Fillet = 1,000 kcal/kg; Meat / Tough Meat / Shellfish = 1,600 kcal/kg.
+ */
+export function getCritterLivePreyKcalPerHead(
+  spec: Pick<CritterSpec, 'meatKgPerDeath' | 'meatType'>,
+): number {
+  if (!spec || spec.meatKgPerDeath <= 0) return 0;
+  let kcalPerKg = 1600;
+  if (
+    spec.meatType === 'pacu_fillet' ||
+    spec.meatType === 'shellfish_meat' ||
+    spec.meatType === 'prehistoric_pacu_fillet'
+  ) {
+    kcalPerKg = 1000;
+  } else if (spec.meatType === 'squid_meat') {
+    kcalPerKg = 800;
+  }
+  return spec.meatKgPerDeath * kcalPerKg;
+}
+
+/**
+ * Resolve the effective preferred prey critterId for a LivePreySpec, ensuring it is in compatiblePreyIds.
+ */
+export function resolvePreferredPreyCritterId(
+  livePrey: LivePreySpec,
+  preferredPreyCritterId?: string,
+): string {
+  if (
+    preferredPreyCritterId &&
+    livePrey.compatiblePreyIds.includes(preferredPreyCritterId) &&
+    CRITTER_MAP[preferredPreyCritterId]
+  ) {
+    return preferredPreyCritterId;
+  }
+  return livePrey.defaultPreyCritterId;
+}
+
+/**
+ * Number of live heads of `preyCritterId` required per 1.0 scaled predator unit per cycle.
+ */
+export function getRequiredLivePreyHeadsPerPredatorUnit(
+  livePrey: LivePreySpec,
+  preyCritterId: string,
+): number {
+  if (livePrey.amountPerCycle <= 0) return 0;
+  if (livePrey.consumptionUnit === 'count') {
+    return livePrey.amountPerCycle;
+  }
+  const preySpec = CRITTER_MAP[preyCritterId];
+  const kcalPerHead = preySpec ? getCritterLivePreyKcalPerHead(preySpec) : 0;
+  if (kcalPerHead <= 0) return 0;
+  return livePrey.amountPerCycle / kcalPerHead;
+}
+
+/**
+ * Compute excess live prey heads/cycle produced by 1 tame happy breeder of `preyCritterId`
+ * (optionally matching an existing ranch's happiness / wild / aquaticGroomed flags).
+ */
+export function getLivePreyExcessRatePerBreeder(
+  preyCritterId: string,
+  opts?: {
+    tameHappy?: boolean;
+    aquaticGroomed?: boolean;
+    happinessBonus?: number;
+    seaquineMilkMode?: SeaquineMilkMode;
+  },
+): number {
+  const spec = CRITTER_MAP[preyCritterId];
+  if (!spec) return 0;
+  const m = computeCritterEggAndSpaceMetrics(
+    spec,
+    1,
+    opts?.tameHappy ?? true,
+    opts?.aquaticGroomed ?? spec.isAquatic,
+    'hatch_live_prey',
+    'natural',
+    opts?.seaquineMilkMode ?? 'sustain_milk',
+    opts?.happinessBonus ?? 0,
+  );
+  return m.livePreyHeadsPerCycle;
+}
+
+export interface LivePredationCritterInput {
+  uid: string;
+  critterId: string;
+  dietId: string;
+  count: number;
+  tameHappy: boolean;
+  aquaticGroomed: boolean;
+  eggMode?: EggOutputMode;
+  incubationBoost?: IncubationBoostMode;
+  seaquineMilkMode?: SeaquineMilkMode;
+  happinessBonus?: number;
+  preferredPreyCritterId?: string;
+  extraDiets?: ExtraCritterDietSlot[];
+}
+
+export interface LivePredationPlantInput {
+  uid: string;
+  plantId: string;
+  count: number;
+  wild: boolean;
+  flowerPot?: boolean;
+  critterBoost?: PlantCritterBoost;
+  farmerTouch?: boolean;
+  mutation?: PlantMutationId;
+  preferredPreyCritterId?: string;
+}
+
+export interface ResolvedDietSlotShare {
+  slotIndex: number; // 0 = primary, 1+ = extraDiets
+  dietId: string;
+  diet: CritterDietOption;
+  isPrimary: boolean;
+  /** Effective fraction of the flock's total diet (0..1, sum across all slots = 1) */
+  share: number;
+  /** Effective scale = count * metaMult * share */
+  effectiveScale: number;
+  preferredPreyCritterId?: string;
+  /** For secondary diets: actual internal input consumed per cycle (kg/c or live heads/c) */
+  internalConsumedAmount?: number;
+  internalConsumedMaterialId?: string;
+  internalConsumedPreyId?: string;
+}
+
+export interface ResolvedCritterDietBreakdown {
+  uid: string;
+  critterId: string;
+  totalScale: number;
+  hasExtraDiets: boolean;
+  primaryShare: number;
+  slots: ResolvedDietSlotShare[];
+}
+
+export interface LivePredationLoopRow {
+  predatorUid: string;
+  predatorKind: 'critter' | 'plant';
+  predatorId: string;
+  predatorName: string;
+  predatorCount: number;
+  /** Effective diet share (1.0 for plants or single-diet critters, <1.0 when mixed via extraDiets) */
+  predatorDietShare: number;
+  preyGroup: LivePreyGroup;
+  consumptionUnit: 'kcal' | 'count';
+  preferredPreyCritterId: string;
+  preferredPreyName: string;
+  /** Required live prey heads/cycle expressed in preferredPreyCritterId equivalent */
+  requiredHeadsPerCycle: number;
+  /** Required kcal/cycle when consumptionUnit === 'kcal' */
+  requiredKcalPerCycle: number;
+  /** Matched live prey heads/cycle (in preferredPrey equivalent) */
+  suppliedHeadsPerCycle: number;
+  /** Shortfall heads/cycle (in preferredPrey equivalent, 0 if satisfied) */
+  deficitHeadsPerCycle: number;
+  /** Suggested extra breeders of preferredPreyCritterId needed to clear deficit */
+  suggestedExtraBreeders: number;
+  /** Total breeders of preferredPreyCritterId needed to satisfy full requiredHeadsPerCycle */
+  totalRecommendedBreeders: number;
+  /** Actual donor species matched (may include fallback species in same preyGroup) */
+  donorSpeciesNames: string[];
+  /** Steady-state incubating egg buffer count across matched donor breeders */
+  eggBufferCount: number;
+  satisfied: boolean;
+}
+
+export interface LivePreySupplyStatus {
+  uid: string;
+  critterId: string;
+  critterName: string;
+  suppliedHeadsPerCycle: number;
+  consumedHeadsPerCycle: number;
+  overflowHeadsPerCycle: number;
+  overflowMeatMaterialId: CritterMeatMaterialId;
+  overflowMeatKgPerCycle: number;
+  eggBufferCount: number;
+}
+
+export interface OverflowMeatFlow {
+  critterUid: string;
+  critterId: string;
+  critterName: string;
+  materialId: CritterMeatMaterialId;
+  amountPerCycle: number;
+  overflowHeads: number;
+}
+
+export interface LivePredationResolutionResult {
+  dietBreakdowns: Record<string, ResolvedCritterDietBreakdown>;
+  livePredationLoops: LivePredationLoopRow[];
+  preySupplyStatuses: Record<string, LivePreySupplyStatus>;
+  overflowMeatFlows: OverflowMeatFlow[];
+}
+
+interface InternalSupplyBucket {
+  critterId: string;
+  critterName: string;
+  meatMaterialId: CritterMeatMaterialId;
+  meatKgPerDeath: number;
+  kcalPerHead: number;
+  totalHeads: number;
+  remainingHeads: number;
+  totalEggBuffer: number;
+  contributors: Array<{
+    uid: string;
+    heads: number;
+    eggBuffer: number;
+  }>;
+}
+
+/**
+ * Single-pass deterministic resolver shared by Workbench Stage 1, RanchingModule, and ColonyBalance.
+ *
+ * 1) Resolves secondary internal-loop diets (`extraDiets`) on critters:
+ *    - Primary diet defaults to 100%; each extra diet consumes available internal supply
+ *      (materials or live prey) and deducts its achieved share from the primary diet.
+ * 2) Matches all live-prey demands (critter livePrey diets + predatory plants like Lura)
+ *    against `hatch_live_prey` breeder supply buckets:
+ *    - Pass 1: Targeted match on each predator's preferredPreyCritterId (proportional when contested).
+ *    - Pass 2: Compatible preyGroup fallback in deterministic catalog order.
+ * 3) Converts any unconsumed overflow live prey heads into starvation/old-age dead meat
+ *    (`overflowHeads * meatKgPerDeath`), preventing double-counting of eaten live prey.
+ */
+export function resolveCritterDietsAndLivePredation(params: {
+  critters: LivePredationCritterInput[];
+  critterMetrics: Record<string, CritterEggAndSpaceMetrics>;
+  plants: LivePredationPlantInput[];
+  /** Net available internal material supply before critter diets (from fixed lifecycle, plants, geysers, manual buildings) */
+  availableInternalMaterialSupply: Map<string, number>;
+  spacedOutEnabled: boolean;
+}): LivePredationResolutionResult {
+  const { critters, critterMetrics, plants, spacedOutEnabled } = params;
+
+  // Clone mutable internal supply pool for single-pass secondary-diet consumption
+  const availMat = new Map<string, number>();
+  for (const [k, v] of params.availableInternalMaterialSupply.entries()) {
+    if (v > 1e-6) availMat.set(k, v);
+  }
+
+  // Build live prey supply buckets from all critters in hatch_live_prey mode
+  const supplyBuckets = new Map<string, InternalSupplyBucket>();
+  // Track live prey already pre-reserved by extraDiets so Step C accounts for them cleanly
+  const preReservedHeadsBySpecies = new Map<string, number>();
+
+  for (const c of critters) {
+    const spec = CRITTER_MAP[c.critterId];
+    const m = critterMetrics[c.uid];
+    if (!spec || !m || c.count <= 0) continue;
+    if (m.eggMode !== 'hatch_live_prey' || m.livePreyHeadsPerCycle <= 1e-6) continue;
+
+    let bucket = supplyBuckets.get(spec.id);
+    if (!bucket) {
+      bucket = {
+        critterId: spec.id,
+        critterName: spec.name.split('(')[0].trim(),
+        meatMaterialId: m.meatMaterialId,
+        meatKgPerDeath: spec.meatKgPerDeath,
+        kcalPerHead: getCritterLivePreyKcalPerHead(spec),
+        totalHeads: 0,
+        remainingHeads: 0,
+        totalEggBuffer: 0,
+        contributors: [],
+      };
+      supplyBuckets.set(spec.id, bucket);
+    }
+    bucket.totalHeads += m.livePreyHeadsPerCycle;
+    bucket.remainingHeads += m.livePreyHeadsPerCycle;
+    bucket.totalEggBuffer += m.livePreyEggBufferCount;
+    bucket.contributors.push({
+      uid: c.uid,
+      heads: m.livePreyHeadsPerCycle,
+      eggBuffer: m.livePreyEggBufferCount,
+    });
+  }
+
+  // Helper: find best existing breeder excess rate for preferred prey (using current ranch happiness if present)
+  const breederRateForPrey = (preyId: string): number => {
+    const matching = critters.filter((c) => c.critterId === preyId && c.count > 0);
+    if (matching.length > 0) {
+      let totalExcess = 0;
+      let totalCount = 0;
+      for (const mc of matching) {
+        const mm = critterMetrics[mc.uid];
+        if (mm && mm.excessEggsPerCycle > 0) {
+          totalExcess += mm.excessEggsPerCycle;
+          totalCount += mc.count;
+        }
+      }
+      if (totalCount > 0 && totalExcess > 1e-6) {
+        return totalExcess / totalCount;
+      }
+    }
+    return getLivePreyExcessRatePerBreeder(preyId);
+  };
+
+  // Step 1: Resolve primary + extraDiets shares for each critter (single-pass deterministic)
+  const dietBreakdowns: Record<string, ResolvedCritterDietBreakdown> = {};
+
+  for (const c of critters) {
+    const spec = CRITTER_MAP[c.critterId];
+    if (!spec || c.count <= 0) continue;
+    const primaryDiet = spec.diets.find((d) => d.id === c.dietId) || spec.diets[0];
+    if (!primaryDiet) continue;
+
+    const metaMult = computeCritterMetabolismMult(spec.isAquatic, c.tameHappy, c.aquaticGroomed);
+    const totalScale = c.count * metaMult;
+    const rawExtras = (c.extraDiets || []).filter(
+      (ex) => ex && ex.dietId && ex.dietId !== primaryDiet.id,
+    );
+
+    if (rawExtras.length === 0) {
+      dietBreakdowns[c.uid] = {
+        uid: c.uid,
+        critterId: spec.id,
+        totalScale,
+        hasExtraDiets: false,
+        primaryShare: 1,
+        slots: [
+          {
+            slotIndex: 0,
+            dietId: primaryDiet.id,
+            diet: primaryDiet,
+            isPrimary: true,
+            share: 1,
+            effectiveScale: totalScale,
+            preferredPreyCritterId: primaryDiet.livePrey
+              ? resolvePreferredPreyCritterId(primaryDiet.livePrey, c.preferredPreyCritterId)
+              : undefined,
+          },
+        ],
+      };
+      continue;
+    }
+
+    let remainingShare = 1;
+    const seenDietIds = new Set<string>([primaryDiet.id]);
+    const extraResolved: ResolvedDietSlotShare[] = [];
+
+    rawExtras.forEach((ex, idx) => {
+      if (seenDietIds.has(ex.dietId)) return;
+      const exDiet = spec.diets.find((d) => d.id === ex.dietId);
+      if (!exDiet) return;
+      seenDietIds.add(exDiet.id);
+
+      let achievedShare = 0;
+      let internalConsumedAmount: number | undefined;
+      let internalConsumedMaterialId: string | undefined;
+      let internalConsumedPreyId: string | undefined;
+      const resolvedPreyId = exDiet.livePrey
+        ? resolvePreferredPreyCritterId(exDiet.livePrey, ex.preferredPreyCritterId)
+        : undefined;
+
+      if (remainingShare > 1e-6 && totalScale > 1e-6) {
+        if (exDiet.input && exDiet.input.amountPerCycle > 0) {
+          const matId = exDiet.input.materialId;
+          const fullDemand = exDiet.input.amountPerCycle * totalScale;
+          const avail = availMat.get(matId) || 0;
+          if (avail > 1e-6 && fullDemand > 1e-6) {
+            achievedShare = Math.min(remainingShare, avail / fullDemand);
+            const used = achievedShare * fullDemand;
+            availMat.set(matId, Math.max(0, avail - used));
+            internalConsumedAmount = used;
+            internalConsumedMaterialId = matId;
+          }
+        } else if (exDiet.livePrey && resolvedPreyId) {
+          // Check available live prey supply (preferred first, then compatible group)
+          const lp = exDiet.livePrey;
+          const prefHeadsPerUnit = getRequiredLivePreyHeadsPerPredatorUnit(lp, resolvedPreyId);
+          const fullPrefHeads = prefHeadsPerUnit * totalScale;
+          if (fullPrefHeads > 1e-6) {
+            const orderedIds = [
+              resolvedPreyId,
+              ...lp.compatiblePreyIds.filter((id) => id !== resolvedPreyId),
+            ];
+            let availPrefEquiv = 0;
+            const prefKcal =
+              lp.consumptionUnit === 'kcal'
+                ? getCritterLivePreyKcalPerHead(CRITTER_MAP[resolvedPreyId])
+                : 1;
+            for (const candId of orderedIds) {
+              const bucket = supplyBuckets.get(candId);
+              if (!bucket) continue;
+              const alreadyReserved = preReservedHeadsBySpecies.get(candId) || 0;
+              const freeHeads = Math.max(0, bucket.remainingHeads - alreadyReserved);
+              if (freeHeads <= 1e-6) continue;
+              const ratio =
+                lp.consumptionUnit === 'kcal' && prefKcal > 0
+                  ? bucket.kcalPerHead / prefKcal
+                  : 1;
+              availPrefEquiv += freeHeads * ratio;
+            }
+            if (availPrefEquiv > 1e-6) {
+              achievedShare = Math.min(remainingShare, availPrefEquiv / fullPrefHeads);
+              // Reserve proportional heads from buckets so subsequent extraDiets don't double-claim
+              let needPrefEquiv = achievedShare * fullPrefHeads;
+              for (const candId of orderedIds) {
+                if (needPrefEquiv <= 1e-6) break;
+                const bucket = supplyBuckets.get(candId);
+                if (!bucket) continue;
+                const alreadyReserved = preReservedHeadsBySpecies.get(candId) || 0;
+                const freeHeads = Math.max(0, bucket.remainingHeads - alreadyReserved);
+                if (freeHeads <= 1e-6) continue;
+                const ratio =
+                  lp.consumptionUnit === 'kcal' && prefKcal > 0
+                    ? bucket.kcalPerHead / prefKcal
+                    : 1;
+                if (ratio <= 1e-6) continue;
+                const takeHeads = Math.min(freeHeads, needPrefEquiv / ratio);
+                preReservedHeadsBySpecies.set(candId, alreadyReserved + takeHeads);
+                needPrefEquiv -= takeHeads * ratio;
+              }
+              internalConsumedAmount = achievedShare * fullPrefHeads;
+              internalConsumedPreyId = resolvedPreyId;
+            }
+          }
+        }
+      }
+
+      remainingShare = Math.max(0, remainingShare - achievedShare);
+      extraResolved.push({
+        slotIndex: idx + 1,
+        dietId: exDiet.id,
+        diet: exDiet,
+        isPrimary: false,
+        share: achievedShare,
+        effectiveScale: totalScale * achievedShare,
+        preferredPreyCritterId: resolvedPreyId,
+        internalConsumedAmount,
+        internalConsumedMaterialId,
+        internalConsumedPreyId,
+      });
+    });
+
+    const primarySlot: ResolvedDietSlotShare = {
+      slotIndex: 0,
+      dietId: primaryDiet.id,
+      diet: primaryDiet,
+      isPrimary: true,
+      share: remainingShare,
+      effectiveScale: totalScale * remainingShare,
+      preferredPreyCritterId: primaryDiet.livePrey
+        ? resolvePreferredPreyCritterId(primaryDiet.livePrey, c.preferredPreyCritterId)
+        : undefined,
+    };
+
+    dietBreakdowns[c.uid] = {
+      uid: c.uid,
+      critterId: spec.id,
+      totalScale,
+      hasExtraDiets: true,
+      primaryShare: remainingShare,
+      slots: [primarySlot, ...extraResolved],
+    };
+  }
+
+  // Step 2: Collect all active live-prey demands (critter livePrey slots + predatory plants)
+  interface PendingPreyDemand {
+    predatorUid: string;
+    predatorKind: 'critter' | 'plant';
+    predatorId: string;
+    predatorName: string;
+    predatorCount: number;
+    predatorDietShare: number;
+    livePrey: LivePreySpec;
+    preferredPreyCritterId: string;
+    requiredHeadsPerCycle: number;
+    requiredKcalPerCycle: number;
+    prefKcalPerHead: number;
+    suppliedHeadsPerCycle: number;
+    donorSpeciesNames: Set<string>;
+    matchedEggBuffer: number;
+  }
+
+  const demands: PendingPreyDemand[] = [];
+
+  for (const c of critters) {
+    const spec = CRITTER_MAP[c.critterId];
+    const bd = dietBreakdowns[c.uid];
+    if (!spec || !bd || c.count <= 0) continue;
+    const shortName = spec.name.split('(')[0].trim();
+
+    for (const slot of bd.slots) {
+      if (!slot.diet.livePrey || slot.effectiveScale <= 1e-6) continue;
+      const lp = slot.diet.livePrey;
+      const prefId = resolvePreferredPreyCritterId(lp, slot.preferredPreyCritterId);
+      const headsPerUnit = getRequiredLivePreyHeadsPerPredatorUnit(lp, prefId);
+      const reqHeads = headsPerUnit * slot.effectiveScale;
+      if (reqHeads <= 1e-6) continue;
+      const prefSpec = CRITTER_MAP[prefId];
+      const prefKcal =
+        lp.consumptionUnit === 'kcal' && prefSpec ? getCritterLivePreyKcalPerHead(prefSpec) : 1;
+      demands.push({
+        predatorUid: c.uid,
+        predatorKind: 'critter',
+        predatorId: spec.id,
+        predatorName: shortName,
+        predatorCount: c.count,
+        predatorDietShare: slot.share,
+        livePrey: lp,
+        preferredPreyCritterId: prefId,
+        requiredHeadsPerCycle: reqHeads,
+        requiredKcalPerCycle: lp.consumptionUnit === 'kcal' ? lp.amountPerCycle * slot.effectiveScale : 0,
+        prefKcalPerHead: prefKcal,
+        suppliedHeadsPerCycle: 0,
+        donorSpeciesNames: new Set(),
+        matchedEggBuffer: 0,
+      });
+    }
+  }
+
+  for (const p of plants) {
+    const spec = WIKI_PLANT_MAP[p.plantId];
+    if (!spec || !spec.livePrey || p.count <= 0) continue;
+    const rates = computePlantEffectiveRates(spec, {
+      count: p.count,
+      wild: p.wild,
+      flowerPot: p.flowerPot,
+      critterBoost: p.critterBoost,
+      farmerTouch: p.farmerTouch,
+      mutation: p.mutation,
+      spacedOutEnabled,
+    });
+    const lp = spec.livePrey;
+    const prefId = resolvePreferredPreyCritterId(lp, p.preferredPreyCritterId);
+    const scale = p.count * rates.harvestFrequencyMultiplier;
+    const headsPerUnit = getRequiredLivePreyHeadsPerPredatorUnit(lp, prefId);
+    const reqHeads = headsPerUnit * scale;
+    if (reqHeads <= 1e-6) continue;
+    const prefSpec = CRITTER_MAP[prefId];
+    const prefKcal =
+      lp.consumptionUnit === 'kcal' && prefSpec ? getCritterLivePreyKcalPerHead(prefSpec) : 1;
+    demands.push({
+      predatorUid: p.uid,
+      predatorKind: 'plant',
+      predatorId: spec.id,
+      predatorName: spec.name.split('(')[0].trim(),
+      predatorCount: p.count,
+      predatorDietShare: 1,
+      livePrey: lp,
+      preferredPreyCritterId: prefId,
+      requiredHeadsPerCycle: reqHeads,
+      requiredKcalPerCycle: lp.consumptionUnit === 'kcal' ? lp.amountPerCycle * scale : 0,
+      prefKcalPerHead: prefKcal,
+      suppliedHeadsPerCycle: 0,
+      donorSpeciesNames: new Set(),
+      matchedEggBuffer: 0,
+    });
+  }
+
+  // Step 3A: Targeted match on each demand's preferredPreyCritterId (proportional if contested)
+  const demandsByPreferred = new Map<string, PendingPreyDemand[]>();
+  for (const d of demands) {
+    const list = demandsByPreferred.get(d.preferredPreyCritterId) || [];
+    list.push(d);
+    demandsByPreferred.set(d.preferredPreyCritterId, list);
+  }
+
+  for (const [preyId, list] of demandsByPreferred.entries()) {
+    const bucket = supplyBuckets.get(preyId);
+    if (!bucket || bucket.remainingHeads <= 1e-6) continue;
+    const totalReq = list.reduce((s, d) => s + d.requiredHeadsPerCycle, 0);
+    if (totalReq <= 1e-6) continue;
+    const grantRatio = Math.min(1, bucket.remainingHeads / totalReq);
+    for (const d of list) {
+      const taken = d.requiredHeadsPerCycle * grantRatio;
+      d.suppliedHeadsPerCycle += taken;
+      bucket.remainingHeads = Math.max(0, bucket.remainingHeads - taken);
+      if (taken > 1e-6) {
+        d.donorSpeciesNames.add(bucket.critterName);
+        const shareOfBucket = bucket.totalHeads > 1e-6 ? taken / bucket.totalHeads : 0;
+        d.matchedEggBuffer += bucket.totalEggBuffer * shareOfBucket;
+      }
+    }
+  }
+
+  // Step 3B: Compatible preyGroup fallback for any remaining unmet demands
+  for (const d of demands) {
+    let remainingPrefNeed = Math.max(0, d.requiredHeadsPerCycle - d.suppliedHeadsPerCycle);
+    if (remainingPrefNeed <= 1e-6) continue;
+    for (const compatId of d.livePrey.compatiblePreyIds) {
+      if (remainingPrefNeed <= 1e-6) break;
+      if (compatId === d.preferredPreyCritterId) continue;
+      const bucket = supplyBuckets.get(compatId);
+      if (!bucket || bucket.remainingHeads <= 1e-6) continue;
+      const convRatio =
+        d.livePrey.consumptionUnit === 'kcal' && d.prefKcalPerHead > 0
+          ? bucket.kcalPerHead / d.prefKcalPerHead
+          : 1;
+      if (convRatio <= 1e-6) continue;
+      const availInPrefEquiv = bucket.remainingHeads * convRatio;
+      const takePrefEquiv = Math.min(remainingPrefNeed, availInPrefEquiv);
+      const takeActualHeads = takePrefEquiv / convRatio;
+      bucket.remainingHeads = Math.max(0, bucket.remainingHeads - takeActualHeads);
+      d.suppliedHeadsPerCycle += takePrefEquiv;
+      remainingPrefNeed = Math.max(0, remainingPrefNeed - takePrefEquiv);
+      if (takeActualHeads > 1e-6) {
+        d.donorSpeciesNames.add(bucket.critterName);
+        const shareOfBucket = bucket.totalHeads > 1e-6 ? takeActualHeads / bucket.totalHeads : 0;
+        d.matchedEggBuffer += bucket.totalEggBuffer * shareOfBucket;
+      }
+    }
+  }
+
+  // Step 4: Build LivePredationLoopRow[]
+  const livePredationLoops: LivePredationLoopRow[] = demands.map((d) => {
+    const deficit = Math.max(0, d.requiredHeadsPerCycle - d.suppliedHeadsPerCycle);
+    const ratePerBreeder = breederRateForPrey(d.preferredPreyCritterId);
+    const suggestedExtraBreeders =
+      deficit > 1e-4 && ratePerBreeder > 1e-6 ? Math.ceil(deficit / ratePerBreeder - 1e-6) : 0;
+    const totalRecommendedBreeders =
+      ratePerBreeder > 1e-6 ? Math.ceil(d.requiredHeadsPerCycle / ratePerBreeder - 1e-6) : 0;
+    const prefSpec = CRITTER_MAP[d.preferredPreyCritterId];
+    return {
+      predatorUid: d.predatorUid,
+      predatorKind: d.predatorKind,
+      predatorId: d.predatorId,
+      predatorName: d.predatorName,
+      predatorCount: d.predatorCount,
+      predatorDietShare: d.predatorDietShare,
+      preyGroup: d.livePrey.preyGroup,
+      consumptionUnit: d.livePrey.consumptionUnit,
+      preferredPreyCritterId: d.preferredPreyCritterId,
+      preferredPreyName: prefSpec ? prefSpec.name.split('(')[0].trim() : d.preferredPreyCritterId,
+      requiredHeadsPerCycle: d.requiredHeadsPerCycle,
+      requiredKcalPerCycle: d.requiredKcalPerCycle,
+      suppliedHeadsPerCycle: d.suppliedHeadsPerCycle,
+      deficitHeadsPerCycle: deficit,
+      suggestedExtraBreeders,
+      totalRecommendedBreeders,
+      donorSpeciesNames: Array.from(d.donorSpeciesNames),
+      eggBufferCount: d.matchedEggBuffer,
+      satisfied: deficit <= 1e-4,
+    };
+  });
+
+  // Step 5: Compute per-breeder LivePreySupplyStatus and convert unconsumed overflow to starvation meat
+  const preySupplyStatuses: Record<string, LivePreySupplyStatus> = {};
+  const overflowMeatFlows: OverflowMeatFlow[] = [];
+
+  for (const bucket of supplyBuckets.values()) {
+    const totalConsumed = Math.max(0, bucket.totalHeads - bucket.remainingHeads);
+    const totalOverflow = Math.max(0, bucket.remainingHeads);
+    for (const contrib of bucket.contributors) {
+      const share = bucket.totalHeads > 1e-6 ? contrib.heads / bucket.totalHeads : 0;
+      const consumed = totalConsumed * share;
+      const overflow = totalOverflow * share;
+      const overflowMeatKg =
+        overflow > 1e-6 && bucket.meatKgPerDeath > 0 ? overflow * bucket.meatKgPerDeath : 0;
+      preySupplyStatuses[contrib.uid] = {
+        uid: contrib.uid,
+        critterId: bucket.critterId,
+        critterName: bucket.critterName,
+        suppliedHeadsPerCycle: contrib.heads,
+        consumedHeadsPerCycle: consumed,
+        overflowHeadsPerCycle: overflow,
+        overflowMeatMaterialId: bucket.meatMaterialId,
+        overflowMeatKgPerCycle: overflowMeatKg,
+        eggBufferCount: contrib.eggBuffer,
+      };
+      if (overflowMeatKg > 1e-6) {
+        overflowMeatFlows.push({
+          critterUid: contrib.uid,
+          critterId: bucket.critterId,
+          critterName: bucket.critterName,
+          materialId: bucket.meatMaterialId,
+          amountPerCycle: overflowMeatKg,
+          overflowHeads: overflow,
+        });
+      }
+    }
+  }
+
+  return {
+    dietBreakdowns,
+    livePredationLoops,
+    preySupplyStatuses,
+    overflowMeatFlows,
+  };
+}

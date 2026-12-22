@@ -14,6 +14,7 @@ import {
   isStochasticFlow,
   normalizeLegacyBuildingEntry,
   resolveBuildingEffectiveRecipe,
+  resolveCritterDietsAndLivePredation,
   resolveStochasticFlowAmount,
 } from '../../calculations';
 import { computePlantEffectiveRates } from '../../plantGrowth';
@@ -122,161 +123,7 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
     }
   }
 
-  // Critters
-  const perCritterMetrics: Record<string, CritterEggAndSpaceMetrics> = {};
-  const perCritterProcessing: Record<string, AppliedByproductProcessingResult> = {};
-  let totalCritterTiles = 0;
-  let totalCritterStables96 = 0;
-  let totalEggsPerCycle = 0;
-  let critterMeatKg = 0;
-  let critterFilletKg = 0;
-  let critterToughMeatKg = 0;
-  let critterSquidMeatKg = 0;
-  let critterRawEggKg = 0;
-  let critterEggShellKg = 0;
-
-  for (const c of mod.critters) {
-    const spec = CRITTER_MAP[c.critterId];
-    if (!spec || c.count <= 0) continue;
-    dlcs.add(spec.dlc);
-    totalCritters += c.count;
-    const diet = spec.diets.find((d) => d.id === c.dietId) || spec.diets[0];
-    if (!diet) continue;
-
-    const metaMult = computeCritterMetabolismMult(spec.isAquatic, c.tameHappy, c.aquaticGroomed);
-    const scale = c.count * metaMult;
-
-    if (diet.input) {
-      addCons(diet.input.materialId, diet.input.amountPerCycle * scale);
-      addStaticCons(diet.input.materialId, diet.input.amountPerCycle * scale);
-    }
-
-    const metrics = computeCritterEggAndSpaceMetrics(
-      spec,
-      c.count,
-      c.tameHappy,
-      c.aquaticGroomed,
-      c.eggMode,
-      c.incubationBoost,
-      c.seaquineMilkMode,
-      c.happinessBonus,
-    );
-    perCritterMetrics[c.uid] = metrics;
-    totalCritterTiles += metrics.totalTilesNeeded;
-    totalCritterStables96 += metrics.roomsNeeded96;
-    totalEggsPerCycle += metrics.totalEggsPerCycle;
-
-    if (metrics.meatKgPerCycle > 0) {
-      addProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
-      addStaticProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
-      if (metrics.meatMaterialId === 'meat') critterMeatKg += metrics.meatKgPerCycle;
-      else if (
-        metrics.meatMaterialId === 'pacu_fillet' ||
-        metrics.meatMaterialId === 'shellfish_meat' ||
-        metrics.meatMaterialId === 'prehistoric_pacu_fillet'
-      ) {
-        critterFilletKg += metrics.meatKgPerCycle;
-      } else if (metrics.meatMaterialId === 'tough_meat') critterToughMeatKg += metrics.meatKgPerCycle;
-      else critterSquidMeatKg += metrics.meatKgPerCycle;
-    }
-    if (metrics.rawEggKgPerCycle > 0) {
-      const eggMatId = metrics.eggMode === 'bin_heat_omelette' ? 'omelette' : 'raw_egg';
-      addProd(eggMatId, metrics.rawEggKgPerCycle);
-      addStaticProd(eggMatId, metrics.rawEggKgPerCycle);
-      critterRawEggKg += metrics.rawEggKgPerCycle;
-    }
-
-    const rawByproducts: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
-    for (const out of diet.outputs) {
-      rawByproducts.push({
-        materialId: out.materialId,
-        amountPerCycle: out.amountPerCycle * scale,
-        sourceTag: spec.name,
-      });
-    }
-    if (metrics.starvationPassiveOutput && metrics.starvationPassiveOutput.amountPerCycle > 0) {
-      rawByproducts.push({
-        materialId: metrics.starvationPassiveOutput.materialId,
-        amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
-        sourceTag: `${spec.name}散养区活体(约${Math.round(metrics.starvationLiveCount)}只)`,
-      });
-    }
-    if (spec.shearingOutputs) {
-      for (const sh of spec.shearingOutputs) {
-        if (spec.id === 'seaquine' && sh.materialId === 'ovolene') {
-          if (metrics.seaquineOvoleneKgPerCycle > 0) {
-            rawByproducts.push({
-              materialId: 'ovolene',
-              amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
-              sourceTag: `${spec.name}抽卵浆`,
-            });
-          }
-          continue;
-        }
-        rawByproducts.push({
-          materialId: sh.materialId,
-          amountPerCycle: sh.amountPerCycle * scale,
-          sourceTag: spec.name,
-        });
-      }
-    }
-    if (metrics.eggShellKgPerCycle > 0) {
-      rawByproducts.push({
-        materialId: 'egg_shell',
-        amountPerCycle: metrics.eggShellKgPerCycle,
-        sourceTag: spec.name,
-      });
-    }
-    for (const bonus of metrics.crackBonusOutputs) {
-      if (bonus.amountPerCycle > 0) {
-        rawByproducts.push({
-          materialId: bonus.materialId,
-          amountPerCycle: bonus.amountPerCycle,
-          sourceTag: `${spec.name}敲蛋副产`,
-        });
-      }
-    }
-    for (const drop of metrics.deathDropOutputs) {
-      if (drop.amountPerCycle > 0) {
-        rawByproducts.push({
-          materialId: drop.materialId,
-          amountPerCycle: drop.amountPerCycle,
-          sourceTag: `${spec.name}死亡掉落`,
-        });
-      }
-    }
-
-    const processed = applyCritterByproductProcessing(rawByproducts, c.processingOptions);
-    perCritterProcessing[c.uid] = processed;
-    for (const inp of processed.extraInputs) {
-      addCons(inp.materialId, inp.amountPerCycle);
-      addStaticCons(inp.materialId, inp.amountPerCycle);
-    }
-    for (const out of processed.finalOutputs) {
-      addProd(out.materialId, out.amountPerCycle);
-      addStaticProd(out.materialId, out.amountPerCycle);
-      if (out.materialId === 'egg_shell') {
-        critterEggShellKg += out.amountPerCycle;
-      }
-    }
-  }
-
-  const critterSummary: ModuleCritterSummary = {
-    totalCritters,
-    totalTilesNeeded: totalCritterTiles,
-    totalStables96: totalCritterStables96,
-    totalEggsPerCycle,
-    meatKgPerCycle: critterMeatKg,
-    pacuFilletKgPerCycle: critterFilletKg,
-    toughMeatKgPerCycle: critterToughMeatKg,
-    squidMeatKgPerCycle: critterSquidMeatKg,
-    rawEggKgPerCycle: critterRawEggKg,
-    eggShellKgPerCycle: critterEggShellKg,
-    perCritter: perCritterMetrics,
-    perCritterProcessing,
-  };
-
-  // Plants
+  // Plants (run before critter extraDiet resolution so internal harvest supply is visible)
   const spacedOutEnabled = !enabledDlcs || enabledDlcs.includes('spaced_out');
   for (const p of mod.plants) {
     const spec = WIKI_PLANT_MAP[p.plantId];
@@ -517,6 +364,257 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
     if (touchesSolid) solidHandlingBuildings += entry.count;
   }
 
+  // Critters Pass 1: Compute lifecycle metrics & fixed non-diet outputs to build internal supply pool
+  const perCritterMetrics: Record<string, CritterEggAndSpaceMetrics> = {};
+  const perCritterProcessing: Record<string, AppliedByproductProcessingResult> = {};
+  const fixedByproductsByUid = new Map<
+    string,
+    Array<{ materialId: string; amountPerCycle: number; sourceTag: string }>
+  >();
+  let totalCritterTiles = 0;
+  let totalCritterStables96 = 0;
+  let totalEggsPerCycle = 0;
+  let critterMeatKg = 0;
+  let critterFilletKg = 0;
+  let critterToughMeatKg = 0;
+  let critterSquidMeatKg = 0;
+  let critterRawEggKg = 0;
+  let critterEggShellKg = 0;
+
+  const baselineProd = new Map<string, number>(staticProd);
+  const baselineCons = new Map<string, number>(staticCons);
+  const addBaselineProd = (matId: string, amt: number) => {
+    if (amt <= 0) return;
+    baselineProd.set(matId, (baselineProd.get(matId) || 0) + amt);
+  };
+  const addBaselineCons = (matId: string, amt: number) => {
+    if (amt <= 0) return;
+    baselineCons.set(matId, (baselineCons.get(matId) || 0) + amt);
+  };
+
+  for (const c of mod.critters) {
+    const spec = CRITTER_MAP[c.critterId];
+    if (!spec || c.count <= 0) continue;
+    dlcs.add(spec.dlc);
+    totalCritters += c.count;
+    const primaryDiet = spec.diets.find((d) => d.id === c.dietId) || spec.diets[0];
+    if (!primaryDiet) continue;
+
+    const metaMult = computeCritterMetabolismMult(spec.isAquatic, c.tameHappy, c.aquaticGroomed);
+    const scale = c.count * metaMult;
+
+    const metrics = computeCritterEggAndSpaceMetrics(
+      spec,
+      c.count,
+      c.tameHappy,
+      c.aquaticGroomed,
+      c.eggMode,
+      c.incubationBoost,
+      c.seaquineMilkMode,
+      c.happinessBonus,
+    );
+    perCritterMetrics[c.uid] = metrics;
+    totalCritterTiles += metrics.totalTilesNeeded;
+    totalCritterStables96 += metrics.roomsNeeded96;
+    totalEggsPerCycle += metrics.totalEggsPerCycle;
+
+    if (metrics.meatKgPerCycle > 0) {
+      addBaselineProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
+    }
+    if (metrics.rawEggKgPerCycle > 0) {
+      const eggMatId = metrics.eggMode === 'bin_heat_omelette' ? 'omelette' : 'raw_egg';
+      addBaselineProd(eggMatId, metrics.rawEggKgPerCycle);
+    }
+
+    const fixedRaw: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
+    if (metrics.starvationPassiveOutput && metrics.starvationPassiveOutput.amountPerCycle > 0) {
+      fixedRaw.push({
+        materialId: metrics.starvationPassiveOutput.materialId,
+        amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
+        sourceTag: `${spec.name}散养区活体(约${Math.round(metrics.starvationLiveCount)}只)`,
+      });
+    }
+    if (spec.shearingOutputs) {
+      for (const sh of spec.shearingOutputs) {
+        if (spec.id === 'seaquine' && sh.materialId === 'ovolene') {
+          if (metrics.seaquineOvoleneKgPerCycle > 0) {
+            fixedRaw.push({
+              materialId: 'ovolene',
+              amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
+              sourceTag: `${spec.name}抽卵浆`,
+            });
+          }
+          continue;
+        }
+        fixedRaw.push({
+          materialId: sh.materialId,
+          amountPerCycle: sh.amountPerCycle * scale,
+          sourceTag: spec.name,
+        });
+      }
+    }
+    if (metrics.eggShellKgPerCycle > 0) {
+      fixedRaw.push({
+        materialId: 'egg_shell',
+        amountPerCycle: metrics.eggShellKgPerCycle,
+        sourceTag: spec.name,
+      });
+    }
+    for (const bonus of metrics.crackBonusOutputs) {
+      if (bonus.amountPerCycle > 0) {
+        fixedRaw.push({
+          materialId: bonus.materialId,
+          amountPerCycle: bonus.amountPerCycle,
+          sourceTag: `${spec.name}敲蛋副产`,
+        });
+      }
+    }
+    for (const drop of metrics.deathDropOutputs) {
+      if (drop.amountPerCycle > 0) {
+        fixedRaw.push({
+          materialId: drop.materialId,
+          amountPerCycle: drop.amountPerCycle,
+          sourceTag: `${spec.name}死亡掉落`,
+        });
+      }
+    }
+    fixedByproductsByUid.set(c.uid, fixedRaw);
+
+    const fixedProcessed = applyCritterByproductProcessing(fixedRaw, c.processingOptions);
+    for (const inp of fixedProcessed.extraInputs) addBaselineCons(inp.materialId, inp.amountPerCycle);
+    for (const out of fixedProcessed.finalOutputs) addBaselineProd(out.materialId, out.amountPerCycle);
+
+    // Single-diet critters have 100% deterministic diet outputs/inputs, visible to multi-diet siblings
+    const hasExtras = Boolean(
+      c.extraDiets && c.extraDiets.some((ex) => ex && ex.dietId && ex.dietId !== primaryDiet.id),
+    );
+    if (!hasExtras) {
+      if (primaryDiet.input) {
+        addBaselineCons(primaryDiet.input.materialId, primaryDiet.input.amountPerCycle * scale);
+      }
+      const dietRaw = primaryDiet.outputs.map((out) => ({
+        materialId: out.materialId,
+        amountPerCycle: out.amountPerCycle * scale,
+        sourceTag: spec.name,
+      }));
+      if (dietRaw.length > 0) {
+        const dietProc = applyCritterByproductProcessing(dietRaw, c.processingOptions);
+        for (const inp of dietProc.extraInputs) addBaselineCons(inp.materialId, inp.amountPerCycle);
+        for (const out of dietProc.finalOutputs) addBaselineProd(out.materialId, out.amountPerCycle);
+      }
+    }
+  }
+
+  const availableInternalMaterialSupply = new Map<string, number>();
+  for (const [matId, prodAmt] of baselineProd.entries()) {
+    const netAvail = Math.max(0, prodAmt - (baselineCons.get(matId) || 0));
+    if (netAvail > 1e-6) {
+      availableInternalMaterialSupply.set(matId, netAvail);
+    }
+  }
+
+  // Single-pass deterministic multi-diet & live-prey predation resolver
+  const livePredationResult = resolveCritterDietsAndLivePredation({
+    critters: mod.critters,
+    critterMetrics: perCritterMetrics,
+    plants: mod.plants,
+    availableInternalMaterialSupply,
+    spacedOutEnabled,
+  });
+
+  // Critters Pass 2: Emit resolved diet flows, fixed lifecycle outputs, and byproduct processing
+  const addCritterMeatStat = (matId: CritterEggAndSpaceMetrics['meatMaterialId'], kg: number) => {
+    if (kg <= 0) return;
+    if (matId === 'meat') critterMeatKg += kg;
+    else if (
+      matId === 'pacu_fillet' ||
+      matId === 'shellfish_meat' ||
+      matId === 'prehistoric_pacu_fillet'
+    ) {
+      critterFilletKg += kg;
+    } else if (matId === 'tough_meat') critterToughMeatKg += kg;
+    else critterSquidMeatKg += kg;
+  };
+
+  for (const c of mod.critters) {
+    const spec = CRITTER_MAP[c.critterId];
+    const metrics = perCritterMetrics[c.uid];
+    const breakdown = livePredationResult.dietBreakdowns[c.uid];
+    if (!spec || !metrics || !breakdown || c.count <= 0) continue;
+
+    if (metrics.meatKgPerCycle > 0) {
+      addProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
+      addStaticProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
+      addCritterMeatStat(metrics.meatMaterialId, metrics.meatKgPerCycle);
+    }
+    if (metrics.rawEggKgPerCycle > 0) {
+      const eggMatId = metrics.eggMode === 'bin_heat_omelette' ? 'omelette' : 'raw_egg';
+      addProd(eggMatId, metrics.rawEggKgPerCycle);
+      addStaticProd(eggMatId, metrics.rawEggKgPerCycle);
+      critterRawEggKg += metrics.rawEggKgPerCycle;
+    }
+
+    const rawByproducts: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
+    for (const slot of breakdown.slots) {
+      if (slot.effectiveScale <= 1e-6) continue;
+      if (slot.diet.input) {
+        addCons(slot.diet.input.materialId, slot.diet.input.amountPerCycle * slot.effectiveScale);
+        addStaticCons(
+          slot.diet.input.materialId,
+          slot.diet.input.amountPerCycle * slot.effectiveScale,
+        );
+      }
+      for (const out of slot.diet.outputs) {
+        rawByproducts.push({
+          materialId: out.materialId,
+          amountPerCycle: out.amountPerCycle * slot.effectiveScale,
+          sourceTag: spec.name,
+        });
+      }
+    }
+    const fixedRaw = fixedByproductsByUid.get(c.uid);
+    if (fixedRaw?.length) rawByproducts.push(...fixedRaw);
+
+    const processed = applyCritterByproductProcessing(rawByproducts, c.processingOptions);
+    perCritterProcessing[c.uid] = processed;
+    for (const inp of processed.extraInputs) {
+      addCons(inp.materialId, inp.amountPerCycle);
+      addStaticCons(inp.materialId, inp.amountPerCycle);
+    }
+    for (const out of processed.finalOutputs) {
+      addProd(out.materialId, out.amountPerCycle);
+      addStaticProd(out.materialId, out.amountPerCycle);
+      if (out.materialId === 'egg_shell') {
+        critterEggShellKg += out.amountPerCycle;
+      }
+    }
+  }
+
+  // Emit unconsumed live-prey overflow starvation meat (never double-counting eaten live prey)
+  for (const ov of livePredationResult.overflowMeatFlows) {
+    if (ov.amountPerCycle <= 1e-6) continue;
+    addProd(ov.materialId, ov.amountPerCycle);
+    addStaticProd(ov.materialId, ov.amountPerCycle);
+    addCritterMeatStat(ov.materialId, ov.amountPerCycle);
+  }
+
+  const critterSummary: ModuleCritterSummary = {
+    totalCritters,
+    totalTilesNeeded: totalCritterTiles,
+    totalStables96: totalCritterStables96,
+    totalEggsPerCycle,
+    meatKgPerCycle: critterMeatKg,
+    pacuFilletKgPerCycle: critterFilletKg,
+    toughMeatKgPerCycle: critterToughMeatKg,
+    squidMeatKgPerCycle: critterSquidMeatKg,
+    rawEggKgPerCycle: critterRawEggKg,
+    eggShellKgPerCycle: critterEggShellKg,
+    perCritter: perCritterMetrics,
+    perCritterProcessing,
+    perCritterDietBreakdown: livePredationResult.dietBreakdowns,
+    perCritterLivePrey: livePredationResult.preySupplyStatuses,
+  };
+
   return {
     flows,
     stochasticRanges,
@@ -532,6 +630,8 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
     manualMachineSlotEffPct,
     manualMachineSlotRawPct,
     critterSummary,
+    livePredationLoops: livePredationResult.livePredationLoops,
+    dietBreakdowns: livePredationResult.dietBreakdowns,
     geyserMetricsByInstanceId,
     extraCoolingItems,
     baseHeatKdtu,

@@ -252,12 +252,17 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
           />
         )}
 
-        {/* Internal Self-Loop & Live Grazing Flows */}
-        {(analysis.internalFlows.length > 0 || analysis.liveGrazingLoops.length > 0) && (
+        {/* Internal Self-Loop, Live Grazing & Live Predation Flows */}
+        {(analysis.internalFlows.length > 0 ||
+          analysis.liveGrazingLoops.length > 0 ||
+          analysis.livePredationLoops.length > 0) && (
           <section className="rounded-xl border border-oni-oxygen/35 bg-oni-surface p-3.5 space-y-2">
             <h3 className="text-xs font-bold text-oni-oxygen">
               模块内部自循环 / 动植物生态流转 (
-              {analysis.internalFlows.length + analysis.liveGrazingLoops.length})
+              {analysis.internalFlows.length +
+                analysis.liveGrazingLoops.length +
+                analysis.livePredationLoops.length}
+              )
             </h3>
             {analysis.internalFlows.length > 0 && (
               <div className="space-y-1.5 text-xs">
@@ -313,6 +318,33 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
                       }`}
                     >
                       {g.installedPlants}/{g.requiredPlants}株
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {analysis.livePredationLoops.length > 0 && (
+              <div className="pt-1.5 border-t border-oni-border/60 space-y-1 text-xs">
+                {analysis.livePredationLoops.map((lp, idx) => (
+                  <div
+                    key={`${lp.predatorUid}-${lp.preyGroup}-${idx}`}
+                    className="flex flex-wrap items-center justify-between gap-1 text-oni-text-body"
+                  >
+                    <span className="min-w-0">
+                      <span className="font-semibold text-oni-power mr-1">活体捕食 ·</span>
+                      {lp.predatorName}×{lp.predatorCount} → {lp.preferredPreyName}
+                      {lp.eggBufferCount > 0.05 && (
+                        <span className="text-oni-text-subtle ml-1">
+                          (孵蛋房≈{lp.eggBufferCount.toFixed(1)}枚)
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className={`font-mono tabular-nums shrink-0 ${
+                        lp.satisfied ? 'text-oni-bio' : 'text-oni-heat'
+                      }`}
+                    >
+                      {lp.suppliedHeadsPerCycle.toFixed(2)}/{lp.requiredHeadsPerCycle.toFixed(2)} 只/c
                     </span>
                   </div>
                 ))}

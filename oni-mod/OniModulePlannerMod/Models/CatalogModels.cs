@@ -535,6 +535,36 @@ namespace OniModulePlannerMod.Models
         public string HazardNote { get; set; }
     }
 
+    public class LivePreySpec
+    {
+        [JsonProperty("preyGroup")]
+        public string PreyGroup { get; set; } // "rhex_land_prey" | "aquatic_pacu" | "flying_critter"
+
+        [JsonProperty("consumptionUnit")]
+        public string ConsumptionUnit { get; set; } // "kcal" | "count"
+
+        [JsonProperty("amountPerCycle")]
+        public double AmountPerCycle { get; set; }
+
+        [JsonProperty("defaultPreyCritterId")]
+        public string DefaultPreyCritterId { get; set; }
+
+        [JsonProperty("compatiblePreyIds")]
+        public List<string> CompatiblePreyIds { get; set; } = new List<string>();
+
+        [JsonProperty("note")]
+        public string Note { get; set; }
+    }
+
+    public class ExtraCritterDietSlot
+    {
+        [JsonProperty("dietId")]
+        public string DietId { get; set; }
+
+        [JsonProperty("preferredPreyCritterId", NullValueHandling = NullValueHandling.Ignore)]
+        public string PreferredPreyCritterId { get; set; }
+    }
+
     public class CritterDietOption
     {
         [JsonProperty("id")]
@@ -548,6 +578,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("livePlant")]
         public LivePlantGrazing LivePlant { get; set; }
+
+        [JsonProperty("livePrey")]
+        public LivePreySpec LivePrey { get; set; }
 
         [JsonProperty("outputs")]
         public List<ResourceFlow> Outputs { get; set; } = new List<ResourceFlow>();
@@ -770,6 +803,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("outputs")]
         public List<ResourceFlow> Outputs { get; set; } = new List<ResourceFlow>();
+
+        [JsonProperty("livePrey")]
+        public LivePreySpec LivePrey { get; set; }
 
         [JsonProperty("note")]
         public string Note { get; set; }
@@ -995,6 +1031,12 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("processingOptions")]
         public Dictionary<string, string> ProcessingOptions { get; set; }
+
+        [JsonProperty("preferredPreyCritterId", NullValueHandling = NullValueHandling.Ignore)]
+        public string PreferredPreyCritterId { get; set; }
+
+        [JsonProperty("extraDiets", NullValueHandling = NullValueHandling.Ignore)]
+        public List<ExtraCritterDietSlot> ExtraDiets { get; set; }
     }
 
     public class TemplatePlantItem
@@ -1019,6 +1061,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("mutation")]
         public string Mutation { get; set; }
+
+        [JsonProperty("preferredPreyCritterId", NullValueHandling = NullValueHandling.Ignore)]
+        public string PreferredPreyCritterId { get; set; }
     }
 
     public class TemplateGeyserItem

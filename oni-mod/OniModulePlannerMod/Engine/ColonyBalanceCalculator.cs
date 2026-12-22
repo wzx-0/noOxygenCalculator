@@ -351,7 +351,9 @@ namespace OniModulePlannerMod.Engine
                     IncubationBoost = r.IncubationBoost,
                     SeaquineMilkMode = r.SeaquineMilkMode,
                     HappinessBonus = r.HappinessBonus,
-                    ProcessingOptions = r.ProcessingOptions
+                    ProcessingOptions = r.ProcessingOptions,
+                    PreferredPreyCritterId = r.PreferredPreyCritterId,
+                    ExtraDiets = r.ExtraDiets
                 }).ToList(),
                 Plants = (plants ?? new List<PlantEntry>()).Select(p => new ModulePlantItem
                 {
@@ -362,7 +364,8 @@ namespace OniModulePlannerMod.Engine
                     FlowerPot = p.FlowerPot,
                     CritterBoost = p.CritterBoost,
                     FarmerTouch = p.FarmerTouch,
-                    Mutation = p.Mutation
+                    Mutation = p.Mutation,
+                    PreferredPreyCritterId = p.PreferredPreyCritterId
                 }).ToList()
             };
 
@@ -556,114 +559,241 @@ namespace OniModulePlannerMod.Engine
                 }
             }
 
-            // 3. Optional Ranches & Plants (per-critter/per-plant attribution + live plant fertilizer)
-            if (doc.IncludeRanchesInLoop)
-            {
-                foreach (var r in doc.Ranches ?? new List<RanchEntry>())
-                {
-                    if (r.Count <= 0 || !catalog.Critters.TryGetValue(r.CritterId ?? "", out var spec)) continue;
-                    if (!dlcSet.Contains(spec.Dlc)) continue;
-                    var diet = spec.Diets.FirstOrDefault(d => d.Id == r.DietId) ?? spec.Diets.FirstOrDefault();
-                    if (diet == null) continue;
-
-                    double metMult = spec.IsAquatic
-                        ? (r.TameHappy && r.AquaticGroomed ? 1.0 : r.TameHappy ? 0.2 : 0.25)
-                        : (r.TameHappy ? 1.0 : 0.25);
-
-                    // Live plant grazing fertilizer (when plantMode == domestic; avoid double-counting if already in Plants)
-                    if (diet.LivePlant != null && (r.PlantMode ?? "domestic") == "domestic" && diet.LivePlant.PlantFertilizer != null)
-                    {
-                        double plantsNeeded = Math.Ceiling(diet.LivePlant.DomesticPerCritter * r.Count * metMult);
-                        double alreadyPlanted = 0;
-                        if (doc.IncludePlantsInLoop && doc.Plants != null)
-                        {
-                            var lpSpec = WorkbenchCalculator.ResolveLivePlantSpec(catalog, diet.LivePlant);
-                            if (lpSpec != null)
-                                alreadyPlanted = doc.Plants.Where(p => p.PlantId == lpSpec.Id && p.Count > 0).Sum(p => p.Count);
-                        }
-                        double shortfall = Math.Max(0, plantsNeeded - alreadyPlanted);
-                        if (shortfall > 0.001)
-                            AddCons(diet.LivePlant.PlantFertilizer.MaterialId, diet.LivePlant.PlantFertilizer.AmountPerCycle * shortfall, $"{diet.LivePlant.PlantName}施肥 ({shortfall:0}株)");
-                    }
-
-                    // Delegate single-ranch material flows to WorkbenchCalculator for exact formula parity
-                    var singleMod = new UserCustomModule
-                    {
-                        Critters = new List<ModuleCritterItem>
-                        {
-                            new ModuleCritterItem
-                            {
-                                Uid = r.InstanceId,
-                                CritterId = r.CritterId,
-                                DietId = r.DietId,
-                                Count = r.Count,
-                                TameHappy = r.TameHappy,
-                                AquaticGroomed = r.AquaticGroomed,
-                                EggMode = r.EggMode,
-                                IncubationBoost = r.IncubationBoost,
-                                SeaquineMilkMode = r.SeaquineMilkMode,
-                                HappinessBonus = r.HappinessBonus,
-                                ProcessingOptions = r.ProcessingOptions
-                            }
-                        }
-                    };
-                    var wbR = WorkbenchCalculator.Analyze(catalog, singleMod, dlcSet);
-                    string rLabel = $"{spec.Name}养殖 ×{r.Count:0.#}";
-                    foreach (var row in wbR.AllRows)
-                    {
-                        if (row.Produced > 0.0001) AddProd(row.MaterialId, row.Produced, rLabel);
-                        if (row.Consumed > 0.0001) AddCons(row.MaterialId, row.Consumed, rLabel);
-                    }
-
-                    double ranchKcal = wbR.CritterSummary.MeatKgPerCycle * 2000.0
-                        + wbR.CritterSummary.PacuFilletKgPerCycle * 1600.0
-                        + wbR.CritterSummary.ShellfishMeatKgPerCycle * 1600.0
-                        + wbR.CritterSummary.PrehistoricPacuFilletKgPerCycle * (4.0 * 2800.0 / 6.0)
-                        + (wbR.AllRows.FirstOrDefault(x => x.MaterialId == "omelette")?.Produced ?? 0) * 2800.0
-                        + (wbR.AllRows.FirstOrDefault(x => x.MaterialId == "raw_egg")?.Produced ?? 0) * 1600.0
-                        + wbR.CritterSummary.ToughMeatKgPerCycle * (3.2 * 5000.0 / 6.0)
-                        + wbR.CritterSummary.SquidMeatKgPerCycle * 800.0;
-                    if (ranchKcal > 1)
-                        AddProd("food_kcal", ranchKcal, $"{spec.Name}肉蛋估算");
-                }
-            }
-
-            // 3B. Optional Plants (independent of Animals)
+            // 3A. Optional Plants (evaluated before Ranches so internal harvest supply is visible to critter ExtraDiets)
+            bool spacedOutOn = dlcSet.Contains("spaced_out");
+            var activePlantItems = new List<ModulePlantItem>();
             if (doc.IncludePlantsInLoop)
             {
+                int pIdx = 0;
                 foreach (var p in doc.Plants ?? new List<PlantEntry>())
                 {
-                    if (p.Count <= 0 || !catalog.Plants.TryGetValue(p.PlantId ?? "", out var spec)) continue;
+                    pIdx++;
+                    if (p == null || p.Count <= 0 || !catalog.Plants.TryGetValue(p.PlantId ?? "", out var spec)) continue;
                     if (!dlcSet.Contains(spec.Dlc)) continue;
 
-                    var singleMod = new UserCustomModule
+                    var pItem = new ModulePlantItem
                     {
-                        Plants = new List<ModulePlantItem>
-                        {
-                            new ModulePlantItem
-                            {
-                                Uid = p.InstanceId,
-                                PlantId = p.PlantId,
-                                Count = p.Count,
-                                Wild = p.Wild,
-                                FlowerPot = p.FlowerPot,
-                                CritterBoost = p.CritterBoost,
-                                FarmerTouch = p.FarmerTouch,
-                                Mutation = p.Mutation
-                            }
-                        }
+                        Uid = string.IsNullOrEmpty(p.InstanceId) ? $"col-p-{pIdx}" : p.InstanceId,
+                        PlantId = p.PlantId,
+                        Count = p.Count,
+                        Wild = p.Wild,
+                        FlowerPot = p.FlowerPot,
+                        CritterBoost = p.CritterBoost,
+                        FarmerTouch = p.FarmerTouch,
+                        Mutation = p.Mutation,
+                        PreferredPreyCritterId = p.PreferredPreyCritterId
                     };
-                    var wbP = WorkbenchCalculator.Analyze(catalog, singleMod, dlcSet);
-                    bool spacedOutOn = dlcSet.Contains("spaced_out");
-                    string effMut = WorkbenchCalculator.NormalizePlantMutation(catalog, spec, p.Mutation, spacedOutOn);
+                    activePlantItems.Add(pItem);
+
+                    var pRates = WorkbenchCalculator.ComputePlantEffectiveRates(
+                        catalog, spec, p.Count, p.Wild, p.FlowerPot, p.CritterBoost, p.FarmerTouch, p.Mutation, spacedOutOn);
+                    string effMut = pRates.EffectiveMutationId;
                     string mutTag = effMut != "original" ? $"·变异({catalog.GetPlantMutation(effMut).Name})" : "";
                     string modeLbl = (spec.WildOnly || p.Wild) ? "野生" : ((p.FlowerPot ?? false) ? "花盆" : "培育");
                     string pLabel = $"{spec.Name.Split('(')[0].Trim()} {modeLbl}{mutTag} ×{p.Count:0.#}";
-                    foreach (var row in wbP.AllRows)
+                    foreach (var inp in pRates.Inputs)
+                        if (inp.AmountPerCycle > 0.0001) AddCons(inp.MaterialId, inp.AmountPerCycle, pLabel);
+                    foreach (var o in pRates.Outputs)
+                        if (o.AmountPerCycle > 0.0001) AddProd(o.MaterialId, o.AmountPerCycle, pLabel);
+                }
+            }
+
+            // 3B. Optional Ranches (resolved jointly for live-prey predation, overflow meat, and multi-diet auto-deduction)
+            if (doc.IncludeRanchesInLoop)
+            {
+                var activeRanchPairs = new List<(RanchEntry Entry, ModuleCritterItem Item, CritterSpec Spec)>();
+                var perMetrics = new Dictionary<string, ComputedCritterMetrics>(StringComparer.Ordinal);
+                var baseProd = new Dictionary<string, double>(StringComparer.Ordinal);
+                var baseCons = new Dictionary<string, double>(StringComparer.Ordinal);
+                foreach (var kv in map)
+                {
+                    if (kv.Value.ProducedPerCycle > 0) baseProd[kv.Key] = kv.Value.ProducedPerCycle;
+                    if (kv.Value.ConsumedPerCycle > 0) baseCons[kv.Key] = kv.Value.ConsumedPerCycle;
+                }
+                void AddBProd(string id, double amt) { if (amt > 0 && !string.IsNullOrEmpty(id)) baseProd[id] = baseProd.TryGetValue(id, out var c) ? c + amt : amt; }
+                void AddBCons(string id, double amt) { if (amt > 0 && !string.IsNullOrEmpty(id)) baseCons[id] = baseCons.TryGetValue(id, out var c) ? c + amt : amt; }
+                void ApplyByprodBase(List<(string MaterialId, double Amount)> rawList, Dictionary<string, string> procOpts)
+                {
+                    foreach (var item in rawList)
                     {
-                        if (row.Produced > 0.0001) AddProd(row.MaterialId, row.Produced, pLabel);
-                        if (row.Consumed > 0.0001) AddCons(row.MaterialId, row.Consumed, pLabel);
+                        if (item.Amount <= 0) continue;
+                        string chosenId = null;
+                        if (procOpts != null) procOpts.TryGetValue(item.MaterialId, out chosenId);
+                        if (!string.IsNullOrEmpty(chosenId) && chosenId != "raw" &&
+                            catalog.ByproductProcessors.TryGetValue(chosenId, out var proc) &&
+                            proc.InputMaterialId == item.MaterialId)
+                        {
+                            if (proc.ExtraInputsPerKg != null)
+                                foreach (var ex in proc.ExtraInputsPerKg) AddBCons(ex.MaterialId, item.Amount * ex.Ratio);
+                            foreach (var o in proc.OutputsPerKg) AddBProd(o.MaterialId, item.Amount * o.Ratio);
+                        }
+                        else AddBProd(item.MaterialId, item.Amount);
                     }
+                }
+
+                int rIdx = 0;
+                foreach (var r in doc.Ranches ?? new List<RanchEntry>())
+                {
+                    rIdx++;
+                    if (r == null || r.Count <= 0 || !catalog.Critters.TryGetValue(r.CritterId ?? "", out var spec)) continue;
+                    if (!dlcSet.Contains(spec.Dlc)) continue;
+                    var primaryDiet = spec.Diets.FirstOrDefault(d => d.Id == r.DietId) ?? spec.Diets.FirstOrDefault();
+                    if (primaryDiet == null) continue;
+
+                    string uid = string.IsNullOrEmpty(r.InstanceId) ? $"col-r-{rIdx}" : r.InstanceId;
+                    var cItem = new ModuleCritterItem
+                    {
+                        Uid = uid,
+                        CritterId = r.CritterId,
+                        DietId = primaryDiet.Id,
+                        Count = r.Count,
+                        TameHappy = r.TameHappy,
+                        AquaticGroomed = r.AquaticGroomed,
+                        EggMode = r.EggMode,
+                        IncubationBoost = r.IncubationBoost,
+                        SeaquineMilkMode = r.SeaquineMilkMode,
+                        HappinessBonus = r.HappinessBonus,
+                        ProcessingOptions = r.ProcessingOptions,
+                        PreferredPreyCritterId = r.PreferredPreyCritterId,
+                        ExtraDiets = r.ExtraDiets
+                    };
+                    activeRanchPairs.Add((r, cItem, spec));
+
+                    var metrics = WorkbenchCalculator.ComputeCritterMetricsForItem(
+                        catalog, spec, r.Count, r.TameHappy, r.AquaticGroomed,
+                        r.EggMode, r.IncubationBoost, r.SeaquineMilkMode, r.HappinessBonus ?? 0);
+                    perMetrics[uid] = metrics;
+
+                    if (metrics.MeatKgPerCycle > 0) AddBProd(metrics.MeatMaterialId, metrics.MeatKgPerCycle);
+                    if (metrics.RawEggKgPerCycle > 0) AddBProd(metrics.ResolvedEggMode == "bin_heat_omelette" ? "omelette" : "raw_egg", metrics.RawEggKgPerCycle);
+                    ApplyByprodBase(metrics.FixedRawByproducts, r.ProcessingOptions);
+
+                    double metMult = WorkbenchCalculator.ComputeCritterMetabolismMultPublic(spec.IsAquatic, r.TameHappy, r.AquaticGroomed);
+                    double scale = r.Count * metMult;
+                    bool hasExtras = r.ExtraDiets != null && r.ExtraDiets.Any(ex => ex != null && !string.IsNullOrEmpty(ex.DietId) && ex.DietId != primaryDiet.Id);
+                    if (!hasExtras)
+                    {
+                        if (primaryDiet.Input != null && primaryDiet.Input.AmountPerCycle > 0)
+                            AddBCons(primaryDiet.Input.MaterialId, primaryDiet.Input.AmountPerCycle * scale);
+                        if (primaryDiet.Outputs != null && primaryDiet.Outputs.Count > 0)
+                            ApplyByprodBase(primaryDiet.Outputs.Select(o => (o.MaterialId, o.AmountPerCycle * scale)).ToList(), r.ProcessingOptions);
+                    }
+                }
+
+                var availInternal = new Dictionary<string, double>(StringComparer.Ordinal);
+                foreach (var kv in baseProd)
+                {
+                    double cAmt = baseCons.TryGetValue(kv.Key, out var cv) ? cv : 0;
+                    if (kv.Value - cAmt > 1e-6) availInternal[kv.Key] = kv.Value - cAmt;
+                }
+
+                var predRes = LivePredationResolver.Resolve(
+                    catalog,
+                    activeRanchPairs.Select(x => x.Item).ToList(),
+                    perMetrics,
+                    activePlantItems,
+                    availInternal,
+                    spacedOutOn);
+
+                double GetMeatKcalPerKg(string matId)
+                {
+                    switch (matId)
+                    {
+                        case "pacu_fillet":
+                        case "shellfish_meat": return 1600.0;
+                        case "prehistoric_pacu_fillet": return 4.0 * 2800.0 / 6.0;
+                        case "tough_meat": return 3.2 * 5000.0 / 6.0;
+                        case "squid_meat": return 800.0;
+                        default: return 2000.0;
+                    }
+                }
+
+                foreach (var pair in activeRanchPairs)
+                {
+                    var r = pair.Entry;
+                    var cItem = pair.Item;
+                    var spec = pair.Spec;
+                    if (!perMetrics.TryGetValue(cItem.Uid, out var metrics) ||
+                        !predRes.DietBreakdowns.TryGetValue(cItem.Uid, out var breakdown))
+                        continue;
+
+                    string rLabel = $"{spec.Name}养殖 ×{r.Count:0.#}";
+                    double ranchKcal = 0;
+
+                    if (metrics.MeatKgPerCycle > 0.0001)
+                    {
+                        AddProd(metrics.MeatMaterialId, metrics.MeatKgPerCycle, rLabel);
+                        ranchKcal += metrics.MeatKgPerCycle * GetMeatKcalPerKg(metrics.MeatMaterialId);
+                    }
+                    if (metrics.RawEggKgPerCycle > 0.0001)
+                    {
+                        bool isOm = metrics.ResolvedEggMode == "bin_heat_omelette";
+                        AddProd(isOm ? "omelette" : "raw_egg", metrics.RawEggKgPerCycle, rLabel);
+                        ranchKcal += metrics.RawEggKgPerCycle * (isOm ? 2800.0 : 1600.0);
+                    }
+
+                    var rawByproducts = new List<(string MaterialId, double Amount)>();
+                    foreach (var slot in breakdown.Slots)
+                    {
+                        if (slot.EffectiveScale <= 1e-6) continue;
+                        var diet = slot.Diet;
+                        if (diet.LivePlant != null && (r.PlantMode ?? "domestic") == "domestic" && diet.LivePlant.PlantFertilizer != null)
+                        {
+                            double plantsNeeded = Math.Ceiling(diet.LivePlant.DomesticPerCritter * slot.EffectiveScale);
+                            double alreadyPlanted = 0;
+                            if (doc.IncludePlantsInLoop && doc.Plants != null)
+                            {
+                                var lpSpec = WorkbenchCalculator.ResolveLivePlantSpec(catalog, diet.LivePlant);
+                                if (lpSpec != null)
+                                    alreadyPlanted = doc.Plants.Where(p => p.PlantId == lpSpec.Id && p.Count > 0).Sum(p => p.Count);
+                            }
+                            double shortfall = Math.Max(0, plantsNeeded - alreadyPlanted);
+                            if (shortfall > 0.001)
+                                AddCons(diet.LivePlant.PlantFertilizer.MaterialId, diet.LivePlant.PlantFertilizer.AmountPerCycle * shortfall, $"{diet.LivePlant.PlantName}施肥 ({shortfall:0}株)");
+                        }
+                        if (diet.Input != null && diet.Input.AmountPerCycle > 0)
+                            AddCons(diet.Input.MaterialId, diet.Input.AmountPerCycle * slot.EffectiveScale, rLabel);
+                        if (diet.Outputs != null)
+                        {
+                            foreach (var o in diet.Outputs)
+                                rawByproducts.Add((o.MaterialId, o.AmountPerCycle * slot.EffectiveScale));
+                        }
+                    }
+                    if (metrics.FixedRawByproducts != null && metrics.FixedRawByproducts.Count > 0)
+                        rawByproducts.AddRange(metrics.FixedRawByproducts);
+
+                    foreach (var item in rawByproducts)
+                    {
+                        if (item.Amount <= 0.0001) continue;
+                        string chosenId = null;
+                        if (r.ProcessingOptions != null) r.ProcessingOptions.TryGetValue(item.MaterialId, out chosenId);
+                        if (!string.IsNullOrEmpty(chosenId) && chosenId != "raw" &&
+                            catalog.ByproductProcessors.TryGetValue(chosenId, out var proc) &&
+                            proc.InputMaterialId == item.MaterialId)
+                        {
+                            if (proc.ExtraInputsPerKg != null)
+                                foreach (var ex in proc.ExtraInputsPerKg)
+                                    AddCons(ex.MaterialId, item.Amount * ex.Ratio, rLabel);
+                            foreach (var o in proc.OutputsPerKg)
+                                AddProd(o.MaterialId, item.Amount * o.Ratio, rLabel);
+                        }
+                        else
+                        {
+                            AddProd(item.MaterialId, item.Amount, rLabel);
+                        }
+                    }
+
+                    if (ranchKcal > 1)
+                        AddProd("food_kcal", ranchKcal, $"{spec.Name}肉蛋估算");
+                }
+
+                foreach (var ov in predRes.OverflowMeatFlows)
+                {
+                    if (ov.AmountPerCycle <= 0.0001) continue;
+                    AddProd(ov.MaterialId, ov.AmountPerCycle, $"{ov.CritterName}活体溢出饿死产肉");
+                    double ovKcal = ov.AmountPerCycle * GetMeatKcalPerKg(ov.MaterialId);
+                    if (ovKcal > 1)
+                        AddProd("food_kcal", ovKcal, $"{ov.CritterName}活体溢出肉蛋估算");
                 }
             }
 

@@ -22,12 +22,12 @@
   - `supportTools`: `Record<SupportToolType, SupportToolInfo>`
   - `materials`: `MaterialItem[]`（含可选 `iconKey`、`gamePrefabId`）
   - `buildings`: `BuildingRecipe[]`（含可选 `iconKey`、`gamePrefabId`、建筑本体产热 `heatKdtu`（kDTU/s，按 `ExhaustKilowattsWhenActive + SelfHeatKilowattsWhenActive` 与主动制热/删热校准；蒸汽涡轮机取 200°C 闭环净删热 `-785.83`，小型蒸汽机 `-261.94`）、冷却液精炼热 `coolantHeatKdtu?: number`（kDTU/s，来自 `LiquidCooledRefinery` / `ContinuousLiquidCooledFabricatorAddon` 的 `mass × SHC × (T_melt - T_out) × thermalFudge / time`，随吞吐倍率缩放并直入蒸汽室高温段）、默认出料温度 `outputTempC?: number`（°C）、多阶段链路定义 `stages?: BuildingStageSpec[]` 与随机矿业产出元信息 `stochasticMeta?: BuildingStochasticMeta`；单条输出 `ResourceFlow` 可携带 `outputTempC?: number`（覆盖建筑默认出料温度）、`stochasticKind?: "guaranteed_range" | "prob_drop" | "weighted_pool"`、`chance?: number`、`batchMinKg?: number`、`batchMaxKg?: number`、`minPerCycle?: number`、`maxPerCycle?: number`、`poolNote?: string`，`amountPerCycle` 恒为长期数学期望；另内置 `steam_turbine_closed_loop` 闭环蒸汽涡轮机条目供蒸汽室降温一键配置使用）
-  - `critters`: `CritterSpec[]`（含可选 `rawEggKgPerEgg`、`crackEggShellKgPerEgg`、`crackRawEggKgPerEgg`、`crackBonusOutputsPerEgg`、`deathDropOutputs`、`iconKey`、`gamePrefabId`；`meatType` 含 `meat | pacu_fillet | tough_meat | squid_meat | shellfish_meat | prehistoric_pacu_fillet`；缺省 `rawEggKgPerEgg` 时按传统 50/50 蛋壳/生蛋拆分，非 50/50 物种如帕库/灯喙鱼/缓螺/彩斑鱿/颚鱼/矿甲龟/蚋虱显式填写；`crackEggShellKgPerEgg`/`crackRawEggKgPerEgg` 用于敲蛋桌质量与本体质量不同的物种，如 7 种发光虫本体蛋 `1.0 kg`（`0.5/0.5`）、敲蛋桌 `0.2 kg`（`0.1/0.1`）且额外掉 `5 kg` `natural_resin`；`deathDropOutputs` 记录成体死亡非肉掉落，如栓角海豹 `50 kg` 油脂、抛壳蟹 `60 kg` 蟹壳、木壳蟹 `500 kg` 木壳）
+  - `critters`: `CritterSpec[]`（含可选 `rawEggKgPerEgg`、`crackEggShellKgPerEgg`、`crackRawEggKgPerEgg`、`crackBonusOutputsPerEgg`、`deathDropOutputs`、`iconKey`、`gamePrefabId`；`meatType` 含 `meat | pacu_fillet | tough_meat | squid_meat | shellfish_meat | prehistoric_pacu_fillet`；食谱 `CritterDietOption` 支持可选 `livePrey?: LivePreySpec` 活体捕食定义，覆盖霸王鹦 `rhex_land_prey`、颚鱼 `aquatic_pacu` 等；缺省 `rawEggKgPerEgg` 时按传统 50/50 蛋壳/生蛋拆分，非 50/50 物种如帕库/灯喙鱼/缓螺/彩斑鱿/颚鱼/矿甲龟/蚋虱显式填写；`crackEggShellKgPerEgg`/`crackRawEggKgPerEgg` 用于敲蛋桌质量与本体质量不同的物种，如 7 种发光虫本体蛋 `1.0 kg`（`0.5/0.5`）、敲蛋桌 `0.2 kg`（`0.1/0.1`）且额外掉 `5 kg` `natural_resin`；`deathDropOutputs` 记录成体死亡非肉掉落，如栓角海豹 `50 kg` 油脂、抛壳蟹 `60 kg` 蟹壳、木壳蟹 `500 kg` 木壳）
   - `critterLifecycles`: `Record<string, CritterLifecycleSpec>`
   - `byproductProcessors`: `CritterByproductProcessor[]`
   - `foodRecipes`: `FoodRecipe[]`
   - `colonyPresets`: `ColonyPreset[]`
-  - `plants`: `EcoConverterSpec[]`（附加 `wildOnly`、`growthCycles?: number`、`mutatable?: boolean`、`iconKey`、`gamePrefabId`）
+  - `plants`: `EcoConverterSpec[]`（附加 `wildOnly`、`growthCycles?: number`、`mutatable?: boolean`、`livePrey?: LivePreySpec`（如露饵花捕食飞行小动物 `flying_critter`）、`iconKey`、`gamePrefabId`）
   - `plantMutations`: `PlantMutationSpec[]`（眼冒金星 DLC 全部 11 项：基础 `original` + 10 种官方变异；含 `enName`、`minRadiationRads`（拉德/周期）、`maturityMaxMod`、`yieldAmountMod`、`fertilizerUsageMod`、`tempRangeMod`、`lightOverride`、`bonusCrop`（如多虱 `meal_lice`、旺盛 `rot_pile`）、`decorBonus`、`selfHarvestOnGrown`、`harvestTimeMod`、`germsNote`）
   - `plantEnvSpecs` / `critterEnvSpecs`: 动植物温压介质环境表（辐射与光照单位统一使用中文「拉德」「勒克斯」）
   - `geysers`: `GeyserSpec[]`（含可选 `iconKey`、`gamePrefabId`）
@@ -58,7 +58,7 @@
 
 ## 3. 双端数值校验基线 (`shared/parity-fixtures.json`)
 
-- 由 `npm run export:catalog` 基于 `src/utils/workbenchCalc.ts` 生成 **12 组典型与压力校验场景**（4 大领域预设模板 + 单机多槽位联合超载 + 双向供需闭环阻尼 + 外部边界预设流 + 高温降温目标温度扫描 + 随机矿业保守/乐观口径 + 工业革命模块 + 眼冒金星植物变异组合场景）。
+- 由 `npm run export:catalog` 基于 `src/utils/workbenchCalc.ts` 生成 **14 组典型与压力校验场景**（4 大领域预设模板 + 单机多槽位联合超载 + 双向供需闭环阻尼 + 外部边界预设流 + 高温降温目标温度扫描 + 随机矿业保守/乐观口径 + 工业革命模块 + 眼冒金星植物变异组合场景 + 史前活体捕食闭环 + 动物多食谱内部循环自动扣减）。
 - `oni-mod/OniModulePlannerMod.Tests` 读取此文件并校验 C# 引擎的发电、耗电、净热量、潜在涡轮功率、导线等级、净输入输出、内部流与 BOM，误差阈值 `< 0.02`。
 
 ---
@@ -108,8 +108,13 @@ Web 网页端、游戏内 Mod、小黑盒小程序手机端与 PC 端的 JSON �
   - `coolingTargetTempC?: number`：高温建筑出料与高温泉源/火山的降温目标使用温度（°C），结合精炼冷却液热 `coolantHeatKdtu` 与显热公式 `Q = (kg/s) × SHC × (T_out - T_target)` 计算总排热量（`kDTU/s`）；按 `SteamTurbine.cs` 200°C 闭环自发热回流耦合（单台吸热 `877.59`，自发热 `91.759`，净对外删热 `785.831 kDTU/s`）核算推荐蒸汽机台数与含蒸汽机冷却在内的液冷机总负荷（`lowTempHeatKdtu + turbineSelfHeatKdtu`）。
 - 顶层可选随机矿业统计口径字段（向后兼容，缺省为 `"expected"`）：
   - `stochasticYieldMode?: "conservative" | "expected" | "optimistic"`：控制工业革命随机矿业设备（旋钻、Mk II 激光钻机、球磨破碎机、选择性电弧炉）的汇总统计口径；`"conservative"` 取保底区间下限（概率掉落按 0），`"expected"` 取数学期望（默认），`"optimistic"` 取上限。按输出自动占空与逆向配平始终锁定按 `"expected"` 期望值反推目标矿物。
-- `ModulePlantItem` 与 `PlantEntry` 可选植物变异字段（向后兼容，缺省或 `"original"` 表示普通植物）：
+- `ModulePlantItem` 与 `PlantEntry` 可选字段（向后兼容）：
   - `mutation?: PlantMutationId`：仅在启用 `spaced_out`（眼冒金星）且植物 `mutatable !== false` 时生效；若未启用 `spaced_out`，字段无损保留但计算引擎自动降级为普通植物。游戏内 C# Mod 扫描存档时自动读取 `MutantPlant.MutationIDs` 写入该字段。
+  - `preferredPreyCritterId?: string`：用于捕食性植物（如露饵花 `plant_lura`）指定优先捕食的活体物种 ID（须在 `livePrey.compatiblePreyIds` 内，缺省取 `defaultPreyCritterId`）。
+- `ModuleCritterItem` 与 `RanchEntry` 可选活体捕食与多食谱字段（向后兼容）：
+  - `eggMode` 新增第 5 种模式 `"hatch_live_prey"`（自然孵化作活体饲料）：补种蛋仍计入老死成体肉与全额蛋壳，多余蛋按 `livePreyHeadsPerCycle` 供给活体捕食者（不重复计死肉），未被捕食消耗的溢出活体自动按 `overflowHeads × meatKgPerDeath` 折算饿死产肉（0 肉物种如蚋虱溢出肉量为 0）。
+  - `preferredPreyCritterId?: string`：当动物主食谱含 `livePrey` 时，指定优先捕食的兼容猎物物种 ID，引擎按卡路里或只数自动换算需求量。
+  - `extraDiets?: Array<{ dietId: string; preferredPreyCritterId?: string }>`：动物附加食谱（吃内部循环）；默认 100% 按主食谱计算，附加食谱自动消化模块/畜舍内已产出的内部循环供给（如霸王鹦自产硬肉、植物收获物或活体猎物），仅在存在可用内部供给时从主食谱份额中按比例减除，无内部供给时附加食谱占比为 0%。
 - **版本迁移与紧凑蓝图分享码（`src/shell/stateMigrations.ts`）**：
   - 导入时自动执行 `v1.0 → v1.1 → v1.2` 无损迁移（如旧版含燃料后缀的激光钻机 ID 迁移、DLC 去重与模块字段补全）。
   - 除原始 JSON 外，导入/导出支持 `ONI1:<base64url>` 前缀的紧凑蓝图分享码，便于聊天/社区复制粘贴；解析后与标准 JSON 走同一套迁移与净化管线。

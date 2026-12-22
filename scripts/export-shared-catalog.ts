@@ -283,6 +283,41 @@ async function main() {
     module: mutationMod,
   });
 
+  // H. Live-prey predation closed-loop template parity fixture (4 Rhex + 15 Dartle + 30 Dew Dripper)
+  const rhexPrehistoricTpl = PRODUCTION_MODULES.find(
+    (t) => t.id === 'ranch_prehistoric_rhex_dartle',
+  );
+  if (rhexPrehistoricTpl) {
+    const rhexMod = createCustomModuleFromTemplate(rhexPrehistoricTpl);
+    rhexMod.id = 'fixture-ranch-prehistoric-rhex-dartle';
+    specs.push({
+      templateId: 'ranch_prehistoric_rhex_dartle',
+      enabledDlcs: ['base', 'prehistoric'],
+      module: rhexMod,
+    });
+  }
+
+  // I. Synthetic Critter Multi-Diet internal loop auto-deduction parity fixture (4 Rhex self-eating tough_meat)
+  const multiDietMod = createBlankCustomModule('ranching', 'Fixture Critter Multi-Diet');
+  multiDietMod.id = 'fixture-synth-critter-multi-diet';
+  multiDietMod.critters = [
+    {
+      uid: 'md-rhex-4',
+      critterId: 'rhex',
+      dietId: 'dartle_meat_rhex',
+      count: 4,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+      extraDiets: [{ dietId: 'tough_meat_rhex' }],
+    },
+  ];
+  specs.push({
+    templateId: 'synth-critter-multi-diet',
+    enabledDlcs: ['base', 'prehistoric'],
+    module: multiDietMod,
+  });
+
   const parityFixtures = specs.map(serializeFixture);
   const fixturesPath = path.join(sharedDir, 'parity-fixtures.json');
   fs.writeFileSync(fixturesPath, JSON.stringify(parityFixtures, null, 2), 'utf8');

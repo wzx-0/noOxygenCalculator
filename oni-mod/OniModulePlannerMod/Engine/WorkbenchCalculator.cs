@@ -182,6 +182,7 @@ namespace OniModulePlannerMod.Engine
         public List<WorkbenchFlowRow> NetOutputs { get; set; } = new List<WorkbenchFlowRow>();
         public List<WorkbenchFlowRow> InternalFlows { get; set; } = new List<WorkbenchFlowRow>();
         public List<LiveGrazingLoopRow> LiveGrazingLoops { get; set; } = new List<LiveGrazingLoopRow>();
+        public List<LivePredationLoopRow> LivePredationLoops { get; set; } = new List<LivePredationLoopRow>();
         public List<WorkbenchFlowRow> AllRows { get; set; } = new List<WorkbenchFlowRow>();
         public List<PresetFlowStatus> PresetFlowStatuses { get; set; } = new List<PresetFlowStatus>();
         public Dictionary<string, BuildingRuntimeDetail> BuildingDetails { get; set; } = new Dictionary<string, BuildingRuntimeDetail>();
@@ -719,6 +720,11 @@ namespace OniModulePlannerMod.Engine
             return 1.0 + tool.SpeedBonusPerUnit * stacks;
         }
 
+        public static double ComputeCritterMetabolismMultPublic(bool isAquatic, bool tameHappy, bool aquaticGroomed)
+        {
+            return ComputeCritterMetabolismMult(isAquatic, tameHappy, aquaticGroomed);
+        }
+
         private static double ComputeCritterMetabolismMult(bool isAquatic, bool tameHappy, bool aquaticGroomed)
         {
             if (isAquatic)
@@ -766,6 +772,8 @@ namespace OniModulePlannerMod.Engine
                     return lifecycle.CanDrown ? "hatch_drown" : "hatch_starve";
                 case "hatch_starve":
                     return "hatch_starve";
+                case "hatch_live_prey":
+                    return "hatch_live_prey";
                 case "bin_heat_omelette":
                     return "bin_heat_omelette";
                 case "crack_grill_omelette":
@@ -775,6 +783,162 @@ namespace OniModulePlannerMod.Engine
                 default:
                     return lifecycle.CanDrown ? "hatch_drown" : "hatch_starve";
             }
+        }
+
+        public static ComputedCritterMetrics ComputeCritterMetricsForItem(
+            CatalogRepository catalog,
+            CritterSpec spec,
+            double count,
+            bool tameHappy,
+            bool aquaticGroomed,
+            string eggMode,
+            string incubationBoost,
+            string seaquineMilkMode,
+            double happinessBonus)
+        {
+            double safeCount = Math.Max(0, count);
+            bool canLayEggs = spec.EggsPerCycleHappy > 0;
+            var lifecycle = GetCritterLifecycle(catalog, spec.Id);
+            string resolvedMode = ResolveEggOutputMode(eggMode, canLayEggs, lifecycle);
+            double effectiveBonus = tameHappy && (!spec.IsAquatic || aquaticGroomed)
+                ? Math.Max(0, Math.Min(8, happinessBonus))
+                : 0;
+
+            double adultBaseEggs = ComputeEggsPerCycle(spec, tameHappy, aquaticGroomed, effectiveBonus);
+            double adultLifespan = Math.Max(1, lifecycle.LifespanCycles - lifecycle.BabyCycles);
+            double adultFraction = lifecycle.LifespanCycles > 0 && lifecycle.LifespanCycles < 999
+                ? adultLifespan / lifecycle.LifespanCycles
+                : 1.0;
+            double slotBaseEggs = adultBaseEggs * adultFraction;
+            double requiredRepPerCritter = canLayEggs && lifecycle.LifespanCycles > 0 && lifecycle.LifespanCycles < 999
+                ? 1.0 / lifecycle.LifespanCycles
+                : 0.0;
+
+            double eggsPerCritter = slotBaseEggs;
+            double seaquineOvoleneKg = 0;
+            string milkMode = string.IsNullOrEmpty(seaquineMilkMode) ? "sustain_milk" : seaquineMilkMode;
+            if (spec.Id == "seaquine" && safeCount > 0)
+            {
+                if (milkMode == "full_milk")
+                {
+                    eggsPerCritter = 0;
+                    seaquineOvoleneKg = safeCount * slotBaseEggs * 200;
+                }
+                else if (milkMode == "sustain_milk")
+                {
+                    double reserved = Math.Min(slotBaseEggs, requiredRepPerCritter);
+                    double milkable = Math.Max(0, slotBaseEggs - reserved);
+                    eggsPerCritter = reserved;
+                    seaquineOvoleneKg = safeCount * milkable * 200;
+                }
+                else
+                {
+                    eggsPerCritter = slotBaseEggs;
+                    seaquineOvoleneKg = 0;
+                }
+            }
+
+            double totalEggs = eggsPerCritter * safeCount;
+            double requiredRep = canLayEggs ? safeCount * requiredRepPerCritter : 0;
+            double repEggs = canLayEggs ? Math.Min(totalEggs, requiredRep) : 0;
+            double excessEggs = Math.Max(0, totalEggs - repEggs);
+
+            double effectiveStarveLife = Math.Min(lifecycle.LifespanCycles, lifecycle.StarveCycles);
+            double starvationLiveCount = resolvedMode == "hatch_starve" && excessEggs > 0
+                ? excessEggs * effectiveStarveLife
+                : 0;
+
+            bool isCrackMode = resolvedMode == "crack_grill_omelette";
+            bool isOmelette = resolvedMode == "bin_heat_omelette" || isCrackMode;
+            bool isLivePrey = resolvedMode == "hatch_live_prey";
+
+            double rawEggPerEggKg = spec.GetRawEggKgPerEgg();
+            double crackRawEggPerEggKg = spec.GetCrackRawEggKgPerEgg();
+            double crackShellPerEggKg = spec.GetCrackEggShellKgPerEgg();
+            string meatMatId = LivePredationResolver.GetMeatMaterialId(spec);
+
+            double excessRawEggUnitKg = isCrackMode ? crackRawEggPerEggKg : rawEggPerEggKg;
+            double excessShellUnitKg = isCrackMode ? crackShellPerEggKg : spec.EggShellKgPerEgg;
+
+            double hatchMeat = totalEggs > 0 && spec.MeatKgPerDeath > 0 ? totalEggs * spec.MeatKgPerDeath : 0;
+            double hatchShell = totalEggs > 0 && spec.EggShellKgPerEgg > 0 ? totalEggs * spec.EggShellKgPerEgg : 0;
+            double crackRawEgg = excessEggs > 0 && excessRawEggUnitKg > 0 ? excessEggs * excessRawEggUnitKg : 0;
+            double repMeat = repEggs > 0 && spec.MeatKgPerDeath > 0 ? repEggs * spec.MeatKgPerDeath : 0;
+            double crackShell =
+                repEggs * Math.Max(0, spec.EggShellKgPerEgg) +
+                excessEggs * Math.Max(0, excessShellUnitKg);
+
+            double livePreyHeads = isLivePrey ? excessEggs : 0;
+            double effIncubCycles = lifecycle.IncubationCycles / Math.Max(1.0, LivePredationResolver.GetIncubationSpeedMultiplier(incubationBoost));
+            double livePreyEggBuffer = isLivePrey && excessEggs > 0 ? excessEggs * effIncubCycles : 0;
+
+            double meatKg = (isOmelette || isLivePrey) ? repMeat : hatchMeat;
+            double rawEggKg = isOmelette ? crackRawEgg : 0;
+            double eggShellKg = isOmelette ? crackShell : hatchShell;
+
+            int maxPer96 = spec.TilesPerCritter > 0 ? Math.Max(1, (int)Math.Floor(96.0 / spec.TilesPerCritter)) : 99;
+            double metaMult = ComputeCritterMetabolismMult(spec.IsAquatic, tameHappy, aquaticGroomed);
+            double scale = safeCount * metaMult;
+
+            var fixedRaw = new List<(string MaterialId, double Amount)>();
+            if (resolvedMode == "hatch_starve" && lifecycle.StarvationPassiveOutput != null && starvationLiveCount > 0.01)
+            {
+                double passiveAmt = starvationLiveCount * lifecycle.StarvationPassiveOutput.AmountPerCycle;
+                if (passiveAmt > 0)
+                    fixedRaw.Add((lifecycle.StarvationPassiveOutput.MaterialId, passiveAmt));
+            }
+            if (spec.ShearingOutputs != null)
+            {
+                foreach (var sh in spec.ShearingOutputs)
+                {
+                    if (spec.Id == "seaquine" && sh.MaterialId == "ovolene")
+                    {
+                        if (seaquineOvoleneKg > 0)
+                            fixedRaw.Add(("ovolene", seaquineOvoleneKg));
+                        continue;
+                    }
+                    fixedRaw.Add((sh.MaterialId, sh.AmountPerCycle * scale));
+                }
+            }
+            if (eggShellKg > 0)
+                fixedRaw.Add(("egg_shell", eggShellKg));
+            if (resolvedMode == "crack_grill_omelette" && excessEggs > 0 && spec.CrackBonusOutputsPerEgg != null)
+            {
+                foreach (var bonus in spec.CrackBonusOutputsPerEgg)
+                {
+                    if (bonus.AmountPerEgg > 0)
+                        fixedRaw.Add((bonus.MaterialId, excessEggs * bonus.AmountPerEgg));
+                }
+            }
+            double deathCount = (isOmelette || isLivePrey) ? repEggs : totalEggs;
+            if (deathCount > 0 && spec.DeathDropOutputs != null)
+            {
+                foreach (var drop in spec.DeathDropOutputs)
+                {
+                    if (drop.AmountPerDeath > 0)
+                        fixedRaw.Add((drop.MaterialId, deathCount * drop.AmountPerDeath));
+                }
+            }
+
+            return new ComputedCritterMetrics
+            {
+                ResolvedEggMode = resolvedMode,
+                MeatMaterialId = meatMatId,
+                TotalEggsPerCycle = totalEggs,
+                ReplacementEggsPerCycle = repEggs,
+                ExcessEggsPerCycle = excessEggs,
+                StarvationLiveCount = starvationLiveCount,
+                LivePreyHeadsPerCycle = livePreyHeads,
+                LivePreyEggBufferCount = livePreyEggBuffer,
+                SeaquineOvoleneKgPerCycle = seaquineOvoleneKg,
+                ReplacementMeatKgPerCycle = repMeat,
+                MeatKgPerCycle = meatKg,
+                RawEggKgPerCycle = rawEggKg,
+                EggShellKgPerCycle = eggShellKg,
+                TotalTilesNeeded = safeCount * spec.TilesPerCritter,
+                RoomsNeeded96 = safeCount > 0 && spec.TilesPerCritter > 0 ? (int)Math.Ceiling(safeCount / maxPer96) : 0,
+                FixedRawByproducts = fixedRaw
+            };
         }
 
         public static CritterLifecycleSpec GetCritterLifecycle(CatalogRepository catalog, string critterId)
@@ -1189,219 +1353,8 @@ namespace OniModulePlannerMod.Engine
                 }
             }
 
-            // Critters
+            // Critters are evaluated right after Plants, Geysers, and Manual Buildings so internal loop supply is visible to multi-diet resolution
             var critterSummary = new ModuleCritterSummary();
-            if (mod.Critters != null)
-            {
-                foreach (var c in mod.Critters)
-                {
-                    if (c.Count <= 0 || !catalog.Critters.TryGetValue(c.CritterId, out var spec))
-                        continue;
-                    totalCritters += c.Count;
-                    var diet = spec.Diets.FirstOrDefault(d => d.Id == c.DietId) ?? spec.Diets.FirstOrDefault();
-                    if (diet == null) continue;
-
-                    double metaMult = ComputeCritterMetabolismMult(spec.IsAquatic, c.TameHappy, c.AquaticGroomed);
-                    double scale = c.Count * metaMult;
-
-                    if (diet.Input != null)
-                    {
-                        AddCons(diet.Input.MaterialId, diet.Input.AmountPerCycle * scale);
-                        AddStaticCons(diet.Input.MaterialId, diet.Input.AmountPerCycle * scale);
-                    }
-
-                    bool canLayEggs = spec.EggsPerCycleHappy > 0;
-                    var lifecycle = catalog.CritterLifecycles.TryGetValue(spec.Id, out var lc) ? lc : DefaultLifecycle;
-                    string resolvedMode = ResolveEggOutputMode(c.EggMode, canLayEggs, lifecycle);
-                    double effectiveBonus = c.TameHappy && (!spec.IsAquatic || c.AquaticGroomed)
-                        ? Math.Max(0, Math.Min(8, c.HappinessBonus ?? 0))
-                        : 0;
-
-                    double adultBaseEggs = ComputeEggsPerCycle(spec, c.TameHappy, c.AquaticGroomed, effectiveBonus);
-                    double adultLifespan = Math.Max(1, lifecycle.LifespanCycles - lifecycle.BabyCycles);
-                    double adultFraction = lifecycle.LifespanCycles > 0 && lifecycle.LifespanCycles < 999
-                        ? adultLifespan / lifecycle.LifespanCycles
-                        : 1.0;
-                    double slotBaseEggs = adultBaseEggs * adultFraction;
-                    double requiredRepPerCritter = canLayEggs && lifecycle.LifespanCycles > 0 && lifecycle.LifespanCycles < 999
-                        ? 1.0 / lifecycle.LifespanCycles
-                        : 0.0;
-
-                    double eggsPerCritter = slotBaseEggs;
-                    double seaquineOvoleneKg = 0;
-                    string milkMode = string.IsNullOrEmpty(c.SeaquineMilkMode) ? "sustain_milk" : c.SeaquineMilkMode;
-                    if (spec.Id == "seaquine" && c.Count > 0)
-                    {
-                        if (milkMode == "full_milk")
-                        {
-                            eggsPerCritter = 0;
-                            seaquineOvoleneKg = c.Count * slotBaseEggs * 200;
-                        }
-                        else if (milkMode == "sustain_milk")
-                        {
-                            double reserved = Math.Min(slotBaseEggs, requiredRepPerCritter);
-                            double milkable = Math.Max(0, slotBaseEggs - reserved);
-                            eggsPerCritter = reserved;
-                            seaquineOvoleneKg = c.Count * milkable * 200;
-                        }
-                        else
-                        {
-                            eggsPerCritter = slotBaseEggs;
-                            seaquineOvoleneKg = 0;
-                        }
-                    }
-
-                    double totalEggs = eggsPerCritter * c.Count;
-                    double requiredRep = canLayEggs ? c.Count * requiredRepPerCritter : 0;
-                    double repEggs = canLayEggs ? Math.Min(totalEggs, requiredRep) : 0;
-                    double excessEggs = Math.Max(0, totalEggs - repEggs);
-
-                    double effectiveStarveLife = Math.Min(lifecycle.LifespanCycles, lifecycle.StarveCycles);
-                    double starvationLiveCount = resolvedMode == "hatch_starve" && excessEggs > 0
-                        ? excessEggs * effectiveStarveLife
-                        : 0;
-
-                    int maxPer96 = spec.TilesPerCritter > 0 ? Math.Max(1, (int)Math.Floor(96.0 / spec.TilesPerCritter)) : 99;
-                    critterSummary.TotalTilesNeeded += c.Count * spec.TilesPerCritter;
-                    critterSummary.TotalStables96 += c.Count > 0 && spec.TilesPerCritter > 0 ? (int)Math.Ceiling(c.Count / maxPer96) : 0;
-                    critterSummary.TotalEggsPerCycle += totalEggs;
-
-                    double rawEggPerEggKg = spec.GetRawEggKgPerEgg();
-                    double crackRawEggPerEggKg = spec.GetCrackRawEggKgPerEgg();
-                    double crackShellPerEggKg = spec.GetCrackEggShellKgPerEgg();
-                    string meatMatId = spec.MeatType == "pacu_fillet"
-                        ? "pacu_fillet"
-                        : spec.MeatType == "shellfish_meat"
-                            ? "shellfish_meat"
-                            : spec.MeatType == "prehistoric_pacu_fillet"
-                                ? "prehistoric_pacu_fillet"
-                                : spec.MeatType == "tough_meat"
-                                    ? "tough_meat"
-                                    : spec.MeatType == "squid_meat"
-                                        ? "squid_meat"
-                                        : "meat";
-
-                    bool isCrackMode = resolvedMode == "crack_grill_omelette";
-                    bool isOmelette = resolvedMode == "bin_heat_omelette" || isCrackMode;
-                    double excessRawEggUnitKg = isCrackMode ? crackRawEggPerEggKg : rawEggPerEggKg;
-                    double excessShellUnitKg = isCrackMode ? crackShellPerEggKg : spec.EggShellKgPerEgg;
-
-                    double hatchMeat = totalEggs > 0 && spec.MeatKgPerDeath > 0 ? totalEggs * spec.MeatKgPerDeath : 0;
-                    double hatchShell = totalEggs > 0 && spec.EggShellKgPerEgg > 0 ? totalEggs * spec.EggShellKgPerEgg : 0;
-                    double crackRawEgg = excessEggs > 0 && excessRawEggUnitKg > 0 ? excessEggs * excessRawEggUnitKg : 0;
-                    double crackRepMeat = repEggs > 0 && spec.MeatKgPerDeath > 0 ? repEggs * spec.MeatKgPerDeath : 0;
-                    double crackShell =
-                        repEggs * Math.Max(0, spec.EggShellKgPerEgg) +
-                        excessEggs * Math.Max(0, excessShellUnitKg);
-
-                    double meatKg = isOmelette ? crackRepMeat : hatchMeat;
-                    double rawEggKg = isOmelette ? crackRawEgg : 0;
-                    double eggShellKg = isOmelette ? crackShell : hatchShell;
-
-                    if (meatKg > 0)
-                    {
-                        AddProd(meatMatId, meatKg);
-                        AddStaticProd(meatMatId, meatKg);
-                        if (meatMatId == "meat") critterSummary.MeatKgPerCycle += meatKg;
-                        else if (meatMatId == "pacu_fillet") critterSummary.PacuFilletKgPerCycle += meatKg;
-                        else if (meatMatId == "shellfish_meat") critterSummary.ShellfishMeatKgPerCycle += meatKg;
-                        else if (meatMatId == "prehistoric_pacu_fillet") critterSummary.PrehistoricPacuFilletKgPerCycle += meatKg;
-                        else if (meatMatId == "tough_meat") critterSummary.ToughMeatKgPerCycle += meatKg;
-                        else critterSummary.SquidMeatKgPerCycle += meatKg;
-                    }
-                    if (rawEggKg > 0)
-                    {
-                        string eggMatId = resolvedMode == "bin_heat_omelette" ? "omelette" : "raw_egg";
-                        AddProd(eggMatId, rawEggKg);
-                        AddStaticProd(eggMatId, rawEggKg);
-                        critterSummary.RawEggKgPerCycle += rawEggKg;
-                    }
-
-                    var rawByproducts = new List<(string MaterialId, double Amount)>();
-                    if (diet.Outputs != null)
-                    {
-                        foreach (var o in diet.Outputs)
-                            rawByproducts.Add((o.MaterialId, o.AmountPerCycle * scale));
-                    }
-                    if (resolvedMode == "hatch_starve" && lifecycle.StarvationPassiveOutput != null && starvationLiveCount > 0.01)
-                    {
-                        double passiveAmt = starvationLiveCount * lifecycle.StarvationPassiveOutput.AmountPerCycle;
-                        if (passiveAmt > 0)
-                            rawByproducts.Add((lifecycle.StarvationPassiveOutput.MaterialId, passiveAmt));
-                    }
-                    if (spec.ShearingOutputs != null)
-                    {
-                        foreach (var sh in spec.ShearingOutputs)
-                        {
-                            if (spec.Id == "seaquine" && sh.MaterialId == "ovolene")
-                            {
-                                if (seaquineOvoleneKg > 0)
-                                    rawByproducts.Add(("ovolene", seaquineOvoleneKg));
-                                continue;
-                            }
-                            rawByproducts.Add((sh.MaterialId, sh.AmountPerCycle * scale));
-                        }
-                    }
-                    if (eggShellKg > 0)
-                        rawByproducts.Add(("egg_shell", eggShellKg));
-                    if (resolvedMode == "crack_grill_omelette" && excessEggs > 0 && spec.CrackBonusOutputsPerEgg != null)
-                    {
-                        foreach (var bonus in spec.CrackBonusOutputsPerEgg)
-                        {
-                            if (bonus.AmountPerEgg > 0)
-                                rawByproducts.Add((bonus.MaterialId, excessEggs * bonus.AmountPerEgg));
-                        }
-                    }
-                    double deathCount = isOmelette ? repEggs : totalEggs;
-                    if (deathCount > 0 && spec.DeathDropOutputs != null)
-                    {
-                        foreach (var drop in spec.DeathDropOutputs)
-                        {
-                            if (drop.AmountPerDeath > 0)
-                                rawByproducts.Add((drop.MaterialId, deathCount * drop.AmountPerDeath));
-                        }
-                    }
-
-                    // Apply byproduct processors
-                    foreach (var item in rawByproducts)
-                    {
-                        if (item.Amount <= 0) continue;
-                        string chosenId = null;
-                        if (c.ProcessingOptions != null)
-                            c.ProcessingOptions.TryGetValue(item.MaterialId, out chosenId);
-
-                        if (!string.IsNullOrEmpty(chosenId) && chosenId != "raw" &&
-                            catalog.ByproductProcessors.TryGetValue(chosenId, out var proc) &&
-                            proc.InputMaterialId == item.MaterialId)
-                        {
-                            if (proc.ExtraInputsPerKg != null)
-                            {
-                                foreach (var ex in proc.ExtraInputsPerKg)
-                                {
-                                    AddCons(ex.MaterialId, item.Amount * ex.Ratio);
-                                    AddStaticCons(ex.MaterialId, item.Amount * ex.Ratio);
-                                }
-                            }
-                            foreach (var o in proc.OutputsPerKg)
-                            {
-                                double outAmt = item.Amount * o.Ratio;
-                                AddProd(o.MaterialId, outAmt);
-                                AddStaticProd(o.MaterialId, outAmt);
-                                if (o.MaterialId == "egg_shell")
-                                    critterSummary.EggShellKgPerCycle += outAmt;
-                            }
-                        }
-                        else
-                        {
-                            AddProd(item.MaterialId, item.Amount);
-                            AddStaticProd(item.MaterialId, item.Amount);
-                            if (item.MaterialId == "egg_shell")
-                                critterSummary.EggShellKgPerCycle += item.Amount;
-                        }
-                    }
-                }
-            }
-            critterSummary.TotalCritters = totalCritters;
 
             // Plants
             bool spacedOutEnabled = enabledDlcs == null || enabledDlcs.Contains("spaced_out");
@@ -1625,6 +1578,206 @@ namespace OniModulePlannerMod.Engine
                     }
                     if (touchesSolid) solidHandlingBuildings += entry.Count;
                 }
+            }
+
+            // Critters Pass 1 + Multi-Diet & Live-Prey Predation Resolver + Critters Pass 2
+            var perCritterMetrics = new Dictionary<string, ComputedCritterMetrics>(StringComparer.Ordinal);
+            var baselineProd = new Dictionary<string, double>(staticProd, StringComparer.Ordinal);
+            var baselineCons = new Dictionary<string, double>(staticCons, StringComparer.Ordinal);
+            void AddBaselineProd(string matId, double amt)
+            {
+                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
+                baselineProd[matId] = baselineProd.TryGetValue(matId, out var cur) ? cur + amt : amt;
+            }
+            void AddBaselineCons(string matId, double amt)
+            {
+                if (amt <= 0 || string.IsNullOrEmpty(matId)) return;
+                baselineCons[matId] = baselineCons.TryGetValue(matId, out var cur) ? cur + amt : amt;
+            }
+            void ApplyByproductsToBaseline(List<(string MaterialId, double Amount)> rawList, Dictionary<string, string> procOpts)
+            {
+                foreach (var item in rawList)
+                {
+                    if (item.Amount <= 0) continue;
+                    string chosenId = null;
+                    if (procOpts != null) procOpts.TryGetValue(item.MaterialId, out chosenId);
+                    if (!string.IsNullOrEmpty(chosenId) && chosenId != "raw" &&
+                        catalog.ByproductProcessors.TryGetValue(chosenId, out var proc) &&
+                        proc.InputMaterialId == item.MaterialId)
+                    {
+                        if (proc.ExtraInputsPerKg != null)
+                            foreach (var ex in proc.ExtraInputsPerKg)
+                                AddBaselineCons(ex.MaterialId, item.Amount * ex.Ratio);
+                        foreach (var o in proc.OutputsPerKg)
+                            AddBaselineProd(o.MaterialId, item.Amount * o.Ratio);
+                    }
+                    else
+                    {
+                        AddBaselineProd(item.MaterialId, item.Amount);
+                    }
+                }
+            }
+
+            if (mod.Critters != null)
+            {
+                for (int ci = 0; ci < mod.Critters.Count; ci++)
+                {
+                    var c = mod.Critters[ci];
+                    if (c == null || c.Count <= 0 || !catalog.Critters.TryGetValue(c.CritterId ?? "", out var spec))
+                        continue;
+                    string uid = string.IsNullOrEmpty(c.Uid) ? $"c-{ci}" : c.Uid;
+                    totalCritters += c.Count;
+                    var primaryDiet = spec.Diets.FirstOrDefault(d => d.Id == c.DietId) ?? spec.Diets.FirstOrDefault();
+                    if (primaryDiet == null) continue;
+
+                    double metaMult = ComputeCritterMetabolismMult(spec.IsAquatic, c.TameHappy, c.AquaticGroomed);
+                    double scale = c.Count * metaMult;
+                    var metrics = ComputeCritterMetricsForItem(
+                        catalog, spec, c.Count, c.TameHappy, c.AquaticGroomed,
+                        c.EggMode, c.IncubationBoost, c.SeaquineMilkMode, c.HappinessBonus ?? 0);
+                    perCritterMetrics[uid] = metrics;
+
+                    critterSummary.TotalTilesNeeded += metrics.TotalTilesNeeded;
+                    critterSummary.TotalStables96 += metrics.RoomsNeeded96;
+                    critterSummary.TotalEggsPerCycle += metrics.TotalEggsPerCycle;
+
+                    if (metrics.MeatKgPerCycle > 0)
+                        AddBaselineProd(metrics.MeatMaterialId, metrics.MeatKgPerCycle);
+                    if (metrics.RawEggKgPerCycle > 0)
+                        AddBaselineProd(metrics.ResolvedEggMode == "bin_heat_omelette" ? "omelette" : "raw_egg", metrics.RawEggKgPerCycle);
+                    ApplyByproductsToBaseline(metrics.FixedRawByproducts, c.ProcessingOptions);
+
+                    bool hasExtras = c.ExtraDiets != null && c.ExtraDiets.Any(ex => ex != null && !string.IsNullOrEmpty(ex.DietId) && ex.DietId != primaryDiet.Id);
+                    if (!hasExtras)
+                    {
+                        if (primaryDiet.Input != null && primaryDiet.Input.AmountPerCycle > 0)
+                            AddBaselineCons(primaryDiet.Input.MaterialId, primaryDiet.Input.AmountPerCycle * scale);
+                        if (primaryDiet.Outputs != null && primaryDiet.Outputs.Count > 0)
+                        {
+                            var dietRaw = primaryDiet.Outputs.Select(o => (o.MaterialId, o.AmountPerCycle * scale)).ToList();
+                            ApplyByproductsToBaseline(dietRaw, c.ProcessingOptions);
+                        }
+                    }
+                }
+            }
+            critterSummary.TotalCritters = totalCritters;
+
+            var availInternalSupply = new Dictionary<string, double>(StringComparer.Ordinal);
+            foreach (var kv in baselineProd)
+            {
+                double consAmt = baselineCons.TryGetValue(kv.Key, out var cv) ? cv : 0;
+                double netAvail = Math.Max(0, kv.Value - consAmt);
+                if (netAvail > 1e-6) availInternalSupply[kv.Key] = netAvail;
+            }
+
+            var livePredationResult = LivePredationResolver.Resolve(
+                catalog,
+                mod.Critters,
+                perCritterMetrics,
+                mod.Plants,
+                availInternalSupply,
+                spacedOutEnabled);
+
+            void AddCritterMeatSummaryStat(string matId, double kg)
+            {
+                if (kg <= 0) return;
+                if (matId == "meat") critterSummary.MeatKgPerCycle += kg;
+                else if (matId == "pacu_fillet") critterSummary.PacuFilletKgPerCycle += kg;
+                else if (matId == "shellfish_meat") critterSummary.ShellfishMeatKgPerCycle += kg;
+                else if (matId == "prehistoric_pacu_fillet") critterSummary.PrehistoricPacuFilletKgPerCycle += kg;
+                else if (matId == "tough_meat") critterSummary.ToughMeatKgPerCycle += kg;
+                else critterSummary.SquidMeatKgPerCycle += kg;
+            }
+
+            if (mod.Critters != null)
+            {
+                for (int ci = 0; ci < mod.Critters.Count; ci++)
+                {
+                    var c = mod.Critters[ci];
+                    if (c == null || c.Count <= 0 || !catalog.Critters.TryGetValue(c.CritterId ?? "", out var spec))
+                        continue;
+                    string uid = string.IsNullOrEmpty(c.Uid) ? $"c-{ci}" : c.Uid;
+                    if (!perCritterMetrics.TryGetValue(uid, out var metrics) ||
+                        !livePredationResult.DietBreakdowns.TryGetValue(uid, out var breakdown))
+                        continue;
+
+                    if (metrics.MeatKgPerCycle > 0)
+                    {
+                        AddProd(metrics.MeatMaterialId, metrics.MeatKgPerCycle);
+                        AddStaticProd(metrics.MeatMaterialId, metrics.MeatKgPerCycle);
+                        AddCritterMeatSummaryStat(metrics.MeatMaterialId, metrics.MeatKgPerCycle);
+                    }
+                    if (metrics.RawEggKgPerCycle > 0)
+                    {
+                        string eggMatId = metrics.ResolvedEggMode == "bin_heat_omelette" ? "omelette" : "raw_egg";
+                        AddProd(eggMatId, metrics.RawEggKgPerCycle);
+                        AddStaticProd(eggMatId, metrics.RawEggKgPerCycle);
+                        critterSummary.RawEggKgPerCycle += metrics.RawEggKgPerCycle;
+                    }
+
+                    var rawByproducts = new List<(string MaterialId, double Amount)>();
+                    foreach (var slot in breakdown.Slots)
+                    {
+                        if (slot.EffectiveScale <= 1e-6) continue;
+                        if (slot.Diet.Input != null && slot.Diet.Input.AmountPerCycle > 0)
+                        {
+                            AddCons(slot.Diet.Input.MaterialId, slot.Diet.Input.AmountPerCycle * slot.EffectiveScale);
+                            AddStaticCons(slot.Diet.Input.MaterialId, slot.Diet.Input.AmountPerCycle * slot.EffectiveScale);
+                        }
+                        if (slot.Diet.Outputs != null)
+                        {
+                            foreach (var o in slot.Diet.Outputs)
+                                rawByproducts.Add((o.MaterialId, o.AmountPerCycle * slot.EffectiveScale));
+                        }
+                    }
+                    if (metrics.FixedRawByproducts != null && metrics.FixedRawByproducts.Count > 0)
+                        rawByproducts.AddRange(metrics.FixedRawByproducts);
+
+                    foreach (var item in rawByproducts)
+                    {
+                        if (item.Amount <= 0) continue;
+                        string chosenId = null;
+                        if (c.ProcessingOptions != null)
+                            c.ProcessingOptions.TryGetValue(item.MaterialId, out chosenId);
+
+                        if (!string.IsNullOrEmpty(chosenId) && chosenId != "raw" &&
+                            catalog.ByproductProcessors.TryGetValue(chosenId, out var proc) &&
+                            proc.InputMaterialId == item.MaterialId)
+                        {
+                            if (proc.ExtraInputsPerKg != null)
+                            {
+                                foreach (var ex in proc.ExtraInputsPerKg)
+                                {
+                                    AddCons(ex.MaterialId, item.Amount * ex.Ratio);
+                                    AddStaticCons(ex.MaterialId, item.Amount * ex.Ratio);
+                                }
+                            }
+                            foreach (var o in proc.OutputsPerKg)
+                            {
+                                double outAmt = item.Amount * o.Ratio;
+                                AddProd(o.MaterialId, outAmt);
+                                AddStaticProd(o.MaterialId, outAmt);
+                                if (o.MaterialId == "egg_shell")
+                                    critterSummary.EggShellKgPerCycle += outAmt;
+                            }
+                        }
+                        else
+                        {
+                            AddProd(item.MaterialId, item.Amount);
+                            AddStaticProd(item.MaterialId, item.Amount);
+                            if (item.MaterialId == "egg_shell")
+                                critterSummary.EggShellKgPerCycle += item.Amount;
+                        }
+                    }
+                }
+            }
+
+            foreach (var ov in livePredationResult.OverflowMeatFlows)
+            {
+                if (ov.AmountPerCycle <= 1e-6) continue;
+                AddProd(ov.MaterialId, ov.AmountPerCycle);
+                AddStaticProd(ov.MaterialId, ov.AmountPerCycle);
+                AddCritterMeatSummaryStat(ov.MaterialId, ov.AmountPerCycle);
             }
 
             // PASS 1C: Bidirectional supply/demand auto-duty non-logistics slots (with adaptive damping & joint per-machine <= 100% overload capping)
@@ -2481,61 +2634,78 @@ namespace OniModulePlannerMod.Engine
 
             if (mod.Critters != null)
             {
-                foreach (var c in mod.Critters)
+                for (int ci = 0; ci < mod.Critters.Count; ci++)
                 {
-                    if (c.Count <= 0 || !catalog.Critters.TryGetValue(c.CritterId ?? "", out var cs)) continue;
-                    var diet = cs.Diets?.FirstOrDefault(d => d.Id == c.DietId) ?? cs.Diets?.FirstOrDefault();
-                    if (diet == null) continue;
+                    var c = mod.Critters[ci];
+                    if (c == null || c.Count <= 0 || !catalog.Critters.TryGetValue(c.CritterId ?? "", out var cs)) continue;
+                    string uid = string.IsNullOrEmpty(c.Uid) ? $"c-{ci}" : c.Uid;
                     string cShort = cs.Name.Split('(')[0].Trim();
-                    if (diet.Input != null && diet.Input.AmountPerCycle > 0)
+                    var activeSlots = livePredationResult.DietBreakdowns.TryGetValue(uid, out var bd)
+                        ? bd.Slots.Where(s => s.EffectiveScale > 1e-6).ToList()
+                        : new List<ResolvedDietSlotShare>();
+                    if (activeSlots.Count == 0)
                     {
-                        if (!critterInMats.TryGetValue(diet.Input.MaterialId, out var lst)) { lst = new List<string>(); critterInMats[diet.Input.MaterialId] = lst; }
-                        if (!lst.Contains(cShort)) lst.Add(cShort);
-                    }
-                    if (diet.Outputs != null)
-                    {
-                        foreach (var o in diet.Outputs)
+                        var fallbackDiet = cs.Diets?.FirstOrDefault(d => d.Id == c.DietId) ?? cs.Diets?.FirstOrDefault();
+                        if (fallbackDiet != null)
                         {
-                            if (o.AmountPerCycle <= 0) continue;
-                            if (!critterOutMats.TryGetValue(o.MaterialId, out var lst)) { lst = new List<string>(); critterOutMats[o.MaterialId] = lst; }
-                            if (!lst.Contains(cShort)) lst.Add(cShort);
+                            double fallbackMeta = ComputeCritterMetabolismMult(cs.IsAquatic, c.TameHappy, c.AquaticGroomed);
+                            activeSlots.Add(new ResolvedDietSlotShare { Diet = fallbackDiet, Share = 1.0, EffectiveScale = c.Count * fallbackMeta });
                         }
                     }
-                    if (diet.LivePlant != null)
+
+                    foreach (var slot in activeSlots)
                     {
-                        double meta = ComputeCritterMetabolismMult(cs.IsAquatic, c.TameHappy, c.AquaticGroomed);
-                        var resolvedSpec = ResolveLivePlantSpec(catalog, diet.LivePlant);
-                        var matched = (mod.Plants ?? new List<ModulePlantItem>()).Where(p =>
+                        var diet = slot.Diet;
+                        if (diet.Input != null && diet.Input.AmountPerCycle > 0)
                         {
-                            if (p.Count <= 0 || !catalog.Plants.TryGetValue(p.PlantId ?? "", out var ps)) return false;
-                            if (resolvedSpec != null && ps.Id == resolvedSpec.Id) return true;
-                            string pClean = ps.Name.Split('(')[0].Trim();
-                            return (!string.IsNullOrEmpty(diet.LivePlant.PlantName) && (ps.Name.Contains(diet.LivePlant.PlantName) || diet.LivePlant.PlantName.Contains(pClean)))
-                                || (!string.IsNullOrEmpty(diet.LivePlant.EnPlantName) && !string.IsNullOrEmpty(ps.EnName) && ps.EnName.IndexOf(diet.LivePlant.EnPlantName, StringComparison.OrdinalIgnoreCase) >= 0);
-                        }).ToList();
-                        double installed = matched.Sum(p => p.Count);
-                        double domesticEquivInstalled = matched.Sum(p =>
+                            if (!critterInMats.TryGetValue(diet.Input.MaterialId, out var lst)) { lst = new List<string>(); critterInMats[diet.Input.MaterialId] = lst; }
+                            if (!lst.Contains(cShort)) lst.Add(cShort);
+                        }
+                        if (diet.Outputs != null)
                         {
-                            if (!catalog.Plants.TryGetValue(p.PlantId ?? "", out var ps)) return 0;
-                            var pr = ComputePlantEffectiveRates(catalog, ps, p.Count, p.Wild, p.FlowerPot, p.CritterBoost, p.FarmerTouch, p.Mutation, spacedOutEnabled);
-                            return p.Count * pr.HarvestFrequencyMultiplier;
-                        });
-                        bool wildMode = matched.Count > 0 && matched.All(p => p.Wild);
-                        double perCritter = wildMode ? diet.LivePlant.WildPerCritter : diet.LivePlant.DomesticPerCritter;
-                        int req = (int)Math.Ceiling(perCritter * c.Count * meta - 1e-6);
-                        double reqDomesticEquiv = diet.LivePlant.DomesticPerCritter * c.Count * meta;
-                        liveGrazingLoops.Add(new LiveGrazingLoopRow
+                            foreach (var o in diet.Outputs)
+                            {
+                                if (o.AmountPerCycle <= 0) continue;
+                                if (!critterOutMats.TryGetValue(o.MaterialId, out var lst)) { lst = new List<string>(); critterOutMats[o.MaterialId] = lst; }
+                                if (!lst.Contains(cShort)) lst.Add(cShort);
+                            }
+                        }
+                        if (diet.LivePlant != null)
                         {
-                            CritterId = cs.Id,
-                            CritterName = cShort,
-                            CritterCount = c.Count,
-                            PlantId = matched.FirstOrDefault()?.PlantId ?? resolvedSpec?.Id,
-                            PlantName = diet.LivePlant.PlantName,
-                            RequiredPlants = req,
-                            InstalledPlants = installed,
-                            WildMode = wildMode,
-                            Satisfied = matched.Count > 0 ? domesticEquivInstalled + 1e-6 >= reqDomesticEquiv : installed + 1e-6 >= req
-                        });
+                            double meta = ComputeCritterMetabolismMult(cs.IsAquatic, c.TameHappy, c.AquaticGroomed) * slot.Share;
+                            var resolvedSpec = ResolveLivePlantSpec(catalog, diet.LivePlant);
+                            var matched = (mod.Plants ?? new List<ModulePlantItem>()).Where(p =>
+                            {
+                                if (p.Count <= 0 || !catalog.Plants.TryGetValue(p.PlantId ?? "", out var ps)) return false;
+                                if (resolvedSpec != null && ps.Id == resolvedSpec.Id) return true;
+                                string pClean = ps.Name.Split('(')[0].Trim();
+                                return (!string.IsNullOrEmpty(diet.LivePlant.PlantName) && (ps.Name.Contains(diet.LivePlant.PlantName) || diet.LivePlant.PlantName.Contains(pClean)))
+                                    || (!string.IsNullOrEmpty(diet.LivePlant.EnPlantName) && !string.IsNullOrEmpty(ps.EnName) && ps.EnName.IndexOf(diet.LivePlant.EnPlantName, StringComparison.OrdinalIgnoreCase) >= 0);
+                            }).ToList();
+                            double installed = matched.Sum(p => p.Count);
+                            double domesticEquivInstalled = matched.Sum(p =>
+                            {
+                                if (!catalog.Plants.TryGetValue(p.PlantId ?? "", out var ps)) return 0;
+                                var pr = ComputePlantEffectiveRates(catalog, ps, p.Count, p.Wild, p.FlowerPot, p.CritterBoost, p.FarmerTouch, p.Mutation, spacedOutEnabled);
+                                return p.Count * pr.HarvestFrequencyMultiplier;
+                            });
+                            bool wildMode = matched.Count > 0 && matched.All(p => p.Wild);
+                            double perCritter = wildMode ? diet.LivePlant.WildPerCritter : diet.LivePlant.DomesticPerCritter;
+                            int req = (int)Math.Ceiling(perCritter * c.Count * meta - 1e-6);
+                            double reqDomesticEquiv = diet.LivePlant.DomesticPerCritter * c.Count * meta;
+                            liveGrazingLoops.Add(new LiveGrazingLoopRow
+                            {
+                                CritterId = cs.Id,
+                                CritterName = cShort,
+                                CritterCount = c.Count,
+                                PlantId = matched.FirstOrDefault()?.PlantId ?? resolvedSpec?.Id,
+                                PlantName = diet.LivePlant.PlantName,
+                                RequiredPlants = req,
+                                InstalledPlants = installed,
+                                WildMode = wildMode,
+                                Satisfied = matched.Count > 0 ? domesticEquivInstalled + 1e-6 >= reqDomesticEquiv : installed + 1e-6 >= req
+                            });
+                        }
                     }
                 }
             }
@@ -2791,6 +2961,7 @@ namespace OniModulePlannerMod.Engine
                 NetOutputs = netOutputs,
                 InternalFlows = internalFlows,
                 LiveGrazingLoops = liveGrazingLoops,
+                LivePredationLoops = livePredationResult.LivePredationLoops,
                 AllRows = allRows,
                 PresetFlowStatuses = presetFlowStatuses,
                 BuildingDetails = buildingDetails,

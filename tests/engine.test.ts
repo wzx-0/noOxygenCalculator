@@ -1363,6 +1363,315 @@ test('SapTree omelette links directly with beakon bin_heat_omelette and prevents
   assert.equal(manualDetail.limitingMaterialId, 'resin');
 });
 
+test('29. Live-prey predation (hatch_live_prey): Rhex + Dartle + Dew Dripper closed loop, happiness boost, and prey switching', () => {
+  const dlcs: DlcId[] = ['base', 'prehistoric'];
+  const tpl = PRODUCTION_MODULES.find((m) => m.id === 'ranch_prehistoric_rhex_dartle');
+  assert.ok(tpl, 'ranch_prehistoric_rhex_dartle built-in preset must exist');
+
+  const mod = createCustomModuleFromTemplate(tpl);
+  const res = computeCustomModuleAnalysis(mod, 1.0, dlcs);
+  assert.equal(res.solverDiagnostics.converged, true);
+
+  const flowNet = (id: string) => res.allRows.find((r) => r.materialId === id)?.net ?? 0;
+  assert.ok(Math.abs(flowNet('brine_ice') - 212) < 0.05, `expected brine_ice net 212, got ${flowNet('brine_ice')}`);
+  assert.ok(Math.abs(flowNet('dewdrip')) < 0.05, `expected dewdrip net 0, got ${flowNet('dewdrip')}`);
+  assert.ok(Math.abs(flowNet('bleach_stone') - 150) < 0.05, `expected bleach_stone 150, got ${flowNet('bleach_stone')}`);
+  assert.ok(Math.abs(flowNet('chlorine') - 45) < 0.05, `expected chlorine 45, got ${flowNet('chlorine')}`);
+  assert.ok(Math.abs(flowNet('feather_fiber') - 4) < 0.05, `expected feather_fiber 4, got ${flowNet('feather_fiber')}`);
+  assert.ok(Math.abs(flowNet('tough_meat') - 1.625) < 0.01, `expected tough_meat 1.625, got ${flowNet('tough_meat')}`);
+  // 15 Dartles: replacement meat = 15/50 * 0.5 = 0.15 kg/c; excess heads = 4.20, consumed = 4.00, overflow = 0.20 * 0.5 = 0.10 kg/c => total 0.25 kg/c (zero double-count)
+  assert.ok(Math.abs(flowNet('meat') - 0.25) < 0.01, `expected meat net 0.25 (0.15 rep + 0.10 overflow), got ${flowNet('meat')}`);
+
+  assert.equal(res.livePredationLoops.length, 1);
+  const loop = res.livePredationLoops[0];
+  assert.equal(loop.preyGroup, 'rhex_land_prey');
+  assert.equal(loop.satisfied, true);
+  assert.ok(Math.abs(loop.requiredHeadsPerCycle - 4) < 0.01);
+  assert.ok(Math.abs(loop.suppliedHeadsPerCycle - 4) < 0.01);
+  assert.ok(Math.abs(loop.deficitHeadsPerCycle) < 0.01);
+  assert.ok(loop.eggBufferCount > 10, `expected natural hatching egg buffer > 10, got ${loop.eggBufferCount}`);
+
+  // Happiness boost (+3 => H=+7) allows 9 Dartles to supply >= 4.0 heads/cycle
+  const happyMod = structuredClone(mod);
+  const dartleEntry = happyMod.critters.find((c) => c.critterId === 'dartle');
+  assert.ok(dartleEntry);
+  dartleEntry.count = 9;
+  dartleEntry.happinessBonus = 3;
+  const happyRes = computeCustomModuleAnalysis(happyMod, 1.0, dlcs);
+  assert.equal(happyRes.livePredationLoops[0].satisfied, true, '9 Dartles at H=+7 should satisfy 4 Rhexes');
+
+  // Prey switching: switching Rhex prey to Hatch (3200 kcal/head) drops demand from 4.0 to 1.0 heads/cycle
+  const hatchPreyMod = createBlankCustomModule('ranching', 'Rhex eating Hatch');
+  hatchPreyMod.critters = [
+    {
+      uid: 'rhex-h',
+      critterId: 'rhex',
+      dietId: 'live_dartle_rhex',
+      count: 4,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+      preferredPreyCritterId: 'hatch',
+    },
+  ];
+  const hatchPreyRes = computeCustomModuleAnalysis(hatchPreyMod, 1.0, dlcs);
+  assert.equal(hatchPreyRes.livePredationLoops.length, 1);
+  assert.equal(hatchPreyRes.livePredationLoops[0].satisfied, false);
+  assert.ok(Math.abs(hatchPreyRes.livePredationLoops[0].requiredHeadsPerCycle - 1.0) < 0.01);
+
+  // Colony balance also resolves live predation loops without double-counting eaten prey meat
+  const colRes = computeColonyBalance(
+    dlcs,
+    {
+      normalCount: 0,
+      bionicCount: 0,
+      flydoCount: 0,
+      normalOxygenModifier: 1,
+      bionicPowerBankType: 'metal',
+      includeDupeFoodKcal: false,
+    },
+    [],
+    [
+      {
+        instanceId: 'col-rhex',
+        critterId: 'rhex',
+        dietId: 'live_dartle_rhex',
+        count: 4,
+        tameHappy: true,
+        aquaticGroomed: false,
+        plantMode: 'domestic',
+        eggMode: 'hatch_drown',
+        preferredPreyCritterId: 'dartle',
+      },
+      {
+        instanceId: 'col-dartle',
+        critterId: 'dartle',
+        dietId: 'dew_dartle',
+        count: 15,
+        tameHappy: true,
+        aquaticGroomed: false,
+        plantMode: 'domestic',
+        eggMode: 'hatch_live_prey',
+      },
+    ],
+    true,
+    [],
+    [
+      {
+        instanceId: 'col-dew',
+        plantId: 'plant_dewdripper',
+        count: 30,
+        wild: false,
+      },
+    ],
+    WIKI_PLANT_MAP,
+  );
+  const colBrineNet = colRes.rows.find((r) => r.materialId === 'brine_ice')?.netPerCycle ?? 0;
+  const colMeatNet = colRes.rows.find((r) => r.materialId === 'meat')?.netPerCycle ?? 0;
+  assert.ok(Math.abs(colBrineNet - 212) < 0.05, `colony balance brine_ice expected 212, got ${colBrineNet}`);
+  assert.ok(Math.abs(colMeatNet - 0.25) < 0.01, `colony balance meat expected 0.25, got ${colMeatNet}`);
+});
+
+test('30. Live-prey predation: Jawbo + Pacu preset and Lura Plant + Gnit (zero meat overflow)', () => {
+  const dlcs: DlcId[] = ['base', 'prehistoric'];
+  const jawboTpl = PRODUCTION_MODULES.find((m) => m.id === 'ranch_prehistoric_jawbo_pacu');
+  assert.ok(jawboTpl, 'ranch_prehistoric_jawbo_pacu built-in preset must exist');
+  const jawboMod = createCustomModuleFromTemplate(jawboTpl);
+  const jawboRes = computeCustomModuleAnalysis(jawboMod, 1.0, dlcs);
+  assert.equal(jawboRes.solverDiagnostics.converged, true);
+  assert.equal(jawboRes.livePredationLoops.length, 1);
+  assert.equal(jawboRes.livePredationLoops[0].preyGroup, 'aquatic_pacu');
+  assert.equal(jawboRes.livePredationLoops[0].satisfied, true);
+  const filletNet = jawboRes.allRows.find((r) => r.materialId === 'pacu_fillet')?.net ?? 0;
+  // 5 Pacu: 0.20 rep fillet + ~0.4667 overflow fillet = ~0.6667 kg/c (eaten Pacu not double-counted)
+  assert.ok(
+    Math.abs(filletNet - 2 / 3) < 0.02,
+    `expected pacu_fillet ~0.6667, got ${filletNet.toFixed(4)}`,
+  );
+
+  // Lura Plant (12 domestic) + 1 Gnit (hatch_live_prey) => +264 kg/c amber, 0 meat overflow
+  const luraMod = createBlankCustomModule('hybrid', 'Lura + Gnit');
+  luraMod.plants = [
+    {
+      uid: 'lura-1',
+      plantId: 'plant_lura',
+      count: 12,
+      wild: false,
+      preferredPreyCritterId: 'gnit',
+    },
+  ];
+  luraMod.critters = [
+    {
+      uid: 'gnit-1',
+      critterId: 'gnit',
+      dietId: 'gnit_nectar',
+      count: 1,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_live_prey',
+    },
+  ];
+  const luraRes = computeCustomModuleAnalysis(luraMod, 1.0, dlcs);
+  assert.equal(luraRes.livePredationLoops.length, 1);
+  assert.equal(luraRes.livePredationLoops[0].preyGroup, 'flying_critter');
+  assert.equal(luraRes.livePredationLoops[0].satisfied, true);
+  const amberNet = luraRes.allRows.find((r) => r.materialId === 'amber')?.net ?? 0;
+  assert.ok(Math.abs(amberNet - 264) < 1.0, `expected amber ~264 kg/c, got ${amberNet}`);
+  const meatNet = luraRes.allRows.find((r) => r.materialId === 'meat')?.net ?? 0;
+  assert.equal(meatNet, 0, 'Gnit has 0 meatKgPerDeath and must not emit overflow meat');
+});
+
+test('31. Critter Multi-Diet (extraDiets): primary fallback and internal loop auto-deduction', () => {
+  const dlcs: DlcId[] = ['base', 'prehistoric'];
+  // 4 Rhexes: primary dartle_meat_rhex (0.5 kg/c meat each), extra tough_meat_rhex (0.5 kg/c tough_meat each).
+  // 4 Rhexes self-produce 1.625 kg/c tough_meat => extra diet auto-consumes 1.625 / 2.0 = 81.25%, primary drops to 18.75% (0.375 kg/c meat).
+  const selfLoopMod = createBlankCustomModule('ranching', 'Rhex Self Tough Meat Loop');
+  selfLoopMod.critters = [
+    {
+      uid: 'rhex-multi',
+      critterId: 'rhex',
+      dietId: 'dartle_meat_rhex',
+      count: 4,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+      extraDiets: [{ dietId: 'tough_meat_rhex' }],
+    },
+  ];
+  const res = computeCustomModuleAnalysis(selfLoopMod, 1.0, dlcs);
+  const toughNet = res.allRows.find((r) => r.materialId === 'tough_meat')?.net ?? 0;
+  const meatNet = res.allRows.find((r) => r.materialId === 'meat')?.net ?? 0;
+  const brineNet = res.allRows.find((r) => r.materialId === 'brine_ice')?.net ?? 0;
+  assert.ok(Math.abs(toughNet) < 0.01, `expected self-produced tough_meat fully consumed (net 0), got ${toughNet}`);
+  assert.ok(Math.abs(meatNet - -0.375) < 0.01, `expected primary meat deducted to -0.375 kg/c, got ${meatNet}`);
+  assert.ok(Math.abs(brineNet - 256) < 0.1, `expected brine_ice 256 kg/c, got ${brineNet}`);
+
+  // Zero internal supply for extra diet => stays 100% on primary diet
+  const zeroInternalMod = createBlankCustomModule('ranching', 'Rhex Extra Diet No Internal Supply');
+  zeroInternalMod.critters = [
+    {
+      uid: 'rhex-zero',
+      critterId: 'rhex',
+      dietId: 'live_dartle_rhex',
+      count: 1,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+      preferredPreyCritterId: 'dartle',
+      extraDiets: [{ dietId: 'dartle_meat_rhex' }],
+    },
+  ];
+  const zeroRes = computeCustomModuleAnalysis(zeroInternalMod, 1.0, dlcs);
+  const zeroBrine = zeroRes.allRows.find((r) => r.materialId === 'brine_ice')?.net ?? 0;
+  assert.ok(Math.abs(zeroBrine - 128) < 0.1, `expected 100% live_dartle_rhex (128 kg/c brine_ice), got ${zeroBrine}`);
+  assert.ok(Math.abs(zeroRes.livePredationLoops[0].requiredHeadsPerCycle - 1.0) < 0.01);
+});
+
+test('32. Reverse Balancer live-prey pools, amplifyClosedLoop toggle, and share-code/migration roundtrip', () => {
+  const dlcs: DlcId[] = ['base', 'prehistoric'];
+  // With amplifyClosedLoop: true, targeting net 212 kg/c brine_ice via Rhex live-prey resolves 4 Rhex + 15 Dartle + 30 Dew Dripper
+  const ampRes = solveReverseProductionChain({
+    targetMaterialId: 'brine_ice',
+    targetAmountPerCycle: 212,
+    maxDepth: 4,
+    enabledDlcs: dlcs,
+    producerOverrides: { brine_ice: 'crt:rhex:live_dartle_rhex' },
+    roundUp: true,
+    amplifyClosedLoop: true,
+  });
+  assert.ok((ampRes.closedLoopMultiplier ?? 1) > 1.5, `expected closedLoopMultiplier > 1.5, got ${ampRes.closedLoopMultiplier}`);
+  const rhexAgg = ampRes.aggregatedUnits.find((a) => a.candidate.entityId === 'rhex');
+  const dartleAgg = ampRes.aggregatedUnits.find((a) => a.candidate.entityId === 'dartle');
+  const dewAgg = ampRes.aggregatedUnits.find((a) => a.candidate.entityId === 'plant_dewdripper');
+  assert.equal(rhexAgg?.appliedUnits, 4, `expected 4 Rhex, got ${rhexAgg?.appliedUnits}`);
+  assert.equal(dartleAgg?.appliedUnits, 15, `expected 15 Dartle, got ${dartleAgg?.appliedUnits}`);
+  assert.equal(dartleAgg?.candidate.eggMode, 'hatch_live_prey');
+  assert.equal(dewAgg?.appliedUnits, 30, `expected 30 Dew Dripper, got ${dewAgg?.appliedUnits}`);
+
+  // With amplifyClosedLoop: false (default), preserves legacy non-amplified sizing (2 Rhex)
+  const legacyRes = solveReverseProductionChain({
+    targetMaterialId: 'brine_ice',
+    targetAmountPerCycle: 212,
+    maxDepth: 4,
+    enabledDlcs: dlcs,
+    producerOverrides: { brine_ice: 'crt:rhex:live_dartle_rhex' },
+    roundUp: true,
+    amplifyClosedLoop: false,
+  });
+  assert.equal(legacyRes.closedLoopMultiplier, 1);
+  const legacyRhex = legacyRes.aggregatedUnits.find((a) => a.candidate.entityId === 'rhex');
+  assert.equal(legacyRhex?.appliedUnits, 2, `expected legacy 2 Rhex without amplification, got ${legacyRhex?.appliedUnits}`);
+
+  // Share-code & migration roundtrip for hatch_live_prey, preferredPreyCritterId, extraDiets
+  const mod = createBlankCustomModule('ranching', 'ShareCode LivePrey MultiDiet');
+  mod.critters = [
+    {
+      uid: 'c-rhex',
+      critterId: 'rhex',
+      dietId: 'live_dartle_rhex',
+      count: 4,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+      preferredPreyCritterId: 'dartle',
+      extraDiets: [{ dietId: 'tough_meat_rhex' }],
+    },
+    {
+      uid: 'c-dartle',
+      critterId: 'dartle',
+      dietId: 'dew_dartle',
+      count: 15,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_live_prey',
+    },
+  ];
+  mod.plants = [
+    {
+      uid: 'p-lura',
+      plantId: 'plant_lura',
+      count: 12,
+      wild: false,
+      preferredPreyCritterId: 'gnit',
+    },
+  ];
+
+  const shareCode = encodeBlueprintShareCode({ customModules: [mod] });
+  assert.ok(shareCode.startsWith(BLUEPRINT_SHARE_PREFIX));
+  const decoded = decodeBlueprintShareCode(shareCode);
+  assert.ok(decoded, 'decoded share code must not be null');
+  const decodedMigrated = migrateRawColonyPayload(decoded);
+  const decodedMod = decodedMigrated.payload.customModules?.[0];
+  assert.ok(decodedMod, 'decoded module must exist');
+  assert.equal(decodedMod.critters[0].preferredPreyCritterId, 'dartle');
+  assert.deepEqual(decodedMod.critters[0].extraDiets, [{ dietId: 'tough_meat_rhex' }]);
+  assert.equal(decodedMod.critters[1].eggMode, 'hatch_live_prey');
+  assert.equal(decodedMod.plants[0].preferredPreyCritterId, 'gnit');
+
+  const migrated = migrateRawColonyPayload({
+    customModules: [mod],
+    ranches: [
+      {
+        instanceId: 'r-1',
+        critterId: 'rhex',
+        dietId: 'live_dartle_rhex',
+        count: 4,
+        tameHappy: true,
+        aquaticGroomed: false,
+        plantMode: 'domestic',
+        eggMode: 'hatch_live_prey',
+        preferredPreyCritterId: 'dartle',
+        extraDiets: [{ dietId: 'tough_meat_rhex' }],
+      },
+    ],
+    plants: [{ instanceId: 'p-1', plantId: 'plant_lura', count: 12, wild: false, preferredPreyCritterId: 'gnit' }],
+  });
+  assert.equal(migrated.payload.ranches?.[0].eggMode, 'hatch_live_prey');
+  assert.equal(migrated.payload.ranches?.[0].preferredPreyCritterId, 'dartle');
+  assert.deepEqual(migrated.payload.ranches?.[0].extraDiets, [{ dietId: 'tough_meat_rhex' }]);
+  assert.equal(migrated.payload.plants?.[0].preferredPreyCritterId, 'gnit');
+});
+
 
 
 

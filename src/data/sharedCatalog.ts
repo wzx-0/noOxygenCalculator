@@ -10,6 +10,7 @@ import type {
   EntityEnvironmentSpec,
   FoodRecipe,
   GeyserSpec,
+  LivePreySpec,
   MaterialItem,
   PlantMutationSpec,
   ProductionModuleTemplate,
@@ -30,6 +31,7 @@ export interface SharedCatalogPlant {
   mutatable?: boolean;
   inputs: Array<{ materialId: string; amountPerCycle: number }>;
   outputs: Array<{ materialId: string; amountPerCycle: number }>;
+  livePrey?: LivePreySpec;
   note: string;
   iconKey?: string;
   gamePrefabId?: string;

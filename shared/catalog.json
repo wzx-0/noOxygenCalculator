@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.2",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-21T09:59:06.985Z",
+  "exportedAt": "2026-12-22T03:37:06.907Z",
   "dlcs": [
     {
       "id": "base",
@@ -18454,6 +18454,29 @@
               "amountPerCycle": 60
             }
           ]
+        },
+        {
+          "id": "live_pacu_jawbo",
+          "label": "活体捕食帕库鱼 (1,000 kcal = 1 只/周期) -> 排泄铁锈 (60 kg/周期) + 12 kg 颚鱼片",
+          "livePrey": {
+            "preyGroup": "aquatic_pacu",
+            "consumptionUnit": "kcal",
+            "amountPerCycle": 1000,
+            "defaultPreyCritterId": "pacu",
+            "compatiblePreyIds": [
+              "pacu",
+              "tropical_pacu",
+              "gulp_fish"
+            ],
+            "note": "将帕库鱼蛋送入颚鱼水池自然孵化（5 周期）供活体捕食；标准水生梳理下约 2.03 只种帕库可供养 1 只颚鱼。"
+          },
+          "outputs": [
+            {
+              "materialId": "rust",
+              "amountPerCycle": 60
+            }
+          ],
+          "environmentNote": "直接捕食自然孵化的活体帕库鱼（1 只/周期），无需人工屠宰或搬运鱼片，稳定排泄 60 kg/周期 铁锈。"
         }
       ],
       "iconKey": "critters/jawbo",
@@ -18495,14 +18518,39 @@
         },
         {
           "id": "live_dartle_rhex",
-          "label": "活体捕食逸蜥 (约 3.25 只逸蜥/霸王鹦) -> 浓盐冰翻倍 (128 kg/周期) + 羽纤维 (1/周期)",
+          "label": "活体捕食小动物 (800 kcal/周期 · 默认逸蜥 1 只/周期) -> 浓盐冰翻倍 (128 kg/周期) + 羽纤维 (1/周期)",
           "outputs": [
             {
               "materialId": "brine_ice",
               "amountPerCycle": 128
             }
           ],
-          "environmentNote": "史前招牌闭环（典型 4 霸王鹦 + 13 逸蜥）：活体捕食使浓盐冰排泄翻倍至 128 kg/周期，反哺露珠藤形成正产出循环！"
+          "environmentNote": "史前招牌闭环（典型 4 霸王鹦 + 15 逸蜥 + 30 露珠藤）：活体捕食使浓盐冰排泄翻倍至 128 kg/周期，反哺露珠藤后仍净产 212 kg/周期 浓盐冰与 150 kg/周期 漂白石！",
+          "livePrey": {
+            "preyGroup": "rhex_land_prey",
+            "consumptionUnit": "kcal",
+            "amountPerCycle": 800,
+            "defaultPreyCritterId": "dartle",
+            "compatiblePreyIds": [
+              "dartle",
+              "pip",
+              "cuddle_pip",
+              "hatch",
+              "stone_hatch",
+              "smooth_hatch",
+              "sage_hatch",
+              "drecko",
+              "glossy_drecko",
+              "sweetle",
+              "flox",
+              "shatter_flox",
+              "slickster",
+              "molten_slickster",
+              "slogo",
+              "glidgo"
+            ],
+            "note": "默认捕食自然孵化的活体逸蜥（800 kcal/只 = 1.0 只/周期）；逸蜥蛋请置于隔离自然孵化室后再落入捕食舍，避免触发 96 格畜舍狭小。"
+          }
         },
         {
           "id": "tough_meat_rhex",
@@ -21985,7 +22033,28 @@
       "iconKey": "plants/plant_lura",
       "gamePrefabId": "LuraPlant",
       "growthCycles": 12,
-      "mutatable": false
+      "mutatable": false,
+      "livePrey": {
+        "preyGroup": "flying_critter",
+        "consumptionUnit": "count",
+        "amountPerCycle": 0.08333333333333333,
+        "defaultPreyCritterId": "gnit",
+        "compatiblePreyIds": [
+          "gnit",
+          "shine_bug",
+          "sun_bug",
+          "royal_bug",
+          "coral_bug",
+          "azure_bug",
+          "abyss_bug",
+          "radiant_bug",
+          "puft",
+          "puft_prince",
+          "dense_puft",
+          "squeaky_puft"
+        ],
+        "note": "每 12 周期捕食 1 只飞行活体小动物（0.0833 只/周期/株，野生 1/48），1 只种蚋虱即可稳定供养 12 株培育露饵花。"
+      }
     },
     {
       "id": "plant_dewdripper",
@@ -25045,6 +25114,107 @@
       "u60Notes": [
         "寿司台受 U60 烹饪工具 +25% 提速",
         "塔藻副产植物外壳可供胶合板压机"
+      ]
+    },
+    {
+      "id": "ranch_prehistoric_rhex_dartle",
+      "name": "史前霸王鹦 + 逸蜥 + 露珠藤 · 活体捕食永动闭环",
+      "subtitle": "4 霸王鹦 + 15 逸蜥 (自然孵化活体) + 30 露珠藤 · 净产浓盐冰 + 漂白石 + 羽纤维",
+      "domain": "ranching",
+      "dlcRequired": [
+        "prehistoric"
+      ],
+      "category": "养殖 · 史前活体闭环",
+      "description": "史前行星包经典正产出生态闭环：15 只驯化快乐逸蜥的多余蛋送入隔离自然孵化室，孵出活体幼体落入霸王鹦畜舍供活体捕食（4.20 只/周期供给 vs 4.00 只/周期消耗，溢出自动转饿死肉），触发霸王鹦翻倍排泄 512 kg/周期浓盐冰，反哺 30 株培育露珠藤（耗 300 kg/周期）后仍净产 212 kg/周期浓盐冰、150 kg/周期漂白石、45 kg/周期氯气与 4 份/周期羽纤维！",
+      "buildings": [],
+      "critters": [
+        {
+          "critterId": "rhex",
+          "dietId": "live_dartle_rhex",
+          "count": 4,
+          "tameHappy": true,
+          "eggMode": "hatch_drown",
+          "preferredPreyCritterId": "dartle"
+        },
+        {
+          "critterId": "dartle",
+          "dietId": "dew_dartle",
+          "count": 15,
+          "tameHappy": true,
+          "eggMode": "hatch_live_prey"
+        }
+      ],
+      "plants": [
+        {
+          "plantId": "plant_dewdripper",
+          "count": 30,
+          "wild": false
+        }
+      ],
+      "extraBom": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 1000
+        }
+      ],
+      "ratioAdvice": [
+        "标准梳理（幸福+4）下 15 只逸蜥全周期净产 4.20 只/周期活体幼体，稳稳喂饱 4 只霸王鹦（4.00 只/周期），溢出 0.20 只/周期自动转饿死产肉。",
+        "若给逸蜥配直饮器（墨汁+3/总幸福+7），仅需 9 只逸蜥 + 18 株露珠藤即可喂饱 4 只霸王鹦，浓盐冰净产进一步跃升至 +332 kg/周期！",
+        "42 枚自然孵化中的逸蜥蛋请置于隔离孵化室后再落入霸王鹦畜舍，避免触发 96 格畜舍狭小。"
+      ],
+      "u60Notes": [
+        "全程自然孵化零耗电；被活体捕食的逸蜥不重复计入死肉，全部孵化蛋壳与种兽老死肉完整留存。"
+      ]
+    },
+    {
+      "id": "ranch_prehistoric_jawbo_pacu",
+      "name": "颚鱼 + 帕库鱼 · 活体捕食制铁锈循环",
+      "subtitle": "2 颚鱼 + 5 种帕库 (自然孵化活体) + 铁锈脱氧机 · 铁锈制氧与铁矿闭环",
+      "domain": "ranching",
+      "dlcRequired": [
+        "prehistoric"
+      ],
+      "category": "养殖 · 水生活体铁锈",
+      "description": "5 只水生梳理种帕库每周期净产 2.47 只活体帕库幼体，自然孵化后供 2 只颚鱼活体捕食（2.00 只/周期），溢出 0.47 只/周期自然老死产帕库鱼片；颚鱼稳定排泄 120 kg/周期铁锈，直连铁锈脱氧机产出氧气、氯气与铁矿！",
+      "buildings": [
+        {
+          "buildingId": "rust_deoxidizer",
+          "count": 1,
+          "uptimePercent": 100
+        }
+      ],
+      "critters": [
+        {
+          "critterId": "jawbo",
+          "dietId": "live_pacu_jawbo",
+          "count": 2,
+          "tameHappy": true,
+          "aquaticGroomed": true,
+          "eggMode": "hatch_starve",
+          "preferredPreyCritterId": "pacu"
+        },
+        {
+          "critterId": "pacu",
+          "dietId": "algae_pacu",
+          "count": 5,
+          "tameHappy": true,
+          "aquaticGroomed": true,
+          "eggMode": "hatch_live_prey"
+        }
+      ],
+      "plants": [],
+      "extraBom": [
+        {
+          "materialId": "refined_metal",
+          "amountKg": 600
+        }
+      ],
+      "ratioAdvice": [
+        "2 只颚鱼每周期需 2.00 只活体帕库（2,000 kcal），5 只驯化水生梳理种帕库净供 2.47 只/周期，留出充足冗余。",
+        "每周期排泄 120 kg 铁锈，配套 1 台铁锈脱氧机（按供给自动占空约 26.7%）即可持续产氧与铁矿。"
+      ],
+      "u60Notes": [
+        "U60 全版本水生梳理站支持稳定维持帕库与颚鱼的驯化快乐高产卵状态。"
       ]
     }
   ],
@@ -43435,7 +43605,10 @@
     "radfuel_pellet": "bld:ir_radfuel_press",
     "asphalt": "bld:ir_oil_cracker",
     "carbon_fiber": "bld:ir_carbon_fiber_loom",
-    "natural_resin": "bld:emulsifier_amber_resin"
+    "natural_resin": "bld:emulsifier_amber_resin",
+    "live_prey:rhex_land_prey": "crt:dartle:dew_dartle:live_prey",
+    "live_prey:aquatic_pacu": "crt:pacu:algae_pacu:live_prey",
+    "live_prey:flying_critter": "crt:gnit:pwater_gnit:live_prey"
   },
   "naturalLeafMaterials": [
     "water",

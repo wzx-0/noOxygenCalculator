@@ -19,10 +19,15 @@ import {
   ResourceFlow,
 } from '../types/oni';
 import {
+  LIVE_PREY_GROUP_META,
   computeCritterEggAndSpaceMetrics,
+  getCritterLivePreyKcalPerHead,
+  getLivePreyVirtualMaterialId,
   isStochasticBuilding,
   isStochasticFlow,
+  parseLivePreyGroupFromMaterialId,
 } from './calculations';
+import type { LivePreyGroup } from '../types/oni';
 
 export type ProducerKind = 'building' | 'critter' | 'plant';
 export type { FoodEnergySpec };
@@ -110,6 +115,8 @@ export interface ReverseBalanceResult {
   targetAmountPerCycle: number;
   maxDepth: number;
   roundUp: boolean;
+  amplifyClosedLoop?: boolean;
+  closedLoopMultiplier?: number;
   steps: ReverseChainStep[];
   aggregatedUnits: AggregatedProducerUnit[];
   externalInputs: Array<{ materialId: string; amountPerCycle: number }>;
@@ -229,13 +236,37 @@ export function buildProducerIndex(
     }
   }
 
+  // Build SSOT mapping of prey critterId -> compatible LivePreyGroup[] from catalog plants & critters
+  const preyGroupsByCritter = new Map<string, Set<LivePreyGroup>>();
+  const registerPreySpec = (lp?: { preyGroup: LivePreyGroup; compatiblePreyIds: string[] }) => {
+    if (!lp) return;
+    for (const pid of lp.compatiblePreyIds) {
+      let set = preyGroupsByCritter.get(pid);
+      if (!set) {
+        set = new Set<LivePreyGroup>();
+        preyGroupsByCritter.set(pid, set);
+      }
+      set.add(lp.preyGroup);
+    }
+  };
+  for (const p of WIKI_PLANTS) registerPreySpec(p.livePrey);
+  for (const c of CRITTERS) {
+    for (const d of c.diets) registerPreySpec(d.livePrey);
+  }
+
   // 2. Plants (domestic 1.0x or wild_only natural yield)
   for (const p of WIKI_PLANTS) {
     if (!enabledDlcs.includes(p.dlc)) continue;
     if (p.outputs.length === 0) continue;
     const wildOnly = isWildOnlyPlant(p.id);
     const mult = getPlantOutputMultiplier(p.id, wildOnly);
-    const effectiveInputs = wildOnly ? [] : p.inputs;
+    const effectiveInputs: ResourceFlow[] = wildOnly ? [] : [...p.inputs];
+    if (p.livePrey && p.livePrey.amountPerCycle > 0) {
+      effectiveInputs.push({
+        materialId: getLivePreyVirtualMaterialId(p.livePrey.preyGroup),
+        amountPerCycle: p.livePrey.amountPerCycle * mult,
+      });
+    }
     const effectiveOutputs = p.outputs.map((o) => ({
       materialId: o.materialId,
       amountPerCycle: o.amountPerCycle * mult,
@@ -271,6 +302,10 @@ export function buildProducerIndex(
   for (const c of CRITTERS) {
     if (!enabledDlcs.includes(c.dlc)) continue;
     const meatMetrics = computeCritterEggAndSpaceMetrics(c, 1, true, c.isAquatic, 'hatch_meat');
+    const livePreyMetrics =
+      c.eggsPerCycleHappy > 0
+        ? computeCritterEggAndSpaceMetrics(c, 1, true, c.isAquatic, 'hatch_live_prey')
+        : null;
     const eggMetrics =
       c.eggsPerCycleHappy > 0
         ? computeCritterEggAndSpaceMetrics(c, 1, true, c.isAquatic, 'crack_grill_omelette')
@@ -280,11 +315,18 @@ export function buildProducerIndex(
         ? computeCritterEggAndSpaceMetrics(c, 1, true, c.isAquatic, 'bin_heat_omelette')
         : null;
     const autoHeatMetrics = autoHeatOmelette ? binHeatMetrics : null;
+    const compatibleGroups = preyGroupsByCritter.get(c.id);
 
     for (const diet of c.diets) {
       const inputs: ResourceFlow[] = [];
       if (diet.input && diet.input.amountPerCycle > 0) {
         inputs.push({ materialId: diet.input.materialId, amountPerCycle: diet.input.amountPerCycle });
+      }
+      if (diet.livePrey && diet.livePrey.amountPerCycle > 0) {
+        inputs.push({
+          materialId: getLivePreyVirtualMaterialId(diet.livePrey.preyGroup),
+          amountPerCycle: diet.livePrey.amountPerCycle,
+        });
       }
       if (diet.livePlant?.plantFertilizer) {
         inputs.push({
@@ -480,6 +522,60 @@ export function buildProducerIndex(
           priority: isPreferredAuto ? 0 : 12,
         });
       }
+      // 3d. Live-prey feeder candidates (hatch_live_prey: excess eggs hatch naturally as live prey)
+      if (
+        compatibleGroups &&
+        compatibleGroups.size > 0 &&
+        livePreyMetrics &&
+        livePreyMetrics.livePreyHeadsPerCycle > 1e-4
+      ) {
+        const kcalPerHead = getCritterLivePreyKcalPerHead(c);
+        for (const group of compatibleGroups) {
+          const meta = LIVE_PREY_GROUP_META[group];
+          const outputUnitsPerBreeder =
+            meta.consumptionUnit === 'kcal'
+              ? livePreyMetrics.livePreyHeadsPerCycle * kcalPerHead
+              : livePreyMetrics.livePreyHeadsPerCycle;
+          if (outputUnitsPerBreeder <= 1e-4) continue;
+          const virtualMatId = getLivePreyVirtualMaterialId(group);
+          const { map: lpOutMap, addOut: addLpOut } = buildBaseOutMap(livePreyMetrics);
+          addLpOut(virtualMatId, outputUnitsPerBreeder);
+          if (livePreyMetrics.meatKgPerCycle > 0) {
+            addLpOut(livePreyMetrics.meatMaterialId, livePreyMetrics.meatKgPerCycle);
+          }
+          if (livePreyMetrics.eggShellKgPerCycle > 0) {
+            addLpOut('egg_shell', livePreyMetrics.eggShellKgPerCycle);
+          }
+          const lpOutputs: ResourceFlow[] = Array.from(lpOutMap.entries()).map(
+            ([materialId, amountPerCycle]) => ({
+              materialId,
+              amountPerCycle,
+            }),
+          );
+          const lpKey = `crt:${c.id}:${diet.id}:live_prey`;
+          const isPreferredLp = getPreferredKey(virtualMatId) === lpKey;
+          pushCandidate(virtualMatId, {
+            key: lpKey,
+            kind: 'critter',
+            entityId: c.id,
+            dietId: diet.id,
+            eggMode: 'hatch_live_prey',
+            dlc: c.dlc,
+            label: `[活体饲料] ${c.name} · ${dietShort}`,
+            displayName: `${c.name} · 活体饲料`,
+            routeTag: `${dietShort} · 自然孵化供捕食`,
+            iconKey: c.iconKey,
+            unitLabel: '只',
+            outputPerUnitPerCycle: outputUnitsPerBreeder,
+            inputsPerUnit: inputs,
+            outputsPerUnit: lpOutputs,
+            powerW: 0,
+            heatKdtu: 0,
+            tilesPerCritter: c.tilesPerCritter,
+            priority: isPreferredLp ? 0 : 16,
+          });
+        }
+      }
     }
   }
 
@@ -523,6 +619,8 @@ export function solveReverseProductionChain(params: {
   expandMode?: 'all' | 'primary_only';
   /** When true and targeting Omelette, bypass Electric Grill & raw_egg and use >71.1°C thermal room auto-omelette critters */
   autoHeatOmelette?: boolean;
+  /** When true and the root target feeds back into itself with 0 < r < 0.98, amplify gross demand by 1/(1-r) to deliver net target */
+  amplifyClosedLoop?: boolean;
 }): ReverseBalanceResult {
   const {
     targetMaterialId,
@@ -533,13 +631,15 @@ export function solveReverseProductionChain(params: {
     roundUp = true,
     expandMode = 'all',
     autoHeatOmelette = false,
+    amplifyClosedLoop = false,
   } = params;
 
   const index = buildProducerIndex(enabledDlcs, { autoHeatOmelette });
-  const steps: ReverseChainStep[] = [];
-  const aggregatedMap = new Map<string, AggregatedProducerUnit>();
-  const loopFeedbackMap = new Map<string, ReverseLoopFeedbackRow>();
+  let steps: ReverseChainStep[] = [];
+  let aggregatedMap = new Map<string, AggregatedProducerUnit>();
+  let loopFeedbackMap = new Map<string, ReverseLoopFeedbackRow>();
   let stepCounter = 0;
+  let activeRoundUp = roundUp;
 
   const expand = (
     materialId: string,
@@ -703,13 +803,16 @@ export function solveReverseProductionChain(params: {
 
     const producer = candidates.find((c) => c.key === selectedKey) || candidates[0];
     const exactUnits = requiredPerCycle / producer.outputPerUnitPerCycle;
-    const appliedUnits = roundUp ? Math.max(1, Math.ceil(exactUnits - 1e-6)) : Number(exactUnits.toFixed(2));
+    const appliedUnits = activeRoundUp
+      ? Math.max(1, Math.ceil(exactUnits - 1e-6))
+      : Number(exactUnits.toFixed(2));
     const suggestedUptimePercent =
       producer.kind === 'building' && exactUnits < appliedUnits - 1e-4
         ? Math.max(1, Math.min(100, Math.round((exactUnits / appliedUnits) * 100)))
         : 100;
     // Buildings throttle naturally to exact demand (uptime%); critters/plants run at integer headcount when rounded up
-    const effectiveScale = producer.kind === 'building' ? exactUnits : roundUp ? appliedUnits : exactUnits;
+    const effectiveScale =
+      producer.kind === 'building' ? exactUnits : activeRoundUp ? appliedUnits : exactUnits;
     const actualOutputPerCycle = effectiveScale * producer.outputPerUnitPerCycle;
 
     steps.push({
@@ -729,7 +832,7 @@ export function solveReverseProductionChain(params: {
     const existing = aggregatedMap.get(producer.key);
     if (existing) {
       existing.exactUnits += exactUnits;
-      existing.appliedUnits = roundUp
+      existing.appliedUnits = activeRoundUp
         ? Math.max(1, Math.ceil(existing.exactUnits - 1e-6))
         : Number(existing.exactUnits.toFixed(2));
       if (producer.kind === 'building') {
@@ -784,10 +887,29 @@ export function solveReverseProductionChain(params: {
     }
   };
 
-  expand(targetMaterialId, Math.max(0.01, targetAmountPerCycle), 1, new Map<string, number>(), false);
+  const safeTarget = Math.max(0.01, targetAmountPerCycle);
+  let closedLoopMultiplier = 1;
 
-  // If a closed feedback loop with 0 < r < 0.98 was detected on the root/intermediate material,
-  // apply closed-loop amplification correction to aggregated units if user wants net delivery.
+  if (amplifyClosedLoop) {
+    // Measure true continuous feedback ratio r without integer rounding distortion
+    activeRoundUp = false;
+    expand(targetMaterialId, safeTarget, 1, new Map<string, number>(), false);
+    const rootLoop = loopFeedbackMap.get(targetMaterialId);
+    if (rootLoop && !rootLoop.selfSustaining && rootLoop.feedbackRatio > 1e-4 && rootLoop.feedbackRatio < 0.98) {
+      closedLoopMultiplier = 1 / Math.max(0.02, 1 - rootLoop.feedbackRatio);
+    }
+    // Re-run cleanly with user's roundUp setting and amplified gross target
+    steps = [];
+    aggregatedMap = new Map<string, AggregatedProducerUnit>();
+    loopFeedbackMap = new Map<string, ReverseLoopFeedbackRow>();
+    stepCounter = 0;
+    activeRoundUp = roundUp;
+    expand(targetMaterialId, safeTarget * closedLoopMultiplier, 1, new Map<string, number>(), false);
+  } else {
+    activeRoundUp = roundUp;
+    expand(targetMaterialId, safeTarget, 1, new Map<string, number>(), false);
+  }
+
   const loopFeedbackRows = Array.from(loopFeedbackMap.values());
 
   // Compute aggregated net flows, power, heat, critter space
@@ -831,6 +953,8 @@ export function solveReverseProductionChain(params: {
     targetAmountPerCycle,
     maxDepth,
     roundUp,
+    amplifyClosedLoop,
+    closedLoopMultiplier,
     steps,
     aggregatedUnits,
     externalInputs,
@@ -852,6 +976,14 @@ export function buildModuleEntitiesFromReverseResult(result: ReverseBalanceResul
   const buildings: BuildingEntry[] = [];
   const critters: ModuleCritterItem[] = [];
   const plants: ModulePlantItem[] = [];
+
+  const chosenPreyByGroup = new Map<LivePreyGroup, string>();
+  for (const step of result.steps) {
+    const grp = parseLivePreyGroupFromMaterialId(step.materialId);
+    if (grp && step.selectedProducer?.kind === 'critter') {
+      chosenPreyByGroup.set(grp, step.selectedProducer.entityId);
+    }
+  }
 
   result.aggregatedUnits.forEach((item, idx) => {
     const c = item.candidate;
@@ -884,23 +1016,29 @@ export function buildModuleEntitiesFromReverseResult(result: ReverseBalanceResul
     } else if (c.kind === 'critter') {
       const crtSpec = CRITTER_MAP[c.entityId];
       if (!crtSpec) return;
+      const dietId = c.dietId || crtSpec.diets[0]?.id || '';
+      const diet = crtSpec.diets.find((d) => d.id === dietId);
+      const chosenPrey = diet?.livePrey ? chosenPreyByGroup.get(diet.livePrey.preyGroup) : undefined;
       critters.push({
         uid: `uc-rev-${ts}-${idx}-${c.entityId}`,
         critterId: c.entityId,
-        dietId: c.dietId || crtSpec.diets[0]?.id || '',
+        dietId,
         count,
         tameHappy: true,
         aquaticGroomed: crtSpec.isAquatic,
         eggMode: c.eggMode || 'hatch_meat',
+        ...(chosenPrey ? { preferredPreyCritterId: chosenPrey } : {}),
       });
     } else if (c.kind === 'plant') {
       const pltSpec = WIKI_PLANT_MAP[c.entityId];
       if (!pltSpec) return;
+      const chosenPrey = pltSpec.livePrey ? chosenPreyByGroup.get(pltSpec.livePrey.preyGroup) : undefined;
       plants.push({
         uid: `up-rev-${ts}-${idx}-${c.entityId}`,
         plantId: c.entityId,
         count,
         wild: isWildOnlyPlant(c.entityId),
+        ...(chosenPrey ? { preferredPreyCritterId: chosenPrey } : {}),
       });
     }
   });

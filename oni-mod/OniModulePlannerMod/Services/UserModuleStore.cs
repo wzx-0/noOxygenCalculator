@@ -638,7 +638,15 @@ namespace OniModulePlannerMod.Services
                         IncubationBoost = raw.IncubationBoost,
                         SeaquineMilkMode = raw.SeaquineMilkMode,
                         HappinessBonus = raw.HappinessBonus,
-                        ProcessingOptions = raw.ProcessingOptions != null ? new Dictionary<string, string>(raw.ProcessingOptions) : null
+                        ProcessingOptions = raw.ProcessingOptions != null ? new Dictionary<string, string>(raw.ProcessingOptions) : null,
+                        PreferredPreyCritterId = raw.PreferredPreyCritterId,
+                        ExtraDiets = raw.ExtraDiets != null
+                            ? raw.ExtraDiets.Select(ex => new ExtraCritterDietSlot
+                            {
+                                DietId = ex.DietId,
+                                PreferredPreyCritterId = ex.PreferredPreyCritterId
+                            }).ToList()
+                            : null
                     });
                 }
             }
@@ -673,7 +681,15 @@ namespace OniModulePlannerMod.Services
                         IncubationBoost = inc.IncubationBoost,
                         SeaquineMilkMode = inc.SeaquineMilkMode,
                         HappinessBonus = inc.HappinessBonus,
-                        ProcessingOptions = inc.ProcessingOptions != null ? new Dictionary<string, string>(inc.ProcessingOptions) : null
+                        ProcessingOptions = inc.ProcessingOptions != null ? new Dictionary<string, string>(inc.ProcessingOptions) : null,
+                        PreferredPreyCritterId = inc.PreferredPreyCritterId,
+                        ExtraDiets = inc.ExtraDiets != null
+                            ? inc.ExtraDiets.Select(ex => new ExtraCritterDietSlot
+                            {
+                                DietId = ex.DietId,
+                                PreferredPreyCritterId = ex.PreferredPreyCritterId
+                            }).ToList()
+                            : null
                     });
                     added++;
                 }

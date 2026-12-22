@@ -219,6 +219,33 @@ namespace OniModulePlannerMod.Engine
                     {
                         new PlantEntry { PlantId = "plant_bonbon_tree", Count = 1, Wild = false }
                     }
+                },
+                new MixQuickPreset
+                {
+                    Id = "mix_rhex_dartle_dew",
+                    Label = "霸王鹦 ×4 + 逸蜥 ×15 + 露珠藤 ×30 (活体捕食浓盐冰闭环)",
+                    DlcRequired = new[] { "base", "prehistoric" },
+                    Ranches = new List<RanchEntry>
+                    {
+                        new RanchEntry { CritterId = "rhex", DietId = "live_dartle_rhex", Count = 4, TameHappy = true, AquaticGroomed = false, PlantMode = "domestic", EggMode = "hatch_drown", PreferredPreyCritterId = "dartle" },
+                        new RanchEntry { CritterId = "dartle", DietId = "dew_drip_dartle", Count = 15, TameHappy = true, AquaticGroomed = false, PlantMode = "domestic", EggMode = "hatch_live_prey" }
+                    },
+                    Plants = new List<PlantEntry>
+                    {
+                        new PlantEntry { PlantId = "plant_dewdripper", Count = 30, Wild = false }
+                    }
+                },
+                new MixQuickPreset
+                {
+                    Id = "mix_jawbo_pacu",
+                    Label = "颚鱼 ×2 + 帕库鱼 ×5 (活体捕食铁锈闭环)",
+                    DlcRequired = new[] { "base", "prehistoric" },
+                    Ranches = new List<RanchEntry>
+                    {
+                        new RanchEntry { CritterId = "jawbo", DietId = "live_pacu_jawbo", Count = 2, TameHappy = true, AquaticGroomed = true, PlantMode = "domestic", EggMode = "hatch_starve", PreferredPreyCritterId = "pacu" },
+                        new RanchEntry { CritterId = "pacu", DietId = "algae_pacu", Count = 5, TameHappy = true, AquaticGroomed = true, PlantMode = "domestic", EggMode = "hatch_live_prey" }
+                    },
+                    Plants = new List<PlantEntry>()
                 }
             };
 
@@ -703,7 +730,7 @@ namespace OniModulePlannerMod.Engine
                 ? (tameHappy && aquaticGroomed ? scaledHappy : critter.EggsPerCycleWild)
                 : (tameHappy ? scaledHappy : critter.EggsPerCycleWild);
 
-            double disposalLag = resolvedEggMode == "hatch_drown"
+            double disposalLag = resolvedEggMode == "hatch_drown" || resolvedEggMode == "hatch_live_prey"
                 ? lifecycle.IncubationCycles
                 : resolvedEggMode == "hatch_starve"
                     ? lifecycle.IncubationCycles + lifecycle.StarveCycles
@@ -907,6 +934,7 @@ namespace OniModulePlannerMod.Engine
                 string tailLabel = isSeaquine && milkMode == "sustain_milk"
                     ? "满编抽卵浆稳态"
                     : resolvedEggMode == "hatch_drown" ? "多余蛋孵化淹死延迟"
+                    : resolvedEggMode == "hatch_live_prey" ? "多余蛋自然孵化供活体捕食"
                     : resolvedEggMode == "hatch_starve" ? "多余蛋孵化+饿死延迟"
                     : resolvedEggMode == "bin_heat_omelette" ? "箱子10周期失活+加热煎蛋"
                     : "敲蛋桌即时出粮";

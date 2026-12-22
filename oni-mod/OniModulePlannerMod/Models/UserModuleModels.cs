@@ -249,6 +249,12 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("processingOptions")]
         public Dictionary<string, string> ProcessingOptions { get; set; }
 
+        [JsonProperty("preferredPreyCritterId", NullValueHandling = NullValueHandling.Ignore)]
+        public string PreferredPreyCritterId { get; set; }
+
+        [JsonProperty("extraDiets", NullValueHandling = NullValueHandling.Ignore)]
+        public List<ExtraCritterDietSlot> ExtraDiets { get; set; }
+
         [JsonProperty("includeInLoop")]
         public bool? IncludeInLoop { get; set; }
     }
@@ -278,6 +284,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("mutation", NullValueHandling = NullValueHandling.Ignore)]
         public string Mutation { get; set; }
+
+        [JsonProperty("preferredPreyCritterId", NullValueHandling = NullValueHandling.Ignore)]
+        public string PreferredPreyCritterId { get; set; }
 
         [JsonProperty("includeInLoop")]
         public bool? IncludeInLoop { get; set; }
@@ -369,6 +378,12 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("processingOptions")]
         public Dictionary<string, string> ProcessingOptions { get; set; }
 
+        [JsonProperty("preferredPreyCritterId", NullValueHandling = NullValueHandling.Ignore)]
+        public string PreferredPreyCritterId { get; set; }
+
+        [JsonProperty("extraDiets", NullValueHandling = NullValueHandling.Ignore)]
+        public List<ExtraCritterDietSlot> ExtraDiets { get; set; }
+
         [JsonProperty("includeInLoop")]
         public bool? IncludeInLoop { get; set; }
     }
@@ -398,6 +413,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("mutation", NullValueHandling = NullValueHandling.Ignore)]
         public string Mutation { get; set; }
+
+        [JsonProperty("preferredPreyCritterId", NullValueHandling = NullValueHandling.Ignore)]
+        public string PreferredPreyCritterId { get; set; }
 
         [JsonProperty("includeInLoop")]
         public bool? IncludeInLoop { get; set; }

@@ -347,6 +347,30 @@ export interface LivePlantGrazing {
   note?: string;
 }
 
+export type LivePreyGroup = 'rhex_land_prey' | 'aquatic_pacu' | 'flying_critter';
+
+export interface LivePreySpec {
+  /** Ecological prey pool group ID */
+  preyGroup: LivePreyGroup;
+  /** 'kcal' converts prey heads via meatKgPerDeath * kcalPerKg; 'count' counts live heads 1:1 */
+  consumptionUnit: 'kcal' | 'count';
+  /** Base demand per 1 tame happy critter (or 1 domestic plant) per cycle */
+  amountPerCycle: number;
+  /** Official recommended default prey critterId (e.g. 'dartle', 'pacu', 'gnit') */
+  defaultPreyCritterId: string;
+  /** Compatible live prey critterIds that users can switch between */
+  compatiblePreyIds: string[];
+  /** Concise engineering tip */
+  note?: string;
+}
+
+export interface ExtraCritterDietSlot {
+  /** Secondary dietId that consumes available internal loop supply before deducting from primary diet */
+  dietId: string;
+  /** Optional preferred live prey critterId when this extra diet is a livePrey diet */
+  preferredPreyCritterId?: string;
+}
+
 export interface CritterDietOption {
   id: string;
   label: string;
@@ -354,6 +378,8 @@ export interface CritterDietOption {
   input?: ResourceFlow;
   /** Live plant grazing requirement */
   livePlant?: LivePlantGrazing;
+  /** Live critter predation requirement (e.g. Rhex hunting Dartle, Jawbo hunting Pacu) */
+  livePrey?: LivePreySpec;
   /** Primary excretion/output per tame happy critter per cycle */
   outputs: ResourceFlow[];
   environmentNote?: string;
@@ -409,12 +435,14 @@ export type EggOutputMode =
   | 'crack_egg'
   | 'hatch_drown'
   | 'hatch_starve'
+  | 'hatch_live_prey'
   | 'bin_heat_omelette'
   | 'crack_grill_omelette';
 
 export type ResolvedEggOutputMode =
   | 'hatch_drown'
   | 'hatch_starve'
+  | 'hatch_live_prey'
   | 'bin_heat_omelette'
   | 'crack_grill_omelette';
 
@@ -475,6 +503,10 @@ export interface RanchEntry {
   happinessBonus?: number;
   /** Downstream byproduct processing choices keyed by raw output materialId (e.g. { ovolene: 'ovolene_to_caviar', egg_shell: 'egg_shell_to_lime' }) */
   processingOptions?: Record<string, string>;
+  /** Optional preferred live prey critterId when primary diet uses livePrey */
+  preferredPreyCritterId?: string;
+  /** Optional secondary diets that auto-consume internal loop supplies and deduct from primary diet */
+  extraDiets?: ExtraCritterDietSlot[];
 }
 
 export type PlantCritterBoost = 'none' | 'sweetle' | 'mimika' | 'grubgrub';
@@ -542,6 +574,8 @@ export interface PlantEntry {
   farmerTouch?: boolean;
   /** 《眼冒金星》植物变异基因 ID（缺省或 'original' 为普通植株） */
   mutation?: PlantMutationId;
+  /** Optional preferred live prey critterId for predatory plants (e.g. Lura Plant trapping Gnit) */
+  preferredPreyCritterId?: string;
 }
 
 export interface FoodRecipeIngredient {
@@ -620,6 +654,8 @@ export interface ProductionModuleTemplate {
     seaquineMilkMode?: SeaquineMilkMode;
     happinessBonus?: number;
     processingOptions?: Record<string, string>;
+    preferredPreyCritterId?: string;
+    extraDiets?: ExtraCritterDietSlot[];
   }>;
   plants?: Array<{
     plantId: string;
@@ -629,6 +665,7 @@ export interface ProductionModuleTemplate {
     critterBoost?: PlantCritterBoost;
     farmerTouch?: boolean;
     mutation?: PlantMutationId;
+    preferredPreyCritterId?: string;
   }>;
   defaultGeysers?: Array<{
     geyserId: string;
@@ -839,6 +876,10 @@ export interface WorkbenchEntry {
   happinessBonus?: number;
   /** Critter byproduct processing options */
   processingOptions?: Record<string, string>;
+  /** Optional preferred live prey critterId */
+  preferredPreyCritterId?: string;
+  /** Optional secondary internal-loop diets */
+  extraDiets?: ExtraCritterDietSlot[];
   /** Plant wild (0.25x output, 0 fertilizer) vs domestic (1x) */
   plantWild?: boolean;
   /** Plant Flower Pot trick (0 solid fertilizer, 100% domestic growth) */
@@ -867,6 +908,8 @@ export interface ModuleCritterItem {
   seaquineMilkMode?: SeaquineMilkMode;
   happinessBonus?: number;
   processingOptions?: Record<string, string>;
+  preferredPreyCritterId?: string;
+  extraDiets?: ExtraCritterDietSlot[];
 }
 
 export interface ModulePlantItem {
@@ -878,6 +921,7 @@ export interface ModulePlantItem {
   critterBoost?: PlantCritterBoost;
   farmerTouch?: boolean;
   mutation?: PlantMutationId;
+  preferredPreyCritterId?: string;
 }
 
 export type PresetFlowDirection = 'input' | 'output';

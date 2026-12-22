@@ -88,73 +88,83 @@ export function runStage6Summary(
   for (const c of mod.critters) {
     const spec = CRITTER_MAP[c.critterId];
     if (!spec || c.count <= 0) continue;
-    const diet = spec.diets.find((d) => d.id === c.dietId) || spec.diets[0];
-    if (!diet) continue;
     const cShort = spec.name.split('(')[0].trim();
-    if (diet.input && diet.input.amountPerCycle > 0) {
-      const list = critterInMats.get(diet.input.materialId) || [];
-      if (!list.includes(cShort)) list.push(cShort);
-      critterInMats.set(diet.input.materialId, list);
-    }
-    for (const o of diet.outputs) {
-      if (o.amountPerCycle > 0) {
-        const list = critterOutMats.get(o.materialId) || [];
+    const breakdown = stage1.dietBreakdowns[c.uid];
+    const activeSlots = breakdown
+      ? breakdown.slots.filter((s) => s.effectiveScale > 1e-6)
+      : (() => {
+          const fallbackDiet = spec.diets.find((d) => d.id === c.dietId) || spec.diets[0];
+          if (!fallbackDiet) return [];
+          const meta = computeCritterMetabolismMult(spec.isAquatic, c.tameHappy, c.aquaticGroomed);
+          return [{ diet: fallbackDiet, effectiveScale: c.count * meta }];
+        })();
+
+    for (const slot of activeSlots) {
+      const diet = slot.diet;
+      if (diet.input && diet.input.amountPerCycle > 0) {
+        const list = critterInMats.get(diet.input.materialId) || [];
         if (!list.includes(cShort)) list.push(cShort);
-        critterOutMats.set(o.materialId, list);
+        critterInMats.set(diet.input.materialId, list);
       }
-    }
-    if (diet.livePlant) {
-      const meta = computeCritterMetabolismMult(spec.isAquatic, c.tameHappy, c.aquaticGroomed);
-      const canonicalId = diet.livePlant.plantId;
-      const matchedEntries = mod.plants.filter((p) => {
-        const ps = WIKI_PLANT_MAP[p.plantId];
-        if (!ps || p.count <= 0) return false;
-        if (canonicalId && p.plantId === canonicalId) return true;
-        const pClean = ps.name.split('(')[0].trim();
-        return (
-          ps.name.includes(diet.livePlant!.plantName) ||
-          diet.livePlant!.plantName.includes(pClean) ||
-          ps.enName.toLowerCase().includes(diet.livePlant!.enPlantName.toLowerCase())
-        );
-      });
-      const installedPlants = matchedEntries.reduce((s, p) => s + p.count, 0);
-      const wildMode = matchedEntries.length > 0 && matchedEntries.every((p) => p.wild);
-      const installedDomesticEquiv = matchedEntries.reduce((s, p) => {
-        const ps = WIKI_PLANT_MAP[p.plantId];
-        if (!ps) return s;
-        const r = computePlantEffectiveRates(ps, {
-          count: p.count,
-          wild: p.wild,
-          flowerPot: p.flowerPot,
-          critterBoost: p.critterBoost,
-          farmerTouch: p.farmerTouch,
-          mutation: p.mutation,
-          spacedOutEnabled,
+      for (const o of diet.outputs) {
+        if (o.amountPerCycle > 0) {
+          const list = critterOutMats.get(o.materialId) || [];
+          if (!list.includes(cShort)) list.push(cShort);
+          critterOutMats.set(o.materialId, list);
+        }
+      }
+      if (diet.livePlant) {
+        const canonicalId = diet.livePlant.plantId;
+        const matchedEntries = mod.plants.filter((p) => {
+          const ps = WIKI_PLANT_MAP[p.plantId];
+          if (!ps || p.count <= 0) return false;
+          if (canonicalId && p.plantId === canonicalId) return true;
+          const pClean = ps.name.split('(')[0].trim();
+          return (
+            ps.name.includes(diet.livePlant!.plantName) ||
+            diet.livePlant!.plantName.includes(pClean) ||
+            ps.enName.toLowerCase().includes(diet.livePlant!.enPlantName.toLowerCase())
+          );
         });
-        return s + p.count * r.harvestFrequencyMultiplier;
-      }, 0);
-      const requiredDomesticEquiv = diet.livePlant.domesticPerCritter * c.count * meta;
-      const avgFreqPerPlant = installedPlants > 0 ? installedDomesticEquiv / installedPlants : wildMode ? 0.25 : 1.0;
-      const requiredPlants =
-        avgFreqPerPlant > 0.0001
-          ? Math.ceil(requiredDomesticEquiv / avgFreqPerPlant - 1e-6)
-          : Math.ceil(
-              (wildMode ? diet.livePlant.wildPerCritter : diet.livePlant.domesticPerCritter) *
-                c.count *
-                meta -
-                1e-6,
-            );
-      liveGrazingLoops.push({
-        critterId: spec.id,
-        critterName: cShort,
-        critterCount: c.count,
-        plantId: matchedEntries[0]?.plantId || canonicalId,
-        plantName: diet.livePlant.plantName,
-        requiredPlants,
-        installedPlants,
-        wildMode,
-        satisfied: installedDomesticEquiv + 1e-6 >= requiredDomesticEquiv,
-      });
+        const installedPlants = matchedEntries.reduce((s, p) => s + p.count, 0);
+        const wildMode = matchedEntries.length > 0 && matchedEntries.every((p) => p.wild);
+        const installedDomesticEquiv = matchedEntries.reduce((s, p) => {
+          const ps = WIKI_PLANT_MAP[p.plantId];
+          if (!ps) return s;
+          const r = computePlantEffectiveRates(ps, {
+            count: p.count,
+            wild: p.wild,
+            flowerPot: p.flowerPot,
+            critterBoost: p.critterBoost,
+            farmerTouch: p.farmerTouch,
+            mutation: p.mutation,
+            spacedOutEnabled,
+          });
+          return s + p.count * r.harvestFrequencyMultiplier;
+        }, 0);
+        const requiredDomesticEquiv = diet.livePlant.domesticPerCritter * slot.effectiveScale;
+        const avgFreqPerPlant =
+          installedPlants > 0 ? installedDomesticEquiv / installedPlants : wildMode ? 0.25 : 1.0;
+        const requiredPlants =
+          avgFreqPerPlant > 0.0001
+            ? Math.ceil(requiredDomesticEquiv / avgFreqPerPlant - 1e-6)
+            : Math.ceil(
+                (wildMode ? diet.livePlant.wildPerCritter : diet.livePlant.domesticPerCritter) *
+                  slot.effectiveScale -
+                  1e-6,
+              );
+        liveGrazingLoops.push({
+          critterId: spec.id,
+          critterName: cShort,
+          critterCount: c.count,
+          plantId: matchedEntries[0]?.plantId || canonicalId,
+          plantName: diet.livePlant.plantName,
+          requiredPlants,
+          installedPlants,
+          wildMode,
+          satisfied: installedDomesticEquiv + 1e-6 >= requiredDomesticEquiv,
+        });
+      }
     }
   }
 
@@ -320,6 +330,7 @@ export function assembleWorkbenchAnalysis(
     netOutputs: summary.netOutputs,
     internalFlows: summary.internalFlows,
     liveGrazingLoops: summary.liveGrazingLoops,
+    livePredationLoops: stage1.livePredationLoops,
     allRows: summary.allRows,
     sapTreeFoodConsumptions: summary.sapTreeFoodConsumptions,
     presetFlowStatuses: summary.presetFlowStatuses,
