@@ -157,12 +157,41 @@ jobs:
           path: release-artifacts/*
           retention-days: 30
 
+      - name: Include prebuilt ONI Mod zip in release
+        id: mod_pack
+        run: |
+          shopt -s nullglob
+          MOD_ZIPS=(oni-mod/release/OniModulePlanner-*.zip)
+          if [ "${#MOD_ZIPS[@]}" -eq 0 ]; then
+            echo "has_mod=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::未找到 oni-mod/release/OniModulePlanner-*.zip，本次 Release 将不包含 Mod 离线包。"
+            exit 0
+          fi
+          mkdir -p release-mod-artifacts
+          for z in "${MOD_ZIPS[@]}"; do
+            cp "$z" release-artifacts/
+            cp "$z" release-mod-artifacts/
+            (cd release-artifacts && sha256sum "$(basename "$z")" > "$(basename "$z").sha256")
+            (cd release-mod-artifacts && sha256sum "$(basename "$z")" > "$(basename "$z").sha256")
+          done
+          echo "has_mod=true" >> "$GITHUB_OUTPUT"
+          echo "mod_files=$(ls -1 release-mod-artifacts/*.zip | xargs -n1 basename | tr '\n' ' ' | sed 's/ $//')" >> "$GITHUB_OUTPUT"
+          ls -lh release-artifacts
+
+      - name: Upload Mod release zip artifact
+        if: steps.mod_pack.outputs.has_mod == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: OniModulePlanner-mod-zip-v${{ steps.meta.outputs.version_name }}
+          path: release-mod-artifacts/*
+          retention-days: 30
+
       - name: Publish GitHub Release
         if: github.ref_type == 'tag' || inputs.publish_release == true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', steps.meta.outputs.version_name) }}
-          name: 缺氧规划器 Android v${{ steps.meta.outputs.version_name }}
+          name: 缺氧规划器 v${{ steps.meta.outputs.version_name }}
           generate_release_notes: true
           body: |
             ## 安卓离线独立版（APK）
@@ -172,9 +201,14 @@ jobs:
             - **构建类型**：${{ steps.meta.outputs.signed_release == 'true' && '正式签名版（支持后续直接覆盖升级，保留本地存档）' || '测试构建版（尚未配置固定发布密钥，仅建议自测）' }}
             - **离线特性**：内置全部 U60 本体 / 全 DLC / 工业革命配方与图标，纯本地计算与本地自动存档，无需联网。
 
-            ### 安装说明
+            ### 安卓安装说明
             1. 在下方 Assets 中下载 `.apk` 安装包并在手机上直接安装。
             2. 部分国产系统（澎湃 OS / HarmonyOS / ColorOS 等）会提示“未知来源 / 未经安全检测”，选择「继续安装」即可。
             3. 支持通过「导出 / 导入」与网页端、小黑盒小程序及游戏内 C# Mod 互通 JSON 存档与 `ONI1:` 分享码。
+
+            ## 游戏内 C# Mod 离线包（OniModulePlanner）
+
+            - **打包文件**：${{ steps.mod_pack.outputs.has_mod == 'true' && format('`{0}`', steps.mod_pack.outputs.mod_files) || '本次未附带 Mod 包' }}
+            - **安装说明**：下载 `.zip` 并解压到 `文档\Klei\OxygenNotIncluded\mods\local\`（确保最终路径为 `mods\local\OniModulePlanner\OniModulePlannerMod.dll`，同时包含 `mod.yaml`、`mod_info.yaml` 与 `data\catalog.json`），随后在游戏模组列表中启用即可（已内置合并 PLib，无需前置 Mod）。
           files: |
             release-artifacts/*

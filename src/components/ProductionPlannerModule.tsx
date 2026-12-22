@@ -72,7 +72,7 @@ import {
   computeCritterMetabolismMult,
   formatMassShort,
   formatRate,
-  getCritterLivePreyKcalPerHead,
+  getCritterEffectivePreyKcal,
   getLivePreyExcessRatePerBreeder,
   getRequiredLivePreyHeadsPerPredatorUnit,
   getSupportMultiplier,
@@ -4089,10 +4089,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                               className="h-6 rounded border border-oni-border bg-oni-bg px-1.5 text-xs text-oni-oxygen"
                                             >
                                               {compatibleSpecs.map((ps) => {
-                                                const kcal = getCritterLivePreyKcalPerHead(ps);
+                                                const kcal = getCritterEffectivePreyKcal(lp, ps.id);
+                                                const babyTag = lp.babyOnlyPreyIds?.includes(ps.id)
+                                                  ? ' · 仅幼体'
+                                                  : '';
                                                 return (
                                                   <option key={ps.id} value={ps.id}>
                                                     {ps.name.split('(')[0].trim()}
+                                                    {babyTag}
                                                     {lp.consumptionUnit === 'kcal' && kcal > 0
                                                       ? ` (${Math.round(kcal)} kcal/只)`
                                                       : ''}
@@ -4158,7 +4162,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                           )}
                                           {prefPreyId === 'dartle' && recTotal > 0 && (() => {
                                             const existingDew = activeModule.plants
-                                              .filter((p) => p.plantId === 'plant_dew_dripper')
+                                              .filter((p) => p.plantId === 'plant_dewdripper')
                                               .reduce((s, p) => s + p.count, 0);
                                             const dartleCount = Math.max(
                                               recTotal,
@@ -4173,7 +4177,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                                 type="button"
                                                 onClick={() =>
                                                   upsertMatchingPlantInModule(
-                                                    'plant_dew_dripper',
+                                                    'plant_dewdripper',
                                                     needDew,
                                                     { wild: false, flowerPot: false },
                                                   )
@@ -4186,6 +4190,21 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                           })()}
                                         </div>
                                       </div>
+                                      {loopRow && (loopRow.overkillDeadMeatKgPerKill > 1e-4 || loopRow.isBabyOnlyPreferredPrey || (c.extraDiets?.length || 0) > 0) && (
+                                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-oni-heat/90 pt-1 border-t border-oni-heat/20">
+                                          {loopRow.isBabyOnlyPreferredPrey && (
+                                            <span>注意：仅幼体可被活体捕食，成体不满足食谱。</span>
+                                          )}
+                                          {loopRow.overkillDeadMeatKgPerKill > 1e-4 && (
+                                            <span className="font-mono tabular-nums">
+                                              整只击杀溢出掉死肉 {loopRow.overkillDeadMeatKgPerKill.toFixed(2)} kg/只 · 均摊排泄×{Math.round(loopRow.effectiveOutputMultiplier * 100)}%
+                                            </span>
+                                          )}
+                                          {(c.extraDiets?.length || 0) > 0 && (
+                                            <span>游戏内活体优先于死肉，如需先消耗自产硬肉请限流活体投放量。</span>
+                                          )}
+                                        </div>
+                                      )}
                                     </div>
                                   );
                                 })()}

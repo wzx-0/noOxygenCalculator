@@ -552,6 +552,18 @@ namespace OniModulePlannerMod.Models
         [JsonProperty("compatiblePreyIds")]
         public List<string> CompatiblePreyIds { get; set; } = new List<string>();
 
+        [JsonProperty("babyOnlyPreyIds")]
+        public List<string> BabyOnlyPreyIds { get; set; } = new List<string>();
+
+        [JsonProperty("maxMealKcal")]
+        public double? MaxMealKcal { get; set; }
+
+        [JsonProperty("overkillDeadRateRatio")]
+        public double? OverkillDeadRateRatio { get; set; }
+
+        [JsonProperty("preyKcalOverrides")]
+        public Dictionary<string, double> PreyKcalOverrides { get; set; } = new Dictionary<string, double>();
+
         [JsonProperty("note")]
         public string Note { get; set; }
     }

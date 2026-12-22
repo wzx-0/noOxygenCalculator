@@ -41,7 +41,7 @@ import {
   computeCritterMetabolismMult,
   computeReverseRanchPlan,
   formatRate,
-  getCritterLivePreyKcalPerHead,
+  getCritterEffectivePreyKcal,
   getLivePreyExcessRatePerBreeder,
   getRequiredLivePreyHeadsPerPredatorUnit,
   LIVE_PREY_GROUP_META,
@@ -240,7 +240,7 @@ const MIX_QUICK_PRESETS: MixQuickPreset[] = [
       },
       {
         critterId: 'dartle',
-        dietId: 'dew_drip_dartle',
+        dietId: 'dew_dartle',
         count: 15,
         tameHappy: true,
         aquaticGroomed: false,
@@ -248,7 +248,7 @@ const MIX_QUICK_PRESETS: MixQuickPreset[] = [
         eggMode: 'hatch_live_prey',
       },
     ],
-    plants: [{ plantId: 'plant_dew_dripper', count: 30, wild: false }],
+    plants: [{ plantId: 'plant_dewdripper', count: 30, wild: false }],
   },
   {
     id: 'mix_jawbo_pacu',
@@ -643,13 +643,16 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
     const spacedOutEnabled = enabledDlcs.includes('spaced_out');
     let totalMutatedPlants = 0;
     let hasExuberantGerms = false;
-    const availableInternalMaterialSupply = new Map<string, number>();
-    const addInternalSupply = (matId: string, amount: number) => {
+    const baselineProd = new Map<string, number>();
+    const baselineCons = new Map<string, number>();
+    const addBaseProd = (matId: string, amount: number) => {
       if (amount > 1e-6) {
-        availableInternalMaterialSupply.set(
-          matId,
-          (availableInternalMaterialSupply.get(matId) || 0) + amount,
-        );
+        baselineProd.set(matId, (baselineProd.get(matId) || 0) + amount);
+      }
+    };
+    const addBaseCons = (matId: string, amount: number) => {
+      if (amount > 1e-6) {
+        baselineCons.set(matId, (baselineCons.get(matId) || 0) + amount);
       }
     };
 
@@ -687,10 +690,11 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
 
       for (const inp of rates.inputs) {
         plantInputs[inp.materialId] = (plantInputs[inp.materialId] || 0) + inp.amountPerCycle;
+        addBaseCons(inp.materialId, inp.amountPerCycle);
       }
       for (const out of rates.outputs) {
         plantOutputs[out.materialId] = (plantOutputs[out.materialId] || 0) + out.amountPerCycle;
-        addInternalSupply(out.materialId, out.amountPerCycle);
+        addBaseProd(out.materialId, out.amountPerCycle);
       }
       if (spec.livePrey) {
         predatoryPlantInputs.push({
@@ -735,48 +739,95 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
 
       // Seed internal supply with fixed critter lifecycle outputs (meat, raw egg, shearing, shells, death drops)
       if (metrics.meatKgPerCycle > 0) {
-        addInternalSupply(metrics.meatMaterialId, metrics.meatKgPerCycle);
+        addBaseProd(metrics.meatMaterialId, metrics.meatKgPerCycle);
       }
       if (metrics.rawEggKgPerCycle > 0) {
-        addInternalSupply(
+        addBaseProd(
           metrics.eggMode === 'bin_heat_omelette' ? 'omelette' : 'raw_egg',
           metrics.rawEggKgPerCycle,
         );
       }
+      const fixedRaw: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
       if (metrics.starvationPassiveOutput && metrics.starvationPassiveOutput.amountPerCycle > 0) {
-        addInternalSupply(
-          metrics.starvationPassiveOutput.materialId,
-          metrics.starvationPassiveOutput.amountPerCycle,
-        );
+        fixedRaw.push({
+          materialId: metrics.starvationPassiveOutput.materialId,
+          amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
+          sourceTag: c.name,
+        });
       }
       if (c.shearingOutputs) {
         for (const sh of c.shearingOutputs) {
           if (c.id === 'seaquine' && sh.materialId === 'ovolene') {
             if (metrics.seaquineOvoleneKgPerCycle > 0) {
-              addInternalSupply('ovolene', metrics.seaquineOvoleneKgPerCycle);
+              fixedRaw.push({
+                materialId: 'ovolene',
+                amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
+                sourceTag: c.name,
+              });
             }
           } else {
-            addInternalSupply(sh.materialId, sh.amountPerCycle * r.count * mult);
+            fixedRaw.push({
+              materialId: sh.materialId,
+              amountPerCycle: sh.amountPerCycle * r.count * mult,
+              sourceTag: c.name,
+            });
           }
         }
       }
       if (metrics.eggShellKgPerCycle > 0) {
-        addInternalSupply('egg_shell', metrics.eggShellKgPerCycle);
+        fixedRaw.push({
+          materialId: 'egg_shell',
+          amountPerCycle: metrics.eggShellKgPerCycle,
+          sourceTag: c.name,
+        });
       }
       for (const bonus of metrics.crackBonusOutputs) {
-        addInternalSupply(bonus.materialId, bonus.amountPerCycle);
+        fixedRaw.push({
+          materialId: bonus.materialId,
+          amountPerCycle: bonus.amountPerCycle,
+          sourceTag: c.name,
+        });
       }
       for (const drop of metrics.deathDropOutputs) {
-        addInternalSupply(drop.materialId, drop.amountPerCycle);
+        fixedRaw.push({
+          materialId: drop.materialId,
+          amountPerCycle: drop.amountPerCycle,
+          sourceTag: c.name,
+        });
       }
-      // Deterministic single-diet outputs can also feed multi-diet siblings
-      if (!r.extraDiets || r.extraDiets.length === 0) {
-        const primaryDiet = c.diets.find((d) => d.id === r.dietId) || c.diets[0];
-        if (primaryDiet) {
-          for (const out of primaryDiet.outputs) {
-            addInternalSupply(out.materialId, out.amountPerCycle * r.count * mult);
-          }
+      const fixedProc = applyCritterByproductProcessing(fixedRaw, r.processingOptions);
+      for (const inp of fixedProc.extraInputs) addBaseCons(inp.materialId, inp.amountPerCycle);
+      for (const out of fixedProc.finalOutputs) addBaseProd(out.materialId, out.amountPerCycle);
+
+      // Deterministic single-diet inputs/outputs match stage1StaticEntities & colonyBalance
+      const primaryDiet = c.diets.find((d) => d.id === r.dietId) || c.diets[0];
+      const hasExtras = Boolean(
+        primaryDiet &&
+          r.extraDiets &&
+          r.extraDiets.some((ex) => ex && ex.dietId && ex.dietId !== primaryDiet.id),
+      );
+      if (primaryDiet && !hasExtras) {
+        if (primaryDiet.input) {
+          addBaseCons(primaryDiet.input.materialId, primaryDiet.input.amountPerCycle * r.count * mult);
         }
+        const dietRaw = primaryDiet.outputs.map((out) => ({
+          materialId: out.materialId,
+          amountPerCycle: out.amountPerCycle * r.count * mult,
+          sourceTag: c.name,
+        }));
+        if (dietRaw.length > 0) {
+          const dietProc = applyCritterByproductProcessing(dietRaw, r.processingOptions);
+          for (const inp of dietProc.extraInputs) addBaseCons(inp.materialId, inp.amountPerCycle);
+          for (const out of dietProc.finalOutputs) addBaseProd(out.materialId, out.amountPerCycle);
+        }
+      }
+    }
+
+    const availableInternalMaterialSupply = new Map<string, number>();
+    for (const [matId, prodAmt] of baselineProd.entries()) {
+      const netAvail = Math.max(0, prodAmt - (baselineCons.get(matId) || 0));
+      if (netAvail > 1e-6) {
+        availableInternalMaterialSupply.set(matId, netAvail);
       }
     }
 
@@ -870,10 +921,11 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
             fertNote,
           });
         }
+        const outMult = slot.outputMultiplier ?? 1;
         for (const out of diet.outputs) {
           rawByproducts.push({
             materialId: out.materialId,
-            amountPerCycle: out.amountPerCycle * slot.effectiveScale,
+            amountPerCycle: out.amountPerCycle * slot.effectiveScale * outMult,
             sourceTag: c.name,
           });
         }
@@ -1968,7 +2020,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                               const totalBreeders =
                                 loopRow?.totalRecommendedBreeders ??
                                 (perBreeder > 1e-6 ? Math.ceil(reqHeads / perBreeder - 1e-6) : 0);
-                              const preyKcal = preySpec ? getCritterLivePreyKcalPerHead(preySpec) : 0;
+                              const preyKcal = preySpec ? getCritterEffectivePreyKcal(lp, chosenPreyId) : 0;
 
                               if (isHidden) {
                                 return (
@@ -2007,10 +2059,14 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                         className="h-7 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-power focus:outline-none focus:border-oni-power"
                                       >
                                         {compatiblePrey.map((pc) => {
-                                          const k = getCritterLivePreyKcalPerHead(pc);
+                                          const k = getCritterEffectivePreyKcal(lp, pc.id);
+                                          const babyTag = lp.babyOnlyPreyIds?.includes(pc.id)
+                                            ? ' · 仅幼体'
+                                            : '';
                                           return (
                                             <option key={pc.id} value={pc.id}>
                                               {shortName(pc.name)}
+                                              {babyTag}
                                               {lp.consumptionUnit === 'kcal' && k > 0
                                                 ? ` (${k} kcal/只)`
                                                 : ''}
@@ -2053,12 +2109,12 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                       )}
                                       {chosenPreyId === 'dartle' &&
                                         totalBreeders > 0 &&
-                                        WIKI_PLANT_MAP['plant_dew_dripper'] && (
+                                        WIKI_PLANT_MAP['plant_dewdripper'] && (
                                           <button
                                             type="button"
                                             onClick={() =>
                                               upsertMatchingPlant(
-                                                'plant_dew_dripper',
+                                                'plant_dewdripper',
                                                 totalBreeders * 2,
                                                 false,
                                               )
@@ -2080,6 +2136,21 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                       </button>
                                     </div>
                                   </div>
+                                  {loopRow && (loopRow.overkillDeadMeatKgPerKill > 1e-4 || loopRow.isBabyOnlyPreferredPrey || (r.extraDiets?.length || 0) > 0) && (
+                                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-oni-heat/90 pt-1 border-t border-oni-power/20">
+                                      {loopRow.isBabyOnlyPreferredPrey && (
+                                        <span>注意：仅幼体可被活体捕食，成体不满足食谱。</span>
+                                      )}
+                                      {loopRow.overkillDeadMeatKgPerKill > 1e-4 && (
+                                        <span className="font-mono tabular-nums">
+                                          整只击杀溢出掉死肉 {loopRow.overkillDeadMeatKgPerKill.toFixed(2)} kg/只 · 均摊排泄×{Math.round(loopRow.effectiveOutputMultiplier * 100)}%
+                                        </span>
+                                      )}
+                                      {(r.extraDiets?.length || 0) > 0 && (
+                                        <span>游戏内活体优先于死肉，如需先消耗自产硬肉请限流活体投放量。</span>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
                               );
                             })()}

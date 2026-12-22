@@ -360,6 +360,14 @@ export interface LivePreySpec {
   defaultPreyCritterId: string;
   /** Compatible live prey critterIds that users can switch between */
   compatiblePreyIds: string[];
+  /** Species in compatiblePreyIds that can only be hunted as babies (e.g. StegoBaby, IceBellyBaby) */
+  babyOnlyPreyIds?: string[];
+  /** Per-meal hunger calorie cap (SolidConsumerMonitor num = max - value). Prey above this drop leftover dead meat via Butcherable.CreateDrops */
+  maxMealKcal?: number;
+  /** Excretion conversion ratio when leftover dropped dead meat is eaten instead of live prey (e.g. Rhex 128/256 = 0.5) */
+  overkillDeadRateRatio?: number;
+  /** Optional per-prey kcal overrides when predator diet calories differ from raw meat mass (e.g. Jawbo eating Merpip) */
+  preyKcalOverrides?: Record<string, number>;
   /** Concise engineering tip */
   note?: string;
 }

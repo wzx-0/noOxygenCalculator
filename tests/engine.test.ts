@@ -1376,7 +1376,7 @@ test('29. Live-prey predation (hatch_live_prey): Rhex + Dartle + Dew Dripper clo
   assert.ok(Math.abs(flowNet('brine_ice') - 212) < 0.05, `expected brine_ice net 212, got ${flowNet('brine_ice')}`);
   assert.ok(Math.abs(flowNet('dewdrip')) < 0.05, `expected dewdrip net 0, got ${flowNet('dewdrip')}`);
   assert.ok(Math.abs(flowNet('bleach_stone') - 150) < 0.05, `expected bleach_stone 150, got ${flowNet('bleach_stone')}`);
-  assert.ok(Math.abs(flowNet('chlorine') - 45) < 0.05, `expected chlorine 45, got ${flowNet('chlorine')}`);
+  assert.ok(Math.abs(flowNet('chlorine') - 150) < 0.05, `expected chlorine 150, got ${flowNet('chlorine')}`);
   assert.ok(Math.abs(flowNet('feather_fiber') - 4) < 0.05, `expected feather_fiber 4, got ${flowNet('feather_fiber')}`);
   assert.ok(Math.abs(flowNet('tough_meat') - 1.625) < 0.01, `expected tough_meat 1.625, got ${flowNet('tough_meat')}`);
   // 15 Dartles: replacement meat = 15/50 * 0.5 = 0.15 kg/c; excess heads = 4.20, consumed = 4.00, overflow = 0.20 * 0.5 = 0.10 kg/c => total 0.25 kg/c (zero double-count)
@@ -1418,6 +1418,120 @@ test('29. Live-prey predation (hatch_live_prey): Rhex + Dartle + Dew Dripper clo
   assert.equal(hatchPreyRes.livePredationLoops.length, 1);
   assert.equal(hatchPreyRes.livePredationLoops[0].satisfied, false);
   assert.ok(Math.abs(hatchPreyRes.livePredationLoops[0].requiredHeadsPerCycle - 1.0) < 0.01);
+  assert.ok(Math.abs(hatchPreyRes.livePredationLoops[0].overkillDeadMeatKgPerKill - 1.5) < 0.01);
+  assert.ok(Math.abs(hatchPreyRes.livePredationLoops[0].effectiveOutputMultiplier - 0.625) < 0.001);
+  const hatchBrineNet = hatchPreyRes.allRows.find((r) => r.materialId === 'brine_ice')?.net ?? 0;
+  assert.ok(Math.abs(hatchBrineNet - 320) < 0.1, `expected Hatch overkill brine_ice 320, got ${hatchBrineNet}`);
+
+  // 2 Rhex (live_dartle_rhex + extra tough_meat_rhex) + 2 Dartle + 4 Dew Drippers balance check
+  const twoByTwoMod = createBlankCustomModule('ranching', '2 Rhex + 2 Dartle + 4 Dew');
+  twoByTwoMod.critters = [
+    {
+      uid: 'rx-2',
+      critterId: 'rhex',
+      dietId: 'live_dartle_rhex',
+      count: 2,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+      preferredPreyCritterId: 'dartle',
+      extraDiets: [{ dietId: 'tough_meat_rhex' }],
+    },
+    {
+      uid: 'dt-2',
+      critterId: 'dartle',
+      dietId: 'dew_dartle',
+      count: 2,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_live_prey',
+    },
+  ];
+  twoByTwoMod.plants = [
+    { uid: 'dw-4', plantId: 'plant_dewdripper', count: 4, wild: false },
+  ];
+  const twoByTwoRes = computeCustomModuleAnalysis(twoByTwoMod, 1.0, dlcs);
+  assert.equal(twoByTwoRes.livePredationLoops[0].satisfied, true, '2 Dartle should satisfy 2 Rhex after eating self tough_meat');
+  const twoToughNet = twoByTwoRes.allRows.find((r) => r.materialId === 'tough_meat')?.net ?? 99;
+  const twoBrineNet = twoByTwoRes.allRows.find((r) => r.materialId === 'brine_ice')?.net ?? 0;
+  assert.ok(Math.abs(twoToughNet) < 0.01, `expected tough_meat net 0, got ${twoToughNet}`);
+  assert.ok(Math.abs(twoBrineNet - 112) < 0.1, `expected net brine_ice 112 (152 - 40), got ${twoBrineNet}`);
+
+  // Pre-reservation conservation: extraDiet livePrey vs primary livePrey on same bucket must never double-grant
+  const contestMod = createBlankCustomModule('ranching', 'PreReserve Conservation');
+  contestMod.critters = [
+    {
+      uid: 'rx-a',
+      critterId: 'rhex',
+      dietId: 'dartle_meat_rhex',
+      count: 2,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+      extraDiets: [{ dietId: 'live_dartle_rhex', preferredPreyCritterId: 'dartle' }],
+    },
+    {
+      uid: 'rx-b',
+      critterId: 'rhex',
+      dietId: 'live_dartle_rhex',
+      count: 2,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+      preferredPreyCritterId: 'dartle',
+    },
+    {
+      uid: 'dt-8',
+      critterId: 'dartle',
+      dietId: 'dew_dartle',
+      count: 8,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_live_prey',
+    },
+  ];
+  const contestRes = computeCustomModuleAnalysis(contestMod, 1.0, dlcs);
+  const sumSupplied = contestRes.livePredationLoops.reduce((s, l) => s + l.suppliedHeadsPerCycle, 0);
+  assert.ok(Math.abs(sumSupplied - 2.24) < 0.01, `expected conserved supplied heads 2.24, got ${sumSupplied}`);
+  const loopA = contestRes.livePredationLoops.find((l) => l.predatorUid === 'rx-a')!;
+  const loopB = contestRes.livePredationLoops.find((l) => l.predatorUid === 'rx-b')!;
+  assert.ok(Math.abs(loopA.suppliedHeadsPerCycle - 2.0) < 0.01);
+  assert.ok(Math.abs(loopB.suppliedHeadsPerCycle - 0.24) < 0.01);
+
+  // DLC5 Jawbo eating Merpip override (1 head/cycle per Jawbo) & baby-only Rhex prey coverage
+  const jawboMerpipMod = createBlankCustomModule('ranching', 'Jawbo Merpip');
+  jawboMerpipMod.critters = [
+    {
+      uid: 'jb-m',
+      critterId: 'jawbo',
+      dietId: 'live_pacu_jawbo',
+      count: 2,
+      tameHappy: true,
+      aquaticGroomed: true,
+      eggMode: 'hatch_starve',
+      preferredPreyCritterId: 'merpip',
+    },
+  ];
+  const jawboMerpipRes = computeCustomModuleAnalysis(jawboMerpipMod, 1.0, ['base', 'prehistoric', 'aquatic']);
+  assert.ok(Math.abs(jawboMerpipRes.livePredationLoops[0].requiredHeadsPerCycle - 2.0) < 0.01);
+
+  const lumbBabyMod = createBlankCustomModule('ranching', 'Rhex LumbBaby');
+  lumbBabyMod.critters = [
+    {
+      uid: 'rx-l',
+      critterId: 'rhex',
+      dietId: 'live_dartle_rhex',
+      count: 1,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+      preferredPreyCritterId: 'lumb',
+    },
+  ];
+  const lumbBabyRes = computeCustomModuleAnalysis(lumbBabyMod, 1.0, dlcs);
+  assert.equal(lumbBabyRes.livePredationLoops[0].isBabyOnlyPreferredPrey, true);
+  assert.ok(Math.abs(lumbBabyRes.livePredationLoops[0].overkillDeadMeatKgPerKill - 11.5) < 0.01);
+  assert.ok(Math.abs(lumbBabyRes.livePredationLoops[0].effectiveOutputMultiplier - 25 / 48) < 0.001);
 
   // Colony balance also resolves live predation loops without double-counting eaten prey meat
   const colRes = computeColonyBalance(

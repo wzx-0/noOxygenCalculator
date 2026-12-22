@@ -573,10 +573,11 @@ export function computeColonyBalance(
             );
           }
         }
+        const outMult = slot.outputMultiplier ?? 1;
         for (const out of diet.outputs) {
           rawByproducts.push({
             materialId: out.materialId,
-            amountPerCycle: out.amountPerCycle * slot.effectiveScale,
+            amountPerCycle: out.amountPerCycle * slot.effectiveScale * outMult,
             sourceTag: label,
           });
         }

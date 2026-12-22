@@ -755,8 +755,9 @@ namespace OniModulePlannerMod.Engine
                             AddCons(diet.Input.MaterialId, diet.Input.AmountPerCycle * slot.EffectiveScale, rLabel);
                         if (diet.Outputs != null)
                         {
+                            double outMult = slot.OutputMultiplier > 0 ? slot.OutputMultiplier : 1.0;
                             foreach (var o in diet.Outputs)
-                                rawByproducts.Add((o.MaterialId, o.AmountPerCycle * slot.EffectiveScale));
+                                rawByproducts.Add((o.MaterialId, o.AmountPerCycle * slot.EffectiveScale * outMult));
                         }
                     }
                     if (metrics.FixedRawByproducts != null && metrics.FixedRawByproducts.Count > 0)

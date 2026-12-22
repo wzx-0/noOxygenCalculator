@@ -1130,7 +1130,7 @@ namespace OniModulePlannerMod.Tests
                     Critters = new List<ModuleCritterItem>
                     {
                         new ModuleCritterItem { Uid = "rx-1", CritterId = "rhex", DietId = "live_dartle_rhex", Count = 4, TameHappy = true, EggMode = "hatch_drown", PreferredPreyCritterId = "dartle" },
-                        new ModuleCritterItem { Uid = "dt-1", CritterId = "dartle", DietId = "dew_drip_dartle", Count = 15, TameHappy = true, EggMode = "hatch_live_prey" }
+                        new ModuleCritterItem { Uid = "dt-1", CritterId = "dartle", DietId = "dew_dartle", Count = 15, TameHappy = true, EggMode = "hatch_live_prey" }
                     },
                     Plants = new List<ModulePlantItem>
                     {
@@ -1140,14 +1140,16 @@ namespace OniModulePlannerMod.Tests
                 var rhexWb = WorkbenchCalculator.Analyze(catalog, rhexMod, preDlcs);
                 double brineNet = rhexWb.AllRows.FirstOrDefault(r => r.MaterialId == "brine_ice")?.Net ?? 0;
                 double meatNet = rhexWb.AllRows.FirstOrDefault(r => r.MaterialId == "meat")?.Net ?? 0;
+                double clNet = rhexWb.AllRows.FirstOrDefault(r => r.MaterialId == "chlorine")?.Net ?? 0;
                 AssertNear("LivePrey.RhexBrineNet", 212.0, brineNet, 0.2);
+                AssertNear("LivePrey.DartleChlorineNet", 150.0, clNet, 0.2);
                 AssertNear("LivePrey.DartleOverflowAndRepMeat", 0.25, meatNet, 0.02);
                 AssertTrue("LivePrey.RhexLoopSatisfied",
                     rhexWb.LivePredationLoops.Count == 1 && rhexWb.LivePredationLoops[0].Satisfied,
                     $"loops={rhexWb.LivePredationLoops.Count}");
 
                 // Multi-diet: 4 Rhex primary meat + extra tough_meat auto-deduction
-                var multiMod = new UserCustomModule
+                var rhexMultiMod = new UserCustomModule
                 {
                     Id = "test-rhex-multi",
                     Name = "RhexMultiDietTest",
@@ -1165,7 +1167,7 @@ namespace OniModulePlannerMod.Tests
                         }
                     }
                 };
-                var multiWb = WorkbenchCalculator.Analyze(catalog, multiMod, preDlcs);
+                var multiWb = WorkbenchCalculator.Analyze(catalog, rhexMultiMod, preDlcs);
                 double toughNet = multiWb.AllRows.FirstOrDefault(r => r.MaterialId == "tough_meat")?.Net ?? 99;
                 double meatCons = multiWb.AllRows.FirstOrDefault(r => r.MaterialId == "meat")?.Consumed ?? 0;
                 AssertNear("MultiDiet.RhexToughMeatNetZero", 0.0, toughNet, 0.02);
@@ -1189,6 +1191,41 @@ namespace OniModulePlannerMod.Tests
                     revDartle != null && Math.Abs(revDartle.AppliedUnits - 15) < 0.01 &&
                     revDew != null && Math.Abs(revDew.AppliedUnits - 30) < 0.01,
                     $"rhex={revRhex?.AppliedUnits}, dartle={revDartle?.AppliedUnits}, dew={revDew?.AppliedUnits}");
+
+                // Overkill drop averaging: 4 Rhex eating Hatch (3200 kcal) -> 80 kg/c each (320 kg/c total)
+                var hatchOverMod = new UserCustomModule
+                {
+                    Id = "test-rhex-hatch",
+                    Name = "RhexOverkillHatch",
+                    Critters = new List<ModuleCritterItem>
+                    {
+                        new ModuleCritterItem { Uid = "rx-h", CritterId = "rhex", DietId = "live_dartle_rhex", Count = 4, TameHappy = true, EggMode = "hatch_drown", PreferredPreyCritterId = "hatch" }
+                    }
+                };
+                var hatchOverWb = WorkbenchCalculator.Analyze(catalog, hatchOverMod, preDlcs);
+                double hatchBrine = hatchOverWb.AllRows.FirstOrDefault(r => r.MaterialId == "brine_ice")?.Net ?? 0;
+                AssertNear("LivePrey.RhexHatchOverkillBrine", 320.0, hatchBrine, 0.2);
+                AssertNear("LivePrey.RhexHatchOverkillDrop", 1.5, hatchOverWb.LivePredationLoops[0].OverkillDeadMeatKgPerKill, 0.01);
+
+                // Pre-reservation conservation: extraDiet livePrey vs primary livePrey on same bucket
+                var contestMod = new UserCustomModule
+                {
+                    Id = "test-prereserve-contest",
+                    Name = "PreReserveContest",
+                    Critters = new List<ModuleCritterItem>
+                    {
+                        new ModuleCritterItem { Uid = "rx-a", CritterId = "rhex", DietId = "dartle_meat_rhex", Count = 2, TameHappy = true, EggMode = "hatch_drown", ExtraDiets = new List<ExtraCritterDietSlot> { new ExtraCritterDietSlot { DietId = "live_dartle_rhex", PreferredPreyCritterId = "dartle" } } },
+                        new ModuleCritterItem { Uid = "rx-b", CritterId = "rhex", DietId = "live_dartle_rhex", Count = 2, TameHappy = true, EggMode = "hatch_drown", PreferredPreyCritterId = "dartle" },
+                        new ModuleCritterItem { Uid = "dt-c", CritterId = "dartle", DietId = "dew_dartle", Count = 8, TameHappy = true, EggMode = "hatch_live_prey" }
+                    }
+                };
+                var contestWb = WorkbenchCalculator.Analyze(catalog, contestMod, preDlcs);
+                double totalSuppliedHeads = contestWb.LivePredationLoops.Sum(l => l.SuppliedHeadsPerCycle);
+                AssertNear("LivePrey.PreReserveConservation", 2.24, totalSuppliedHeads, 0.01);
+                var loopA = contestWb.LivePredationLoops.First(l => l.PredatorUid == "rx-a");
+                var loopB = contestWb.LivePredationLoops.First(l => l.PredatorUid == "rx-b");
+                AssertNear("LivePrey.PreReserveExtraGetsFirst", 2.0, loopA.SuppliedHeadsPerCycle, 0.01);
+                AssertNear("LivePrey.PreReservePrimaryGetsRemainder", 0.24, loopB.SuppliedHeadsPerCycle, 0.01);
 
                 Console.WriteLine("  Checked [Extended.LivePredationAndMultiDiet]: OK");
             }

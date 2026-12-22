@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.2",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-22T03:37:06.907Z",
+  "exportedAt": "2026-12-22T06:40:40.979Z",
   "dlcs": [
     {
       "id": "base",
@@ -18466,9 +18466,15 @@
             "compatiblePreyIds": [
               "pacu",
               "tropical_pacu",
-              "gulp_fish"
+              "gulp_fish",
+              "beakon",
+              "blowter",
+              "merpip"
             ],
-            "note": "将帕库鱼蛋送入颚鱼水池自然孵化（5 周期）供活体捕食；标准水生梳理下约 2.03 只种帕库可供养 1 只颚鱼。"
+            "preyKcalOverrides": {
+              "merpip": 1000
+            },
+            "note": "将帕库/灯喙鱼/鼓气鱼/树鼠鱼卵送入颚鱼水池自然孵化供活体捕食；标准水生梳理下约 2.03 只种帕库可供养 1 只颚鱼。注：颚鱼吃活鱼与死鱼片铁锈转化率相同（均 60 kg/100 kcal），树鼠鱼在源码中按 1 只=1 周期折算。"
           },
           "outputs": [
             {
@@ -18542,14 +18548,33 @@
               "drecko",
               "glossy_drecko",
               "sweetle",
+              "grubgrub",
+              "plug_slug",
+              "smog_slug",
+              "sponge_slug",
               "flox",
               "shatter_flox",
               "slickster",
+              "longhair_slickster",
               "molten_slickster",
+              "shove_vole",
+              "delecta_vole",
+              "lumb",
+              "leafy_lumb",
+              "bammoth",
+              "regal_bammoth",
               "slogo",
               "glidgo"
             ],
-            "note": "默认捕食自然孵化的活体逸蜥（800 kcal/只 = 1.0 只/周期）；逸蜥蛋请置于隔离自然孵化室后再落入捕食舍，避免触发 96 格畜舍狭小。"
+            "babyOnlyPreyIds": [
+              "lumb",
+              "leafy_lumb",
+              "bammoth",
+              "regal_bammoth"
+            ],
+            "maxMealKcal": 800,
+            "overkillDeadRateRatio": 0.5,
+            "note": "仅逸蜥/缓螺/金螺（800 kcal/只）与饥饿缺口 1:1 零掉肉全额享 256× 排泄（128 kg/c 浓盐冰）；其余 >800 kcal 猎物整只击杀后多余热量通过 Butcherable.CreateDrops 掉成死肉（128×），均摊排泄量相应降低。尖块兽/叶块兽/绒犸兔/皇犸兔仅幼体可被捕食。游戏内活体猎物优先级高于喂食器和地面死肉，且拥挤时可能触发无偿猎杀（sportHuntWhenOvercrowded）。"
           }
         },
         {
@@ -18585,7 +18610,7 @@
       "diets": [
         {
           "id": "dew_dartle",
-          "label": "露滴 (1 份/周期 = 2 株培育露珠藤) -> 漂白石 (10 kg/周期) + 氯气 (3 kg/周期)",
+          "label": "露滴 (1 份/周期 = 2 株培育露珠藤) -> 漂白石 (10 kg/周期) + 氯气 (10 kg/周期)",
           "input": {
             "materialId": "dewdrip",
             "amountPerCycle": 1
@@ -18597,7 +18622,7 @@
             },
             {
               "materialId": "chlorine",
-              "amountPerCycle": 3
+              "amountPerCycle": 10
             }
           ],
           "environmentNote": "每只逸蜥消耗 1 份/周期露滴（需 2 株培育露珠藤或 8 株野生露珠藤），排泄 10 kg/周期 漂白石 + 10 kg/周期 氯气；约 3.25 只逸蜥可供养 1 只霸王鹦形成永动闭环。"
@@ -22041,6 +22066,8 @@
         "defaultPreyCritterId": "gnit",
         "compatiblePreyIds": [
           "gnit",
+          "mimika",
+          "beeta",
           "shine_bug",
           "sun_bug",
           "royal_bug",
@@ -22053,7 +22080,7 @@
           "dense_puft",
           "squeaky_puft"
         ],
-        "note": "每 12 周期捕食 1 只飞行活体小动物（0.0833 只/周期/株，野生 1/48），1 只种蚋虱即可稳定供养 12 株培育露饵花。"
+        "note": "每 12 周期捕食 1 只 1×1 飞行活体小动物（0.0833 只/周期/株，野生 1/48；拟蛾/辐射蜂亦可，2×2 海牛不可）。1 只种蚋虱即可稳定供养 12 株培育露饵花。"
       }
     },
     {
@@ -23253,7 +23280,7 @@
       "minTempC": -40,
       "maxTempC": 20,
       "medium": "氯气 / 陆生气体 (吃露滴果)",
-      "tileOrSpace": "12 格/只 (96格=8只)",
+      "tileOrSpace": "4 格/只 (96格=24只)",
       "cultivationType": "domestic",
       "specialNote": "消化露滴果产漂白石与氯气"
     },
@@ -25125,7 +25152,7 @@
         "prehistoric"
       ],
       "category": "养殖 · 史前活体闭环",
-      "description": "史前行星包经典正产出生态闭环：15 只驯化快乐逸蜥的多余蛋送入隔离自然孵化室，孵出活体幼体落入霸王鹦畜舍供活体捕食（4.20 只/周期供给 vs 4.00 只/周期消耗，溢出自动转饿死肉），触发霸王鹦翻倍排泄 512 kg/周期浓盐冰，反哺 30 株培育露珠藤（耗 300 kg/周期）后仍净产 212 kg/周期浓盐冰、150 kg/周期漂白石、45 kg/周期氯气与 4 份/周期羽纤维！",
+      "description": "史前行星包经典正产出生态闭环：15 只驯化快乐逸蜥的多余蛋送入隔离自然孵化室，孵出活体幼体落入霸王鹦畜舍供活体捕食（4.20 只/周期供给 vs 4.00 只/周期消耗，溢出自动转饿死肉），触发霸王鹦翻倍排泄 512 kg/周期浓盐冰，反哺 30 株培育露珠藤（耗 300 kg/周期）后仍净产 212 kg/周期浓盐冰、150 kg/周期漂白石、150 kg/周期氯气（未超压 2 kg/格）与 4 份/周期羽纤维！",
       "buildings": [],
       "critters": [
         {

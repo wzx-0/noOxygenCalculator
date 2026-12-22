@@ -1726,8 +1726,9 @@ namespace OniModulePlannerMod.Engine
                         }
                         if (slot.Diet.Outputs != null)
                         {
+                            double outMult = slot.OutputMultiplier > 0 ? slot.OutputMultiplier : 1.0;
                             foreach (var o in slot.Diet.Outputs)
-                                rawByproducts.Add((o.MaterialId, o.AmountPerCycle * slot.EffectiveScale));
+                                rawByproducts.Add((o.MaterialId, o.AmountPerCycle * slot.EffectiveScale * outMult));
                         }
                     }
                     if (metrics.FixedRawByproducts != null && metrics.FixedRawByproducts.Count > 0)

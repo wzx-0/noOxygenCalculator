@@ -75,7 +75,7 @@ import {
   computeCritterMetabolismMult,
   formatMassShort,
   formatRate,
-  getCritterLivePreyKcalPerHead,
+  getCritterEffectivePreyKcal,
   getLivePreyExcessRatePerBreeder,
   getRequiredLivePreyHeadsPerPredatorUnit,
   getSupportMultiplier,
@@ -2838,10 +2838,14 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                     className="h-8 rounded-md border border-oni-border bg-oni-bg px-2 text-xs text-oni-power max-w-full"
                                   >
                                     {compatiblePrey.map((pc) => {
-                                      const k = getCritterLivePreyKcalPerHead(pc);
+                                      const k = getCritterEffectivePreyKcal(lp, pc.id);
+                                      const babyTag = lp.babyOnlyPreyIds?.includes(pc.id)
+                                        ? ' · 仅幼体'
+                                        : '';
                                       return (
                                         <option key={pc.id} value={pc.id}>
                                           {pc.name.split('(')[0].trim()}
+                                          {babyTag}
                                           {lp.consumptionUnit === 'kcal' && k > 0
                                             ? ` (${k} kcal)`
                                             : ''}
@@ -2878,12 +2882,12 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   )}
                                   {chosenPreyId === 'dartle' &&
                                     totalBreeders > 0 &&
-                                    WIKI_PLANT_MAP['plant_dew_dripper'] && (
+                                    WIKI_PLANT_MAP['plant_dewdripper'] && (
                                       <button
                                         type="button"
                                         onClick={() =>
                                           upsertMatchingPlantInModule(
-                                            'plant_dew_dripper',
+                                            'plant_dewdripper',
                                             totalBreeders * 2,
                                             { wild: false, flowerPot: false },
                                           )
@@ -2894,6 +2898,21 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                       </button>
                                     )}
                                 </div>
+                                {loopRow && (loopRow.overkillDeadMeatKgPerKill > 1e-4 || loopRow.isBabyOnlyPreferredPrey || (c.extraDiets?.length || 0) > 0) && (
+                                  <div className="text-[11px] text-oni-heat/90 space-y-0.5 pt-1 border-t border-oni-power/20">
+                                    {loopRow.isBabyOnlyPreferredPrey && (
+                                      <div>注意：仅幼体可被活体捕食，成体不满足食谱。</div>
+                                    )}
+                                    {loopRow.overkillDeadMeatKgPerKill > 1e-4 && (
+                                      <div className="font-mono tabular-nums">
+                                        整只击杀溢出掉死肉 {loopRow.overkillDeadMeatKgPerKill.toFixed(2)} kg/只 · 均摊排泄×{Math.round(loopRow.effectiveOutputMultiplier * 100)}%
+                                      </div>
+                                    )}
+                                    {(c.extraDiets?.length || 0) > 0 && (
+                                      <div>游戏内活体优先于死肉，先吃自产硬肉需限流活体投放。</div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             );
                           })()}

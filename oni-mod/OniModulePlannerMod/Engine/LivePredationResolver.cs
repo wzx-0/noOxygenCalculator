@@ -26,6 +26,9 @@ namespace OniModulePlannerMod.Engine
         public int TotalRecommendedBreeders { get; set; }
         public List<string> DonorSpeciesNames { get; set; } = new List<string>();
         public double EggBufferCount { get; set; }
+        public double OverkillDeadMeatKgPerKill { get; set; }
+        public double EffectiveOutputMultiplier { get; set; } = 1.0;
+        public bool IsBabyOnlyPreferredPrey { get; set; }
         public bool Satisfied { get; set; }
     }
 
@@ -60,6 +63,7 @@ namespace OniModulePlannerMod.Engine
         public bool IsPrimary { get; set; }
         public double Share { get; set; }
         public double EffectiveScale { get; set; }
+        public double OutputMultiplier { get; set; } = 1.0;
         public string PreferredPreyCritterId { get; set; }
         public double? InternalConsumedAmount { get; set; }
         public string InternalConsumedMaterialId { get; set; }
@@ -166,14 +170,45 @@ namespace OniModulePlannerMod.Engine
             return lp.DefaultPreyCritterId;
         }
 
+        public static double GetCritterEffectivePreyKcal(CatalogRepository catalog, LivePreySpec lp, string preyId)
+        {
+            if (lp == null || lp.ConsumptionUnit != "kcal") return 1.0;
+            if (!string.IsNullOrEmpty(preyId) &&
+                lp.PreyKcalOverrides != null &&
+                lp.PreyKcalOverrides.TryGetValue(preyId, out var ov) &&
+                ov > 0)
+            {
+                return ov;
+            }
+            if (catalog == null || string.IsNullOrEmpty(preyId) || !catalog.Critters.TryGetValue(preyId, out var preySpec))
+                return 0;
+            return GetCritterLivePreyKcalPerHead(preySpec);
+        }
+
+        public static (bool IsOverkill, double DeadMeatKgPerKill, double OutputMultiplier) GetOverkillMetrics(
+            CatalogRepository catalog, LivePreySpec lp, string preyId)
+        {
+            if (lp == null || lp.ConsumptionUnit != "kcal" || !lp.MaxMealKcal.HasValue || lp.MaxMealKcal.Value <= 0)
+                return (false, 0, 1.0);
+            if (catalog == null || string.IsNullOrEmpty(preyId) || !catalog.Critters.TryGetValue(preyId, out var preySpec))
+                return (false, 0, 1.0);
+            double kcalPerHead = GetCritterEffectivePreyKcal(catalog, lp, preyId);
+            if (kcalPerHead <= lp.MaxMealKcal.Value + 1e-6)
+                return (false, 0, 1.0);
+            double liveFrac = Math.Min(1.0, lp.MaxMealKcal.Value / kcalPerHead);
+            double deadFrac = Math.Max(0, 1.0 - liveFrac);
+            double deadRateRatio = lp.OverkillDeadRateRatio ?? 1.0;
+            double outMult = liveFrac + deadFrac * deadRateRatio;
+            double deadDropKg = preySpec.MeatKgPerDeath > 0 ? preySpec.MeatKgPerDeath * deadFrac : 0;
+            return (true, deadDropKg, outMult);
+        }
+
         public static double GetRequiredHeadsPerPredatorUnit(CatalogRepository catalog, LivePreySpec lp, string preyId)
         {
             if (lp == null || lp.AmountPerCycle <= 0) return 0;
             if (lp.ConsumptionUnit == "count")
                 return lp.AmountPerCycle;
-            if (catalog == null || string.IsNullOrEmpty(preyId) || !catalog.Critters.TryGetValue(preyId, out var preySpec))
-                return 0;
-            double kcalPerHead = GetCritterLivePreyKcalPerHead(preySpec);
+            double kcalPerHead = GetCritterEffectivePreyKcal(catalog, lp, preyId);
             return kcalPerHead > 0 ? lp.AmountPerCycle / kcalPerHead : 0;
         }
 
@@ -228,9 +263,18 @@ namespace OniModulePlannerMod.Engine
             public List<(string Uid, double Heads, double EggBuffer)> Contributors = new List<(string, double, double)>();
         }
 
+        private sealed class PreReservedTake
+        {
+            public double SuppliedPrefEquiv;
+            public HashSet<string> DonorSpeciesNames = new HashSet<string>();
+            public double MatchedEggBuffer;
+            public double WeightedOutMultSum;
+        }
+
         private sealed class PendingPreyDemand
         {
             public string PredatorUid;
+            public ResolvedDietSlotShare SlotRef;
             public string PredatorKind;
             public string PredatorId;
             public string PredatorName;
@@ -244,6 +288,8 @@ namespace OniModulePlannerMod.Engine
             public double SuppliedHeadsPerCycle;
             public HashSet<string> DonorSpeciesNames = new HashSet<string>();
             public double MatchedEggBuffer;
+            public double WeightedOutMultSum;
+            public bool IsPreReserved;
         }
 
         public static LivePredationResolutionResult Resolve(
@@ -268,7 +314,7 @@ namespace OniModulePlannerMod.Engine
             }
 
             var supplyBuckets = new Dictionary<string, SupplyBucket>(StringComparer.Ordinal);
-            var preReservedHeadsBySpecies = new Dictionary<string, double>(StringComparer.Ordinal);
+            var preReservedBySlotKey = new Dictionary<string, PreReservedTake>(StringComparer.Ordinal);
 
             for (int i = 0; i < safeCritters.Count; i++)
             {
@@ -413,43 +459,49 @@ namespace OniModulePlannerMod.Engine
                                             orderedIds.Add(cid);
                                     }
                                 }
-                                double prefKcal = lp.ConsumptionUnit == "kcal" && catalog.Critters.TryGetValue(resolvedPreyId, out var prefSp)
-                                    ? GetCritterLivePreyKcalPerHead(prefSp)
-                                    : 1.0;
+                                double prefKcal = GetCritterEffectivePreyKcal(catalog, lp, resolvedPreyId);
 
                                 double availPrefEquiv = 0;
                                 foreach (var candId in orderedIds)
                                 {
-                                    if (!supplyBuckets.TryGetValue(candId, out var bucket)) continue;
-                                    double alreadyRes = preReservedHeadsBySpecies.TryGetValue(candId, out var rsv) ? rsv : 0;
-                                    double freeHeads = Math.Max(0, bucket.RemainingHeads - alreadyRes);
-                                    if (freeHeads <= 1e-6) continue;
+                                    if (!supplyBuckets.TryGetValue(candId, out var bucket) || bucket.RemainingHeads <= 1e-6) continue;
+                                    double candKcal = GetCritterEffectivePreyKcal(catalog, lp, candId);
                                     double ratio = lp.ConsumptionUnit == "kcal" && prefKcal > 0
-                                        ? bucket.KcalPerHead / prefKcal
+                                        ? candKcal / prefKcal
                                         : 1.0;
-                                    availPrefEquiv += freeHeads * ratio;
+                                    availPrefEquiv += bucket.RemainingHeads * ratio;
                                 }
 
                                 if (availPrefEquiv > 1e-6)
                                 {
                                     achievedShare = Math.Min(remainingShare, availPrefEquiv / fullPrefHeads);
                                     double needPrefEquiv = achievedShare * fullPrefHeads;
+                                    var takeRec = new PreReservedTake();
                                     foreach (var candId in orderedIds)
                                     {
                                         if (needPrefEquiv <= 1e-6) break;
-                                        if (!supplyBuckets.TryGetValue(candId, out var bucket)) continue;
-                                        double alreadyRes = preReservedHeadsBySpecies.TryGetValue(candId, out var rsv) ? rsv : 0;
-                                        double freeHeads = Math.Max(0, bucket.RemainingHeads - alreadyRes);
-                                        if (freeHeads <= 1e-6) continue;
+                                        if (!supplyBuckets.TryGetValue(candId, out var bucket) || bucket.RemainingHeads <= 1e-6) continue;
+                                        double candKcal = GetCritterEffectivePreyKcal(catalog, lp, candId);
                                         double ratio = lp.ConsumptionUnit == "kcal" && prefKcal > 0
-                                            ? bucket.KcalPerHead / prefKcal
+                                            ? candKcal / prefKcal
                                             : 1.0;
                                         if (ratio <= 1e-6) continue;
-                                        double takeHeads = Math.Min(freeHeads, needPrefEquiv / ratio);
-                                        preReservedHeadsBySpecies[candId] = alreadyRes + takeHeads;
-                                        needPrefEquiv -= takeHeads * ratio;
+                                        double takeHeads = Math.Min(bucket.RemainingHeads, needPrefEquiv / ratio);
+                                        double takePrefEquiv = takeHeads * ratio;
+                                        bucket.RemainingHeads = Math.Max(0, bucket.RemainingHeads - takeHeads);
+                                        needPrefEquiv -= takePrefEquiv;
+                                        takeRec.SuppliedPrefEquiv += takePrefEquiv;
+                                        if (takeHeads > 1e-6)
+                                        {
+                                            takeRec.DonorSpeciesNames.Add(bucket.CritterName);
+                                            double shareOfBucket = bucket.TotalHeads > 1e-6 ? takeHeads / bucket.TotalHeads : 0;
+                                            takeRec.MatchedEggBuffer += bucket.TotalEggBuffer * shareOfBucket;
+                                            var ov = GetOverkillMetrics(catalog, lp, candId);
+                                            takeRec.WeightedOutMultSum += takePrefEquiv * ov.OutputMultiplier;
+                                        }
                                     }
-                                    internalConsAmt = achievedShare * fullPrefHeads;
+                                    preReservedBySlotKey[$"{uid}#{idx + 1}"] = takeRec;
+                                    internalConsAmt = takeRec.SuppliedPrefEquiv;
                                     internalConsPreyId = resolvedPreyId;
                                 }
                             }
@@ -520,13 +572,13 @@ namespace OniModulePlannerMod.Engine
                     double headsPerUnit = GetRequiredHeadsPerPredatorUnit(catalog, lp, prefId);
                     double reqHeads = headsPerUnit * slot.EffectiveScale;
                     if (reqHeads <= 1e-6) continue;
-                    double prefKcal = lp.ConsumptionUnit == "kcal" && !string.IsNullOrEmpty(prefId) && catalog.Critters.TryGetValue(prefId, out var prefSp)
-                        ? GetCritterLivePreyKcalPerHead(prefSp)
-                        : 1.0;
+                    double prefKcal = GetCritterEffectivePreyKcal(catalog, lp, prefId);
+                    preReservedBySlotKey.TryGetValue($"{uid}#{slot.SlotIndex}", out var preRes);
 
                     demands.Add(new PendingPreyDemand
                     {
                         PredatorUid = uid,
+                        SlotRef = slot,
                         PredatorKind = "critter",
                         PredatorId = spec.Id,
                         PredatorName = shortName,
@@ -536,7 +588,12 @@ namespace OniModulePlannerMod.Engine
                         PreferredPreyCritterId = prefId,
                         RequiredHeadsPerCycle = reqHeads,
                         RequiredKcalPerCycle = lp.ConsumptionUnit == "kcal" ? lp.AmountPerCycle * slot.EffectiveScale : 0,
-                        PrefKcalPerHead = prefKcal
+                        PrefKcalPerHead = prefKcal,
+                        SuppliedHeadsPerCycle = preRes != null ? preRes.SuppliedPrefEquiv : 0,
+                        DonorSpeciesNames = preRes != null ? new HashSet<string>(preRes.DonorSpeciesNames) : new HashSet<string>(),
+                        MatchedEggBuffer = preRes != null ? preRes.MatchedEggBuffer : 0,
+                        WeightedOutMultSum = preRes != null ? preRes.WeightedOutMultSum : 0,
+                        IsPreReserved = preRes != null
                     });
                 }
             }
@@ -563,9 +620,7 @@ namespace OniModulePlannerMod.Engine
                 double headsPerUnit = GetRequiredHeadsPerPredatorUnit(catalog, lp, prefId);
                 double reqHeads = headsPerUnit * scale;
                 if (reqHeads <= 1e-6) continue;
-                double prefKcal = lp.ConsumptionUnit == "kcal" && !string.IsNullOrEmpty(prefId) && catalog.Critters.TryGetValue(prefId, out var prefSp)
-                    ? GetCritterLivePreyKcalPerHead(prefSp)
-                    : 1.0;
+                double prefKcal = GetCritterEffectivePreyKcal(catalog, lp, prefId);
                 string uid = string.IsNullOrEmpty(p.Uid) ? $"p-{i}" : p.Uid;
 
                 demands.Add(new PendingPreyDemand
@@ -584,11 +639,11 @@ namespace OniModulePlannerMod.Engine
                 });
             }
 
-            // Step 3A: Targeted match on preferredPreyCritterId
+            // Step 3A: Targeted match on non-pre-reserved demands
             var demandsByPreferred = new Dictionary<string, List<PendingPreyDemand>>(StringComparer.Ordinal);
             foreach (var d in demands)
             {
-                if (string.IsNullOrEmpty(d.PreferredPreyCritterId)) continue;
+                if (d.IsPreReserved || string.IsNullOrEmpty(d.PreferredPreyCritterId)) continue;
                 if (!demandsByPreferred.TryGetValue(d.PreferredPreyCritterId, out var lst))
                 {
                     lst = new List<PendingPreyDemand>();
@@ -613,13 +668,16 @@ namespace OniModulePlannerMod.Engine
                         d.DonorSpeciesNames.Add(bucket.CritterName);
                         double shareOfBucket = bucket.TotalHeads > 1e-6 ? taken / bucket.TotalHeads : 0;
                         d.MatchedEggBuffer += bucket.TotalEggBuffer * shareOfBucket;
+                        var ov = GetOverkillMetrics(catalog, d.LivePrey, kv.Key);
+                        d.WeightedOutMultSum += taken * ov.OutputMultiplier;
                     }
                 }
             }
 
-            // Step 3B: Compatible preyGroup fallback
+            // Step 3B: Compatible preyGroup fallback for non-pre-reserved demands
             foreach (var d in demands)
             {
+                if (d.IsPreReserved) continue;
                 double remainingPrefNeed = Math.Max(0, d.RequiredHeadsPerCycle - d.SuppliedHeadsPerCycle);
                 if (remainingPrefNeed <= 1e-6 || d.LivePrey.CompatiblePreyIds == null) continue;
                 foreach (var compatId in d.LivePrey.CompatiblePreyIds)
@@ -627,8 +685,9 @@ namespace OniModulePlannerMod.Engine
                     if (remainingPrefNeed <= 1e-6) break;
                     if (compatId == d.PreferredPreyCritterId) continue;
                     if (!supplyBuckets.TryGetValue(compatId, out var bucket) || bucket.RemainingHeads <= 1e-6) continue;
+                    double candKcal = GetCritterEffectivePreyKcal(catalog, d.LivePrey, compatId);
                     double convRatio = d.LivePrey.ConsumptionUnit == "kcal" && d.PrefKcalPerHead > 0
-                        ? bucket.KcalPerHead / d.PrefKcalPerHead
+                        ? candKcal / d.PrefKcalPerHead
                         : 1.0;
                     if (convRatio <= 1e-6) continue;
                     double availInPrefEquiv = bucket.RemainingHeads * convRatio;
@@ -642,11 +701,13 @@ namespace OniModulePlannerMod.Engine
                         d.DonorSpeciesNames.Add(bucket.CritterName);
                         double shareOfBucket = bucket.TotalHeads > 1e-6 ? takeActualHeads / bucket.TotalHeads : 0;
                         d.MatchedEggBuffer += bucket.TotalEggBuffer * shareOfBucket;
+                        var ov = GetOverkillMetrics(catalog, d.LivePrey, compatId);
+                        d.WeightedOutMultSum += takePrefEquiv * ov.OutputMultiplier;
                     }
                 }
             }
 
-            // Step 4: Build LivePredationLoops
+            // Step 4: Build LivePredationLoops and apply overkill outputMultiplier to slots
             foreach (var d in demands)
             {
                 double deficit = Math.Max(0, d.RequiredHeadsPerCycle - d.SuppliedHeadsPerCycle);
@@ -660,6 +721,17 @@ namespace OniModulePlannerMod.Engine
                 string prefName = !string.IsNullOrEmpty(d.PreferredPreyCritterId) && catalog.Critters.TryGetValue(d.PreferredPreyCritterId, out var psp)
                     ? psp.Name.Split('(')[0].Trim()
                     : d.PreferredPreyCritterId;
+                var prefOv = GetOverkillMetrics(catalog, d.LivePrey, d.PreferredPreyCritterId);
+                double totalForWeight = d.SuppliedHeadsPerCycle + deficit;
+                double effectiveOutMult = totalForWeight > 1e-6
+                    ? (d.WeightedOutMultSum + deficit * prefOv.OutputMultiplier) / totalForWeight
+                    : prefOv.OutputMultiplier;
+                if (d.SlotRef != null)
+                {
+                    d.SlotRef.OutputMultiplier = effectiveOutMult;
+                }
+                bool isBabyOnly = d.LivePrey.BabyOnlyPreyIds != null &&
+                    d.LivePrey.BabyOnlyPreyIds.Contains(d.PreferredPreyCritterId);
 
                 result.LivePredationLoops.Add(new LivePredationLoopRow
                 {
@@ -681,6 +753,9 @@ namespace OniModulePlannerMod.Engine
                     TotalRecommendedBreeders = totalBreeders,
                     DonorSpeciesNames = d.DonorSpeciesNames.ToList(),
                     EggBufferCount = d.MatchedEggBuffer,
+                    OverkillDeadMeatKgPerKill = prefOv.DeadMeatKgPerKill,
+                    EffectiveOutputMultiplier = effectiveOutMult,
+                    IsBabyOnlyPreferredPrey = isBabyOnly,
                     Satisfied = deficit <= 1e-4
                 });
             }

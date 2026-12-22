@@ -564,10 +564,11 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
           slot.diet.input.amountPerCycle * slot.effectiveScale,
         );
       }
+      const outMult = slot.outputMultiplier ?? 1;
       for (const out of slot.diet.outputs) {
         rawByproducts.push({
           materialId: out.materialId,
-          amountPerCycle: out.amountPerCycle * slot.effectiveScale,
+          amountPerCycle: out.amountPerCycle * slot.effectiveScale * outMult,
           sourceTag: spec.name,
         });
       }

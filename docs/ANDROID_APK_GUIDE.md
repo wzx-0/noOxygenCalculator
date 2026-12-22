@@ -81,8 +81,8 @@ git push origin v0.2.0
 1. 运行 `npm run test:engine`、`npm run lint`、`npm run build`；
 2. 同步静态产物至 `android/`；
 3. 自动从标签解析 `versionName` 与递增 `versionCode`；
-4. 构建正式签名 APK（`ONI-Module-Planner-v0.2.0-android.apk`）及 `.sha256` 校验文件；
-5. 自动创建 **GitHub Release** 并挂载安装包，直接把 Release 链接分享给玩家即可。
+4. 构建正式签名 APK（`ONI-Module-Planner-v0.2.0-android.apk`）及 `.sha256` 校验文件，并自动收集仓库中已打好包的 `oni-mod/release/OniModulePlanner-*.zip`（排除其他无关 Mod）及对应 `.sha256`；
+5. 自动创建 **GitHub Release** 并同时挂载 APK 与 C# Mod 离线包，直接把 Release 链接分享给玩家即可。
 
 ### 方式 B：手动测试构建（无需先配密钥也能试跑）
 
