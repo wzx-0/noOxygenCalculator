@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import {
   Atom,
   BookOpen,
@@ -67,16 +67,6 @@ const MOBILE_VIEW_LOADERS: Record<NavTab, () => Promise<unknown>> = {
   reference: loadMobileReferenceView,
 };
 
-const MOBILE_PREFETCH_ORDER: NavTab[] = [
-  'production',
-  'ranching',
-  'material_loop',
-  'geyser_calc',
-  'nuclear_calc',
-  'reference',
-  'wiki_graph',
-];
-
 const prefetchedMobileTabs = new Set<NavTab>();
 
 function prefetchMobileTab(tab: NavTab): void {
@@ -131,7 +121,7 @@ export interface MobileWorkspaceProps {
   onOpenExportModal: (tab: 'markdown' | 'json') => void;
 
   // Graph & Modules
-  wikiGraphDataset: WikiGraphDataset;
+  wikiGraphDataset: WikiGraphDataset | null;
   customModules: UserCustomModule[];
   activeCustomModuleId: string;
   activeCustomModuleName: string;
@@ -309,43 +299,8 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   const [editingMapName, setEditingMapName] = useState('');
   const prefs = useDisplayPrefs();
 
-  // Pre-warm remaining mobile view chunks on idle right after first paint
-  useEffect(() => {
-    let cancelled = false;
-    const timers: number[] = [];
-
-    const startWarmup = () => {
-      if (cancelled) return;
-      const queue = MOBILE_PREFETCH_ORDER.filter((tab) => tab !== activeTab);
-      queue.forEach((tab, idx) => {
-        const delay = Math.floor(idx / 2) * 160;
-        const t = window.setTimeout(() => {
-          if (!cancelled) prefetchMobileTab(tab);
-        }, delay);
-        timers.push(t);
-      });
-    };
-
-    const ric = (window as unknown as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-    }).requestIdleCallback;
-    const cic = (window as unknown as {
-      cancelIdleCallback?: (id: number) => void;
-    }).cancelIdleCallback;
-
-    let idleId: number | null = null;
-    if (typeof ric === 'function') {
-      idleId = ric(startWarmup, { timeout: 700 });
-    } else {
-      timers.push(window.setTimeout(startWarmup, 300));
-    }
-
-    return () => {
-      cancelled = true;
-      if (idleId !== null && typeof cic === 'function') cic(idleId);
-      timers.forEach((t) => window.clearTimeout(t));
-    };
-  }, []);
+  // On mobile, avoid eagerly fetching all 6 remaining chunks over cellular networks;
+  // tabs are prefetched on touch/pointer intent in the bottom bar instead.
 
   const isSecondaryActive =
     activeTab === 'nuclear_calc' || activeTab === 'geyser_calc' || activeTab === 'reference';
@@ -409,33 +364,36 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
             </div>
           )}
         <Suspense fallback={<MobileTabFallback />}>
-        {activeTab === 'wiki_graph' && (
-          <MobileWikiGraphView
-            dataset={wikiGraphDataset}
-            enabledDlcs={enabledDlcs}
-            timeUnit={timeUnit}
-            stochasticYieldMode={stochasticYieldMode}
-            onChangeStochasticYieldMode={onChangeStochasticYieldMode}
-            analyzedGeysers={geysers}
-            customModules={customModules}
-            activeCustomModuleId={activeCustomModuleId}
-            onChangeCustomModules={onChangeCustomModules}
-            onSelectCustomModule={onSelectCustomModule}
-            onOpenPlannerForModule={(modId) => {
-              onSelectCustomModule(modId);
-              onSelectTab('production');
-            }}
-            externalSeed={
-              designerSeed
-                ? {
-                    nodeId: designerSeed.nodeId,
-                    count: designerSeed.amount,
-                    nonce: designerSeed.nonce,
-                  }
-                : null
-            }
-          />
-        )}
+        {activeTab === 'wiki_graph' &&
+          (wikiGraphDataset ? (
+            <MobileWikiGraphView
+              dataset={wikiGraphDataset}
+              enabledDlcs={enabledDlcs}
+              timeUnit={timeUnit}
+              stochasticYieldMode={stochasticYieldMode}
+              onChangeStochasticYieldMode={onChangeStochasticYieldMode}
+              analyzedGeysers={geysers}
+              customModules={customModules}
+              activeCustomModuleId={activeCustomModuleId}
+              onChangeCustomModules={onChangeCustomModules}
+              onSelectCustomModule={onSelectCustomModule}
+              onOpenPlannerForModule={(modId) => {
+                onSelectCustomModule(modId);
+                onSelectTab('production');
+              }}
+              externalSeed={
+                designerSeed
+                  ? {
+                      nodeId: designerSeed.nodeId,
+                      count: designerSeed.amount,
+                      nonce: designerSeed.nonce,
+                    }
+                  : null
+              }
+            />
+          ) : (
+            <MobileTabFallback />
+          ))}
 
         {activeTab === 'production' && (
           <MobileProductionView

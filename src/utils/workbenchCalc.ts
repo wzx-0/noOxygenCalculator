@@ -28,6 +28,7 @@ import {
   type Stage1StaticResult,
   type Stage2FlowResult,
   type Stage3PowerResult,
+  getModuleContributorVersion,
   registerModuleContributor,
   unregisterModuleContributor,
 } from './workbench/stages/pipelineContext';
@@ -103,7 +104,8 @@ export function computeCustomModuleAnalysis(
   enabledDlcs?: DlcId[],
   stochasticYieldMode: StochasticYieldMode = 'expected',
 ): WorkbenchAnalysis {
-  const cacheKey = `${pipeWireFactor}|${getDlcCatalogKey(enabledDlcs)}|${stochasticYieldMode}`;
+  const contribVer = getModuleContributorVersion();
+  const cacheKey = `${pipeWireFactor}|${getDlcCatalogKey(enabledDlcs)}|${stochasticYieldMode}${contribVer > 0 ? `|c${contribVer}` : ''}`;
   let modCache = MODULE_ANALYSIS_CACHE.get(mod);
   if (modCache) {
     const hit = modCache.get(cacheKey);

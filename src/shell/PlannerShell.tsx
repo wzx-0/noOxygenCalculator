@@ -382,36 +382,39 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
                 </div>
               )}
             <Suspense fallback={<ModuleLoadingFallback />}>
-              {(c.activeTab === 'wiki_graph' || c.graphStandalone) && (
-                <WikiGraphModule
-                  dataset={c.activeWikiGraph}
-                  isExternalDataset={Boolean(c.customExternalGraph)}
-                  onLoadExternalDataset={(ds) => c.setCustomExternalGraph(ds)}
-                  onResetDataset={() => c.setCustomExternalGraph(null)}
-                  enabledDlcs={c.enabledDlcs}
-                  timeUnit={c.timeUnit}
-                  stochasticYieldMode={c.stochasticYieldMode}
-                  onChangeStochasticYieldMode={c.setStochasticYieldMode}
-                  analyzedGeysers={c.geysers}
-                  customModules={c.customModules}
-                  activeCustomModuleId={c.activeCustomModuleId}
-                  onChangeCustomModules={c.setCustomModules}
-                  onSelectCustomModule={c.setActiveCustomModuleId}
-                  onOpenPlannerForModule={(modId) => {
-                    c.setActiveCustomModuleId(modId);
-                    handleSelectDesktopTab('production');
-                  }}
-                  standaloneMode={c.graphStandalone}
-                  onToggleStandalone={c.handleToggleGraphStandalone}
-                  onImportBuildingsToColony={c.handleImportModuleToColony}
-                  includedModules={c.includedModules}
-                  onLinkModuleToColony={c.handleLinkModuleToColony}
-                  onJumpToLedger={() => handleSelectDesktopTab('material_loop')}
-                  externalSeed={c.designerSeed}
-                  onCopyText={onCopyText}
-                  hideFileDownload={hideFileDownload}
-                />
-              )}
+              {(c.activeTab === 'wiki_graph' || c.graphStandalone) &&
+                (c.activeWikiGraph ? (
+                  <WikiGraphModule
+                    dataset={c.activeWikiGraph}
+                    isExternalDataset={Boolean(c.customExternalGraph)}
+                    onLoadExternalDataset={(ds) => c.setCustomExternalGraph(ds)}
+                    onResetDataset={() => c.setCustomExternalGraph(null)}
+                    enabledDlcs={c.enabledDlcs}
+                    timeUnit={c.timeUnit}
+                    stochasticYieldMode={c.stochasticYieldMode}
+                    onChangeStochasticYieldMode={c.setStochasticYieldMode}
+                    analyzedGeysers={c.geysers}
+                    customModules={c.customModules}
+                    activeCustomModuleId={c.activeCustomModuleId}
+                    onChangeCustomModules={c.setCustomModules}
+                    onSelectCustomModule={c.setActiveCustomModuleId}
+                    onOpenPlannerForModule={(modId) => {
+                      c.setActiveCustomModuleId(modId);
+                      handleSelectDesktopTab('production');
+                    }}
+                    standaloneMode={c.graphStandalone}
+                    onToggleStandalone={c.handleToggleGraphStandalone}
+                    onImportBuildingsToColony={c.handleImportModuleToColony}
+                    includedModules={c.includedModules}
+                    onLinkModuleToColony={c.handleLinkModuleToColony}
+                    onJumpToLedger={() => handleSelectDesktopTab('material_loop')}
+                    externalSeed={c.designerSeed}
+                    onCopyText={onCopyText}
+                    hideFileDownload={hideFileDownload}
+                  />
+                ) : (
+                  <ModuleLoadingFallback />
+                ))}
 
               {c.activeTab === 'production' && !c.graphStandalone && (
                 <ProductionPlannerModule

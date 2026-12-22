@@ -149,13 +149,21 @@ export interface Stage3PowerResult {
 // Pluggable ModuleContributor registry (e.g., future interplanetary logistics, battery banks, custom recipes).
 // Nuclear Power remains a dedicated standalone calculator module by user requirement.
 const registeredContributors = new Map<string, ModuleContributor>();
+let contributorRegistryVersion = 0;
+
+export function getModuleContributorVersion(): number {
+  return contributorRegistryVersion;
+}
 
 export function registerModuleContributor(id: string, contributor: ModuleContributor): void {
   registeredContributors.set(id, contributor);
+  contributorRegistryVersion += 1;
 }
 
 export function unregisterModuleContributor(id: string): boolean {
-  return registeredContributors.delete(id);
+  const removed = registeredContributors.delete(id);
+  if (removed) contributorRegistryVersion += 1;
+  return removed;
 }
 
 export function runModuleContributors(

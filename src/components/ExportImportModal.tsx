@@ -7,7 +7,9 @@ interface ExportImportModalProps {
   markdownReport: string;
   jsonConfig: string;
   blueprintShareCode?: string;
-  onImportJson: (raw: string) => { ok: boolean; error?: string };
+  onImportJson: (
+    raw: string,
+  ) => { ok: boolean; error?: string } | Promise<{ ok: boolean; error?: string }>;
   onClose: () => void;
   /** Optional platform clipboard writer (e.g. Heybox hbSDK.device.setClipboard or Capacitor Clipboard) */
   onCopyText?: (text: string) => Promise<boolean>;
@@ -169,7 +171,7 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
         setImportFeedback({ type: 'err', msg: '所选文件内容为空。' });
         return;
       }
-      const res = onImportJson(content);
+      const res = await onImportJson(content);
       if (res.ok) {
         setImportText('');
         setImportFeedback({
@@ -188,12 +190,12 @@ export const ExportImportModal: React.FC<ExportImportModalProps> = ({
     }
   };
 
-  const handleRunImport = () => {
+  const handleRunImport = async () => {
     if (!importText.trim()) {
-      setImportFeedback({ type: 'err', msg: '请先粘贴配置 JSON 或 ONI1: 蓝图分享码。' });
+      setImportFeedback({ type: 'err', msg: '请先粘贴配置 JSON 或 ONI1:/ONI2: 蓝图分享码。' });
       return;
     }
-    const res = onImportJson(importText);
+    const res = await onImportJson(importText);
     if (res.ok) {
       setImportFeedback({ type: 'ok', msg: '殖民地配置已成功导入并重新计算。' });
       setImportText('');

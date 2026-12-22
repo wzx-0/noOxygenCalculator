@@ -20,12 +20,12 @@ import {
   computeCritterEggAndSpaceMetrics,
   computeCritterMetabolismMult,
 } from './critterMetrics';
-import { resolveCritterDietsAndLivePredation } from './livePredation';
 import {
-  clampBuildingDutyPct,
-  isUnlimitedPhaseChangeRecipe,
-  type SapTreeFoodConsumptionRow,
-} from '../workbench/types';
+  collectCritterFixedByproducts,
+  resolveBuildingOverloadScale,
+} from './entityEvaluators';
+import { resolveCritterDietsAndLivePredation } from './livePredation';
+import { type SapTreeFoodConsumptionRow } from '../workbench/types';
 import {
   getSupportMultiplier,
   isStochasticFlow,
@@ -222,20 +222,18 @@ export function computeColonyBalance(
           resolveBuildingEffectiveRecipe(rawRecipe, normSlot, stochasticYieldMode) || rawRecipe;
         const expectedRecipe =
           resolveBuildingEffectiveRecipe(rawRecipe, normSlot, 'expected') || rawRecipe;
-        const rawPct = clampBuildingDutyPct(normSlot.uptimePercent, recipe);
-        return { slot: normSlot, rawRecipe, recipe, expectedRecipe, rawPct };
+        return { slot: normSlot, rawRecipe, recipe, expectedRecipe, uptimePercent: normSlot.uptimePercent };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
 
     if (resolvedSlots.length === 0) continue;
 
-    const allUnlimited = resolvedSlots.every((item) => isUnlimitedPhaseChangeRecipe(item.recipe));
-    const totalRawPct = resolvedSlots.reduce((s, item) => s + item.rawPct, 0);
-    const overloadScale = !allUnlimited && totalRawPct > 100 ? 100 / totalRawPct : 1;
+    const { rawPcts, overloadScale } = resolveBuildingOverloadScale(resolvedSlots);
     const speedMult = getSupportMultiplier(entry);
 
-    for (const item of resolvedSlots) {
-      const { recipe, expectedRecipe, rawPct } = item;
+    for (let slotIdx = 0; slotIdx < resolvedSlots.length; slotIdx++) {
+      const { recipe, expectedRecipe } = resolvedSlots[slotIdx];
+      const rawPct = rawPcts[slotIdx];
       const uptime = (rawPct * overloadScale) / 100;
       const flowScale = entry.count * uptime * speedMult;
       const activeScale = entry.count * uptime;
@@ -423,63 +421,16 @@ export function computeColonyBalance(
         addBaseProd(metrics.eggMode === 'bin_heat_omelette' ? 'omelette' : 'raw_egg', metrics.rawEggKgPerCycle);
       }
 
-      const fixedRaw: Array<{ materialId: string; amountPerCycle: number; sourceTag: string }> = [];
-      if (metrics.starvationPassiveOutput && metrics.starvationPassiveOutput.amountPerCycle > 0) {
-        fixedRaw.push({
-          materialId: metrics.starvationPassiveOutput.materialId,
-          amountPerCycle: metrics.starvationPassiveOutput.amountPerCycle,
-          sourceTag: `${critter.name}散养区活体(约${Math.round(metrics.starvationLiveCount)}只)`,
-        });
-      }
-      if (critter.shearingOutputs) {
-        for (const sh of critter.shearingOutputs) {
-          if (critter.id === 'seaquine' && sh.materialId === 'ovolene') {
-            if (metrics.seaquineOvoleneKgPerCycle > 0) {
-              fixedRaw.push({
-                materialId: 'ovolene',
-                amountPerCycle: metrics.seaquineOvoleneKgPerCycle,
-                sourceTag: `${critter.name}抽卵浆(-50%繁育)`,
-              });
-            }
-            continue;
-          }
-          fixedRaw.push({
-            materialId: sh.materialId,
-            amountPerCycle: sh.amountPerCycle * scale,
-            sourceTag: `${critter.name}修剪/挤奶`,
-          });
-        }
-      }
-      if (metrics.eggShellKgPerCycle > 0) {
-        fixedRaw.push({
-          materialId: 'egg_shell',
-          amountPerCycle: metrics.eggShellKgPerCycle,
-          sourceTag:
-            metrics.eggMode === 'bin_heat_omelette'
-              ? `${critter.name}失活/补种蛋壳`
-              : metrics.eggMode === 'crack_grill_omelette'
-                ? `${critter.name}敲蛋/补种蛋壳`
-                : `${critter.name}孵化蛋壳`,
-        });
-      }
-      for (const bonus of metrics.crackBonusOutputs) {
-        if (bonus.amountPerCycle > 0) {
-          fixedRaw.push({
-            materialId: bonus.materialId,
-            amountPerCycle: bonus.amountPerCycle,
-            sourceTag: `${critter.name}敲蛋副产`,
-          });
-        }
-      }
-      for (const drop of metrics.deathDropOutputs) {
-        if (drop.amountPerCycle > 0) {
-          fixedRaw.push({
-            materialId: drop.materialId,
-            amountPerCycle: drop.amountPerCycle,
-            sourceTag: `${critter.name}死亡掉落`,
-          });
-        }
-      }
+      const fixedRaw = collectCritterFixedByproducts(critter, metrics, scale, {
+        seaquineOvoleneTag: (name) => `${name}抽卵浆(-50%繁育)`,
+        shearingTag: (name) => `${name}修剪/挤奶`,
+        eggShellTag: (name, eggMode) =>
+          eggMode === 'bin_heat_omelette'
+            ? `${name}失活/补种蛋壳`
+            : eggMode === 'crack_grill_omelette'
+              ? `${name}敲蛋/补种蛋壳`
+              : `${name}孵化蛋壳`,
+      });
       fixedRawByUid.set(r.instanceId, fixedRaw);
 
       const fixedProc = applyCritterByproductProcessing(fixedRaw, r.processingOptions);

@@ -453,7 +453,13 @@ function main() {
     const miniappRuntimeDir = path.join(miniappSharedDir, 'runtime');
     const miniappPacksDir = path.join(miniappRuntimeDir, 'packs');
     fs.mkdirSync(miniappPacksDir, { recursive: true });
-    fs.copyFileSync(catalogPath, path.join(miniappSharedDir, 'catalog.json'));
+    // Remove legacy unused full catalog.json & icons-manifest.json copies (miniapp consumes runtime/* + icons-index.json)
+    for (const staleFile of ['catalog.json', 'icons-manifest.json']) {
+      const stalePath = path.join(miniappSharedDir, staleFile);
+      if (fs.existsSync(stalePath)) {
+        fs.rmSync(stalePath, { force: true });
+      }
+    }
     fs.copyFileSync(coreCatalogPath, path.join(miniappRuntimeDir, 'core-catalog.json'));
     fs.copyFileSync(graphPackPath, path.join(miniappRuntimeDir, 'graph-pack.json'));
     fs.copyFileSync(irPackPath, path.join(miniappPacksDir, 'industrial_rev.pack.json'));
@@ -470,7 +476,7 @@ function main() {
 
     let flatIdx = 0;
     const miniappReadyMap: Record<string, string> = {};
-    const miniappItems = items.map((item) => {
+    for (const item of items) {
       if (item.status === 'ready') {
         const srcFile = path.join(repoRoot, 'public', item.relativePath);
         if (fs.existsSync(srcFile)) {
@@ -479,25 +485,10 @@ function main() {
           fs.copyFileSync(srcFile, path.join(miniappFlatIconsDir, flatName));
           miniappReadyMap[item.key] = flatName;
           flatIdx += 1;
-          return {
-            ...item,
-            relativePath: `i/${flatName}`,
-          };
         }
       }
-      return item;
-    });
+    }
 
-    const miniappManifest = {
-      ...manifest,
-      baseDir: 'public/i',
-      items: miniappItems,
-    };
-    fs.writeFileSync(
-      path.join(miniappSharedDir, 'icons-manifest.json'),
-      JSON.stringify(miniappManifest, null, 2),
-      'utf8',
-    );
     const miniappIconsIndex = {
       schemaVersion: 'ONI-Icon-Index-1.0',
       baseDir: 'i',

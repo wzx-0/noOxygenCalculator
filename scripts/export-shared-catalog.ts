@@ -8,6 +8,7 @@ import { IR_BUILDINGS, IR_PRESET_MODULES } from '../src/data/industrialRevolutio
 import { createDefaultGeyserInstance } from '../src/data/geysers';
 import type { DlcId, StochasticYieldMode, UserCustomModule } from '../src/types/oni';
 import {
+  computeModuleCritterFoodKcal,
   createBlankCustomModule,
   createCustomModuleFromTemplate,
   computeCustomModuleAnalysis,
@@ -53,6 +54,7 @@ function serializeFixture(spec: FixtureSpec) {
       netOutputs: analysis.netOutputs,
       internalFlows: analysis.internalFlows,
       bom: analysis.bom,
+      critterFoodKcalPerCycle: computeModuleCritterFoodKcal(analysis),
     },
   };
 }
@@ -316,6 +318,71 @@ async function main() {
     templateId: 'synth-critter-multi-diet',
     enabledDlcs: ['base', 'prehistoric'],
     module: multiDietMod,
+  });
+
+  // J. Synthetic Multi-Species Critter Food Kcal Parity Fixture (covers meat/fillet/shellfish/prehistoric_fillet/tough_meat/squid/raw_egg/omelette)
+  const foodParityMod = createBlankCustomModule('ranching', 'Fixture Linked Food Kcal Parity');
+  foodParityMod.id = 'fixture-synth-linked-food-kcal-parity';
+  foodParityMod.critters = [
+    {
+      uid: 'fp-jawbo',
+      critterId: 'jawbo',
+      dietId: 'pacu_fillet_jawbo',
+      count: 2,
+      tameHappy: true,
+      aquaticGroomed: true,
+      eggMode: 'hatch_starve',
+    },
+    {
+      uid: 'fp-rhex',
+      critterId: 'rhex',
+      dietId: 'dartle_meat_rhex',
+      count: 2,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+    },
+    {
+      uid: 'fp-sanishell',
+      critterId: 'sanishell',
+      dietId: 'pdirt_sanishell',
+      count: 2,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+    },
+    {
+      uid: 'fp-beakon',
+      critterId: 'beakon',
+      dietId: 'pearl_beakon',
+      count: 4,
+      tameHappy: true,
+      aquaticGroomed: true,
+      eggMode: 'bin_heat_omelette',
+    },
+    {
+      uid: 'fp-hatch',
+      critterId: 'stone_hatch',
+      dietId: 'igneous',
+      count: 4,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'crack_grill_omelette',
+    },
+    {
+      uid: 'fp-squid',
+      critterId: 'glo_squid',
+      dietId: 'seakomb_glo_squid',
+      count: 1,
+      tameHappy: true,
+      aquaticGroomed: true,
+      eggMode: 'hatch_starve',
+    },
+  ];
+  specs.push({
+    templateId: 'synth-linked-food-kcal-parity',
+    enabledDlcs: ['base', 'prehistoric', 'aquatic'],
+    module: foodParityMod,
   });
 
   const parityFixtures = specs.map(serializeFixture);

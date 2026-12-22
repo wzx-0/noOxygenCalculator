@@ -45,9 +45,10 @@ src/                                               (Web 与小程序共享业务
 
 | 文件 | 职责 |
 | --- | --- |
-| `src/shell/stateMigrations.ts` | 版本化状态迁移管道（`v1.0 → v1.1 → v1.2` 无损迁移）、紧凑蓝图分享码编解码（`ONI1:<base64url>`）与兼容解析器（`parsePlannerImportText`） |
+| `src/shell/stateMigrations.ts` | 版本化状态迁移管道（`v1.0 → v1.1 → v1.2` 无损迁移，含多地图 `maps[*].buildings` 旧 ID 迁移）、压缩蓝图分享码（`ONI2:` deflate-raw + 向后兼容 `ONI1:`）与兼容解析器 |
+| `src/shell/moduleHistoryReducer.ts` | 原子化 50 步工作台 Undo/Redo 纯函数 reducer，兼容 React 19 StrictMode 与并发过渡 |
 | `src/shell/colonyState.ts` | 跨端共享状态模型 `SavedColonyState`、互通 JSON 协议、读取净化（`sanitizeLoadedColonyState`）、JSON 序列化与养殖模块一键建表工具 |
-| `src/shell/usePlannerController.ts` | 统一状态控制器，内置 300ms 防抖自动保存、**50 步工作台模块 Undo/Redo 撤销重做栈**、`ContentPackRegistry` 懒加载订阅与自动加载、以及紧凑分享码导出 |
+| `src/shell/usePlannerController.ts` | 统一状态控制器，内置 300ms 防抖自动保存、原子 50 步 Undo/Redo、`ContentPackRegistry` 懒加载订阅、关系导图按需动态导入以及 `ONI2:` 分享码导出 |
 | `src/shell/PlannerShell.tsx` | 统一 UI 布局与平台分流壳层：移动端懒加载 `MobileWorkspace`，桌面端按需懒加载 7 个独立业务模块（含独立核电页面 `NuclearPowerModule`）并支持 `Ctrl/Cmd+Z` / `Ctrl/Cmd+Shift+Z` 快捷键 |
 
 > 新增或修改全局状态、跨模块回调或互通 JSON 字段时，只需在 `src/shell/` 维护一处，Web 桌面/窄屏与小黑盒手机/PC 四种形态同步生效。
@@ -61,10 +62,12 @@ src/                                               (Web 与小程序共享业务
 - **通用计算引擎**（`src/utils/calculations.ts` 作为稳定 Barrel 导出）：
   - `src/utils/calc/recipeResolver.ts`：建筑多阶段 / 燃料 / 随机产出模式解析与速率格式化
   - `src/utils/calc/critterMetrics.ts`：小动物代谢、拥挤/空间、产蛋模式与副产物加工链计算
+  - `src/utils/calc/ecoIndexes.ts` / `src/utils/calc/ranchForwardSummary.ts`：桌面与移动端共享的动植物配对索引与正推总览计算引擎
+  - `src/utils/calc/entityEvaluators.ts`：总账与工作台共享的多槽位超载限产与小动物固定副产收集原语
   - `src/utils/calc/foodPlanner.ts`：食谱加工链与目标人口逆向种养方案计算
   - `src/utils/calc/colonyBalance.ts`：基地总账（复制人消耗 + 间歇泉 + 核电 + 养殖 + 自定义模块汇总）
   - `src/utils/calc/markdownReport.ts`：基地工程摘要 Markdown 报告生成
-- **模块工作台六阶段纯函数管道**（`src/utils/workbenchCalc.ts` + `src/utils/workbench/stages/`）：
+- **模块工作台六阶段纯函数管道**（`src/utils/workbenchCalc.ts` + `src/utils/workbench/stages/`，C# 端以 `WorkbenchCalculator.*.cs` 分部类镜像拆分）：
   1. `stage1StaticEntities.ts`：小动物 / 植物 / 间歇泉 / 固定建筑聚合与初始槽位收集
   2. `stage2FlowSolver.ts`：双向供需自动效率不动点求解器，支持 **30 轮迭代 + 自适应松弛阻尼 + 2-周期振荡检测**、单机多槽位联合 `≤ 100%` 限产，并输出 `solverDiagnostics`（与 C# `WorkbenchCalculator.cs` 保持数值一致）
   3. `stage3PowerEnvelope.ts`：每台建筑与槽位功耗、峰值/谷值包络、超载检测与副产物冲突提示
@@ -81,9 +84,9 @@ src/                                               (Web 与小程序共享业务
 1. **可扩展内容包注册中心（`src/data/contentPackRegistry.ts`）**：统一管理 `industrial_rev` 与后续外部 Mod/DLC 内容包（`ensureContentPackLoaded` / `registerExternalContentPack`），未启用工业革命时首屏零加载其 250 KB 数据块。
 2. **DLC 目录缓存（`src/data/activeCatalog.ts`）**：`getActiveBuildings`、`getActiveBuildingMap`、`getBuildingRecipeGroupInfo` 基于 `dlcKey + contentPackVersion` 记忆化；`machineGroup` 映射表直接来自 SSOT `catalog.machineGroups`。
 3. **两级工作台增量缓存（`src/utils/workbenchCalc.ts`）**：
-   - 外层 `WeakMap` 缓存完整 `WorkbenchAnalysis`；
+   - 外层 `WeakMap` 缓存完整 `WorkbenchAnalysis`（缓存键纳入 `ModuleContributor` 注册版本号，增删扩展自动失效）；
    - 内层 `PRE_THERMAL_CACHE` 缓存 Stage 1–4 与 Stage 6 结果，调整 `coolingTargetTempC`（蒸汽室降温目标温度）时直接跳过前序求解，仅重跑 Stage 5 显热分析。
-4. **独立植物表（`src/data/plants.ts`）**：将植物静态数据与 `wikiGraph.ts` 解耦，非图谱模块不再意外拉入 `graph-pack.json`。
+4. **独立植物表与图谱真懒加载（`src/data/plants.ts`、`src/data/graphConstants.ts`）**：将植物静态数据与 `COMMON_HUB_MATERIALS` 常量与 `wikiGraph.ts` 解耦，且控制器仅在进入关系导图或导入外部图谱时动态 `import('../data/wikiGraph')`，首屏彻底零拉取 `data-graph-pack`。
 
 ---
 
@@ -101,5 +104,5 @@ src/                                               (Web 与小程序共享业务
 
 ### 4.3 自动化回归与双端一致校验
 
-- **TS 引擎自动化测试**：`npm run test:engine`（Node 原生 `tsx --test tests/engine.test.ts`），覆盖六阶段求解器、双向振荡阻尼收敛、单机多槽位限产、Stage 5 增量缓存、内容包动态注册、`ModuleContributor`、逆向配平闭环反馈、状态迁移与 `ONI1:` 分享码往返。
-- **C# Mod 双端校验**：`shared/parity-fixtures.json` 覆盖 10+ 典型与压力场景（4 领域模板 + 多槽位超载 + 双向闭环 + 预设边界 + 降温扫描 + 随机矿业口径 + 工业革命），确保误差 `< 0.02`。
+- **TS 引擎自动化测试**：`npm run test:engine`（Node 原生 `tsx --test tests/engine.test.ts`），覆盖六阶段求解器、双向振荡阻尼收敛、单机多槽位限产、Stage 5 增量缓存、内容包动态注册、`ModuleContributor` 缓存失效、原子 Undo/Redo、逆向配平闭环反馈、多地图状态迁移、`ONI2:`/`ONI1:` 分享码往返与双端食物卡路里一致校验。
+- **C# Mod 双端校验**：`shared/parity-fixtures.json` 覆盖 13+ 典型与压力场景（含多物种肉/蛋 `critterFoodKcalPerCycle` 汇总基线），确保双端误差 `< 0.02`。

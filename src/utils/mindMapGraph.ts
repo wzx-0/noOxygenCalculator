@@ -1,4 +1,4 @@
-import { COMMON_HUB_MATERIALS } from '../data/wikiGraph';
+import { COMMON_HUB_MATERIALS } from '../data/graphConstants';
 import {
   TimeUnit,
   WikiGraphEdge,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   type ContentPackState,
   ensureContentPackLoaded,
@@ -9,10 +9,6 @@ import {
 } from '../data/contentPackRegistry';
 import { CRITTER_MAP } from '../data/critters';
 import { WIKI_PLANT_MAP } from '../data/plants';
-import {
-  buildWikiGraphDataset,
-  validateExternalGraphJson,
-} from '../data/wikiGraph';
 import type {
   BuildingEntry,
   ColonyMapProfile,
@@ -47,7 +43,11 @@ import {
   mergeDraftIntoColonyLedger,
 } from '../utils/ranchDraftMerge';
 import { applyResolvedTheme, resolveTheme } from '../utils/theme';
-import { computeCustomModuleAnalysis, createBlankCustomModule } from '../utils/workbenchCalc';
+import {
+  computeCustomModuleAnalysis,
+  computeModuleCritterFoodKcal,
+  createBlankCustomModule,
+} from '../utils/workbenchCalc';
 import {
   type SavedColonyState,
   PLANNER_JSON_VERSION,
@@ -57,10 +57,17 @@ import {
   serializeColonyStateJson,
 } from './colonyState';
 import {
+  createInitialModuleHistoryState,
+  moduleHistoryReducer,
+} from './moduleHistoryReducer';
+import {
   encodeBlueprintShareCode,
+  encodeBlueprintShareCodeAsync,
   migrateRawColonyPayload,
-  parsePlannerImportText,
+  parsePlannerImportTextAsync,
 } from './stateMigrations';
+
+type WikiGraphModuleExports = typeof import('../data/wikiGraph');
 
 export interface DesignerSeed {
   nodeId: string;
@@ -111,81 +118,35 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
   const [plannerRanches, setPlannerRanches] = useState<RanchEntry[]>(initial.plannerRanches);
   const [plannerPlants, setPlannerPlants] = useState<PlantEntry[]>(initial.plannerPlants);
   const [geysers, setGeysers] = useState<GeyserInstance[]>(initial.geysers);
-  const [customModules, setCustomModulesRaw] = useState<UserCustomModule[]>(initial.customModules);
-  const [activeCustomModuleId, setActiveCustomModuleId] = useState<string>(
-    initial.activeCustomModuleId,
+  const [moduleHistory, dispatchModuleHistory] = useReducer(
+    moduleHistoryReducer,
+    undefined,
+    () => createInitialModuleHistoryState(initial.customModules, initial.activeCustomModuleId),
   );
+  const customModules = moduleHistory.present;
+  const activeCustomModuleId = moduleHistory.activeId;
 
-  // 50-step Undo/Redo history stack for Workbench customModules
-  const MAX_MODULE_HISTORY = 50;
-  const modulePastRef = useRef<UserCustomModule[][]>([]);
-  const moduleFutureRef = useRef<UserCustomModule[][]>([]);
-  const [moduleHistoryCounts, setModuleHistoryCounts] = useState<{ past: number; future: number }>({
-    past: 0,
-    future: 0,
-  });
-
-  const resetModuleHistory = useCallback(() => {
-    modulePastRef.current = [];
-    moduleFutureRef.current = [];
-    setModuleHistoryCounts({ past: 0, future: 0 });
+  const setCustomModules = useCallback((updater: React.SetStateAction<UserCustomModule[]>) => {
+    dispatchModuleHistory({ type: 'update', updater });
   }, []);
 
-  const setCustomModules = useCallback(
-    (updater: React.SetStateAction<UserCustomModule[]>) => {
-      setCustomModulesRaw((prev) => {
-        const next =
-          typeof updater === 'function'
-            ? (updater as (p: UserCustomModule[]) => UserCustomModule[])(prev)
-            : updater;
-        if (next === prev) return prev;
-        modulePastRef.current = [...modulePastRef.current.slice(-(MAX_MODULE_HISTORY - 1)), prev];
-        moduleFutureRef.current = [];
-        setModuleHistoryCounts({ past: modulePastRef.current.length, future: 0 });
-        return next;
-      });
+  const setActiveCustomModuleId = useCallback((activeId: string) => {
+    dispatchModuleHistory({ type: 'select', activeId });
+  }, []);
+
+  const replaceCustomModulesAndResetHistory = useCallback(
+    (modules: UserCustomModule[], activeId?: string) => {
+      dispatchModuleHistory({ type: 'replace_reset', modules, activeId });
     },
     [],
   );
 
   const undoModules = useCallback(() => {
-    if (modulePastRef.current.length === 0) return;
-    setCustomModulesRaw((cur) => {
-      const previous = modulePastRef.current[modulePastRef.current.length - 1];
-      if (!previous) return cur;
-      modulePastRef.current = modulePastRef.current.slice(0, -1);
-      moduleFutureRef.current = [...moduleFutureRef.current.slice(-(MAX_MODULE_HISTORY - 1)), cur];
-      setModuleHistoryCounts({
-        past: modulePastRef.current.length,
-        future: moduleFutureRef.current.length,
-      });
-      if (previous.length > 0) {
-        setActiveCustomModuleId((curId) =>
-          previous.some((m) => m.id === curId) ? curId : previous[0].id,
-        );
-      }
-      return previous;
-    });
+    dispatchModuleHistory({ type: 'undo' });
   }, []);
 
   const redoModules = useCallback(() => {
-    if (moduleFutureRef.current.length === 0) return;
-    setCustomModulesRaw((cur) => {
-      const next = moduleFutureRef.current[moduleFutureRef.current.length - 1];
-      if (!next) return cur;
-      moduleFutureRef.current = moduleFutureRef.current.slice(0, -1);
-      modulePastRef.current = [...modulePastRef.current.slice(-(MAX_MODULE_HISTORY - 1)), cur];
-      setModuleHistoryCounts({
-        past: modulePastRef.current.length,
-        future: moduleFutureRef.current.length,
-      });
-      if (next.length > 0) {
-        setActiveCustomModuleId((curId) =>
-          next.some((m) => m.id === curId) ? curId : next[0].id,
-        );
-      }
-      return next;
-    });
+    dispatchModuleHistory({ type: 'redo' });
   }, []);
 
   // Reactive ContentPack registry subscription & automatic lazy loading for enabled mod packs
@@ -274,9 +235,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     setPlannerRanches(next.plannerRanches);
     setPlannerPlants(next.plannerPlants);
     setGeysers(next.geysers);
-    setCustomModulesRaw(next.customModules);
-    resetModuleHistory();
-    setActiveCustomModuleId(next.activeCustomModuleId);
+    replaceCustomModulesAndResetHistory(next.customModules, next.activeCustomModuleId);
     setIncludedModules(next.includedModules);
     setIncludeBuildingsInLoop(next.includeBuildingsInLoop);
     setIncludeRanchesInLoop(next.includeRanchesInLoop);
@@ -285,7 +244,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     setMaps(next.maps);
     setActiveMapId(next.activeMapId);
     setThemePref(adapterRef.current.loadTheme(adapter.accountKey));
-  }, [adapter.accountKey, flushPendingPersist, resetModuleHistory]);
+  }, [adapter.accountKey, flushPendingPersist, replaceCustomModulesAndResetHistory]);
 
   // Apply light/dark theme + sync optional host chrome (e.g. Heybox navbar)
   useEffect(() => {
@@ -302,15 +261,27 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     return () => mq.removeEventListener('change', applyAll);
   }, [themePref, adapter.accountKey]);
 
-  // Defer full Wiki Graph rebuild while editing other tabs and reuse cached dataset if inputs are unchanged
+  // Lazily load wikiGraph + graph-pack.json only when the graph tab/standalone view is actually entered
   const needWikiGraph = activeTab === 'wiki_graph' || graphStandalone;
+  const [wikiGraphMod, setWikiGraphMod] = useState<WikiGraphModuleExports | null>(null);
+  useEffect(() => {
+    if (!needWikiGraph || wikiGraphMod) return;
+    let cancelled = false;
+    void import('../data/wikiGraph').then((mod) => {
+      if (!cancelled) setWikiGraphMod(mod);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [needWikiGraph, wikiGraphMod]);
+
   const cachedGraphRef = useRef<{
     geysers: GeyserInstance[];
     enabledDlcs: DlcId[];
     packVersion: number;
     dataset: WikiGraphDataset;
   } | null>(null);
-  const builtInGraph = useMemo(() => {
+  const builtInGraph = useMemo<WikiGraphDataset | null>(() => {
     const cached = cachedGraphRef.current;
     if (cached) {
       if (!needWikiGraph) return cached.dataset;
@@ -322,10 +293,11 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
         return cached.dataset;
       }
     }
-    const dataset = buildWikiGraphDataset(geysers, enabledDlcs);
+    if (!needWikiGraph || !wikiGraphMod) return null;
+    const dataset = wikiGraphMod.buildWikiGraphDataset(geysers, enabledDlcs);
     cachedGraphRef.current = { geysers, enabledDlcs, packVersion: contentPackVersion, dataset };
     return dataset;
-  }, [needWikiGraph, geysers, enabledDlcs, contentPackVersion]);
+  }, [needWikiGraph, wikiGraphMod, geysers, enabledDlcs, contentPackVersion]);
   const activeWikiGraph = customExternalGraph || builtInGraph;
 
   // Cascade-prune orphan module links across active and inactive maps whenever customModules shrinks
@@ -484,12 +456,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
       const mod = modMap.get(link.moduleId);
       if (!mod) continue;
       const wb = computeCustomModuleAnalysis(mod, 1.0, enabledDlcs, stochasticYieldMode);
-      const foodKcal =
-        wb.critterSummary.meatKgPerCycle * 2000 +
-        wb.critterSummary.pacuFilletKgPerCycle * 1600 +
-        wb.critterSummary.rawEggKgPerCycle * 2800 +
-        wb.critterSummary.toughMeatKgPerCycle * 2400 +
-        wb.critterSummary.squidMeatKgPerCycle * 800;
+      const foodKcal = computeModuleCritterFoodKcal(wb);
       list.push({
         moduleId: mod.id,
         name: mod.name,
@@ -892,10 +859,10 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     ],
   );
 
-  const blueprintShareCode = useMemo(
+  const shareCodePayload = useMemo(
     () =>
       exportModalOpen
-        ? encodeBlueprintShareCode({
+        ? {
             version: PLANNER_JSON_VERSION,
             enabledDlcs,
             timeUnit,
@@ -917,8 +884,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
             includeGeysersInLoop,
             activeMapId,
             maps: syncedMaps,
-          })
-        : '',
+          }
+        : null,
     [
       exportModalOpen,
       enabledDlcs,
@@ -944,17 +911,39 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     ],
   );
 
+  const fallbackShareCode = useMemo(
+    () => (shareCodePayload ? encodeBlueprintShareCode(shareCodePayload) : ''),
+    [shareCodePayload],
+  );
+  const [compressedShareCode, setCompressedShareCode] = useState<string>('');
+  useEffect(() => {
+    if (!shareCodePayload) {
+      setCompressedShareCode('');
+      return;
+    }
+    let cancelled = false;
+    void encodeBlueprintShareCodeAsync(shareCodePayload).then((code) => {
+      if (!cancelled) setCompressedShareCode(code);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [shareCodePayload]);
+  const blueprintShareCode = compressedShareCode || fallbackShareCode;
+
   const handleImportJson = useCallback(
-    (raw: string): { ok: boolean; error?: string } => {
+    async (raw: string): Promise<{ ok: boolean; error?: string }> => {
       try {
-        const parsedRes = parsePlannerImportText(raw);
+        const parsedRes = await parsePlannerImportTextAsync(raw);
         if (!parsedRes.ok) {
           return { ok: false, error: parsedRes.error };
         }
         const rawObj = parsedRes.data;
-        // Also allow importing an external Wiki Graph JSON directly if user pastes it here
+        // Also allow importing an external Wiki Graph JSON directly (lazily loads validator)
         if (Array.isArray(rawObj.nodes) && Array.isArray(rawObj.edges)) {
-          const res = validateExternalGraphJson(JSON.stringify(rawObj));
+          const wgMod = wikiGraphMod || (await import('../data/wikiGraph'));
+          if (!wikiGraphMod) setWikiGraphMod(wgMod);
+          const res = wgMod.validateExternalGraphJson(JSON.stringify(rawObj));
           if (res.ok) {
             setCustomExternalGraph(res.dataset);
             setActiveTab('wiki_graph');
@@ -1037,9 +1026,10 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
           setGeysers(importedGeysers);
         }
         if (Array.isArray(parsed.customModules) && parsed.customModules.length > 0) {
-          setCustomModulesRaw(nextCustomMods);
-          resetModuleHistory();
-          setActiveCustomModuleId(parsed.activeCustomModuleId || nextCustomMods[0].id);
+          replaceCustomModulesAndResetHistory(
+            nextCustomMods,
+            parsed.activeCustomModuleId || nextCustomMods[0].id,
+          );
         }
         if (typeof parsed.includeBuildingsInLoop === 'boolean') {
           setIncludeBuildingsInLoop(parsed.includeBuildingsInLoop);
@@ -1107,7 +1097,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
       includeRanchesInLoop,
       includePlantsInLoop,
       includeGeysersInLoop,
-      resetModuleHistory,
+      replaceCustomModulesAndResetHistory,
+      wikiGraphMod,
     ],
   );
 
@@ -1154,8 +1145,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     setGeysers,
     customModules,
     setCustomModules,
-    canUndoModules: moduleHistoryCounts.past > 0,
-    canRedoModules: moduleHistoryCounts.future > 0,
+    canUndoModules: moduleHistory.past.length > 0,
+    canRedoModules: moduleHistory.future.length > 0,
     undoModules,
     redoModules,
     contentPackVersion,

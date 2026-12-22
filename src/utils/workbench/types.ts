@@ -9,9 +9,10 @@ import type {
   DlcId,
   PresetFlowDirection,
 } from '../../types/oni';
-import type {
-  AppliedByproductProcessingResult,
-  CritterEggAndSpaceMetrics,
+import {
+  type AppliedByproductProcessingResult,
+  type CritterEggAndSpaceMetrics,
+  getRanchFoodEquivKcalPerKg,
 } from '../calc/critterMetrics';
 import type {
   LivePredationLoopRow,
@@ -159,6 +160,8 @@ export interface LogisticsSummary {
   hasMissingOrUnderpowered: boolean;
 }
 
+export const DEFAULT_PIPE_WIRE_FACTOR = 1.0;
+
 export interface ModuleCritterSummary {
   totalCritters: number;
   totalTilesNeeded: number;
@@ -166,6 +169,8 @@ export interface ModuleCritterSummary {
   totalEggsPerCycle: number;
   meatKgPerCycle: number;
   pacuFilletKgPerCycle: number;
+  shellfishMeatKgPerCycle: number;
+  prehistoricPacuFilletKgPerCycle: number;
   toughMeatKgPerCycle: number;
   squidMeatKgPerCycle: number;
   rawEggKgPerCycle: number;
@@ -174,6 +179,40 @@ export interface ModuleCritterSummary {
   perCritterProcessing: Record<string, AppliedByproductProcessingResult>;
   perCritterDietBreakdown?: Record<string, ResolvedCritterDietBreakdown>;
   perCritterLivePrey?: Record<string, LivePreySupplyStatus>;
+}
+
+/**
+ * Canonical module critter food-kcal estimation aligned 1:1 with C# ColonyBalanceCalculator.
+ */
+export function computeModuleCritterFoodKcal(wb: {
+  critterSummary: Pick<
+    ModuleCritterSummary,
+    | 'meatKgPerCycle'
+    | 'pacuFilletKgPerCycle'
+    | 'shellfishMeatKgPerCycle'
+    | 'prehistoricPacuFilletKgPerCycle'
+    | 'toughMeatKgPerCycle'
+    | 'squidMeatKgPerCycle'
+  >;
+  allRows: ReadonlyArray<Pick<WorkbenchFlowRow, 'materialId' | 'produced'>>;
+}): number {
+  const cs = wb.critterSummary;
+  let omeletteProd = 0;
+  let rawEggProd = 0;
+  for (const row of wb.allRows) {
+    if (row.materialId === 'omelette') omeletteProd = row.produced;
+    else if (row.materialId === 'raw_egg') rawEggProd = row.produced;
+  }
+  return (
+    cs.meatKgPerCycle * getRanchFoodEquivKcalPerKg('meat') +
+    cs.pacuFilletKgPerCycle * getRanchFoodEquivKcalPerKg('pacu_fillet') +
+    cs.shellfishMeatKgPerCycle * getRanchFoodEquivKcalPerKg('shellfish_meat') +
+    cs.prehistoricPacuFilletKgPerCycle * getRanchFoodEquivKcalPerKg('prehistoric_pacu_fillet') +
+    omeletteProd * getRanchFoodEquivKcalPerKg('omelette') +
+    rawEggProd * getRanchFoodEquivKcalPerKg('raw_egg') +
+    cs.toughMeatKgPerCycle * getRanchFoodEquivKcalPerKg('tough_meat') +
+    cs.squidMeatKgPerCycle * getRanchFoodEquivKcalPerKg('squid_meat')
+  );
 }
 
 export interface PresetFlowStatus {

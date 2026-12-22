@@ -64,6 +64,9 @@ namespace OniModulePlannerMod.Tests
 
         [JsonProperty("bom")]
         public List<BomRow> Bom { get; set; }
+
+        [JsonProperty("critterFoodKcalPerCycle")]
+        public double CritterFoodKcalPerCycle { get; set; }
     }
 
     internal static class Program
@@ -157,7 +160,17 @@ namespace OniModulePlannerMod.Tests
                     }
                 }
 
-                Console.WriteLine($"  Checked [{p}]: NetPower={actual.NetPowerW:F1}W, NetHeat={actual.NetHeatKdtu:F2} kDTU/s, In={actual.NetInputs.Count}, Out={actual.NetOutputs.Count}, BOM={actual.Bom.Count}");
+                double actualFoodKcal = actual.CritterSummary.MeatKgPerCycle * 2000.0
+                    + actual.CritterSummary.PacuFilletKgPerCycle * 1600.0
+                    + actual.CritterSummary.ShellfishMeatKgPerCycle * 1600.0
+                    + actual.CritterSummary.PrehistoricPacuFilletKgPerCycle * (4.0 * 2800.0 / 6.0)
+                    + (actual.AllRows.FirstOrDefault(x => x.MaterialId == "omelette")?.Produced ?? 0) * 2800.0
+                    + (actual.AllRows.FirstOrDefault(x => x.MaterialId == "raw_egg")?.Produced ?? 0) * 1600.0
+                    + actual.CritterSummary.ToughMeatKgPerCycle * (3.2 * 5000.0 / 6.0)
+                    + actual.CritterSummary.SquidMeatKgPerCycle * 800.0;
+                AssertNear($"{p}.critterFoodKcalPerCycle", exp.CritterFoodKcalPerCycle, actualFoodKcal, 0.5);
+
+                Console.WriteLine($"  Checked [{p}]: NetPower={actual.NetPowerW:F1}W, NetHeat={actual.NetHeatKdtu:F2} kDTU/s, Food={actualFoodKcal:F1} kcal, In={actual.NetInputs.Count}, Out={actual.NetOutputs.Count}, BOM={actual.Bom.Count}");
             }
 
             // Also verify UserModuleStore JSON round-trip with ONI-U60-Planner-1.1 format

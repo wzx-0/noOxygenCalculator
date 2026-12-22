@@ -32,14 +32,6 @@ export default defineConfig({
         replacement: path.join(localSharedDataDir, 'icons-index.json'),
       },
       {
-        find: /^.*(?:^|[\\/])shared[\\/]catalog\.json$/,
-        replacement: path.join(localSharedDataDir, 'catalog.json'),
-      },
-      {
-        find: /^.*(?:^|[\\/])shared[\\/]icons-manifest\.json$/,
-        replacement: path.join(localSharedDataDir, 'icons-manifest.json'),
-      },
-      {
         find: '@oni-src',
         replacement: rootSrcDir,
       },

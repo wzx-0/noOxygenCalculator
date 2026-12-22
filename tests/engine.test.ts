@@ -3,14 +3,22 @@ import assert from 'node:assert/strict';
 import {
   applyCoolingEquipmentToModule,
   computeCustomModuleAnalysis,
+  computeModuleCritterFoodKcal,
   createBlankCustomModule,
   createCustomModuleFromTemplate,
+  DEFAULT_PIPE_WIRE_FACTOR,
   formatFlowOutputTemp,
   registerModuleContributor,
   unregisterModuleContributor,
 } from '../src/utils/workbenchCalc';
 import { computeColonyBalance } from '../src/utils/calc/colonyBalance';
 import { computeCritterEggAndSpaceMetrics, formatFoodDualHint } from '../src/utils/calculations';
+import {
+  buildPlantsByOutputMaterial,
+  buildCrittersByFeedMaterial,
+  buildCrittersByLivePlantId,
+} from '../src/utils/calc/ecoIndexes';
+import { computeRanchForwardSummary } from '../src/utils/calc/ranchForwardSummary';
 import {
   REC_GROUP_AVAILABLE,
   REC_GROUP_DEFICIT,
@@ -34,12 +42,20 @@ import { getActiveBuildingMap, getBuildingRecipeGroupInfo } from '../src/data/ac
 import { createDefaultGeyserInstance, resolveGeyserPhaseOutputs } from '../src/data/geysers';
 import { solveReverseProductionChain } from '../src/utils/reverseBalance';
 import {
+  BLUEPRINT_COMPRESSED_SHARE_PREFIX,
   BLUEPRINT_SHARE_PREFIX,
   decodeBlueprintShareCode,
+  decodeBlueprintShareCodeAsync,
   encodeBlueprintShareCode,
+  encodeBlueprintShareCodeAsync,
   migrateRawColonyPayload,
   parsePlannerImportText,
+  parsePlannerImportTextAsync,
 } from '../src/shell/stateMigrations';
+import {
+  createInitialModuleHistoryState,
+  moduleHistoryReducer,
+} from '../src/shell/moduleHistoryReducer';
 import { resolveEntityIcon } from '../src/utils/entityIcons';
 import { PLANT_MUTATIONS, WIKI_PLANTS, WIKI_PLANT_MAP } from '../src/data/plants';
 import { CRITTERS, CRITTER_MAP } from '../src/data/critters';
@@ -1784,6 +1800,285 @@ test('32. Reverse Balancer live-prey pools, amplifyClosedLoop toggle, and share-
   assert.equal(migrated.payload.ranches?.[0].preferredPreyCritterId, 'dartle');
   assert.deepEqual(migrated.payload.ranches?.[0].extraDiets, [{ dietId: 'tough_meat_rhex' }]);
   assert.equal(migrated.payload.plants?.[0].preferredPreyCritterId, 'gnit');
+});
+
+test('28. Linked-module critter food kcal matches C# ColonyBalanceCalculator across all meat & egg species', () => {
+  const dlcs: DlcId[] = ['base', 'prehistoric', 'aquatic'];
+  const mod = createBlankCustomModule('ranching', 'Food Kcal Parity');
+  mod.critters = [
+    {
+      uid: 'c-jawbo',
+      critterId: 'jawbo',
+      dietId: 'pacu_fillet_jawbo',
+      count: 2,
+      tameHappy: true,
+      aquaticGroomed: true,
+      eggMode: 'hatch_starve',
+    },
+    {
+      uid: 'c-rhex',
+      critterId: 'rhex',
+      dietId: 'dartle_meat_rhex',
+      count: 2,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+    },
+    {
+      uid: 'c-sanishell',
+      critterId: 'sanishell',
+      dietId: 'pdirt_sanishell',
+      count: 2,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+    },
+    {
+      uid: 'c-beakon',
+      critterId: 'beakon',
+      dietId: 'pearl_beakon',
+      count: 4,
+      tameHappy: true,
+      aquaticGroomed: true,
+      eggMode: 'bin_heat_omelette',
+    },
+    {
+      uid: 'c-hatch',
+      critterId: 'stone_hatch',
+      dietId: 'igneous',
+      count: 4,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'crack_grill_omelette',
+    },
+    {
+      uid: 'c-squid',
+      critterId: 'glo_squid',
+      dietId: 'seakomb_glo_squid',
+      count: 1,
+      tameHappy: true,
+      aquaticGroomed: true,
+      eggMode: 'hatch_starve',
+    },
+  ];
+
+  const wb = computeCustomModuleAnalysis(mod, DEFAULT_PIPE_WIRE_FACTOR, dlcs);
+  assert.ok(wb.critterSummary.prehistoricPacuFilletKgPerCycle > 0, 'Jawbo must populate prehistoricPacuFilletKgPerCycle');
+  assert.ok(wb.critterSummary.shellfishMeatKgPerCycle > 0, 'Sanishell must populate shellfishMeatKgPerCycle');
+  assert.ok(wb.critterSummary.pacuFilletKgPerCycle > 0, 'Beakon replacement meat populates pacuFilletKgPerCycle separately');
+  assert.ok(wb.critterSummary.toughMeatKgPerCycle > 0, 'Rhex populates toughMeatKgPerCycle');
+  assert.ok(wb.critterSummary.squidMeatKgPerCycle > 0, 'Glo Squid populates squidMeatKgPerCycle');
+
+  const omeletteKg = wb.allRows.find((r) => r.materialId === 'omelette')?.produced ?? 0;
+  const rawEggKg = wb.allRows.find((r) => r.materialId === 'raw_egg')?.produced ?? 0;
+  assert.ok(omeletteKg > 0 && rawEggKg > 0, 'Both omelette (bin_heat) and raw_egg (crack_grill) must be produced');
+
+  // Exact C# ColonyBalanceCalculator.cs:879-886 formula
+  const csharpExpectedKcal =
+    wb.critterSummary.meatKgPerCycle * 2000.0 +
+    wb.critterSummary.pacuFilletKgPerCycle * 1600.0 +
+    wb.critterSummary.shellfishMeatKgPerCycle * 1600.0 +
+    wb.critterSummary.prehistoricPacuFilletKgPerCycle * ((4.0 * 2800.0) / 6.0) +
+    omeletteKg * 2800.0 +
+    rawEggKg * 1600.0 +
+    wb.critterSummary.toughMeatKgPerCycle * ((3.2 * 5000.0) / 6.0) +
+    wb.critterSummary.squidMeatKgPerCycle * 800.0;
+
+  const tsFoodKcal = computeModuleCritterFoodKcal(wb);
+  assert.ok(Math.abs(tsFoodKcal - csharpExpectedKcal) < 1e-6, `TS=${tsFoodKcal} vs C#=${csharpExpectedKcal}`);
+});
+
+test('29. Atomic moduleHistoryReducer supports 50-step Undo/Redo safely under repeated pure calls', () => {
+  const m1 = createBlankCustomModule('industrial', 'Mod 1');
+  const m2 = createBlankCustomModule('ranching', 'Mod 2');
+  let state = createInitialModuleHistoryState([m1], m1.id);
+  assert.equal(state.activeId, m1.id);
+  assert.equal(state.past.length, 0);
+
+  // Pure reducer called twice with identical state (simulating React 19 StrictMode double-invoke)
+  const sA = moduleHistoryReducer(state, { type: 'update', updater: (prev) => [...prev, m2] });
+  const sB = moduleHistoryReducer(state, { type: 'update', updater: (prev) => [...prev, m2] });
+  assert.equal(sA.present.length, 2);
+  assert.equal(sA.past.length, 1);
+  assert.equal(sB.past.length, 1, 'Double invocation must not corrupt shared refs or push duplicate history');
+
+  // Push 60 edits -> capped at 50 history steps
+  state = sA;
+  for (let i = 0; i < 60; i++) {
+    state = moduleHistoryReducer(state, {
+      type: 'update',
+      updater: (prev) => prev.map((m, idx) => (idx === 0 ? { ...m, name: `Mod 1 v${i}` } : m)),
+    });
+  }
+  assert.equal(state.past.length, 50, 'History stack must cap at 50 steps');
+
+  // Undo & Redo preserve activeId and invert cleanly
+  const afterUndo = moduleHistoryReducer(state, { type: 'undo' });
+  assert.equal(afterUndo.past.length, 49);
+  assert.equal(afterUndo.future.length, 1);
+  assert.equal(afterUndo.present[0].name, 'Mod 1 v58');
+
+  const afterRedo = moduleHistoryReducer(afterUndo, { type: 'redo' });
+  assert.equal(afterRedo.past.length, 50);
+  assert.equal(afterRedo.future.length, 0);
+  assert.equal(afterRedo.present[0].name, 'Mod 1 v59');
+
+  // Deleting active module automatically updates activeId
+  const afterRemoveActive = moduleHistoryReducer(sA, {
+    type: 'update',
+    updater: (prev) => prev.filter((m) => m.id !== m1.id),
+  });
+  assert.equal(afterRemoveActive.activeId, m2.id);
+});
+
+test('30. Multi-map legacy building migration & ModuleContributor cache invalidation', () => {
+  // 1) maps[*].buildings legacy IDs (e.g. biodiesel_generator -> petroleum_generator_biodiesel) must be migrated
+  const rawPayload = {
+    buildings: [{ instanceId: 'root-b1', buildingId: 'biodiesel_generator', count: 1, uptimePercent: 100 }],
+    maps: [
+      {
+        id: 'map-1',
+        name: '副星',
+        buildings: [
+          {
+            instanceId: 'map-b1',
+            buildingId: 'prehistoric_smoker',
+            count: 2,
+            uptimePercent: 50,
+            extraRecipes: [{ slotId: 's1', buildingId: 'prehistoric_smoker_veggies', uptimePercent: 25 }],
+          },
+        ],
+      },
+    ],
+  };
+  const { payload } = migrateRawColonyPayload(rawPayload);
+  assert.equal(payload.buildings?.[0].buildingId, 'petroleum_generator_biodiesel');
+  assert.equal(payload.maps?.[0].buildings?.[0].buildingId, 'prehistoric_smoker_tough_meat');
+  assert.equal(
+    payload.maps?.[0].buildings?.[0].extraRecipes?.[0].buildingId,
+    'prehistoric_smoker_veggie_poppers',
+  );
+
+  // 2) Registering / unregistering a ModuleContributor must invalidate cached analysis for the exact same module object
+  const mod = createBlankCustomModule('industrial', 'Cache Version Invalidation Test');
+  mod.buildings = [
+    {
+      instanceId: 'e1',
+      buildingId: 'electrolyzer',
+      count: 1,
+      uptimePercent: 100,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+  ];
+  const before = computeCustomModuleAnalysis(mod, 1.0, ['base']);
+  const contribId = 'test_cache_invalidation_contrib';
+  try {
+    registerModuleContributor(contribId, () => ({
+      powerConsumedW: 123,
+      powerConsumedPeakW: 123,
+      outputs: [{ materialId: 'steel', amountPerCycle: 50 }],
+    }));
+    const withContrib = computeCustomModuleAnalysis(mod, 1.0, ['base']);
+    assert.ok(
+      Math.abs(withContrib.powerConsumedW - (before.powerConsumedW + 123)) < 1e-6,
+      'Registering contributor must invalidate analysis cache',
+    );
+    assert.ok(
+      withContrib.netOutputs.some((r) => r.materialId === 'steel' && Math.abs(r.net - 50) < 1e-6),
+    );
+  } finally {
+    unregisterModuleContributor(contribId);
+  }
+  const after = computeCustomModuleAnalysis(mod, 1.0, ['base']);
+  assert.ok(
+    Math.abs(after.powerConsumedW - before.powerConsumedW) < 1e-6,
+    'Unregistering contributor must invalidate analysis cache',
+  );
+  assert.ok(!after.netOutputs.some((r) => r.materialId === 'steel'));
+});
+
+test('31. ONI2 compressed share code round-trips cleanly, shrinks payload, and keeps ONI1 compatibility', async () => {
+  const mods = PRODUCTION_MODULES.slice(0, 3).map((tpl) => createCustomModuleFromTemplate(tpl));
+  const samplePayload = {
+    enabledDlcs: ['base', 'spaced_out', 'prehistoric'],
+    customModules: mods,
+  };
+
+  const legacyCode = encodeBlueprintShareCode(samplePayload);
+  const compressedCode = await encodeBlueprintShareCodeAsync(samplePayload);
+
+  assert.ok(legacyCode.startsWith(BLUEPRINT_SHARE_PREFIX));
+  assert.ok(compressedCode.startsWith(BLUEPRINT_COMPRESSED_SHARE_PREFIX));
+  assert.ok(
+    compressedCode.length < legacyCode.length * 0.65,
+    `Expected ONI2 (${compressedCode.length}) to be significantly shorter than ONI1 (${legacyCode.length})`,
+  );
+
+  const decodedCompressed = await decodeBlueprintShareCodeAsync(compressedCode);
+  assert.ok(decodedCompressed);
+  assert.equal((decodedCompressed!.customModules as unknown[]).length, 3);
+  assert.equal((decodedCompressed!.customModules as Array<{ name: string }>)[0].name, mods[0].name);
+
+  // Backwards compatibility: parsePlannerImportTextAsync accepts both ONI2 and ONI1
+  const parsedV2 = await parsePlannerImportTextAsync(compressedCode);
+  const parsedV1 = await parsePlannerImportTextAsync(legacyCode);
+  assert.equal(parsedV2.ok, true);
+  assert.equal(parsedV1.ok, true);
+  if (parsedV2.ok && parsedV1.ok) {
+    assert.equal(parsedV2.format, 'share_code');
+    assert.equal(parsedV1.format, 'share_code');
+    assert.equal((parsedV2.data.customModules as unknown[]).length, 3);
+    assert.equal((parsedV1.data.customModules as unknown[]).length, 3);
+  }
+});
+
+test('32. Shared computeRanchForwardSummary & ecoIndexes avoid plantInputs double-counting and unify Desktop/Mobile stats', () => {
+  const dlcs: DlcId[] = ['base', 'prehistoric', 'aquatic'];
+  const availablePlants = WIKI_PLANTS.filter((p) => dlcs.includes(p.dlc));
+  const availableCritters = CRITTERS.filter((c) => dlcs.includes(c.dlc));
+  const plantsByOutputMaterial = buildPlantsByOutputMaterial(availablePlants);
+  const crittersByFeed = buildCrittersByFeedMaterial(availableCritters, dlcs);
+  const crittersByLivePlant = buildCrittersByLivePlantId(availableCritters, dlcs);
+
+  assert.ok(plantsByOutputMaterial.get('ovagro_fig')?.length, 'Expected ovagro_fig plant supplier');
+  assert.ok(crittersByFeed.get('igneous_rock')?.length, 'Expected stone_hatch feed lookup');
+  assert.ok(crittersByLivePlant.get('plant_mealwood')?.length, 'Expected drecko live grazing lookup');
+
+  const summary = computeRanchForwardSummary({
+    ranches: [
+      {
+        instanceId: 'r-jawbo',
+        critterId: 'jawbo',
+        dietId: 'pacu_fillet_jawbo',
+        count: 2,
+        tameHappy: true,
+        aquaticGroomed: true,
+        plantMode: 'domestic',
+        eggMode: 'hatch_starve',
+      },
+    ],
+    plants: [
+      {
+        instanceId: 'p-bristle',
+        plantId: 'plant_bristle_blossom',
+        count: 5,
+        wild: false,
+      },
+    ],
+    enabledDlcs: dlcs,
+    timeUnit: 'kg_per_cycle',
+    plantsByOutputMaterial,
+  });
+
+  // 5 domestic Bristle Blossoms consume 5 * 20 = 100 kg/cycle water (never 200 kg/cycle double-counted!)
+  assert.ok(
+    Math.abs((summary.plantInputs['water'] || 0) - 100) < 1e-6,
+    `Expected exactly 100 kg/cycle water input for 5 Bristle Blossoms, got ${summary.plantInputs['water']}`,
+  );
+  assert.equal(summary.totalPlants, 5);
+  assert.equal(summary.totalCritters, 2);
+  assert.ok(summary.estimatedDuplicantsFed > 0, 'Jawbo should yield positive estimatedDuplicantsFed');
 });
 
 

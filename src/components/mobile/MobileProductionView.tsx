@@ -84,6 +84,12 @@ import {
   resolvePreferredPreyCritterId,
 } from '../../utils/calculations';
 import {
+  buildCrittersByFeedMaterial,
+  buildCrittersByLivePlantId,
+  buildPlantsByOutputMaterial,
+  resolveLivePlantSpec,
+} from '../../utils/calc/ecoIndexes';
+import {
   HAPPINESS_BONUS_OPTIONS,
   getEggModeShortLabel,
   getSeaquineMilkModeLabel,
@@ -122,6 +128,7 @@ import {
 } from '../../utils/ledgerSanitizer';
 import { useDisplayPrefs } from '../../utils/uiPrefs';
 import {
+  DEFAULT_PIPE_WIRE_FACTOR,
   MAX_UNLIMITED_PHASE_DUTY_PCT,
   MineProcessorPlan,
   PlasmaSmeltPlan,
@@ -240,7 +247,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   const [hiddenCompanion, setHiddenCompanion] = useState<Record<string, boolean>>({});
   const toggleCompanionHidden = (key: string) =>
     setHiddenCompanion((prev) => ({ ...prev, [key]: !prev[key] }));
-  const [pipeWireFactor, setPipeWireFactor] = useState<number>(1.2);
+  const [pipeWireFactor, setPipeWireFactor] = useState<number>(DEFAULT_PIPE_WIRE_FACTOR);
   const [hideCoolingCard, setHideCoolingCard] = useState<boolean>(false);
 
   const [addBuildingId, setAddBuildingId] = useState('electrolyzer');
@@ -354,96 +361,18 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
     [activeGeysers, analyzedGeysers],
   );
 
-  const plantsByOutputMaterial = useMemo(() => {
-    const map = new Map<string, Array<{ plant: EcoConverterSpec; amountPerCycle: number }>>();
-    for (const p of availablePlants) {
-      for (const out of p.outputs) {
-        if (out.amountPerCycle <= 0) continue;
-        const list = map.get(out.materialId) || [];
-        list.push({ plant: p, amountPerCycle: out.amountPerCycle });
-        map.set(out.materialId, list);
-      }
-    }
-    for (const list of map.values()) {
-      list.sort((a, b) => b.amountPerCycle - a.amountPerCycle);
-    }
-    return map;
-  }, [availablePlants]);
-
-  const resolveLivePlantSpec = (
-    lp?: { plantId?: string; plantName: string; enPlantName: string },
-  ): EcoConverterSpec | undefined => {
-    if (!lp) return undefined;
-    if (lp.plantId && WIKI_PLANT_MAP[lp.plantId]) return WIKI_PLANT_MAP[lp.plantId];
-    return WIKI_PLANTS.find((p) => {
-      const pClean = p.name.split('(')[0].trim();
-      return (
-        p.name.includes(lp.plantName) ||
-        lp.plantName.includes(pClean) ||
-        p.enName.toLowerCase().includes(lp.enPlantName.toLowerCase())
-      );
-    });
-  };
-
-  const crittersByFeedMaterial = useMemo(() => {
-    const map = new Map<
-      string,
-      Array<{
-        critterId: string;
-        critterName: string;
-        dietId: string;
-        amountPerCycle: number;
-        isAquatic: boolean;
-      }>
-    >();
-    for (const c of availableCritters) {
-      for (const d of c.diets) {
-        if (!d.input || d.input.amountPerCycle <= 0) continue;
-        const list = map.get(d.input.materialId) || [];
-        list.push({
-          critterId: c.id,
-          critterName: c.name.split('(')[0].trim(),
-          dietId: d.id,
-          amountPerCycle: d.input.amountPerCycle,
-          isAquatic: c.isAquatic,
-        });
-        map.set(d.input.materialId, list);
-      }
-    }
-    return map;
-  }, [availableCritters]);
-
-  const crittersByLivePlantId = useMemo(() => {
-    const map = new Map<
-      string,
-      Array<{
-        critterId: string;
-        critterName: string;
-        dietId: string;
-        domesticPerCritter: number;
-        wildPerCritter: number;
-        isAquatic: boolean;
-      }>
-    >();
-    for (const c of availableCritters) {
-      for (const d of c.diets) {
-        if (!d.livePlant || d.livePlant.domesticPerCritter <= 0) continue;
-        const ps = resolveLivePlantSpec(d.livePlant);
-        if (!ps) continue;
-        const list = map.get(ps.id) || [];
-        list.push({
-          critterId: c.id,
-          critterName: c.name.split('(')[0].trim(),
-          dietId: d.id,
-          domesticPerCritter: d.livePlant.domesticPerCritter,
-          wildPerCritter: d.livePlant.wildPerCritter,
-          isAquatic: c.isAquatic,
-        });
-        map.set(ps.id, list);
-      }
-    }
-    return map;
-  }, [availableCritters]);
+  const plantsByOutputMaterial = useMemo(
+    () => buildPlantsByOutputMaterial(availablePlants),
+    [availablePlants],
+  );
+  const crittersByFeedMaterial = useMemo(
+    () => buildCrittersByFeedMaterial(availableCritters, enabledDlcs),
+    [availableCritters, enabledDlcs],
+  );
+  const crittersByLivePlantId = useMemo(
+    () => buildCrittersByLivePlantId(availableCritters, enabledDlcs),
+    [availableCritters, enabledDlcs],
+  );
 
   const moduleSuppliedMaterialIds = useMemo(() => {
     const s = new Set<string>();
