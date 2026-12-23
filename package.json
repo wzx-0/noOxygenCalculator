@@ -1,44 +1,16 @@
 {
-  "name": "react-example",
+  "name": "oni-module-planner",
+  "version": "0.1.9",
   "private": true,
-  "version": "0.1.15",
   "type": "module",
+  "description": "面向《缺氧》U60 最新版本及全 DLC 与工业革命模组的殖民地物质循环计算器、动植物养殖配比、模块化生产线与相变速查工具。",
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build",
-    "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit",
-    "test:engine": "tsx --test tests/engine.test.ts",
-    "export:catalog": "tsx scripts/export-shared-catalog.ts",
-    "sync:catalog": "tsx scripts/sync-catalog-and-icons.ts",
-    "heybox:build": "npm --prefix heybox-miniapp run build",
-    "android:sync": "npm run build && npx cap sync android",
-    "android:open": "npx cap open android"
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -e \"import('fs').then(fs => { const p = 'android/app/src/main/assets/public/index.html'; if (!fs.existsSync(p)) { console.error('Missing built bundle:', p); process.exit(1); } console.log('Static web bundle ready:', p); })\"",
+    "lint": "node --check server.js"
   },
   "dependencies": {
-    "@capacitor/android": "8",
-    "@capacitor/app": "8",
-    "@capacitor/cli": "8",
-    "@capacitor/clipboard": "8",
-    "@capacitor/core": "8",
-    "@capacitor/filesystem": "8",
-    "@capacitor/share": "8",
-    "@capacitor/status-bar": "8",
-    "lucide-react": "^0.546.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "vite": "^8.3.0"
-  },
-  "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^22.20.7",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "esbuild": "^0.28.0",
-    "tailwindcss": "^4.3.5",
-    "tsx": "^4.21.0",
-    "typescript": "^7.0.2"
+    "express": "^4.21.2"
   }
 }
