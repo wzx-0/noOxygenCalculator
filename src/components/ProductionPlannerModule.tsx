@@ -17,6 +17,7 @@ import {
   LayoutGrid,
   Network,
   Package,
+  PencilRuler,
   Plus,
   Redo2,
   Sprout,
@@ -186,6 +187,7 @@ interface ProductionPlannerModuleProps {
   onRedoModules?: () => void;
   contentPackVersion?: number;
   onOpenModuleInGraph: (id: string) => void;
+  onOpenModuleInBlueprint?: (id: string) => void;
   includedModules?: ColonyModuleLink[];
   onLinkModuleToColony?: (moduleId: string, requiredDlcs: DlcId[]) => LinkModuleToColonyResult | null;
   onJumpToLedger?: () => void;
@@ -216,6 +218,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   onRedoModules,
   contentPackVersion = 0,
   onOpenModuleInGraph,
+  onOpenModuleInBlueprint,
   includedModules = [],
   onLinkModuleToColony,
   onJumpToLedger,
@@ -1634,6 +1637,16 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   <Network className="w-3.5 h-3.5" />
                   <span>在关系导图中编辑</span>
                 </button>
+                {onOpenModuleInBlueprint && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenModuleInBlueprint(activeModule.id)}
+                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-oni-bio/50 bg-oni-bio/10 hover:bg-oni-bio/20 text-oni-bio text-xs font-medium whitespace-nowrap"
+                  >
+                    <PencilRuler className="w-3.5 h-3.5" />
+                    <span>导入到蓝图设计</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() =>

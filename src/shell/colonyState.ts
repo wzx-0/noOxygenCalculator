@@ -25,6 +25,8 @@ import {
 } from '../utils/ledgerSanitizer';
 import { clonePlantsForDraft, cloneRanchesForDraft } from '../utils/ranchDraftMerge';
 import { createBlankCustomModule } from '../utils/workbenchCalc';
+import type { BlueprintDocument } from '../types/blueprint';
+import { sanitizeBlueprintDocument } from '../utils/blueprint/shareCode';
 import { migrateRawColonyPayload } from './stateMigrations';
 
 export const PLANNER_JSON_VERSION = 'ONI-U60-Planner-1.1';
@@ -50,6 +52,9 @@ export interface SavedColonyState {
   includeGeysersInLoop: boolean;
   activeMapId: string;
   maps: ColonyMapProfile[];
+  /** Optional interactive 2D module blueprints (forward-compatible with C# Mod & legacy saves) */
+  blueprints?: BlueprintDocument[];
+  activeBlueprintId?: string;
 }
 
 const DEFAULT_PRESET = COLONY_PRESETS[0];
@@ -125,6 +130,8 @@ export function createDefaultColonyState(): SavedColonyState {
     activeCustomModuleId: fallbackMods[0].id,
     maps,
     activeMapId,
+    blueprints: [],
+    activeBlueprintId: '',
   };
 }
 
@@ -203,6 +210,17 @@ export function sanitizeLoadedColonyState(
         ? parsed.stochasticYieldMode
         : 'expected';
 
+    const sanitizedBlueprints: BlueprintDocument[] = Array.isArray(parsed.blueprints)
+      ? parsed.blueprints
+          .map((item) => sanitizeBlueprintDocument(item))
+          .filter((bp): bp is BlueprintDocument => bp !== null)
+      : [];
+    const activeBpId =
+      typeof parsed.activeBlueprintId === 'string' &&
+      sanitizedBlueprints.some((b) => b.id === parsed.activeBlueprintId)
+        ? parsed.activeBlueprintId
+        : sanitizedBlueprints[0]?.id || '';
+
     return {
       enabledDlcs: dlcs,
       timeUnit: parsed.timeUnit === 'g_per_sec' ? 'g_per_sec' : 'kg_per_cycle',
@@ -224,6 +242,8 @@ export function sanitizeLoadedColonyState(
       activeCustomModuleId: activeModId,
       maps,
       activeMapId,
+      blueprints: sanitizedBlueprints,
+      activeBlueprintId: activeBpId,
     };
   }
 

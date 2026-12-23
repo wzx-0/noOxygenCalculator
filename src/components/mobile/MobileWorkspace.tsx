@@ -14,6 +14,7 @@ import {
   Monitor,
   Moon,
   Pencil,
+  PencilRuler,
   Plus,
   Repeat,
   SlidersHorizontal,
@@ -21,6 +22,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import type { BlueprintDocument } from '../../types/blueprint';
 import type { ContentPackState } from '../../data/contentPackRegistry';
 import { DLC_LIST } from '../../data/dlcs';
 import type {
@@ -33,6 +35,7 @@ import type {
   NavTab,
   PlantEntry,
   RanchEntry,
+  ResolvedTheme,
   StochasticYieldMode,
   ThemePreference,
   TimeUnit,
@@ -56,10 +59,13 @@ const loadMobileReferenceView = () =>
   import('./MobileReferenceView').then((m) => ({ default: m.MobileReferenceView }));
 const loadMobileWikiGraphView = () =>
   import('./MobileWikiGraphView').then((m) => ({ default: m.MobileWikiGraphView }));
+const loadMobileBlueprintView = () =>
+  import('./MobileBlueprintView').then((m) => ({ default: m.MobileBlueprintView }));
 
 const MOBILE_VIEW_LOADERS: Record<NavTab, () => Promise<unknown>> = {
   wiki_graph: loadMobileWikiGraphView,
   production: loadMobileProductionView,
+  blueprint: loadMobileBlueprintView,
   ranching: loadMobileRanchingView,
   material_loop: loadMobileColonyLedgerView,
   geyser_calc: loadMobileGeyserView,
@@ -84,6 +90,7 @@ const MobileProductionView = lazy(loadMobileProductionView);
 const MobileRanchingView = lazy(loadMobileRanchingView);
 const MobileReferenceView = lazy(loadMobileReferenceView);
 const MobileWikiGraphView = lazy(loadMobileWikiGraphView);
+const MobileBlueprintView = lazy(loadMobileBlueprintView);
 
 const MobileTabFallback: React.FC = () => (
   <div className="flex items-center justify-center min-h-[240px] text-xs text-oni-text-muted">
@@ -190,11 +197,22 @@ export interface MobileWorkspaceProps {
   includeGeysersInLoop: boolean;
   onToggleIncludeGeysers: (val: boolean) => void;
   balance: ColonyBalanceResult;
+  // Blueprint viewer
+  blueprints?: BlueprintDocument[];
+  activeBlueprintId?: string;
+  onSelectBlueprint?: (id: string) => void;
+  onAddBlueprint?: (bp: BlueprintDocument) => void;
+  onUpdateBlueprint?: (bp: BlueprintDocument) => void;
+  resolvedTheme?: ResolvedTheme;
+  onCopyText?: (text: string) => Promise<boolean>;
+  onReadClipboard?: () => Promise<string | null>;
+  hideFileDownload?: boolean;
 }
 
 const TAB_TITLE: Record<NavTab, string> = {
   wiki_graph: '关系导图',
   production: '模块配比',
+  blueprint: '蓝图预览',
   ranching: '动植物种养',
   nuclear_calc: '核电设计',
   material_loop: '殖民地总账',
@@ -287,6 +305,15 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   includeGeysersInLoop,
   onToggleIncludeGeysers,
   balance,
+  blueprints = [],
+  activeBlueprintId = '',
+  onSelectBlueprint,
+  onAddBlueprint,
+  onUpdateBlueprint,
+  resolvedTheme = 'dark',
+  onCopyText,
+  onReadClipboard,
+  hideFileDownload = false,
 }) => {
   const [internalConfigOpen, setInternalConfigOpen] = useState(false);
   const configOpen = controlledConfigOpen ?? internalConfigOpen;
@@ -299,11 +326,14 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   const [editingMapName, setEditingMapName] = useState('');
   const prefs = useDisplayPrefs();
 
-  // On mobile, avoid eagerly fetching all 6 remaining chunks over cellular networks;
+  // On mobile, avoid eagerly fetching all remaining chunks over cellular networks;
   // tabs are prefetched on touch/pointer intent in the bottom bar instead.
 
   const isSecondaryActive =
-    activeTab === 'nuclear_calc' || activeTab === 'geyser_calc' || activeTab === 'reference';
+    activeTab === 'blueprint' ||
+    activeTab === 'nuclear_calc' ||
+    activeTab === 'geyser_calc' ||
+    activeTab === 'reference';
   const officialDlcs = DLC_LIST.filter((d) => !d.isMod);
   const modPacks = DLC_LIST.filter((d) => d.isMod);
 
@@ -422,6 +452,23 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
                 onSelectTab('wiki_graph');
               })
             }
+          />
+        )}
+
+        {activeTab === 'blueprint' && (
+          <MobileBlueprintView
+            blueprints={blueprints}
+            activeBlueprintId={activeBlueprintId}
+            onSelectBlueprint={(id) => onSelectBlueprint?.(id)}
+            onAddBlueprint={(bp) => onAddBlueprint?.(bp)}
+            onUpdateBlueprint={(bp) => onUpdateBlueprint?.(bp)}
+            customModules={customModules}
+            enabledDlcs={enabledDlcs}
+            stochasticYieldMode={stochasticYieldMode}
+            resolvedTheme={resolvedTheme}
+            onCopyText={onCopyText}
+            onReadClipboard={onReadClipboard}
+            hideFileDownload={hideFileDownload}
           />
         )}
 
@@ -557,13 +604,15 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
           >
             <SlidersHorizontal className="w-5 h-5" />
             <span className="text-xs leading-none">
-              {activeTab === 'nuclear_calc'
-                ? '核电'
-                : activeTab === 'geyser_calc'
-                  ? '喷泉'
-                  : activeTab === 'reference'
-                    ? '速查'
-                    : '更多'}
+              {activeTab === 'blueprint'
+                ? '蓝图'
+                : activeTab === 'nuclear_calc'
+                  ? '核电'
+                  : activeTab === 'geyser_calc'
+                    ? '喷泉'
+                    : activeTab === 'reference'
+                      ? '速查'
+                      : '更多'}
             </span>
           </button>
         </div>
@@ -602,6 +651,28 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
               <section className="space-y-2.5">
                 <div className="text-sm font-semibold text-oni-text-muted">扩展工具模块</div>
                 <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onTouchStart={() => prefetchMobileTab('blueprint')}
+                    onPointerEnter={() => prefetchMobileTab('blueprint')}
+                    onClick={() => {
+                      prefetchMobileTab('blueprint');
+                      onSelectTab('blueprint');
+                      setConfigOpen(false);
+                    }}
+                    className={`flex items-center gap-2.5 px-3 py-3 rounded-xl border text-left min-h-[56px] ${
+                      activeTab === 'blueprint'
+                        ? 'border-oni-oxygen bg-oni-oxygen/10 text-oni-oxygen'
+                        : 'border-oni-border bg-oni-bg text-oni-text-strong'
+                    }`}
+                  >
+                    <PencilRuler className="w-5 h-5 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold truncate">蓝图预览</div>
+                      <div className="text-xs text-oni-text-subtle truncate">7图层 · 房间养殖</div>
+                    </div>
+                  </button>
+
                   <button
                     type="button"
                     onTouchStart={() => prefetchMobileTab('nuclear_calc')}

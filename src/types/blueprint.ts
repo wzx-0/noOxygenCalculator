@@ -1,0 +1,349 @@
+import type { DlcId } from './oni';
+
+export type BlueprintOverlay =
+  | 'all'
+  | 'room'
+  | 'liquid'
+  | 'gas'
+  | 'power'
+  | 'automation'
+  | 'conveyor';
+
+export type BlueprintTool =
+  | 'select'
+  | 'place'
+  | 'conduit'
+  | 'liquid_paint'
+  | 'erase'
+  | 'eyedropper'
+  | 'pan';
+
+export type BlueprintRotation = 0 | 90 | 180 | 270;
+
+export type BlueprintBuildRule =
+  | 'Anywhere'
+  | 'OnFloor'
+  | 'OnCeiling'
+  | 'OnWall'
+  | 'InCorner'
+  | 'Tile'
+  | 'Backwall'
+  | 'OnFloorOrWall';
+
+export type BlueprintCategory =
+  | 'structure'
+  | 'liquid_brush'
+  | 'oxygen'
+  | 'power'
+  | 'plumbing'
+  | 'ventilation'
+  | 'refining'
+  | 'thermal'
+  | 'ranching_farm'
+  | 'food'
+  | 'automation'
+  | 'shipping'
+  | 'living_science';
+
+export type ConduitLayerType =
+  | 'liquid'
+  | 'gas'
+  | 'power'
+  | 'automation'
+  | 'conveyor';
+
+export type WireTierId =
+  | 'wire_1kw'
+  | 'wire_2kw'
+  | 'wire_4kw_insulated'
+  | 'heavi_20kw'
+  | 'heavi_50kw';
+
+export type ConduitVariantId =
+  | 'liquid_pipe'
+  | 'insulated_liquid_pipe'
+  | 'radiant_liquid_pipe'
+  | 'gas_pipe'
+  | 'insulated_gas_pipe'
+  | 'radiant_gas_pipe'
+  | WireTierId
+  | 'logic_wire'
+  | 'conveyor_rail';
+
+export type BlueprintPortKind =
+  | 'liquid_in'
+  | 'liquid_out'
+  | 'gas_in'
+  | 'gas_out'
+  | 'power_in'
+  | 'power_out'
+  | 'power_joint'
+  | 'logic_in'
+  | 'logic_out'
+  | 'logic_reset'
+  | 'conveyor_in'
+  | 'conveyor_out';
+
+export interface BlueprintPortDef {
+  /** Offset X relative to top-left of unrotated building footprint (0..width-1) */
+  dx: number;
+  /** Offset Y relative to top-left of unrotated building footprint (0..height-1) */
+  dy: number;
+  kind: BlueprintPortKind;
+  label?: string;
+}
+
+export type BlueprintRoomTag =
+  | 'ranch_station'
+  | 'critter_drop'
+  | 'farm_station'
+  | 'power_station'
+  | 'power_gen'
+  | 'bed'
+  | 'comfy_bed'
+  | 'mess_table'
+  | 'rec_building'
+  | 'toilet'
+  | 'sink'
+  | 'kitchen_station'
+  | 'industrial'
+  | 'light'
+  | 'decor';
+
+export type BlueprintObjectLayer =
+  | 'building'
+  | 'tile'
+  | 'door'
+  | 'backwall'
+  | 'bridge_liquid'
+  | 'bridge_gas'
+  | 'bridge_power'
+  | 'bridge_automation'
+  | 'bridge_conveyor'
+  | 'logic_node'
+  | 'pipe_sensor_liquid'
+  | 'pipe_sensor_gas'
+  | 'pipe_sensor_conveyor';
+
+export interface BlueprintBuildingDef {
+  id: string;
+  name: string;
+  enName: string;
+  category: BlueprintCategory;
+  dlc: DlcId;
+  /** Real ONI footprint width in tiles (unrotated) */
+  width: number;
+  /** Real ONI footprint height in tiles (unrotated) */
+  height: number;
+  /** Real ONI placement constraint rule */
+  buildRule: BlueprintBuildRule;
+  /** Object collision & overlay layer */
+  objectLayer: BlueprintObjectLayer;
+  /** Optional relative cells [dx, dy] that behave as solid floor/wall tiles (e.g. Steam Turbine bottom row) */
+  solidOffsets?: Array<[number, number]>;
+  /** True if the entire footprint is solid (blocks liquids & duplicants, acts as room boundary) */
+  isSolidTile?: boolean;
+  /** True if acts as an ONI room boundary (solid tiles, airflow/mesh tiles, doors, joint plates) */
+  isRoomBoundary?: boolean;
+  /** True if liquids can occupy the same cells (mesh tiles, pneumatic doors, pumps, sensors, submerged gear) */
+  isLiquidPassable?: boolean;
+  /** True if buildings can be placed on top of this (e.g. tiles/doors support buildings above) */
+  providesFloorSupport?: boolean;
+  /** True if bridge middle cells allow overlapping other bridges/pipes cleanly */
+  isBridge?: boolean;
+  /** Allowed rotation steps */
+  rotatable?: boolean;
+  /** Supports horizontal flip (F key) */
+  flippable?: boolean;
+  /** White/Green/Power/Logic/Conveyor ports relative to top-left (dx, dy) */
+  ports: BlueprintPortDef[];
+  /** Positive = consumes W, Negative = generates W */
+  powerW?: number;
+  /** For power transformers: max transfer wattage (1000 or 4000) */
+  transformerCapW?: number;
+  /** For auto-sweeper: Chebyshev reach radius in tiles (4 => 9x9 area) */
+  sweepRadius?: number;
+  /** Construction mass in kg for BOM estimation */
+  buildCostKg?: number;
+  /** Default build material ID */
+  defaultMaterialId?: string;
+  /** Linked catalog building recipe ID (for Workbench 6-stage sync) */
+  catalogBuildingId?: string;
+  /** Linked catalog machineGroup ID (for multi-recipe switching) */
+  catalogGroupId?: string;
+  /** Explicit icon key matching shared/icons-index.json (e.g. 'buildings/electrolyzer') */
+  iconKey?: string;
+  /** ONI Unity prefab ID to assist future real-sprite matching */
+  gamePrefabId?: string;
+  /** Accent hex color for schematic CAD fallback when sprite is not yet exported */
+  schematicColor?: string;
+  /** Short 2-4 char label for compact schematic rendering */
+  shortLabel?: string;
+  /** Semantic tags for ONI room classification */
+  roomTags?: BlueprintRoomTag[];
+  /** Short engineering note */
+  note?: string;
+}
+
+export interface BlueprintBuildingInstance {
+  uid: string;
+  defId: string;
+  /** Active catalog recipe ID if this building supports multiple recipes */
+  catalogBuildingId?: string;
+  /** Top-left grid X coordinate */
+  x: number;
+  /** Top-left grid Y coordinate */
+  y: number;
+  rotation: BlueprintRotation;
+  flippedX?: boolean;
+  materialId?: string;
+  note?: string;
+}
+
+export interface BlueprintBackwallCell {
+  defId: 'drywall' | 'tempshift_plate' | 'pixel_pack';
+  materialId?: string;
+}
+
+export type LiquidFillLevel = 'drop' | 'half' | 'full';
+
+export interface BlueprintLiquidCell {
+  materialId: string;
+  /** Mass in kg (e.g. 0.03 for 30g drop lock, 300 for T-lock, 1000 for full pool) */
+  massKg: number;
+  fillLevel: LiquidFillLevel;
+}
+
+/** 4-bit NESW connection bitmask: N=1, E=2, S=4, W=8 */
+export const DIR_N = 1;
+export const DIR_E = 2;
+export const DIR_S = 4;
+export const DIR_W = 8;
+
+export interface BlueprintConduitCell {
+  variant: ConduitVariantId;
+  materialId?: string;
+  /** Explicit 4-bit NESW connection mask (allows disconnecting adjacent parallel lines) */
+  connections: number;
+}
+
+export interface BlueprintDocument {
+  id: string;
+  name: string;
+  description?: string;
+  width: number;
+  height: number;
+  /** Optional linked UserCustomModule ID in Module Workbench */
+  linkedModuleId?: string | null;
+  /** When true, liquid cells sealing passages act as enclosed room boundaries (ONI liquid locks) */
+  liquidLockEnclosesRoom?: boolean;
+  /** Foreground buildings, tiles, doors, bridges, sensors, logic gates */
+  buildings: BlueprintBuildingInstance[];
+  /** Background wall tiles keyed by "x,y" */
+  backwalls: Record<string, BlueprintBackwallCell>;
+  /** Liquid cells (liquid locks & pools) keyed by "x,y" */
+  liquids: Record<string, BlueprintLiquidCell>;
+  /** 5 conduit layers keyed by "x,y" */
+  conduits: Record<ConduitLayerType, Record<string, BlueprintConduitCell>>;
+  /** Optional user-assigned critterId per room anchor key "x,y" for ranching capacity readout */
+  roomCritterPrefs?: Record<string, string>;
+  updatedAt: number;
+}
+
+export interface BlueprintPlacementValidation {
+  ok: boolean;
+  /** Hard collision errors that block placement */
+  errors: string[];
+  /** Soft ONI build-rule advisories (e.g. needs floor/ceiling support) */
+  warnings: string[];
+  /** Cells that have hard conflicts */
+  conflictCells: Array<{ x: number; y: number }>;
+  /** Cells that are occupied by the candidate building */
+  occupiedCells: Array<{ x: number; y: number }>;
+}
+
+export type OniRoomTypeId =
+  | 'stable'
+  | 'greenhouse'
+  | 'power_plant'
+  | 'kitchen'
+  | 'great_hall'
+  | 'mess_hall'
+  | 'bedroom'
+  | 'barracks'
+  | 'washroom'
+  | 'latrine'
+  | 'industrial'
+  | 'enclosed'
+  | 'oversized';
+
+export interface DetectedRoomInfo {
+  id: string;
+  /** Top-left-most cell key "x,y" used as stable preference key */
+  anchorKey: string;
+  cells: Array<{ x: number; y: number }>;
+  tileCount: number;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  width: number;
+  height: number;
+  centerX: number;
+  centerY: number;
+  roomType: OniRoomTypeId;
+  roomTypeName: string;
+  maxRecommendedTiles: number | null;
+  isOversized: boolean;
+  /** Number of liquid tiles inside this enclosed room */
+  liquidTileCount: number;
+  /** Largest contiguous liquid pool inside this room */
+  maxLiquidPoolTiles: number;
+  /** Dominant liquid material inside this room (if any) */
+  dominantLiquidId?: string;
+  /** Building defs present inside this room */
+  buildingUids: string[];
+  /** Helpful ONI engineering notes (e.g. missing grooming station, >96 tiles) */
+  notes: string[];
+}
+
+export interface DetectedLiquidPool {
+  id: string;
+  cells: Array<{ x: number; y: number }>;
+  tileCount: number;
+  totalMassKg: number;
+  dominantMaterialId: string;
+  centerX: number;
+  centerY: number;
+  isEnclosed: boolean;
+}
+
+export interface PowerCircuitInfo {
+  id: string;
+  index: number;
+  cells: Array<{ x: number; y: number }>;
+  wireCount: number;
+  /** Lowest wire tier capacity in this circuit (ONI overloads at weakest segment!) */
+  minWireCapW: number;
+  /** Highest wire tier capacity in this circuit (detects mixed wire bottlenecks) */
+  maxWireCapW: number;
+  minTier: WireTierId;
+  /** Total potential consumer demand W */
+  peakLoadW: number;
+  /** Total generator capacity W */
+  generationW: number;
+  /** Connected transformer transfer caps */
+  transformerCapW: number | null;
+  isOverloaded: boolean;
+  hasMixedWireBottleneck: boolean;
+  consumerBuildingUids: string[];
+  generatorBuildingUids: string[];
+  warningText?: string;
+}
+
+export interface BlueprintBomRow {
+  materialId: string;
+  name: string;
+  category: 'building' | 'structure' | 'conduit' | 'liquid';
+  massKg: number;
+}

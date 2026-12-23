@@ -15,6 +15,10 @@ const loadProductionPlannerModule = () =>
   import('../components/ProductionPlannerModule').then((m) => ({
     default: m.ProductionPlannerModule,
   }));
+const loadBlueprintDesignerModule = () =>
+  import('../components/BlueprintDesignerModule').then((m) => ({
+    default: m.BlueprintDesignerModule,
+  }));
 const loadGeyserCalculatorModule = () =>
   import('../components/GeyserCalculatorModule').then((m) => ({
     default: m.GeyserCalculatorModule,
@@ -33,6 +37,7 @@ const loadMaterialReferenceModule = () =>
 const DESKTOP_MODULE_LOADERS: Record<NavTab, () => Promise<unknown>> = {
   wiki_graph: loadWikiGraphModule,
   production: loadProductionPlannerModule,
+  blueprint: loadBlueprintDesignerModule,
   ranching: loadRanchingModule,
   geyser_calc: loadGeyserCalculatorModule,
   nuclear_calc: loadNuclearPowerModule,
@@ -68,6 +73,7 @@ const MobileWorkspace = lazy(loadMobileWorkspace);
 const ExportImportModal = lazy(loadExportImportModal);
 const WikiGraphModule = lazy(loadWikiGraphModule);
 const ProductionPlannerModule = lazy(loadProductionPlannerModule);
+const BlueprintDesignerModule = lazy(loadBlueprintDesignerModule);
 const GeyserCalculatorModule = lazy(loadGeyserCalculatorModule);
 const NuclearPowerModule = lazy(loadNuclearPowerModule);
 const RanchingModule = lazy(loadRanchingModule);
@@ -294,6 +300,15 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
             includeGeysersInLoop={c.includeGeysersInLoop}
             onToggleIncludeGeysers={c.setIncludeGeysersInLoop}
             balance={c.balance}
+            blueprints={c.blueprints}
+            activeBlueprintId={c.activeBlueprintId}
+            onSelectBlueprint={c.setActiveBlueprintId}
+            onAddBlueprint={c.handleAddBlueprint}
+            onUpdateBlueprint={c.handleUpdateBlueprint}
+            resolvedTheme={c.resolvedTheme}
+            onCopyText={onCopyText}
+            onReadClipboard={onReadClipboard}
+            hideFileDownload={hideFileDownload}
           />
         </Suspense>
 
@@ -354,14 +369,28 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
           />
         )}
 
-        <main className="relative flex-1 min-w-0 h-full p-4 sm:p-6 lg:p-7 overflow-y-auto overflow-x-hidden">
+        <main
+          className={`relative flex-1 min-w-0 h-full overflow-x-hidden ${
+            c.activeTab === 'blueprint' && !c.graphStandalone
+              ? 'overflow-hidden p-2 sm:p-3 flex flex-col'
+              : 'overflow-y-auto p-4 sm:p-6 lg:p-7'
+          }`}
+        >
           {isTabPending && (
             <div
               aria-hidden="true"
               className="pointer-events-none fixed top-0 left-0 right-0 z-50 h-0.5 bg-oni-oxygen/85 animate-pulse"
             />
           )}
-          <div className={c.graphStandalone ? 'max-w-[1720px] mx-auto' : 'max-w-[1440px] mx-auto'}>
+          <div
+            className={
+              c.activeTab === 'blueprint' && !c.graphStandalone
+                ? 'max-w-[1800px] w-full mx-auto flex-1 min-h-0 flex flex-col'
+                : c.graphStandalone
+                  ? 'max-w-[1800px] mx-auto'
+                  : 'max-w-[1440px] mx-auto'
+            }
+          >
             {c.enabledDlcs.includes('industrial_rev') &&
               (c.irPackStatus.status === 'loading' || c.irPackStatus.status === 'error') && (
                 <div className="mb-3 rounded-lg border border-oni-mod/40 bg-oni-mod/10 px-3.5 py-2 text-xs text-oni-mod flex items-center justify-between gap-3">
@@ -436,10 +465,35 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
                     c.setActiveCustomModuleId(modId);
                     handleSelectDesktopTab('wiki_graph');
                   }}
+                  onOpenModuleInBlueprint={c.handleOpenModuleInBlueprint}
                   includedModules={c.includedModules}
                   onLinkModuleToColony={c.handleLinkModuleToColony}
                   onJumpToLedger={() => handleSelectDesktopTab('material_loop')}
                   onImportModuleToColony={c.handleImportModuleToColony}
+                />
+              )}
+
+              {c.activeTab === 'blueprint' && !c.graphStandalone && (
+                <BlueprintDesignerModule
+                  blueprints={c.blueprints}
+                  activeBlueprintId={c.activeBlueprintId}
+                  onSelectBlueprint={c.setActiveBlueprintId}
+                  onUpdateBlueprint={c.handleUpdateBlueprint}
+                  onAddBlueprint={c.handleAddBlueprint}
+                  onDeleteBlueprint={c.handleDeleteBlueprint}
+                  customModules={c.customModules}
+                  enabledDlcs={c.enabledDlcs}
+                  stochasticYieldMode={c.stochasticYieldMode}
+                  timeUnit={c.timeUnit}
+                  resolvedTheme={c.resolvedTheme}
+                  onSyncBlueprintToModule={c.handleSyncBlueprintToModule}
+                  onOpenWorkbenchModule={(modId) => {
+                    c.setActiveCustomModuleId(modId);
+                    handleSelectDesktopTab('production');
+                  }}
+                  onCopyText={onCopyText}
+                  onReadClipboard={onReadClipboard}
+                  hideFileDownload={hideFileDownload}
                 />
               )}
 

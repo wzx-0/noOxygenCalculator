@@ -1,0 +1,340 @@
+import type {
+  BlueprintBackwallCell,
+  BlueprintBuildingInstance,
+  BlueprintConduitCell,
+  BlueprintDocument,
+  BlueprintLiquidCell,
+  BlueprintRotation,
+  ConduitLayerType,
+  ConduitVariantId,
+  LiquidFillLevel,
+} from '../../types/blueprint';
+import { supportsNativeDeflateStream } from '../../shell/stateMigrations';
+
+export const SINGLE_BLUEPRINT_PREFIX_PLAIN = 'ONIBP1:';
+export const SINGLE_BLUEPRINT_PREFIX_COMPRESSED = 'ONIBP2:';
+
+const VALID_ROTATIONS = new Set<number>([0, 90, 180, 270]);
+const VALID_CONDUIT_LAYERS: ConduitLayerType[] = [
+  'liquid',
+  'gas',
+  'power',
+  'automation',
+  'conveyor',
+];
+const VALID_FILL_LEVELS = new Set<LiquidFillLevel>(['drop', 'half', 'full']);
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let b64: string;
+  if (typeof Buffer !== 'undefined') {
+    b64 = Buffer.from(bytes).toString('base64');
+  } else {
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    b64 = btoa(binary);
+  }
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function base64UrlToBytes(b64url: string): Uint8Array {
+  const padded = b64url.replace(/-/g, '+').replace(/_/g, '/');
+  const padLen = (4 - (padded.length % 4)) % 4;
+  const b64 = padded + '='.repeat(padLen);
+  if (typeof Buffer !== 'undefined') {
+    return new Uint8Array(Buffer.from(b64, 'base64'));
+  }
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function pipeStream(
+  bytes: Uint8Array,
+  stream: TransformStream<Uint8Array, Uint8Array>,
+): Promise<Uint8Array> {
+  const writer = stream.writable.getWriter();
+  const writePromise = writer.write(bytes).then(() => writer.close());
+  const reader = stream.readable.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        total += value.byteLength;
+      }
+    }
+    await writePromise;
+  } finally {
+    reader.releaseLock();
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.byteLength;
+  }
+  return out;
+}
+
+export function createEmptyConduits(): Record<
+  ConduitLayerType,
+  Record<string, BlueprintConduitCell>
+> {
+  return {
+    liquid: {},
+    gas: {},
+    power: {},
+    automation: {},
+    conveyor: {},
+  };
+}
+
+export function createBlankBlueprintDocument(
+  name = '未命名模块蓝图',
+  width = 36,
+  height = 24,
+  linkedModuleId?: string | null,
+): BlueprintDocument {
+  return {
+    id: `bp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    name,
+    width,
+    height,
+    linkedModuleId: linkedModuleId ?? null,
+    liquidLockEnclosesRoom: true,
+    buildings: [],
+    backwalls: {},
+    liquids: {},
+    conduits: createEmptyConduits(),
+    roomCritterPrefs: {},
+    updatedAt: Date.now(),
+  };
+}
+
+export function sanitizeBlueprintDocument(
+  raw: unknown,
+  fallbackName = '导入的蓝图',
+): BlueprintDocument | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const width =
+    typeof r.width === 'number' && Number.isFinite(r.width)
+      ? Math.max(8, Math.min(120, Math.round(r.width)))
+      : 36;
+  const height =
+    typeof r.height === 'number' && Number.isFinite(r.height)
+      ? Math.max(8, Math.min(80, Math.round(r.height)))
+      : 24;
+
+  const buildings: BlueprintBuildingInstance[] = [];
+  const seenUids = new Set<string>();
+  if (Array.isArray(r.buildings)) {
+    r.buildings.forEach((item, idx) => {
+      if (!item || typeof item !== 'object') return;
+      const b = item as Record<string, unknown>;
+      if (typeof b.defId !== 'string' || !b.defId) return;
+      const x = typeof b.x === 'number' && Number.isFinite(b.x) ? Math.round(b.x) : 0;
+      const y = typeof b.y === 'number' && Number.isFinite(b.y) ? Math.round(b.y) : 0;
+      const rot = (VALID_ROTATIONS.has(Number(b.rotation)) ? Number(b.rotation) : 0) as BlueprintRotation;
+      let uid = typeof b.uid === 'string' && b.uid ? b.uid : `b-${idx}-${Date.now()}`;
+      while (seenUids.has(uid)) uid = `${uid}-${idx}`;
+      seenUids.add(uid);
+      buildings.push({
+        uid,
+        defId: b.defId,
+        catalogBuildingId: typeof b.catalogBuildingId === 'string' ? b.catalogBuildingId : undefined,
+        x,
+        y,
+        rotation: rot,
+        flippedX: Boolean(b.flippedX) || undefined,
+        materialId: typeof b.materialId === 'string' ? b.materialId : undefined,
+        note: typeof b.note === 'string' ? b.note : undefined,
+      });
+    });
+  }
+
+  const backwalls: Record<string, BlueprintBackwallCell> = {};
+  if (r.backwalls && typeof r.backwalls === 'object' && !Array.isArray(r.backwalls)) {
+    for (const [k, v] of Object.entries(r.backwalls as Record<string, unknown>)) {
+      if (!v || typeof v !== 'object') continue;
+      const cell = v as Record<string, unknown>;
+      if (
+        cell.defId === 'drywall' ||
+        cell.defId === 'tempshift_plate' ||
+        cell.defId === 'pixel_pack'
+      ) {
+        backwalls[k] = {
+          defId: cell.defId,
+          materialId: typeof cell.materialId === 'string' ? cell.materialId : undefined,
+        };
+      }
+    }
+  }
+
+  const liquids: Record<string, BlueprintLiquidCell> = {};
+  if (r.liquids && typeof r.liquids === 'object' && !Array.isArray(r.liquids)) {
+    for (const [k, v] of Object.entries(r.liquids as Record<string, unknown>)) {
+      if (!v || typeof v !== 'object') continue;
+      const cell = v as Record<string, unknown>;
+      if (typeof cell.materialId !== 'string' || !cell.materialId) continue;
+      const massKg =
+        typeof cell.massKg === 'number' && Number.isFinite(cell.massKg) && cell.massKg > 0
+          ? cell.massKg
+          : 1000;
+      const fillLevel: LiquidFillLevel = VALID_FILL_LEVELS.has(cell.fillLevel as LiquidFillLevel)
+        ? (cell.fillLevel as LiquidFillLevel)
+        : massKg < 5
+          ? 'drop'
+          : massKg < 500
+            ? 'half'
+            : 'full';
+      liquids[k] = {
+        materialId: cell.materialId,
+        massKg,
+        fillLevel,
+      };
+    }
+  }
+
+  const conduits = createEmptyConduits();
+  if (r.conduits && typeof r.conduits === 'object' && !Array.isArray(r.conduits)) {
+    const rawConduits = r.conduits as Record<string, unknown>;
+    for (const layer of VALID_CONDUIT_LAYERS) {
+      const layerRaw = rawConduits[layer];
+      if (!layerRaw || typeof layerRaw !== 'object' || Array.isArray(layerRaw)) continue;
+      for (const [k, v] of Object.entries(layerRaw as Record<string, unknown>)) {
+        if (!v || typeof v !== 'object') continue;
+        const c = v as Record<string, unknown>;
+        if (typeof c.variant !== 'string' || !c.variant) continue;
+        conduits[layer][k] = {
+          variant: c.variant as ConduitVariantId,
+          materialId: typeof c.materialId === 'string' ? c.materialId : undefined,
+          connections:
+            typeof c.connections === 'number' && Number.isFinite(c.connections)
+              ? c.connections & 15
+              : 0,
+        };
+      }
+    }
+  }
+
+  const roomCritterPrefs: Record<string, string> = {};
+  if (
+    r.roomCritterPrefs &&
+    typeof r.roomCritterPrefs === 'object' &&
+    !Array.isArray(r.roomCritterPrefs)
+  ) {
+    for (const [k, v] of Object.entries(r.roomCritterPrefs as Record<string, unknown>)) {
+      if (typeof v === 'string' && v) roomCritterPrefs[k] = v;
+    }
+  }
+
+  return {
+    id:
+      typeof r.id === 'string' && r.id
+        ? r.id
+        : `bp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    name: typeof r.name === 'string' && r.name.trim() ? r.name.trim() : fallbackName,
+    description: typeof r.description === 'string' ? r.description : undefined,
+    width,
+    height,
+    linkedModuleId: typeof r.linkedModuleId === 'string' ? r.linkedModuleId : null,
+    liquidLockEnclosesRoom:
+      typeof r.liquidLockEnclosesRoom === 'boolean' ? r.liquidLockEnclosesRoom : true,
+    buildings,
+    backwalls,
+    liquids,
+    conduits,
+    roomCritterPrefs,
+    updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : Date.now(),
+  };
+}
+
+export function isSingleBlueprintShareCode(raw: string): boolean {
+  const t = raw.trim();
+  return (
+    t.startsWith(SINGLE_BLUEPRINT_PREFIX_PLAIN) ||
+    t.startsWith(SINGLE_BLUEPRINT_PREFIX_COMPRESSED)
+  );
+}
+
+export function encodeSingleBlueprintShareCode(doc: BlueprintDocument): string {
+  const payload = { kind: 'oni_blueprint_v1', blueprint: doc };
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  return `${SINGLE_BLUEPRINT_PREFIX_PLAIN}${bytesToBase64Url(bytes)}`;
+}
+
+export async function encodeSingleBlueprintShareCodeAsync(
+  doc: BlueprintDocument,
+): Promise<string> {
+  const payload = { kind: 'oni_blueprint_v1', blueprint: doc };
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  const plain = `${SINGLE_BLUEPRINT_PREFIX_PLAIN}${bytesToBase64Url(bytes)}`;
+  if (!supportsNativeDeflateStream()) return plain;
+  try {
+    const compressed = await pipeStream(
+      bytes,
+      new CompressionStream('deflate-raw') as unknown as TransformStream<Uint8Array, Uint8Array>,
+    );
+    const code = `${SINGLE_BLUEPRINT_PREFIX_COMPRESSED}${bytesToBase64Url(compressed)}`;
+    return code.length < plain.length ? code : plain;
+  } catch {
+    return plain;
+  }
+}
+
+export async function decodeSingleBlueprintShareCodeAsync(
+  raw: string,
+): Promise<{ ok: true; blueprint: BlueprintDocument } | { ok: false; error: string }> {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { ok: false, error: '请先粘贴蓝图分享码（ONIBP2: / ONIBP1:）或蓝图 JSON。' };
+  }
+  try {
+    let parsedObj: Record<string, unknown> | null = null;
+    if (trimmed.startsWith(SINGLE_BLUEPRINT_PREFIX_COMPRESSED)) {
+      if (!supportsNativeDeflateStream()) {
+        return { ok: false, error: '当前环境不支持 ONIBP2 压缩解压，请改用 ONIBP1 或 JSON 导入。' };
+      }
+      const body = trimmed.slice(SINGLE_BLUEPRINT_PREFIX_COMPRESSED.length).replace(/\s+/g, '');
+      const decompressed = await pipeStream(
+        base64UrlToBytes(body),
+        new DecompressionStream('deflate-raw') as unknown as TransformStream<Uint8Array, Uint8Array>,
+      );
+      parsedObj = JSON.parse(new TextDecoder().decode(decompressed)) as Record<string, unknown>;
+    } else if (trimmed.startsWith(SINGLE_BLUEPRINT_PREFIX_PLAIN)) {
+      const body = trimmed.slice(SINGLE_BLUEPRINT_PREFIX_PLAIN.length).replace(/\s+/g, '');
+      const json = new TextDecoder().decode(base64UrlToBytes(body));
+      parsedObj = JSON.parse(json) as Record<string, unknown>;
+    } else {
+      parsedObj = JSON.parse(trimmed) as Record<string, unknown>;
+    }
+
+    const candidate =
+      parsedObj && typeof parsedObj === 'object' && 'blueprint' in parsedObj
+        ? (parsedObj as { blueprint: unknown }).blueprint
+        : parsedObj;
+
+    const bp = sanitizeBlueprintDocument(candidate);
+    if (!bp) {
+      return { ok: false, error: '蓝图数据结构无效，请检查是否完整复制了分享码。' };
+    }
+    // Give imported copy a fresh ID to avoid colliding with existing blueprints
+    bp.id = `bp-imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    return { ok: true, blueprint: bp };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? `蓝图分享码解析失败：${e.message}` : '蓝图分享码格式无效。',
+    };
+  }
+}

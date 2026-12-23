@@ -79,6 +79,11 @@ export default defineConfig({
               test: /(?:shared|shared-data)[\\/]icons-index\.json$/,
               priority: 20,
             },
+            {
+              name: 'blueprint-studio',
+              test: /src[\\/](?:data[\\/]blueprint|utils[\\/]blueprint|components[\\/]blueprint|components[\\/]BlueprintDesignerModule|components[\\/]mobile[\\/]MobileBlueprintView)/,
+              priority: 18,
+            },
           ],
         },
       },

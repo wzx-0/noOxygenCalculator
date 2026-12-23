@@ -6,6 +6,7 @@ import {
   Boxes,
   Droplets,
   Network,
+  PencilRuler,
   Thermometer,
   X,
 } from 'lucide-react';
@@ -42,6 +43,12 @@ const NAV_ITEMS: Array<{
     label: '模块工作台',
     desc: '自由新建/保存 · 工业/养殖/种植/混养',
     icon: Boxes,
+  },
+  {
+    id: 'blueprint',
+    label: '蓝图设计',
+    desc: '6层网格画布 · 水门液池 · 房间养殖 · 4kW电网',
+    icon: PencilRuler,
   },
   {
     id: 'ranching',

@@ -25,6 +25,13 @@ import type {
   UserCustomModule,
   WikiGraphDataset,
 } from '../types/oni';
+import type { BlueprintDocument } from '../types/blueprint';
+import {
+  createBlankBlueprintDocument,
+  decodeSingleBlueprintShareCodeAsync,
+  isSingleBlueprintShareCode,
+  sanitizeBlueprintDocument,
+} from '../utils/blueprint/shareCode';
 import {
   type LinkedModuleContribution,
   computeColonyBalance,
@@ -192,9 +199,16 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
   );
   const [maps, setMaps] = useState<ColonyMapProfile[]>(initial.maps);
   const [activeMapId, setActiveMapId] = useState<string>(initial.activeMapId);
+  const [blueprints, setBlueprints] = useState<BlueprintDocument[]>(initial.blueprints || []);
+  const [activeBlueprintId, setActiveBlueprintId] = useState<string>(
+    initial.activeBlueprintId || initial.blueprints?.[0]?.id || '',
+  );
 
   const [themePref, setThemePref] = useState<ThemePreference>(() =>
     adapter.loadTheme(adapter.accountKey),
+  );
+  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>(() =>
+    resolveTheme(adapter.loadTheme(adapter.accountKey)),
   );
 
   const [designerSeed, setDesignerSeed] = useState<DesignerSeed | null>(null);
@@ -243,14 +257,34 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     setIncludeGeysersInLoop(next.includeGeysersInLoop);
     setMaps(next.maps);
     setActiveMapId(next.activeMapId);
-    setThemePref(adapterRef.current.loadTheme(adapter.accountKey));
+    setBlueprints(next.blueprints || []);
+    setActiveBlueprintId(next.activeBlueprintId || next.blueprints?.[0]?.id || '');
+    const nextTheme = adapterRef.current.loadTheme(adapter.accountKey);
+    setThemePref(nextTheme);
+    setResolvedTheme(resolveTheme(nextTheme));
   }, [adapter.accountKey, flushPendingPersist, replaceCustomModulesAndResetHistory]);
+
+  // Lazily seed built-in demo blueprints only when user enters the Blueprint tab with empty list
+  useEffect(() => {
+    if (activeTab !== 'blueprint' || blueprints.length > 0) return;
+    let cancelled = false;
+    void import('../data/blueprintPresets').then((mod) => {
+      if (cancelled) return;
+      const seeded = mod.createDefaultInitialBlueprints();
+      setBlueprints((prev) => (prev.length > 0 ? prev : seeded));
+      setActiveBlueprintId((prev) => prev || seeded[0]?.id || '');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, blueprints.length]);
 
   // Apply light/dark theme + sync optional host chrome (e.g. Heybox navbar)
   useEffect(() => {
     adapterRef.current.saveTheme(adapter.accountKey, themePref);
     const applyAll = () => {
       const resolved = resolveTheme(themePref);
+      setResolvedTheme(resolved);
       applyResolvedTheme(resolved);
       adapterRef.current.onResolvedThemeApplied?.(resolved);
     };
@@ -385,6 +419,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
       includeGeysersInLoop,
       activeMapId,
       maps: syncedMaps,
+      blueprints,
+      activeBlueprintId,
     };
     pendingPersistRef.current = { accountKey: adapter.accountKey, payload };
     if (persistTimerRef.current !== null) {
@@ -413,6 +449,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     includeGeysersInLoop,
     activeMapId,
     syncedMaps,
+    blueprints,
+    activeBlueprintId,
     flushPendingPersist,
   ]);
 
@@ -753,6 +791,74 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     setActiveTab('wiki_graph');
   }, []);
 
+  // Blueprint CRUD & Bidirectional Module Workbench Sync
+  const handleUpdateBlueprint = useCallback((nextDoc: BlueprintDocument) => {
+    setBlueprints((prev) => {
+      const idx = prev.findIndex((b) => b.id === nextDoc.id);
+      if (idx === -1) return [nextDoc, ...prev];
+      const copy = [...prev];
+      copy[idx] = nextDoc;
+      return copy;
+    });
+  }, []);
+
+  const handleAddBlueprint = useCallback((nextDoc: BlueprintDocument) => {
+    setBlueprints((prev) => [nextDoc, ...prev]);
+    setActiveBlueprintId(nextDoc.id);
+  }, []);
+
+  const handleDeleteBlueprint = useCallback((id: string) => {
+    setBlueprints((prev) => {
+      if (prev.length <= 1) return prev;
+      const remaining = prev.filter((b) => b.id !== id);
+      setActiveBlueprintId((cur) => (cur === id ? remaining[0]?.id || '' : cur));
+      return remaining;
+    });
+  }, []);
+
+  const handleOpenModuleInBlueprint = useCallback(
+    (moduleId: string) => {
+      const mod = customModules.find((m) => m.id === moduleId);
+      if (!mod) return;
+      const existing = blueprints.find((b) => b.linkedModuleId === moduleId);
+      if (existing) {
+        setActiveBlueprintId(existing.id);
+      } else {
+        const fresh = createBlankBlueprintDocument(`${mod.name} · 蓝图`, 36, 24, moduleId);
+        setBlueprints((prev) => [fresh, ...prev]);
+        setActiveBlueprintId(fresh.id);
+      }
+      setGraphStandalone(false);
+      setActiveTab('blueprint');
+      adapterRef.current.onToast?.(`已在蓝图设计器关联「${mod.name}」待摆清单`, 'success');
+    },
+    [customModules, blueprints],
+  );
+
+  const handleSyncBlueprintToModule = useCallback(
+    (doc: BlueprintDocument, targetModuleId: string | null) => {
+      void import('../utils/blueprint/workbenchSync').then((mod) => {
+        const existing = targetModuleId
+          ? customModules.find((m) => m.id === targetModuleId) || null
+          : null;
+        const synced = mod.buildSyncedWorkbenchModuleFromBlueprint(doc, enabledDlcs, existing);
+        if (existing) {
+          setCustomModules((prev) =>
+            prev.map((m) => (m.id === existing.id ? synced : m)),
+          );
+          setActiveCustomModuleId(existing.id);
+          adapterRef.current.onToast?.(`已将蓝图设备写回工作台「${existing.name}」`, 'success');
+        } else {
+          setCustomModules((prev) => [synced, ...prev]);
+          setActiveCustomModuleId(synced.id);
+          handleUpdateBlueprint({ ...doc, linkedModuleId: synced.id, updatedAt: Date.now() });
+          adapterRef.current.onToast?.(`已存为新工作台模块「${synced.name}」并完成绑定`, 'success');
+        }
+      });
+    },
+    [customModules, enabledDlcs, setCustomModules, setActiveCustomModuleId, handleUpdateBlueprint],
+  );
+
   const handleChangeStockpile = useCallback((materialId: string, amount: number) => {
     setStockpiles((prev) => ({ ...prev, [materialId]: amount }));
   }, []);
@@ -832,6 +938,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
             includeGeysersInLoop,
             activeMapId,
             maps: syncedMaps,
+            blueprints,
+            activeBlueprintId,
           })
         : '',
     [
@@ -856,6 +964,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
       includeGeysersInLoop,
       activeMapId,
       syncedMaps,
+      blueprints,
+      activeBlueprintId,
     ],
   );
 
@@ -884,6 +994,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
             includeGeysersInLoop,
             activeMapId,
             maps: syncedMaps,
+            blueprints,
+            activeBlueprintId,
           }
         : null,
     [
@@ -908,6 +1020,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
       includeGeysersInLoop,
       activeMapId,
       syncedMaps,
+      blueprints,
+      activeBlueprintId,
     ],
   );
 
@@ -934,11 +1048,33 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
   const handleImportJson = useCallback(
     async (raw: string): Promise<{ ok: boolean; error?: string }> => {
       try {
+        // Support direct import of standalone ONIBP2: / ONIBP1: blueprint share codes
+        if (isSingleBlueprintShareCode(raw)) {
+          const bpRes = await decodeSingleBlueprintShareCodeAsync(raw);
+          if (!bpRes.ok) return { ok: false, error: bpRes.error };
+          setBlueprints((prev) => [bpRes.blueprint, ...prev]);
+          setActiveBlueprintId(bpRes.blueprint.id);
+          setActiveTab('blueprint');
+          adapterRef.current.onToast?.(`已导入单蓝图「${bpRes.blueprint.name}」`, 'success');
+          return { ok: true };
+        }
         const parsedRes = await parsePlannerImportTextAsync(raw);
         if (!parsedRes.ok) {
           return { ok: false, error: parsedRes.error };
         }
         const rawObj = parsedRes.data;
+        // Also support raw single blueprint JSON payloads
+        if (rawObj.kind === 'oni_blueprint_v1' && rawObj.blueprint) {
+          const bp = sanitizeBlueprintDocument(rawObj.blueprint);
+          if (bp) {
+            bp.id = `bp-imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            setBlueprints((prev) => [bp, ...prev]);
+            setActiveBlueprintId(bp.id);
+            setActiveTab('blueprint');
+            adapterRef.current.onToast?.(`已导入单蓝图「${bp.name}」`, 'success');
+            return { ok: true };
+          }
+        }
         // Also allow importing an external Wiki Graph JSON directly (lazily loads validator)
         if (Array.isArray(rawObj.nodes) && Array.isArray(rawObj.edges)) {
           const wgMod = wikiGraphMod || (await import('../data/wikiGraph'));
@@ -1081,6 +1217,19 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
         );
         setMaps(importedMaps.maps.map((m) => sanitizeColonyMapProfile(m, nextCustomMods)));
         setActiveMapId(importedMaps.activeMapId);
+        if (Array.isArray(parsed.blueprints)) {
+          const sanitizedBps = parsed.blueprints
+            .map((item) => sanitizeBlueprintDocument(item))
+            .filter((bp): bp is BlueprintDocument => bp !== null);
+          if (sanitizedBps.length > 0) {
+            setBlueprints(sanitizedBps);
+            setActiveBlueprintId(
+              parsed.activeBlueprintId && sanitizedBps.some((b) => b.id === parsed.activeBlueprintId)
+                ? parsed.activeBlueprintId
+                : sanitizedBps[0].id,
+            );
+          }
+        }
         adapterRef.current.onToast?.('配置已导入', 'success');
         return { ok: true };
       } catch (e) {
@@ -1127,6 +1276,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     setStochasticYieldMode,
     themePref,
     setThemePref,
+    resolvedTheme,
     duplicants,
     setDuplicants,
     buildings,
@@ -1172,6 +1322,14 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     handleCreateMap,
     handleRenameMap,
     handleDeleteMap,
+    blueprints,
+    activeBlueprintId,
+    setActiveBlueprintId,
+    handleUpdateBlueprint,
+    handleAddBlueprint,
+    handleDeleteBlueprint,
+    handleOpenModuleInBlueprint,
+    handleSyncBlueprintToModule,
     activeWikiGraph,
     customExternalGraph,
     setCustomExternalGraph,

@@ -75,6 +75,11 @@ export default defineConfig(() => {
                 test: /shared[\\/]icons-index\.json$/,
                 priority: 20,
               },
+              {
+                name: 'blueprint-studio',
+                test: /src[\\/](?:data[\\/]blueprint|utils[\\/]blueprint|components[\\/]blueprint|components[\\/]BlueprintDesignerModule|components[\\/]mobile[\\/]MobileBlueprintView)/,
+                priority: 18,
+              },
             ],
           },
         },
@@ -101,6 +106,7 @@ export default defineConfig(() => {
         clientFiles: [
           './src/components/WikiGraphModule.tsx',
           './src/components/ProductionPlannerModule.tsx',
+          './src/components/BlueprintDesignerModule.tsx',
           './src/components/RanchingModule.tsx',
           './src/components/GeyserCalculatorModule.tsx',
           './src/components/NuclearPowerModule.tsx',

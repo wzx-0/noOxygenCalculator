@@ -22,10 +22,10 @@ shared/catalog.json (SSOT V2: ONI-U60-Catalog-1.2)
 
 src/                                               (Web 与小程序共享业务层)
   ├── data/          核心目录、独立植物表(plants.ts)、可扩展内容包注册中心(contentPackRegistry.ts)与 DLC 缓存查询层
-  ├── utils/         计算引擎（calc/* 领域模块、workbench/stages/* 六阶段纯函数管道、reverseBalance.ts）
+  ├── utils/         计算引擎（calc/* 领域模块、workbench/stages/* 六阶段纯函数管道、blueprint/* 蓝图几何/房间/5档电网引擎、reverseBalance.ts）
   ├── shell/         跨宿主统一壳层（stateMigrations.ts、colonyState.ts、usePlannerController.ts、PlannerShell.tsx）
-  ├── components/    桌面端业务模块 + 领域子组件（核电 NuclearPowerModule 保持独立页面与独立引擎）
-  └── components/mobile/  移动端工作台（MobileWorkspace + 7 个按需加载视图）
+  ├── components/    桌面端业务模块 + 领域子组件（核电 NuclearPowerModule 保持独立页面与独立引擎；蓝图设计器 BlueprintDesignerModule 按需懒加载）
+  └── components/mobile/  移动端工作台（MobileWorkspace + 8 个按需加载视图，含触控蓝图预览 MobileBlueprintView）
 
 宿主薄入口：
   ├── src/App.tsx                    Web 与安卓 APK 宿主适配（localStorage + 运行时隔离的 capacitorBridge 原生能力）
@@ -100,9 +100,9 @@ src/                                               (Web 与小程序共享业务
 ### 4.2 按需懒加载与 Vite 8（Rolldown）分包
 
 - `PlannerShell` 与 `MobileWorkspace` 对所有业务模块与导出弹窗采用 `React.lazy` + `Suspense` 动态加载。
-- `vite.config.ts` 与 `heybox-miniapp/vite.config.ts` 按 `vendor-react`、`vendor-icons`、`data-catalog`、`data-graph-pack`、`data-pack-ir`、`data-icons-index` 拆分长效缓存块，并将图标运行索引压缩至 ~18–22 KB。
+- `vite.config.ts` 与 `heybox-miniapp/vite.config.ts` 按 `vendor-react`、`vendor-icons`、`data-core-catalog`、`data-graph-pack`、`pack-industrial-rev`、`data-icons-index` 与 `blueprint-studio` 拆分长效缓存块，并将图标运行索引压缩至 ~18–22 KB，蓝图设计器零侵入首屏包。
 
 ### 4.3 自动化回归与双端一致校验
 
-- **TS 引擎自动化测试**：`npm run test:engine`（Node 原生 `tsx --test tests/engine.test.ts`），覆盖六阶段求解器、双向振荡阻尼收敛、单机多槽位限产、Stage 5 增量缓存、内容包动态注册、`ModuleContributor` 缓存失效、原子 Undo/Redo、逆向配平闭环反馈、多地图状态迁移、`ONI2:`/`ONI1:` 分享码往返与双端食物卡路里一致校验。
+- **TS 引擎自动化测试**：`npm run test:engine`（Node 原生 `tsx --test tests/engine.test.ts`），覆盖六阶段求解器、双向振荡阻尼收敛、单机多槽位限产、Stage 5 增量缓存、内容包动态注册、`ModuleContributor` 缓存失效、原子 Undo/Redo、逆向配平闭环反馈、多地图状态迁移、`ONI2:`/`ONI1:` 与单蓝图 `ONIBP2:`/`ONIBP1:` 分享码往返、蓝图全量建筑/房间空间(F11)/5档4kW电网/工作台联动及双端食物卡路里一致校验。
 - **C# Mod 双端校验**：`shared/parity-fixtures.json` 覆盖 13+ 典型与压力场景（含多物种肉/蛋 `critterFoodKcalPerCycle` 汇总基线），确保双端误差 `< 0.02`。

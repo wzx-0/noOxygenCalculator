@@ -1,0 +1,641 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Download,
+  Home,
+  Maximize2,
+  X,
+  Zap,
+} from 'lucide-react';
+import {
+  WIRE_TIER_SPECS,
+  getBlueprintDefMap,
+} from '../../data/blueprintCatalog';
+import { CRITTERS, CRITTER_MAP } from '../../data/critters';
+import type {
+  BlueprintBuildingInstance,
+  BlueprintDocument,
+  BlueprintOverlay,
+  DetectedRoomInfo,
+} from '../../types/blueprint';
+import type { DlcId, ResolvedTheme, StochasticYieldMode, UserCustomModule } from '../../types/oni';
+import {
+  type BlueprintCamera,
+  renderBlueprintCanvas,
+} from '../../utils/blueprint/canvasRenderer';
+import { cellKey, hitTestBuildingAt } from '../../utils/blueprint/geometry';
+import { analyzeBlueprintPower } from '../../utils/blueprint/powerAnalyzer';
+import {
+  analyzeBlueprintRooms,
+  computeCritterRoomCapacity,
+} from '../../utils/blueprint/roomAnalyzer';
+import { createBlankBlueprintDocument } from '../../utils/blueprint/shareCode';
+import { analyzeBlueprintWithWorkbench } from '../../utils/blueprint/workbenchSync';
+import { BlueprintExportModal } from '../blueprint/BlueprintExportModal';
+
+interface MobileBlueprintViewProps {
+  blueprints: BlueprintDocument[];
+  activeBlueprintId: string;
+  onSelectBlueprint: (id: string) => void;
+  onAddBlueprint: (bp: BlueprintDocument) => void;
+  onUpdateBlueprint: (bp: BlueprintDocument) => void;
+  customModules: UserCustomModule[];
+  enabledDlcs: DlcId[];
+  stochasticYieldMode: StochasticYieldMode;
+  resolvedTheme: ResolvedTheme;
+  onCopyText?: (text: string) => Promise<boolean>;
+  onReadClipboard?: () => Promise<string | null>;
+  hideFileDownload?: boolean;
+}
+
+const MOBILE_OVERLAYS: Array<{ id: BlueprintOverlay; label: string }> = [
+  { id: 'all', label: '总览' },
+  { id: 'room', label: '房间 F11' },
+  { id: 'liquid', label: '水管' },
+  { id: 'gas', label: '气管' },
+  { id: 'power', label: '电线' },
+  { id: 'automation', label: '自控' },
+  { id: 'conveyor', label: '轨道' },
+];
+
+function formatMass(kg: number): string {
+  if (kg >= 1000) return `${(kg / 1000).toFixed(2)} t`;
+  if (kg < 1) return `${Math.round(kg * 1000)} g`;
+  return `${Math.round(kg).toLocaleString('en-US')} kg`;
+}
+
+export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
+  blueprints,
+  activeBlueprintId,
+  onSelectBlueprint,
+  onAddBlueprint,
+  onUpdateBlueprint,
+  customModules,
+  enabledDlcs,
+  stochasticYieldMode,
+  resolvedTheme,
+  onCopyText,
+  onReadClipboard,
+  hideFileDownload = false,
+}) => {
+  const doc = useMemo(
+    () => blueprints.find((b) => b.id === activeBlueprintId) || blueprints[0] || createBlankBlueprintDocument(),
+    [blueprints, activeBlueprintId],
+  );
+
+  const defMap = useMemo(() => getBlueprintDefMap(enabledDlcs), [enabledDlcs]);
+  const roomAnalysis = useMemo(() => analyzeBlueprintRooms(doc, defMap), [doc, defMap]);
+  const powerAnalysis = useMemo(() => analyzeBlueprintPower(doc, defMap), [doc, defMap]);
+  const linkedModule = useMemo(
+    () => (doc.linkedModuleId ? customModules.find((m) => m.id === doc.linkedModuleId) || null : null),
+    [doc.linkedModuleId, customModules],
+  );
+  const workbenchSync = useMemo(
+    () => analyzeBlueprintWithWorkbench(doc, enabledDlcs, linkedModule, stochasticYieldMode),
+    [doc, enabledDlcs, linkedModule, stochasticYieldMode],
+  );
+  const enabledDlcSet = useMemo(() => new Set(enabledDlcs), [enabledDlcs]);
+  const activeCritters = useMemo(
+    () => CRITTERS.filter((c) => enabledDlcSet.has(c.dlc)),
+    [enabledDlcSet],
+  );
+
+  const [overlay, setOverlay] = useState<BlueprintOverlay>('all');
+  const [selectedBuilding, setSelectedBuilding] = useState<BlueprintBuildingInstance | null>(null);
+  const [selectedRoom, setSelectedRoom] = useState<DetectedRoomInfo | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [spriteTick, setSpriteTick] = useState(0);
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [viewport, setViewport] = useState({ width: 350, height: 340 });
+  const [camera, setCamera] = useState<BlueprintCamera>({ offsetX: 16, offsetY: 16, tileSize: 18 });
+
+  // Multi-touch gesture tracking (pan + pinch zoom)
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const gestureRef = useRef<{
+    startDist: number;
+    startTileSize: number;
+    startOffsetX: number;
+    startOffsetY: number;
+    startMidX: number;
+    startMidY: number;
+    moved: boolean;
+    tapClientX: number;
+    tapClientY: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const sync = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setViewport({ width: Math.floor(rect.width), height: Math.floor(rect.height) });
+      }
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const fitCamera = useCallback(
+    (targetDoc = doc, vp = viewport) => {
+      const pad = 20;
+      const availW = Math.max(100, vp.width - pad * 2);
+      const availH = Math.max(100, vp.height - pad * 2);
+      const ts = Math.max(8, Math.min(34, Math.floor(Math.min(availW / targetDoc.width, availH / targetDoc.height))));
+      setCamera({
+        tileSize: ts,
+        offsetX: Math.round((vp.width - targetDoc.width * ts) / 2),
+        offsetY: Math.round((vp.height - targetDoc.height * ts) / 2),
+      });
+    },
+    [doc, viewport],
+  );
+
+  const fittedIdRef = useRef('');
+  useEffect(() => {
+    if (viewport.width <= 0 || viewport.height <= 0) return;
+    const key = `${doc.id}:${doc.width}x${doc.height}`;
+    if (fittedIdRef.current !== key) {
+      fittedIdRef.current = key;
+      fitCamera(doc, viewport);
+    }
+  }, [doc, viewport, fitCamera]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, viewport.width);
+      const h = Math.max(1, viewport.height);
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      renderBlueprintCanvas(ctx, {
+        doc,
+        defMap,
+        overlay,
+        theme: resolvedTheme,
+        camera,
+        viewportWidth: w,
+        viewportHeight: h,
+        selectedUids: selectedBuilding ? new Set([selectedBuilding.uid]) : undefined,
+        selectedRoomAnchor: selectedRoom?.anchorKey,
+        roomAnalysis,
+        powerAnalysis,
+        showGrid: true,
+        showCoordinates: false,
+        onSpriteLoaded: () => setSpriteTick((t) => t + 1),
+      });
+      ctx.restore();
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [
+    doc,
+    defMap,
+    overlay,
+    resolvedTheme,
+    camera,
+    viewport,
+    selectedBuilding,
+    selectedRoom,
+    roomAnalysis,
+    powerAnalysis,
+    spriteTick,
+  ]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pts = Array.from(pointersRef.current.values());
+    if (pts.length === 1) {
+      gestureRef.current = {
+        startDist: 0,
+        startTileSize: camera.tileSize,
+        startOffsetX: camera.offsetX,
+        startOffsetY: camera.offsetY,
+        startMidX: pts[0].x,
+        startMidY: pts[0].y,
+        moved: false,
+        tapClientX: pts[0].x,
+        tapClientY: pts[0].y,
+      };
+    } else if (pts.length === 2) {
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      gestureRef.current = {
+        startDist: Math.max(10, dist),
+        startTileSize: camera.tileSize,
+        startOffsetX: camera.offsetX,
+        startOffsetY: camera.offsetY,
+        startMidX: midX,
+        startMidY: midY,
+        moved: true,
+        tapClientX: midX,
+        tapClientY: midY,
+      };
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const g = gestureRef.current;
+    if (!g) return;
+    const pts = Array.from(pointersRef.current.values());
+    if (pts.length === 1) {
+      const dx = pts[0].x - g.startMidX;
+      const dy = pts[0].y - g.startMidY;
+      if (Math.hypot(dx, dy) > 6) g.moved = true;
+      setCamera((c) => ({
+        ...c,
+        offsetX: g.startOffsetX + dx,
+        offsetY: g.startOffsetY + dy,
+      }));
+    } else if (pts.length >= 2 && g.startDist > 0) {
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const rect = canvasRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const nextTs = Math.max(8, Math.min(54, g.startTileSize * (dist / g.startDist)));
+      const localStartMidX = g.startMidX - rect.left;
+      const localStartMidY = g.startMidY - rect.top;
+      const worldX = (localStartMidX - g.startOffsetX) / g.startTileSize;
+      const worldY = (localStartMidY - g.startOffsetY) / g.startTileSize;
+      const localMidX = midX - rect.left;
+      const localMidY = midY - rect.top;
+      setCamera({
+        tileSize: nextTs,
+        offsetX: localMidX - worldX * nextTs,
+        offsetY: localMidY - worldY * nextTs,
+      });
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    const g = gestureRef.current;
+    if (pointersRef.current.size === 0) {
+      gestureRef.current = null;
+      if (g && !g.moved) {
+        const rect = canvasRef.current?.getBoundingClientRect();
+        if (rect) {
+          const gx = Math.floor((g.tapClientX - rect.left - camera.offsetX) / camera.tileSize);
+          const gy = Math.floor((g.tapClientY - rect.top - camera.offsetY) / camera.tileSize);
+          if (overlay === 'room') {
+            const rIdx = roomAnalysis.cellToRoomIndex[cellKey(gx, gy)];
+            if (rIdx !== undefined && roomAnalysis.rooms[rIdx]) {
+              setSelectedRoom(roomAnalysis.rooms[rIdx]);
+              setSelectedBuilding(null);
+              return;
+            }
+          }
+          const hit = hitTestBuildingAt(doc, gx, gy, defMap);
+          if (hit) {
+            setSelectedBuilding(hit);
+            setSelectedRoom(null);
+          } else {
+            const rIdx = roomAnalysis.cellToRoomIndex[cellKey(gx, gy)];
+            if (rIdx !== undefined && roomAnalysis.rooms[rIdx]) {
+              setSelectedRoom(roomAnalysis.rooms[rIdx]);
+              setSelectedBuilding(null);
+            } else {
+              setSelectedBuilding(null);
+              setSelectedRoom(null);
+            }
+          }
+        }
+      }
+    }
+  };
+
+  const selectedDef = selectedBuilding ? defMap[selectedBuilding.defId] : null;
+  const activeRoomCritterId = selectedRoom
+    ? doc.roomCritterPrefs?.[selectedRoom.anchorKey] ||
+      (selectedRoom.maxLiquidPoolTiles >= 8 ? 'pacu' : 'hatch')
+    : 'hatch';
+  const activeCritterSpec = CRITTER_MAP[activeRoomCritterId] || activeCritters[0];
+  const activeRoomCap =
+    selectedRoom && activeCritterSpec
+      ? computeCritterRoomCapacity(selectedRoom, activeCritterSpec)
+      : null;
+
+  return (
+    <div className="space-y-3 pb-2">
+      {/* Compact Top Control Row (Single Row, >=44px Touch Targets) */}
+      <div className="flex items-center gap-2">
+        <select
+          aria-label="选择蓝图"
+          value={doc.id}
+          onChange={(e) => onSelectBlueprint(e.target.value)}
+          className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-oni-border bg-oni-surface text-xs font-semibold text-oni-text-strong truncate"
+        >
+          {blueprints.map((bp) => (
+            <option key={bp.id} value={bp.id}>
+              {bp.name} ({bp.width}×{bp.height})
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => fitCamera()}
+          aria-label="居中适配画面"
+          className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-oni-border bg-oni-surface text-oni-text-muted active:text-oni-oxygen shrink-0"
+        >
+          <Maximize2 className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setExportOpen(true)}
+          aria-label="分享码与图纸导出"
+          className="inline-flex items-center justify-center gap-1 px-3 h-11 rounded-xl bg-oni-oxygen text-oni-on-accent text-xs font-semibold shrink-0"
+        >
+          <Download className="w-4 h-4" />
+          <span>分享</span>
+        </button>
+      </div>
+
+      {/* Touch-Enabled Blueprint Canvas */}
+      <div className="rounded-2xl border border-oni-border bg-oni-surface overflow-hidden">
+        <div
+          ref={containerRef}
+          className="relative w-full h-[50dvh] min-h-[300px] max-h-[480px] overflow-hidden select-none"
+        >
+          <canvas
+            ref={canvasRef}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            className="block w-full h-full touch-none"
+          />
+          <div className="absolute bottom-2 left-2 pointer-events-none px-2 py-1 rounded-md bg-oni-surface/90 border border-oni-border/80 text-[11px] font-mono tabular-nums text-oni-text-muted">
+            单指拖动 · 双指缩放 · 点选建筑/房间看详情
+          </div>
+        </div>
+
+        {/* 7-Overlay Horizontally Scrollable Strip (>=44px height) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto px-2.5 py-2 border-t border-oni-border bg-oni-bg/70">
+          {MOBILE_OVERLAYS.map((ov) => {
+            const active = overlay === ov.id;
+            return (
+              <button
+                key={ov.id}
+                type="button"
+                onClick={() => setOverlay(ov.id)}
+                className={`min-h-[44px] px-3.5 rounded-xl text-xs whitespace-nowrap border transition-colors shrink-0 ${
+                  active
+                    ? 'border-oni-oxygen bg-oni-oxygen text-oni-on-accent font-semibold'
+                    : 'border-oni-border bg-oni-surface text-oni-text-muted'
+                }`}
+              >
+                {ov.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Quick Telemetry Summary Cards */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="p-3 rounded-xl border border-oni-border bg-oni-surface">
+          <div className="text-xs text-oni-text-subtle flex items-center gap-1">
+            <Home className="w-3.5 h-3.5 text-oni-bio" />
+            <span>密闭房间 / 液池</span>
+          </div>
+          <div className="text-sm font-bold font-mono tabular-nums text-oni-text-strong mt-1">
+            {roomAnalysis.rooms.length} 间 · {roomAnalysis.totalLiquidTiles} 格液
+          </div>
+        </div>
+        <div className="p-3 rounded-xl border border-oni-border bg-oni-surface">
+          <div className="text-xs text-oni-text-subtle flex items-center gap-1">
+            <Zap className="w-3.5 h-3.5 text-oni-power" />
+            <span>电网回路 / 净电力</span>
+          </div>
+          <div
+            className={`text-sm font-bold font-mono tabular-nums mt-1 ${
+              powerAnalysis.overloadedCircuitCount > 0 ? 'text-oni-heat' : 'text-oni-power'
+            }`}
+          >
+            {powerAnalysis.circuits.length} 回路 · {workbenchSync.analysis.netPowerW >= 0 ? '+' : ''}
+            {Math.round(workbenchSync.analysis.netPowerW)} W
+          </div>
+        </div>
+      </div>
+
+      {/* Overloaded Circuit Alert if any */}
+      {powerAnalysis.overloadedCircuitCount > 0 && (
+        <div className="p-3 rounded-xl border border-oni-heat/50 bg-oni-heat/10 flex items-start gap-2 text-xs text-oni-heat">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            检测到 {powerAnalysis.overloadedCircuitCount} 条电网回路过载，建议切至「电线」视图查看并升级至 2kW / 4kW 绝缘导线或加装变压器。
+          </span>
+        </div>
+      )}
+
+      {/* Room & Circuit Compact Readout */}
+      {roomAnalysis.rooms.length > 0 && (
+        <div className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2">
+          <div className="text-xs font-semibold text-oni-text-strong">房间空间速览（点击查看养殖上限）</div>
+          <div className="space-y-1.5">
+            {roomAnalysis.rooms.map((r, idx) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => {
+                  setOverlay('room');
+                  setSelectedRoom(r);
+                  setSelectedBuilding(null);
+                }}
+                className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg border border-oni-border bg-oni-bg/50 text-left"
+              >
+                <span className="text-xs font-semibold text-oni-text-strong truncate">
+                  #{idx + 1} {r.roomTypeName}
+                  {r.maxLiquidPoolTiles > 0 ? ` · 液池 ${r.maxLiquidPoolTiles} 格` : ''}
+                </span>
+                <span
+                  className={`font-mono tabular-nums text-xs font-bold shrink-0 ml-2 ${
+                    r.isOversized ? 'text-oni-heat' : 'text-oni-oxygen'
+                  }`}
+                >
+                  {r.tileCount} 格
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Power Circuits Summary */}
+      {powerAnalysis.circuits.length > 0 && (
+        <div className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-1.5">
+          <div className="text-xs font-semibold text-oni-text-strong">5 档电网诊断</div>
+          {powerAnalysis.circuits.map((c) => (
+            <div
+              key={c.id}
+              className="flex items-center justify-between text-xs py-1 border-b border-oni-border/50 last:border-0"
+            >
+              <span className="text-oni-text-body">
+                回路 #{c.index} · {WIRE_TIER_SPECS[c.minTier].shortName}
+              </span>
+              <span
+                className={`font-mono tabular-nums font-semibold ${
+                  c.isOverloaded ? 'text-oni-heat' : 'text-oni-power'
+                }`}
+              >
+                {Math.round(c.peakLoadW)} / {c.minWireCapW} W
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Top BOM Materials */}
+      {workbenchSync.bomRows.length > 0 && (
+        <div className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-1.5">
+          <div className="text-xs font-semibold text-oni-text-strong">主要材料清单 (BOM)</div>
+          {workbenchSync.bomRows.slice(0, 8).map((r) => (
+            <div
+              key={`${r.category}-${r.materialId}`}
+              className="flex items-center justify-between text-xs py-1 border-b border-oni-border/50 last:border-0"
+            >
+              <span className="text-oni-text-body truncate pr-2">{r.name}</span>
+              <span className="font-mono tabular-nums font-semibold text-oni-text-strong shrink-0">
+                {formatMass(r.massKg)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="text-center text-xs text-oni-text-subtle px-2">
+        移动端提供流畅预览、切图层、查房间养殖容量与导入导出；完整网格拖拽设计请使用 Web 桌面端或小黑盒 PC 端。
+      </div>
+
+      {/* Tap Detail Bottom Sheet (Building OR Room) */}
+      {(selectedDef || selectedRoom) && (
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-black/55 backdrop-blur-[2px]"
+          onClick={() => {
+            setSelectedBuilding(null);
+            setSelectedRoom(null);
+          }}
+        >
+          <div
+            className="w-full max-h-[75dvh] rounded-t-2xl border-t border-oni-border bg-oni-surface p-4 space-y-3 overflow-y-auto pb-safe-hb"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="text-sm font-bold text-oni-text-strong">
+                {selectedDef
+                  ? selectedDef.name
+                  : selectedRoom
+                    ? `${selectedRoom.roomTypeName} · ${selectedRoom.tileCount} 格`
+                    : ''}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedBuilding(null);
+                  setSelectedRoom(null);
+                }}
+                aria-label="关闭详情"
+                className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-oni-text-muted"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {selectedDef && selectedBuilding && (
+              <div className="space-y-2 text-xs text-oni-text-body">
+                <div className="font-mono tabular-nums text-oni-text-subtle">
+                  尺寸 {selectedDef.width}×{selectedDef.height} · 坐标 ({selectedBuilding.x},{' '}
+                  {selectedBuilding.y}) · 建造规则 {selectedDef.buildRule}
+                </div>
+                {selectedDef.powerW ? (
+                  <div>
+                    功率：
+                    <span className="font-mono font-semibold text-oni-power">
+                      {selectedDef.powerW > 0 ? `${selectedDef.powerW} W` : `+${Math.abs(selectedDef.powerW)} W`}
+                    </span>
+                  </div>
+                ) : null}
+                {selectedDef.note && <div className="text-oni-text-muted">{selectedDef.note}</div>}
+              </div>
+            )}
+
+            {selectedRoom && (
+              <div className="space-y-3 text-xs">
+                <div className="font-mono tabular-nums text-oni-text-subtle">
+                  包围盒 {selectedRoom.width}×{selectedRoom.height} · 空间 {selectedRoom.tileCount} 格
+                  {selectedRoom.maxLiquidPoolTiles > 0
+                    ? ` · 连续液池 ${selectedRoom.maxLiquidPoolTiles} 格`
+                    : ''}
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-oni-text-muted font-semibold">切换养殖物种试算</label>
+                  <select
+                    value={activeRoomCritterId}
+                    onChange={(e) =>
+                      onUpdateBlueprint({
+                        ...doc,
+                        roomCritterPrefs: {
+                          ...(doc.roomCritterPrefs || {}),
+                          [selectedRoom.anchorKey]: e.target.value,
+                        },
+                      })
+                    }
+                    className="w-full h-11 px-3 rounded-xl border border-oni-border bg-oni-bg text-xs text-oni-text"
+                  >
+                    {activeCritters.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.tilesPerCritter}格{c.isAquatic ? '水' : ''})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {activeRoomCap && (
+                  <div className="p-3 rounded-xl border border-oni-border bg-oni-bg/60 flex items-center justify-between">
+                    <span className="text-oni-text-muted">{activeRoomCap.basisLabel}</span>
+                    <span className="text-base font-bold font-mono tabular-nums text-oni-bio">
+                      满载 {activeRoomCap.maxCritters} 只
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <BlueprintExportModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        doc={doc}
+        defMap={defMap}
+        activeOverlay={overlay}
+        theme={resolvedTheme}
+        roomAnalysis={roomAnalysis}
+        powerAnalysis={powerAnalysis}
+        bomRows={workbenchSync.bomRows}
+        netPowerW={workbenchSync.analysis.netPowerW}
+        netHeatKdtu={workbenchSync.analysis.netHeatKdtu}
+        onImportBlueprint={onAddBlueprint}
+        onCopyText={onCopyText}
+        onReadClipboard={onReadClipboard}
+        hideFileDownload={hideFileDownload}
+      />
+    </div>
+  );
+};

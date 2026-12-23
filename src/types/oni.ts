@@ -15,6 +15,7 @@ export type TimeUnit = 'kg_per_cycle' | 'g_per_sec';
 export type NavTab =
   | 'wiki_graph'
   | 'production'
+  | 'blueprint'
   | 'geyser_calc'
   | 'nuclear_calc'
   | 'ranching'

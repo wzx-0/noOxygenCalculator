@@ -58,6 +58,29 @@ import {
 } from '../src/shell/moduleHistoryReducer';
 import { resolveEntityIcon } from '../src/utils/entityIcons';
 import { PLANT_MUTATIONS, WIKI_PLANTS, WIKI_PLANT_MAP } from '../src/data/plants';
+import { getBlueprintCatalog, getBlueprintDefMap, WIRE_TIER_SPECS } from '../src/data/blueprintCatalog';
+import { BLUEPRINT_PRESETS } from '../src/data/blueprintPresets';
+import {
+  applyConduitPath,
+  canPlaceLiquidAt,
+  cellKey,
+  computeOrthogonalPath,
+  getTransformedPorts,
+  validateBuildingPlacement,
+} from '../src/utils/blueprint/geometry';
+import { analyzeBlueprintRooms, computeCritterRoomCapacity } from '../src/utils/blueprint/roomAnalyzer';
+import { analyzeBlueprintPower } from '../src/utils/blueprint/powerAnalyzer';
+import {
+  analyzeBlueprintWithWorkbench,
+  buildPendingChecklistFromModule,
+  buildSyncedWorkbenchModuleFromBlueprint,
+} from '../src/utils/blueprint/workbenchSync';
+import {
+  createBlankBlueprintDocument,
+  decodeSingleBlueprintShareCodeAsync,
+  encodeSingleBlueprintShareCodeAsync,
+} from '../src/utils/blueprint/shareCode';
+import { sanitizeLoadedColonyState } from '../src/shell/colonyState';
 import { CRITTERS, CRITTER_MAP } from '../src/data/critters';
 import { getEffectivePlantEnvSpec } from '../src/data/envSpecs';
 import { canPlantMutate, computePlantEffectiveRates } from '../src/utils/plantGrowth';
@@ -2080,6 +2103,192 @@ test('32. Shared computeRanchForwardSummary & ecoIndexes avoid plantInputs doubl
   assert.equal(summary.totalCritters, 2);
   assert.ok(summary.estimatedDuplicantsFed > 0, 'Jawbo should yield positive estimatedDuplicantsFed');
 });
+
+test('33. Blueprint catalog covers all official catalog machines, 4kW insulated wire, and real occupancy/build-rule checks', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const catalog = getBlueprintCatalog(officialDlcs);
+  const defMap = getBlueprintDefMap(officialDlcs);
+
+  // Verify 5-tier wire spec includes U60 4 kW Insulated Conductive Wire
+  assert.equal(WIRE_TIER_SPECS.wire_4kw_insulated.maxWatts, 4000);
+  assert.ok(defMap.wire_bridge_4kw, '4kW insulated wire bridge must exist');
+
+  // Verify every active official building in activeCatalog maps to a valid blueprint definition
+  const activeBuildingMap = getActiveBuildingMap(officialDlcs);
+  const coveredCatalogIds = new Set(
+    catalog.map((d) => d.catalogBuildingId).filter((id): id is string => Boolean(id)),
+  );
+  const coveredGroups = new Set(
+    catalog.map((d) => d.catalogGroupId).filter((id): id is string => Boolean(id)),
+  );
+  for (const b of Object.values(activeBuildingMap)) {
+    const info = getBuildingRecipeGroupInfo(b.id, officialDlcs);
+    const hasMatch =
+      Boolean(defMap[b.id]) ||
+      coveredCatalogIds.has(b.id) ||
+      (info ? coveredGroups.has(info.groupId) : false);
+    assert.ok(hasMatch, `Blueprint catalog missing physical building for catalog recipe: ${b.id}`);
+  }
+
+  // Real ONI placement rule checks: OnFloor warning when floating, clean when supported, blocked when overlapping
+  const doc = createBlankBlueprintDocument('Rule Test', 20, 12);
+  const elecDef = defMap.electrolyzer;
+  assert.ok(elecDef && elecDef.width === 2 && elecDef.height === 2);
+
+  const floatingCheck = validateBuildingPlacement(doc, elecDef, 5, 5, 0, false, defMap);
+  assert.equal(floatingCheck.ok, true);
+  assert.ok(floatingCheck.warnings.length > 0, 'Floating OnFloor electrolyzer should emit floor support warning');
+
+  doc.buildings.push(
+    { uid: 'f1', defId: 'tile', x: 5, y: 7, rotation: 0 },
+    { uid: 'f2', defId: 'tile', x: 6, y: 7, rotation: 0 },
+  );
+  const supportedCheck = validateBuildingPlacement(doc, elecDef, 5, 5, 0, false, defMap);
+  assert.equal(supportedCheck.ok, true);
+  assert.equal(supportedCheck.warnings.length, 0);
+
+  // Rotation & port transform check
+  const bridgeDef = defMap.liquid_bridge;
+  const ports0 = getTransformedPorts(bridgeDef, 2, 2, 0, false);
+  const ports90 = getTransformedPorts(bridgeDef, 2, 2, 90, false);
+  assert.equal(ports0.length, 2);
+  assert.equal(ports90.length, 2);
+  assert.notEqual(ports0[1].wy, ports90[1].wy);
+
+  // Liquid placement blocked on solid/airflow tiles, allowed on mesh tiles & empty air
+  doc.buildings.push(
+    { uid: 'af1', defId: 'airflow_tile', x: 10, y: 7, rotation: 0 },
+    { uid: 'ms1', defId: 'mesh_tile', x: 11, y: 7, rotation: 0 },
+  );
+  assert.equal(canPlaceLiquidAt(doc, 5, 7, defMap), false, 'Solid tile must block liquid');
+  assert.equal(canPlaceLiquidAt(doc, 10, 7, defMap), false, 'Airflow tile must block liquid');
+  assert.equal(canPlaceLiquidAt(doc, 11, 7, defMap), true, 'Mesh tile must allow liquid');
+  assert.equal(canPlaceLiquidAt(doc, 12, 7, defMap), true, 'Empty space must allow liquid');
+});
+
+test('34. Blueprint Room Space Overlay (F11) detects 96-tile Hatch Stable, liquid-lock enclosure, and Pacu pool capacity', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(officialDlcs);
+
+  // Preset 1: 96-tile Automated Hatch Stable (24×4 interior)
+  const stableDoc = BLUEPRINT_PRESETS[0].build();
+  const stableAnalysis = analyzeBlueprintRooms(stableDoc, defMap);
+  const stableRoom = stableAnalysis.rooms.find((r) => r.tileCount === 96);
+  assert.ok(stableRoom, 'Preset 1 must detect an exact 96-tile enclosed room');
+  assert.equal(stableRoom.roomType, 'stable');
+  assert.equal(stableRoom.isOversized, false);
+
+  const hatchCap = computeCritterRoomCapacity(stableRoom, CRITTERS.find((c) => c.id === 'hatch')!);
+  assert.equal(hatchCap.maxCritters, 8, '96-tile stable must hold exactly 8 Hatches (12 tiles/critter)');
+
+  // Preset 3: AT/ST + 32-tile Pacu pool
+  const atstDoc = BLUEPRINT_PRESETS[2].build();
+  const atstRooms = analyzeBlueprintRooms(atstDoc, defMap);
+  const pacuRoom = atstRooms.rooms.find((r) => r.maxLiquidPoolTiles === 32);
+  assert.ok(pacuRoom, 'Preset 3 must detect enclosed Pacu room with 32-tile continuous liquid pool');
+  const pacuCap = computeCritterRoomCapacity(pacuRoom, CRITTERS.find((c) => c.id === 'pacu')!);
+  assert.equal(pacuCap.maxCritters, 4, '32-tile liquid pool must hold exactly 4 Pacus (8 water tiles/critter)');
+
+  // Preset 2: SPOM with T-liquid lock sealing entrance
+  const spomDoc = BLUEPRINT_PRESETS[1].build();
+  const spomRooms = analyzeBlueprintRooms(spomDoc, defMap);
+  assert.ok(spomRooms.rooms.length >= 2, 'SPOM with T-liquid lock must enclose chambers');
+  assert.ok(spomRooms.totalLiquidTiles >= 4, 'SPOM must count T-liquid lock liquid cells');
+});
+
+test('35. Blueprint 5-tier Power Circuit Analyzer supports 4kW insulated wire, transformer isolation, overload & mixed-wire bottleneck alerts', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(officialDlcs);
+
+  // Preset 3 separates 20kW spine & 4kW insulated Aquatuner branch via Large Power Transformer
+  const atstDoc = BLUEPRINT_PRESETS[2].build();
+  const atstPower = analyzeBlueprintPower(atstDoc, defMap);
+  assert.ok(atstPower.circuits.length >= 2, 'Large Power Transformer must isolate primary and secondary circuits');
+  const branch4k = atstPower.circuits.find((c) => c.minTier === 'wire_4kw_insulated');
+  assert.ok(branch4k, 'Must detect 4 kW insulated wire secondary branch');
+  assert.equal(branch4k.minWireCapW, 4000);
+  assert.equal(branch4k.isOverloaded, false, '1200W Aquatuner on 4kW insulated wire must not overload');
+
+  // Mixed-wire bottleneck + overload test: 2× 1200W Aquatuners (2400W) on 4kW wire mixed with 1 tile of 1kW wire
+  const testDoc = createBlankBlueprintDocument('Overload Test', 16, 10);
+  testDoc.buildings.push(
+    { uid: 'at1', defId: 'thermo_aquatuner', x: 2, y: 5, rotation: 0 },
+    { uid: 'at2', defId: 'thermo_aquatuner', x: 6, y: 5, rotation: 0 },
+  );
+  testDoc.conduits.power = applyConduitPath(
+    testDoc.conduits.power,
+    computeOrthogonalPath(2, 6, 6, 6),
+    'wire_4kw_insulated',
+    'refined_metal',
+    testDoc.width,
+    testDoc.height,
+  );
+  // Downgrade 1 segment to 1kW wire -> circuit weakest link drops to 1000W
+  testDoc.conduits.power[cellKey(4, 6)] = {
+    ...testDoc.conduits.power[cellKey(4, 6)],
+    variant: 'wire_1kw',
+  };
+  const overloadRes = analyzeBlueprintPower(testDoc, defMap);
+  assert.equal(overloadRes.circuits.length, 1);
+  assert.equal(overloadRes.circuits[0].minWireCapW, 1000);
+  assert.equal(overloadRes.circuits[0].peakLoadW, 2400);
+  assert.equal(overloadRes.circuits[0].isOverloaded, true);
+  assert.equal(overloadRes.circuits[0].hasMixedWireBottleneck, true);
+});
+
+test('36. Blueprint bidirectional Workbench sync computes live 6-stage balance, full BOM incl. liquids, and pending checklist', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const spomDoc = BLUEPRINT_PRESETS[1].build();
+
+  const syncRes = analyzeBlueprintWithWorkbench(spomDoc, officialDlcs, null, 'expected');
+  assert.ok(syncRes.catalogMachineCount >= 5, 'SPOM preset should sync electrolyzer, 3 gas pumps, and hydrogen generator');
+  assert.ok(syncRes.analysis.allRows.some((r) => r.materialId === 'oxygen' && r.produced > 0));
+  assert.ok(syncRes.bomRows.some((r) => r.category === 'liquid' && r.materialId === 'water'));
+  assert.ok(syncRes.bomRows.some((r) => r.category === 'conduit'));
+
+  // Push blueprint back into a Workbench module, then compare pending checklist
+  const syncedMod = buildSyncedWorkbenchModuleFromBlueprint(spomDoc, officialDlcs, null);
+  assert.ok(syncedMod.buildings.some((b) => b.buildingId === 'electrolyzer' && b.count === 1));
+  const checklist = buildPendingChecklistFromModule(spomDoc, syncedMod, officialDlcs);
+  assert.ok(checklist.length > 0);
+  assert.ok(checklist.every((item) => item.remainingCount === 0), 'All synced machines should show 0 remaining');
+});
+
+test('37. Single blueprint ONIBP2/ONIBP1 share code round-trip and colony state forward compatibility', async () => {
+  const stableDoc = BLUEPRINT_PRESETS[0].build();
+  const code = await encodeSingleBlueprintShareCodeAsync(stableDoc);
+  assert.ok(code.startsWith('ONIBP2:') || code.startsWith('ONIBP1:'));
+
+  const decoded = await decodeSingleBlueprintShareCodeAsync(code);
+  assert.equal(decoded.ok, true);
+  if (decoded.ok) {
+    assert.equal(decoded.blueprint.name, stableDoc.name);
+    assert.equal(decoded.blueprint.buildings.length, stableDoc.buildings.length);
+    assert.equal(
+      Object.keys(decoded.blueprint.conduits.power).length,
+      Object.keys(stableDoc.conduits.power).length,
+    );
+  }
+
+  // Legacy colony save without `blueprints` still loads cleanly; save with `blueprints` preserves them
+  const legacySanitized = sanitizeLoadedColonyState({
+    enabledDlcs: ['base'],
+    duplicants: { normalCount: 4, bionicCount: 0, flydoCount: 0, normalOxygenModifier: 1, bionicPowerBankType: 'eco', includeDupeFoodKcal: true },
+    buildings: [],
+  });
+  assert.ok(Array.isArray(legacySanitized.blueprints));
+
+  const withBpSanitized = sanitizeLoadedColonyState({
+    enabledDlcs: ['base'],
+    duplicants: { normalCount: 4, bionicCount: 0, flydoCount: 0, normalOxygenModifier: 1, bionicPowerBankType: 'eco', includeDupeFoodKcal: true },
+    buildings: [],
+    blueprints: [stableDoc],
+    activeBlueprintId: stableDoc.id,
+  });
+  assert.equal(withBpSanitized.blueprints?.length, 1);
+  assert.equal(withBpSanitized.activeBlueprintId, stableDoc.id);
+});
+
 
 
 
