@@ -1,6 +1,7 @@
 import {
   CONDUIT_VARIANT_SPECS,
   WIRE_TIER_SPECS,
+  getGasVisualStyle,
   getLiquidVisualStyle,
 } from '../../data/blueprintCatalog';
 import {
@@ -22,6 +23,7 @@ import {
 import type { ResolvedTheme } from '../../types/oni';
 import { resolveEntityIcon } from '../entityIcons';
 import {
+  type BlueprintConduitEdge,
   cellKey,
   getEffectiveDimensions,
   getSolidCells,
@@ -38,7 +40,7 @@ export interface BlueprintCamera {
 }
 
 export interface BlueprintRenderGhost {
-  kind: 'building' | 'conduit_path' | 'liquid_rect' | 'selection_rect';
+  kind: 'building' | 'conduit_path' | 'liquid_rect' | 'gas_rect' | 'selection_rect' | 'disconnect_edges' | 'plant' | 'critter';
   def?: BlueprintBuildingDef;
   x?: number;
   y?: number;
@@ -50,6 +52,10 @@ export interface BlueprintRenderGhost {
   rect?: { x0: number; y0: number; x1: number; y1: number };
   liquidMaterialId?: string;
   liquidFillLevel?: LiquidFillLevel;
+  gasMaterialId?: string;
+  edges?: BlueprintConduitEdge[];
+  entityId?: string;
+  hanging?: boolean;
 }
 
 export interface BlueprintRenderOptions {
@@ -73,14 +79,178 @@ export interface BlueprintRenderOptions {
 }
 
 // Shared sprite image cache across Canvas instances and offscreen PNG export
-const SPRITE_CACHE = new Map<string, HTMLImageElement | 'loading' | 'error'>();
+interface TrimmedSpriteMeta {
+  img: HTMLImageElement;
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+}
+
+interface BpSpriteManifest {
+  tiles: Set<string>;
+  sprites: Record<string, [number, number]>;
+}
+
+const SPRITE_CACHE = new Map<string, TrimmedSpriteMeta | 'loading' | 'error'>();
+const RAW_IMAGE_CACHE = new Map<string, HTMLImageElement | 'loading' | 'error'>();
 const SPRITE_LISTENERS = new Set<() => void>();
 
-export function getOrLoadBuildingSprite(
-  def: BlueprintBuildingDef,
+let bpManifestState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
+let bpManifest: BpSpriteManifest | null = null;
+
+function notifySpriteListeners() {
+  for (const cb of SPRITE_LISTENERS) cb();
+  SPRITE_LISTENERS.clear();
+}
+
+function ensureBpManifest(onLoaded?: () => void): BpSpriteManifest | null {
+  if (bpManifestState === 'ready') return bpManifest;
+  if (onLoaded) SPRITE_LISTENERS.add(onLoaded);
+  if (bpManifestState === 'loading' || bpManifestState === 'error') return null;
+  if (typeof fetch === 'undefined') {
+    bpManifestState = 'error';
+    return null;
+  }
+  bpManifestState = 'loading';
+  fetch('./bp-sprites/manifest.json')
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error('manifest fetch failed'))))
+    .then((data: { tiles?: string[]; sprites?: Record<string, [number, number]> }) => {
+      bpManifest = {
+        tiles: new Set(Array.isArray(data.tiles) ? data.tiles : []),
+        sprites: data.sprites && typeof data.sprites === 'object' ? data.sprites : {},
+      };
+      bpManifestState = 'ready';
+      notifySpriteListeners();
+    })
+    .catch(() => {
+      bpManifestState = 'error';
+    });
+  return null;
+}
+
+function getOrLoadRawImage(url: string, onLoaded?: () => void): HTMLImageElement | null {
+  if (typeof Image === 'undefined') return null;
+  const cached = RAW_IMAGE_CACHE.get(url);
+  if (cached && cached !== 'loading' && cached !== 'error') {
+    return cached;
+  }
+  if (onLoaded) SPRITE_LISTENERS.add(onLoaded);
+  if (cached === 'loading' || cached === 'error') return null;
+  RAW_IMAGE_CACHE.set(url, 'loading');
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    RAW_IMAGE_CACHE.set(url, img);
+    notifySpriteListeners();
+  };
+  img.onerror = () => {
+    RAW_IMAGE_CACHE.set(url, 'error');
+  };
+  img.src = url;
+  return null;
+}
+
+/** Load real-frame kanim building sprite from ./bp-sprites/<id>.webp (zero 404s via manifest). */
+function getOrLoadBpSprite(
+  def: BlueprintBuildingDef | undefined,
+  onLoaded?: () => void,
+): TrimmedSpriteMeta | null {
+  if (!def) return null;
+  const mf = ensureBpManifest(onLoaded);
+  if (!mf || !mf.sprites[def.id]) return null;
+  const img = getOrLoadRawImage(`./bp-sprites/${def.id}.webp?v=2`, onLoaded);
+  if (!img) return null;
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  return { img, sx: 0, sy: 0, sw: Math.max(1, w), sh: Math.max(1, h) };
+}
+
+/** Load real ONI 4x4 auto-tile wall atlas from ./bp-tiles/<id>.webp. */
+function getOrLoadBpTileAtlas(
+  def: BlueprintBuildingDef | undefined,
   onLoaded?: () => void,
 ): HTMLImageElement | null {
-  if (typeof Image === 'undefined') return null;
+  if (!def) return null;
+  const mf = ensureBpManifest(onLoaded);
+  if (!mf || !mf.tiles.has(def.id)) return null;
+  return getOrLoadRawImage(`./bp-tiles/${def.id}.webp`, onLoaded);
+}
+
+/** Load real ONI 16-state (4x4 NESW) conduit/wire/ribbon/rail atlas from ./bp-conduits/<variant>.webp. */
+function getOrLoadBpConduitAtlas(
+  variant: ConduitVariantId,
+  onLoaded?: () => void,
+): HTMLImageElement | null {
+  return getOrLoadRawImage(`./bp-conduits/${variant}.webp`, onLoaded);
+}
+
+/** Load authentic vanilla ONI overlay port sprite from ./bp-ports/<key>.webp. */
+function getOrLoadBpPortIcon(
+  kind: BlueprintPortKind,
+  onLoaded?: () => void,
+): HTMLImageElement | null {
+  const key =
+    kind === 'liquid_in' || kind === 'gas_in' || kind === 'conveyor_in'
+      ? 'in'
+      : kind === 'liquid_out' || kind === 'gas_out' || kind === 'conveyor_out'
+        ? 'out'
+        : kind;
+  return getOrLoadRawImage(`./bp-ports/${key}.webp`, onLoaded);
+}
+
+/**
+ * Compute tight opaque bounding box (alpha >= 180) once per loaded icon so ONI's
+ * transparent UI margins and soft 30%-opacity oval drop shadow are excluded.
+ */
+function computeTrimmedSprite(img: HTMLImageElement): TrimmedSpriteMeta {
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (w <= 0 || h <= 0 || typeof document === 'undefined') {
+    return { img, sx: 0, sy: 0, sw: Math.max(1, w), sh: Math.max(1, h) };
+  }
+  try {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (!g) return { img, sx: 0, sy: 0, sw: w, sh: h };
+    g.drawImage(img, 0, 0, w, h);
+    const data = g.getImageData(0, 0, w, h).data;
+
+    let minX = w;
+    let minY = h;
+    let maxX = -1;
+    let maxY = -1;
+    for (let y = 0; y < h; y++) {
+      const rowOff = y * w * 4;
+      for (let x = 0; x < w; x++) {
+        if (data[rowOff + x * 4 + 3] >= 180) {
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX >= minX && maxY >= minY) {
+      return { img, sx: minX, sy: minY, sw: maxX - minX + 1, sh: maxY - minY + 1 };
+    }
+  } catch {
+    // Tainted/unsupported canvas fallback: draw full image
+  }
+  return { img, sx: 0, sy: 0, sw: w, sh: h };
+}
+
+function getOrLoadTrimmedSprite(
+  def: BlueprintBuildingDef | undefined,
+  onLoaded?: () => void,
+): TrimmedSpriteMeta | null {
+  if (!def || typeof Image === 'undefined') return null;
+  // Prefer authentic in-world kanim animation frame when extracted
+  const bpMeta = getOrLoadBpSprite(def, onLoaded);
+  if (bpMeta) return bpMeta;
+
   const resolved = resolveEntityIcon('building', def.id, def.iconKey);
   if (!resolved.url) return null;
   const cached = SPRITE_CACHE.get(resolved.url);
@@ -94,15 +264,136 @@ export function getOrLoadBuildingSprite(
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = () => {
-    SPRITE_CACHE.set(resolved.url!, img);
-    for (const cb of SPRITE_LISTENERS) cb();
-    SPRITE_LISTENERS.clear();
+    SPRITE_CACHE.set(resolved.url!, computeTrimmedSprite(img));
+    notifySpriteListeners();
   };
   img.onerror = () => {
     SPRITE_CACHE.set(resolved.url!, 'error');
   };
   img.src = resolved.url;
   return null;
+}
+
+function getOrLoadTrimmedEntityIcon(
+  kind: 'plant' | 'critter',
+  id: string,
+  onLoaded?: () => void,
+): TrimmedSpriteMeta | null {
+  if (!id || typeof Image === 'undefined') return null;
+  const resolved = resolveEntityIcon(kind, id);
+  if (!resolved.url) return null;
+  const cached = SPRITE_CACHE.get(resolved.url);
+  if (cached && cached !== 'loading' && cached !== 'error') {
+    return cached;
+  }
+  if (onLoaded) SPRITE_LISTENERS.add(onLoaded);
+  if (cached === 'loading' || cached === 'error') return null;
+  SPRITE_CACHE.set(resolved.url, 'loading');
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    SPRITE_CACHE.set(resolved.url!, computeTrimmedSprite(img));
+    notifySpriteListeners();
+  };
+  img.onerror = () => {
+    SPRITE_CACHE.set(resolved.url!, 'error');
+  };
+  img.src = resolved.url;
+  return null;
+}
+
+const TALL_PLANT_HEIGHT_TILES: Record<string, number> = {
+  plant_lura: 1.75,
+  plant_pincha_pepper: 1.85,
+  plant_saltvine: 1.55,
+  plant_sleet_wheat: 1.45,
+  plant_bristle_blossom: 1.25,
+  plant_mealwood: 1.25,
+  plant_dusk_cap: 1.15,
+  plant_bog_bucket: 1.2,
+  plant_nosh_bean: 1.5,
+  plant_mimika_bud: 1.05,
+};
+
+function drawPlantPreview(
+  ctx: CanvasRenderingContext2D,
+  plantId: string,
+  gx: number,
+  gy: number,
+  camera: BlueprintCamera,
+  alpha: number,
+  hanging?: boolean,
+  wild?: boolean,
+  onLoaded?: () => void,
+) {
+  const ts = camera.tileSize;
+  const meta = getOrLoadTrimmedEntityIcon('plant', plantId, onLoaded);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const px = camera.offsetX + gx * ts;
+  const py = camera.offsetY + gy * ts;
+
+  if (meta) {
+    const heightTiles = TALL_PLANT_HEIGHT_TILES[plantId] ?? 1.2;
+    const maxH = heightTiles * ts;
+    const maxW = 1.15 * ts;
+    const scale = Math.min(maxW / meta.sw, maxH / meta.sh);
+    const dw = meta.sw * scale;
+    const dh = meta.sh * scale;
+    const dx = px + (ts - dw) / 2;
+    const dy = hanging ? py : py + ts - dh;
+    ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, dx, dy, dw, dh);
+  } else {
+    ctx.fillStyle = wild ? '#65A30D' : '#16A34A';
+    ctx.beginPath();
+    ctx.arc(px + ts * 0.5, py + ts * 0.5, Math.max(4, ts * 0.34), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCritterPreview(
+  ctx: CanvasRenderingContext2D,
+  critterId: string,
+  gx: number,
+  gy: number,
+  camera: BlueprintCamera,
+  alpha: number,
+  flippedX?: boolean,
+  onLoaded?: () => void,
+) {
+  const ts = camera.tileSize;
+  const meta = getOrLoadTrimmedEntityIcon('critter', critterId, onLoaded);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const px = camera.offsetX + gx * ts;
+  const py = camera.offsetY + gy * ts;
+
+  if (meta) {
+    const sizeScale = critterId === 'pacu' || critterId === 'tropical_pacu' ? 0.96 : 0.88;
+    const maxBox = sizeScale * ts;
+    const scale = Math.min(maxBox / meta.sw, maxBox / meta.sh);
+    const dw = meta.sw * scale;
+    const dh = meta.sh * scale;
+    const cx = px + ts * 0.5;
+    const cy = py + ts - Math.max(1, ts * 0.04) - dh / 2;
+    ctx.translate(cx, cy);
+    if (flippedX) ctx.scale(-1, 1);
+    ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, -dw / 2, -dh / 2, dw, dh);
+  } else {
+    ctx.fillStyle = '#F59E0B';
+    ctx.beginPath();
+    ctx.arc(px + ts * 0.5, py + ts * 0.62, Math.max(4, ts * 0.3), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function getOrLoadBuildingSprite(
+  def: BlueprintBuildingDef,
+  onLoaded?: () => void,
+): HTMLImageElement | null {
+  return getOrLoadTrimmedSprite(def, onLoaded)?.img ?? null;
 }
 
 function getThemePalette(theme: ResolvedTheme) {
@@ -171,13 +462,17 @@ function drawTileVisual(
   def: BlueprintBuildingDef,
   px: number,
   py: number,
+  w: number,
+  h: number,
   ts: number,
   theme: ResolvedTheme,
 ) {
   const pad = Math.max(0.5, ts * 0.03);
   const x = px + pad;
   const y = py + pad;
-  const s = ts - pad * 2;
+  const sw = w * ts - pad * 2;
+  const sh = h * ts - pad * 2;
+  const s = sw;
 
   if (def.id === 'mesh_tile') {
     ctx.strokeStyle = theme === 'dark' ? '#94A3B8' : '#475569';
@@ -247,14 +542,90 @@ function drawTileVisual(
     return;
   }
 
-  if (def.id === 'farm_tile' || def.id === 'hydroponic_tile') {
-    ctx.fillStyle = def.id === 'hydroponic_tile' ? '#15803D' : '#4D7C0F';
-    ctx.fillRect(x, y, s, s * 0.42);
+  if (def.id === 'farm_tile' || def.id === 'hydroponic_tile' || def.id === 'wide_farm_tile') {
+    ctx.fillStyle = def.id === 'farm_tile' ? '#4D7C0F' : '#15803D';
+    ctx.fillRect(x, y, sw, sh * 0.42);
     ctx.fillStyle = theme === 'dark' ? '#334155' : '#64748B';
-    ctx.fillRect(x, y + s * 0.42, s, s * 0.58);
+    ctx.fillRect(x, y + sh * 0.42, sw, sh * 0.58);
     ctx.strokeStyle = theme === 'dark' ? '#94A3B8' : '#334155';
     ctx.lineWidth = 1;
-    ctx.strokeRect(x, y, s, s);
+    ctx.strokeRect(x, y, sw, sh);
+    return;
+  }
+
+  if (def.id === 'snow_tile') {
+    ctx.fillStyle = theme === 'dark' ? '#CBD5E1' : '#E2E8F0';
+    ctx.fillRect(x, y, sw, sh);
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, sw, sh);
+    return;
+  }
+
+  if (def.id === 'wood_tile') {
+    ctx.fillStyle = theme === 'dark' ? '#78350F' : '#B45309';
+    ctx.fillRect(x, y, sw, sh);
+    ctx.strokeStyle = '#D97706';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, sw, sh);
+    return;
+  }
+
+  if (def.id === 'rubber_tile') {
+    ctx.fillStyle = theme === 'dark' ? '#3F3F46' : '#52525B';
+    ctx.fillRect(x, y, sw, sh);
+    ctx.strokeStyle = '#A1A1AA';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, sw, sh);
+    return;
+  }
+
+  if (def.id === 'plastic_tile') {
+    ctx.fillStyle = theme === 'dark' ? '#1E293B' : '#CBD5E1';
+    ctx.fillRect(x, y, sw, sh);
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = Math.max(1, ts * 0.05);
+    ctx.strokeRect(x, y, sw, sh);
+    return;
+  }
+
+  if (def.id === 'carpet_tile') {
+    ctx.fillStyle = theme === 'dark' ? '#881337' : '#BE123C';
+    ctx.fillRect(x, y, sw, sh * 0.35);
+    ctx.fillStyle = theme === 'dark' ? '#475569' : '#94A3B8';
+    ctx.fillRect(x, y + sh * 0.35, sw, sh * 0.65);
+    ctx.strokeStyle = '#FB7185';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, sw, sh);
+    return;
+  }
+
+  if (def.id === 'storage_tile') {
+    ctx.fillStyle = theme === 'dark' ? '#334155' : '#64748B';
+    ctx.fillRect(x, y, sw, sh);
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + sw * 0.16, y + sh * 0.16, sw * 0.68, sh * 0.68);
+    return;
+  }
+
+  if (def.id === 'floor_switch') {
+    ctx.fillStyle = theme === 'dark' ? '#1E293B' : '#475569';
+    ctx.fillRect(x, y, sw, sh);
+    ctx.fillStyle = '#22C55E';
+    ctx.fillRect(x + sw * 0.15, y, sw * 0.7, Math.max(2.5, sh * 0.22));
+    ctx.strokeStyle = '#22C55E';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, sw, sh);
+    return;
+  }
+
+  if (def.id === 'hep_bridge_tile' || def.id === 'travel_tube_wall_bridge') {
+    ctx.fillStyle = theme === 'dark' ? '#334155' : '#64748B';
+    ctx.fillRect(x, y, sw, sh);
+    ctx.strokeStyle = def.id === 'hep_bridge_tile' ? '#4ADE80' : '#38BDF8';
+    ctx.lineWidth = Math.max(1.2, ts * 0.06);
+    ctx.strokeRect(x, y, sw, sh);
     return;
   }
 
@@ -352,60 +723,72 @@ function drawPortBadge(
   kind: BlueprintPortKind,
   camera: BlueprintCamera,
   emphasized: boolean,
+  onSpriteLoaded?: () => void,
 ) {
   const ts = camera.tileSize;
   const cx = camera.offsetX + (wx + 0.5) * ts;
   const cy = camera.offsetY + (wy + 0.5) * ts;
-  const size = Math.max(6, ts * (emphasized ? 0.38 : 0.26));
+  const size = Math.max(10, ts * (emphasized ? 0.62 : 0.44));
+  const left = cx - size / 2;
+  const top = cy - size / 2;
 
   ctx.save();
-  if (kind === 'liquid_in' || kind === 'gas_in' || kind === 'conveyor_in') {
-    // ONI White Input Port (hollow white box with dark/colored border)
-    ctx.fillStyle = '#FFFFFF';
+  const portImg = getOrLoadBpPortIcon(kind, onSpriteLoaded);
+  if (portImg) {
+    ctx.drawImage(portImg, left, top, size, size);
+    // Crisp dark hairline around white/light outer frame so it pops on light backgrounds
     ctx.strokeStyle =
-      kind === 'liquid_in' ? '#0284C7' : kind === 'gas_in' ? '#059669' : '#475569';
-    ctx.lineWidth = Math.max(1.5, size * 0.2);
-    drawRoundedRect(ctx, cx - size / 2, cy - size / 2, size, size, size * 0.22);
-    ctx.fill();
-    ctx.stroke();
-    // Inward arrow dot
-    ctx.fillStyle = ctx.strokeStyle;
+      kind === 'liquid_in' || kind === 'gas_in' || kind === 'conveyor_in'
+        ? 'rgba(15, 23, 42, 0.72)'
+        : 'rgba(0, 0, 0, 0.45)';
+    ctx.lineWidth = Math.max(0.8, size * 0.04);
+    ctx.strokeRect(left, top, size, size);
+    ctx.restore();
+    return;
+  }
+
+  // Crisp vanilla-style fallback while port icon loads
+  const isIn = kind === 'liquid_in' || kind === 'gas_in' || kind === 'conveyor_in';
+  const isOut = kind === 'liquid_out' || kind === 'gas_out' || kind === 'conveyor_out';
+  const frameColor = isIn
+    ? '#FFFFFF'
+    : isOut || kind === 'power_out' || kind === 'logic_out'
+      ? '#4AE07A'
+      : kind === 'power_in'
+        ? '#FACC15'
+        : kind === 'power_joint'
+          ? '#FB923C'
+          : '#F25555';
+
+  ctx.fillStyle = '#080A0C';
+  ctx.strokeStyle = frameColor;
+  ctx.lineWidth = Math.max(1.5, size * 0.11);
+  ctx.fillRect(left, top, size, size);
+  ctx.strokeRect(left, top, size, size);
+  if (isIn) {
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(left - 0.5, top - 0.5, size + 1, size + 1);
+  }
+  ctx.fillStyle = frameColor;
+  if (isIn || isOut) {
+    const aw = size * 0.28;
     ctx.beginPath();
-    ctx.arc(cx, cy, size * 0.16, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (kind === 'liquid_out' || kind === 'gas_out' || kind === 'conveyor_out') {
-    // ONI Green Output Port
-    ctx.fillStyle = '#16A34A';
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = Math.max(1.2, size * 0.16);
-    drawRoundedRect(ctx, cx - size / 2, cy - size / 2, size, size, size * 0.22);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(cx, cy, size * 0.16, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (kind === 'power_in' || kind === 'power_out' || kind === 'power_joint') {
-    ctx.fillStyle = kind === 'power_out' ? '#22C55E' : '#FACC15';
-    ctx.strokeStyle = '#0F172A';
-    ctx.lineWidth = Math.max(1, size * 0.14);
-    ctx.beginPath();
-    ctx.arc(cx, cy, size * 0.45, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  } else {
-    // Automation logic diamond
-    ctx.fillStyle = kind === 'logic_out' ? '#22C55E' : '#F8FAFC';
-    ctx.strokeStyle = kind === 'logic_reset' ? '#EF4444' : '#15803D';
-    ctx.lineWidth = Math.max(1.2, size * 0.16);
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - size * 0.52);
-    ctx.lineTo(cx + size * 0.52, cy);
-    ctx.lineTo(cx, cy + size * 0.52);
-    ctx.lineTo(cx - size * 0.52, cy);
+    if (isIn) {
+      ctx.moveTo(cx, cy + size * 0.16);
+      ctx.lineTo(cx - aw, cy - size * 0.12);
+      ctx.lineTo(cx + aw, cy - size * 0.12);
+    } else {
+      ctx.moveTo(cx, cy - size * 0.24);
+      ctx.lineTo(cx - aw, cy + size * 0.06);
+      ctx.lineTo(cx + aw, cy + size * 0.06);
+    }
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(cx, cy, size * 0.18, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 }
@@ -418,6 +801,7 @@ function drawConduitLayer(
   alpha: number,
   powerAnalysis?: BlueprintPowerAnalysis | null,
   highlightOverload?: boolean,
+  onSpriteLoaded?: () => void,
 ) {
   const cells = doc.conduits[layer];
   if (!cells) return;
@@ -479,7 +863,20 @@ function drawConduitLayer(
       }
     }
 
-    // Outer jacket for 4kW insulated wire, insulated pipes, or heavy wires
+    // Prefer authentic 16-state ONI conduit/wire/ribbon/rail atlas when loaded
+    const atlas = getOrLoadBpConduitAtlas(cell.variant, onSpriteLoaded);
+    if (atlas) {
+      const mask = cell.connections & 15;
+      const col = mask & 3;
+      const row = (mask >> 2) & 3;
+      const cellPx = atlas.naturalWidth / 4;
+      const tx = camera.offsetX + x * ts;
+      const ty = camera.offsetY + y * ts;
+      ctx.drawImage(atlas, col * cellPx, row * cellPx, cellPx, cellPx, tx, ty, ts, ts);
+      continue;
+    }
+
+    // Vector fallback while atlas is loading
     if (cell.variant === 'wire_4kw_insulated') {
       const tier = WIRE_TIER_SPECS.wire_4kw_insulated;
       drawSegments(tier.jacketColor || '#0EA5E9', lw + 2.8 * scale);
@@ -502,6 +899,12 @@ function drawConduitLayer(
       if (spec.accentColor) {
         drawSegments(spec.accentColor, Math.max(1, lw * 0.38), [3 * scale, 3 * scale]);
       }
+    } else if (cell.variant === 'logic_ribbon') {
+      drawSegments('#14532D', lw + 1.6 * scale);
+      drawSegments(spec.color, Math.max(1.6, lw * 0.74));
+      if (spec.accentColor) {
+        drawSegments(spec.accentColor, Math.max(1, lw * 0.26), [3 * scale, 2.5 * scale]);
+      }
     } else if (layer === 'conveyor') {
       drawSegments('#475569', lw + 1.4 * scale);
       drawSegments(spec.color, Math.max(1.5, lw * 0.58), [4 * scale, 3 * scale]);
@@ -516,6 +919,47 @@ function drawConduitLayer(
     ctx.fill();
   }
 
+  ctx.restore();
+}
+
+function drawGasLayer(
+  ctx: CanvasRenderingContext2D,
+  doc: BlueprintDocument,
+  camera: BlueprintCamera,
+  alpha: number,
+  showLabels: boolean,
+) {
+  if (!doc.gases) return;
+  const entries = Object.entries(doc.gases);
+  if (entries.length === 0) return;
+  const ts = camera.tileSize;
+
+  ctx.save();
+  for (const [k, gas] of entries) {
+    const { x, y } = parseCellKey(k);
+    const px = camera.offsetX + x * ts;
+    const py = camera.offsetY + y * ts;
+    const style = getGasVisualStyle(gas.materialId);
+
+    ctx.globalAlpha = alpha * 0.56;
+    ctx.fillStyle = style.fill;
+    ctx.fillRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
+
+    if (showLabels && ts >= 26) {
+      ctx.globalAlpha = Math.min(1, alpha * 0.92);
+      ctx.fillStyle = '#0F172A';
+      const label =
+        gas.massKg >= 1000
+          ? `${(gas.massKg / 1000).toFixed(1)}t`
+          : gas.massKg >= 1
+            ? `${Number(gas.massKg.toFixed(1))}k`
+            : `${Math.round(gas.massKg * 1000)}g`;
+      ctx.font = `700 ${Math.max(8, Math.floor(ts * 0.22))}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, px + ts * 0.5, py + ts * 0.5);
+    }
+  }
   ctx.restore();
 }
 
@@ -660,6 +1104,82 @@ function drawRoomOverlay(
   ctx.restore();
 }
 
+/**
+ * Buildings whose real kanim sprite overhangs below the floor line (e.g. Steam Turbine's
+ * 5 golden intake nozzles pass through the 1-tile insulated floor into the steam chamber below).
+ * - floorFrac: vertical fraction (0..1) of the sprite where the floor contact line sits
+ * - drawWidthTiles: authentic visual width in tiles (slightly wider than footprint if gauges protrude)
+ */
+const UNDER_TILE_SPECS: Record<string, { floorFrac: number; drawWidthTiles: number }> = {
+  steam_turbine: { floorFrac: 0.705, drawWidthTiles: 5.2 },
+};
+
+/**
+ * Buildings whose protruding arms extend outside their collision box (e.g. Auto-Sweeper's
+ * 3×1 rail spans 3 tiles while its crane arm rises upward in the sprite).
+ */
+const SPRITE_FIT_OVERRIDES: Record<string, { drawWidthTiles: number; anchorYFrac: number }> = {
+  auto_sweeper: { drawWidthTiles: 2.86, anchorYFrac: 0.68 },
+};
+
+function drawOverhangSlice(
+  ctx: CanvasRenderingContext2D,
+  inst: BlueprintBuildingInstance,
+  def: BlueprintBuildingDef,
+  meta: TrimmedSpriteMeta,
+  spec: { floorFrac: number; drawWidthTiles: number },
+  camera: BlueprintCamera,
+  part: 'under' | 'over',
+  alpha: number,
+) {
+  const ts = camera.tileSize;
+  const { width, height } = getEffectiveDimensions(def, inst.rotation);
+  const px = camera.offsetX + inst.x * ts;
+  const py = camera.offsetY + inst.y * ts;
+  const pw = width * ts;
+  const ph = height * ts;
+
+  const fullW = spec.drawWidthTiles * ts;
+  const fullH = fullW * (meta.sh / meta.sw);
+  const floorY = py + ph;
+  const topY = floorY - fullH * spec.floorFrac;
+
+  const srcCut = meta.sh * spec.floorFrac;
+  const dstCut = fullH * spec.floorFrac;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(px + pw / 2, 0);
+  if (inst.flippedX) ctx.scale(-1, 1);
+
+  if (part === 'under') {
+    ctx.drawImage(
+      meta.img,
+      meta.sx,
+      meta.sy + srcCut,
+      meta.sw,
+      meta.sh - srcCut,
+      -fullW / 2,
+      topY + dstCut,
+      fullW,
+      fullH - dstCut,
+    );
+  } else {
+    ctx.drawImage(
+      meta.img,
+      meta.sx,
+      meta.sy,
+      meta.sw,
+      srcCut,
+      -fullW / 2,
+      topY,
+      fullW,
+      dstCut,
+    );
+  }
+  ctx.restore();
+}
+
 function drawBuildingInstance(
   ctx: CanvasRenderingContext2D,
   inst: BlueprintBuildingInstance,
@@ -670,6 +1190,7 @@ function drawBuildingInstance(
   isSelected: boolean,
   isHovered: boolean,
   onSpriteLoaded?: () => void,
+  solidTileSet?: Set<string>,
 ) {
   const ts = camera.tileSize;
   const { width, height } = getEffectiveDimensions(def, inst.rotation);
@@ -682,60 +1203,174 @@ function drawBuildingInstance(
   ctx.globalAlpha = alpha;
 
   if (def.objectLayer === 'tile') {
-    drawTileVisual(ctx, def, px, py, ts, theme);
-  } else if (def.objectLayer === 'door') {
-    drawDoorVisual(ctx, def, px, py, width, height, ts, theme);
-  } else if (def.id === 'ladder' || def.id === 'fire_pole') {
-    const cx = px + ts * 0.5;
-    if (def.id === 'ladder') {
-      ctx.strokeStyle = '#CA8A04';
-      ctx.lineWidth = Math.max(1.5, ts * 0.08);
-      ctx.beginPath();
-      ctx.moveTo(px + ts * 0.24, py);
-      ctx.lineTo(px + ts * 0.24, py + ts);
-      ctx.moveTo(px + ts * 0.76, py);
-      ctx.lineTo(px + ts * 0.76, py + ts);
-      for (const r of [0.22, 0.52, 0.82]) {
-        ctx.moveTo(px + ts * 0.24, py + ts * r);
-        ctx.lineTo(px + ts * 0.76, py + ts * r);
-      }
-      ctx.stroke();
+    const atlas =
+      def.width === 1 && def.height === 1 && solidTileSet
+        ? getOrLoadBpTileAtlas(def, onSpriteLoaded)
+        : null;
+    if (atlas && solidTileSet) {
+      // Exact Klei 4x4 auto-tile atlas layout:
+      // col = (S?1:0) + (E?2:0), row = (W?1:0) + (N?2:0)
+      // Bleed = 32px around 144px core inside 208px cell -> draw size = ts * (208/144)
+      const hasN = solidTileSet.has(cellKey(inst.x, inst.y - 1));
+      const hasE = solidTileSet.has(cellKey(inst.x + 1, inst.y));
+      const hasS = solidTileSet.has(cellKey(inst.x, inst.y + 1));
+      const hasW = solidTileSet.has(cellKey(inst.x - 1, inst.y));
+      const col = (hasS ? 1 : 0) + (hasE ? 2 : 0);
+      const row = (hasW ? 1 : 0) + (hasN ? 2 : 0);
+      const cellPx = atlas.naturalWidth / 4;
+      const bleedRatio = 32 / 144;
+      const drawSize = ts * (1 + bleedRatio * 2);
+      const padOff = ts * bleedRatio;
+      // Inset 0.75px inside each 64×64 cell to guarantee WebP/bilinear never leaks adjacent row borders
+      const srcInset = 0.75;
+      ctx.drawImage(
+        atlas,
+        col * cellPx + srcInset,
+        row * cellPx + srcInset,
+        cellPx - srcInset * 2,
+        cellPx - srcInset * 2,
+        px - padOff,
+        py - padOff,
+        drawSize,
+        drawSize,
+      );
     } else {
-      ctx.strokeStyle = '#EAB308';
-      ctx.lineWidth = Math.max(2.2, ts * 0.12);
-      ctx.beginPath();
-      ctx.moveTo(cx, py);
-      ctx.lineTo(cx, py + ts);
-      ctx.stroke();
+      const meta = getOrLoadTrimmedSprite(def, onSpriteLoaded);
+      if (meta) {
+        const isStretch = def.width === 1 && def.height === 1;
+        ctx.save();
+        ctx.translate(px + pw / 2, py + ph / 2);
+        if (inst.rotation) ctx.rotate((inst.rotation * Math.PI) / 180);
+        if (inst.flippedX) ctx.scale(-1, 1);
+        if (isStretch) {
+          const bw = def.width * ts;
+          const bh = def.height * ts;
+          ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, -bw / 2, -bh / 2, bw, bh);
+        } else {
+          const bw = def.width * ts;
+          const bh = def.height * ts;
+          const scale = Math.min(bw / meta.sw, bh / meta.sh);
+          ctx.drawImage(
+            meta.img,
+            meta.sx,
+            meta.sy,
+            meta.sw,
+            meta.sh,
+            (-meta.sw * scale) / 2,
+            (-meta.sh * scale) / 2,
+            meta.sw * scale,
+            meta.sh * scale,
+          );
+        }
+        ctx.restore();
+      } else {
+        drawTileVisual(ctx, def, px, py, width, height, ts, theme);
+      }
+    }
+  } else if (def.objectLayer === 'door') {
+    const meta = getOrLoadTrimmedSprite(def, onSpriteLoaded);
+    if (meta) {
+      const bw = def.width * ts;
+      const bh = def.height * ts;
+      ctx.save();
+      ctx.translate(px + pw / 2, py + ph / 2);
+      if (inst.rotation) ctx.rotate((inst.rotation * Math.PI) / 180);
+      if (inst.flippedX) ctx.scale(-1, 1);
+      ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, -bw / 2, -bh / 2, bw, bh);
+      ctx.restore();
+    } else {
+      drawDoorVisual(ctx, def, px, py, width, height, ts, theme);
+    }
+  } else if (def.id === 'ladder' || def.id === 'ladder_fast' || def.id === 'fire_pole') {
+    const meta = getOrLoadTrimmedSprite(def, onSpriteLoaded);
+    if (meta) {
+      ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, px, py, pw, ph);
+    } else {
+      const cx = px + ts * 0.5;
+      if (def.id === 'ladder' || def.id === 'ladder_fast') {
+        ctx.strokeStyle = def.id === 'ladder_fast' ? '#38BDF8' : '#CA8A04';
+        ctx.lineWidth = Math.max(1.5, ts * 0.08);
+        ctx.beginPath();
+        ctx.moveTo(px + ts * 0.24, py);
+        ctx.lineTo(px + ts * 0.24, py + ts);
+        ctx.moveTo(px + ts * 0.76, py);
+        ctx.lineTo(px + ts * 0.76, py + ts);
+        for (const r of [0.22, 0.52, 0.82]) {
+          ctx.moveTo(px + ts * 0.24, py + ts * r);
+          ctx.lineTo(px + ts * 0.76, py + ts * r);
+        }
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#EAB308';
+        ctx.lineWidth = Math.max(2.2, ts * 0.12);
+        ctx.beginPath();
+        ctx.moveTo(cx, py);
+        ctx.lineTo(cx, py + ts);
+        ctx.stroke();
+      }
     }
   } else if (def.isBridge) {
-    // Bridge schematic: arch spanning across endpoints
-    const pad = Math.max(2, ts * 0.14);
-    ctx.strokeStyle = def.schematicColor || '#38BDF8';
-    ctx.fillStyle = theme === 'dark' ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.82)';
-    ctx.lineWidth = Math.max(2, ts * 0.09);
-    drawRoundedRect(ctx, px + pad, py + pad, pw - pad * 2, ph - pad * 2, 5);
-    ctx.fill();
-    ctx.stroke();
-    // Direction arrow
-    ctx.fillStyle = def.schematicColor || '#38BDF8';
-    ctx.font = `700 ${Math.max(8, Math.floor(ts * 0.32))}px "JetBrains Mono", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(def.shortLabel || '桥', px + pw / 2, py + ph / 2);
+    // Bridge: draw real trimmed sprite cleanly with subtle outline instead of opaque white card
+    const meta = getOrLoadTrimmedSprite(def, onSpriteLoaded);
+    const pad = Math.max(0.5, ts * 0.04);
+    if (meta) {
+      ctx.strokeStyle = def.schematicColor || '#38BDF8';
+      ctx.globalAlpha = alpha * 0.28;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + pad, py + pad, pw - pad * 2, ph - pad * 2);
+      ctx.globalAlpha = alpha;
+      const baseW = def.width * ts - pad * 2;
+      const baseH = def.height * ts - pad * 2;
+      const scale = Math.min(baseW / meta.sw, baseH / meta.sh);
+      const dw = meta.sw * scale;
+      const dh = meta.sh * scale;
+      ctx.save();
+      ctx.translate(px + pw / 2, py + ph / 2);
+      if (inst.rotation) ctx.rotate((inst.rotation * Math.PI) / 180);
+      if (inst.flippedX) ctx.scale(-1, 1);
+      ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = def.schematicColor || '#38BDF8';
+      ctx.fillStyle = theme === 'dark' ? 'rgba(15,23,42,0.72)' : 'rgba(255,255,255,0.82)';
+      ctx.lineWidth = Math.max(1.5, ts * 0.07);
+      drawRoundedRect(ctx, px + pad, py + pad, pw - pad * 2, ph - pad * 2, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = def.schematicColor || '#38BDF8';
+      ctx.font = `700 ${Math.max(8, Math.floor(ts * 0.32))}px "JetBrains Mono", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(def.shortLabel || '桥', px + pw / 2, py + ph / 2);
+    }
   } else {
     // Standard building or logic/sensor node
-    const pad = Math.max(1.5, ts * 0.06);
+    const pad = Math.max(0.5, ts * 0.02);
     const accent = def.schematicColor || '#0284C7';
-    ctx.fillStyle =
-      theme === 'dark' ? 'rgba(30, 36, 46, 0.86)' : 'rgba(255, 255, 255, 0.88)';
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = Math.max(1.2, ts * 0.05);
-    drawRoundedRect(ctx, px + pad, py + pad, pw - pad * 2, ph - pad * 2, Math.min(6, ts * 0.16));
-    ctx.fill();
-    ctx.stroke();
+    const meta = getOrLoadTrimmedSprite(def, onSpriteLoaded);
 
-    // Solid base highlight (e.g. Steam Turbine bottom insulated floor!)
+    if (meta) {
+      // Subtle translucent footprint hint only (no heavy opaque white sticker box!)
+      if (isSelected || isHovered) {
+        ctx.fillStyle = theme === 'dark' ? 'rgba(14, 165, 233, 0.12)' : 'rgba(14, 165, 233, 0.08)';
+        ctx.fillRect(px + pad, py + pad, pw - pad * 2, ph - pad * 2);
+      }
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = alpha * (isSelected || isHovered ? 0.5 : 0.22);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + pad, py + pad, pw - pad * 2, ph - pad * 2);
+      ctx.globalAlpha = alpha;
+    } else {
+      ctx.fillStyle =
+        theme === 'dark' ? 'rgba(30, 36, 46, 0.86)' : 'rgba(255, 255, 255, 0.88)';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = Math.max(1.2, ts * 0.05);
+      drawRoundedRect(ctx, px + pad, py + pad, pw - pad * 2, ph - pad * 2, Math.min(6, ts * 0.16));
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Solid base highlight (e.g. Solar Panel / Gantry solid floor cells)
     if (def.solidOffsets && def.solidOffsets.length > 0) {
       const solids = getSolidCells(def, inst.x, inst.y, inst.rotation, inst.flippedX);
       ctx.fillStyle = theme === 'dark' ? 'rgba(180, 83, 9, 0.55)' : 'rgba(217, 119, 6, 0.45)';
@@ -749,37 +1384,72 @@ function drawBuildingInstance(
       }
     }
 
-    // Try real building sprite first (seamlessly uses icons from public/icons/buildings/)
-    const sprite = getOrLoadBuildingSprite(def, onSpriteLoaded);
-    if (sprite) {
-      const inset = Math.max(3, ts * 0.12);
-      const maxImgW = pw - inset * 2;
-      const maxImgH = ph - inset * 2 - (ts >= 26 && height >= 2 ? 12 : 0);
-      const scale = Math.min(maxImgW / sprite.width, Math.max(8, maxImgH) / sprite.height);
-      const dw = sprite.width * scale;
-      const dh = sprite.height * scale;
-      ctx.save();
-      ctx.translate(px + pw / 2, py + inset + Math.max(8, maxImgH) / 2);
-      if (inst.rotation) ctx.rotate((inst.rotation * Math.PI) / 180);
-      if (inst.flippedX) ctx.scale(-1, 1);
-      ctx.drawImage(sprite, -dw / 2, -dh / 2, dw, dh);
-      ctx.restore();
+    if (meta) {
+      const overhangSpec = !inst.rotation ? UNDER_TILE_SPECS[def.id] : undefined;
+      const fitOverride = SPRITE_FIT_OVERRIDES[def.id];
+      if (overhangSpec) {
+        drawOverhangSlice(ctx, inst, def, meta, overhangSpec, camera, 'over', alpha);
+      } else if (fitOverride) {
+        const dw = fitOverride.drawWidthTiles * ts;
+        const dh = dw * (meta.sh / meta.sw);
+        ctx.save();
+        ctx.translate(px + pw / 2, py + ph / 2);
+        if (inst.rotation) ctx.rotate((inst.rotation * Math.PI) / 180);
+        if (inst.flippedX) ctx.scale(-1, 1);
+        ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, -dw / 2, -dh * fitOverride.anchorYFrac, dw, dh);
+        ctx.restore();
+      } else {
+        const inset = Math.max(0.5, ts * 0.02);
+        const baseW = Math.max(6, def.width * ts - inset * 2);
+        const baseH = Math.max(6, def.height * ts - inset * 2);
+        const scale = Math.min(baseW / meta.sw, baseH / meta.sh);
+        const dw = meta.sw * scale;
+        const dh = meta.sh * scale;
+
+        // Ground buildings sit on floor; ceiling fixtures hang from ceiling; others center
+        const isBottomAligned =
+          !inst.rotation &&
+          (def.buildRule === 'OnFloor' ||
+            def.buildRule === 'OnFloorOrWall' ||
+            def.buildRule === 'OnFloorOrBuildingAttachPoint' ||
+            def.buildRule === 'WallFloor');
+        const isTopAligned = !inst.rotation && def.buildRule === 'OnCeiling';
+
+        let centerY = py + ph / 2;
+        if (isBottomAligned) centerY = py + ph - inset - dh / 2;
+        else if (isTopAligned) centerY = py + inset + dh / 2;
+
+        ctx.save();
+        ctx.translate(px + pw / 2, centerY);
+        if (inst.rotation) ctx.rotate((inst.rotation * Math.PI) / 180);
+        if (inst.flippedX) ctx.scale(-1, 1);
+        ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+      }
     } else {
-      // Crisp CAD schematic emblem fallback until user drops custom sprite
+      // Crisp CAD schematic emblem fallback until sprite is available
       ctx.fillStyle = accent;
       ctx.globalAlpha = alpha * 0.18;
       ctx.fillRect(px + pad + 2, py + pad + 2, pw - (pad + 2) * 2, Math.min(6, ph * 0.22));
       ctx.globalAlpha = alpha;
     }
 
-    // Readable short label at comfortable zoom levels
-    if (ts >= 18) {
+    // Show short label when sprite is missing, or compact bottom pill only when focused/hovered at comfortable zoom
+    const shouldDrawLabel =
+      ts >= 18 && (!meta || (ts >= 30 && height >= 2 && (isSelected || isHovered)));
+    if (shouldDrawLabel) {
       const label = def.shortLabel || def.name.slice(0, 4);
       const fontSize = Math.max(8, Math.min(12, Math.floor(ts * (width === 1 ? 0.28 : 0.34))));
       ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", "PingFang SC", sans-serif`;
       ctx.textAlign = 'center';
-      ctx.textBaseline = sprite && height >= 2 ? 'bottom' : 'middle';
-      const ly = sprite && height >= 2 ? py + ph - 3 : py + ph / 2;
+      ctx.textBaseline = meta && height >= 2 ? 'bottom' : 'middle';
+      const ly = meta && height >= 2 ? py + ph - 2 : py + ph / 2;
+      if (meta) {
+        const lw = ctx.measureText(label).width + 8;
+        ctx.fillStyle = theme === 'dark' ? 'rgba(13, 17, 24, 0.78)' : 'rgba(255, 255, 255, 0.86)';
+        drawRoundedRect(ctx, px + pw / 2 - lw / 2, ly - fontSize - 1, lw, fontSize + 3, 3);
+        ctx.fill();
+      }
       ctx.fillStyle = theme === 'dark' ? '#E2E8F0' : '#0F172A';
       ctx.fillText(label, px + pw / 2, ly, pw - 4);
     }
@@ -854,27 +1524,36 @@ export function renderBlueprintCanvas(
   ctx.fillStyle = pal.boardBg;
   ctx.fillRect(camera.offsetX, camera.offsetY, boardW, boardH);
 
-  // 2. Backwalls (Drywall / Tempshift plates)
-  const backwallAlpha = overlay === 'all' ? 0.55 : 0.16;
+  // 2. Backwalls (Drywall / Glass Drywall / Tempshift plates)
+  const backwallAlpha = overlay === 'all' ? 0.72 : 0.22;
   ctx.save();
   ctx.globalAlpha = backwallAlpha;
   for (const [k, bw] of Object.entries(doc.backwalls)) {
     const { x, y } = parseCellKey(k);
     const px = camera.offsetX + x * ts;
     const py = camera.offsetY + y * ts;
-    ctx.fillStyle =
-      bw.defId === 'tempshift_plate'
-        ? theme === 'dark'
-          ? '#0E7490'
-          : '#67E8F9'
-        : theme === 'dark'
-          ? '#334155'
-          : '#CBD5E1';
-    ctx.fillRect(px + 1, py + 1, ts - 2, ts - 2);
-    if (bw.defId === 'tempshift_plate') {
-      ctx.strokeStyle = '#06B6D4';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(px + 2, py + 2, ts - 4, ts - 4);
+    const bwMeta = getOrLoadTrimmedSprite(defMap[bw.defId], onSpriteLoaded);
+    if (bwMeta) {
+      ctx.drawImage(bwMeta.img, bwMeta.sx, bwMeta.sy, bwMeta.sw, bwMeta.sh, px, py, ts, ts);
+    } else {
+      ctx.fillStyle =
+        bw.defId === 'tempshift_plate'
+          ? theme === 'dark'
+            ? '#0E7490'
+            : '#67E8F9'
+          : bw.defId === 'glass_drywall'
+            ? theme === 'dark'
+              ? 'rgba(56, 189, 248, 0.28)'
+              : 'rgba(125, 211, 252, 0.38)'
+            : theme === 'dark'
+              ? '#334155'
+              : '#CBD5E1';
+      ctx.fillRect(px + 1, py + 1, ts - 2, ts - 2);
+      if (bw.defId === 'tempshift_plate' || bw.defId === 'glass_drywall') {
+        ctx.strokeStyle = bw.defId === 'glass_drywall' ? '#38BDF8' : '#06B6D4';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 2, py + 2, ts - 4, ts - 4);
+      }
     }
   }
   ctx.restore();
@@ -933,9 +1612,11 @@ export function renderBlueprintCanvas(
     ctx.restore();
   }
 
-  // 4. Liquid cells (Water Locks & Liquid Pools)
+  // 4. Gas & Liquid cells (Element overlay / Water Locks / Hydra dual-liquid & gas preview)
+  const gasAlpha = overlay === 'gas_env' ? 0.96 : overlay === 'all' ? 0.34 : overlay === 'room' ? 0.22 : 0.14;
+  drawGasLayer(ctx, doc, camera, gasAlpha, overlay === 'gas_env');
   const liquidAlpha =
-    overlay === 'all' || overlay === 'room' || overlay === 'liquid' ? 1.0 : 0.25;
+    overlay === 'all' || overlay === 'room' || overlay === 'liquid' || overlay === 'gas_env' ? 1.0 : 0.25;
   drawLiquidLayer(ctx, doc, camera, liquidAlpha);
 
   // 5. Buildings, Tiles, Doors (dimmed in conduit overlays for game-accurate readability!)
@@ -955,7 +1636,23 @@ export function renderBlueprintCanvas(
   };
   const activeOverlayLayers = overlayBridgeMap[overlay] || [];
 
-  // Pass A: Tiles & Doors & regular Buildings
+  // Build solid tile connection set for 16-state auto-tiling wall atlases
+  const solidTileSet = new Set<string>();
+  for (const inst of doc.buildings) {
+    const def = defMap[inst.defId];
+    if (!def || def.objectLayer !== 'tile' || !def.isSolidTile) continue;
+    const cells = getEffectiveDimensions(def, inst.rotation);
+    for (let dy = 0; dy < cells.height; dy++) {
+      for (let dx = 0; dx < cells.width; dx++) {
+        solidTileSet.add(cellKey(inst.x + dx, inst.y + dy));
+      }
+    }
+  }
+
+  // Pass A: Draw Tiles first (so border bleeds fuse cleanly), then Doors, then Buildings
+  const passATiles: Array<{ inst: BlueprintBuildingInstance; def: BlueprintBuildingDef }> = [];
+  const passADoors: Array<{ inst: BlueprintBuildingInstance; def: BlueprintBuildingDef }> = [];
+  const passABuildings: Array<{ inst: BlueprintBuildingInstance; def: BlueprintBuildingDef }> = [];
   for (const inst of doc.buildings) {
     const def = defMap[inst.defId];
     if (!def) continue;
@@ -964,28 +1661,70 @@ export function renderBlueprintCanvas(
       def.objectLayer.startsWith('pipe_sensor_') ||
       def.objectLayer === 'logic_node';
     if (isOverlaySpecific) continue;
+    if (def.objectLayer === 'tile') passATiles.push({ inst, def });
+    else if (def.objectLayer === 'door') passADoors.push({ inst, def });
+    else passABuildings.push({ inst, def });
+  }
+  // Pass A0: Under-tile overhang slices (e.g. Steam Turbine's 5 nozzles poking beneath insulated floor)
+  for (const { inst, def } of passABuildings) {
+    const spec = !inst.rotation ? UNDER_TILE_SPECS[def.id] : undefined;
+    if (!spec) continue;
+    const meta = getOrLoadTrimmedSprite(def, onSpriteLoaded);
+    if (!meta) continue;
+    const alpha = isConduitOverlay ? pal.dimOverlay : 1.0;
+    drawOverhangSlice(ctx, inst, def, meta, spec, camera, 'under', alpha);
+  }
 
+  for (const { inst, def } of [...passATiles, ...passADoors, ...passABuildings]) {
     const isSelected = Boolean(selectedUids?.has(inst.uid));
     const isHovered = hoveredUid === inst.uid;
     const alpha = isConduitOverlay
       ? def.objectLayer === 'tile' || def.objectLayer === 'door'
         ? 0.48
         : pal.dimOverlay
-      : 1.0;
+      : overlay === 'gas_env'
+        ? def.objectLayer === 'tile' || def.objectLayer === 'door'
+          ? 0.85
+          : 0.42
+        : 1.0;
 
-    drawBuildingInstance(ctx, inst, def, camera, theme, alpha, isSelected, isHovered, onSpriteLoaded);
+    drawBuildingInstance(
+      ctx,
+      inst,
+      def,
+      camera,
+      theme,
+      alpha,
+      isSelected,
+      isHovered,
+      onSpriteLoaded,
+      solidTileSet,
+    );
+  }
+
+  // 5b. Preview Plants & Critters (farm/ranch visual planning!)
+  const bioAlpha = isConduitOverlay ? 0.32 : overlay === 'room' ? 0.85 : 1.0;
+  if (doc.plants && doc.plants.length > 0) {
+    for (const pl of doc.plants) {
+      drawPlantPreview(ctx, pl.plantId, pl.x, pl.y, camera, bioAlpha, pl.hanging, pl.wild, onSpriteLoaded);
+    }
+  }
+  if (doc.critters && doc.critters.length > 0) {
+    for (const cr of doc.critters) {
+      drawCritterPreview(ctx, cr.critterId, cr.x, cr.y, camera, bioAlpha, cr.flippedX, onSpriteLoaded);
+    }
   }
 
   // 6. Conduit Layers
   if (overlay === 'all') {
-    // Subtle translucent hint of all conduits in overview mode
-    drawConduitLayer(ctx, doc, 'liquid', camera, 0.42);
-    drawConduitLayer(ctx, doc, 'gas', camera, 0.42);
-    drawConduitLayer(ctx, doc, 'power', camera, 0.48);
-    drawConduitLayer(ctx, doc, 'automation', camera, 0.42);
-    drawConduitLayer(ctx, doc, 'conveyor', camera, 0.45);
+    // Authentic pipes/wires/rails subtly visible in overview mode
+    drawConduitLayer(ctx, doc, 'liquid', camera, 0.65, undefined, false, onSpriteLoaded);
+    drawConduitLayer(ctx, doc, 'gas', camera, 0.65, undefined, false, onSpriteLoaded);
+    drawConduitLayer(ctx, doc, 'power', camera, 0.68, undefined, false, onSpriteLoaded);
+    drawConduitLayer(ctx, doc, 'automation', camera, 0.62, undefined, false, onSpriteLoaded);
+    drawConduitLayer(ctx, doc, 'conveyor', camera, 0.72, undefined, false, onSpriteLoaded);
   } else if (isConduitOverlay) {
-    drawConduitLayer(ctx, doc, overlay, camera, 1.0, powerAnalysis, overlay === 'power');
+    drawConduitLayer(ctx, doc, overlay, camera, 1.0, powerAnalysis, overlay === 'power', onSpriteLoaded);
   }
 
   // Pass B: Overlay-specific Bridges, Pipe Sensors, and Logic Nodes
@@ -1004,6 +1743,36 @@ export function renderBlueprintCanvas(
     const isSelected = Boolean(selectedUids?.has(inst.uid));
     const isHovered = hoveredUid === inst.uid;
     drawBuildingInstance(ctx, inst, def, camera, theme, alpha, isSelected, isHovered, onSpriteLoaded);
+
+    // Compact setpoint pill above sensors (e.g. "> 18°C" from inst.note) in relevant overlays
+    if (
+      inst.note &&
+      (overlay === 'automation' || overlay === 'liquid' || overlay === 'gas' || overlay === 'conveyor') &&
+      ts >= 20
+    ) {
+      const m = inst.note.match(/^([<>]=?\s*-?\d+(?:\.\d+)?\s*(?:°C|℃|K|kg|g|W|%))/i);
+      if (m) {
+        const tag = m[1].replace(/\s+/g, '');
+        const cx = camera.offsetX + (inst.x + 0.5) * ts;
+        const topY = camera.offsetY + inst.y * ts - 4;
+        const fontSize = Math.max(9, Math.min(12, Math.floor(ts * 0.28)));
+        ctx.save();
+        ctx.font = `700 ${fontSize}px "JetBrains Mono", "PingFang SC", sans-serif`;
+        const tw = ctx.measureText(tag).width + 8;
+        const th = fontSize + 4;
+        ctx.fillStyle = theme === 'dark' ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.94)';
+        ctx.strokeStyle = overlay === 'automation' ? '#EF4444' : '#0284C7';
+        ctx.lineWidth = 1.2;
+        drawRoundedRect(ctx, cx - tw / 2, topY - th, tw, th, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = theme === 'dark' ? '#FDE047' : '#0F172A';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tag, cx, topY - th / 2 + 0.5);
+        ctx.restore();
+      }
+    }
   }
 
   // 7. Real ONI White/Green/Power/Logic Ports
@@ -1015,7 +1784,7 @@ export function renderBlueprintCanvas(
     for (const p of ports) {
       const relevant = isPortRelevantToOverlay(p.kind, overlay);
       if (relevant || isFocused) {
-        drawPortBadge(ctx, p.wx, p.wy, p.kind, camera, relevant || isFocused);
+        drawPortBadge(ctx, p.wx, p.wy, p.kind, camera, relevant || isFocused, onSpriteLoaded);
       }
     }
   }
@@ -1096,7 +1865,7 @@ export function renderBlueprintCanvas(
       // Preview ports & Auto-Sweeper 9×9 reach
       const ports = getTransformedPorts(ghost.def, ghost.x, ghost.y, rot, ghost.flippedX);
       for (const p of ports) {
-        drawPortBadge(ctx, p.wx, p.wy, p.kind, camera, true);
+        drawPortBadge(ctx, p.wx, p.wy, p.kind, camera, true, onSpriteLoaded);
       }
       if (ghost.def.sweepRadius) {
         const r = ghost.def.sweepRadius;
@@ -1128,6 +1897,32 @@ export function renderBlueprintCanvas(
         else ctx.lineTo(cx, cy);
       });
       ctx.stroke();
+    } else if (ghost.kind === 'gas_rect' && ghost.rect) {
+      const { x0, y0, x1, y1 } = ghost.rect;
+      const minX = Math.min(x0, x1);
+      const maxX = Math.max(x0, x1);
+      const minY = Math.min(y0, y1);
+      const maxY = Math.max(y0, y1);
+      const style = getGasVisualStyle(ghost.gasMaterialId || 'oxygen');
+      ctx.fillStyle = style.fill;
+      ctx.globalAlpha = 0.38;
+      ctx.fillRect(
+        camera.offsetX + minX * ts,
+        camera.offsetY + minY * ts,
+        (maxX - minX + 1) * ts,
+        (maxY - minY + 1) * ts,
+      );
+      ctx.globalAlpha = 0.92;
+      ctx.strokeStyle = style.stroke;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(
+        camera.offsetX + minX * ts,
+        camera.offsetY + minY * ts,
+        (maxX - minX + 1) * ts,
+        (maxY - minY + 1) * ts,
+      );
+      ctx.setLineDash([]);
     } else if (ghost.kind === 'liquid_rect' && ghost.rect) {
       const { x0, y0, x1, y1 } = ghost.rect;
       const minX = Math.min(x0, x1);
@@ -1175,6 +1970,88 @@ export function renderBlueprintCanvas(
         (maxY - minY + 1) * ts,
       );
       ctx.setLineDash([]);
+    } else if (ghost.kind === 'plant' && ghost.entityId && ghost.x !== undefined && ghost.y !== undefined) {
+      drawPlantPreview(ctx, ghost.entityId, ghost.x, ghost.y, camera, 0.72, ghost.hanging, false, onSpriteLoaded);
+      ctx.strokeStyle = '#22C55E';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(camera.offsetX + ghost.x * ts + 1, camera.offsetY + ghost.y * ts + 1, ts - 2, ts - 2);
+    } else if (ghost.kind === 'critter' && ghost.entityId && ghost.x !== undefined && ghost.y !== undefined) {
+      drawCritterPreview(ctx, ghost.entityId, ghost.x, ghost.y, camera, 0.76, ghost.flippedX, onSpriteLoaded);
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(camera.offsetX + ghost.x * ts + 1, camera.offsetY + ghost.y * ts + 1, ts - 2, ts - 2);
+    } else if (ghost.kind === 'disconnect_edges') {
+      if (ghost.rect) {
+        const { x0, y0, x1, y1 } = ghost.rect;
+        const minX = Math.min(x0, x1);
+        const maxX = Math.max(x0, x1);
+        const minY = Math.min(y0, y1);
+        const maxY = Math.max(y0, y1);
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.12)';
+        ctx.fillRect(
+          camera.offsetX + minX * ts,
+          camera.offsetY + minY * ts,
+          (maxX - minX + 1) * ts,
+          (maxY - minY + 1) * ts,
+        );
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.strokeRect(
+          camera.offsetX + minX * ts,
+          camera.offsetY + minY * ts,
+          (maxX - minX + 1) * ts,
+          (maxY - minY + 1) * ts,
+        );
+        ctx.setLineDash([]);
+      }
+      if (ghost.edges && ghost.edges.length > 0) {
+        for (const edge of ghost.edges) {
+          const mx = camera.offsetX + ((edge.ax + edge.bx) * 0.5 + 0.5) * ts;
+          const my = camera.offsetY + ((edge.ay + edge.by) * 0.5 + 0.5) * ts;
+          const isHorizontalEdge = edge.ay === edge.by;
+          const halfBar = Math.max(6, ts * 0.34);
+
+          // Red cut bar perpendicular to the pipe seam
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 4.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          if (isHorizontalEdge) {
+            ctx.moveTo(mx, my - halfBar);
+            ctx.lineTo(mx, my + halfBar);
+          } else {
+            ctx.moveTo(mx - halfBar, my);
+            ctx.lineTo(mx + halfBar, my);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = '#EF4444';
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+
+          // Circular scissor badge centered on seam
+          const r = Math.max(6, Math.min(11, ts * 0.24));
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#EF4444';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(mx, my, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Crisp crossed scissor/cut mark
+          const cr = r * 0.48;
+          ctx.strokeStyle = '#DC2626';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(mx - cr, my - cr);
+          ctx.lineTo(mx + cr, my + cr);
+          ctx.moveTo(mx + cr, my - cr);
+          ctx.lineTo(mx - cr, my + cr);
+          ctx.stroke();
+        }
+      }
     }
     ctx.restore();
   }

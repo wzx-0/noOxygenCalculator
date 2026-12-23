@@ -6,6 +6,7 @@ import {
   Eraser,
   FlipHorizontal2,
   GitBranch,
+  Hand,
   Maximize2,
   MousePointer2,
   PanelRightClose,
@@ -14,9 +15,12 @@ import {
   Plus,
   Redo2,
   RotateCw,
+  Scissors,
   ShieldCheck,
   Trash2,
   Undo2,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import {
   CONDUIT_VARIANT_SPECS,
@@ -44,14 +48,20 @@ import {
   renderBlueprintCanvas,
 } from '../utils/blueprint/canvasRenderer';
 import {
+  ALL_CONDUIT_LAYERS,
   applyConduitPath,
   canPlaceLiquidAt,
   cellKey,
+  collectConnectedEdgesInRect,
   computeOrthogonalPath,
+  disconnectConduitEdge,
+  disconnectConduitEdgesInRect,
   eraseConduitCell,
+  findConnectedLayersAcrossEdge,
   getEffectiveDimensions,
   getOccupiedCells,
   hitTestBuildingAt,
+  nearestEdgeInCell,
   toggleConduitEdge,
   validateBuildingPlacement,
 } from '../utils/blueprint/geometry';
@@ -92,11 +102,12 @@ interface BlueprintDesignerModuleProps {
 const OVERLAY_OPTIONS: Array<{ id: BlueprintOverlay; label: string; short: string; keyHint: string }> = [
   { id: 'all', label: '建筑总览', short: '总览', keyHint: '1' },
   { id: 'room', label: '房间空间 (F11)', short: '房间', keyHint: '2' },
-  { id: 'liquid', label: '液体管道', short: '水管', keyHint: '3' },
-  { id: 'gas', label: '气体管道', short: '气管', keyHint: '4' },
-  { id: 'power', label: '电力电网', short: '电线', keyHint: '5' },
-  { id: 'automation', label: '自动化', short: '自控', keyHint: '6' },
-  { id: 'conveyor', label: '运输轨道', short: '轨道', keyHint: '7' },
+  { id: 'gas_env', label: '气液分布', short: '气液', keyHint: '3' },
+  { id: 'liquid', label: '液体管道', short: '水管', keyHint: '4' },
+  { id: 'gas', label: '气体管道', short: '气管', keyHint: '5' },
+  { id: 'power', label: '电力电网', short: '电线', keyHint: '6' },
+  { id: 'automation', label: '自动化', short: '自控', keyHint: '7' },
+  { id: 'conveyor', label: '运输轨道', short: '轨道', keyHint: '8' },
 ];
 
 const OVERLAY_PREFER_LAYERS: Partial<Record<BlueprintOverlay, BlueprintBuildingDef['objectLayer'][]>> = {
@@ -105,6 +116,14 @@ const OVERLAY_PREFER_LAYERS: Partial<Record<BlueprintOverlay, BlueprintBuildingD
   power: ['bridge_power'],
   automation: ['bridge_automation', 'logic_node', 'pipe_sensor_liquid', 'pipe_sensor_gas', 'pipe_sensor_conveyor'],
   conveyor: ['bridge_conveyor', 'pipe_sensor_conveyor'],
+};
+
+const OVERLAY_LAYER_LABEL: Record<ConduitLayerType, string> = {
+  liquid: '水管',
+  gas: '气管',
+  power: '电线',
+  automation: '信号线',
+  conveyor: '轨道',
 };
 
 function isConduitOverlay(ov: BlueprintOverlay): ov is ConduitLayerType {
@@ -214,9 +233,13 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const [selectedLiquidMaterialId, setSelectedLiquidMaterialId] = useState<string>('water');
   const [selectedLiquidMassKg, setSelectedLiquidMassKg] = useState<number>(300);
   const [selectedLiquidFillLevel, setSelectedLiquidFillLevel] = useState<LiquidFillLevel>('half');
+  const [selectedGasMaterialId, setSelectedGasMaterialId] = useState<string>('oxygen');
+  const [selectedGasMassKg, setSelectedGasMassKg] = useState<number>(1.5);
+  const [selectedPlantBrush, setSelectedPlantBrush] = useState<{ plantId: string; hanging: boolean } | null>(null);
+  const [selectedCritterId, setSelectedCritterId] = useState<string | null>(null);
   const [rotation, setRotation] = useState<BlueprintRotation>(0);
   const [flippedX, setFlippedX] = useState<boolean>(false);
-  const [parallelNoStick, setParallelNoStick] = useState<boolean>(false);
+  const [autoStickConduits, setAutoStickConduits] = useState<boolean>(false);
   const [strictBuildRules, setStrictBuildRules] = useState<boolean>(false);
   const [showInspector, setShowInspector] = useState<boolean>(true);
   const [showPresetMenu, setShowPresetMenu] = useState<boolean>(false);
@@ -230,6 +253,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const [hoveredUid, setHoveredUid] = useState<string | null>(null);
   const [toast, setToast] = useState<{ kind: 'info' | 'warn'; text: string } | null>(null);
   const [spacePressed, setSpacePressed] = useState(false);
+  const [isPanning, setIsPanning] = useState(false);
 
   const toastTimerRef = useRef<number | null>(null);
   const showToast = useCallback((text: string, kind: 'info' | 'warn' = 'info') => {
@@ -251,9 +275,18 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
   const dragRef = useRef<
     | null
-    | { kind: 'pan'; startClientX: number; startClientY: number; startOffsetX: number; startOffsetY: number }
+    | {
+        kind: 'pan';
+        startClientX: number;
+        startClientY: number;
+        startOffsetX: number;
+        startOffsetY: number;
+        moved: boolean;
+        clearSelectionOnTap: boolean;
+      }
     | { kind: 'conduit'; startCell: { x: number; y: number }; horizontalFirst: boolean | null; altKey: boolean }
     | { kind: 'liquid_rect'; startCell: { x: number; y: number } }
+    | { kind: 'gas_rect'; startCell: { x: number; y: number } }
     | { kind: 'marquee'; startCell: { x: number; y: number } }
     | {
         kind: 'move_buildings';
@@ -263,6 +296,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       }
     | { kind: 'paint_tiles'; draftDoc: BlueprintDocument; visited: Set<string> }
     | { kind: 'erase_drag'; draftDoc: BlueprintDocument; visited: Set<string>; dirty: boolean }
+    | { kind: 'disconnect'; startCell: { x: number; y: number }; startFracX: number; startFracY: number }
   >(null);
 
   // ResizeObserver for crisp DPR canvas sizing
@@ -280,6 +314,43 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  const clampCamera = useCallback(
+    (next: BlueprintCamera, targetDoc: BlueprintDocument = doc, vp = viewport): BlueprintCamera => {
+      const ts = Math.max(10, Math.min(72, next.tileSize));
+      const boardW = targetDoc.width * ts;
+      const boardH = targetDoc.height * ts;
+      const minVisible = 80;
+      const minOffsetX = minVisible - boardW;
+      const maxOffsetX = vp.width - minVisible;
+      const minOffsetY = minVisible - boardH;
+      const maxOffsetY = vp.height - minVisible;
+      return {
+        tileSize: ts,
+        offsetX: Math.max(minOffsetX, Math.min(maxOffsetX, next.offsetX)),
+        offsetY: Math.max(minOffsetY, Math.min(maxOffsetY, next.offsetY)),
+      };
+    },
+    [doc, viewport],
+  );
+
+  const zoomBy = useCallback(
+    (factor: number) => {
+      const cx = viewport.width / 2;
+      const cy = viewport.height / 2;
+      setCamera((prev) => {
+        const nextTile = Math.max(10, Math.min(72, prev.tileSize * factor));
+        const worldX = (cx - prev.offsetX) / prev.tileSize;
+        const worldY = (cy - prev.offsetY) / prev.tileSize;
+        return clampCamera({
+          tileSize: nextTile,
+          offsetX: cx - worldX * nextTile,
+          offsetY: cy - worldY * nextTile,
+        });
+      });
+    },
+    [viewport, clampCamera],
+  );
 
   const fitCameraToDoc = useCallback(
     (targetDoc: BlueprintDocument = doc, vp = viewport) => {
@@ -309,25 +380,58 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     }
   }, [doc, viewport, fitCameraToDoc]);
 
-  const screenToGrid = useCallback(
-    (clientX: number, clientY: number): { x: number; y: number } | null => {
+  const screenToGridWithFrac = useCallback(
+    (clientX: number, clientY: number): { x: number; y: number; fracX: number; fracY: number } | null => {
       const canvas = canvasRef.current;
       if (!canvas) return null;
       const rect = canvas.getBoundingClientRect();
       const lx = clientX - rect.left;
       const ly = clientY - rect.top;
-      const gx = Math.floor((lx - camera.offsetX) / camera.tileSize);
-      const gy = Math.floor((ly - camera.offsetY) / camera.tileSize);
-      return { x: gx, y: gy };
+      const wx = (lx - camera.offsetX) / camera.tileSize;
+      const wy = (ly - camera.offsetY) / camera.tileSize;
+      const gx = Math.floor(wx);
+      const gy = Math.floor(wy);
+      return { x: gx, y: gy, fracX: wx - gx, fracY: wy - gy };
     },
     [camera],
   );
 
+  const screenToGrid = useCallback(
+    (clientX: number, clientY: number): { x: number; y: number } | null => {
+      const res = screenToGridWithFrac(clientX, clientY);
+      return res ? { x: res.x, y: res.y } : null;
+    },
+    [screenToGridWithFrac],
+  );
+
   const selectedDef = selectedDefId ? defMap[selectedDefId] || null : null;
+
+  // Clear transient scissor preview whenever overlay or active tool changes
+  useEffect(() => {
+    setGhost(null);
+  }, [overlay, tool]);
 
   // Build dynamic placement hover ghost
   const effectiveGhost = useMemo<BlueprintRenderGhost | null>(() => {
     if (ghost) return ghost;
+    if (tool === 'plant_place' && selectedPlantBrush && hoveredCell) {
+      return {
+        kind: 'plant',
+        entityId: selectedPlantBrush.plantId,
+        hanging: selectedPlantBrush.hanging,
+        x: hoveredCell.x,
+        y: hoveredCell.y,
+      };
+    }
+    if (tool === 'critter_place' && selectedCritterId && hoveredCell) {
+      return {
+        kind: 'critter',
+        entityId: selectedCritterId,
+        x: hoveredCell.x,
+        y: hoveredCell.y,
+        flippedX,
+      };
+    }
     if (tool === 'place' && selectedDef && hoveredCell) {
       const validation = validateBuildingPlacement(
         doc,
@@ -349,7 +453,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       };
     }
     return null;
-  }, [ghost, tool, selectedDef, hoveredCell, doc, rotation, flippedX, defMap]);
+  }, [ghost, tool, selectedDef, selectedPlantBrush, selectedCritterId, hoveredCell, doc, rotation, flippedX, defMap]);
 
   // 60fps rAF Canvas Draw
   useEffect(() => {
@@ -443,7 +547,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             changed: true,
           };
         }
-        // In liquid overlay, also allow erasing liquid cells directly
+        // In liquid/gas_env overlay, also allow erasing liquid or gas cells directly
         if (overlay === 'liquid' && baseDoc.liquids[k]) {
           const nextLiq = { ...baseDoc.liquids };
           delete nextLiq[k];
@@ -452,7 +556,41 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         return { next: baseDoc, changed: false };
       }
 
-      // Overview / Room overlay: erase topmost building -> liquid -> backwall -> any conduit
+      if (overlay === 'gas_env') {
+        if (baseDoc.liquids[k]) {
+          const nextLiq = { ...baseDoc.liquids };
+          delete nextLiq[k];
+          return { next: { ...baseDoc, liquids: nextLiq }, changed: true };
+        }
+        if (baseDoc.gases?.[k]) {
+          const nextGas = { ...baseDoc.gases };
+          delete nextGas[k];
+          return { next: { ...baseDoc, gases: nextGas }, changed: true };
+        }
+        return { next: baseDoc, changed: false };
+      }
+
+      // Overview / Room overlay: erase topmost critter -> plant -> building -> liquid -> backwall -> any conduit
+      if (baseDoc.critters && baseDoc.critters.some((c) => c.x === gx && c.y === gy)) {
+        const idx = [...baseDoc.critters].map((c, i) => ({ c, i })).reverse().find((item) => item.c.x === gx && item.c.y === gy)!.i;
+        return {
+          next: {
+            ...baseDoc,
+            critters: baseDoc.critters.filter((_, i) => i !== idx),
+          },
+          changed: true,
+        };
+      }
+      if (baseDoc.plants && baseDoc.plants.some((p) => p.x === gx && p.y === gy)) {
+        const idx = [...baseDoc.plants].map((p, i) => ({ p, i })).reverse().find((item) => item.p.x === gx && item.p.y === gy)!.i;
+        return {
+          next: {
+            ...baseDoc,
+            plants: baseDoc.plants.filter((_, i) => i !== idx),
+          },
+          changed: true,
+        };
+      }
       const hit = hitTestBuildingAt(baseDoc, gx, gy, defMap);
       if (hit) {
         return {
@@ -467,6 +605,11 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         const nextLiq = { ...baseDoc.liquids };
         delete nextLiq[k];
         return { next: { ...baseDoc, liquids: nextLiq }, changed: true };
+      }
+      if (baseDoc.gases?.[k]) {
+        const nextGas = { ...baseDoc.gases };
+        delete nextGas[k];
+        return { next: { ...baseDoc, gases: nextGas }, changed: true };
       }
       if (baseDoc.backwalls[k]) {
         const nextBw = { ...baseDoc.backwalls };
@@ -505,10 +648,14 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       if (gx < 0 || gy < 0 || gx >= baseDoc.width || gy >= baseDoc.height) {
         return { next: baseDoc, placed: false, message: '超出蓝图画布边界' };
       }
-      if (def.objectLayer === 'backwall') {
+      if (def.objectLayer === 'backwall' && def.width === 1 && def.height === 1) {
         const k = cellKey(gx, gy);
         const bwId =
-          def.id === 'tempshift_plate' || def.id === 'pixel_pack' ? def.id : 'drywall';
+          def.id === 'tempshift_plate' ||
+          def.id === 'glass_drywall' ||
+          def.id === 'pixel_pack'
+            ? def.id
+            : 'drywall';
         if (baseDoc.backwalls[k]?.defId === bwId) {
           return { next: baseDoc, placed: false };
         }
@@ -684,6 +831,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const handleSelectBuildingFromPalette = useCallback((def: BlueprintBuildingDef) => {
     setSelectedDefId(def.id);
     setSelectedConduitVariant(null);
+    setSelectedPlantBrush(null);
+    setSelectedCritterId(null);
     setTool('place');
     setRotation(0);
     setFlippedX(false);
@@ -706,11 +855,32 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       setSelectedConduitVariant(variant);
       setSelectedConduitLayer(layer);
       setSelectedDefId(null);
+      setSelectedPlantBrush(null);
+      setSelectedCritterId(null);
       setTool('conduit');
       setOverlay(layer);
     },
     [],
   );
+
+  const handleSelectPlantFromPalette = useCallback((plantId: string, hanging: boolean) => {
+    setSelectedPlantBrush({ plantId, hanging });
+    setSelectedCritterId(null);
+    setSelectedDefId(null);
+    setSelectedConduitVariant(null);
+    setTool('plant_place');
+    if (overlay !== 'all' && overlay !== 'room') setOverlay('all');
+  }, [overlay]);
+
+  const handleSelectCritterFromPalette = useCallback((critterId: string) => {
+    setSelectedCritterId(critterId);
+    setSelectedPlantBrush(null);
+    setSelectedDefId(null);
+    setSelectedConduitVariant(null);
+    setFlippedX(false);
+    setTool('critter_place');
+    if (overlay !== 'all' && overlay !== 'room') setOverlay('all');
+  }, [overlay]);
 
   const handleSelectLiquidBrush = useCallback(
     (materialId: string, massKg: number, fillLevel: LiquidFillLevel) => {
@@ -719,12 +889,28 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       setSelectedLiquidFillLevel(fillLevel);
       setSelectedConduitVariant(null);
       setSelectedDefId(null);
+      setSelectedPlantBrush(null);
+      setSelectedCritterId(null);
       setTool('liquid_paint');
-      if (overlay !== 'all' && overlay !== 'room' && overlay !== 'liquid') {
-        setOverlay('all');
+      if (overlay !== 'all' && overlay !== 'room' && overlay !== 'liquid' && overlay !== 'gas_env') {
+        setOverlay('gas_env');
       }
     },
     [overlay],
+  );
+
+  const handleSelectGasBrush = useCallback(
+    (materialId: string, massKg: number) => {
+      setSelectedGasMaterialId(materialId);
+      setSelectedGasMassKg(massKg);
+      setSelectedConduitVariant(null);
+      setSelectedDefId(null);
+      setSelectedPlantBrush(null);
+      setSelectedCritterId(null);
+      setTool('gas_paint');
+      setOverlay('gas_env');
+    },
+    [],
   );
 
   // Rotate / Flip / Delete active selection or brush
@@ -769,6 +955,10 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   }, [tool, selectedDef, selectedUids, doc, defMap, commitDoc, showToast]);
 
   const handleFlip = useCallback(() => {
+    if (tool === 'critter_place') {
+      setFlippedX((f) => !f);
+      return;
+    }
     if (tool === 'place') {
       if (selectedDef && !selectedDef.flippable) {
         showToast(`「${selectedDef.name}」不支持水平翻转`, 'warn');
@@ -893,10 +1083,21 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         handleFlip();
       } else if (key === 'v') {
         setTool('select');
+      } else if (key === 'h') {
+        setTool('pan');
       } else if (key === 'x') {
         setTool('erase');
+      } else if (key === 'c' && !mod) {
+        setTool('disconnect');
+        setGhost(null);
       } else if (key === 'i') {
         setTool('eyedropper');
+      } else if (key === '+' || key === '=') {
+        e.preventDefault();
+        zoomBy(1.18);
+      } else if (key === '-') {
+        e.preventDefault();
+        zoomBy(0.85);
       } else if (key === 'escape') {
         setTool('select');
         setSelectedUids(new Set());
@@ -905,7 +1106,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       } else if (key === 'delete' || key === 'backspace') {
         e.preventDefault();
         handleDeleteSelection();
-      } else if (key >= '1' && key <= '7') {
+      } else if (key >= '1' && key <= '8') {
         const idx = Number(key) - 1;
         if (OVERLAY_OPTIONS[idx]) setOverlay(OVERLAY_OPTIONS[idx].id);
       } else if (key === '0') {
@@ -916,11 +1117,18 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.code === 'Space') setSpacePressed(false);
     };
+    const onWindowBlur = () => {
+      setSpacePressed(false);
+      setIsPanning(false);
+      dragRef.current = null;
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onWindowBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onWindowBlur);
     };
   }, [
     doc,
@@ -932,6 +1140,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     handleFlip,
     handleDeleteSelection,
     fitCameraToDoc,
+    zoomBy,
     showToast,
   ]);
 
@@ -949,7 +1158,10 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         startClientY: e.clientY,
         startOffsetX: camera.offsetX,
         startOffsetY: camera.offsetY,
+        moved: false,
+        clearSelectionOnTap: false,
       };
+      setIsPanning(true);
       return;
     }
 
@@ -1002,6 +1214,30 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       return;
     }
 
+    if (tool === 'disconnect') {
+      const withFrac = screenToGridWithFrac(e.clientX, e.clientY);
+      if (!withFrac) return;
+      const restrict = isConduitOverlay(overlay) ? overlay : undefined;
+      const edge = nearestEdgeInCell(withFrac.fracX, withFrac.fracY, withFrac.x, withFrac.y);
+      const previewEdges =
+        edge && findConnectedLayersAcrossEdge(doc, edge.ax, edge.ay, edge.bx, edge.by, restrict).length > 0
+          ? [
+              {
+                ...edge,
+                layers: findConnectedLayersAcrossEdge(doc, edge.ax, edge.ay, edge.bx, edge.by, restrict),
+              },
+            ]
+          : [];
+      dragRef.current = {
+        kind: 'disconnect',
+        startCell: { x: withFrac.x, y: withFrac.y },
+        startFracX: withFrac.fracX,
+        startFracY: withFrac.fracY,
+      };
+      setGhost(previewEdges.length > 0 ? { kind: 'disconnect_edges', edges: previewEdges } : null);
+      return;
+    }
+
     if (tool === 'erase') {
       const { next, changed } = eraseAtCell(doc, cell.x, cell.y);
       dragRef.current = {
@@ -1025,6 +1261,59 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         kind: 'conduit_path',
         path: [cell],
         conduitVariant: selectedConduitVariant,
+      });
+      return;
+    }
+
+    if (tool === 'plant_place' && selectedPlantBrush) {
+      if (cell.x < 0 || cell.y < 0 || cell.x >= doc.width || cell.y >= doc.height) return;
+      const existing = doc.plants || [];
+      const already = existing.some((p) => p.x === cell.x && p.y === cell.y && p.plantId === selectedPlantBrush.plantId);
+      if (!already) {
+        commitDoc({
+          ...doc,
+          plants: [
+            ...existing,
+            {
+              uid: makeUid('pl'),
+              plantId: selectedPlantBrush.plantId,
+              x: cell.x,
+              y: cell.y,
+              hanging: selectedPlantBrush.hanging || undefined,
+            },
+          ],
+        });
+      }
+      return;
+    }
+
+    if (tool === 'critter_place' && selectedCritterId) {
+      if (cell.x < 0 || cell.y < 0 || cell.x >= doc.width || cell.y >= doc.height) return;
+      commitDoc({
+        ...doc,
+        critters: [
+          ...(doc.critters || []),
+          {
+            uid: makeUid('cr'),
+            critterId: selectedCritterId,
+            x: cell.x,
+            y: cell.y,
+            flippedX: flippedX || undefined,
+          },
+        ],
+      });
+      return;
+    }
+
+    if (tool === 'gas_paint') {
+      dragRef.current = {
+        kind: 'gas_rect',
+        startCell: cell,
+      };
+      setGhost({
+        kind: 'gas_rect',
+        rect: { x0: cell.x, y0: cell.y, x1: cell.x, y1: cell.y },
+        gasMaterialId: selectedGasMaterialId,
       });
       return;
     }
@@ -1116,16 +1405,25 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       return;
     }
 
-    // Empty space => start marquee box select
-    if (!e.shiftKey) {
-      setSelectedUids(new Set());
-      setSelectedLiquidKey(null);
+    // Empty space: Shift+drag => marquee box select; plain drag => smooth pan (click clears selection)
+    if (e.shiftKey) {
+      dragRef.current = { kind: 'marquee', startCell: cell };
+      setGhost({
+        kind: 'selection_rect',
+        rect: { x0: cell.x, y0: cell.y, x1: cell.x, y1: cell.y },
+      });
+    } else {
+      dragRef.current = {
+        kind: 'pan',
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startOffsetX: camera.offsetX,
+        startOffsetY: camera.offsetY,
+        moved: false,
+        clearSelectionOnTap: true,
+      };
+      setIsPanning(true);
     }
-    dragRef.current = { kind: 'marquee', startCell: cell };
-    setGhost({
-      kind: 'selection_rect',
-      rect: { x0: cell.x, y0: cell.y, x1: cell.x, y1: cell.y },
-    });
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -1134,15 +1432,19 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     if (drag?.kind === 'pan') {
       const dx = e.clientX - drag.startClientX;
       const dy = e.clientY - drag.startClientY;
-      setCamera((c) => ({
-        ...c,
-        offsetX: drag.startOffsetX + dx,
-        offsetY: drag.startOffsetY + dy,
-      }));
+      if (Math.hypot(dx, dy) > 4) drag.moved = true;
+      setCamera((c) =>
+        clampCamera({
+          ...c,
+          offsetX: drag.startOffsetX + dx,
+          offsetY: drag.startOffsetY + dy,
+        }),
+      );
       return;
     }
 
-    const cell = screenToGrid(e.clientX, e.clientY);
+    const withFrac = screenToGridWithFrac(e.clientX, e.clientY);
+    const cell = withFrac ? { x: withFrac.x, y: withFrac.y } : null;
     if (cell) {
       setHoveredCell((prev) =>
         prev && prev.x === cell.x && prev.y === cell.y ? prev : cell,
@@ -1150,9 +1452,52 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       if (!drag) {
         const hit = hitTestBuildingAt(doc, cell.x, cell.y, defMap, OVERLAY_PREFER_LAYERS[overlay]);
         setHoveredUid(hit ? hit.uid : null);
+        if (tool === 'disconnect' && withFrac) {
+          const restrict = isConduitOverlay(overlay) ? overlay : undefined;
+          const edge = nearestEdgeInCell(withFrac.fracX, withFrac.fracY, withFrac.x, withFrac.y);
+          const layers = edge
+            ? findConnectedLayersAcrossEdge(doc, edge.ax, edge.ay, edge.bx, edge.by, restrict)
+            : [];
+          if (edge && layers.length > 0) {
+            setGhost({ kind: 'disconnect_edges', edges: [{ ...edge, layers }] });
+          } else {
+            setGhost(null);
+          }
+        }
       }
     }
     if (!drag || !cell) return;
+
+    if (drag.kind === 'disconnect') {
+      const restrict = isConduitOverlay(overlay) ? overlay : undefined;
+      if (cell.x === drag.startCell.x && cell.y === drag.startCell.y && withFrac) {
+        const edge = nearestEdgeInCell(withFrac.fracX, withFrac.fracY, withFrac.x, withFrac.y);
+        const layers = edge
+          ? findConnectedLayersAcrossEdge(doc, edge.ax, edge.ay, edge.bx, edge.by, restrict)
+          : [];
+        setGhost(edge && layers.length > 0 ? { kind: 'disconnect_edges', edges: [{ ...edge, layers }] } : null);
+      } else {
+        const edges = collectConnectedEdgesInRect(
+          doc,
+          drag.startCell.x,
+          drag.startCell.y,
+          cell.x,
+          cell.y,
+          restrict,
+        );
+        setGhost({
+          kind: 'disconnect_edges',
+          rect: {
+            x0: drag.startCell.x,
+            y0: drag.startCell.y,
+            x1: cell.x,
+            y1: cell.y,
+          },
+          edges,
+        });
+      }
+      return;
+    }
 
     if (drag.kind === 'conduit' && selectedConduitVariant) {
       const dx = Math.abs(cell.x - drag.startCell.x);
@@ -1171,6 +1516,17 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         kind: 'conduit_path',
         path,
         conduitVariant: selectedConduitVariant,
+      });
+    } else if (drag.kind === 'gas_rect') {
+      setGhost({
+        kind: 'gas_rect',
+        rect: {
+          x0: drag.startCell.x,
+          y0: drag.startCell.y,
+          x1: cell.x,
+          y1: cell.y,
+        },
+        gasMaterialId: selectedGasMaterialId,
       });
     } else if (drag.kind === 'liquid_rect') {
       setGhost({
@@ -1251,9 +1607,90 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const drag = dragRef.current;
     dragRef.current = null;
+    if (isPanning) setIsPanning(false);
     if (!drag) return;
 
+    if (drag.kind === 'pan') {
+      if (!drag.moved && drag.clearSelectionOnTap) {
+        setSelectedUids(new Set());
+        setSelectedLiquidKey(null);
+      }
+      setGhost(null);
+      return;
+    }
+
     const cell = screenToGrid(e.clientX, e.clientY);
+
+    if (drag.kind === 'disconnect') {
+      const restrict = isConduitOverlay(overlay) ? overlay : undefined;
+      const targetLayers = restrict ? [restrict] : ALL_CONDUIT_LAYERS;
+      const sameCell = !cell || (cell.x === drag.startCell.x && cell.y === drag.startCell.y);
+      const nextConduits = { ...doc.conduits };
+      const touchedLayers = new Set<ConduitLayerType>();
+      let totalCuts = 0;
+
+      if (sameCell) {
+        const withFrac = screenToGridWithFrac(e.clientX, e.clientY);
+        const edge = nearestEdgeInCell(
+          withFrac?.fracX ?? drag.startFracX,
+          withFrac?.fracY ?? drag.startFracY,
+          drag.startCell.x,
+          drag.startCell.y,
+        );
+        if (edge) {
+          for (const layer of targetLayers) {
+            const updated = disconnectConduitEdge(
+              nextConduits[layer],
+              edge.ax,
+              edge.ay,
+              edge.bx,
+              edge.by,
+            );
+            if (updated !== nextConduits[layer]) {
+              nextConduits[layer] = updated;
+              touchedLayers.add(layer);
+              totalCuts++;
+            }
+          }
+        }
+      } else if (cell) {
+        for (const layer of targetLayers) {
+          const { next, cutCount } = disconnectConduitEdgesInRect(
+            nextConduits[layer],
+            drag.startCell.x,
+            drag.startCell.y,
+            cell.x,
+            cell.y,
+          );
+          if (cutCount > 0) {
+            nextConduits[layer] = next;
+            touchedLayers.add(layer);
+            totalCuts += cutCount;
+          }
+        }
+      }
+
+      if (totalCuts > 0) {
+        commitDoc({ ...doc, conduits: nextConduits });
+        const layerNames = Array.from(touchedLayers)
+          .map((l) => OVERLAY_LAYER_LABEL[l])
+          .join('/');
+        showToast(
+          totalCuts === 1
+            ? `已断开 1 处${layerNames}连接`
+            : `已断开 ${totalCuts} 处${layerNames}连接`,
+        );
+      } else {
+        showToast(
+          restrict
+            ? `该位置未发现可断开的${OVERLAY_LAYER_LABEL[restrict]}连接`
+            : '请点击或拖拽经过已连接的管线接缝',
+          'warn',
+        );
+      }
+      setGhost(null);
+      return;
+    }
 
     if (drag.kind === 'conduit' && selectedConduitVariant && cell) {
       // Shift + 1-tile drag between adjacent existing cells toggles/disconnects that edge!
@@ -1282,7 +1719,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           drag.horizontalFirst ?? true,
         );
         const spec = CONDUIT_VARIANT_SPECS[selectedConduitVariant];
-        const autoConnect = !(parallelNoStick || drag.altKey || e.altKey);
+        const autoConnect = autoStickConduits && !(drag.altKey || e.altKey);
         const nextLayer = applyConduitPath(
           doc.conduits[selectedConduitLayer],
           path,
@@ -1296,6 +1733,27 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           ...doc,
           conduits: { ...doc.conduits, [selectedConduitLayer]: nextLayer },
         });
+      }
+    } else if (drag.kind === 'gas_rect' && cell) {
+      const minX = Math.max(0, Math.min(drag.startCell.x, cell.x));
+      const maxX = Math.min(doc.width - 1, Math.max(drag.startCell.x, cell.x));
+      const minY = Math.max(0, Math.min(drag.startCell.y, cell.y));
+      const maxY = Math.min(doc.height - 1, Math.max(drag.startCell.y, cell.y));
+      const nextGases = { ...(doc.gases || {}) };
+      let added = 0;
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+          if (canPlaceLiquidAt(doc, x, y, defMap)) {
+            nextGases[cellKey(x, y)] = {
+              materialId: selectedGasMaterialId,
+              massKg: selectedGasMassKg,
+            };
+            added++;
+          }
+        }
+      }
+      if (added > 0) {
+        commitDoc({ ...doc, gases: nextGases });
       }
     } else if (drag.kind === 'liquid_rect' && cell) {
       const minX = Math.max(0, Math.min(drag.startCell.x, cell.x));
@@ -1392,27 +1850,48 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     setGhost(null);
   };
 
-  // Smooth zoom around mouse cursor
-  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    e.preventDefault();
+  // Native non-passive wheel listener: zoom around cursor OR Shift/trackpad pan smoothly
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const isPanScroll =
+        !e.ctrlKey &&
+        !e.metaKey &&
+        (e.shiftKey || (Math.abs(e.deltaX) > 0 && Math.abs(e.deltaX) >= Math.abs(e.deltaY) * 0.5));
+      if (isPanScroll) {
+        const dx = e.shiftKey && e.deltaX === 0 ? -e.deltaY : -e.deltaX;
+        const dy = e.shiftKey && e.deltaX === 0 ? 0 : -e.deltaY;
+        setCamera((prev) =>
+          clampCamera({
+            ...prev,
+            offsetX: prev.offsetX + dx,
+            offsetY: prev.offsetY + dy,
+          }),
+        );
+        return;
+      }
 
-    setCamera((prev) => {
-      const factor = e.deltaY < 0 ? 1.12 : 0.89;
-      const nextTile = Math.max(10, Math.min(72, prev.tileSize * factor));
-      const worldX = (mx - prev.offsetX) / prev.tileSize;
-      const worldY = (my - prev.offsetY) / prev.tileSize;
-      return {
-        tileSize: nextTile,
-        offsetX: mx - worldX * nextTile,
-        offsetY: my - worldY * nextTile,
-      };
-    });
-  };
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+
+      setCamera((prev) => {
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        const nextTile = Math.max(10, Math.min(72, prev.tileSize * factor));
+        const worldX = (mx - prev.offsetX) / prev.tileSize;
+        const worldY = (my - prev.offsetY) / prev.tileSize;
+        return clampCamera({
+          tileSize: nextTile,
+          offsetX: mx - worldX * nextTile,
+          offsetY: my - worldY * nextTile,
+        });
+      });
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
+  }, [clampCamera]);
 
   const singleSelectedBuilding = useMemo(() => {
     if (selectedUids.size !== 1) return null;
@@ -1567,7 +2046,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             <button
               type="button"
               onClick={() => setTool('select')}
-              title="选择与拖拽移动 (V)"
+              title="选择与移动建筑（空白处拖拽平移 / Shift+拖拽框选）(V)"
               className={`p-1.5 rounded ${
                 tool === 'select'
                   ? 'bg-oni-oxygen/15 text-oni-oxygen'
@@ -1578,7 +2057,22 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             </button>
             <button
               type="button"
-              onClick={() => setTool('erase')}
+              onClick={() => setTool('pan')}
+              title="抓手平移图纸（任意位置左键拖拽 / 中键 / Space+拖拽 / Shift+滚轮）(H)"
+              className={`p-1.5 rounded ${
+                tool === 'pan'
+                  ? 'bg-oni-oxygen/15 text-oni-oxygen'
+                  : 'text-oni-text-muted hover:text-oni-text-strong'
+              }`}
+            >
+              <Hand className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTool('erase');
+                setGhost(null);
+              }}
               title="擦除工具 (X，画布上也可直接右键擦除)"
               className={`p-1.5 rounded ${
                 tool === 'erase'
@@ -1587,6 +2081,21 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               }`}
             >
               <Eraser className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTool('disconnect');
+                setGhost(null);
+              }}
+              title="断开连接 / 原版剪刀 (C，点击接缝或拖拽框选切断水管/气管/电线/自控/轨道连接)"
+              className={`p-1.5 rounded ${
+                tool === 'disconnect'
+                  ? 'bg-oni-heat/15 text-oni-heat'
+                  : 'text-oni-text-muted hover:text-oni-text-strong'
+              }`}
+            >
+              <Scissors className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
@@ -1621,16 +2130,16 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
           <button
             type="button"
-            onClick={() => setParallelNoStick((v) => !v)}
-            title="平行管线不粘连模式（开启或按住 Alt 拖拽铺管，可防相邻并行管道串管；Shift+拖拽相邻格可断开接口）"
+            onClick={() => setAutoStickConduits((v) => !v)}
+            title="自动粘连相邻管线（默认关闭，与原版一致：仅按拖拽方向连接；开启后会自动吸附起点/终点相邻管线）"
             className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md border text-[11px] transition-colors ${
-              parallelNoStick
+              autoStickConduits
                 ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen font-semibold'
                 : 'border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-text-strong'
             }`}
           >
             <GitBranch className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">不粘连</span>
+            <span className="hidden xl:inline">{autoStickConduits ? '自动粘连' : '定向连接'}</span>
           </button>
 
           <button
@@ -1665,6 +2174,22 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               className="p-1.5 rounded-md border border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-text-strong disabled:opacity-35"
             >
               <Redo2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => zoomBy(0.84)}
+              title="缩小画布 (-)"
+              className="p-1.5 rounded-md border border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-oxygen"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => zoomBy(1.19)}
+              title="放大画布 (+)"
+              className="p-1.5 rounded-md border border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-oxygen"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
@@ -1718,6 +2243,14 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           isLiquidToolActive={tool === 'liquid_paint'}
           onSelectLiquidBrush={handleSelectLiquidBrush}
           onTriggerLiquidStamp={handleTriggerLiquidStamp}
+          selectedGasMaterialId={selectedGasMaterialId}
+          selectedGasMassKg={selectedGasMassKg}
+          isGasToolActive={tool === 'gas_paint'}
+          onSelectGasBrush={handleSelectGasBrush}
+          selectedPlantId={tool === 'plant_place' ? selectedPlantBrush?.plantId || null : null}
+          onSelectPlant={handleSelectPlantFromPalette}
+          selectedCritterId={tool === 'critter_place' ? selectedCritterId : null}
+          onSelectCritter={handleSelectCritterFromPalette}
           pendingChecklist={pendingChecklist}
           linkedModuleName={linkedModule?.name}
           onJumpSelectChecklistDef={(defId) => {
@@ -1742,20 +2275,30 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            onLostPointerCapture={() => {
+              if (dragRef.current?.kind === 'pan') setIsPanning(false);
+              dragRef.current = null;
+              setGhost(null);
+            }}
             onPointerLeave={() => {
               setHoveredCell(null);
               setHoveredUid(null);
+              if (tool === 'disconnect' && !dragRef.current) setGhost(null);
             }}
-            onWheel={handleWheel}
             onContextMenu={(e) => e.preventDefault()}
             className={`block w-full h-full touch-none ${
-              spacePressed || tool === 'pan'
-                ? 'cursor-grab active:cursor-grabbing'
-                : tool === 'erase'
-                  ? 'cursor-crosshair'
-                  : tool === 'select'
-                    ? 'cursor-default'
-                    : 'cursor-crosshair'
+              isPanning
+                ? 'cursor-grabbing'
+                : spacePressed || tool === 'pan'
+                  ? 'cursor-grab'
+                  : tool === 'erase' || tool === 'disconnect'
+                    ? 'cursor-crosshair'
+                    : tool === 'select'
+                      ? hoveredUid
+                        ? 'cursor-move'
+                        : 'cursor-grab'
+                      : 'cursor-crosshair'
             }`}
           />
 
@@ -1799,7 +2342,9 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               </span>
             )}
             <span className="hidden lg:inline text-oni-text-subtle">
-              右键速删 · Space平移 · R旋转 · 滚轮缩放
+              {tool === 'disconnect'
+                ? '剪刀断管：点击管线接缝或拖拽框选切断连接（当前视图限定图层，总览下切全部） · Esc退出'
+                : '拖拽空白/抓手(H)/中键/Space平移 · 剪刀(C)断管 · Shift+拖拽框选 · 滚轮缩放 · 右键速删 · R旋转'}
             </span>
           </div>
         </div>

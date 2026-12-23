@@ -3,6 +3,7 @@ import type { DlcId } from './oni';
 export type BlueprintOverlay =
   | 'all'
   | 'room'
+  | 'gas_env'
   | 'liquid'
   | 'gas'
   | 'power'
@@ -14,7 +15,11 @@ export type BlueprintTool =
   | 'place'
   | 'conduit'
   | 'liquid_paint'
+  | 'gas_paint'
+  | 'plant_place'
+  | 'critter_place'
   | 'erase'
+  | 'disconnect'
   | 'eyedropper'
   | 'pan';
 
@@ -25,10 +30,22 @@ export type BlueprintBuildRule =
   | 'OnFloor'
   | 'OnCeiling'
   | 'OnWall'
+  | 'OnBackWall'
   | 'InCorner'
   | 'Tile'
   | 'Backwall'
-  | 'OnFloorOrWall';
+  | 'OnFloorOrWall'
+  | 'OnFoundationRotatable'
+  | 'BuildingAttachPoint'
+  | 'NotInTiles'
+  | 'Conduit'
+  | 'WireBridge'
+  | 'LogicBridge'
+  | 'HighWattBridgeTile'
+  | 'WallFloor'
+  | 'NoLiquidConduitAtOrigin'
+  | 'OnFloorOrBuildingAttachPoint'
+  | 'OnRocketEnvelope';
 
 export type BlueprintCategory =
   | 'structure'
@@ -43,7 +60,10 @@ export type BlueprintCategory =
   | 'food'
   | 'automation'
   | 'shipping'
-  | 'living_science';
+  | 'living_science'
+  | 'medical'
+  | 'decor'
+  | 'rocketry';
 
 export type ConduitLayerType =
   | 'liquid'
@@ -68,6 +88,7 @@ export type ConduitVariantId =
   | 'radiant_gas_pipe'
   | WireTierId
   | 'logic_wire'
+  | 'logic_ribbon'
   | 'conveyor_rail';
 
 export type BlueprintPortKind =
@@ -201,7 +222,7 @@ export interface BlueprintBuildingInstance {
 }
 
 export interface BlueprintBackwallCell {
-  defId: 'drywall' | 'tempshift_plate' | 'pixel_pack';
+  defId: 'drywall' | 'glass_drywall' | 'tempshift_plate' | 'pixel_pack';
   materialId?: string;
 }
 
@@ -212,6 +233,12 @@ export interface BlueprintLiquidCell {
   /** Mass in kg (e.g. 0.03 for 30g drop lock, 300 for T-lock, 1000 for full pool) */
   massKg: number;
   fillLevel: LiquidFillLevel;
+}
+
+export interface BlueprintGasCell {
+  materialId: string;
+  /** Mass in kg (e.g. 1.5 for 1.5kg oxygen, 2.0 for 2kg hydrogen) */
+  massKg: number;
 }
 
 /** 4-bit NESW connection bitmask: N=1, E=2, S=4, W=8 */
@@ -225,6 +252,31 @@ export interface BlueprintConduitCell {
   materialId?: string;
   /** Explicit 4-bit NESW connection mask (allows disconnecting adjacent parallel lines) */
   connections: number;
+}
+
+export interface BlueprintPlantInstance {
+  uid: string;
+  plantId: string;
+  /** Grid X coordinate */
+  x: number;
+  /** Grid Y coordinate (bottom-aligned for upright plants, top-aligned for hanging plants) */
+  y: number;
+  /** True for ceiling-hanging plants like Lura Plant / Pincha Pepperplant */
+  hanging?: boolean;
+  /** Optional wild vs domestic preview flag */
+  wild?: boolean;
+  note?: string;
+}
+
+export interface BlueprintCritterInstance {
+  uid: string;
+  critterId: string;
+  /** Grid X coordinate */
+  x: number;
+  /** Grid Y coordinate */
+  y: number;
+  flippedX?: boolean;
+  note?: string;
 }
 
 export interface BlueprintDocument {
@@ -243,8 +295,14 @@ export interface BlueprintDocument {
   backwalls: Record<string, BlueprintBackwallCell>;
   /** Liquid cells (liquid locks & pools) keyed by "x,y" */
   liquids: Record<string, BlueprintLiquidCell>;
+  /** Optional gas cells (oxygen / hydrogen / steam / CO2 preview) keyed by "x,y" */
+  gases?: Record<string, BlueprintGasCell>;
   /** 5 conduit layers keyed by "x,y" */
   conduits: Record<ConduitLayerType, Record<string, BlueprintConduitCell>>;
+  /** Optional preview plants placed inside farm/hydroponic tiles */
+  plants?: BlueprintPlantInstance[];
+  /** Optional preview critters placed inside stables/pools */
+  critters?: BlueprintCritterInstance[];
   /** Optional user-assigned critterId per room anchor key "x,y" for ranching capacity readout */
   roomCritterPrefs?: Record<string, string>;
   updatedAt: number;

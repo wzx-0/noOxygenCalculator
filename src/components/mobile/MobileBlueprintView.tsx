@@ -51,6 +51,7 @@ interface MobileBlueprintViewProps {
 const MOBILE_OVERLAYS: Array<{ id: BlueprintOverlay; label: string }> = [
   { id: 'all', label: '总览' },
   { id: 'room', label: '房间 F11' },
+  { id: 'gas_env', label: '气液' },
   { id: 'liquid', label: '水管' },
   { id: 'gas', label: '气管' },
   { id: 'power', label: '电线' },
@@ -247,6 +248,48 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
     }
   };
 
+  const clampCamera = useCallback(
+    (next: BlueprintCamera, targetDoc = doc, vp = viewport): BlueprintCamera => {
+      const ts = Math.max(8, Math.min(54, next.tileSize));
+      const boardW = targetDoc.width * ts;
+      const boardH = targetDoc.height * ts;
+      const minVisible = 56;
+      return {
+        tileSize: ts,
+        offsetX: Math.max(minVisible - boardW, Math.min(vp.width - minVisible, next.offsetX)),
+        offsetY: Math.max(minVisible - boardH, Math.min(vp.height - minVisible, next.offsetY)),
+      };
+    },
+    [doc, viewport],
+  );
+
+  // Native non-passive wheel listener for smooth zoom/pan when previewing mobile view on desktop
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (!e.ctrlKey && !e.metaKey && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) * 0.5)) {
+        const dx = e.shiftKey && e.deltaX === 0 ? -e.deltaY : -e.deltaX;
+        const dy = e.shiftKey && e.deltaX === 0 ? 0 : -e.deltaY;
+        setCamera((prev) => clampCamera({ ...prev, offsetX: prev.offsetX + dx, offsetY: prev.offsetY + dy }));
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      setCamera((prev) => {
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        const nextTs = Math.max(8, Math.min(54, prev.tileSize * factor));
+        const wx = (mx - prev.offsetX) / prev.tileSize;
+        const wy = (my - prev.offsetY) / prev.tileSize;
+        return clampCamera({ tileSize: nextTs, offsetX: mx - wx * nextTs, offsetY: my - wy * nextTs });
+      });
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
+  }, [clampCamera]);
+
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!pointersRef.current.has(e.pointerId)) return;
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -257,11 +300,13 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
       const dx = pts[0].x - g.startMidX;
       const dy = pts[0].y - g.startMidY;
       if (Math.hypot(dx, dy) > 6) g.moved = true;
-      setCamera((c) => ({
-        ...c,
-        offsetX: g.startOffsetX + dx,
-        offsetY: g.startOffsetY + dy,
-      }));
+      setCamera((c) =>
+        clampCamera({
+          ...c,
+          offsetX: g.startOffsetX + dx,
+          offsetY: g.startOffsetY + dy,
+        }),
+      );
     } else if (pts.length >= 2 && g.startDist > 0) {
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       const midX = (pts[0].x + pts[1].x) / 2;
@@ -275,17 +320,35 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
       const worldY = (localStartMidY - g.startOffsetY) / g.startTileSize;
       const localMidX = midX - rect.left;
       const localMidY = midY - rect.top;
-      setCamera({
-        tileSize: nextTs,
-        offsetX: localMidX - worldX * nextTs,
-        offsetY: localMidY - worldY * nextTs,
-      });
+      setCamera(
+        clampCamera({
+          tileSize: nextTs,
+          offsetX: localMidX - worldX * nextTs,
+          offsetY: localMidY - worldY * nextTs,
+        }),
+      );
     }
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     pointersRef.current.delete(e.pointerId);
     const g = gestureRef.current;
+    // Transition cleanly from 2-finger pinch down to 1 finger without jumping
+    if (pointersRef.current.size === 1 && g) {
+      const [remaining] = Array.from(pointersRef.current.values());
+      gestureRef.current = {
+        startDist: 0,
+        startTileSize: camera.tileSize,
+        startOffsetX: camera.offsetX,
+        startOffsetY: camera.offsetY,
+        startMidX: remaining.x,
+        startMidY: remaining.y,
+        moved: true,
+        tapClientX: remaining.x,
+        tapClientY: remaining.y,
+      };
+      return;
+    }
     if (pointersRef.current.size === 0) {
       gestureRef.current = null;
       if (g && !g.moved) {

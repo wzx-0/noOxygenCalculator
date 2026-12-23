@@ -61,6 +61,7 @@ export const BlueprintExportModal: React.FC<BlueprintExportModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
+  const [spriteTick, setSpriteTick] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -76,6 +77,7 @@ export const BlueprintExportModal: React.FC<BlueprintExportModalProps> = ({
         bomRows,
         netPowerW,
         netHeatKdtu,
+        onSpriteLoaded: () => setSpriteTick((t) => t + 1),
       });
       setPngUrl(url);
     }
@@ -92,6 +94,7 @@ export const BlueprintExportModal: React.FC<BlueprintExportModalProps> = ({
     bomRows,
     netPowerW,
     netHeatKdtu,
+    spriteTick,
   ]);
 
   useEffect(() => {

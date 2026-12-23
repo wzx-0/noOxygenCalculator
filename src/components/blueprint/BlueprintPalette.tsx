@@ -4,9 +4,13 @@ import {
   BLUEPRINT_CATEGORY_META,
   CONDUIT_VARIANTS_BY_LAYER,
   CONDUIT_VARIANT_SPECS,
+  getBlueprintGasMaterials,
   getBlueprintLiquidMaterials,
+  getGasVisualStyle,
   getLiquidVisualStyle,
 } from '../../data/blueprintCatalog';
+import { CRITTERS } from '../../data/critters';
+import { WIKI_PLANTS } from '../../data/plants';
 import type {
   BlueprintBuildingDef,
   BlueprintCategory,
@@ -19,6 +23,8 @@ import type { BlueprintPendingChecklistItem } from '../../utils/blueprint/workbe
 import { EntityIcon } from '../EntityIcon';
 
 export type LiquidLockStampKind = 't_lock' | 'step_lock';
+
+const HANGING_PLANT_IDS = new Set(['plant_lura', 'plant_pincha_pepper', 'plant_saltvine']);
 
 interface BlueprintPaletteProps {
   catalog: BlueprintBuildingDef[];
@@ -35,6 +41,14 @@ interface BlueprintPaletteProps {
   isLiquidToolActive: boolean;
   onSelectLiquidBrush: (materialId: string, massKg: number, fillLevel: LiquidFillLevel) => void;
   onTriggerLiquidStamp: (kind: LiquidLockStampKind) => void;
+  selectedGasMaterialId: string;
+  selectedGasMassKg: number;
+  isGasToolActive: boolean;
+  onSelectGasBrush: (materialId: string, massKg: number) => void;
+  selectedPlantId: string | null;
+  onSelectPlant: (plantId: string, hanging: boolean) => void;
+  selectedCritterId: string | null;
+  onSelectCritter: (critterId: string) => void;
   pendingChecklist: BlueprintPendingChecklistItem[];
   linkedModuleName?: string | null;
   onJumpSelectChecklistDef: (defId: string) => void;
@@ -52,11 +66,23 @@ const BUILD_RULE_LABEL: Record<string, string> = {
   OnFloor: '落地',
   OnCeiling: '吊顶',
   OnWall: '贴墙',
-  Tile: '砖块',
+  OnBackWall: '背景墙',
+  Tile: '砖块/门',
   Backwall: '背景',
   Anywhere: '任意',
   InCorner: '角落',
   OnFloorOrWall: '地/墙',
+  OnFoundationRotatable: '贴地/墙',
+  BuildingAttachPoint: '附着点',
+  NotInTiles: '非实心格',
+  Conduit: '管线',
+  WireBridge: '电线桥',
+  LogicBridge: '信号桥',
+  HighWattBridgeTile: '接合板',
+  WallFloor: '靠墙落地',
+  NoLiquidConduitAtOrigin: '导热桥',
+  OnFloorOrBuildingAttachPoint: '地/堆叠',
+  OnRocketEnvelope: '火箭舱壁',
 };
 
 const LIQUID_MASS_PRESETS: Array<{ label: string; massKg: number; fillLevel: LiquidFillLevel }> = [
@@ -80,14 +106,61 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
   isLiquidToolActive,
   onSelectLiquidBrush,
   onTriggerLiquidStamp,
+  selectedGasMaterialId,
+  selectedGasMassKg,
+  isGasToolActive,
+  onSelectGasBrush,
+  selectedPlantId,
+  onSelectPlant,
+  selectedCritterId,
+  onSelectCritter,
   pendingChecklist,
   linkedModuleName,
   onJumpSelectChecklistDef,
 }) => {
   const [query, setQuery] = useState('');
   const [showChecklist, setShowChecklist] = useState(true);
+  const [ranchSubTab, setRanchSubTab] = useState<'buildings' | 'plants' | 'critters'>('buildings');
+  const [fluidSubTab, setFluidSubTab] = useState<'liquid' | 'gas'>('liquid');
 
+  const enabledDlcSet = useMemo(() => new Set(enabledDlcs), [enabledDlcs]);
   const liquids = useMemo(() => getBlueprintLiquidMaterials(enabledDlcs), [enabledDlcs]);
+  const gases = useMemo(() => getBlueprintGasMaterials(enabledDlcs), [enabledDlcs]);
+
+  const filteredGases = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return gases;
+    return gases.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) ||
+        m.enName.toLowerCase().includes(q) ||
+        m.id.toLowerCase().includes(q),
+    );
+  }, [gases, query]);
+
+  const filteredPlants = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return WIKI_PLANTS.filter(
+      (p) =>
+        enabledDlcSet.has(p.dlc) &&
+        (!q ||
+          p.name.toLowerCase().includes(q) ||
+          p.enName.toLowerCase().includes(q) ||
+          p.id.toLowerCase().includes(q)),
+    );
+  }, [enabledDlcSet, query]);
+
+  const filteredCritters = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return CRITTERS.filter(
+      (c) =>
+        enabledDlcSet.has(c.dlc) &&
+        (!q ||
+          c.name.toLowerCase().includes(q) ||
+          c.enName.toLowerCase().includes(q) ||
+          c.id.toLowerCase().includes(q)),
+    );
+  }, [enabledDlcSet, query]);
 
   const filteredBuildings = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -224,9 +297,86 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
 
       {/* Main Scrollable Palette Body */}
       <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-3">
-        {/* Liquid Placement & Water Lock Brushes */}
+        {/* Liquid & Gas Placement Brushes */}
         {activeCategory === 'liquid_brush' && !query.trim() && (
           <div className="space-y-2.5">
+            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-md border border-oni-border bg-oni-bg/70">
+              <button
+                type="button"
+                onClick={() => setFluidSubTab('liquid')}
+                className={`py-1 rounded text-[11px] transition-colors ${
+                  fluidSubTab === 'liquid'
+                    ? 'bg-oni-surface text-oni-oxygen font-semibold border border-oni-border'
+                    : 'text-oni-text-muted hover:text-oni-text-strong'
+                }`}
+              >
+                液体 ({filteredLiquids.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFluidSubTab('gas')}
+                className={`py-1 rounded text-[11px] transition-colors ${
+                  fluidSubTab === 'gas'
+                    ? 'bg-oni-surface text-oni-oxygen font-semibold border border-oni-border'
+                    : 'text-oni-text-muted hover:text-oni-text-strong'
+                }`}
+              >
+                气体 ({filteredGases.length})
+              </button>
+            </div>
+
+            {fluidSubTab === 'gas' ? (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-oni-text-muted">单格质量 kg</span>
+                  <input
+                    type="number"
+                    min={0.01}
+                    max={10000}
+                    step="any"
+                    value={selectedGasMassKg}
+                    onChange={(e) =>
+                      onSelectGasBrush(selectedGasMaterialId, Math.max(0.01, Number(e.target.value) || 1.5))
+                    }
+                    className="w-24 px-2 py-1 text-right font-mono tabular-nums text-xs rounded border border-oni-border bg-oni-bg text-oni-text"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <div className="text-[11px] font-semibold text-oni-text-subtle">
+                    可选气体（拖拽框选填充 / 右键擦除）
+                  </div>
+                  {filteredGases.map((m) => {
+                    const style = getGasVisualStyle(m.id);
+                    const active = isGasToolActive && selectedGasMaterialId === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => onSelectGasBrush(m.id, selectedGasMassKg)}
+                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md border text-left transition-colors ${
+                          active
+                            ? 'bg-oni-oxygen/12 border-oni-oxygen/60 text-oni-text-strong'
+                            : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
+                        }`}
+                      >
+                        <span
+                          className="w-4 h-4 rounded shrink-0 border"
+                          style={{
+                            backgroundColor: style.fill,
+                            borderColor: style.stroke,
+                          }}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-medium truncate">{m.name}</div>
+                          <div className="text-[11px] text-oni-text-subtle truncate">{m.enName}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+            <>
             <div className="text-[11px] font-semibold text-oni-text-subtle">水门与液池快捷工具</div>
             <div className="grid grid-cols-2 gap-1.5">
               <button
@@ -331,10 +481,12 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
                 })}
               </div>
             </div>
+            </>
+            )}
           </div>
         )}
 
-        {/* Conduit / Pipe / 5-Tier Power Wire Brushes */}
+        {/* Conduit / Pipe / 5-Tier Power Wire Brushes — real in-world sprites from bp-conduits/ */}
         {conduitVariants.length > 0 && (
           <div className="space-y-1.5">
             <div className="text-[11px] font-semibold text-oni-text-subtle">
@@ -355,12 +507,14 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
                     }`}
                   >
                     <span
-                      className="w-5 h-2 rounded-full shrink-0"
+                      aria-hidden="true"
+                      className="w-7 h-7 rounded shrink-0 border border-oni-border/60 bg-oni-bg/80"
                       style={{
-                        backgroundColor: spec.color,
-                        boxShadow: spec.accentColor
-                          ? `0 0 0 2px ${spec.accentColor}`
-                          : undefined,
+                        backgroundImage: `url(./bp-conduits/${spec.id}.webp)`,
+                        backgroundSize: '400% 400%',
+                        // mask = DIR_E(2) | DIR_W(8) = 10 -> col=2 (66.67%), row=2 (66.67%) horizontal segment!
+                        backgroundPosition: '66.6667% 66.6667%',
+                        backgroundRepeat: 'no-repeat',
                       }}
                     />
                     <div className="min-w-0 flex-1">
@@ -377,8 +531,109 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
           </div>
         )}
 
+        {/* Ranching / Farming Sub-tabs: Buildings | Plants Preview | Critters Preview */}
+        {activeCategory === 'ranching_farm' && !query.trim() && (
+          <div className="grid grid-cols-3 gap-1 p-0.5 rounded-md border border-oni-border bg-oni-bg/70">
+            {(
+              [
+                { id: 'buildings', label: '建筑' },
+                { id: 'plants', label: `植物 ${filteredPlants.length}` },
+                { id: 'critters', label: `动物 ${filteredCritters.length}` },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setRanchSubTab(t.id)}
+                className={`py-1 rounded text-[11px] transition-colors whitespace-nowrap ${
+                  ranchSubTab === t.id
+                    ? 'bg-oni-surface text-oni-oxygen font-semibold border border-oni-border'
+                    : 'text-oni-text-muted hover:text-oni-text-strong'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Plant Preview Brush List */}
+        {((activeCategory === 'ranching_farm' && ranchSubTab === 'plants' && !query.trim()) ||
+          (query.trim() && filteredPlants.length > 0)) && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
+              <span className="font-semibold">植物种植预览（点击放置 / 右键移除）</span>
+              <span className="font-mono tabular-nums">{filteredPlants.length} 种</span>
+            </div>
+            <div className="space-y-1">
+              {filteredPlants.map((p) => {
+                const isHanging = HANGING_PLANT_IDS.has(p.id);
+                const active = selectedPlantId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => onSelectPlant(p.id, isHanging)}
+                    className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md border text-left transition-colors ${
+                      active
+                        ? 'bg-oni-bio/15 border-oni-bio/60 text-oni-text-strong'
+                        : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
+                    }`}
+                  >
+                    <EntityIcon category="plant" entityId={p.id} name={p.name} size={28} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-medium truncate">{p.name}</div>
+                      <div className="text-[11px] text-oni-text-subtle truncate">
+                        {isHanging ? '吊挂种植 · 贴顶格放置' : '直立种植 · 贴农田砖放置'}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Critter Preview Brush List */}
+        {((activeCategory === 'ranching_farm' && ranchSubTab === 'critters' && !query.trim()) ||
+          (query.trim() && filteredCritters.length > 0)) && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
+              <span className="font-semibold">小动物预览（点击放置 / F翻转）</span>
+              <span className="font-mono tabular-nums">{filteredCritters.length} 种</span>
+            </div>
+            <div className="space-y-1">
+              {filteredCritters.map((c) => {
+                const active = selectedCritterId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => onSelectCritter(c.id)}
+                    className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md border text-left transition-colors ${
+                      active
+                        ? 'bg-oni-power/15 border-oni-power/60 text-oni-text-strong'
+                        : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
+                    }`}
+                  >
+                    <EntityIcon category="critter" entityId={c.id} name={c.name} size={28} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-medium truncate">{c.name}</div>
+                      <div className="text-[11px] text-oni-text-subtle font-mono tabular-nums truncate">
+                        {c.tilesPerCritter} 格{c.isAquatic ? '水' : '/只'}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Building List (All Catalog + Structural + Ranching + Bridges + Logic) */}
-        {(activeCategory !== 'liquid_brush' || query.trim()) && (
+        {((activeCategory !== 'liquid_brush' &&
+          !(activeCategory === 'ranching_farm' && ranchSubTab !== 'buildings')) ||
+          query.trim()) && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
               <span className="font-semibold">

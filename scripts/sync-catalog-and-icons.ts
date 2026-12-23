@@ -336,6 +336,30 @@ function main() {
     for (const g of catalog.industrialRev.geysers || []) registerEntity('geyser', g);
   }
 
+  // Register extra blueprint-only building icons present in public/icons/buildings/ (tiles, doors, bridges, sensors, logic, ranching/living)
+  const extraBuildingsDir = path.join(webIconsDir, 'buildings');
+  if (fs.existsSync(extraBuildingsDir)) {
+    for (const entry of fs.readdirSync(extraBuildingsDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !/\.(webp|png)$/i.test(entry.name)) continue;
+      const ext = path.extname(entry.name).toLowerCase() === '.png' ? 'png' : 'webp';
+      const base = entry.name.slice(0, -path.extname(entry.name).length);
+      const iconKey = `buildings/${base}`;
+      if (entriesByKey.has(iconKey)) continue;
+      entriesByKey.set(iconKey, {
+        key: iconKey,
+        category: 'building',
+        id: base,
+        name: base,
+        enName: base,
+        dlc: 'base',
+        gamePrefabId: base,
+        relativePath: `icons/buildings/${entry.name}`,
+        status: 'ready',
+        fileExt: ext,
+      });
+    }
+  }
+
   // Write enriched canonical shared/catalog.json (full expanded SSOT for C# Mod & tooling)
   catalog.exportedAt = new Date().toISOString();
   fs.writeFileSync(catalogPath, JSON.stringify(catalog, null, 2), 'utf8');
@@ -504,6 +528,20 @@ function main() {
     console.log(
       `[sync-catalog] Synced runtime split packs + compact icons-index.json (${(JSON.stringify(miniappIconsIndex).length / 1024).toFixed(1)}KB, ${flatIdx} icons -> heybox-miniapp/public/i/)`,
     );
+
+    // Sync real-frame blueprint sprites, 4x4 auto-tile, conduit & port atlases (real files, zero symlinks)
+    for (const folder of ['bp-sprites', 'bp-tiles', 'bp-conduits', 'bp-ports']) {
+      const srcDir = path.join(repoRoot, 'public', folder);
+      const dstDir = path.join(repoRoot, 'heybox-miniapp', 'public', folder);
+      if (fs.existsSync(srcDir)) {
+        if (fs.existsSync(dstDir)) {
+          fs.rmSync(dstDir, { recursive: true, force: true });
+        }
+        fs.cpSync(srcDir, dstDir, { recursive: true, force: true });
+        const cnt = fs.readdirSync(dstDir).length;
+        console.log(`[sync-catalog] Synced ${folder}/ (${cnt} files -> heybox-miniapp/public/${folder}/)`);
+      }
+    }
   }
 
   // Sync to ONI C# Mod workshop folder if present

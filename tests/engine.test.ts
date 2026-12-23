@@ -64,10 +64,16 @@ import {
   applyConduitPath,
   canPlaceLiquidAt,
   cellKey,
+  collectConnectedEdgesInRect,
   computeOrthogonalPath,
+  disconnectConduitEdge,
+  disconnectConduitEdgesInRect,
+  findConnectedLayersAcrossEdge,
   getTransformedPorts,
+  nearestEdgeInCell,
   validateBuildingPlacement,
 } from '../src/utils/blueprint/geometry';
+import { DIR_E, DIR_N, DIR_S, DIR_W } from '../src/types/blueprint';
 import { analyzeBlueprintRooms, computeCritterRoomCapacity } from '../src/utils/blueprint/roomAnalyzer';
 import { analyzeBlueprintPower } from '../src/utils/blueprint/powerAnalyzer';
 import {
@@ -2166,42 +2172,31 @@ test('33. Blueprint catalog covers all official catalog machines, 4kW insulated 
   assert.equal(canPlaceLiquidAt(doc, 12, 7, defMap), true, 'Empty space must allow liquid');
 });
 
-test('34. Blueprint Room Space Overlay (F11) detects 96-tile Hatch Stable, liquid-lock enclosure, and Pacu pool capacity', () => {
+test('34. Blueprint Room Space Overlay (F11) detects 2×5 steam room, 32-tile Pacu pool, and liquid-lock enclosure', () => {
   const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
   const defMap = getBlueprintDefMap(officialDlcs);
 
-  // Preset 1: 96-tile Automated Hatch Stable (24×4 interior)
-  const stableDoc = BLUEPRINT_PRESETS[0].build();
-  const stableAnalysis = analyzeBlueprintRooms(stableDoc, defMap);
-  const stableRoom = stableAnalysis.rooms.find((r) => r.tileCount === 96);
-  assert.ok(stableRoom, 'Preset 1 must detect an exact 96-tile enclosed room');
-  assert.equal(stableRoom.roomType, 'stable');
-  assert.equal(stableRoom.isOversized, false);
-
-  const hatchCap = computeCritterRoomCapacity(stableRoom, CRITTERS.find((c) => c.id === 'hatch')!);
-  assert.equal(hatchCap.maxCritters, 8, '96-tile stable must hold exactly 8 Hatches (12 tiles/critter)');
-
-  // Preset 3: AT/ST + 32-tile Pacu pool
-  const atstDoc = BLUEPRINT_PRESETS[2].build();
+  // Preset 1: AT/ST (2×5 steam chamber) + 32-tile Pacu pool
+  const atstDoc = BLUEPRINT_PRESETS[0].build();
   const atstRooms = analyzeBlueprintRooms(atstDoc, defMap);
   const pacuRoom = atstRooms.rooms.find((r) => r.maxLiquidPoolTiles === 32);
-  assert.ok(pacuRoom, 'Preset 3 must detect enclosed Pacu room with 32-tile continuous liquid pool');
+  assert.ok(pacuRoom, 'AT/ST preset must detect enclosed Pacu room with 32-tile continuous liquid pool');
   const pacuCap = computeCritterRoomCapacity(pacuRoom, CRITTERS.find((c) => c.id === 'pacu')!);
   assert.equal(pacuCap.maxCritters, 4, '32-tile liquid pool must hold exactly 4 Pacus (8 water tiles/critter)');
 
-  // Preset 2: SPOM with T-liquid lock sealing entrance
-  const spomDoc = BLUEPRINT_PRESETS[1].build();
-  const spomRooms = analyzeBlueprintRooms(spomDoc, defMap);
-  assert.ok(spomRooms.rooms.length >= 2, 'SPOM with T-liquid lock must enclose chambers');
-  assert.ok(spomRooms.totalLiquidTiles >= 4, 'SPOM must count T-liquid lock liquid cells');
+  // Preset 4: Lura + Mimika farm with vertical liquid lock sealing entrance
+  const farmDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-lura-mimika-farm')!.build();
+  const farmRooms = analyzeBlueprintRooms(farmDoc, defMap);
+  assert.ok(farmRooms.rooms.length >= 1, 'Lura farm with liquid lock must enclose chamber');
+  assert.ok(farmRooms.totalLiquidTiles >= 2, 'Lura farm must count liquid lock cells');
 });
 
 test('35. Blueprint 5-tier Power Circuit Analyzer supports 4kW insulated wire, transformer isolation, overload & mixed-wire bottleneck alerts', () => {
   const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
   const defMap = getBlueprintDefMap(officialDlcs);
 
-  // Preset 3 separates 20kW spine & 4kW insulated Aquatuner branch via Large Power Transformer
-  const atstDoc = BLUEPRINT_PRESETS[2].build();
+  // Preset 1 separates 20kW spine & 4kW insulated Aquatuner branch via Large Power Transformer
+  const atstDoc = BLUEPRINT_PRESETS[0].build();
   const atstPower = analyzeBlueprintPower(atstDoc, defMap);
   assert.ok(atstPower.circuits.length >= 2, 'Large Power Transformer must isolate primary and secondary circuits');
   const branch4k = atstPower.circuits.find((c) => c.minTier === 'wire_4kw_insulated');
@@ -2217,15 +2212,15 @@ test('35. Blueprint 5-tier Power Circuit Analyzer supports 4kW insulated wire, t
   );
   testDoc.conduits.power = applyConduitPath(
     testDoc.conduits.power,
-    computeOrthogonalPath(2, 6, 6, 6),
+    computeOrthogonalPath(3, 6, 7, 6),
     'wire_4kw_insulated',
     'refined_metal',
     testDoc.width,
     testDoc.height,
   );
   // Downgrade 1 segment to 1kW wire -> circuit weakest link drops to 1000W
-  testDoc.conduits.power[cellKey(4, 6)] = {
-    ...testDoc.conduits.power[cellKey(4, 6)],
+  testDoc.conduits.power[cellKey(5, 6)] = {
+    ...testDoc.conduits.power[cellKey(5, 6)],
     variant: 'wire_1kw',
   };
   const overloadRes = analyzeBlueprintPower(testDoc, defMap);
@@ -2238,18 +2233,18 @@ test('35. Blueprint 5-tier Power Circuit Analyzer supports 4kW insulated wire, t
 
 test('36. Blueprint bidirectional Workbench sync computes live 6-stage balance, full BOM incl. liquids, and pending checklist', () => {
   const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
-  const spomDoc = BLUEPRINT_PRESETS[1].build();
+  const hydraDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-spom-hydra')!.build();
 
-  const syncRes = analyzeBlueprintWithWorkbench(spomDoc, officialDlcs, null, 'expected');
-  assert.ok(syncRes.catalogMachineCount >= 5, 'SPOM preset should sync electrolyzer, 3 gas pumps, and hydrogen generator');
+  const syncRes = analyzeBlueprintWithWorkbench(hydraDoc, officialDlcs, null, 'expected');
+  assert.ok(syncRes.catalogMachineCount >= 4, 'Hydra preset should sync electrolyzer and 3 gas pumps');
   assert.ok(syncRes.analysis.allRows.some((r) => r.materialId === 'oxygen' && r.produced > 0));
   assert.ok(syncRes.bomRows.some((r) => r.category === 'liquid' && r.materialId === 'water'));
   assert.ok(syncRes.bomRows.some((r) => r.category === 'conduit'));
 
   // Push blueprint back into a Workbench module, then compare pending checklist
-  const syncedMod = buildSyncedWorkbenchModuleFromBlueprint(spomDoc, officialDlcs, null);
+  const syncedMod = buildSyncedWorkbenchModuleFromBlueprint(hydraDoc, officialDlcs, null);
   assert.ok(syncedMod.buildings.some((b) => b.buildingId === 'electrolyzer' && b.count === 1));
-  const checklist = buildPendingChecklistFromModule(spomDoc, syncedMod, officialDlcs);
+  const checklist = buildPendingChecklistFromModule(hydraDoc, syncedMod, officialDlcs);
   assert.ok(checklist.length > 0);
   assert.ok(checklist.every((item) => item.remainingCount === 0), 'All synced machines should show 0 remaining');
 });
@@ -2287,6 +2282,230 @@ test('37. Single blueprint ONIBP2/ONIBP1 share code round-trip and colony state 
   });
   assert.equal(withBpSanitized.blueprints?.length, 1);
   assert.equal(withBpSanitized.activeBlueprintId, stableDoc.id);
+});
+
+test('38. Blueprint building parameters match decompiled ONI configs, icons are all ready, and presets have zero collisions', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const catalog = getBlueprintCatalog(officialDlcs);
+  const defMap = getBlueprintDefMap(officialDlcs);
+
+  // Key decompiled geometry & prefab invariants
+  const assertSpec = (id: string, w: number, h: number, rule?: string, prefab?: string, mass?: number) => {
+    const d = defMap[id];
+    assert.ok(d, `Missing blueprint def: ${id}`);
+    assert.equal(d.width, w, `${id} width`);
+    assert.equal(d.height, h, `${id} height`);
+    if (rule) assert.equal(d.buildRule, rule, `${id} buildRule`);
+    if (prefab) assert.equal(d.gamePrefabId, prefab, `${id} gamePrefabId`);
+    if (mass !== undefined) assert.equal(d.buildCostKg, mass, `${id} buildCostKg`);
+  };
+
+  assertSpec('grooming_station', 2, 3, 'OnFloor', 'RanchStation', 400);
+  assertSpec('farm_station', 2, 3, 'OnFloor', 'FarmStation', 400);
+  assertSpec('power_control_station', 2, 4, 'OnFloor', 'PowerControlStation', 200);
+  assertSpec('fish_release', 1, 3, 'Anywhere', 'FishDeliveryPoint', 50);
+  assertSpec('power_shutoff', 1, 1, 'Anywhere', 'LogicPowerRelay', 100);
+  assertSpec('wire_bridge_4kw', 3, 1, 'WireBridge', 'WireRubberBridge', 35);
+  assertSpec('coal_generator', 3, 3, 'OnFloor', 'Generator', 800);
+  assertSpec('liquid_shutoff', 1, 2, 'Anywhere', 'LiquidLogicValve', 50);
+  assertSpec('gas_shutoff', 1, 2, 'Anywhere', 'GasLogicValve', 50);
+  assertSpec('steam_turbine', 5, 3, 'OnFloor', 'SteamTurbine2', 804);
+  assertSpec('research_reactor', 5, 6, 'OnFloor', 'NuclearReactor', 800);
+  assertSpec('mercury_ceiling_light', 3, 1, 'OnCeiling', 'MercuryCeilingLight', 200);
+  assertSpec('algae_terrarium', 1, 2, 'OnFloor', 'AlgaeHabitat', 400);
+  assertSpec('deodorizer', 1, 1, 'OnFloor', 'AirFilter', 100);
+  assertSpec('aquatic_grooming_station', 2, 3, 'OnBackWall', 'UnderwaterRanchStation', 400);
+  assertSpec('electrolyzer', 2, 2, 'OnFloor', 'Electrolyzer', 200);
+
+  // Steam Turbine exact U60 ports & no solid floor override (sits on insulated tiles)
+  assert.equal(defMap.steam_turbine.solidOffsets, undefined);
+  assert.equal(defMap.steam_turbine.flippable, true);
+  assert.deepEqual(
+    defMap.steam_turbine.ports.map((p) => [p.dx, p.dy, p.kind]),
+    [
+      [4, 0, 'liquid_out'],
+      [3, 2, 'power_out'],
+      [2, 2, 'logic_in'],
+    ],
+  );
+
+  // Electrolyzer exact ports: liquid_in(0,1), power_in(1,1), logic_in(1,0)
+  assert.deepEqual(
+    defMap.electrolyzer.ports.map((p) => [p.dx, p.dy, p.kind]),
+    [
+      [0, 1, 'liquid_in'],
+      [1, 1, 'power_in'],
+      [1, 0, 'logic_in'],
+    ],
+  );
+
+  // Every blueprint catalog def with an explicit iconKey resolves ready in icons-index.json
+  // (18 base-game-only rocket/space prefabs lack exported sprites in the Spaced Out! pack)
+  const seenBpIds = new Set<string>();
+  const seenPrefabs = new Set<string>();
+  for (const d of catalog) {
+    assert.ok(!seenBpIds.has(d.id), `Duplicate blueprint def id: ${d.id}`);
+    seenBpIds.add(d.id);
+    if (d.gamePrefabId && !d.catalogBuildingId) {
+      assert.ok(!seenPrefabs.has(d.gamePrefabId), `Duplicate structural/extra gamePrefabId: ${d.gamePrefabId}`);
+      seenPrefabs.add(d.gamePrefabId);
+    }
+    if (d.iconKey) {
+      const resolved = resolveEntityIcon('building', d.id, d.iconKey);
+      assert.equal(resolved.status, 'ready', `Blueprint def missing icon in icons-index: ${d.id} (${resolved.iconKey})`);
+    }
+  }
+
+  // Verify full ONI PLANORDER + Spaced Out! rocket modules coverage (400+ total physical buildings)
+  assert.ok(catalog.length >= 400, `Expected >=400 blueprint buildings, got ${catalog.length}`);
+  assertSpec('ladder_fast', 1, 1, 'Anywhere', 'LadderFast', 50);
+  assertSpec('glass_drywall', 1, 1, 'Anywhere', 'GlassExteriorWall', 100);
+  assertSpec('wide_farm_tile', 3, 1, 'Tile', 'WideFarmTile', 300);
+  assertSpec('large_backwall_farm', 2, 2, 'Anywhere', 'LargeBackwallFarm', 150);
+  assertSpec('pixel_pack', 4, 1, 'Anywhere', 'PixelPack', 125);
+  assertSpec('wall_toilet', 1, 3, 'WallFloor', 'WallToilet', 102);
+  assertSpec('contact_conductive_pipe_bridge', 3, 1, 'NoLiquidConduitAtOrigin', 'ContactConductivePipeBridge', 100);
+  assertSpec('hep_bridge_tile', 2, 1, 'Tile', 'HEPBridgeTile', 200);
+  assertSpec('gantry', 6, 2, 'Anywhere', 'Gantry', 200);
+  assert.deepEqual(defMap.gantry.solidOffsets, [[0, 0], [1, 0]]);
+  assertSpec('launch_pad', 7, 2, 'Anywhere', 'LaunchPad', 800);
+  assertSpec('logic_gate_xor', 2, 2, 'Anywhere', 'LogicGateXOR', 25);
+  assertSpec('logic_gate_multiplexer', 3, 4, 'Anywhere', 'LogicGateMultiplexer', 25);
+  assertSpec('logic_gate_demultiplexer', 3, 4, 'Anywhere', 'LogicGateDemultiplexer', 25);
+  assertSpec('battery', 1, 2, 'OnFloor', 'Battery', 200);
+  assertSpec('floor_switch', 1, 1, 'Tile', 'FloorSwitch', 50);
+  assert.ok(defMap.jet_suit_locker.ports.some((p) => p.kind === 'liquid_in'), 'JetSuitLocker must include secondary fuel liquid_in');
+  assert.ok(defMap.rail_gun.ports.filter((p) => p.kind.endsWith('_in')).length >= 5, 'RailGun must include solid/liquid/gas/power/logic inputs');
+  assert.equal(defMap.habitat_module_small.ports.length, 4, 'HabitatModuleSmall must expose 4 secondary gas/liquid ports');
+
+  // Every preset has zero hard placement collisions
+  for (const preset of BLUEPRINT_PRESETS) {
+    const pdoc = preset.build();
+    for (const inst of pdoc.buildings) {
+      const def = defMap[inst.defId];
+      assert.ok(def, `Preset ${preset.id} references unknown defId ${inst.defId}`);
+      const val = validateBuildingPlacement(pdoc, def, inst.x, inst.y, inst.rotation, inst.flippedX, defMap, inst.uid);
+      assert.equal(val.ok, true, `Preset ${preset.id} building ${inst.uid} (${inst.defId}) has collision: ${val.errors.join('; ')}`);
+    }
+  }
+});
+
+test('39. Blueprint Disconnect (scissors) tool helpers and standard Aquatuner bypass + thermo automation preset', async () => {
+  // 1) disconnectConduitEdge is strictly idempotent (severs reciprocal bits and never reconnects)
+  let pipeMap = applyConduitPath({}, computeOrthogonalPath(0, 0, 3, 0), 'liquid_pipe', 'igneous_rock', 10, 10);
+  pipeMap = disconnectConduitEdge(pipeMap, 1, 0, 2, 0);
+  assert.equal(pipeMap[cellKey(1, 0)].connections & DIR_E, 0);
+  assert.equal(pipeMap[cellKey(2, 0)].connections & DIR_W, 0);
+  const afterRepeat = disconnectConduitEdge(pipeMap, 1, 0, 2, 0);
+  assert.equal(afterRepeat, pipeMap, 'Repeat disconnect must be a no-op (must never reconnect)');
+  // Neighboring segments stay intact
+  assert.ok((pipeMap[cellKey(0, 0)].connections & DIR_E) !== 0);
+  assert.ok((pipeMap[cellKey(2, 0)].connections & DIR_E) !== 0);
+
+  // 2) disconnectConduitEdgesInRect cuts only internal edges inside the rectangle
+  const rectRes = disconnectConduitEdgesInRect(pipeMap, 0, 0, 1, 0);
+  assert.equal(rectRes.cutCount, 1);
+  assert.equal(rectRes.next[cellKey(0, 0)].connections & DIR_E, 0);
+  assert.equal(rectRes.next[cellKey(1, 0)].connections & DIR_W, 0);
+  assert.ok((rectRes.next[cellKey(2, 0)].connections & DIR_E) !== 0, 'Edge outside rect must remain connected');
+
+  // 3) findConnectedLayersAcrossEdge & collectConnectedEdgesInRect respect layer restriction
+  const doc = createBlankBlueprintDocument('Scissor Test', 10, 10);
+  doc.conduits.liquid = applyConduitPath({}, computeOrthogonalPath(2, 2, 4, 2), 'liquid_pipe', 'igneous_rock', 10, 10);
+  doc.conduits.power = applyConduitPath({}, computeOrthogonalPath(2, 2, 4, 2), 'wire_2kw', 'refined_metal', 10, 10);
+  assert.deepEqual(findConnectedLayersAcrossEdge(doc, 2, 2, 3, 2), ['liquid', 'power']);
+  assert.deepEqual(findConnectedLayersAcrossEdge(doc, 2, 2, 3, 2, 'liquid'), ['liquid']);
+  assert.equal(collectConnectedEdgesInRect(doc, 2, 2, 4, 2, 'gas').length, 0);
+  assert.equal(collectConnectedEdgesInRect(doc, 2, 2, 4, 2, 'liquid').length, 2);
+
+  // 4) nearestEdgeInCell picks the right border and respects center deadzone
+  assert.deepEqual(nearestEdgeInCell(0.5, 0.1, 4, 5), { ax: 4, ay: 4, bx: 4, by: 5 });
+  assert.deepEqual(nearestEdgeInCell(0.5, 0.9, 4, 5), { ax: 4, ay: 5, bx: 4, by: 6 });
+  assert.deepEqual(nearestEdgeInCell(0.1, 0.5, 4, 5), { ax: 3, ay: 5, bx: 4, by: 5 });
+  assert.deepEqual(nearestEdgeInCell(0.9, 0.5, 4, 5), { ax: 4, ay: 5, bx: 5, by: 5 });
+  assert.equal(nearestEdgeInCell(0.5, 0.5, 4, 5), null);
+
+  // 5) Directional-only default conduit placement (never auto-sticks sideways to parallel pipes!)
+  let parallel = applyConduitPath({}, computeOrthogonalPath(0, 0, 3, 0), 'gas_pipe', 'igneous_rock', 10, 10);
+  parallel = applyConduitPath(parallel, computeOrthogonalPath(0, 1, 3, 1), 'gas_pipe', 'igneous_rock', 10, 10);
+  assert.equal(parallel[cellKey(0, 0)].connections & DIR_S, 0, 'Parallel pipe drag must not auto-stick south');
+  assert.equal(parallel[cellKey(0, 1)].connections & DIR_N, 0, 'Parallel pipe drag must not auto-stick north');
+  assert.equal(parallel[cellKey(3, 0)].connections & DIR_S, 0);
+  assert.equal(parallel[cellKey(3, 1)].connections & DIR_N, 0);
+
+  // 6) AT/ST compressed 2×5 Steam Chamber + standard ONI Aquatuner bypass + water temperature automation
+  const atst = BLUEPRINT_PRESETS[0].build();
+  const bridge = atst.buildings.find((b) => b.uid === 'at-bypass-bridge');
+  assert.ok(bridge, 'Preset 3 must include liquid bypass bridge');
+  assert.equal(bridge.defId, 'liquid_bridge');
+  assert.equal(bridge.x, 7);
+  assert.equal(bridge.y, 8);
+  assert.equal(bridge.rotation, 0);
+
+  const sensor = atst.buildings.find((b) => b.uid === 'pipe-ts');
+  assert.ok(sensor, 'Preset 3 must include liquid pipe thermo sensor');
+  assert.equal(sensor.x, 6);
+  assert.equal(sensor.y, 9);
+  assert.ok(sensor.note?.startsWith('> 18°C'), `Expected sensor note starting with > 18°C, got ${sensor.note}`);
+
+  const atstRooms = analyzeBlueprintRooms(atst, getBlueprintDefMap(['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic']));
+  const steamRoom = atstRooms.rooms.find((r) => r.tileCount === 10 && r.width === 5 && r.height === 2);
+  assert.ok(steamRoom, 'Preset 3 steam chamber must be compressed to exactly 2×5 (10 tiles)');
+  assert.equal(atst.critters?.length, 4, 'Preset 3 must preview 4 Pacus in the pool');
+
+  const liq = atst.conduits.liquid;
+  assert.equal(liq[cellKey(6, 9)]?.connections, DIR_S | DIR_E, 'Sensor pipe enters from floor (S) and goes E into AT input');
+  assert.equal(liq[cellKey(7, 9)]?.connections, DIR_W | DIR_N, 'AT input connects W (sensor) & N (bridge input), never E');
+  assert.equal(liq[cellKey(7, 8)]?.connections, DIR_S, 'Bridge input connects only S (never E to chilled output)');
+  assert.equal(liq[cellKey(8, 9)]?.connections, DIR_N, 'AT output connects only N (never W to AT input)');
+  assert.equal(liq[cellKey(8, 8)]?.connections, DIR_S | DIR_E, 'Under-bridge chilled pipe turns S->E into bridge output');
+  assert.equal(liq[cellKey(9, 8)]?.connections, DIR_W | DIR_S, 'Bridge output merges bypass + chilled output and drops S');
+  assert.equal(liq[cellKey(10, 8)]?.connections, DIR_N, 'Turbine return water ends at liquid vent (10,8)');
+  assert.equal(liq[cellKey(10, 9)]?.connections, DIR_W | DIR_E, 'Cooling loop passes cleanly beneath liquid vent');
+
+  const auto = atst.conduits.automation;
+  assert.equal(auto[cellKey(6, 9)]?.connections, DIR_E);
+  assert.equal(auto[cellKey(7, 9)]?.connections, DIR_W | DIR_E);
+  assert.equal(auto[cellKey(8, 9)]?.connections, DIR_W | DIR_N);
+  assert.equal(auto[cellKey(8, 8)]?.connections, DIR_S);
+
+  // 7) Curated 4 module presets (3 deprecated presets removed)
+  assert.equal(BLUEPRINT_PRESETS.length, 4, 'Expected exactly 4 curated built-in blueprint presets');
+  const mechSpom = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-spom-mech-filter')!.build();
+  assert.ok(mechSpom.buildings.some((b) => b.defId === 'gas_valve'), 'Mechanical filter SPOM must include gas_valve');
+  assert.equal(mechSpom.buildings.filter((b) => b.defId === 'gas_bridge').length, 2);
+  assert.equal(mechSpom.conduits.gas[cellKey(4, 3)]?.connections, DIR_S, 'Pump #1 output connects straight DOWN to bridge #1');
+  assert.equal(mechSpom.conduits.gas[cellKey(6, 3)]?.connections, DIR_S, 'Pump #2 output connects straight DOWN to bridge #2');
+
+  const hydra = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-spom-hydra')!.build();
+  assert.equal(hydra.buildings.filter((b) => b.defId === 'gas_pump').length, 3);
+  assert.ok(Object.keys(hydra.liquids).length >= 7, 'Hydra must show dual liquid seal + 2-tile mound');
+  assert.ok(hydra.gases && Object.values(hydra.gases).some((g) => g.materialId === 'oxygen'), 'Hydra must preview oxygen gas');
+  assert.ok(hydra.gases && Object.values(hydra.gases).some((g) => g.materialId === 'hydrogen'), 'Hydra must preview hydrogen gas');
+
+  const hydraCode = await encodeSingleBlueprintShareCodeAsync(hydra);
+  const hydraDecoded = await decodeSingleBlueprintShareCodeAsync(hydraCode);
+  assert.equal(hydraDecoded.ok, true);
+  if (hydraDecoded.ok) {
+    assert.equal(Object.keys(hydraDecoded.blueprint.gases || {}).length, Object.keys(hydra.gases || {}).length);
+  }
+
+  const farm = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-lura-mimika-farm')!.build();
+  assert.equal(farm.plants?.filter((p) => p.plantId === 'plant_lura' && p.hanging).length, 10);
+  assert.equal(farm.plants?.filter((p) => p.plantId === 'plant_mimika_bud').length, 4);
+  assert.equal(farm.critters?.filter((c) => c.critterId === 'gnit').length, 1);
+  assert.equal(farm.buildings.filter((b) => b.defId === 'farm_tile').length, 14, 'Lura & Mimika must use normal farm_tile (10 hanging + 4 floor)');
+  assert.equal(farm.buildings.filter((b) => b.defId === 'hydroponic_tile').length, 0, 'Lura farm must not use hydroponic_tile');
+  assert.equal(Object.keys(farm.conduits.liquid).length, 0, 'Lura farm needs no irrigation liquid pipe');
+
+  // 8) Plants & critters survive ONIBP share code round-trip
+  const farmCode = await encodeSingleBlueprintShareCodeAsync(farm);
+  const farmDecoded = await decodeSingleBlueprintShareCodeAsync(farmCode);
+  assert.equal(farmDecoded.ok, true);
+  if (farmDecoded.ok) {
+    assert.equal(farmDecoded.blueprint.plants?.length, 14);
+    assert.equal(farmDecoded.blueprint.critters?.length, 1);
+  }
 });
 
 

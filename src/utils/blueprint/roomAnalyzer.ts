@@ -59,6 +59,7 @@ export function getRoomVisualStyle(roomType: OniRoomTypeId): {
 function buildLiquidSealSet(
   doc: BlueprintDocument,
   hardBoundarySet: Set<string>,
+  tileBoundarySet: Set<string>,
 ): Set<string> {
   const seals = new Set<string>();
   if (doc.liquidLockEnclosesRoom === false) return seals;
@@ -67,13 +68,14 @@ function buildLiquidSealSet(
 
   for (const k of Object.keys(doc.liquids)) {
     const { x, y } = parseCellKey(k);
-    const upHard = y > 0 && hardBoundarySet.has(cellKey(x, y - 1));
+    // Only true wall/tile ceilings (not hanging Fish Feeder / Fish Release fixtures) form liquid-lock pinches
+    const upTileHard = y > 0 && tileBoundarySet.has(cellKey(x, y - 1));
     const downHard = y + 1 < doc.height && hardBoundarySet.has(cellKey(x, y + 1));
     const leftOpen = x > 0 && !hardBoundarySet.has(cellKey(x - 1, y));
     const rightOpen = x + 1 < doc.width && !hardBoundarySet.has(cellKey(x + 1, y));
 
     // Case 1: Single-tile or T-lock ceiling pinch (solid directly above + open space horizontally)
-    if (upHard && (leftOpen || rightOpen)) {
+    if (upTileHard && (leftOpen || rightOpen)) {
       seals.add(k);
       // If directly below this ceiling pinch is also liquid resting on a floor, include it as part of a 2-tile vertical water lock!
       if (y + 1 < doc.height && isLiquid(x, y + 1)) {
@@ -86,7 +88,7 @@ function buildLiquidSealSet(
     }
 
     // Case 2: Vertical 1-tile step lock (solid directly below AND solid directly above)
-    if (upHard && downHard) {
+    if (upTileHard && downHard) {
       seals.add(k);
     }
   }
@@ -242,6 +244,7 @@ export function analyzeBlueprintRooms(
   defMap: Record<string, BlueprintBuildingDef>,
 ): BlueprintRoomAnalysis {
   const hardBoundarySet = new Set<string>();
+  const tileBoundarySet = new Set<string>();
   const cellBuildings = new Map<string, BlueprintBuildingInstance[]>();
 
   for (const inst of doc.buildings) {
@@ -249,7 +252,11 @@ export function analyzeBlueprintRooms(
     if (!def) continue;
 
     for (const bc of getRoomBoundaryCells(def, inst.x, inst.y, inst.rotation, inst.flippedX)) {
-      hardBoundarySet.add(cellKey(bc.x, bc.y));
+      const bk = cellKey(bc.x, bc.y);
+      hardBoundarySet.add(bk);
+      if (def.objectLayer === 'tile' || def.objectLayer === 'door' || def.isSolidTile) {
+        tileBoundarySet.add(bk);
+      }
     }
 
     // Track non-boundary foreground buildings inside rooms for room classification
@@ -267,7 +274,7 @@ export function analyzeBlueprintRooms(
     }
   }
 
-  const liquidSealSet = buildLiquidSealSet(doc, hardBoundarySet);
+  const liquidSealSet = buildLiquidSealSet(doc, hardBoundarySet, tileBoundarySet);
   const isBlocked = (x: number, y: number): boolean => {
     const k = cellKey(x, y);
     return hardBoundarySet.has(k) || liquidSealSet.has(k);

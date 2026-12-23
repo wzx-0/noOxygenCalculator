@@ -2,8 +2,11 @@ import type {
   BlueprintBackwallCell,
   BlueprintBuildingInstance,
   BlueprintConduitCell,
+  BlueprintCritterInstance,
   BlueprintDocument,
+  BlueprintGasCell,
   BlueprintLiquidCell,
+  BlueprintPlantInstance,
   BlueprintRotation,
   ConduitLayerType,
   ConduitVariantId,
@@ -169,6 +172,7 @@ export function sanitizeBlueprintDocument(
       const cell = v as Record<string, unknown>;
       if (
         cell.defId === 'drywall' ||
+        cell.defId === 'glass_drywall' ||
         cell.defId === 'tempshift_plate' ||
         cell.defId === 'pixel_pack'
       ) {
@@ -205,6 +209,20 @@ export function sanitizeBlueprintDocument(
     }
   }
 
+  const gases: Record<string, BlueprintGasCell> = {};
+  if (r.gases && typeof r.gases === 'object' && !Array.isArray(r.gases)) {
+    for (const [k, v] of Object.entries(r.gases as Record<string, unknown>)) {
+      if (!v || typeof v !== 'object') continue;
+      const cell = v as Record<string, unknown>;
+      if (typeof cell.materialId !== 'string' || !cell.materialId) continue;
+      const massKg =
+        typeof cell.massKg === 'number' && Number.isFinite(cell.massKg) && cell.massKg > 0
+          ? cell.massKg
+          : 1.5;
+      gases[k] = { materialId: cell.materialId, massKg };
+    }
+  }
+
   const conduits = createEmptyConduits();
   if (r.conduits && typeof r.conduits === 'object' && !Array.isArray(r.conduits)) {
     const rawConduits = r.conduits as Record<string, unknown>;
@@ -225,6 +243,49 @@ export function sanitizeBlueprintDocument(
         };
       }
     }
+  }
+
+  const plants: BlueprintPlantInstance[] = [];
+  if (Array.isArray(r.plants)) {
+    const seen = new Set<string>();
+    r.plants.forEach((item, idx) => {
+      if (!item || typeof item !== 'object') return;
+      const p = item as Record<string, unknown>;
+      if (typeof p.plantId !== 'string' || !p.plantId) return;
+      let uid = typeof p.uid === 'string' && p.uid ? p.uid : `pl-${idx}-${Date.now()}`;
+      while (seen.has(uid)) uid = `${uid}-${idx}`;
+      seen.add(uid);
+      plants.push({
+        uid,
+        plantId: p.plantId,
+        x: typeof p.x === 'number' && Number.isFinite(p.x) ? Math.round(p.x) : 0,
+        y: typeof p.y === 'number' && Number.isFinite(p.y) ? Math.round(p.y) : 0,
+        hanging: Boolean(p.hanging) || undefined,
+        wild: Boolean(p.wild) || undefined,
+        note: typeof p.note === 'string' ? p.note : undefined,
+      });
+    });
+  }
+
+  const critters: BlueprintCritterInstance[] = [];
+  if (Array.isArray(r.critters)) {
+    const seen = new Set<string>();
+    r.critters.forEach((item, idx) => {
+      if (!item || typeof item !== 'object') return;
+      const c = item as Record<string, unknown>;
+      if (typeof c.critterId !== 'string' || !c.critterId) return;
+      let uid = typeof c.uid === 'string' && c.uid ? c.uid : `cr-${idx}-${Date.now()}`;
+      while (seen.has(uid)) uid = `${uid}-${idx}`;
+      seen.add(uid);
+      critters.push({
+        uid,
+        critterId: c.critterId,
+        x: typeof c.x === 'number' && Number.isFinite(c.x) ? Math.round(c.x) : 0,
+        y: typeof c.y === 'number' && Number.isFinite(c.y) ? Math.round(c.y) : 0,
+        flippedX: Boolean(c.flippedX) || undefined,
+        note: typeof c.note === 'string' ? c.note : undefined,
+      });
+    });
   }
 
   const roomCritterPrefs: Record<string, string> = {};
@@ -253,7 +314,10 @@ export function sanitizeBlueprintDocument(
     buildings,
     backwalls,
     liquids,
+    gases: Object.keys(gases).length > 0 ? gases : undefined,
     conduits,
+    plants: plants.length > 0 ? plants : undefined,
+    critters: critters.length > 0 ? critters : undefined,
     roomCritterPrefs,
     updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : Date.now(),
   };

@@ -6,6 +6,7 @@ import {
   type BlueprintPlacementValidation,
   type BlueprintPortDef,
   type BlueprintRotation,
+  type ConduitLayerType,
   type ConduitVariantId,
   DIR_E,
   DIR_N,
@@ -253,7 +254,12 @@ export function validateBuildingPlacement(
   }
 
   // 3. Real ONI BuildRule checks (advisory warnings so users can still draft freely unless strict mode is toggled)
-  if (def.buildRule === 'OnFloor') {
+  if (
+    def.buildRule === 'OnFloor' ||
+    def.buildRule === 'OnFoundationRotatable' ||
+    def.buildRule === 'WallFloor' ||
+    def.buildRule === 'OnFloorOrBuildingAttachPoint'
+  ) {
     const belowY = y + height;
     let supported = 0;
     for (let dx = 0; dx < width; dx++) {
@@ -385,9 +391,9 @@ function directionBetween(
 
 /**
  * Paint a conduit path onto a conduit layer map.
- * - Always connects consecutive cells along the dragged path.
+ * - Always connects consecutive cells along the dragged path (matches vanilla ONI!).
  * - When `autoConnectNeighbors` is true, also connects endpoints/single clicks to adjacent existing conduits.
- * - When `autoConnectNeighbors` is false (parallel non-stick mode), prevents side-sticking to parallel pipes!
+ * - Default is `false` so dragging next to parallel pipes never causes unwanted cross-connections.
  */
 export function applyConduitPath(
   prevMap: Record<string, BlueprintConduitCell>,
@@ -396,7 +402,7 @@ export function applyConduitPath(
   materialId: string | undefined,
   width: number,
   height: number,
-  autoConnectNeighbors = true,
+  autoConnectNeighbors = false,
 ): Record<string, BlueprintConduitCell> {
   if (path.length === 0) return prevMap;
   const next: Record<string, BlueprintConduitCell> = { ...prevMap };
@@ -500,6 +506,200 @@ export function toggleConduitEdge(
         : prevMap[kb].connections | rel.opp,
     },
   };
+}
+
+/**
+ * Ensure two adjacent existing conduit cells are connected (idempotent).
+ */
+export function connectConduitEdge(
+  prevMap: Record<string, BlueprintConduitCell>,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): Record<string, BlueprintConduitCell> {
+  const rel = directionBetween(ax, ay, bx, by);
+  if (!rel) return prevMap;
+  const ka = cellKey(ax, ay);
+  const kb = cellKey(bx, by);
+  if (!prevMap[ka] || !prevMap[kb]) return prevMap;
+  if ((prevMap[ka].connections & rel.dir) !== 0 && (prevMap[kb].connections & rel.opp) !== 0) {
+    return prevMap;
+  }
+  return {
+    ...prevMap,
+    [ka]: { ...prevMap[ka], connections: prevMap[ka].connections | rel.dir },
+    [kb]: { ...prevMap[kb], connections: prevMap[kb].connections | rel.opp },
+  };
+}
+
+/**
+ * Strictly disconnect an edge between two adjacent conduit cells (idempotent, matches ONI DisconnectTool).
+ */
+export function disconnectConduitEdge(
+  prevMap: Record<string, BlueprintConduitCell>,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): Record<string, BlueprintConduitCell> {
+  const rel = directionBetween(ax, ay, bx, by);
+  if (!rel) return prevMap;
+  const ka = cellKey(ax, ay);
+  const kb = cellKey(bx, by);
+  const ca = prevMap[ka];
+  const cb = prevMap[kb];
+  if (!ca && !cb) return prevMap;
+  const hasA = Boolean(ca && (ca.connections & rel.dir) !== 0);
+  const hasB = Boolean(cb && (cb.connections & rel.opp) !== 0);
+  if (!hasA && !hasB) return prevMap;
+  const next = { ...prevMap };
+  if (ca && hasA) next[ka] = { ...ca, connections: ca.connections & ~rel.dir };
+  if (cb && hasB) next[kb] = { ...cb, connections: cb.connections & ~rel.opp };
+  return next;
+}
+
+/**
+ * Disconnect every connected edge whose two endpoint cells both fall inside [x0..x1] × [y0..y1]
+ * (mirrors ONI DisconnectTool.RunOnRegion).
+ */
+export function disconnectConduitEdgesInRect(
+  prevMap: Record<string, BlueprintConduitCell>,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): { next: Record<string, BlueprintConduitCell>; cutCount: number } {
+  const minX = Math.min(x0, x1);
+  const maxX = Math.max(x0, x1);
+  const minY = Math.min(y0, y1);
+  const maxY = Math.max(y0, y1);
+  let next = prevMap;
+  let cutCount = 0;
+
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (x + 1 <= maxX) {
+        const updated = disconnectConduitEdge(next, x, y, x + 1, y);
+        if (updated !== next) {
+          next = updated;
+          cutCount++;
+        }
+      }
+      if (y + 1 <= maxY) {
+        const updated = disconnectConduitEdge(next, x, y, x, y + 1);
+        if (updated !== next) {
+          next = updated;
+          cutCount++;
+        }
+      }
+    }
+  }
+  return { next, cutCount };
+}
+
+export interface BlueprintConduitEdge {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  layers: ConduitLayerType[];
+}
+
+export const ALL_CONDUIT_LAYERS: ConduitLayerType[] = [
+  'liquid',
+  'gas',
+  'power',
+  'automation',
+  'conveyor',
+];
+
+/**
+ * List conduit layers that currently have an active connection across adjacent cells (ax,ay)↔(bx,by).
+ */
+export function findConnectedLayersAcrossEdge(
+  doc: BlueprintDocument,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  restrictLayer?: ConduitLayerType,
+): ConduitLayerType[] {
+  const rel = directionBetween(ax, ay, bx, by);
+  if (!rel) return [];
+  const layers = restrictLayer ? [restrictLayer] : ALL_CONDUIT_LAYERS;
+  const ka = cellKey(ax, ay);
+  const kb = cellKey(bx, by);
+  const hit: ConduitLayerType[] = [];
+  for (const layer of layers) {
+    const map = doc.conduits[layer];
+    if (!map) continue;
+    const ca = map[ka];
+    const cb = map[kb];
+    if ((ca && (ca.connections & rel.dir) !== 0) || (cb && (cb.connections & rel.opp) !== 0)) {
+      hit.push(layer);
+    }
+  }
+  return hit;
+}
+
+/**
+ * Collect every connected edge strictly inside [x0..x1] × [y0..y1] for scissor preview and cutting.
+ */
+export function collectConnectedEdgesInRect(
+  doc: BlueprintDocument,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  restrictLayer?: ConduitLayerType,
+): BlueprintConduitEdge[] {
+  const minX = Math.max(0, Math.min(x0, x1));
+  const maxX = Math.min(doc.width - 1, Math.max(x0, x1));
+  const minY = Math.max(0, Math.min(y0, y1));
+  const maxY = Math.min(doc.height - 1, Math.max(y0, y1));
+  const edges: BlueprintConduitEdge[] = [];
+
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (x + 1 <= maxX) {
+        const layers = findConnectedLayersAcrossEdge(doc, x, y, x + 1, y, restrictLayer);
+        if (layers.length > 0) {
+          edges.push({ ax: x, ay: y, bx: x + 1, by: y, layers });
+        }
+      }
+      if (y + 1 <= maxY) {
+        const layers = findConnectedLayersAcrossEdge(doc, x, y, x, y + 1, restrictLayer);
+        if (layers.length > 0) {
+          edges.push({ ax: x, ay: y, bx: x, by: y + 1, layers });
+        }
+      }
+    }
+  }
+  return edges;
+}
+
+/**
+ * Determine which adjacent cell border (N/E/S/W) is nearest to a pointer inside grid cell (gx, gy).
+ * Returns null if the cursor is too close to the cell center (inside the deadzone).
+ */
+export function nearestEdgeInCell(
+  fracX: number,
+  fracY: number,
+  gx: number,
+  gy: number,
+  maxDistFromBorder = 0.42,
+): { ax: number; ay: number; bx: number; by: number } | null {
+  const dN = fracY;
+  const dS = 1 - fracY;
+  const dW = fracX;
+  const dE = 1 - fracX;
+  const minD = Math.min(dN, dS, dW, dE);
+  if (minD > maxDistFromBorder) return null;
+  if (minD === dN) return { ax: gx, ay: gy - 1, bx: gx, by: gy };
+  if (minD === dS) return { ax: gx, ay: gy, bx: gx, by: gy + 1 };
+  if (minD === dW) return { ax: gx - 1, ay: gy, bx: gx, by: gy };
+  return { ax: gx, ay: gy, bx: gx + 1, by: gy };
 }
 
 /**

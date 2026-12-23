@@ -23,11 +23,13 @@ export interface BlueprintPngExportOptions {
   bomRows: BlueprintBomRow[];
   netPowerW?: number;
   netHeatKdtu?: number;
+  onSpriteLoaded?: () => void;
 }
 
 const OVERLAY_LABEL: Record<BlueprintOverlay, string> = {
-  all: '建筑总览（含液体）',
+  all: '建筑总览（含气液）',
   room: '房间空间 (F11)',
+  gas_env: '气液分布视图',
   liquid: '液体管道层',
   gas: '气体管道层',
   power: '电力线路层 (1/2/4/20/50kW)',
@@ -93,6 +95,7 @@ function renderCroppedPanel(
   tileSize: number,
   roomAnalysis: BlueprintRoomAnalysis,
   powerAnalysis: BlueprintPowerAnalysis,
+  onSpriteLoaded?: () => void,
 ): HTMLCanvasElement {
   const cols = bounds.maxX - bounds.minX + 1;
   const rows = bounds.maxY - bounds.minY + 1;
@@ -122,6 +125,7 @@ function renderCroppedPanel(
     powerAnalysis,
     showGrid: true,
     showCoordinates: true,
+    onSpriteLoaded,
   });
 
   return canvas;
@@ -143,6 +147,7 @@ export function renderBlueprintToPngDataUrl(opts: BlueprintPngExportOptions): st
     bomRows,
     netPowerW = 0,
     netHeatKdtu = 0,
+    onSpriteLoaded,
   } = opts;
 
   const bounds = computeContentBounds(doc, defMap);
@@ -166,6 +171,7 @@ export function renderBlueprintToPngDataUrl(opts: BlueprintPngExportOptions): st
       tileSize,
       roomAnalysis,
       powerAnalysis,
+      onSpriteLoaded,
     );
     const headerH = 56;
     const footerH = 44;
@@ -221,6 +227,7 @@ export function renderBlueprintToPngDataUrl(opts: BlueprintPngExportOptions): st
     mainTileSize,
     roomAnalysis,
     powerAnalysis,
+    onSpriteLoaded,
   );
 
   // Pick non-empty secondary overlays (plus Room if rooms detected)
@@ -249,6 +256,7 @@ export function renderBlueprintToPngDataUrl(opts: BlueprintPngExportOptions): st
       subTileSize,
       roomAnalysis,
       powerAnalysis,
+      onSpriteLoaded,
     ),
   }));
 
