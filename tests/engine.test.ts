@@ -56,7 +56,10 @@ import {
   createInitialModuleHistoryState,
   moduleHistoryReducer,
 } from '../src/shell/moduleHistoryReducer';
-import { resolveEntityIcon } from '../src/utils/entityIcons';
+import fs from 'node:fs';
+import path from 'node:path';
+import bpAtlasMap from '../shared/runtime/bp-atlas-map.json';
+import { ICONS_INDEX, resolveEntityIcon } from '../src/utils/entityIcons';
 import { PLANT_MUTATIONS, WIKI_PLANTS, WIKI_PLANT_MAP } from '../src/data/plants';
 import { getBlueprintCatalog, getBlueprintDefMap, WIRE_TIER_SPECS } from '../src/data/blueprintCatalog';
 import { BLUEPRINT_PRESETS } from '../src/data/blueprintPresets';
@@ -345,16 +348,57 @@ test('8. State migrations (v1.0 -> v1.2) and ONI1: blueprint share code round-tr
   }
 });
 
-test('9. Compact icons-index.json resolves entity icon URLs correctly', () => {
+test('9. Compact icons-index.json resolves entity icon atlas rects and bp-atlas-map stays in bounds', () => {
+  assert.equal(ICONS_INDEX.mode, 'atlas');
+  assert.ok(ICONS_INDEX.sheets && ICONS_INDEX.sheets.length >= 1, 'Expected at least one entity icon atlas sheet');
   const waterIcon = resolveEntityIcon('material', 'water');
   assert.equal(waterIcon.status, 'ready');
+  assert.ok(waterIcon.atlas, 'Expected atlas rect for water icon');
   assert.ok(
-    waterIcon.url && (waterIcon.url.includes('water.webp') || waterIcon.url.includes('water.png')),
-    `Expected resolved water icon URL, got ${waterIcon.url}`,
+    waterIcon.url && /^\.\/a\/i\d+\.webp$/.test(waterIcon.url),
+    `Expected atlas sheet URL like ./a/i0.webp, got ${waterIcon.url}`,
   );
+  if (waterIcon.atlas) {
+    assert.ok(waterIcon.atlas.x >= 0 && waterIcon.atlas.y >= 0);
+    assert.ok(waterIcon.atlas.x + waterIcon.atlas.w <= waterIcon.atlas.sheetW);
+    assert.ok(waterIcon.atlas.y + waterIcon.atlas.h <= waterIcon.atlas.sheetH);
+  }
   const missingIcon = resolveEntityIcon('material', '__nonexistent_material_id__');
   assert.equal(missingIcon.url, null, 'Unknown entity should gracefully return null');
+  assert.equal(missingIcon.atlas, undefined);
   assert.equal(missingIcon.status, 'placeholder');
+
+  // Verify every blueprint sprite/tile/conduit/port rect stays within its sheet dimensions
+  for (const [sid, entry] of Object.entries(bpAtlasMap.sprites)) {
+    const [sIdx, x, y, w, h] = entry as [number, number, number, number, number];
+    const sheet = bpAtlasMap.sheets[sIdx];
+    assert.ok(sheet, `Blueprint sprite ${sid} references missing sheet ${sIdx}`);
+    assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0, `Invalid rect for sprite ${sid}`);
+    assert.ok(x + w <= sheet.w && y + h <= sheet.h, `Sprite ${sid} overflows ${sheet.url}`);
+  }
+  const ss = bpAtlasMap.structSheet;
+  for (const [tid, [x, y]] of Object.entries(bpAtlasMap.tiles) as Array<[string, [number, number]]>) {
+    assert.ok(x >= 0 && y >= 0 && x + ss.tilePx <= ss.w && y + ss.tilePx <= ss.h, `Tile ${tid} overflows ${ss.url}`);
+  }
+  for (const [cid, [x, y]] of Object.entries(bpAtlasMap.conduits) as Array<[string, [number, number]]>) {
+    assert.ok(x >= 0 && y >= 0 && x + ss.tilePx <= ss.w && y + ss.tilePx <= ss.h, `Conduit ${cid} overflows ${ss.url}`);
+  }
+  for (const [pid, [x, y, w, h]] of Object.entries(bpAtlasMap.ports) as Array<[string, [number, number, number, number]]>) {
+    assert.ok(x >= 0 && y >= 0 && x + w <= ss.w && y + h <= ss.h, `Port ${pid} overflows ${ss.url}`);
+  }
+
+  // Verify Web and Heybox public/a/ contain identical real WebP files (zero symlinks)
+  const webAtlasDir = path.resolve(process.cwd(), 'public', 'a');
+  const miniAtlasDir = path.resolve(process.cwd(), 'heybox-miniapp', 'public', 'a');
+  const webFiles = fs.readdirSync(webAtlasDir).sort();
+  assert.ok(webFiles.length >= 4 && webFiles.every((f) => f.endsWith('.webp')));
+  if (fs.existsSync(miniAtlasDir)) {
+    const miniFiles = fs.readdirSync(miniAtlasDir).sort();
+    assert.deepEqual(miniFiles, webFiles, 'heybox-miniapp/public/a must match public/a');
+    for (const f of miniFiles) {
+      assert.equal(fs.lstatSync(path.join(miniAtlasDir, f)).isSymbolicLink(), false, `${f} must not be a symlink`);
+    }
+  }
 });
 
 test('10. Spaced Out! plant mutations cover all 10 Wiki variants with accurate yields, consumption, and Chinese units', () => {

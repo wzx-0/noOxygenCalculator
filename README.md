@@ -16,8 +16,8 @@
 | 路径 | 说明 |
 | --- | --- |
 | `./` (`src/`, `public/`, `package.json`, `index.html`, `vite.config.ts`) | **Web 端（主开发端）**：React 19 + TypeScript + Vite + Tailwind CSS，包含共享壳层（`src/shell/`）、分层计算引擎（`src/utils/calc/`、`src/utils/workbench/`）、桌面端模块（`src/components/`）与移动端工作台（`src/components/mobile/`） |
-| `shared/` | **全端共享数据契约（SSOT V2）**：唯一静态百科与配方目录 `catalog.json`、拆分运行包 `runtime/`（`core-catalog` / `graph-pack` / `packs/industrial_rev.pack`）、紧凑图标索引 `icons-index.json`、双端数值校验基线 `parity-fixtures.json` 与契约说明 `schema-contract.md` |
-| `scripts/` | 同步与提取脚本：`export-shared-catalog.ts`（同步数据/图标并刷新校验基线）、`sync-catalog-and-icons.ts`（三端实文件同步）、`icon-extract/`（游戏贴图提取脚本） |
+| `shared/` | **全端共享数据契约（SSOT V2）**：唯一静态百科与配方目录 `catalog.json`、拆分运行包 `runtime/`（`core-catalog` / `graph-pack` / `packs/industrial_rev.pack` / `bp-atlas-map`）、无损图集槽位表 `atlas-slots.json`、紧凑图集索引 `icons-index.json`、双端数值校验基线 `parity-fixtures.json` 与契约说明 `schema-contract.md` |
+| `scripts/` | 同步与打包脚本：`export-shared-catalog.ts`（同步数据并刷新校验基线）、`sync-catalog-and-icons.ts`（三端实文件同步）、`pack_atlases.py`（无损 WebP 图集打包/解包/增量合入）、`icon-extract/`（游戏贴图提取脚本） |
 | `oni-mod/OniModulePlannerMod/` | **游戏内独立 Mod**：C# 计算引擎（`Engine/`）、模型（`Models/`）、存档桥接（`Services/`）与游戏内 UI（`UI/`），支持左上角 HUD 按钮或 `Alt+P` 打开 |
 | `oni-mod/OniModulePlannerMod.Tests/` | **双端数值一致性测试套件**：比对 C# 引擎与 `shared/parity-fixtures.json` 基线，校验误差 `< 0.02` |
 | `heybox-miniapp/` | **小黑盒工坊小程序（手机 + PC）**：基于 `@heybox/hb-sdk`，通过 `@oni-src` 复用根目录 `src/shell/` 与全套业务/移动端组件，薄入口位于 `src/MiniApp.tsx` 与 `src/sdk/heyboxBridge.ts` |
@@ -39,18 +39,19 @@ npm run test:engine  # 运行 TypeScript 计算引擎与迁移/分享码回归�
 npm run build        # 生产构建输出至 dist/
 ```
 
-### 2. 同步共享数据源与图标到全端（SSOT）
-修改 `shared/catalog.json` 或更新 `public/icons/` 贴图后，在仓库根目录执行：
+### 2. 同步共享数据源与无损图集到全端（SSOT）
+修改 `shared/catalog.json` 后，在仓库根目录执行：
 ```powershell
 npm run export:catalog
 ```
 该命令会自动完成：
 1. 校验 `machineGroup` 引用完整性并补齐 `shared/catalog.json` 中的 `iconKey` / `gamePrefabId`；
-2. 扫描 `public/icons/` 更新 `shared/icons-manifest.json` 并编译极简运行时索引 `shared/icons-index.json`（~18 KB）；
-3. 生成拆分运行包 `shared/runtime/`（`core-catalog.json`、`graph-pack.json`、`packs/industrial_rev.pack.json`）并以实文件复制（零符号链接）同步至 `heybox-miniapp/src/shared-data/`、`heybox-miniapp/public/i/` 与 `oni-mod/workshop/OniModulePlanner/data/catalog.json`；
-4. 重新生成 `shared/parity-fixtures.json`（10+ 典型与压力场景）供 Mod 端数值一致性校验。
+2. 读取 `shared/atlas-slots.json` 更新 `shared/icons-manifest.json` 并编译紧凑图集索引 `shared/icons-index.json`（`mode: "atlas"`）；
+3. 生成拆分运行包 `shared/runtime/`（`core-catalog.json`、`graph-pack.json`、`packs/industrial_rev.pack.json`）并以实文件复制（零符号链接）将 `bp-atlas-map.json` 与 6 张无损 WebP 图集（`public/a/*.webp`）同步至 `heybox-miniapp/src/shared-data/`、`heybox-miniapp/public/a/`，同时同步完整 `catalog.json` 至 `oni-mod/workshop/OniModulePlanner/data/catalog.json`；
+4. 重新生成 `shared/parity-fixtures.json`（15 组典型与压力场景）供 Mod 端数值一致性校验。
 
-> 若仅需同步目录与图标、不重新生成 `parity-fixtures.json`，可运行 `npm run sync:catalog`。
+> - 若仅需同步目录与图集、不重新生成 `parity-fixtures.json`，可运行 `npm run sync:catalog`。
+> - 跨电脑调整或新增贴图（无需 `scratch/` 缓存）：先运行 `npm run atlas:unpack` 解包查看（输出到 `scratch/unpacked-assets/`），把新增/修改的图标放入 `scratch/icon-staging/` 后执行 `npm run atlas:add`（**无损 WebP 零代际损耗**重打包并自动同步全端，需 Python + Pillow）。
 
 ### 3. 编译、打包与校验游戏内 Mod（`oni-mod/`）
 ```powershell

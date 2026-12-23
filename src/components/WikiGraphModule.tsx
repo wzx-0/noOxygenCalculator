@@ -3404,14 +3404,31 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                     strokeOpacity={0.35}
                                     strokeWidth={1}
                                   />
-                                  <image
-                                    href={nodeIcon.resolved.url}
-                                    x={8}
-                                    y={28}
-                                    width={36}
-                                    height={36}
-                                    preserveAspectRatio="xMidYMid meet"
-                                  />
+                                  {nodeIcon.resolved.atlas ? (
+                                    <svg
+                                      x={8}
+                                      y={28}
+                                      width={36}
+                                      height={36}
+                                      viewBox={`${nodeIcon.resolved.atlas.x} ${nodeIcon.resolved.atlas.y} ${nodeIcon.resolved.atlas.w} ${nodeIcon.resolved.atlas.h}`}
+                                      preserveAspectRatio="xMidYMid meet"
+                                    >
+                                      <image
+                                        href={nodeIcon.resolved.atlas.url}
+                                        width={nodeIcon.resolved.atlas.sheetW}
+                                        height={nodeIcon.resolved.atlas.sheetH}
+                                      />
+                                    </svg>
+                                  ) : (
+                                    <image
+                                      href={nodeIcon.resolved.url}
+                                      x={8}
+                                      y={28}
+                                      width={36}
+                                      height={36}
+                                      preserveAspectRatio="xMidYMid meet"
+                                    />
+                                  )}
                                 </g>
                               )}
                               <text

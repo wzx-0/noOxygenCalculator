@@ -28,6 +28,10 @@ export default defineConfig({
         replacement: path.join(localSharedDataDir, 'runtime', 'packs', 'industrial_rev.pack.json'),
       },
       {
+        find: /^.*(?:^|[\\/])shared[\\/]runtime[\\/]bp-atlas-map\.json$/,
+        replacement: path.join(localSharedDataDir, 'runtime', 'bp-atlas-map.json'),
+      },
+      {
         find: /^.*(?:^|[\\/])shared[\\/]icons-index\.json$/,
         replacement: path.join(localSharedDataDir, 'icons-index.json'),
       },
@@ -81,7 +85,7 @@ export default defineConfig({
             },
             {
               name: 'blueprint-studio',
-              test: /src[\\/](?:data[\\/]blueprint|utils[\\/]blueprint|components[\\/]blueprint|components[\\/]BlueprintDesignerModule|components[\\/]mobile[\\/]MobileBlueprintView)/,
+              test: /(?:(?:shared|shared-data)[\\/]runtime[\\/]bp-atlas-map\.json$|src[\\/](?:data[\\/]blueprint|utils[\\/]blueprint|components[\\/]blueprint|components[\\/]BlueprintDesignerModule|components[\\/]mobile[\\/]MobileBlueprintView))/,
               priority: 18,
             },
           ],

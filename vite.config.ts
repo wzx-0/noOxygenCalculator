@@ -77,7 +77,7 @@ export default defineConfig(() => {
               },
               {
                 name: 'blueprint-studio',
-                test: /src[\\/](?:data[\\/]blueprint|utils[\\/]blueprint|components[\\/]blueprint|components[\\/]BlueprintDesignerModule|components[\\/]mobile[\\/]MobileBlueprintView)/,
+                test: /(?:shared[\\/]runtime[\\/]bp-atlas-map\.json$|src[\\/](?:data[\\/]blueprint|utils[\\/]blueprint|components[\\/]blueprint|components[\\/]BlueprintDesignerModule|components[\\/]mobile[\\/]MobileBlueprintView))/,
                 priority: 18,
               },
             ],

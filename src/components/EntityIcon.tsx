@@ -121,7 +121,9 @@ export const EntityIcon: React.FC<EntityIconProps> = ({
 }) => {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const resolved = resolveEntityIcon(category, entityId, iconKey);
+  const atlasRect = resolved.atlas;
   const showImage = Boolean(resolved.url && failedUrl !== resolved.url);
+  const innerSize = Math.max(1, size - 2);
 
   const boxStyle: React.CSSProperties = {
     width: `${size}px`,
@@ -142,7 +144,21 @@ export const EntityIcon: React.FC<EntityIconProps> = ({
         size >= 36 ? 'rounded-md' : 'rounded-sm'
       } border shrink-0 overflow-hidden select-none ${className}`}
     >
-      {showImage && resolved.url ? (
+      {showImage && atlasRect ? (
+        <span
+          role="img"
+          aria-label={name}
+          className="block shrink-0"
+          style={{
+            width: `${innerSize}px`,
+            height: `${innerSize}px`,
+            backgroundImage: `url(${atlasRect.url})`,
+            backgroundSize: `${(atlasRect.sheetW * innerSize) / atlasRect.w}px ${(atlasRect.sheetH * innerSize) / atlasRect.h}px`,
+            backgroundPosition: `${(-atlasRect.x * innerSize) / atlasRect.w}px ${(-atlasRect.y * innerSize) / atlasRect.h}px`,
+            backgroundRepeat: 'no-repeat',
+          }}
+        />
+      ) : showImage && resolved.url ? (
         <img
           src={resolved.url}
           alt={name}

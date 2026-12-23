@@ -18,7 +18,7 @@ import extract_icons as E
 import kanim
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-OUT_DIR = os.path.join(ROOT, "public", "bp-conduits")
+OUT_DIR = os.path.join(ROOT, "scratch", "icon-staging", "bp-conduits")
 
 CONDUIT_KANIMS = {
     "liquid_pipe": "utilities_liquid",

@@ -12,6 +12,8 @@
     "test:engine": "tsx --test tests/engine.test.ts",
     "export:catalog": "tsx scripts/export-shared-catalog.ts",
     "sync:catalog": "tsx scripts/sync-catalog-and-icons.ts",
+    "atlas:unpack": "python scripts/pack_atlases.py --unpack scratch/unpacked-assets",
+    "atlas:add": "python scripts/pack_atlases.py --add scratch/icon-staging && npm run export:catalog",
     "heybox:build": "npm --prefix heybox-miniapp run build",
     "android:sync": "npm run build && npx cap sync android",
     "android:open": "npx cap open android"

@@ -22,7 +22,7 @@ import UnityPy
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(r"C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded\OxygenNotIncluded_Data")
-OUT_DIR = REPO_ROOT / "public" / "bp-ports"
+OUT_DIR = REPO_ROOT / "scratch" / "icon-staging" / "bp-ports"
 
 OUT_SIZE = 64
 BORDER_PX = 4

@@ -20,7 +20,13 @@ import type {
 } from '../../types/blueprint';
 import type { DlcId } from '../../types/oni';
 import type { BlueprintPendingChecklistItem } from '../../utils/blueprint/workbenchSync';
+import rawBpAtlasMap from '../../../shared/runtime/bp-atlas-map.json';
 import { EntityIcon } from '../EntityIcon';
+
+const BP_STRUCT_ATLAS = rawBpAtlasMap as unknown as {
+  structSheet: { url: string; w: number; h: number; cellPx: number };
+  conduits: Record<string, [number, number]>;
+};
 
 export type LiquidLockStampKind = 't_lock' | 'step_lock';
 
@@ -486,7 +492,7 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
           </div>
         )}
 
-        {/* Conduit / Pipe / 5-Tier Power Wire Brushes — real in-world sprites from bp-conduits/ */}
+        {/* Conduit / Pipe / 5-Tier Power Wire Brushes — real in-world sprites from packed bps.webp atlas */}
         {conduitVariants.length > 0 && (
           <div className="space-y-1.5">
             <div className="text-[11px] font-semibold text-oni-text-subtle">
@@ -495,6 +501,19 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
             <div className="space-y-1">
               {conduitVariants.map((spec) => {
                 const active = selectedConduitVariant === spec.id;
+                const pos = BP_STRUCT_ATLAS.conduits[spec.id];
+                const ss = BP_STRUCT_ATLAS.structSheet;
+                const thumbPx = 28;
+                const scale = thumbPx / ss.cellPx;
+                // mask = DIR_E(2) | DIR_W(8) = 10 -> col=2, row=2 horizontal segment inside 4x4 sub-atlas
+                const bgStyle: React.CSSProperties | undefined = pos
+                  ? {
+                      backgroundImage: `url(./${ss.url.replace(/^\/+/, '')})`,
+                      backgroundSize: `${ss.w * scale}px ${ss.h * scale}px`,
+                      backgroundPosition: `${-(pos[0] + 2 * ss.cellPx) * scale}px ${-(pos[1] + 2 * ss.cellPx) * scale}px`,
+                      backgroundRepeat: 'no-repeat',
+                    }
+                  : undefined;
                 return (
                   <button
                     key={spec.id}
@@ -509,13 +528,7 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
                     <span
                       aria-hidden="true"
                       className="w-7 h-7 rounded shrink-0 border border-oni-border/60 bg-oni-bg/80"
-                      style={{
-                        backgroundImage: `url(./bp-conduits/${spec.id}.webp)`,
-                        backgroundSize: '400% 400%',
-                        // mask = DIR_E(2) | DIR_W(8) = 10 -> col=2 (66.67%), row=2 (66.67%) horizontal segment!
-                        backgroundPosition: '66.6667% 66.6667%',
-                        backgroundRepeat: 'no-repeat',
-                      }}
+                      style={bgStyle}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-medium truncate">{spec.name}</div>

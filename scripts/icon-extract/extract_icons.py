@@ -12,7 +12,7 @@ import kanim
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 GAME = r'C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded\OxygenNotIncluded_Data'
 IRMOD = os.path.expandvars(r'%USERPROFILE%\Documents\Klei\OxygenNotIncluded\mods\Steam\3557584850')
-OUT = os.path.join(ROOT, 'public', 'icons')
+OUT = os.path.join(ROOT, 'scratch', 'icon-staging', 'icons')
 FOLDER = {'building': 'buildings', 'critter': 'critters', 'plant': 'plants', 'material': 'materials', 'geyser': 'geysers'}
 
 

@@ -8,9 +8,11 @@ const repoRoot = path.resolve(__dirname, '..');
 const sharedDir = path.join(repoRoot, 'shared');
 const catalogPath = path.join(sharedDir, 'catalog.json');
 const manifestPath = path.join(sharedDir, 'icons-manifest.json');
-const webIconsDir = path.join(repoRoot, 'public', 'icons');
+const atlasSlotsPath = path.join(sharedDir, 'atlas-slots.json');
+const bpAtlasMapPath = path.join(sharedDir, 'runtime', 'bp-atlas-map.json');
+const webAtlasDir = path.join(repoRoot, 'public', 'a');
 const miniappSharedDir = path.join(repoRoot, 'heybox-miniapp', 'src', 'shared-data');
-const miniappIconsDir = path.join(repoRoot, 'heybox-miniapp', 'public', 'icons');
+const miniappPublicDir = path.join(repoRoot, 'heybox-miniapp', 'public');
 const workshopCatalogPath = path.join(
   repoRoot,
   'oni-mod',
@@ -199,47 +201,52 @@ function categoryFolder(cat: IconCategory): string {
   }
 }
 
+interface AtlasSlotsDocument {
+  schemaVersion: string;
+  cellSize: number;
+  pad: number;
+  stride: number;
+  cols: number;
+  maxRows: number;
+  slotsPerSheet: number;
+  sheets: Array<{ url: string; w: number; h: number; rows: number }>;
+  slots: Record<string, number>;
+  trims?: Record<string, [number, number, number, number]>;
+}
+
+let atlasSlots: AtlasSlotsDocument | null = null;
+
 function resolvePhysicalIcon(
   folder: string,
   fileBase: string,
 ): { status: 'ready' | 'placeholder'; relativePath: string; fileExt?: 'webp' | 'png' } {
-  for (const ext of ['webp', 'png'] as const) {
-    const candidate = path.join(webIconsDir, folder, `${fileBase}.${ext}`);
-    if (fs.existsSync(candidate)) {
+  const iconKey = `${folder}/${fileBase}`;
+  if (atlasSlots && typeof atlasSlots.slots[iconKey] === 'number') {
+    const slotIdx = atlasSlots.slots[iconKey];
+    const sheetIdx = Math.floor(slotIdx / atlasSlots.slotsPerSheet);
+    const sheet = atlasSlots.sheets[sheetIdx];
+    if (sheet) {
       return {
         status: 'ready',
-        relativePath: `icons/${folder}/${fileBase}.${ext}`,
-        fileExt: ext,
+        relativePath: sheet.url,
+        fileExt: 'webp',
       };
     }
   }
   return {
     status: 'placeholder',
-    relativePath: `icons/${folder}/${fileBase}.png`,
+    relativePath: `icons/${folder}/${fileBase}.webp`,
   };
-}
-
-function syncDirectoryCopy(srcDir: string, dstDir: string): number {
-  if (!fs.existsSync(srcDir)) return 0;
-  let copied = 0;
-  fs.mkdirSync(dstDir, { recursive: true });
-  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
-    const srcPath = path.join(srcDir, entry.name);
-    const dstPath = path.join(dstDir, entry.name);
-    if (entry.isDirectory()) {
-      copied += syncDirectoryCopy(srcPath, dstPath);
-    } else if (entry.isFile() && /\.(png|webp|svg|jpg|jpeg)$/i.test(entry.name)) {
-      fs.copyFileSync(srcPath, dstPath);
-      copied += 1;
-    }
-  }
-  return copied;
 }
 
 function main() {
   if (!fs.existsSync(catalogPath)) {
     throw new Error(`Missing single source of truth catalog at ${catalogPath}`);
   }
+  if (!fs.existsSync(atlasSlotsPath)) {
+    throw new Error(`Missing atlas slot index at ${atlasSlotsPath}. Run: python scripts/pack_atlases.py --pack-from-dirs`);
+  }
+  atlasSlots = JSON.parse(fs.readFileSync(atlasSlotsPath, 'utf8')) as AtlasSlotsDocument;
 
   const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
   const entriesByKey = new Map<string, IconManifestEntry>();
@@ -336,28 +343,24 @@ function main() {
     for (const g of catalog.industrialRev.geysers || []) registerEntity('geyser', g);
   }
 
-  // Register extra blueprint-only building icons present in public/icons/buildings/ (tiles, doors, bridges, sensors, logic, ranching/living)
-  const extraBuildingsDir = path.join(webIconsDir, 'buildings');
-  if (fs.existsSync(extraBuildingsDir)) {
-    for (const entry of fs.readdirSync(extraBuildingsDir, { withFileTypes: true })) {
-      if (!entry.isFile() || !/\.(webp|png)$/i.test(entry.name)) continue;
-      const ext = path.extname(entry.name).toLowerCase() === '.png' ? 'png' : 'webp';
-      const base = entry.name.slice(0, -path.extname(entry.name).length);
-      const iconKey = `buildings/${base}`;
-      if (entriesByKey.has(iconKey)) continue;
-      entriesByKey.set(iconKey, {
-        key: iconKey,
-        category: 'building',
-        id: base,
-        name: base,
-        enName: base,
-        dlc: 'base',
-        gamePrefabId: base,
-        relativePath: `icons/buildings/${entry.name}`,
-        status: 'ready',
-        fileExt: ext,
-      });
-    }
+  // Register extra blueprint-only building icons present in atlas-slots.json (tiles, doors, bridges, sensors, logic, ranching/living)
+  for (const iconKey of Object.keys(atlasSlots.slots)) {
+    if (!iconKey.startsWith('buildings/') || entriesByKey.has(iconKey)) continue;
+    const base = iconKey.slice('buildings/'.length);
+    const physical = resolvePhysicalIcon('buildings', base);
+    if (physical.status !== 'ready') continue;
+    entriesByKey.set(iconKey, {
+      key: iconKey,
+      category: 'building',
+      id: base,
+      name: base,
+      enName: base,
+      dlc: 'base',
+      gamePrefabId: base,
+      relativePath: physical.relativePath,
+      status: 'ready',
+      fileExt: 'webp',
+    });
   }
 
   // Write enriched canonical shared/catalog.json (full expanded SSOT for C# Mod & tooling)
@@ -384,30 +387,45 @@ function main() {
   const manifest = {
     schemaVersion: 'ONI-Icon-Manifest-1.0',
     generatedAt: new Date().toISOString(),
-    baseDir: 'public/icons',
-    recommendedSizePx: 96,
-    supportedFormats: ['webp', 'png'],
+    baseDir: 'a',
+    recommendedSizePx: atlasSlots.cellSize,
+    supportedFormats: ['webp'],
     summary,
     items,
   };
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
 
-  // Build compact runtime shared/icons-index.json (~18KB vs 210KB manifest)
-  const webReadyMap: Record<string, 'w' | 'p'> = {};
+  // Build compact runtime shared/icons-index.json (atlas mode: single integer slot index per icon!)
+  const atlasReadyMap: Record<string, number> = {};
+  const atlasTrimsMap: Record<string, [number, number, number, number]> = {};
   for (const item of items) {
-    if (item.status === 'ready') {
-      webReadyMap[item.key] = item.fileExt === 'png' ? 'p' : 'w';
+    if (item.status === 'ready' && typeof atlasSlots.slots[item.key] === 'number') {
+      atlasReadyMap[item.key] = atlasSlots.slots[item.key];
+      const trim =
+        item.category === 'material' || item.category === 'geyser'
+          ? undefined
+          : atlasSlots.trims?.[item.key];
+      if (trim) {
+        atlasTrimsMap[item.key] = trim;
+      }
     }
   }
-  const webIconsIndex = {
-    schemaVersion: 'ONI-Icon-Index-1.0',
-    baseDir: 'icons',
-    mode: 'ext',
+  const iconsIndexDoc = {
+    schemaVersion: 'ONI-Icon-Index-2.0',
+    mode: 'atlas' as const,
+    cellSize: atlasSlots.cellSize,
+    pad: atlasSlots.pad,
+    stride: atlasSlots.stride,
+    cols: atlasSlots.cols,
+    slotsPerSheet: atlasSlots.slotsPerSheet,
+    sheets: atlasSlots.sheets,
     summary,
-    ready: webReadyMap,
+    ready: atlasReadyMap,
+    trims: atlasTrimsMap,
   };
+  const iconsIndexStr = JSON.stringify(iconsIndexDoc);
   const iconsIndexPath = path.join(sharedDir, 'icons-index.json');
-  fs.writeFileSync(iconsIndexPath, JSON.stringify(webIconsIndex), 'utf8');
+  fs.writeFileSync(iconsIndexPath, iconsIndexStr, 'utf8');
 
   // Build split minified runtime JSON bundles under shared/runtime/
   const runtimeDir = path.join(sharedDir, 'runtime');
@@ -472,7 +490,7 @@ function main() {
     console.warn(`[sync-catalog] Warning: ${orphanGroupRefs} machineGroup buildingIds not found in catalog.`);
   }
 
-  // Sync to Heybox miniapp (real file copies, ZERO symlinks; flattened into public/i/<index>.<ext>)
+  // Sync to Heybox miniapp (real file copies, ZERO symlinks; only 6 atlas sheets + runtime JSON)
   if (fs.existsSync(path.join(repoRoot, 'heybox-miniapp'))) {
     const miniappRuntimeDir = path.join(miniappSharedDir, 'runtime');
     const miniappPacksDir = path.join(miniappRuntimeDir, 'packs');
@@ -487,60 +505,31 @@ function main() {
     fs.copyFileSync(coreCatalogPath, path.join(miniappRuntimeDir, 'core-catalog.json'));
     fs.copyFileSync(graphPackPath, path.join(miniappRuntimeDir, 'graph-pack.json'));
     fs.copyFileSync(irPackPath, path.join(miniappPacksDir, 'industrial_rev.pack.json'));
-
-    const miniappFlatIconsDir = path.join(repoRoot, 'heybox-miniapp', 'public', 'i');
-    // Remove legacy nested icons/ folder if present so no duplicate icons bloat the bundle
-    if (fs.existsSync(miniappIconsDir)) {
-      fs.rmSync(miniappIconsDir, { recursive: true, force: true });
+    if (fs.existsSync(bpAtlasMapPath)) {
+      fs.copyFileSync(bpAtlasMapPath, path.join(miniappRuntimeDir, 'bp-atlas-map.json'));
     }
-    if (fs.existsSync(miniappFlatIconsDir)) {
-      fs.rmSync(miniappFlatIconsDir, { recursive: true, force: true });
-    }
-    fs.mkdirSync(miniappFlatIconsDir, { recursive: true });
+    fs.writeFileSync(path.join(miniappSharedDir, 'icons-index.json'), iconsIndexStr, 'utf8');
 
-    let flatIdx = 0;
-    const miniappReadyMap: Record<string, string> = {};
-    for (const item of items) {
-      if (item.status === 'ready') {
-        const srcFile = path.join(repoRoot, 'public', item.relativePath);
-        if (fs.existsSync(srcFile)) {
-          const ext = item.fileExt || path.extname(srcFile).replace(/^\./, '') || 'webp';
-          const flatName = `${flatIdx}.${ext}`;
-          fs.copyFileSync(srcFile, path.join(miniappFlatIconsDir, flatName));
-          miniappReadyMap[item.key] = flatName;
-          flatIdx += 1;
-        }
+    // Remove legacy loose icon & blueprint folders so no duplicates bloat the bundle
+    for (const legacyDir of ['icons', 'i', 'bp-sprites', 'bp-tiles', 'bp-conduits', 'bp-ports']) {
+      const p = path.join(miniappPublicDir, legacyDir);
+      if (fs.existsSync(p)) {
+        fs.rmSync(p, { recursive: true, force: true });
       }
     }
 
-    const miniappIconsIndex = {
-      schemaVersion: 'ONI-Icon-Index-1.0',
-      baseDir: 'i',
-      mode: 'flat',
-      summary,
-      ready: miniappReadyMap,
-    };
-    fs.writeFileSync(
-      path.join(miniappSharedDir, 'icons-index.json'),
-      JSON.stringify(miniappIconsIndex),
-      'utf8',
-    );
-    console.log(
-      `[sync-catalog] Synced runtime split packs + compact icons-index.json (${(JSON.stringify(miniappIconsIndex).length / 1024).toFixed(1)}KB, ${flatIdx} icons -> heybox-miniapp/public/i/)`,
-    );
-
-    // Sync real-frame blueprint sprites, 4x4 auto-tile, conduit & port atlases (real files, zero symlinks)
-    for (const folder of ['bp-sprites', 'bp-tiles', 'bp-conduits', 'bp-ports']) {
-      const srcDir = path.join(repoRoot, 'public', folder);
-      const dstDir = path.join(repoRoot, 'heybox-miniapp', 'public', folder);
-      if (fs.existsSync(srcDir)) {
-        if (fs.existsSync(dstDir)) {
-          fs.rmSync(dstDir, { recursive: true, force: true });
-        }
-        fs.cpSync(srcDir, dstDir, { recursive: true, force: true });
-        const cnt = fs.readdirSync(dstDir).length;
-        console.log(`[sync-catalog] Synced ${folder}/ (${cnt} files -> heybox-miniapp/public/${folder}/)`);
-      }
+    const miniappAtlasDir = path.join(miniappPublicDir, 'a');
+    if (fs.existsSync(miniappAtlasDir)) {
+      fs.rmSync(miniappAtlasDir, { recursive: true, force: true });
+    }
+    if (fs.existsSync(webAtlasDir)) {
+      fs.cpSync(webAtlasDir, miniappAtlasDir, { recursive: true, force: true });
+      const atlasCnt = fs.readdirSync(miniappAtlasDir).length;
+      console.log(
+        `[sync-catalog] Synced runtime split packs + atlas icons-index.json (${(iconsIndexStr.length / 1024).toFixed(1)}KB) + ${atlasCnt} atlas files -> heybox-miniapp/public/a/`,
+      );
+    } else {
+      console.warn(`[sync-catalog] Warning: missing ${webAtlasDir}; run python scripts/pack_atlases.py`);
     }
   }
 
@@ -551,7 +540,7 @@ function main() {
   }
 
   console.log(
-    `[sync-catalog] SSOT ready: ${items.length} icons (${readyCount} ready) | core=${(coreJsonStr.length / 1024).toFixed(1)}KB, graph=${(graphJsonStr.length / 1024).toFixed(1)}KB, ir-pack=${(irJsonStr.length / 1024).toFixed(1)}KB, icons-index=${(JSON.stringify(webIconsIndex).length / 1024).toFixed(1)}KB.`,
+    `[sync-catalog] SSOT ready: ${items.length} icons (${readyCount} ready) | core=${(coreJsonStr.length / 1024).toFixed(1)}KB, graph=${(graphJsonStr.length / 1024).toFixed(1)}KB, ir-pack=${(irJsonStr.length / 1024).toFixed(1)}KB, icons-index=${(iconsIndexStr.length / 1024).toFixed(1)}KB.`,
   );
 }
 

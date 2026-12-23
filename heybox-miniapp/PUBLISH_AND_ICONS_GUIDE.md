@@ -3,7 +3,7 @@
 本仓库已完成全端一体化底座与实体图标同步：
 1. **全端唯一数据源（SSOT V2）**：Web 网页端（`src/`）、游戏内 C# Mod（`oni-mod/`）与小黑盒小程序手机/PC 端（`heybox-miniapp/`）统一以根目录 `shared/catalog.json`（`ONI-U60-Catalog-1.2`）为唯一维护源，通过 `npm run export:catalog` 自动编译为首屏核心包、图谱按需包与工业革命懒加载内容包。
 2. **小黑盒工坊小程序（`heybox-miniapp/`）**：基于 `@heybox/hb-sdk` 搭建，支持手机端（`MobileWorkspace` 底部导航 + 抽屉面板 + 7 个触控优化视图）与 PC 端（宽屏双栏可缩放窗口），集成账号隔离存储、系统剪贴板、顶栏主题同步、工作台 50 步撤销/重做与 `ONI1:` 紧凑蓝图分享码。
-3. **实体图标体系（`shared/icons-manifest.json` & 紧凑运行时索引 `icons-index.json`）**：已登记 **626** 个唯一实体（本体 + 5 大官方 DLC + Ronivan 工业革命 Mod）的 `iconKey` 与 `gamePrefabId`。目前已完成 **618 / 626** 张 96×96 WebP 贴图提取并同步全端（其余 8 项自动降级为内置几何 SVG 占位），运行时仅加载约 **18–22 KB** 的紧凑索引 `icons-index.json`，不再在运行时打包 217 KB 完整清单。
+3. **实体图集与蓝图图集体系（`public/a/*.webp` & `shared/icons-index.json`）**：全部 915+ 实体图标与蓝图贴图已打包为 **6 张 `≤2048×2048` 无损 WebP 图集**（`i0..i2.webp`、`bp0..bp1.webp`、`bps.webp`，`lossless=True, method=6`、偶数坐标对齐、`2px` 透明间距防串色），同步至小程序 `public/a/`（零符号链接），彻底消除千余散装图片文件且反复增量更新零代际损耗。
 
 ---
 
@@ -85,23 +85,20 @@ npm run deploy -- --release-note "版本更新说明"
 
 推荐规格：**96×96 透明背景 WebP（或 PNG）**，单图控制在 3~8 KB 左右，便于随小程序包离线分发。
 
-### 2. 增量提取/补齐剩余贴图
-仓库已内置自动化提取脚本目录 `scripts/icon-extract/`：
-- `run_extract.py` / `extract_icons.py`：批量解析游戏本体、官方 DLC 与工业革命 Mod 的 kanim/贴图资源并输出 96×96 透明 WebP；
-- `resolve.py` / `overrides.json`：维护 `id` 与游戏 `prefabId` / kanim 资产的映射覆盖。
+### 2. 跨电脑无损修改/补齐贴图流程（不依赖 `scratch/`）
+仓库已直接保存无损 WebP 图集（`public/a/*.webp`），任何装有 Node.js + Python（`pip install pillow`）的电脑都可以零损耗维护贴图：
+- **查看/取出现有贴图**：在根目录运行 `npm run atlas:unpack`，自动将全部实体图标与蓝图贴图无损解包到 `scratch/unpacked-assets/`；
+- **新增/替换贴图**：按 `scratch/icon-staging/icons/<复数分类>/<id>.(webp|png)` 或 `scratch/icon-staging/{bp-sprites,bp-tiles,bp-conduits,bp-ports}/<id>.(webp|png)` 放入**仅需改动的几张图**（也可用 `scripts/icon-extract/` 从本机游戏本体提取，脚本默认输出至此目录）。
 
-如需补齐剩余 `status: "placeholder"` 条目，可补充 `scripts/icon-extract/overrides.json` 后重跑提取脚本，或直接将手工/Mod 导出的 96×96 透明 `.webp`/`.png` 放入对应的 `public/icons/<复数分类>/<id>.webp`。
-
-### 3. 一键同步到全端
-更新 `public/icons/` 后，在**仓库根目录**执行：
+### 3. 一键无损合入图集并同步到全端
+更新 `scratch/icon-staging/` 后，在**仓库根目录**执行：
 ```powershell
-npm run export:catalog
+npm run atlas:add
 ```
 脚本会自动完成：
-1. 扫描 `public/icons/` 中已就绪的 `.webp` / `.png` 文件，更新 `shared/icons-manifest.json` 并生成极简运行时索引 `shared/icons-index.json`（~18 KB）；
-2. 从 `shared/catalog.json` 编译拆分运行包至 `shared/runtime/`（`core-catalog.json`、`graph-pack.json`、`packs/industrial_rev.pack.json`）；
-3. 以**实文件复制（零符号链接）**同步拆分包、扁平化图标索引 `icons-index.json`（~22 KB）与扁平图标文件到 `heybox-miniapp/src/shared-data/` 与 `heybox-miniapp/public/i/`，同时同步完整 `catalog.json` 至 `oni-mod/workshop/OniModulePlanner/data/catalog.json`；
-4. 刷新 `shared/parity-fixtures.json`（11 组双端校验基线）。
+1. 调用 `scripts/pack_atlases.py --add scratch/icon-staging` 无损解包现有图集、覆盖新图并以 **WebP 无损编码（`lossless=True, method=6`）**重打包为 `public/a/*.webp`、`shared/atlas-slots.json` 与 `shared/runtime/bp-atlas-map.json`（未改动贴图像素完全不变，**零代际损耗**）；
+2. 触发 `npm run export:catalog` 刷新 `shared/icons-manifest.json`、`shared/icons-index.json`（`mode: "atlas"`），以**实文件复制（零符号链接）**同步到 `heybox-miniapp/src/shared-data/` 与 `heybox-miniapp/public/a/`，同时同步完整 `catalog.json` 至 `oni-mod/workshop/OniModulePlanner/data/catalog.json`；
+3. 刷新 `shared/parity-fixtures.json`。
 
 随后按需验证构建即可：
 ```powershell

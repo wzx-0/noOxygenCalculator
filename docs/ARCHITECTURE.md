@@ -15,10 +15,11 @@ shared/catalog.json (SSOT V2: ONI-U60-Catalog-1.2)
   │     ├──► shared/runtime/core-catalog.json          (首屏原版 + 官方 DLC 核心数据，约 430 KB)
   │     ├──► shared/runtime/graph-pack.json            (关系导图预设与扩展边，进图谱按需加载)
   │     ├──► shared/runtime/packs/industrial_rev.pack.json (工业革命独立内容包，勾选时懒加载)
-  │     ├──► shared/icons-index.json                   (极简图标索引 ~18 KB，取代 210 KB 完整 manifest)
-  │     ├──► shared/parity-fixtures.json               (10+ 场景 C# / TS 数值一致性基线 < 0.02)
+  │     ├──► shared/runtime/bp-atlas-map.json          (蓝图图集坐标表，随 blueprint-studio 懒加载)
+  │     ├──► shared/icons-index.json                   (紧凑图集索引 mode: 'atlas'，整数槽位换算坐标)
+  │     ├──► shared/parity-fixtures.json               (15 场景 C# / TS 数值一致性基线 < 0.02)
   │     ├──► oni-mod/workshop/OniModulePlanner/data/catalog.json  (C# Mod 完整目录向后兼容)
-  │     └──► heybox-miniapp/src/shared-data/ & public/i/          (实文件复制，零符号链接)
+  │     └──► heybox-miniapp/src/shared-data/ & public/a/          (6 张无损 WebP 图集实文件复制，零符号链接)
 
 src/                                               (Web 与小程序共享业务层)
   ├── data/          核心目录、独立植物表(plants.ts)、可扩展内容包注册中心(contentPackRegistry.ts)与 DLC 缓存查询层
@@ -35,7 +36,7 @@ src/                                               (Web 与小程序共享业务
 
 > **本地参考资产（`.gitignore` 已通过 `scratch/` 排除提交）**：
 > - `scratch/decomp_latest/`：ONI 最新反编译 C# 源码，核对配方/数值/状态机逻辑时默认优先查阅。
-> - `scratch/ONI_Icons_Export/`：ONI 全量导出原生图标包（`all_by_prefab/`、`matched/`、`export_report.json`），补全图标时默认从此取图并转制至 `public/icons/`（96×96 WebP）后再跑 `npm run export:catalog`。
+> - `scratch/ONI_Icons_Export/`：ONI 全量导出原生图标包（`all_by_prefab/`、`matched/`、`export_report.json`），补全图标时默认从此取图；其他电脑无 `scratch/` 时也可先跑 `npm run atlas:unpack` 从仓库内**无损 WebP 图集**解包查看，再把新增/修改图片放入 `scratch/icon-staging/` 后执行 `npm run atlas:add`（零代际损耗合入 `public/a/` 并同步全端）。
 
 ---
 
@@ -100,7 +101,7 @@ src/                                               (Web 与小程序共享业务
 ### 4.2 按需懒加载与 Vite 8（Rolldown）分包
 
 - `PlannerShell` 与 `MobileWorkspace` 对所有业务模块与导出弹窗采用 `React.lazy` + `Suspense` 动态加载。
-- `vite.config.ts` 与 `heybox-miniapp/vite.config.ts` 按 `vendor-react`、`vendor-icons`、`data-core-catalog`、`data-graph-pack`、`pack-industrial-rev`、`data-icons-index` 与 `blueprint-studio` 拆分长效缓存块，并将图标运行索引压缩至 ~18–22 KB，蓝图设计器零侵入首屏包。
+- `vite.config.ts` 与 `heybox-miniapp/vite.config.ts` 按 `vendor-react`、`vendor-icons`、`data-core-catalog`、`data-graph-pack`、`pack-industrial-rev`、`data-icons-index` 与 `blueprint-studio`（含 `bp-atlas-map.json`）拆分长效缓存块；全部实体图标与蓝图贴图打包为 6 张无损 WebP 图集（`public/a/*.webp`），蓝图设计器零侵入首屏包。
 
 ### 4.3 自动化回归与双端一致校验
 

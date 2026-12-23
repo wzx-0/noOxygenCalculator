@@ -1,9 +1,9 @@
 # ONI 四端共享数据契约（Web 网页端 / 游戏内 C# Mod / 小黑盒小程序手机端 & PC 端）
 
 本目录维护全仓各端之间的**单一权威数据源（SSOT）**与互通数据结构协议：
-1. **Web 网页端（主开发端，根目录 `src/`）**：编译期消费由 `shared/catalog.json` 拆分生成的 `shared/runtime/core-catalog.json`、`shared/runtime/graph-pack.json`、`shared/runtime/packs/industrial_rev.pack.json` 与紧凑图标索引 `shared/icons-index.json`，图标从 `public/icons/` 提供。
+1. **Web 网页端（主开发端，根目录 `src/`）**：编译期消费由 `shared/catalog.json` 拆分生成的 `shared/runtime/core-catalog.json`、`shared/runtime/graph-pack.json`、`shared/runtime/packs/industrial_rev.pack.json`、蓝图图集索引 `shared/runtime/bp-atlas-map.json` 与紧凑图集索引 `shared/icons-index.json`（`mode: "atlas"`），全部图标与蓝图贴图打包在 `public/a/*.webp`（6 张 `≤2048×2048` 图集）。
 2. **游戏内 C# Unity Mod（`oni-mod/`）**：直接反序列化完整的 `shared/catalog.json`（同步至 `oni-mod/workshop/OniModulePlanner/data/catalog.json`，向后兼容可选 `iconKey` / `gamePrefabId` 及 V2 规则表字段），并通过 `shared/parity-fixtures.json` 校验双端数值一致性。
-3. **小黑盒小程序 · 手机端 & PC 端（`heybox-miniapp/`）**：通过同步脚本将 `shared/runtime/*`、`icons-index.json`（扁平哈希映射）与图标以**实文件复制（零符号链接）**同步至 `heybox-miniapp/src/shared-data/` 与 `heybox-miniapp/public/i/`，满足 `hb-sdk build` 规范。
+3. **小黑盒小程序 · 手机端 & PC 端（`heybox-miniapp/`）**：通过同步脚本将 `shared/runtime/*`、`icons-index.json`（与 Web 端统一为 `mode: "atlas"`）与 `public/a/*.webp`（6 张实文件，零符号链接）同步至 `heybox-miniapp/src/shared-data/` 与 `heybox-miniapp/public/a/`，满足 `hb-sdk build` 规范。
 
 > **修改原则**：严禁直接编辑下游同步副本（`shared/runtime/*`、`shared/icons-index.json`、`heybox-miniapp/src/shared-data/*`、`oni-mod/workshop/.../catalog.json`）。所有静态数据变更只改根目录 `shared/catalog.json`，随后运行 `npm run export:catalog` 一键同步。
 
@@ -41,17 +41,19 @@
 
 ---
 
-## 2. 实体图标清单与运行时紧凑索引 (`shared/icons-manifest.json` & `shared/icons-index.json`)
+## 2. 实体图集索引与蓝图图集映射 (`shared/icons-index.json` & `shared/runtime/bp-atlas-map.json`)
 
-- **维护清单（`shared/icons-manifest.json`）**：`schemaVersion: "ONI-Icon-Manifest-1.0"`，列出全部原版 + 全 DLC + 工业革命的唯一实体图标键（建筑按 `machineGroup` 去重），供贴图提取与审计脚本使用。
-- **运行时紧凑索引（`shared/icons-index.json` & `heybox-miniapp/src/shared-data/icons-index.json`）**：由同步脚本自动精简生成（仅保留已就绪图标的 `ext` 扩展名或小程序 `flat` 扁平文件名，体积由 ~210 KB 降至 ~18–22 KB），供 Web/小程序运行时 `getEntityIconUrl()` 零开销查询。
-- **根目录图标路径规范（复数子目录）**：
-  - 建筑：`public/icons/buildings/<id>.(webp|png)`
-  - 动物：`public/icons/critters/<id>.(webp|png)`
-  - 植物：`public/icons/plants/<id>.(webp|png)`
-  - 物质：`public/icons/materials/<id>.(webp|png)`
-  - 间歇泉：`public/icons/geysers/<id>.(webp|png)`
-- 放入或更新贴图后，在根目录运行 `npm run export:catalog`（或 `npm run sync:catalog`），脚本会自动检测文件存在性，刷新 `icons-manifest.json` 与 `icons-index.json` 并同步至 `heybox-miniapp/public/i/`。
+- **图集资源（`public/a/*.webp`，共 6 个文件，全部 `≤2048×2048`、偶数坐标对齐、`2px` 透明间距防串色、WebP 无损编码 `lossless=True, method=6`）**：
+  - `i0.webp`、`i1.webp`、`i2.webp`：全部 `96×96` 实体图标（`20×20=400` 格/张，末张按实际行数裁切）。
+  - `bp0.webp`、`bp1.webp`：蓝图设计器建筑真实帧（shelf-packing 紧凑排布）。
+  - `bps.webp`：12 张 `256×256` 自动砖 + 14 张 `256×256` 管线/电线 + 8 张 `64×64` 端口图。
+- **维护清单与槽位表（`shared/icons-manifest.json` & `shared/atlas-slots.json`）**：`atlas-slots.json` 由 `scripts/pack_atlases.py` 生成（含每张图标槽位与预计算紧致不透明 `trim` 裁剪框），供 `sync-catalog-and-icons.ts` 编译 `icons-manifest.json` 与 `icons-index.json`。
+- **运行时紧凑图集索引（`shared/icons-index.json` & `heybox-miniapp/src/shared-data/icons-index.json`）**：`schemaVersion: "ONI-Icon-Index-2.0"`、`mode: "atlas"`，每条实体仅存单个整数槽位序号，运行时零额外请求换算 `(sheet, x, y, w, h)` 与可选 `trim` 裁剪框。
+- **蓝图图集坐标表（`shared/runtime/bp-atlas-map.json`）**：`schemaVersion: "ONI-BP-Atlas-1.0"`，随 `blueprint-studio` 懒加载分包打入 JS，消除原先运行时 `fetch('./bp-sprites/manifest.json')`。
+- **跨电脑无损增量维护流程（不依赖 `scratch/`）**：
+  1. 若需要查看或修改现有贴图，运行 `npm run atlas:unpack` 直接从仓库 `public/a/*.webp` 无损解包至 `scratch/unpacked-assets/`（需 Python + Pillow）。
+  2. 将新增或修改后的贴图按 `icons/{buildings,critters,plants,materials,geysers}/` 或 `bp-{sprites,tiles,conduits,ports}/` 放入 `scratch/icon-staging/`。
+  3. 运行 `npm run atlas:add`（无损解包合并重打包，**零代际损耗**，并自动触发 `npm run export:catalog` 同步全端）。
 - 缺失贴图的条目运行时自动降级为内置几何 SVG 图标。
 
 ---

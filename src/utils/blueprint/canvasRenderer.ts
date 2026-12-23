@@ -1,3 +1,4 @@
+import rawBpAtlasMap from '../../../shared/runtime/bp-atlas-map.json';
 import {
   CONDUIT_VARIANT_SPECS,
   WIRE_TIER_SPECS,
@@ -87,46 +88,31 @@ interface TrimmedSpriteMeta {
   sh: number;
 }
 
-interface BpSpriteManifest {
-  tiles: Set<string>;
-  sprites: Record<string, [number, number]>;
+interface BpAtlasGridMeta {
+  img: HTMLImageElement;
+  ox: number;
+  oy: number;
+  cellPx: number;
 }
 
+interface BpAtlasMapDoc {
+  schemaVersion: string;
+  sheets: Array<{ url: string; w: number; h: number }>;
+  structSheet: { url: string; w: number; h: number; tilePx: number; cellPx: number };
+  sprites: Record<string, [number, number, number, number, number]>;
+  tiles: Record<string, [number, number]>;
+  conduits: Record<string, [number, number]>;
+  ports: Record<string, [number, number, number, number]>;
+}
+
+const BP_ATLAS_MAP = rawBpAtlasMap as unknown as BpAtlasMapDoc;
 const SPRITE_CACHE = new Map<string, TrimmedSpriteMeta | 'loading' | 'error'>();
 const RAW_IMAGE_CACHE = new Map<string, HTMLImageElement | 'loading' | 'error'>();
 const SPRITE_LISTENERS = new Set<() => void>();
 
-let bpManifestState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
-let bpManifest: BpSpriteManifest | null = null;
-
 function notifySpriteListeners() {
   for (const cb of SPRITE_LISTENERS) cb();
   SPRITE_LISTENERS.clear();
-}
-
-function ensureBpManifest(onLoaded?: () => void): BpSpriteManifest | null {
-  if (bpManifestState === 'ready') return bpManifest;
-  if (onLoaded) SPRITE_LISTENERS.add(onLoaded);
-  if (bpManifestState === 'loading' || bpManifestState === 'error') return null;
-  if (typeof fetch === 'undefined') {
-    bpManifestState = 'error';
-    return null;
-  }
-  bpManifestState = 'loading';
-  fetch('./bp-sprites/manifest.json')
-    .then((res) => (res.ok ? res.json() : Promise.reject(new Error('manifest fetch failed'))))
-    .then((data: { tiles?: string[]; sprites?: Record<string, [number, number]> }) => {
-      bpManifest = {
-        tiles: new Set(Array.isArray(data.tiles) ? data.tiles : []),
-        sprites: data.sprites && typeof data.sprites === 'object' ? data.sprites : {},
-      };
-      bpManifestState = 'ready';
-      notifySpriteListeners();
-    })
-    .catch(() => {
-      bpManifestState = 'error';
-    });
-  return null;
 }
 
 function getOrLoadRawImage(url: string, onLoaded?: () => void): HTMLImageElement | null {
@@ -151,52 +137,63 @@ function getOrLoadRawImage(url: string, onLoaded?: () => void): HTMLImageElement
   return null;
 }
 
-/** Load real-frame kanim building sprite from ./bp-sprites/<id>.webp (zero 404s via manifest). */
+/** Load real-frame kanim building sprite from packed blueprint atlas (./a/bp0.webp, ./a/bp1.webp). */
 function getOrLoadBpSprite(
   def: BlueprintBuildingDef | undefined,
   onLoaded?: () => void,
 ): TrimmedSpriteMeta | null {
   if (!def) return null;
-  const mf = ensureBpManifest(onLoaded);
-  if (!mf || !mf.sprites[def.id]) return null;
-  const img = getOrLoadRawImage(`./bp-sprites/${def.id}.webp?v=2`, onLoaded);
+  const entry = BP_ATLAS_MAP.sprites[def.id];
+  if (!entry) return null;
+  const [sheetIdx, sx, sy, sw, sh] = entry;
+  const sheet = BP_ATLAS_MAP.sheets[sheetIdx];
+  if (!sheet) return null;
+  const img = getOrLoadRawImage(`./${sheet.url.replace(/^\/+/, '')}`, onLoaded);
   if (!img) return null;
-  const w = img.naturalWidth || img.width;
-  const h = img.naturalHeight || img.height;
-  return { img, sx: 0, sy: 0, sw: Math.max(1, w), sh: Math.max(1, h) };
+  return { img, sx, sy, sw: Math.max(1, sw), sh: Math.max(1, sh) };
 }
 
-/** Load real ONI 4x4 auto-tile wall atlas from ./bp-tiles/<id>.webp. */
+/** Load real ONI 4x4 auto-tile wall sub-atlas from packed ./a/bps.webp. */
 function getOrLoadBpTileAtlas(
   def: BlueprintBuildingDef | undefined,
   onLoaded?: () => void,
-): HTMLImageElement | null {
+): BpAtlasGridMeta | null {
   if (!def) return null;
-  const mf = ensureBpManifest(onLoaded);
-  if (!mf || !mf.tiles.has(def.id)) return null;
-  return getOrLoadRawImage(`./bp-tiles/${def.id}.webp`, onLoaded);
+  const entry = BP_ATLAS_MAP.tiles[def.id];
+  if (!entry) return null;
+  const img = getOrLoadRawImage(`./${BP_ATLAS_MAP.structSheet.url.replace(/^\/+/, '')}`, onLoaded);
+  if (!img) return null;
+  return { img, ox: entry[0], oy: entry[1], cellPx: BP_ATLAS_MAP.structSheet.cellPx };
 }
 
-/** Load real ONI 16-state (4x4 NESW) conduit/wire/ribbon/rail atlas from ./bp-conduits/<variant>.webp. */
+/** Load real ONI 16-state (4x4 NESW) conduit/wire/ribbon/rail sub-atlas from packed ./a/bps.webp. */
 function getOrLoadBpConduitAtlas(
   variant: ConduitVariantId,
   onLoaded?: () => void,
-): HTMLImageElement | null {
-  return getOrLoadRawImage(`./bp-conduits/${variant}.webp`, onLoaded);
+): BpAtlasGridMeta | null {
+  const entry = BP_ATLAS_MAP.conduits[variant];
+  if (!entry) return null;
+  const img = getOrLoadRawImage(`./${BP_ATLAS_MAP.structSheet.url.replace(/^\/+/, '')}`, onLoaded);
+  if (!img) return null;
+  return { img, ox: entry[0], oy: entry[1], cellPx: BP_ATLAS_MAP.structSheet.cellPx };
 }
 
-/** Load authentic vanilla ONI overlay port sprite from ./bp-ports/<key>.webp. */
+/** Load authentic vanilla ONI overlay port sprite sub-rect from packed ./a/bps.webp. */
 function getOrLoadBpPortIcon(
   kind: BlueprintPortKind,
   onLoaded?: () => void,
-): HTMLImageElement | null {
+): TrimmedSpriteMeta | null {
   const key =
     kind === 'liquid_in' || kind === 'gas_in' || kind === 'conveyor_in'
       ? 'in'
       : kind === 'liquid_out' || kind === 'gas_out' || kind === 'conveyor_out'
         ? 'out'
         : kind;
-  return getOrLoadRawImage(`./bp-ports/${key}.webp`, onLoaded);
+  const entry = BP_ATLAS_MAP.ports[key];
+  if (!entry) return null;
+  const img = getOrLoadRawImage(`./${BP_ATLAS_MAP.structSheet.url.replace(/^\/+/, '')}`, onLoaded);
+  if (!img) return null;
+  return { img, sx: entry[0], sy: entry[1], sw: entry[2], sh: entry[3] };
 }
 
 /**
@@ -242,6 +239,54 @@ function computeTrimmedSprite(img: HTMLImageElement): TrimmedSpriteMeta {
   return { img, sx: 0, sy: 0, sw: w, sh: h };
 }
 
+function getOrLoadResolvedSprite(
+  category: 'building' | 'plant' | 'critter',
+  id: string,
+  explicitIconKey: string | undefined,
+  onLoaded?: () => void,
+): TrimmedSpriteMeta | null {
+  if (!id || typeof Image === 'undefined') return null;
+  const resolved = resolveEntityIcon(category, id, explicitIconKey);
+  if (!resolved.url) return null;
+
+  if (resolved.atlas) {
+    const a = resolved.atlas;
+    const img = getOrLoadRawImage(a.url, onLoaded);
+    if (!img) return null;
+    if (a.trim) {
+      return {
+        img,
+        sx: a.x + a.trim[0],
+        sy: a.y + a.trim[1],
+        sw: Math.max(1, a.trim[2]),
+        sh: Math.max(1, a.trim[3]),
+      };
+    }
+    return { img, sx: a.x, sy: a.y, sw: Math.max(1, a.w), sh: Math.max(1, a.h) };
+  }
+
+  const cacheKey = resolved.iconKey;
+  const cached = SPRITE_CACHE.get(cacheKey);
+  if (cached && cached !== 'loading' && cached !== 'error') {
+    return cached;
+  }
+  if (onLoaded) SPRITE_LISTENERS.add(onLoaded);
+  if (cached === 'loading' || cached === 'error') return null;
+
+  SPRITE_CACHE.set(cacheKey, 'loading');
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    SPRITE_CACHE.set(cacheKey, computeTrimmedSprite(img));
+    notifySpriteListeners();
+  };
+  img.onerror = () => {
+    SPRITE_CACHE.set(cacheKey, 'error');
+  };
+  img.src = resolved.url;
+  return null;
+}
+
 function getOrLoadTrimmedSprite(
   def: BlueprintBuildingDef | undefined,
   onLoaded?: () => void,
@@ -250,28 +295,7 @@ function getOrLoadTrimmedSprite(
   // Prefer authentic in-world kanim animation frame when extracted
   const bpMeta = getOrLoadBpSprite(def, onLoaded);
   if (bpMeta) return bpMeta;
-
-  const resolved = resolveEntityIcon('building', def.id, def.iconKey);
-  if (!resolved.url) return null;
-  const cached = SPRITE_CACHE.get(resolved.url);
-  if (cached && cached !== 'loading' && cached !== 'error') {
-    return cached;
-  }
-  if (onLoaded) SPRITE_LISTENERS.add(onLoaded);
-  if (cached === 'loading' || cached === 'error') return null;
-
-  SPRITE_CACHE.set(resolved.url, 'loading');
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = () => {
-    SPRITE_CACHE.set(resolved.url!, computeTrimmedSprite(img));
-    notifySpriteListeners();
-  };
-  img.onerror = () => {
-    SPRITE_CACHE.set(resolved.url!, 'error');
-  };
-  img.src = resolved.url;
-  return null;
+  return getOrLoadResolvedSprite('building', def.id, def.iconKey, onLoaded);
 }
 
 function getOrLoadTrimmedEntityIcon(
@@ -279,27 +303,7 @@ function getOrLoadTrimmedEntityIcon(
   id: string,
   onLoaded?: () => void,
 ): TrimmedSpriteMeta | null {
-  if (!id || typeof Image === 'undefined') return null;
-  const resolved = resolveEntityIcon(kind, id);
-  if (!resolved.url) return null;
-  const cached = SPRITE_CACHE.get(resolved.url);
-  if (cached && cached !== 'loading' && cached !== 'error') {
-    return cached;
-  }
-  if (onLoaded) SPRITE_LISTENERS.add(onLoaded);
-  if (cached === 'loading' || cached === 'error') return null;
-  SPRITE_CACHE.set(resolved.url, 'loading');
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = () => {
-    SPRITE_CACHE.set(resolved.url!, computeTrimmedSprite(img));
-    notifySpriteListeners();
-  };
-  img.onerror = () => {
-    SPRITE_CACHE.set(resolved.url!, 'error');
-  };
-  img.src = resolved.url;
-  return null;
+  return getOrLoadResolvedSprite(kind, id, undefined, onLoaded);
 }
 
 const TALL_PLANT_HEIGHT_TILES: Record<string, number> = {
@@ -733,9 +737,19 @@ function drawPortBadge(
   const top = cy - size / 2;
 
   ctx.save();
-  const portImg = getOrLoadBpPortIcon(kind, onSpriteLoaded);
-  if (portImg) {
-    ctx.drawImage(portImg, left, top, size, size);
+  const portMeta = getOrLoadBpPortIcon(kind, onSpriteLoaded);
+  if (portMeta) {
+    ctx.drawImage(
+      portMeta.img,
+      portMeta.sx,
+      portMeta.sy,
+      portMeta.sw,
+      portMeta.sh,
+      left,
+      top,
+      size,
+      size,
+    );
     // Crisp dark hairline around white/light outer frame so it pops on light backgrounds
     ctx.strokeStyle =
       kind === 'liquid_in' || kind === 'gas_in' || kind === 'conveyor_in'
@@ -863,16 +877,26 @@ function drawConduitLayer(
       }
     }
 
-    // Prefer authentic 16-state ONI conduit/wire/ribbon/rail atlas when loaded
+    // Prefer authentic 16-state ONI conduit/wire/ribbon/rail sub-atlas when loaded
     const atlas = getOrLoadBpConduitAtlas(cell.variant, onSpriteLoaded);
     if (atlas) {
       const mask = cell.connections & 15;
       const col = mask & 3;
       const row = (mask >> 2) & 3;
-      const cellPx = atlas.naturalWidth / 4;
+      const { cellPx } = atlas;
       const tx = camera.offsetX + x * ts;
       const ty = camera.offsetY + y * ts;
-      ctx.drawImage(atlas, col * cellPx, row * cellPx, cellPx, cellPx, tx, ty, ts, ts);
+      ctx.drawImage(
+        atlas.img,
+        atlas.ox + col * cellPx,
+        atlas.oy + row * cellPx,
+        cellPx,
+        cellPx,
+        tx,
+        ty,
+        ts,
+        ts,
+      );
       continue;
     }
 
@@ -1217,16 +1241,16 @@ function drawBuildingInstance(
       const hasW = solidTileSet.has(cellKey(inst.x - 1, inst.y));
       const col = (hasS ? 1 : 0) + (hasE ? 2 : 0);
       const row = (hasW ? 1 : 0) + (hasN ? 2 : 0);
-      const cellPx = atlas.naturalWidth / 4;
+      const { cellPx } = atlas;
       const bleedRatio = 32 / 144;
       const drawSize = ts * (1 + bleedRatio * 2);
       const padOff = ts * bleedRatio;
       // Inset 0.75px inside each 64×64 cell to guarantee WebP/bilinear never leaks adjacent row borders
       const srcInset = 0.75;
       ctx.drawImage(
-        atlas,
-        col * cellPx + srcInset,
-        row * cellPx + srcInset,
+        atlas.img,
+        atlas.ox + col * cellPx + srcInset,
+        atlas.oy + row * cellPx + srcInset,
         cellPx - srcInset * 2,
         cellPx - srcInset * 2,
         px - padOff,

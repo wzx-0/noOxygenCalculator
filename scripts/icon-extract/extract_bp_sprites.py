@@ -25,8 +25,8 @@ DECOMP = os.path.join(ROOT, "scratch", "decomp_latest")
 BP_CAT = os.path.join(ROOT, "src", "data", "blueprintCatalog.ts")
 BP_EXTRA = os.path.join(ROOT, "src", "data", "blueprintExtraBuildings.ts")
 SHARED_CAT = os.path.join(ROOT, "shared", "catalog.json")
-OUT_SPRITES = os.path.join(ROOT, "public", "bp-sprites")
-OUT_TILES = os.path.join(ROOT, "public", "bp-tiles")
+OUT_SPRITES = os.path.join(ROOT, "scratch", "icon-staging", "bp-sprites")
+OUT_TILES = os.path.join(ROOT, "scratch", "icon-staging", "bp-tiles")
 
 TILE_ATLAS_MAP = {
     "tile": "tiles_solid",

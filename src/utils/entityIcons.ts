@@ -2,18 +2,45 @@ import rawIndex from '../../shared/icons-index.json';
 
 export type EntityIconCategory = 'building' | 'critter' | 'plant' | 'material' | 'geyser';
 
+export interface AtlasSheetSpec {
+  url: string;
+  w: number;
+  h: number;
+  rows: number;
+}
+
+export interface EntityIconAtlasRect {
+  /** Relative URL to the atlas WebP sheet (e.g. './a/i0.webp') */
+  url: string;
+  sheetW: number;
+  sheetH: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Optional precomputed tight opaque bounding box [tx, ty, tw, th] relative to (x, y) */
+  trim?: [number, number, number, number];
+}
+
 export interface EntityIconIndexDocument {
   schemaVersion: string;
-  baseDir: string;
-  /** 'ext': value in ready is 'w' (.webp) or 'p' (.png); 'flat': value in ready is flattened filename like '42.webp' */
-  mode: 'ext' | 'flat';
+  baseDir?: string;
+  /** 'atlas': packed WebP sprite sheets with integer slot index; 'ext'/'flat': legacy loose modes */
+  mode: 'atlas' | 'ext' | 'flat';
+  cellSize?: number;
+  pad?: number;
+  stride?: number;
+  cols?: number;
+  slotsPerSheet?: number;
+  sheets?: AtlasSheetSpec[];
   summary: {
     total: number;
     ready: number;
     placeholder: number;
     byCategory: Record<EntityIconCategory, number>;
   };
-  ready: Record<string, string>;
+  ready: Record<string, number | string>;
+  trims?: Record<string, [number, number, number, number]>;
 }
 
 export const ICONS_INDEX = rawIndex as unknown as EntityIconIndexDocument;
@@ -29,15 +56,16 @@ const CATEGORY_FOLDER: Record<EntityIconCategory, string> = {
 export interface ResolvedEntityIcon {
   iconKey: string;
   category: EntityIconCategory;
-  /** Relative URL (e.g. './icons/buildings/electrolyzer.webp' or './i/0.webp') when status === 'ready', else null */
+  /** Relative URL (e.g. './a/i0.webp' in atlas mode, or legacy './icons/...' / './i/0.webp') when status === 'ready', else null */
   url: string | null;
+  /** Present when mode === 'atlas' and status === 'ready' */
+  atlas?: EntityIconAtlasRect;
   status: 'ready' | 'placeholder';
   gamePrefabId?: string;
 }
 
 /**
- * Resolve an entity's icon URL using strictly relative paths ('./icons/...' or './i/...')
- * backed by the compact ~18KB runtime icons-index.json (91% smaller than icons-manifest.json).
+ * Resolve an entity's icon URL / atlas sub-rect backed by compact shared/icons-index.json.
  */
 export function resolveEntityIcon(
   category: EntityIconCategory,
@@ -46,20 +74,50 @@ export function resolveEntityIcon(
 ): ResolvedEntityIcon {
   const iconKey = explicitIconKey || `${CATEGORY_FOLDER[category]}/${id}`;
   const token = ICONS_INDEX.ready[iconKey];
-  if (token) {
-    let relPath: string;
-    if (ICONS_INDEX.mode === 'flat') {
-      relPath = `${ICONS_INDEX.baseDir}/${token}`;
-    } else {
-      const ext = token === 'p' ? 'png' : 'webp';
-      relPath = `${ICONS_INDEX.baseDir}/${iconKey}.${ext}`;
+  if (token !== undefined) {
+    if (ICONS_INDEX.mode === 'atlas' && typeof token === 'number') {
+      const sheets = ICONS_INDEX.sheets;
+      const cellSize = ICONS_INDEX.cellSize ?? 96;
+      const stride = ICONS_INDEX.stride ?? 98;
+      const cols = ICONS_INDEX.cols ?? 20;
+      const slotsPerSheet = ICONS_INDEX.slotsPerSheet ?? 400;
+      const sheetIdx = Math.floor(token / slotsPerSheet);
+      const sheet = sheets?.[sheetIdx];
+      if (sheet) {
+        const local = token % slotsPerSheet;
+        const col = local % cols;
+        const row = Math.floor(local / cols);
+        const sheetUrl = `./${sheet.url.replace(/^\/+/, '')}`;
+        return {
+          iconKey,
+          category,
+          url: sheetUrl,
+          atlas: {
+            url: sheetUrl,
+            sheetW: sheet.w,
+            sheetH: sheet.h,
+            x: col * stride,
+            y: row * stride,
+            w: cellSize,
+            h: cellSize,
+            trim: ICONS_INDEX.trims?.[iconKey],
+          },
+          status: 'ready',
+        };
+      }
+    } else if (typeof token === 'string') {
+      const baseDir = ICONS_INDEX.baseDir ?? 'icons';
+      const relPath =
+        ICONS_INDEX.mode === 'flat'
+          ? `${baseDir}/${token}`
+          : `${baseDir}/${iconKey}.${token === 'p' ? 'png' : 'webp'}`;
+      return {
+        iconKey,
+        category,
+        url: `./${relPath.replace(/^\/+/, '')}`,
+        status: 'ready',
+      };
     }
-    return {
-      iconKey,
-      category,
-      url: `./${relPath.replace(/^\/+/, '')}`,
-      status: 'ready',
-    };
   }
   return {
     iconKey,
