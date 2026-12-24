@@ -568,8 +568,8 @@
     {
       "uid": "b-81",
       "defId": "thermo_sensor",
-      "x": 12,
-      "y": 6,
+      "x": 14,
+      "y": 7,
       "rotation": 0,
       "materialId": "steel",
       "note": "低于 130°C（铝火山设 <145°C）"
@@ -1199,7 +1199,7 @@
       "2,3": {
         "variant": "wire_2kw",
         "materialId": "steel",
-        "connections": 10
+        "connections": 14
       },
       "3,3": {
         "variant": "wire_2kw",
@@ -1324,7 +1324,7 @@
       "6,9": {
         "variant": "wire_2kw",
         "materialId": "steel",
-        "connections": 10
+        "connections": 11
       },
       "7,9": {
         "variant": "wire_2kw",
@@ -1337,6 +1337,16 @@
         "connections": 9
       },
       "8,8": {
+        "variant": "wire_2kw",
+        "materialId": "steel",
+        "connections": 4
+      },
+      "2,4": {
+        "variant": "wire_2kw",
+        "materialId": "steel",
+        "connections": 1
+      },
+      "6,8": {
         "variant": "wire_2kw",
         "materialId": "steel",
         "connections": 4
@@ -1361,7 +1371,7 @@
       "12,6": {
         "variant": "logic_wire",
         "materialId": "steel",
-        "connections": 8
+        "connections": 10
       },
       "11,6": {
         "variant": "logic_wire",
@@ -1397,13 +1407,28 @@
         "variant": "logic_wire",
         "materialId": "steel",
         "connections": 1
+      },
+      "13,6": {
+        "variant": "logic_wire",
+        "materialId": "steel",
+        "connections": 10
+      },
+      "14,6": {
+        "variant": "logic_wire",
+        "materialId": "steel",
+        "connections": 12
+      },
+      "14,7": {
+        "variant": "logic_wire",
+        "materialId": "steel",
+        "connections": 1
       }
     },
     "conveyor": {
       "6,8": {
         "variant": "conveyor_rail",
         "materialId": "steel",
-        "connections": 1
+        "connections": 3
       },
       "6,7": {
         "variant": "conveyor_rail",
@@ -1449,6 +1474,11 @@
         "variant": "conveyor_rail",
         "materialId": "steel",
         "connections": 4
+      },
+      "7,8": {
+        "variant": "conveyor_rail",
+        "materialId": "steel",
+        "connections": 8
       }
     }
   },

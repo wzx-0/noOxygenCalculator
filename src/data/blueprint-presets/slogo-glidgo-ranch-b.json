@@ -1286,7 +1286,7 @@
       "10,4": {
         "variant": "conveyor_rail",
         "materialId": "iron",
-        "connections": 3
+        "connections": 11
       },
       "11,4": {
         "variant": "conveyor_rail",
@@ -1332,6 +1332,16 @@
         "variant": "conveyor_rail",
         "materialId": "iron",
         "connections": 8
+      },
+      "9,5": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 1
+      },
+      "9,4": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 6
       }
     }
   },
