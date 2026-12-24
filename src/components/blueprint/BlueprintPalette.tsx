@@ -1,5 +1,15 @@
-import React, { useMemo, useState } from 'react';
-import { Check, Droplets, Search, Sparkles } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Droplets,
+  Search,
+  Sparkles,
+  Star,
+  X,
+} from 'lucide-react';
 import {
   BLUEPRINT_CATEGORY_META,
   CONDUIT_VARIANTS_BY_LAYER,
@@ -14,6 +24,7 @@ import { WIKI_PLANTS } from '../../data/plants';
 import type {
   BlueprintBuildingDef,
   BlueprintCategory,
+  BlueprintPaletteShortcutItem,
   ConduitLayerType,
   ConduitVariantId,
   LiquidFillLevel,
@@ -22,6 +33,7 @@ import type { DlcId } from '../../types/oni';
 import type { BlueprintPendingChecklistItem } from '../../utils/blueprint/workbenchSync';
 import rawBpAtlasMap from '../../../shared/runtime/bp-atlas-map.json';
 import { EntityIcon } from '../EntityIcon';
+import { NumericInput } from '../NumericInput';
 
 const BP_STRUCT_ATLAS = rawBpAtlasMap as unknown as {
   structSheet: { url: string; w: number; h: number; cellPx: number };
@@ -31,6 +43,19 @@ const BP_STRUCT_ATLAS = rawBpAtlasMap as unknown as {
 export type LiquidLockStampKind = 't_lock' | 'step_lock';
 
 const HANGING_PLANT_IDS = new Set(['plant_lura', 'plant_pincha_pepper', 'plant_saltvine']);
+
+export function getPaletteShortcutKey(item: BlueprintPaletteShortcutItem): string {
+  switch (item.kind) {
+    case 'building':
+      return `b:${item.defId}`;
+    case 'conduit':
+      return `c:${item.variant}`;
+    case 'liquid':
+      return `l:${item.materialId}`;
+    case 'gas':
+      return `g:${item.materialId}`;
+  }
+}
 
 interface BlueprintPaletteProps {
   catalog: BlueprintBuildingDef[];
@@ -52,12 +77,19 @@ interface BlueprintPaletteProps {
   isGasToolActive: boolean;
   onSelectGasBrush: (materialId: string, massKg: number) => void;
   selectedPlantId: string | null;
+  plantWildMode?: boolean;
+  onTogglePlantWildMode?: (wild: boolean) => void;
   onSelectPlant: (plantId: string, hanging: boolean) => void;
   selectedCritterId: string | null;
   onSelectCritter: (critterId: string) => void;
   pendingChecklist: BlueprintPendingChecklistItem[];
   linkedModuleName?: string | null;
   onJumpSelectChecklistDef: (defId: string) => void;
+  searchInputRef?: React.RefObject<HTMLInputElement | null>;
+  favorites?: BlueprintPaletteShortcutItem[];
+  recents?: BlueprintPaletteShortcutItem[];
+  onToggleFavorite?: (item: BlueprintPaletteShortcutItem) => void;
+  onActivateShortcut?: (item: BlueprintPaletteShortcutItem) => void;
 }
 
 const CATEGORY_TO_CONDUIT_LAYER: Partial<Record<BlueprintCategory, ConduitLayerType>> = {
@@ -97,6 +129,19 @@ const LIQUID_MASS_PRESETS: Array<{ label: string; massKg: number; fillLevel: Liq
   { label: '满格液池 1t', massKg: 1000, fillLevel: 'full' },
 ];
 
+function getConduitThumbStyle(variant: ConduitVariantId, thumbPx = 28): React.CSSProperties | undefined {
+  const pos = BP_STRUCT_ATLAS.conduits[variant];
+  if (!pos) return undefined;
+  const ss = BP_STRUCT_ATLAS.structSheet;
+  const scale = thumbPx / ss.cellPx;
+  return {
+    backgroundImage: `url(./${ss.url.replace(/^\/+/, '')})`,
+    backgroundSize: `${ss.w * scale}px ${ss.h * scale}px`,
+    backgroundPosition: `${-(pos[0] + 2 * ss.cellPx) * scale}px ${-(pos[1] + 2 * ss.cellPx) * scale}px`,
+    backgroundRepeat: 'no-repeat',
+  };
+}
+
 export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
   catalog,
   enabledDlcs,
@@ -117,24 +162,57 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
   isGasToolActive,
   onSelectGasBrush,
   selectedPlantId,
+  plantWildMode = false,
+  onTogglePlantWildMode,
   onSelectPlant,
   selectedCritterId,
   onSelectCritter,
   pendingChecklist,
   linkedModuleName,
   onJumpSelectChecklistDef,
+  searchInputRef,
+  favorites = [],
+  recents = [],
+  onToggleFavorite,
+  onActivateShortcut,
 }) => {
   const [query, setQuery] = useState('');
   const [showChecklist, setShowChecklist] = useState(true);
   const [ranchSubTab, setRanchSubTab] = useState<'buildings' | 'plants' | 'critters'>('buildings');
   const [fluidSubTab, setFluidSubTab] = useState<'liquid' | 'gas'>('liquid');
+  const [quickTab, setQuickTab] = useState<'recents' | 'favorites'>('recents');
+  const [quickCollapsed, setQuickCollapsed] = useState(false);
+  const [highlightedSearchIdx, setHighlightedSearchIdx] = useState(0);
 
   const enabledDlcSet = useMemo(() => new Set(enabledDlcs), [enabledDlcs]);
+  const catalogMap = useMemo(() => {
+    const map: Record<string, BlueprintBuildingDef> = {};
+    for (const def of catalog) map[def.id] = def;
+    return map;
+  }, [catalog]);
   const liquids = useMemo(() => getBlueprintLiquidMaterials(enabledDlcs), [enabledDlcs]);
   const gases = useMemo(() => getBlueprintGasMaterials(enabledDlcs), [enabledDlcs]);
+  const liquidMap = useMemo(() => {
+    const map: Record<string, (typeof liquids)[number]> = {};
+    for (const m of liquids) map[m.id] = m;
+    return map;
+  }, [liquids]);
+  const gasMap = useMemo(() => {
+    const map: Record<string, (typeof gases)[number]> = {};
+    for (const m of gases) map[m.id] = m;
+    return map;
+  }, [gases]);
+
+  const favoriteKeys = useMemo(() => {
+    const s = new Set<string>();
+    for (const item of favorites) s.add(getPaletteShortcutKey(item));
+    return s;
+  }, [favorites]);
+
+  const trimmedQuery = query.trim();
 
   const filteredGases = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = trimmedQuery.toLowerCase();
     if (!q) return gases;
     return gases.filter(
       (m) =>
@@ -142,10 +220,10 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
         m.enName.toLowerCase().includes(q) ||
         m.id.toLowerCase().includes(q),
     );
-  }, [gases, query]);
+  }, [gases, trimmedQuery]);
 
   const filteredPlants = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = trimmedQuery.toLowerCase();
     return WIKI_PLANTS.filter(
       (p) =>
         enabledDlcSet.has(p.dlc) &&
@@ -154,10 +232,10 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
           p.enName.toLowerCase().includes(q) ||
           p.id.toLowerCase().includes(q)),
     );
-  }, [enabledDlcSet, query]);
+  }, [enabledDlcSet, trimmedQuery]);
 
   const filteredCritters = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = trimmedQuery.toLowerCase();
     return CRITTERS.filter(
       (c) =>
         enabledDlcSet.has(c.dlc) &&
@@ -166,10 +244,10 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
           c.enName.toLowerCase().includes(q) ||
           c.id.toLowerCase().includes(q)),
     );
-  }, [enabledDlcSet, query]);
+  }, [enabledDlcSet, trimmedQuery]);
 
   const filteredBuildings = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = trimmedQuery.toLowerCase();
     if (q) {
       return catalog.filter(
         (d) =>
@@ -180,10 +258,10 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
       );
     }
     return catalog.filter((d) => d.category === activeCategory);
-  }, [catalog, activeCategory, query]);
+  }, [catalog, activeCategory, trimmedQuery]);
 
   const filteredLiquids = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = trimmedQuery.toLowerCase();
     if (!q) return liquids;
     return liquids.filter(
       (m) =>
@@ -191,12 +269,12 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
         m.enName.toLowerCase().includes(q) ||
         m.id.toLowerCase().includes(q),
     );
-  }, [liquids, query]);
+  }, [liquids, trimmedQuery]);
 
   const conduitLayerForCat = CATEGORY_TO_CONDUIT_LAYER[activeCategory];
   const conduitVariants = useMemo(() => {
-    if (query.trim()) {
-      const q = query.trim().toLowerCase();
+    if (trimmedQuery) {
+      const q = trimmedQuery.toLowerCase();
       return Object.values(CONDUIT_VARIANT_SPECS).filter(
         (v) =>
           v.name.toLowerCase().includes(q) ||
@@ -206,9 +284,222 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
     }
     if (!conduitLayerForCat) return [];
     return CONDUIT_VARIANTS_BY_LAYER[conduitLayerForCat].map((id) => CONDUIT_VARIANT_SPECS[id]);
-  }, [conduitLayerForCat, query]);
+  }, [conduitLayerForCat, trimmedQuery]);
+
+  // Flat search result list for ArrowUp / ArrowDown / Enter keyboard navigation
+  const searchEntries = useMemo(() => {
+    if (!trimmedQuery) return [];
+    const list: Array<{ key: string; activate: () => void }> = [];
+    for (const spec of conduitVariants) {
+      list.push({
+        key: `conduit:${spec.id}`,
+        activate: () => onSelectConduit(spec.id, spec.layer),
+      });
+    }
+    for (const def of filteredBuildings) {
+      list.push({
+        key: `building:${def.id}`,
+        activate: () => onSelectBuilding(def),
+      });
+    }
+    for (const m of filteredLiquids) {
+      list.push({
+        key: `liquid:${m.id}`,
+        activate: () => onSelectLiquidBrush(m.id, selectedLiquidMassKg, selectedLiquidFillLevel),
+      });
+    }
+    for (const m of filteredGases) {
+      list.push({
+        key: `gas:${m.id}`,
+        activate: () => onSelectGasBrush(m.id, selectedGasMassKg),
+      });
+    }
+    for (const p of filteredPlants) {
+      const isHanging = HANGING_PLANT_IDS.has(p.id);
+      list.push({
+        key: `plant:${p.id}`,
+        activate: () => onSelectPlant(p.id, isHanging),
+      });
+    }
+    for (const c of filteredCritters) {
+      list.push({
+        key: `critter:${c.id}`,
+        activate: () => onSelectCritter(c.id),
+      });
+    }
+    return list;
+  }, [
+    trimmedQuery,
+    conduitVariants,
+    filteredBuildings,
+    filteredLiquids,
+    filteredGases,
+    filteredPlants,
+    filteredCritters,
+    onSelectConduit,
+    onSelectBuilding,
+    onSelectLiquidBrush,
+    selectedLiquidMassKg,
+    selectedLiquidFillLevel,
+    onSelectGasBrush,
+    selectedGasMassKg,
+    onSelectPlant,
+    onSelectCritter,
+  ]);
+
+  useEffect(() => {
+    setHighlightedSearchIdx(0);
+  }, [trimmedQuery]);
+
+  const highlightedKey = trimmedQuery ? searchEntries[highlightedSearchIdx]?.key ?? null : null;
 
   const remainingTotal = pendingChecklist.reduce((s, i) => s + i.remainingCount, 0);
+
+  const visibleQuickItems = useMemo(() => {
+    const raw = quickTab === 'favorites' ? favorites : recents;
+    return raw.filter((item) => {
+      if (item.kind === 'building') return Boolean(catalogMap[item.defId]);
+      if (item.kind === 'conduit') return Boolean(CONDUIT_VARIANT_SPECS[item.variant]);
+      if (item.kind === 'liquid') return Boolean(liquidMap[item.materialId]);
+      if (item.kind === 'gas') return Boolean(gasMap[item.materialId]);
+      return false;
+    });
+  }, [quickTab, favorites, recents, catalogMap, liquidMap, gasMap]);
+
+  const hasQuickItems = favorites.length > 0 || recents.length > 0;
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setQuery('');
+      e.currentTarget.blur();
+      return;
+    }
+    if (!trimmedQuery || searchEntries.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightedSearchIdx((prev) => (prev + 1) % searchEntries.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightedSearchIdx((prev) => (prev - 1 + searchEntries.length) % searchEntries.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const target = searchEntries[highlightedSearchIdx] || searchEntries[0];
+      if (target) {
+        target.activate();
+        e.currentTarget.blur();
+      }
+    }
+  };
+
+  const renderQuickChip = (item: BlueprintPaletteShortcutItem) => {
+    const key = getPaletteShortcutKey(item);
+    let label = '';
+    let isActive = false;
+    let leading: React.ReactNode = null;
+
+    if (item.kind === 'building') {
+      const def = catalogMap[item.defId];
+      if (!def) return null;
+      label = def.name;
+      isActive = selectedDefId === def.id && !selectedConduitVariant && !isLiquidToolActive && !isGasToolActive;
+      leading = (
+        <EntityIcon
+          category="building"
+          entityId={def.id}
+          iconKey={def.iconKey}
+          name={def.name}
+          size={20}
+        />
+      );
+    } else if (item.kind === 'conduit') {
+      const spec = CONDUIT_VARIANT_SPECS[item.variant];
+      if (!spec) return null;
+      label = spec.shortName || spec.name;
+      isActive = selectedConduitVariant === spec.id;
+      leading = (
+        <span
+          aria-hidden="true"
+          className="w-[18px] h-[18px] rounded shrink-0 border border-oni-border/60 bg-oni-bg"
+          style={getConduitThumbStyle(spec.id, 18)}
+        />
+      );
+    } else if (item.kind === 'liquid') {
+      const m = liquidMap[item.materialId];
+      if (!m) return null;
+      const style = getLiquidVisualStyle(m.id);
+      label = m.name;
+      isActive = isLiquidToolActive && selectedLiquidMaterialId === m.id;
+      leading = (
+        <span
+          className="w-3.5 h-3.5 rounded shrink-0 border border-white/30"
+          style={{ background: `linear-gradient(180deg, ${style.surface} 0%, ${style.fill} 45%)` }}
+        />
+      );
+    } else {
+      const m = gasMap[item.materialId];
+      if (!m) return null;
+      const style = getGasVisualStyle(m.id);
+      label = m.name;
+      isActive = isGasToolActive && selectedGasMaterialId === m.id;
+      leading = (
+        <span
+          className="w-3.5 h-3.5 rounded shrink-0 border"
+          style={{ backgroundColor: style.fill, borderColor: style.stroke }}
+        />
+      );
+    }
+
+    return (
+      <div
+        key={key}
+        className={`group flex items-center gap-1 rounded border transition-colors ${
+          isActive
+            ? 'bg-oni-oxygen/12 border-oni-oxygen/60 text-oni-text-strong'
+            : 'bg-oni-bg/60 border-oni-border/70 hover:bg-oni-surface-hover text-oni-text-body'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => onActivateShortcut?.(item)}
+          title={label}
+          className="flex-1 min-w-0 flex items-center gap-1.5 px-1.5 py-1 text-left"
+        >
+          {leading}
+          <span className="text-[11px] truncate">{label}</span>
+        </button>
+        {quickTab === 'favorites' && onToggleFavorite && (
+          <button
+            type="button"
+            title="取消收藏"
+            onClick={() => onToggleFavorite(item)}
+            className="pr-1 text-oni-power opacity-70 hover:opacity-100 shrink-0"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const renderFavoriteStar = (item: BlueprintPaletteShortcutItem) => {
+    if (!onToggleFavorite) return null;
+    const starred = favoriteKeys.has(getPaletteShortcutKey(item));
+    return (
+      <button
+        type="button"
+        title={starred ? '取消收藏' : '加入收藏'}
+        onClick={() => onToggleFavorite(item)}
+        className={`p-1.5 rounded transition-opacity shrink-0 ${
+          starred
+            ? 'text-oni-power opacity-100'
+            : 'text-oni-text-subtle opacity-0 group-hover:opacity-80 hover:opacity-100 hover:text-oni-power'
+        }`}
+      >
+        <Star className={`w-3.5 h-3.5 ${starred ? 'fill-current' : ''}`} />
+      </button>
+    );
+  };
 
   return (
     <aside className="w-[268px] shrink-0 h-full min-h-0 flex flex-col border-r border-oni-border bg-oni-surface overflow-hidden">
@@ -217,16 +508,35 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
         <div className="relative">
           <Search className="w-3.5 h-3.5 text-oni-text-subtle absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
+            ref={searchInputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜全量建筑 / 4kW导线 / 液体…"
-            className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-md border border-oni-border bg-oni-bg text-oni-text placeholder:text-oni-text-subtle"
+            onKeyDown={handleSearchKeyDown}
+            placeholder="搜建筑 / 导线 / 液气… ( / )"
+            className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-oni-border bg-oni-bg text-oni-text placeholder:text-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              title="清空搜索 (Esc)"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-oni-text-subtle hover:text-oni-text-strong"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
+        {trimmedQuery && searchEntries.length > 0 && (
+          <div className="flex items-center justify-between text-[10px] text-oni-text-subtle font-mono">
+            <span>匹配 {searchEntries.length} 项</span>
+            <span>↑↓ 选择 · Enter 确认</span>
+          </div>
+        )}
+
         {/* Category Grid */}
-        {!query.trim() && (
+        {!trimmedQuery && (
           <div className="grid grid-cols-4 gap-1">
             {BLUEPRINT_CATEGORY_META.map((cat) => {
               const active = activeCategory === cat.id;
@@ -249,6 +559,77 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
           </div>
         )}
       </div>
+
+      {/* Collapsible Recents & Starred Favorites Strip */}
+      {!trimmedQuery && hasQuickItems && (
+        <div className="border-b border-oni-border bg-oni-bg/45 shrink-0">
+          <div className="px-2 py-1.5 flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickTab('recents');
+                  setQuickCollapsed(false);
+                }}
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] transition-colors whitespace-nowrap ${
+                  quickTab === 'recents' && !quickCollapsed
+                    ? 'bg-oni-surface text-oni-oxygen font-semibold border border-oni-border'
+                    : 'text-oni-text-muted hover:text-oni-text-strong'
+                }`}
+              >
+                <Clock className="w-3 h-3" />
+                <span>最近</span>
+                <span className="font-mono tabular-nums text-[10px] opacity-80">
+                  {recents.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickTab('favorites');
+                  setQuickCollapsed(false);
+                }}
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] transition-colors whitespace-nowrap ${
+                  quickTab === 'favorites' && !quickCollapsed
+                    ? 'bg-oni-surface text-oni-power font-semibold border border-oni-border'
+                    : 'text-oni-text-muted hover:text-oni-text-strong'
+                }`}
+              >
+                <Star className="w-3 h-3" />
+                <span>收藏</span>
+                <span className="font-mono tabular-nums text-[10px] opacity-80">
+                  {favorites.length}
+                </span>
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setQuickCollapsed((v) => !v)}
+              title={quickCollapsed ? '展开常用快捷区' : '折叠常用快捷区'}
+              className="p-0.5 rounded text-oni-text-subtle hover:text-oni-text-strong"
+            >
+              {quickCollapsed ? (
+                <ChevronRight className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
+          {!quickCollapsed && (
+            <div className="px-2 pb-2 max-h-28 overflow-y-auto">
+              {visibleQuickItems.length === 0 ? (
+                <div className="text-[11px] text-oni-text-subtle py-1 px-1">
+                  {quickTab === 'favorites'
+                    ? '点击下方元件右侧星标可置顶收藏'
+                    : '选取过的元件会自动记录于此'}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-1">{visibleQuickItems.map(renderQuickChip)}</div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Optional Workbench Pending Checklist */}
       {pendingChecklist.length > 0 && (
@@ -304,7 +685,7 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
       {/* Main Scrollable Palette Body */}
       <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-3">
         {/* Liquid & Gas Placement Brushes */}
-        {activeCategory === 'liquid_brush' && !query.trim() && (
+        {activeCategory === 'liquid_brush' && !trimmedQuery && (
           <div className="space-y-2.5">
             <div className="grid grid-cols-2 gap-1 p-0.5 rounded-md border border-oni-border bg-oni-bg/70">
               <button
@@ -333,219 +714,369 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
 
             {fluidSubTab === 'gas' ? (
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-oni-text-muted">单格质量 kg</span>
-                  <input
-                    type="number"
-                    min={0.01}
-                    max={10000}
-                    step="any"
-                    value={selectedGasMassKg}
-                    onChange={(e) =>
-                      onSelectGasBrush(selectedGasMaterialId, Math.max(0.01, Number(e.target.value) || 1.5))
-                    }
-                    className="w-24 px-2 py-1 text-right font-mono tabular-nums text-xs rounded border border-oni-border bg-oni-bg text-oni-text"
-                  />
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-semibold text-oni-text-subtle">单格气压质量预设</div>
+                  <div className="grid grid-cols-4 gap-1">
+                    {[
+                      { label: '500g', massKg: 0.5 },
+                      { label: '1.8kg', massKg: 1.8 },
+                      { label: '2kg', massKg: 2 },
+                      { label: '20kg', massKg: 20 },
+                    ].map((p) => {
+                      const active =
+                        isGasToolActive && Math.abs(selectedGasMassKg - p.massKg) < 0.01;
+                      return (
+                        <button
+                          key={p.label}
+                          type="button"
+                          onClick={() => onSelectGasBrush(selectedGasMaterialId, p.massKg)}
+                          className={`px-1 py-1 rounded text-[11px] font-mono tabular-nums border transition-colors ${
+                            active
+                              ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
+                              : 'bg-oni-bg border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                          }`}
+                        >
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-oni-text-muted">自定义单格 kg</span>
+                    <NumericInput
+                      value={selectedGasMassKg}
+                      min={0.01}
+                      max={10000}
+                      step={0.5}
+                      allowDecimal
+                      defaultValue={1.5}
+                      onChange={(v) => onSelectGasBrush(selectedGasMaterialId, v)}
+                      aria-label="气体单格质量 (kg)"
+                      className="w-24 px-2 py-1 text-right font-mono tabular-nums text-xs rounded border border-oni-border bg-oni-bg text-oni-text focus:outline-none focus:border-oni-oxygen"
+                    />
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <div className="text-[11px] font-semibold text-oni-text-subtle">
-                    可选气体（拖拽框选填充 / 右键擦除）
+                <div className="space-y-1 pt-1 border-t border-oni-border/70">
+                  <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
+                    <span className="font-semibold">可选气体（拖拽框选填充）</span>
+                    <span className="font-mono tabular-nums">{filteredGases.length} 种</span>
                   </div>
                   {filteredGases.map((m) => {
                     const style = getGasVisualStyle(m.id);
                     const active = isGasToolActive && selectedGasMaterialId === m.id;
                     return (
-                      <button
+                      <div
                         key={m.id}
-                        type="button"
-                        onClick={() => onSelectGasBrush(m.id, selectedGasMassKg)}
-                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md border text-left transition-colors ${
+                        className={`group flex items-center rounded-md border transition-colors ${
                           active
                             ? 'bg-oni-oxygen/12 border-oni-oxygen/60 text-oni-text-strong'
                             : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
                         }`}
                       >
-                        <span
-                          className="w-4 h-4 rounded shrink-0 border"
-                          style={{
-                            backgroundColor: style.fill,
-                            borderColor: style.stroke,
-                          }}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-medium truncate">{m.name}</div>
-                          <div className="text-[11px] text-oni-text-subtle truncate">{m.enName}</div>
-                        </div>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectGasBrush(m.id, selectedGasMassKg)}
+                          className="flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 text-left"
+                        >
+                          <span
+                            className="w-5 h-5 rounded-full shrink-0 border"
+                            style={{
+                              background: `radial-gradient(circle at 35% 35%, rgba(255,255,255,0.65) 0%, ${style.fill} 62%, ${style.stroke} 100%)`,
+                              borderColor: style.stroke,
+                            }}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-medium truncate">{m.name}</div>
+                            <div className="text-[11px] text-oni-text-subtle font-mono tabular-nums truncate">
+                              {m.freezeTemp !== null ? `液化 ${m.freezeTemp}°C` : m.enName}
+                            </div>
+                          </div>
+                        </button>
+                        {renderFavoriteStar({ kind: 'gas', materialId: m.id })}
+                      </div>
                     );
                   })}
                 </div>
               </div>
             ) : (
-            <>
-            <div className="text-[11px] font-semibold text-oni-text-subtle">水门与液池快捷工具</div>
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={() => onTriggerLiquidStamp('t_lock')}
-                className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text-strong hover:border-oni-oxygen hover:text-oni-oxygen transition-colors"
-              >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span>T 型水门</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onTriggerLiquidStamp('step_lock')}
-                className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text-strong hover:border-oni-oxygen hover:text-oni-oxygen transition-colors"
-              >
-                <Droplets className="w-3.5 h-3.5 shrink-0" />
-                <span>阶梯水门</span>
-              </button>
-            </div>
+              <>
+                <div className="text-[11px] font-semibold text-oni-text-subtle">
+                  水门印章（点选后跟随光标放置，F 翻转）
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onTriggerLiquidStamp('t_lock')}
+                    title="进入光标跟随放置模式，按 F 水平镜像，左键落地"
+                    className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text-strong hover:border-oni-oxygen hover:text-oni-oxygen transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>T 型水门</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onTriggerLiquidStamp('step_lock')}
+                    title="进入光标跟随放置模式，按 F 水平镜像，左键落地"
+                    className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border border-oni-border bg-oni-bg text-xs text-oni-text-strong hover:border-oni-oxygen hover:text-oni-oxygen transition-colors"
+                  >
+                    <Droplets className="w-3.5 h-3.5 shrink-0" />
+                    <span>阶梯水门</span>
+                  </button>
+                </div>
 
-            <div className="space-y-1.5 pt-1 border-t border-oni-border/70">
-              <div className="text-[11px] font-semibold text-oni-text-subtle">单格质量与液面档位</div>
-              <div className="grid grid-cols-3 gap-1">
-                {LIQUID_MASS_PRESETS.map((p) => {
-                  const active =
-                    isLiquidToolActive &&
-                    selectedLiquidFillLevel === p.fillLevel &&
-                    Math.abs(selectedLiquidMassKg - p.massKg) < 0.01;
-                  return (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() =>
-                        onSelectLiquidBrush(selectedLiquidMaterialId, p.massKg, p.fillLevel)
-                      }
-                      className={`px-1.5 py-1 rounded text-[11px] border transition-colors ${
-                        active
-                          ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
-                          : 'bg-oni-bg border-oni-border text-oni-text-muted hover:text-oni-text-strong'
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-oni-text-muted">自定义单格 kg</span>
-                <input
-                  type="number"
-                  min={0.001}
-                  max={10000}
-                  step="any"
-                  value={selectedLiquidMassKg}
-                  onChange={(e) => {
-                    const v = Math.max(0.001, Number(e.target.value) || 100);
-                    const lv: LiquidFillLevel = v < 5 ? 'drop' : v < 500 ? 'half' : 'full';
-                    onSelectLiquidBrush(selectedLiquidMaterialId, v, lv);
-                  }}
-                  className="w-24 px-2 py-1 text-right font-mono tabular-nums text-xs rounded border border-oni-border bg-oni-bg text-oni-text"
-                />
-              </div>
-            </div>
+                <div className="space-y-1.5 pt-1 border-t border-oni-border/70">
+                  <div className="text-[11px] font-semibold text-oni-text-subtle">单格质量与液面档位</div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {LIQUID_MASS_PRESETS.map((p) => {
+                      const active =
+                        isLiquidToolActive &&
+                        selectedLiquidFillLevel === p.fillLevel &&
+                        Math.abs(selectedLiquidMassKg - p.massKg) < 0.01;
+                      return (
+                        <button
+                          key={p.label}
+                          type="button"
+                          onClick={() =>
+                            onSelectLiquidBrush(selectedLiquidMaterialId, p.massKg, p.fillLevel)
+                          }
+                          className={`px-1.5 py-1 rounded text-[11px] border transition-colors ${
+                            active
+                              ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
+                              : 'bg-oni-bg border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                          }`}
+                        >
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-oni-text-muted">自定义单格 kg</span>
+                    <NumericInput
+                      value={selectedLiquidMassKg}
+                      min={0.001}
+                      max={10000}
+                      step={10}
+                      allowDecimal
+                      defaultValue={100}
+                      onChange={(v) => {
+                        const lv: LiquidFillLevel = v < 5 ? 'drop' : v < 500 ? 'half' : 'full';
+                        onSelectLiquidBrush(selectedLiquidMaterialId, v, lv);
+                      }}
+                      aria-label="液体自定义单格质量 (kg)"
+                      className="w-24 px-2 py-1 text-right font-mono tabular-nums text-xs rounded border border-oni-border bg-oni-bg text-oni-text focus:outline-none focus:border-oni-oxygen"
+                    />
+                  </div>
+                </div>
 
-            <div className="space-y-1 pt-1 border-t border-oni-border/70">
-              <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
-                <span className="font-semibold">可选液体介质（支持拖拽框选填池）</span>
-                <span className="font-mono tabular-nums">{filteredLiquids.length} 种</span>
-              </div>
-              <div className="space-y-1">
-                {filteredLiquids.map((m) => {
-                  const style = getLiquidVisualStyle(m.id);
-                  const active = isLiquidToolActive && selectedLiquidMaterialId === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() =>
-                        onSelectLiquidBrush(m.id, selectedLiquidMassKg, selectedLiquidFillLevel)
-                      }
-                      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md border text-left transition-colors ${
-                        active
-                          ? 'bg-oni-oxygen/12 border-oni-oxygen/60 text-oni-text-strong'
-                          : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
-                      }`}
-                    >
-                      <span
-                        className="w-4 h-4 rounded shrink-0 border border-white/30"
-                        style={{
-                          background: `linear-gradient(180deg, ${style.surface} 0%, ${style.fill} 45%)`,
-                        }}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-medium truncate">{m.name}</div>
-                        <div className="text-[11px] text-oni-text-subtle font-mono tabular-nums truncate">
-                          {m.freezeTemp !== null ? `${m.freezeTemp}°C` : '—'} ~{' '}
-                          {m.boilTemp !== null ? `${m.boilTemp}°C` : '—'}
+                <div className="space-y-1 pt-1 border-t border-oni-border/70">
+                  <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
+                    <span className="font-semibold">可选液体介质（支持拖拽框选填池）</span>
+                    <span className="font-mono tabular-nums">{filteredLiquids.length} 种</span>
+                  </div>
+                  <div className="space-y-1">
+                    {filteredLiquids.map((m) => {
+                      const style = getLiquidVisualStyle(m.id);
+                      const active = isLiquidToolActive && selectedLiquidMaterialId === m.id;
+                      return (
+                        <div
+                          key={m.id}
+                          className={`group flex items-center rounded-md border transition-colors ${
+                            active
+                              ? 'bg-oni-oxygen/12 border-oni-oxygen/60 text-oni-text-strong'
+                              : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSelectLiquidBrush(
+                                m.id,
+                                selectedLiquidMassKg,
+                                selectedLiquidFillLevel,
+                              )
+                            }
+                            className="flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 text-left"
+                          >
+                            <span
+                              className="w-5 h-5 rounded shrink-0 border border-oni-border/70 relative overflow-hidden bg-oni-bg/80"
+                            >
+                              <span
+                                className="absolute inset-x-0 bottom-0 h-[72%]"
+                                style={{
+                                  background: `linear-gradient(180deg, ${style.surface} 0%, ${style.fill} 26%, ${style.fill} 100%)`,
+                                }}
+                              />
+                              <span
+                                className="absolute inset-x-0 top-[28%] h-[2px]"
+                                style={{ backgroundColor: style.surface }}
+                              />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-medium truncate">{m.name}</div>
+                              <div className="text-[11px] text-oni-text-subtle font-mono tabular-nums truncate">
+                                {m.freezeTemp !== null ? `${m.freezeTemp}°C` : '—'} ~{' '}
+                                {m.boilTemp !== null ? `${m.boilTemp}°C` : '—'}
+                              </div>
+                            </div>
+                          </button>
+                          {renderFavoriteStar({ kind: 'liquid', materialId: m.id })}
                         </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            </>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
             )}
           </div>
         )}
 
-        {/* Conduit / Pipe / 5-Tier Power Wire Brushes — real in-world sprites from packed bps.webp atlas */}
+        {/* Conduit / Pipe / 5-Tier Power Wire Brushes */}
         {conduitVariants.length > 0 && (
           <div className="space-y-1.5">
             <div className="text-[11px] font-semibold text-oni-text-subtle">
-              管线与线缆（拖拽画布正交铺设）
+              管线与线缆（拖拽铺设，Tab 切换折向）
             </div>
             <div className="space-y-1">
               {conduitVariants.map((spec) => {
                 const active = selectedConduitVariant === spec.id;
-                const pos = BP_STRUCT_ATLAS.conduits[spec.id];
-                const ss = BP_STRUCT_ATLAS.structSheet;
-                const thumbPx = 28;
-                const scale = thumbPx / ss.cellPx;
-                // mask = DIR_E(2) | DIR_W(8) = 10 -> col=2, row=2 horizontal segment inside 4x4 sub-atlas
-                const bgStyle: React.CSSProperties | undefined = pos
-                  ? {
-                      backgroundImage: `url(./${ss.url.replace(/^\/+/, '')})`,
-                      backgroundSize: `${ss.w * scale}px ${ss.h * scale}px`,
-                      backgroundPosition: `${-(pos[0] + 2 * ss.cellPx) * scale}px ${-(pos[1] + 2 * ss.cellPx) * scale}px`,
-                      backgroundRepeat: 'no-repeat',
-                    }
-                  : undefined;
+                const focused = highlightedKey === `conduit:${spec.id}`;
                 return (
-                  <button
+                  <div
                     key={spec.id}
-                    type="button"
-                    onClick={() => onSelectConduit(spec.id, spec.layer)}
-                    className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md border text-left transition-colors ${
+                    className={`group flex items-center rounded-md border transition-colors ${
                       active
                         ? 'bg-oni-oxygen/12 border-oni-oxygen/60 text-oni-text-strong'
-                        : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
+                        : focused
+                          ? 'bg-oni-oxygen/10 border-oni-oxygen/50 text-oni-text-strong'
+                          : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
                     }`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className="w-7 h-7 rounded shrink-0 border border-oni-border/60 bg-oni-bg/80"
-                      style={bgStyle}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-medium truncate">{spec.name}</div>
-                      <div className="text-[11px] text-oni-text-subtle truncate">
-                        {spec.maxWatts ? `上限 ${spec.maxWatts / 1000} kW · ` : ''}
-                        {spec.massPerTileKg} kg/格
+                    <button
+                      type="button"
+                      onClick={() => onSelectConduit(spec.id, spec.layer)}
+                      className="flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 text-left"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="w-7 h-7 rounded shrink-0 border border-oni-border/60 bg-oni-bg/80"
+                        style={getConduitThumbStyle(spec.id, 28)}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-medium truncate">{spec.name}</div>
+                        <div className="text-[11px] text-oni-text-subtle truncate">
+                          {spec.maxWatts ? `上限 ${spec.maxWatts / 1000} kW · ` : ''}
+                          {spec.massPerTileKg} kg/格
+                        </div>
                       </div>
-                    </div>
-                  </button>
+                    </button>
+                    {renderFavoriteStar({
+                      kind: 'conduit',
+                      variant: spec.id,
+                      layer: spec.layer,
+                    })}
+                  </div>
                 );
               })}
             </div>
           </div>
         )}
 
-        {/* Ranching / Farming Sub-tabs: Buildings | Plants Preview | Critters Preview */}
-        {activeCategory === 'ranching_farm' && !query.trim() && (
+        {/* Building List (All Catalog + Structural + Ranching + Bridges + Logic) */}
+        {((activeCategory !== 'liquid_brush' &&
+          !(activeCategory === 'ranching_farm' && ranchSubTab !== 'buildings')) ||
+          trimmedQuery) && (
+          <div className="space-y-1.5">
+            {activeCategory === 'ranching_farm' && !trimmedQuery && (
+              <div className="grid grid-cols-3 gap-1 p-0.5 rounded-md border border-oni-border bg-oni-bg/70 mb-2">
+                {(
+                  [
+                    { id: 'buildings', label: '建筑' },
+                    { id: 'plants', label: `植物 ${filteredPlants.length}` },
+                    { id: 'critters', label: `动物 ${filteredCritters.length}` },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setRanchSubTab(t.id)}
+                    className={`py-1 rounded text-[11px] transition-colors whitespace-nowrap ${
+                      ranchSubTab === t.id
+                        ? 'bg-oni-surface text-oni-oxygen font-semibold border border-oni-border'
+                        : 'text-oni-text-muted hover:text-oni-text-strong'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
+              <span className="font-semibold">
+                {trimmedQuery ? '匹配建筑与元件' : '建筑与设备'}
+              </span>
+              <span className="font-mono tabular-nums">{filteredBuildings.length} 项</span>
+            </div>
+            {filteredBuildings.length === 0 ? (
+              !trimmedQuery ? (
+                <div className="py-6 text-center text-xs text-oni-text-subtle">
+                  未找到匹配的建筑或元件
+                </div>
+              ) : null
+            ) : (
+              <div className="space-y-1">
+                {filteredBuildings.map((def) => {
+                  const active =
+                    selectedDefId === def.id &&
+                    !selectedConduitVariant &&
+                    !isLiquidToolActive &&
+                    !isGasToolActive;
+                  const focused = highlightedKey === `building:${def.id}`;
+                  return (
+                    <div
+                      key={def.id}
+                      className={`group flex items-center rounded-md border transition-colors ${
+                        active
+                          ? 'bg-oni-oxygen/12 border-oni-oxygen/60 text-oni-text-strong'
+                          : focused
+                            ? 'bg-oni-oxygen/10 border-oni-oxygen/50 text-oni-text-strong'
+                            : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onSelectBuilding(def)}
+                        title={def.note || `${def.name} (${def.width}×${def.height})`}
+                        className="flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 text-left"
+                      >
+                        <EntityIcon
+                          category="building"
+                          entityId={def.id}
+                          iconKey={def.iconKey}
+                          name={def.name}
+                          size={28}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-medium truncate">{def.name}</div>
+                          <div className="text-[11px] text-oni-text-subtle font-mono tabular-nums truncate">
+                            {def.width}×{def.height} · {BUILD_RULE_LABEL[def.buildRule] || def.buildRule}
+                            {def.powerW
+                              ? ` · ${def.powerW > 0 ? `${def.powerW}W` : `+${Math.abs(def.powerW)}W`}`
+                              : ''}
+                          </div>
+                        </div>
+                      </button>
+                      {renderFavoriteStar({ kind: 'building', defId: def.id })}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Ranching / Farming Sub-tabs when on plants or critters */}
+        {activeCategory === 'ranching_farm' && ranchSubTab !== 'buildings' && !trimmedQuery && (
           <div className="grid grid-cols-3 gap-1 p-0.5 rounded-md border border-oni-border bg-oni-bg/70">
             {(
               [
@@ -570,10 +1101,129 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
           </div>
         )}
 
-        {/* Plant Preview Brush List */}
-        {((activeCategory === 'ranching_farm' && ranchSubTab === 'plants' && !query.trim()) ||
-          (query.trim() && filteredPlants.length > 0)) && (
+        {/* Matching Liquids & Gases inside global search */}
+        {trimmedQuery && filteredLiquids.length > 0 && (
           <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
+              <span className="font-semibold">匹配液体笔刷</span>
+              <span className="font-mono tabular-nums">{filteredLiquids.length} 种</span>
+            </div>
+            <div className="space-y-1">
+              {filteredLiquids.map((m) => {
+                const style = getLiquidVisualStyle(m.id);
+                const active = isLiquidToolActive && selectedLiquidMaterialId === m.id;
+                const focused = highlightedKey === `liquid:${m.id}`;
+                return (
+                  <div
+                    key={m.id}
+                    className={`group flex items-center rounded-md border transition-colors ${
+                      active
+                        ? 'bg-oni-oxygen/12 border-oni-oxygen/60 text-oni-text-strong'
+                        : focused
+                          ? 'bg-oni-oxygen/10 border-oni-oxygen/50 text-oni-text-strong'
+                          : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSelectLiquidBrush(m.id, selectedLiquidMassKg, selectedLiquidFillLevel)
+                      }
+                      className="flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 text-left"
+                    >
+                      <span
+                        className="w-4 h-4 rounded shrink-0 border border-white/30"
+                        style={{
+                          background: `linear-gradient(180deg, ${style.surface} 0%, ${style.fill} 45%)`,
+                        }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-medium truncate">{m.name}</div>
+                        <div className="text-[11px] text-oni-text-subtle truncate">{m.enName}</div>
+                      </div>
+                    </button>
+                    {renderFavoriteStar({ kind: 'liquid', materialId: m.id })}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {trimmedQuery && filteredGases.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
+              <span className="font-semibold">匹配气体笔刷</span>
+              <span className="font-mono tabular-nums">{filteredGases.length} 种</span>
+            </div>
+            <div className="space-y-1">
+              {filteredGases.map((m) => {
+                const style = getGasVisualStyle(m.id);
+                const active = isGasToolActive && selectedGasMaterialId === m.id;
+                const focused = highlightedKey === `gas:${m.id}`;
+                return (
+                  <div
+                    key={m.id}
+                    className={`group flex items-center rounded-md border transition-colors ${
+                      active
+                        ? 'bg-oni-oxygen/12 border-oni-oxygen/60 text-oni-text-strong'
+                        : focused
+                          ? 'bg-oni-oxygen/10 border-oni-oxygen/50 text-oni-text-strong'
+                          : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSelectGasBrush(m.id, selectedGasMassKg)}
+                      className="flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 text-left"
+                    >
+                      <span
+                        className="w-4 h-4 rounded shrink-0 border"
+                        style={{ backgroundColor: style.fill, borderColor: style.stroke }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-medium truncate">{m.name}</div>
+                        <div className="text-[11px] text-oni-text-subtle truncate">{m.enName}</div>
+                      </div>
+                    </button>
+                    {renderFavoriteStar({ kind: 'gas', materialId: m.id })}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Plant Preview Brush List */}
+        {((activeCategory === 'ranching_farm' && ranchSubTab === 'plants' && !trimmedQuery) ||
+          (trimmedQuery && filteredPlants.length > 0)) && (
+          <div className="space-y-1.5">
+            {onTogglePlantWildMode && (
+              <div className="grid grid-cols-2 gap-1 p-0.5 rounded-md border border-oni-border bg-oni-bg/70">
+                <button
+                  type="button"
+                  onClick={() => onTogglePlantWildMode(false)}
+                  className={`py-1 rounded text-[11px] transition-colors ${
+                    !plantWildMode
+                      ? 'bg-oni-surface text-oni-bio font-semibold border border-oni-border'
+                      : 'text-oni-text-muted hover:text-oni-text-strong'
+                  }`}
+                >
+                  驯化农田
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onTogglePlantWildMode(true)}
+                  className={`py-1 rounded text-[11px] transition-colors ${
+                    plantWildMode
+                      ? 'bg-oni-surface text-amber-500 font-semibold border border-oni-border'
+                      : 'text-oni-text-muted hover:text-oni-text-strong'
+                  }`}
+                >
+                  野生自然土
+                </button>
+              </div>
+            )}
             <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
               <span className="font-semibold">植物种植预览（点击放置 / 右键移除）</span>
               <span className="font-mono tabular-nums">{filteredPlants.length} 种</span>
@@ -582,6 +1232,7 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
               {filteredPlants.map((p) => {
                 const isHanging = HANGING_PLANT_IDS.has(p.id);
                 const active = selectedPlantId === p.id;
+                const focused = highlightedKey === `plant:${p.id}`;
                 return (
                   <button
                     key={p.id}
@@ -590,14 +1241,22 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
                     className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md border text-left transition-colors ${
                       active
                         ? 'bg-oni-bio/15 border-oni-bio/60 text-oni-text-strong'
-                        : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
+                        : focused
+                          ? 'bg-oni-oxygen/10 border-oni-oxygen/50 text-oni-text-strong'
+                          : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
                     }`}
                   >
                     <EntityIcon category="plant" entityId={p.id} name={p.name} size={28} />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-medium truncate">{p.name}</div>
                       <div className="text-[11px] text-oni-text-subtle truncate">
-                        {isHanging ? '吊挂种植 · 贴顶格放置' : '直立种植 · 贴农田砖放置'}
+                        {plantWildMode
+                          ? isHanging
+                            ? '野生倒挂 · 贴自然土块下方'
+                            : '野生种植 · 贴自然土块上方'
+                          : isHanging
+                            ? '吊挂种植 · 贴 180° 倒置农田砖下方'
+                            : '直立种植 · 贴 0° 农田砖/种植箱上方'}
                       </div>
                     </div>
                   </button>
@@ -608,8 +1267,8 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
         )}
 
         {/* Critter Preview Brush List */}
-        {((activeCategory === 'ranching_farm' && ranchSubTab === 'critters' && !query.trim()) ||
-          (query.trim() && filteredCritters.length > 0)) && (
+        {((activeCategory === 'ranching_farm' && ranchSubTab === 'critters' && !trimmedQuery) ||
+          (trimmedQuery && filteredCritters.length > 0)) && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
               <span className="font-semibold">小动物预览（点击放置 / F翻转）</span>
@@ -618,6 +1277,7 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
             <div className="space-y-1">
               {filteredCritters.map((c) => {
                 const active = selectedCritterId === c.id;
+                const focused = highlightedKey === `critter:${c.id}`;
                 return (
                   <button
                     key={c.id}
@@ -626,7 +1286,9 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
                     className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md border text-left transition-colors ${
                       active
                         ? 'bg-oni-power/15 border-oni-power/60 text-oni-text-strong'
-                        : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
+                        : focused
+                          ? 'bg-oni-oxygen/10 border-oni-oxygen/50 text-oni-text-strong'
+                          : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
                     }`}
                   >
                     <EntityIcon category="critter" entityId={c.id} name={c.name} size={28} />
@@ -643,58 +1305,10 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
           </div>
         )}
 
-        {/* Building List (All Catalog + Structural + Ranching + Bridges + Logic) */}
-        {((activeCategory !== 'liquid_brush' &&
-          !(activeCategory === 'ranching_farm' && ranchSubTab !== 'buildings')) ||
-          query.trim()) && (
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
-              <span className="font-semibold">
-                {query.trim() ? '匹配建筑与元件' : '建筑与设备'}
-              </span>
-              <span className="font-mono tabular-nums">{filteredBuildings.length} 项</span>
-            </div>
-            {filteredBuildings.length === 0 ? (
-              <div className="py-6 text-center text-xs text-oni-text-subtle">
-                未找到匹配的建筑或元件
-              </div>
-            ) : (
-              <div className="space-y-1">
-                {filteredBuildings.map((def) => {
-                  const active = selectedDefId === def.id && !selectedConduitVariant && !isLiquidToolActive;
-                  return (
-                    <button
-                      key={def.id}
-                      type="button"
-                      onClick={() => onSelectBuilding(def)}
-                      title={def.note || `${def.name} (${def.width}×${def.height})`}
-                      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md border text-left transition-colors ${
-                        active
-                          ? 'bg-oni-oxygen/12 border-oni-oxygen/60 text-oni-text-strong'
-                          : 'bg-oni-bg/40 border-transparent hover:bg-oni-surface-hover text-oni-text-body'
-                      }`}
-                    >
-                      <EntityIcon
-                        category="building"
-                        entityId={def.id}
-                        iconKey={def.iconKey}
-                        name={def.name}
-                        size={28}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-medium truncate">{def.name}</div>
-                        <div className="text-[11px] text-oni-text-subtle font-mono tabular-nums truncate">
-                          {def.width}×{def.height} · {BUILD_RULE_LABEL[def.buildRule] || def.buildRule}
-                          {def.powerW
-                            ? ` · ${def.powerW > 0 ? `${def.powerW}W` : `+${Math.abs(def.powerW)}W`}`
-                            : ''}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+        {/* Empty global search fallback */}
+        {trimmedQuery && searchEntries.length === 0 && (
+          <div className="py-8 text-center text-xs text-oni-text-subtle">
+            未找到匹配 “{trimmedQuery}” 的建筑、管线、液体或生物
           </div>
         )}
       </div>

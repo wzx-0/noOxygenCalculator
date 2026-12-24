@@ -65,20 +65,41 @@ import { getBlueprintCatalog, getBlueprintDefMap, WIRE_TIER_SPECS } from '../src
 import { BLUEPRINT_PRESETS } from '../src/data/blueprintPresets';
 import {
   applyConduitPath,
+  applyDeleteTarget,
+  applyRegionPaste,
+  batchEraseInRect,
+  buildLiquidLockRegion,
+  canPlaceGasAt,
   canPlaceLiquidAt,
   cellKey,
   collectConnectedEdgesInRect,
   computeOrthogonalPath,
+  computeRectCells,
+  CONDUIT_OVERLAY_BUILDING_LAYERS,
   disconnectConduitEdge,
   disconnectConduitEdgesInRect,
+  extractBlueprintRegion,
   findConnectedLayersAcrossEdge,
   getTransformedPorts,
+  hitTestBuildingAt,
+  mirrorBlueprintRegionHorizontal,
+  mirrorSelectedBuildingsInPlace,
   nearestEdgeInCell,
+  nudgeSelectedBuildings,
+  OVERVIEW_HIT_LAYER_ORDER,
+  rasterizeGridLine,
+  resizeBlueprintByMargins,
+  resizeBlueprintToSize,
+  resolveDeleteTargetAtCell,
   validateBuildingPlacement,
+  validateCritterPlacement,
+  validatePlantPlacement,
+  validateRegionPaste,
 } from '../src/utils/blueprint/geometry';
 import { DIR_E, DIR_N, DIR_S, DIR_W } from '../src/types/blueprint';
 import { analyzeBlueprintRooms, computeCritterRoomCapacity } from '../src/utils/blueprint/roomAnalyzer';
 import { analyzeBlueprintPower } from '../src/utils/blueprint/powerAnalyzer';
+import { analyzeBlueprintConnectivity } from '../src/utils/blueprint/connectivityAnalyzer';
 import {
   analyzeBlueprintWithWorkbench,
   buildPendingChecklistFromModule,
@@ -88,6 +109,7 @@ import {
   createBlankBlueprintDocument,
   decodeSingleBlueprintShareCodeAsync,
   encodeSingleBlueprintShareCodeAsync,
+  sanitizeBlueprintDocument,
 } from '../src/utils/blueprint/shareCode';
 import { sanitizeLoadedColonyState } from '../src/shell/colonyState';
 import { CRITTERS, CRITTER_MAP } from '../src/data/critters';
@@ -2361,6 +2383,20 @@ test('38. Blueprint building parameters match decompiled ONI configs, icons are 
   assertSpec('aquatic_grooming_station', 2, 3, 'OnBackWall', 'UnderwaterRanchStation', 400);
   assertSpec('electrolyzer', 2, 2, 'OnFloor', 'Electrolyzer', 200);
 
+  // Valves & power shutoff are foreground buildings (not dimmed bridge_* underlay layers)
+  assert.equal(defMap.gas_valve.objectLayer, 'building', 'gas_valve must be foreground building layer');
+  assert.equal(defMap.liquid_valve.objectLayer, 'building', 'liquid_valve must be foreground building layer');
+  assert.equal(defMap.power_shutoff.objectLayer, 'building', 'power_shutoff must be foreground building layer');
+  for (const def of Object.values(defMap)) {
+    if (def.objectLayer.startsWith('bridge_')) {
+      assert.equal(
+        def.isBridge,
+        true,
+        `Non-bridge building "${def.id}" must not use bridge layer "${def.objectLayer}"`,
+      );
+    }
+  }
+
   // Steam Turbine exact U60 ports & no solid floor override (sits on insulated tiles)
   assert.equal(defMap.steam_turbine.solidOffsets, undefined);
   assert.equal(defMap.steam_turbine.flippable, true);
@@ -2513,19 +2549,30 @@ test('39. Blueprint Disconnect (scissors) tool helpers and standard Aquatuner by
   assert.equal(auto[cellKey(8, 9)]?.connections, DIR_W | DIR_N);
   assert.equal(auto[cellKey(8, 8)]?.connections, DIR_S);
 
-  // 7) Curated 4 module presets (3 deprecated presets removed)
-  assert.equal(BLUEPRINT_PRESETS.length, 4, 'Expected exactly 4 curated built-in blueprint presets');
+  // 7) Plug-and-play 18 curated JSON presets (3 classic + 15 Yuque exact rebuilds)
+  assert.equal(BLUEPRINT_PRESETS.length, 18, 'Expected 18 plug-and-play JSON blueprint presets');
   const mechSpom = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-spom-mech-filter')!.build();
   assert.ok(mechSpom.buildings.some((b) => b.defId === 'gas_valve'), 'Mechanical filter SPOM must include gas_valve');
   assert.equal(mechSpom.buildings.filter((b) => b.defId === 'gas_bridge').length, 2);
   assert.equal(mechSpom.conduits.gas[cellKey(4, 3)]?.connections, DIR_S, 'Pump #1 output connects straight DOWN to bridge #1');
   assert.equal(mechSpom.conduits.gas[cellKey(6, 3)]?.connections, DIR_S, 'Pump #2 output connects straight DOWN to bridge #2');
+  assert.equal(mechSpom.conduits.gas[cellKey(6, 5)]?.connections, DIR_W | DIR_S, 'Mechanical filter loop turns DOWN from (6,5) into (6,6)');
+  assert.equal(mechSpom.conduits.gas[cellKey(6, 6)]?.connections, DIR_N | DIR_W, 'Bottom-right (6,6) connects UP to (6,5) and LEFT to (5,6)');
 
   const hydra = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-spom-hydra')!.build();
   assert.equal(hydra.buildings.filter((b) => b.defId === 'gas_pump').length, 3);
-  assert.ok(Object.keys(hydra.liquids).length >= 7, 'Hydra must show dual liquid seal + 2-tile mound');
-  assert.ok(hydra.gases && Object.values(hydra.gases).some((g) => g.materialId === 'oxygen'), 'Hydra must preview oxygen gas');
-  assert.ok(hydra.gases && Object.values(hydra.gases).some((g) => g.materialId === 'hydrogen'), 'Hydra must preview hydrogen gas');
+  assert.equal(Object.keys(hydra.liquids).length, 5, 'Hydra must show exact 5-cell dual-30g liquid seal (3 salt_water + 2 water)');
+  assert.equal(hydra.liquids[cellKey(5, 6)]?.materialId, 'salt_water');
+  assert.equal(hydra.liquids[cellKey(6, 6)]?.materialId, 'salt_water');
+  assert.equal(hydra.liquids[cellKey(7, 6)]?.materialId, 'salt_water');
+  assert.equal(hydra.liquids[cellKey(5, 5)]?.materialId, 'water');
+  assert.equal(hydra.liquids[cellKey(7, 5)]?.materialId, 'water');
+  assert.ok(Object.values(hydra.liquids).every((l) => l.fillLevel === 'drop' && l.massKg === 0.03));
+  assert.equal(Object.keys(hydra.gases || {}).length, 13, 'Hydra must have 13 non-overlapping gas cells (6 O2 + 7 H2)');
+  assert.equal(hydra.gases?.[cellKey(6, 5)]?.materialId, 'hydrogen', 'Center cell (6,5) above salt_water holds hydrogen');
+  for (const lk of Object.keys(hydra.liquids)) {
+    assert.equal(hydra.gases?.[lk], undefined, `Liquid and gas must never coexist at cell ${lk}`);
+  }
 
   const hydraCode = await encodeSingleBlueprintShareCodeAsync(hydra);
   const hydraDecoded = await decodeSingleBlueprintShareCodeAsync(hydraCode);
@@ -2534,26 +2581,574 @@ test('39. Blueprint Disconnect (scissors) tool helpers and standard Aquatuner by
     assert.equal(Object.keys(hydraDecoded.blueprint.gases || {}).length, Object.keys(hydra.gases || {}).length);
   }
 
+  // Yuque Scheme 1 exact Lura + Mimika farm (10 hanging Lura + 4 floor Mimika, 0 Gnit, full notes)
   const farm = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-lura-mimika-farm')!.build();
   assert.equal(farm.plants?.filter((p) => p.plantId === 'plant_lura' && p.hanging).length, 10);
-  assert.equal(farm.plants?.filter((p) => p.plantId === 'plant_mimika_bud').length, 4);
-  assert.equal(farm.critters?.filter((c) => c.critterId === 'gnit').length, 1);
+  assert.equal(farm.plants?.filter((p) => p.plantId === 'plant_mimika_bud' && !p.hanging).length, 4);
+  assert.equal(farm.critters?.length ?? 0, 0, 'Scheme 1 uses Mimika pollination without Gnit');
   assert.equal(farm.buildings.filter((b) => b.defId === 'farm_tile').length, 14, 'Lura & Mimika must use normal farm_tile (10 hanging + 4 floor)');
   assert.equal(farm.buildings.filter((b) => b.defId === 'hydroponic_tile').length, 0, 'Lura farm must not use hydroponic_tile');
   assert.equal(Object.keys(farm.conduits.liquid).length, 0, 'Lura farm needs no irrigation liquid pipe');
+  assert.ok((farm.notes?.length ?? 0) >= 4, 'Scheme 1 Lura farm must include on-canvas notice labels');
 
-  // 8) Plants & critters survive ONIBP share code round-trip
+  // 8) Plants & notes survive ONIBP share code round-trip
   const farmCode = await encodeSingleBlueprintShareCodeAsync(farm);
   const farmDecoded = await decodeSingleBlueprintShareCodeAsync(farmCode);
   assert.equal(farmDecoded.ok, true);
   if (farmDecoded.ok) {
     assert.equal(farmDecoded.blueprint.plants?.length, 14);
-    assert.equal(farmDecoded.blueprint.critters?.length, 1);
+    assert.equal(farmDecoded.blueprint.notes?.length, farm.notes?.length);
   }
 });
 
+test('40. Blueprint canvas resize/shift, boundary conduit clipping, expanded share-code dimensions, and visual-order target resolution', async () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(officialDlcs);
 
+  // 1) Expand top (+4) & left (+6) shifts every entity layer consistently without clipping
+  const baseDoc = createBlankBlueprintDocument('Resize Shift Test', 20, 14);
+  baseDoc.buildings.push(
+    { uid: 'b-tile', defId: 'insulated_tile', x: 2, y: 3, rotation: 0 },
+    { uid: 'b-at', defId: 'thermo_aquatuner', x: 4, y: 4, rotation: 0 },
+  );
+  baseDoc.backwalls[cellKey(2, 2)] = { defId: 'drywall', materialId: 'granite' };
+  baseDoc.liquids[cellKey(5, 5)] = { materialId: 'water', massKg: 1000, fillLevel: 'full' };
+  baseDoc.gases = { [cellKey(6, 5)]: { materialId: 'steam', massKg: 5 } };
+  baseDoc.conduits.liquid = applyConduitPath(
+    {},
+    computeOrthogonalPath(2, 6, 8, 6),
+    'liquid_pipe',
+    'igneous_rock',
+    baseDoc.width,
+    baseDoc.height,
+  );
+  baseDoc.plants = [{ uid: 'p-1', plantId: 'plant_mealwood', x: 3, y: 2 }];
+  baseDoc.critters = [{ uid: 'c-1', critterId: 'pacu', x: 5, y: 5 }];
+  baseDoc.roomCritterPrefs = { [cellKey(4, 3)]: 'pacu' };
 
+  const expanded = resizeBlueprintByMargins(
+    baseDoc,
+    { addTop: 4, addLeft: 6, addBottom: 2, addRight: 4 },
+    defMap,
+  );
+  assert.equal(expanded.changed, true);
+  assert.equal(expanded.clippedCount, 0);
+  assert.equal(expanded.offsetX, 6);
+  assert.equal(expanded.offsetY, 4);
+  assert.equal(expanded.next.width, 30);
+  assert.equal(expanded.next.height, 20);
+  assert.equal(expanded.next.buildings.find((b) => b.uid === 'b-tile')?.x, 8);
+  assert.equal(expanded.next.buildings.find((b) => b.uid === 'b-tile')?.y, 7);
+  assert.equal(expanded.next.buildings.find((b) => b.uid === 'b-at')?.x, 10);
+  assert.equal(expanded.next.buildings.find((b) => b.uid === 'b-at')?.y, 8);
+  assert.ok(expanded.next.backwalls[cellKey(8, 6)]);
+  assert.ok(expanded.next.liquids[cellKey(11, 9)]);
+  assert.ok(expanded.next.gases?.[cellKey(12, 9)]);
+  assert.ok(expanded.next.conduits.liquid[cellKey(8, 10)]);
+  assert.ok(expanded.next.conduits.liquid[cellKey(14, 10)]);
+  assert.equal(expanded.next.plants?.[0].x, 9);
+  assert.equal(expanded.next.plants?.[0].y, 6);
+  assert.equal(expanded.next.critters?.[0].x, 11);
+  assert.equal(expanded.next.critters?.[0].y, 9);
+  assert.equal(expanded.next.roomCritterPrefs?.[cellKey(10, 7)], 'pacu');
 
+  // 2) Shrinking clips out-of-bounds entities and severs dangling conduit NESW masks at new boundary
+  const shrinkDoc = createBlankBlueprintDocument('Shrink Clip Test', 20, 14);
+  shrinkDoc.buildings.push(
+    { uid: 'keep-tile', defId: 'tile', x: 2, y: 2, rotation: 0 },
+    { uid: 'clip-tile', defId: 'tile', x: 18, y: 2, rotation: 0 },
+  );
+  shrinkDoc.conduits.liquid = applyConduitPath(
+    {},
+    computeOrthogonalPath(10, 5, 16, 5),
+    'liquid_pipe',
+    'igneous_rock',
+    shrinkDoc.width,
+    shrinkDoc.height,
+  );
+  const shrunk = resizeBlueprintToSize(shrinkDoc, 14, 12, defMap);
+  assert.equal(shrunk.changed, true);
+  assert.equal(shrunk.next.width, 14);
+  assert.equal(shrunk.next.height, 12);
+  // 1 clipped building + 3 clipped conduit cells (x=14,15,16)
+  assert.equal(shrunk.clippedCount, 4);
+  assert.equal(shrunk.next.buildings.length, 1);
+  assert.equal(shrunk.next.buildings[0].uid, 'keep-tile');
+  // Boundary cell (13,5) must have its East connection bit cleanly cleared
+  const boundaryPipe = shrunk.next.conduits.liquid[cellKey(13, 5)];
+  assert.ok(boundaryPipe);
+  assert.equal(boundaryPipe.connections & DIR_E, 0, 'Clipped East conduit bit must be cleared');
+  assert.ok((boundaryPipe.connections & DIR_W) !== 0, 'Interior West conduit bit must remain intact');
 
+  // 3) Share code round-trip supports expanded canvas sizes beyond legacy 120×80 (up to 240×180)
+  const hugeDoc = resizeBlueprintToSize(baseDoc, 160, 100, defMap).next;
+  assert.equal(hugeDoc.width, 160);
+  assert.equal(hugeDoc.height, 100);
+  const hugeCode = await encodeSingleBlueprintShareCodeAsync(hugeDoc);
+  const hugeDecoded = await decodeSingleBlueprintShareCodeAsync(hugeCode);
+  assert.equal(hugeDecoded.ok, true);
+  if (hugeDecoded.ok) {
+    assert.equal(hugeDecoded.blueprint.width, 160);
+    assert.equal(hugeDecoded.blueprint.height, 100);
+  }
 
+  // 4) Visual-order hit-testing & delete target resolution
+  const layerDoc = createBlankBlueprintDocument('Layer Priority Test', 20, 14);
+  layerDoc.buildings.push(
+    { uid: 'u-bridge', defId: 'liquid_bridge', x: 5, y: 5, rotation: 0 }, // cells (5,5),(6,5),(7,5)
+    { uid: 'u-tile', defId: 'insulated_tile', x: 6, y: 5, rotation: 0 }, // foreground tile on (6,5)
+    { uid: 'u-sensor', defId: 'liquid_pipe_temp_sensor', x: 6, y: 5, rotation: 0 }, // surface sensor on (6,5)
+  );
+  layerDoc.conduits.liquid = applyConduitPath(
+    {},
+    computeOrthogonalPath(5, 5, 7, 5),
+    'liquid_pipe',
+    'igneous_rock',
+    layerDoc.width,
+    layerDoc.height,
+  );
+
+  // Overview ('all'): hitTestBuildingAt ranks sensor -> tile -> bridge
+  const hitSensor = hitTestBuildingAt(layerDoc, 6, 5, defMap, OVERVIEW_HIT_LAYER_ORDER);
+  assert.equal(hitSensor?.uid, 'u-sensor');
+
+  // Overview delete target sequence at (6,5): sensor -> foreground tile -> underlying bridge -> underlying liquid pipe
+  const t1 = resolveDeleteTargetAtCell(layerDoc, 6, 5, 'all', defMap);
+  assert.equal(t1?.kind, 'building');
+  assert.equal(t1?.uid, 'u-sensor');
+  const afterT1 = applyDeleteTarget(layerDoc, t1!).next;
+
+  const hitTile = hitTestBuildingAt(afterT1, 6, 5, defMap, OVERVIEW_HIT_LAYER_ORDER);
+  assert.equal(hitTile?.uid, 'u-tile');
+  const t2 = resolveDeleteTargetAtCell(afterT1, 6, 5, 'all', defMap);
+  assert.equal(t2?.kind, 'building');
+  assert.equal(t2?.uid, 'u-tile');
+  const afterT2 = applyDeleteTarget(afterT1, t2!).next;
+
+  const t3 = resolveDeleteTargetAtCell(afterT2, 6, 5, 'all', defMap);
+  assert.equal(t3?.kind, 'building');
+  assert.equal(t3?.uid, 'u-bridge');
+  const afterT3 = applyDeleteTarget(afterT2, t3!).next;
+
+  const t4 = resolveDeleteTargetAtCell(afterT3, 6, 5, 'all', defMap);
+  assert.equal(t4?.kind, 'conduit');
+  assert.equal(t4?.layer, 'liquid');
+
+  // Dedicated 'liquid' overlay strictly targets liquid pipe/bridge/sensor and never touches foreground insulated_tile
+  const liqHit = hitTestBuildingAt(afterT1, 6, 5, defMap, CONDUIT_OVERLAY_BUILDING_LAYERS.liquid);
+  assert.equal(liqHit?.uid, 'u-bridge');
+  const liqTarget1 = resolveDeleteTargetAtCell(afterT1, 6, 5, 'liquid', defMap);
+  assert.equal(liqTarget1?.kind, 'conduit');
+  assert.equal(liqTarget1?.layer, 'liquid');
+  const afterLiq1 = applyDeleteTarget(afterT1, liqTarget1!).next;
+  const liqTarget2 = resolveDeleteTargetAtCell(afterLiq1, 6, 5, 'liquid', defMap);
+  assert.equal(liqTarget2?.kind, 'building');
+  assert.equal(liqTarget2?.uid, 'u-bridge');
+  const afterLiq2 = applyDeleteTarget(afterLiq1, liqTarget2!).next;
+  // Once liquid conduit & bridge are gone, liquid overlay returns null instead of deleting the foreground tile
+  assert.equal(resolveDeleteTargetAtCell(afterLiq2, 6, 5, 'liquid', defMap), null);
+  assert.ok(afterLiq2.buildings.some((b) => b.uid === 'u-tile'), 'Insulated tile must remain untouched in liquid overlay');
+});
+
+test('41. Blueprint CAD geometry: Bresenham raster, rect/hollow fill, region copy/mirror/paste, water-lock stamps, nudge, in-place mirror & overlay-isolated box erase', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(officialDlcs);
+
+  // 1) Bresenham line rasterization is gap-free and 8-connected
+  const line = rasterizeGridLine(0, 0, 4, 2);
+  assert.deepEqual(line[0], { x: 0, y: 0 });
+  assert.deepEqual(line[line.length - 1], { x: 4, y: 2 });
+  assert.equal(line.length, 5);
+  for (let i = 1; i < line.length; i++) {
+    assert.ok(Math.abs(line[i].x - line[i - 1].x) <= 1);
+    assert.ok(Math.abs(line[i].y - line[i - 1].y) <= 1);
+  }
+
+  // 2) Filled vs hollow rectangle cell generation
+  const filledRect = computeRectCells(1, 1, 4, 4, false);
+  const hollowRect = computeRectCells(1, 1, 4, 4, true);
+  assert.equal(filledRect.length, 16);
+  assert.equal(hollowRect.length, 12);
+  assert.ok(!hollowRect.some((c) => c.x === 2 && c.y === 2), 'Hollow rect must exclude interior cells');
+
+  // 3) Region extraction (buildings + conduits + liquid), horizontal mirror (with E<->W conduit swap), conflict preview & paste
+  const doc = createBlankBlueprintDocument('CAD Region Test', 28, 16);
+  doc.buildings.push(
+    { uid: 'b-at', defId: 'thermo_aquatuner', x: 2, y: 4, rotation: 0 }, // 2x2: x=[2..3], y=[4..5]
+    { uid: 'b-vent', defId: 'liquid_vent', x: 5, y: 4, rotation: 0 }, // 1x1: x=5, y=4
+  );
+  doc.conduits.liquid = applyConduitPath(
+    {},
+    computeOrthogonalPath(2, 5, 5, 5),
+    'liquid_pipe',
+    'igneous_rock',
+    doc.width,
+    doc.height,
+  );
+  doc.liquids[cellKey(4, 4)] = { materialId: 'water', massKg: 1000, fillLevel: 'full' };
+
+  const region = extractBlueprintRegion(doc, defMap, {
+    selectedUids: new Set(['b-at', 'b-vent']),
+    includeMediaAndConduits: true,
+    label: 'AT Unit',
+  });
+  assert.ok(region, 'Expected non-null region payload');
+  assert.equal(region.width, 4); // x: 2..5
+  assert.equal(region.height, 2); // y: 4..5
+  assert.equal(region.buildings.length, 2);
+  assert.equal(Object.keys(region.conduits.liquid).length, 4);
+  assert.ok(region.liquids[cellKey(2, 0)], 'Water at world (4,4) must map to local (2,0)');
+  assert.equal(region.conduits.liquid[cellKey(0, 1)]?.connections, DIR_E);
+  assert.equal(region.conduits.liquid[cellKey(3, 1)]?.connections, DIR_W);
+
+  const mirrored = mirrorBlueprintRegionHorizontal(region, defMap);
+  const mirroredAt = mirrored.buildings.find((b) => b.defId === 'thermo_aquatuner');
+  const mirroredVent = mirrored.buildings.find((b) => b.defId === 'liquid_vent');
+  assert.equal(mirroredAt?.x, 2, '2-wide AT at local x=0 mirrors to local x=2 inside width=4');
+  assert.equal(mirroredVent?.x, 0, '1-wide vent at local x=3 mirrors to local x=0 inside width=4');
+  assert.equal(mirrored.conduits.liquid[cellKey(3, 1)]?.connections, DIR_W, 'Original left-end DIR_E swaps to right-end DIR_W');
+  assert.equal(mirrored.conduits.liquid[cellKey(0, 1)]?.connections, DIR_E, 'Original right-end DIR_W swaps to left-end DIR_E');
+  assert.ok(mirrored.liquids[cellKey(1, 0)], 'Water at local (2,0) mirrors to local (1,0)');
+
+  // Validate collision detection when pasting on top of original vs clean open space
+  const conflictPreview = validateRegionPaste(doc, mirrored, 2, 4, defMap);
+  assert.equal(conflictPreview.allBuildingsOk, false);
+  assert.ok(conflictPreview.conflictCount >= 1);
+
+  const cleanPreview = validateRegionPaste(doc, mirrored, 12, 4, defMap);
+  assert.equal(cleanPreview.allBuildingsOk, true);
+  assert.equal(cleanPreview.conflictCount, 0);
+
+  let uidSeq = 0;
+  const pasted = applyRegionPaste(doc, mirrored, 12, 4, defMap, (prefix) => `${prefix}-${++uidSeq}`);
+  assert.equal(pasted.changed, true);
+  assert.equal(pasted.skippedBuildings, 0);
+  assert.equal(pasted.pastedBuildingUids.size, 2);
+  assert.equal(pasted.next.buildings.length, 4);
+  assert.ok(pasted.next.conduits.liquid[cellKey(12, 5)]);
+  assert.ok(pasted.next.conduits.liquid[cellKey(15, 5)]);
+  assert.ok(pasted.next.liquids[cellKey(13, 4)]);
+
+  // 4) Water-lock stamp builders produce valid pasteable regions
+  const tLock = buildLiquidLockRegion('t_lock', 'crude_oil');
+  const stepLock = buildLiquidLockRegion('step_lock', 'water');
+  assert.equal(tLock.width, 5);
+  assert.equal(tLock.height, 4);
+  assert.equal(Object.keys(tLock.liquids).length, 4);
+  assert.equal(stepLock.width, 6);
+  assert.equal(stepLock.height, 4);
+  assert.equal(Object.keys(stepLock.liquids).length, 6);
+
+  // 5) Arrow-key nudge & atomic rejection on boundary/collision
+  const nudgedOk = nudgeSelectedBuildings(doc, new Set(['b-at', 'b-vent']), 1, 2, defMap);
+  assert.equal(nudgedOk.ok, true);
+  assert.equal(nudgedOk.next.buildings.find((b) => b.uid === 'b-at')?.x, 3);
+  assert.equal(nudgedOk.next.buildings.find((b) => b.uid === 'b-at')?.y, 6);
+  const nudgedOob = nudgeSelectedBuildings(doc, new Set(['b-at', 'b-vent']), -5, 0, defMap);
+  assert.equal(nudgedOob.ok, false, 'Out-of-bounds nudge must be rejected atomically');
+  assert.equal(nudgedOob.next, doc);
+
+  // 6) In-place horizontal mirror around shared bounding box
+  const inPlace = mirrorSelectedBuildingsInPlace(doc, new Set(['b-at', 'b-vent']), defMap);
+  assert.equal(inPlace.ok, true);
+  assert.equal(inPlace.next.buildings.find((b) => b.uid === 'b-at')?.x, 4);
+  assert.equal(inPlace.next.buildings.find((b) => b.uid === 'b-vent')?.x, 2);
+
+  // 7) Overlay-isolated box erase: liquid overlay clears liquid pipes & liquid cells while leaving foreground tile untouched
+  const eraseDoc = createBlankBlueprintDocument('Box Erase Test', 16, 12);
+  eraseDoc.buildings.push(
+    { uid: 'keep-insulated', defId: 'insulated_tile', x: 5, y: 5, rotation: 0 },
+    { uid: 'del-bridge', defId: 'liquid_bridge', x: 4, y: 5, rotation: 0 },
+  );
+  eraseDoc.conduits.liquid = applyConduitPath(
+    {},
+    computeOrthogonalPath(4, 5, 7, 5),
+    'liquid_pipe',
+    'igneous_rock',
+    eraseDoc.width,
+    eraseDoc.height,
+  );
+  eraseDoc.liquids[cellKey(6, 6)] = { materialId: 'water', massKg: 500, fillLevel: 'half' };
+
+  const erasedLiq = batchEraseInRect(eraseDoc, 4, 4, 7, 6, 'liquid', defMap);
+  assert.ok(erasedLiq.erasedCount >= 5);
+  assert.equal(Object.keys(erasedLiq.next.conduits.liquid).length, 0);
+  assert.equal(Object.keys(erasedLiq.next.liquids).length, 0);
+  assert.ok(
+    erasedLiq.next.buildings.some((b) => b.uid === 'keep-insulated'),
+    'Foreground insulated_tile must remain intact when box-erasing in liquid overlay',
+  );
+});
+
+test('42. Blueprint 5-layer connectivity auditor detects unconnected ports, same-cell port overlaps, and bridge-spanning missing producer/consumer networks', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(officialDlcs);
+
+  // 1) Unconnected liquid_vent flags liquid_in but skips optional logic_in (non-automation building)
+  const doc1 = createBlankBlueprintDocument('Conn Audit 1', 20, 14);
+  doc1.buildings.push({ uid: 'v1', defId: 'liquid_vent', x: 4, y: 5, rotation: 0 });
+  const audit1 = analyzeBlueprintConnectivity(doc1, defMap);
+  assert.equal(audit1.countsByLayer.liquid, 1);
+  assert.equal(audit1.countsByLayer.automation, 0, 'Optional logic_in on liquid_vent must not produce false-positive warning');
+  assert.equal(audit1.issues[0].kind, 'unconnected_port');
+  assert.ok(audit1.unconnectedPortKeysByLayer.liquid.includes(cellKey(4, 5)));
+
+  // 2) Same-cell port overlap between two distinct buildings on liquid layer flags port_overlap error
+  const doc2 = createBlankBlueprintDocument('Conn Audit 2', 20, 14);
+  const atDef = defMap['thermo_aquatuner'];
+  assert.ok(atDef, 'thermo_aquatuner def must exist');
+  const atPorts = getTransformedPorts(atDef, 4, 5, 0);
+  const atIn = atPorts.find((p) => p.kind === 'liquid_in')!;
+  doc2.buildings.push(
+    { uid: 'at-1', defId: 'thermo_aquatuner', x: 4, y: 5, rotation: 0 },
+    // Place a liquid pipe temp sensor or another building overlapping the liquid port cell?
+    // Use liquid_pipe_temp_sensor? No, sensors only have logic_out. Place a second liquid_vent directly on atIn (simulating overlapping blueprint port)
+    { uid: 'v-overlap', defId: 'liquid_vent', x: atIn.wx, y: atIn.wy, rotation: 0 },
+  );
+  const audit2 = analyzeBlueprintConnectivity(doc2, defMap);
+  assert.ok(
+    audit2.issues.some((iss) => iss.kind === 'port_overlap' && iss.layer === 'liquid' && iss.severity === 'error'),
+    'Expected error-level port_overlap when two distinct buildings share a liquid port cell',
+  );
+
+  // 3) Bridge-spanning liquid network with only liquid_in (no producer) flags no_producer_network; adding a producer clears it
+  const doc3 = createBlankBlueprintDocument('Conn Audit 3', 24, 14);
+  const pumpDef = defMap['liquid_pump'];
+  assert.ok(pumpDef, 'liquid_pump def must exist');
+  doc3.buildings.push(
+    { uid: 'v-sink', defId: 'liquid_vent', x: 10, y: 6, rotation: 0 },
+    { uid: 'br-1', defId: 'liquid_bridge', x: 6, y: 6, rotation: 0 }, // ports at (6,6) and (8,6)
+  );
+  // Pipe segment 1: (4,6) -> (6,6); Pipe segment 2: (8,6) -> (10,6) connected via bridge
+  let liqNet = applyConduitPath({}, computeOrthogonalPath(4, 6, 6, 6), 'liquid_pipe', 'igneous_rock', doc3.width, doc3.height);
+  liqNet = applyConduitPath(liqNet, computeOrthogonalPath(8, 6, 10, 6), 'liquid_pipe', 'igneous_rock', doc3.width, doc3.height);
+  doc3.conduits.liquid = liqNet;
+
+  const auditNoProducer = analyzeBlueprintConnectivity(doc3, defMap);
+  assert.ok(
+    auditNoProducer.issues.some((iss) => iss.kind === 'no_producer_network' && iss.layer === 'liquid'),
+    'Liquid network with only a liquid_vent sink must flag no_producer_network',
+  );
+
+  // Now attach a liquid_pump whose liquid_out lands on (4,6)
+  const pumpOutOffset = pumpDef.ports.find((p) => p.kind === 'liquid_out')!;
+  doc3.buildings.push({
+    uid: 'p-src',
+    defId: 'liquid_pump',
+    x: 4 - pumpOutOffset.dx,
+    y: 6 - pumpOutOffset.dy,
+    rotation: 0,
+  });
+  const auditWithProducer = analyzeBlueprintConnectivity(doc3, defMap);
+  assert.equal(
+    auditWithProducer.issues.some((iss) => iss.layer === 'liquid' && (iss.kind === 'no_producer_network' || iss.kind === 'no_consumer_network')),
+    false,
+    'Once liquid_pump output connects across the bridge to liquid_vent input, liquid flow warnings must clear',
+  );
+});
+
+test('43. Single-element liquid/gas exclusion and canvas text notes lifecycle (sanitize, share-code, resize, delete, region mirror/paste)', async () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(officialDlcs);
+
+  // 1) sanitizeBlueprintDocument enforces single-element-per-cell (liquid strips overlapping gas) and sanitizes notes
+  const dirtyDoc = createBlankBlueprintDocument('Notes & Fluid Rule', 16, 12);
+  dirtyDoc.liquids[cellKey(4, 5)] = { materialId: 'water', massKg: 0.03, fillLevel: 'drop' };
+  dirtyDoc.gases = {
+    [cellKey(4, 5)]: { materialId: 'oxygen', massKg: 1.9 },
+    [cellKey(5, 5)]: { materialId: 'hydrogen', massKg: 1.9 },
+  };
+  dirtyDoc.notes = [
+    { uid: 'nt-1', x: 4, y: 4, text: '  双液各 30g\n防淹没电解器  ', color: 'cyan' },
+    { uid: 'nt-empty', x: 5, y: 4, text: '   ', color: 'amber' },
+  ];
+  const clean = sanitizeBlueprintDocument(dirtyDoc);
+  assert.ok(clean, 'Sanitized blueprint must not be null');
+  if (!clean) return;
+  assert.ok(clean.liquids[cellKey(4, 5)]);
+  assert.equal(clean.gases?.[cellKey(4, 5)], undefined, 'Gas overlapping liquid cell must be stripped on sanitize');
+  assert.equal(clean.gases?.[cellKey(5, 5)]?.materialId, 'hydrogen');
+  assert.equal(clean.notes?.length, 1);
+  assert.equal(clean.notes?.[0].text, '双液各 30g\n防淹没电解器');
+  assert.equal(clean.notes?.[0].color, 'cyan');
+
+  // 2) Share-code ONIBP2 round-trip preserves notes and fluid exclusion
+  const code = await encodeSingleBlueprintShareCodeAsync(clean);
+  const decoded = await decodeSingleBlueprintShareCodeAsync(code);
+  assert.equal(decoded.ok, true);
+  if (decoded.ok) {
+    assert.equal(decoded.blueprint.notes?.length, 1);
+    assert.equal(decoded.blueprint.notes?.[0].text, '双液各 30g\n防淹没电解器');
+    assert.equal(decoded.blueprint.notes?.[0].color, 'cyan');
+    assert.equal(decoded.blueprint.gases?.[cellKey(4, 5)], undefined);
+  }
+
+  // 3) Canvas resize shifts notes consistently
+  const expanded = resizeBlueprintByMargins(clean, { addTop: 2, addLeft: 3 }, defMap);
+  assert.equal(expanded.next.notes?.length, 1);
+  assert.equal(expanded.next.notes?.[0].x, 7);
+  assert.equal(expanded.next.notes?.[0].y, 6);
+
+  // 4) Delete target resolution prioritizes notes in overview and deletes cleanly
+  const delTarget = resolveDeleteTargetAtCell(expanded.next, 7, 6, 'all', defMap);
+  assert.equal(delTarget?.kind, 'note');
+  assert.equal(delTarget?.uid, 'nt-1');
+  const afterDel = applyDeleteTarget(expanded.next, delTarget!);
+  assert.equal(afterDel.changed, true);
+  assert.equal(afterDel.next.notes?.length ?? 0, 0);
+
+  // 5) Region copy + horizontal mirror + paste preserves notes and enforces liquid/gas displacement on paste
+  const regDoc = createBlankBlueprintDocument('Region Notes & Fluids', 20, 14);
+  regDoc.buildings.push({ uid: 'b-1', defId: 'tile', x: 2, y: 6, rotation: 0 });
+  regDoc.buildings.push({ uid: 'b-2', defId: 'tile', x: 4, y: 6, rotation: 0 });
+  regDoc.liquids[cellKey(3, 6)] = { materialId: 'water', massKg: 0.03, fillLevel: 'drop' };
+  regDoc.gases = { [cellKey(3, 5)]: { materialId: 'hydrogen', massKg: 1.9 } };
+  regDoc.notes = [{ uid: 'nt-src', x: 2, y: 5, text: '左侧注水', color: 'amber' }];
+
+  const region = extractBlueprintRegion(regDoc, defMap, {
+    selectedUids: new Set(['b-1', 'b-2']),
+    explicitRect: { x0: 2, y0: 5, x1: 4, y1: 6 },
+    includeMediaAndConduits: true,
+  });
+  assert.ok(region);
+  assert.equal(region!.notes?.length, 1);
+  assert.equal(region!.notes?.[0].x, 0);
+  const mirrored = mirrorBlueprintRegionHorizontal(region!, defMap);
+  assert.equal(mirrored.notes?.[0].x, 2, 'Mirrored note x flips from 0 to width-1 (2)');
+
+  const targetDoc = createBlankBlueprintDocument('Paste Target', 20, 14);
+  targetDoc.gases = { [cellKey(11, 6)]: { materialId: 'oxygen', massKg: 1.9 } };
+  targetDoc.liquids[cellKey(11, 5)] = { materialId: 'salt_water', massKg: 100, fillLevel: 'half' };
+
+  let seq = 0;
+  const pasted = applyRegionPaste(targetDoc, mirrored, 10, 5, defMap, (p = 'u') => `${p}-${++seq}`);
+  assert.equal(pasted.changed, true);
+  assert.equal(pasted.next.notes?.length, 1);
+  assert.equal(pasted.next.notes?.[0].x, 12);
+  assert.equal(pasted.next.notes?.[0].y, 5);
+  assert.equal(pasted.next.notes?.[0].text, '左侧注水');
+  assert.equal(pasted.next.liquids[cellKey(11, 6)]?.materialId, 'water');
+  assert.equal(pasted.next.gases?.[cellKey(11, 6)], undefined, 'Pasting liquid must clear pre-existing gas');
+  assert.equal(pasted.next.gases?.[cellKey(11, 5)]?.materialId, 'hydrogen');
+  assert.equal(pasted.next.liquids[cellKey(11, 5)], undefined, 'Pasting gas must clear pre-existing liquid');
+});
+
+test('44. Strict ONI placement rules (buildings, plants, critters, fluids) and zero-defect validation across all 18 JSON presets', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(officialDlcs);
+
+  // 1) All 18 plug-and-play JSON presets must pass strict ONI validation with 0 errors and 0 warnings
+  assert.equal(BLUEPRINT_PRESETS.length, 18);
+  const yuquePresets = BLUEPRINT_PRESETS.filter((p) => p.source?.startsWith('yuque:'));
+  assert.equal(yuquePresets.length, 15, 'Expected 15 Yuque-sourced presets (Scheme 1 Lura + 14 new modules)');
+
+  for (const preset of BLUEPRINT_PRESETS) {
+    const doc = preset.build();
+    for (const inst of doc.buildings) {
+      const def = defMap[inst.defId];
+      assert.ok(def, `${preset.id}: unknown building defId ${inst.defId}`);
+      const res = validateBuildingPlacement(
+        doc,
+        def,
+        inst.x,
+        inst.y,
+        inst.rotation,
+        inst.flippedX,
+        defMap,
+        inst.uid,
+      );
+      assert.equal(res.errors.length, 0, `${preset.id} ${inst.defId}@(${inst.x},${inst.y}) errors: ${res.errors.join('; ')}`);
+      assert.equal(res.warnings.length, 0, `${preset.id} ${inst.defId}@(${inst.x},${inst.y}) warnings: ${res.warnings.join('; ')}`);
+    }
+    for (const lk of Object.keys(doc.liquids || {})) {
+      const [lx, ly] = lk.split(',').map(Number);
+      assert.equal(canPlaceLiquidAt(doc, lx, ly, defMap), true, `${preset.id}: liquid@(${lk}) inside solid/blocking tile`);
+      assert.equal(doc.gases?.[lk], undefined, `${preset.id}: liquid and gas overlap at (${lk})`);
+    }
+    for (const gk of Object.keys(doc.gases || {})) {
+      const [gx, gy] = gk.split(',').map(Number);
+      assert.equal(canPlaceGasAt(doc, gx, gy, defMap), true, `${preset.id}: gas@(${gk}) inside solid tile`);
+    }
+    for (const pl of doc.plants || []) {
+      const docWithoutSelf = { ...doc, plants: (doc.plants || []).filter((p) => p.uid !== pl.uid) };
+      const pRes = validatePlantPlacement(docWithoutSelf, pl.plantId, pl.x, pl.y, !!pl.hanging, !!pl.wild, defMap);
+      assert.equal(pRes.errors.length, 0, `${preset.id} plant ${pl.plantId}@(${pl.x},${pl.y}) errors: ${pRes.errors.join('; ')}`);
+      assert.equal(pRes.warnings.length, 0, `${preset.id} plant ${pl.plantId}@(${pl.x},${pl.y}) warnings: ${pRes.warnings.join('; ')}`);
+    }
+    for (const cr of doc.critters || []) {
+      const isAquatic = !!CRITTER_MAP[cr.critterId]?.isAquatic;
+      const cRes = validateCritterPlacement(doc, cr.critterId, cr.x, cr.y, defMap, isAquatic);
+      assert.equal(cRes.errors.length, 0, `${preset.id} critter ${cr.critterId}@(${cr.x},${cr.y}) errors: ${cRes.errors.join('; ')}`);
+      assert.equal(cRes.warnings.length, 0, `${preset.id} critter ${cr.critterId}@(${cr.x},${cr.y}) warnings: ${cRes.warnings.join('; ')}`);
+    }
+    if (preset.source?.startsWith('yuque:')) {
+      assert.ok((doc.notes?.length ?? 0) >= 4, `${preset.id} must include >=4 Yuque notice notes`);
+    }
+    const validVariants: Record<string, Set<string>> = {
+      liquid: new Set(['liquid_pipe', 'insulated_liquid_pipe', 'radiant_liquid_pipe']),
+      gas: new Set(['gas_pipe', 'insulated_gas_pipe', 'radiant_gas_pipe']),
+      power: new Set(['wire_1kw', 'wire_2kw', 'wire_4kw_insulated', 'heavi_20kw', 'heavi_50kw']),
+      automation: new Set(['logic_wire', 'logic_ribbon']),
+      conveyor: new Set(['conveyor_rail']),
+    };
+    for (const [layer, map] of Object.entries(doc.conduits || {})) {
+      const allowed = validVariants[layer];
+      for (const [k, seg] of Object.entries(map || {})) {
+        assert.ok(
+          allowed?.has(seg.variant),
+          `${preset.id} conduit ${layer}@(${k}) has non-canonical variant "${seg.variant}"`,
+        );
+      }
+    }
+  }
+
+  // 2) OnFoundationRotatable (logic_duplicant_sensor) allows floor, ceiling, or wall attachment and rejects mid-air
+  const ruleDoc = createBlankBlueprintDocument('Strict Rule Test', 12, 10);
+  ruleDoc.buildings.push(
+    { uid: 'w-1', defId: 'tile', x: 5, y: 4, rotation: 0 },
+    { uid: 'af-1', defId: 'airflow_tile', x: 8, y: 5, rotation: 0 },
+    { uid: 'hep-1', defId: 'hep_bridge_tile', x: 9, y: 5, rotation: 0 },
+  );
+  const dupSensor = defMap.logic_duplicant_sensor;
+  assert.equal(validateBuildingPlacement(ruleDoc, dupSensor, 4, 4, 0, false, defMap).warnings.length, 0, 'Left of wall is valid');
+  assert.equal(validateBuildingPlacement(ruleDoc, dupSensor, 5, 5, 180, false, defMap).warnings.length, 0, 'Under ceiling is valid');
+  assert.ok(validateBuildingPlacement(ruleDoc, dupSensor, 2, 2, 0, false, defMap).warnings.length > 0, 'Floating sensor must warn');
+
+  // 3) Airflow tile blocks liquid but permits gas; HEPBridgeTile solid at (0,0) and liquid-open at emitter (1,0)
+  assert.equal(canPlaceLiquidAt(ruleDoc, 8, 5, defMap), false, 'airflow_tile must block liquid');
+  assert.equal(canPlaceGasAt(ruleDoc, 8, 5, defMap), true, 'airflow_tile must allow gas');
+  assert.equal(canPlaceLiquidAt(ruleDoc, 9, 5, defMap), false, 'hep_bridge_tile solid wall cell blocks liquid');
+  assert.equal(canPlaceLiquidAt(ruleDoc, 10, 5, defMap), true, 'hep_bridge_tile protruding emitter cell allows liquid');
+
+  // 4) Plant placement rules: upright farm_tile, 180° hanging farm_tile, large_backwall_farm, wild natural_tile, and mid-air rejection
+  const plantDoc = createBlankBlueprintDocument('Plant Rules', 12, 10);
+  plantDoc.buildings.push(
+    { uid: 'ft-up', defId: 'farm_tile', x: 2, y: 6, rotation: 0 },
+    { uid: 'ft-down', defId: 'farm_tile', x: 4, y: 2, rotation: 180 },
+    { uid: 'nat-1', defId: 'natural_tile', x: 6, y: 6, rotation: 0 },
+    { uid: 'lbf-1', defId: 'large_backwall_farm', x: 8, y: 4, rotation: 0 },
+  );
+  const mealOk = validatePlantPlacement(plantDoc, 'plant_mealwood', 2, 5, false, false, defMap);
+  assert.equal(mealOk.errors.length + mealOk.warnings.length, 0);
+  const mealMidAir = validatePlantPlacement(plantDoc, 'plant_mealwood', 2, 3, false, false, defMap);
+  assert.ok(mealMidAir.warnings.length > 0, 'Mid-air plant triggers strict rule warning');
+  const luraOk = validatePlantPlacement(plantDoc, 'plant_lura', 4, 3, true, false, defMap);
+  assert.equal(luraOk.errors.length + luraOk.warnings.length, 0, 'Hanging Lura under 180° farm_tile valid');
+  const luraUpright = validatePlantPlacement(plantDoc, 'plant_lura', 4, 3, false, false, defMap);
+  assert.ok(luraUpright.warnings.length > 0, 'Non-hanging Lura triggers strict rule warning');
+  const wildArborOk = validatePlantPlacement(plantDoc, 'plant_arbor_tree', 6, 5, false, true, defMap);
+  assert.equal(wildArborOk.errors.length + wildArborOk.warnings.length, 0, 'Wild plant on natural_tile valid');
+  const starnacleOk = validatePlantPlacement(plantDoc, 'plant_starnacle', 8, 4, false, false, defMap);
+  assert.equal(starnacleOk.errors.length + starnacleOk.warnings.length, 0, 'Starnacle on large_backwall_farm valid');
+
+  // 5) Critter placement rules: solid tile blocked, aquatic requires liquid
+  const critDoc = createBlankBlueprintDocument('Critter Rules', 12, 10);
+  critDoc.buildings.push({ uid: 'fl-1', defId: 'tile', x: 3, y: 7, rotation: 0 });
+  critDoc.liquids[cellKey(7, 7)] = { materialId: 'water', massKg: 1000, fillLevel: 'full' };
+  assert.equal(validateCritterPlacement(critDoc, 'hatch', 3, 6, defMap, false).errors.length, 0, 'Land critter in open cell valid');
+  assert.equal(validateCritterPlacement(critDoc, 'hatch', 3, 7, defMap, false).ok, false, 'Critter inside solid tile rejected');
+  const pacuInWater = validateCritterPlacement(critDoc, 'pacu', 7, 7, defMap, true);
+  assert.equal(pacuInWater.errors.length + pacuInWater.warnings.length, 0, 'Aquatic critter in liquid valid');
+  const pacuOutWater = validateCritterPlacement(critDoc, 'pacu', 3, 6, defMap, true);
+  assert.ok(pacuOutWater.warnings.length > 0, 'Aquatic critter outside liquid triggers strict rule warning');
+});

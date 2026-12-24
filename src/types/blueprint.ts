@@ -21,6 +21,9 @@ export type BlueprintTool =
   | 'erase'
   | 'disconnect'
   | 'eyedropper'
+  | 'measure'
+  | 'note_place'
+  | 'paste'
   | 'pan';
 
 export type BlueprintRotation = 0 | 90 | 180 | 270;
@@ -217,6 +220,8 @@ export interface BlueprintBuildingInstance {
   y: number;
   rotation: BlueprintRotation;
   flippedX?: boolean;
+  /** For doors only: true renders the door in its retracted open state */
+  isOpen?: boolean;
   materialId?: string;
   note?: string;
 }
@@ -279,10 +284,36 @@ export interface BlueprintCritterInstance {
   note?: string;
 }
 
+export type BlueprintNoteColor = 'cyan' | 'amber' | 'emerald' | 'rose' | 'violet' | 'slate';
+
+export interface BlueprintNoteInstance {
+  uid: string;
+  /** Grid X anchor coordinate */
+  x: number;
+  /** Grid Y anchor coordinate */
+  y: number;
+  /** Text label rendered on canvas */
+  text: string;
+  /** Accent color tag */
+  color?: BlueprintNoteColor;
+}
+
+export type BlueprintPresetCategory =
+  | 'oxygen_thermal'
+  | 'farming'
+  | 'ranching'
+  | 'industry'
+  | 'volcano_nuclear';
+
 export interface BlueprintDocument {
   id: string;
   name: string;
   description?: string;
+  /** Optional preset catalog metadata (for drop-in JSON presets) */
+  presetCategory?: BlueprintPresetCategory;
+  presetSubtitle?: string;
+  presetOrder?: number;
+  presetSource?: string;
   width: number;
   height: number;
   /** Optional linked UserCustomModule ID in Module Workbench */
@@ -303,6 +334,8 @@ export interface BlueprintDocument {
   plants?: BlueprintPlantInstance[];
   /** Optional preview critters placed inside stables/pools */
   critters?: BlueprintCritterInstance[];
+  /** Optional canvas text remark tags anchored to grid coordinates */
+  notes?: BlueprintNoteInstance[];
   /** Optional user-assigned critterId per room anchor key "x,y" for ranching capacity readout */
   roomCritterPrefs?: Record<string, string>;
   updatedAt: number;
@@ -405,3 +438,67 @@ export interface BlueprintBomRow {
   category: 'building' | 'structure' | 'conduit' | 'liquid';
   massKg: number;
 }
+
+export type BlueprintSelectedCellEntity =
+  | { kind: 'liquid'; key: string }
+  | { kind: 'gas'; key: string }
+  | { kind: 'plant'; uid: string }
+  | { kind: 'critter'; uid: string }
+  | { kind: 'note'; uid: string };
+
+export interface BlueprintRegionPayload {
+  label?: string;
+  width: number;
+  height: number;
+  /** Buildings positioned in local 0..width-1, 0..height-1 coordinates */
+  buildings: BlueprintBuildingInstance[];
+  backwalls: Record<string, BlueprintBackwallCell>;
+  liquids: Record<string, BlueprintLiquidCell>;
+  gases: Record<string, BlueprintGasCell>;
+  conduits: Record<ConduitLayerType, Record<string, BlueprintConduitCell>>;
+  plants: BlueprintPlantInstance[];
+  critters: BlueprintCritterInstance[];
+  notes?: BlueprintNoteInstance[];
+}
+
+export type BlueprintConnectivityIssueKind =
+  | 'unconnected_port'
+  | 'port_overlap'
+  | 'no_producer_network'
+  | 'no_consumer_network';
+
+export interface BlueprintConnectivityIssue {
+  id: string;
+  kind: BlueprintConnectivityIssueKind;
+  severity: 'warn' | 'error';
+  layer: ConduitLayerType;
+  x: number;
+  y: number;
+  buildingUid?: string;
+  title: string;
+  message: string;
+}
+
+export interface BlueprintConnectivityAudit {
+  issues: BlueprintConnectivityIssue[];
+  countsByLayer: Record<ConduitLayerType, number>;
+  unconnectedPortKeysByLayer: Record<ConduitLayerType, string[]>;
+  totalCount: number;
+}
+
+export type BlueprintPaletteShortcutItem =
+  | { kind: 'building'; defId: string }
+  | { kind: 'conduit'; variant: ConduitVariantId; layer: ConduitLayerType }
+  | { kind: 'liquid'; materialId: string }
+  | { kind: 'gas'; materialId: string };
+
+export interface BlueprintUserPrefs {
+  favorites: BlueprintPaletteShortcutItem[];
+  recents: BlueprintPaletteShortcutItem[];
+  showGrid: boolean;
+  showCoordinates: boolean;
+  showMinimap: boolean;
+  showOverlayBridgesAndPorts?: boolean;
+  showNotes?: boolean;
+}
+

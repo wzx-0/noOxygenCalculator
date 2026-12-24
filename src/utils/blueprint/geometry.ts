@@ -88,14 +88,14 @@ export function getSolidCells(
   rotation: BlueprintRotation,
   flippedX?: boolean,
 ): Array<{ x: number; y: number }> {
-  if (def.isSolidTile) {
-    return getOccupiedCells(def, x, y, rotation);
-  }
   if (def.solidOffsets && def.solidOffsets.length > 0) {
     return def.solidOffsets.map(([ldx, ldy]) => {
       const t = transformLocalOffset(def, ldx, ldy, rotation, flippedX);
       return { x: x + t.dx, y: y + t.dy };
     });
+  }
+  if (def.isSolidTile) {
+    return getOccupiedCells(def, x, y, rotation);
   }
   return [];
 }
@@ -253,10 +253,17 @@ export function validateBuildingPlacement(
     errors.push(`与「${collidedWithName}」网格占用重叠`);
   }
 
-  // 3. Real ONI BuildRule checks (advisory warnings so users can still draft freely unless strict mode is toggled)
+  // 3. Real ONI BuildRule checks (blocked in strict mode; advisory warnings in free-draft mode)
+  if (
+    (def.id === 'farm_tile' || def.id === 'hydroponic_tile') &&
+    rotation !== 0 &&
+    rotation !== 180
+  ) {
+    warnings.push('农田砖在缺氧中仅支持正放 (0°) 或倒挂 (180°)');
+  }
+
   if (
     def.buildRule === 'OnFloor' ||
-    def.buildRule === 'OnFoundationRotatable' ||
     def.buildRule === 'WallFloor' ||
     def.buildRule === 'OnFloorOrBuildingAttachPoint'
   ) {
@@ -274,6 +281,25 @@ export function validateBuildingPlacement(
           : `底部支撑不完整（仅 ${supported}/${width} 格下方有砖块支撑）`,
       );
     }
+  } else if (def.buildRule === 'OnFoundationRotatable') {
+    // ONI BuildLocationRule.OnFoundationRotatable attaches to floor, ceiling, left wall, or right wall
+    const belowY = y + height;
+    const aboveY = y - 1;
+    let floorSup = 0;
+    let ceilSup = 0;
+    for (let dx = 0; dx < width; dx++) {
+      if (belowY < doc.height && floorSupportSet.has(cellKey(x + dx, belowY))) floorSup++;
+      if (aboveY >= 0 && solidSet.has(cellKey(x + dx, aboveY))) ceilSup++;
+    }
+    let leftSup = 0;
+    let rightSup = 0;
+    for (let dy = 0; dy < height; dy++) {
+      if (x - 1 >= 0 && solidSet.has(cellKey(x - 1, y + dy))) leftSup++;
+      if (x + width < doc.width && solidSet.has(cellKey(x + width, y + dy))) rightSup++;
+    }
+    if (floorSup < width && ceilSup < width && leftSup < height && rightSup < height) {
+      warnings.push('真实建造规则：需紧贴地面、天花板或左右实心墙面放置');
+    }
   } else if (def.buildRule === 'OnCeiling') {
     const aboveY = y - 1;
     let supported = 0;
@@ -285,16 +311,42 @@ export function validateBuildingPlacement(
     if (supported < width) {
       warnings.push('真实建造规则：需悬挂于上方实心砖块天花板下');
     }
-  }
-
-  // 4. Liquid overlap notice when placing a solid tile onto existing liquid
-  if (def.isSolidTile) {
-    const hasLiquid = occupiedCells.some((c) => Boolean(doc.liquids[cellKey(c.x, c.y)]));
-    if (hasLiquid) {
-      warnings.push('放置实心砖块将自动清除该格原有液体');
+  } else if (def.buildRule === 'OnFloorOrWall') {
+    const belowY = y + height;
+    let floorSup = 0;
+    for (let dx = 0; dx < width; dx++) {
+      if (belowY < doc.height && floorSupportSet.has(cellKey(x + dx, belowY))) floorSup++;
+    }
+    let leftSup = 0;
+    let rightSup = 0;
+    for (let dy = 0; dy < height; dy++) {
+      if (x - 1 >= 0 && solidSet.has(cellKey(x - 1, y + dy))) leftSup++;
+      if (x + width < doc.width && solidSet.has(cellKey(x + width, y + dy))) rightSup++;
+    }
+    if (floorSup < width && leftSup < height && rightSup < height) {
+      warnings.push('真实建造规则：需紧贴地面或左右实心墙面放置');
+    }
+  } else if (def.buildRule === 'OnWall') {
+    let leftSup = 0;
+    let rightSup = 0;
+    for (let dy = 0; dy < height; dy++) {
+      if (x - 1 >= 0 && solidSet.has(cellKey(x - 1, y + dy))) leftSup++;
+      if (x + width < doc.width && solidSet.has(cellKey(x + width, y + dy))) rightSup++;
+    }
+    if (leftSup < height && rightSup < height) {
+      warnings.push('真实建造规则：需紧贴左侧或右侧实心墙面放置');
+    }
+  } else if (def.buildRule === 'InCorner') {
+    const hasTop = y - 1 >= 0 && solidSet.has(cellKey(x, y - 1));
+    const hasSide =
+      (x - 1 >= 0 && solidSet.has(cellKey(x - 1, y))) ||
+      (x + width < doc.width && solidSet.has(cellKey(x + width, y)));
+    if (!hasTop || !hasSide) {
+      warnings.push('真实建造规则：需安装于天花板与侧墙交汇的角落');
     }
   }
 
+  // 4. Liquid overlap notice when placing a solid tile onto existing liquid (informational only; does NOT block strict build!)
   return {
     ok: errors.length === 0,
     errors,
@@ -305,7 +357,7 @@ export function validateBuildingPlacement(
 }
 
 /**
- * Returns true if a liquid cell can exist at (x, y) — blocked by solid tiles and solid building bases.
+ * Returns true if a liquid cell can exist at (x, y) — blocked by solid tiles, airflow tiles, and solid building bases.
  */
 export function canPlaceLiquidAt(
   doc: BlueprintDocument,
@@ -327,6 +379,258 @@ export function canPlaceLiquidAt(
     if (solids.some((c) => c.x === x && c.y === y)) return false;
   }
   return true;
+}
+
+/**
+ * Returns true if a gas cell can exist at (x, y) — blocked by solid tiles & solid building bases,
+ * while explicitly ALLOWING airflow_tile and mesh_tile (matches real ONI gas permeability).
+ */
+export function canPlaceGasAt(
+  doc: BlueprintDocument,
+  x: number,
+  y: number,
+  defMap: Record<string, BlueprintBuildingDef>,
+): boolean {
+  if (x < 0 || y < 0 || x >= doc.width || y >= doc.height) return false;
+  for (const inst of doc.buildings) {
+    const def = defMap[inst.defId];
+    if (!def) continue;
+    if (def.id === 'airflow_tile' || def.id === 'mesh_tile') continue;
+    const solids = getSolidCells(def, inst.x, inst.y, inst.rotation, inst.flippedX);
+    if (solids.some((c) => c.x === x && c.y === y)) return false;
+  }
+  return true;
+}
+
+export const HANGING_ONLY_PLANT_IDS = new Set([
+  'plant_lura',
+  'plant_pincha_pepper',
+  'plant_saltvine',
+]);
+
+export const PLANT_VERTICAL_TILES: Record<string, number> = {
+  plant_lura: 2,
+  plant_pincha_pepper: 2,
+  plant_saltvine: 2,
+  plant_arbor_tree: 3,
+  plant_bonbon_tree: 3,
+  plant_thimble_reed: 3,
+  plant_mealwood: 2,
+  plant_bristle_blossom: 2,
+  plant_grubfruit: 2,
+  plant_sleet_wheat: 2,
+  plant_nosh_bean: 2,
+  plant_bog_bucket: 2,
+  plant_aquatic_kelp: 2,
+  plant_saturn_critter_trap: 2,
+};
+
+/**
+ * Validate real ONI plant placement rules at grid cell (x, y):
+ * - Hard errors: out of bounds, inside solid tile, overlapping existing plant, wrong hanging/upright orientation
+ * - Rule warnings (blocked when strict mode is ON): missing farm_tile / hydroponic_tile / planter_box (domestic) or natural_tile / solid tile (wild), or wrong tile rotation (0° upright vs 180° hanging), or blocked vertical clearance.
+ */
+export function validatePlantPlacement(
+  doc: BlueprintDocument,
+  plantId: string,
+  x: number,
+  y: number,
+  hanging: boolean,
+  wild: boolean,
+  defMap: Record<string, BlueprintBuildingDef>,
+): BlueprintPlacementValidation {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const conflictCells: Array<{ x: number; y: number }> = [];
+  const conflictKeys = new Set<string>();
+  const plantH = PLANT_VERTICAL_TILES[plantId] ?? 1;
+  const occupiedCells: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i < plantH; i++) {
+    occupiedCells.push({ x, y: hanging ? y + i : y - i });
+  }
+
+  const addConflict = (cx: number, cy: number) => {
+    const k = cellKey(cx, cy);
+    if (!conflictKeys.has(k)) {
+      conflictKeys.add(k);
+      conflictCells.push({ x: cx, y: cy });
+    }
+  };
+
+  if (x < 0 || y < 0 || x >= doc.width || y >= doc.height) {
+    errors.push('超出蓝图画布边界');
+    addConflict(x, y);
+    return { ok: false, errors, warnings, conflictCells, occupiedCells };
+  }
+
+  const mustHang = HANGING_ONLY_PLANT_IDS.has(plantId);
+  if (mustHang && !hanging) {
+    errors.push('该作物仅支持倒挂种植（贴于倒置农田砖下方）');
+    addConflict(x, y);
+  } else if (!mustHang && hanging) {
+    errors.push('该作物为直立植物，不可倒挂种植');
+    addConflict(x, y);
+  }
+
+  // Check duplicate plant at same anchor cell
+  if (doc.plants?.some((p) => p.x === x && p.y === y)) {
+    errors.push('该格已种植其他植物');
+    addConflict(x, y);
+  }
+
+  // Build spatial lookup for solid cells, 1×1 farm tiles, & 2×2 backwall farm boxes
+  const solidSet = new Set<string>();
+  const tileByCell = new Map<string, BlueprintBuildingInstance>();
+  const backwallFarmCells = new Set<string>();
+  for (const inst of doc.buildings) {
+    const d = defMap[inst.defId];
+    if (!d) continue;
+    for (const sc of getSolidCells(d, inst.x, inst.y, inst.rotation, inst.flippedX)) {
+      solidSet.add(cellKey(sc.x, sc.y));
+    }
+    if (d.width === 1 && d.height === 1) {
+      tileByCell.set(cellKey(inst.x, inst.y), inst);
+    }
+    if (inst.defId === 'large_backwall_farm') {
+      for (const oc of getOccupiedCells(d, inst.x, inst.y, inst.rotation)) {
+        backwallFarmCells.add(cellKey(oc.x, oc.y));
+      }
+    }
+  }
+
+  // Anchor cell cannot be inside solid tile
+  if (solidSet.has(cellKey(x, y))) {
+    errors.push('不可种植在实心砖块内部');
+    addConflict(x, y);
+  } else {
+    // Check vertical clearance for multi-tile plants (e.g. Lura 1×2 hanging, Arbor Tree 1×3)
+    for (let i = 1; i < plantH; i++) {
+      const cy = hanging ? y + i : y - i;
+      if (cy < 0 || cy >= doc.height || solidSet.has(cellKey(x, cy))) {
+        warnings.push(
+          hanging
+            ? `倒挂空间不足（下方需要 ${plantH} 格净空）`
+            : `植物生长高度不足（上方需要 ${plantH} 格净空）`,
+        );
+        addConflict(x, cy);
+        break;
+      }
+    }
+  }
+
+  // Check support tile (above if hanging, below if upright)
+  const supportY = hanging ? y - 1 : y + 1;
+  const supportKey = cellKey(x, supportY);
+  const supportInst =
+    supportY >= 0 && supportY < doc.height ? tileByCell.get(supportKey) : undefined;
+  const hasSolidSupport = supportY >= 0 && supportY < doc.height && solidSet.has(supportKey);
+  const inBackwallFarm = backwallFarmCells.has(cellKey(x, y));
+
+  if (wild) {
+    if (!hasSolidSupport) {
+      warnings.push(
+        hanging
+          ? '野生倒挂植物不可悬空（上方需有自然土块或实心顶砖）'
+          : '野生植物不可悬空（下方需有自然土块）',
+      );
+      addConflict(x, y);
+    } else if (supportInst && supportInst.defId !== 'natural_tile') {
+      // Allow wild plants on natural_tile cleanly; warn gently if placed on artificial tile
+      if (
+        supportInst.defId === 'farm_tile' ||
+        supportInst.defId === 'hydroponic_tile' ||
+        supportInst.defId === 'planter_box'
+      ) {
+        warnings.push('野生种植应附着在「自然土块」而非人工农田砖上');
+      }
+    }
+  } else {
+    const isFarm =
+      inBackwallFarm ||
+      (supportInst &&
+        (supportInst.defId === 'farm_tile' ||
+          supportInst.defId === 'hydroponic_tile' ||
+          (!hanging && (supportInst.defId === 'planter_box' || supportInst.defId === 'flower_pot'))));
+    if (!isFarm) {
+      warnings.push(
+        hanging
+          ? '倒挂植物需贴在旋转 180° 的土培砖/水培砖下方（或切换野生模式）'
+          : '驯化植物需放置在土培砖/水培砖/种植箱/大型背景花箱上（或切换野生模式）',
+      );
+      addConflict(x, y);
+    } else if (
+      !inBackwallFarm &&
+      supportInst &&
+      (supportInst.defId === 'farm_tile' || supportInst.defId === 'hydroponic_tile')
+    ) {
+      const expectedRot = hanging ? 180 : 0;
+      if (supportInst.rotation !== expectedRot) {
+        warnings.push(
+          hanging
+            ? '上方农田砖未倒置（选中农田砖按 R 旋转 180° 后可倒挂种植）'
+            : '下方农田砖处于倒置状态（按 R 旋转回 0° 后可直立种植）',
+        );
+        addConflict(x, y);
+      }
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    warnings,
+    conflictCells,
+    occupiedCells,
+  };
+}
+
+/**
+ * Validate real ONI critter placement rules at grid cell (x, y):
+ * - Hard errors: out of bounds, inside solid tile/base
+ * - Rule warnings (blocked when strict mode is ON): aquatic critter placed outside liquid
+ */
+export function validateCritterPlacement(
+  doc: BlueprintDocument,
+  _critterId: string,
+  x: number,
+  y: number,
+  defMap: Record<string, BlueprintBuildingDef>,
+  isAquatic = false,
+): BlueprintPlacementValidation {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const conflictCells: Array<{ x: number; y: number }> = [];
+  const occupiedCells = [{ x, y }];
+
+  if (x < 0 || y < 0 || x >= doc.width || y >= doc.height) {
+    errors.push('超出蓝图画布边界');
+    conflictCells.push({ x, y });
+    return { ok: false, errors, warnings, conflictCells, occupiedCells };
+  }
+
+  for (const inst of doc.buildings) {
+    const d = defMap[inst.defId];
+    if (!d) continue;
+    const solids = getSolidCells(d, inst.x, inst.y, inst.rotation, inst.flippedX);
+    if (solids.some((c) => c.x === x && c.y === y)) {
+      errors.push('小动物不可放置在实心砖块内部');
+      conflictCells.push({ x, y });
+      break;
+    }
+  }
+
+  if (errors.length === 0 && isAquatic && !doc.liquids[cellKey(x, y)]) {
+    warnings.push('水生小动物需放置在液体池格内');
+    conflictCells.push({ x, y });
+  }
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    warnings,
+    conflictCells,
+    occupiedCells,
+  };
 }
 
 /**
@@ -702,8 +1006,61 @@ export function nearestEdgeInCell(
   return { ax: gx, ay: gy, bx: gx + 1, by: gy };
 }
 
+export const BLUEPRINT_MIN_WIDTH = 12;
+export const BLUEPRINT_MAX_WIDTH = 240;
+export const BLUEPRINT_MIN_HEIGHT = 10;
+export const BLUEPRINT_MAX_HEIGHT = 180;
+
+export function isBlueprintBridgeLayer(layer: BlueprintBuildingDef['objectLayer']): boolean {
+  return layer.startsWith('bridge_');
+}
+
+export function isBlueprintSurfaceSensorLayer(layer: BlueprintBuildingDef['objectLayer']): boolean {
+  return layer === 'logic_node' || layer.startsWith('pipe_sensor_');
+}
+
+export function isBlueprintOverlaySpecificLayer(layer: BlueprintBuildingDef['objectLayer']): boolean {
+  return isBlueprintBridgeLayer(layer) || isBlueprintSurfaceSensorLayer(layer);
+}
+
+export const OVERVIEW_HIT_LAYER_ORDER: BlueprintBuildingDef['objectLayer'][] = [
+  'logic_node',
+  'pipe_sensor_liquid',
+  'pipe_sensor_gas',
+  'pipe_sensor_conveyor',
+  'building',
+  'door',
+  'tile',
+];
+
+export const CONDUIT_OVERLAY_BUILDING_LAYERS: Record<
+  ConduitLayerType,
+  BlueprintBuildingDef['objectLayer'][]
+> = {
+  liquid: ['bridge_liquid', 'pipe_sensor_liquid'],
+  gas: ['bridge_gas', 'pipe_sensor_gas'],
+  power: ['bridge_power'],
+  automation: [
+    'logic_node',
+    'bridge_automation',
+    'pipe_sensor_liquid',
+    'pipe_sensor_gas',
+    'pipe_sensor_conveyor',
+  ],
+  conveyor: ['bridge_conveyor', 'pipe_sensor_conveyor'],
+};
+
+const CONDUIT_LAYER_DISPLAY_NAME: Record<ConduitLayerType, string> = {
+  liquid: '液体管道',
+  gas: '气体管道',
+  power: '电力导线',
+  automation: '自动化信号线',
+  conveyor: '运输轨道',
+};
+
 /**
- * Find the topmost building instance at grid cell (x, y), prioritizing active overlay layers.
+ * Find the topmost building instance at grid cell (x, y), prioritizing active overlay layers
+ * in the exact order listed in `preferLayers`.
  */
 export function hitTestBuildingAt(
   doc: BlueprintDocument,
@@ -724,11 +1081,1430 @@ export function hitTestBuildingAt(
   }
   if (hits.length === 0) return null;
   if (preferLayers && preferLayers.length > 0) {
-    const preferred = hits.find((h) => {
+    let bestHit: BlueprintBuildingInstance | null = null;
+    let bestRank = Number.POSITIVE_INFINITY;
+    for (const h of hits) {
       const d = defMap[h.defId];
-      return d && preferLayers.includes(d.objectLayer);
-    });
-    if (preferred) return preferred;
+      if (!d) continue;
+      const rank = preferLayers.indexOf(d.objectLayer);
+      if (rank !== -1 && rank < bestRank) {
+        bestRank = rank;
+        bestHit = h;
+      }
+    }
+    if (bestHit) return bestHit;
   }
   return hits[0];
 }
+
+export interface BlueprintResizeMargins {
+  addTop?: number;
+  addBottom?: number;
+  addLeft?: number;
+  addRight?: number;
+}
+
+export interface BlueprintResizeResult {
+  next: BlueprintDocument;
+  offsetX: number;
+  offsetY: number;
+  clippedCount: number;
+  changed: boolean;
+}
+
+/**
+ * Resize a blueprint canvas by directional edge deltas (+top/+bottom/+left/+right),
+ * shifting every entity layer cleanly and severing conduit connections along clipped edges.
+ */
+export function resizeBlueprintByMargins(
+  doc: BlueprintDocument,
+  margins: BlueprintResizeMargins,
+  defMap: Record<string, BlueprintBuildingDef>,
+): BlueprintResizeResult {
+  const rawTop = Math.round(margins.addTop ?? 0);
+  const rawBottom = Math.round(margins.addBottom ?? 0);
+  const rawLeft = Math.round(margins.addLeft ?? 0);
+  const rawRight = Math.round(margins.addRight ?? 0);
+
+  const clampedWidth = Math.max(
+    BLUEPRINT_MIN_WIDTH,
+    Math.min(BLUEPRINT_MAX_WIDTH, doc.width + rawLeft + rawRight),
+  );
+  const clampedHeight = Math.max(
+    BLUEPRINT_MIN_HEIGHT,
+    Math.min(BLUEPRINT_MAX_HEIGHT, doc.height + rawTop + rawBottom),
+  );
+
+  // If width/height hit clamp limits, adjust right/bottom first so left/top expansion stays predictable
+  const effectiveLeft = Math.max(
+    -doc.width + BLUEPRINT_MIN_WIDTH,
+    Math.min(clampedWidth - BLUEPRINT_MIN_WIDTH, rawLeft),
+  );
+  const effectiveTop = Math.max(
+    -doc.height + BLUEPRINT_MIN_HEIGHT,
+    Math.min(clampedHeight - BLUEPRINT_MIN_HEIGHT, rawTop),
+  );
+
+  const dx = effectiveLeft;
+  const dy = effectiveTop;
+  const changed = clampedWidth !== doc.width || clampedHeight !== doc.height || dx !== 0 || dy !== 0;
+  if (!changed) {
+    return { next: doc, offsetX: 0, offsetY: 0, clippedCount: 0, changed: false };
+  }
+
+  let clippedCount = 0;
+  const inBounds = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < clampedWidth && y < clampedHeight;
+
+  // 1. Buildings
+  const nextBuildings: BlueprintBuildingInstance[] = [];
+  for (const b of doc.buildings) {
+    const nx = b.x + dx;
+    const ny = b.y + dy;
+    const def = defMap[b.defId];
+    const dims = def ? getEffectiveDimensions(def, b.rotation) : { width: 1, height: 1 };
+    if (nx < 0 || ny < 0 || nx + dims.width > clampedWidth || ny + dims.height > clampedHeight) {
+      clippedCount++;
+      continue;
+    }
+    nextBuildings.push({ ...b, x: nx, y: ny });
+  }
+
+  // 2. Backwalls
+  const nextBackwalls: BlueprintDocument['backwalls'] = {};
+  for (const [k, v] of Object.entries(doc.backwalls)) {
+    const p = parseCellKey(k);
+    const nx = p.x + dx;
+    const ny = p.y + dy;
+    if (!inBounds(nx, ny)) {
+      clippedCount++;
+      continue;
+    }
+    nextBackwalls[cellKey(nx, ny)] = v;
+  }
+
+  // 3. Liquids
+  const nextLiquids: BlueprintDocument['liquids'] = {};
+  for (const [k, v] of Object.entries(doc.liquids)) {
+    const p = parseCellKey(k);
+    const nx = p.x + dx;
+    const ny = p.y + dy;
+    if (!inBounds(nx, ny)) {
+      clippedCount++;
+      continue;
+    }
+    nextLiquids[cellKey(nx, ny)] = v;
+  }
+
+  // 4. Gases
+  let nextGases: BlueprintDocument['gases'];
+  if (doc.gases) {
+    const gasMap: NonNullable<BlueprintDocument['gases']> = {};
+    for (const [k, v] of Object.entries(doc.gases)) {
+      const p = parseCellKey(k);
+      const nx = p.x + dx;
+      const ny = p.y + dy;
+      if (!inBounds(nx, ny)) {
+        clippedCount++;
+        continue;
+      }
+      gasMap[cellKey(nx, ny)] = v;
+    }
+    nextGases = Object.keys(gasMap).length > 0 ? gasMap : undefined;
+  }
+
+  // 5. Conduits (shift & cleanly sever any edge pointing outside the resized bounds)
+  const nextConduits: BlueprintDocument['conduits'] = {
+    liquid: {},
+    gas: {},
+    power: {},
+    automation: {},
+    conveyor: {},
+  };
+  for (const layer of ALL_CONDUIT_LAYERS) {
+    const prevLayer = doc.conduits[layer];
+    const shifted: Record<string, BlueprintConduitCell> = {};
+    for (const [k, cell] of Object.entries(prevLayer)) {
+      const p = parseCellKey(k);
+      const nx = p.x + dx;
+      const ny = p.y + dy;
+      if (!inBounds(nx, ny)) {
+        clippedCount++;
+        continue;
+      }
+      let mask = cell.connections & 15;
+      if (ny === 0) mask &= ~DIR_N;
+      if (nx === clampedWidth - 1) mask &= ~DIR_E;
+      if (ny === clampedHeight - 1) mask &= ~DIR_S;
+      if (nx === 0) mask &= ~DIR_W;
+      shifted[cellKey(nx, ny)] = { ...cell, connections: mask };
+    }
+    nextConduits[layer] = shifted;
+  }
+
+  // 6. Plants
+  let nextPlants: BlueprintDocument['plants'];
+  if (doc.plants && doc.plants.length > 0) {
+    const kept = [];
+    for (const pl of doc.plants) {
+      const nx = pl.x + dx;
+      const ny = pl.y + dy;
+      if (!inBounds(nx, ny)) {
+        clippedCount++;
+        continue;
+      }
+      kept.push({ ...pl, x: nx, y: ny });
+    }
+    nextPlants = kept.length > 0 ? kept : undefined;
+  }
+
+  // 7. Critters
+  let nextCritters: BlueprintDocument['critters'];
+  if (doc.critters && doc.critters.length > 0) {
+    const kept = [];
+    for (const cr of doc.critters) {
+      const nx = cr.x + dx;
+      const ny = cr.y + dy;
+      if (!inBounds(nx, ny)) {
+        clippedCount++;
+        continue;
+      }
+      kept.push({ ...cr, x: nx, y: ny });
+    }
+    nextCritters = kept.length > 0 ? kept : undefined;
+  }
+
+  // 7b. Notes
+  let nextNotes: BlueprintDocument['notes'];
+  if (doc.notes && doc.notes.length > 0) {
+    const kept = [];
+    for (const nt of doc.notes) {
+      const nx = nt.x + dx;
+      const ny = nt.y + dy;
+      if (!inBounds(nx, ny)) {
+        clippedCount++;
+        continue;
+      }
+      kept.push({ ...nt, x: nx, y: ny });
+    }
+    nextNotes = kept.length > 0 ? kept : undefined;
+  }
+
+  // 8. Room critter preferences (keyed by room anchor "x,y")
+  let nextRoomPrefs: Record<string, string> | undefined;
+  if (doc.roomCritterPrefs) {
+    nextRoomPrefs = {};
+    for (const [k, critterId] of Object.entries(doc.roomCritterPrefs)) {
+      const p = parseCellKey(k);
+      if (Number.isFinite(p.x) && Number.isFinite(p.y)) {
+        const nx = p.x + dx;
+        const ny = p.y + dy;
+        if (inBounds(nx, ny)) {
+          nextRoomPrefs[cellKey(nx, ny)] = critterId;
+        }
+      }
+    }
+  }
+
+  return {
+    next: {
+      ...doc,
+      width: clampedWidth,
+      height: clampedHeight,
+      buildings: nextBuildings,
+      backwalls: nextBackwalls,
+      liquids: nextLiquids,
+      gases: nextGases,
+      conduits: nextConduits,
+      plants: nextPlants,
+      critters: nextCritters,
+      notes: nextNotes,
+      roomCritterPrefs: nextRoomPrefs,
+    },
+    offsetX: dx,
+    offsetY: dy,
+    clippedCount,
+    changed: true,
+  };
+}
+
+export function resizeBlueprintToSize(
+  doc: BlueprintDocument,
+  targetWidth: number,
+  targetHeight: number,
+  defMap: Record<string, BlueprintBuildingDef>,
+): BlueprintResizeResult {
+  const safeW = Math.max(BLUEPRINT_MIN_WIDTH, Math.min(BLUEPRINT_MAX_WIDTH, Math.round(targetWidth)));
+  const safeH = Math.max(BLUEPRINT_MIN_HEIGHT, Math.min(BLUEPRINT_MAX_HEIGHT, Math.round(targetHeight)));
+  return resizeBlueprintByMargins(
+    doc,
+    {
+      addRight: safeW - doc.width,
+      addBottom: safeH - doc.height,
+    },
+    defMap,
+  );
+}
+
+export interface BlueprintDeleteTarget {
+  kind: 'building' | 'conduit' | 'liquid' | 'gas' | 'backwall' | 'plant' | 'critter' | 'note';
+  label: string;
+  cells: Array<{ x: number; y: number }>;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  uid?: string;
+  layer?: ConduitLayerType;
+  key?: string;
+}
+
+function isConduitOverlayMode(overlay: string): overlay is ConduitLayerType {
+  return (
+    overlay === 'liquid' ||
+    overlay === 'gas' ||
+    overlay === 'power' ||
+    overlay === 'automation' ||
+    overlay === 'conveyor'
+  );
+}
+
+/**
+ * Resolve the exact single entity that should be highlighted & deleted at (gx, gy)
+ * in the active overlay, strictly matching the visual layer stacking order.
+ */
+export function resolveDeleteTargetAtCell(
+  doc: BlueprintDocument,
+  gx: number,
+  gy: number,
+  overlay: string,
+  defMap: Record<string, BlueprintBuildingDef>,
+): BlueprintDeleteTarget | null {
+  if (gx < 0 || gy < 0 || gx >= doc.width || gy >= doc.height) return null;
+  const k = cellKey(gx, gy);
+
+  // 1. Dedicated conduit overlays: strictly restrict to active conduit layer + its bridges/sensors (+ liquids on liquid overlay)
+  if (isConduitOverlayMode(overlay)) {
+    if (doc.conduits[overlay][k]) {
+      return {
+        kind: 'conduit',
+        layer: overlay,
+        key: k,
+        label: CONDUIT_LAYER_DISPLAY_NAME[overlay],
+        cells: [{ x: gx, y: gy }],
+        x: gx,
+        y: gy,
+        width: 1,
+        height: 1,
+      };
+    }
+    const allowedLayers = CONDUIT_OVERLAY_BUILDING_LAYERS[overlay];
+    const hit = hitTestBuildingAt(doc, gx, gy, defMap, allowedLayers);
+    if (hit) {
+      const def = defMap[hit.defId];
+      if (def && allowedLayers.includes(def.objectLayer)) {
+        const dims = getEffectiveDimensions(def, hit.rotation);
+        return {
+          kind: 'building',
+          uid: hit.uid,
+          label: def.name,
+          cells: getOccupiedCells(def, hit.x, hit.y, hit.rotation),
+          x: hit.x,
+          y: hit.y,
+          width: dims.width,
+          height: dims.height,
+        };
+      }
+    }
+    if (overlay === 'liquid' && doc.liquids[k]) {
+      return {
+        kind: 'liquid',
+        key: k,
+        label: '液体格',
+        cells: [{ x: gx, y: gy }],
+        x: gx,
+        y: gy,
+        width: 1,
+        height: 1,
+      };
+    }
+    return null;
+  }
+
+  // 2. Gas/Liquid distribution overlay: strictly erase liquid/gas without touching buildings
+  if (overlay === 'gas_env') {
+    if (doc.liquids[k]) {
+      return {
+        kind: 'liquid',
+        key: k,
+        label: '液体格',
+        cells: [{ x: gx, y: gy }],
+        x: gx,
+        y: gy,
+        width: 1,
+        height: 1,
+      };
+    }
+    if (doc.gases?.[k]) {
+      return {
+        kind: 'gas',
+        key: k,
+        label: '气体格',
+        cells: [{ x: gx, y: gy }],
+        x: gx,
+        y: gy,
+        width: 1,
+        height: 1,
+      };
+    }
+    return null;
+  }
+
+  // 3. Overview ('all') & Room ('room') overlays:
+  //    Match exact visual order: Notes -> Surface Sensors -> Critters -> Plants -> Buildings/Doors/Tiles -> Liquid -> Gas -> Backwall -> Lower-layer Bridges -> Lower-layer Conduits
+  if (doc.notes && doc.notes.length > 0) {
+    for (let i = doc.notes.length - 1; i >= 0; i--) {
+      const nt = doc.notes[i];
+      if (nt.x === gx && nt.y === gy) {
+        return {
+          kind: 'note',
+          uid: nt.uid,
+          label: `备注：${nt.text.slice(0, 14)}`,
+          cells: [{ x: gx, y: gy }],
+          x: gx,
+          y: gy,
+          width: 1,
+          height: 1,
+        };
+      }
+    }
+  }
+
+  const sensorHit = hitTestBuildingAt(doc, gx, gy, defMap, [
+    'logic_node',
+    'pipe_sensor_liquid',
+    'pipe_sensor_gas',
+    'pipe_sensor_conveyor',
+  ]);
+  if (sensorHit) {
+    const def = defMap[sensorHit.defId];
+    if (def && isBlueprintSurfaceSensorLayer(def.objectLayer)) {
+      const dims = getEffectiveDimensions(def, sensorHit.rotation);
+      return {
+        kind: 'building',
+        uid: sensorHit.uid,
+        label: def.name,
+        cells: getOccupiedCells(def, sensorHit.x, sensorHit.y, sensorHit.rotation),
+        x: sensorHit.x,
+        y: sensorHit.y,
+        width: dims.width,
+        height: dims.height,
+      };
+    }
+  }
+
+  if (doc.critters && doc.critters.length > 0) {
+    for (let i = doc.critters.length - 1; i >= 0; i--) {
+      const cr = doc.critters[i];
+      if (cr.x === gx && cr.y === gy) {
+        return {
+          kind: 'critter',
+          uid: cr.uid,
+          label: '小动物',
+          cells: [{ x: gx, y: gy }],
+          x: gx,
+          y: gy,
+          width: 1,
+          height: 1,
+        };
+      }
+    }
+  }
+
+  if (doc.plants && doc.plants.length > 0) {
+    for (let i = doc.plants.length - 1; i >= 0; i--) {
+      const pl = doc.plants[i];
+      if (pl.x === gx && pl.y === gy) {
+        return {
+          kind: 'plant',
+          uid: pl.uid,
+          label: '植物',
+          cells: [{ x: gx, y: gy }],
+          x: gx,
+          y: gy,
+          width: 1,
+          height: 1,
+        };
+      }
+    }
+  }
+
+  const fgHit = hitTestBuildingAt(doc, gx, gy, defMap, ['building', 'door', 'tile']);
+  if (fgHit) {
+    const def = defMap[fgHit.defId];
+    if (def && (def.objectLayer === 'building' || def.objectLayer === 'door' || def.objectLayer === 'tile')) {
+      const dims = getEffectiveDimensions(def, fgHit.rotation);
+      return {
+        kind: 'building',
+        uid: fgHit.uid,
+        label: def.name,
+        cells: getOccupiedCells(def, fgHit.x, fgHit.y, fgHit.rotation),
+        x: fgHit.x,
+        y: fgHit.y,
+        width: dims.width,
+        height: dims.height,
+      };
+    }
+  }
+
+  if (doc.liquids[k]) {
+    return {
+      kind: 'liquid',
+      key: k,
+      label: '液体格',
+      cells: [{ x: gx, y: gy }],
+      x: gx,
+      y: gy,
+      width: 1,
+      height: 1,
+    };
+  }
+
+  if (doc.gases?.[k]) {
+    return {
+      kind: 'gas',
+      key: k,
+      label: '气体格',
+      cells: [{ x: gx, y: gy }],
+      x: gx,
+      y: gy,
+      width: 1,
+      height: 1,
+    };
+  }
+
+  if (doc.backwalls[k]) {
+    const bw = doc.backwalls[k];
+    return {
+      kind: 'backwall',
+      key: k,
+      label: defMap[bw.defId]?.name || '背景墙',
+      cells: [{ x: gx, y: gy }],
+      x: gx,
+      y: gy,
+      width: 1,
+      height: 1,
+    };
+  }
+
+  const bridgeHit = hitTestBuildingAt(doc, gx, gy, defMap, [
+    'bridge_liquid',
+    'bridge_gas',
+    'bridge_power',
+    'bridge_automation',
+    'bridge_conveyor',
+  ]);
+  if (bridgeHit) {
+    const def = defMap[bridgeHit.defId];
+    if (def && isBlueprintBridgeLayer(def.objectLayer)) {
+      const dims = getEffectiveDimensions(def, bridgeHit.rotation);
+      return {
+        kind: 'building',
+        uid: bridgeHit.uid,
+        label: def.name,
+        cells: getOccupiedCells(def, bridgeHit.x, bridgeHit.y, bridgeHit.rotation),
+        x: bridgeHit.x,
+        y: bridgeHit.y,
+        width: dims.width,
+        height: dims.height,
+      };
+    }
+  }
+
+  for (const layer of ['power', 'liquid', 'gas', 'automation', 'conveyor'] as ConduitLayerType[]) {
+    if (doc.conduits[layer][k]) {
+      return {
+        kind: 'conduit',
+        layer,
+        key: k,
+        label: CONDUIT_LAYER_DISPLAY_NAME[layer],
+        cells: [{ x: gx, y: gy }],
+        x: gx,
+        y: gy,
+        width: 1,
+        height: 1,
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Apply a previously resolved BlueprintDeleteTarget cleanly to a document.
+ */
+export function applyDeleteTarget(
+  doc: BlueprintDocument,
+  target: BlueprintDeleteTarget,
+): { next: BlueprintDocument; changed: boolean } {
+  if (target.kind === 'building' && target.uid) {
+    const nextBuildings = doc.buildings.filter((b) => b.uid !== target.uid);
+    if (nextBuildings.length === doc.buildings.length) return { next: doc, changed: false };
+    return { next: { ...doc, buildings: nextBuildings }, changed: true };
+  }
+  if (target.kind === 'conduit' && target.layer && target.key) {
+    if (!doc.conduits[target.layer][target.key]) return { next: doc, changed: false };
+    const { x, y } = parseCellKey(target.key);
+    return {
+      next: {
+        ...doc,
+        conduits: {
+          ...doc.conduits,
+          [target.layer]: eraseConduitCell(doc.conduits[target.layer], x, y),
+        },
+      },
+      changed: true,
+    };
+  }
+  if (target.kind === 'liquid' && target.key) {
+    if (!doc.liquids[target.key]) return { next: doc, changed: false };
+    const nextLiq = { ...doc.liquids };
+    delete nextLiq[target.key];
+    return { next: { ...doc, liquids: nextLiq }, changed: true };
+  }
+  if (target.kind === 'gas' && target.key) {
+    if (!doc.gases?.[target.key]) return { next: doc, changed: false };
+    const nextGas = { ...doc.gases };
+    delete nextGas[target.key];
+    return { next: { ...doc, gases: nextGas }, changed: true };
+  }
+  if (target.kind === 'backwall' && target.key) {
+    if (!doc.backwalls[target.key]) return { next: doc, changed: false };
+    const nextBw = { ...doc.backwalls };
+    delete nextBw[target.key];
+    return { next: { ...doc, backwalls: nextBw }, changed: true };
+  }
+  if (target.kind === 'critter' && target.uid && doc.critters) {
+    const nextCritters = doc.critters.filter((c) => c.uid !== target.uid);
+    if (nextCritters.length === doc.critters.length) return { next: doc, changed: false };
+    return { next: { ...doc, critters: nextCritters }, changed: true };
+  }
+  if (target.kind === 'plant' && target.uid && doc.plants) {
+    const nextPlants = doc.plants.filter((p) => p.uid !== target.uid);
+    if (nextPlants.length === doc.plants.length) return { next: doc, changed: false };
+    return { next: { ...doc, plants: nextPlants }, changed: true };
+  }
+  if (target.kind === 'note' && target.uid && doc.notes) {
+    const nextNotes = doc.notes.filter((n) => n.uid !== target.uid);
+    if (nextNotes.length === doc.notes.length) return { next: doc, changed: false };
+    return {
+      next: { ...doc, notes: nextNotes.length > 0 ? nextNotes : undefined },
+      changed: true,
+    };
+  }
+  return { next: doc, changed: false };
+}
+
+/**
+ * Bresenham grid-line rasterization so rapid pointer drags never skip cells
+ * while painting tiles, backwalls, or dragging the eraser.
+ */
+export function rasterizeGridLine(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): Array<{ x: number; y: number }> {
+  const pts: Array<{ x: number; y: number }> = [];
+  let cx = x0;
+  let cy = y0;
+  const dx = Math.abs(x1 - x0);
+  const dy = Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1;
+  const sy = y0 < y1 ? 1 : -1;
+  let err = dx - dy;
+
+  while (true) {
+    pts.push({ x: cx, y: cy });
+    if (cx === x1 && cy === y1) break;
+    const e2 = err * 2;
+    if (e2 > -dy) {
+      err -= dy;
+      cx += sx;
+    }
+    if (e2 < dx) {
+      err += dx;
+      cy += sy;
+    }
+  }
+  return pts;
+}
+
+/**
+ * Compute all grid cells inside [x0..x1] × [y0..y1], optionally hollow (perimeter walls only).
+ */
+export function computeRectCells(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  hollow = false,
+): Array<{ x: number; y: number }> {
+  const minX = Math.min(x0, x1);
+  const maxX = Math.max(x0, x1);
+  const minY = Math.min(y0, y1);
+  const maxY = Math.max(y0, y1);
+  const cells: Array<{ x: number; y: number }> = [];
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (hollow && x > minX && x < maxX && y > minY && y < maxY) continue;
+      cells.push({ x, y });
+    }
+  }
+  return cells;
+}
+
+function emptyConduitLayers(): Record<ConduitLayerType, Record<string, BlueprintConduitCell>> {
+  return {
+    liquid: {},
+    gas: {},
+    power: {},
+    automation: {},
+    conveyor: {},
+  };
+}
+
+/**
+ * Extract a self-contained region payload from selected buildings (and optionally all conduits,
+ * backwalls, liquids, gases, plants, and critters inside their bounding box).
+ */
+export function extractBlueprintRegion(
+  doc: BlueprintDocument,
+  defMap: Record<string, BlueprintBuildingDef>,
+  options: {
+    selectedUids: Set<string>;
+    includeMediaAndConduits?: boolean;
+    explicitRect?: { x0: number; y0: number; x1: number; y1: number } | null;
+    label?: string;
+  },
+): import('../../types/blueprint').BlueprintRegionPayload | null {
+  const { selectedUids, includeMediaAndConduits = true, explicitRect, label } = options;
+  const pickedBuildings = doc.buildings.filter((b) => selectedUids.has(b.uid));
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  if (explicitRect) {
+    minX = Math.max(0, Math.min(explicitRect.x0, explicitRect.x1));
+    maxX = Math.min(doc.width - 1, Math.max(explicitRect.x0, explicitRect.x1));
+    minY = Math.max(0, Math.min(explicitRect.y0, explicitRect.y1));
+    maxY = Math.min(doc.height - 1, Math.max(explicitRect.y0, explicitRect.y1));
+  }
+
+  for (const b of pickedBuildings) {
+    const d = defMap[b.defId];
+    const dims = d ? getEffectiveDimensions(d, b.rotation) : { width: 1, height: 1 };
+    if (b.x < minX) minX = b.x;
+    if (b.y < minY) minY = b.y;
+    if (b.x + dims.width - 1 > maxX) maxX = b.x + dims.width - 1;
+    if (b.y + dims.height - 1 > maxY) maxY = b.y + dims.height - 1;
+  }
+
+  if (!Number.isFinite(minX) || maxX < minX || maxY < minY) return null;
+
+  const width = maxX - minX + 1;
+  const height = maxY - minY + 1;
+
+  const buildings = pickedBuildings.map((b) => ({
+    ...b,
+    x: b.x - minX,
+    y: b.y - minY,
+  }));
+
+  const backwalls: BlueprintDocument['backwalls'] = {};
+  const liquids: BlueprintDocument['liquids'] = {};
+  const gases: NonNullable<BlueprintDocument['gases']> = {};
+  const conduits = emptyConduitLayers();
+  const plants: NonNullable<BlueprintDocument['plants']> = [];
+  const critters: NonNullable<BlueprintDocument['critters']> = [];
+  const notes: NonNullable<BlueprintDocument['notes']> = [];
+
+  if (includeMediaAndConduits) {
+    const inRegion = (x: number, y: number) => x >= minX && x <= maxX && y >= minY && y <= maxY;
+
+    for (const [k, v] of Object.entries(doc.backwalls)) {
+      const p = parseCellKey(k);
+      if (inRegion(p.x, p.y)) {
+        backwalls[cellKey(p.x - minX, p.y - minY)] = { ...v };
+      }
+    }
+    for (const [k, v] of Object.entries(doc.liquids)) {
+      const p = parseCellKey(k);
+      if (inRegion(p.x, p.y)) {
+        liquids[cellKey(p.x - minX, p.y - minY)] = { ...v };
+      }
+    }
+    if (doc.gases) {
+      for (const [k, v] of Object.entries(doc.gases)) {
+        const p = parseCellKey(k);
+        if (inRegion(p.x, p.y)) {
+          gases[cellKey(p.x - minX, p.y - minY)] = { ...v };
+        }
+      }
+    }
+    for (const layer of ALL_CONDUIT_LAYERS) {
+      const src = doc.conduits[layer];
+      if (!src) continue;
+      for (const [k, cell] of Object.entries(src)) {
+        const p = parseCellKey(k);
+        if (!inRegion(p.x, p.y)) continue;
+        const lx = p.x - minX;
+        const ly = p.y - minY;
+        let mask = cell.connections & 15;
+        if (ly === 0 || !src[cellKey(p.x, p.y - 1)]) mask &= ~DIR_N;
+        if (lx === width - 1 || !src[cellKey(p.x + 1, p.y)]) mask &= ~DIR_E;
+        if (ly === height - 1 || !src[cellKey(p.x, p.y + 1)]) mask &= ~DIR_S;
+        if (lx === 0 || !src[cellKey(p.x - 1, p.y)]) mask &= ~DIR_W;
+        conduits[layer][cellKey(lx, ly)] = { ...cell, connections: mask };
+      }
+    }
+    if (doc.plants) {
+      for (const pl of doc.plants) {
+        if (inRegion(pl.x, pl.y)) {
+          plants.push({ ...pl, x: pl.x - minX, y: pl.y - minY });
+        }
+      }
+    }
+    if (doc.critters) {
+      for (const cr of doc.critters) {
+        if (inRegion(cr.x, cr.y)) {
+          critters.push({ ...cr, x: cr.x - minX, y: cr.y - minY });
+        }
+      }
+    }
+    if (doc.notes) {
+      for (const nt of doc.notes) {
+        if (inRegion(nt.x, nt.y)) {
+          notes.push({ ...nt, x: nt.x - minX, y: nt.y - minY });
+        }
+      }
+    }
+  }
+
+  const hasAny =
+    buildings.length > 0 ||
+    Object.keys(backwalls).length > 0 ||
+    Object.keys(liquids).length > 0 ||
+    Object.keys(gases).length > 0 ||
+    plants.length > 0 ||
+    critters.length > 0 ||
+    notes.length > 0 ||
+    ALL_CONDUIT_LAYERS.some((l) => Object.keys(conduits[l]).length > 0);
+  if (!hasAny) return null;
+
+  return {
+    label,
+    width,
+    height,
+    buildings,
+    backwalls,
+    liquids,
+    gases,
+    conduits,
+    plants,
+    critters,
+    notes: notes.length > 0 ? notes : undefined,
+  };
+}
+
+/**
+ * Swap East and West bits of a 4-bit NESW conduit connection bitmask.
+ */
+function mirrorConduitMaskX(mask: number): number {
+  const n = mask & DIR_N;
+  const s = mask & DIR_S;
+  const eToW = (mask & DIR_E) !== 0 ? DIR_W : 0;
+  const wToE = (mask & DIR_W) !== 0 ? DIR_E : 0;
+  return n | s | eToW | wToE;
+}
+
+/**
+ * Mirror an entire BlueprintRegionPayload horizontally (buildings, ports/rotations,
+ * all 5 conduit layers with E↔W connection swap, backwalls, liquids, gases, plants, critters).
+ */
+export function mirrorBlueprintRegionHorizontal(
+  region: import('../../types/blueprint').BlueprintRegionPayload,
+  defMap: Record<string, BlueprintBuildingDef>,
+): import('../../types/blueprint').BlueprintRegionPayload {
+  const W = region.width;
+
+  const buildings = region.buildings.map((b) => {
+    const def = defMap[b.defId];
+    const dims = def ? getEffectiveDimensions(def, b.rotation) : { width: 1, height: 1 };
+    const nx = W - dims.width - b.x;
+    let nextRot = b.rotation;
+    let nextFlip = b.flippedX;
+    if (def?.flippable && (b.rotation === 0 || b.rotation === 180)) {
+      nextFlip = !b.flippedX || undefined;
+    } else if (def?.rotatable) {
+      if (b.rotation === 0) nextRot = 180;
+      else if (b.rotation === 180) nextRot = 0;
+      else if (b.rotation === 90) nextRot = 270;
+      else if (b.rotation === 270) nextRot = 90;
+    } else if (def?.flippable) {
+      nextFlip = !b.flippedX || undefined;
+    }
+    return {
+      ...b,
+      x: nx,
+      rotation: nextRot,
+      flippedX: nextFlip,
+    };
+  });
+
+  const mirrorCellRecord = <T,>(rec: Record<string, T>): Record<string, T> => {
+    const out: Record<string, T> = {};
+    for (const [k, v] of Object.entries(rec)) {
+      const p = parseCellKey(k);
+      out[cellKey(W - 1 - p.x, p.y)] = v;
+    }
+    return out;
+  };
+
+  const conduits = emptyConduitLayers();
+  for (const layer of ALL_CONDUIT_LAYERS) {
+    const out: Record<string, BlueprintConduitCell> = {};
+    for (const [k, cell] of Object.entries(region.conduits[layer])) {
+      const p = parseCellKey(k);
+      out[cellKey(W - 1 - p.x, p.y)] = {
+        ...cell,
+        connections: mirrorConduitMaskX(cell.connections),
+      };
+    }
+    conduits[layer] = out;
+  }
+
+  return {
+    ...region,
+    buildings,
+    backwalls: mirrorCellRecord(region.backwalls),
+    liquids: mirrorCellRecord(region.liquids),
+    gases: mirrorCellRecord(region.gases),
+    conduits,
+    plants: region.plants.map((pl) => ({ ...pl, x: W - 1 - pl.x })),
+    critters: region.critters.map((cr) => ({
+      ...cr,
+      x: W - 1 - cr.x,
+      flippedX: !cr.flippedX || undefined,
+    })),
+    notes: region.notes?.map((nt) => ({ ...nt, x: W - 1 - nt.x })),
+  };
+}
+
+/**
+ * Construct a cursor-placeable T-shape or deep step liquid lock region stamp.
+ */
+export function buildLiquidLockRegion(
+  kind: 't_lock' | 'step_lock',
+  materialId = 'water',
+): import('../../types/blueprint').BlueprintRegionPayload {
+  const matId = materialId || 'water';
+  const buildings: BlueprintBuildingInstance[] = [];
+  const liquids: BlueprintDocument['liquids'] = {};
+  let idx = 0;
+  const pushTile = (x: number, y: number) => {
+    buildings.push({
+      uid: `stamp-tile-${++idx}`,
+      defId: 'insulated_tile',
+      x,
+      y,
+      rotation: 0,
+      materialId: 'igneous_rock',
+    });
+  };
+
+  if (kind === 't_lock') {
+    for (let dx = 0; dx < 5; dx++) pushTile(dx, 3);
+    pushTile(2, 0);
+    liquids[cellKey(2, 1)] = { materialId: matId, massKg: 35, fillLevel: 'drop' };
+    liquids[cellKey(1, 2)] = { materialId: matId, massKg: 300, fillLevel: 'half' };
+    liquids[cellKey(2, 2)] = { materialId: matId, massKg: 1000, fillLevel: 'full' };
+    liquids[cellKey(3, 2)] = { materialId: matId, massKg: 300, fillLevel: 'half' };
+    return {
+      label: 'T 型水门模板',
+      width: 5,
+      height: 4,
+      buildings,
+      backwalls: {},
+      liquids,
+      gases: {},
+      conduits: emptyConduitLayers(),
+      plants: [],
+      critters: [],
+    };
+  }
+
+  pushTile(0, 2);
+  pushTile(1, 3);
+  pushTile(2, 3);
+  pushTile(3, 3);
+  pushTile(4, 3);
+  pushTile(5, 2);
+  pushTile(2, 0);
+  pushTile(3, 0);
+  liquids[cellKey(2, 1)] = { materialId: matId, massKg: 300, fillLevel: 'half' };
+  liquids[cellKey(3, 1)] = { materialId: matId, massKg: 300, fillLevel: 'half' };
+  for (let dx = 1; dx <= 4; dx++) {
+    liquids[cellKey(dx, 2)] = { materialId: matId, massKg: 1000, fillLevel: 'full' };
+  }
+  return {
+    label: '阶梯双格深水门模板',
+    width: 6,
+    height: 4,
+    buildings,
+    backwalls: {},
+    liquids,
+    gases: {},
+    conduits: emptyConduitLayers(),
+    plants: [],
+    critters: [],
+  };
+}
+
+export interface RegionPastePreview {
+  allBuildingsOk: boolean;
+  conflictCount: number;
+  conflictCells: Array<{ x: number; y: number }>;
+}
+
+/**
+ * Preview placement conflicts for a BlueprintRegionPayload anchored at (originX, originY).
+ */
+export function validateRegionPaste(
+  doc: BlueprintDocument,
+  region: import('../../types/blueprint').BlueprintRegionPayload,
+  originX: number,
+  originY: number,
+  defMap: Record<string, BlueprintBuildingDef>,
+): RegionPastePreview {
+  const conflictCells: Array<{ x: number; y: number }> = [];
+  const conflictKeys = new Set<string>();
+  let conflictCount = 0;
+
+  for (const b of region.buildings) {
+    const def = defMap[b.defId];
+    if (!def) continue;
+    const check = validateBuildingPlacement(
+      doc,
+      def,
+      originX + b.x,
+      originY + b.y,
+      b.rotation,
+      b.flippedX,
+      defMap,
+    );
+    if (!check.ok) {
+      conflictCount++;
+      for (const cc of check.conflictCells) {
+        const ck = cellKey(cc.x, cc.y);
+        if (!conflictKeys.has(ck)) {
+          conflictKeys.add(ck);
+          conflictCells.push(cc);
+        }
+      }
+    }
+  }
+
+  return {
+    allBuildingsOk: conflictCount === 0,
+    conflictCount,
+    conflictCells,
+  };
+}
+
+/**
+ * Atomically paste a BlueprintRegionPayload into doc at (originX, originY).
+ * Non-conflicting buildings, conduits (mask-merged cleanly), backwalls, liquids, gases,
+ * plants, and critters are applied in one commit.
+ */
+export function applyRegionPaste(
+  doc: BlueprintDocument,
+  region: import('../../types/blueprint').BlueprintRegionPayload,
+  originX: number,
+  originY: number,
+  defMap: Record<string, BlueprintBuildingDef>,
+  makeUid: (prefix: string) => string,
+): {
+  next: BlueprintDocument;
+  pastedBuildingUids: Set<string>;
+  skippedBuildings: number;
+  changed: boolean;
+} {
+  let draft = doc;
+  const pastedBuildingUids = new Set<string>();
+  let skippedBuildings = 0;
+  let changed = false;
+
+  const inBounds = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < doc.width && y < doc.height;
+
+  // 1. Buildings
+  const addedBuildings: BlueprintBuildingInstance[] = [];
+  const nextLiquids = { ...doc.liquids };
+  let liquidsTouched = false;
+
+  for (const item of region.buildings) {
+    const def = defMap[item.defId];
+    if (!def) continue;
+    const tx = originX + item.x;
+    const ty = originY + item.y;
+    const check = validateBuildingPlacement(
+      draft,
+      def,
+      tx,
+      ty,
+      item.rotation,
+      item.flippedX,
+      defMap,
+    );
+    if (!check.ok) {
+      skippedBuildings++;
+      continue;
+    }
+    const copy: BlueprintBuildingInstance = {
+      ...item,
+      uid: makeUid('p'),
+      x: tx,
+      y: ty,
+    };
+    addedBuildings.push(copy);
+    pastedBuildingUids.add(copy.uid);
+    draft = { ...draft, buildings: [...draft.buildings, copy] };
+    changed = true;
+
+    if (def.isSolidTile || def.id === 'airflow_tile') {
+      for (const c of getOccupiedCells(def, tx, ty, item.rotation)) {
+        const ck = cellKey(c.x, c.y);
+        if (nextLiquids[ck]) {
+          delete nextLiquids[ck];
+          liquidsTouched = true;
+        }
+      }
+    }
+  }
+
+  // 2. Backwalls
+  const nextBackwalls = { ...draft.backwalls };
+  let bwTouched = false;
+  for (const [k, v] of Object.entries(region.backwalls)) {
+    const p = parseCellKey(k);
+    const tx = originX + p.x;
+    const ty = originY + p.y;
+    if (!inBounds(tx, ty)) continue;
+    nextBackwalls[cellKey(tx, ty)] = { ...v };
+    bwTouched = true;
+    changed = true;
+  }
+
+  // 3. Liquids (respecting solid tiles after pasted buildings; replaces any gas at same cell)
+  const nextGases = { ...(draft.gases || {}) };
+  let gasesTouched = false;
+  for (const item of addedBuildings) {
+    const def = defMap[item.defId];
+    if (def?.isSolidTile) {
+      for (const c of getOccupiedCells(def, item.x, item.y, item.rotation)) {
+        const ck = cellKey(c.x, c.y);
+        if (nextGases[ck]) {
+          delete nextGases[ck];
+          gasesTouched = true;
+        }
+      }
+    }
+  }
+  for (const [k, v] of Object.entries(region.liquids)) {
+    const p = parseCellKey(k);
+    const tx = originX + p.x;
+    const ty = originY + p.y;
+    if (!inBounds(tx, ty)) continue;
+    if (canPlaceLiquidAt(draft, tx, ty, defMap)) {
+      const tk = cellKey(tx, ty);
+      nextLiquids[tk] = { ...v };
+      liquidsTouched = true;
+      if (nextGases[tk]) {
+        delete nextGases[tk];
+        gasesTouched = true;
+      }
+      changed = true;
+    }
+  }
+
+  // 4. Gases (cannot coexist with liquid in the same cell; overwrites pre-existing liquid unless pasted above)
+  for (const [k, v] of Object.entries(region.gases)) {
+    const p = parseCellKey(k);
+    const tx = originX + p.x;
+    const ty = originY + p.y;
+    if (!inBounds(tx, ty)) continue;
+    if (canPlaceLiquidAt(draft, tx, ty, defMap)) {
+      const tk = cellKey(tx, ty);
+      if (region.liquids[k]) continue;
+      if (nextLiquids[tk]) {
+        delete nextLiquids[tk];
+        liquidsTouched = true;
+      }
+      nextGases[tk] = { ...v };
+      gasesTouched = true;
+      changed = true;
+    }
+  }
+
+  // 5. Conduits (merge bitmasks safely & trim out-of-bounds edges)
+  const nextConduits = { ...draft.conduits };
+  let conduitsTouched = false;
+  for (const layer of ALL_CONDUIT_LAYERS) {
+    const src = region.conduits[layer];
+    const entries = Object.entries(src);
+    if (entries.length === 0) continue;
+    const mergedLayer = { ...nextConduits[layer] };
+    for (const [k, cell] of entries) {
+      const p = parseCellKey(k);
+      const tx = originX + p.x;
+      const ty = originY + p.y;
+      if (!inBounds(tx, ty)) continue;
+      let mask = cell.connections & 15;
+      if (ty === 0) mask &= ~DIR_N;
+      if (tx === doc.width - 1) mask &= ~DIR_E;
+      if (ty === doc.height - 1) mask &= ~DIR_S;
+      if (tx === 0) mask &= ~DIR_W;
+      const tk = cellKey(tx, ty);
+      const existing = mergedLayer[tk];
+      mergedLayer[tk] = {
+        variant: cell.variant,
+        materialId: cell.materialId || existing?.materialId,
+        connections: (existing ? existing.connections : 0) | mask,
+      };
+      conduitsTouched = true;
+      changed = true;
+    }
+    nextConduits[layer] = mergedLayer;
+  }
+
+  // 6. Plants & Critters
+  let nextPlants = draft.plants;
+  if (region.plants.length > 0) {
+    const list = [...(draft.plants || [])];
+    for (const pl of region.plants) {
+      const tx = originX + pl.x;
+      const ty = originY + pl.y;
+      if (!inBounds(tx, ty)) continue;
+      list.push({ ...pl, uid: makeUid('pl'), x: tx, y: ty });
+      changed = true;
+    }
+    nextPlants = list;
+  }
+
+  let nextCritters = draft.critters;
+  if (region.critters.length > 0) {
+    const list = [...(draft.critters || [])];
+    for (const cr of region.critters) {
+      const tx = originX + cr.x;
+      const ty = originY + cr.y;
+      if (!inBounds(tx, ty)) continue;
+      list.push({ ...cr, uid: makeUid('cr'), x: tx, y: ty });
+      changed = true;
+    }
+    nextCritters = list;
+  }
+
+  let nextNotes = draft.notes;
+  if (region.notes && region.notes.length > 0) {
+    const list = [...(draft.notes || [])];
+    for (const nt of region.notes) {
+      const tx = originX + nt.x;
+      const ty = originY + nt.y;
+      if (!inBounds(tx, ty)) continue;
+      list.push({ ...nt, uid: makeUid('nt'), x: tx, y: ty });
+      changed = true;
+    }
+    nextNotes = list;
+  }
+
+  if (!changed) {
+    return { next: doc, pastedBuildingUids, skippedBuildings, changed: false };
+  }
+
+  return {
+    next: {
+      ...draft,
+      buildings: addedBuildings.length > 0 ? draft.buildings : doc.buildings,
+      backwalls: bwTouched ? nextBackwalls : draft.backwalls,
+      liquids: liquidsTouched ? nextLiquids : draft.liquids,
+      gases: gasesTouched ? nextGases : draft.gases,
+      conduits: conduitsTouched ? nextConduits : draft.conduits,
+      plants: nextPlants,
+      critters: nextCritters,
+      notes: nextNotes,
+    },
+    pastedBuildingUids,
+    skippedBuildings,
+    changed: true,
+  };
+}
+
+/**
+ * Nudge a set of selected buildings by (dx, dy) grid cells with atomic collision validation.
+ */
+export function nudgeSelectedBuildings(
+  doc: BlueprintDocument,
+  selectedUids: Set<string>,
+  dx: number,
+  dy: number,
+  defMap: Record<string, BlueprintBuildingDef>,
+): { next: BlueprintDocument; ok: boolean; error?: string } {
+  if (selectedUids.size === 0 || (dx === 0 && dy === 0)) {
+    return { next: doc, ok: false };
+  }
+  const staticBuildings = doc.buildings.filter((b) => !selectedUids.has(b.uid));
+  const staticDoc: BlueprintDocument = { ...doc, buildings: staticBuildings };
+  const moved: BlueprintBuildingInstance[] = [];
+
+  for (const b of doc.buildings) {
+    if (!selectedUids.has(b.uid)) continue;
+    const def = defMap[b.defId];
+    if (!def) continue;
+    const nx = b.x + dx;
+    const ny = b.y + dy;
+    const check = validateBuildingPlacement(
+      { ...staticDoc, buildings: [...staticBuildings, ...moved] },
+      def,
+      nx,
+      ny,
+      b.rotation,
+      b.flippedX,
+      defMap,
+    );
+    if (!check.ok) {
+      return { next: doc, ok: false, error: check.errors[0] || '目标位置存在网格冲突' };
+    }
+    moved.push({ ...b, x: nx, y: ny });
+  }
+
+  return {
+    next: { ...doc, buildings: [...staticBuildings, ...moved] },
+    ok: true,
+  };
+}
+
+/**
+ * Horizontally mirror a group of selected buildings in place around their shared bounding box.
+ */
+export function mirrorSelectedBuildingsInPlace(
+  doc: BlueprintDocument,
+  selectedUids: Set<string>,
+  defMap: Record<string, BlueprintBuildingDef>,
+): { next: BlueprintDocument; ok: boolean; error?: string } {
+  if (selectedUids.size === 0) return { next: doc, ok: false };
+  const selected = doc.buildings.filter((b) => selectedUids.has(b.uid));
+  if (selected.length === 0) return { next: doc, ok: false };
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  for (const b of selected) {
+    const def = defMap[b.defId];
+    const dims = def ? getEffectiveDimensions(def, b.rotation) : { width: 1, height: 1 };
+    if (b.x < minX) minX = b.x;
+    if (b.x + dims.width - 1 > maxX) maxX = b.x + dims.width - 1;
+  }
+  const spanW = maxX - minX + 1;
+
+  const staticBuildings = doc.buildings.filter((b) => !selectedUids.has(b.uid));
+  const staticDoc: BlueprintDocument = { ...doc, buildings: staticBuildings };
+  const mirrored: BlueprintBuildingInstance[] = [];
+
+  for (const b of selected) {
+    const def = defMap[b.defId];
+    if (!def) continue;
+    const dims = getEffectiveDimensions(def, b.rotation);
+    const nx = minX + (spanW - dims.width - (b.x - minX));
+    let nextRot = b.rotation;
+    let nextFlip = b.flippedX;
+    if (def.flippable && (b.rotation === 0 || b.rotation === 180)) {
+      nextFlip = !b.flippedX || undefined;
+    } else if (def.rotatable) {
+      if (b.rotation === 0) nextRot = 180;
+      else if (b.rotation === 180) nextRot = 0;
+      else if (b.rotation === 90) nextRot = 270;
+      else if (b.rotation === 270) nextRot = 90;
+    } else if (def.flippable) {
+      nextFlip = !b.flippedX || undefined;
+    }
+
+    const check = validateBuildingPlacement(
+      { ...staticDoc, buildings: [...staticBuildings, ...mirrored] },
+      def,
+      nx,
+      nySafe(b.y),
+      nextRot,
+      nextFlip,
+      defMap,
+    );
+    if (!check.ok) {
+      return { next: doc, ok: false, error: check.errors[0] || '整组镜像后存在网格冲突' };
+    }
+    mirrored.push({ ...b, x: nx, rotation: nextRot, flippedX: nextFlip });
+  }
+
+  return {
+    next: { ...doc, buildings: [...staticBuildings, ...mirrored] },
+    ok: true,
+  };
+}
+
+function nySafe(y: number): number {
+  return y;
+}
+
+/**
+ * Erase all entities inside [x0..x1] × [y0..y1] strictly obeying active overlay isolation rules.
+ * Runs iteratively per cell (topmost visual layer per pass) for single-layer clean clearing.
+ */
+export function batchEraseInRect(
+  doc: BlueprintDocument,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  overlay: string,
+  defMap: Record<string, BlueprintBuildingDef>,
+): { next: BlueprintDocument; erasedCount: number } {
+  const minX = Math.max(0, Math.min(x0, x1));
+  const maxX = Math.min(doc.width - 1, Math.max(x0, x1));
+  const minY = Math.max(0, Math.min(y0, y1));
+  const maxY = Math.min(doc.height - 1, Math.max(y0, y1));
+
+  let cur = doc;
+  let erasedCount = 0;
+  const seenBuildingUids = new Set<string>();
+
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      // In dedicated conduit/gas overlays, erase matching items at this cell;
+      // in overview/room overlays, erase the topmost visible item at each cell (just like sweeping eraser across the box)
+      const target = resolveDeleteTargetAtCell(cur, x, y, overlay, defMap);
+      if (!target) continue;
+      if (target.kind === 'building' && target.uid) {
+        if (seenBuildingUids.has(target.uid)) continue;
+        seenBuildingUids.add(target.uid);
+      }
+      const res = applyDeleteTarget(cur, target);
+      if (res.changed) {
+        cur = res.next;
+        erasedCount++;
+      }
+    }
+  }
+
+  return { next: cur, erasedCount };
+}
+

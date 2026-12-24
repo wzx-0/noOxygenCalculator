@@ -4165,6 +4165,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     buildRule: "Tile",
     objectLayer: "tile",
     isSolidTile: true,
+    solidOffsets: [[0, 0]],
     isRoomBoundary: true,
     providesFloorSupport: true,
     isBridge: true,

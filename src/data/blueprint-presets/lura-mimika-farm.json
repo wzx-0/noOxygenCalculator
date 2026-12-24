@@ -1,0 +1,952 @@
+{
+  "id": "preset-lura-mimika-farm",
+  "name": "露饵花 + 拟芽种植模块（方案一）",
+  "description": "按语雀原图 1:1 还原：10 株倒挂露饵花 + 4 株拟芽，双清扫器自动施肥与运出琥珀，左侧双液水门可选。",
+  "presetCategory": "farming",
+  "presetSubtitle": "10 倒挂露饵花 · 4 拟芽 · 双清扫器自动收琥珀与施肥",
+  "presetOrder": 40,
+  "presetSource": "yuque:eblk1vmittgxb5n3",
+  "width": 20,
+  "height": 8,
+  "linkedModuleId": null,
+  "liquidLockEnclosesRoom": true,
+  "buildings": [
+    {
+      "uid": "b-1",
+      "defId": "insulated_tile",
+      "x": 1,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-2",
+      "defId": "insulated_tile",
+      "x": 2,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-3",
+      "defId": "insulated_tile",
+      "x": 3,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-4",
+      "defId": "insulated_tile",
+      "x": 4,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-5",
+      "defId": "insulated_tile",
+      "x": 5,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-6",
+      "defId": "insulated_tile",
+      "x": 6,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-7",
+      "defId": "insulated_tile",
+      "x": 7,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-8",
+      "defId": "insulated_tile",
+      "x": 8,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-9",
+      "defId": "insulated_tile",
+      "x": 9,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-10",
+      "defId": "insulated_tile",
+      "x": 10,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-11",
+      "defId": "insulated_tile",
+      "x": 11,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-12",
+      "defId": "insulated_tile",
+      "x": 12,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-13",
+      "defId": "insulated_tile",
+      "x": 13,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-14",
+      "defId": "insulated_tile",
+      "x": 14,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-15",
+      "defId": "insulated_tile",
+      "x": 15,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-16",
+      "defId": "insulated_tile",
+      "x": 16,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-17",
+      "defId": "insulated_tile",
+      "x": 17,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-18",
+      "defId": "insulated_tile",
+      "x": 18,
+      "y": 1,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-19",
+      "defId": "insulated_tile",
+      "x": 1,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-20",
+      "defId": "insulated_tile",
+      "x": 2,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-21",
+      "defId": "insulated_tile",
+      "x": 3,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-22",
+      "defId": "insulated_tile",
+      "x": 4,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-23",
+      "defId": "insulated_tile",
+      "x": 5,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-24",
+      "defId": "insulated_tile",
+      "x": 6,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-25",
+      "defId": "insulated_tile",
+      "x": 7,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-26",
+      "defId": "insulated_tile",
+      "x": 8,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-27",
+      "defId": "insulated_tile",
+      "x": 9,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-28",
+      "defId": "insulated_tile",
+      "x": 10,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-29",
+      "defId": "insulated_tile",
+      "x": 11,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-30",
+      "defId": "insulated_tile",
+      "x": 12,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-31",
+      "defId": "insulated_tile",
+      "x": 13,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-32",
+      "defId": "insulated_tile",
+      "x": 14,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-33",
+      "defId": "insulated_tile",
+      "x": 15,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-34",
+      "defId": "insulated_tile",
+      "x": 16,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-35",
+      "defId": "insulated_tile",
+      "x": 17,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-36",
+      "defId": "insulated_tile",
+      "x": 18,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-37",
+      "defId": "insulated_tile",
+      "x": 1,
+      "y": 2,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-38",
+      "defId": "insulated_tile",
+      "x": 1,
+      "y": 3,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-39",
+      "defId": "insulated_tile",
+      "x": 18,
+      "y": 2,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-40",
+      "defId": "insulated_tile",
+      "x": 18,
+      "y": 3,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-41",
+      "defId": "insulated_tile",
+      "x": 18,
+      "y": 4,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-42",
+      "defId": "insulated_tile",
+      "x": 18,
+      "y": 5,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-43",
+      "defId": "farm_tile",
+      "x": 2,
+      "y": 2,
+      "rotation": 180,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-44",
+      "defId": "farm_tile",
+      "x": 3,
+      "y": 2,
+      "rotation": 180,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-45",
+      "defId": "farm_tile",
+      "x": 4,
+      "y": 2,
+      "rotation": 180,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-46",
+      "defId": "farm_tile",
+      "x": 5,
+      "y": 2,
+      "rotation": 180,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-47",
+      "defId": "farm_tile",
+      "x": 6,
+      "y": 2,
+      "rotation": 180,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-48",
+      "defId": "farm_tile",
+      "x": 7,
+      "y": 2,
+      "rotation": 180,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-49",
+      "defId": "farm_tile",
+      "x": 8,
+      "y": 2,
+      "rotation": 180,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-50",
+      "defId": "farm_tile",
+      "x": 9,
+      "y": 2,
+      "rotation": 180,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-51",
+      "defId": "farm_tile",
+      "x": 10,
+      "y": 2,
+      "rotation": 180,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-52",
+      "defId": "farm_tile",
+      "x": 11,
+      "y": 2,
+      "rotation": 180,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-53",
+      "defId": "auto_sweeper",
+      "x": 5,
+      "y": 5,
+      "rotation": 0,
+      "note": "自动拾取露饵花产出的琥珀装入装载器"
+    },
+    {
+      "uid": "b-54",
+      "defId": "conveyor_loader",
+      "x": 9,
+      "y": 5,
+      "rotation": 270,
+      "note": "勾选琥珀，自动运出模块"
+    },
+    {
+      "uid": "b-55",
+      "defId": "auto_sweeper",
+      "x": 13,
+      "y": 2,
+      "rotation": 180,
+      "note": "从下方存储箱取泥土自动给 4 株拟芽施肥"
+    },
+    {
+      "uid": "b-56",
+      "defId": "storage_bin",
+      "x": 13,
+      "y": 4,
+      "rotation": 0,
+      "note": "箱子装泥土"
+    },
+    {
+      "uid": "b-57",
+      "defId": "farm_tile",
+      "x": 14,
+      "y": 5,
+      "rotation": 0,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-58",
+      "defId": "farm_tile",
+      "x": 15,
+      "y": 5,
+      "rotation": 0,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-59",
+      "defId": "farm_tile",
+      "x": 16,
+      "y": 5,
+      "rotation": 0,
+      "materialId": "dirt"
+    },
+    {
+      "uid": "b-60",
+      "defId": "farm_tile",
+      "x": 17,
+      "y": 5,
+      "rotation": 0,
+      "materialId": "dirt"
+    }
+  ],
+  "backwalls": {},
+  "liquids": {
+    "1,4": {
+      "materialId": "water",
+      "massKg": 30,
+      "fillLevel": "half"
+    },
+    "1,5": {
+      "materialId": "petroleum",
+      "massKg": 30,
+      "fillLevel": "half"
+    }
+  },
+  "gases": {
+    "2,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "3,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "4,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "5,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "6,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "7,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "8,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "9,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "10,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "11,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "12,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "13,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "14,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "15,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "16,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "17,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "2,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "3,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "4,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "5,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "6,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "7,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "8,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "9,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "10,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "11,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "12,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "13,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "14,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "15,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "16,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "17,4": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "12,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "13,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "14,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "15,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "16,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "17,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "2,5": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "3,5": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "4,5": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "5,5": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "6,5": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "7,5": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "8,5": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "9,5": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "10,5": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "11,5": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "12,5": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "13,5": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    }
+  },
+  "conduits": {
+    "liquid": {},
+    "gas": {},
+    "power": {
+      "0,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 2
+      },
+      "1,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "2,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "3,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "4,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "5,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "6,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "7,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "8,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "9,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "10,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "11,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "12,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "13,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "14,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 9
+      },
+      "14,4": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 5
+      },
+      "14,3": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 5
+      },
+      "14,2": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 4
+      }
+    },
+    "automation": {},
+    "conveyor": {
+      "10,5": {
+        "variant": "conveyor_rail",
+        "materialId": "copper_ore",
+        "connections": 4
+      },
+      "10,6": {
+        "variant": "conveyor_rail",
+        "materialId": "copper_ore",
+        "connections": 5
+      },
+      "10,7": {
+        "variant": "conveyor_rail",
+        "materialId": "copper_ore",
+        "connections": 1
+      }
+    }
+  },
+  "plants": [
+    {
+      "uid": "pl-1",
+      "plantId": "plant_lura",
+      "x": 2,
+      "y": 3,
+      "hanging": true
+    },
+    {
+      "uid": "pl-2",
+      "plantId": "plant_lura",
+      "x": 3,
+      "y": 3,
+      "hanging": true
+    },
+    {
+      "uid": "pl-3",
+      "plantId": "plant_lura",
+      "x": 4,
+      "y": 3,
+      "hanging": true
+    },
+    {
+      "uid": "pl-4",
+      "plantId": "plant_lura",
+      "x": 5,
+      "y": 3,
+      "hanging": true
+    },
+    {
+      "uid": "pl-5",
+      "plantId": "plant_lura",
+      "x": 6,
+      "y": 3,
+      "hanging": true
+    },
+    {
+      "uid": "pl-6",
+      "plantId": "plant_lura",
+      "x": 7,
+      "y": 3,
+      "hanging": true
+    },
+    {
+      "uid": "pl-7",
+      "plantId": "plant_lura",
+      "x": 8,
+      "y": 3,
+      "hanging": true
+    },
+    {
+      "uid": "pl-8",
+      "plantId": "plant_lura",
+      "x": 9,
+      "y": 3,
+      "hanging": true
+    },
+    {
+      "uid": "pl-9",
+      "plantId": "plant_lura",
+      "x": 10,
+      "y": 3,
+      "hanging": true
+    },
+    {
+      "uid": "pl-10",
+      "plantId": "plant_lura",
+      "x": 11,
+      "y": 3,
+      "hanging": true
+    },
+    {
+      "uid": "pl-11",
+      "plantId": "plant_mimika_bud",
+      "x": 14,
+      "y": 4
+    },
+    {
+      "uid": "pl-12",
+      "plantId": "plant_mimika_bud",
+      "x": 15,
+      "y": 4
+    },
+    {
+      "uid": "pl-13",
+      "plantId": "plant_mimika_bud",
+      "x": 16,
+      "y": 4
+    },
+    {
+      "uid": "pl-14",
+      "plantId": "plant_mimika_bud",
+      "x": 17,
+      "y": 4
+    }
+  ],
+  "notes": [
+    {
+      "uid": "nt-1",
+      "x": 13,
+      "y": 3,
+      "text": "箱子装泥土\n右上清扫器自动给拟芽施肥",
+      "color": "amber"
+    },
+    {
+      "uid": "nt-2",
+      "x": 10,
+      "y": 4,
+      "text": "装载器勾琥珀\n自动运出露饵花产物",
+      "color": "cyan"
+    },
+    {
+      "uid": "nt-3",
+      "x": 1,
+      "y": 3,
+      "text": "水门可选\n可不用水门，注意环境温度即可",
+      "color": "emerald"
+    },
+    {
+      "uid": "nt-4",
+      "x": 6,
+      "y": 2,
+      "text": "方案一：10露饵花+4拟芽\n拟芽产拟蛾喂养，无需蚋虱",
+      "color": "violet"
+    }
+  ],
+  "roomCritterPrefs": {},
+  "updatedAt": 1700000000000
+}

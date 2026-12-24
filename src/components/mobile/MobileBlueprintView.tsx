@@ -1,29 +1,47 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
+  Crosshair,
   Download,
+  Eye,
+  EyeOff,
   Home,
   Maximize2,
+  Network,
+  StickyNote,
   X,
   Zap,
 } from 'lucide-react';
+import { getActiveMaterialMap } from '../../data/activeCatalog';
 import {
   WIRE_TIER_SPECS,
   getBlueprintDefMap,
 } from '../../data/blueprintCatalog';
+import { BLUEPRINT_PRESETS, BLUEPRINT_PRESET_CATEGORIES } from '../../data/blueprintPresets';
 import { CRITTERS, CRITTER_MAP } from '../../data/critters';
+import { WIKI_PLANTS } from '../../data/plants';
 import type {
   BlueprintBuildingInstance,
   BlueprintDocument,
   BlueprintOverlay,
+  BlueprintPresetCategory,
+  ConduitLayerType,
   DetectedRoomInfo,
 } from '../../types/blueprint';
 import type { DlcId, ResolvedTheme, StochasticYieldMode, UserCustomModule } from '../../types/oni';
 import {
   type BlueprintCamera,
+  hitTestBlueprintNoteAtPixel,
   renderBlueprintCanvas,
 } from '../../utils/blueprint/canvasRenderer';
-import { cellKey, hitTestBuildingAt } from '../../utils/blueprint/geometry';
+import { analyzeBlueprintConnectivity } from '../../utils/blueprint/connectivityAnalyzer';
+import {
+  CONDUIT_OVERLAY_BUILDING_LAYERS,
+  OVERVIEW_HIT_LAYER_ORDER,
+  cellKey,
+  hitTestBuildingAt,
+} from '../../utils/blueprint/geometry';
 import { analyzeBlueprintPower } from '../../utils/blueprint/powerAnalyzer';
 import {
   analyzeBlueprintRooms,
@@ -85,8 +103,15 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
   );
 
   const defMap = useMemo(() => getBlueprintDefMap(enabledDlcs), [enabledDlcs]);
+  const matMap = useMemo(() => getActiveMaterialMap(enabledDlcs), [enabledDlcs]);
+  const plantNameMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const p of WIKI_PLANTS) map[p.id] = p.name;
+    return map;
+  }, []);
   const roomAnalysis = useMemo(() => analyzeBlueprintRooms(doc, defMap), [doc, defMap]);
   const powerAnalysis = useMemo(() => analyzeBlueprintPower(doc, defMap), [doc, defMap]);
+  const connectivityAudit = useMemo(() => analyzeBlueprintConnectivity(doc, defMap), [doc, defMap]);
   const linkedModule = useMemo(
     () => (doc.linkedModuleId ? customModules.find((m) => m.id === doc.linkedModuleId) || null : null),
     [doc.linkedModuleId, customModules],
@@ -102,10 +127,22 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
   );
 
   const [overlay, setOverlay] = useState<BlueprintOverlay>('all');
+  const [showOverlayBridgesAndPorts, setShowOverlayBridgesAndPorts] = useState(true);
+  const [showNotes, setShowNotes] = useState(true);
   const [selectedBuilding, setSelectedBuilding] = useState<BlueprintBuildingInstance | null>(null);
   const [selectedRoom, setSelectedRoom] = useState<DetectedRoomInfo | null>(null);
+  const [selectedCellReadout, setSelectedCellReadout] = useState<{
+    title: string;
+    subtitle: string;
+    detail?: string;
+  } | null>(null);
+  const [highlightedCircuitIndex, setHighlightedCircuitIndex] = useState<number | null>(null);
+  const [focusMarker, setFocusMarker] = useState<{ x: number; y: number; label?: string } | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [presetSheetOpen, setPresetSheetOpen] = useState(false);
+  const [mobilePresetCat, setMobilePresetCat] = useState<BlueprintPresetCategory | 'all'>('all');
   const [spriteTick, setSpriteTick] = useState(0);
+  const focusTimerRef = useRef<number | null>(null);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -191,10 +228,15 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
         viewportHeight: h,
         selectedUids: selectedBuilding ? new Set([selectedBuilding.uid]) : undefined,
         selectedRoomAnchor: selectedRoom?.anchorKey,
+        highlightedCircuitIndex,
+        focusMarker,
         roomAnalysis,
         powerAnalysis,
+        connectivityAudit,
         showGrid: true,
         showCoordinates: false,
+        showOverlayBridgesAndPorts,
+        showNotes,
         onSpriteLoaded: () => setSpriteTick((t) => t + 1),
       });
       ctx.restore();
@@ -209,8 +251,13 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
     viewport,
     selectedBuilding,
     selectedRoom,
+    highlightedCircuitIndex,
+    focusMarker,
     roomAnalysis,
     powerAnalysis,
+    connectivityAudit,
+    showOverlayBridgesAndPorts,
+    showNotes,
     spriteTick,
   ]);
 
@@ -261,6 +308,23 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
       };
     },
     [doc, viewport],
+  );
+
+  const focusCell = useCallback(
+    (gx: number, gy: number, targetOverlay?: BlueprintOverlay, label?: string) => {
+      if (targetOverlay) setOverlay(targetOverlay);
+      setCamera((prev) =>
+        clampCamera({
+          ...prev,
+          offsetX: Math.round(viewport.width / 2 - (gx + 0.5) * prev.tileSize),
+          offsetY: Math.round(viewport.height / 2 - (gy + 0.5) * prev.tileSize),
+        }),
+      );
+      setFocusMarker({ x: Math.round(gx), y: Math.round(gy), label });
+      if (focusTimerRef.current) window.clearTimeout(focusTimerRef.current);
+      focusTimerRef.current = window.setTimeout(() => setFocusMarker(null), 2600);
+    },
+    [viewport, clampCamera],
   );
 
   // Native non-passive wheel listener for smooth zoom/pan when previewing mobile view on desktop
@@ -354,8 +418,23 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
       if (g && !g.moved) {
         const rect = canvasRef.current?.getBoundingClientRect();
         if (rect) {
-          const gx = Math.floor((g.tapClientX - rect.left - camera.offsetX) / camera.tileSize);
-          const gy = Math.floor((g.tapClientY - rect.top - camera.offsetY) / camera.tileSize);
+          const localX = g.tapClientX - rect.left;
+          const localY = g.tapClientY - rect.top;
+          const gx = Math.floor((localX - camera.offsetX) / camera.tileSize);
+          const gy = Math.floor((localY - camera.offsetY) / camera.tileSize);
+          if (showNotes) {
+            const hitNote = hitTestBlueprintNoteAtPixel(doc.notes, localX, localY, camera);
+            if (hitNote) {
+              setSelectedBuilding(null);
+              setSelectedRoom(null);
+              setSelectedCellReadout({
+                title: '备注标签',
+                subtitle: `锚点坐标 (${hitNote.x}, ${hitNote.y})`,
+                detail: hitNote.text,
+              });
+              return;
+            }
+          }
           if (overlay === 'room') {
             const rIdx = roomAnalysis.cellToRoomIndex[cellKey(gx, gy)];
             if (rIdx !== undefined && roomAnalysis.rooms[rIdx]) {
@@ -364,18 +443,77 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
               return;
             }
           }
-          const hit = hitTestBuildingAt(doc, gx, gy, defMap);
+          const preferLayers =
+            overlay === 'liquid' ||
+            overlay === 'gas' ||
+            overlay === 'power' ||
+            overlay === 'automation' ||
+            overlay === 'conveyor'
+              ? CONDUIT_OVERLAY_BUILDING_LAYERS[overlay]
+              : OVERVIEW_HIT_LAYER_ORDER;
+          const hit = hitTestBuildingAt(doc, gx, gy, defMap, preferLayers);
           if (hit) {
             setSelectedBuilding(hit);
             setSelectedRoom(null);
+            setSelectedCellReadout(null);
           } else {
-            const rIdx = roomAnalysis.cellToRoomIndex[cellKey(gx, gy)];
-            if (rIdx !== undefined && roomAnalysis.rooms[rIdx]) {
-              setSelectedRoom(roomAnalysis.rooms[rIdx]);
-              setSelectedBuilding(null);
-            } else {
+            const hitCritter = (doc.critters || [])
+              .slice()
+              .reverse()
+              .find((c) => c.x === gx && c.y === gy);
+            const hitPlant = (doc.plants || [])
+              .slice()
+              .reverse()
+              .find((p) => p.x === gx && p.y === gy);
+            const ck = cellKey(gx, gy);
+            const liq = doc.liquids[ck];
+            const gas = doc.gases?.[ck];
+            if (hitCritter) {
+              const spec = CRITTER_MAP[hitCritter.critterId];
               setSelectedBuilding(null);
               setSelectedRoom(null);
+              setSelectedCellReadout({
+                title: `小动物 · ${spec?.name || hitCritter.critterId}`,
+                subtitle: `坐标 (${gx}, ${gy})`,
+                detail: spec
+                  ? `空间需求：每只 ${spec.tilesPerCritter} 格${spec.isAquatic ? '水体' : '房间空间'}`
+                  : undefined,
+              });
+            } else if (hitPlant) {
+              setSelectedBuilding(null);
+              setSelectedRoom(null);
+              setSelectedCellReadout({
+                title: `植物 · ${plantNameMap[hitPlant.plantId] || hitPlant.plantId}`,
+                subtitle: `坐标 (${gx}, ${gy}) · ${hitPlant.wild ? '野生种植' : '人工栽培'}`,
+                detail: hitPlant.hanging ? '吊顶倒挂生长' : '直立种植',
+              });
+            } else if (liq) {
+              setSelectedBuilding(null);
+              setSelectedRoom(null);
+              setSelectedCellReadout({
+                title: `液体格 · ${matMap[liq.materialId]?.name || liq.materialId}`,
+                subtitle: `坐标 (${gx}, ${gy})`,
+                detail: `单格质量：${formatMass(liq.massKg)}`,
+              });
+            } else if (gas) {
+              setSelectedBuilding(null);
+              setSelectedRoom(null);
+              setSelectedCellReadout({
+                title: `气体格 · ${matMap[gas.materialId]?.name || gas.materialId}`,
+                subtitle: `坐标 (${gx}, ${gy})`,
+                detail: `单格质量：${formatMass(gas.massKg)}`,
+              });
+            } else {
+              const rIdx = roomAnalysis.cellToRoomIndex[ck];
+              if (rIdx !== undefined && roomAnalysis.rooms[rIdx]) {
+                setSelectedRoom(roomAnalysis.rooms[rIdx]);
+                setSelectedBuilding(null);
+                setSelectedCellReadout(null);
+              } else {
+                setSelectedBuilding(null);
+                setSelectedRoom(null);
+                setSelectedCellReadout(null);
+              }
             }
           }
         }
@@ -410,6 +548,15 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          onClick={() => setPresetSheetOpen(true)}
+          aria-label="载入示范蓝图"
+          className="inline-flex items-center justify-center gap-1 px-2.5 h-11 rounded-xl border border-oni-border bg-oni-surface text-oni-text-body active:text-oni-oxygen text-xs font-medium shrink-0"
+        >
+          <BookOpen className="w-4 h-4" />
+          <span>示范</span>
+        </button>
         <button
           type="button"
           onClick={() => fitCamera()}
@@ -448,8 +595,49 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
           </div>
         </div>
 
-        {/* 7-Overlay Horizontally Scrollable Strip (>=44px height) */}
+        {/* 8-Overlay Horizontally Scrollable Strip (>=44px height) + Conduit Bridge/Port Toggle */}
         <div className="flex items-center gap-1.5 overflow-x-auto px-2.5 py-2 border-t border-oni-border bg-oni-bg/70">
+          {(overlay === 'liquid' ||
+            overlay === 'gas' ||
+            overlay === 'power' ||
+            overlay === 'automation' ||
+            overlay === 'conveyor') && (
+            <button
+              type="button"
+              onClick={() => setShowOverlayBridgesAndPorts((v) => !v)}
+              className={`min-h-[44px] inline-flex items-center gap-1 px-3 rounded-xl text-xs whitespace-nowrap border transition-colors shrink-0 ${
+                showOverlayBridgesAndPorts
+                  ? 'border-oni-border bg-oni-surface text-oni-text-body'
+                  : 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+              }`}
+            >
+              {showOverlayBridgesAndPorts ? (
+                <>
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>桥/口</span>
+                </>
+              ) : (
+                <>
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>仅管路</span>
+                </>
+              )}
+            </button>
+          )}
+          {(doc.notes?.length ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowNotes((v) => !v)}
+              className={`min-h-[44px] inline-flex items-center gap-1 px-3 rounded-xl text-xs whitespace-nowrap border transition-colors shrink-0 ${
+                showNotes
+                  ? 'border-oni-border bg-oni-surface text-oni-text-body'
+                  : 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+              }`}
+            >
+              <StickyNote className="w-3.5 h-3.5" />
+              <span>{showNotes ? '备注' : '隐备注'}</span>
+            </button>
+          )}
           {MOBILE_OVERLAYS.map((ov) => {
             const active = overlay === ov.id;
             return (
@@ -540,27 +728,93 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
         </div>
       )}
 
-      {/* Power Circuits Summary */}
+      {/* Power Circuits Summary (Tappable Highlight & Focus) */}
       {powerAnalysis.circuits.length > 0 && (
         <div className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-1.5">
-          <div className="text-xs font-semibold text-oni-text-strong">5 档电网诊断</div>
-          {powerAnalysis.circuits.map((c) => (
-            <div
-              key={c.id}
-              className="flex items-center justify-between text-xs py-1 border-b border-oni-border/50 last:border-0"
-            >
-              <span className="text-oni-text-body">
-                回路 #{c.index} · {WIRE_TIER_SPECS[c.minTier].shortName}
-              </span>
-              <span
-                className={`font-mono tabular-nums font-semibold ${
-                  c.isOverloaded ? 'text-oni-heat' : 'text-oni-power'
-                }`}
+          <div className="text-xs font-semibold text-oni-text-strong">
+            5 档电网诊断（点选高亮对应回路）
+          </div>
+          <div className="space-y-1.5">
+            {powerAnalysis.circuits.map((c) => {
+              const active = highlightedCircuitIndex === c.index;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    const next = active ? null : c.index;
+                    setHighlightedCircuitIndex(next);
+                    if (next !== null && c.cells.length > 0) {
+                      const avgX = c.cells.reduce((s, cell) => s + cell.x, 0) / c.cells.length;
+                      const avgY = c.cells.reduce((s, cell) => s + cell.y, 0) / c.cells.length;
+                      focusCell(avgX, avgY, 'power', `回路 #${c.index}`);
+                    }
+                  }}
+                  className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg border text-xs transition-colors ${
+                    active
+                      ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-text-strong'
+                      : c.isOverloaded
+                        ? 'border-oni-heat/50 bg-oni-heat/8 text-oni-text-body'
+                        : 'border-oni-border bg-oni-bg/50 text-oni-text-body'
+                  }`}
+                >
+                  <span className="truncate">
+                    回路 #{c.index} · {WIRE_TIER_SPECS[c.minTier].shortName}
+                    {active ? ' · 已高亮' : ''}
+                  </span>
+                  <span
+                    className={`font-mono tabular-nums font-semibold shrink-0 ml-2 ${
+                      c.isOverloaded ? 'text-oni-heat' : 'text-oni-power'
+                    }`}
+                  >
+                    {Math.round(c.peakLoadW)} / {c.minWireCapW} W
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Connectivity Audit Summary Card (Tappable Focus) */}
+      {connectivityAudit.totalCount > 0 && (
+        <div className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-oni-text-strong flex items-center gap-1.5">
+              <Network className="w-3.5 h-3.5 text-oni-oxygen" />
+              管口与管网连通巡检
+            </span>
+            <span className="font-mono tabular-nums text-oni-warm font-semibold">
+              {connectivityAudit.totalCount} 项待核查
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {connectivityAudit.issues.slice(0, 8).map((issue) => (
+              <button
+                key={issue.id}
+                type="button"
+                onClick={() =>
+                  focusCell(issue.x, issue.y, issue.layer as ConduitLayerType, issue.title)
+                }
+                className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-oni-border bg-oni-bg/50 text-left"
               >
-                {Math.round(c.peakLoadW)} / {c.minWireCapW} W
-              </span>
-            </div>
-          ))}
+                <div className="min-w-0">
+                  <div
+                    className={`text-xs font-semibold truncate ${
+                      issue.severity === 'error' ? 'text-oni-heat' : 'text-oni-text-strong'
+                    }`}
+                  >
+                    {issue.title}
+                  </div>
+                  <div className="text-[11px] text-oni-text-subtle truncate">{issue.message}</div>
+                </div>
+                <span className="inline-flex items-center gap-0.5 font-mono tabular-nums text-[11px] text-oni-oxygen shrink-0">
+                  <Crosshair className="w-3.5 h-3.5" />
+                  ({issue.x},{issue.y})
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -586,13 +840,14 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
         移动端提供流畅预览、切图层、查房间养殖容量与导入导出；完整网格拖拽设计请使用 Web 桌面端或小黑盒 PC 端。
       </div>
 
-      {/* Tap Detail Bottom Sheet (Building OR Room) */}
-      {(selectedDef || selectedRoom) && (
+      {/* Tap Detail Bottom Sheet (Building OR Room OR Cell Entity) */}
+      {(selectedDef || selectedRoom || selectedCellReadout) && (
         <div
           className="fixed inset-0 z-50 flex items-end bg-black/55 backdrop-blur-[2px]"
           onClick={() => {
             setSelectedBuilding(null);
             setSelectedRoom(null);
+            setSelectedCellReadout(null);
           }}
         >
           <div
@@ -605,13 +860,14 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
                   ? selectedDef.name
                   : selectedRoom
                     ? `${selectedRoom.roomTypeName} · ${selectedRoom.tileCount} 格`
-                    : ''}
+                    : selectedCellReadout?.title || ''}
               </div>
               <button
                 type="button"
                 onClick={() => {
                   setSelectedBuilding(null);
                   setSelectedRoom(null);
+                  setSelectedCellReadout(null);
                 }}
                 aria-label="关闭详情"
                 className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-oni-text-muted"
@@ -619,6 +875,15 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {selectedCellReadout && !selectedDef && !selectedRoom && (
+              <div className="space-y-1.5 text-xs text-oni-text-body">
+                <div className="font-mono tabular-nums text-oni-text-subtle">
+                  {selectedCellReadout.subtitle}
+                </div>
+                {selectedCellReadout.detail && <div>{selectedCellReadout.detail}</div>}
+              </div>
+            )}
 
             {selectedDef && selectedBuilding && (
               <div className="space-y-2 text-xs text-oni-text-body">
@@ -634,6 +899,35 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
                     </span>
                   </div>
                 ) : null}
+                {selectedDef.objectLayer === 'door' && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-oni-text-muted">门状态：</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextOpen = !selectedBuilding.isOpen;
+                        const updated = {
+                          ...selectedBuilding,
+                          isOpen: nextOpen || undefined,
+                        };
+                        setSelectedBuilding(updated);
+                        onUpdateBlueprint({
+                          ...doc,
+                          buildings: doc.buildings.map((b) =>
+                            b.uid === selectedBuilding.uid ? updated : b,
+                          ),
+                        });
+                      }}
+                      className={`h-8 px-3 rounded-lg border text-xs font-medium transition-colors ${
+                        selectedBuilding.isOpen
+                          ? 'border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                          : 'border-oni-border bg-oni-bg text-oni-text-muted'
+                      }`}
+                    >
+                      {selectedBuilding.isOpen ? '保持开启' : '默认 / 自动'}
+                    </button>
+                  </div>
+                )}
                 {selectedDef.note && <div className="text-oni-text-muted">{selectedDef.note}</div>}
               </div>
             )}
@@ -678,6 +972,76 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
                 )}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {presetSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 flex items-end justify-center p-2"
+          onClick={() => setPresetSheetOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg max-h-[75dvh] rounded-2xl border border-oni-border bg-oni-surface shadow-2xl flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-oni-border shrink-0">
+              <div className="text-sm font-semibold text-oni-text-strong">
+                内置示范蓝图 ({BLUEPRINT_PRESETS.length})
+              </div>
+              <button
+                type="button"
+                onClick={() => setPresetSheetOpen(false)}
+                className="p-1.5 rounded-lg text-oni-text-muted"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto px-3 py-2 border-b border-oni-border shrink-0">
+              {BLUEPRINT_PRESET_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setMobilePresetCat(cat.id)}
+                  className={`min-h-[36px] px-2.5 rounded-lg text-xs whitespace-nowrap border ${
+                    mobilePresetCat === cat.id
+                      ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
+                      : 'bg-oni-bg border-oni-border text-oni-text-muted'
+                  }`}
+                >
+                  {cat.shortLabel}
+                </button>
+              ))}
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 space-y-2">
+              {BLUEPRINT_PRESETS.filter(
+                (p) => mobilePresetCat === 'all' || p.category === mobilePresetCat,
+              ).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    const built = p.build();
+                    built.id = `bp-pre-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+                    onAddBlueprint(built);
+                    setPresetSheetOpen(false);
+                  }}
+                  className="w-full text-left p-3 rounded-xl border border-oni-border bg-oni-bg/60 active:border-oni-oxygen"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-oni-text-strong truncate">
+                      {p.name}
+                    </span>
+                    <span className="text-[11px] font-mono tabular-nums text-oni-text-subtle shrink-0">
+                      {p.width}×{p.height}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-oni-text-subtle mt-0.5 line-clamp-2">
+                    {p.subtitle}
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

@@ -6,13 +6,17 @@ import type {
   BlueprintDocument,
   BlueprintGasCell,
   BlueprintLiquidCell,
+  BlueprintNoteColor,
+  BlueprintNoteInstance,
   BlueprintPlantInstance,
+  BlueprintPresetCategory,
   BlueprintRotation,
   ConduitLayerType,
   ConduitVariantId,
   LiquidFillLevel,
 } from '../../types/blueprint';
 import { supportsNativeDeflateStream } from '../../shell/stateMigrations';
+import { BLUEPRINT_MAX_HEIGHT, BLUEPRINT_MAX_WIDTH } from './geometry';
 
 export const SINGLE_BLUEPRINT_PREFIX_PLAIN = 'ONIBP1:';
 export const SINGLE_BLUEPRINT_PREFIX_COMPRESSED = 'ONIBP2:';
@@ -26,6 +30,21 @@ const VALID_CONDUIT_LAYERS: ConduitLayerType[] = [
   'conveyor',
 ];
 const VALID_FILL_LEVELS = new Set<LiquidFillLevel>(['drop', 'half', 'full']);
+const VALID_NOTE_COLORS = new Set<BlueprintNoteColor>([
+  'cyan',
+  'amber',
+  'emerald',
+  'rose',
+  'violet',
+  'slate',
+]);
+const VALID_PRESET_CATEGORIES = new Set<BlueprintPresetCategory>([
+  'oxygen_thermal',
+  'farming',
+  'ranching',
+  'industry',
+  'volcano_nuclear',
+]);
 
 function bytesToBase64Url(bytes: Uint8Array): string {
   let b64: string;
@@ -131,11 +150,11 @@ export function sanitizeBlueprintDocument(
   const r = raw as Record<string, unknown>;
   const width =
     typeof r.width === 'number' && Number.isFinite(r.width)
-      ? Math.max(8, Math.min(120, Math.round(r.width)))
+      ? Math.max(8, Math.min(BLUEPRINT_MAX_WIDTH, Math.round(r.width)))
       : 36;
   const height =
     typeof r.height === 'number' && Number.isFinite(r.height)
-      ? Math.max(8, Math.min(80, Math.round(r.height)))
+      ? Math.max(8, Math.min(BLUEPRINT_MAX_HEIGHT, Math.round(r.height)))
       : 24;
 
   const buildings: BlueprintBuildingInstance[] = [];
@@ -159,6 +178,7 @@ export function sanitizeBlueprintDocument(
         y,
         rotation: rot,
         flippedX: Boolean(b.flippedX) || undefined,
+        isOpen: Boolean(b.isOpen) || undefined,
         materialId: typeof b.materialId === 'string' ? b.materialId : undefined,
         note: typeof b.note === 'string' ? b.note : undefined,
       });
@@ -213,6 +233,8 @@ export function sanitizeBlueprintDocument(
   if (r.gases && typeof r.gases === 'object' && !Array.isArray(r.gases)) {
     for (const [k, v] of Object.entries(r.gases as Record<string, unknown>)) {
       if (!v || typeof v !== 'object') continue;
+      // ONI single-element-per-cell rule: liquid and gas cannot coexist in the same cell
+      if (liquids[k]) continue;
       const cell = v as Record<string, unknown>;
       if (typeof cell.materialId !== 'string' || !cell.materialId) continue;
       const massKg =
@@ -288,6 +310,30 @@ export function sanitizeBlueprintDocument(
     });
   }
 
+  const notes: BlueprintNoteInstance[] = [];
+  if (Array.isArray(r.notes)) {
+    const seen = new Set<string>();
+    r.notes.forEach((item, idx) => {
+      if (!item || typeof item !== 'object') return;
+      const n = item as Record<string, unknown>;
+      const text = typeof n.text === 'string' ? n.text.trim().slice(0, 120) : '';
+      if (!text) return;
+      let uid = typeof n.uid === 'string' && n.uid ? n.uid : `nt-${idx}-${Date.now()}`;
+      while (seen.has(uid)) uid = `${uid}-${idx}`;
+      seen.add(uid);
+      const color = VALID_NOTE_COLORS.has(n.color as BlueprintNoteColor)
+        ? (n.color as BlueprintNoteColor)
+        : undefined;
+      notes.push({
+        uid,
+        x: typeof n.x === 'number' && Number.isFinite(n.x) ? Math.round(n.x) : 0,
+        y: typeof n.y === 'number' && Number.isFinite(n.y) ? Math.round(n.y) : 0,
+        text,
+        color,
+      });
+    });
+  }
+
   const roomCritterPrefs: Record<string, string> = {};
   if (
     r.roomCritterPrefs &&
@@ -306,6 +352,15 @@ export function sanitizeBlueprintDocument(
         : `bp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name: typeof r.name === 'string' && r.name.trim() ? r.name.trim() : fallbackName,
     description: typeof r.description === 'string' ? r.description : undefined,
+    presetCategory: VALID_PRESET_CATEGORIES.has(r.presetCategory as BlueprintPresetCategory)
+      ? (r.presetCategory as BlueprintPresetCategory)
+      : undefined,
+    presetSubtitle: typeof r.presetSubtitle === 'string' ? r.presetSubtitle : undefined,
+    presetOrder:
+      typeof r.presetOrder === 'number' && Number.isFinite(r.presetOrder)
+        ? r.presetOrder
+        : undefined,
+    presetSource: typeof r.presetSource === 'string' ? r.presetSource : undefined,
     width,
     height,
     linkedModuleId: typeof r.linkedModuleId === 'string' ? r.linkedModuleId : null,
@@ -318,6 +373,7 @@ export function sanitizeBlueprintDocument(
     conduits,
     plants: plants.length > 0 ? plants : undefined,
     critters: critters.length > 0 ? critters : undefined,
+    notes: notes.length > 0 ? notes : undefined,
     roomCritterPrefs,
     updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : Date.now(),
   };

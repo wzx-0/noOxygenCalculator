@@ -5,6 +5,7 @@ import {
 } from '@oni-src/shell/colonyState';
 import { PlannerShell } from '@oni-src/shell/PlannerShell';
 import { usePlannerController } from '@oni-src/shell/usePlannerController';
+import type { BlueprintUserPrefs } from '@oni-src/types/blueprint';
 import type { ThemePreference } from '@oni-src/types/oni';
 import { usePlatformMode } from '@oni-src/utils/platformMode';
 import {
@@ -16,6 +17,7 @@ import {
 
 const STATE_BUCKET = 'colony_state_v2';
 const THEME_BUCKET = 'theme_pref_v1';
+const BLUEPRINT_PREFS_BUCKET = 'blueprint_prefs_v1';
 
 function loadStateForAccount(accountKey: string): SavedColonyState {
   const parsed = readScopedJson<Partial<SavedColonyState>>(STATE_BUCKET, accountKey);
@@ -71,6 +73,17 @@ export default function MiniApp() {
     session.isLoggedIn ? '黑盒账号独立存档' : '游客本地存档'
   }`;
 
+  const loadBlueprintPrefs = useCallback(
+    () => readScopedJson<Partial<BlueprintUserPrefs>>(BLUEPRINT_PREFS_BUCKET, session.accountKey),
+    [session.accountKey],
+  );
+  const saveBlueprintPrefs = useCallback(
+    (prefs: BlueprintUserPrefs) => {
+      writeScopedJson(BLUEPRINT_PREFS_BUCKET, session.accountKey, prefs);
+    },
+    [session.accountKey],
+  );
+
   return (
     <PlannerShell
       controller={controller}
@@ -79,6 +92,8 @@ export default function MiniApp() {
       onCopyText={handleCopyText}
       hideFileDownload={session.isHeyboxHost}
       rootHeightClass="h-[100dvh]"
+      loadBlueprintPrefs={loadBlueprintPrefs}
+      saveBlueprintPrefs={saveBlueprintPrefs}
     />
   );
 }

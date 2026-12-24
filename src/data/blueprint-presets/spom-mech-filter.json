@@ -1,0 +1,438 @@
+{
+  "id": "preset-spom-mech-filter",
+  "name": "普通制氧（4×4 机械过滤）",
+  "description": "经典 4×4 内腔（6×6 外墙）单电解机械过滤制氧：顶排并列双气泵 + 左下 0.1 g/s 氢气调节阀 + 电解器 + 双竖向气体管桥 + 气压传感器。设备用金汞齐或钢建造。",
+  "width": 10,
+  "height": 10,
+  "linkedModuleId": null,
+  "liquidLockEnclosesRoom": true,
+  "buildings": [
+    {
+      "uid": "t-insulated_tile-2-2-0",
+      "defId": "insulated_tile",
+      "x": 2,
+      "y": 2,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-3-2-1",
+      "defId": "insulated_tile",
+      "x": 3,
+      "y": 2,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-4-2-2",
+      "defId": "insulated_tile",
+      "x": 4,
+      "y": 2,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-5-2-3",
+      "defId": "insulated_tile",
+      "x": 5,
+      "y": 2,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-6-2-4",
+      "defId": "insulated_tile",
+      "x": 6,
+      "y": 2,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-7-2-5",
+      "defId": "insulated_tile",
+      "x": 7,
+      "y": 2,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-2-3-6",
+      "defId": "insulated_tile",
+      "x": 2,
+      "y": 3,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-7-3-7",
+      "defId": "insulated_tile",
+      "x": 7,
+      "y": 3,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-2-4-8",
+      "defId": "insulated_tile",
+      "x": 2,
+      "y": 4,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-7-4-9",
+      "defId": "insulated_tile",
+      "x": 7,
+      "y": 4,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-2-5-10",
+      "defId": "insulated_tile",
+      "x": 2,
+      "y": 5,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-7-5-11",
+      "defId": "insulated_tile",
+      "x": 7,
+      "y": 5,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-2-6-12",
+      "defId": "insulated_tile",
+      "x": 2,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-7-6-13",
+      "defId": "insulated_tile",
+      "x": 7,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-2-7-14",
+      "defId": "insulated_tile",
+      "x": 2,
+      "y": 7,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-3-7-15",
+      "defId": "insulated_tile",
+      "x": 3,
+      "y": 7,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-4-7-16",
+      "defId": "insulated_tile",
+      "x": 4,
+      "y": 7,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-5-7-17",
+      "defId": "insulated_tile",
+      "x": 5,
+      "y": 7,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-6-7-18",
+      "defId": "insulated_tile",
+      "x": 6,
+      "y": 7,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "t-insulated_tile-7-7-19",
+      "defId": "insulated_tile",
+      "x": 7,
+      "y": 7,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "gp-l",
+      "defId": "gas_pump",
+      "catalogBuildingId": "gas_pump",
+      "x": 3,
+      "y": 3,
+      "rotation": 0,
+      "materialId": "gold_amalgam"
+    },
+    {
+      "uid": "gp-r",
+      "defId": "gas_pump",
+      "catalogBuildingId": "gas_pump",
+      "x": 5,
+      "y": 3,
+      "rotation": 0,
+      "materialId": "gold_amalgam"
+    },
+    {
+      "uid": "gv-h2",
+      "defId": "gas_valve",
+      "x": 3,
+      "y": 5,
+      "rotation": 0,
+      "note": "0.1 g/s（循环管路需预充 0.1g 氢气）"
+    },
+    {
+      "uid": "el-1",
+      "defId": "electrolyzer",
+      "catalogBuildingId": "electrolyzer",
+      "x": 4,
+      "y": 5,
+      "rotation": 0,
+      "materialId": "gold_amalgam"
+    },
+    {
+      "uid": "gb-1",
+      "defId": "gas_bridge",
+      "x": 4,
+      "y": 4,
+      "rotation": 90,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "gb-2",
+      "defId": "gas_bridge",
+      "x": 6,
+      "y": 4,
+      "rotation": 90,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "atmo-1",
+      "defId": "atmo_sensor",
+      "x": 6,
+      "y": 6,
+      "rotation": 0,
+      "note": "> 500g（气压保护，防泵抽空）"
+    }
+  ],
+  "backwalls": {},
+  "liquids": {},
+  "conduits": {
+    "liquid": {
+      "4,9": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 1
+      },
+      "4,8": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 5
+      },
+      "4,7": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 5
+      },
+      "4,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 4
+      }
+    },
+    "gas": {
+      "5,2": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 12
+      },
+      "4,2": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "3,2": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 14
+      },
+      "2,2": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "1,2": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 2
+      },
+      "3,3": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 5
+      },
+      "3,4": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 3
+      },
+      "4,4": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 9
+      },
+      "4,3": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 4
+      },
+      "5,3": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 5
+      },
+      "5,4": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 3
+      },
+      "6,4": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 9
+      },
+      "6,3": {
+        "variant": "insulated_gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 4
+      },
+      "6,6": {
+        "variant": "gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 9
+      },
+      "5,6": {
+        "variant": "gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "4,6": {
+        "variant": "gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "3,6": {
+        "variant": "gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "2,6": {
+        "variant": "gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "1,6": {
+        "variant": "gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 2
+      },
+      "3,5": {
+        "variant": "gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 2
+      },
+      "4,5": {
+        "variant": "gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "5,5": {
+        "variant": "gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "6,5": {
+        "variant": "gas_pipe",
+        "materialId": "igneous_rock",
+        "connections": 12
+      }
+    },
+    "power": {
+      "3,3": {
+        "variant": "wire_2kw",
+        "materialId": "refined_metal",
+        "connections": 2
+      },
+      "4,3": {
+        "variant": "wire_2kw",
+        "materialId": "refined_metal",
+        "connections": 10
+      },
+      "5,3": {
+        "variant": "wire_2kw",
+        "materialId": "refined_metal",
+        "connections": 12
+      },
+      "5,4": {
+        "variant": "wire_2kw",
+        "materialId": "refined_metal",
+        "connections": 5
+      },
+      "5,5": {
+        "variant": "wire_2kw",
+        "materialId": "refined_metal",
+        "connections": 5
+      },
+      "5,6": {
+        "variant": "wire_2kw",
+        "materialId": "refined_metal",
+        "connections": 1
+      }
+    },
+    "automation": {
+      "6,6": {
+        "variant": "logic_wire",
+        "materialId": "refined_metal",
+        "connections": 1
+      },
+      "6,5": {
+        "variant": "logic_wire",
+        "materialId": "refined_metal",
+        "connections": 5
+      },
+      "6,4": {
+        "variant": "logic_wire",
+        "materialId": "refined_metal",
+        "connections": 5
+      },
+      "6,3": {
+        "variant": "logic_wire",
+        "materialId": "refined_metal",
+        "connections": 12
+      },
+      "5,3": {
+        "variant": "logic_wire",
+        "materialId": "refined_metal",
+        "connections": 2
+      }
+    },
+    "conveyor": {}
+  },
+  "roomCritterPrefs": {},
+  "updatedAt": 1700000000000,
+  "presetCategory": "oxygen_thermal",
+  "presetSubtitle": "0.1g 氢气调节阀 · 双气泵分离 · 气压保护",
+  "presetOrder": 20
+}

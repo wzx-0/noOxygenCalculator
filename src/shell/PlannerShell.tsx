@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useTransition } from 'react';
 import { Sidebar } from '../components/Sidebar';
 import { TopControlBar } from '../components/TopControlBar';
+import type { BlueprintUserPrefs } from '../types/blueprint';
 import type { NavTab } from '../types/oni';
 import type { PlatformMode } from '../utils/platformMode';
 import type { PlannerController } from './usePlannerController';
@@ -106,6 +107,8 @@ export interface PlannerShellProps {
   onMobileConfigOpenChange?: (open: boolean) => void;
   /** Desktop root height class: e.g. 'h-screen' on Web or 'h-[100dvh]' in Heybox host */
   rootHeightClass?: string;
+  loadBlueprintPrefs?: () => Partial<BlueprintUserPrefs> | null;
+  saveBlueprintPrefs?: (prefs: BlueprintUserPrefs) => void;
 }
 
 export const PlannerShell: React.FC<PlannerShellProps> = ({
@@ -120,6 +123,8 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
   mobileConfigOpen,
   onMobileConfigOpenChange,
   rootHeightClass = 'h-screen',
+  loadBlueprintPrefs,
+  saveBlueprintPrefs,
 }) => {
   const [isTabPending, startTabTransition] = useTransition();
 
@@ -494,6 +499,8 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
                   onCopyText={onCopyText}
                   onReadClipboard={onReadClipboard}
                   hideFileDownload={hideFileDownload}
+                  loadBlueprintPrefs={loadBlueprintPrefs}
+                  saveBlueprintPrefs={saveBlueprintPrefs}
                 />
               )}
 

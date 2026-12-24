@@ -361,9 +361,16 @@ export const POPULAR_LIQUID_IDS = [
   'phyto_oil',
 ] as const;
 
-export function getLiquidVisualStyle(materialId: string): { fill: string; surface: string } {
+export function getLiquidVisualStyle(materialId: string): {
+  fill: string;
+  surface: string;
+  label: string;
+} {
   const preset = LIQUID_MATERIAL_COLORS[materialId];
-  if (preset) return { fill: preset.fill, surface: preset.surface };
+  if (preset) {
+    return { fill: preset.fill, surface: preset.surface, label: preset.label || materialId };
+  }
+  const mat = getActiveMaterials().find((m) => m.id === materialId);
   // Deterministic soft hue fallback for any other catalog liquid
   let hash = 0;
   for (let i = 0; i < materialId.length; i++) {
@@ -373,6 +380,7 @@ export function getLiquidVisualStyle(materialId: string): { fill: string; surfac
   return {
     fill: `hsl(${hue}, 60%, 42%)`,
     surface: `hsl(${hue}, 78%, 68%)`,
+    label: mat?.name || materialId,
   };
 }
 
@@ -410,9 +418,16 @@ export const POPULAR_GAS_IDS = [
   'sour_gas',
 ] as const;
 
-export function getGasVisualStyle(materialId: string): { fill: string; stroke: string } {
+export function getGasVisualStyle(materialId: string): {
+  fill: string;
+  stroke: string;
+  label: string;
+} {
   const preset = GAS_MATERIAL_COLORS[materialId];
-  if (preset) return { fill: preset.fill, stroke: preset.stroke };
+  if (preset) {
+    return { fill: preset.fill, stroke: preset.stroke, label: preset.label || materialId };
+  }
+  const mat = getActiveMaterials().find((m) => m.id === materialId);
   let hash = 0;
   for (let i = 0; i < materialId.length; i++) {
     hash = (hash * 31 + materialId.charCodeAt(i)) >>> 0;
@@ -421,6 +436,7 @@ export function getGasVisualStyle(materialId: string): { fill: string; stroke: s
   return {
     fill: `hsl(${hue}, 58%, 62%)`,
     stroke: `hsl(${hue}, 62%, 38%)`,
+    label: mat?.name || materialId,
   };
 }
 
@@ -615,6 +631,67 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     note: '防陨石撞击的高强度钢砖。',
   },
   {
+    id: 'natural_tile',
+    name: '自然土块',
+    enName: 'Natural Tile',
+    category: 'structure',
+    dlc: 'base',
+    width: 1,
+    height: 1,
+    buildRule: 'Tile',
+    objectLayer: 'tile',
+    isSolidTile: true,
+    isRoomBoundary: true,
+    providesFloorSupport: true,
+    ports: [],
+    buildCostKg: 100,
+    defaultMaterialId: 'dirt',
+    gamePrefabId: 'NaturalTile',
+    schematicColor: '#92400E',
+    shortLabel: '自然土',
+    note: '未挖掘或人工造出的自然实心土块，供树鼠野生种植与地貌还原。',
+  },
+  {
+    id: 'neutronium',
+    name: '中子质底座',
+    enName: 'Neutronium',
+    category: 'structure',
+    dlc: 'base',
+    width: 1,
+    height: 1,
+    buildRule: 'Tile',
+    objectLayer: 'tile',
+    isSolidTile: true,
+    isRoomBoundary: true,
+    providesFloorSupport: true,
+    ports: [],
+    buildCostKg: 0,
+    defaultMaterialId: 'obsidian',
+    gamePrefabId: 'Unobtanium',
+    schematicColor: '#1E293B',
+    shortLabel: '中子质',
+    note: '不可挖掘的火山、间歇泉与试验体 52B 底座砖。',
+  },
+  {
+    id: 'metal_volcano',
+    name: '金属火山',
+    enName: 'Metal Volcano',
+    category: 'refining',
+    dlc: 'base',
+    width: 3,
+    height: 3,
+    buildRule: 'OnFloor',
+    objectLayer: 'building',
+    isLiquidPassable: true,
+    ports: [],
+    buildCostKg: 0,
+    defaultMaterialId: 'obsidian',
+    gamePrefabId: 'GeyserGeneric_molten_copper',
+    schematicColor: '#EA580C',
+    shortLabel: '金属火山',
+    note: '3×3 金属火山（铁/铜/金/铝/钴/钨通用，放置于 4 格中子质底座上方）。',
+  },
+  {
     id: 'farm_tile',
     name: '土培砖',
     enName: 'Farm Tile',
@@ -627,6 +704,7 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     isSolidTile: true,
     isRoomBoundary: true,
     providesFloorSupport: true,
+    rotatable: true,
     flippable: true,
     ports: [],
     buildCostKg: 100,
@@ -634,7 +712,7 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     gamePrefabId: 'FarmTile',
     schematicColor: '#65A30D',
     shortLabel: '土培',
-    note: '固体施肥农田砖，构成温室地面。',
+    note: '固体施肥农田砖，构成温室地面；按 R 可旋转 180° 倒置吊挂露饵花/火椒藤。',
   },
   {
     id: 'hydroponic_tile',
@@ -649,7 +727,7 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     isSolidTile: true,
     isRoomBoundary: true,
     providesFloorSupport: true,
-    rotatable: false,
+    rotatable: true,
     flippable: true,
     ports: [{ dx: 0, dy: 0, kind: 'liquid_in', label: '灌溉进液' }],
     buildCostKg: 100,
@@ -657,7 +735,7 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     gamePrefabId: 'HydroponicFarm',
     schematicColor: '#16A34A',
     shortLabel: '水培',
-    note: '直连液体管道自动灌溉作物。',
+    note: '直连液体管道自动灌溉作物；按 R 可旋转 180° 倒置吊挂作物。',
   },
   {
     id: 'flower_pot',
@@ -900,7 +978,7 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     width: 1,
     height: 2,
     buildRule: 'Anywhere',
-    objectLayer: 'bridge_liquid',
+    objectLayer: 'building',
     isLiquidPassable: true,
     rotatable: true,
     ports: [
@@ -951,6 +1029,26 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     schematicColor: '#0EA5E9',
     shortLabel: '液元传',
     note: '配合液体截断阀实现 10W 低功耗筛选。',
+  },
+  {
+    id: 'bottle_emptier',
+    name: '倒瓶器',
+    enName: 'Bottle Emptier',
+    category: 'plumbing',
+    dlc: 'base',
+    width: 1,
+    height: 3,
+    buildRule: 'OnFloor',
+    objectLayer: 'building',
+    isLiquidPassable: true,
+    flippable: true,
+    ports: [],
+    buildCostKg: 100,
+    defaultMaterialId: 'igneous_rock',
+    gamePrefabId: 'BottleEmptier',
+    schematicColor: '#0284C7',
+    shortLabel: '倒瓶器',
+    note: '复制人手工倾倒瓶装液体（常用于建水门与初次灌水）。',
   },
   // === Ventilation Nodes & Bridges ===
   {
@@ -1030,7 +1128,7 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     width: 1,
     height: 2,
     buildRule: 'Anywhere',
-    objectLayer: 'bridge_gas',
+    objectLayer: 'building',
     isLiquidPassable: true,
     rotatable: true,
     ports: [
@@ -1256,7 +1354,7 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     width: 1,
     height: 1,
     buildRule: 'Anywhere',
-    objectLayer: 'bridge_power',
+    objectLayer: 'building',
     isLiquidPassable: true,
     rotatable: false,
     ports: [
@@ -3313,7 +3411,7 @@ export const CATALOG_GEOMETRY_SPECS: Record<string, CatalogGeometryOverride> = {
   experiment_52b: {
     width: 5,
     height: 5,
-    buildRule: 'OnFloor',
+    buildRule: 'Anywhere',
     category: 'ranching_farm',
     isLiquidPassable: true,
     ports: [],

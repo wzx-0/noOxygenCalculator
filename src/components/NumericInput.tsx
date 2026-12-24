@@ -12,6 +12,8 @@ export interface NumericInputProps {
   allowDecimal?: boolean;
   /** Allow negative values (defaults to min !== undefined && min < 0) */
   allowNegative?: boolean;
+  /** Commit changes only on blur / Enter / Arrow keys instead of every keystroke */
+  commitOnBlurOnly?: boolean;
   /** Format displayed value when not focused */
   formatValue?: (val: number) => string;
   className?: string;
@@ -42,6 +44,7 @@ export const NumericInput: React.FC<NumericInputProps> = ({
   defaultValue,
   allowDecimal,
   allowNegative,
+  commitOnBlurOnly = false,
   formatValue = defaultFormat,
   className = '',
   placeholder,
@@ -58,6 +61,7 @@ export const NumericInput: React.FC<NumericInputProps> = ({
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState<string>(() => formatValue(value));
   const inputRef = useRef<HTMLInputElement>(null);
+  const valueOnFocusRef = useRef<number>(value);
 
   // Sync external value changes when not actively typing
   useEffect(() => {
@@ -115,6 +119,10 @@ export const NumericInput: React.FC<NumericInputProps> = ({
 
     setDraft(raw);
 
+    if (commitOnBlurOnly) {
+      return;
+    }
+
     // If the draft is already a complete valid number within range, emit live updates
     if (raw === '-' || raw === '.' || raw === '-.' || raw.endsWith('.')) {
       return;
@@ -130,6 +138,7 @@ export const NumericInput: React.FC<NumericInputProps> = ({
   };
 
   const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    valueOnFocusRef.current = value;
     setFocused(true);
     setDraft(formatValue(value));
     // Optional convenience: keep cursor natural, do not break mobile selection
@@ -146,8 +155,12 @@ export const NumericInput: React.FC<NumericInputProps> = ({
       commitDraft(draft);
       inputRef.current?.blur();
     } else if (e.key === 'Escape') {
-      setDraft(formatValue(value));
+      const prev = valueOnFocusRef.current;
+      setDraft(formatValue(prev));
       setFocused(false);
+      if (Math.abs(prev - value) > 1e-9) {
+        onChange(prev);
+      }
       inputRef.current?.blur();
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();

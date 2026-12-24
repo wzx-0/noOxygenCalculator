@@ -1,0 +1,1266 @@
+{
+  "id": "preset-pip-ranch-v2",
+  "name": "树鼠养殖模块 · 版本二（精养+散养）",
+  "description": "语雀示范原图精确还原（18×6 版本二单层）：右侧精养 2 只树鼠（配照料站与灌溉/野生乔木），左侧野养乔木散养毛绒/多余树鼠，中间自动化水池按 <2 只自动开门补充，双层薄液限制树鼠移动并全自动分拣泥土、肉与蛋壳。",
+  "presetCategory": "ranching",
+  "presetSubtitle": "18×6 · 精养 2 只 + 左侧散养 · 产泥土 45~100kg/周期",
+  "presetOrder": 120,
+  "presetSource": "yuque:ezpw9kegcpv9ut1e",
+  "width": 20,
+  "height": 8,
+  "linkedModuleId": null,
+  "liquidLockEnclosesRoom": true,
+  "buildings": [
+    {
+      "uid": "b-1",
+      "defId": "insulated_tile",
+      "x": 1,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-2",
+      "defId": "insulated_tile",
+      "x": 2,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-3",
+      "defId": "insulated_tile",
+      "x": 3,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-4",
+      "defId": "insulated_tile",
+      "x": 4,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-5",
+      "defId": "insulated_tile",
+      "x": 5,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-6",
+      "defId": "insulated_tile",
+      "x": 6,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-7",
+      "defId": "insulated_tile",
+      "x": 7,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-8",
+      "defId": "insulated_tile",
+      "x": 8,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-9",
+      "defId": "insulated_tile",
+      "x": 9,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-10",
+      "defId": "insulated_tile",
+      "x": 10,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-11",
+      "defId": "insulated_tile",
+      "x": 11,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-12",
+      "defId": "insulated_tile",
+      "x": 12,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-13",
+      "defId": "insulated_tile",
+      "x": 13,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-14",
+      "defId": "insulated_tile",
+      "x": 14,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-15",
+      "defId": "insulated_tile",
+      "x": 15,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-16",
+      "defId": "insulated_tile",
+      "x": 16,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-17",
+      "defId": "insulated_tile",
+      "x": 17,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-18",
+      "defId": "insulated_tile",
+      "x": 18,
+      "y": 1,
+      "rotation": 0
+    },
+    {
+      "uid": "b-19",
+      "defId": "insulated_tile",
+      "x": 1,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-20",
+      "defId": "insulated_tile",
+      "x": 2,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-21",
+      "defId": "insulated_tile",
+      "x": 3,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-22",
+      "defId": "insulated_tile",
+      "x": 4,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-23",
+      "defId": "insulated_tile",
+      "x": 5,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-24",
+      "defId": "insulated_tile",
+      "x": 6,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-25",
+      "defId": "insulated_tile",
+      "x": 7,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-26",
+      "defId": "insulated_tile",
+      "x": 8,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-27",
+      "defId": "insulated_tile",
+      "x": 9,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-28",
+      "defId": "insulated_tile",
+      "x": 10,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-29",
+      "defId": "insulated_tile",
+      "x": 11,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-30",
+      "defId": "insulated_tile",
+      "x": 12,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-31",
+      "defId": "insulated_tile",
+      "x": 13,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-32",
+      "defId": "insulated_tile",
+      "x": 14,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-33",
+      "defId": "insulated_tile",
+      "x": 15,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-34",
+      "defId": "insulated_tile",
+      "x": 16,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-35",
+      "defId": "insulated_tile",
+      "x": 17,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-36",
+      "defId": "insulated_tile",
+      "x": 18,
+      "y": 6,
+      "rotation": 0
+    },
+    {
+      "uid": "b-37",
+      "defId": "insulated_tile",
+      "x": 1,
+      "y": 3,
+      "rotation": 0
+    },
+    {
+      "uid": "b-38",
+      "defId": "insulated_tile",
+      "x": 1,
+      "y": 4,
+      "rotation": 0
+    },
+    {
+      "uid": "b-39",
+      "defId": "insulated_tile",
+      "x": 1,
+      "y": 5,
+      "rotation": 0
+    },
+    {
+      "uid": "b-40",
+      "defId": "manual_airlock",
+      "x": 18,
+      "y": 2,
+      "rotation": 0
+    },
+    {
+      "uid": "b-41",
+      "defId": "insulated_tile",
+      "x": 18,
+      "y": 4,
+      "rotation": 0
+    },
+    {
+      "uid": "b-42",
+      "defId": "insulated_tile",
+      "x": 18,
+      "y": 5,
+      "rotation": 0
+    },
+    {
+      "uid": "b-43",
+      "defId": "tile",
+      "x": 2,
+      "y": 5,
+      "rotation": 0
+    },
+    {
+      "uid": "b-44",
+      "defId": "conveyor_chute",
+      "x": 3,
+      "y": 2,
+      "rotation": 0,
+      "note": "毛绒树鼠蛋落入散养区"
+    },
+    {
+      "uid": "b-45",
+      "defId": "natural_tile",
+      "x": 3,
+      "y": 5,
+      "rotation": 0,
+      "note": "自然土块种野生乔木（免灌溉）"
+    },
+    {
+      "uid": "b-46",
+      "defId": "tile",
+      "x": 4,
+      "y": 5,
+      "rotation": 0
+    },
+    {
+      "uid": "b-47",
+      "defId": "auto_sweeper",
+      "x": 5,
+      "y": 2,
+      "rotation": 0
+    },
+    {
+      "uid": "b-48",
+      "defId": "tile",
+      "x": 6,
+      "y": 3,
+      "rotation": 0
+    },
+    {
+      "uid": "b-49",
+      "defId": "tile",
+      "x": 7,
+      "y": 3,
+      "rotation": 0
+    },
+    {
+      "uid": "b-50",
+      "defId": "tile",
+      "x": 8,
+      "y": 3,
+      "rotation": 0
+    },
+    {
+      "uid": "b-51",
+      "defId": "pneumatic_door",
+      "x": 8,
+      "y": 2,
+      "rotation": 90
+    },
+    {
+      "uid": "b-52",
+      "defId": "pneumatic_door",
+      "x": 6,
+      "y": 4,
+      "rotation": 0,
+      "note": "由非门反相控制"
+    },
+    {
+      "uid": "b-53",
+      "defId": "timer_sensor",
+      "x": 7,
+      "y": 4,
+      "rotation": 0,
+      "note": "定时器：绿 1 秒 / 红 100 秒（控下方蛋滑槽）"
+    },
+    {
+      "uid": "b-54",
+      "defId": "conveyor_chute",
+      "x": 7,
+      "y": 5,
+      "rotation": 0,
+      "note": "树鼠蛋补种滑槽"
+    },
+    {
+      "uid": "b-55",
+      "defId": "pneumatic_door",
+      "x": 8,
+      "y": 4,
+      "rotation": 0,
+      "note": "右侧精养区 <2 只时开门补树鼠"
+    },
+    {
+      "uid": "b-56",
+      "defId": "conveyor_loader",
+      "x": 9,
+      "y": 3,
+      "rotation": 0,
+      "note": "勾：毛绒树鼠蛋 → 送左散养区"
+    },
+    {
+      "uid": "b-57",
+      "defId": "critter_sensor",
+      "x": 9,
+      "y": 5,
+      "rotation": 0,
+      "note": "低于 2 只（只计小动物数量）"
+    },
+    {
+      "uid": "b-58",
+      "defId": "not_gate",
+      "x": 6,
+      "y": 6,
+      "rotation": 180
+    },
+    {
+      "uid": "b-59",
+      "defId": "conveyor_loader",
+      "x": 10,
+      "y": 2,
+      "rotation": 90,
+      "note": "勾：肉、泥土、蛋壳 → 送出"
+    },
+    {
+      "uid": "b-60",
+      "defId": "tile",
+      "x": 10,
+      "y": 5,
+      "rotation": 0
+    },
+    {
+      "uid": "b-61",
+      "defId": "hydroponic_tile",
+      "x": 11,
+      "y": 5,
+      "rotation": 0,
+      "note": "乔木可液培灌溉（污水）也可换自然土块白嫖野生种植"
+    },
+    {
+      "uid": "b-62",
+      "defId": "tile",
+      "x": 12,
+      "y": 5,
+      "rotation": 0
+    },
+    {
+      "uid": "b-63",
+      "defId": "tile",
+      "x": 13,
+      "y": 5,
+      "rotation": 0
+    },
+    {
+      "uid": "b-64",
+      "defId": "tile",
+      "x": 14,
+      "y": 5,
+      "rotation": 0
+    },
+    {
+      "uid": "b-65",
+      "defId": "tile",
+      "x": 15,
+      "y": 5,
+      "rotation": 0
+    },
+    {
+      "uid": "b-66",
+      "defId": "auto_sweeper",
+      "x": 13,
+      "y": 2,
+      "rotation": 90
+    },
+    {
+      "uid": "b-67",
+      "defId": "grooming_station",
+      "x": 14,
+      "y": 2,
+      "rotation": 0
+    },
+    {
+      "uid": "b-68",
+      "defId": "storage_bin",
+      "x": 16,
+      "y": 4,
+      "rotation": 0
+    },
+    {
+      "uid": "b-69",
+      "defId": "insulated_tile",
+      "x": 17,
+      "y": 2,
+      "rotation": 0
+    },
+    {
+      "uid": "b-70",
+      "defId": "conveyor_loader",
+      "x": 17,
+      "y": 4,
+      "rotation": 180,
+      "note": "勾：树鼠蛋 → 送中间补种池"
+    }
+  ],
+  "backwalls": {},
+  "liquids": {
+    "2,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "3,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "4,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "5,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "6,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "7,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "8,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "9,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "10,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "11,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "12,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "13,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "14,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "15,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "16,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "17,4": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "5,5": {
+      "materialId": "crude_oil",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "6,5": {
+      "materialId": "crude_oil",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "7,5": {
+      "materialId": "crude_oil",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "8,5": {
+      "materialId": "crude_oil",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "9,5": {
+      "materialId": "crude_oil",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "16,5": {
+      "materialId": "crude_oil",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "17,5": {
+      "materialId": "crude_oil",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "1,2": {
+      "materialId": "water",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "19,3": {
+      "materialId": "crude_oil",
+      "massKg": 10,
+      "fillLevel": "drop"
+    }
+  },
+  "gases": {
+    "2,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "3,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "4,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "5,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "6,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "7,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "8,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "9,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "10,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "11,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "12,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "13,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "14,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "15,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "16,2": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "2,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "3,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "4,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "5,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "9,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "10,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "11,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "12,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "13,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "14,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "15,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    },
+    "16,3": {
+      "materialId": "oxygen",
+      "massKg": 1.8
+    }
+  },
+  "conduits": {
+    "liquid": {
+      "0,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 2
+      },
+      "1,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "2,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "3,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "4,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "5,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "6,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "7,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "8,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "9,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "10,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "11,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 9
+      },
+      "11,5": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 4
+      }
+    },
+    "gas": {},
+    "power": {
+      "6,2": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 2
+      },
+      "7,2": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "8,2": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "9,2": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 14
+      },
+      "10,2": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "11,2": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "12,2": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "13,2": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 12
+      },
+      "13,3": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 5
+      },
+      "13,4": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 5
+      },
+      "13,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 5
+      },
+      "13,6": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 3
+      },
+      "14,6": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "15,6": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "16,6": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "17,6": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 11
+      },
+      "18,6": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "19,6": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 9
+      },
+      "19,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 5
+      },
+      "19,4": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 5
+      },
+      "19,3": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 5
+      },
+      "19,2": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 5
+      },
+      "19,1": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 4
+      },
+      "9,3": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 1
+      },
+      "17,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 4
+      }
+    },
+    "automation": {
+      "7,4": {
+        "variant": "logic_wire",
+        "materialId": "copper",
+        "connections": 4
+      },
+      "7,5": {
+        "variant": "logic_wire",
+        "materialId": "copper",
+        "connections": 1
+      },
+      "9,5": {
+        "variant": "logic_wire",
+        "materialId": "copper",
+        "connections": 8
+      },
+      "8,5": {
+        "variant": "logic_wire",
+        "materialId": "copper",
+        "connections": 6
+      },
+      "8,6": {
+        "variant": "logic_wire",
+        "materialId": "copper",
+        "connections": 9
+      },
+      "7,6": {
+        "variant": "logic_wire",
+        "materialId": "copper",
+        "connections": 2
+      },
+      "6,6": {
+        "variant": "logic_wire",
+        "materialId": "copper",
+        "connections": 1
+      },
+      "6,5": {
+        "variant": "logic_wire",
+        "materialId": "copper",
+        "connections": 4
+      }
+    },
+    "conveyor": {
+      "10,2": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 8
+      },
+      "9,2": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "8,2": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "7,2": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "6,2": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "5,2": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "4,2": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 3
+      },
+      "4,1": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 12
+      },
+      "3,1": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "2,1": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "1,1": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 6
+      },
+      "1,2": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 5
+      },
+      "1,3": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 5
+      },
+      "1,4": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 5
+      },
+      "1,5": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 5
+      },
+      "1,6": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 1
+      },
+      "9,4": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 8
+      },
+      "8,4": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "7,4": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "6,4": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "5,4": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "4,4": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "3,4": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 3
+      },
+      "3,3": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 5
+      },
+      "3,2": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 4
+      },
+      "17,4": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 4
+      },
+      "17,5": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 5
+      },
+      "17,6": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 9
+      },
+      "16,6": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "15,6": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "14,6": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "13,6": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "12,6": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "11,6": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "10,6": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "9,6": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "8,6": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 10
+      },
+      "7,6": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 3
+      },
+      "7,5": {
+        "variant": "conveyor_rail",
+        "materialId": "iron",
+        "connections": 4
+      }
+    }
+  },
+  "plants": [
+    {
+      "uid": "pl-1",
+      "plantId": "plant_arbor_tree",
+      "x": 3,
+      "y": 4,
+      "wild": true,
+      "note": "野生乔木（散养区白嫖）"
+    },
+    {
+      "uid": "pl-2",
+      "plantId": "plant_arbor_tree",
+      "x": 11,
+      "y": 4,
+      "note": "灌溉乔木（可改自然土野生种植）"
+    }
+  ],
+  "critters": [
+    {
+      "uid": "cr-1",
+      "critterId": "pip",
+      "x": 14,
+      "y": 4
+    },
+    {
+      "uid": "cr-2",
+      "critterId": "pip",
+      "x": 15,
+      "y": 4
+    },
+    {
+      "uid": "cr-3",
+      "critterId": "cuddle_pip",
+      "x": 4,
+      "y": 4,
+      "note": "散养区毛绒/普通树鼠"
+    },
+    {
+      "uid": "cr-4",
+      "critterId": "pip",
+      "x": 2,
+      "y": 4
+    }
+  ],
+  "notes": [
+    {
+      "uid": "nt-1",
+      "x": 4,
+      "y": 1,
+      "text": "左侧野生乔木散养毛绒/多余树鼠；若改种芦苇，强烈推荐自然土块白嫖种植（灌溉芦苇性价比低）",
+      "color": "amber"
+    },
+    {
+      "uid": "nt-2",
+      "x": 11,
+      "y": 1,
+      "text": "默认精养 2 只树鼠（普通树鼠占 12 格、毛绒树鼠占 4 格），想多养可自行拉宽房间并调大传感器数值",
+      "color": "sky"
+    },
+    {
+      "uid": "nt-3",
+      "x": 7,
+      "y": 6,
+      "text": "中间水池铺水 10kg/格 + 底层原油 10kg/格；定时器 1s绿/100s红控蛋滑槽，小动物传感器 <2（仅计动物）自动补种",
+      "color": "emerald"
+    },
+    {
+      "uid": "nt-4",
+      "x": 15,
+      "y": 6,
+      "text": "本模块可上下镜像堆叠复用，单层产泥土 45~100kg/周期（灌溉乔木与散养加持下产量更高）",
+      "color": "violet"
+    }
+  ],
+  "roomCritterPrefs": {},
+  "updatedAt": 1700000000000
+}
