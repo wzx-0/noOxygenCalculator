@@ -2518,6 +2518,12 @@ export function renderBlueprintCanvas(
   if (!isConduitOverlay) {
     const sensorAlpha = overlay === 'all' ? 1.0 : overlay === 'room' ? 0.42 : 0.48;
     for (const { inst, def } of passSurfaceSensors) {
+      // Logic gates (not/buffer/filter/and/or/xor/etc.) belong on the Automation overlay,
+      // matching ONI behavior so they do not paint opaque bars over tiles and machines in Overview.
+      if (def.objectLayer === 'logic_node') {
+        const isFocused = Boolean(selectedUids?.has(inst.uid)) || hoveredUid === inst.uid;
+        if (!isFocused) continue;
+      }
       drawOverlayBuilding(inst, def, sensorAlpha, false);
     }
   } else {
@@ -2660,7 +2666,7 @@ export function renderBlueprintCanvas(
 
   // 8a. Custom Canvas Text Remark Tags (pinned above buildings & overlays so annotations stay legible everywhere)
   if (showNotes && doc.notes && doc.notes.length > 0) {
-    drawBlueprintNotesLayer(ctx, doc.notes, camera, theme, selectedCellEntity);
+    drawBlueprintNotesLayer(ctx, doc.notes, camera, theme, selectedCellEntity, doc.width);
   }
 
   // 8b. Focus Target Reticle (when clicking a diagnostic issue, room, or circuit)
@@ -3502,29 +3508,75 @@ export const BLUEPRINT_NOTE_COLOR_STYLES: Record<
   slate: { accent: '#94A3B8', dot: '#CBD5E1', label: '中性灰' },
 };
 
+function wrapNoteText(
+  text: string,
+  maxTextW: number,
+  measureWidth: (line: string) => number,
+  maxLines = 3,
+): string[] {
+  const rawLines = text.split(/\r?\n/).filter((l) => l.length > 0);
+  if (rawLines.length === 0) return ['备注'];
+  const out: string[] = [];
+  for (const raw of rawLines) {
+    if (measureWidth(raw) <= maxTextW) {
+      out.push(raw);
+      if (out.length >= maxLines) break;
+      continue;
+    }
+    let cur = '';
+    for (const ch of raw) {
+      const next = cur + ch;
+      if (cur.length > 0 && measureWidth(next) > maxTextW) {
+        out.push(cur);
+        if (out.length >= maxLines) {
+          cur = '';
+          break;
+        }
+        cur = ch;
+      } else {
+        cur = next;
+      }
+    }
+    if (cur && out.length < maxLines) out.push(cur);
+    if (out.length >= maxLines) break;
+  }
+  return out.length > 0 ? out : ['备注'];
+}
+
 function computeBlueprintNoteRect(
   note: BlueprintNoteInstance,
   camera: BlueprintCamera,
   measureWidth: (line: string) => number,
+  gridWidth?: number,
 ) {
   const ts = camera.tileSize;
   const cx = camera.offsetX + (note.x + 0.5) * ts;
   const cy = camera.offsetY + (note.y + 0.5) * ts;
-  const lines = note.text.split(/\r?\n/).filter((l) => l.length > 0);
-  const safeLines = lines.length > 0 ? lines.slice(0, 3) : ['备注'];
-  const fontSize = Math.max(10, Math.min(12, Math.round(ts * 0.34)));
-  const lineH = fontSize + 4;
-  let maxTextW = 0;
-  for (const line of safeLines) {
-    maxTextW = Math.max(maxTextW, measureWidth(line));
-  }
+  const gridLeft = camera.offsetX;
+  const gridW = gridWidth ? gridWidth * ts : 0;
+  const maxBoxW = gridW > 0 ? Math.max(150, Math.min(280, Math.round(gridW * 0.34))) : 260;
   const padL = 10;
   const padR = 8;
   const padY = 4;
-  const boxW = Math.ceil(Math.max(40, maxTextW + padL + padR));
+  const maxTextW = Math.max(80, maxBoxW - padL - padR);
+  const safeLines = wrapNoteText(note.text, maxTextW, measureWidth, 5);
+  const fontSize = Math.max(10, Math.min(12, Math.round(ts * 0.34)));
+  const lineH = fontSize + 4;
+  let longest = 0;
+  for (const line of safeLines) {
+    longest = Math.max(longest, measureWidth(line));
+  }
+  const boxW = Math.ceil(Math.max(40, Math.min(maxBoxW, longest + padL + padR)));
   const boxH = Math.ceil(safeLines.length * lineH + padY * 2);
   const stemH = Math.max(8, Math.min(14, ts * 0.34));
-  const boxX = Math.round(cx - boxW / 2);
+  let boxX = Math.round(cx - boxW / 2);
+  if (gridW > 0) {
+    const minX = Math.round(gridLeft + 4);
+    const maxX = Math.round(gridLeft + gridW - boxW - 4);
+    if (maxX >= minX) {
+      boxX = Math.max(minX, Math.min(maxX, boxX));
+    }
+  }
   const boxY = Math.round(cy - stemH - boxH);
   return { cx, cy, boxX, boxY, boxW, boxH, stemH, fontSize, lineH, safeLines, padL, padY };
 }
@@ -3535,23 +3587,43 @@ function drawBlueprintNotesLayer(
   camera: BlueprintCamera,
   theme: ResolvedTheme,
   selectedCellEntity?: BlueprintSelectedCellEntity | null,
+  gridWidth?: number,
 ) {
   const ts = camera.tileSize;
   const fontSize = Math.max(10, Math.min(12, Math.round(ts * 0.34)));
   ctx.save();
   ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", "PingFang SC", sans-serif`;
 
+  const placed: Array<{ x: number; y: number; w: number; h: number }> = [];
   for (const note of notes) {
     const palette = BLUEPRINT_NOTE_COLOR_STYLES[note.color || 'amber'] || BLUEPRINT_NOTE_COLOR_STYLES.amber;
     const isSelected = selectedCellEntity?.kind === 'note' && selectedCellEntity.uid === note.uid;
-    const m = computeBlueprintNoteRect(note, camera, (line) => ctx.measureText(line).width);
+    const m = computeBlueprintNoteRect(note, camera, (line) => ctx.measureText(line).width, gridWidth);
+
+    // Lightweight vertical collision avoidance so neighboring callouts on the same row never overlap
+    let boxY = m.boxY;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const hit = placed.find(
+        (r) =>
+          m.boxX < r.x + r.w + 4 &&
+          m.boxX + m.boxW + 4 > r.x &&
+          boxY < r.y + r.h + 4 &&
+          boxY + m.boxH + 4 > r.y,
+      );
+      if (!hit) break;
+      boxY = hit.y - m.boxH - 6;
+    }
+    placed.push({ x: m.boxX, y: boxY, w: m.boxW, h: m.boxH });
+
+    const stemTargetX = Math.max(m.boxX + 6, Math.min(m.boxX + m.boxW - 6, m.cx));
+    const stemTargetY = boxY + m.boxH;
 
     // Connector stem from anchor cell center to callout bottom
     ctx.strokeStyle = isSelected ? '#00D2FF' : palette.accent;
     ctx.lineWidth = isSelected ? 2 : 1.5;
     ctx.beginPath();
     ctx.moveTo(m.cx, m.cy);
-    ctx.lineTo(m.cx, m.boxY + m.boxH);
+    ctx.lineTo(stemTargetX, stemTargetY);
     ctx.stroke();
 
     // Anchor pin dot at cell center
@@ -3568,20 +3640,20 @@ function drawBlueprintNotesLayer(
     ctx.fillStyle = theme === 'dark' ? 'rgba(13, 17, 24, 0.92)' : 'rgba(15, 23, 42, 0.88)';
     ctx.strokeStyle = isSelected ? '#00D2FF' : palette.accent;
     ctx.lineWidth = isSelected ? 2 : 1.25;
-    drawRoundedRect(ctx, m.boxX, m.boxY, m.boxW, m.boxH, 5);
+    drawRoundedRect(ctx, m.boxX, boxY, m.boxW, m.boxH, 5);
     ctx.fill();
     ctx.stroke();
 
     // Left colored accent bar inside pill
     ctx.fillStyle = palette.accent;
-    ctx.fillRect(m.boxX + 1.5, m.boxY + 2, 3, m.boxH - 4);
+    ctx.fillRect(m.boxX + 1.5, boxY + 2, 3, m.boxH - 4);
 
     // Crisp light note lines
     ctx.fillStyle = '#F8FAFC';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     m.safeLines.forEach((line, idx) => {
-      const ty = m.boxY + m.padY + idx * m.lineH + m.lineH / 2;
+      const ty = boxY + m.padY + idx * m.lineH + m.lineH / 2;
       ctx.fillText(line, m.boxX + m.padL, ty);
     });
   }
