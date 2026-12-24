@@ -353,11 +353,18 @@ function getOrLoadResolvedSprite(
   return null;
 }
 
+// Buildings whose icon atlas sprite is cleaner / truer in proportion than the narrow kanim frame
+const PREFER_ICON_SPRITE_IDS = new Set<string>(['underwater_milk_feeder']);
+
 function getOrLoadTrimmedSprite(
   def: BlueprintBuildingDef | undefined,
   onLoaded?: () => void,
 ): TrimmedSpriteMeta | null {
   if (!def || typeof Image === 'undefined') return null;
+  if (PREFER_ICON_SPRITE_IDS.has(def.id)) {
+    const iconMeta = getOrLoadResolvedSprite('building', def.id, def.iconKey, onLoaded);
+    if (iconMeta) return iconMeta;
+  }
   // Prefer authentic in-world kanim animation frame when extracted
   const bpMeta = getOrLoadBpSprite(def, onLoaded);
   if (bpMeta) return bpMeta;
@@ -383,6 +390,39 @@ const TALL_PLANT_HEIGHT_TILES: Record<string, number> = {
   plant_bog_bucket: 1.2,
   plant_nosh_bean: 1.5,
   plant_mimika_bud: 1.05,
+  plant_aquatic_kelp: 2.1,
+  plant_tublia: 1.15,
+};
+
+// Multi-tile plants whose sprite spans >1 tile horizontally/vertically
+const MULTI_TILE_PLANT_SPECS: Record<
+  string,
+  { widthTiles: number; heightTiles: number; anchor: 'bottom_left' | 'bottom_center' }
+> = {
+  // 2×2 Starnacle / Flue Coral anchored on bottom-left cell of 2×2 Large Backwall Planter Box
+  plant_starnacle: { widthTiles: 1.92, heightTiles: 1.92, anchor: 'bottom_left' },
+  plant_flue_coral: { widthTiles: 1.92, heightTiles: 1.92, anchor: 'bottom_left' },
+  // 3×3 trees anchored at center trunk cell
+  plant_arbor_tree: { widthTiles: 2.85, heightTiles: 2.85, anchor: 'bottom_center' },
+  plant_bonbon_tree: { widthTiles: 2.85, heightTiles: 2.85, anchor: 'bottom_center' },
+};
+
+// Authentic visual tile dimensions for critters (especially 2-tile / aquatic / large species)
+const CRITTER_VISUAL_SIZE_TILES: Record<string, { w: number; h: number }> = {
+  pacu: { w: 1.0, h: 0.95 },
+  tropical_pacu: { w: 1.0, h: 0.95 },
+  gulp_fish: { w: 1.0, h: 0.95 },
+  glo_squid: { w: 1.45, h: 1.85 },
+  beakon: { w: 1.38, h: 1.18 },
+  slogo: { w: 1.18, h: 0.92 },
+  glidgo: { w: 1.18, h: 0.92 },
+  spigot_seal: { w: 1.55, h: 1.12 },
+  bammoth: { w: 1.88, h: 1.88 },
+  regal_bammoth: { w: 1.88, h: 1.88 },
+  lumb: { w: 1.88, h: 1.55 },
+  leafy_lumb: { w: 1.88, h: 1.55 },
+  rhex: { w: 1.78, h: 1.78 },
+  jawbo: { w: 1.88, h: 1.48 },
 };
 
 function drawPlantPreview(
@@ -404,15 +444,36 @@ function drawPlantPreview(
   const py = camera.offsetY + gy * ts;
 
   if (meta) {
-    const heightTiles = TALL_PLANT_HEIGHT_TILES[plantId] ?? 1.2;
-    const maxH = heightTiles * ts;
-    const maxW = 1.15 * ts;
-    const scale = Math.min(maxW / meta.sw, maxH / meta.sh);
-    const dw = meta.sw * scale;
-    const dh = meta.sh * scale;
-    const dx = px + (ts - dw) / 2;
-    const dy = hanging ? py : py + ts - dh;
-    ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, dx, dy, dw, dh);
+    const multiSpec = MULTI_TILE_PLANT_SPECS[plantId];
+    if (multiSpec) {
+      const boxW = multiSpec.widthTiles * ts;
+      const boxH = multiSpec.heightTiles * ts;
+      const scale = Math.min(boxW / meta.sw, boxH / meta.sh);
+      const dw = meta.sw * scale;
+      const dh = meta.sh * scale;
+      if (multiSpec.anchor === 'bottom_left') {
+        // Anchored at bottom-left cell (gx, gy) of a 2×2 box spanning [gx..gx+2, gy-1..gy+1]
+        const spanW = Math.ceil(multiSpec.widthTiles) * ts;
+        const spanH = Math.ceil(multiSpec.heightTiles) * ts;
+        const dx = px + (spanW - dw) / 2;
+        const dy = py + ts - spanH + (spanH - dh) / 2;
+        ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, dx, dy, dw, dh);
+      } else {
+        const dx = px + (ts - dw) / 2;
+        const dy = hanging ? py : py + ts - dh;
+        ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, dx, dy, dw, dh);
+      }
+    } else {
+      const heightTiles = TALL_PLANT_HEIGHT_TILES[plantId] ?? 1.2;
+      const maxH = heightTiles * ts;
+      const maxW = 1.15 * ts;
+      const scale = Math.min(maxW / meta.sw, maxH / meta.sh);
+      const dw = meta.sw * scale;
+      const dh = meta.sh * scale;
+      const dx = px + (ts - dw) / 2;
+      const dy = hanging ? py : py + ts - dh;
+      ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, dx, dy, dw, dh);
+    }
   } else {
     ctx.fillStyle = wild ? '#65A30D' : '#16A34A';
     ctx.beginPath();
@@ -440,9 +501,10 @@ function drawCritterPreview(
   const py = camera.offsetY + gy * ts;
 
   if (meta) {
-    const sizeScale = critterId === 'pacu' || critterId === 'tropical_pacu' ? 0.96 : 0.88;
-    const maxBox = sizeScale * ts;
-    const scale = Math.min(maxBox / meta.sw, maxBox / meta.sh);
+    const sizeSpec = CRITTER_VISUAL_SIZE_TILES[critterId] ?? { w: 0.92, h: 0.92 };
+    const maxW = sizeSpec.w * ts;
+    const maxH = sizeSpec.h * ts;
+    const scale = Math.min(maxW / meta.sw, maxH / meta.sh);
     const dw = meta.sw * scale;
     const dh = meta.sh * scale;
     const cx = px + ts * 0.5;
@@ -1594,12 +1656,134 @@ const UNDER_TILE_SPECS: Record<string, { floorFrac: number; drawWidthTiles: numb
 };
 
 /**
- * Buildings whose protruding arms extend outside their collision box (e.g. Auto-Sweeper's
- * 3×1 rail spans 3 tiles while its crane arm rises upward in the sprite).
+ * Buildings whose protruding arms/spouts extend outside their collision box or whose
+ * visual anchor sits off-center within their tile footprint.
  */
 const SPRITE_FIT_OVERRIDES: Record<string, { drawWidthTiles: number; anchorYFrac: number }> = {
   auto_sweeper: { drawWidthTiles: 2.86, anchorYFrac: 0.68 },
+  // 1×2 body (top glass tank at dy=0, full-width fish+bottle sign at dy=1) + hanging straw into dy=2
+  underwater_milk_feeder: { drawWidthTiles: 0.92, anchorYFrac: 0.39 },
+  // 1×3 footprint: blue/red dome at dy=0, white fish+arrow sign at dy=1, submerged open water at dy=2
+  fish_pick_up: { drawWidthTiles: 0.96, anchorYFrac: 0.82 },
+  fish_release: { drawWidthTiles: 0.96, anchorYFrac: 0.82 },
 };
+
+/**
+ * Wide/flat buildings whose extracted sprite aspect is slightly narrower than their true
+ * ONI grid footprint (e.g. Liquid Tepidizer 4×1 spans all 4 tiles edge-to-edge in-game).
+ */
+const STRETCH_TO_FOOTPRINT_IDS = new Set<string>(['liquid_tepidizer']);
+
+/**
+ * Backwall-mounted aquatic ranch stations that visually rest flush on the bottom of
+ * their 2×3 / 3×3 grid footprint (matching in-game ONI alignment).
+ */
+const BOTTOM_ALIGNED_BUILDING_IDS = new Set<string>([
+  'aquatic_grooming_station',
+  'aquatic_milking_station',
+  'aquatic_shearing_station',
+]);
+
+/**
+ * Pure automation logic gates belong strictly on the Automation overlay in ONI (hidden in Overview
+ * unless selected/hovered), whereas physical wall sensors & switches remain visible in Overview.
+ */
+const LOGIC_GATE_ONLY_IDS = new Set<string>([
+  'not_gate',
+  'and_gate',
+  'or_gate',
+  'buffer_gate',
+  'filter_gate',
+  'logic_counter',
+  'logic_ribbon_reader',
+  'logic_ribbon_writer',
+  'logic_gate_xor',
+  'logic_memory',
+  'logic_gate_multiplexer',
+  'logic_gate_demultiplexer',
+]);
+
+/**
+ * Extract a concise on-canvas parameter badge (e.g. "<4只", "<75°C", ">100.1kg", "绿3s/红12s",
+ * "绿0.01/红9.99c", "缓冲5s") from an automation sensor or logic gate's note.
+ */
+export function extractAutomationSetpointTag(
+  def: BlueprintBuildingDef,
+  note?: string,
+): string | null {
+  if (!note) return null;
+  const text = note.trim();
+  if (!text) return null;
+
+  // 1. Timer Sensor green/red intervals (seconds or cycles)
+  const timerPair = text.match(
+    /绿[色]?\s*(\d+(?:\.\d+)?)\s*(秒|s|周期|c)?\s*[/／、,，\s]+\s*红[色]?\s*(\d+(?:\.\d+)?)\s*(秒|s|周期|c)?/i,
+  );
+  if (timerPair) {
+    const gVal = timerPair[1];
+    const rVal = timerPair[3];
+    const rawUnit = timerPair[2] || timerPair[4] || (/周期/.test(text) ? '周期' : '秒');
+    const unit = rawUnit === '周期' || rawUnit.toLowerCase() === 'c' ? '周期' : 's';
+    return unit === '周期' ? `${gVal}/${rVal}周` : `绿${gVal}s/红${rVal}s`;
+  }
+
+  // 2. Direct symbolic threshold anywhere in note (e.g. "< 60°C", ">= 2000g", "<4", ">100.1kg")
+  const symMatch = text.match(/([<>]=?|≤|≥)\s*(-?\d+(?:\.\d+)?)\s*(°C|℃|kg|千克|K|g|克|W|%|只|格|秒|s|周期)?/i);
+  if (symMatch) {
+    const op = symMatch[1].replace('≤', '<=').replace('≥', '>=');
+    const num = symMatch[2];
+    let unit = symMatch[3] || '';
+    if (unit === '℃') unit = '°C';
+    else if (unit === '千克') unit = 'kg';
+    else if (unit === '克') unit = 'g';
+    else if (unit === '秒') unit = 's';
+    if (!unit && def.id === 'critter_sensor') unit = '只';
+    return `${op}${num}${unit}`;
+  }
+
+  // 3. Chinese verbal threshold ("低于 4 只", "低于 75°C", "高于 100.1kg", "高于 130 度", "不超过 60°C")
+  const cnMatch = text.match(
+    /(低于|小于|高于|大于|不超过|不低于|超过|达到)\s*(-?\d+(?:\.\d+)?)\s*(°C|℃|度|kg|千克|K|g|克|W|%|只|个|格|秒|s)?/i,
+  );
+  if (cnMatch) {
+    const verb = cnMatch[1];
+    const op =
+      verb === '低于' || verb === '小于'
+        ? '<'
+        : verb === '不超过'
+          ? '≤'
+          : verb === '不低于' || verb === '达到'
+            ? '≥'
+            : '>';
+    const num = cnMatch[2];
+    let unit = cnMatch[3] || '';
+    if (unit === '℃' || unit === '度') unit = '°C';
+    else if (unit === '千克') unit = 'kg';
+    else if (unit === '克') unit = 'g';
+    else if (unit === '秒') unit = 's';
+    else if (unit === '个') unit = '只';
+    if (!unit && def.id === 'critter_sensor') unit = '只';
+    return `${op}${num}${unit}`;
+  }
+
+  // 4. Buffer / Filter gate delay duration ("缓冲 5 秒", "过滤 3s", "70秒")
+  if (def.id === 'buffer_gate' || def.id === 'filter_gate') {
+    const durMatch = text.match(/(\d+(?:\.\d+)?)\s*(秒|s)/i);
+    if (durMatch) {
+      return `${durMatch[1]}s`;
+    }
+  }
+
+  // 5. Pipe element sensor filter element name (e.g. "勾：氧气", "检测：氢气", "水")
+  if (def.id.includes('element_sensor')) {
+    const elemMatch = text.match(/(?:检测|筛选|勾|设[置为]?)[：:\s「]*([\u4e00-\u9fa5A-Za-z0-9]{1,5})/);
+    if (elemMatch) {
+      return elemMatch[1];
+    }
+  }
+
+  return null;
+}
 
 function drawOverhangSlice(
   ctx: CanvasRenderingContext2D,
@@ -2054,6 +2238,16 @@ function drawBuildingInstance(
         if (inst.flippedX) ctx.scale(-1, 1);
         ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, -dw / 2, -dh * fitOverride.anchorYFrac, dw, dh);
         ctx.restore();
+      } else if (STRETCH_TO_FOOTPRINT_IDS.has(def.id)) {
+        const inset = Math.max(0.5, ts * 0.02);
+        const dw = Math.max(6, def.width * ts - inset * 2);
+        const dh = Math.max(6, def.height * ts - inset * 2);
+        ctx.save();
+        ctx.translate(px + pw / 2, py + ph / 2);
+        if (inst.rotation) ctx.rotate((inst.rotation * Math.PI) / 180);
+        if (inst.flippedX) ctx.scale(-1, 1);
+        ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
       } else {
         const inset = Math.max(0.5, ts * 0.02);
         const baseW = Math.max(6, def.width * ts - inset * 2);
@@ -2062,13 +2256,14 @@ function drawBuildingInstance(
         const dw = meta.sw * scale;
         const dh = meta.sh * scale;
 
-        // Ground buildings sit on floor; ceiling fixtures hang from ceiling; others center
+        // Ground buildings & aquatic ranch stations sit on floor; ceiling fixtures hang from ceiling; others center
         const isBottomAligned =
           !inst.rotation &&
           (def.buildRule === 'OnFloor' ||
             def.buildRule === 'OnFloorOrWall' ||
             def.buildRule === 'OnFloorOrBuildingAttachPoint' ||
-            def.buildRule === 'WallFloor');
+            def.buildRule === 'WallFloor' ||
+            BOTTOM_ALIGNED_BUILDING_IDS.has(def.id));
         const isTopAligned = !inst.rotation && def.buildRule === 'OnCeiling';
 
         let centerY = py + ph / 2;
@@ -2350,24 +2545,25 @@ export function renderBlueprintCanvas(
     const isHovered = hoveredUid === inst.uid;
     drawBuildingInstance(ctx, inst, def, camera, theme, alpha, isSelected, isHovered, onSpriteLoaded);
 
-    if (showSetpointPill && inst.note && ts >= 20) {
-      const m = inst.note.match(/^([<>]=?\s*-?\d+(?:\.\d+)?\s*(?:°C|℃|K|kg|g|W|%))/i);
-      if (m) {
-        const tag = m[1].replace(/\s+/g, '');
-        const cx = camera.offsetX + (inst.x + 0.5) * ts;
-        const topY = camera.offsetY + inst.y * ts - 4;
-        const fontSize = Math.max(9, Math.min(12, Math.floor(ts * 0.28)));
+    if (showSetpointPill && inst.note && ts >= 18) {
+      const tag = extractAutomationSetpointTag(def, inst.note);
+      if (tag) {
+        const dims = getEffectiveDimensions(def, inst.rotation);
+        const cx = camera.offsetX + (inst.x + dims.width * 0.5) * ts;
+        const topY = camera.offsetY + inst.y * ts - 2;
+        const fontSize = Math.max(9, Math.min(11, Math.floor(ts * 0.26)));
         ctx.save();
         ctx.font = `700 ${fontSize}px "JetBrains Mono", "PingFang SC", sans-serif`;
         const tw = ctx.measureText(tag).width + 8;
-        const th = fontSize + 4;
-        ctx.fillStyle = theme === 'dark' ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.94)';
-        ctx.strokeStyle = overlay === 'automation' ? '#EF4444' : '#0284C7';
-        ctx.lineWidth = 1.2;
+        const th = fontSize + 5;
+        ctx.fillStyle = theme === 'dark' ? 'rgba(15, 23, 42, 0.92)' : 'rgba(15, 23, 42, 0.86)';
+        ctx.strokeStyle =
+          overlay === 'automation' || def.objectLayer === 'logic_node' ? '#F59E0B' : '#38BDF8';
+        ctx.lineWidth = 1.1;
         drawRoundedRect(ctx, cx - tw / 2, topY - th, tw, th, 4);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = theme === 'dark' ? '#FDE047' : '#0F172A';
+        ctx.fillStyle = '#FEF08A';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(tag, cx, topY - th / 2 + 0.5);
@@ -2518,13 +2714,13 @@ export function renderBlueprintCanvas(
   if (!isConduitOverlay) {
     const sensorAlpha = overlay === 'all' ? 1.0 : overlay === 'room' ? 0.42 : 0.48;
     for (const { inst, def } of passSurfaceSensors) {
-      // Logic gates (not/buffer/filter/and/or/xor/etc.) belong on the Automation overlay,
-      // matching ONI behavior so they do not paint opaque bars over tiles and machines in Overview.
-      if (def.objectLayer === 'logic_node') {
+      // Pure logic gates (not/buffer/filter/and/or/xor/etc.) belong on the Automation overlay,
+      // while physical wall sensors (critter/timer/thermo/hydro/atmo/switch) remain visible in Overview!
+      if (def.objectLayer === 'logic_node' && LOGIC_GATE_ONLY_IDS.has(def.id)) {
         const isFocused = Boolean(selectedUids?.has(inst.uid)) || hoveredUid === inst.uid;
         if (!isFocused) continue;
       }
-      drawOverlayBuilding(inst, def, sensorAlpha, false);
+      drawOverlayBuilding(inst, def, sensorAlpha, overlay === 'all');
     }
   } else {
     drawConduitLayer(

@@ -60,6 +60,7 @@ function buildLiquidSealSet(
   doc: BlueprintDocument,
   hardBoundarySet: Set<string>,
   tileBoundarySet: Set<string>,
+  exteriorWithoutLiquid: Set<string>,
 ): Set<string> {
   const seals = new Set<string>();
   if (doc.liquidLockEnclosesRoom === false) return seals;
@@ -67,6 +68,12 @@ function buildLiquidSealSet(
   const isLiquid = (x: number, y: number) => Boolean(doc.liquids[cellKey(x, y)]);
 
   for (const k of Object.keys(doc.liquids)) {
+    // In ONI, liquids only seal gas — never rooms. When optional liquid-lock room
+    // sealing is enabled, ONLY apply it to cells exposed to the outside world (e.g.
+    // doorless liquid-lock entrances), never carving out water-lock pits inside a
+    // chamber that is already enclosed by real walls and doors!
+    if (!exteriorWithoutLiquid.has(k)) continue;
+
     const { x, y } = parseCellKey(k);
     // Only true wall/tile ceilings (not hanging Fish Feeder / Fish Release fixtures) form liquid-lock pinches
     const upTileHard = y > 0 && tileBoundarySet.has(cellKey(x, y - 1));
@@ -274,7 +281,49 @@ export function analyzeBlueprintRooms(
     }
   }
 
-  const liquidSealSet = buildLiquidSealSet(doc, hardBoundarySet, tileBoundarySet);
+  // First flood-fill from board edges using ONLY hard boundaries (tiles/doors/solids)
+  // to find cells truly exposed to the outside world.
+  const exteriorWithoutLiquid = new Set<string>();
+  const extVisited = new Uint8Array(doc.width * doc.height);
+  const extQueue: Array<{ x: number; y: number }> = [];
+  const tryEnqueueExt = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= doc.width || y >= doc.height) return;
+    const idx = y * doc.width + x;
+    if (extVisited[idx]) return;
+    const k = cellKey(x, y);
+    if (hardBoundarySet.has(k)) return;
+    extVisited[idx] = 1;
+    exteriorWithoutLiquid.add(k);
+    extQueue.push({ x, y });
+  };
+  for (let x = 0; x < doc.width; x++) {
+    tryEnqueueExt(x, 0);
+    tryEnqueueExt(x, doc.height - 1);
+  }
+  for (let y = 0; y < doc.height; y++) {
+    tryEnqueueExt(0, y);
+    tryEnqueueExt(doc.width - 1, y);
+  }
+  const EXT_DIRS = [
+    [0, -1],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+  ];
+  let extHead = 0;
+  while (extHead < extQueue.length) {
+    const cur = extQueue[extHead++];
+    for (const [dx, dy] of EXT_DIRS) {
+      tryEnqueueExt(cur.x + dx, cur.y + dy);
+    }
+  }
+
+  const liquidSealSet = buildLiquidSealSet(
+    doc,
+    hardBoundarySet,
+    tileBoundarySet,
+    exteriorWithoutLiquid,
+  );
   const isBlocked = (x: number, y: number): boolean => {
     const k = cellKey(x, y);
     return hardBoundarySet.has(k) || liquidSealSet.has(k);

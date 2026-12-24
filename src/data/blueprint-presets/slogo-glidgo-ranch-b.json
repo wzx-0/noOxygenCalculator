@@ -139,17 +139,11 @@
     },
     {
       "uid": "b-19",
-      "defId": "insulated_tile",
+      "defId": "manual_airlock",
       "x": 2,
       "y": 6,
-      "rotation": 0
-    },
-    {
-      "uid": "b-20",
-      "defId": "insulated_tile",
-      "x": 3,
-      "y": 6,
-      "rotation": 0
+      "rotation": 90,
+      "note": "承压手动气闸门（防高压粘蛋白爆砖）"
     },
     {
       "uid": "b-21",
@@ -265,36 +259,32 @@
     },
     {
       "uid": "b-37",
-      "defId": "insulated_tile",
+      "defId": "manual_airlock",
       "x": 1,
       "y": 3,
-      "rotation": 0
+      "rotation": 0,
+      "note": "承压手动气闸门（防高压粘蛋白爆砖）"
     },
     {
       "uid": "b-38",
-      "defId": "insulated_tile",
-      "x": 1,
-      "y": 4,
-      "rotation": 0
-    },
-    {
-      "uid": "b-39",
-      "defId": "insulated_tile",
+      "defId": "manual_airlock",
       "x": 1,
       "y": 5,
-      "rotation": 0
+      "rotation": 90,
+      "note": "承压手动气闸门（防高压粘蛋白爆砖）"
     },
     {
       "uid": "b-40",
-      "defId": "manual_airlock",
+      "defId": "pneumatic_door",
       "x": 18,
       "y": 1,
       "rotation": 0,
-      "note": "右侧入口，(17,2) 保持真空，门内外各滴一滴粘蛋白"
+      "isOpen": true,
+      "note": "右侧敞开气动门入口，(17,2) 保持真空，门内外各滴一滴粘蛋白"
     },
     {
       "uid": "b-41",
-      "defId": "tile",
+      "defId": "insulated_tile",
       "x": 18,
       "y": 3,
       "rotation": 0
@@ -315,18 +305,11 @@
     },
     {
       "uid": "b-44",
-      "defId": "airflow_tile",
+      "defId": "mesh_tile",
       "x": 2,
       "y": 3,
       "rotation": 0,
-      "note": "(2,2) 与 (2,3) 需填充两种不同气体形成气锁托住粘蛋白"
-    },
-    {
-      "uid": "b-45",
-      "defId": "insulated_tile",
-      "x": 2,
-      "y": 5,
-      "rotation": 0
+      "note": "网格砖：散养区粘蛋白滴落入下方高压门泵仓，(2,2)/(2,3) 维持气锁"
     },
     {
       "uid": "b-46",
@@ -338,7 +321,7 @@
     },
     {
       "uid": "b-47",
-      "defId": "tile",
+      "defId": "insulated_tile",
       "x": 3,
       "y": 3,
       "rotation": 0
@@ -583,6 +566,11 @@
       "fillLevel": "half"
     },
     "17,3": {
+      "materialId": "mucin",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "18,2": {
       "materialId": "mucin",
       "massKg": 10,
       "fillLevel": "drop"

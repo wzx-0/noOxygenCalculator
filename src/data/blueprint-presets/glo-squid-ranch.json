@@ -314,15 +314,16 @@
     },
     {
       "uid": "b-44",
-      "defId": "manual_airlock",
+      "defId": "pneumatic_door",
       "x": 1,
       "y": 1,
       "rotation": 0,
-      "note": "外侧粘蛋白 10kg/格，门内 (2,2) 保持真空"
+      "isOpen": true,
+      "note": "敞开气动门，门内外粘蛋白 10kg/格，门内 (2,2) 保持真空"
     },
     {
       "uid": "b-45",
-      "defId": "tile",
+      "defId": "insulated_tile",
       "x": 1,
       "y": 3,
       "rotation": 0
@@ -515,7 +516,7 @@
       "uid": "b-71",
       "defId": "fish_pick_up",
       "x": 17,
-      "y": 2,
+      "y": 3,
       "rotation": 0,
       "note": "鱼类移取点：最大数量 0 只，勾选「彩斑鱿」"
     },
@@ -567,6 +568,11 @@
   "backwalls": {},
   "liquids": {
     "0,2": {
+      "materialId": "mucin",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "1,2": {
       "materialId": "mucin",
       "massKg": 10,
       "fillLevel": "drop"

@@ -613,7 +613,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     objectLayer: "building",
     isLiquidPassable: true,
     ports: [
-      { dx: 0, dy: 2, kind: 'logic_in', label: "信号输入" },
+      { dx: 0, dy: 1, kind: 'logic_in', label: "信号输入" },
     ],
     buildCostKg: 50,
     defaultMaterialId: "copper_ore",
