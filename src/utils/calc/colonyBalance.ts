@@ -1,4 +1,4 @@
-import { getActiveBuildingMap } from '../../data/activeCatalog';
+import { ALL_MATERIAL_MAP, getActiveBuildingMap } from '../../data/activeCatalog';
 import { CRITTER_MAP } from '../../data/critters';
 import { calculateGeyserMetrics } from '../../data/geysers';
 import type {
@@ -19,6 +19,7 @@ import {
   applyCritterByproductProcessing,
   computeCritterEggAndSpaceMetrics,
   computeCritterMetabolismMult,
+  getRanchFoodEquivKcalPerKg,
 } from './critterMetrics';
 import {
   collectCritterFixedByproducts,
@@ -51,10 +52,22 @@ export interface LinkedModuleContribution {
   powerProducedW: number;
   powerConsumedW: number;
   netHeatKdtu: number;
-  foodKcalPerCycle: number;
+  /** Optional metadata; colony ledger folds net-surplus meat/egg/omelette post-pass to prevent double counting */
+  foodKcalPerCycle?: number;
   rows: Array<{ materialId: string; net: number }>;
   sapTreeFoodConsumptions?: SapTreeFoodConsumptionRow[];
 }
+
+const RANCH_FOOD_AUTO_FOLD_IDS = [
+  'meat',
+  'pacu_fillet',
+  'shellfish_meat',
+  'prehistoric_pacu_fillet',
+  'tough_meat',
+  'squid_meat',
+  'raw_egg',
+  'omelette',
+] as const;
 
 export function computeColonyBalance(
   enabledDlcs: DlcId[],
@@ -588,13 +601,47 @@ export function computeColonyBalance(
       if (row.net > 0.0001) addProduce(row.materialId, row.net * copies, mLabel);
       else if (row.net < -0.0001) addConsume(row.materialId, Math.abs(row.net) * copies, mLabel);
     }
-    if (mod.foodKcalPerCycle * copies > 1) {
-      addProduce('food_kcal', mod.foodKcalPerCycle * copies, `${mLabel} 肉蛋估算`);
-    }
     if (mod.sapTreeFoodConsumptions && mod.sapTreeFoodConsumptions.length > 0) {
       for (const sf of mod.sapTreeFoodConsumptions) {
         addSapFood(sf, copies);
       }
+    }
+  }
+
+  // 8. Colony-wide post-pass: fold ONLY net-surplus meat/egg/omelette into food_kcal
+  // after all cooking buildings, Experiment 52B, and cross-module consumptions are settled,
+  // and deduct/hide the folded amount from the source material row to prevent double counting.
+  for (const matId of RANCH_FOOD_AUTO_FOLD_IDS) {
+    const row = map.get(matId);
+    if (!row) continue;
+    const netSurplus = row.producedPerCycle - row.consumedPerCycle;
+    if (netSurplus <= 1e-4) continue;
+    const kcalPerUnit = getRanchFoodEquivKcalPerKg(matId);
+    const foldedKcal = netSurplus * kcalPerUnit;
+    if (foldedKcal <= 1e-3) continue;
+
+    const matName = ALL_MATERIAL_MAP[matId]?.name || matId;
+    const foldSuffix = matId === 'omelette' ? `${matName}成品` : `${matName}折算`;
+
+    if (row.consumedPerCycle <= 1e-4) {
+      if (row.sources.length > 0) {
+        for (const src of row.sources) {
+          const srcKcal = src.amountPerCycle * kcalPerUnit;
+          if (srcKcal > 1e-6) {
+            addProduce('food_kcal', srcKcal, `${src.label} · ${foldSuffix}`);
+          }
+        }
+      } else {
+        addProduce('food_kcal', foldedKcal, foldSuffix);
+      }
+      map.delete(matId);
+    } else {
+      addConsume(matId, netSurplus, '净剩余折入成品食物热量');
+      const foldLabel =
+        row.sources.length === 1
+          ? `${row.sources[0].label} · 净剩余${foldSuffix}`
+          : `净剩余${foldSuffix}`;
+      addProduce('food_kcal', foldedKcal, foldLabel);
     }
   }
 

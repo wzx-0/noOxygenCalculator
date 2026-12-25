@@ -1241,6 +1241,109 @@ namespace OniModulePlannerMod.Tests
                 AssertNear("LivePrey.PreReservePrimaryGetsRemainder", 0.24, loopB.SuppliedHeadsPerCycle, 0.01);
 
                 Console.WriteLine("  Checked [Extended.LivePredationAndMultiDiet]: OK");
+
+                // 18. Colony ledger net-surplus meat/egg/omelette folding (zero double counting & parity with TS)
+                var foldDlcs = new List<string> { "base", "spaced_out", "aquatic" };
+                var beakonFoldMod = new UserCustomModule
+                {
+                    Id = "test-beakon-fold",
+                    Name = "灯鱼养殖",
+                    Critters = new List<ModuleCritterItem>
+                    {
+                        new ModuleCritterItem
+                        {
+                            Uid = "bk-fold-1",
+                            CritterId = "beakon",
+                            DietId = "phosphorite_beakon",
+                            Count = 4,
+                            TameHappy = true,
+                            AquaticGroomed = true,
+                            EggMode = "bin_heat_omelette",
+                            HappinessBonus = 0
+                        }
+                    }
+                };
+                var beakonFoldWb = WorkbenchCalculator.Analyze(catalog, beakonFoldMod, new HashSet<string>(foldDlcs));
+                double omNetC = beakonFoldWb.AllRows.FirstOrDefault(r => r.MaterialId == "omelette")?.Net ?? 0;
+                double filletNetC = beakonFoldWb.AllRows.FirstOrDefault(r => r.MaterialId == "pacu_fillet")?.Net ?? 0;
+                double expectedFoldKcal = omNetC * 2800.0 + filletNetC * 1600.0;
+
+                var foldDoc1 = new PlannerExchangeDocument
+                {
+                    EnabledDlcs = foldDlcs,
+                    Duplicants = new DuplicantConfig { NormalCount = 8, IncludeDupeFoodKcal = true },
+                    CustomModules = new List<UserCustomModule> { beakonFoldMod },
+                    IncludedModules = new List<ColonyModuleLink> { new ColonyModuleLink { ModuleId = beakonFoldMod.Id, Enabled = true, Copies = 1 } },
+                    IncludeBuildingsInLoop = true,
+                    IncludeRanchesInLoop = false,
+                    IncludePlantsInLoop = false,
+                    IncludeGeysersInLoop = false
+                };
+                var foldBal1 = ColonyBalanceCalculator.ComputeColonyBalance(catalog, foldDoc1);
+                var foldFood1 = foldBal1.Rows.FirstOrDefault(r => r.MaterialId == "food_kcal");
+                AssertTrue("ColonyFoodFold.BeakonNoDuplicateOmelette",
+                    foldBal1.Rows.All(r => r.MaterialId != "omelette" && r.MaterialId != "pacu_fillet"),
+                    "fully folded omelette and pacu_fillet must not remain as duplicate surplus rows");
+                AssertNear("ColonyFoodFold.BeakonFoodProduced", expectedFoldKcal, foldFood1?.ProducedPerCycle ?? 0, 1.0);
+                AssertNear("ColonyFoodFold.BeakonFoodNet", expectedFoldKcal - 8000.0, foldFood1?.NetPerCycle ?? 0, 1.0);
+
+                // Partial external consumption (Experiment 52B eating some omelette): stays balanced net=0, folds only surplus
+                var foldDocPartial = new PlannerExchangeDocument
+                {
+                    EnabledDlcs = foldDlcs,
+                    Duplicants = new DuplicantConfig { NormalCount = 0, IncludeDupeFoodKcal = false },
+                    Buildings = new List<BuildingEntry>
+                    {
+                        new BuildingEntry { InstanceId = "sap-om-c", BuildingId = "experiment_52b_omelette", Count = 1, UptimePercent = 5 }
+                    },
+                    CustomModules = new List<UserCustomModule> { beakonFoldMod },
+                    IncludedModules = new List<ColonyModuleLink> { new ColonyModuleLink { ModuleId = beakonFoldMod.Id, Enabled = true, Copies = 2 } },
+                    IncludeBuildingsInLoop = true,
+                    IncludeRanchesInLoop = false,
+                    IncludePlantsInLoop = false,
+                    IncludeGeysersInLoop = false
+                };
+                var foldBalPartial = ColonyBalanceCalculator.ComputeColonyBalance(catalog, foldDocPartial);
+                var partialOmRow = foldBalPartial.Rows.FirstOrDefault(r => r.MaterialId == "omelette");
+                var partialFoodRow = foldBalPartial.Rows.FirstOrDefault(r => r.MaterialId == "food_kcal");
+                double expectedOmRemain = omNetC * 2.0 - 20.51 * 0.05;
+                AssertTrue("ColonyFoodFold.PartialOmeletteBalanced",
+                    partialOmRow != null && Math.Abs(partialOmRow.NetPerCycle) < 1e-4 &&
+                    partialOmRow.Sinks.Any(s => s.Label == "净剩余折入成品食物热量"),
+                    $"expected balanced omelette row with fold sink, got net={partialOmRow?.NetPerCycle}");
+                AssertNear("ColonyFoodFold.PartialFoodKcal", expectedOmRemain * 2800.0 + filletNetC * 2.0 * 1600.0, partialFoodRow?.ProducedPerCycle ?? 0, 2.0);
+
+                // Internal cooking module (Hatch + Electric Grill): must NOT double count food_kcal
+                var grillFoldMod = new UserCustomModule
+                {
+                    Id = "test-grill-fold",
+                    Name = "哈奇烤肉",
+                    Critters = new List<ModuleCritterItem>
+                    {
+                        new ModuleCritterItem { Uid = "sh-f", CritterId = "stone_hatch", DietId = "igneous", Count = 8, TameHappy = true, EggMode = "hatch_drown" }
+                    },
+                    Buildings = new List<BuildingEntry>
+                    {
+                        new BuildingEntry { InstanceId = "eg-f", BuildingId = "electric_grill", Count = 1, UptimePercent = 100, AutoDutyFromFlow = true }
+                    }
+                };
+                var grillFoldWb = WorkbenchCalculator.Analyze(catalog, grillFoldMod, new HashSet<string>(foldDlcs));
+                double grillKcalC = grillFoldWb.AllRows.FirstOrDefault(r => r.MaterialId == "food_kcal")?.Net ?? 0;
+                var foldDocGrill = new PlannerExchangeDocument
+                {
+                    EnabledDlcs = foldDlcs,
+                    Duplicants = new DuplicantConfig { NormalCount = 0, IncludeDupeFoodKcal = false },
+                    CustomModules = new List<UserCustomModule> { grillFoldMod },
+                    IncludedModules = new List<ColonyModuleLink> { new ColonyModuleLink { ModuleId = grillFoldMod.Id, Enabled = true, Copies = 1 } },
+                    IncludeBuildingsInLoop = true,
+                    IncludeRanchesInLoop = false,
+                    IncludePlantsInLoop = false,
+                    IncludeGeysersInLoop = false
+                };
+                var foldBalGrill = ColonyBalanceCalculator.ComputeColonyBalance(catalog, foldDocGrill);
+                var grillFoodRow = foldBalGrill.Rows.FirstOrDefault(r => r.MaterialId == "food_kcal");
+                AssertNear("ColonyFoodFold.GrillNoDoubleCount", grillKcalC, grillFoodRow?.ProducedPerCycle ?? 0, 1.0);
+                Console.WriteLine("  Checked [Extended.ColonyFoodFoldingParity]: OK");
             }
         }
     }

@@ -1822,6 +1822,10 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                                     : '缺库存'}
                                 </span>
                               </div>
+                            ) : isBalanced ? (
+                              <span className="text-xs font-mono text-oni-text-muted">
+                                收支平衡
+                              </span>
                             ) : (
                               <span className="text-xs font-mono text-oni-bio">
                                 可持续盈余

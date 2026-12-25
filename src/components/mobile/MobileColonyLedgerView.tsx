@@ -406,6 +406,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
               {filteredRows.map((row) => {
                 const mat = MATERIAL_MAP[row.materialId];
                 const isDeficit = row.netPerCycle < -0.01;
+                const isBalanced = Math.abs(row.netPerCycle) <= 0.01;
                 const open = matOverrides[row.materialId] ?? showMachineDetails;
                 const stockTons = stockpiles[row.materialId] || 0;
                 const daysLeft =
@@ -460,17 +461,25 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                       <div className="text-right shrink-0">
                         <div
                           className={`text-sm font-mono font-bold tabular-nums ${
-                            isDeficit ? 'text-oni-heat' : 'text-oni-bio'
+                            isDeficit
+                              ? 'text-oni-heat'
+                              : isBalanced
+                                ? 'text-oni-text-muted'
+                                : 'text-oni-bio'
                           }`}
                         >
                           {formatRate(row.netPerCycle, row.materialId, timeUnit, true)}
                         </div>
                         {(() => {
+                          const dualAmount =
+                            !isBalanced
+                              ? row.netPerCycle
+                              : row.materialId === 'food_kcal'
+                                ? row.consumedPerCycle
+                                : 0;
                           const dualHint = formatFoodDualHint(
                             row.materialId,
-                            Math.abs(row.netPerCycle) > 0.01
-                              ? row.netPerCycle
-                              : row.consumedPerCycle,
+                            dualAmount,
                             timeUnit,
                             balance.sapTreeFoodConsumptions,
                           );

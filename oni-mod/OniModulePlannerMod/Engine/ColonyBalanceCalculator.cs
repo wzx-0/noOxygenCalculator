@@ -695,19 +695,6 @@ namespace OniModulePlannerMod.Engine
                     availInternal,
                     spacedOutOn);
 
-                double GetMeatKcalPerKg(string matId)
-                {
-                    switch (matId)
-                    {
-                        case "pacu_fillet":
-                        case "shellfish_meat": return 1600.0;
-                        case "prehistoric_pacu_fillet": return 4.0 * 2800.0 / 6.0;
-                        case "tough_meat": return 3.2 * 5000.0 / 6.0;
-                        case "squid_meat": return 800.0;
-                        default: return 2000.0;
-                    }
-                }
-
                 foreach (var pair in activeRanchPairs)
                 {
                     var r = pair.Entry;
@@ -718,18 +705,15 @@ namespace OniModulePlannerMod.Engine
                         continue;
 
                     string rLabel = $"{spec.Name}养殖 ×{r.Count:0.#}";
-                    double ranchKcal = 0;
 
                     if (metrics.MeatKgPerCycle > 0.0001)
                     {
                         AddProd(metrics.MeatMaterialId, metrics.MeatKgPerCycle, rLabel);
-                        ranchKcal += metrics.MeatKgPerCycle * GetMeatKcalPerKg(metrics.MeatMaterialId);
                     }
                     if (metrics.RawEggKgPerCycle > 0.0001)
                     {
                         bool isOm = metrics.ResolvedEggMode == "bin_heat_omelette";
                         AddProd(isOm ? "omelette" : "raw_egg", metrics.RawEggKgPerCycle, rLabel);
-                        ranchKcal += metrics.RawEggKgPerCycle * (isOm ? 2800.0 : 1600.0);
                     }
 
                     var rawByproducts = new List<(string MaterialId, double Amount)>();
@@ -783,18 +767,12 @@ namespace OniModulePlannerMod.Engine
                             AddProd(item.MaterialId, item.Amount, rLabel);
                         }
                     }
-
-                    if (ranchKcal > 1)
-                        AddProd("food_kcal", ranchKcal, $"{spec.Name}肉蛋估算");
                 }
 
                 foreach (var ov in predRes.OverflowMeatFlows)
                 {
                     if (ov.AmountPerCycle <= 0.0001) continue;
                     AddProd(ov.MaterialId, ov.AmountPerCycle, $"{ov.CritterName}活体溢出饿死产肉");
-                    double ovKcal = ov.AmountPerCycle * GetMeatKcalPerKg(ov.MaterialId);
-                    if (ovKcal > 1)
-                        AddProd("food_kcal", ovKcal, $"{ov.CritterName}活体溢出肉蛋估算");
                 }
             }
 
@@ -876,21 +854,81 @@ namespace OniModulePlannerMod.Engine
                         }
                     }
 
-                    double modFoodKcal = (wbM.CritterSummary.MeatKgPerCycle * 2000.0
-                        + wbM.CritterSummary.PacuFilletKgPerCycle * 1600.0
-                        + wbM.CritterSummary.ShellfishMeatKgPerCycle * 1600.0
-                        + wbM.CritterSummary.PrehistoricPacuFilletKgPerCycle * (4.0 * 2800.0 / 6.0)
-                        + (wbM.AllRows.FirstOrDefault(x => x.MaterialId == "omelette")?.Produced ?? 0) * 2800.0
-                        + (wbM.AllRows.FirstOrDefault(x => x.MaterialId == "raw_egg")?.Produced ?? 0) * 1600.0
-                        + wbM.CritterSummary.ToughMeatKgPerCycle * (3.2 * 5000.0 / 6.0)
-                        + wbM.CritterSummary.SquidMeatKgPerCycle * 800.0) * copies;
-                    if (modFoodKcal > 1)
-                        AddProd("food_kcal", modFoodKcal, $"{mLabel} 肉蛋估算");
                     if (wbM.SapTreeFoodConsumptions != null)
                     {
                         foreach (var sf in wbM.SapTreeFoodConsumptions)
                             AddSapTreeFood(sf, copies);
                     }
+                }
+            }
+
+            // 6. Colony-wide post-pass: fold ONLY net-surplus meat/egg/omelette into food_kcal
+            // after all cooking buildings, Experiment 52B, and cross-module consumptions are settled,
+            // and deduct/hide the folded amount from the source material row to prevent double counting.
+            double GetRanchFoodEquivKcalPerUnit(string matId)
+            {
+                switch (matId)
+                {
+                    case "pacu_fillet":
+                    case "shellfish_meat": return 1600.0;
+                    case "prehistoric_pacu_fillet": return 4.0 * 2800.0 / 6.0;
+                    case "tough_meat": return 3.2 * 5000.0 / 6.0;
+                    case "squid_meat": return 800.0;
+                    case "raw_egg": return 1600.0;
+                    case "omelette": return 2800.0;
+                    case "meat":
+                    default: return 2000.0;
+                }
+            }
+
+            var ranchFoodAutoFoldIds = new[]
+            {
+                "meat",
+                "pacu_fillet",
+                "shellfish_meat",
+                "prehistoric_pacu_fillet",
+                "tough_meat",
+                "squid_meat",
+                "raw_egg",
+                "omelette",
+            };
+
+            foreach (var matId in ranchFoodAutoFoldIds)
+            {
+                if (!map.TryGetValue(matId, out var row)) continue;
+                double netSurplus = row.ProducedPerCycle - row.ConsumedPerCycle;
+                if (netSurplus <= 1e-4) continue;
+                double kcalPerUnit = GetRanchFoodEquivKcalPerUnit(matId);
+                double foldedKcal = netSurplus * kcalPerUnit;
+                if (foldedKcal <= 1e-3) continue;
+
+                string matName = catalog.GetMaterialName(matId);
+                string foldSuffix = matId == "omelette" ? $"{matName}成品" : $"{matName}折算";
+
+                if (row.ConsumedPerCycle <= 1e-4)
+                {
+                    if (row.Sources.Count > 0)
+                    {
+                        foreach (var src in row.Sources)
+                        {
+                            double srcKcal = src.AmountPerCycle * kcalPerUnit;
+                            if (srcKcal > 1e-6)
+                                AddProd("food_kcal", srcKcal, $"{src.Label} · {foldSuffix}");
+                        }
+                    }
+                    else
+                    {
+                        AddProd("food_kcal", foldedKcal, foldSuffix);
+                    }
+                    map.Remove(matId);
+                }
+                else
+                {
+                    AddCons(matId, netSurplus, "净剩余折入成品食物热量");
+                    string foldLabel = row.Sources.Count == 1
+                        ? $"{row.Sources[0].Label} · 净剩余{foldSuffix}"
+                        : $"净剩余{foldSuffix}";
+                    AddProd("food_kcal", foldedKcal, foldLabel);
                 }
             }
 

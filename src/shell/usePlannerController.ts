@@ -52,7 +52,6 @@ import {
 import { applyResolvedTheme, resolveTheme } from '../utils/theme';
 import {
   computeCustomModuleAnalysis,
-  computeModuleCritterFoodKcal,
   createBlankCustomModule,
 } from '../utils/workbenchCalc';
 import {
@@ -494,7 +493,6 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
       const mod = modMap.get(link.moduleId);
       if (!mod) continue;
       const wb = computeCustomModuleAnalysis(mod, 1.0, enabledDlcs, stochasticYieldMode);
-      const foodKcal = computeModuleCritterFoodKcal(wb);
       list.push({
         moduleId: mod.id,
         name: mod.name,
@@ -502,7 +500,6 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
         powerProducedW: wb.powerProducedW,
         powerConsumedW: wb.powerConsumedW,
         netHeatKdtu: wb.netHeatKdtu,
-        foodKcalPerCycle: foodKcal,
         rows: wb.allRows.map((r) => ({ materialId: r.materialId, net: r.net })),
         sapTreeFoodConsumptions: wb.sapTreeFoodConsumptions,
       });

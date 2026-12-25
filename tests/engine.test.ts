@@ -1700,9 +1700,14 @@ test('29. Live-prey predation (hatch_live_prey): Rhex + Dartle + Dew Dripper clo
     WIKI_PLANT_MAP,
   );
   const colBrineNet = colRes.rows.find((r) => r.materialId === 'brine_ice')?.netPerCycle ?? 0;
-  const colMeatNet = colRes.rows.find((r) => r.materialId === 'meat')?.netPerCycle ?? 0;
+  const colMeatRow = colRes.rows.find((r) => r.materialId === 'meat');
+  const colFoodRow = colRes.rows.find((r) => r.materialId === 'food_kcal');
+  const meatFoldKcal = (colFoodRow?.sources || [])
+    .filter((s) => s.label.endsWith('· 肉折算'))
+    .reduce((sum, s) => sum + s.amountPerCycle, 0);
   assert.ok(Math.abs(colBrineNet - 212) < 0.05, `colony balance brine_ice expected 212, got ${colBrineNet}`);
-  assert.ok(Math.abs(colMeatNet - 0.25) < 0.01, `colony balance meat expected 0.25, got ${colMeatNet}`);
+  assert.equal(colMeatRow, undefined, 'unconsumed net-surplus meat must be folded into food_kcal and hidden from duplicate surplus rows');
+  assert.ok(Math.abs(meatFoldKcal - 500) < 2, `expected 0.25 kg dartle meat folded as 500 kcal, got ${meatFoldKcal}`);
 });
 
 test('30. Live-prey predation: Jawbo + Pacu preset and Lura Plant + Gnit (zero meat overflow)', () => {
@@ -3410,4 +3415,219 @@ test('45. Grubfruit 44-tile room analysis, automation setpoint extraction, and f
   assert.equal(slogoDoc.buildings.find((b) => b.x === 3 && b.y === 3)?.defId, 'insulated_tile');
   const slogoPressureDoors = slogoDoc.buildings.filter((b) => b.defId === 'manual_airlock');
   assert.equal(slogoPressureDoors.length, 3, 'Slogo left high-pressure door pump must have 3 manual_airlock doors');
+});
+
+test('Colony ledger folds ONLY net-surplus meat/egg/omelette into food_kcal without double counting', () => {
+  const dlcs: DlcId[] = ['base', 'spaced_out', 'aquatic'];
+  const dupes8 = {
+    normalCount: 8,
+    bionicCount: 0,
+    flydoCount: 0,
+    normalOxygenModifier: 1.0,
+    bionicPowerBankType: 'eco' as const,
+    includeDupeFoodKcal: true,
+  };
+
+  // 1) Linked Beakon bin_heat_omelette module (no external consumer):
+  //    omelette & pacu_fillet fold into food_kcal and MUST NOT appear as duplicate surplus rows below
+  const beakonMod = createBlankCustomModule('ranching', '灯鱼养殖');
+  beakonMod.critters = [
+    {
+      uid: 'bk-ledger-1',
+      critterId: 'beakon',
+      dietId: 'phosphorite_beakon',
+      count: 4,
+      tameHappy: true,
+      aquaticGroomed: true,
+      eggMode: 'bin_heat_omelette',
+      happinessBonus: 0,
+    },
+  ];
+  const beakonWb = computeCustomModuleAnalysis(beakonMod, 1.0, dlcs);
+  const omNet = beakonWb.allRows.find((r) => r.materialId === 'omelette')?.net ?? 0;
+  const filletNet = beakonWb.allRows.find((r) => r.materialId === 'pacu_fillet')?.net ?? 0;
+  assert.ok(omNet > 0 && filletNet > 0, 'Beakon module must produce omelette and replacement pacu_fillet');
+
+  const expectedBeakonKcal = omNet * 2800 + filletNet * 1600;
+  const balBeakonOnly = computeColonyBalance(
+    dlcs,
+    dupes8,
+    [],
+    [],
+    false,
+    [],
+    [],
+    WIKI_PLANT_MAP,
+    [
+      {
+        moduleId: beakonMod.id,
+        name: beakonMod.name,
+        copies: 1,
+        powerProducedW: beakonWb.powerProducedW,
+        powerConsumedW: beakonWb.powerConsumedW,
+        netHeatKdtu: beakonWb.netHeatKdtu,
+        rows: beakonWb.allRows.map((r) => ({ materialId: r.materialId, net: r.net })),
+        sapTreeFoodConsumptions: beakonWb.sapTreeFoodConsumptions,
+      },
+    ],
+  );
+  const foodRow1 = balBeakonOnly.rows.find((r) => r.materialId === 'food_kcal');
+  assert.ok(foodRow1, 'food_kcal row must exist');
+  assert.ok(
+    Math.abs(foodRow1!.producedPerCycle - expectedBeakonKcal) < 1,
+    `expected food_kcal produced=${expectedBeakonKcal}, got ${foodRow1!.producedPerCycle}`,
+  );
+  assert.ok(
+    Math.abs(foodRow1!.netPerCycle - (expectedBeakonKcal - 8000)) < 1,
+    `expected food_kcal net=${expectedBeakonKcal - 8000}, got ${foodRow1!.netPerCycle}`,
+  );
+  assert.equal(
+    balBeakonOnly.rows.find((r) => r.materialId === 'omelette'),
+    undefined,
+    'fully folded omelette must not remain as a duplicate surplus row',
+  );
+  assert.equal(
+    balBeakonOnly.rows.find((r) => r.materialId === 'pacu_fillet'),
+    undefined,
+    'fully folded pacu_fillet must not remain as a duplicate surplus row',
+  );
+
+  // 2) Linked module WITH internal Electric Grill consuming all meat: MUST NOT double-count food_kcal
+  const grillMod = createBlankCustomModule('hybrid', '哈奇烤肉');
+  grillMod.critters = [
+    {
+      uid: 'sh-1',
+      critterId: 'stone_hatch',
+      dietId: 'igneous',
+      count: 8,
+      tameHappy: true,
+      aquaticGroomed: false,
+      eggMode: 'hatch_drown',
+    },
+  ];
+  grillMod.buildings = [
+    {
+      instanceId: 'eg-1',
+      buildingId: 'electric_grill',
+      count: 1,
+      uptimePercent: 100,
+      autoDutyFromFlow: true,
+      supportEnabled: false,
+      supportStacks: 1,
+    },
+  ];
+  const grillWb = computeCustomModuleAnalysis(grillMod, 1.0, dlcs);
+  const grillKcalOut = grillWb.allRows.find((r) => r.materialId === 'food_kcal')?.net ?? 0;
+  assert.ok(grillKcalOut > 1000, 'grill module must output real food_kcal');
+  const balGrillMod = computeColonyBalance(
+    dlcs,
+    { ...dupes8, normalCount: 0, includeDupeFoodKcal: false },
+    [],
+    [],
+    false,
+    [],
+    [],
+    WIKI_PLANT_MAP,
+    [
+      {
+        moduleId: grillMod.id,
+        name: grillMod.name,
+        copies: 1,
+        powerProducedW: grillWb.powerProducedW,
+        powerConsumedW: grillWb.powerConsumedW,
+        netHeatKdtu: grillWb.netHeatKdtu,
+        rows: grillWb.allRows.map((r) => ({ materialId: r.materialId, net: r.net })),
+      },
+    ],
+  );
+  const foodRow2 = balGrillMod.rows.find((r) => r.materialId === 'food_kcal');
+  assert.ok(
+    foodRow2 && Math.abs(foodRow2.producedPerCycle - grillKcalOut) < 1,
+    `grill module food_kcal must not double count: expected ${grillKcalOut}, got ${foodRow2?.producedPerCycle}`,
+  );
+  assert.equal(balGrillMod.rows.find((r) => r.materialId === 'meat'), undefined);
+
+  // 3) Partial external consumption (Experiment 52B eating some omelette):
+  //    omelette row stays balanced (net=0) with sink deduction; food_kcal folds ONLY unconsumed surplus
+  const sapPct = 5; // ~1.0255 omelette/cycle consumed (< omNet when copies=2)
+  const balPartial = computeColonyBalance(
+    dlcs,
+    { ...dupes8, normalCount: 0, includeDupeFoodKcal: false },
+    [
+      {
+        instanceId: 'sap-om-col',
+        buildingId: 'experiment_52b_omelette',
+        count: 1,
+        uptimePercent: sapPct,
+        supportEnabled: false,
+        supportStacks: 1,
+      },
+    ],
+    [],
+    false,
+    [],
+    [],
+    WIKI_PLANT_MAP,
+    [
+      {
+        moduleId: beakonMod.id,
+        name: beakonMod.name,
+        copies: 2,
+        powerProducedW: beakonWb.powerProducedW,
+        powerConsumedW: beakonWb.powerConsumedW,
+        netHeatKdtu: beakonWb.netHeatKdtu,
+        rows: beakonWb.allRows.map((r) => ({ materialId: r.materialId, net: r.net })),
+      },
+    ],
+  );
+  const omRowPartial = balPartial.rows.find((r) => r.materialId === 'omelette');
+  const foodRowPartial = balPartial.rows.find((r) => r.materialId === 'food_kcal');
+  const sapOmConsumed = 20.51 * (sapPct / 100);
+  const expectedOmSurplus = omNet * 2 - sapOmConsumed;
+  assert.ok(expectedOmSurplus > 0.1, 'expected positive net omelette surplus');
+  assert.ok(omRowPartial, 'partially consumed omelette row must remain visible');
+  assert.ok(Math.abs(omRowPartial!.netPerCycle) < 1e-4, `partially folded omelette net must be 0, got ${omRowPartial!.netPerCycle}`);
+  assert.ok(
+    omRowPartial!.sinks.some((s) => s.label === '净剩余折入成品食物热量' && Math.abs(s.amountPerCycle - expectedOmSurplus) < 0.01),
+    'omelette row must record net-surplus fold deduction sink',
+  );
+  const expectedPartialKcal = expectedOmSurplus * 2800 + filletNet * 2 * 1600;
+  assert.ok(
+    foodRowPartial && Math.abs(foodRowPartial.producedPerCycle - expectedPartialKcal) < 2,
+    `expected partial folded kcal=${expectedPartialKcal}, got ${foodRowPartial?.producedPerCycle}`,
+  );
+
+  // 4) External deficit (standalone Electric Grill needs more meat than ranch supplies):
+  //    meat stays in deficit and 0 meat is folded into food_kcal
+  const balDeficit = computeColonyBalance(
+    dlcs,
+    { ...dupes8, normalCount: 0, includeDupeFoodKcal: false },
+    [
+      {
+        instanceId: 'eg-def',
+        buildingId: 'electric_grill',
+        count: 1,
+        uptimePercent: 100, // consumes 24 kg meat -> 48,000 kcal
+        supportEnabled: false,
+        supportStacks: 1,
+      },
+    ],
+    [
+      {
+        instanceId: 'r-sh-def',
+        critterId: 'stone_hatch',
+        dietId: 'igneous',
+        count: 8,
+        tameHappy: true,
+        aquaticGroomed: false,
+        plantMode: 'domestic',
+        eggMode: 'hatch_drown',
+      },
+    ],
+    true,
+  );
+  const meatDefRow = balDeficit.rows.find((r) => r.materialId === 'meat');
+  const foodDefRow = balDeficit.rows.find((r) => r.materialId === 'food_kcal');
+  assert.ok(meatDefRow && meatDefRow.netPerCycle < -10, 'meat must remain in deficit when grill exceeds ranch supply');
+  assert.ok(foodDefRow && Math.abs(foodDefRow.producedPerCycle - 48000) < 1, 'deficit meat must not fold extra kcal into food_kcal');
 });
