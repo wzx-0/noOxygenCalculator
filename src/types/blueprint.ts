@@ -149,6 +149,46 @@ export type BlueprintObjectLayer =
   | 'pipe_sensor_gas'
   | 'pipe_sensor_conveyor';
 
+export type OniBuildMaterialCategory =
+  | 'raw_mineral'
+  | 'raw_mineral_or_metal'
+  | 'raw_mineral_or_wood'
+  | 'any_buildable'
+  | 'metal_ore'
+  | 'refined_metal'
+  | 'steel'
+  | 'plastic'
+  | 'gasket'
+  | 'rubber_or_plastic'
+  | 'rubber'
+  | 'glass'
+  | 'farmable'
+  | 'wood'
+  | 'snow'
+  | 'ice'
+  | 'ceramic'
+  | 'obsidian'
+  | 'diamond'
+  | 'lead'
+  | 'sand'
+  | 'fiber'
+  | 'fossil'
+  | 'precious_rock'
+  | 'none';
+
+export interface BlueprintConstructionSlot {
+  /** Real ONI material category from BuildingDef.MaterialCategory */
+  category: OniBuildMaterialCategory;
+  /** Effective construction mass in kg (gasket units multiplied by 50 kg/unit per BuildingLoader) */
+  massKg: number;
+  /** Default material ID applying project defaults (火成�?/ 铁矿 / 精炼�?/ 液冷机钢) */
+  defaultMaterialId: string;
+  /** Optional unit count for unit-based materials (e.g. 4 gaskets, 2 reed fibers) */
+  unitCount?: number;
+  /** Optional display unit suffix (e.g. '个垫�?, '单位纤维') */
+  unitLabel?: string;
+}
+
 export interface BlueprintBuildingDef {
   id: string;
   name: string;
@@ -187,10 +227,14 @@ export interface BlueprintBuildingDef {
   transformerCapW?: number;
   /** For auto-sweeper: Chebyshev reach radius in tiles (4 => 9x9 area) */
   sweepRadius?: number;
-  /** Construction mass in kg for BOM estimation */
+  /** Construction mass in kg for BOM estimation (sum of all real ONI construction slots) */
   buildCostKg?: number;
-  /** Default build material ID */
+  /** Default build material ID (primary slot) */
   defaultMaterialId?: string;
+  /** Real ONI primary construction material category */
+  materialCategory?: OniBuildMaterialCategory;
+  /** Full multi-material ONI construction recipe slots (primary + secondary materials) */
+  constructionSlots?: BlueprintConstructionSlot[];
   /** Linked catalog building recipe ID (for Workbench 6-stage sync) */
   catalogBuildingId?: string;
   /** Linked catalog machineGroup ID (for multi-recipe switching) */
@@ -314,6 +358,8 @@ export interface BlueprintDocument {
   presetSubtitle?: string;
   presetOrder?: number;
   presetSource?: string;
+  /** When set, rows y >= this value hold a mirrored alternate variant of rows above (excluded from Workbench sync and BOM to avoid double counting) */
+  alternateVariantFromY?: number;
   width: number;
   height: number;
   /** Optional linked UserCustomModule ID in Module Workbench */

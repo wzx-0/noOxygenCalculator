@@ -73,10 +73,13 @@ import type {
 } from '../../types/oni';
 import {
   computeCritterMetabolismMult,
+  computePlantLivePreyHeadsPerCycle,
   formatMassShort,
   formatRate,
   getCritterEffectivePreyKcal,
   getLivePreyExcessRatePerBreeder,
+  getPlantLivePreySpawnerForCritter,
+  getPlantSpawnedLivePreySpec,
   getRequiredLivePreyHeadsPerPredatorUnit,
   getSupportMultiplier,
   isStochasticBuilding,
@@ -90,8 +93,8 @@ import {
   resolveLivePlantSpec,
 } from '../../utils/calc/ecoIndexes';
 import {
-  HAPPINESS_BONUS_OPTIONS,
   getEggModeShortLabel,
+  getHappinessBonusOptions,
   getSeaquineMilkModeLabel,
 } from '../../utils/critterLifecycle';
 import {
@@ -920,8 +923,50 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   };
 
   const upsertLivePreyCritterInModule = (preyCritterId: string, neededHeadsPerCycle: number) => {
+    if (neededHeadsPerCycle <= 1e-6) return;
+    const plantSpawner = getPlantLivePreySpawnerForCritter(preyCritterId);
+    if (plantSpawner) {
+      const plantSpec = WIKI_PLANT_MAP[plantSpawner.plantId];
+      const existingPlant =
+        activeModule.plants.find((x) => x.plantId === plantSpawner.plantId && !x.wild) ||
+        activeModule.plants.find((x) => x.plantId === plantSpawner.plantId);
+      const perPlant = existingPlant
+        ? computePlantLivePreyHeadsPerCycle(
+            { ...existingPlant, count: 1 },
+            enabledDlcs.includes('spaced_out'),
+          )
+        : plantSpawner.headsPerHarvest / plantSpawner.baseGrowthCycles;
+      if (perPlant <= 1e-6) return;
+      const targetCount = Math.max(1, Math.ceil(neededHeadsPerCycle / perPlant - 1e-6));
+      const pName = plantSpec?.name.split('(')[0].trim() || plantSpawner.plantId;
+      if (existingPlant) {
+        patchActiveModule((cur) => ({
+          ...cur,
+          plants: cur.plants.map((x) =>
+            x.uid === existingPlant.uid ? { ...x, count: Math.max(x.count, targetCount) } : x,
+          ),
+        }));
+        flash(`已配齐 ${pName} ×${targetCount}（产活体猎物）`);
+      } else {
+        patchActiveModule((cur) => ({
+          ...cur,
+          plants: [
+            ...cur.plants,
+            {
+              uid: `mp-prey-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              plantId: plantSpawner.plantId,
+              count: targetCount,
+              wild: false,
+            },
+          ],
+        }));
+        flash(`已新增活体猎物宿主植物：${pName} ×${targetCount}`);
+      }
+      return;
+    }
+
     const preySpec = CRITTER_MAP[preyCritterId];
-    if (!preySpec || neededHeadsPerCycle <= 1e-6) return;
+    if (!preySpec) return;
     const existing =
       activeModule.critters.find(
         (x) => x.critterId === preyCritterId && x.eggMode === 'hatch_live_prey',
@@ -1712,13 +1757,15 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                   const mult = getSupportMultiplier(entry);
                   const isLogisticsAuto = Boolean(
                     r.logisticsSpec &&
+                      r.logisticsSpec.medium !== 'control' &&
                       ['pump', 'loader', 'sweeper', 'filter', 'shutoff', 'cooling'].includes(
                         r.logisticsSpec.role,
                       ),
                   );
+                  const isClosedTurbineAuto = r.id === 'steam_turbine_closed_loop';
                   const isFlowAutoCapable =
                     !r.logisticsSpec && (effR.inputs.length > 0 || effR.outputs.length > 0);
-                  const canAutoDuty = isLogisticsAuto || isFlowAutoCapable;
+                  const canAutoDuty = isLogisticsAuto || isClosedTurbineAuto || isFlowAutoCapable;
                   const effectiveBasis = resolveEffectiveAutoDutyBasis(entry, effR);
                   const effectiveTargetMatId = resolveEffectiveAutoDutyMaterialId(
                     entry,
@@ -2551,7 +2598,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             mode="mobile"
                             title="幸福度加成"
                             value={String(c.happinessBonus ?? 0)}
-                            options={HAPPINESS_BONUS_OPTIONS.map((o) => ({
+                            options={getHappinessBonusOptions(spec.id).map((o) => ({
                               value: String(o.bonus),
                               label: o.label,
                             }))}
@@ -3553,6 +3600,25 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         <button
                           type="button"
                           onClick={() =>
+                            patchActiveModule((cur) => {
+                              const idx = cur.plants.findIndex((x) => x.uid === p.uid);
+                              const cloned = {
+                                ...p,
+                                uid: `mp-dup-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                              };
+                              const nextPlants = [...cur.plants];
+                              nextPlants.splice(idx >= 0 ? idx + 1 : nextPlants.length, 0, cloned);
+                              return { ...cur, plants: nextPlants };
+                            })
+                          }
+                          aria-label={`复用${disp.name}`}
+                          className="p-2 text-oni-text-subtle active:text-oni-oxygen"
+                        >
+                          <Copy className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
                             patchActiveModule((cur) => ({
                               ...cur,
                               plants: cur.plants.filter((x) => x.uid !== p.uid),
@@ -3675,6 +3741,23 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             {formatRate(out.amountPerCycle, out.materialId, timeUnit)}
                           </span>
                         ))}
+                        {(() => {
+                          const spawner = getPlantSpawnedLivePreySpec(spec.id);
+                          if (!spawner) return null;
+                          const heads = computePlantLivePreyHeadsPerCycle(
+                            p,
+                            enabledDlcs.includes('spaced_out'),
+                          );
+                          if (heads <= 1e-6) return null;
+                          const cName =
+                            CRITTER_MAP[spawner.critterId]?.name.split('(')[0].trim() ||
+                            spawner.critterId;
+                          return (
+                            <span className="text-oni-bio">
+                              +产 活体{cName} {heads.toFixed(2)} 只/周期
+                            </span>
+                          );
+                        })()}
                         {rates.effectiveGrowthCycles !== undefined && (
                           <span className="text-oni-text-subtle">
                             周期 {Number(rates.effectiveGrowthCycles.toFixed(2))}
@@ -3789,18 +3872,27 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                 {satisfied ? ' (已满足)' : ` (缺 ${deficitHeads.toFixed(2)})`}
                               </span>
                             </div>
-                            {totalBreeders > 0 && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  upsertLivePreyCritterInModule(chosenPreyId, reqHeads)
-                                }
-                                className="px-2.5 py-1.5 rounded-md bg-oni-power/15 border border-oni-power/50 text-oni-power font-medium text-xs"
-                              >
-                                + 一键补足 {totalBreeders} 只
-                                {preySpec?.name.split('(')[0].trim() || chosenPreyId}
-                              </button>
-                            )}
+                            {totalBreeders > 0 && (() => {
+                              const plantSpawner = getPlantLivePreySpawnerForCritter(chosenPreyId);
+                              const sourcePlantName = plantSpawner
+                                ? WIKI_PLANT_MAP[plantSpawner.plantId]?.name.split('(')[0].trim() ||
+                                  plantSpawner.plantId
+                                : null;
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    upsertLivePreyCritterInModule(chosenPreyId, reqHeads)
+                                  }
+                                  className="px-2.5 py-1.5 rounded-md bg-oni-power/15 border border-oni-power/50 text-oni-power font-medium text-xs"
+                                >
+                                  + 一键补足 {totalBreeders}{' '}
+                                  {sourcePlantName
+                                    ? `株${sourcePlantName}`
+                                    : `只${preySpec?.name.split('(')[0].trim() || chosenPreyId}`}
+                                </button>
+                              );
+                            })()}
                           </div>
                         );
                       })()}

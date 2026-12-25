@@ -2764,19 +2764,26 @@ namespace OniModulePlannerMod.UI
                 r2b.AddChild(new PLabel("CrtR2bLbl") { Text = "<color=#94A3B8>产蛋:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                 if (showHappy)
                 {
-                    int curBonus = (int)Math.Round(Math.Max(0, Math.Min(8, cap.HappinessBonus ?? 0)));
+                    int maxBonus = WorkbenchCalculator.GetMaxHappinessBonus(cap.CritterId);
+                    bool isBeakon = maxBonus > 6;
+                    int curBonus = (int)Math.Round(Math.Max(0, Math.Min(maxBonus, cap.HappinessBonus ?? 0)));
                     r2b.AddChild(MakeTinyBtn("HappyBtn", $"幸福+{curBonus} ▼", () =>
                     {
                         var choices = new List<SelectChoice>
                         {
                             new SelectChoice { Value = "0", Label = "幸福 +0 (基础驯化 +4)", Description = "标准梳毛/水生照料，无额外加成" },
-                            new SelectChoice { Value = "1", Label = "幸福 +1 (总计 +5)", Description = "轻度舒适增益" },
-                            new SelectChoice { Value = "2", Label = "幸福 +2 (总计 +6)", Description = "中度环境增益" },
-                            new SelectChoice { Value = "3", Label = "幸福 +3 (总计 +7)", Description = "墨汁喷泉等加成" },
-                            new SelectChoice { Value = "5", Label = "幸福 +5 (总计 +9)", Description = "咸乳喷泉 (+5) 高效产蛋" },
-                            new SelectChoice { Value = "6", Label = "幸福 +6 (总计 +10)", Description = "多源叠加接近上限" },
-                            new SelectChoice { Value = "8", Label = "幸福 +8 (总计 +12 满加成)", Description = "极限幸福度产蛋倍率" }
+                            new SelectChoice { Value = "1", Label = "幸福 +1 (总计 +5)", Description = "公寓增益" }
                         };
+                        if (isBeakon) choices.Add(new SelectChoice { Value = "2", Label = "幸福 +2 (总计 +6)", Description = "灯喙鱼水面吸氧 (+2)" });
+                        choices.Add(new SelectChoice { Value = "3", Label = "幸福 +3 (总计 +7)", Description = isBeakon ? "直饮器墨汁 (+3) / 吸氧+公寓" : "直饮器墨汁 (+3)" });
+                        choices.Add(new SelectChoice { Value = "4", Label = "幸福 +4 (总计 +8)", Description = "墨汁+公寓" });
+                        choices.Add(new SelectChoice { Value = "5", Label = "幸福 +5 (总计 +9)", Description = isBeakon ? "直饮器咸乳 (+5) / 吸氧+墨汁" : "直饮器咸乳 (+5)" });
+                        choices.Add(new SelectChoice { Value = "6", Label = "幸福 +6 (总计 +10)", Description = isBeakon ? "咸乳+公寓 / 吸氧+墨汁+公寓" : "咸乳+公寓" });
+                        if (isBeakon)
+                        {
+                            choices.Add(new SelectChoice { Value = "7", Label = "幸福 +7 (总计 +11)", Description = "吸氧+直饮器咸乳" });
+                            choices.Add(new SelectChoice { Value = "8", Label = "幸福 +8 (总计 +12 满加成)", Description = "满配吸氧+咸乳+水下公寓" });
+                        }
                         OptionSelectDialog.Show(gameObject, "选择额外幸福度加成", choices, curBonus.ToString(), ch =>
                         {
                             cap.HappinessBonus = int.Parse(ch.Value);

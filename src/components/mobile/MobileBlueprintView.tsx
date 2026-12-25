@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRightLeft,
   BookOpen,
   Crosshair,
   Download,
@@ -14,13 +15,18 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { getActiveMaterialMap } from '../../data/activeCatalog';
+import { getActiveBuildingMap, getActiveMaterialMap } from '../../data/activeCatalog';
 import {
   WIRE_TIER_SPECS,
   getBlueprintDefMap,
 } from '../../data/blueprintCatalog';
+import {
+  formatConstructionRecipeSummary,
+  resolveBuildingConstruction,
+} from '../../data/blueprintConstruction';
 import { BLUEPRINT_PRESETS, BLUEPRINT_PRESET_CATEGORIES } from '../../data/blueprintPresets';
 import { CRITTERS, CRITTER_MAP } from '../../data/critters';
+import { GEYSER_MAP } from '../../data/geysers';
 import { WIKI_PLANTS } from '../../data/plants';
 import type {
   BlueprintBuildingInstance,
@@ -30,7 +36,14 @@ import type {
   ConduitLayerType,
   DetectedRoomInfo,
 } from '../../types/blueprint';
-import type { DlcId, ResolvedTheme, StochasticYieldMode, UserCustomModule } from '../../types/oni';
+import type {
+  DlcId,
+  ResolvedTheme,
+  StochasticYieldMode,
+  TimeUnit,
+  UserCustomModule,
+} from '../../types/oni';
+import { formatRate } from '../../utils/calculations';
 import {
   type BlueprintCamera,
   hitTestBlueprintNoteAtPixel,
@@ -58,6 +71,13 @@ interface MobileBlueprintViewProps {
   onSelectBlueprint: (id: string) => void;
   onAddBlueprint: (bp: BlueprintDocument) => void;
   onUpdateBlueprint: (bp: BlueprintDocument) => void;
+  onSyncBlueprintToModule?: (
+    doc: BlueprintDocument,
+    targetModuleId: string | null,
+    options?: { openWorkbench?: boolean },
+  ) => void;
+  onOpenWorkbenchModule?: (moduleId: string) => void;
+  timeUnit?: TimeUnit;
   customModules: UserCustomModule[];
   enabledDlcs: DlcId[];
   stochasticYieldMode: StochasticYieldMode;
@@ -90,6 +110,9 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
   onSelectBlueprint,
   onAddBlueprint,
   onUpdateBlueprint,
+  onSyncBlueprintToModule,
+  onOpenWorkbenchModule,
+  timeUnit = 'kg_per_cycle',
   customModules,
   enabledDlcs,
   stochasticYieldMode,
@@ -105,6 +128,7 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
 
   const defMap = useMemo(() => getBlueprintDefMap(enabledDlcs), [enabledDlcs]);
   const matMap = useMemo(() => getActiveMaterialMap(enabledDlcs), [enabledDlcs]);
+  const activeBuildingMap = useMemo(() => getActiveBuildingMap(enabledDlcs), [enabledDlcs]);
   const plantNameMap = useMemo(() => {
     const map: Record<string, string> = {};
     for (const p of WIKI_PLANTS) map[p.id] = p.name;
@@ -727,6 +751,152 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
         </div>
       )}
 
+      {/* Workbench Recognition & One-Tap Sync Card */}
+      <div className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-oni-text-strong flex items-center gap-1.5">
+            <ArrowRightLeft className="w-3.5 h-3.5 text-oni-oxygen" />
+            <span>工作台识别与同步</span>
+          </span>
+          <span className="font-mono tabular-nums text-[11px] text-oni-text-subtle">
+            {workbenchSync.catalogMachineCount}机 · {workbenchSync.critterCount}兽 ·{' '}
+            {workbenchSync.plantCount}植 · {workbenchSync.geyserCount}泉
+          </span>
+        </div>
+
+        {workbenchSync.inferences.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {workbenchSync.inferences.map((inf) => (
+              <span
+                key={inf.id}
+                className="px-2 py-0.5 rounded-md bg-oni-oxygen/10 border border-oni-oxygen/30 text-[11px] text-oni-oxygen"
+              >
+                {inf.label}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {workbenchSync.totalRecognizedCount > 0 && (() => {
+          const sortedBuildings = [...workbenchSync.syntheticModule.buildings].sort((a, b) => {
+            const aLog = activeBuildingMap[a.buildingId]?.logisticsSpec ? 1 : 0;
+            const bLog = activeBuildingMap[b.buildingId]?.logisticsSpec ? 1 : 0;
+            if (aLog !== bLog) return aLog - bLog;
+            return b.count - a.count;
+          });
+          const visibleBuildings = sortedBuildings.slice(0, 8);
+          const hiddenBuildingCount = sortedBuildings.length - visibleBuildings.length;
+          return (
+            <div className="flex flex-wrap gap-1.5 text-[11px]">
+              {visibleBuildings.map((b) => (
+                <span
+                  key={b.instanceId}
+                  className="px-2 py-0.5 rounded-md border border-oni-border bg-oni-bg/60 text-oni-text-body"
+                >
+                  {activeBuildingMap[b.buildingId]?.name || b.buildingId} ×{b.count}
+                </span>
+              ))}
+              {hiddenBuildingCount > 0 && (
+                <span className="px-2 py-0.5 rounded-md border border-oni-border/70 bg-oni-bg/30 text-oni-text-subtle">
+                  +{hiddenBuildingCount} 项设备
+                </span>
+              )}
+              {workbenchSync.syntheticModule.critters.map((c) => (
+                <span
+                  key={c.uid}
+                  className="px-2 py-0.5 rounded-md border border-oni-bio/35 bg-oni-bio/10 text-oni-bio"
+                >
+                  {CRITTER_MAP[c.critterId]?.name || c.critterId} ×{c.count}
+                </span>
+              ))}
+              {workbenchSync.syntheticModule.plants.map((p) => (
+                <span
+                  key={p.uid}
+                  className="px-2 py-0.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                >
+                  {plantNameMap[p.plantId] || p.plantId} ×{p.count}
+                </span>
+              ))}
+              {workbenchSync.syntheticModule.geysers.map((g) => (
+                <span
+                  key={g.instanceId}
+                  className="px-2 py-0.5 rounded-md border border-oni-heat/35 bg-oni-heat/10 text-oni-heat"
+                >
+                  {GEYSER_MAP[g.geyserId]?.name || g.geyserId} ×{g.count}
+                </span>
+              ))}
+            </div>
+          );
+        })()}
+
+        {workbenchSync.analysis.allRows.filter((r) => Math.abs(r.net) > 0.001).length > 0 && (
+          <div className="divide-y divide-oni-border/50 rounded-lg border border-oni-border/80 bg-oni-bg/40 overflow-hidden">
+            {workbenchSync.analysis.allRows
+              .filter((r) => Math.abs(r.net) > 0.001)
+              .slice(0, 6)
+              .map((row) => (
+                <div
+                  key={row.materialId}
+                  className="flex items-center justify-between px-2.5 py-1.5 text-xs"
+                >
+                  <span className="text-oni-text-body truncate pr-2">
+                    {matMap[row.materialId]?.name || row.materialId}
+                  </span>
+                  <span
+                    className={`font-mono tabular-nums font-semibold shrink-0 ${
+                      row.net > 0.001 ? 'text-oni-bio' : 'text-oni-heat'
+                    }`}
+                  >
+                    {formatRate(row.net, row.materialId, timeUnit, true)}
+                  </span>
+                </div>
+              ))}
+          </div>
+        )}
+
+        {onSyncBlueprintToModule && (
+          <div className="grid grid-cols-2 gap-2 pt-0.5">
+            {doc.linkedModuleId ? (
+              <button
+                type="button"
+                disabled={workbenchSync.totalRecognizedCount === 0}
+                onClick={() => onSyncBlueprintToModule(doc, doc.linkedModuleId || null)}
+                className="min-h-[44px] px-3 rounded-xl bg-oni-oxygen text-oni-on-accent text-xs font-semibold disabled:opacity-40"
+              >
+                同步写回工作台
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={workbenchSync.totalRecognizedCount === 0}
+                onClick={() => onSyncBlueprintToModule(doc, null)}
+                className="min-h-[44px] px-3 rounded-xl bg-oni-oxygen text-oni-on-accent text-xs font-semibold disabled:opacity-40"
+              >
+                存为工作台模块
+              </button>
+            )}
+            {doc.linkedModuleId && onOpenWorkbenchModule ? (
+              <button
+                type="button"
+                onClick={() => onOpenWorkbenchModule(doc.linkedModuleId!)}
+                className="min-h-[44px] px-3 rounded-xl border border-oni-border bg-oni-bg text-oni-text-strong text-xs font-semibold"
+              >
+                去工作台精调
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={workbenchSync.totalRecognizedCount === 0}
+                onClick={() => onSyncBlueprintToModule(doc, null, { openWorkbench: true })}
+                className="min-h-[44px] px-3 rounded-xl border border-oni-border bg-oni-bg text-oni-text-strong text-xs font-semibold disabled:opacity-40"
+              >
+                同步并去工作台
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Room & Circuit Compact Readout */}
       {roomAnalysis.rooms.length > 0 && (
         <div className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2">
@@ -850,21 +1020,44 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
         </div>
       )}
 
-      {/* Top BOM Materials */}
+      {/* Full BOM Summary Card */}
       {workbenchSync.bomRows.length > 0 && (
-        <div className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-1.5">
-          <div className="text-xs font-semibold text-oni-text-strong">主要材料清单 (BOM)</div>
-          {workbenchSync.bomRows.slice(0, 8).map((r) => (
-            <div
-              key={`${r.category}-${r.materialId}`}
-              className="flex items-center justify-between text-xs py-1 border-b border-oni-border/50 last:border-0"
-            >
-              <span className="text-oni-text-body truncate pr-2">{r.name}</span>
-              <span className="font-mono tabular-nums font-semibold text-oni-text-strong shrink-0">
-                {formatMass(r.massKg)}
-              </span>
-            </div>
-          ))}
+        <div className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-oni-text-strong">
+              全量建造材料清单（含液池）
+            </span>
+            <span className="text-[11px] font-mono tabular-nums text-oni-text-subtle">
+              共 {workbenchSync.bomRows.length} 项
+            </span>
+          </div>
+          {(
+            [
+              { key: 'building', label: '设备' },
+              { key: 'structure', label: '结构' },
+              { key: 'conduit', label: '管线' },
+              { key: 'liquid', label: '液池' },
+            ] as const
+          ).map((sec) => {
+            const rows = workbenchSync.bomRows.filter((r) => r.category === sec.key);
+            if (rows.length === 0) return null;
+            return (
+              <div key={sec.key} className="space-y-0.5">
+                <div className="text-[11px] font-semibold text-oni-text-subtle">{sec.label}</div>
+                {rows.map((r) => (
+                  <div
+                    key={`${r.category}-${r.materialId}`}
+                    className="flex items-center justify-between text-xs py-1 border-b border-oni-border/50 last:border-0"
+                  >
+                    <span className="text-oni-text-body truncate pr-2">{r.name}</span>
+                    <span className="font-mono tabular-nums font-semibold text-oni-text-strong shrink-0">
+                      {formatMass(r.massKg)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -931,6 +1124,16 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
                     </span>
                   </div>
                 ) : null}
+                <div>
+                  建造配方：
+                  <span className="text-oni-text-strong font-medium">
+                    {formatConstructionRecipeSummary(
+                      resolveBuildingConstruction(selectedDef).constructionSlots,
+                      selectedBuilding.materialId,
+                      matMap,
+                    )}
+                  </span>
+                </div>
                 {selectedDef.objectLayer === 'door' && (
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-oni-text-muted">门状态：</span>

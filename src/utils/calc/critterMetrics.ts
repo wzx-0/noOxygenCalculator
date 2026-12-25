@@ -15,6 +15,7 @@ import {
   type CritterStartupSimulationResult,
   getCritterLifecycleSpec,
   getIncubationSpeedMultiplier,
+  getMaxHappinessBonus,
   resolveEggOutputMode,
   simulateCritterStartupToSteadyState,
 } from '../critterLifecycle';
@@ -33,14 +34,15 @@ export function computeCritterMetabolismMult(
 }
 
 export function computeEggsPerCycle(
-  critter: { isAquatic: boolean; eggsPerCycleHappy: number; eggsPerCycleWild: number },
+  critter: { id?: string; isAquatic: boolean; eggsPerCycleHappy: number; eggsPerCycleWild: number },
   tameHappy: boolean,
   aquaticGroomed: boolean,
   happinessBonus = 0,
 ): number {
-  const safeBonus = Math.max(0, Math.min(8, happinessBonus || 0));
+  const maxBonus = getMaxHappinessBonus(critter.id);
+  const safeBonus = Math.max(0, Math.min(maxBonus, happinessBonus || 0));
   const totalHappiness = 4 + safeBonus;
-  // ONI U60 official formula: each +1 happiness above 0 adds +225% of base wild rate (so H=4 -> 10x, H=7 -> 16.75x, H=10 -> 23.5x).
+  // ONI U60 official formula: each +1 happiness above 0 adds +225% of base wild rate (so H=4 -> 10x, H=7 -> 16.75x, H=10 -> 23.5x, Beakon H=12 -> 28x).
   const scaledHappyRate =
     safeBonus === 0
       ? critter.eggsPerCycleHappy
@@ -237,7 +239,11 @@ export function computeCritterEggAndSpaceMetrics(
   const resolvedMode = resolveEggOutputMode(eggMode, canLayEggs, lifecycle);
   const drownBlockedWarning = canLayEggs && resolvedMode === 'hatch_drown' && !lifecycle.canDrown;
 
-  const effectiveBonus = tameHappy && (!critter.isAquatic || aquaticGroomed) ? Math.max(0, Math.min(8, happinessBonus || 0)) : 0;
+  const maxBonus = getMaxHappinessBonus(critter.id);
+  const effectiveBonus =
+    tameHappy && (!critter.isAquatic || aquaticGroomed)
+      ? Math.max(0, Math.min(maxBonus, happinessBonus || 0))
+      : 0;
   const totalHappiness = !tameHappy
     ? 0
     : critter.isAquatic && !aquaticGroomed

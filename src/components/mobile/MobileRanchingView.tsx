@@ -53,8 +53,8 @@ import {
 } from '../../utils/calc/ecoIndexes';
 import { computeRanchForwardSummary } from '../../utils/calc/ranchForwardSummary';
 import {
-  HAPPINESS_BONUS_OPTIONS,
   getEggModeShortLabel,
+  getHappinessBonusOptions,
   getSeaquineMilkModeLabel,
 } from '../../utils/critterLifecycle';
 import { getCritterDisplay, getPlantDisplay } from '../../utils/entityDisplay';
@@ -892,7 +892,7 @@ export const MobileRanchingView: React.FC<MobileRanchingViewProps> = ({
                           mode="mobile"
                           title="幸福度加成"
                           value={String(r.happinessBonus ?? 0)}
-                          options={HAPPINESS_BONUS_OPTIONS.map((o) => ({
+                          options={getHappinessBonusOptions(spec.id).map((o) => ({
                             value: String(o.bonus),
                             label: o.label,
                           }))}

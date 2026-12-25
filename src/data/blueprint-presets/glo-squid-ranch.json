@@ -567,11 +567,6 @@
   ],
   "backwalls": {},
   "liquids": {
-    "0,2": {
-      "materialId": "mucin",
-      "massKg": 10,
-      "fillLevel": "drop"
-    },
     "1,2": {
       "materialId": "mucin",
       "massKg": 10,
@@ -985,306 +980,246 @@
     "power": {
       "5,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 2
       },
       "6,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "7,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "8,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "9,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "10,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "11,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "12,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "13,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 14
       },
       "14,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "15,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "16,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "17,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "18,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "19,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 8
       },
       "13,3": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 5
       },
       "13,4": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 5
       },
       "13,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 5
       },
       "13,6": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 9
       },
       "12,6": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "11,6": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 2
       }
     },
     "automation": {
       "12,6": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 2
       },
       "13,6": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 10
       },
       "14,6": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 8
       },
       "15,4": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 2
       },
       "16,4": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 10
       },
       "17,4": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 8
       }
     },
     "conveyor": {
       "8,2": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 4
       },
       "8,3": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 5
       },
       "8,4": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 5
       },
       "8,5": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 3
       },
       "9,5": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "10,5": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "11,5": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "12,5": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "13,5": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "14,5": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "15,5": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "16,5": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 8
       },
       "0,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 2
       },
       "1,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "2,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "3,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "4,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "5,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "6,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "7,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "8,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "9,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "10,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "11,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "12,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "13,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "14,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 14
       },
       "15,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "16,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "17,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "18,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 10
       },
       "19,1": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 8
       },
       "14,2": {
         "variant": "conveyor_rail",
-        "materialId": "iron",
         "connections": 1
       }
     }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -761,6 +761,18 @@ namespace OniModulePlannerMod.Tests
                 Math.Abs(beakonAnalysis.CritterSummary.EggShellKgPerCycle) < 1e-6 &&
                 Math.Abs(beakonAnalysis.CritterSummary.PacuFilletKgPerCycle - 0.16) < 0.01,
                 $"rawEgg={beakonAnalysis.CritterSummary.RawEggKgPerCycle}, shell={beakonAnalysis.CritterSummary.EggShellKgPerCycle}, fillet={beakonAnalysis.CritterSummary.PacuFilletKgPerCycle}");
+            // Beakon-only surface-air happiness: cap +8 (28x) for beakon, +6 (23.5x) for everyone else
+            AssertTrue("Happiness.CapBeakon8", WorkbenchCalculator.GetMaxHappinessBonus("beakon") == 8, "beakon cap");
+            AssertTrue("Happiness.CapOthers6", WorkbenchCalculator.GetMaxHappinessBonus("pacu") == 6, "pacu cap");
+            var beakonSpec = catalog.Critters["beakon"];
+            var beakonMax = WorkbenchCalculator.ComputeCritterMetricsForItem(catalog, beakonSpec, 1, true, true, "crack_grill_omelette", "natural", "sustain_milk", 8);
+            var pacuSpec = catalog.Critters["pacu"];
+            var pacu8 = WorkbenchCalculator.ComputeCritterMetricsForItem(catalog, pacuSpec, 1, true, true, "crack_grill_omelette", "natural", "sustain_milk", 8);
+            var pacu6 = WorkbenchCalculator.ComputeCritterMetricsForItem(catalog, pacuSpec, 1, true, true, "crack_grill_omelette", "natural", "sustain_milk", 6);
+            AssertTrue("Happiness.BeakonPlus8Is28x",
+                Math.Abs(beakonMax.TotalEggsPerCycle - beakonSpec.EggsPerCycleWild * 28 * 0.8) < 1e-6, $"total={beakonMax.TotalEggsPerCycle}");
+            AssertTrue("Happiness.OthersStillClampedAt6",
+                Math.Abs(pacu8.TotalEggsPerCycle - pacu6.TotalEggsPerCycle) < 1e-9, $"p8={pacu8.TotalEggsPerCycle}, p6={pacu6.TotalEggsPerCycle}");
             Console.WriteLine("  Checked [Extended.NonStandardEggRatios]: OK");
 
             // #15: Glo Squid drops 12 kg squid_meat (800 kcal/kg) & LightBug drops 5 kg natural_resin only in crack_grill_omelette
@@ -1344,6 +1356,47 @@ namespace OniModulePlannerMod.Tests
                 var grillFoodRow = foldBalGrill.Rows.FirstOrDefault(r => r.MaterialId == "food_kcal");
                 AssertNear("ColonyFoodFold.GrillNoDoubleCount", grillKcalC, grillFoodRow?.ProducedPerCycle ?? 0, 1.0);
                 Console.WriteLine("  Checked [Extended.ColonyFoodFoldingParity]: OK");
+
+                // 19. Mimika Bud -> Lura live-prey parity & ATST closed-loop auto-duty parity
+                var preDlcs2 = new HashSet<string> { "base", "spaced_out", "prehistoric" };
+                var luraMimikaMod = new UserCustomModule
+                {
+                    Id = "test-lura-mimika",
+                    Name = "露饵花+拟芽",
+                    Plants = new List<ModulePlantItem>
+                    {
+                        new ModulePlantItem { Uid = "p-lura", PlantId = "plant_lura", Count = 10, Wild = false, CritterBoost = "mimika", PreferredPreyCritterId = "mimika" },
+                        new ModulePlantItem { Uid = "p-mimi", PlantId = "plant_mimika_bud", Count = 4, Wild = false }
+                    }
+                };
+                var luraWb = WorkbenchCalculator.Analyze(catalog, luraMimikaMod, preDlcs2);
+                var luraLoop = luraWb.LivePredationLoops.FirstOrDefault(r => r.PredatorId == "plant_lura");
+                AssertTrue("LuraMimika.LoopExists", luraLoop != null, "Lura live predation loop must exist");
+                AssertNear("LuraMimika.SuppliedHeads", 0.80, luraLoop.SuppliedHeadsPerCycle, 0.01);
+                AssertTrue("LuraMimika.RecommendedPlants",
+                    luraLoop.TotalRecommendedBreeders == 6 && luraLoop.SuggestedExtraBreeders == 2,
+                    $"expected 6 total / 2 extra Mimika Buds, got {luraLoop.TotalRecommendedBreeders}/{luraLoop.SuggestedExtraBreeders}");
+
+                var atstAutoMod = new UserCustomModule
+                {
+                    Id = "test-atst-auto",
+                    Name = "ATST闭环自动效率",
+                    Buildings = new List<BuildingEntry>
+                    {
+                        new BuildingEntry { InstanceId = "ed-1", BuildingId = "ethanol_distiller", Count = 4, UptimePercent = 100 },
+                        new BuildingEntry { InstanceId = "pg-1", BuildingId = "petroleum_generator_ethanol", Count = 1, UptimePercent = 100 },
+                        new BuildingEntry { InstanceId = "at-1", BuildingId = "thermo_aquatuner", Count = 1, UptimePercent = 35, AutoDutyFromFlow = true },
+                        new BuildingEntry { InstanceId = "st-1", BuildingId = "steam_turbine_closed_loop", Count = 1, UptimePercent = 100, AutoDutyFromFlow = true }
+                    }
+                };
+                var atstAutoWb = WorkbenchCalculator.Analyze(catalog, atstAutoMod, new HashSet<string> { "base" });
+                AssertTrue("AtstAuto.AtDutyRealistic",
+                    atstAutoWb.BuildingDetails["at-1"].EffectiveDutyPct > 1 && atstAutoWb.BuildingDetails["at-1"].EffectiveDutyPct < 20,
+                    $"expected AT auto duty ~7.2%, got {atstAutoWb.BuildingDetails["at-1"].EffectiveDutyPct:0.0}%");
+                AssertTrue("AtstAuto.StDutyCoupled",
+                    atstAutoWb.BuildingDetails["st-1"].EffectiveDutyPct > 1 && atstAutoWb.BuildingDetails["st-1"].EffectiveDutyPct < 15,
+                    $"expected ST auto duty ~4.8%, got {atstAutoWb.BuildingDetails["st-1"].EffectiveDutyPct:0.0}%");
+                Console.WriteLine("  Checked [Extended.MimikaPreyAndAtstAutoDutyParity]: OK");
             }
         }
     }

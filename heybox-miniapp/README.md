@@ -9,7 +9,7 @@
 ## 架构与双端分流
 
 - **源码与统一壳层复用（`@oni-src` + `src/shell/`）**：`vite.config.ts` 将 `@oni-src` 指向仓库根目录 `../src`，直接复用统一壳层（`src/shell/PlannerShell.tsx`、`usePlannerController.ts`、`colonyState.ts`、`stateMigrations.ts`）、六阶段工作台管道（`src/utils/workbench/stages/*`）、通用计算引擎（`src/utils/*`）、可扩展内容包注册中心（`src/data/contentPackRegistry.ts`）、桌面组件（`src/components/*`）与移动端工作台（`src/components/mobile/*`），支持 50 步工作台撤销/重做、v1.0–1.2 状态无损迁移、`ONI1:` 紧凑蓝图分享码及全部业务模块 `React.lazy` 按需加载（核电页面 `NuclearPowerModule` / `MobileNuclearView` 保持独立页签）。
-- **宿主桥接（`src/sdk/heyboxBridge.ts` + 薄入口 `src/MiniApp.tsx`）**：`MiniApp.tsx` 仅作为轻量宿主适配器，接入小黑盒账号隔离本地存储（`readScopedJson` / `writeScopedJson`）、系统剪贴板、顶栏主题同步、后台切出即时落盘与宿主 OS 平台探测。
+- **宿主桥接与跨端云同步（`src/sdk/heyboxBridge.ts` + `src/shell/cloudSync.ts` + 薄入口 `src/MiniApp.tsx`）**：`MiniApp.tsx` 接入小黑盒本地账号隔离存储（`readScopedJson` / `writeScopedJson`）、**官方跨端云存储（`hbSDK.cloud.storage`，需 `cloud_storage` 权限）**、系统剪贴板、顶栏主题同步、后台切出即时落盘/上传与宿主 OS 平台探测。已登录小黑盒客户端时，手机端与 PC 端自动同步殖民地规划、自定义模块、蓝图与主题偏好（采用 UTF-8 安全 16 KB 分片、A/B 原子双槽防写坏、3.5s 防抖自动上传、回前台节流拉取与冲突弹窗保护）。
 - **手机端 vs PC 端分流（`PlannerShell` + `usePlatformMode`）**：
   - **手机端（Android / iOS / OHOS）**：`usePlatformMode(hostPlatform)` 返回 `'mobile'`，按需加载 `MobileWorkspace`（底部导航 + 抽屉配置面板 + 7 个触控优化移动端视图）。
   - **PC 端（Windows / macOS）**：`usePlatformMode(hostPlatform)` 返回 `'desktop'`，渲染桌面端 `Sidebar` + `TopControlBar` + 7 个按需加载宽屏业务模块，兼容可缩放窗口（`minWidth: 375` ~ `defaultWidth: 1240`）。

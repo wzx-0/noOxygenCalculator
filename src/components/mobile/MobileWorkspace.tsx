@@ -1,10 +1,14 @@
 import React, { Suspense, lazy, useState } from 'react';
 import {
+  AlertTriangle,
   Atom,
   BookOpen,
   Bug,
   Check,
   Clock,
+  Cloud,
+  CloudOff,
+  CloudUpload,
   Cog,
   Download,
   Factory,
@@ -16,12 +20,14 @@ import {
   Pencil,
   PencilRuler,
   Plus,
+  RefreshCw,
   Repeat,
   SlidersHorizontal,
   Sun,
   Trash2,
   X,
 } from 'lucide-react';
+import { type CloudSyncUiState, formatSyncClockTime } from '../../shell/cloudSync';
 import type { BlueprintDocument } from '../../types/blueprint';
 import type { ContentPackState } from '../../data/contentPackRegistry';
 import { DLC_LIST } from '../../data/dlcs';
@@ -203,10 +209,18 @@ export interface MobileWorkspaceProps {
   onSelectBlueprint?: (id: string) => void;
   onAddBlueprint?: (bp: BlueprintDocument) => void;
   onUpdateBlueprint?: (bp: BlueprintDocument) => void;
+  onSyncBlueprintToModule?: (
+    doc: BlueprintDocument,
+    targetModuleId: string | null,
+    options?: { openWorkbench?: boolean },
+  ) => void;
+  onOpenWorkbenchModule?: (moduleId: string) => void;
   resolvedTheme?: ResolvedTheme;
   onCopyText?: (text: string) => Promise<boolean>;
   onReadClipboard?: () => Promise<string | null>;
   hideFileDownload?: boolean;
+  cloudSync?: CloudSyncUiState;
+  onOpenCloudConflict?: () => void;
 }
 
 const TAB_TITLE: Record<NavTab, string> = {
@@ -310,10 +324,14 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
   onSelectBlueprint,
   onAddBlueprint,
   onUpdateBlueprint,
+  onSyncBlueprintToModule,
+  onOpenWorkbenchModule,
   resolvedTheme = 'dark',
   onCopyText,
   onReadClipboard,
   hideFileDownload = false,
+  cloudSync,
+  onOpenCloudConflict,
 }) => {
   const [internalConfigOpen, setInternalConfigOpen] = useState(false);
   const configOpen = controlledConfigOpen ?? internalConfigOpen;
@@ -350,7 +368,47 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
               {activeMapName} · {timeUnit === 'kg_per_cycle' ? 'kg/周期' : 'g/秒'}
             </span>
           </div>
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-0.5 shrink-0">
+            {cloudSync && cloudSync.status !== 'disabled' && (
+              <button
+                type="button"
+                disabled={cloudSync.status === 'syncing'}
+                onClick={() => {
+                  if (cloudSync.status === 'conflict' && onOpenCloudConflict) {
+                    onOpenCloudConflict();
+                  } else if (
+                    cloudSync.status === 'unauthenticated' ||
+                    cloudSync.status === 'unsupported'
+                  ) {
+                    setConfigOpen(true);
+                  } else {
+                    cloudSync.onSyncNow();
+                  }
+                }}
+                aria-label="黑盒账号云同步"
+                className={`relative inline-flex items-center justify-center w-10 h-10 rounded-lg active:bg-oni-surface-hover disabled:opacity-70 ${
+                  cloudSync.status === 'conflict'
+                    ? 'text-amber-400'
+                    : cloudSync.status === 'synced'
+                      ? 'text-oni-bio'
+                      : cloudSync.status === 'pending' || cloudSync.status === 'error'
+                        ? 'text-oni-oxygen'
+                        : 'text-oni-text-muted'
+                }`}
+              >
+                {cloudSync.status === 'syncing' ? (
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                ) : cloudSync.status === 'conflict' ? (
+                  <AlertTriangle className="w-5 h-5" />
+                ) : cloudSync.status === 'synced' ? (
+                  <Cloud className="w-5 h-5" />
+                ) : cloudSync.status === 'pending' || cloudSync.status === 'error' ? (
+                  <CloudUpload className="w-5 h-5" />
+                ) : (
+                  <CloudOff className="w-5 h-5" />
+                )}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onOpenExportModal('markdown')}
@@ -462,6 +520,15 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
             onSelectBlueprint={(id) => onSelectBlueprint?.(id)}
             onAddBlueprint={(bp) => onAddBlueprint?.(bp)}
             onUpdateBlueprint={(bp) => onUpdateBlueprint?.(bp)}
+            onSyncBlueprintToModule={onSyncBlueprintToModule}
+            onOpenWorkbenchModule={
+              onOpenWorkbenchModule ||
+              ((modId) => {
+                onSelectCustomModule(modId);
+                onSelectTab('production');
+              })
+            }
+            timeUnit={timeUnit}
             customModules={customModules}
             enabledDlcs={enabledDlcs}
             stochasticYieldMode={stochasticYieldMode}
@@ -647,6 +714,73 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
+              {/* Cloud Sync Card (Heybox MiniApp cross-device sync) */}
+              {cloudSync && cloudSync.status !== 'disabled' && (
+                <section className="rounded-xl border border-oni-border bg-oni-bg p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {cloudSync.status === 'syncing' ? (
+                        <RefreshCw className="w-4 h-4 text-oni-oxygen animate-spin shrink-0" />
+                      ) : cloudSync.status === 'conflict' ? (
+                        <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                      ) : cloudSync.status === 'synced' ? (
+                        <Cloud className="w-4 h-4 text-oni-bio shrink-0" />
+                      ) : cloudSync.status === 'pending' || cloudSync.status === 'error' ? (
+                        <CloudUpload className="w-4 h-4 text-oni-oxygen shrink-0" />
+                      ) : (
+                        <CloudOff className="w-4 h-4 text-oni-text-muted shrink-0" />
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-oni-text-strong truncate">
+                          黑盒账号跨端云同步
+                        </div>
+                        <div className="text-[11px] text-oni-text-subtle truncate">
+                          {cloudSync.status === 'syncing'
+                            ? '正在与小黑盒云端同步…'
+                            : cloudSync.status === 'conflict'
+                              ? '手机端与 PC 端存在不同改动，请选择保留版本'
+                              : cloudSync.status === 'synced'
+                                ? `已同步${
+                                    formatSyncClockTime(cloudSync.lastSyncedAt)
+                                      ? `（${formatSyncClockTime(cloudSync.lastSyncedAt)}）`
+                                      : ''
+                                  } · 手机端与 PC 端共享`
+                                : cloudSync.errorMessage ||
+                                  (cloudSync.status === 'unauthenticated'
+                                    ? '登录小黑盒账号后自动跨端同步'
+                                    : cloudSync.status === 'unsupported'
+                                      ? '当前客户端暂不支持云存储，已保存在本机'
+                                      : '本机有待同步改动，稍后自动上传')}
+                        </div>
+                      </div>
+                    </div>
+
+                    {cloudSync.status === 'conflict' && onOpenCloudConflict ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfigOpen(false);
+                          onOpenCloudConflict();
+                        }}
+                        className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 text-xs font-semibold text-slate-950"
+                      >
+                        处理冲突
+                      </button>
+                    ) : cloudSync.status !== 'unauthenticated' &&
+                      cloudSync.status !== 'unsupported' ? (
+                      <button
+                        type="button"
+                        disabled={cloudSync.status === 'syncing'}
+                        onClick={() => cloudSync.onSyncNow()}
+                        className="shrink-0 px-3 py-1.5 rounded-lg border border-oni-oxygen/50 bg-oni-oxygen/10 text-xs font-semibold text-oni-oxygen disabled:opacity-50"
+                      >
+                        {cloudSync.status === 'syncing' ? '同步中' : '立即同步'}
+                      </button>
+                    ) : null}
+                  </div>
+                </section>
+              )}
+
               {/* Secondary Modules */}
               <section className="space-y-2.5">
                 <div className="text-sm font-semibold text-oni-text-muted">扩展工具模块</div>

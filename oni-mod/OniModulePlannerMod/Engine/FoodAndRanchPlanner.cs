@@ -717,7 +717,7 @@ namespace OniModulePlannerMod.Engine
             }
 
             // Compute adult base laying rate
-            double effBonus = tameHappy && (!critter.IsAquatic || aquaticGroomed) ? Math.Max(0, Math.Min(8, happinessBonus)) : 0;
+            double effBonus = tameHappy && (!critter.IsAquatic || aquaticGroomed) ? Math.Max(0, Math.Min(WorkbenchCalculator.GetMaxHappinessBonus(critter.Id), happinessBonus)) : 0;
             double totalHappy = 4 + effBonus;
             double scaledHappy;
             if (effBonus == 0) scaledHappy = critter.EggsPerCycleHappy;

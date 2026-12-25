@@ -180,22 +180,6 @@
       "materialId": "lead"
     },
     {
-      "uid": "b-22",
-      "defId": "insulated_tile",
-      "x": 9,
-      "y": 14,
-      "rotation": 0,
-      "materialId": "igneous_rock"
-    },
-    {
-      "uid": "b-23",
-      "defId": "insulated_tile",
-      "x": 10,
-      "y": 14,
-      "rotation": 0,
-      "materialId": "igneous_rock"
-    },
-    {
       "uid": "b-24",
       "defId": "insulated_tile",
       "x": 11,
@@ -811,6 +795,15 @@
       "y": 13,
       "rotation": 90,
       "note": "向右发射至变向器"
+    },
+    {
+      "uid": "door-1",
+      "defId": "manual_airlock",
+      "x": 9,
+      "y": 14,
+      "rotation": 90,
+      "isOpen": false,
+      "note": "承压手动气闸，防底部高压核废料破砖"
     }
   ],
   "backwalls": {
@@ -1142,11 +1135,6 @@
       "fillLevel": "drop"
     },
     "10,13": {
-      "materialId": "nuclear_waste",
-      "massKg": 500,
-      "fillLevel": "full"
-    },
-    "10,12": {
       "materialId": "petroleum",
       "massKg": 0.3,
       "fillLevel": "drop"

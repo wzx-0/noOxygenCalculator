@@ -190,6 +190,24 @@ export function runStage3PowerEnvelope(
   let powerConsumedMinW = contributorPowerConsumedMinW;
   let powerConsumedPeakW = contributorPowerConsumedPeakW;
   let logisticsHeatKdtu = 0;
+  let closedTurbineHeatDeltaKdtu = 0;
+
+  let equipPositiveHeatKdtu = 0;
+  let directSteamHeatKdtu = 0;
+  for (const m of stage1.geyserMetricsByInstanceId.values()) {
+    if (m.spec.outputMaterialId !== 'steam' && m.extractableHeatKdtu > 0) {
+      directSteamHeatKdtu += m.extractableHeatKdtu;
+    }
+  }
+
+  const deferredThermalCooling: Array<{
+    entry: BuildingEntry;
+    r: NonNullable<ReturnType<typeof getEffRecipe>>;
+  }> = [];
+  const deferredClosedTurbines: Array<{
+    entry: BuildingEntry;
+    slots: NonNullable<ReturnType<typeof entryExpandedSlotsMap.get>>;
+  }> = [];
 
   const buildingDetails: Record<string, BuildingPowerDutyDetail> = {};
 
@@ -201,6 +219,11 @@ export function runStage3PowerEnvelope(
 
     // Logistics buildings remain single-slot
     if (spec) {
+      if (spec.medium === 'thermal' && spec.role === 'cooling') {
+        deferredThermalCooling.push({ entry, r });
+        continue;
+      }
+
       const isGenerator = r.powerW < 0;
       const peakW = Math.abs(r.powerW) * entry.count;
       let flowSuggestedDutyPct: number | null = null;
@@ -243,14 +266,6 @@ export function runStage3PowerEnvelope(
             : 0;
         flowSuggestedDutyPct =
           workloads.estimatedSweeperTrips > 0 ? Math.min(85, Math.max(4, rawPct)) : 0;
-      } else if (spec.medium === 'thermal' && spec.role === 'cooling') {
-        const heatCapPerUnit = r.id === 'thermo_aquatuner' ? 585.06 : 33.6;
-        if (baseHeatKdtu > 0) {
-          flowSuggestedDutyPct = (baseHeatKdtu / (heatCapPerUnit * entry.count)) * 100;
-          overloaded = flowSuggestedDutyPct > 100.5;
-        } else {
-          flowSuggestedDutyPct = Math.round(r.defaultUptime * 100);
-        }
       }
 
       const autoDutyMode: 'logistics' | null =
@@ -273,6 +288,9 @@ export function runStage3PowerEnvelope(
         powerConsumedPeakW += peakW;
       }
       logisticsHeatKdtu += effectiveHeatKdtu;
+      if (effectiveHeatKdtu > 0 && spec.role !== 'heating') {
+        equipPositiveHeatKdtu += effectiveHeatKdtu;
+      }
 
       buildingDetails[entry.instanceId] = {
         instanceId: entry.instanceId,
@@ -310,6 +328,11 @@ export function runStage3PowerEnvelope(
     // Non-logistics physical machine (1 or more concurrent recipe slots)
     const slots = entryExpandedSlotsMap.get(entry.instanceId) || [];
     if (slots.length === 0) continue;
+
+    if (slots.length === 1 && slots[0].buildingId === 'steam_turbine_closed_loop') {
+      deferredClosedTurbines.push({ entry, slots });
+      continue;
+    }
 
     const mult = getSupportMultiplier(entry);
     const allUnlimited = slots.every((s) => isUnlimitedPhaseChangeRecipe(s.effRecipe));
@@ -468,9 +491,13 @@ export function runStage3PowerEnvelope(
       }
 
       const slotAvgW = slotPeakW * (slotEffDutyPct / 100);
-      const slotHeatKdtu =
-        sr.heatKdtu * entry.count * (slotEffDutyPct / 100) +
+      const slotEquipHeatKdtu = sr.heatKdtu * entry.count * (slotEffDutyPct / 100);
+      const slotCoolantHeatKdtu =
         (sr.coolantHeatKdtu || 0) * entry.count * (slotEffDutyPct / 100) * mult;
+      const slotHeatKdtu = slotEquipHeatKdtu + slotCoolantHeatKdtu;
+
+      if (slotEquipHeatKdtu > 0) equipPositiveHeatKdtu += slotEquipHeatKdtu;
+      if (slotCoolantHeatKdtu > 0) directSteamHeatKdtu += slotCoolantHeatKdtu;
 
       rawTotalDemandPct += slotRawDemandPct;
       totalEffectiveDutyPct += slotEffDutyPct;
@@ -564,6 +591,167 @@ export function runStage3PowerEnvelope(
     };
   }
 
+  // Pass B: Thermal cooling logistics (Thermo Aquatuner / Thermo Regulator)
+  // Uses strictly positive heat loads (never poisoned by negative Steam Turbine deletion)
+  const hasClosedLoopTurbines = deferredClosedTurbines.length > 0;
+  let totalCoolingCapKdtu = 0;
+  for (const { entry, r } of deferredThermalCooling) {
+    const heatCapPerUnit = r.id === 'thermo_aquatuner' ? 585.06 : 33.6;
+    totalCoolingCapKdtu += heatCapPerUnit * entry.count;
+  }
+  const aquatunerLoadKdtu = hasClosedLoopTurbines
+    ? (equipPositiveHeatKdtu + 0.1 * directSteamHeatKdtu) / 0.9
+    : equipPositiveHeatKdtu + directSteamHeatKdtu;
+
+  let aquatunerRejectedHeatKdtu = 0;
+  for (const { entry, r } of deferredThermalCooling) {
+    const isGenerator = r.powerW < 0;
+    const peakW = Math.abs(r.powerW) * entry.count;
+    const heatCapPerUnit = r.id === 'thermo_aquatuner' ? 585.06 : 33.6;
+    const flowSuggestedDutyPct =
+      totalCoolingCapKdtu > 0 && aquatunerLoadKdtu > 0.001
+        ? (aquatunerLoadKdtu / totalCoolingCapKdtu) * 100
+        : 0;
+    const overloaded = flowSuggestedDutyPct > 100.5;
+    const autoDutyMode: 'logistics' | null = entry.autoDutyFromFlow ? 'logistics' : null;
+    const autoDutyActive = autoDutyMode !== null;
+    const effectiveDutyPct = autoDutyActive
+      ? Math.min(100, Math.max(0, flowSuggestedDutyPct))
+      : Math.min(100, Math.max(0, entry.uptimePercent));
+    const dutyRangePct = makeDutyRange(effectiveDutyPct, r.powerW === 0);
+    const avgW = peakW * (effectiveDutyPct / 100);
+    const minW = 0;
+    const effectiveHeatKdtu = r.heatKdtu * entry.count * (effectiveDutyPct / 100);
+
+    aquatunerRejectedHeatKdtu += heatCapPerUnit * entry.count * (effectiveDutyPct / 100);
+
+    if (isGenerator) {
+      powerProducedW += avgW;
+      powerProducedPeakW += peakW;
+    } else {
+      powerConsumedW += avgW;
+      powerConsumedMinW += minW;
+      powerConsumedPeakW += peakW;
+    }
+    logisticsHeatKdtu += effectiveHeatKdtu;
+
+    buildingDetails[entry.instanceId] = {
+      instanceId: entry.instanceId,
+      buildingId: entry.buildingId,
+      isLogistics: true,
+      isUnlimitedPhaseChange: false,
+      autoDutyActive,
+      autoDutyMode,
+      autoDutyBasis: null,
+      autoDutyTargetMaterialId: null,
+      limitingMaterialId: null,
+      effectiveDutyPct,
+      rawTotalDemandPct: flowSuggestedDutyPct,
+      overloadScale: overloaded && flowSuggestedDutyPct > 100 ? 100 / flowSuggestedDutyPct : 1,
+      recommendedCount: overloaded
+        ? Math.max(entry.count + 1, Math.ceil((entry.count * flowSuggestedDutyPct) / 100 - 1e-6))
+        : entry.count,
+      flowSuggestedDutyPct,
+      dutyRangePct,
+      overloaded,
+      minPowerW: minW,
+      avgPowerW: avgW,
+      peakPowerW: peakW,
+      effectiveHeatKdtu,
+      isGenerator,
+      isStochastic: false,
+    };
+  }
+
+  // Pass C: Closed-loop Steam Turbines coupled to real steam-chamber heat input
+  // (direct refinery coolant + volcano/geyser heat + Aquatuner rejected heat)
+  const totalClosedTurbineCount = deferredClosedTurbines.reduce((sum, x) => sum + x.entry.count, 0);
+  const steamChamberHeatKdtu = directSteamHeatKdtu + aquatunerRejectedHeatKdtu;
+
+  for (const { entry, slots } of deferredClosedTurbines) {
+    const s = slots[0];
+    const sr = s.effRecipe;
+    const slotPeakW = Math.abs(sr.powerW) * entry.count;
+    const flowSuggestedDutyPct =
+      totalClosedTurbineCount > 0 && steamChamberHeatKdtu > 0.001
+        ? (steamChamberHeatKdtu / (877.59 * totalClosedTurbineCount)) * 100
+        : 0;
+    const autoDutyActive = Boolean(entry.autoDutyFromFlow);
+    const manualStage1DutyPct =
+      manualMachineSlotEffPct.get(s.key) ?? clampBuildingDutyPct(s.uptimePercent, sr);
+    const rawTotalDemandPct = autoDutyActive ? flowSuggestedDutyPct : manualStage1DutyPct;
+    const effectiveDutyPct = autoDutyActive
+      ? Math.min(100, Math.max(0, flowSuggestedDutyPct))
+      : manualStage1DutyPct;
+    const overloaded = rawTotalDemandPct > 100.5;
+    const avgW = slotPeakW * (effectiveDutyPct / 100);
+    const actualHeatKdtu = sr.heatKdtu * entry.count * (effectiveDutyPct / 100);
+    const stage1HeatKdtu = sr.heatKdtu * entry.count * (manualStage1DutyPct / 100);
+    if (autoDutyActive) {
+      closedTurbineHeatDeltaKdtu += actualHeatKdtu - stage1HeatKdtu;
+    }
+
+    powerProducedW += avgW;
+    powerProducedPeakW += slotPeakW;
+
+    const slotDetails: BuildingSlotDutyDetail[] = [
+      {
+        slotId: s.slotId,
+        slotIndex: s.slotIndex,
+        buildingId: s.buildingId,
+        autoDutyActive,
+        autoDutyMode: null,
+        autoDutyBasis: null,
+        autoDutyTargetMaterialId: null,
+        limitingMaterialId: null,
+        rawDemandPct: rawTotalDemandPct,
+        effectiveDutyPct,
+        flowSuggestedDutyPct,
+        demandSuggestedDutyPct: null,
+        demandLimitingMaterialId: null,
+        avgPowerW: avgW,
+        effectiveHeatKdtu: actualHeatKdtu,
+        isGenerator: true,
+        isStochastic: false,
+      },
+    ];
+
+    const dutyRangePct: [number, number] =
+      effectiveDutyPct >= 95
+        ? [Math.round(effectiveDutyPct), Math.round(effectiveDutyPct)]
+        : makeDutyRange(effectiveDutyPct, slotPeakW === 0);
+
+    buildingDetails[entry.instanceId] = {
+      instanceId: entry.instanceId,
+      buildingId: entry.buildingId,
+      isLogistics: false,
+      isUnlimitedPhaseChange: false,
+      autoDutyActive,
+      autoDutyMode: autoDutyActive ? 'logistics' : null,
+      autoDutyBasis: null,
+      autoDutyTargetMaterialId: null,
+      limitingMaterialId: null,
+      effectiveDutyPct,
+      rawTotalDemandPct,
+      overloadScale: overloaded && rawTotalDemandPct > 100 ? 100 / rawTotalDemandPct : 1,
+      recommendedCount: overloaded
+        ? Math.max(entry.count + 1, Math.ceil((entry.count * rawTotalDemandPct) / 100 - 1e-6))
+        : entry.count,
+      slotDetails,
+      flowSuggestedDutyPct,
+      demandSuggestedDutyPct: null,
+      demandLimitingMaterialId: null,
+      dutyRangePct,
+      overloaded,
+      minPowerW: 0,
+      avgPowerW: avgW,
+      peakPowerW: slotPeakW,
+      effectiveHeatKdtu: actualHeatKdtu,
+      isGenerator: true,
+      isStochastic: false,
+    };
+  }
+
   if (geotunerPowerW > 0) {
     powerConsumedW += geotunerPowerW;
     powerConsumedMinW += geotunerPowerW;
@@ -581,6 +769,6 @@ export function runStage3PowerEnvelope(
     powerConsumedW,
     powerConsumedMinW,
     powerConsumedPeakW,
-    netHeatKdtu: baseHeatKdtu + logisticsHeatKdtu,
+    netHeatKdtu: baseHeatKdtu + logisticsHeatKdtu + closedTurbineHeatDeltaKdtu,
   };
 }

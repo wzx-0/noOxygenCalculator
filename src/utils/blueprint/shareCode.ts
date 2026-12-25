@@ -121,7 +121,7 @@ export function createEmptyConduits(): Record<
 }
 
 export function createBlankBlueprintDocument(
-  name = '未命名模块蓝图',
+  name = '未命名模块蓝�?,
   width = 36,
   height = 24,
   linkedModuleId?: string | null,
@@ -144,7 +144,7 @@ export function createBlankBlueprintDocument(
 
 export function sanitizeBlueprintDocument(
   raw: unknown,
-  fallbackName = '导入的蓝图',
+  fallbackName = '导入的蓝�?,
 ): BlueprintDocument | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
@@ -361,6 +361,10 @@ export function sanitizeBlueprintDocument(
         ? r.presetOrder
         : undefined,
     presetSource: typeof r.presetSource === 'string' ? r.presetSource : undefined,
+    alternateVariantFromY:
+      typeof r.alternateVariantFromY === 'number' && Number.isFinite(r.alternateVariantFromY)
+        ? Math.max(0, Math.floor(r.alternateVariantFromY))
+        : undefined,
     width,
     height,
     linkedModuleId: typeof r.linkedModuleId === 'string' ? r.linkedModuleId : null,
@@ -417,13 +421,13 @@ export async function decodeSingleBlueprintShareCodeAsync(
 ): Promise<{ ok: true; blueprint: BlueprintDocument } | { ok: false; error: string }> {
   const trimmed = raw.trim();
   if (!trimmed) {
-    return { ok: false, error: '请先粘贴蓝图分享码（ONIBP2: / ONIBP1:）或蓝图 JSON。' };
+    return { ok: false, error: '请先粘贴蓝图分享码（ONIBP2: / ONIBP1:）或蓝图 JSON�? };
   }
   try {
     let parsedObj: Record<string, unknown> | null = null;
     if (trimmed.startsWith(SINGLE_BLUEPRINT_PREFIX_COMPRESSED)) {
       if (!supportsNativeDeflateStream()) {
-        return { ok: false, error: '当前环境不支持 ONIBP2 压缩解压，请改用 ONIBP1 或 JSON 导入。' };
+        return { ok: false, error: '当前环境不支�?ONIBP2 压缩解压，请改用 ONIBP1 �?JSON 导入�? };
       }
       const body = trimmed.slice(SINGLE_BLUEPRINT_PREFIX_COMPRESSED.length).replace(/\s+/g, '');
       const decompressed = await pipeStream(
@@ -446,7 +450,7 @@ export async function decodeSingleBlueprintShareCodeAsync(
 
     const bp = sanitizeBlueprintDocument(candidate);
     if (!bp) {
-      return { ok: false, error: '蓝图数据结构无效，请检查是否完整复制了分享码。' };
+      return { ok: false, error: '蓝图数据结构无效，请检查是否完整复制了分享码�? };
     }
     // Give imported copy a fresh ID to avoid colliding with existing blueprints
     bp.id = `bp-imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -454,7 +458,7 @@ export async function decodeSingleBlueprintShareCodeAsync(
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? `蓝图分享码解析失败：${e.message}` : '蓝图分享码格式无效。',
+      error: e instanceof Error ? `蓝图分享码解析失败：${e.message}` : '蓝图分享码格式无效�?,
     };
   }
 }

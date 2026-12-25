@@ -1,4 +1,5 @@
 import { getActiveBuildings, getActiveMaterials, getDlcCatalogKey } from './activeCatalog';
+import { applyBlueprintConstruction } from './blueprintConstruction';
 import { EXTRA_BLUEPRINT_BUILDING_DEFS } from './blueprintExtraBuildings';
 import type {
   BlueprintBuildRule,
@@ -36,10 +37,10 @@ export const WIRE_TIER_SPECS: Record<WireTierId, WireTierSpec> = {
     maxWatts: 1000,
     dlc: 'base',
     massPerTileKg: 25,
-    defaultMaterialId: 'copper_ore',
+    defaultMaterialId: 'iron_ore',
     strokeColor: '#F59E0B',
     lineWidth: 2.2,
-    note: '基础支路线缆，上限 1,000 W，可穿过砖块铺设。',
+    note: '基础支路线缆，上限 1,000 W（25 kg 金属矿），可穿过砖块铺设。',
   },
   wire_2kw: {
     id: 'wire_2kw',
@@ -49,10 +50,10 @@ export const WIRE_TIER_SPECS: Record<WireTierId, WireTierSpec> = {
     maxWatts: 2000,
     dlc: 'base',
     massPerTileKg: 25,
-    defaultMaterialId: 'refined_metal',
+    defaultMaterialId: 'gold',
     strokeColor: '#FACC15',
     lineWidth: 3.2,
-    note: '精炼金属支路线缆，上限 2,000 W，装饰惩罚 0。',
+    note: '精炼金属支路线缆，上限 2,000 W（25 kg 精炼金属），装饰惩罚 0。',
   },
   wire_4kw_insulated: {
     id: 'wire_4kw_insulated',
@@ -62,11 +63,11 @@ export const WIRE_TIER_SPECS: Record<WireTierId, WireTierSpec> = {
     maxWatts: 4000,
     dlc: 'aquatic',
     massPerTileKg: 35,
-    defaultMaterialId: 'refined_metal',
+    defaultMaterialId: 'gold',
     strokeColor: '#FDE047',
     jacketColor: '#0EA5E9',
     lineWidth: 4.0,
-    note: '水生 DLC / U60 新版 4,000 W 绝缘导线（精炼金属+橡胶/塑料），完美匹配大型变压器 4 kW 支路输出！',
+    note: '水生 DLC / U60 新版 4,000 W 绝缘导线（25 kg 精炼金属 + 10 kg 橡胶/塑料），完美匹配大型变压器 4 kW 支路输出！',
   },
   heavi_20kw: {
     id: 'heavi_20kw',
@@ -76,11 +77,11 @@ export const WIRE_TIER_SPECS: Record<WireTierId, WireTierSpec> = {
     maxWatts: 20000,
     dlc: 'base',
     massPerTileKg: 100,
-    defaultMaterialId: 'copper_ore',
+    defaultMaterialId: 'iron_ore',
     strokeColor: '#EA580C',
     jacketColor: '#7C2D12',
     lineWidth: 5.5,
-    note: '主干供电线缆，上限 20,000 W，不可直接穿过砖块（需用接合板）。',
+    note: '主干供电线缆，上限 20,000 W（100 kg 金属矿），不可直接穿过砖块（需用接合板）。',
   },
   heavi_50kw: {
     id: 'heavi_50kw',
@@ -90,11 +91,11 @@ export const WIRE_TIER_SPECS: Record<WireTierId, WireTierSpec> = {
     maxWatts: 50000,
     dlc: 'base',
     massPerTileKg: 100,
-    defaultMaterialId: 'refined_metal',
+    defaultMaterialId: 'gold',
     strokeColor: '#FB923C',
     jacketColor: '#431407',
     lineWidth: 6.4,
-    note: '超高压精炼金属主干线缆，上限 50,000 W，配合接合板跨墙。',
+    note: '超高压精炼金属主干线缆，上限 50,000 W（100 kg 精炼金属），配合接合板跨墙。',
   },
 };
 
@@ -153,8 +154,8 @@ export const CONDUIT_VARIANT_SPECS: Record<ConduitVariantId, ConduitVariantSpec>
     accentColor: '#E0F2FE',
     lineWidth: 4.8,
     massPerTileKg: 50,
-    defaultMaterialId: 'refined_metal',
-    note: '双倍导热系数，用于蒸汽室冷却、散热盘管与模块温控。',
+    defaultMaterialId: 'gold',
+    note: '双倍导热系数（50 kg 精炼金属），用于蒸汽室冷却、散热盘管与模块温控。',
   },
   gas_pipe: {
     id: 'gas_pipe',
@@ -165,9 +166,9 @@ export const CONDUIT_VARIANT_SPECS: Record<ConduitVariantId, ConduitVariantSpec>
     dlc: 'base',
     color: '#10B981',
     lineWidth: 4.0,
-    massPerTileKg: 100,
+    massPerTileKg: 25,
     defaultMaterialId: 'igneous_rock',
-    note: '标准输气管，流量上限 1 kg/s (1,000 g/s)。',
+    note: '标准输气管（25 kg 矿物/金属矿），流量上限 1 kg/s (1,000 g/s)。',
   },
   insulated_gas_pipe: {
     id: 'insulated_gas_pipe',
@@ -181,7 +182,7 @@ export const CONDUIT_VARIANT_SPECS: Record<ConduitVariantId, ConduitVariantSpec>
     lineWidth: 5.0,
     massPerTileKg: 400,
     defaultMaterialId: 'igneous_rock',
-    note: '减少高温氧气/氢气/天然气输运散热。',
+    note: '减少高温氧气/氢气/天然气输运散热（400 kg 矿物原料）。',
   },
   radiant_gas_pipe: {
     id: 'radiant_gas_pipe',
@@ -193,9 +194,9 @@ export const CONDUIT_VARIANT_SPECS: Record<ConduitVariantId, ConduitVariantSpec>
     color: '#34D399',
     accentColor: '#D1FAE5',
     lineWidth: 4.6,
-    massPerTileKg: 50,
-    defaultMaterialId: 'copper_ore',
-    note: '强化气体与周围环境热交换，适合制氧出气预冷。',
+    massPerTileKg: 25,
+    defaultMaterialId: 'iron_ore',
+    note: '强化气体与周围环境热交换（25 kg 金属矿），适合制氧出气预冷。',
   },
   wire_1kw: {
     id: 'wire_1kw',
@@ -281,8 +282,8 @@ export const CONDUIT_VARIANT_SPECS: Record<ConduitVariantId, ConduitVariantSpec>
     accentColor: '#EF4444',
     lineWidth: 2.6,
     massPerTileKg: 5,
-    defaultMaterialId: 'refined_metal',
-    note: '传递绿/红自动化控制信号。',
+    defaultMaterialId: 'gold',
+    note: '传递绿/红自动化控制信号（5 kg 精炼金属）。',
   },
   logic_ribbon: {
     id: 'logic_ribbon',
@@ -295,8 +296,8 @@ export const CONDUIT_VARIANT_SPECS: Record<ConduitVariantId, ConduitVariantSpec>
     accentColor: '#FACC15',
     lineWidth: 4.4,
     massPerTileKg: 25,
-    defaultMaterialId: 'refined_metal',
-    note: '4 位并行自动化信号总线，可配合读写器、选择器和分配器使用。',
+    defaultMaterialId: 'gold',
+    note: '4 位并行自动化信号总线（25 kg 精炼金属），可配合读写器、选择器和分配器使用。',
   },
   conveyor_rail: {
     id: 'conveyor_rail',
@@ -309,8 +310,8 @@ export const CONDUIT_VARIANT_SPECS: Record<ConduitVariantId, ConduitVariantSpec>
     accentColor: '#CBD5E1',
     lineWidth: 4.4,
     massPerTileKg: 100,
-    defaultMaterialId: 'copper_ore',
-    note: '固体物料轨道输送，单格最高 20 kg/s。',
+    defaultMaterialId: 'iron_ore',
+    note: '固体物料轨道输送（100 kg 金属矿），单格最高 20 kg/s。',
   },
 };
 
@@ -322,28 +323,76 @@ export const CONDUIT_VARIANTS_BY_LAYER: Record<ConduitLayerType, ConduitVariantI
   conveyor: ['conveyor_rail'],
 };
 
-/** Visual colors for ONI liquid cells (water locks & liquid pools) */
-export const LIQUID_MATERIAL_COLORS: Record<string, { fill: string; surface: string; label?: string }> = {
-  water: { fill: '#0284C7', surface: '#38BDF8', label: '清水' },
-  polluted_water: { fill: '#65A30D', surface: '#A3E635', label: '污水' },
-  salt_water: { fill: '#0369A1', surface: '#7DD3FC', label: '盐水' },
-  brine: { fill: '#0F766E', surface: '#5EEAD4', label: '浓盐水' },
-  crude_oil: { fill: '#3F3F46', surface: '#71717A', label: '原油' },
-  petroleum: { fill: '#B45309', surface: '#F59E0B', label: '石油' },
-  naphtha: { fill: '#7E22CE', surface: '#C084FC', label: '石脑油' },
-  ethanol: { fill: '#0D9488', surface: '#2DD4BF', label: '乙醇' },
-  super_coolant: { fill: '#EC4899', surface: '#F9A8D4', label: '超冷' },
-  visco_gel: { fill: '#9333EA', surface: '#D8B4FE', label: '粘性凝胶' },
-  nuclear_waste: { fill: '#4D7C0F', surface: '#BEF264', label: '核废料' },
-  liquid_oxygen: { fill: '#06B6D4', surface: '#A5F3FC', label: '液氧' },
-  liquid_hydrogen: { fill: '#E11D48', surface: '#FDA4AF', label: '液氢' },
-  magma: { fill: '#DC2626', surface: '#FBBF24', label: '岩浆' },
-  gunk: { fill: '#57534E', surface: '#A8A29E', label: '粘渣油' },
-  biodiesel: { fill: '#CA8A04', surface: '#FDE047', label: '生物柴油' },
-  brackene: { fill: '#E2E8F0', surface: '#FFFFFF', label: '咸乳' },
-  liquid_sucrose: { fill: '#D97706', surface: '#FCD34D', label: '液态蔗糖' },
-  molten_glass: { fill: '#EA580C', surface: '#FDBA74', label: '熔融玻璃' },
-  phyto_oil: { fill: '#15803D', surface: '#4ADE80', label: '植物油' },
+export type LiquidVisualTextureKind = 'clear' | 'murky' | 'oily' | 'molten' | 'luminous' | 'creamy';
+
+export interface LiquidVisualPreset {
+  fill: string;
+  surface: string;
+  deep: string;
+  texture?: LiquidVisualTextureKind;
+  label?: string;
+}
+
+/**
+ * Game-authentic ONI liquid colors calibrated against Klei's exported element sprites
+ * (scratch/ONI_Icons_Export/matched/materials/*.png) and in-world liquid shader palette.
+ */
+export const LIQUID_MATERIAL_COLORS: Record<string, LiquidVisualPreset> = {
+  // Core water family
+  water: { fill: '#2B87E8', surface: '#7ED0FF', deep: '#1253A8', texture: 'clear', label: '清水' },
+  polluted_water: { fill: '#8E8F26', surface: '#C6C852', deep: '#555613', texture: 'murky', label: '污水' },
+  salt_water: { fill: '#93ABD8', surface: '#D2E0FA', deep: '#5C73A6', texture: 'clear', label: '盐水' },
+  brine: { fill: '#7AC4C1', surface: '#C0F2F0', deep: '#468A88', texture: 'clear', label: '浓盐水' },
+  polluted_brine: { fill: '#4B6B5C', surface: '#81A896', deep: '#2B4036', texture: 'murky', label: '污染浓盐水' },
+  // Hydrocarbons & oils
+  crude_oil: { fill: '#351B52', surface: '#6C4894', deep: '#1B0B2E', texture: 'oily', label: '原油' },
+  petroleum: { fill: '#E8AC1A', surface: '#FFE26A', deep: '#A67208', texture: 'oily', label: '石油' },
+  naphtha: { fill: '#A32CE0', surface: '#DF88FF', deep: '#641294', texture: 'oily', label: '石脑油' },
+  ethanol: { fill: '#1FD16A', surface: '#7EFFB5', deep: '#0B853E', texture: 'clear', label: '乙醇' },
+  biodiesel: { fill: '#D9BC4A', surface: '#F7E494', deep: '#947C22', texture: 'oily', label: '生物柴油' },
+  phyto_oil: { fill: '#94A62C', surface: '#CCD968', deep: '#5E6B15', texture: 'oily', label: '植物油' },
+  gunk: { fill: '#4A3F38', surface: '#7C6D63', deep: '#261F1B', texture: 'oily', label: '粘渣油' },
+  lubricant: { fill: '#B684A8', surface: '#E8C2DD', deep: '#7A4F6E', texture: 'oily', label: '齿轮膏' },
+  // High-tech & cryogenic liquids
+  super_coolant: { fill: '#36B89D', surface: '#8BF5DF', deep: '#1B7A67', texture: 'luminous', label: '超冷' },
+  visco_gel: { fill: '#5B2DC9', surface: '#A784FF', deep: '#35128A', texture: 'luminous', label: '粘性凝胶' },
+  nuclear_waste: { fill: '#7BB30A', surface: '#C8F74A', deep: '#4B7004', texture: 'luminous', label: '核废料' },
+  liquid_oxygen: { fill: '#4EA3B8', surface: '#9BE4F5', deep: '#286978', texture: 'clear', label: '液氧' },
+  liquid_hydrogen: { fill: '#E82074', surface: '#FF85BA', deep: '#9E0E4B', texture: 'luminous', label: '液氢' },
+  liquid_methane: { fill: '#E89012', surface: '#FFD075', deep: '#9E5C04', texture: 'clear', label: '液态甲烷' },
+  liquid_chlorine: { fill: '#38B82E', surface: '#8CF084', deep: '#1E7518', texture: 'clear', label: '液态氯' },
+  liquid_co2: { fill: '#767FA8', surface: '#B4BDE3', deep: '#495070', texture: 'clear', label: '液态二氧化碳' },
+  // Bio & DLC specialty liquids
+  brackene: { fill: '#C8E8E2', surface: '#F2FFFC', deep: '#8FB5AE', texture: 'creamy', label: '咸乳' },
+  nectar: { fill: '#EFE6C6', surface: '#FFFDF0', deep: '#C2B488', texture: 'creamy', label: '花蜜' },
+  resin: { fill: '#C98918', surface: '#F7C65E', deep: '#875608', texture: 'oily', label: '树液' },
+  natural_resin: { fill: '#CC8B1B', surface: '#F8CA66', deep: '#8A590A', texture: 'oily', label: '树脂' },
+  mercury: { fill: '#7B98B5', surface: '#C5DCF0', deep: '#4B6680', texture: 'oily', label: '汞' },
+  raw_egg: { fill: '#E8AE42', surface: '#FFE08A', deep: '#A6751E', texture: 'creamy', label: '生蛋' },
+  mucin: { fill: '#82A182', surface: '#BCD9BC', deep: '#526E52', texture: 'creamy', label: '粘蛋白' },
+  ovolene: { fill: '#D484C2', surface: '#F7C1EC', deep: '#944C84', texture: 'creamy', label: '卵浆' },
+  squid_ink: { fill: '#32247A', surface: '#7262C7', deep: '#1A114A', texture: 'oily', label: '鱿鱼墨汁' },
+  latex: { fill: '#A2D4D9', surface: '#DAF6F9', deep: '#6A9DA3', texture: 'creamy', label: '胶乳' },
+  liquid_sucrose: { fill: '#E6DEC8', surface: '#FFFBF0', deep: '#B8AC90', texture: 'creamy', label: '液态蔗糖' },
+  molten_sucrose: { fill: '#E6DEC8', surface: '#FFFBF0', deep: '#B8AC90', texture: 'creamy', label: '熔融蔗糖' },
+  // Molten & volcanic liquids
+  magma: { fill: '#DE3412', surface: '#FFB538', deep: '#8F1204', texture: 'molten', label: '岩浆' },
+  molten_glass: { fill: '#5ECBE6', surface: '#C2F4FF', deep: '#2E8FA8', texture: 'molten', label: '熔融玻璃' },
+  liquid_sulfur: { fill: '#E6DC19', surface: '#FFF885', deep: '#A39B08', texture: 'molten', label: '液态硫' },
+  liquid_phosphorus: { fill: '#8680B0', surface: '#C2BCEB', deep: '#555078', texture: 'molten', label: '液态磷' },
+  molten_salt: { fill: '#EB826A', surface: '#FFC1B0', deep: '#A84C38', texture: 'molten', label: '熔融盐' },
+  molten_copper: { fill: '#DF3C12', surface: '#FF9A5C', deep: '#941E05', texture: 'molten', label: '熔融铜' },
+  molten_iron: { fill: '#5E92A8', surface: '#A8D8EB', deep: '#355D6E', texture: 'molten', label: '熔融铁' },
+  molten_gold: { fill: '#EE5808', surface: '#FFB94A', deep: '#A33000', texture: 'molten', label: '熔融金' },
+  molten_aluminum: { fill: '#6498AD', surface: '#B0DEF0', deep: '#3B6375', texture: 'molten', label: '熔融铝' },
+  molten_cobalt: { fill: '#1C3AE0', surface: '#7A94FF', deep: '#0B1D8F', texture: 'molten', label: '熔融钴' },
+  molten_tungsten: { fill: '#E32E12', surface: '#FF8D66', deep: '#941404', texture: 'molten', label: '熔融钨' },
+  molten_lead: { fill: '#EB5C10', surface: '#FFAE5C', deep: '#9E3304', texture: 'molten', label: '熔融铅' },
+  molten_steel: { fill: '#E82E52', surface: '#FF8AA1', deep: '#99122E', texture: 'molten', label: '熔融钢' },
+  molten_niobium: { fill: '#4FE09B', surface: '#A8FFD4', deep: '#229660', texture: 'molten', label: '熔融铌' },
+  molten_iridium: { fill: '#C9758A', surface: '#F7B5C6', deep: '#8A4355', texture: 'molten', label: '熔融铱' },
+  molten_nickel: { fill: '#AED1C0', surface: '#E0F7EC', deep: '#749686', texture: 'molten', label: '熔融镍' },
+  molten_uranium: { fill: '#96D410', surface: '#D6FF6B', deep: '#5E8A04', texture: 'luminous', label: '熔融铀' },
 };
 
 export const POPULAR_LIQUID_IDS = [
@@ -364,22 +413,31 @@ export const POPULAR_LIQUID_IDS = [
 export function getLiquidVisualStyle(materialId: string): {
   fill: string;
   surface: string;
+  deep: string;
+  texture: LiquidVisualTextureKind;
   label: string;
 } {
   const preset = LIQUID_MATERIAL_COLORS[materialId];
   if (preset) {
-    return { fill: preset.fill, surface: preset.surface, label: preset.label || materialId };
+    return {
+      fill: preset.fill,
+      surface: preset.surface,
+      deep: preset.deep,
+      texture: preset.texture || 'clear',
+      label: preset.label || materialId,
+    };
   }
   const mat = getActiveMaterials().find((m) => m.id === materialId);
-  // Deterministic soft hue fallback for any other catalog liquid
   let hash = 0;
   for (let i = 0; i < materialId.length; i++) {
     hash = (hash * 31 + materialId.charCodeAt(i)) >>> 0;
   }
   const hue = 180 + (hash % 150);
   return {
-    fill: `hsl(${hue}, 60%, 42%)`,
-    surface: `hsl(${hue}, 78%, 68%)`,
+    fill: `hsl(${hue}, 58%, 44%)`,
+    surface: `hsl(${hue}, 78%, 72%)`,
+    deep: `hsl(${hue}, 62%, 28%)`,
+    texture: 'clear',
     label: mat?.name || materialId,
   };
 }
@@ -395,16 +453,27 @@ export function getBlueprintLiquidMaterials(enabledDlcs?: DlcId[]): MaterialItem
   });
 }
 
-/** Visual colors for ONI gas cells (oxygen / hydrogen / CO2 / chlorine / steam / etc.) */
-export const GAS_MATERIAL_COLORS: Record<string, { fill: string; stroke: string; label?: string }> = {
-  oxygen: { fill: '#38BDF8', stroke: '#0284C7', label: '氧气' },
-  polluted_oxygen: { fill: '#2DD4BF', stroke: '#0D9488', label: '污染氧' },
-  hydrogen: { fill: '#F472B6', stroke: '#DB2777', label: '氢气' },
-  carbon_dioxide: { fill: '#52525B', stroke: '#27272A', label: '二氧化碳' },
-  natural_gas: { fill: '#FB923C', stroke: '#C2410C', label: '天然气' },
-  chlorine: { fill: '#A3E635', stroke: '#65A30D', label: '氯气' },
-  steam: { fill: '#CBD5E1', stroke: '#64748B', label: '蒸汽' },
-  sour_gas: { fill: '#A855F7', stroke: '#6B21A8', label: '高硫天然气' },
+export interface GasVisualPreset {
+  fill: string;
+  stroke: string;
+  mist: string;
+  density?: 'light' | 'mid' | 'heavy';
+  label?: string;
+}
+
+/**
+ * Game-authentic ONI gas colors calibrated against Klei's in-world atmosphere shader
+ * and exported gas element icons (scratch/ONI_Icons_Export/matched/materials/*.png).
+ */
+export const GAS_MATERIAL_COLORS: Record<string, GasVisualPreset> = {
+  oxygen: { fill: '#6ED4F5', stroke: '#2BA4D4', mist: '#C4F7FF', density: 'mid', label: '氧气' },
+  polluted_oxygen: { fill: '#8CA35D', stroke: '#5F7536', mist: '#C4D696', density: 'mid', label: '污染氧' },
+  hydrogen: { fill: '#DF52A8', stroke: '#A82274', mist: '#FFA6DE', density: 'light', label: '氢气' },
+  carbon_dioxide: { fill: '#484B59', stroke: '#282A36', mist: '#7A7E91', density: 'heavy', label: '二氧化碳' },
+  natural_gas: { fill: '#F58020', stroke: '#C25308', mist: '#FFC285', density: 'mid', label: '天然气' },
+  chlorine: { fill: '#5BC964', stroke: '#2D8F3C', mist: '#B2F5B4', density: 'heavy', label: '氯气' },
+  steam: { fill: '#BBD8E8', stroke: '#739EB8', mist: '#F0FAFF', density: 'light', label: '蒸汽' },
+  sour_gas: { fill: '#943B7D', stroke: '#611B4F', mist: '#D689C2', density: 'light', label: '高硫天然气' },
 };
 
 export const POPULAR_GAS_IDS = [
@@ -421,21 +490,31 @@ export const POPULAR_GAS_IDS = [
 export function getGasVisualStyle(materialId: string): {
   fill: string;
   stroke: string;
+  mist: string;
+  density: 'light' | 'mid' | 'heavy';
   label: string;
 } {
   const preset = GAS_MATERIAL_COLORS[materialId];
   if (preset) {
-    return { fill: preset.fill, stroke: preset.stroke, label: preset.label || materialId };
+    return {
+      fill: preset.fill,
+      stroke: preset.stroke,
+      mist: preset.mist,
+      density: preset.density || 'mid',
+      label: preset.label || materialId,
+    };
   }
   const mat = getActiveMaterials().find((m) => m.id === materialId);
   let hash = 0;
   for (let i = 0; i < materialId.length; i++) {
     hash = (hash * 31 + materialId.charCodeAt(i)) >>> 0;
   }
-  const hue = (hash % 360);
+  const hue = hash % 360;
   return {
-    fill: `hsl(${hue}, 58%, 62%)`,
-    stroke: `hsl(${hue}, 62%, 38%)`,
+    fill: `hsl(${hue}, 56%, 58%)`,
+    stroke: `hsl(${hue}, 58%, 36%)`,
+    mist: `hsl(${hue}, 74%, 82%)`,
+    density: 'mid',
     label: mat?.name || materialId,
   };
 }
@@ -1045,6 +1124,7 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     ports: [],
     buildCostKg: 100,
     defaultMaterialId: 'igneous_rock',
+    catalogBuildingId: 'bottle_drainer',
     gamePrefabId: 'BottleEmptier',
     schematicColor: '#0284C7',
     shortLabel: '倒瓶器',
@@ -4094,14 +4174,14 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
 
   for (const def of STRUCTURAL_AND_UTILITY_DEFS) {
     if (allowedDlcs && !allowedDlcs.has(def.dlc)) continue;
-    list.push(def);
+    list.push(applyBlueprintConstruction(def));
     seenIds.add(def.id);
   }
 
   for (const def of EXTRA_BLUEPRINT_BUILDING_DEFS) {
     if (allowedDlcs && !allowedDlcs.has(def.dlc)) continue;
     if (seenIds.has(def.id)) continue;
-    list.push(def);
+    list.push(applyBlueprintConstruction(def));
     seenIds.add(def.id);
   }
 
@@ -4140,40 +4220,42 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
       primary.construction?.[0]?.materialId ||
       (primary.category === 'refining' || primary.powerW >= 480 ? 'refined_metal' : 'copper_ore');
 
-    list.push({
-      id: groupId,
-      name: cleanName,
-      enName: primary.enName,
-      category,
-      dlc: primary.dlc,
-      width: spec.width,
-      height: spec.height,
-      buildRule: spec.buildRule,
-      objectLayer: spec.objectLayer || 'building',
-      solidOffsets: spec.solidOffsets,
-      isRoomBoundary: spec.isRoomBoundary,
-      isLiquidPassable: spec.isLiquidPassable ?? true,
-      providesFloorSupport: spec.providesFloorSupport,
-      rotatable: spec.rotatable,
-      flippable: spec.flippable,
-      ports: spec.ports,
-      powerW: primary.powerW,
-      transformerCapW: spec.transformerCapW,
-      sweepRadius: spec.sweepRadius,
-      buildCostKg: totalBomKg,
-      defaultMaterialId: defaultMat,
-      catalogBuildingId: primary.id,
-      catalogGroupId: groupId,
-      iconKey: primary.iconKey || `buildings/${groupId}`,
-      gamePrefabId: primary.gamePrefabId,
-      schematicColor: CATEGORY_SCHEMATIC_COLOR[category],
-      shortLabel: spec.shortLabel || makeShortLabel(cleanName),
-      roomTags: spec.roomTags,
-      note:
-        recipes.length > 1
-          ? `支持 ${recipes.length} 种配方切换（${spec.width}×${spec.height} · ${primary.powerW === 0 ? '0W' : primary.powerW < 0 ? `发电 ${Math.abs(primary.powerW)}W` : `${primary.powerW}W`}）`
-          : primary.note || `${spec.width}×${spec.height}`,
-    });
+    list.push(
+      applyBlueprintConstruction({
+        id: groupId,
+        name: cleanName,
+        enName: primary.enName,
+        category,
+        dlc: primary.dlc,
+        width: spec.width,
+        height: spec.height,
+        buildRule: spec.buildRule,
+        objectLayer: spec.objectLayer || 'building',
+        solidOffsets: spec.solidOffsets,
+        isRoomBoundary: spec.isRoomBoundary,
+        isLiquidPassable: spec.isLiquidPassable ?? true,
+        providesFloorSupport: spec.providesFloorSupport,
+        rotatable: spec.rotatable,
+        flippable: spec.flippable,
+        ports: spec.ports,
+        powerW: primary.powerW,
+        transformerCapW: spec.transformerCapW,
+        sweepRadius: spec.sweepRadius,
+        buildCostKg: totalBomKg,
+        defaultMaterialId: defaultMat,
+        catalogBuildingId: primary.id,
+        catalogGroupId: groupId,
+        iconKey: primary.iconKey || `buildings/${groupId}`,
+        gamePrefabId: primary.gamePrefabId,
+        schematicColor: CATEGORY_SCHEMATIC_COLOR[category],
+        shortLabel: spec.shortLabel || makeShortLabel(cleanName),
+        roomTags: spec.roomTags,
+        note:
+          recipes.length > 1
+            ? `支持 ${recipes.length} 种配方切换（${spec.width}×${spec.height} · ${primary.powerW === 0 ? '0W' : primary.powerW < 0 ? `发电 ${Math.abs(primary.powerW)}W` : `${primary.powerW}W`}）`
+            : primary.note || `${spec.width}×${spec.height}`,
+      }),
+    );
   }
 
   BLUEPRINT_CATALOG_CACHE.set(key, list);

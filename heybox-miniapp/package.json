@@ -22,6 +22,9 @@
     "permissions": {
       "clipboard": {
         "enabled": true
+      },
+      "cloud_storage": {
+        "enabled": true
       }
     },
     "window": {

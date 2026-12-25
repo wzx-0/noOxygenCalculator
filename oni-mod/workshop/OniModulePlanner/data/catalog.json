@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.2",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-25T02:42:08.570Z",
+  "exportedAt": "2026-12-25T09:16:44.068Z",
   "dlcs": [
     {
       "id": "base",
@@ -18838,7 +18838,7 @@
       "meatType": "pacu_fillet",
       "eggShellKgPerEgg": 0,
       "rawEggKgPerEgg": 0.75,
-      "u60Note": "快乐时发光并呼吸纯氧；寿命 25 周期，掉 1 kg 鱼片 (1,000 kcal / 烤海鲜 1,600 kcal)，蛋重 0.75 kg (0% 蛋壳，0.75 kg 生蛋 = 2,100 kcal 煎蛋卷)；满幸福 +10 时繁殖度高达 156.7%/周期！",
+      "u60Note": "快乐时发光，水面吸氧可额外 +2 幸福度（标准梳理+吸氧 +6；满配吸氧+咸乳+水下公寓最高 +12，繁殖度高达 186.7%/周期 · 28×！）；寿命 25 周期，掉 1 kg 鱼片 (1,000 kcal / 烤海鲜 1,600 kcal)，蛋重 0.75 kg (0% 蛋壳，0.75 kg 生蛋 = 2,100 kcal 煎蛋卷)。",
       "diets": [
         {
           "id": "phosphorite_beakon",
@@ -23337,7 +23337,7 @@
       "medium": "盐水 / 浓盐水珊瑚礁池",
       "tileOrSpace": "8 格水体/只 (需水生梳理站)",
       "cultivationType": "domestic",
-      "specialNote": "吃磷矿产石灰，与藤壶星/烟囱珊瑚组成 1:2:2 零电制氧环"
+      "specialNote": "吃磷矿产石灰；水面吸纯氧可额外 +2 幸福度（满配最高 +12），与藤壶星/烟囱珊瑚组成 1:2:2 零电制氧环"
     },
     "seaquine": {
       "minTempC": 0,

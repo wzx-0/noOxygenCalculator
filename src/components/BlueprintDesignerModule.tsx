@@ -46,6 +46,7 @@ import {
 } from '../data/blueprintCatalog';
 import { BLUEPRINT_PRESETS, BLUEPRINT_PRESET_CATEGORIES } from '../data/blueprintPresets';
 import { CRITTER_MAP } from '../data/critters';
+import { WIKI_PLANT_MAP } from '../data/plants';
 import type {
   BlueprintBuildingDef,
   BlueprintBuildingInstance,
@@ -155,7 +156,11 @@ interface BlueprintDesignerModuleProps {
   stochasticYieldMode: StochasticYieldMode;
   timeUnit: TimeUnit;
   resolvedTheme: ResolvedTheme;
-  onSyncBlueprintToModule: (doc: BlueprintDocument, targetModuleId: string | null) => void;
+  onSyncBlueprintToModule: (
+    doc: BlueprintDocument,
+    targetModuleId: string | null,
+    options?: { openWorkbench?: boolean },
+  ) => void;
   onOpenWorkbenchModule: (moduleId: string) => void;
   onCopyText?: (text: string) => Promise<boolean>;
   onReadClipboard?: () => Promise<string | null>;
@@ -324,7 +329,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     [persistPrefs],
   );
 
-  // Sync external blueprint switching into local undo/redo history
+  // Sync external blueprint switching & external metadata updates (e.g. linkedModuleId after Save-to-Workbench)
   const lastExternalIdRef = useRef<string>(activeExternalDoc.id);
   useEffect(() => {
     if (activeExternalDoc.id !== lastExternalIdRef.current) {
@@ -338,8 +343,18 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       setMeasureRect(null);
       setEditingNote(null);
       setConfirmDeleteBp(false);
+    } else if (
+      (activeExternalDoc.linkedModuleId ?? null) !== (doc.linkedModuleId ?? null)
+    ) {
+      dispatchHistory({
+        type: 'SYNC_META',
+        patch: {
+          linkedModuleId: activeExternalDoc.linkedModuleId ?? null,
+          updatedAt: activeExternalDoc.updatedAt,
+        },
+      });
     }
-  }, [activeExternalDoc]);
+  }, [activeExternalDoc, doc.linkedModuleId]);
 
   // Propagate committed local changes back up to global colony state
   const commitDoc = useCallback(
@@ -1446,6 +1461,69 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     [overlay],
   );
 
+  const handleReuseSelectedCellEntity = useCallback(() => {
+    if (!selectedCellEntity) return false;
+    if (selectedCellEntity.kind === 'plant') {
+      const p = (doc.plants || []).find((x) => x.uid === selectedCellEntity.uid);
+      if (!p) return false;
+      setPlantWildMode(Boolean(p.wild));
+      handleSelectPlantFromPalette(p.plantId, Boolean(p.hanging));
+      const pName = WIKI_PLANT_MAP[p.plantId]?.name.split('(')[0].trim() || p.plantId;
+      showToast(
+        `已复用植物「${pName}」${p.wild ? '（野生）' : ''}${p.hanging ? '（倒挂）' : ''}，点击画布连续放置`,
+      );
+      return true;
+    }
+    if (selectedCellEntity.kind === 'critter') {
+      const c = (doc.critters || []).find((x) => x.uid === selectedCellEntity.uid);
+      if (!c) return false;
+      handleSelectCritterFromPalette(c.critterId);
+      setFlippedX(Boolean(c.flippedX));
+      const cName = CRITTER_MAP[c.critterId]?.name.split('(')[0].trim() || c.critterId;
+      showToast(`已复用小动物「${cName}」，点击画布连续放置`);
+      return true;
+    }
+    if (selectedCellEntity.kind === 'liquid') {
+      const liq = doc.liquids[selectedCellEntity.key];
+      if (!liq) return false;
+      setSelectedLiquidMaterialId(liq.materialId);
+      setSelectedLiquidMassKg(liq.massKg);
+      setSelectedLiquidFillLevel(liq.fillLevel);
+      setSelectedDefId(null);
+      setSelectedConduitVariant(null);
+      setSelectedPlantBrush(null);
+      setSelectedCritterId(null);
+      setActivePasteRegion(null);
+      setTool('liquid_paint');
+      showToast(`已复用液体「${getLiquidVisualStyle(liq.materialId).label}」，点击或拖拽铺设`);
+      return true;
+    }
+    if (selectedCellEntity.kind === 'gas') {
+      const gas = doc.gases?.[selectedCellEntity.key];
+      if (!gas) return false;
+      setSelectedGasMaterialId(gas.materialId);
+      setSelectedGasMassKg(gas.massKg);
+      setSelectedDefId(null);
+      setSelectedConduitVariant(null);
+      setSelectedPlantBrush(null);
+      setSelectedCritterId(null);
+      setActivePasteRegion(null);
+      setTool('gas_paint');
+      showToast(`已复用气体「${getGasVisualStyle(gas.materialId).label}」，点击或拖拽铺设`);
+      return true;
+    }
+    return false;
+  }, [
+    selectedCellEntity,
+    doc.plants,
+    doc.critters,
+    doc.liquids,
+    doc.gases,
+    handleSelectPlantFromPalette,
+    handleSelectCritterFromPalette,
+    showToast,
+  ]);
+
   const handleSelectLiquidBrush = useCallback(
     (materialId: string, massKg: number, fillLevel: LiquidFillLevel) => {
       setSelectedLiquidMaterialId(materialId);
@@ -1796,13 +1874,17 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         handleCopySelectionAsRegion(includeConduitsInCopy);
         return;
       }
-      if (mod && key === 'd' && selectedUids.size > 0) {
+      if (mod && key === 'd' && (selectedUids.size > 0 || selectedCellEntity)) {
         e.preventDefault();
-        const region = handleCopySelectionAsRegion(includeConduitsInCopy);
-        if (region) {
-          setTool('paste');
-          setActivePasteRegion(region);
-          setGhost(null);
+        if (selectedUids.size > 0) {
+          const region = handleCopySelectionAsRegion(includeConduitsInCopy);
+          if (region) {
+            setTool('paste');
+            setActivePasteRegion(region);
+            setGhost(null);
+          }
+        } else {
+          handleReuseSelectedCellEntity();
         }
         return;
       }
@@ -1916,6 +1998,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     includeConduitsInCopy,
     commitDoc,
     handleCopySelectionAsRegion,
+    handleReuseSelectedCellEntity,
+    selectedCellEntity,
     handleRotate,
     handleFlip,
     handleDeleteSelection,
@@ -4006,6 +4090,21 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           pendingChecklist={pendingChecklist}
           linkedModuleName={linkedModule?.name}
           onJumpSelectChecklistDef={(defId) => {
+            if (defId.startsWith('plant:')) {
+              const plantId = defId.slice('plant:'.length);
+              setActiveCategory('ranching_farm');
+              handleSelectPlantFromPalette(
+                plantId,
+                plantId === 'plant_lura' || plantId === 'plant_pincha_pepper',
+              );
+              return;
+            }
+            if (defId.startsWith('critter:')) {
+              const critterId = defId.slice('critter:'.length);
+              setActiveCategory('ranching_farm');
+              handleSelectCritterFromPalette(critterId);
+              return;
+            }
             const def = defMap[defId];
             if (def) {
               setActiveCategory(def.category);
@@ -4129,6 +4228,22 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                   </label>
                 </>
               )}
+              {selectedBuildingsList.length === 0 &&
+                selectedCellEntity &&
+                (selectedCellEntity.kind === 'plant' ||
+                  selectedCellEntity.kind === 'critter' ||
+                  selectedCellEntity.kind === 'liquid' ||
+                  selectedCellEntity.kind === 'gas') && (
+                  <button
+                    type="button"
+                    onClick={handleReuseSelectedCellEntity}
+                    title="复用选中对象并切换画笔连续放置 (Ctrl+D)"
+                    className="inline-flex items-center gap-1 px-1.5 py-1 rounded hover:bg-oni-surface-hover text-oni-text-body hover:text-oni-oxygen whitespace-nowrap"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>复用</span>
+                  </button>
+                )}
               {selectedCellEntity?.kind === 'note' && (
                 <button
                   type="button"
@@ -4624,6 +4739,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                 setActivePasteRegion(region);
               }
             }}
+            onReuseSelectedEntity={handleReuseSelectedCellEntity}
             onDeleteSelected={handleDeleteSelection}
             onUpdateLiquidCell={(k, patch) => {
               const cur = doc.liquids[k];
@@ -4714,11 +4830,12 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             onLinkModule={(moduleId) => commitDoc({ ...doc, linkedModuleId: moduleId })}
             onSyncToLinkedModule={() => {
               onSyncBlueprintToModule(doc, doc.linkedModuleId || null);
-              showToast('已将蓝图生产设备同步写回模块工作台');
             }}
             onSaveAsNewModule={() => {
               onSyncBlueprintToModule(doc, null);
-              showToast('已将蓝图保存为新的工作台模块并完成绑定');
+            }}
+            onSaveAndOpenWorkbench={() => {
+              onSyncBlueprintToModule(doc, null, { openWorkbench: true });
             }}
             onOpenWorkbenchModule={onOpenWorkbenchModule}
             onCopyText={onCopyText}

@@ -230,38 +230,52 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     adapterRef.current.saveState(accountKey, payload);
   }, []);
 
+  const applySnapshotToMemory = useCallback(
+    (next: SavedColonyState, nextTheme?: ThemePreference) => {
+      if (persistTimerRef.current !== null) {
+        window.clearTimeout(persistTimerRef.current);
+        persistTimerRef.current = null;
+      }
+      pendingPersistRef.current = null;
+      skipNextPersistRef.current = true;
+      setEnabledDlcs(next.enabledDlcs);
+      setTimeUnit(next.timeUnit);
+      setStochasticYieldMode(next.stochasticYieldMode ?? 'expected');
+      setDuplicants(next.duplicants);
+      setBuildings(next.buildings);
+      setStockpiles(next.stockpiles);
+      setRanches(next.ranches);
+      setPlants(next.plants);
+      setPlannerRanches(next.plannerRanches);
+      setPlannerPlants(next.plannerPlants);
+      setGeysers(next.geysers);
+      replaceCustomModulesAndResetHistory(next.customModules, next.activeCustomModuleId);
+      setIncludedModules(next.includedModules);
+      setIncludeBuildingsInLoop(next.includeBuildingsInLoop);
+      setIncludeRanchesInLoop(next.includeRanchesInLoop);
+      setIncludePlantsInLoop(next.includePlantsInLoop);
+      setIncludeGeysersInLoop(next.includeGeysersInLoop);
+      setMaps(next.maps);
+      setActiveMapId(next.activeMapId);
+      setBlueprints(next.blueprints || []);
+      setActiveBlueprintId(next.activeBlueprintId || next.blueprints?.[0]?.id || '');
+      if (nextTheme) {
+        setThemePref(nextTheme);
+        setResolvedTheme(resolveTheme(nextTheme));
+      }
+    },
+    [replaceCustomModulesAndResetHistory],
+  );
+
   // Reload isolated colony data whenever the host accountKey changes (e.g. Heybox login switch)
   useEffect(() => {
     if (adapter.accountKey === loadedAccountRef.current) return;
     flushPendingPersist();
     loadedAccountRef.current = adapter.accountKey;
-    skipNextPersistRef.current = true;
     const next = adapterRef.current.loadState(adapter.accountKey);
-    setEnabledDlcs(next.enabledDlcs);
-    setTimeUnit(next.timeUnit);
-    setStochasticYieldMode(next.stochasticYieldMode ?? 'expected');
-    setDuplicants(next.duplicants);
-    setBuildings(next.buildings);
-    setStockpiles(next.stockpiles);
-    setRanches(next.ranches);
-    setPlants(next.plants);
-    setPlannerRanches(next.plannerRanches);
-    setPlannerPlants(next.plannerPlants);
-    setGeysers(next.geysers);
-    replaceCustomModulesAndResetHistory(next.customModules, next.activeCustomModuleId);
-    setIncludedModules(next.includedModules);
-    setIncludeBuildingsInLoop(next.includeBuildingsInLoop);
-    setIncludeRanchesInLoop(next.includeRanchesInLoop);
-    setIncludePlantsInLoop(next.includePlantsInLoop);
-    setIncludeGeysersInLoop(next.includeGeysersInLoop);
-    setMaps(next.maps);
-    setActiveMapId(next.activeMapId);
-    setBlueprints(next.blueprints || []);
-    setActiveBlueprintId(next.activeBlueprintId || next.blueprints?.[0]?.id || '');
     const nextTheme = adapterRef.current.loadTheme(adapter.accountKey);
-    setThemePref(nextTheme);
-    setResolvedTheme(resolveTheme(nextTheme));
-  }, [adapter.accountKey, flushPendingPersist, replaceCustomModulesAndResetHistory]);
+    applySnapshotToMemory(next, nextTheme);
+  }, [adapter.accountKey, flushPendingPersist, applySnapshotToMemory]);
 
   // Lazily seed built-in demo blueprints only when user enters the Blueprint tab with empty list
   useEffect(() => {
@@ -820,40 +834,75 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
       const existing = blueprints.find((b) => b.linkedModuleId === moduleId);
       if (existing) {
         setActiveBlueprintId(existing.id);
+        setGraphStandalone(false);
+        setActiveTab('blueprint');
+        adapterRef.current.onToast?.(`已跳转至关联蓝图「${existing.name}」`, 'success');
       } else {
         const fresh = createBlankBlueprintDocument(`${mod.name} · 蓝图`, 36, 24, moduleId);
         setBlueprints((prev) => [fresh, ...prev]);
         setActiveBlueprintId(fresh.id);
+        setGraphStandalone(false);
+        setActiveTab('blueprint');
+        adapterRef.current.onToast?.(
+          `已新建空白蓝图「${fresh.name}」，左侧待摆清单已关联本模块实体`,
+          'success',
+        );
       }
-      setGraphStandalone(false);
-      setActiveTab('blueprint');
-      adapterRef.current.onToast?.(`已在蓝图设计器关联「${mod.name}」待摆清单`, 'success');
     },
     [customModules, blueprints],
   );
 
   const handleSyncBlueprintToModule = useCallback(
-    (doc: BlueprintDocument, targetModuleId: string | null) => {
+    (
+      doc: BlueprintDocument,
+      targetModuleId: string | null,
+      options?: { openWorkbench?: boolean },
+    ) => {
       void import('../utils/blueprint/workbenchSync').then((mod) => {
         const existing = targetModuleId
           ? customModules.find((m) => m.id === targetModuleId) || null
           : null;
         const synced = mod.buildSyncedWorkbenchModuleFromBlueprint(doc, enabledDlcs, existing);
+        const parts: string[] = [];
+        const bCount = synced.buildings.reduce((s, b) => s + b.count, 0);
+        const cCount = synced.critters.reduce((s, c) => s + c.count, 0);
+        const pCount = synced.plants.reduce((s, p) => s + p.count, 0);
+        const gCount = synced.geysers.reduce((s, g) => s + g.count, 0);
+        if (bCount > 0) parts.push(`${bCount}机`);
+        if (cCount > 0) parts.push(`${cCount}兽`);
+        if (pCount > 0) parts.push(`${pCount}植`);
+        if (gCount > 0) parts.push(`${gCount}泉`);
+        const summary = parts.length > 0 ? `（${parts.join(' · ')}）` : '';
+
         if (existing) {
           setCustomModules((prev) =>
             prev.map((m) => (m.id === existing.id ? synced : m)),
           );
           setActiveCustomModuleId(existing.id);
-          adapterRef.current.onToast?.(`已将蓝图设备写回工作台「${existing.name}」`, 'success');
+          adapterRef.current.onToast?.(`已同步蓝图至「${existing.name}」${summary}`, 'success');
         } else {
           setCustomModules((prev) => [synced, ...prev]);
           setActiveCustomModuleId(synced.id);
           handleUpdateBlueprint({ ...doc, linkedModuleId: synced.id, updatedAt: Date.now() });
-          adapterRef.current.onToast?.(`已存为新工作台模块「${synced.name}」并完成绑定`, 'success');
+          adapterRef.current.onToast?.(
+            `已存为新工作台模块「${synced.name}」${summary}并完成绑定`,
+            'success',
+          );
+        }
+
+        if (options?.openWorkbench) {
+          setGraphStandalone(false);
+          setActiveTab('production');
         }
       });
     },
-    [customModules, enabledDlcs, setCustomModules, setActiveCustomModuleId, handleUpdateBlueprint],
+    [
+      customModules,
+      enabledDlcs,
+      setCustomModules,
+      setActiveCustomModuleId,
+      handleUpdateBlueprint,
+    ],
   );
 
   const handleChangeStockpile = useCallback((materialId: string, amount: number) => {
@@ -1348,6 +1397,8 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     jsonConfig,
     blueprintShareCode,
     handleImportJson,
+    applyExternalSnapshot: applySnapshotToMemory,
+    flushPendingPersist,
   };
 }
 

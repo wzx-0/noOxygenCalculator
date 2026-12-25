@@ -1,4 +1,5 @@
 import hbSDK from '@heybox/hb-sdk';
+import type { CloudKvBackend } from '@oni-src/shell/cloudSync';
 import type { ResolvedTheme } from '@oni-src/types/oni';
 
 export type HeyboxHostPlatform = 'mobile' | 'desktop' | 'unknown';
@@ -12,6 +13,8 @@ export interface HeyboxSessionState {
   accountKey: string;
   /** Current mini-program foreground/background lifecycle state */
   lifecycle: 'active' | 'background';
+  /** Monotonically increases whenever the mini-program enters foreground via launch/show */
+  foregroundNonce: number;
   /** Host platform category derived from official hbSDK.environment.getInfo() */
   hostPlatform: HeyboxHostPlatform;
   /** Raw operating system reported by Heybox Host (android/ios/ohos/windows/macos/unknown) */
@@ -58,6 +61,14 @@ export function getScopedStorageKey(baseKey: string, accountKey: string): string
   return `oni_hb::${safeAccount}::${baseKey}`;
 }
 
+export function hasScopedKey(baseKey: string, accountKey: string): boolean {
+  try {
+    return window.localStorage.getItem(getScopedStorageKey(baseKey, accountKey)) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function readScopedJson<T>(baseKey: string, accountKey: string): T | null {
   try {
     const raw = window.localStorage.getItem(getScopedStorageKey(baseKey, accountKey));
@@ -75,6 +86,27 @@ export function writeScopedJson<T>(baseKey: string, accountKey: string, value: T
     // Ignore storage quota errors cleanly
   }
 }
+
+const DEVICE_ID_STORAGE_KEY = 'oni_hb_device_id_v1';
+
+export function getOrCreateDeviceId(): string {
+  try {
+    const existing = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY);
+    if (existing && existing.trim()) return existing;
+    const generated = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    return `dev_ephemeral_${Math.random().toString(36).slice(2, 8)}`;
+  }
+}
+
+export const heyboxCloudKvBackend: CloudKvBackend = {
+  getStorage: (key: string) => hbSDK.cloud.storage.getStorage(key),
+  setStorage: (key: string, value: string) => hbSDK.cloud.storage.setStorage(key, value),
+  getKeys: () => hbSDK.cloud.storage.getKeys(),
+  removeItem: (key: string) => hbSDK.cloud.storage.removeItem(key),
+};
 
 function applySafeAreaCssVars(info: {
   windowWidth?: number;
@@ -105,6 +137,7 @@ class HeyboxRuntimeBridge {
     isLoggedIn: false,
     accountKey: GUEST_ACCOUNT_KEY,
     lifecycle: 'active',
+    foregroundNonce: 0,
     hostPlatform: 'unknown',
     hostOs: 'unknown',
   };
@@ -134,6 +167,7 @@ class HeyboxRuntimeBridge {
       next.isLoggedIn !== this.state.isLoggedIn ||
       next.accountKey !== this.state.accountKey ||
       next.lifecycle !== this.state.lifecycle ||
+      next.foregroundNonce !== this.state.foregroundNonce ||
       next.hostPlatform !== this.state.hostPlatform ||
       next.hostOs !== this.state.hostOs;
     this.state = next;
@@ -165,14 +199,22 @@ class HeyboxRuntimeBridge {
       });
 
       const offLaunch = hbSDK.on('launch', () => {
-        this.emit({ isHeyboxHost: true, lifecycle: 'active' });
+        this.emit({
+          isHeyboxHost: true,
+          lifecycle: 'active',
+          foregroundNonce: this.state.foregroundNonce + 1,
+        });
         void this.refreshAccountState();
         void this.refreshWindowInfo();
         void this.refreshEnvironmentInfo();
       });
 
       const offShow = hbSDK.on('show', () => {
-        this.emit({ isHeyboxHost: true, lifecycle: 'active' });
+        this.emit({
+          isHeyboxHost: true,
+          lifecycle: 'active',
+          foregroundNonce: this.state.foregroundNonce + 1,
+        });
         void this.refreshAccountState();
         void this.refreshWindowInfo();
         void this.refreshEnvironmentInfo();

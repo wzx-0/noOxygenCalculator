@@ -2119,6 +2119,35 @@ function mirrorConduitMaskX(mask: number): number {
  * Mirror an entire BlueprintRegionPayload horizontally (buildings, ports/rotations,
  * all 5 conduit layers with E↔W connection swap, backwalls, liquids, gases, plants, critters).
  */
+function mirrorBuildingOrientationHorizontal(
+  def: BlueprintBuildingDef | undefined,
+  rotation: BlueprintRotation,
+  flippedX?: boolean,
+): { rotation: BlueprintRotation; flippedX?: boolean } {
+  if (!def) return { rotation, flippedX };
+  if (def.flippable && (rotation === 0 || rotation === 180)) {
+    return { rotation, flippedX: !flippedX || undefined };
+  }
+  if (def.rotatable) {
+    const dims = getEffectiveDimensions(def, rotation);
+    // Vertical 1×H rotatable buildings (vertical doors, conveyor loaders, bridges, gates)
+    // lie along a single column; rotating 0↔180 or 90↔270 would invert them vertically instead of mirroring X.
+    if (dims.width === 1 && dims.height > 1) {
+      return { rotation, flippedX };
+    }
+    let nextRot: BlueprintRotation = rotation;
+    if (rotation === 0) nextRot = 180;
+    else if (rotation === 180) nextRot = 0;
+    else if (rotation === 90) nextRot = 270;
+    else if (rotation === 270) nextRot = 90;
+    return { rotation: nextRot, flippedX };
+  }
+  if (def.flippable) {
+    return { rotation, flippedX: !flippedX || undefined };
+  }
+  return { rotation, flippedX };
+}
+
 export function mirrorBlueprintRegionHorizontal(
   region: import('../../types/blueprint').BlueprintRegionPayload,
   defMap: Record<string, BlueprintBuildingDef>,
@@ -2129,23 +2158,12 @@ export function mirrorBlueprintRegionHorizontal(
     const def = defMap[b.defId];
     const dims = def ? getEffectiveDimensions(def, b.rotation) : { width: 1, height: 1 };
     const nx = W - dims.width - b.x;
-    let nextRot = b.rotation;
-    let nextFlip = b.flippedX;
-    if (def?.flippable && (b.rotation === 0 || b.rotation === 180)) {
-      nextFlip = !b.flippedX || undefined;
-    } else if (def?.rotatable) {
-      if (b.rotation === 0) nextRot = 180;
-      else if (b.rotation === 180) nextRot = 0;
-      else if (b.rotation === 90) nextRot = 270;
-      else if (b.rotation === 270) nextRot = 90;
-    } else if (def?.flippable) {
-      nextFlip = !b.flippedX || undefined;
-    }
+    const oriented = mirrorBuildingOrientationHorizontal(def, b.rotation, b.flippedX);
     return {
       ...b,
       x: nx,
-      rotation: nextRot,
-      flippedX: nextFlip,
+      rotation: oriented.rotation,
+      flippedX: oriented.flippedX,
     };
   });
 
@@ -2612,18 +2630,9 @@ export function mirrorSelectedBuildingsInPlace(
     if (!def) continue;
     const dims = getEffectiveDimensions(def, b.rotation);
     const nx = minX + (spanW - dims.width - (b.x - minX));
-    let nextRot = b.rotation;
-    let nextFlip = b.flippedX;
-    if (def.flippable && (b.rotation === 0 || b.rotation === 180)) {
-      nextFlip = !b.flippedX || undefined;
-    } else if (def.rotatable) {
-      if (b.rotation === 0) nextRot = 180;
-      else if (b.rotation === 180) nextRot = 0;
-      else if (b.rotation === 90) nextRot = 270;
-      else if (b.rotation === 270) nextRot = 90;
-    } else if (def.flippable) {
-      nextFlip = !b.flippedX || undefined;
-    }
+    const oriented = mirrorBuildingOrientationHorizontal(def, b.rotation, b.flippedX);
+    const nextRot = oriented.rotation;
+    const nextFlip = oriented.flippedX;
 
     const check = validateBuildingPlacement(
       { ...staticDoc, buildings: [...staticBuildings, ...mirrored] },

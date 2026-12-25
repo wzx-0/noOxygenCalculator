@@ -96,7 +96,17 @@ export interface HappinessBonusOption {
  * ONI U60 official critter happiness -> reproduction scaling:
  * Base tame groomed = +4 happiness (1 + 4 * 2.25 = 10x wild rate).
  * Every extra +1 happiness adds +225% of base wild rate (+15%/cycle for 25c critters, +3.75%/cycle for 100c critters).
+ * Standard critters cap at +6 extra bonus (Condo +1 + Brackene +5 => total +10, 23.5x).
+ * Beakon (ParrotFish) uniquely gains +2 extra happiness from SurfaceAirConsumed (breathing O2 at water surface),
+ * raising its cap to +8 extra bonus (Condo +1 + Surface O2 +2 + Brackene +5 => total +12, 28x).
  */
+export const STANDARD_MAX_HAPPINESS_BONUS = 6;
+export const BEAKON_MAX_HAPPINESS_BONUS = 8;
+
+export function getMaxHappinessBonus(critterId?: string): number {
+  return critterId === 'beakon' ? BEAKON_MAX_HAPPINESS_BONUS : STANDARD_MAX_HAPPINESS_BONUS;
+}
+
 export const HAPPINESS_BONUS_OPTIONS: HappinessBonusOption[] = [
   {
     bonus: 0,
@@ -108,8 +118,8 @@ export const HAPPINESS_BONUS_OPTIONS: HappinessBonusOption[] = [
   {
     bonus: 1,
     totalHappiness: 5,
-    shortLabel: '幸福+5 (公寓/空气)',
-    label: '梳理+公寓/空气 (总幸福 +5 · 12.25×)',
+    shortLabel: '幸福+5 (公寓)',
+    label: '梳理+公寓 +1 (总幸福 +5 · 12.25×)',
     multText: '12.25×',
   },
   {
@@ -123,7 +133,7 @@ export const HAPPINESS_BONUS_OPTIONS: HappinessBonusOption[] = [
     bonus: 4,
     totalHappiness: 8,
     shortLabel: '幸福+8 (墨汁+公寓)',
-    label: '墨汁+公寓/空气 +4 (总幸福 +8 · 19×)',
+    label: '墨汁+公寓 +4 (总幸福 +8 · 19×)',
     multText: '19×',
   },
   {
@@ -137,14 +147,84 @@ export const HAPPINESS_BONUS_OPTIONS: HappinessBonusOption[] = [
     bonus: 6,
     totalHappiness: 10,
     shortLabel: '幸福+10 (满配咸乳+公寓)',
-    label: '满配咸乳+公寓/空气 +6 (总幸福 +10 · 23.5×)',
+    label: '满配咸乳+公寓 +6 (总幸福 +10 · 23.5×)',
     multText: '23.5×',
   },
 ];
 
-export function getHappinessBonusShortLabel(bonus?: number): string {
-  const safe = bonus ?? 0;
-  const found = HAPPINESS_BONUS_OPTIONS.find((o) => o.bonus === safe);
+export const BEAKON_HAPPINESS_BONUS_OPTIONS: HappinessBonusOption[] = [
+  {
+    bonus: 0,
+    totalHappiness: 4,
+    shortLabel: '幸福+4 (标准梳理)',
+    label: '标准梳理 (总幸福 +4 · 10×)',
+    multText: '10×',
+  },
+  {
+    bonus: 1,
+    totalHappiness: 5,
+    shortLabel: '幸福+5 (水下公寓)',
+    label: '梳理+水下公寓 +1 (总幸福 +5 · 12.25×)',
+    multText: '12.25×',
+  },
+  {
+    bonus: 2,
+    totalHappiness: 6,
+    shortLabel: '幸福+6 (吸氧+2)',
+    label: '梳理+水面吸氧 +2 (总幸福 +6 · 14.5×)',
+    multText: '14.5×',
+  },
+  {
+    bonus: 3,
+    totalHappiness: 7,
+    shortLabel: '幸福+7 (吸氧+公寓/墨汁)',
+    label: '吸氧+公寓 / 直饮器墨汁 +3 (总幸福 +7 · 16.75×)',
+    multText: '16.75×',
+  },
+  {
+    bonus: 4,
+    totalHappiness: 8,
+    shortLabel: '幸福+8 (墨汁+公寓)',
+    label: '墨汁+水下公寓 +4 (总幸福 +8 · 19×)',
+    multText: '19×',
+  },
+  {
+    bonus: 5,
+    totalHappiness: 9,
+    shortLabel: '幸福+9 (吸氧+墨汁/咸乳)',
+    label: '吸氧+墨汁 / 直饮器咸乳 +5 (总幸福 +9 · 21.25×)',
+    multText: '21.25×',
+  },
+  {
+    bonus: 6,
+    totalHappiness: 10,
+    shortLabel: '幸福+10 (吸氧+墨汁+公寓/咸乳+公寓)',
+    label: '吸氧+墨汁+公寓 / 咸乳+公寓 +6 (总幸福 +10 · 23.5×)',
+    multText: '23.5×',
+  },
+  {
+    bonus: 7,
+    totalHappiness: 11,
+    shortLabel: '幸福+11 (吸氧+咸乳)',
+    label: '吸氧+直饮器咸乳 +7 (总幸福 +11 · 25.75×)',
+    multText: '25.75×',
+  },
+  {
+    bonus: 8,
+    totalHappiness: 12,
+    shortLabel: '幸福+12 (满配吸氧+咸乳+公寓)',
+    label: '满配吸氧+咸乳+水下公寓 +8 (总幸福 +12 · 28×)',
+    multText: '28×',
+  },
+];
+
+export function getHappinessBonusOptions(critterId?: string): HappinessBonusOption[] {
+  return critterId === 'beakon' ? BEAKON_HAPPINESS_BONUS_OPTIONS : HAPPINESS_BONUS_OPTIONS;
+}
+
+export function getHappinessBonusShortLabel(bonus?: number, critterId?: string): string {
+  const safe = Math.max(0, Math.min(getMaxHappinessBonus(critterId), bonus ?? 0));
+  const found = getHappinessBonusOptions(critterId).find((o) => o.bonus === safe);
   if (found) return found.shortLabel;
   return `幸福+${4 + safe}`;
 }

@@ -1,7 +1,7 @@
 {
   "id": "preset-spom-hydra",
   "name": "高压制氧（单电解 Hydra 双液）",
-  "description": "经典 5×4 内腔单电解高压制氧：左双氧泵 + 右氢泵 + 底层双液卡气防超压（已填充左氧右氢气体预览，切至「气液」视图最直观）。启动前须先引导左氧右氢双气，气压传感器仅控氢气泵（>500g）。",
+  "description": "经典 5×4 内腔单电解高压制氧：左双氧泵 + 右氢泵 + 底层 U 型双液卡气（底 3 格 30g 盐水 + 左右 2 格 30g 清水，留空中间电解器排气格斜角分流左氧右氢；切至「气液」视图最直观）。启动前须先引导左氧右氢双气，气压传感器仅控氢气泵（>500g）。",
   "width": 12,
   "height": 10,
   "linkedModuleId": null,
@@ -185,14 +185,14 @@
     },
     {
       "uid": "pinch-1",
-      "defId": "insulated_tile",
+      "defId": "tile",
       "x": 6,
       "y": 3,
       "rotation": 0
     },
     {
       "uid": "pinch-2",
-      "defId": "insulated_tile",
+      "defId": "tile",
       "x": 6,
       "y": 4,
       "rotation": 0
@@ -289,10 +289,6 @@
     },
     "4,6": {
       "materialId": "oxygen",
-      "massKg": 1.9
-    },
-    "6,5": {
-      "materialId": "hydrogen",
       "massKg": 1.9
     },
     "7,3": {
@@ -408,69 +404,56 @@
     "power": {
       "4,3": {
         "variant": "wire_2kw",
-        "materialId": "refined_metal",
         "connections": 6
       },
       "4,4": {
         "variant": "wire_2kw",
-        "materialId": "refined_metal",
         "connections": 5
       },
       "4,5": {
         "variant": "wire_2kw",
-        "materialId": "refined_metal",
         "connections": 1
       },
       "5,3": {
         "variant": "wire_2kw",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "6,3": {
         "variant": "wire_2kw",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "7,3": {
         "variant": "wire_2kw",
-        "materialId": "refined_metal",
         "connections": 12
       },
       "7,4": {
         "variant": "wire_2kw",
-        "materialId": "refined_metal",
         "connections": 5
       },
       "7,5": {
         "variant": "wire_2kw",
-        "materialId": "refined_metal",
         "connections": 5
       },
       "7,6": {
         "variant": "wire_2kw",
-        "materialId": "refined_metal",
         "connections": 1
       }
     },
     "automation": {
       "8,5": {
         "variant": "logic_wire",
-        "materialId": "refined_metal",
         "connections": 1
       },
       "8,4": {
         "variant": "logic_wire",
-        "materialId": "refined_metal",
         "connections": 5
       },
       "8,3": {
         "variant": "logic_wire",
-        "materialId": "refined_metal",
         "connections": 12
       },
       "7,3": {
         "variant": "logic_wire",
-        "materialId": "refined_metal",
         "connections": 2
       }
     },

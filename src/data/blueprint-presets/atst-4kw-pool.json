@@ -733,72 +733,58 @@
     "liquid": {
       "17,9": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "18,9": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "19,9": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "20,9": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "21,9": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "22,9": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "23,9": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 12
       },
       "23,10": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 9
       },
       "22,10": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "21,10": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "20,10": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "19,10": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "18,10": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "17,10": {
         "variant": "radiant_liquid_pipe",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "8,9": {
@@ -956,109 +942,88 @@
     "power": {
       "9,6": {
         "variant": "heavi_20kw",
-        "materialId": "copper_ore",
         "connections": 2
       },
       "10,6": {
         "variant": "heavi_20kw",
-        "materialId": "copper_ore",
         "connections": 10
       },
       "11,6": {
         "variant": "heavi_20kw",
-        "materialId": "copper_ore",
         "connections": 10
       },
       "12,6": {
         "variant": "heavi_20kw",
-        "materialId": "copper_ore",
         "connections": 12
       },
       "12,7": {
         "variant": "heavi_20kw",
-        "materialId": "copper_ore",
         "connections": 5
       },
       "12,8": {
         "variant": "heavi_20kw",
-        "materialId": "copper_ore",
         "connections": 1
       },
       "14,9": {
         "variant": "wire_4kw_insulated",
-        "materialId": "refined_metal",
         "connections": 4
       },
       "14,10": {
         "variant": "wire_4kw_insulated",
-        "materialId": "refined_metal",
         "connections": 5
       },
       "14,11": {
         "variant": "wire_4kw_insulated",
-        "materialId": "refined_metal",
         "connections": 9
       },
       "13,11": {
         "variant": "wire_4kw_insulated",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "12,11": {
         "variant": "wire_4kw_insulated",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "11,11": {
         "variant": "wire_4kw_insulated",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "10,11": {
         "variant": "wire_4kw_insulated",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "9,11": {
         "variant": "wire_4kw_insulated",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "8,11": {
         "variant": "wire_4kw_insulated",
-        "materialId": "refined_metal",
         "connections": 3
       },
       "8,10": {
         "variant": "wire_4kw_insulated",
-        "materialId": "refined_metal",
         "connections": 5
       },
       "8,9": {
         "variant": "wire_4kw_insulated",
-        "materialId": "refined_metal",
         "connections": 4
       }
     },
     "automation": {
       "6,9": {
         "variant": "logic_wire",
-        "materialId": "refined_metal",
         "connections": 2
       },
       "7,9": {
         "variant": "logic_wire",
-        "materialId": "refined_metal",
         "connections": 10
       },
       "8,9": {
         "variant": "logic_wire",
-        "materialId": "refined_metal",
         "connections": 9
       },
       "8,8": {
         "variant": "logic_wire",
-        "materialId": "refined_metal",
         "connections": 4
       }
     },

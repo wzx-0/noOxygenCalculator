@@ -508,7 +508,7 @@ export interface RanchEntry {
   incubationBoost?: IncubationBoostMode;
   /** Seaquine special Ovolene milking rule (-50% fertility per 100 kg milked) */
   seaquineMilkMode?: SeaquineMilkMode;
-  /** Extra happiness above standard groomed baseline (+4), e.g. +3 Squid Ink fountain (=7), +5 Brackene (=9), +6 max (=10) */
+  /** Extra happiness above standard groomed baseline (+4), e.g. +3 Squid Ink fountain (=7), +5 Brackene (=9), +6 standard max (=10), +8 Beakon with surface O2 +2 (=12) */
   happinessBonus?: number;
   /** Downstream byproduct processing choices keyed by raw output materialId (e.g. { ovolene: 'ovolene_to_caviar', egg_shell: 'egg_shell_to_lime' }) */
   processingOptions?: Record<string, string>;

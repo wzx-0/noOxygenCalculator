@@ -56,10 +56,10 @@ import {
 } from '../utils/calc/ecoIndexes';
 import { computeRanchForwardSummary } from '../utils/calc/ranchForwardSummary';
 import {
-  HAPPINESS_BONUS_OPTIONS,
   OMELETTE_HEAT_TEMP_C,
   STORAGE_BIN_INACTIVATE_CYCLES,
   getEggModeShortLabel,
+  getHappinessBonusOptions,
   getSeaquineMilkModeLabel,
 } from '../utils/critterLifecycle';
 import {
@@ -1629,7 +1629,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                                         aria-label="幸福度加成（直饮器/公寓）"
                                         className="h-7 rounded-md border border-oni-bio/50 bg-oni-bg px-2 text-xs text-oni-bio focus:outline-none focus:border-oni-bio"
                                       >
-                                        {HAPPINESS_BONUS_OPTIONS.map((opt) => (
+                                        {getHappinessBonusOptions(critter.id).map((opt) => (
                                           <option key={opt.bonus} value={opt.bonus}>
                                             {opt.label}
                                           </option>

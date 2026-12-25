@@ -157,9 +157,67 @@ export function getRequiredLivePreyHeadsPerPredatorUnit(
   return livePrey.amountPerCycle / kcalPerHead;
 }
 
+export interface PlantLivePreySpawnerSpec {
+  plantId: string;
+  critterId: string;
+  headsPerHarvest: number;
+  baseGrowthCycles: number;
+}
+
+/**
+ * Plants whose harvest spawns live critters instead of solid crops
+ * (verified against ButterflyPlantConfig.cs: CropVal("Butterfly", 3000f) => 1 live Mimika per 5 cycles domestic).
+ */
+export const PLANT_LIVE_PREY_SPAWNER_MAP: Record<string, PlantLivePreySpawnerSpec> = {
+  plant_mimika_bud: {
+    plantId: 'plant_mimika_bud',
+    critterId: 'mimika',
+    headsPerHarvest: 1,
+    baseGrowthCycles: 5,
+  },
+};
+
+export function getPlantSpawnedLivePreySpec(plantId: string): PlantLivePreySpawnerSpec | null {
+  return PLANT_LIVE_PREY_SPAWNER_MAP[plantId] || null;
+}
+
+export function getPlantLivePreySpawnerForCritter(
+  critterId: string,
+): PlantLivePreySpawnerSpec | null {
+  for (const sp of Object.values(PLANT_LIVE_PREY_SPAWNER_MAP)) {
+    if (sp.critterId === critterId) return sp;
+  }
+  return null;
+}
+
+export function computePlantLivePreyHeadsPerCycle(
+  plant: Pick<
+    LivePredationPlantInput,
+    'plantId' | 'count' | 'wild' | 'flowerPot' | 'critterBoost' | 'farmerTouch' | 'mutation'
+  >,
+  spacedOutEnabled = true,
+): number {
+  const spawner = PLANT_LIVE_PREY_SPAWNER_MAP[plant.plantId];
+  const spec = WIKI_PLANT_MAP[plant.plantId];
+  if (!spawner || !spec || plant.count <= 0) return 0;
+  const rates = computePlantEffectiveRates(spec, {
+    count: plant.count,
+    wild: plant.wild,
+    flowerPot: plant.flowerPot,
+    critterBoost: plant.critterBoost,
+    farmerTouch: plant.farmerTouch,
+    mutation: plant.mutation,
+    spacedOutEnabled,
+  });
+  return (
+    (plant.count * rates.harvestFrequencyMultiplier * spawner.headsPerHarvest) /
+    spawner.baseGrowthCycles
+  );
+}
+
 /**
  * Compute excess live prey heads/cycle produced by 1 tame happy breeder of `preyCritterId`
- * (optionally matching an existing ranch's happiness / wild / aquaticGroomed flags).
+ * (or 1 domestic host plant for plant-spawned critters like Mimika from Mimika Bud).
  */
 export function getLivePreyExcessRatePerBreeder(
   preyCritterId: string,
@@ -170,6 +228,10 @@ export function getLivePreyExcessRatePerBreeder(
     seaquineMilkMode?: SeaquineMilkMode;
   },
 ): number {
+  const plantSpawner = getPlantLivePreySpawnerForCritter(preyCritterId);
+  if (plantSpawner) {
+    return plantSpawner.headsPerHarvest / plantSpawner.baseGrowthCycles;
+  }
   const spec = CRITTER_MAP[preyCritterId];
   if (!spec) return 0;
   const m = computeCritterEggAndSpaceMetrics(
@@ -259,10 +321,14 @@ export interface LivePredationLoopRow {
   suppliedHeadsPerCycle: number;
   /** Shortfall heads/cycle (in preferredPrey equivalent, 0 if satisfied) */
   deficitHeadsPerCycle: number;
-  /** Suggested extra breeders of preferredPreyCritterId needed to clear deficit */
+  /** Suggested extra breeders (or host plants when recommendedSourceKind==='plant') needed to clear deficit */
   suggestedExtraBreeders: number;
-  /** Total breeders of preferredPreyCritterId needed to satisfy full requiredHeadsPerCycle */
+  /** Total breeders (or host plants when recommendedSourceKind==='plant') needed to satisfy full requiredHeadsPerCycle */
   totalRecommendedBreeders: number;
+  /** Whether the recommended live-prey producer is a breeding critter or a spawning plant (e.g. Mimika Bud -> Mimika) */
+  recommendedSourceKind?: 'critter' | 'plant';
+  /** Plant ID when recommendedSourceKind === 'plant' (e.g. 'plant_mimika_bud') */
+  recommendedSourcePlantId?: string;
   /** Actual donor species matched (may include fallback species in same preyGroup) */
   donorSpeciesNames: string[];
   /** Steady-state incubating egg buffer count across matched donor breeders */
@@ -317,6 +383,7 @@ interface InternalSupplyBucket {
     uid: string;
     heads: number;
     eggBuffer: number;
+    sourceKind?: 'critter' | 'plant';
   }>;
 }
 
@@ -388,11 +455,67 @@ export function resolveCritterDietsAndLivePredation(params: {
       uid: c.uid,
       heads: m.livePreyHeadsPerCycle,
       eggBuffer: m.livePreyEggBufferCount,
+      sourceKind: 'critter',
     });
   }
 
-  // Helper: find best existing breeder excess rate for preferred prey (using current ranch happiness if present)
+  // Also collect live prey spawned by host plants (e.g. Mimika Bud -> live Mimika)
+  for (const p of plants) {
+    const spawner = PLANT_LIVE_PREY_SPAWNER_MAP[p.plantId];
+    if (!spawner || p.count <= 0) continue;
+    const heads = computePlantLivePreyHeadsPerCycle(p, spacedOutEnabled);
+    if (heads <= 1e-6) continue;
+    const critSpec = CRITTER_MAP[spawner.critterId];
+    const plantSpec = WIKI_PLANT_MAP[p.plantId];
+    let bucket = supplyBuckets.get(spawner.critterId);
+    if (!bucket) {
+      bucket = {
+        critterId: spawner.critterId,
+        critterName:
+          plantSpec?.name.split('(')[0].trim() ||
+          critSpec?.name.split('(')[0].trim() ||
+          spawner.critterId,
+        meatMaterialId: critSpec?.meatType || 'meat',
+        meatKgPerDeath: 0,
+        kcalPerHead: critSpec ? getCritterLivePreyKcalPerHead(critSpec) : 0,
+        totalHeads: 0,
+        remainingHeads: 0,
+        totalEggBuffer: 0,
+        contributors: [],
+      };
+      supplyBuckets.set(spawner.critterId, bucket);
+    }
+    bucket.totalHeads += heads;
+    bucket.remainingHeads += heads;
+    bucket.contributors.push({
+      uid: p.uid,
+      heads,
+      eggBuffer: 0,
+      sourceKind: 'plant',
+    });
+  }
+
+  // Helper: find best existing breeder / host-plant supply rate for preferred prey
   const breederRateForPrey = (preyId: string): number => {
+    const plantSpawner = getPlantLivePreySpawnerForCritter(preyId);
+    if (plantSpawner) {
+      const matchingPlants = plants.filter(
+        (p) => p.plantId === plantSpawner.plantId && p.count > 0,
+      );
+      if (matchingPlants.length > 0) {
+        let totalHeads = 0;
+        let totalCount = 0;
+        for (const mp of matchingPlants) {
+          totalHeads += computePlantLivePreyHeadsPerCycle(mp, spacedOutEnabled);
+          totalCount += mp.count;
+        }
+        if (totalCount > 0 && totalHeads > 1e-6) {
+          return totalHeads / totalCount;
+        }
+      }
+      return plantSpawner.headsPerHarvest / plantSpawner.baseGrowthCycles;
+    }
+
     const matching = critters.filter((c) => c.critterId === preyId && c.count > 0);
     if (matching.length > 0) {
       let totalExcess = 0;
@@ -738,6 +861,7 @@ export function resolveCritterDietsAndLivePredation(params: {
   // Step 4: Build LivePredationLoopRow[] and apply overkill outputMultiplier to critter slots
   const livePredationLoops: LivePredationLoopRow[] = demands.map((d) => {
     const deficit = Math.max(0, d.requiredHeadsPerCycle - d.suppliedHeadsPerCycle);
+    const plantSpawner = getPlantLivePreySpawnerForCritter(d.preferredPreyCritterId);
     const ratePerBreeder = breederRateForPrey(d.preferredPreyCritterId);
     const suggestedExtraBreeders =
       deficit > 1e-4 && ratePerBreeder > 1e-6 ? Math.ceil(deficit / ratePerBreeder - 1e-6) : 0;
@@ -773,6 +897,8 @@ export function resolveCritterDietsAndLivePredation(params: {
       deficitHeadsPerCycle: deficit,
       suggestedExtraBreeders,
       totalRecommendedBreeders,
+      recommendedSourceKind: plantSpawner ? 'plant' : 'critter',
+      recommendedSourcePlantId: plantSpawner?.plantId,
       donorSpeciesNames: Array.from(d.donorSpeciesNames),
       eggBufferCount: d.matchedEggBuffer,
       overkillDeadMeatKgPerKill: prefOv.deadMeatKgPerKill,
@@ -794,7 +920,9 @@ export function resolveCritterDietsAndLivePredation(params: {
       const consumed = totalConsumed * share;
       const overflow = totalOverflow * share;
       const overflowMeatKg =
-        overflow > 1e-6 && bucket.meatKgPerDeath > 0 ? overflow * bucket.meatKgPerDeath : 0;
+        contrib.sourceKind !== 'plant' && overflow > 1e-6 && bucket.meatKgPerDeath > 0
+          ? overflow * bucket.meatKgPerDeath
+          : 0;
       preySupplyStatuses[contrib.uid] = {
         uid: contrib.uid,
         critterId: bucket.critterId,

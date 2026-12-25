@@ -15,8 +15,14 @@ import {
   Plus,
   Pencil,
   Trash2,
+  Cloud,
+  CloudOff,
+  CloudUpload,
+  RefreshCw,
+  AlertTriangle,
 } from 'lucide-react';
 import { DLC_LIST } from '../data/dlcs';
+import { type CloudSyncUiState, formatSyncClockTime } from '../shell/cloudSync';
 import { ColonyMapProfile, DlcId, ThemePreference, TimeUnit } from '../types/oni';
 import { useDisplayPrefs } from '../utils/uiPrefs';
 
@@ -35,6 +41,8 @@ interface TopControlBarProps {
   onDeleteMap: (mapId: string) => void;
   onOpenExportModal: (tab: 'markdown' | 'json') => void;
   onToggleMobileNav: () => void;
+  cloudSync?: CloudSyncUiState;
+  onOpenCloudConflict?: () => void;
 }
 
 type OpenMenu = 'dlc' | 'display' | 'map' | null;
@@ -56,6 +64,8 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
   onDeleteMap,
   onOpenExportModal,
   onToggleMobileNav,
+  cloudSync,
+  onOpenCloudConflict,
 }) => {
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   const [newMapName, setNewMapName] = useState('');
@@ -589,6 +599,72 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
               </div>
             )}
           </div>
+
+          {cloudSync && cloudSync.status !== 'disabled' && (() => {
+            const timeTag = formatSyncClockTime(cloudSync.lastSyncedAt);
+            const isSyncing = cloudSync.status === 'syncing';
+            const isConflict = cloudSync.status === 'conflict';
+            const isSynced = cloudSync.status === 'synced';
+            const isPending = cloudSync.status === 'pending' || cloudSync.status === 'error';
+            const isOffline =
+              cloudSync.status === 'unauthenticated' || cloudSync.status === 'unsupported';
+            const label = isSyncing
+              ? '同步中'
+              : isConflict
+                ? '同步冲突'
+                : isSynced
+                  ? '已云同步'
+                  : isPending
+                    ? '待同步'
+                    : cloudSync.status === 'unauthenticated'
+                      ? '未登录'
+                      : '仅本地';
+            const title = isConflict
+              ? '检测到手机端与 PC 端存在不同存档，点击选择保留版本'
+              : cloudSync.errorMessage
+                ? `${cloudSync.errorMessage}（点击重试）`
+                : isSynced
+                  ? `黑盒账号云存档已同步${timeTag ? `（${timeTag}）` : ''}，点击立即检查更新`
+                  : isOffline
+                    ? '当前仅保存在本机；登录小黑盒客户端后自动跨端同步'
+                    : '点击立即与小黑盒云端同步';
+            return (
+              <button
+                type="button"
+                disabled={isSyncing}
+                onClick={() => {
+                  if (isConflict && onOpenCloudConflict) {
+                    onOpenCloudConflict();
+                  } else {
+                    cloudSync.onSyncNow();
+                  }
+                }}
+                title={title}
+                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border text-xs font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-75 ${
+                  isConflict
+                    ? 'border-amber-400/70 bg-amber-500/15 text-amber-400 hover:bg-amber-500/20'
+                    : isSynced
+                      ? 'border-oni-bio/45 bg-oni-bio/10 text-oni-bio hover:border-oni-bio'
+                      : isPending
+                        ? 'border-oni-oxygen/50 bg-oni-oxygen/10 text-oni-oxygen hover:border-oni-oxygen'
+                        : 'border-oni-border bg-oni-surface text-oni-text-muted hover:border-oni-border-strong hover:text-oni-text-strong'
+                }`}
+              >
+                {isSyncing ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : isConflict ? (
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                ) : isSynced ? (
+                  <Cloud className="w-3.5 h-3.5 shrink-0" />
+                ) : isPending ? (
+                  <CloudUpload className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <CloudOff className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{label}</span>
+              </button>
+            );
+          })()}
 
           <button
             type="button"

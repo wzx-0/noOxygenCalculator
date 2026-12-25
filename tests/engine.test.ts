@@ -56,12 +56,37 @@ import {
   createInitialModuleHistoryState,
   moduleHistoryReducer,
 } from '../src/shell/moduleHistoryReducer';
+import {
+  CLOUD_CHUNK_MAX_BYTES,
+  CLOUD_META_KEY,
+  type CloudKvBackend,
+  type CloudSyncPayload,
+  classifyCloudSyncError,
+  computeSyncContentHash,
+  decideCloudSyncAction,
+  readCloudSnapshot,
+  splitUtf8String,
+  utf8ByteLength,
+  writeCloudSnapshot,
+} from '../src/shell/cloudSync';
+import { createDefaultColonyState } from '../src/shell/colonyState';
 import fs from 'node:fs';
 import path from 'node:path';
 import bpAtlasMap from '../shared/runtime/bp-atlas-map.json';
 import { ICONS_INDEX, resolveEntityIcon } from '../src/utils/entityIcons';
 import { PLANT_MUTATIONS, WIKI_PLANTS, WIKI_PLANT_MAP } from '../src/data/plants';
-import { getBlueprintCatalog, getBlueprintDefMap, WIRE_TIER_SPECS } from '../src/data/blueprintCatalog';
+import {
+  CONDUIT_VARIANT_SPECS,
+  getBlueprintCatalog,
+  getBlueprintDefMap,
+  WIRE_TIER_SPECS,
+} from '../src/data/blueprintCatalog';
+import {
+  getSelectableMaterialsForCategory,
+  isMaterialAllowedForCategory,
+  resolveBuildingConstruction,
+  resolveConduitConstruction,
+} from '../src/data/blueprintConstruction';
 import { BLUEPRINT_PRESETS } from '../src/data/blueprintPresets';
 import {
   applyConduitPath,
@@ -2388,7 +2413,8 @@ test('38. Blueprint building parameters match decompiled ONI configs, icons are 
   assertSpec('coal_generator', 3, 3, 'OnFloor', 'Generator', 800);
   assertSpec('liquid_shutoff', 1, 2, 'Anywhere', 'LiquidLogicValve', 50);
   assertSpec('gas_shutoff', 1, 2, 'Anywhere', 'GasLogicValve', 50);
-  assertSpec('steam_turbine', 5, 3, 'OnFloor', 'SteamTurbine2', 804);
+  // SteamTurbine2: 800 kg RefinedMetal + 4 BuildingGasket (4 × 50 kg per BuildingLoader) = 1000 kg
+  assertSpec('steam_turbine', 5, 3, 'OnFloor', 'SteamTurbine2', 1000);
   assertSpec('research_reactor', 5, 6, 'OnFloor', 'NuclearReactor', 800);
   assertSpec('mercury_ceiling_light', 3, 1, 'OnCeiling', 'MercuryCeilingLight', 200);
   assertSpec('algae_terrarium', 1, 2, 'OnFloor', 'AlgaeHabitat', 400);
@@ -2456,7 +2482,8 @@ test('38. Blueprint building parameters match decompiled ONI configs, icons are 
   assertSpec('wide_farm_tile', 3, 1, 'Tile', 'WideFarmTile', 300);
   assertSpec('large_backwall_farm', 2, 2, 'Anywhere', 'LargeBackwallFarm', 150);
   assertSpec('pixel_pack', 4, 1, 'Anywhere', 'PixelPack', 125);
-  assertSpec('wall_toilet', 1, 3, 'WallFloor', 'WallToilet', 102);
+  // WallToilet: 100 kg Metal + 2 BuildingGasket (2 × 50 kg per BuildingLoader) = 200 kg
+  assertSpec('wall_toilet', 1, 3, 'WallFloor', 'WallToilet', 200);
   assertSpec('contact_conductive_pipe_bridge', 3, 1, 'NoLiquidConduitAtOrigin', 'ContactConductivePipeBridge', 100);
   assertSpec('hep_bridge_tile', 2, 1, 'Tile', 'HEPBridgeTile', 200);
   assertSpec('gantry', 6, 2, 'Anywhere', 'Gantry', 200);
@@ -2574,15 +2601,19 @@ test('39. Blueprint Disconnect (scissors) tool helpers and standard Aquatuner by
 
   const hydra = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-spom-hydra')!.build();
   assert.equal(hydra.buildings.filter((b) => b.defId === 'gas_pump').length, 3);
-  assert.equal(Object.keys(hydra.liquids).length, 5, 'Hydra must show exact 5-cell dual-30g liquid seal (3 salt_water + 2 water)');
+  assert.equal(hydra.buildings.find((b) => b.x === 6 && b.y === 3)?.defId, 'tile', 'Hydra center divider uses normal tile');
+  assert.equal(hydra.buildings.find((b) => b.x === 6 && b.y === 4)?.defId, 'tile', 'Hydra center divider uses normal tile');
+  assert.equal(Object.keys(hydra.liquids).length, 5, 'Hydra must show exact 5-cell U-shaped dual-30g liquid seal around electrolyzer emission tile (6,5)');
   assert.equal(hydra.liquids[cellKey(5, 6)]?.materialId, 'salt_water');
   assert.equal(hydra.liquids[cellKey(6, 6)]?.materialId, 'salt_water');
   assert.equal(hydra.liquids[cellKey(7, 6)]?.materialId, 'salt_water');
   assert.equal(hydra.liquids[cellKey(5, 5)]?.materialId, 'water');
   assert.equal(hydra.liquids[cellKey(7, 5)]?.materialId, 'water');
+  assert.equal(hydra.liquids[cellKey(6, 5)], undefined, 'Electrolyzer emission tile (6,5) stays open between dual liquid pillars');
   assert.ok(Object.values(hydra.liquids).every((l) => l.fillLevel === 'drop' && l.massKg === 0.03));
-  assert.equal(Object.keys(hydra.gases || {}).length, 13, 'Hydra must have 13 non-overlapping gas cells (6 O2 + 7 H2)');
-  assert.equal(hydra.gases?.[cellKey(6, 5)]?.materialId, 'hydrogen', 'Center cell (6,5) above salt_water holds hydrogen');
+  assert.equal(Object.keys(hydra.gases || {}).length, 12, 'Hydra must have 12 non-overlapping gas cells (6 O2 + 6 H2)');
+  assert.equal(hydra.gases?.[cellKey(4, 5)]?.materialId, 'oxygen', 'Left chamber (4,5) holds oxygen');
+  assert.equal(hydra.gases?.[cellKey(6, 5)], undefined, 'Electrolyzer emission tile (6,5) stays clear');
   for (const lk of Object.keys(hydra.liquids)) {
     assert.equal(hydra.gases?.[lk], undefined, `Liquid and gas must never coexist at cell ${lk}`);
   }
@@ -3194,19 +3225,62 @@ test('46. Primary setpoint precedence, Spigot Seal stable enclosure, Arbor airlo
     'Spigot Seal Ranch must detect its main enclosed Stable room',
   );
 
-  // Arbor Ethanol infinite liquid storage must use manual_airlock (not pneumatic_door)
+  // Arbor Ethanol infinite liquid storage & turbine floor must use manual_airlock
   const arborDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'arbor-ethanol-industry')!.build();
   for (const [x, y] of [
     [2, 8],
     [5, 8],
     [3, 10],
+    [4, 7],
+    [19, 6],
   ]) {
     assert.equal(
       arborDoc.buildings.find((b) => b.x === x && b.y === y)?.defId,
       'manual_airlock',
-      `Arbor infinite storage door at (${x},${y}) must be manual_airlock`,
+      `Arbor door at (${x},${y}) must be manual_airlock`,
     );
   }
+
+  // Yuque tile/door/drop-mass audit regressions
+  const sealMesh7 = sealDoc.buildings.find((b) => b.x === 7 && b.y === 7);
+  const sealDoor13 = sealDoc.buildings.find((b) => b.x === 13 && b.y === 9);
+  assert.equal(sealMesh7?.defId, 'mesh_tile', 'Spigot Seal (7,7) must be mesh_tile');
+  assert.equal(sealDoor13?.defId, 'pneumatic_door', 'Spigot Seal (13,9) must be open pneumatic_door');
+  assert.equal(sealDoor13?.isOpen, true);
+  assert.equal(sealDoc.liquids[cellKey(1, 8)]?.massKg, 0.03);
+  assert.equal(sealDoc.liquids[cellKey(13, 8)]?.materialId, 'ethanol');
+
+  const exp52b = BLUEPRINT_PRESETS.find((p) => p.id === 'experiment-52b-a')!.build();
+  assert.equal(exp52b.buildings.find((b) => b.x === 16 && b.y === 6)?.defId, 'manual_airlock');
+  assert.equal(exp52b.buildings.find((b) => b.x === 13 && b.y === 8)?.defId, 'mechanized_airlock');
+  assert.equal(exp52b.buildings.find((b) => b.x === 13 && b.y === 8)?.isOpen, true);
+  assert.equal(exp52b.liquids[cellKey(8, 9)]?.massKg, 10);
+
+  const volcano = BLUEPRINT_PRESETS.find((p) => p.id === 'metal-volcano-untuned')!.build();
+  assert.equal(volcano.height, 11, 'Metal volcano outer shell is 15x9 on 17x11 canvas');
+  assert.equal(volcano.buildings.find((b) => b.x === 1 && b.y === 4)?.defId, 'insulated_tile');
+  assert.ok(volcano.buildings.some((b) => b.x === 3 && b.y === 6 && b.defId === 'window_tile'));
+  assert.ok(volcano.buildings.some((b) => b.x === 4 && b.y === 6 && b.defId === 'window_tile'));
+  assert.equal(volcano.buildings.find((b) => b.x === 1 && b.y === 8)?.defId, 'insulated_tile');
+  assert.equal(volcano.buildings.find((b) => b.x === 15 && b.y === 8)?.defId, 'insulated_tile');
+  assert.equal(volcano.liquids[cellKey(1, 3)]?.massKg, 0.3);
+
+  const reactor = BLUEPRINT_PRESETS.find((p) => p.id === 'research-reactor')!.build();
+  assert.equal(reactor.buildings.find((b) => b.x === 9 && b.y === 14)?.defId, 'manual_airlock');
+  assert.equal(reactor.liquids[cellKey(10, 13)]?.materialId, 'petroleum');
+  assert.equal(reactor.liquids[cellKey(10, 13)]?.massKg, 0.3);
+
+  const drecko = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-drecko-ranch-a')!.build();
+  assert.equal(drecko.buildings.find((b) => b.x === 10 && b.y === 10)?.defId, 'planter_box');
+  assert.equal(drecko.buildings.find((b) => b.x === 17 && b.y === 7), undefined);
+  assert.equal(drecko.liquids[cellKey(9, 8)]?.massKg, 0.03);
+  assert.equal(drecko.liquids[cellKey(10, 10)]?.massKg, 5);
+
+  const pipV2 = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-pip-ranch-v2')!.build();
+  assert.equal(pipV2.buildings.find((b) => b.x === 6 && b.y === 4), undefined);
+  assert.equal(pipV2.buildings.find((b) => b.x === 18 && b.y === 2)?.defId, 'pneumatic_door');
+  assert.equal(pipV2.liquids[cellKey(1, 2)]?.massKg, 0.03);
+  assert.equal(pipV2.liquids[cellKey(18, 3)]?.massKg, 0.3);
 
   // ONI Ceiling Light: downward Cone range 8 (dy=0:1, dy=1:3, dy=2:5, dy=3:7, dy=4:9) with opaque floor occlusion & window pass-through
   const openCone = computeLightCoverageCells('ceiling_light', 10, 1);
@@ -3630,4 +3704,571 @@ test('Colony ledger folds ONLY net-surplus meat/egg/omelette into food_kcal with
   const foodDefRow = balDeficit.rows.find((r) => r.materialId === 'food_kcal');
   assert.ok(meatDefRow && meatDefRow.netPerCycle < -10, 'meat must remain in deficit when grill exceeds ranch supply');
   assert.ok(foodDefRow && Math.abs(foodDefRow.producedPerCycle - 48000) < 1, 'deficit meat must not fold extra kcal into food_kcal');
+});
+
+test('Heybox cloudSync: UTF-8 chunking never exceeds byte limit or splits surrogate pairs', () => {
+  const sample = `${'缺氧殖民地规划🚀'.repeat(600)}ASCII-12345-${'🔥水冷模块'.repeat(400)}`;
+  const chunks = splitUtf8String(sample, 1024);
+  assert.ok(chunks.length > 5, 'expected multiple chunks');
+  for (const chunk of chunks) {
+    const bytes = utf8ByteLength(chunk);
+    assert.ok(bytes <= 1024, `chunk exceeded maxBytes: ${bytes}`);
+    // Verify valid UTF-16 (no lone surrogates)
+    assert.equal(Buffer.from(chunk, 'utf8').toString('utf8'), chunk);
+  }
+  assert.equal(chunks.join(''), sample);
+});
+
+test('Heybox cloudSync: decideCloudSyncAction covers pull/push/noop/conflict matrix', () => {
+  const remoteV1 = {
+    v: 1 as const,
+    slot: 'a' as const,
+    count: 1,
+    rev: 1,
+    updatedAt: 1000,
+    deviceId: 'pc',
+    hash: 'h_remote_1',
+    bytes: 512,
+  };
+
+  assert.equal(
+    decideCloudSyncAction({
+      hasLocalSave: false,
+      localHash: 'h_default',
+      lastSyncedRev: 0,
+      lastSyncedHash: '',
+      remoteMeta: null,
+    }),
+    'noop',
+  );
+
+  assert.equal(
+    decideCloudSyncAction({
+      hasLocalSave: true,
+      localHash: 'h_local_1',
+      lastSyncedRev: 0,
+      lastSyncedHash: '',
+      remoteMeta: null,
+    }),
+    'push',
+  );
+
+  // Fresh mobile login with no local save automatically pulls PC cloud data
+  assert.equal(
+    decideCloudSyncAction({
+      hasLocalSave: false,
+      localHash: 'h_default',
+      lastSyncedRev: 0,
+      lastSyncedHash: '',
+      remoteMeta: remoteV1,
+    }),
+    'pull',
+  );
+
+  // Clean local device pulls newer remote rev
+  assert.equal(
+    decideCloudSyncAction({
+      hasLocalSave: true,
+      localHash: 'h_old',
+      lastSyncedRev: 1,
+      lastSyncedHash: 'h_old',
+      remoteMeta: { ...remoteV1, rev: 2, hash: 'h_new' },
+    }),
+    'pull',
+  );
+
+  // Dirty local device pushes when remote rev matches lastSyncedRev
+  assert.equal(
+    decideCloudSyncAction({
+      hasLocalSave: true,
+      localHash: 'h_local_2',
+      lastSyncedRev: 1,
+      lastSyncedHash: 'h_remote_1',
+      remoteMeta: remoteV1,
+    }),
+    'push',
+  );
+
+  // Diverged edits on both devices trigger explicit conflict resolution
+  assert.equal(
+    decideCloudSyncAction({
+      hasLocalSave: true,
+      localHash: 'h_local_div',
+      lastSyncedRev: 1,
+      lastSyncedHash: 'h_base',
+      remoteMeta: { ...remoteV1, rev: 2, hash: 'h_remote_div' },
+    }),
+    'conflict',
+  );
+
+  // Two devices with independent pre-existing local saves trigger conflict on first sync
+  assert.equal(
+    decideCloudSyncAction({
+      hasLocalSave: true,
+      localHash: 'h_mobile_old',
+      lastSyncedRev: 0,
+      lastSyncedHash: '',
+      remoteMeta: remoteV1,
+    }),
+    'conflict',
+  );
+});
+
+test('Heybox cloudSync: multi-chunk A/B slot roundtrip, stale cleanup, and conflict protection', async () => {
+  const store = new Map<string, string>();
+  const keyRule = /^[A-Za-z0-9_-]{1,128}$/;
+
+  const backend: CloudKvBackend = {
+    async getStorage(key) {
+      assert.match(key, keyRule);
+      return store.get(key);
+    },
+    async setStorage(key, value) {
+      assert.match(key, keyRule);
+      assert.ok(
+        utf8ByteLength(value) <= 16384,
+        `value for ${key} exceeded 16KB limit: ${utf8ByteLength(value)}`,
+      );
+      if (!store.has(key) && store.size >= 64) {
+        throw { code: 'STORAGE_QUOTA_EXCEEDED' };
+      }
+      store.set(key, value);
+    },
+    async getKeys() {
+      return Array.from(store.keys());
+    },
+    async removeItem(key) {
+      store.delete(key);
+    },
+  };
+
+  // Build a large colony payload (> 2 chunks) with Chinese names
+  const baseColony = createDefaultColonyState();
+  const largeColony = {
+    ...baseColony,
+    customModules: Array.from({ length: 40 }, (_, idx) => ({
+      ...baseColony.customModules[0],
+      id: `mod-cloud-${idx}`,
+      name: `高压制氧与石油锅炉模块 #${idx} —— ${'详细备注'.repeat(60)}`,
+    })),
+  };
+
+  const payload1: CloudSyncPayload = {
+    schemaVersion: 1,
+    updatedAt: 1700000001000,
+    deviceId: 'pc-win',
+    colony: largeColony,
+    themePref: 'dark',
+  };
+
+  const write1 = await writeCloudSnapshot(backend, payload1);
+  assert.equal(write1.ok, true);
+  if (!write1.ok) return;
+  assert.equal(write1.meta.rev, 1);
+  assert.equal(write1.meta.slot, 'a');
+  assert.ok(write1.meta.count >= 2, `expected multi-chunk write, got ${write1.meta.count}`);
+  assert.ok(utf8ByteLength(JSON.stringify(payload1)) > CLOUD_CHUNK_MAX_BYTES);
+
+  // Writing identical content again is skipped without incrementing rev
+  const writeDup = await writeCloudSnapshot(backend, payload1, { expectedBaseRev: 1 });
+  assert.equal(writeDup.ok, true);
+  if (writeDup.ok) {
+    assert.equal(writeDup.skipped, true);
+    assert.equal(writeDup.meta.rev, 1);
+  }
+
+  // Mobile reads back full multi-chunk payload losslessly
+  const read1 = await readCloudSnapshot(backend);
+  assert.equal(read1.ok, true);
+  if (!read1.ok || !read1.payload || !read1.meta) return;
+  assert.equal(read1.meta.rev, 1);
+  assert.equal(read1.payload.themePref, 'dark');
+  assert.equal(read1.payload.colony.customModules.length, 40);
+  assert.equal(
+    computeSyncContentHash({ colony: read1.payload.colony, themePref: read1.payload.themePref }),
+    computeSyncContentHash({ colony: largeColony, themePref: 'dark' }),
+  );
+
+  // Second write swaps slot from 'a' to 'b' and cleans up stale 'a' chunks
+  const payload2: CloudSyncPayload = {
+    ...payload1,
+    updatedAt: 1700000002000,
+    themePref: 'light',
+  };
+  const write2 = await writeCloudSnapshot(backend, payload2, { expectedBaseRev: 1 });
+  assert.equal(write2.ok, true);
+  if (!write2.ok) return;
+  assert.equal(write2.meta.rev, 2);
+  assert.equal(write2.meta.slot, 'b');
+
+  // Wait a microtask tick for best-effort cleanup of old slot 'a'
+  await new Promise((r) => setTimeout(r, 10));
+  assert.ok(
+    !Array.from(store.keys()).some((k) => k.startsWith('oni_sync_v1_a_')),
+    'old slot a chunks should be cleaned up after swap to slot b',
+  );
+
+  // Stale device with expectedBaseRev=1 attempting to overwrite rev=2 gets conflict
+  const staleWrite = await writeCloudSnapshot(
+    backend,
+    { ...payload1, updatedAt: 1700000003000, themePref: 'system' },
+    { expectedBaseRev: 1 },
+  );
+  assert.equal(staleWrite.ok, false);
+  if (!staleWrite.ok) {
+    assert.equal(staleWrite.kind, 'conflict');
+  }
+
+  // Force overwrite resolves conflict cleanly to rev=3
+  const forced = await writeCloudSnapshot(
+    backend,
+    { ...payload1, updatedAt: 1700000004000, themePref: 'system' },
+    { forceOverwrite: true },
+  );
+  assert.equal(forced.ok, true);
+  if (forced.ok) {
+    assert.equal(forced.meta.rev, 3);
+  }
+
+  // Corrupted remote (missing chunk) returns corrupted instead of throwing
+  store.delete('oni_sync_v1_a_0');
+  assert.ok(store.has(CLOUD_META_KEY));
+  const brokenRead = await readCloudSnapshot(backend);
+  assert.equal(brokenRead.ok, false);
+  if (!brokenRead.ok) {
+    assert.equal(brokenRead.kind, 'corrupted');
+  }
+
+  // Error classification by SDK code
+  assert.equal(classifyCloudSyncError({ code: 'UNAUTHORIZED' }).kind, 'unauthorized');
+  assert.equal(classifyCloudSyncError({ code: 'VERSION_CONFLICT' }).kind, 'version_conflict');
+  assert.equal(classifyCloudSyncError({ code: 'RATE_LIMITED_BY_RUNTIME' }).kind, 'rate_limited');
+  assert.equal(classifyCloudSyncError({ code: 'METHOD_FORBIDDEN' }).kind, 'unsupported');
+  assert.equal(classifyCloudSyncError({ code: 'STORAGE_QUOTA_EXCEEDED' }).kind, 'quota_exceeded');
+});
+
+test('Blueprint full-entity recognition & context-aware Workbench sync (plants, critters, geysers, recipes, checklist)', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+
+  // 1. Arbor + Ethanol + Petroleum Generator closes ethanol loop & uses closed-loop Steam Turbine
+  const arborDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'arbor-ethanol-industry')!.build();
+  const arborSync = analyzeBlueprintWithWorkbench(arborDoc, officialDlcs, null, 'expected');
+  assert.equal(arborSync.inferredDomain, 'hybrid');
+  assert.equal(arborSync.plantCount, 8);
+  assert.ok(
+    arborSync.syntheticModule.buildings.some((b) => b.buildingId === 'petroleum_generator_ethanol'),
+    'Petroleum generator should auto-infer ethanol fuel when paired with ethanol distillers',
+  );
+  const arborTurbineEntry = arborSync.syntheticModule.buildings.find(
+    (b) => b.buildingId === 'steam_turbine_closed_loop',
+  );
+  const arborAtEntry = arborSync.syntheticModule.buildings.find(
+    (b) => b.buildingId === 'thermo_aquatuner',
+  );
+  assert.ok(arborTurbineEntry && arborTurbineEntry.autoDutyFromFlow === true);
+  assert.ok(arborAtEntry && arborAtEntry.autoDutyFromFlow === true);
+  const arborTurbineDetail = arborSync.analysis.buildingDetails[arborTurbineEntry!.instanceId];
+  const arborAtDetail = arborSync.analysis.buildingDetails[arborAtEntry!.instanceId];
+  assert.ok(
+    arborAtDetail.effectiveDutyPct > 1 && arborAtDetail.effectiveDutyPct < 20,
+    `Arbor AT auto duty should reflect realistic ~7.5% cooling load, got ${arborAtDetail.effectiveDutyPct}`,
+  );
+  assert.ok(
+    arborTurbineDetail.effectiveDutyPct > 1 && arborTurbineDetail.effectiveDutyPct < 15,
+    `Arbor closed-loop ST auto duty should couple to AT heat (~5%), got ${arborTurbineDetail.effectiveDutyPct}`,
+  );
+  const ethanolRow = arborSync.analysis.allRows.find((r) => r.materialId === 'ethanol');
+  assert.ok(ethanolRow && Math.abs(ethanolRow.net) < 1e-3, 'Ethanol production and consumption should balance cleanly');
+
+  // 2. Lura + Mimika farm recognizes plants, pollination boost (+25%), and Mimika Bud live-prey supply (0.2/c/plant)
+  const luraDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-lura-mimika-farm')!.build();
+  const luraSync = analyzeBlueprintWithWorkbench(luraDoc, officialDlcs, null, 'expected');
+  assert.equal(luraSync.inferredDomain, 'farming');
+  assert.equal(luraSync.plantCount, 14);
+  const luraPlant = luraSync.syntheticModule.plants.find((p) => p.plantId === 'plant_lura');
+  assert.ok(luraPlant && luraPlant.count === 10 && luraPlant.critterBoost === 'mimika');
+  assert.equal(luraPlant?.preferredPreyCritterId, 'mimika');
+  assert.ok(luraSync.analysis.allRows.some((r) => r.materialId === 'amber' && r.net > 0));
+  const luraPreyLoop = luraSync.analysis.livePredationLoops.find(
+    (row) => row.predatorId === 'plant_lura',
+  );
+  assert.ok(luraPreyLoop, 'Lura live predation loop must exist');
+  assert.ok(
+    Math.abs(luraPreyLoop!.suppliedHeadsPerCycle - 0.8) < 1e-3,
+    `4 domestic Mimika Buds must supply 0.80 Mimika/cycle, got ${luraPreyLoop!.suppliedHeadsPerCycle}`,
+  );
+  assert.equal(luraPreyLoop!.recommendedSourceKind, 'plant');
+  assert.equal(luraPreyLoop!.recommendedSourcePlantId, 'plant_mimika_bud');
+  assert.equal(luraPreyLoop!.totalRecommendedBreeders, 6);
+  assert.equal(luraPreyLoop!.suggestedExtraBreeders, 2);
+
+  // Pure ATST without internal heat sources must not generate phantom perpetual-motion power
+  const atstDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-atst-4kw-pool')!.build();
+  const atstSync = analyzeBlueprintWithWorkbench(atstDoc, officialDlcs, null, 'expected');
+  assert.ok(
+    atstSync.analysis.netPowerW <= 5,
+    `ATST without heat load must not produce phantom free power, got ${atstSync.analysis.netPowerW}`,
+  );
+
+  // 3. Grubfruit beginner recognizes Farm Station (+100%) + Grubgrub (+50%) + critters
+  const grubDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-grubfruit-beginner')!.build();
+  const grubSync = analyzeBlueprintWithWorkbench(grubDoc, officialDlcs, null, 'expected');
+  assert.equal(grubSync.plantCount, 10);
+  assert.equal(grubSync.critterCount, 2);
+  const grubPlant = grubSync.syntheticModule.plants.find((p) => p.plantId === 'plant_grubfruit');
+  assert.equal(grubPlant?.farmerTouch, true);
+  assert.equal(grubPlant?.critterBoost, 'grubgrub');
+  assert.ok(grubSync.analysis.allRows.some((r) => r.materialId === 'grubfruit' && r.net > 0));
+
+  // 4. Hatch & Drecko ranches recognize critters, diets, and auxiliary shearing/grooming stations
+  const hatchDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-hatch-ranch-standard')!.build();
+  const hatchSync = analyzeBlueprintWithWorkbench(hatchDoc, officialDlcs, null, 'expected');
+  assert.equal(hatchSync.inferredDomain, 'ranching');
+  assert.equal(hatchSync.critterCount, 5);
+  assert.ok(hatchSync.analysis.allRows.some((r) => r.materialId === 'coal' && r.net > 0));
+
+  const dreckoDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-drecko-ranch-a')!.build();
+  const dreckoSync = analyzeBlueprintWithWorkbench(dreckoDoc, officialDlcs, null, 'expected');
+  assert.equal(dreckoSync.critterCount, 9);
+  assert.equal(dreckoSync.plantCount, 5);
+  assert.equal(dreckoSync.syntheticModule.critters[0]?.dietId, 'balm_lily');
+  assert.ok(dreckoSync.auxiliaryPowerW >= 240, 'Shearing stations and auto-dispenser auxiliary power should be reported');
+
+  // 5. Metal volcano recognizes volcano geyser & Research Reactor keeps open-loop Steam Turbine
+  const volcanoDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'metal-volcano-untuned')!.build();
+  const volcanoSync = analyzeBlueprintWithWorkbench(volcanoDoc, officialDlcs, null, 'expected');
+  assert.equal(volcanoSync.geyserCount, 1);
+  assert.ok(volcanoSync.analysis.allRows.some((r) => r.materialId === 'copper' && r.net > 0));
+
+  const reactorDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'research-reactor')!.build();
+  const reactorSync = analyzeBlueprintWithWorkbench(reactorDoc, officialDlcs, null, 'expected');
+  assert.ok(
+    reactorSync.syntheticModule.buildings.some((b) => b.buildingId === 'steam_turbine'),
+    'Research reactor produces open steam so Steam Turbine should stay open-loop',
+  );
+
+  // 6. DLC-disabled reporting & flower-pot trick detection + full reverse checklist
+  const luraBaseOnly = analyzeBlueprintWithWorkbench(luraDoc, ['base'], null, 'expected');
+  assert.ok(
+    luraBaseOnly.skippedItems.some((s) => s.kind === 'plant' && s.reason === 'dlc_disabled' && s.requiredDlc === 'prehistoric'),
+    'Prehistoric plants should be reported in skippedItems when prehistoric DLC is disabled',
+  );
+
+  const potDoc = createBlankBlueprintDocument('Pot & Wild Test', 12, 10);
+  potDoc.buildings.push(
+    { uid: 'b-pot', defId: 'flower_pot', x: 3, y: 6, rotation: 0 },
+    { uid: 'b-nat', defId: 'natural_tile', x: 5, y: 6, rotation: 0 },
+  );
+  potDoc.plants = [
+    { uid: 'p-1', plantId: 'plant_mealwood', x: 3, y: 5 },
+    { uid: 'p-2', plantId: 'plant_mealwood', x: 5, y: 5 },
+  ];
+  const potSync = analyzeBlueprintWithWorkbench(potDoc, officialDlcs, null, 'expected');
+  assert.ok(potSync.syntheticModule.plants.some((p) => p.plantId === 'plant_mealwood' && p.flowerPot === true));
+  assert.ok(potSync.syntheticModule.plants.some((p) => p.plantId === 'plant_mealwood' && p.wild === true));
+
+  // Reverse pending checklist includes buildings, plants, critters, and metal volcano
+  const syncedGrubMod = buildSyncedWorkbenchModuleFromBlueprint(grubDoc, officialDlcs, null);
+  const fullChecklist = buildPendingChecklistFromModule(grubDoc, syncedGrubMod, officialDlcs);
+  assert.ok(fullChecklist.some((item) => item.kind === 'plant' && item.catalogBuildingId === 'plant_grubfruit' && item.remainingCount === 0));
+  assert.ok(fullChecklist.some((item) => item.kind === 'critter' && item.catalogBuildingId === 'grubgrub' && item.remainingCount === 0));
+
+  const emptyDoc = createBlankBlueprintDocument('Empty Canvas', 16, 12);
+  const pendingChecklist = buildPendingChecklistFromModule(emptyDoc, syncedGrubMod, officialDlcs);
+  assert.ok(pendingChecklist.some((item) => item.kind === 'plant' && item.remainingCount === 10));
+  assert.ok(pendingChecklist.some((item) => item.kind === 'critter' && item.remainingCount === 2));
+});
+
+test('Blueprint construction recipes, default materials (火成岩/铁矿/精炼金/液冷钢), multi-material BOM, and preset material validity', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(officialDlcs);
+
+  // 1. User default material rules
+  // Raw minerals -> igneous_rock
+  assert.equal(defMap.tile.defaultMaterialId, 'igneous_rock');
+  assert.equal(defMap.insulated_tile.defaultMaterialId, 'igneous_rock');
+  assert.equal(defMap.drywall.defaultMaterialId, 'igneous_rock');
+  assert.equal(defMap.drywall.buildCostKg, 100);
+  assert.equal(defMap.tempshift_plate.defaultMaterialId, 'igneous_rock');
+  assert.equal(defMap.tempshift_plate.buildCostKg, 800);
+  assert.equal(defMap.metal_refinery.defaultMaterialId, 'igneous_rock');
+  assert.equal(defMap.metal_refinery.buildCostKg, 800);
+  assert.equal(defMap.bottle_emptier.defaultMaterialId, 'igneous_rock');
+  assert.equal(defMap.bottle_emptier.buildCostKg, 400);
+
+  // Metal ore -> iron_ore
+  assert.equal(defMap.airflow_tile.defaultMaterialId, 'iron_ore');
+  assert.equal(defMap.mesh_tile.defaultMaterialId, 'iron_ore');
+  assert.equal(defMap.pneumatic_door.defaultMaterialId, 'iron_ore');
+  assert.equal(defMap.mechanized_airlock.defaultMaterialId, 'iron_ore');
+  assert.equal(defMap.liquid_pump.defaultMaterialId, 'iron_ore');
+  assert.equal(defMap.liquid_pump.buildCostKg, 400);
+  assert.equal(defMap.electrolyzer.defaultMaterialId, 'iron_ore');
+  assert.equal(defMap.electrolyzer.buildCostKg, 200);
+  assert.equal(defMap.coal_generator.defaultMaterialId, 'iron_ore');
+
+  // Refined metal -> gold
+  assert.equal(defMap.metal_tile.defaultMaterialId, 'gold');
+  assert.equal(defMap.smart_battery.defaultMaterialId, 'gold');
+  assert.equal(defMap.auto_sweeper.defaultMaterialId, 'gold');
+  assert.equal(defMap.conveyor_loader.defaultMaterialId, 'gold');
+  assert.equal(defMap.power_transformer.defaultMaterialId, 'gold');
+  assert.equal(defMap.steam_turbine.defaultMaterialId, 'gold');
+
+  // Thermo Aquatuner -> steel (1200 kg Metal category)
+  assert.equal(defMap.thermo_aquatuner.defaultMaterialId, 'steel');
+  assert.equal(defMap.thermo_aquatuner.buildCostKg, 1200);
+  assert.equal(defMap.thermo_aquatuner.materialCategory, 'metal_ore');
+
+  // Natural POI / world tiles -> 0 kg, 'none'
+  assert.equal(defMap.natural_tile.buildCostKg, 0);
+  assert.equal(defMap.neutronium.buildCostKg, 0);
+  assert.equal(defMap.metal_volcano.buildCostKg, 0);
+  assert.equal(defMap.experiment_52b.buildCostKg, 0);
+
+  // 2. Real ONI conduit masses & defaults
+  assert.equal(CONDUIT_VARIANT_SPECS.gas_pipe.massPerTileKg, 25);
+  assert.equal(CONDUIT_VARIANT_SPECS.gas_pipe.defaultMaterialId, 'igneous_rock');
+  assert.equal(CONDUIT_VARIANT_SPECS.radiant_gas_pipe.massPerTileKg, 25);
+  assert.equal(CONDUIT_VARIANT_SPECS.radiant_gas_pipe.defaultMaterialId, 'iron_ore');
+  assert.equal(CONDUIT_VARIANT_SPECS.radiant_liquid_pipe.massPerTileKg, 50);
+  assert.equal(CONDUIT_VARIANT_SPECS.radiant_liquid_pipe.defaultMaterialId, 'gold');
+  assert.equal(CONDUIT_VARIANT_SPECS.wire_1kw.defaultMaterialId, 'iron_ore');
+  assert.equal(CONDUIT_VARIANT_SPECS.wire_2kw.defaultMaterialId, 'gold');
+  assert.equal(CONDUIT_VARIANT_SPECS.wire_4kw_insulated.defaultMaterialId, 'gold');
+  assert.equal(CONDUIT_VARIANT_SPECS.heavi_20kw.defaultMaterialId, 'iron_ore');
+  assert.equal(CONDUIT_VARIANT_SPECS.heavi_50kw.defaultMaterialId, 'gold');
+  assert.equal(CONDUIT_VARIANT_SPECS.logic_wire.massPerTileKg, 5);
+  assert.equal(CONDUIT_VARIANT_SPECS.logic_wire.defaultMaterialId, 'gold');
+  assert.equal(CONDUIT_VARIANT_SPECS.conveyor_rail.defaultMaterialId, 'iron_ore');
+  // Every conduit variant resolves directly from DECOMP_CONSTRUCTION_BY_PREFAB
+  assert.equal(resolveConduitConstruction('wire_1kw').defaultMaterialId, 'iron_ore');
+  assert.equal(resolveConduitConstruction('wire_1kw').massPerTileKg, 25);
+  assert.equal(resolveConduitConstruction('wire_2kw').defaultMaterialId, 'gold');
+  assert.equal(resolveConduitConstruction('wire_2kw').massPerTileKg, 25);
+  assert.equal(resolveConduitConstruction('wire_4kw_insulated').defaultMaterialId, 'gold');
+  assert.equal(resolveConduitConstruction('wire_4kw_insulated').slots.length, 2);
+  assert.equal(resolveConduitConstruction('heavi_20kw').defaultMaterialId, 'iron_ore');
+  assert.equal(resolveConduitConstruction('heavi_50kw').defaultMaterialId, 'gold');
+  assert.equal(resolveConduitConstruction('logic_wire').massPerTileKg, 5);
+  assert.equal(resolveConduitConstruction('logic_wire').defaultMaterialId, 'gold');
+  assert.equal(resolveConduitConstruction('logic_ribbon').massPerTileKg, 25);
+  assert.equal(resolveConduitConstruction('logic_ribbon').defaultMaterialId, 'gold');
+  assert.equal(resolveConduitConstruction('conveyor_rail').defaultMaterialId, 'iron_ore');
+
+  // 3. Multi-material BOM calculation (Steam Turbine + Aquatuner + 4kW Insulated Wire + Drywall + Gas Pipe)
+  const bomDoc = createBlankBlueprintDocument('BOM Audit', 16, 12);
+  bomDoc.buildings.push(
+    { uid: 'st-1', defId: 'steam_turbine', x: 2, y: 2, rotation: 0 },
+    { uid: 'at-1', defId: 'thermo_aquatuner', x: 2, y: 6, rotation: 0 },
+    { uid: 'hv-1', defId: 'high_pressure_gas_vent', x: 8, y: 6, rotation: 0 },
+    { uid: 'bad-tile', defId: 'insulated_tile', x: 1, y: 8, rotation: 0, materialId: 'copper' },
+    { uid: 'sap-1', defId: 'experiment_52b', x: 10, y: 2, rotation: 0 },
+  );
+  bomDoc.backwalls['2,2'] = { defId: 'drywall' };
+  bomDoc.conduits.gas['3,3'] = { variant: 'gas_pipe', connections: 0 };
+  bomDoc.conduits.power['3,4'] = { variant: 'wire_4kw_insulated', connections: 0 };
+
+  const bomSync = analyzeBlueprintWithWorkbench(bomDoc, officialDlcs, null, 'expected');
+  const findBom = (cat: string, matId: string) =>
+    bomSync.bomRows.find((r) => r.category === cat && r.materialId === matId)?.massKg ?? 0;
+
+  // Steam Turbine (800 gold + 200 plastic) + High-Pressure Gas Vent (200 gold + 50 plastic) + Aquatuner (1200 steel)
+  assert.equal(findBom('building', 'gold'), 1000);
+  assert.equal(findBom('building', 'plastic'), 250);
+  assert.equal(findBom('building', 'steel'), 1200);
+  // Invalid 'copper' on insulated_tile cleanly normalizes to igneous_rock (400) + drywall (100) = 500 kg
+  assert.equal(findBom('structure', 'copper'), 0);
+  assert.equal(findBom('structure', 'igneous_rock'), 500);
+  // Conduits: gas_pipe (25 igneous_rock) + wire_4kw_insulated (25 gold + 10 plastic)
+  assert.equal(findBom('conduit', 'igneous_rock'), 25);
+  assert.equal(findBom('conduit', 'gold'), 25);
+  assert.equal(findBom('conduit', 'plastic'), 10);
+
+  // 4. Category filtering prevents invalid material choices
+  assert.equal(isMaterialAllowedForCategory('copper', 'raw_mineral'), false);
+  assert.equal(isMaterialAllowedForCategory('steel', 'metal_ore'), true);
+  assert.equal(isMaterialAllowedForCategory('gold', 'refined_metal'), true);
+  const refinedChoices = getSelectableMaterialsForCategory('refined_metal', officialDlcs, 'gold');
+  assert.equal(refinedChoices[0], 'gold');
+  assert.ok(!refinedChoices.includes('igneous_rock'));
+
+  // 5. All 18 built-in presets contain zero invalid material overrides
+  for (const preset of BLUEPRINT_PRESETS) {
+    const doc = preset.build();
+    for (const b of doc.buildings) {
+      if (!b.materialId) continue;
+      const def = defMap[b.defId];
+      if (!def) continue;
+      const resolved = resolveBuildingConstruction(def);
+      if (resolved.materialCategory === 'none') continue;
+      assert.equal(
+        isMaterialAllowedForCategory(b.materialId, resolved.materialCategory),
+        true,
+        `Preset "${preset.id}" building ${b.defId} has invalid material "${b.materialId}" for category "${resolved.materialCategory}"`,
+      );
+    }
+    for (const layer of ['liquid', 'gas', 'power', 'automation', 'conveyor'] as const) {
+      for (const cell of Object.values(doc.conduits[layer] || {})) {
+        if (!cell.materialId) continue;
+        const resolved = resolveConduitConstruction(cell.variant);
+        assert.equal(
+          isMaterialAllowedForCategory(cell.materialId, resolved.materialCategory),
+          true,
+          `Preset "${preset.id}" conduit ${cell.variant} has invalid material "${cell.materialId}" for category "${resolved.materialCategory}"`,
+        );
+      }
+    }
+  }
+});
+
+test('Beakon surface-air +2 happiness raises only its own cap to +8 (H=12, 28x)', async () => {
+  const { getMaxHappinessBonus, getHappinessBonusOptions, HAPPINESS_BONUS_OPTIONS } = await import(
+    '../src/utils/critterLifecycle'
+  );
+  assert.equal(getMaxHappinessBonus('beakon'), 8);
+  assert.equal(getMaxHappinessBonus('pacu'), 6);
+  assert.equal(getMaxHappinessBonus('hatch'), 6);
+
+  // Option lists: Beakon exposes +2 / +7 / +8, everyone else is unchanged (max +6)
+  assert.deepEqual(
+    getHappinessBonusOptions('beakon').map((o) => o.bonus),
+    [0, 1, 2, 3, 4, 5, 6, 7, 8],
+  );
+  assert.deepEqual(getHappinessBonusOptions('pacu'), HAPPINESS_BONUS_OPTIONS);
+  assert.deepEqual(
+    HAPPINESS_BONUS_OPTIONS.map((o) => o.bonus),
+    [0, 1, 3, 4, 5, 6],
+  );
+
+  const run = (id: string, bonus: number) =>
+    computeCritterEggAndSpaceMetrics(
+      CRITTER_MAP[id],
+      1,
+      true,
+      true,
+      'crack_grill_omelette',
+      'natural',
+      'sustain_milk',
+      bonus,
+    );
+
+  // Beakon: +2 surface air => H=6 => 14.5x wild; +8 => H=12 => 28x wild
+  const wild = CRITTER_MAP['beakon'].eggsPerCycleWild;
+  const b2 = run('beakon', 2);
+  assert.equal(b2.totalHappiness, 6);
+  assert.ok(Math.abs(b2.adultFertilityPctPerCycle - wild * 14.5 * 100) < 0.01);
+  const b8 = run('beakon', 8);
+  assert.equal(b8.totalHappiness, 12);
+  assert.ok(Math.abs(b8.adultFertilityPctPerCycle - wild * 28 * 100) < 0.01);
+  assert.equal(run('beakon', 20).totalHappiness, 12);
+
+  // Other critters keep the +6 cap (H=10, 23.5x), even with a stale saved +8
+  const p8 = run('pacu', 8);
+  const p6 = run('pacu', 6);
+  assert.equal(p8.totalHappiness, 10);
+  assert.equal(p8.adultFertilityPctPerCycle, p6.adultFertilityPctPerCycle);
+  assert.ok(
+    Math.abs(p6.adultFertilityPctPerCycle - CRITTER_MAP['pacu'].eggsPerCycleWild * 23.5 * 100) < 0.01,
+  );
 });

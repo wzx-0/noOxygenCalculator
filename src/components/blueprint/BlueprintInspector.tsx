@@ -13,13 +13,26 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
-import { getActiveMaterialMap, getBuildingRecipeGroupInfo } from '../../data/activeCatalog';
+import {
+  getActiveBuildingMap,
+  getActiveMaterialMap,
+  getBuildingRecipeGroupInfo,
+} from '../../data/activeCatalog';
 import {
   WIRE_TIER_SPECS,
   getBlueprintGasMaterials,
   getBlueprintLiquidMaterials,
 } from '../../data/blueprintCatalog';
+import {
+  BATCH_MATERIAL_GROUPS,
+  ONI_MATERIAL_CATEGORY_META,
+  getSelectableMaterialsForCategory,
+  isMaterialAllowedForCategory,
+  resolveBuildingConstruction,
+  resolveEffectivePrimaryMaterialId,
+} from '../../data/blueprintConstruction';
 import { CRITTERS, CRITTER_MAP } from '../../data/critters';
+import { GEYSER_MAP } from '../../data/geysers';
 import { WIKI_PLANTS } from '../../data/plants';
 import type {
   BlueprintBomRow,
@@ -75,6 +88,7 @@ interface BlueprintInspectorProps {
   onFlipSelected: () => void;
   onMirrorSelectionInPlace?: () => void;
   onCopySelectionAsRegion?: () => void;
+  onReuseSelectedEntity?: () => void;
   onDeleteSelected: () => void;
   onUpdateLiquidCell: (key: string, patch: Partial<BlueprintLiquidCell>) => void;
   onDeleteLiquidCell: (key: string) => void;
@@ -100,6 +114,7 @@ interface BlueprintInspectorProps {
   onLinkModule: (moduleId: string | null) => void;
   onSyncToLinkedModule: () => void;
   onSaveAsNewModule: () => void;
+  onSaveAndOpenWorkbench?: () => void;
   onOpenWorkbenchModule: (moduleId: string) => void;
   onCopyText?: (text: string) => Promise<boolean>;
   activeTab?: InspectorTab;
@@ -129,23 +144,14 @@ const LAYER_SHORT_LABEL: Record<ConduitLayerType, string> = {
   conveyor: '轨道',
 };
 
-const COMMON_BUILD_MATERIALS = [
-  'igneous_rock',
-  'granite',
-  'sandstone',
-  'ceramic',
-  'obsidian',
-  'copper_ore',
-  'gold_amalgam',
-  'iron_ore',
-  'refined_metal',
-  'steel',
-  'aluminum',
-  'lead',
-  'plastic',
-  'glass',
-  'diamond',
-  'thermium',
+const BOM_SECTION_META: Array<{
+  key: BlueprintBomRow['category'];
+  title: string;
+}> = [
+  { key: 'building', title: '生产与功能设备' },
+  { key: 'structure', title: '墙砖、门与背景墙' },
+  { key: 'conduit', title: '5 层管线、线缆与桥梁' },
+  { key: 'liquid', title: '水门与液池液体' },
 ];
 
 function formatMass(kg: number): string {
@@ -171,6 +177,7 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
   onFlipSelected,
   onMirrorSelectionInPlace,
   onCopySelectionAsRegion,
+  onReuseSelectedEntity,
   onDeleteSelected,
   onUpdateLiquidCell,
   onDeleteLiquidCell,
@@ -196,6 +203,7 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
   onLinkModule,
   onSyncToLinkedModule,
   onSaveAsNewModule,
+  onSaveAndOpenWorkbench,
   onOpenWorkbenchModule,
   onCopyText,
   activeTab,
@@ -205,11 +213,13 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
   const [copiedBom, setCopiedBom] = useState(false);
   const [auditLayerFilter, setAuditLayerFilter] = useState<'all' | ConduitLayerType>('all');
   const [batchMatChoice, setBatchMatChoice] = useState('');
+  const [batchMatNotice, setBatchMatNotice] = useState<string | null>(null);
 
   const tab = activeTab ?? internalTab;
   const setTab = onChangeTab ?? setInternalTab;
 
   const matMap = useMemo(() => getActiveMaterialMap(enabledDlcs), [enabledDlcs]);
+  const activeBuildingMap = useMemo(() => getActiveBuildingMap(enabledDlcs), [enabledDlcs]);
   const liquidMaterials = useMemo(() => getBlueprintLiquidMaterials(enabledDlcs), [enabledDlcs]);
   const gasMaterials = useMemo(() => getBlueprintGasMaterials(enabledDlcs), [enabledDlcs]);
   const enabledDlcSet = useMemo(() => new Set(enabledDlcs), [enabledDlcs]);
@@ -282,23 +292,6 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
       .slice(0, 14);
   }, [workbenchSync.analysis.allRows]);
 
-  const handleCopyBom = async () => {
-    const lines = [
-      `# ${doc.name} — 材料清单 (BOM)`,
-      ...workbenchSync.bomRows.map((r) => `- ${r.name}: ${formatMass(r.massKg)}`),
-    ].join('\n');
-    const ok = onCopyText
-      ? await onCopyText(lines)
-      : await navigator.clipboard
-          ?.writeText(lines)
-          .then(() => true)
-          .catch(() => false);
-    if (ok) {
-      setCopiedBom(true);
-      window.setTimeout(() => setCopiedBom(false), 1800);
-    }
-  };
-
   const groupedBom = useMemo(() => {
     const groups: Record<BlueprintBomRow['category'], BlueprintBomRow[]> = {
       structure: [],
@@ -311,6 +304,40 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
     }
     return groups;
   }, [workbenchSync.bomRows]);
+
+  const bomTotals = useMemo(() => {
+    let buildMassKg = 0;
+    let liquidMassKg = 0;
+    for (const r of workbenchSync.bomRows) {
+      if (r.category === 'liquid') liquidMassKg += r.massKg;
+      else buildMassKg += r.massKg;
+    }
+    return { buildMassKg, liquidMassKg };
+  }, [workbenchSync.bomRows]);
+
+  const handleCopyBom = async () => {
+    const lines: string[] = [`# ${doc.name} — 全量建造材料清单 (BOM)`];
+    for (const sec of BOM_SECTION_META) {
+      const rows = groupedBom[sec.key];
+      if (rows.length === 0) continue;
+      const subTotal = rows.reduce((s, r) => s + r.massKg, 0);
+      lines.push(`\n## ${sec.title}（小计 ${formatMass(subTotal)}）`);
+      for (const r of rows) {
+        lines.push(`- ${r.name}: ${formatMass(r.massKg)}`);
+      }
+    }
+    const text = lines.join('\n');
+    const ok = onCopyText
+      ? await onCopyText(text)
+      : await navigator.clipboard
+          ?.writeText(text)
+          .then(() => true)
+          .catch(() => false);
+    if (ok) {
+      setCopiedBom(true);
+      window.setTimeout(() => setCopiedBom(false), 1800);
+    }
+  };
 
   const filteredAuditIssues = useMemo(() => {
     if (!connectivityAudit) return [];
@@ -415,28 +442,56 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                 {onBatchUpdateBuildings && (
                   <div className="space-y-1 pt-1">
                     <label className="block text-[11px] font-semibold text-oni-text-subtle">
-                      批量替换建造材质（同步更新 BOM）
+                      批量替换建造材质（仅应用于兼容材质类别的建筑）
                     </label>
                     <select
                       value={batchMatChoice}
                       onChange={(e) => {
                         const matId = e.target.value;
                         if (!matId) return;
-                        onBatchUpdateBuildings(
-                          new Set(multiSelection.map((b) => b.uid)),
-                          { materialId: matId },
-                        );
+                        const compatibleUids = multiSelection
+                          .filter((b) => {
+                            const d = defMap[b.defId];
+                            if (!d) return false;
+                            const resolved = resolveBuildingConstruction(d);
+                            return isMaterialAllowedForCategory(matId, resolved.materialCategory);
+                          })
+                          .map((b) => b.uid);
+                        const matName = matMap[matId]?.name || matId;
+                        if (compatibleUids.length > 0) {
+                          onBatchUpdateBuildings(new Set(compatibleUids), { materialId: matId });
+                          setBatchMatNotice(
+                            compatibleUids.length === multiSelection.length
+                              ? `已为全部 ${compatibleUids.length} 项应用「${matName}」`
+                              : `已为 ${compatibleUids.length}/${multiSelection.length} 项兼容建筑应用「${matName}」（已跳过不同材质大类）`,
+                          );
+                        } else {
+                          setBatchMatNotice(
+                            `选区内没有支持「${matName}」的建筑，未做改动`,
+                          );
+                        }
                         setBatchMatChoice('');
                       }}
                       className="w-full px-2 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text"
                     >
-                      <option value="">选择材质立即应用到全部 {multiSelection.length} 项…</option>
-                      {COMMON_BUILD_MATERIALS.map((mid) => (
-                        <option key={mid} value={mid}>
-                          {matMap[mid]?.name || mid}
-                        </option>
-                      ))}
+                      <option value="">选择材质并应用到兼容建筑（共 {multiSelection.length} 项）…</option>
+                      {BATCH_MATERIAL_GROUPS.map((group) => {
+                        const available = group.materialIds.filter((mid) => Boolean(matMap[mid]));
+                        if (available.length === 0) return null;
+                        return (
+                          <optgroup key={group.label} label={group.label}>
+                            {available.map((mid) => (
+                              <option key={`${group.label}-${mid}`} value={mid}>
+                                {matMap[mid]?.name || mid}
+                              </option>
+                            ))}
+                          </optgroup>
+                        );
+                      })}
                     </select>
+                    {batchMatNotice && (
+                      <div className="text-[11px] text-oni-oxygen leading-snug">{batchMatNotice}</div>
+                    )}
                   </div>
                 )}
 
@@ -527,27 +582,90 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                   </div>
                 )}
 
-                {/* Construction Material */}
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-semibold text-oni-text-subtle">
-                    建造材质（计入工程 BOM）
-                  </label>
-                  <select
-                    value={
-                      selectedBuilding.materialId || selectedDef.defaultMaterialId || 'copper_ore'
-                    }
-                    onChange={(e) =>
-                      onUpdateBuilding(selectedBuilding.uid, { materialId: e.target.value })
-                    }
-                    className="w-full px-2 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text"
-                  >
-                    {COMMON_BUILD_MATERIALS.map((mid) => (
-                      <option key={mid} value={mid}>
-                        {matMap[mid]?.name || mid}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {/* Construction Recipe & Material */}
+                {(() => {
+                  const resolved = resolveBuildingConstruction(selectedDef);
+                  const primarySlot = resolved.constructionSlots[0];
+                  const secondarySlots = resolved.constructionSlots.slice(1);
+                  if (!primarySlot || resolved.materialCategory === 'none') {
+                    return (
+                      <div className="space-y-1">
+                        <div className="text-[11px] font-semibold text-oni-text-subtle">
+                          建造配方与材质
+                        </div>
+                        <div className="px-2.5 py-1.5 rounded border border-oni-border/70 bg-oni-bg/50 text-[11px] text-oni-text-muted">
+                          自然地貌 / POI（无需建造材料，不计入工程 BOM）
+                        </div>
+                      </div>
+                    );
+                  }
+                  const catMeta = ONI_MATERIAL_CATEGORY_META[primarySlot.category];
+                  const selectableIds = getSelectableMaterialsForCategory(
+                    primarySlot.category,
+                    enabledDlcs,
+                    primarySlot.defaultMaterialId,
+                  );
+                  const effectiveMatId = resolveEffectivePrimaryMaterialId(
+                    selectedBuilding.materialId,
+                    primarySlot.category,
+                    primarySlot.defaultMaterialId,
+                  );
+                  return (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-[11px] font-semibold text-oni-text-subtle">
+                          建造材质（计入工程 BOM）
+                        </label>
+                        <span className="font-mono tabular-nums text-[10px] text-oni-text-muted shrink-0">
+                          {catMeta.label} · {formatMass(primarySlot.massKg)}
+                        </span>
+                      </div>
+                      <select
+                        value={effectiveMatId}
+                        disabled={selectableIds.length <= 1}
+                        onChange={(e) =>
+                          onUpdateBuilding(selectedBuilding.uid, { materialId: e.target.value })
+                        }
+                        className="w-full px-2 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text disabled:opacity-75"
+                      >
+                        {selectableIds.map((mid) => (
+                          <option key={mid} value={mid}>
+                            {matMap[mid]?.name || mid}
+                            {mid === primarySlot.defaultMaterialId ? '（默认）' : ''}
+                          </option>
+                        ))}
+                      </select>
+                      {secondarySlots.length > 0 && (
+                        <div className="px-2 py-1.5 rounded border border-oni-border/70 bg-oni-bg/50 space-y-0.5 text-[11px] text-oni-text-muted">
+                          <div className="flex items-center justify-between">
+                            <span className="text-oni-text-subtle">附加建造材料</span>
+                            <span className="font-mono tabular-nums text-[10px] text-oni-text-subtle">
+                              总重 {formatMass(resolved.buildCostKg)}
+                            </span>
+                          </div>
+                          {secondarySlots.map((slot, idx) => (
+                            <div
+                              key={`${slot.category}-${idx}`}
+                              className="flex items-center justify-between text-oni-text-body"
+                            >
+                              <span>
+                                + {matMap[slot.defaultMaterialId]?.name || slot.defaultMaterialId}
+                                {slot.unitCount && slot.unitLabel
+                                  ? `（${slot.unitCount}${slot.unitLabel}）`
+                                  : ''}
+                              </span>
+                              <span className="font-mono tabular-nums text-oni-text-strong">
+                                {slot.category === 'fiber' && slot.unitCount
+                                  ? `${slot.unitCount} 单位`
+                                  : formatMass(slot.massKg)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Door Open/Auto State */}
                 {selectedDef.objectLayer === 'door' && (
@@ -641,14 +759,27 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                       坐标 ({effectiveLiquidKey})
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteLiquidCell(effectiveLiquidKey)}
-                    title="删除液体格"
-                    className="p-1.5 rounded border border-oni-border hover:border-oni-heat text-oni-text-muted hover:text-oni-heat"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    {onReuseSelectedEntity && (
+                      <button
+                        type="button"
+                        onClick={onReuseSelectedEntity}
+                        title="复用该液体画笔继续铺设 (Ctrl+D)"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border hover:border-oni-oxygen text-oni-text-body hover:text-oni-oxygen text-[11px]"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>复用</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onDeleteLiquidCell(effectiveLiquidKey)}
+                      title="删除液体格"
+                      className="p-1.5 rounded border border-oni-border hover:border-oni-heat text-oni-text-muted hover:text-oni-heat"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-1">
@@ -701,16 +832,29 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                       坐标 ({selectedGasKey})
                     </div>
                   </div>
-                  {onDeleteGasCell && (
-                    <button
-                      type="button"
-                      onClick={() => onDeleteGasCell(selectedGasKey)}
-                      title="删除气体格"
-                      className="p-1.5 rounded border border-oni-border hover:border-oni-heat text-oni-text-muted hover:text-oni-heat"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {onReuseSelectedEntity && (
+                      <button
+                        type="button"
+                        onClick={onReuseSelectedEntity}
+                        title="复用该气体画笔继续铺设 (Ctrl+D)"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border hover:border-oni-oxygen text-oni-text-body hover:text-oni-oxygen text-[11px]"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>复用</span>
+                      </button>
+                    )}
+                    {onDeleteGasCell && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteGasCell(selectedGasKey)}
+                        title="删除气体格"
+                        className="p-1.5 rounded border border-oni-border hover:border-oni-heat text-oni-text-muted hover:text-oni-heat"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="space-y-1">
@@ -760,16 +904,29 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                       坐标 ({selectedPlant.x}, {selectedPlant.y})
                     </div>
                   </div>
-                  {onDeletePlant && (
-                    <button
-                      type="button"
-                      onClick={() => onDeletePlant(selectedPlant.uid)}
-                      title="移除植物"
-                      className="p-1.5 rounded border border-oni-border hover:border-oni-heat text-oni-text-muted hover:text-oni-heat"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {onReuseSelectedEntity && (
+                      <button
+                        type="button"
+                        onClick={onReuseSelectedEntity}
+                        title="复用该植物（含野生/倒挂状态）连续放置 (Ctrl+D)"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border hover:border-oni-oxygen text-oni-text-body hover:text-oni-oxygen text-[11px]"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>复用</span>
+                      </button>
+                    )}
+                    {onDeletePlant && (
+                      <button
+                        type="button"
+                        onClick={() => onDeletePlant(selectedPlant.uid)}
+                        title="移除植物"
+                        className="p-1.5 rounded border border-oni-border hover:border-oni-heat text-oni-text-muted hover:text-oni-heat"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -810,6 +967,17 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
+                    {onReuseSelectedEntity && (
+                      <button
+                        type="button"
+                        onClick={onReuseSelectedEntity}
+                        title="复用该小动物连续放置 (Ctrl+D)"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border hover:border-oni-oxygen text-oni-text-body hover:text-oni-oxygen text-[11px]"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>复用</span>
+                      </button>
+                    )}
                     {onUpdateCritter && (
                       <button
                         type="button"
@@ -998,15 +1166,38 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
           <div className="space-y-3">
             {/* Bidirectional Module Link */}
             <div className="space-y-2 pb-3 border-b border-oni-border">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-oni-text-strong flex items-center gap-1.5">
                   <ArrowRightLeft className="w-3.5 h-3.5 text-oni-oxygen" />
                   工作台双向联动
                 </span>
-                <span className="font-mono tabular-nums text-[11px] text-oni-text-subtle">
-                  {workbenchSync.catalogMachineCount} 台生产设备
+                <span className="px-1.5 py-0.5 rounded bg-oni-bg border border-oni-border text-[10px] font-medium text-oni-text-muted">
+                  {workbenchSync.inferredDomain === 'hybrid'
+                    ? '混合养种'
+                    : workbenchSync.inferredDomain === 'ranching'
+                      ? '养殖模块'
+                      : workbenchSync.inferredDomain === 'farming'
+                        ? '种植模块'
+                        : '工业模块'}
                 </span>
               </div>
+
+              {/* Recognized Entity Counter Bar */}
+              <div className="flex flex-wrap items-center gap-1.5 font-mono tabular-nums text-[11px]">
+                <span className="px-1.5 py-0.5 rounded bg-oni-bg border border-oni-border text-oni-text-body">
+                  {workbenchSync.catalogMachineCount} 机
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-oni-bg border border-oni-border text-oni-text-body">
+                  {workbenchSync.critterCount} 兽
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-oni-bg border border-oni-border text-oni-text-body">
+                  {workbenchSync.plantCount} 植
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-oni-bg border border-oni-border text-oni-text-body">
+                  {workbenchSync.geyserCount} 泉
+                </span>
+              </div>
+
               <select
                 value={doc.linkedModuleId || ''}
                 onChange={(e) => onLinkModule(e.target.value || null)}
@@ -1015,7 +1206,7 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                 <option value="">独立蓝图（未绑定工作台模块）</option>
                 {customModules.map((m) => (
                   <option key={m.id} value={m.id}>
-                    绑定：{m.name} ({m.buildings.length} 项建筑)
+                    绑定：{m.name} ({m.buildings.length}机/{m.critters.length}兽/{m.plants.length}植)
                   </option>
                 ))}
               </select>
@@ -1024,7 +1215,8 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                   <button
                     type="button"
                     onClick={onSyncToLinkedModule}
-                    className="px-2.5 py-1.5 rounded bg-oni-oxygen text-oni-on-accent font-semibold hover:bg-oni-oxygen-hover transition-colors"
+                    disabled={workbenchSync.totalRecognizedCount === 0}
+                    className="px-2.5 py-1.5 rounded bg-oni-oxygen text-oni-on-accent font-semibold hover:bg-oni-oxygen-hover transition-colors disabled:opacity-40"
                   >
                     同步写回工作台
                   </button>
@@ -1032,7 +1224,8 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                   <button
                     type="button"
                     onClick={onSaveAsNewModule}
-                    className="px-2.5 py-1.5 rounded bg-oni-oxygen text-oni-on-accent font-semibold hover:bg-oni-oxygen-hover transition-colors"
+                    disabled={workbenchSync.totalRecognizedCount === 0}
+                    className="px-2.5 py-1.5 rounded bg-oni-oxygen text-oni-on-accent font-semibold hover:bg-oni-oxygen-hover transition-colors disabled:opacity-40"
                   >
                     存为工作台模块
                   </button>
@@ -1048,15 +1241,57 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                 ) : (
                   <button
                     type="button"
-                    onClick={onSaveAsNewModule}
-                    disabled={workbenchSync.catalogMachineCount === 0}
-                    className="px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg text-oni-text-muted disabled:opacity-40"
+                    onClick={() => (onSaveAndOpenWorkbench ?? onSaveAsNewModule)()}
+                    disabled={workbenchSync.totalRecognizedCount === 0}
+                    className="px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg text-oni-text-strong hover:border-oni-oxygen transition-colors disabled:opacity-40"
                   >
-                    自动建表核算
+                    同步并去工作台
                   </button>
                 )}
               </div>
             </div>
+
+            {/* Smart Context Inferences */}
+            {workbenchSync.inferences.length > 0 && (
+              <div className="p-2 rounded-lg border border-oni-oxygen/35 bg-oni-oxygen/8 space-y-1">
+                <div className="text-[11px] font-semibold text-oni-oxygen">智能识别与配方推断</div>
+                <div className="flex flex-wrap gap-1">
+                  {workbenchSync.inferences.map((inf) => (
+                    <span
+                      key={inf.id}
+                      title={inf.detail}
+                      className="px-1.5 py-0.5 rounded bg-oni-surface border border-oni-oxygen/30 text-[10px] text-oni-text-strong"
+                    >
+                      {inf.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* DLC-Skipped Warning */}
+            {workbenchSync.skippedItems.length > 0 && (
+              <div className="p-2 rounded-lg border border-oni-warm/45 bg-oni-warm/10 space-y-1 text-[11px]">
+                <div className="font-semibold text-oni-warm flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>部分画布实体因未开启对应 DLC 被跳过</span>
+                </div>
+                <div className="text-oni-text-body space-y-0.5">
+                  {workbenchSync.skippedItems.map((sk) => (
+                    <div key={`${sk.kind}-${sk.id}-${sk.reason}`} className="flex justify-between gap-2">
+                      <span className="truncate">
+                        {sk.name} ×{sk.count}
+                      </span>
+                      <span className="text-oni-text-subtle shrink-0">
+                        {sk.reason === 'dlc_disabled' && sk.requiredDlc
+                          ? `需开启 ${sk.requiredDlc}`
+                          : '未匹配词条'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Power & Heat Telemetry */}
             <div className="grid grid-cols-2 gap-2">
@@ -1070,6 +1305,12 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                   {workbenchSync.analysis.netPowerW >= 0 ? '+' : ''}
                   {Math.round(workbenchSync.analysis.netPowerW)} W
                 </div>
+                {workbenchSync.auxiliaryPowerW !== 0 && (
+                  <div className="text-[10px] text-oni-text-subtle mt-0.5 font-mono tabular-nums">
+                    另含辅助设施 {workbenchSync.auxiliaryPowerW > 0 ? '-' : '+'}
+                    {Math.abs(Math.round(workbenchSync.auxiliaryPowerW))} W
+                  </div>
+                )}
               </div>
               <div className="p-2.5 rounded-lg border border-oni-border bg-oni-bg/60">
                 <div className="text-[11px] text-oni-text-subtle">设备净产热</div>
@@ -1081,14 +1322,123 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
               </div>
             </div>
 
+            {/* Recognized Entities Breakdown */}
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold text-oni-text-subtle">
+                已识别工作台实体清单（同步后写入模块）
+              </div>
+              {workbenchSync.totalRecognizedCount === 0 ? (
+                <div className="p-3 rounded-lg border border-oni-border bg-oni-bg/40 text-center text-oni-text-subtle leading-relaxed">
+                  画布中暂无可识别的生产设备、植物、小动物或火山/间歇泉。放置任意实体后即可实时核算。
+                </div>
+              ) : (
+                <div className="divide-y divide-oni-border/60 border border-oni-border rounded-lg overflow-hidden bg-oni-bg/40">
+                  {workbenchSync.syntheticModule.buildings.map((b) => (
+                    <div
+                      key={b.instanceId}
+                      className="flex items-center justify-between gap-2 px-2.5 py-1.5"
+                    >
+                      <span className="truncate text-oni-text-body">
+                        <span className="inline-block mr-1 px-1 rounded bg-oni-surface border border-oni-border text-[10px] text-oni-text-subtle">
+                          机
+                        </span>
+                        {activeBuildingMap[b.buildingId]?.name || b.buildingId}
+                      </span>
+                      <span className="font-mono tabular-nums font-semibold text-oni-text-strong shrink-0">
+                        ×{b.count}
+                      </span>
+                    </div>
+                  ))}
+                  {workbenchSync.syntheticModule.critters.map((c) => {
+                    const spec = CRITTER_MAP[c.critterId];
+                    const diet = spec?.diets.find((d) => d.id === c.dietId);
+                    return (
+                      <div
+                        key={c.uid}
+                        className="flex items-center justify-between gap-2 px-2.5 py-1.5"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-oni-text-body">
+                            <span className="inline-block mr-1 px-1 rounded bg-oni-bio/15 border border-oni-bio/35 text-[10px] text-oni-bio">
+                              兽
+                            </span>
+                            {spec?.name || c.critterId}
+                          </div>
+                          {diet && (
+                            <div className="text-[10px] text-oni-text-subtle truncate pl-5">
+                              食谱：{diet.label}
+                            </div>
+                          )}
+                        </div>
+                        <span className="font-mono tabular-nums font-semibold text-oni-bio shrink-0">
+                          ×{c.count}
+                        </span>
+                      </div>
+                    );
+                  })}
+                  {workbenchSync.syntheticModule.plants.map((p) => {
+                    const tags: string[] = [];
+                    if (p.wild) tags.push('野生');
+                    if (p.flowerPot) tags.push('花盆');
+                    if (p.farmerTouch) tags.push('微肥+100%');
+                    if (p.critterBoost === 'grubgrub') tags.push('果虫+50%');
+                    else if (p.critterBoost === 'mimika') tags.push('拟芽+25%');
+                    else if (p.critterBoost === 'sweetle') tags.push('甜素+5%');
+                    return (
+                      <div
+                        key={p.uid}
+                        className="flex items-center justify-between gap-2 px-2.5 py-1.5"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-oni-text-body">
+                            <span className="inline-block mr-1 px-1 rounded bg-emerald-500/15 border border-emerald-500/35 text-[10px] text-emerald-600 dark:text-emerald-400">
+                              植
+                            </span>
+                            {plantNameMap[p.plantId] || p.plantId}
+                          </div>
+                          {tags.length > 0 && (
+                            <div className="text-[10px] text-oni-text-subtle truncate pl-5">
+                              {tags.join(' · ')}
+                            </div>
+                          )}
+                        </div>
+                        <span className="font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
+                          ×{p.count}
+                        </span>
+                      </div>
+                    );
+                  })}
+                  {workbenchSync.syntheticModule.geysers.map((g) => (
+                    <div
+                      key={g.instanceId}
+                      className="flex items-center justify-between gap-2 px-2.5 py-1.5"
+                    >
+                      <span className="truncate text-oni-text-body">
+                        <span className="inline-block mr-1 px-1 rounded bg-oni-heat/15 border border-oni-heat/35 text-[10px] text-oni-heat">
+                          泉
+                        </span>
+                        {GEYSER_MAP[g.geyserId]?.name || g.customLabel || g.geyserId}
+                        {(g.geotunerCount || 0) > 0 ? ` (调谐×${g.geotunerCount})` : ''}
+                      </span>
+                      <span className="font-mono tabular-nums font-semibold text-oni-heat shrink-0">
+                        ×{g.count}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Net Material Flows */}
             <div className="space-y-1.5">
               <div className="text-[11px] font-semibold text-oni-text-subtle">
                 实时物质净收支（六阶段引擎）
               </div>
               {activeFlows.length === 0 ? (
-                <div className="py-4 text-center text-oni-text-subtle">
-                  画布中暂无具备配方的生产设备
+                <div className="py-3 px-2 text-center text-oni-text-subtle rounded-lg border border-oni-border/60 bg-oni-bg/30">
+                  {workbenchSync.totalRecognizedCount === 0
+                    ? '画布中暂无可核算的生产设备或动植物'
+                    : '已识别实体当前为纯电力/温控闭环，无外部净物质收支'}
                 </div>
               ) : (
                 <div className="divide-y divide-oni-border/60 border border-oni-border rounded-lg overflow-hidden">
@@ -1116,6 +1466,29 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                 </div>
               )}
             </div>
+
+            {/* Non-catalog Auxiliary / Support Facilities */}
+            {workbenchSync.auxiliaryBuildings.length > 0 && (
+              <div className="space-y-1">
+                <div className="text-[11px] font-semibold text-oni-text-subtle">
+                  已检测辅助设施（非配方设施，仅作提示）
+                </div>
+                <div className="p-2 rounded-lg border border-oni-border/70 bg-oni-bg/30 space-y-1 text-[11px] text-oni-text-muted">
+                  {workbenchSync.auxiliaryBuildings.map((aux) => (
+                    <div key={aux.defId} className="flex items-center justify-between gap-2">
+                      <span className="truncate" title={aux.roleNote}>
+                        {aux.name} ×{aux.count}
+                      </span>
+                      <span className="font-mono tabular-nums shrink-0 text-oni-text-subtle">
+                        {aux.powerW !== 0
+                          ? `${aux.powerW > 0 ? '-' : '+'}${Math.abs(aux.powerW)} W`
+                          : '辅助'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1449,37 +1822,50 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
             {workbenchSync.bomRows.length === 0 ? (
               <div className="py-6 text-center text-oni-text-subtle">暂无材料统计</div>
             ) : (
-              (
-                [
-                  { key: 'building', title: '生产与功能设备' },
-                  { key: 'structure', title: '墙砖、门与背景墙' },
-                  { key: 'conduit', title: '5 层管线、线缆与桥梁' },
-                  { key: 'liquid', title: '水门与液池液体' },
-                ] as const
-              ).map((sec) => {
-                const rows = groupedBom[sec.key];
-                if (rows.length === 0) return null;
-                return (
-                  <div key={sec.key} className="space-y-1">
-                    <div className="text-[11px] font-semibold text-oni-text-subtle">
-                      {sec.title}
-                    </div>
-                    <div className="divide-y divide-oni-border/60 border border-oni-border rounded-lg overflow-hidden">
-                      {rows.map((r) => (
-                        <div
-                          key={`${r.category}-${r.materialId}`}
-                          className="flex items-center justify-between px-2.5 py-1.5 bg-oni-bg/40"
-                        >
-                          <span className="text-oni-text-body truncate pr-2">{r.name}</span>
-                          <span className="font-mono tabular-nums font-semibold text-oni-text-strong shrink-0">
-                            {formatMass(r.massKg)}
-                          </span>
-                        </div>
-                      ))}
+              <>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <div className="px-2.5 py-1.5 rounded-lg border border-oni-border bg-oni-bg/50">
+                    <div className="text-[10px] text-oni-text-subtle">建造材料总计</div>
+                    <div className="font-mono tabular-nums font-semibold text-oni-text-strong">
+                      {formatMass(bomTotals.buildMassKg)}
                     </div>
                   </div>
-                );
-              })
+                  <div className="px-2.5 py-1.5 rounded-lg border border-oni-border bg-oni-bg/50">
+                    <div className="text-[10px] text-oni-text-subtle">水门与液池液体</div>
+                    <div className="font-mono tabular-nums font-semibold text-oni-oxygen">
+                      {formatMass(bomTotals.liquidMassKg)}
+                    </div>
+                  </div>
+                </div>
+                {BOM_SECTION_META.map((sec) => {
+                  const rows = groupedBom[sec.key];
+                  if (rows.length === 0) return null;
+                  const subTotal = rows.reduce((s, r) => s + r.massKg, 0);
+                  return (
+                    <div key={sec.key} className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-oni-text-subtle">
+                        <span>{sec.title}</span>
+                        <span className="font-mono tabular-nums font-normal">
+                          {formatMass(subTotal)}
+                        </span>
+                      </div>
+                      <div className="divide-y divide-oni-border/60 border border-oni-border rounded-lg overflow-hidden">
+                        {rows.map((r) => (
+                          <div
+                            key={`${r.category}-${r.materialId}`}
+                            className="flex items-center justify-between px-2.5 py-1.5 bg-oni-bg/40"
+                          >
+                            <span className="text-oni-text-body truncate pr-2">{r.name}</span>
+                            <span className="font-mono tabular-nums font-semibold text-oni-text-strong shrink-0">
+                              {formatMass(r.massKg)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </>
             )}
           </div>
         )}

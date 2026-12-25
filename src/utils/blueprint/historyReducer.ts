@@ -11,6 +11,10 @@ export interface BlueprintHistoryState {
 export type BlueprintHistoryAction =
   | { type: 'COMMIT'; next: BlueprintDocument }
   | { type: 'REPLACE'; next: BlueprintDocument }
+  | {
+      type: 'SYNC_META';
+      patch: Partial<Pick<BlueprintDocument, 'linkedModuleId' | 'name' | 'description' | 'updatedAt'>>;
+    }
   | { type: 'UNDO' }
   | { type: 'REDO' };
 
@@ -34,6 +38,14 @@ export function blueprintHistoryReducer(
         past: [],
         present: action.next,
         future: [],
+      };
+    case 'SYNC_META':
+      return {
+        ...state,
+        present: {
+          ...state.present,
+          ...action.patch,
+        },
       };
     case 'COMMIT': {
       if (action.next === state.present) return state;

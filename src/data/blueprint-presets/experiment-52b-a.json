@@ -524,7 +524,7 @@
     {
       "uid": "b-65",
       "defId": "liquid_valve",
-      "x": 2,
+      "x": 3,
       "y": 9,
       "rotation": 270,
       "note": "设 1000g/s（防吞树脂！）"
@@ -673,11 +673,11 @@
     },
     {
       "uid": "b-84",
-      "defId": "metal_tile",
+      "defId": "insulated_tile",
       "x": 14,
       "y": 6,
       "rotation": 0,
-      "materialId": "copper"
+      "materialId": "igneous_rock"
     },
     {
       "uid": "b-85",
@@ -685,22 +685,6 @@
       "x": 15,
       "y": 6,
       "rotation": 0
-    },
-    {
-      "uid": "b-86",
-      "defId": "metal_tile",
-      "x": 16,
-      "y": 6,
-      "rotation": 0,
-      "materialId": "copper"
-    },
-    {
-      "uid": "b-87",
-      "defId": "insulated_tile",
-      "x": 17,
-      "y": 6,
-      "rotation": 0,
-      "materialId": "igneous_rock"
     },
     {
       "uid": "b-88",
@@ -773,7 +757,8 @@
       "y": 8,
       "rotation": 0,
       "materialId": "steel",
-      "note": "控温导热门"
+      "note": "控温导热门",
+      "isOpen": true
     },
     {
       "uid": "b-97",
@@ -785,11 +770,10 @@
     },
     {
       "uid": "b-98",
-      "defId": "mechanized_airlock",
+      "defId": "manual_airlock",
       "x": 14,
       "y": 7,
-      "rotation": 0,
-      "materialId": "steel"
+      "rotation": 0
     },
     {
       "uid": "b-99",
@@ -809,19 +793,17 @@
     },
     {
       "uid": "b-101",
-      "defId": "mechanized_airlock",
+      "defId": "manual_airlock",
       "x": 15,
       "y": 9,
-      "rotation": 90,
-      "materialId": "steel"
+      "rotation": 90
     },
     {
       "uid": "b-102",
-      "defId": "mechanized_airlock",
+      "defId": "manual_airlock",
       "x": 17,
       "y": 7,
-      "rotation": 0,
-      "materialId": "steel"
+      "rotation": 0
     },
     {
       "uid": "b-103",
@@ -830,15 +812,32 @@
       "y": 9,
       "rotation": 0,
       "materialId": "copper"
+    },
+    {
+      "uid": "t-1",
+      "defId": "tile",
+      "x": 2,
+      "y": 9,
+      "rotation": 0
+    },
+    {
+      "uid": "t-2",
+      "defId": "insulated_tile",
+      "x": 12,
+      "y": 8,
+      "rotation": 0
+    },
+    {
+      "uid": "door-1",
+      "defId": "manual_airlock",
+      "x": 16,
+      "y": 6,
+      "rotation": 90,
+      "isOpen": false
     }
   ],
   "backwalls": {},
   "liquids": {
-    "2,9": {
-      "materialId": "resin",
-      "massKg": 200,
-      "fillLevel": "half"
-    },
     "3,9": {
       "materialId": "resin",
       "massKg": 200,
@@ -936,28 +935,28 @@
     },
     "8,9": {
       "materialId": "petroleum",
-      "massKg": 50,
-      "fillLevel": "half"
+      "massKg": 10,
+      "fillLevel": "drop"
     },
     "9,9": {
       "materialId": "petroleum",
-      "massKg": 50,
-      "fillLevel": "half"
+      "massKg": 10,
+      "fillLevel": "drop"
     },
     "10,9": {
       "materialId": "petroleum",
-      "massKg": 50,
-      "fillLevel": "half"
+      "massKg": 10,
+      "fillLevel": "drop"
     },
     "11,9": {
       "materialId": "petroleum",
-      "massKg": 50,
-      "fillLevel": "half"
+      "massKg": 10,
+      "fillLevel": "drop"
     },
     "12,9": {
       "materialId": "petroleum",
-      "massKg": 50,
-      "fillLevel": "half"
+      "massKg": 10,
+      "fillLevel": "drop"
     },
     "15,7": {
       "materialId": "water",
@@ -978,6 +977,16 @@
       "materialId": "water",
       "massKg": 900,
       "fillLevel": "full"
+    },
+    "13,4": {
+      "materialId": "water",
+      "massKg": 200,
+      "fillLevel": "half"
+    },
+    "14,4": {
+      "materialId": "water",
+      "massKg": 200,
+      "fillLevel": "half"
     }
   },
   "gases": {
@@ -1016,10 +1025,6 @@
     "11,8": {
       "materialId": "steam",
       "massKg": 60
-    },
-    "12,8": {
-      "materialId": "steam",
-      "massKg": 60
     }
   },
   "conduits": {
@@ -1047,12 +1052,12 @@
       "3,9": {
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
-        "connections": 2
+        "connections": 10
       },
       "2,9": {
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
-        "connections": 4
+        "connections": 6
       },
       "2,10": {
         "variant": "insulated_liquid_pipe",

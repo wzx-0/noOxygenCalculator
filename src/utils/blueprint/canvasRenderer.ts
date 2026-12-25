@@ -1312,6 +1312,251 @@ function drawFluidRegionBadge(
   ctx.restore();
 }
 
+const GAS_TILE_CANVAS_CACHE = new Map<string, HTMLCanvasElement>();
+const LIQUID_TILE_CANVAS_CACHE = new Map<string, HTMLCanvasElement>();
+
+/**
+ * Generate a seamless 128×128 toroidal billowing cloud tile for ONI gas atmospheres.
+ * Wrapping every puff across ±128px guarantees zero tile grid seams across arbitrary canvas areas.
+ */
+function getGasCloudTileCanvas(materialId: string): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const cached = GAS_TILE_CANVAS_CACHE.get(materialId);
+  if (cached) return cached;
+
+  const size = 128;
+  const off = document.createElement('canvas');
+  off.width = size;
+  off.height = size;
+  const gctx = off.getContext('2d');
+  if (!gctx) return null;
+
+  const style = getGasVisualStyle(materialId);
+  // Deterministic PRNG seeded by materialId so every gas has a consistent organic texture
+  let seed = 2166136261;
+  for (let i = 0; i < materialId.length; i++) {
+    seed = Math.imul(seed ^ materialId.charCodeAt(i), 16777619);
+  }
+  const rand = () => {
+    seed = Math.imul(seed ^ (seed >>> 15), 2246822507);
+    seed = Math.imul(seed ^ (seed >>> 13), 3266489909);
+    return ((seed ^ (seed >>> 16)) >>> 0) / 4294967296;
+  };
+
+  const drawWrappedPuff = (
+    cx: number,
+    cy: number,
+    r: number,
+    color: string,
+    innerAlpha: number,
+  ) => {
+    for (const ox of [-size, 0, size]) {
+      for (const oy of [-size, 0, size]) {
+        const x = cx + ox;
+        const y = cy + oy;
+        if (x + r < 0 || x - r > size || y + r < 0 || y - r > size) continue;
+        const grad = gctx.createRadialGradient(x, y, 0, x, y, r);
+        grad.addColorStop(0, color);
+        grad.addColorStop(0.55, color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        gctx.save();
+        gctx.globalAlpha = innerAlpha;
+        gctx.fillStyle = grad;
+        gctx.beginPath();
+        gctx.arc(x, y, r, 0, Math.PI * 2);
+        gctx.fill();
+        gctx.restore();
+      }
+    }
+  };
+
+  // Layer 1: Deeper atmospheric billow pockets
+  for (let i = 0; i < 10; i++) {
+    drawWrappedPuff(rand() * size, rand() * size, 22 + rand() * 24, style.stroke, 0.22);
+  }
+  // Layer 2: Soft bright ONI gas cloud puffs
+  for (let i = 0; i < 14; i++) {
+    drawWrappedPuff(rand() * size, rand() * size, 16 + rand() * 22, style.mist, 0.34);
+  }
+  // Layer 3: Crisp airy highlight wisps & fine suspended motes
+  for (let i = 0; i < 12; i++) {
+    drawWrappedPuff(rand() * size, rand() * size, 6 + rand() * 10, '#FFFFFF', 0.24);
+  }
+  gctx.save();
+  gctx.fillStyle = style.mist;
+  for (let i = 0; i < 22; i++) {
+    const mx = rand() * size;
+    const my = rand() * size;
+    const mr = 0.9 + rand() * 1.6;
+    gctx.globalAlpha = 0.2 + rand() * 0.3;
+    gctx.beginPath();
+    gctx.arc(mx, my, mr, 0, Math.PI * 2);
+    gctx.fill();
+  }
+  gctx.restore();
+
+  GAS_TILE_CANVAS_CACHE.set(materialId, off);
+  return off;
+}
+
+/**
+ * Generate a seamless 128×128 toroidal liquid body texture tailored to each ONI fluid's
+ * physical character (clear caustics, murky polluted flecks, oily sheen, molten veins, luminous streaks).
+ */
+function getLiquidBodyTileCanvas(materialId: string): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const cached = LIQUID_TILE_CANVAS_CACHE.get(materialId);
+  if (cached) return cached;
+
+  const size = 128;
+  const off = document.createElement('canvas');
+  off.width = size;
+  off.height = size;
+  const lctx = off.getContext('2d');
+  if (!lctx) return null;
+
+  const style = getLiquidVisualStyle(materialId);
+  let seed = 1865811235;
+  for (let i = 0; i < materialId.length; i++) {
+    seed = Math.imul(seed ^ materialId.charCodeAt(i), 16777619);
+  }
+  const rand = () => {
+    seed = Math.imul(seed ^ (seed >>> 15), 2246822507);
+    seed = Math.imul(seed ^ (seed >>> 13), 3266489909);
+    return ((seed ^ (seed >>> 16)) >>> 0) / 4294967296;
+  };
+
+  // Seamless wavy horizontal caustic ribbons (tileable horizontally & vertically)
+  const bandCount = style.texture === 'molten' ? 7 : style.texture === 'oily' ? 5 : 6;
+  for (let b = 0; b < bandCount; b++) {
+    const baseY = ((b + 0.35 + rand() * 0.3) / bandCount) * size;
+    const amp = style.texture === 'oily' ? 4.5 : 3.2;
+    const freq = b % 2 === 0 ? 2 : 3;
+    const phase = rand() * Math.PI * 2;
+    const isLight = b % 2 === 0;
+    const color = isLight ? style.surface : style.deep;
+    const lineW =
+      style.texture === 'molten'
+        ? 5.5 + rand() * 4
+        : style.texture === 'oily'
+          ? 7 + rand() * 5
+          : 4.5 + rand() * 4;
+    const bandAlpha =
+      style.texture === 'molten'
+        ? isLight
+          ? 0.42
+          : 0.35
+        : style.texture === 'luminous'
+          ? isLight
+            ? 0.34
+            : 0.2
+          : isLight
+            ? 0.24
+            : 0.22;
+
+    for (const oy of [-size, 0, size]) {
+      lctx.save();
+      lctx.globalAlpha = bandAlpha;
+      lctx.strokeStyle = color;
+      lctx.lineWidth = lineW;
+      lctx.lineCap = 'round';
+      lctx.beginPath();
+      for (let x = -4; x <= size + 4; x += 4) {
+        const y = baseY + oy + Math.sin((x / size) * Math.PI * 2 * freq + phase) * amp;
+        if (x === -4) lctx.moveTo(x, y);
+        else lctx.lineTo(x, y);
+      }
+      lctx.stroke();
+      lctx.restore();
+    }
+  }
+
+  // Texture-specific micro-details
+  if (style.texture === 'murky') {
+    // Polluted Water / Polluted Brine organic sediment mottles & dark flecks
+    for (let i = 0; i < 16; i++) {
+      const cx = rand() * size;
+      const cy = rand() * size;
+      const r = 6 + rand() * 12;
+      for (const ox of [-size, 0, size]) {
+        for (const oy of [-size, 0, size]) {
+          const x = cx + ox;
+          const y = cy + oy;
+          if (x + r < 0 || x - r > size || y + r < 0 || y - r > size) continue;
+          const grad = lctx.createRadialGradient(x, y, 0, x, y, r);
+          grad.addColorStop(0, i % 3 === 0 ? style.surface : style.deep);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          lctx.save();
+          lctx.globalAlpha = 0.28;
+          lctx.fillStyle = grad;
+          lctx.beginPath();
+          lctx.arc(x, y, r, 0, Math.PI * 2);
+          lctx.fill();
+          lctx.restore();
+        }
+      }
+    }
+    lctx.save();
+    lctx.fillStyle = style.deep;
+    for (let i = 0; i < 24; i++) {
+      lctx.globalAlpha = 0.28 + rand() * 0.22;
+      lctx.beginPath();
+      lctx.arc(rand() * size, rand() * size, 1.2 + rand() * 1.8, 0, Math.PI * 2);
+      lctx.fill();
+    }
+    lctx.restore();
+  } else if (style.texture === 'molten') {
+    // Incandescent bright lava core hotspots
+    for (let i = 0; i < 10; i++) {
+      const cx = rand() * size;
+      const cy = rand() * size;
+      const r = 8 + rand() * 14;
+      for (const ox of [-size, 0, size]) {
+        for (const oy of [-size, 0, size]) {
+          const x = cx + ox;
+          const y = cy + oy;
+          if (x + r < 0 || x - r > size || y + r < 0 || y - r > size) continue;
+          const grad = lctx.createRadialGradient(x, y, 0, x, y, r);
+          grad.addColorStop(0, '#FFF3B0');
+          grad.addColorStop(0.45, style.surface);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          lctx.save();
+          lctx.globalAlpha = 0.42;
+          lctx.fillStyle = grad;
+          lctx.beginPath();
+          lctx.arc(x, y, r, 0, Math.PI * 2);
+          lctx.fill();
+          lctx.restore();
+        }
+      }
+    }
+  } else {
+    // Delicate bubbles / specular glints (clear, oily, luminous, creamy)
+    lctx.save();
+    const bubbleCount = style.texture === 'luminous' ? 24 : 16;
+    for (let i = 0; i < bubbleCount; i++) {
+      const bx = rand() * size;
+      const by = rand() * size;
+      const br = 1.1 + rand() * 2.1;
+      lctx.globalAlpha = style.texture === 'luminous' ? 0.42 : 0.26;
+      lctx.strokeStyle = '#FFFFFF';
+      lctx.lineWidth = 0.9;
+      lctx.beginPath();
+      lctx.arc(bx, by, br, 0, Math.PI * 2);
+      lctx.stroke();
+      lctx.globalAlpha = 0.35;
+      lctx.fillStyle = style.surface;
+      lctx.beginPath();
+      lctx.arc(bx - br * 0.25, by - br * 0.25, Math.max(0.6, br * 0.35), 0, Math.PI * 2);
+      lctx.fill();
+    }
+    lctx.restore();
+  }
+
+  LIQUID_TILE_CANVAS_CACHE.set(materialId, off);
+  return off;
+}
+
 function drawGasLayer(
   ctx: CanvasRenderingContext2D,
   doc: BlueprintDocument,
@@ -1334,58 +1579,117 @@ function drawGasLayer(
   for (const cluster of clusters) {
     const style = getGasVisualStyle(cluster.materialId);
 
-    // 1. Seamless airy gas fill (zero 1px tile cracks)
+    // Compute vertical bounds of this contiguous gas pocket for realistic atmospheric gradient
+    let minY = Infinity;
+    let maxY = -Infinity;
     for (const c of cluster.cells) {
-      const px = camera.offsetX + c.x * ts;
-      const py = camera.offsetY + c.y * ts;
+      if (c.y < minY) minY = c.y;
+      if (c.y > maxY) maxY = c.y;
+    }
+    const topPx = camera.offsetY + minY * ts;
+    const botPx = camera.offsetY + (maxY + 1) * ts;
 
-      // Soft translucent atmosphere fill
-      ctx.globalAlpha = alpha * (showRegionBadges ? 0.36 : 0.28);
-      ctx.fillStyle = style.fill;
-      ctx.fillRect(px, py, ts + 0.35, ts + 0.35);
+    // 1. Unified clipped region fill + world-aligned seamless ONI cloud pattern (zero tile grid seams!)
+    ctx.save();
+    ctx.beginPath();
+    for (const c of cluster.cells) {
+      ctx.rect(camera.offsetX + c.x * ts, camera.offsetY + c.y * ts, ts + 0.4, ts + 0.4);
+    }
+    ctx.clip();
 
-      // Subtle wispy atmospheric cloud highlight so gas reads as airy mist rather than flat tiles
-      if (ts >= 18) {
-        const phase = ((c.x * 37 + c.y * 17) % 11) / 11;
-        const gx = px + ts * (0.28 + phase * 0.44);
-        const gy = py + ts * (0.3 + ((c.x + c.y * 3) % 5) * 0.1);
-        const rad = ts * 0.46;
-        const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
-        grad.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.globalAlpha = alpha * (showRegionBadges ? 0.65 : 0.42);
-        ctx.fillStyle = grad;
-        ctx.fillRect(px, py, ts, ts);
-      }
+    const grad = ctx.createLinearGradient(0, topPx, 0, Math.max(topPx + 1, botPx));
+    if (style.density === 'light') {
+      grad.addColorStop(0, style.mist);
+      grad.addColorStop(0.55, style.fill);
+      grad.addColorStop(1, style.fill);
+    } else if (style.density === 'heavy') {
+      grad.addColorStop(0, style.fill);
+      grad.addColorStop(0.6, style.fill);
+      grad.addColorStop(1, style.stroke);
+    } else {
+      grad.addColorStop(0, style.mist);
+      grad.addColorStop(0.28, style.fill);
+      grad.addColorStop(1, style.fill);
     }
 
-    // 2. Crisp outer contour along region boundaries (ONI Element Overlay aesthetic)
-    if (showRegionBadges || alpha >= 0.45) {
-      ctx.globalAlpha = Math.min(0.88, alpha * (showRegionBadges ? 0.82 : 0.55));
-      ctx.strokeStyle = style.stroke;
-      ctx.lineWidth = showRegionBadges ? 1.5 : 1.0;
-      ctx.beginPath();
-      for (const c of cluster.cells) {
-        const px = camera.offsetX + c.x * ts;
-        const py = camera.offsetY + c.y * ts;
+    const baseFillAlpha =
+      style.density === 'heavy'
+        ? showRegionBadges
+          ? 0.46
+          : 0.34
+        : showRegionBadges
+          ? 0.4
+          : 0.28;
+    ctx.globalAlpha = alpha * baseFillAlpha;
+    ctx.fillStyle = grad;
+    ctx.fillRect(
+      camera.offsetX,
+      topPx,
+      doc.width * ts + ts,
+      botPx - topPx + 1,
+    );
 
-        if (!cluster.cellSet.has(cellKey(c.x, c.y - 1))) {
-          ctx.moveTo(px, py + 0.75);
-          ctx.lineTo(px + ts, py + 0.75);
-        }
-        if (!cluster.cellSet.has(cellKey(c.x + 1, c.y))) {
-          ctx.moveTo(px + ts - 0.75, py);
-          ctx.lineTo(px + ts - 0.75, py + ts);
-        }
-        if (!cluster.cellSet.has(cellKey(c.x, c.y + 1))) {
-          ctx.moveTo(px, py + ts - 0.75);
-          ctx.lineTo(px + ts, py + ts - 0.75);
-        }
-        if (!cluster.cellSet.has(cellKey(c.x - 1, c.y))) {
-          ctx.moveTo(px + 0.75, py);
-          ctx.lineTo(px + 0.75, py + ts);
-        }
+    // Seamless billowing ONI cloud pattern mapped smoothly in world coordinates
+    const cloudTile = getGasCloudTileCanvas(cluster.materialId);
+    if (cloudTile) {
+      const pattern = ctx.createPattern(cloudTile, 'repeat');
+      if (pattern) {
+        const scale = Math.max(0.45, Math.min(1.6, ts / 34));
+        ctx.save();
+        ctx.translate(camera.offsetX, camera.offsetY);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = alpha * (showRegionBadges ? 0.78 : 0.56);
+        ctx.fillStyle = pattern;
+        ctx.fillRect(
+          0,
+          (topPx - camera.offsetY) / scale - 2,
+          (doc.width * ts + ts) / scale,
+          (botPx - topPx) / scale + 4,
+        );
+        ctx.restore();
       }
+    }
+    ctx.restore();
+
+    // 2. Soft feathered halo + crisp ONI Element Overlay contour along exposed pocket edges
+    if (showRegionBadges || alpha >= 0.42) {
+      const drawPerimeterPath = () => {
+        ctx.beginPath();
+        for (const c of cluster.cells) {
+          const px = camera.offsetX + c.x * ts;
+          const py = camera.offsetY + c.y * ts;
+
+          if (!cluster.cellSet.has(cellKey(c.x, c.y - 1))) {
+            ctx.moveTo(px, py + 0.75);
+            ctx.lineTo(px + ts, py + 0.75);
+          }
+          if (!cluster.cellSet.has(cellKey(c.x + 1, c.y))) {
+            ctx.moveTo(px + ts - 0.75, py);
+            ctx.lineTo(px + ts - 0.75, py + ts);
+          }
+          if (!cluster.cellSet.has(cellKey(c.x, c.y + 1))) {
+            ctx.moveTo(px, py + ts - 0.75);
+            ctx.lineTo(px + ts, py + ts - 0.75);
+          }
+          if (!cluster.cellSet.has(cellKey(c.x - 1, c.y))) {
+            ctx.moveTo(px + 0.75, py);
+            ctx.lineTo(px + 0.75, py + ts);
+          }
+        }
+      };
+
+      // Subtle inner mist rim
+      ctx.globalAlpha = Math.min(0.45, alpha * (showRegionBadges ? 0.38 : 0.22));
+      ctx.strokeStyle = style.mist;
+      ctx.lineWidth = showRegionBadges ? 3.2 : 2.2;
+      drawPerimeterPath();
+      ctx.stroke();
+
+      // Clean outer element edge
+      ctx.globalAlpha = Math.min(0.86, alpha * (showRegionBadges ? 0.78 : 0.48));
+      ctx.strokeStyle = style.stroke;
+      ctx.lineWidth = showRegionBadges ? 1.4 : 0.95;
+      drawPerimeterPath();
       ctx.stroke();
     }
 
@@ -1416,6 +1720,26 @@ function drawLiquidLayer(
   if (entries.length === 0) return;
   const ts = camera.tileSize;
 
+  // Compute continuous sinusoidal wave offset along world-space X so adjacent top surfaces join seamlessly
+  const waveOffsetY = (worldX: number) =>
+    Math.sin(worldX * Math.PI * 2 * 0.65) * Math.min(2.2, ts * 0.055) +
+    Math.cos(worldX * Math.PI * 2 * 1.35 + 0.8) * Math.min(1.0, ts * 0.024);
+
+  // Precompute vertical depth below exposed surface for each liquid cell (authentic ONI pool depth shading)
+  const depthMap = new Map<string, number>();
+  for (const [k, liq] of entries) {
+    const { x, y } = parseCellKey(k);
+    let d = 0;
+    let cy = y - 1;
+    while (d < 5) {
+      const up = doc.liquids[cellKey(x, cy)];
+      if (!up || up.materialId !== liq.materialId) break;
+      d += 1;
+      cy -= 1;
+    }
+    depthMap.set(k, d);
+  }
+
   ctx.save();
   for (const [k, liq] of entries) {
     const { x, y } = parseCellKey(k);
@@ -1429,8 +1753,9 @@ function drawLiquidLayer(
     const right = doc.liquids[cellKey(x + 1, y)];
     const isSubmerged = Boolean(above);
     const isDropSurface = !isSubmerged && liq.fillLevel === 'drop';
+    const depth = depthMap.get(k) || 0;
 
-    // Submerged cells fill 100% seamlessly; single drops ('drop') use 0.36 height with high contrast so 30g droplets stand out clearly
+    // Submerged cells fill 100% seamlessly; single drops ('drop') use 0.36 height with rich droplet silhouette
     const fillRatio = isSubmerged
       ? 1.0
       : liq.fillLevel === 'drop'
@@ -1441,17 +1766,12 @@ function drawLiquidLayer(
     const fh = ts * fillRatio;
     const fy = py + ts - fh;
 
-    // Vertical depth gradient for authentic fluid body feel
-    const bodyGrad = ctx.createLinearGradient(px, fy, px, py + ts);
-    bodyGrad.addColorStop(0, style.surface);
-    bodyGrad.addColorStop(isSubmerged ? 0.08 : isDropSurface ? 0.34 : 0.24, style.fill);
-    bodyGrad.addColorStop(1, style.fill);
-
-    ctx.globalAlpha = alpha * (isDropSurface ? 0.86 : isSubmerged ? 0.72 : liq.fillLevel === 'full' ? 0.68 : 0.76);
-    ctx.fillStyle = bodyGrad;
+    const liqTile = getLiquidBodyTileCanvas(liq.materialId);
+    const liqPattern = liqTile ? ctx.createPattern(liqTile, 'repeat') : null;
+    const patScale = Math.max(0.42, Math.min(1.5, ts / 36));
 
     if (isDropSurface) {
-      // Vivid plump liquid droplet/shallow-puddle profile (rounds any exposed left/right end cleanly)
+      // Vivid plump ONI liquid droplet / shallow water-lock puddle
       const roundL = !left;
       const roundR = !right;
       const insetL = roundL ? Math.max(1.5, ts * 0.07) : 0;
@@ -1459,23 +1779,50 @@ function drawLiquidLayer(
       const leftX = px + insetL;
       const rightX = px + ts - insetR + (roundR ? 0 : 0.35);
       const bw = Math.max(4, rightX - leftX);
-      const radL = roundL ? Math.min(fh * 0.68, bw * 0.34) : 0;
-      const radR = roundR ? Math.min(fh * 0.68, bw * 0.34) : 0;
+      const radL = roundL ? Math.min(fh * 0.72, bw * 0.35) : 0;
+      const radR = roundR ? Math.min(fh * 0.72, bw * 0.35) : 0;
 
-      ctx.beginPath();
-      ctx.moveTo(leftX, py + ts);
-      ctx.lineTo(leftX, fy + radL);
-      if (radL > 0) ctx.quadraticCurveTo(leftX, fy, leftX + radL, fy);
-      ctx.lineTo(rightX - radR, fy);
-      if (radR > 0) ctx.quadraticCurveTo(rightX, fy, rightX, fy + radR);
-      ctx.lineTo(rightX, py + ts);
-      ctx.closePath();
+      const buildDropPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(leftX, py + ts);
+        ctx.lineTo(leftX, fy + radL);
+        if (radL > 0) ctx.quadraticCurveTo(leftX, fy, leftX + radL, fy);
+        ctx.lineTo(rightX - radR, fy);
+        if (radR > 0) ctx.quadraticCurveTo(rightX, fy, rightX, fy + radR);
+        ctx.lineTo(rightX, py + ts);
+        ctx.closePath();
+      };
+
+      const dropGrad = ctx.createLinearGradient(px, fy, px, py + ts);
+      dropGrad.addColorStop(0, style.surface);
+      dropGrad.addColorStop(0.32, style.fill);
+      dropGrad.addColorStop(1, style.deep);
+
+      ctx.save();
+      buildDropPath();
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.fillStyle = dropGrad;
       ctx.fill();
 
-      // Bright surface rim + subtle crisp droplet contour so thin 30g droplets never blend into background machines
-      ctx.globalAlpha = alpha * 0.96;
+      if (liqPattern && ts >= 16) {
+        ctx.clip();
+        ctx.translate(camera.offsetX, camera.offsetY);
+        ctx.scale(patScale, patScale);
+        ctx.globalAlpha = alpha * 0.55;
+        ctx.fillStyle = liqPattern;
+        ctx.fillRect(
+          (leftX - camera.offsetX) / patScale - 1,
+          (fy - camera.offsetY) / patScale - 1,
+          bw / patScale + 2,
+          fh / patScale + 2,
+        );
+      }
+      ctx.restore();
+
+      // Glossy top rim contour
+      ctx.globalAlpha = alpha * 0.95;
       ctx.strokeStyle = style.surface;
-      ctx.lineWidth = Math.max(1.6, ts * 0.06);
+      ctx.lineWidth = Math.max(1.4, ts * 0.055);
       ctx.beginPath();
       ctx.moveTo(leftX + (roundL ? 0.5 : 0), py + ts - 0.5);
       ctx.lineTo(leftX + (roundL ? 0.5 : 0), fy + radL);
@@ -1485,46 +1832,145 @@ function drawLiquidLayer(
       ctx.lineTo(rightX - (roundR ? 0.5 : 0), py + ts - 0.5);
       ctx.stroke();
 
-      // Crisp top white specular glint across droplet crest
-      const glintPadL = roundL ? Math.max(radL * 0.85, ts * 0.14) : 0;
-      const glintPadR = roundR ? Math.max(radR * 0.85, ts * 0.14) : 0;
-      if (rightX - glintPadR - (leftX + glintPadL) >= 3) {
-        ctx.globalAlpha = alpha * 0.72;
+      // Curved specular jewel highlight across droplet crest
+      const glintPadL = roundL ? Math.max(radL * 0.78, ts * 0.14) : 0;
+      const glintPadR = roundR ? Math.max(radR * 0.78, ts * 0.14) : 0;
+      const glintW = rightX - glintPadR - (leftX + glintPadL);
+      if (glintW >= 3) {
+        ctx.globalAlpha = alpha * 0.75;
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(
+        ctx.beginPath();
+        ctx.roundRect(
           leftX + glintPadL,
-          fy + Math.max(1, ts * 0.04),
-          rightX - glintPadR - (leftX + glintPadL),
-          Math.max(1.2, ts * 0.045),
+          fy + Math.max(1.2, ts * 0.045),
+          glintW,
+          Math.max(1.3, ts * 0.05),
+          1.5,
         );
+        ctx.fill();
       }
 
-      // If sitting directly atop a distinct heavier liquid (e.g. Water drop on Salt Water), draw crisp immiscible base separator
+      // Crisp immiscible separator if sitting atop a different heavier liquid
       if (below && below.materialId !== liq.materialId) {
         ctx.globalAlpha = alpha * 0.85;
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(leftX, py + ts - 1.1, bw, 1.1);
       }
     } else {
-      // Flush fill eliminates 1px cracks between contiguous liquid pool tiles
-      ctx.fillRect(px, fy, ts + 0.35, fh + 0.35);
+      // Full / Half / Submerged liquid cell with wavy exposed top crest & seamless body texture
+      const steps = ts >= 20 ? 4 : 2;
+      const buildLiquidCellPath = () => {
+        ctx.beginPath();
+        if (!isSubmerged) {
+          for (let i = 0; i <= steps; i++) {
+            const frac = i / steps;
+            const wx = x + frac;
+            const sx = px + frac * (ts + 0.35);
+            const sy = fy + waveOffsetY(wx);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+        } else {
+          ctx.moveTo(px, fy);
+          ctx.lineTo(px + ts + 0.35, fy);
+        }
+        ctx.lineTo(px + ts + 0.35, py + ts + 0.35);
+        ctx.lineTo(px, py + ts + 0.35);
+        ctx.closePath();
+      };
 
-      // Exposed top-surface meniscus highlight (ONLY on top surface, never between stacked pool rows!)
+      // Depth-aware vertical gradient: top row bright -> deeper rows smoothly rich/dark
+      const bodyGrad = ctx.createLinearGradient(px, fy, px, py + ts);
+      if (depth === 0 && !isSubmerged) {
+        bodyGrad.addColorStop(0, style.surface);
+        bodyGrad.addColorStop(0.22, style.fill);
+        bodyGrad.addColorStop(1, below && below.materialId === liq.materialId ? style.fill : style.deep);
+      } else if (depth === 1) {
+        bodyGrad.addColorStop(0, style.fill);
+        bodyGrad.addColorStop(1, style.deep);
+      } else {
+        bodyGrad.addColorStop(0, style.deep);
+        bodyGrad.addColorStop(1, style.deep);
+      }
+
+      ctx.save();
+      buildLiquidCellPath();
+      const baseOpacity =
+        style.texture === 'oily' || style.texture === 'molten' || style.texture === 'creamy'
+          ? 0.86
+          : isSubmerged
+            ? 0.8
+            : 0.78;
+      ctx.globalAlpha = alpha * baseOpacity;
+      ctx.fillStyle = bodyGrad;
+      ctx.fill();
+
+      // Overlay world-aligned seamless caustic / murky / molten liquid texture
+      if (liqPattern && ts >= 14) {
+        ctx.clip();
+        ctx.translate(camera.offsetX, camera.offsetY);
+        ctx.scale(patScale, patScale);
+        ctx.globalAlpha =
+          alpha * (style.texture === 'molten' ? 0.82 : style.texture === 'murky' ? 0.72 : 0.64);
+        ctx.fillStyle = liqPattern;
+        ctx.fillRect(
+          (px - camera.offsetX) / patScale - 1,
+          (fy - camera.offsetY - 3) / patScale,
+          (ts + 2) / patScale,
+          (fh + 6) / patScale,
+        );
+      }
+      ctx.restore();
+
+      // Subtle inner-wall edge shading where liquid touches tank floor/walls
+      if (!below || below.materialId !== liq.materialId) {
+        ctx.globalAlpha = alpha * 0.28;
+        ctx.fillStyle = style.deep;
+        ctx.fillRect(px, py + ts - Math.max(1.5, ts * 0.08), ts + 0.35, Math.max(1.5, ts * 0.08));
+      }
+      if (!left) {
+        ctx.globalAlpha = alpha * 0.22;
+        ctx.fillStyle = style.deep;
+        ctx.fillRect(px, fy, Math.max(1.2, ts * 0.06), fh);
+      }
+      if (!right) {
+        ctx.globalAlpha = alpha * 0.22;
+        ctx.fillStyle = style.deep;
+        ctx.fillRect(px + ts - Math.max(1.2, ts * 0.06), fy, Math.max(1.2, ts * 0.06), fh);
+      }
+
+      // Exposed top-surface sinusoidal ONI meniscus + glossy specular crest
       if (!isSubmerged) {
-        const meniscusH = Math.max(1.8, ts * 0.08);
+        const meniscusW = Math.max(2.0, ts * 0.09);
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const frac = i / steps;
+          const sx = px + frac * (ts + 0.35);
+          const sy = fy + waveOffsetY(x + frac);
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
         ctx.globalAlpha = alpha * 0.94;
-        ctx.fillStyle = style.surface;
-        ctx.fillRect(px, fy, ts + 0.35, meniscusH);
+        ctx.strokeStyle = style.surface;
+        ctx.lineWidth = meniscusW;
+        ctx.lineCap = 'butt';
+        ctx.stroke();
 
-        // Glossy surface specular glint
-        ctx.globalAlpha = alpha * 0.5;
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(px, fy, ts + 0.35, Math.max(0.9, meniscusH * 0.4));
+        // Crisp white specular wave glint right on the wave crest
+        ctx.globalAlpha = alpha * 0.58;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = Math.max(1.0, meniscusW * 0.36);
+        ctx.stroke();
+        ctx.restore();
       } else if (above && above.materialId !== liq.materialId) {
-        // Clean horizontal interface line between two stacked immiscible liquids (e.g. Water over Salt Water)
-        ctx.globalAlpha = alpha * 0.82;
+        // Crisp horizontal interface meniscus between two stacked immiscible liquids
+        ctx.globalAlpha = alpha * 0.78;
+        ctx.fillStyle = style.surface;
+        ctx.fillRect(px, py - 0.5, ts + 0.35, 1.5);
+        ctx.globalAlpha = alpha * 0.55;
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(px, py - 0.5, ts + 0.35, 1.4);
+        ctx.fillRect(px, py - 0.3, ts + 0.35, 0.7);
       }
     }
 
@@ -1532,7 +1978,7 @@ function drawLiquidLayer(
     if (left && left.materialId !== liq.materialId) {
       ctx.globalAlpha = alpha * 0.65;
       ctx.fillStyle = style.surface;
-      ctx.fillRect(px - 0.5, fy, 1.3, fh);
+      ctx.fillRect(px - 0.5, fy, 1.4, fh);
     }
   }
 
@@ -1561,7 +2007,7 @@ function drawLiquidLayer(
       const text = showMass
         ? `${style.label} · ${formatFluidMass(cluster.avgMassKg)}`
         : style.label;
-      drawFluidRegionBadge(ctx, cx, cy, text, style.surface, style.surface, theme, regionWidthPx);
+      drawFluidRegionBadge(ctx, cx, cy, text, style.surface, style.deep, theme, regionWidthPx);
     }
   }
   ctx.restore();

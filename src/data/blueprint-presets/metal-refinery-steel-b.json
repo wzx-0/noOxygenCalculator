@@ -608,7 +608,7 @@
     },
     {
       "uid": "b-89",
-      "defId": "tile",
+      "defId": "insulated_tile",
       "x": 8,
       "y": 10,
       "rotation": 0
@@ -830,28 +830,58 @@
     },
     "2,10": {
       "materialId": "crude_oil",
-      "massKg": 50,
-      "fillLevel": "half"
+      "massKg": 10,
+      "fillLevel": "drop"
     },
     "3,10": {
       "materialId": "crude_oil",
-      "massKg": 50,
-      "fillLevel": "half"
+      "massKg": 10,
+      "fillLevel": "drop"
     },
     "4,10": {
       "materialId": "crude_oil",
-      "massKg": 50,
-      "fillLevel": "half"
+      "massKg": 10,
+      "fillLevel": "drop"
     },
     "5,10": {
       "materialId": "crude_oil",
-      "massKg": 50,
-      "fillLevel": "half"
+      "massKg": 10,
+      "fillLevel": "drop"
     },
     "6,10": {
       "materialId": "crude_oil",
-      "massKg": 50,
-      "fillLevel": "half"
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "1,5": {
+      "materialId": "crude_oil",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "2,5": {
+      "materialId": "crude_oil",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "3,5": {
+      "materialId": "crude_oil",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "4,5": {
+      "materialId": "crude_oil",
+      "massKg": 10,
+      "fillLevel": "drop"
+    },
+    "7,8": {
+      "materialId": "crude_oil",
+      "massKg": 0.3,
+      "fillLevel": "drop"
+    },
+    "9,8": {
+      "materialId": "crude_oil",
+      "massKg": 0.3,
+      "fillLevel": "drop"
     }
   },
   "gases": {
@@ -888,10 +918,6 @@
       "massKg": 50
     },
     "17,7": {
-      "materialId": "steam",
-      "massKg": 50
-    },
-    "9,8": {
       "materialId": "steam",
       "massKg": 50
     },
@@ -1342,299 +1368,240 @@
     "power": {
       "0,1": {
         "variant": "heavi_20kw",
-        "materialId": "copper",
         "connections": 4
       },
       "0,2": {
         "variant": "heavi_20kw",
-        "materialId": "copper",
         "connections": 5
       },
       "0,3": {
         "variant": "heavi_20kw",
-        "materialId": "copper",
         "connections": 5
       },
       "0,4": {
         "variant": "heavi_20kw",
-        "materialId": "copper",
         "connections": 5
       },
       "0,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 7
       },
       "0,6": {
         "variant": "heavi_20kw",
-        "materialId": "copper",
         "connections": 5
       },
       "0,7": {
         "variant": "heavi_20kw",
-        "materialId": "copper",
         "connections": 5
       },
       "0,8": {
         "variant": "heavi_20kw",
-        "materialId": "copper",
         "connections": 5
       },
       "0,9": {
         "variant": "heavi_20kw",
-        "materialId": "copper",
         "connections": 5
       },
       "0,10": {
         "variant": "heavi_20kw",
-        "materialId": "copper",
         "connections": 5
       },
       "0,11": {
         "variant": "heavi_20kw",
-        "materialId": "copper",
         "connections": 1
       },
       "1,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "2,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "3,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "4,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "5,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 11
       },
       "5,4": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 5
       },
       "5,3": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 5
       },
       "5,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 4
       },
       "6,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 14
       },
       "6,6": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 5
       },
       "6,7": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 5
       },
       "6,8": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 7
       },
       "6,9": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 5
       },
       "6,10": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 9
       },
       "5,10": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 2
       },
       "7,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "8,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "9,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "10,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "11,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "12,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "13,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "14,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "15,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "16,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 8
       },
       "7,8": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "8,8": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "9,8": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "10,8": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "11,8": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "12,8": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "13,8": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "14,8": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "15,8": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "16,8": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "17,8": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 12
       },
       "17,9": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 1
       }
     },
     "automation": {
       "15,9": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 2
       },
       "16,9": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 10
       },
       "17,9": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 9
       },
       "17,8": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 4
       },
       "5,4": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 1
       },
       "5,3": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 5
       },
       "5,2": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 4
       },
       "3,7": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 8
       },
       "2,7": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 6
       },
       "2,8": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 5
       },
       "2,9": {
         "variant": "logic_wire",
-        "materialId": "copper",
         "connections": 1
       }
     },

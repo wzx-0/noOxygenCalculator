@@ -919,6 +919,21 @@ namespace OniModulePlannerMod.Engine
 
             // PASS 2: Per-building power & logistics heat (supporting single & concurrent multi-recipe slots)
             double logisticsHeatKdtu = 0;
+            double closedTurbineHeatDeltaKdtu = 0;
+            double equipPositiveHeatKdtu = 0;
+            double directSteamHeatKdtu = 0;
+            if (mod.Geysers != null)
+            {
+                foreach (var g in mod.Geysers)
+                {
+                    if (!IsGeyserVisibleForSave(g, currentSaveId)) continue;
+                    var gm = ColonyBalanceCalculator.ComputeGeyserMetrics(catalog, g);
+                    if (gm != null && gm.Spec.OutputMaterialId != "steam" && gm.ExtractableHeatKdtu > 0)
+                        directSteamHeatKdtu += gm.ExtractableHeatKdtu;
+                }
+            }
+            var deferredThermalCooling = new List<(BuildingEntry Entry, BuildingRecipe RawR, BuildingRecipe EffR)>();
+            var deferredClosedTurbines = new List<(BuildingEntry Entry, BuildingRecipe RawR, BuildingRecipe EffR)>();
             var buildingDetails = new Dictionary<string, BuildingRuntimeDetail>();
             if (mod.Buildings != null)
             {
@@ -929,6 +944,17 @@ namespace OniModulePlannerMod.Engine
 
                     var slots = RecipeGroupingHelper.GetBuildingSlots(entry);
                     string entryKey = entry.InstanceId ?? "";
+
+                    if (rawR.LogisticsSpec != null && rawR.LogisticsSpec.Medium == "thermal" && rawR.LogisticsSpec.Role == "cooling")
+                    {
+                        deferredThermalCooling.Add((entry, rawR, ResolveEffectiveRecipe(rawR, entry)));
+                        continue;
+                    }
+                    if (slots.Count == 1 && rawR.LogisticsSpec == null && entry.BuildingId == "steam_turbine_closed_loop")
+                    {
+                        deferredClosedTurbines.Add((entry, rawR, ResolveEffectiveRecipe(rawR, entry)));
+                        continue;
+                    }
 
                     // Multi-recipe physical machine aggregation
                     if (slots.Count > 1 && rawR.LogisticsSpec == null)
@@ -971,7 +997,11 @@ namespace OniModulePlannerMod.Engine
                             string slLim = slotFinalLimitingMat.TryGetValue(sk, out var lmVal) ? lmVal : null;
 
                             double slAvgSignedW = slR.PowerW * entry.Count * (slEff / 100.0);
-                            double slHeat = slR.HeatKdtu * entry.Count * (slEff / 100.0);
+                            double slEquipHeat = slR.HeatKdtu * entry.Count * (slEff / 100.0);
+                            double slCoolantHeat = (slR.CoolantHeatKdtu ?? 0.0) * entry.Count * (slEff / 100.0) * GetSupportMultiplier(catalog, bldMap, entry);
+                            double slHeat = slEquipHeat + slCoolantHeat;
+                            if (slEquipHeat > 0) equipPositiveHeatKdtu += slEquipHeat;
+                            if (slCoolantHeat > 0) directSteamHeatKdtu += slCoolantHeat;
                             maxSlotPeakUnitW = Math.Max(maxSlotPeakUnitW, Math.Abs(slR.PowerW));
                             totalAvgSignedW += slAvgSignedW;
                             totalHeatKdtu += slHeat;
@@ -1247,8 +1277,13 @@ namespace OniModulePlannerMod.Engine
 
                     double avgW = peakW * (effDutyPct / 100.0);
                     double minW = (spec != null || effDutyPct < 95) ? 0 : peakW;
-                    double effHeat = r.HeatKdtu * entry.Count * (effDutyPct / 100.0)
-                        + (r.CoolantHeatKdtu ?? 0.0) * entry.Count * (effDutyPct / 100.0) * GetSupportMultiplier(catalog, bldMap, entry);
+                    double equipHeat = r.HeatKdtu * entry.Count * (effDutyPct / 100.0);
+                    double coolantHeat = (r.CoolantHeatKdtu ?? 0.0) * entry.Count * (effDutyPct / 100.0) * GetSupportMultiplier(catalog, bldMap, entry);
+                    double effHeat = equipHeat + coolantHeat;
+                    if (equipHeat > 0 && (spec == null || spec.Role != "heating"))
+                        equipPositiveHeatKdtu += equipHeat;
+                    if (coolantHeat > 0)
+                        directSteamHeatKdtu += coolantHeat;
                     double rawDemandSingle = autoActive && flowSuggested.HasValue ? flowSuggested.Value : effDutyPct;
 
                     if (!string.IsNullOrEmpty(entryKey))
@@ -1312,6 +1347,156 @@ namespace OniModulePlannerMod.Engine
                     if (spec != null)
                         logisticsHeatKdtu += effHeat;
                 }
+
+                // Deferred Pass B: Thermal cooling (Thermo Aquatuner / Thermo Regulator)
+                bool hasClosedLoopTurbines = deferredClosedTurbines.Count > 0;
+                double totalCoolingCapKdtu = 0;
+                foreach (var item in deferredThermalCooling)
+                {
+                    double heatCap = item.EffR.Id == "thermo_aquatuner" ? 585.06 : 33.6;
+                    totalCoolingCapKdtu += heatCap * item.Entry.Count;
+                }
+                double aquatunerLoadKdtu = hasClosedLoopTurbines
+                    ? (equipPositiveHeatKdtu + 0.1 * directSteamHeatKdtu) / 0.9
+                    : equipPositiveHeatKdtu + directSteamHeatKdtu;
+
+                double aquatunerRejectedHeatKdtu = 0;
+                foreach (var item in deferredThermalCooling)
+                {
+                    var entry = item.Entry;
+                    var rawR = item.RawR;
+                    var r = item.EffR;
+                    string entryKey = entry.InstanceId ?? "";
+                    bool isGen = r.PowerW < 0;
+                    double peakW = Math.Abs(r.PowerW) * entry.Count;
+                    double heatCap = r.Id == "thermo_aquatuner" ? 585.06 : 33.6;
+                    double flowSuggested = totalCoolingCapKdtu > 0 && aquatunerLoadKdtu > 0.001
+                        ? (aquatunerLoadKdtu / totalCoolingCapKdtu) * 100.0
+                        : 0;
+                    bool autoActive = entry.AutoDutyFromFlow ?? false;
+                    double effDutyPct = autoActive
+                        ? Math.Min(100, Math.Max(0, flowSuggested))
+                        : ClampBuildingDutyPct(entry.UptimePercent, r);
+                    bool overloaded = flowSuggested > 100.5;
+                    int recCount = overloaded
+                        ? Math.Max((int)Math.Ceiling(entry.Count) + 1, (int)Math.Ceiling(entry.Count * (flowSuggested / 100.0) - 1e-6))
+                        : (int)Math.Ceiling(entry.Count);
+                    double avgW = peakW * (effDutyPct / 100.0);
+                    double effHeat = r.HeatKdtu * entry.Count * (effDutyPct / 100.0);
+                    aquatunerRejectedHeatKdtu += heatCap * entry.Count * (effDutyPct / 100.0);
+
+                    if (!string.IsNullOrEmpty(entryKey))
+                    {
+                        buildingDetails[entryKey] = new BuildingRuntimeDetail
+                        {
+                            EffectiveDutyPct = effDutyPct,
+                            RawTotalDemandPct = autoActive ? flowSuggested : effDutyPct,
+                            OverloadScale = (overloaded && autoActive) ? (100.0 / flowSuggested) : 1.0,
+                            AutoDutyActive = autoActive,
+                            AutoDutyMode = autoActive ? "logistics" : null,
+                            FlowSuggestedDutyPct = flowSuggested,
+                            Overloaded = overloaded,
+                            RecommendedCount = recCount,
+                            AvgPowerW = avgW,
+                            PeakPowerW = peakW,
+                            EffectiveHeatKdtu = effHeat,
+                            IsGenerator = isGen,
+                            IsStochastic = false,
+                            SlotDetails = new List<BuildingSlotRuntimeDetail>
+                            {
+                                new BuildingSlotRuntimeDetail
+                                {
+                                    SlotIndex = 0,
+                                    BuildingId = entry.BuildingId,
+                                    RawDemandPct = autoActive ? flowSuggested : effDutyPct,
+                                    EffectiveDutyPct = effDutyPct,
+                                    AutoDutyActive = autoActive,
+                                    FlowSuggestedDutyPct = flowSuggested,
+                                    AvgPowerW = avgW,
+                                    EffectiveHeatKdtu = effHeat
+                                }
+                            }
+                        };
+                    }
+
+                    if (isGen)
+                    {
+                        powerProducedW += avgW;
+                        powerProducedPeakW += peakW;
+                    }
+                    else
+                    {
+                        powerConsumedW += avgW;
+                        powerConsumedPeakW += peakW;
+                    }
+                    logisticsHeatKdtu += effHeat;
+                }
+
+                // Deferred Pass C: Closed-loop Steam Turbines coupled to real steam-chamber heat input
+                double totalClosedTurbineCount = deferredClosedTurbines.Sum(x => x.Entry.Count);
+                double steamChamberHeatKdtu = directSteamHeatKdtu + aquatunerRejectedHeatKdtu;
+                foreach (var item in deferredClosedTurbines)
+                {
+                    var entry = item.Entry;
+                    var r = item.EffR;
+                    string entryKey = entry.InstanceId ?? "";
+                    double peakW = Math.Abs(r.PowerW) * entry.Count;
+                    double flowSuggested = totalClosedTurbineCount > 0 && steamChamberHeatKdtu > 0.001
+                        ? (steamChamberHeatKdtu / (877.59 * totalClosedTurbineCount)) * 100.0
+                        : 0;
+                    bool autoActive = entry.AutoDutyFromFlow ?? false;
+                    double manualStage1Pct = ClampBuildingDutyPct(entry.UptimePercent, r);
+                    double rawDemand = autoActive ? flowSuggested : manualStage1Pct;
+                    double effDutyPct = autoActive
+                        ? Math.Min(100, Math.Max(0, flowSuggested))
+                        : manualStage1Pct;
+                    bool overloaded = rawDemand > 100.5;
+                    int recCount = overloaded
+                        ? Math.Max((int)Math.Ceiling(entry.Count) + 1, (int)Math.Ceiling(entry.Count * (rawDemand / 100.0) - 1e-6))
+                        : (int)Math.Ceiling(entry.Count);
+                    double avgW = peakW * (effDutyPct / 100.0);
+                    double actualHeat = r.HeatKdtu * entry.Count * (effDutyPct / 100.0);
+                    double stage1Heat = r.HeatKdtu * entry.Count * (manualStage1Pct / 100.0);
+                    if (autoActive)
+                        closedTurbineHeatDeltaKdtu += actualHeat - stage1Heat;
+
+                    if (!string.IsNullOrEmpty(entryKey))
+                    {
+                        buildingDetails[entryKey] = new BuildingRuntimeDetail
+                        {
+                            EffectiveDutyPct = effDutyPct,
+                            RawTotalDemandPct = rawDemand,
+                            OverloadScale = (overloaded && autoActive) ? (100.0 / rawDemand) : 1.0,
+                            AutoDutyActive = autoActive,
+                            AutoDutyMode = autoActive ? "logistics" : null,
+                            FlowSuggestedDutyPct = flowSuggested,
+                            Overloaded = overloaded,
+                            RecommendedCount = recCount,
+                            AvgPowerW = avgW,
+                            PeakPowerW = peakW,
+                            EffectiveHeatKdtu = actualHeat,
+                            IsGenerator = true,
+                            IsStochastic = false,
+                            SlotDetails = new List<BuildingSlotRuntimeDetail>
+                            {
+                                new BuildingSlotRuntimeDetail
+                                {
+                                    SlotIndex = 0,
+                                    BuildingId = entry.BuildingId,
+                                    RawDemandPct = rawDemand,
+                                    EffectiveDutyPct = effDutyPct,
+                                    AutoDutyActive = autoActive,
+                                    FlowSuggestedDutyPct = flowSuggested,
+                                    AvgPowerW = avgW,
+                                    EffectiveHeatKdtu = actualHeat
+                                }
+                            }
+                        };
+                    }
+
+                    powerProducedW += avgW;
+                    powerProducedPeakW += peakW;
+                }
             }
 
             if (geotunerPowerW > 0)
@@ -1326,7 +1511,7 @@ namespace OniModulePlannerMod.Engine
                 powerConsumedPeakW += geyserDrillPeakPowerW;
             }
 
-            double netHeatKdtu = baseHeatKdtu + logisticsHeatKdtu;
+            double netHeatKdtu = baseHeatKdtu + logisticsHeatKdtu + closedTurbineHeatDeltaKdtu;
 
             // PASS 3: Logistics channels
             var channels = new List<LogisticsChannelEstimate>();

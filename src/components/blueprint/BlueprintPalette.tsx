@@ -734,19 +734,38 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
             <div className="px-2 pb-2 max-h-32 overflow-y-auto space-y-1">
               {pendingChecklist.map((item) => {
                 const done = item.remainingCount === 0;
+                const isSelected =
+                  (item.kind === 'building' || item.kind === 'geyser')
+                    ? selectedDefId === item.defId
+                    : item.kind === 'plant'
+                      ? selectedPlantId === item.catalogBuildingId
+                      : selectedCritterId === item.catalogBuildingId;
+                const kindBadge =
+                  item.kind === 'plant'
+                    ? '植'
+                    : item.kind === 'critter'
+                      ? '兽'
+                      : item.kind === 'geyser'
+                        ? '泉'
+                        : null;
                 return (
                   <button
                     key={item.defId}
                     type="button"
                     onClick={() => onJumpSelectChecklistDef(item.defId)}
                     className={`w-full flex items-center justify-between gap-2 px-2 py-1 rounded text-left text-xs transition-colors ${
-                      selectedDefId === item.defId
+                      isSelected
                         ? 'bg-oni-oxygen/15 text-oni-oxygen'
                         : 'hover:bg-oni-surface-hover text-oni-text-body'
                     }`}
                   >
                     <span className="truncate flex items-center gap-1.5">
                       {done && <Check className="w-3 h-3 text-oni-bio shrink-0" />}
+                      {kindBadge && (
+                        <span className="px-1 py-0 rounded text-[10px] font-semibold bg-oni-surface border border-oni-border text-oni-text-subtle shrink-0">
+                          {kindBadge}
+                        </span>
+                      )}
                       <span className={done ? 'line-through text-oni-text-subtle' : ''}>
                         {item.name}
                       </span>
@@ -865,7 +884,7 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
                           <span
                             className="w-5 h-5 rounded-full shrink-0 border"
                             style={{
-                              background: `radial-gradient(circle at 35% 35%, rgba(255,255,255,0.65) 0%, ${style.fill} 62%, ${style.stroke} 100%)`,
+                              background: `radial-gradient(circle at 35% 35%, ${style.mist} 0%, ${style.fill} 62%, ${style.stroke} 100%)`,
                               borderColor: style.stroke,
                             }}
                           />
@@ -988,7 +1007,7 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
                               <span
                                 className="absolute inset-x-0 bottom-0 h-[72%]"
                                 style={{
-                                  background: `linear-gradient(180deg, ${style.surface} 0%, ${style.fill} 26%, ${style.fill} 100%)`,
+                                  background: `linear-gradient(180deg, ${style.surface} 0%, ${style.fill} 36%, ${style.deep} 100%)`,
                                 }}
                               />
                               <span

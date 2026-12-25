@@ -496,13 +496,13 @@
   "liquids": {
     "1,4": {
       "materialId": "water",
-      "massKg": 30,
-      "fillLevel": "half"
+      "massKg": 0.03,
+      "fillLevel": "drop"
     },
     "1,5": {
       "materialId": "petroleum",
-      "massKg": 30,
-      "fillLevel": "half"
+      "massKg": 0.3,
+      "fillLevel": "drop"
     }
   },
   "gases": {
@@ -713,92 +713,74 @@
     "power": {
       "0,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 2
       },
       "1,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "2,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "3,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "4,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "5,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "6,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "7,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "8,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "9,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "10,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "11,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "12,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "13,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 10
       },
       "14,5": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 9
       },
       "14,4": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 5
       },
       "14,3": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 5
       },
       "14,2": {
         "variant": "wire_2kw",
-        "materialId": "copper",
         "connections": 4
       }
     },
@@ -806,17 +788,14 @@
     "conveyor": {
       "10,5": {
         "variant": "conveyor_rail",
-        "materialId": "copper_ore",
         "connections": 4
       },
       "10,6": {
         "variant": "conveyor_rail",
-        "materialId": "copper_ore",
         "connections": 5
       },
       "10,7": {
         "variant": "conveyor_rail",
-        "materialId": "copper_ore",
         "connections": 1
       }
     }

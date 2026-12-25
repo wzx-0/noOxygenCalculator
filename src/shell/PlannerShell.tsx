@@ -1,9 +1,11 @@
-import React, { Suspense, lazy, useCallback, useEffect, useTransition } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState, useTransition } from 'react';
+import { CloudSyncConflictModal } from '../components/CloudSyncConflictModal';
 import { Sidebar } from '../components/Sidebar';
 import { TopControlBar } from '../components/TopControlBar';
 import type { BlueprintUserPrefs } from '../types/blueprint';
 import type { NavTab } from '../types/oni';
 import type { PlatformMode } from '../utils/platformMode';
+import type { CloudSyncUiState } from './cloudSync';
 import type { PlannerController } from './usePlannerController';
 
 const loadMobileWorkspace = () =>
@@ -109,6 +111,7 @@ export interface PlannerShellProps {
   rootHeightClass?: string;
   loadBlueprintPrefs?: () => Partial<BlueprintUserPrefs> | null;
   saveBlueprintPrefs?: (prefs: BlueprintUserPrefs) => void;
+  cloudSync?: CloudSyncUiState;
 }
 
 export const PlannerShell: React.FC<PlannerShellProps> = ({
@@ -125,8 +128,23 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
   rootHeightClass = 'h-screen',
   loadBlueprintPrefs,
   saveBlueprintPrefs,
+  cloudSync,
 }) => {
   const [isTabPending, startTabTransition] = useTransition();
+  const [conflictModalDismissedKey, setConflictModalDismissedKey] = useState<string | null>(null);
+  const conflictKey = cloudSync?.conflict
+    ? `${cloudSync.conflict.remoteMeta.rev}:${cloudSync.conflict.remoteMeta.hash}:${cloudSync.conflict.localSummary.updatedAt}`
+    : null;
+  const showConflictModal = Boolean(
+    cloudSync?.conflict && conflictKey && conflictModalDismissedKey !== conflictKey,
+  );
+  const handleOpenCloudConflict = useCallback(() => {
+    setConflictModalDismissedKey(null);
+  }, []);
+  const handleDismissCloudConflict = useCallback(() => {
+    if (conflictKey) setConflictModalDismissedKey(conflictKey);
+    cloudSync?.onDismissConflict?.();
+  }, [conflictKey, cloudSync]);
 
   const handleSelectDesktopTab = useCallback(
     (tab: NavTab) => {
@@ -310,12 +328,32 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
             onSelectBlueprint={c.setActiveBlueprintId}
             onAddBlueprint={c.handleAddBlueprint}
             onUpdateBlueprint={c.handleUpdateBlueprint}
+            onSyncBlueprintToModule={c.handleSyncBlueprintToModule}
+            onOpenWorkbenchModule={(modId) => {
+              c.setActiveCustomModuleId(modId);
+              startTabTransition(() => {
+                c.setGraphStandalone(false);
+                c.setActiveTab('production');
+              });
+            }}
             resolvedTheme={c.resolvedTheme}
             onCopyText={onCopyText}
             onReadClipboard={onReadClipboard}
             hideFileDownload={hideFileDownload}
+            cloudSync={cloudSync}
+            onOpenCloudConflict={handleOpenCloudConflict}
           />
         </Suspense>
+
+        {showConflictModal && cloudSync?.conflict && (
+          <CloudSyncConflictModal
+            conflict={cloudSync.conflict}
+            busy={cloudSync.status === 'syncing'}
+            onChooseRemote={() => cloudSync.onResolveConflict?.('remote')}
+            onChooseLocal={() => cloudSync.onResolveConflict?.('local')}
+            onDismiss={handleDismissCloudConflict}
+          />
+        )}
 
         {c.exportModalOpen && (
           <Suspense fallback={null}>
@@ -356,6 +394,8 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
         onDeleteMap={c.handleDeleteMap}
         onOpenExportModal={c.openExportModal}
         onToggleMobileNav={() => c.setMobileNavOpen((o) => !o)}
+        cloudSync={cloudSync}
+        onOpenCloudConflict={handleOpenCloudConflict}
       />
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -471,6 +511,10 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
                     handleSelectDesktopTab('wiki_graph');
                   }}
                   onOpenModuleInBlueprint={c.handleOpenModuleInBlueprint}
+                  linkedBlueprintName={
+                    c.blueprints.find((b) => b.linkedModuleId === c.activeCustomModuleId)?.name ||
+                    null
+                  }
                   includedModules={c.includedModules}
                   onLinkModuleToColony={c.handleLinkModuleToColony}
                   onJumpToLedger={() => handleSelectDesktopTab('material_loop')}
@@ -589,6 +633,16 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
           </div>
         </main>
       </div>
+
+      {showConflictModal && cloudSync?.conflict && (
+        <CloudSyncConflictModal
+          conflict={cloudSync.conflict}
+          busy={cloudSync.status === 'syncing'}
+          onChooseRemote={() => cloudSync.onResolveConflict?.('remote')}
+          onChooseLocal={() => cloudSync.onResolveConflict?.('local')}
+          onDismiss={handleDismissCloudConflict}
+        />
+      )}
 
       {c.exportModalOpen && (
         <Suspense fallback={null}>

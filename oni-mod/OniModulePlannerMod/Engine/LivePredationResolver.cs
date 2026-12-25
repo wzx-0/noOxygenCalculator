@@ -233,8 +233,63 @@ namespace OniModulePlannerMod.Engine
             return 1.0;
         }
 
+        public sealed class PlantLivePreySpawnerSpec
+        {
+            public string PlantId;
+            public string CritterId;
+            public double HeadsPerHarvest;
+            public double BaseGrowthCycles;
+        }
+
+        private static readonly Dictionary<string, PlantLivePreySpawnerSpec> PlantLivePreySpawners =
+            new Dictionary<string, PlantLivePreySpawnerSpec>(StringComparer.Ordinal)
+            {
+                ["plant_mimika_bud"] = new PlantLivePreySpawnerSpec
+                {
+                    PlantId = "plant_mimika_bud",
+                    CritterId = "mimika",
+                    HeadsPerHarvest = 1.0,
+                    BaseGrowthCycles = 5.0
+                }
+            };
+
+        public static PlantLivePreySpawnerSpec GetPlantSpawnerForCritter(string critterId)
+        {
+            if (string.IsNullOrEmpty(critterId)) return null;
+            foreach (var sp in PlantLivePreySpawners.Values)
+            {
+                if (sp.CritterId == critterId) return sp;
+            }
+            return null;
+        }
+
+        public static double ComputePlantLivePreyHeadsPerCycle(
+            CatalogRepository catalog,
+            ModulePlantItem plant,
+            bool spacedOutEnabled)
+        {
+            if (plant == null || plant.Count <= 0) return 0;
+            if (!PlantLivePreySpawners.TryGetValue(plant.PlantId ?? "", out var spawner)) return 0;
+            if (!catalog.Plants.TryGetValue(plant.PlantId ?? "", out var spec)) return 0;
+            var rates = WorkbenchCalculator.ComputePlantEffectiveRates(
+                catalog,
+                spec,
+                plant.Count,
+                plant.Wild,
+                plant.FlowerPot,
+                plant.CritterBoost,
+                plant.FarmerTouch,
+                plant.Mutation,
+                spacedOutEnabled);
+            return (plant.Count * rates.HarvestFrequencyMultiplier * spawner.HeadsPerHarvest) / spawner.BaseGrowthCycles;
+        }
+
         public static double GetLivePreyExcessRatePerBreeder(CatalogRepository catalog, string preyId)
         {
+            var plantSpawner = GetPlantSpawnerForCritter(preyId);
+            if (plantSpawner != null)
+                return plantSpawner.HeadsPerHarvest / plantSpawner.BaseGrowthCycles;
+
             if (catalog == null || string.IsNullOrEmpty(preyId) || !catalog.Critters.TryGetValue(preyId, out var spec))
                 return 0;
             var m = WorkbenchCalculator.ComputeCritterMetricsForItem(
@@ -260,7 +315,7 @@ namespace OniModulePlannerMod.Engine
             public double TotalHeads;
             public double RemainingHeads;
             public double TotalEggBuffer;
-            public List<(string Uid, double Heads, double EggBuffer)> Contributors = new List<(string, double, double)>();
+            public List<(string Uid, double Heads, double EggBuffer, bool IsPlant)> Contributors = new List<(string, double, double, bool)>();
         }
 
         private sealed class PreReservedTake
@@ -340,11 +395,57 @@ namespace OniModulePlannerMod.Engine
                 bucket.TotalHeads += m.LivePreyHeadsPerCycle;
                 bucket.RemainingHeads += m.LivePreyHeadsPerCycle;
                 bucket.TotalEggBuffer += m.LivePreyEggBufferCount;
-                bucket.Contributors.Add((uid, m.LivePreyHeadsPerCycle, m.LivePreyEggBufferCount));
+                bucket.Contributors.Add((uid, m.LivePreyHeadsPerCycle, m.LivePreyEggBufferCount, false));
+            }
+
+            // Also collect live prey spawned by host plants (e.g. Mimika Bud -> live Mimika)
+            for (int i = 0; i < safePlants.Count; i++)
+            {
+                var p = safePlants[i];
+                if (p == null || p.Count <= 0) continue;
+                if (!PlantLivePreySpawners.TryGetValue(p.PlantId ?? "", out var spawner)) continue;
+                double heads = ComputePlantLivePreyHeadsPerCycle(catalog, p, spacedOutEnabled);
+                if (heads <= 1e-6) continue;
+                string pUid = string.IsNullOrEmpty(p.Uid) ? $"p-{i}" : p.Uid;
+                catalog.Critters.TryGetValue(spawner.CritterId, out var critSpec);
+                catalog.Plants.TryGetValue(p.PlantId, out var plantSpec);
+                if (!supplyBuckets.TryGetValue(spawner.CritterId, out var bucket))
+                {
+                    bucket = new SupplyBucket
+                    {
+                        CritterId = spawner.CritterId,
+                        CritterName = plantSpec != null ? plantSpec.Name.Split('(')[0].Trim()
+                            : (critSpec != null ? critSpec.Name.Split('(')[0].Trim() : spawner.CritterId),
+                        MeatMaterialId = critSpec?.MeatType ?? "meat",
+                        MeatKgPerDeath = 0,
+                        KcalPerHead = critSpec != null ? GetCritterLivePreyKcalPerHead(critSpec) : 0
+                    };
+                    supplyBuckets[spawner.CritterId] = bucket;
+                }
+                bucket.TotalHeads += heads;
+                bucket.RemainingHeads += heads;
+                bucket.Contributors.Add((pUid, heads, 0, true));
             }
 
             double BreederRateForPrey(string preyId)
             {
+                var plantSpawner = GetPlantSpawnerForCritter(preyId);
+                if (plantSpawner != null)
+                {
+                    double totalPlantHeads = 0;
+                    double totalPlantCount = 0;
+                    for (int i = 0; i < safePlants.Count; i++)
+                    {
+                        var mp = safePlants[i];
+                        if (mp == null || mp.PlantId != plantSpawner.PlantId || mp.Count <= 0) continue;
+                        totalPlantHeads += ComputePlantLivePreyHeadsPerCycle(catalog, mp, spacedOutEnabled);
+                        totalPlantCount += mp.Count;
+                    }
+                    if (totalPlantCount > 0 && totalPlantHeads > 1e-6)
+                        return totalPlantHeads / totalPlantCount;
+                    return plantSpawner.HeadsPerHarvest / plantSpawner.BaseGrowthCycles;
+                }
+
                 double totalExcess = 0;
                 double totalCount = 0;
                 for (int i = 0; i < safeCritters.Count; i++)
@@ -770,7 +871,7 @@ namespace OniModulePlannerMod.Engine
                     double share = bucket.TotalHeads > 1e-6 ? contrib.Heads / bucket.TotalHeads : 0;
                     double consumed = totalConsumed * share;
                     double overflow = totalOverflow * share;
-                    double overflowMeatKg = overflow > 1e-6 && bucket.MeatKgPerDeath > 0
+                    double overflowMeatKg = !contrib.IsPlant && overflow > 1e-6 && bucket.MeatKgPerDeath > 0
                         ? overflow * bucket.MeatKgPerDeath
                         : 0;
 

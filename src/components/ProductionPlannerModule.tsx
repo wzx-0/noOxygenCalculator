@@ -71,10 +71,13 @@ import {
 import type { LinkModuleToColonyResult } from '../utils/ledgerSanitizer';
 import {
   computeCritterMetabolismMult,
+  computePlantLivePreyHeadsPerCycle,
   formatMassShort,
   formatRate,
   getCritterEffectivePreyKcal,
   getLivePreyExcessRatePerBreeder,
+  getPlantLivePreySpawnerForCritter,
+  getPlantSpawnedLivePreySpec,
   getRequiredLivePreyHeadsPerPredatorUnit,
   getSupportMultiplier,
   resolveBuildingEffectiveRecipe,
@@ -94,8 +97,8 @@ import { BuildingStochasticTable } from './BuildingStochasticTable';
 import { MineProcessorQuickBar } from './MineProcessorQuickBar';
 import { StochasticYieldModeSwitch } from './StochasticYieldModeSwitch';
 import {
-  HAPPINESS_BONUS_OPTIONS,
   getEggModeShortLabel,
+  getHappinessBonusOptions,
   getSeaquineMilkModeLabel,
 } from '../utils/critterLifecycle';
 import {
@@ -188,6 +191,7 @@ interface ProductionPlannerModuleProps {
   contentPackVersion?: number;
   onOpenModuleInGraph: (id: string) => void;
   onOpenModuleInBlueprint?: (id: string) => void;
+  linkedBlueprintName?: string | null;
   includedModules?: ColonyModuleLink[];
   onLinkModuleToColony?: (moduleId: string, requiredDlcs: DlcId[]) => LinkModuleToColonyResult | null;
   onJumpToLedger?: () => void;
@@ -219,6 +223,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   contentPackVersion = 0,
   onOpenModuleInGraph,
   onOpenModuleInBlueprint,
+  linkedBlueprintName = null,
   includedModules = [],
   onLinkModuleToColony,
   onJumpToLedger,
@@ -944,9 +949,43 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
     deltaOrMinCount: number,
     mode: 'add' | 'set' = 'add',
   ) => {
+    const safeCount = Math.max(1, Math.ceil(deltaOrMinCount));
+    const plantSpawner = getPlantLivePreySpawnerForCritter(preyCritterId);
+    if (plantSpawner) {
+      patchActiveModule((cur) => {
+        const existingPlant = cur.plants.find(
+          (x) => x.plantId === plantSpawner.plantId && !x.wild,
+        ) || cur.plants.find((x) => x.plantId === plantSpawner.plantId);
+        if (existingPlant) {
+          const nextCount =
+            mode === 'add'
+              ? existingPlant.count + safeCount
+              : Math.max(existingPlant.count, safeCount);
+          return {
+            ...cur,
+            plants: cur.plants.map((x) =>
+              x.uid === existingPlant.uid ? { ...x, count: nextCount } : x,
+            ),
+          };
+        }
+        return {
+          ...cur,
+          plants: [
+            ...cur.plants,
+            {
+              uid: `up-prey-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+              plantId: plantSpawner.plantId,
+              count: safeCount,
+              wild: false,
+            },
+          ],
+        };
+      });
+      return;
+    }
+
     const preySpec = CRITTER_MAP[preyCritterId];
     if (!preySpec) return;
-    const safeCount = Math.max(1, Math.ceil(deltaOrMinCount));
     patchActiveModule((cur) => {
       const existing =
         cur.critters.find((x) => x.critterId === preyCritterId && x.eggMode === 'hatch_live_prey') ||
@@ -1641,10 +1680,15 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   <button
                     type="button"
                     onClick={() => onOpenModuleInBlueprint(activeModule.id)}
+                    title={
+                      linkedBlueprintName
+                        ? `跳转至已关联的蓝图「${linkedBlueprintName}」`
+                        : '为当前模块新建空白蓝图画布，并在左侧生成工作台待摆清单'
+                    }
                     className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-oni-bio/50 bg-oni-bio/10 hover:bg-oni-bio/20 text-oni-bio text-xs font-medium whitespace-nowrap"
                   >
                     <PencilRuler className="w-3.5 h-3.5" />
-                    <span>导入到蓝图设计</span>
+                    <span>{linkedBlueprintName ? '打开关联蓝图' : '新建蓝图画布'}</span>
                   </button>
                 )}
                 <button
@@ -2218,13 +2262,15 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   const detail = analysis.buildingDetails[entry.instanceId];
                   const isLogisticsAuto = Boolean(
                     r.logisticsSpec &&
+                      r.logisticsSpec.medium !== 'control' &&
                       ['pump', 'loader', 'sweeper', 'filter', 'shutoff', 'cooling'].includes(
                         r.logisticsSpec.role,
                       ),
                   );
+                  const isClosedTurbineAuto = r.id === 'steam_turbine_closed_loop';
                   const isFlowAutoCapable =
                     !r.logisticsSpec && (r.inputs.length > 0 || r.outputs.length > 0);
-                  const canAutoDuty = isLogisticsAuto || isFlowAutoCapable;
+                  const canAutoDuty = isLogisticsAuto || isClosedTurbineAuto || isFlowAutoCapable;
                   const effectiveBasis = resolveEffectiveAutoDutyBasis(entry, r);
                   const effectiveTargetMatId = resolveEffectiveAutoDutyMaterialId(
                     entry,
@@ -2433,9 +2479,11 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 <button
                                   type="button"
                                   title={
-                                    isLogisticsAuto
-                                      ? '开启后将根据本模块实际气体/液体/固体吞吐量自动推算使用率与平均功耗'
-                                      : '开启后可选择按输入供给消化或按输出消耗需求自动计算运行效率'
+                                    isClosedTurbineAuto
+                                      ? '开启后将按蒸汽室实际热负荷（液温调节器排热 + 精炼冷却液热 + 火山/间歇泉可提取热）自动推算蒸汽涡轮机发电与删热效率'
+                                      : isLogisticsAuto
+                                        ? '开启后将根据本模块实际气体/液体/固体/制冷负荷自动推算使用率与平均功耗'
+                                        : '开启后可选择按输入供给消化或按输出消耗需求自动计算运行效率'
                                   }
                                   onClick={() =>
                                     patchActiveModule((cur) => ({
@@ -2611,7 +2659,11 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           <>
                             <span>
                               {r.powerW < 0
-                                ? `发电 +${Math.abs(r.powerW)}W`
+                                ? detail
+                                  ? Math.abs(detail.avgPowerW - detail.peakPowerW) > 0.5
+                                    ? `均发 +${formatAvgPowerW(detail.avgPowerW)}W (满载 ${Math.round(detail.peakPowerW)}W)`
+                                    : `发电 +${formatAvgPowerW(detail.avgPowerW)}W`
+                                  : `发电 +${Math.abs(r.powerW)}W`
                                 : r.powerW === 0
                                   ? '0 W'
                                   : detail
@@ -3137,7 +3189,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                     aria-label="幸福度加成"
                                     className="h-7 rounded-md border border-oni-bio/50 bg-oni-bg px-2 text-xs text-oni-bio"
                                   >
-                                    {HAPPINESS_BONUS_OPTIONS.map((opt) => (
+                                    {getHappinessBonusOptions(spec.id).map((opt) => (
                                       <option key={opt.bonus} value={opt.bonus}>
                                         {opt.shortLabel}
                                       </option>
@@ -4434,6 +4486,26 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             <button
                               type="button"
                               onClick={() =>
+                                patchActiveModule((cur) => {
+                                  const idx = cur.plants.findIndex((x) => x.uid === p.uid);
+                                  const cloned = {
+                                    ...p,
+                                    uid: `up-dup-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                                  };
+                                  const nextPlants = [...cur.plants];
+                                  nextPlants.splice(idx >= 0 ? idx + 1 : nextPlants.length, 0, cloned);
+                                  return { ...cur, plants: nextPlants };
+                                })
+                              }
+                              title="复用此植物配置新增一组（方便区分野生/培育或变异）"
+                              aria-label={`复用${spec.name}`}
+                              className="p-1.5 text-oni-text-subtle hover:text-oni-oxygen"
+                            >
+                              <Copy className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
                                 patchActiveModule((cur) => ({
                                   ...cur,
                                   plants: cur.plants.filter((x) => x.uid !== p.uid),
@@ -4581,6 +4653,23 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 {formatRate(out.amountPerCycle, out.materialId, timeUnit)}
                               </span>
                             ))}
+                            {(() => {
+                              const spawner = getPlantSpawnedLivePreySpec(spec.id);
+                              if (!spawner) return null;
+                              const heads = computePlantLivePreyHeadsPerCycle(
+                                p,
+                                enabledDlcs.includes('spaced_out'),
+                              );
+                              if (heads <= 1e-6) return null;
+                              const cName =
+                                CRITTER_MAP[spawner.critterId]?.name.split('(')[0].trim() ||
+                                spawner.critterId;
+                              return (
+                                <span className="text-oni-bio">
+                                  +产 活体{cName} {heads.toFixed(2)} 只/周期
+                                </span>
+                              );
+                            })()}
                             {rawKcalPerCycle > 0 && (
                               <span className="text-oni-power">
                                 ≈ {Math.round(rawKcalPerCycle).toLocaleString('zh-CN')} 千卡/周期
@@ -4694,23 +4783,49 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                     隐藏
                                   </button>
                                 </div>
-                                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-oni-border/70">
-                                  <span className="font-mono tabular-nums text-oni-text-muted">
-                                    满额推荐 <strong className="text-oni-oxygen">{recTotal}</strong>{' '}
-                                    只{prefPreyName}（自然孵化作活体饲料）
-                                  </span>
-                                  {!satisfied && recExtra > 0 && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        upsertLivePreyCritterInModule(prefPreyId, recExtra, 'add')
-                                      }
-                                      className="px-2 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-oni-bio hover:bg-oni-bio/25 font-medium whitespace-nowrap transition-colors"
-                                    >
-                                      + 一键补足 {recExtra} 只{prefPreyName}
-                                    </button>
-                                  )}
-                                </div>
+                                {(() => {
+                                  const plantSpawner = getPlantLivePreySpawnerForCritter(prefPreyId);
+                                  const sourcePlantName = plantSpawner
+                                    ? (WIKI_PLANT_MAP[plantSpawner.plantId]?.name
+                                        .split('(')[0]
+                                        .trim() || plantSpawner.plantId)
+                                    : null;
+                                  return (
+                                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-oni-border/70">
+                                      <span className="font-mono tabular-nums text-oni-text-muted">
+                                        {sourcePlantName ? (
+                                          <>
+                                            满额推荐{' '}
+                                            <strong className="text-oni-oxygen">{recTotal}</strong>{' '}
+                                            株{sourcePlantName}（培育每{' '}
+                                            {plantSpawner!.baseGrowthCycles} 周期产 1 只活体
+                                            {prefPreyName}）
+                                          </>
+                                        ) : (
+                                          <>
+                                            满额推荐{' '}
+                                            <strong className="text-oni-oxygen">{recTotal}</strong>{' '}
+                                            只{prefPreyName}（自然孵化作活体饲料）
+                                          </>
+                                        )}
+                                      </span>
+                                      {!satisfied && recExtra > 0 && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            upsertLivePreyCritterInModule(prefPreyId, recExtra, 'add')
+                                          }
+                                          className="px-2 py-0.5 rounded bg-oni-bio/15 border border-oni-bio/50 text-oni-bio hover:bg-oni-bio/25 font-medium whitespace-nowrap transition-colors"
+                                        >
+                                          + 一键补足 {recExtra}{' '}
+                                          {sourcePlantName
+                                            ? `株${sourcePlantName}`
+                                            : `只${prefPreyName}`}
+                                        </button>
+                                      )}
+                                    </div>
+                                  );
+                                })()}
                               </div>
                             );
                           })()}

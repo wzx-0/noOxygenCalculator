@@ -39,9 +39,15 @@ namespace OniModulePlannerMod.Engine
             return tameHappy ? 1.0 : 0.25;
         }
 
+        /// <summary>Standard critters cap at +6 extra happiness; Beakon gains +2 from SurfaceAirConsumed (surface O2) so caps at +8.</summary>
+        public static int GetMaxHappinessBonus(string critterId)
+        {
+            return string.Equals(critterId, "beakon", StringComparison.OrdinalIgnoreCase) ? 8 : 6;
+        }
+
         private static double ComputeEggsPerCycle(CritterSpec critter, bool tameHappy, bool aquaticGroomed, double happinessBonus)
         {
-            double safeBonus = Math.Max(0, Math.Min(8, happinessBonus));
+            double safeBonus = Math.Max(0, Math.Min(GetMaxHappinessBonus(critter.Id), happinessBonus));
             double totalHappiness = 4 + safeBonus;
             double scaledHappyRate;
             if (safeBonus == 0)
@@ -104,7 +110,7 @@ namespace OniModulePlannerMod.Engine
             var lifecycle = GetCritterLifecycle(catalog, spec.Id);
             string resolvedMode = ResolveEggOutputMode(eggMode, canLayEggs, lifecycle);
             double effectiveBonus = tameHappy && (!spec.IsAquatic || aquaticGroomed)
-                ? Math.Max(0, Math.Min(8, happinessBonus))
+                ? Math.Max(0, Math.Min(GetMaxHappinessBonus(spec.Id), happinessBonus))
                 : 0;
 
             double adultBaseEggs = ComputeEggsPerCycle(spec, tameHappy, aquaticGroomed, effectiveBonus);
