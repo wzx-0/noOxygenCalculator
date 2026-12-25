@@ -3641,6 +3641,300 @@ export const CATALOG_GEOMETRY_SPECS: Record<string, CatalogGeometryOverride> = {
     ],
     shortLabel: '辐射灯',
   },
+  // ── Industrial Revolution MOD (verified against scratch/decomp_ir/*Config.cs) ──
+  ir_small_liquid_reservoir: {
+    width: 1,
+    height: 3,
+    buildRule: 'OnFloor',
+    category: 'plumbing',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 0, kind: 'liquid_in', label: '进液口' },
+      { dx: 0, dy: 2, kind: 'liquid_out', label: '出液口' },
+      { dx: 0, dy: 2, kind: 'logic_out', label: '储量信号' },
+    ],
+    shortLabel: '小液罐',
+  },
+  ir_small_gas_reservoir: {
+    width: 1,
+    height: 3,
+    buildRule: 'OnFloor',
+    category: 'ventilation',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 0, kind: 'gas_in', label: '进气口' },
+      { dx: 0, dy: 2, kind: 'gas_out', label: '出气口' },
+      { dx: 0, dy: 2, kind: 'logic_out', label: '储量信号' },
+    ],
+    shortLabel: '小气罐',
+  },
+  ir_large_liquid_reservoir: {
+    width: 3,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'plumbing',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 0, kind: 'liquid_in', label: '上进液口' },
+      { dx: 2, dy: 3, kind: 'liquid_in', label: '下进液口' },
+      { dx: 0, dy: 3, kind: 'liquid_out', label: '下出液口' },
+      { dx: 2, dy: 0, kind: 'liquid_out', label: '上出液口' },
+      { dx: 1, dy: 3, kind: 'logic_out', label: '储量信号' },
+    ],
+    shortLabel: '中液罐',
+  },
+  ir_large_gas_reservoir: {
+    width: 3,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'ventilation',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 0, kind: 'gas_in', label: '上进气口' },
+      { dx: 2, dy: 3, kind: 'gas_in', label: '下进气口' },
+      { dx: 0, dy: 3, kind: 'gas_out', label: '下出气口' },
+      { dx: 2, dy: 0, kind: 'gas_out', label: '上出气口' },
+      { dx: 1, dy: 3, kind: 'logic_out', label: '储量信号' },
+    ],
+    shortLabel: '中气罐',
+  },
+  ir_custom_petroleum_generator: {
+    width: 1,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'power',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 3, kind: 'liquid_in', label: '燃油进液' },
+      { dx: 0, dy: 3, kind: 'power_out', label: '发电输出' },
+      { dx: 0, dy: 2, kind: 'liquid_out', label: '污染水出液' },
+      { dx: 0, dy: 0, kind: 'gas_out', label: '废气出气' },
+      { dx: 0, dy: 3, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['power_gen'],
+    shortLabel: '小燃油机',
+  },
+  ir_custom_gas_generator: {
+    width: 1,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'power',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 3, kind: 'gas_in', label: '燃气进气' },
+      { dx: 0, dy: 3, kind: 'power_out', label: '发电输出' },
+      { dx: 0, dy: 2, kind: 'liquid_out', label: '污染水出液' },
+      { dx: 0, dy: 0, kind: 'gas_out', label: '废气出气' },
+      { dx: 0, dy: 3, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['power_gen'],
+    shortLabel: '小燃气机',
+  },
+  ir_coke_generator: {
+    width: 2,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'power',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 3, kind: 'power_out', label: '发电输出' },
+      { dx: 0, dy: 0, kind: 'gas_out', label: '废气出气' },
+      { dx: 1, dy: 3, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['power_gen'],
+    shortLabel: '精炼碳机',
+  },
+  ir_steam_engine_generator: {
+    width: 1,
+    height: 5,
+    buildRule: 'OnFloor',
+    category: 'power',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 4, kind: 'power_out', label: '发电输出' },
+      { dx: 0, dy: 1, kind: 'liquid_out', label: '冷凝水出液' },
+      { dx: 0, dy: 4, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['power_gen'],
+    shortLabel: '小蒸汽机',
+  },
+  ir_oil_cracker: {
+    width: 4,
+    height: 5,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 3, dy: 4, kind: 'liquid_in', label: '原油进液' },
+      { dx: 3, dy: 3, kind: 'gas_in', label: '蒸汽进气' },
+      { dx: 0, dy: 4, kind: 'liquid_out', label: '沥青/酸水出液' },
+      { dx: 0, dy: 3, kind: 'liquid_out', label: '石油出液' },
+      { dx: 3, dy: 1, kind: 'liquid_out', label: '石脑油出液' },
+      { dx: 0, dy: 1, kind: 'gas_out', label: '高硫气出气' },
+      { dx: 2, dy: 3, kind: 'power_in', label: '480W 电力' },
+      { dx: 2, dy: 4, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '原油精炼',
+  },
+  ir_naphtha_reformer: {
+    width: 4,
+    height: 7,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 3, dy: 6, kind: 'liquid_in', label: '石脑油进液' },
+      { dx: 3, dy: 3, kind: 'gas_in', label: '氢气进气' },
+      { dx: 0, dy: 6, kind: 'liquid_out', label: '石油出液' },
+      { dx: 0, dy: 3, kind: 'gas_out', label: '天然气出气' },
+      { dx: 2, dy: 3, kind: 'power_in', label: '360W 电力' },
+      { dx: 2, dy: 6, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '石脑重整',
+  },
+  ir_bioplastic_extruder: {
+    width: 4,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 3, dy: 3, kind: 'liquid_in', label: '原料进液' },
+      { dx: 2, dy: 3, kind: 'gas_in', label: '气体输入' },
+      { dx: 2, dy: 3, kind: 'liquid_out', label: '副产液输出' },
+      { dx: 1, dy: 3, kind: 'power_in', label: '电力输入' },
+      { dx: 0, dy: 3, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '生物塑料',
+  },
+  ir_raw_gas_refinery: {
+    width: 3,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 3, kind: 'gas_in', label: '高硫气进气' },
+      { dx: 2, dy: 2, kind: 'gas_out', label: '天然气出气' },
+      { dx: 1, dy: 3, kind: 'power_in', label: '电力输入' },
+      { dx: 1, dy: 2, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '酸气脱硫',
+  },
+  ir_hp_gas_pump: {
+    width: 2,
+    height: 3,
+    buildRule: 'Anywhere',
+    category: 'ventilation',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 0, kind: 'gas_out', label: '高压出气' },
+      { dx: 0, dy: 1, kind: 'power_in', label: '电力输入' },
+      { dx: 1, dy: 2, kind: 'logic_in', label: '控制信号' },
+    ],
+    shortLabel: '高压气泵',
+  },
+  ir_hp_liquid_pump: {
+    width: 2,
+    height: 3,
+    buildRule: 'Anywhere',
+    category: 'plumbing',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 1, dy: 0, kind: 'liquid_out', label: '高压出液' },
+      { dx: 0, dy: 1, kind: 'power_in', label: '电力输入' },
+      { dx: 0, dy: 2, kind: 'logic_in', label: '控制信号' },
+    ],
+    shortLabel: '高压液泵',
+  },
+  ir_hp_gas_vent: {
+    width: 1,
+    height: 1,
+    buildRule: 'Anywhere',
+    category: 'ventilation',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 0, kind: 'gas_in', label: '高压进气' },
+      { dx: 0, dy: 0, kind: 'power_in', label: '120W' },
+    ],
+    shortLabel: '高压气口',
+  },
+  ir_hp_liquid_vent: {
+    width: 1,
+    height: 1,
+    buildRule: 'Anywhere',
+    category: 'plumbing',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 0, kind: 'liquid_in', label: '高压进液' },
+      { dx: 0, dy: 0, kind: 'power_in', label: '120W' },
+    ],
+    shortLabel: '高压液口',
+  },
+  ir_hp_decompress_valve: {
+    width: 2,
+    height: 1,
+    buildRule: 'Anywhere',
+    category: 'ventilation',
+    isLiquidPassable: true,
+    rotatable: true,
+    ports: [
+      { dx: 0, dy: 0, kind: 'gas_in', label: '高压进气' },
+      { dx: 1, dy: 0, kind: 'gas_out', label: '常压出气' },
+    ],
+    shortLabel: '减压阀',
+  },
+  ir_filtered_gas_pump: {
+    width: 1,
+    height: 1,
+    buildRule: 'Anywhere',
+    category: 'ventilation',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 0, kind: 'gas_out', label: '单气出气' },
+      { dx: 0, dy: 0, kind: 'power_in', label: '电力输入' },
+    ],
+    shortLabel: '滤气泵',
+  },
+  ir_drillbit_forge: {
+    width: 7,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 1, dy: 2, kind: 'liquid_in', label: '冷却液进' },
+      { dx: 3, dy: 3, kind: 'power_in', label: '1000W' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '数控站',
+  },
+  ir_ball_crusher_mill: {
+    width: 5,
+    height: 3,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [{ dx: 0, dy: 2, kind: 'power_in', label: '800W' }],
+    roomTags: ['industrial'],
+    shortLabel: '球磨机',
+  },
+  ir_abwr_reactor: {
+    width: 7,
+    height: 11,
+    buildRule: 'OnFloor',
+    category: 'living_science',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 8, kind: 'liquid_in', label: '冷却水进' },
+      { dx: 3, dy: 10, kind: 'logic_in', label: '控制信号' },
+    ],
+    shortLabel: 'ABWR堆',
+  },
 };
 
 function mapCatalogCategoryToBlueprintCategory(cat: BuildingRecipe['category']): BlueprintCategory {
@@ -3702,8 +3996,8 @@ function inferGeometryForCatalogBuilding(
   let height = 3;
   const dimMatch = b.note?.match(/(\d+)\s*[×xX]\s*(\d+)/);
   if (dimMatch) {
-    width = Math.max(1, Math.min(8, Number(dimMatch[1])));
-    height = Math.max(1, Math.min(8, Number(dimMatch[2])));
+    width = Math.max(1, Math.min(16, Number(dimMatch[1])));
+    height = Math.max(1, Math.min(16, Number(dimMatch[2])));
   } else if (b.logisticsSpec?.role === 'pump' || b.logisticsSpec?.role === 'shutoff') {
     width = 2;
     height = 2;
@@ -3728,10 +4022,24 @@ function inferGeometryForCatalogBuilding(
   const hasLiqOut = b.outputs.some((o) => matStateMap[o.materialId] === 'liquid');
 
   const bottomY = height - 1;
-  if (hasLiqIn) ports.push({ dx: 0, dy: bottomY, kind: 'liquid_in', label: '进液口' });
-  if (hasLiqOut) ports.push({ dx: width - 1, dy: bottomY, kind: 'liquid_out', label: '出液口' });
-  if (hasGasIn) ports.push({ dx: 0, dy: Math.max(0, bottomY - 1), kind: 'gas_in', label: '进气口' });
-  if (hasGasOut) ports.push({ dx: width - 1, dy: Math.max(0, bottomY - 1), kind: 'gas_out', label: '出气口' });
+  const role = b.logisticsSpec?.role;
+  const med = b.logisticsSpec?.medium;
+  if (hasLiqIn || (med === 'liquid' && (role === 'storage' || role === 'filter' || role === 'shutoff'))) {
+    ports.push({ dx: 0, dy: role === 'storage' ? 0 : bottomY, kind: 'liquid_in', label: '进液口' });
+  }
+  if (hasLiqOut || (med === 'liquid' && (role === 'storage' || role === 'pump' || role === 'filter'))) {
+    ports.push({ dx: width - 1, dy: bottomY, kind: 'liquid_out', label: '出液口' });
+  }
+  if (hasGasIn || (med === 'gas' && (role === 'storage' || role === 'filter' || role === 'shutoff'))) {
+    ports.push({ dx: 0, dy: role === 'storage' ? 0 : Math.max(0, bottomY - 1), kind: 'gas_in', label: '进气口' });
+  }
+  if (hasGasOut || (med === 'gas' && (role === 'storage' || role === 'pump' || role === 'filter'))) {
+    ports.push({ dx: width - 1, dy: role === 'storage' ? bottomY : Math.max(0, bottomY - 1), kind: 'gas_out', label: '出气口' });
+  }
+  if (med === 'solid' && (role === 'filter' || role === 'loader')) {
+    ports.push({ dx: 0, dy: bottomY, kind: 'conveyor_in', label: '轨道输入' });
+    ports.push({ dx: width - 1, dy: bottomY, kind: 'conveyor_out', label: '轨道输出' });
+  }
 
   if (b.powerW > 0) {
     ports.push({ dx: Math.floor(width / 2), dy: bottomY, kind: 'power_in', label: `${b.powerW}W 电力` });

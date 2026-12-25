@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -26,6 +26,7 @@ interface BlueprintCanvasSizePopoverProps {
   defMap: Record<string, BlueprintBuildingDef>;
   onApplyMargins: (margins: BlueprintResizeMargins) => void;
   onApplyExactSize: (width: number, height: number) => void;
+  onTrimToContent?: () => void;
 }
 
 const SIZE_PRESETS: Array<{ label: string; width: number; height: number }> = [
@@ -42,6 +43,7 @@ export const BlueprintCanvasSizePopover: React.FC<BlueprintCanvasSizePopoverProp
   defMap,
   onApplyMargins,
   onApplyExactSize,
+  onTrimToContent,
 }) => {
   const [targetW, setTargetW] = useState<string>(String(doc.width));
   const [targetH, setTargetH] = useState<string>(String(doc.height));
@@ -51,6 +53,8 @@ export const BlueprintCanvasSizePopover: React.FC<BlueprintCanvasSizePopoverProp
     run: () => void;
   } | null>(null);
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     if (open) {
       setTargetW(String(doc.width));
@@ -58,6 +62,36 @@ export const BlueprintCanvasSizePopover: React.FC<BlueprintCanvasSizePopoverProp
       setPendingConfirm(null);
     }
   }, [open, doc.width, doc.height]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        !containerRef.current.parentElement?.contains(target)
+      ) {
+        onClose();
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    const tid = window.setTimeout(() => {
+      document.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('keydown', onKeyDown, true);
+    }, 0);
+    return () => {
+      window.clearTimeout(tid);
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [open, onClose]);
 
   const parsedW = useMemo(() => {
     const trimmed = targetW.trim();
@@ -107,12 +141,14 @@ export const BlueprintCanvasSizePopover: React.FC<BlueprintCanvasSizePopoverProp
         run: () => {
           onApplyExactSize(safeW, safeH);
           setPendingConfirm(null);
+          onClose();
         },
       });
       return;
     }
     setPendingConfirm(null);
     onApplyExactSize(safeW, safeH);
+    onClose();
   };
 
   const dirRows: Array<{
@@ -154,6 +190,7 @@ export const BlueprintCanvasSizePopover: React.FC<BlueprintCanvasSizePopoverProp
 
   return (
     <div
+      ref={containerRef}
       className="absolute left-0 top-full mt-1 z-30 w-80 rounded-lg border border-oni-border bg-oni-surface shadow-xl p-3 space-y-3 text-xs"
       onClick={(e) => e.stopPropagation()}
     >
@@ -176,8 +213,23 @@ export const BlueprintCanvasSizePopover: React.FC<BlueprintCanvasSizePopoverProp
 
       {/* 4-Side Directional Expand/Trim */}
       <div className="space-y-1.5">
-        <div className="text-[11px] font-semibold text-oni-text-subtle">
-          四向快捷扩边（上/左扩边自动平移已有建筑）
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-[11px] font-semibold text-oni-text-subtle">
+            四向快捷扩边（画布外缘也可直接拖/点 +）
+          </div>
+          {onTrimToContent && (
+            <button
+              type="button"
+              onClick={() => {
+                onTrimToContent();
+                onClose();
+              }}
+              title="裁去四周多余空白（每侧保留 1 格安全边距，不会裁剪已有建筑）"
+              className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg text-[10px] font-medium text-oni-oxygen hover:border-oni-oxygen hover:bg-oni-oxygen/10 whitespace-nowrap shrink-0"
+            >
+              紧缩空边
+            </button>
+          )}
         </div>
         <div className="space-y-1">
           {dirRows.map((row) => (
@@ -191,7 +243,7 @@ export const BlueprintCanvasSizePopover: React.FC<BlueprintCanvasSizePopoverProp
                   type="button"
                   disabled={!row.canShrink}
                   onClick={() => tryMargins({ [row.key]: -4 }, `${row.label}裁去 4 格`)}
-                  className="px-1.5 py-1 rounded border border-oni-border bg-oni-bg text-[11px] font-mono text-oni-text-muted hover:border-oni-heat hover:text-oni-heat disabled:opacity-35"
+                  className="px-1.5 py-1 rounded border border-oni-border bg-oni-bg text-[11px] font-mono text-oni-text-body hover:border-oni-heat hover:text-oni-heat disabled:opacity-35"
                 >
                   -4
                 </button>

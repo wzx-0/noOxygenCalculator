@@ -500,5 +500,6 @@ export interface BlueprintUserPrefs {
   showMinimap: boolean;
   showOverlayBridgesAndPorts?: boolean;
   showNotes?: boolean;
+  showReachOverlay?: boolean;
 }
 

@@ -78,8 +78,10 @@ import {
   CONDUIT_OVERLAY_BUILDING_LAYERS,
   disconnectConduitEdge,
   disconnectConduitEdgesInRect,
+  expandDocToCoverBounds,
   extractBlueprintRegion,
   findConnectedLayersAcrossEdge,
+  getBlueprintContentBounds,
   getTransformedPorts,
   hitTestBuildingAt,
   mirrorBlueprintRegionHorizontal,
@@ -91,6 +93,8 @@ import {
   resizeBlueprintByMargins,
   resizeBlueprintToSize,
   resolveDeleteTargetAtCell,
+  stripReplaceableWallTiles,
+  trimBlueprintToContent,
   validateBuildingPlacement,
   validateCritterPlacement,
   validatePlantPlacement,
@@ -98,6 +102,10 @@ import {
 } from '../src/utils/blueprint/geometry';
 import { DIR_E, DIR_N, DIR_S, DIR_W } from '../src/types/blueprint';
 import { analyzeBlueprintRooms, computeCritterRoomCapacity } from '../src/utils/blueprint/roomAnalyzer';
+import {
+  computeLightCoverageCells,
+  extractAutomationSetpointTag,
+} from '../src/utils/blueprint/canvasRenderer';
 import { analyzeBlueprintPower } from '../src/utils/blueprint/powerAnalyzer';
 import { analyzeBlueprintConnectivity } from '../src/utils/blueprint/connectivityAnalyzer';
 import {
@@ -3151,4 +3159,173 @@ test('44. Strict ONI placement rules (buildings, plants, critters, fluids) and z
   assert.equal(pacuInWater.errors.length + pacuInWater.warnings.length, 0, 'Aquatic critter in liquid valid');
   const pacuOutWater = validateCritterPlacement(critDoc, 'pacu', 3, 6, defMap, true);
   assert.ok(pacuOutWater.warnings.length > 0, 'Aquatic critter outside liquid triggers strict rule warning');
+});
+
+test('45. Primary setpoint precedence, Spigot Seal stable enclosure, Arbor airlocks, and ONI light coverage geometry', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(officialDlcs);
+
+  // Primary Chinese threshold must win over parenthetical symbolic alternative
+  assert.equal(
+    extractAutomationSetpointTag(defMap.thermo_sensor, '低于 42°C 开启加热器（养滑鳞改液冷机 >25°C）'),
+    '<42°C',
+  );
+  assert.equal(
+    extractAutomationSetpointTag(defMap.thermo_sensor, '低于 130°C（铝火山设 <145°C）'),
+    '<130°C',
+  );
+  assert.equal(
+    extractAutomationSetpointTag(defMap.thermo_sensor, '液氢 >-256°C / 液氧 >-200°C'),
+    '>-256°C',
+  );
+
+  // Spigot Seal Ranch must seal at (2,7) above pneumatic_door at (2,8) and detect a valid stable room
+  const sealDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-spigot-seal-ranch')!.build();
+  assert.equal(sealDoc.buildings.find((b) => b.x === 2 && b.y === 7)?.defId, 'insulated_tile');
+  assert.equal(sealDoc.buildings.find((b) => b.x === 2 && b.y === 8)?.defId, 'pneumatic_door');
+  const sealRooms = analyzeBlueprintRooms(sealDoc, defMap);
+  assert.ok(
+    sealRooms.rooms.some((r) => r.roomType === 'stable' && r.tileCount >= 30),
+    'Spigot Seal Ranch must detect its main enclosed Stable room',
+  );
+
+  // Arbor Ethanol infinite liquid storage must use manual_airlock (not pneumatic_door)
+  const arborDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'arbor-ethanol-industry')!.build();
+  for (const [x, y] of [
+    [2, 8],
+    [5, 8],
+    [3, 10],
+  ]) {
+    assert.equal(
+      arborDoc.buildings.find((b) => b.x === x && b.y === y)?.defId,
+      'manual_airlock',
+      `Arbor infinite storage door at (${x},${y}) must be manual_airlock`,
+    );
+  }
+
+  // ONI Ceiling Light: downward Cone range 8 (dy=0:1, dy=1:3, dy=2:5, dy=3:7, dy=4:9) with opaque floor occlusion & window pass-through
+  const openCone = computeLightCoverageCells('ceiling_light', 10, 1);
+  const countAtRow = (cells: Array<{ x: number; y: number }>, y: number) =>
+    cells.filter((c) => c.y === y).length;
+  assert.equal(countAtRow(openCone, 1), 1, 'Ceiling light dy=0 illuminates its own cell');
+  assert.equal(countAtRow(openCone, 2), 3, 'Ceiling light dy=1 illuminates 3 cells');
+  assert.equal(countAtRow(openCone, 3), 5, 'Ceiling light dy=2 illuminates 5 cells');
+  assert.equal(countAtRow(openCone, 4), 7, 'Ceiling light dy=3 illuminates 7 cells');
+  assert.equal(countAtRow(openCone, 5), 9, 'Ceiling light dy=4 illuminates 9 cells');
+  assert.equal(countAtRow(openCone, 9), 1, 'Ceiling light dy=8 reaches tip at radius 8');
+  assert.equal(countAtRow(openCone, 10), 0, 'Ceiling light does not exceed radius 8');
+
+  const solidTiles = new Map<string, string>();
+  for (let x = 0; x < 20; x++) solidTiles.set(cellKey(x, 5), x === 10 ? 'window_tile' : 'tile');
+  const occludedCone = computeLightCoverageCells('ceiling_light', 10, 1, solidTiles, { width: 20, height: 12 });
+  assert.ok(
+    occludedCone.some((c) => c.x === 10 && c.y === 6),
+    'Ceiling light passes through window_tile at (10,5) to (10,6)',
+  );
+  assert.equal(
+    occludedCone.some((c) => c.x === 8 && c.y === 6),
+    false,
+    'Opaque floor tile blocks ceiling light beneath (8,5)',
+  );
+
+  // ONI Mercury Ceiling Light: 3-wide × 8-deep downward Quad beam, occluded per column
+  const mercurySolid = new Map<string, string>([[cellKey(5, 4), 'insulated_tile']]);
+  const mercuryBeam = computeLightCoverageCells('mercury_ceiling_light', 4, 1, mercurySolid, { width: 12, height: 12 });
+  assert.equal(mercuryBeam.filter((c) => c.x === 4).length, 8, 'Left column reaches full 8-tile depth');
+  assert.equal(mercuryBeam.filter((c) => c.x === 5).length, 3, 'Center column stops before opaque tile at y=4');
+  assert.equal(mercuryBeam.filter((c) => c.x === 6).length, 8, 'Right column reaches full 8-tile depth');
+});
+
+test('46. Bridge unconnected-port audit, wall-tile replacement for doors/joint plates, and IR exact ports/sprites', async () => {
+  await ensureContentPackLoaded('industrial_rev');
+  const irDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic', 'industrial_rev'];
+  const defMap = getBlueprintDefMap(irDlcs);
+
+  // 1) Bridge with missing underlying conduits must emit unconnected_port warnings on both endpoints
+  const brDoc = createBlankBlueprintDocument('Bridge Check', 12, 10);
+  brDoc.buildings.push({ uid: 'gb-1', defId: 'gas_bridge', x: 2, y: 4, rotation: 0 });
+  const brAudit = analyzeBlueprintConnectivity(brDoc, defMap);
+  const brIssues = brAudit.issues.filter((i) => i.layer === 'gas' && i.kind === 'unconnected_port');
+  assert.equal(brIssues.length, 2, 'Disconnected gas_bridge must flag both white and green endpoints');
+  assert.ok(brAudit.unconnectedPortKeysByLayer.gas.includes(cellKey(2, 4)));
+  assert.ok(brAudit.unconnectedPortKeysByLayer.gas.includes(cellKey(4, 4)));
+
+  // Once conduits sit under both endpoints, those bridge endpoint warnings clear
+  brDoc.conduits.gas[cellKey(2, 4)] = { variant: 'insulated_gas_pipe', connections: 0 };
+  brDoc.conduits.gas[cellKey(4, 4)] = { variant: 'insulated_gas_pipe', connections: 0 };
+  const brAuditConnected = analyzeBlueprintConnectivity(brDoc, defMap);
+  assert.equal(
+    brAuditConnected.issues.filter((i) => i.layer === 'gas' && i.kind === 'unconnected_port').length,
+    0,
+    'Gas bridge with conduits under both endpoints clears endpoint warnings',
+  );
+
+  // 2) Doors and Heavi-Watt Joint Plates auto-replace overlapping 1×1 wall tiles
+  const wallDoc = createBlankBlueprintDocument('Door Replace', 12, 10);
+  wallDoc.buildings.push(
+    { uid: 'w1', defId: 'insulated_tile', x: 5, y: 4, rotation: 0 },
+    { uid: 'w2', defId: 'insulated_tile', x: 5, y: 5, rotation: 0 },
+    { uid: 'w3', defId: 'insulated_tile', x: 5, y: 6, rotation: 0 },
+  );
+  const stripped = stripReplaceableWallTiles(wallDoc, defMap.pneumatic_door, 5, 4, 0, defMap);
+  assert.equal(stripped.replacedCount, 2, 'Pneumatic door replaces 2 wall tiles');
+  assert.equal(
+    validateBuildingPlacement(stripped.doc, defMap.pneumatic_door, 5, 4, 0, false, defMap).ok,
+    true,
+    'Door placement succeeds cleanly after auto-replacing wall tiles',
+  );
+
+  // 3) Industrial Revolution reservoirs, generator & refinery exact decomp ports + packed bp-atlas sprites
+  assert.equal(defMap.ir_small_liquid_reservoir.width, 1);
+  assert.equal(defMap.ir_small_liquid_reservoir.height, 3);
+  assert.ok(defMap.ir_small_liquid_reservoir.ports.some((p) => p.kind === 'liquid_in' && p.dy === 0));
+  assert.ok(defMap.ir_small_liquid_reservoir.ports.some((p) => p.kind === 'liquid_out' && p.dy === 2));
+  assert.ok(defMap.ir_small_gas_reservoir.ports.some((p) => p.kind === 'gas_in' && p.dy === 0));
+  assert.ok(defMap.ir_small_gas_reservoir.ports.some((p) => p.kind === 'gas_out' && p.dy === 2));
+  assert.equal(defMap.ir_custom_petroleum_generator.width, 1);
+  assert.equal(defMap.ir_custom_petroleum_generator.height, 4);
+  assert.ok(defMap.ir_oil_cracker.ports.filter((p) => p.kind === 'liquid_out').length >= 3);
+  assert.ok(
+    'ir_custom_petroleum_generator' in bpAtlasMap.sprites && 'ir_oil_cracker' in bpAtlasMap.sprites,
+    'IR high-res real-frame sprites must be packed in bp-atlas-map.json',
+  );
+});
+
+test('47. Flexible canvas auto-expansion (all 4 directions) and content-aware trim without clipping', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(officialDlcs);
+
+  // 1) Auto-expand right/bottom and left/top seamlessly shifts existing entities
+  const doc = createBlankBlueprintDocument('Flexible Bounds', 14, 10);
+  doc.buildings.push({ uid: 'b1', defId: 'tile', x: 2, y: 2, rotation: 0 });
+  const exp1 = expandDocToCoverBounds(doc, -3, -2, 16, 12, defMap);
+  assert.equal(exp1.expanded, true);
+  assert.equal(exp1.overflowed, false);
+  assert.equal(exp1.offsetX, 3, 'Expanding 3 left shifts entities by +3');
+  assert.equal(exp1.offsetY, 2, 'Expanding 2 top shifts entities by +2');
+  assert.equal(exp1.doc.width, 20, '14 + 3 left + 3 right = 20');
+  assert.equal(exp1.doc.height, 15, '10 + 2 top + 3 bottom = 15');
+  assert.equal(exp1.doc.buildings[0].x, 5);
+  assert.equal(exp1.doc.buildings[0].y, 4);
+
+  // 2) Overflow beyond max bounds (240x180) is rejected cleanly without mutating doc
+  const overflow = expandDocToCoverBounds(doc, -250, 0, 10, 8, defMap);
+  assert.equal(overflow.overflowed, true);
+  assert.equal(overflow.expanded, false);
+
+  // 3) Trim to content removes excess empty margin while preserving 1-tile padding & min dimensions
+  const big = createBlankBlueprintDocument('Big Empty', 40, 30);
+  big.buildings.push(
+    { uid: 't1', defId: 'tile', x: 10, y: 10, rotation: 0 },
+    { uid: 't2', defId: 'tile', x: 23, y: 18, rotation: 0 },
+  );
+  const bounds = getBlueprintContentBounds(big, defMap);
+  assert.deepEqual(bounds, { minX: 10, minY: 10, maxX: 23, maxY: 18 });
+  const trimmed = trimBlueprintToContent(big, defMap, 1);
+  assert.equal(trimmed.changed, true);
+  assert.equal(trimmed.clippedCount, 0, 'Trim must never clip any existing entity');
+  assert.equal(trimmed.next.width, 16, '14-wide content + 1 padding each side = 16');
+  assert.equal(trimmed.next.height, 11, '9-tall content + 1 padding each side = 11');
+  assert.equal(trimmed.next.buildings.find((b) => b.uid === 't1')?.x, 1);
+  assert.equal(trimmed.next.buildings.find((b) => b.uid === 't1')?.y, 1);
 });

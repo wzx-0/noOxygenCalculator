@@ -92,6 +92,71 @@ interface BlueprintPaletteProps {
   onActivateShortcut?: (item: BlueprintPaletteShortcutItem) => void;
 }
 
+
+/** Colloquial Chinese & English aliases so beginners find core buildings naturally */
+const SEARCH_ALIASES: Record<string, string[]> = {
+  auto_sweeper: ['运载器', '清扫器', '机械臂', '自动施肥', '搬运', 'sweeper'],
+  conveyor_loader: ['运载器', '装载器', '装货器', '运送', 'loader'],
+  conveyor_chute: ['运载器', '滑槽', '排口', '轨道口', 'chute'],
+  conveyor_receptacle: ['运载器', '存放器', '卸货器', 'receptacle'],
+  storage_bin: ['储物箱', '箱子', '存泥土', '仓库', 'storage'],
+  smart_storage_bin: ['智能储物箱', '储物箱', '箱子'],
+  farm_tile: ['农耕砖', '农田砖', '种植砖', '土培', 'farm'],
+  hydroponic_tile: ['农耕砖', '农田砖', '水培', '灌溉砖', 'hydroponic'],
+  planter_box: ['农耕', '花盆', '种植'],
+  pneumatic_door: ['门', '水门', '普通门', '动物门', 'door'],
+  manual_airlock: ['门', '水门', '气闸', '手动门', 'airlock'],
+  mechanized_airlock: ['门', '自动门', '机械门', '气闸'],
+  thermo_aquatuner: ['液冷', '液冷机', '冷却机', '温控', 'aquatuner'],
+  liquid_tepidizer: ['加热棒', '加热器', '温控', 'tepidizer'],
+  space_heater: ['加热器', '暖气', '温控'],
+  liquid_pump: ['抽水泵', '抽水', '水泵', 'pump'],
+  gas_pump: ['抽气泵', '抽气', '气泵'],
+  steam_turbine: ['蒸汽机', '汽轮机', '发电', 'turbine'],
+  power_transformer: ['变压器', '大变', '供电'],
+  power_transformer_small: ['小变', '变压器', '供电'],
+  polymer_press: ['塑料', '压塑', '塑料机', '石油制塑料', 'polymer', 'plastic'],
+  oil_refinery: ['分馏', '石化', '焦油', '精炼', '原油', '石油', 'refinery'],
+  liquid_reservoir: ['储罐', '液罐', '油罐', '储液', 'reservoir', 'tank'],
+  gas_reservoir: ['储罐', '气罐', '储气', 'reservoir', 'tank'],
+  ir_small_liquid_reservoir: ['储罐', '液罐', '油罐', '小液罐', 'reservoir', 'tank'],
+  ir_small_gas_reservoir: ['储罐', '气罐', '小气罐', 'reservoir', 'tank'],
+  ir_large_liquid_reservoir: ['储罐', '液罐', '油罐', '中液罐', 'reservoir', 'tank'],
+  ir_large_gas_reservoir: ['储罐', '气罐', '中气罐', 'reservoir', 'tank'],
+  ir_oil_cracker: ['分馏', '石化', '焦油', '精炼', '裂解', '原油', '石油', '工业革命'],
+  ir_crude_oil_refinery_staged: ['分馏', '石化', '焦油', '精炼', '多级', '原油', '石油', '工业革命'],
+  ir_naphtha_reformer: ['分馏', '石化', '重整', '石脑油', '石油', '工业革命'],
+  ir_raw_gas_refinery: ['石化', '脱硫', '高硫', '天然气', '工业革命'],
+  ir_bioplastic_extruder: ['塑料', '石化', '生物塑料', '工业革命'],
+  ir_custom_petroleum_generator: ['燃油', '石油发电', '发电', '工业革命'],
+};
+
+/** Priority order for frequently used buildings inside busy categories (e.g. 物流) */
+const CATEGORY_PRIORITY_ORDER: Partial<Record<BlueprintCategory, string[]>> = {
+  shipping: [
+    'auto_sweeper',
+    'conveyor_loader',
+    'conveyor_chute',
+    'storage_bin',
+    'smart_storage_bin',
+    'conveyor_bridge',
+    'conveyor_receptacle',
+    'solid_filter',
+    'solid_limit_valve',
+    'auto_dispenser',
+  ],
+  ranching_farm: [
+    'farm_tile',
+    'hydroponic_tile',
+    'planter_box',
+    'farm_station',
+    'grooming_station',
+    'critter_drop_off',
+    'critter_pickup',
+    'critter_feeder',
+  ],
+};
+
 const CATEGORY_TO_CONDUIT_LAYER: Partial<Record<BlueprintCategory, ConduitLayerType>> = {
   plumbing: 'liquid',
   ventilation: 'gas',
@@ -249,15 +314,34 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
   const filteredBuildings = useMemo(() => {
     const q = trimmedQuery.toLowerCase();
     if (q) {
-      return catalog.filter(
-        (d) =>
+      if (q === '工业革命' || q === 'mod' || q === '模组') {
+        return catalog.filter((d) => d.dlc === 'industrial_rev');
+      }
+      return catalog.filter((d) => {
+        if (
           d.name.toLowerCase().includes(q) ||
           d.enName.toLowerCase().includes(q) ||
           d.id.toLowerCase().includes(q) ||
-          (d.gamePrefabId && d.gamePrefabId.toLowerCase().includes(q)),
-      );
+          (d.gamePrefabId && d.gamePrefabId.toLowerCase().includes(q)) ||
+          (d.dlc === 'industrial_rev' && ('工业革命'.includes(q) || 'industrial'.includes(q)))
+        ) {
+          return true;
+        }
+        const aliases = SEARCH_ALIASES[d.id];
+        return Boolean(
+          aliases &&
+            aliases.some((a) => {
+              const lower = a.toLowerCase();
+              return lower.includes(q) || (lower.length >= 2 && q.includes(lower));
+            }),
+        );
+      });
     }
-    return catalog.filter((d) => d.category === activeCategory);
+    const list = catalog.filter((d) => d.category === activeCategory);
+    const priority = CATEGORY_PRIORITY_ORDER[activeCategory];
+    if (!priority) return list;
+    const rank = new Map(priority.map((id, idx) => [id, idx]));
+    return [...list].sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999));
   }, [catalog, activeCategory, trimmedQuery]);
 
   const filteredLiquids = useMemo(() => {
@@ -616,7 +700,7 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
             </button>
           </div>
           {!quickCollapsed && (
-            <div className="px-2 pb-2 max-h-28 overflow-y-auto">
+            <div className="px-2 pb-2 max-h-40 overflow-y-auto">
               {visibleQuickItems.length === 0 ? (
                 <div className="text-[11px] text-oni-text-subtle py-1 px-1">
                   {quickTab === 'favorites'
@@ -1057,13 +1141,47 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
                           size={28}
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="text-xs font-medium truncate">{def.name}</div>
+                          <div className="flex items-center gap-1 min-w-0">
+                            <span className="text-xs font-medium truncate">{def.name}</span>
+                            {def.dlc === 'industrial_rev' && (
+                              <span className="shrink-0 px-1 py-px rounded text-[9px] font-semibold bg-oni-mod/15 text-oni-mod border border-oni-mod/35 leading-tight">
+                                MOD
+                              </span>
+                            )}
+                          </div>
                           <div className="text-[11px] text-oni-text-subtle font-mono tabular-nums truncate">
                             {def.width}×{def.height} · {BUILD_RULE_LABEL[def.buildRule] || def.buildRule}
                             {def.powerW
                               ? ` · ${def.powerW > 0 ? `${def.powerW}W` : `+${Math.abs(def.powerW)}W`}`
                               : ''}
                           </div>
+                          {def.ports.length > 0 && !def.isBridge && def.objectLayer === 'building' && (() => {
+                            const hasLiqIn = def.ports.some((p) => p.kind === 'liquid_in');
+                            const hasLiqOut = def.ports.some((p) => p.kind === 'liquid_out');
+                            const hasGasIn = def.ports.some((p) => p.kind === 'gas_in');
+                            const hasGasOut = def.ports.some((p) => p.kind === 'gas_out');
+                            const hasConv = def.ports.some((p) => p.kind === 'conveyor_in' || p.kind === 'conveyor_out');
+                            if (!hasLiqIn && !hasLiqOut && !hasGasIn && !hasGasOut && !hasConv) return null;
+                            return (
+                              <div className="flex flex-wrap items-center gap-1 mt-0.5 text-[9px] leading-tight">
+                                {(hasLiqIn || hasLiqOut) && (
+                                  <span className="px-1 rounded bg-sky-500/12 text-sky-600 dark:text-sky-400">
+                                    液{hasLiqIn ? '进' : ''}{hasLiqOut ? '出' : ''}
+                                  </span>
+                                )}
+                                {(hasGasIn || hasGasOut) && (
+                                  <span className="px-1 rounded bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+                                    气{hasGasIn ? '进' : ''}{hasGasOut ? '出' : ''}
+                                  </span>
+                                )}
+                                {hasConv && (
+                                  <span className="px-1 rounded bg-amber-500/12 text-amber-600 dark:text-amber-400">
+                                    轨
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
                       </button>
                       {renderFavoriteStar({ kind: 'building', defId: def.id })}

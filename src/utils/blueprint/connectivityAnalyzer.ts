@@ -141,7 +141,15 @@ export function analyzeBlueprintConnectivity(
   };
 
   // Pre-collect bridges per layer (each bridge connects its input/output ports across a gap)
-  const bridgeEdgesByLayer: Record<ConduitLayerType, Array<{ a: string; b: string }>> = {
+  interface BridgeAuditEntry {
+    a: string;
+    b: string;
+    buildingUid: string;
+    def: BlueprintBuildingDef;
+    portA: { kind: BlueprintPortKind; wx: number; wy: number };
+    portB: { kind: BlueprintPortKind; wx: number; wy: number };
+  }
+  const bridgeEdgesByLayer: Record<ConduitLayerType, BridgeAuditEntry[]> = {
     liquid: [],
     gas: [],
     power: [],
@@ -169,6 +177,10 @@ export function analyzeBlueprintConnectivity(
           bridgeEdgesByLayer[layer].push({
             a: cellKey(layerPorts[0].wx, layerPorts[0].wy),
             b: cellKey(layerPorts[1].wx, layerPorts[1].wy),
+            buildingUid: inst.uid,
+            def,
+            portA: { kind: layerPorts[0].kind, wx: layerPorts[0].wx, wy: layerPorts[0].wy },
+            portB: { kind: layerPorts[1].kind, wx: layerPorts[1].wx, wy: layerPorts[1].wy },
           });
         }
       }
@@ -249,6 +261,33 @@ export function analyzeBlueprintConnectivity(
           });
         }
       }
+    }
+
+    // 1b. Bridge endpoint check: a pipe/wire/rail bridge only conducts when conduits sit under BOTH ports
+    for (const br of bridgeEdgesByLayer[layer]) {
+      const checkEnd = (
+        endKey: string,
+        port: { kind: BlueprintPortKind; wx: number; wy: number },
+      ) => {
+        const hasConduit =
+          Boolean(conduitMap[endKey]) ||
+          (layer === 'power' && powerJointCells.has(endKey));
+        if (!hasConduit) {
+          unconnectedSet.add(endKey);
+          pushIssue({
+            kind: 'unconnected_port',
+            severity: 'warn',
+            layer,
+            x: port.wx,
+            y: port.wy,
+            buildingUid: br.buildingUid,
+            title: `${br.def.name} ${PORT_DISPLAY_NAME[port.kind]}缺底管`,
+            message: `「${br.def.name}」的${PORT_DISPLAY_NAME[port.kind]} (${port.wx}, ${port.wy}) 下方尚未敷设${LAYER_DISPLAY_NAME[layer]}，管桥无法导通`,
+          });
+        }
+      };
+      checkEnd(br.a, br.portA);
+      checkEnd(br.b, br.portB);
     }
 
     unconnectedPortKeysByLayer[layer] = Array.from(unconnectedSet);

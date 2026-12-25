@@ -9,6 +9,7 @@ import {
   Home,
   Maximize2,
   Network,
+  Radar,
   StickyNote,
   X,
   Zap,
@@ -129,6 +130,21 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
   const [overlay, setOverlay] = useState<BlueprintOverlay>('all');
   const [showOverlayBridgesAndPorts, setShowOverlayBridgesAndPorts] = useState(true);
   const [showNotes, setShowNotes] = useState(true);
+  const [showReachOverlay, setShowReachOverlay] = useState(false);
+  const hasReachEntities = useMemo(
+    () =>
+      doc.buildings.some((b) => {
+        const d = defMap[b.defId];
+        return Boolean(
+          d &&
+            (d.sweepRadius ||
+              d.id === 'ceiling_light' ||
+              d.id === 'glass_ceiling_light' ||
+              d.id === 'mercury_ceiling_light'),
+        );
+      }),
+    [doc.buildings, defMap],
+  );
   const [selectedBuilding, setSelectedBuilding] = useState<BlueprintBuildingInstance | null>(null);
   const [selectedRoom, setSelectedRoom] = useState<DetectedRoomInfo | null>(null);
   const [selectedCellReadout, setSelectedCellReadout] = useState<{
@@ -237,6 +253,7 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
         showCoordinates: false,
         showOverlayBridgesAndPorts,
         showNotes,
+        showReachOverlay,
         onSpriteLoaded: () => setSpriteTick((t) => t + 1),
       });
       ctx.restore();
@@ -258,6 +275,7 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
     connectivityAudit,
     showOverlayBridgesAndPorts,
     showNotes,
+    showReachOverlay,
     spriteTick,
   ]);
 
@@ -622,6 +640,20 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
                   <span>仅管路</span>
                 </>
               )}
+            </button>
+          )}
+          {hasReachEntities && (
+            <button
+              type="button"
+              onClick={() => setShowReachOverlay((v) => !v)}
+              className={`min-h-[44px] inline-flex items-center gap-1 px-3 rounded-xl text-xs whitespace-nowrap border transition-colors shrink-0 ${
+                showReachOverlay
+                  ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                  : 'border-oni-border bg-oni-surface text-oni-text-body'
+              }`}
+            >
+              <Radar className="w-3.5 h-3.5" />
+              <span>范围</span>
             </button>
           )}
           {(doc.notes?.length ?? 0) > 0 && (

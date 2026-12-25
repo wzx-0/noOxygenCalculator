@@ -16,7 +16,7 @@ const SHORTCUT_GROUPS: Array<{
       { keys: 'V / H / X / C / I / M / T', desc: '选择 / 抓手 / 橡皮擦 / 剪刀断管 / 吸管 / 标尺测距 / 文字备注' },
       { keys: '1 ~ 8', desc: '切换 8 个视图图层（总览 / 房间 / 气液 / 5 层管线）' },
       { keys: '0 / + / -', desc: '自适应居中 / 放大 / 缩小视图' },
-      { keys: '中键 / Space+拖 / 空白拖', desc: '平滑平移画布；滚轮绕光标缩放' },
+      { keys: '中键 / 右键拖 / Space+拖', desc: '平滑平移画布；滚轮绕光标缩放' },
       { keys: '/ 或 Ctrl+K', desc: '聚焦左侧组件搜索栏（↑↓ 选择，Enter 确认）' },
     ],
   },
@@ -33,11 +33,11 @@ const SHORTCUT_GROUPS: Array<{
   {
     title: '选区、复制与安全操作',
     items: [
-      { keys: 'Shift + 拖拽（选择模式）', desc: '框选多个建筑与管线区域' },
+      { keys: '左键空白处拖拽（选择模式）', desc: '框选多个建筑与管线区域' },
       { keys: 'Alt + 拖拽（选中建筑）', desc: '原地克隆拖拽副本' },
       { keys: 'Ctrl+C / Ctrl+V / Ctrl+D', desc: '复制选区（可选含管线液气）/ 光标跟随粘贴 / 快速复用' },
       { keys: 'Ctrl+A / Ctrl+Z / Ctrl+Y', desc: '全选当前层建筑 / 撤销 / 重做' },
-      { keys: '右键 / Esc', desc: '取消当前工具或粘贴预览；选择模式下右键按住预览删除' },
+      { keys: '右键 / Esc', desc: '右键或 Esc 取消当前工具与选中，Esc 关闭弹窗（删除选中请按 Delete 或 Backspace）' },
     ],
   },
 ];
@@ -51,11 +51,12 @@ export const BlueprintShortcutsModal: React.FC<BlueprintShortcutsModalProps> = (
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === '?') {
         e.preventDefault();
+        e.stopPropagation();
         onClose();
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [open, onClose]);
 
   if (!open) return null;

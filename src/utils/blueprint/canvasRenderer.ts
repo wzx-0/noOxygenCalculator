@@ -73,7 +73,8 @@ export interface BlueprintRenderGhost {
     | 'move_group'
     | 'region_paste'
     | 'measure'
-    | 'note_place';
+    | 'note_place'
+    | 'canvas_resize';
   def?: BlueprintBuildingDef;
   x?: number;
   y?: number;
@@ -101,6 +102,17 @@ export interface BlueprintRenderGhost {
   region?: BlueprintRegionPayload;
   pasteConflictCells?: Array<{ x: number; y: number }>;
   pasteConflictCount?: number;
+  /** Preview of automatic or dragged canvas boundary expansion/resize (in current doc grid coordinates) */
+  expandPreview?: {
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+    newWidth: number;
+    newHeight: number;
+    label?: string;
+    isShrink?: boolean;
+  };
 }
 
 export interface BlueprintRenderOptions {
@@ -128,6 +140,7 @@ export interface BlueprintRenderOptions {
   showOverlayBridgesAndPorts?: boolean;
   /** When false, hide custom canvas text remark tags */
   showNotes?: boolean;
+  showReachOverlay?: boolean;
   onSpriteLoaded?: () => void;
 }
 
@@ -1659,6 +1672,195 @@ function drawOverhangSlice(
   ctx.restore();
 }
 
+export function extractAutomationSetpointTag(
+  def: BlueprintBuildingDef | undefined,
+  note: string | undefined,
+): string | null {
+  if (!note) return null;
+  const text = note.trim();
+  if (!text) return null;
+
+  // 1. Timer / Cycle sensor green/red pair (e.g. "绿 10s / 红 20s", "绿 0.5 / 红 0.5 周期")
+  const timerMatch = text.match(
+    /绿\s*(\d+(?:\.\d+)?)\s*(?:s|秒|周期)?\s*[/／、,，\s]*红\s*(\d+(?:\.\d+)?)\s*(s|秒|周期)?/i,
+  );
+  if (timerMatch) {
+    const gVal = timerMatch[1];
+    const rVal = timerMatch[2];
+    const unit = timerMatch[3] || '';
+    return unit === '周期' ? `${gVal}/${rVal}周` : `绿${gVal}s/红${rVal}s`;
+  }
+
+  // 2 & 3. Threshold match: prefer whichever appears earliest in note (so primary Chinese
+  // thresholds like "低于 42°C（改液冷机 >25°C）" win over parenthetical symbolic alternatives)
+  const symMatch = text.match(/([<>]=?|≤|≥)\s*(-?\d+(?:\.\d+)?)\s*(°C|℃|kg|千克|K|g|克|W|%|只|格|秒|s|周期)?/i);
+  const cnMatch = text.match(
+    /(低于|小于|高于|大于|不超过|不低于|超过|达到)\s*(-?\d+(?:\.\d+)?)\s*(°C|℃|度|kg|千克|K|g|克|W|%|只|个|格|秒|s)?/i,
+  );
+  const symIdx = symMatch?.index ?? Number.POSITIVE_INFINITY;
+  const cnIdx = cnMatch?.index ?? Number.POSITIVE_INFINITY;
+
+  if (symMatch && symIdx <= cnIdx) {
+    const op = symMatch[1].replace('≤', '<=').replace('≥', '>=');
+    const num = symMatch[2];
+    let unit = symMatch[3] || '';
+    if (unit === '℃') unit = '°C';
+    else if (unit === '千克') unit = 'kg';
+    else if (unit === '克') unit = 'g';
+    return `${op}${num}${unit}`;
+  }
+
+  if (cnMatch) {
+    const verb = cnMatch[1];
+    const op =
+      verb === '低于' || verb === '小于'
+        ? '<'
+        : verb === '不超过'
+          ? '<='
+          : verb === '不低于' || verb === '达到'
+            ? '>='
+            : '>';
+    const num = cnMatch[2];
+    let unit = cnMatch[3] || '';
+    if (unit === '℃' || unit === '度') unit = '°C';
+    else if (unit === '千克') unit = 'kg';
+    else if (unit === '克') unit = 'g';
+    else if (unit === '个') unit = '只';
+    return `${op}${num}${unit}`;
+  }
+
+  // 4. Filter / Buffer gate delay seconds (e.g. "10s", "5 秒")
+  if (def && (def.id === 'buffer_gate' || def.id === 'filter_gate')) {
+    const secMatch = text.match(/(\d+(?:\.\d+)?)\s*(s|秒)/i);
+    if (secMatch) return `${secMatch[1]}s`;
+  }
+
+  return null;
+}
+
+const CONE_LIGHT_IDS = new Set(['ceiling_light', 'glass_ceiling_light']);
+
+function isLightOccluded(
+  x: number,
+  y: number,
+  solidTileTypeMap?: Map<string, string>,
+): boolean {
+  if (!solidTileTypeMap) return false;
+  const tileId = solidTileTypeMap.get(cellKey(x, y));
+  return Boolean(tileId && tileId !== 'window_tile');
+}
+
+/**
+ * Compute exact ONI illuminated grid cells for ceiling lights using Klei's
+ * DiscreteShadowCaster rules (canvas +y points South/downward):
+ * - ceiling_light / glass_ceiling_light: LightShape.Cone (S_SW + S_SE), range 8
+ * - mercury_ceiling_light: LightShape.Quad, width 3, range 8 southward
+ * Opaque solid tiles occlude light; window_tile, mesh_tile, and airflow_tile let light pass.
+ */
+export function computeLightCoverageCells(
+  defId: string,
+  originX: number,
+  originY: number,
+  solidTileTypeMap?: Map<string, string>,
+  boardBounds?: { width: number; height: number },
+): Array<{ x: number; y: number }> {
+  const inBounds = (x: number, y: number) =>
+    !boardBounds || (x >= 0 && y >= 0 && x < boardBounds.width && y < boardBounds.height);
+
+  const visited = new Set<string>();
+  const cells: Array<{ x: number; y: number }> = [];
+  const addCell = (x: number, y: number) => {
+    if (!inBounds(x, y)) return;
+    const k = cellKey(x, y);
+    if (visited.has(k)) return;
+    visited.add(k);
+    cells.push({ x, y });
+  };
+
+  if (defId === 'mercury_ceiling_light') {
+    const range = 8;
+    const width = 3;
+    for (let dx = 0; dx < width; dx++) {
+      const cx = originX + dx;
+      for (let dy = 0; dy < range; dy++) {
+        const cy = originY + dy;
+        if (!inBounds(cx, cy)) break;
+        if (isLightOccluded(cx, cy, solidTileTypeMap)) break;
+        addCell(cx, cy);
+      }
+    }
+    return cells;
+  }
+
+  if (!CONE_LIGHT_IDS.has(defId)) return cells;
+
+  const range = 8;
+  const rangeSq = range * range;
+  addCell(originX, originY);
+
+  const scanConeHalf = (
+    dir: -1 | 1,
+    depth: number,
+    startSlope: number,
+    endSlope: number,
+  ) => {
+    if (depth > range || startSlope < endSlope) return;
+    const cy = originY + depth;
+    if (boardBounds && cy >= boardBounds.height) return;
+
+    let k = Math.round(startSlope * depth);
+    let curStartSlope = startSlope;
+    let lastValidK = k;
+    let scannedAny = false;
+
+    while (k >= 0 && k / depth >= endSlope) {
+      const cx = originX + dir * k;
+      lastValidK = k;
+      scannedAny = true;
+
+      if (k * k + depth * depth <= rangeSq && inBounds(cx, cy)) {
+        const occluded = isLightOccluded(cx, cy, solidTileTypeMap);
+        const prevX = originX + dir * (k + 1);
+        const prevOccluded =
+          k < Math.round(startSlope * depth) &&
+          inBounds(prevX, cy) &&
+          isLightOccluded(prevX, cy, solidTileTypeMap);
+
+        if (occluded) {
+          const prevOpen =
+            k < Math.round(startSlope * depth) &&
+            inBounds(prevX, cy) &&
+            !isLightOccluded(prevX, cy, solidTileTypeMap) &&
+            !isLightOccluded(prevX, cy - 1, solidTileTypeMap);
+          if (prevOpen) {
+            const nextEndSlope = (k + 0.5) / (depth - 0.5);
+            scanConeHalf(dir, depth + 1, curStartSlope, nextEndSlope);
+          }
+        } else {
+          if (prevOccluded) {
+            curStartSlope = (k + 0.5) / (depth + 0.5);
+          }
+          if (!isLightOccluded(cx, cy - 1, solidTileTypeMap)) {
+            addCell(cx, cy);
+          }
+        }
+      }
+      k--;
+    }
+
+    if (scannedAny && depth < range) {
+      const tailX = originX + dir * lastValidK;
+      if (inBounds(tailX, cy) && !isLightOccluded(tailX, cy, solidTileTypeMap)) {
+        scanConeHalf(dir, depth + 1, curStartSlope, endSlope);
+      }
+    }
+  };
+
+  scanConeHalf(-1, 1, 1.0, 0.0);
+  scanConeHalf(1, 1, 1.0, 0.0);
+  return cells;
+}
+
 function drawBuildingInstance(
   ctx: CanvasRenderingContext2D,
   inst: BlueprintBuildingInstance,
@@ -1670,6 +1872,8 @@ function drawBuildingInstance(
   isHovered: boolean,
   onSpriteLoaded?: () => void,
   solidTileTypeMap?: Map<string, string>,
+  showReachOverlay = false,
+  boardBounds?: { width: number; height: number },
 ) {
   const ts = camera.tileSize;
   const { width, height } = getEffectiveDimensions(def, inst.rotation);
@@ -2119,8 +2323,8 @@ function drawBuildingInstance(
     ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
   }
 
-  // Auto-Sweeper 9×9 Chebyshev reach visualization when selected or hovered!
-  if (def.sweepRadius && (isSelected || isHovered)) {
+  // Auto-Sweeper 9×9 Chebyshev reach visualization when selected, hovered, or reach overlay enabled
+  if (def.sweepRadius && (isSelected || isHovered || showReachOverlay)) {
     const r = def.sweepRadius;
     const centerCellX = inst.x + Math.floor(width / 2);
     const centerCellY = inst.y + Math.floor(height / 2);
@@ -2128,13 +2332,64 @@ function drawBuildingInstance(
     const ry = camera.offsetY + (centerCellY - r) * ts;
     const rs = (r * 2 + 1) * ts;
     ctx.globalAlpha = 1;
-    ctx.fillStyle = 'rgba(0, 210, 255, 0.08)';
+    ctx.fillStyle = isSelected || isHovered ? 'rgba(0, 210, 255, 0.09)' : 'rgba(0, 210, 255, 0.055)';
     ctx.fillRect(rx, ry, rs, rs);
-    ctx.strokeStyle = '#00D2FF';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = isSelected || isHovered ? '#00D2FF' : 'rgba(0, 210, 255, 0.65)';
+    ctx.lineWidth = isSelected || isHovered ? 1.5 : 1.1;
     ctx.setLineDash([6, 4]);
     ctx.strokeRect(rx, ry, rs, rs);
     ctx.setLineDash([]);
+  }
+
+  // Ceiling / Glass / Mercury Light ONI illumination zone visualization when selected, hovered, or reach overlay enabled
+  if (
+    (def.id === 'ceiling_light' ||
+      def.id === 'glass_ceiling_light' ||
+      def.id === 'mercury_ceiling_light') &&
+    (isSelected || isHovered || showReachOverlay)
+  ) {
+    const litCells = computeLightCoverageCells(
+      def.id,
+      inst.x,
+      inst.y,
+      solidTileTypeMap,
+      boardBounds,
+    );
+    if (litCells.length > 0) {
+      const litSet = new Set(litCells.map((c) => cellKey(c.x, c.y)));
+      ctx.globalAlpha = 1;
+      ctx.fillStyle =
+        isSelected || isHovered ? 'rgba(250, 204, 21, 0.15)' : 'rgba(250, 204, 21, 0.08)';
+      for (const c of litCells) {
+        ctx.fillRect(camera.offsetX + c.x * ts, camera.offsetY + c.y * ts, ts, ts);
+      }
+      ctx.strokeStyle = isSelected || isHovered ? '#FACC15' : 'rgba(250, 204, 21, 0.65)';
+      ctx.lineWidth = isSelected || isHovered ? 1.4 : 1.0;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      for (const c of litCells) {
+        const cx0 = camera.offsetX + c.x * ts;
+        const cy0 = camera.offsetY + c.y * ts;
+        if (!litSet.has(cellKey(c.x, c.y - 1))) {
+          ctx.moveTo(cx0, cy0);
+          ctx.lineTo(cx0 + ts, cy0);
+        }
+        if (!litSet.has(cellKey(c.x, c.y + 1))) {
+          ctx.moveTo(cx0, cy0 + ts);
+          ctx.lineTo(cx0 + ts, cy0 + ts);
+        }
+        if (!litSet.has(cellKey(c.x - 1, c.y))) {
+          ctx.moveTo(cx0, cy0);
+          ctx.lineTo(cx0, cy0 + ts);
+        }
+        if (!litSet.has(cellKey(c.x + 1, c.y))) {
+          ctx.moveTo(cx0 + ts, cy0);
+          ctx.lineTo(cx0 + ts, cy0 + ts);
+        }
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
   }
 
   ctx.restore();
@@ -2170,6 +2425,7 @@ export function renderBlueprintCanvas(
     showCoordinates = true,
     showOverlayBridgesAndPorts = true,
     showNotes = true,
+    showReachOverlay = false,
     onSpriteLoaded,
   } = opts;
 
@@ -2340,6 +2596,7 @@ export function renderBlueprintCanvas(
     }
   }
 
+  const drawnSetpointRects: Array<{ x: number; y: number; w: number; h: number }> = [];
   const drawOverlayBuilding = (
     inst: BlueprintBuildingInstance,
     def: BlueprintBuildingDef,
@@ -2351,26 +2608,36 @@ export function renderBlueprintCanvas(
     drawBuildingInstance(ctx, inst, def, camera, theme, alpha, isSelected, isHovered, onSpriteLoaded);
 
     if (showSetpointPill && inst.note && ts >= 20) {
-      const m = inst.note.match(/^([<>]=?\s*-?\d+(?:\.\d+)?\s*(?:°C|℃|K|kg|g|W|%))/i);
-      if (m) {
-        const tag = m[1].replace(/\s+/g, '');
+      const tag = extractAutomationSetpointTag(def, inst.note);
+      if (tag) {
         const cx = camera.offsetX + (inst.x + 0.5) * ts;
         const topY = camera.offsetY + inst.y * ts - 4;
         const fontSize = Math.max(9, Math.min(12, Math.floor(ts * 0.28)));
         ctx.save();
         ctx.font = `700 ${fontSize}px "JetBrains Mono", "PingFang SC", sans-serif`;
         const tw = ctx.measureText(tag).width + 8;
-        const th = fontSize + 4;
-        ctx.fillStyle = theme === 'dark' ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.94)';
-        ctx.strokeStyle = overlay === 'automation' ? '#EF4444' : '#0284C7';
-        ctx.lineWidth = 1.2;
-        drawRoundedRect(ctx, cx - tw / 2, topY - th, tw, th, 4);
+        const th = fontSize + 5;
+        const bx = cx - tw / 2;
+        let by = topY - th;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const collides = drawnSetpointRects.some(
+            (r) => bx < r.x + r.w + 2 && bx + tw + 2 > r.x && by < r.y + r.h + 2 && by + th + 2 > r.y,
+          );
+          if (!collides) break;
+          by -= th + 2;
+        }
+        drawnSetpointRects.push({ x: bx, y: by, w: tw, h: th });
+        ctx.fillStyle = theme === 'dark' ? 'rgba(15, 23, 42, 0.92)' : 'rgba(15, 23, 42, 0.86)';
+        ctx.strokeStyle =
+          overlay === 'automation' || def.objectLayer === 'logic_node' ? '#F59E0B' : '#38BDF8';
+        ctx.lineWidth = 1.1;
+        drawRoundedRect(ctx, bx, by, tw, th, 4);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = theme === 'dark' ? '#FDE047' : '#0F172A';
+        ctx.fillStyle = '#FEF08A';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(tag, cx, topY - th / 2 + 0.5);
+        ctx.fillText(tag, cx, by + th / 2 + 0.5);
         ctx.restore();
       }
     }
@@ -2492,6 +2759,8 @@ export function renderBlueprintCanvas(
       isHovered,
       onSpriteLoaded,
       solidTileTypeMap,
+      showReachOverlay,
+      { width: doc.width, height: doc.height },
     );
   }
 
@@ -2737,6 +3006,48 @@ export function renderBlueprintCanvas(
   // 10. Interactive Placement / Drag Ghost
   if (ghost) {
     ctx.save();
+    if (ghost.expandPreview) {
+      const ep = ghost.expandPreview;
+      const ex = camera.offsetX + ep.minX * ts;
+      const ey = camera.offsetY + ep.minY * ts;
+      const ew = (ep.maxX - ep.minX + 1) * ts;
+      const eh = (ep.maxY - ep.minY + 1) * ts;
+      const strokeCol = ep.isShrink ? '#F59E0B' : '#00D2FF';
+      ctx.save();
+      // Subtle highlight on the newly added region outside the current board
+      ctx.fillStyle = ep.isShrink ? 'rgba(245, 158, 11, 0.08)' : 'rgba(0, 210, 255, 0.07)';
+      ctx.beginPath();
+      ctx.rect(ex, ey, ew, eh);
+      if (!ep.isShrink) {
+        ctx.rect(camera.offsetX, camera.offsetY, boardW, boardH);
+        ctx.fill('evenodd');
+      } else {
+        ctx.fill();
+      }
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 5]);
+      ctx.strokeRect(ex + 0.5, ey + 0.5, ew - 1, eh - 1);
+      ctx.setLineDash([]);
+
+      const label = ep.label || `自动扩边 → ${ep.newWidth}×${ep.newHeight}`;
+      ctx.font = '700 11px "JetBrains Mono", "PingFang SC", sans-serif';
+      const tw = ctx.measureText(label).width + 14;
+      const th = 22;
+      const bx = Math.max(8, Math.min(viewportWidth - tw - 8, ex + ew / 2 - tw / 2));
+      const by = ey - th - 6 >= 8 ? ey - th - 6 : Math.min(viewportHeight - th - 8, ey + 8);
+      ctx.fillStyle = theme === 'dark' ? 'rgba(13, 17, 24, 0.94)' : 'rgba(15, 23, 42, 0.92)';
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 1.2;
+      drawRoundedRect(ctx, bx, by, tw, th, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = ep.isShrink ? '#FDE68A' : '#7DD3FC';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx + tw / 2, by + th / 2 + 0.5);
+      ctx.restore();
+    }
     if (ghost.kind === 'building' && ghost.def && ghost.x !== undefined && ghost.y !== undefined) {
       const rot = ghost.rotation ?? 0;
       const { width, height } = getEffectiveDimensions(ghost.def, rot);
@@ -2885,7 +3196,8 @@ export function renderBlueprintCanvas(
       ctx.strokeRect(camera.offsetX + minX * ts, camera.offsetY + minY * ts, w * ts, h * ts);
       ctx.setLineDash([]);
 
-      const caption = `${hollow ? '空心围墙' : '矩形填砖'} ${w}×${h} (${count} 格)`;
+      const innerText = hollow && w > 2 && h > 2 ? ` · 内空 ${w - 2}×${h - 2} (${(w - 2) * (h - 2)}格)` : '';
+      const caption = `${hollow ? '空心围墙' : '矩形填砖'} ${w}×${h} (${count} 格)${innerText}`;
       ctx.font = '700 11px "JetBrains Mono", "PingFang SC", sans-serif';
       const tw = ctx.measureText(caption).width + 14;
       const th = 22;
@@ -3554,7 +3866,7 @@ function computeBlueprintNoteRect(
   const cy = camera.offsetY + (note.y + 0.5) * ts;
   const gridLeft = camera.offsetX;
   const gridW = gridWidth ? gridWidth * ts : 0;
-  const maxBoxW = gridW > 0 ? Math.max(150, Math.min(280, Math.round(gridW * 0.34))) : 260;
+  const maxBoxW = gridW > 0 ? Math.max(210, Math.min(320, Math.round(gridW * 0.45))) : 280;
   const padL = 10;
   const padR = 8;
   const padY = 4;

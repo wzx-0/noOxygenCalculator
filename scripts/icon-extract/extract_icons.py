@@ -66,8 +66,21 @@ class Index:
                         if mm:
                             tex[int(mm.group(1) or 0)] = m
                     if (base + '_anim.bytes') in names and tex:
-                        self.k['IR:' + base] = {'zip': z, 'build': n, 'anim': base + '_anim.bytes', 'tex': tex,
-                                                'src': 'ir:' + os.path.basename(z), 'zipstem': os.path.basename(z)[:-4]}
+                        zipstem = os.path.basename(z)[:-4]
+                        entry = {
+                            'zip': z,
+                            'build': n,
+                            'anim': base + '_anim.bytes',
+                            'tex': tex,
+                            'src': 'ir:' + os.path.basename(z),
+                            'zipstem': zipstem,
+                        }
+                        # Index primarily by zipstem (exact kanim name in C# Config) so distinct zips
+                        # sharing an internal build name (e.g. crudeoil_refinery vs crudeoil_refinery_staged,
+                        # small_liquid_reservoir vs small_liquid_reservoir_buildmenu) never overwrite each other.
+                        self.k['IR:' + zipstem] = entry
+                        if ('IR:' + base) not in self.k:
+                            self.k['IR:' + base] = entry
 
     def load(self, name):
         d = self.k[name]
@@ -76,7 +89,13 @@ class Index:
             b = zf.read(d['build']); a = zf.read(d['anim'])
             tex = []
             for i in sorted(d['tex']):
-                tex.append(Image.open(io.BytesIO(zf.read(d['tex'][i]))).convert('RGBA'))
+                tname = d['tex'][i]
+                im = Image.open(io.BytesIO(zf.read(tname))).convert('RGBA')
+                # ONI mod .dds textures are stored bottom-up (OpenGL convention); flip to top-down PIL
+                # so every cropped quad is upright when sampled with vmode=1 (v1..v2).
+                if tname.lower().endswith('.dds'):
+                    im = im.transpose(Image.FLIP_TOP_BOTTOM)
+                tex.append(im)
             return b, a, tex
         b = to_bytes(d['build'].read().m_Script); a = to_bytes(d['anim'].read().m_Script)
         tex = [d['tex'][i].read().image.convert('RGBA') for i in sorted(d['tex'])]

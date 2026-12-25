@@ -22,6 +22,7 @@ import {
   Pencil,
   Pipette,
   Plus,
+  Radar,
   Redo2,
   RotateCw,
   Ruler,
@@ -76,7 +77,10 @@ import {
 import { analyzeBlueprintConnectivity } from '../utils/blueprint/connectivityAnalyzer';
 import {
   ALL_CONDUIT_LAYERS,
-  type BlueprintDeleteTarget,
+  BLUEPRINT_MAX_HEIGHT,
+  BLUEPRINT_MAX_WIDTH,
+  BLUEPRINT_MIN_HEIGHT,
+  BLUEPRINT_MIN_WIDTH,
   type BlueprintResizeMargins,
   CONDUIT_OVERLAY_BUILDING_LAYERS,
   OVERVIEW_HIT_LAYER_ORDER,
@@ -93,8 +97,10 @@ import {
   computeRectCells,
   disconnectConduitEdge,
   disconnectConduitEdgesInRect,
+  expandDocToCoverBounds,
   extractBlueprintRegion,
   findConnectedLayersAcrossEdge,
+  getBlueprintContentBounds,
   getEffectiveDimensions,
   getOccupiedCells,
   hitTestBuildingAt,
@@ -107,7 +113,9 @@ import {
   resizeBlueprintByMargins,
   resizeBlueprintToSize,
   resolveDeleteTargetAtCell,
+  stripReplaceableWallTiles,
   toggleConduitEdge,
+  trimBlueprintToContent,
   validateBuildingPlacement,
   validateCritterPlacement,
   validatePlantPlacement,
@@ -166,6 +174,7 @@ const DEFAULT_USER_PREFS: BlueprintUserPrefs = {
   showMinimap: false,
   showOverlayBridgesAndPorts: true,
   showNotes: true,
+  showReachOverlay: false,
 };
 
 function normalizeUserPrefs(raw: Partial<BlueprintUserPrefs> | null | undefined): BlueprintUserPrefs {
@@ -178,6 +187,7 @@ function normalizeUserPrefs(raw: Partial<BlueprintUserPrefs> | null | undefined)
     showMinimap: Boolean(raw.showMinimap),
     showOverlayBridgesAndPorts: raw.showOverlayBridgesAndPorts !== false,
     showNotes: raw.showNotes !== false,
+    showReachOverlay: Boolean(raw.showReachOverlay),
   };
 }
 
@@ -392,6 +402,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const [plantWildMode, setPlantWildMode] = useState<boolean>(false);
   const [selectedCritterId, setSelectedCritterId] = useState<string | null>(null);
   const [rotation, setRotation] = useState<BlueprintRotation>(0);
+  const [tileDrawMode, setTileDrawMode] = useState<'line' | 'rect' | 'hollow'>('line');
   const [flippedX, setFlippedX] = useState<boolean>(false);
   const [autoStickConduits, setAutoStickConduits] = useState<boolean>(false);
   const [strictBuildRules, setStrictBuildRules] = useState<boolean>(true);
@@ -475,7 +486,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     | { kind: 'tile_rect'; startCell: { x: number; y: number }; hollow: boolean }
     | { kind: 'erase_rect'; startCell: { x: number; y: number } }
     | { kind: 'measure'; startCell: { x: number; y: number } }
-    | { kind: 'marquee'; startCell: { x: number; y: number } }
+    | { kind: 'marquee'; startCell: { x: number; y: number }; moved: boolean }
     | {
         kind: 'move_buildings';
         startCell: { x: number; y: number };
@@ -501,6 +512,17 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         draftDoc: BlueprintDocument;
         visited: Set<string>;
         lastCell: { x: number; y: number };
+        totalOffsetX: number;
+        totalOffsetY: number;
+      }
+    | {
+        kind: 'paint_plants';
+        draftDoc: BlueprintDocument;
+        visited: Set<string>;
+        lastCell: { x: number; y: number };
+        placedCount: number;
+        firstError?: string;
+        firstWarning?: string;
       }
     | {
         kind: 'erase_drag';
@@ -508,13 +530,6 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         visited: Set<string>;
         lastCell: { x: number; y: number };
         dirty: boolean;
-      }
-    | {
-        kind: 'right_delete_pending';
-        target: BlueprintDeleteTarget;
-        startClientX: number;
-        startClientY: number;
-        cancelled: boolean;
       }
     | { kind: 'disconnect'; startCell: { x: number; y: number }; startFracX: number; startFracY: number }
   >(null);
@@ -650,6 +665,34 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
   const selectedDef = selectedDefId ? defMap[selectedDefId] || null : null;
 
+  const buildExpandPreview = useCallback(
+    (
+      baseDoc: BlueprintDocument,
+      minX: number,
+      minY: number,
+      maxX: number,
+      maxY: number,
+    ): BlueprintRenderGhost['expandPreview'] => {
+      const addLeft = minX < 0 ? -minX : 0;
+      const addTop = minY < 0 ? -minY : 0;
+      const addRight = maxX >= baseDoc.width ? maxX - baseDoc.width + 1 : 0;
+      const addBottom = maxY >= baseDoc.height ? maxY - baseDoc.height + 1 : 0;
+      if (addLeft === 0 && addTop === 0 && addRight === 0 && addBottom === 0) return undefined;
+      const newWidth = baseDoc.width + addLeft + addRight;
+      const newHeight = baseDoc.height + addTop + addBottom;
+      if (newWidth > BLUEPRINT_MAX_WIDTH || newHeight > BLUEPRINT_MAX_HEIGHT) return undefined;
+      return {
+        minX: -addLeft,
+        minY: -addTop,
+        maxX: baseDoc.width - 1 + addRight,
+        maxY: baseDoc.height - 1 + addBottom,
+        newWidth,
+        newHeight,
+      };
+    },
+    [],
+  );
+
   // Clear transient preview whenever overlay or active tool changes
   useEffect(() => {
     setGhost(null);
@@ -666,14 +709,42 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     if (tool === 'paste' && activePasteRegion && hoveredCell) {
       const originX = hoveredCell.x - Math.floor(activePasteRegion.width / 2);
       const originY = hoveredCell.y - Math.floor(activePasteRegion.height / 2);
-      const preview = validateRegionPaste(doc, activePasteRegion, originX, originY, defMap);
+      const exp = expandDocToCoverBounds(
+        doc,
+        originX,
+        originY,
+        originX + activePasteRegion.width - 1,
+        originY + activePasteRegion.height - 1,
+        defMap,
+      );
+      const evalDoc = exp.overflowed ? doc : exp.doc;
+      const preview = validateRegionPaste(
+        evalDoc,
+        activePasteRegion,
+        originX + exp.offsetX,
+        originY + exp.offsetY,
+        defMap,
+      );
+      const conflictCells =
+        exp.offsetX || exp.offsetY
+          ? preview.conflictCells.map((c) => ({ x: c.x - exp.offsetX, y: c.y - exp.offsetY }))
+          : preview.conflictCells;
       return {
         kind: 'region_paste',
         region: activePasteRegion,
         x: originX,
         y: originY,
-        pasteConflictCells: preview.conflictCells,
+        pasteConflictCells: conflictCells,
         pasteConflictCount: preview.conflictCount,
+        expandPreview: exp.expanded
+          ? buildExpandPreview(
+              doc,
+              originX,
+              originY,
+              originX + activePasteRegion.width - 1,
+              originY + activePasteRegion.height - 1,
+            )
+          : undefined,
       };
     }
     if (tool === 'erase' && hoveredCell && !dragRef.current) {
@@ -756,15 +827,45 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       };
     }
     if (tool === 'place' && selectedDef && hoveredCell) {
-      const validation = validateBuildingPlacement(
+      const dims = getEffectiveDimensions(selectedDef, rotation);
+      const exp = expandDocToCoverBounds(
         doc,
-        selectedDef,
         hoveredCell.x,
         hoveredCell.y,
+        hoveredCell.x + dims.width - 1,
+        hoveredCell.y + dims.height - 1,
+        defMap,
+      );
+      const baseEvalDoc = exp.overflowed ? doc : exp.doc;
+      const evalX = hoveredCell.x + exp.offsetX;
+      const evalY = hoveredCell.y + exp.offsetY;
+      const prepared = stripReplaceableWallTiles(
+        baseEvalDoc,
+        selectedDef,
+        evalX,
+        evalY,
+        rotation,
+        defMap,
+      );
+      const rawValidation = validateBuildingPlacement(
+        prepared.doc,
+        selectedDef,
+        evalX,
+        evalY,
         rotation,
         flippedX,
         defMap,
       );
+      const validation =
+        exp.offsetX || exp.offsetY
+          ? {
+              ...rawValidation,
+              conflictCells: rawValidation.conflictCells.map((c) => ({
+                x: c.x - exp.offsetX,
+                y: c.y - exp.offsetY,
+              })),
+            }
+          : rawValidation;
       return {
         kind: 'building',
         def: selectedDef,
@@ -774,6 +875,15 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         flippedX,
         strictMode: strictBuildRules,
         validation,
+        expandPreview: exp.expanded
+          ? buildExpandPreview(
+              doc,
+              hoveredCell.x,
+              hoveredCell.y,
+              hoveredCell.x + dims.width - 1,
+              hoveredCell.y + dims.height - 1,
+            )
+          : undefined,
       };
     }
     return null;
@@ -796,6 +906,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     rotation,
     flippedX,
     defMap,
+    buildExpandPreview,
   ]);
 
   // 60fps rAF Canvas Draw
@@ -815,7 +926,9 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       ctx.save();
       ctx.scale(dpr, dpr);
       let renderDoc =
-        dragRef.current?.kind === 'paint_tiles' || dragRef.current?.kind === 'erase_drag'
+        dragRef.current?.kind === 'paint_tiles' ||
+        dragRef.current?.kind === 'paint_plants' ||
+        dragRef.current?.kind === 'erase_drag'
           ? dragRef.current.draftDoc
           : doc;
       if (dragRef.current?.kind === 'move_note' && dragRef.current.moved) {
@@ -827,12 +940,21 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           ),
         };
       }
+      const renderCamera =
+        dragRef.current?.kind === 'paint_tiles' &&
+        (dragRef.current.totalOffsetX !== 0 || dragRef.current.totalOffsetY !== 0)
+          ? {
+              ...camera,
+              offsetX: camera.offsetX - dragRef.current.totalOffsetX * camera.tileSize,
+              offsetY: camera.offsetY - dragRef.current.totalOffsetY * camera.tileSize,
+            }
+          : camera;
       renderBlueprintCanvas(ctx, {
         doc: renderDoc,
         defMap,
         overlay,
         theme: resolvedTheme,
-        camera,
+        camera: renderCamera,
         viewportWidth: w,
         viewportHeight: h,
         selectedUids,
@@ -850,6 +972,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         showCoordinates: userPrefs.showCoordinates,
         showOverlayBridgesAndPorts: userPrefs.showOverlayBridgesAndPorts !== false,
         showNotes: userPrefs.showNotes !== false,
+        showReachOverlay: Boolean(userPrefs.showReachOverlay),
         onSpriteLoaded: () => setSpriteTick((t) => t + 1),
       });
       ctx.restore();
@@ -877,6 +1000,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     userPrefs.showCoordinates,
     userPrefs.showOverlayBridgesAndPorts,
     userPrefs.showNotes,
+    userPrefs.showReachOverlay,
     spriteTick,
   ]);
 
@@ -937,6 +1061,29 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     [clampCamera, commitDoc, selectedCellEntity, selectedRoomAnchor, showToast],
   );
 
+  const commitExpandedDoc = useCallback(
+    (nextDoc: BlueprintDocument, offsetX: number, offsetY: number, announceExpand = false) => {
+      fittedKeyRef.current = `${nextDoc.id}:${nextDoc.width}x${nextDoc.height}`;
+      if (offsetX !== 0 || offsetY !== 0) {
+        setCamera((prev) =>
+          clampCamera(
+            {
+              ...prev,
+              offsetX: prev.offsetX - offsetX * prev.tileSize,
+              offsetY: prev.offsetY - offsetY * prev.tileSize,
+            },
+            nextDoc,
+          ),
+        );
+      }
+      commitDoc(nextDoc);
+      if (announceExpand) {
+        showToast(`画布已自动扩边至 ${nextDoc.width}×${nextDoc.height} 格`);
+      }
+    },
+    [clampCamera, commitDoc, showToast],
+  );
+
   const handleResizeByMargins = useCallback(
     (margins: BlueprintResizeMargins) => {
       const res = resizeBlueprintByMargins(doc, margins, defMap);
@@ -945,15 +1092,131 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     [doc, defMap, applyResizeResult],
   );
 
+  const handleTrimToContent = useCallback(() => {
+    const res = trimBlueprintToContent(doc, defMap, 1);
+    if (!res.changed) {
+      showToast('画布边缘已足够紧凑，无需裁剪');
+      return;
+    }
+    applyResizeResult(res);
+    fitCameraToDoc(res.next);
+  }, [doc, defMap, applyResizeResult, fitCameraToDoc, showToast]);
+
   const handleResizeToSize = useCallback(
     (width: number, height: number) => {
       const res = resizeBlueprintToSize(doc, width, height, defMap);
       applyResizeResult(res);
+      if (res.changed) {
+        fitCameraToDoc(res.next);
+      }
     },
-    [doc, defMap, applyResizeResult],
+    [doc, defMap, applyResizeResult, fitCameraToDoc],
   );
 
-  // Place single building or backwall into a draft doc
+  // Direct on-canvas 4-edge drag / click expand handles
+  const [draggingEdge, setDraggingEdge] = useState<'top' | 'bottom' | 'left' | 'right' | null>(null);
+  const startEdgeResize = useCallback(
+    (side: 'top' | 'bottom' | 'left' | 'right', e: React.PointerEvent<HTMLButtonElement>) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const tileSize = camera.tileSize;
+      const contentBounds = getBlueprintContentBounds(doc, defMap);
+      let moved = false;
+      let latestCells = 0;
+
+      const computeClampedCells = (rawCells: number): number => {
+        if (side === 'left' || side === 'right') {
+          const maxExpand = BLUEPRINT_MAX_WIDTH - doc.width;
+          const maxShrinkByMin = doc.width - BLUEPRINT_MIN_WIDTH;
+          const maxShrinkByContent = contentBounds
+            ? side === 'left'
+              ? contentBounds.minX
+              : doc.width - 1 - contentBounds.maxX
+            : maxShrinkByMin;
+          const maxShrink = Math.max(0, Math.min(maxShrinkByMin, maxShrinkByContent));
+          return Math.max(-maxShrink, Math.min(maxExpand, rawCells));
+        }
+        const maxExpand = BLUEPRINT_MAX_HEIGHT - doc.height;
+        const maxShrinkByMin = doc.height - BLUEPRINT_MIN_HEIGHT;
+        const maxShrinkByContent = contentBounds
+          ? side === 'top'
+            ? contentBounds.minY
+            : doc.height - 1 - contentBounds.maxY
+          : maxShrinkByMin;
+        const maxShrink = Math.max(0, Math.min(maxShrinkByMin, maxShrinkByContent));
+        return Math.max(-maxShrink, Math.min(maxExpand, rawCells));
+      };
+
+      setDraggingEdge(side);
+
+      const onMove = (ev: PointerEvent) => {
+        const deltaPx =
+          side === 'right'
+            ? ev.clientX - startX
+            : side === 'left'
+              ? startX - ev.clientX
+              : side === 'bottom'
+                ? ev.clientY - startY
+                : startY - ev.clientY;
+        if (Math.abs(deltaPx) > 4) moved = true;
+        if (!moved) return;
+        const cells = computeClampedCells(Math.round(deltaPx / tileSize));
+        latestCells = cells;
+        const minX = side === 'left' ? -cells : 0;
+        const maxX = side === 'right' ? doc.width - 1 + cells : doc.width - 1;
+        const minY = side === 'top' ? -cells : 0;
+        const maxY = side === 'bottom' ? doc.height - 1 + cells : doc.height - 1;
+        const newWidth = maxX - minX + 1;
+        const newHeight = maxY - minY + 1;
+        const sign = cells > 0 ? `+${cells}` : `${cells}`;
+        setGhost({
+          kind: 'canvas_resize',
+          expandPreview: {
+            minX,
+            minY,
+            maxX,
+            maxY,
+            newWidth,
+            newHeight,
+            isShrink: cells < 0,
+            label:
+              cells === 0
+                ? `保持 ${doc.width}×${doc.height}（拖拽向外扩边 / 向内收紧空边）`
+                : `${cells > 0 ? '扩边' : '收紧'} → ${newWidth}×${newHeight} (${sign} 格)`,
+          },
+        });
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        setDraggingEdge(null);
+        setGhost(null);
+        const appliedCells = moved ? latestCells : computeClampedCells(4);
+        if (appliedCells !== 0) {
+          const margins: BlueprintResizeMargins =
+            side === 'top'
+              ? { addTop: appliedCells }
+              : side === 'bottom'
+                ? { addBottom: appliedCells }
+                : side === 'left'
+                  ? { addLeft: appliedCells }
+                  : { addRight: appliedCells };
+          handleResizeByMargins(margins);
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    },
+    [camera.tileSize, doc, defMap, handleResizeByMargins],
+  );
+
+  // Place single building or backwall into a draft doc (auto-expanding canvas if placed outside bounds)
   const applyPlaceAt = useCallback(
     (
       baseDoc: BlueprintDocument,
@@ -962,58 +1225,105 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       gy: number,
       rot: BlueprintRotation,
       flip: boolean,
-    ): { next: BlueprintDocument; placed: boolean; message?: string } => {
-      if (gx < 0 || gy < 0 || gx >= baseDoc.width || gy >= baseDoc.height) {
-        return { next: baseDoc, placed: false, message: '超出蓝图画布边界' };
+    ): {
+      next: BlueprintDocument;
+      placed: boolean;
+      offsetX: number;
+      offsetY: number;
+      expanded: boolean;
+      message?: string;
+    } => {
+      const dims = getEffectiveDimensions(def, rot);
+      const exp = expandDocToCoverBounds(
+        baseDoc,
+        gx,
+        gy,
+        gx + dims.width - 1,
+        gy + dims.height - 1,
+        defMap,
+      );
+      if (exp.overflowed) {
+        return {
+          next: baseDoc,
+          placed: false,
+          offsetX: 0,
+          offsetY: 0,
+          expanded: false,
+          message: `已达画布最大上限 (${BLUEPRINT_MAX_WIDTH}×${BLUEPRINT_MAX_HEIGHT})`,
+        };
       }
+      const workingDoc = exp.doc;
+      const tx = gx + exp.offsetX;
+      const ty = gy + exp.offsetY;
+
       if (def.objectLayer === 'backwall' && def.width === 1 && def.height === 1) {
-        const k = cellKey(gx, gy);
+        const k = cellKey(tx, ty);
         const bwId =
           def.id === 'tempshift_plate' ||
           def.id === 'glass_drywall' ||
           def.id === 'pixel_pack'
             ? def.id
             : 'drywall';
-        if (baseDoc.backwalls[k]?.defId === bwId) {
-          return { next: baseDoc, placed: false };
+        if (workingDoc.backwalls[k]?.defId === bwId) {
+          return { next: baseDoc, placed: false, offsetX: 0, offsetY: 0, expanded: false };
         }
         return {
           next: {
-            ...baseDoc,
+            ...workingDoc,
             backwalls: {
-              ...baseDoc.backwalls,
+              ...workingDoc.backwalls,
               [k]: { defId: bwId, materialId: def.defaultMaterialId },
             },
           },
           placed: true,
+          offsetX: exp.offsetX,
+          offsetY: exp.offsetY,
+          expanded: exp.expanded,
         };
       }
 
-      const validation = validateBuildingPlacement(baseDoc, def, gx, gy, rot, flip, defMap);
+      const prepared = stripReplaceableWallTiles(workingDoc, def, tx, ty, rot, defMap);
+      const docForPlace = prepared.doc;
+
+      const validation = validateBuildingPlacement(docForPlace, def, tx, ty, rot, flip, defMap);
       if (!validation.ok) {
-        return { next: baseDoc, placed: false, message: validation.errors[0] || '网格占用冲突' };
+        return {
+          next: baseDoc,
+          placed: false,
+          offsetX: 0,
+          offsetY: 0,
+          expanded: false,
+          message: validation.errors[0] || '网格占用冲突',
+        };
       }
       if (strictBuildRules && validation.warnings.length > 0) {
-        return { next: baseDoc, placed: false, message: validation.warnings[0] };
+        return {
+          next: baseDoc,
+          placed: false,
+          offsetX: 0,
+          offsetY: 0,
+          expanded: false,
+          message: validation.warnings[0],
+        };
       }
 
       const inst: BlueprintBuildingInstance = {
         uid: makeUid('b'),
         defId: def.id,
         catalogBuildingId: def.catalogBuildingId,
-        x: gx,
-        y: gy,
+        x: tx,
+        y: ty,
         rotation: rot,
         flippedX: flip || undefined,
         materialId: def.defaultMaterialId,
       };
 
-      let nextLiquids = baseDoc.liquids;
-      let nextGases = baseDoc.gases;
+      let nextLiquids = docForPlace.liquids;
+      let nextGases = docForPlace.gases;
       if (def.isSolidTile || def.id === 'airflow_tile') {
-        const cells = getOccupiedCells(def, gx, gy, rot);
+        const cells = getOccupiedCells(def, tx, ty, rot);
         let removedLiq = false;
-        const copyLiq = { ...baseDoc.liquids };
+        const copyLiq = { ...docForPlace.liquids };
         for (const c of cells) {
           const ck = cellKey(c.x, c.y);
           if (copyLiq[ck]) {
@@ -1024,9 +1334,9 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         if (removedLiq) nextLiquids = copyLiq;
 
         // Solid tiles also displace gas in that cell (airflow_tile allows gas)
-        if (def.isSolidTile && baseDoc.gases) {
+        if (def.isSolidTile && docForPlace.gases) {
           let removedGas = false;
-          const copyGas = { ...baseDoc.gases };
+          const copyGas = { ...docForPlace.gases };
           for (const c of cells) {
             const ck = cellKey(c.x, c.y);
             if (copyGas[ck]) {
@@ -1040,12 +1350,15 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
       return {
         next: {
-          ...baseDoc,
-          buildings: [...baseDoc.buildings, inst],
+          ...docForPlace,
+          buildings: [...docForPlace.buildings, inst],
           liquids: nextLiquids,
           gases: nextGases,
         },
         placed: true,
+        offsetX: exp.offsetX,
+        offsetY: exp.offsetY,
+        expanded: exp.expanded,
         message: validation.warnings[0],
       };
     },
@@ -1398,6 +1711,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           el.tagName === 'SELECT' ||
           el.isContentEditable);
 
+      if (showShortcutsModal || exportModalOpen || showSizePopover) return;
+
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
 
@@ -1608,6 +1923,9 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     zoomBy,
     showToast,
     editingNote,
+    showShortcutsModal,
+    exportModalOpen,
+    showSizePopover,
     userPrefs.showNotes,
     persistPrefs,
   ]);
@@ -1653,35 +1971,48 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         showToast('已取消当前工具，返回选择模式');
         return;
       }
-      const target = resolveDeleteTargetAtCell(doc, cell.x, cell.y, overlay, defMap);
-      if (!target) {
-        setGhost(null);
-        return;
-      }
       dragRef.current = {
-        kind: 'right_delete_pending',
-        target,
+        kind: 'pan',
         startClientX: e.clientX,
         startClientY: e.clientY,
-        cancelled: false,
+        startOffsetX: camera.offsetX,
+        startOffsetY: camera.offsetY,
+        moved: false,
+        clearSelectionOnTap: true,
       };
-      setGhost({
-        kind: 'delete_preview',
-        deleteTarget: target,
-        deleteHintPrefix: '松开右键删除',
-      });
+      setIsPanning(true);
+      setGhost(null);
       return;
     }
 
     if (e.button !== 0) return;
 
-    // Tool: region paste / water-lock stamp
+    // Tool: region paste / water-lock stamp (auto-expands canvas if pasted outside bounds)
     if (tool === 'paste' && activePasteRegion) {
       const originX = cell.x - Math.floor(activePasteRegion.width / 2);
       const originY = cell.y - Math.floor(activePasteRegion.height / 2);
-      const res = applyRegionPaste(doc, activePasteRegion, originX, originY, defMap, makeUid);
+      const exp = expandDocToCoverBounds(
+        doc,
+        originX,
+        originY,
+        originX + activePasteRegion.width - 1,
+        originY + activePasteRegion.height - 1,
+        defMap,
+      );
+      if (exp.overflowed) {
+        showToast(`已达画布最大上限 (${BLUEPRINT_MAX_WIDTH}×${BLUEPRINT_MAX_HEIGHT})`, 'warn');
+        return;
+      }
+      const res = applyRegionPaste(
+        exp.doc,
+        activePasteRegion,
+        originX + exp.offsetX,
+        originY + exp.offsetY,
+        defMap,
+        makeUid,
+      );
       if (res.changed) {
-        commitDoc(res.next);
+        commitExpandedDoc(res.next, exp.offsetX, exp.offsetY, false);
         if (!e.shiftKey) {
           setTool('select');
           setActivePasteRegion(null);
@@ -1690,12 +2021,13 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             setSelectedCellEntity(null);
           }
         }
+        const expandSuffix = exp.expanded ? `（已自动扩边至 ${res.next.width}×${res.next.height}）` : '';
         showToast(
-          res.skippedBuildings > 0
+          (res.skippedBuildings > 0
             ? `已放置区域（跳过 ${res.skippedBuildings} 个冲突建筑）`
             : activePasteRegion.label
               ? `已放置${activePasteRegion.label}`
-              : `已粘贴区域（含 ${res.pastedBuildingUids.size} 个建筑）`,
+              : `已粘贴区域（含 ${res.pastedBuildingUids.size} 个建筑）`) + expandSuffix,
         );
       } else {
         showToast('目标位置全部存在网格冲突，未能放置', 'warn');
@@ -1816,6 +2148,13 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         return;
       }
       const { next, changed } = eraseAtCell(doc, cell.x, cell.y);
+      if (!changed && isConduitOverlay(overlay)) {
+        const anyOverviewTarget = resolveDeleteTargetAtCell(doc, cell.x, cell.y, 'all', defMap);
+        if (anyOverviewTarget) {
+          const ovLabel = OVERLAY_OPTIONS.find((o) => o.id === overlay)?.short || overlay;
+          showToast(`当前为「${ovLabel}」视图，橡皮擦仅擦除该层管线；按 1 切「总览」可擦除「${anyOverviewTarget.label}」`, 'warn');
+        }
+      }
       dragRef.current = {
         kind: 'erase_drag',
         draftDoc: next,
@@ -1845,8 +2184,12 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
     if (tool === 'plant_place' && selectedPlantBrush) {
       if (cell.x < 0 || cell.y < 0 || cell.x >= doc.width || cell.y >= doc.height) return;
+      let draftDoc = doc;
+      let placedCount = 0;
+      let firstError: string | undefined;
+      let firstWarning: string | undefined;
       const validation = validatePlantPlacement(
-        doc,
+        draftDoc,
         selectedPlantBrush.plantId,
         cell.x,
         cell.y,
@@ -1855,31 +2198,39 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         defMap,
       );
       if (!validation.ok) {
-        showToast(validation.errors[0] || '该位置不可种植', 'warn');
-        return;
+        firstError = validation.errors[0] || '该位置不可种植';
+      } else if (strictBuildRules && validation.warnings.length > 0) {
+        firstError = validation.warnings[0];
+      } else {
+        draftDoc = {
+          ...draftDoc,
+          plants: [
+            ...(draftDoc.plants || []),
+            {
+              uid: makeUid('pl'),
+              plantId: selectedPlantBrush.plantId,
+              x: cell.x,
+              y: cell.y,
+              hanging: selectedPlantBrush.hanging || undefined,
+              wild: plantWildMode || undefined,
+            },
+          ],
+        };
+        placedCount = 1;
+        if (!strictBuildRules && validation.warnings.length > 0) {
+          firstWarning = validation.warnings[0];
+        }
+        setSpriteTick((t) => t + 1);
       }
-      if (strictBuildRules && validation.warnings.length > 0) {
-        showToast(validation.warnings[0], 'warn');
-        return;
-      }
-      const existing = doc.plants || [];
-      commitDoc({
-        ...doc,
-        plants: [
-          ...existing,
-          {
-            uid: makeUid('pl'),
-            plantId: selectedPlantBrush.plantId,
-            x: cell.x,
-            y: cell.y,
-            hanging: selectedPlantBrush.hanging || undefined,
-            wild: plantWildMode || undefined,
-          },
-        ],
-      });
-      if (!strictBuildRules && validation.warnings.length > 0) {
-        showToast(validation.warnings[0], 'warn');
-      }
+      dragRef.current = {
+        kind: 'paint_plants',
+        draftDoc,
+        visited: new Set([cellKey(cell.x, cell.y)]),
+        lastCell: cell,
+        placedCount,
+        firstError,
+        firstWarning,
+      };
       return;
     }
 
@@ -1951,13 +2302,15 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             selectedDef.id === 'ladder' ||
             selectedDef.id === 'fire_pole'));
 
-      // Shift+drag on 1×1 tiles/backwalls/ladders => Rect / Hollow Perimeter Fill!
-      if (canDragPaint && e.shiftKey) {
-        dragRef.current = { kind: 'tile_rect', startCell: cell, hollow: e.altKey };
+      // Toolbar Rect/Hollow mode OR Shift+drag on 1×1 tiles/backwalls/ladders => Rect / Hollow Perimeter Fill!
+      const useRectMode = canDragPaint && (e.shiftKey || tileDrawMode === 'rect' || tileDrawMode === 'hollow');
+      const useHollow = tileDrawMode === 'hollow' || e.altKey;
+      if (useRectMode) {
+        dragRef.current = { kind: 'tile_rect', startCell: cell, hollow: useHollow };
         setGhost({
           kind: 'tile_rect',
           rect: { x0: cell.x, y0: cell.y, x1: cell.x, y1: cell.y },
-          hollow: e.altKey,
+          hollow: useHollow,
           def: selectedDef,
         });
         return;
@@ -1970,10 +2323,12 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           draftDoc: res.next,
           visited: new Set([cellKey(cell.x, cell.y)]),
           lastCell: cell,
+          totalOffsetX: res.offsetX,
+          totalOffsetY: res.offsetY,
         };
         if (res.placed) setSpriteTick((t) => t + 1);
       } else if (res.placed) {
-        commitDoc(res.next);
+        commitExpandedDoc(res.next, res.offsetX, res.offsetY, res.expanded && !res.message);
         if (res.message) showToast(res.message, 'warn');
       } else if (res.message) {
         showToast(res.message, 'warn');
@@ -2091,25 +2446,9 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       return;
     }
 
-    // Empty space: Shift+drag => marquee box select; plain drag => smooth pan (click clears selection)
-    if (e.shiftKey) {
-      dragRef.current = { kind: 'marquee', startCell: cell };
-      setGhost({
-        kind: 'selection_rect',
-        rect: { x0: cell.x, y0: cell.y, x1: cell.x, y1: cell.y },
-      });
-    } else {
-      dragRef.current = {
-        kind: 'pan',
-        startClientX: e.clientX,
-        startClientY: e.clientY,
-        startOffsetX: camera.offsetX,
-        startOffsetY: camera.offsetY,
-        moved: false,
-        clearSelectionOnTap: true,
-      };
-      setIsPanning(true);
-    }
+    // Empty space in select mode: left-drag => marquee box select; single click clears selection
+    dragRef.current = { kind: 'marquee', startCell: cell, moved: false };
+    setGhost(null);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -2154,18 +2493,6 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     }
     if (!drag || !cell) return;
 
-    if (drag.kind === 'right_delete_pending') {
-      if (!drag.cancelled) {
-        const dist = Math.hypot(e.clientX - drag.startClientX, e.clientY - drag.startClientY);
-        const stillOnTarget = drag.target.cells.some((c) => c.x === cell.x && c.y === cell.y);
-        if (dist > 6 || !stillOnTarget) {
-          drag.cancelled = true;
-          setGhost(null);
-        }
-      }
-      return;
-    }
-
     if (drag.kind === 'measure') {
       const r = { x0: drag.startCell.x, y0: drag.startCell.y, x1: cell.x, y1: cell.y };
       setMeasureRect(r);
@@ -2174,12 +2501,18 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     }
 
     if (drag.kind === 'tile_rect' && selectedDef) {
-      drag.hollow = e.altKey;
+      const isHollow = tileDrawMode === 'hollow' || e.altKey;
+      drag.hollow = isHollow;
+      const minX = Math.min(drag.startCell.x, cell.x);
+      const maxX = Math.max(drag.startCell.x, cell.x);
+      const minY = Math.min(drag.startCell.y, cell.y);
+      const maxY = Math.max(drag.startCell.y, cell.y);
       setGhost({
         kind: 'tile_rect',
         rect: { x0: drag.startCell.x, y0: drag.startCell.y, x1: cell.x, y1: cell.y },
-        hollow: e.altKey,
+        hollow: isHollow,
         def: selectedDef,
+        expandPreview: buildExpandPreview(doc, minX, minY, maxX, maxY),
       });
       return;
     }
@@ -2247,10 +2580,15 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         cell.y,
         drag.horizontalFirst ?? true,
       );
+      const pMinX = Math.min(drag.startCell.x, cell.x);
+      const pMaxX = Math.max(drag.startCell.x, cell.x);
+      const pMinY = Math.min(drag.startCell.y, cell.y);
+      const pMaxY = Math.max(drag.startCell.y, cell.y);
       setGhost({
         kind: 'conduit_path',
         path,
         conduitVariant: selectedConduitVariant,
+        expandPreview: buildExpandPreview(doc, pMinX, pMinY, pMaxX, pMaxY),
       });
     } else if (drag.kind === 'gas_rect') {
       const minX = Math.max(0, Math.min(drag.startCell.x, cell.x));
@@ -2310,15 +2648,58 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             : undefined,
       });
     } else if (drag.kind === 'marquee') {
-      setGhost({
-        kind: 'selection_rect',
-        rect: {
-          x0: drag.startCell.x,
-          y0: drag.startCell.y,
-          x1: cell.x,
-          y1: cell.y,
-        },
-      });
+      if (cell.x !== drag.startCell.x || cell.y !== drag.startCell.y) {
+        drag.moved = true;
+      }
+      if (drag.moved) {
+        setGhost({
+          kind: 'selection_rect',
+          rect: {
+            x0: drag.startCell.x,
+            y0: drag.startCell.y,
+            x1: cell.x,
+            y1: cell.y,
+          },
+        });
+      }
+    } else if (drag.kind === 'paint_plants' && selectedPlantBrush) {
+      const pts = rasterizeGridLine(drag.lastCell.x, drag.lastCell.y, cell.x, cell.y);
+      drag.lastCell = cell;
+      let anyPlaced = false;
+      for (const pt of pts) {
+        if (pt.x < 0 || pt.y < 0 || pt.x >= doc.width || pt.y >= doc.height) continue;
+        const ck = cellKey(pt.x, pt.y);
+        if (drag.visited.has(ck)) continue;
+        drag.visited.add(ck);
+        const validation = validatePlantPlacement(
+          drag.draftDoc,
+          selectedPlantBrush.plantId,
+          pt.x,
+          pt.y,
+          selectedPlantBrush.hanging,
+          plantWildMode,
+          defMap,
+        );
+        if (!validation.ok) continue;
+        if (strictBuildRules && validation.warnings.length > 0) continue;
+        drag.draftDoc = {
+          ...drag.draftDoc,
+          plants: [
+            ...(drag.draftDoc.plants || []),
+            {
+              uid: makeUid('pl'),
+              plantId: selectedPlantBrush.plantId,
+              x: pt.x,
+              y: pt.y,
+              hanging: selectedPlantBrush.hanging || undefined,
+              wild: plantWildMode || undefined,
+            },
+          ],
+        };
+        drag.placedCount++;
+        anyPlaced = true;
+      }
+      if (anyPlaced) setSpriteTick((t) => t + 1);
     } else if (drag.kind === 'paint_tiles' && selectedDef) {
       const pts = rasterizeGridLine(drag.lastCell.x, drag.lastCell.y, cell.x, cell.y);
       drag.lastCell = cell;
@@ -2327,9 +2708,18 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         const ck = cellKey(pt.x, pt.y);
         if (drag.visited.has(ck)) continue;
         drag.visited.add(ck);
-        const res = applyPlaceAt(drag.draftDoc, selectedDef, pt.x, pt.y, rotation, flippedX);
+        const res = applyPlaceAt(
+          drag.draftDoc,
+          selectedDef,
+          pt.x + drag.totalOffsetX,
+          pt.y + drag.totalOffsetY,
+          rotation,
+          flippedX,
+        );
         if (res.placed) {
           drag.draftDoc = res.next;
+          drag.totalOffsetX += res.offsetX;
+          drag.totalOffsetY += res.offsetY;
           anyPlaced = true;
         }
       }
@@ -2359,9 +2749,28 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       }
       drag.moved = true;
       const movingIds = new Set(drag.origPositions.keys());
+      let minBX = Number.POSITIVE_INFINITY;
+      let minBY = Number.POSITIVE_INFINITY;
+      let maxBX = Number.NEGATIVE_INFINITY;
+      let maxBY = Number.NEGATIVE_INFINITY;
+      for (const [uid, orig] of drag.origPositions.entries()) {
+        const b = doc.buildings.find((item) => item.uid === uid);
+        const d = b ? defMap[b.defId] : null;
+        if (!b || !d) continue;
+        const dims = getEffectiveDimensions(d, b.rotation);
+        minBX = Math.min(minBX, orig.x + dx);
+        minBY = Math.min(minBY, orig.y + dy);
+        maxBX = Math.max(maxBX, orig.x + dx + dims.width - 1);
+        maxBY = Math.max(maxBY, orig.y + dy + dims.height - 1);
+      }
+      const exp =
+        Number.isFinite(minBX)
+          ? expandDocToCoverBounds(doc, minBX, minBY, maxBX, maxBY, defMap)
+          : { doc, offsetX: 0, offsetY: 0, expanded: false, overflowed: false, margins: {} };
+      const evalDoc = exp.overflowed ? doc : exp.doc;
       const baseBuildings = drag.cloneMode
-        ? doc.buildings
-        : doc.buildings.filter((b) => !movingIds.has(b.uid));
+        ? evalDoc.buildings
+        : evalDoc.buildings.filter((b) => !movingIds.has(b.uid));
       const accBuildings: BlueprintBuildingInstance[] = [...baseBuildings];
       const moveItems: BlueprintMoveGhostItem[] = [];
 
@@ -2372,10 +2781,10 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         const nx = orig.x + dx;
         const ny = orig.y + dy;
         const val = validateBuildingPlacement(
-          { ...doc, buildings: accBuildings },
+          { ...evalDoc, buildings: accBuildings },
           d,
-          nx,
-          ny,
+          nx + exp.offsetX,
+          ny + exp.offsetY,
           b.rotation,
           b.flippedX,
           defMap,
@@ -2386,14 +2795,26 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           nx,
           ny,
           ok: val.ok,
-          conflictCells: val.conflictCells,
+          conflictCells:
+            exp.offsetX || exp.offsetY
+              ? val.conflictCells.map((c) => ({ x: c.x - exp.offsetX, y: c.y - exp.offsetY }))
+              : val.conflictCells,
         });
         if (val.ok) {
-          accBuildings.push({ ...b, uid: `${b.uid}-ghost`, x: nx, y: ny });
+          accBuildings.push({
+            ...b,
+            uid: `${b.uid}-ghost`,
+            x: nx + exp.offsetX,
+            y: ny + exp.offsetY,
+          });
         }
       }
 
-      setGhost({ kind: 'move_group', moveItems });
+      setGhost({
+        kind: 'move_group',
+        moveItems,
+        expandPreview: exp.expanded ? buildExpandPreview(doc, minBX, minBY, maxBX, maxBY) : undefined,
+      });
     } else if (drag.kind === 'move_note') {
       const pointerDist = Math.hypot(e.clientX - drag.startClientX, e.clientY - drag.startClientY);
       const nx = Math.max(0, Math.min(doc.width - 1, cell.x));
@@ -2421,43 +2842,6 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       return;
     }
 
-    if (drag.kind === 'right_delete_pending') {
-      if (!drag.cancelled) {
-        const { next, changed } = applyDeleteTarget(doc, drag.target);
-        if (changed) {
-          commitDoc(next);
-          if (drag.target.kind === 'building' && drag.target.uid && selectedUids.has(drag.target.uid)) {
-            const nextSel = new Set(selectedUids);
-            nextSel.delete(drag.target.uid);
-            setSelectedUids(nextSel);
-          }
-          if (
-            selectedCellEntity &&
-            ((drag.target.kind === 'liquid' &&
-              selectedCellEntity.kind === 'liquid' &&
-              selectedCellEntity.key === drag.target.key) ||
-              (drag.target.kind === 'gas' &&
-                selectedCellEntity.kind === 'gas' &&
-                selectedCellEntity.key === drag.target.key) ||
-              (drag.target.kind === 'plant' &&
-                selectedCellEntity.kind === 'plant' &&
-                selectedCellEntity.uid === drag.target.uid) ||
-              (drag.target.kind === 'critter' &&
-                selectedCellEntity.kind === 'critter' &&
-                selectedCellEntity.uid === drag.target.uid) ||
-              (drag.target.kind === 'note' &&
-                selectedCellEntity.kind === 'note' &&
-                selectedCellEntity.uid === drag.target.uid))
-          ) {
-            setSelectedCellEntity(null);
-          }
-          showToast(`已删除：${drag.target.label}（Ctrl+Z 可撤销）`);
-        }
-      }
-      setGhost(null);
-      return;
-    }
-
     if (drag.kind === 'pan') {
       if (!drag.moved && drag.clearSelectionOnTap) {
         setSelectedUids(new Set());
@@ -2471,14 +2855,24 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     const cell = screenToGrid(e.clientX, e.clientY);
 
     if (drag.kind === 'tile_rect' && selectedDef && cell) {
+      const minX = Math.min(drag.startCell.x, cell.x);
+      const maxX = Math.max(drag.startCell.x, cell.x);
+      const minY = Math.min(drag.startCell.y, cell.y);
+      const maxY = Math.max(drag.startCell.y, cell.y);
+      const exp = expandDocToCoverBounds(doc, minX, minY, maxX, maxY, defMap);
+      if (exp.overflowed) {
+        showToast(`已达画布最大上限 (${BLUEPRINT_MAX_WIDTH}×${BLUEPRINT_MAX_HEIGHT})`, 'warn');
+        setGhost(null);
+        return;
+      }
       const cells = computeRectCells(
-        drag.startCell.x,
-        drag.startCell.y,
-        cell.x,
-        cell.y,
+        drag.startCell.x + exp.offsetX,
+        drag.startCell.y + exp.offsetY,
+        cell.x + exp.offsetX,
+        cell.y + exp.offsetY,
         drag.hollow,
       );
-      let draft = doc;
+      let draft = exp.doc;
       let placedCount = 0;
       for (const c of cells) {
         const res = applyPlaceAt(draft, selectedDef, c.x, c.y, rotation, flippedX);
@@ -2488,11 +2882,12 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         }
       }
       if (placedCount > 0) {
-        commitDoc(draft);
+        commitExpandedDoc(draft, exp.offsetX, exp.offsetY, false);
+        const expandSuffix = exp.expanded ? ` · 画布扩至 ${draft.width}×${draft.height}` : '';
         showToast(
-          drag.hollow
+          (drag.hollow
             ? `已铺设 ${placedCount} 格空心外框「${selectedDef.name}」`
-            : `已矩形填充 ${placedCount} 格「${selectedDef.name}」`,
+            : `已矩形填充 ${placedCount} 格「${selectedDef.name}」`) + expandSuffix,
         );
       }
       setGhost(null);
@@ -2606,28 +3001,43 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           showToast('已切换相邻管线接口的连通/断开状态');
         }
       } else {
+        const pMinX = Math.min(drag.startCell.x, cell.x);
+        const pMaxX = Math.max(drag.startCell.x, cell.x);
+        const pMinY = Math.min(drag.startCell.y, cell.y);
+        const pMaxY = Math.max(drag.startCell.y, cell.y);
+        const exp = expandDocToCoverBounds(doc, pMinX, pMinY, pMaxX, pMaxY, defMap);
+        if (exp.overflowed) {
+          showToast(`已达画布最大上限 (${BLUEPRINT_MAX_WIDTH}×${BLUEPRINT_MAX_HEIGHT})`, 'warn');
+          setGhost(null);
+          return;
+        }
         const path = computeOrthogonalPath(
-          drag.startCell.x,
-          drag.startCell.y,
-          cell.x,
-          cell.y,
+          drag.startCell.x + exp.offsetX,
+          drag.startCell.y + exp.offsetY,
+          cell.x + exp.offsetX,
+          cell.y + exp.offsetY,
           drag.horizontalFirst ?? true,
         );
         const spec = CONDUIT_VARIANT_SPECS[selectedConduitVariant];
         const autoConnect = autoStickConduits && !(drag.altKey || e.altKey);
         const nextLayer = applyConduitPath(
-          doc.conduits[selectedConduitLayer],
+          exp.doc.conduits[selectedConduitLayer],
           path,
           selectedConduitVariant,
           spec?.defaultMaterialId,
-          doc.width,
-          doc.height,
+          exp.doc.width,
+          exp.doc.height,
           autoConnect,
         );
-        commitDoc({
-          ...doc,
-          conduits: { ...doc.conduits, [selectedConduitLayer]: nextLayer },
-        });
+        commitExpandedDoc(
+          {
+            ...exp.doc,
+            conduits: { ...exp.doc.conduits, [selectedConduitLayer]: nextLayer },
+          },
+          exp.offsetX,
+          exp.offsetY,
+          exp.expanded,
+        );
       }
     } else if (drag.kind === 'gas_rect' && cell) {
       const minX = Math.max(0, Math.min(drag.startCell.x, cell.x));
@@ -2706,27 +3116,41 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       } else if (blocked > 0) {
         showToast('实心砖块与透气砖格内不可直接放置液体（网格砖允许）', 'warn');
       }
-    } else if (drag.kind === 'marquee' && cell) {
-      const minX = Math.min(drag.startCell.x, cell.x);
-      const maxX = Math.max(drag.startCell.x, cell.x);
-      const minY = Math.min(drag.startCell.y, cell.y);
-      const maxY = Math.max(drag.startCell.y, cell.y);
-      lastMarqueeRectRef.current = { x0: minX, y0: minY, x1: maxX, y1: maxY };
-      const nextSel = new Set<string>();
-      for (const b of doc.buildings) {
-        const d = defMap[b.defId];
-        if (!d) continue;
-        const { width, height } = getEffectiveDimensions(d, b.rotation);
-        const overlaps =
-          b.x < maxX + 1 && b.x + width > minX && b.y < maxY + 1 && b.y + height > minY;
-        if (overlaps) nextSel.add(b.uid);
+    } else if (drag.kind === 'marquee') {
+      if (!drag.moved || !cell) {
+        setSelectedUids(new Set());
+        setSelectedCellEntity(null);
+        lastMarqueeRectRef.current = null;
+      } else {
+        const minX = Math.min(drag.startCell.x, cell.x);
+        const maxX = Math.max(drag.startCell.x, cell.x);
+        const minY = Math.min(drag.startCell.y, cell.y);
+        const maxY = Math.max(drag.startCell.y, cell.y);
+        lastMarqueeRectRef.current = { x0: minX, y0: minY, x1: maxX, y1: maxY };
+        const nextSel = new Set<string>();
+        for (const b of doc.buildings) {
+          const d = defMap[b.defId];
+          if (!d) continue;
+          const { width, height } = getEffectiveDimensions(d, b.rotation);
+          const overlaps =
+            b.x < maxX + 1 && b.x + width > minX && b.y < maxY + 1 && b.y + height > minY;
+          if (overlaps) nextSel.add(b.uid);
+        }
+        setSelectedUids(nextSel);
+        setSelectedCellEntity(null);
+        if (nextSel.size > 0) syncInspectorToPropsIfOpen();
       }
-      setSelectedUids(nextSel);
-      setSelectedCellEntity(null);
-      if (nextSel.size > 0) syncInspectorToPropsIfOpen();
+    } else if (drag.kind === 'paint_plants') {
+      if (drag.placedCount > 0) {
+        commitDoc(drag.draftDoc);
+        if (drag.firstWarning) showToast(drag.firstWarning, 'warn');
+      } else if (drag.firstError) {
+        showToast(drag.firstError, 'warn');
+      }
     } else if (drag.kind === 'paint_tiles') {
       if (drag.draftDoc !== doc) {
-        commitDoc(drag.draftDoc);
+        const expanded = drag.draftDoc.width !== doc.width || drag.draftDoc.height !== doc.height;
+        commitExpandedDoc(drag.draftDoc, drag.totalOffsetX, drag.totalOffsetY, expanded);
       }
     } else if (drag.kind === 'erase_drag') {
       if (drag.dirty) {
@@ -2737,18 +3161,40 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       const dy = cell.y - drag.startCell.y;
       if (dx !== 0 || dy !== 0) {
         const movingIds = new Set(drag.origPositions.keys());
+        let minBX = Number.POSITIVE_INFINITY;
+        let minBY = Number.POSITIVE_INFINITY;
+        let maxBX = Number.NEGATIVE_INFINITY;
+        let maxBY = Number.NEGATIVE_INFINITY;
+        for (const b of doc.buildings) {
+          if (!movingIds.has(b.uid)) continue;
+          const d = defMap[b.defId];
+          if (!d) continue;
+          const dims = getEffectiveDimensions(d, b.rotation);
+          minBX = Math.min(minBX, b.x + dx);
+          minBY = Math.min(minBY, b.y + dy);
+          maxBX = Math.max(maxBX, b.x + dx + dims.width - 1);
+          maxBY = Math.max(maxBY, b.y + dy + dims.height - 1);
+        }
+        const exp = Number.isFinite(minBX)
+          ? expandDocToCoverBounds(doc, minBX, minBY, maxBX, maxBY, defMap)
+          : { doc, offsetX: 0, offsetY: 0, expanded: false, overflowed: false, margins: {} };
+        if (exp.overflowed) {
+          showToast(`已达画布最大上限 (${BLUEPRINT_MAX_WIDTH}×${BLUEPRINT_MAX_HEIGHT})`, 'warn');
+          setGhost(null);
+          return;
+        }
         const baseBuildings = drag.cloneMode
-          ? doc.buildings
-          : doc.buildings.filter((b) => !movingIds.has(b.uid));
-        const baseDoc: BlueprintDocument = { ...doc, buildings: baseBuildings };
+          ? exp.doc.buildings
+          : exp.doc.buildings.filter((b) => !movingIds.has(b.uid));
+        const baseDoc: BlueprintDocument = { ...exp.doc, buildings: baseBuildings };
         let allOk = true;
         const placedBuildings: BlueprintBuildingInstance[] = [];
         for (const b of doc.buildings) {
           if (!movingIds.has(b.uid)) continue;
           const d = defMap[b.defId];
           if (!d) continue;
-          const nx = b.x + dx;
-          const ny = b.y + dy;
+          const nx = b.x + dx + exp.offsetX;
+          const ny = b.y + dy + exp.offsetY;
           const check = validateBuildingPlacement(
             { ...baseDoc, buildings: [...baseDoc.buildings, ...placedBuildings] },
             d,
@@ -2771,13 +3217,21 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           );
         }
         if (allOk) {
-          commitDoc({
-            ...doc,
-            buildings: [...baseDoc.buildings, ...placedBuildings],
-          });
+          commitExpandedDoc(
+            {
+              ...exp.doc,
+              buildings: [...baseDoc.buildings, ...placedBuildings],
+            },
+            exp.offsetX,
+            exp.offsetY,
+            exp.expanded && !drag.cloneMode,
+          );
           if (drag.cloneMode) {
             setSelectedUids(new Set(placedBuildings.map((b) => b.uid)));
-            showToast(`已克隆 ${placedBuildings.length} 个建筑`);
+            showToast(
+              `已克隆 ${placedBuildings.length} 个建筑` +
+                (exp.expanded ? `（画布已自动扩至 ${exp.doc.width}×${exp.doc.height}）` : ''),
+            );
           }
         }
       }
@@ -2975,11 +3429,11 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     showToast(`已复制蓝图「${copy.name}」`);
   };
 
-  const handleCreateBlank = () => {
-    const blank = createBlankBlueprintDocument(`新模块蓝图 ${blueprints.length + 1}`);
+  const handleCreateBlank = (width = 36, height = 24) => {
+    const blank = createBlankBlueprintDocument(`新模块蓝图 ${blueprints.length + 1}`, width, height);
     onAddBlueprint(blank);
     setShowPresetMenu(false);
-    showToast('已创建空白蓝图画布');
+    showToast(`已创建空白蓝图画布 (${width}×${height})`);
   };
 
   const handleLoadPreset = (presetId: string) => {
@@ -3036,6 +3490,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               defMap={defMap}
               onApplyMargins={handleResizeByMargins}
               onApplyExactSize={handleResizeToSize}
+              onTrimToContent={handleTrimToContent}
             />
           </div>
 
@@ -3068,14 +3523,32 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                   onClick={(e) => e.stopPropagation()}
                   className="absolute left-0 top-full mt-1 z-30 w-[340px] rounded-lg border border-oni-border bg-oni-surface shadow-xl p-2 space-y-2"
                 >
-                  <button
-                    type="button"
-                    onClick={handleCreateBlank}
-                    className="w-full text-left px-2.5 py-2 rounded-md border border-dashed border-oni-border hover:border-oni-oxygen hover:bg-oni-surface-hover transition-colors"
-                  >
-                    <div className="text-xs font-semibold text-oni-text-strong">+ 空白蓝图画布 (36×24)</div>
-                    <div className="text-[11px] text-oni-text-subtle">从零开始自由设计缺氧模块（可随时四向扩边）</div>
-                  </button>
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-semibold text-oni-text-subtle px-0.5">
+                      新建空白蓝图画布（可随时四向扩边）
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          { w: 18, h: 18, tag: '紧凑' },
+                          { w: 24, h: 16, tag: '标准' },
+                          { w: 36, h: 24, tag: '宽幅' },
+                        ] as const
+                      ).map((sz) => (
+                        <button
+                          key={`${sz.w}x${sz.h}`}
+                          type="button"
+                          onClick={() => handleCreateBlank(sz.w, sz.h)}
+                          className="px-2 py-1.5 rounded-md border border-dashed border-oni-border hover:border-oni-oxygen hover:bg-oni-surface-hover text-left transition-colors"
+                        >
+                          <div className="text-xs font-mono font-semibold text-oni-text-strong">
+                            {sz.w}×{sz.h}
+                          </div>
+                          <div className="text-[10px] text-oni-text-subtle">{sz.tag}画布</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
                   <div className="space-y-1.5 pt-1 border-t border-oni-border">
                     <div className="flex items-center justify-between px-0.5">
@@ -3214,6 +3687,9 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         {/* Center: 8 Engineering Overlays + Conduit Bridges/Ports Toggle */}
         <div className="flex items-center gap-1">
           <div className="flex items-center gap-0.5 p-0.5 rounded-lg border border-oni-border bg-oni-surface">
+            <span className="hidden xl:inline text-[10px] font-medium text-oni-text-subtle px-1.5 select-none">
+              视图
+            </span>
             {OVERLAY_OPTIONS.map((ov) => {
               const active = overlay === ov.id;
               return (
@@ -3233,39 +3709,6 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               );
             })}
           </div>
-          {isConduitOverlay(overlay) && (
-            <button
-              type="button"
-              onClick={() =>
-                persistPrefs((p) => ({
-                  ...p,
-                  showOverlayBridgesAndPorts: !(p.showOverlayBridgesAndPorts !== false),
-                }))
-              }
-              title={
-                userPrefs.showOverlayBridgesAndPorts !== false
-                  ? '点击隐藏管桥与端口图标，便于查看完整管道路线'
-                  : '当前已隐藏管桥与端口图标，点击恢复显示'
-              }
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-xs transition-colors whitespace-nowrap shrink-0 ${
-                userPrefs.showOverlayBridgesAndPorts !== false
-                  ? 'border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-text-strong hover:border-oni-oxygen/60'
-                  : 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
-              }`}
-            >
-              {userPrefs.showOverlayBridgesAndPorts !== false ? (
-                <>
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>桥/口</span>
-                </>
-              ) : (
-                <>
-                  <EyeOff className="w-3.5 h-3.5" />
-                  <span>仅管路</span>
-                </>
-              )}
-            </button>
-          )}
         </div>
 
         {/* Right: CAD Tools, Undo/Redo, Strict Rules, Shortcuts, Export */}
@@ -3274,7 +3717,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             <button
               type="button"
               onClick={() => setTool('select')}
-              title="选择与移动建筑（空白处拖拽平移 / Shift+拖拽框选 / Alt+拖拽克隆）(V)"
+              title="选择与移动建筑（空白处拖拽框选 / 右键或中键拖拽平移 / Alt+拖拽克隆）(V)"
               className={`p-1.5 rounded ${
                 tool === 'select'
                   ? 'bg-oni-oxygen/15 text-oni-oxygen'
@@ -3497,7 +3940,15 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         {/* Far-Right Pinned Inspector Panel Toggle */}
         <button
           type="button"
-          onClick={() => setShowInspector((v) => !v)}
+          onClick={() => {
+            setShowInspector((v) => {
+              const next = !v;
+              if (next && diagnosticAlertCount > 0) {
+                setInspectorTab('rooms_power');
+              }
+              return next;
+            });
+          }}
           title={showInspector ? '收起右侧属性/核算/诊断与BOM检验栏' : '展开右侧属性/核算/诊断与BOM检验栏'}
           className={`ml-auto shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors whitespace-nowrap ${
             showInspector
@@ -3515,8 +3966,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               <PanelRightOpen className="w-3.5 h-3.5" />
               <span>展开检验栏</span>
               {diagnosticAlertCount > 0 && (
-                <span className="font-mono tabular-nums text-[11px] font-bold text-oni-heat">
-                  ({diagnosticAlertCount})
+                <span className="px-1.5 py-0.5 rounded-full bg-oni-heat/15 font-mono tabular-nums text-[10px] font-bold text-oni-heat">
+                  {diagnosticAlertCount}
                 </span>
               )}
             </>
@@ -3610,7 +4061,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                     : tool === 'select'
                       ? hoveredUid
                         ? 'cursor-move'
-                        : 'cursor-grab'
+                        : 'cursor-default'
                       : 'cursor-crosshair'
             }`}
           />
@@ -3849,6 +4300,155 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             </div>
           )}
 
+          {/* Direct On-Canvas 4-Edge Drag/Click Expand Handles (click +4 / drag to resize freely) */}
+          {!isPanning && !draggingEdge && viewport.width > 0 && viewport.height > 0 && (() => {
+            const bLeft = camera.offsetX;
+            const bTop = camera.offsetY;
+            const bRight = camera.offsetX + doc.width * camera.tileSize;
+            const bBottom = camera.offsetY + doc.height * camera.tileSize;
+            const midX = Math.max(72, Math.min(viewport.width - 72, (bLeft + bRight) / 2));
+            const midY = Math.max(72, Math.min(viewport.height - 72, (bTop + bBottom) / 2));
+            const handles: Array<{
+              side: 'top' | 'bottom' | 'left' | 'right';
+              visible: boolean;
+              style: React.CSSProperties;
+              cursor: string;
+              label: string;
+            }> = [
+              {
+                side: 'top',
+                visible: bTop > 34 && bTop < viewport.height - 20 && bRight > 40 && bLeft < viewport.width - 40,
+                style: { left: midX, top: bTop - 24, transform: 'translate(-50%, -50%)' },
+                cursor: 'cursor-ns-resize',
+                label: '向上扩缩画布：单击 +4 行 / 拖拽自由调整（向内收紧自动避开已有建筑）',
+              },
+              {
+                side: 'bottom',
+                visible: bBottom > 20 && bBottom < viewport.height - 46 && bRight > 40 && bLeft < viewport.width - 40,
+                style: { left: midX, top: bBottom + 14, transform: 'translate(-50%, -50%)' },
+                cursor: 'cursor-ns-resize',
+                label: '向下扩缩画布：单击 +4 行 / 拖拽自由调整（向内收紧自动避开已有建筑）',
+              },
+              {
+                side: 'left',
+                visible: bLeft > 36 && bLeft < viewport.width - 20 && bBottom > 40 && bTop < viewport.height - 40,
+                style: { left: bLeft - 24, top: midY, transform: 'translate(-50%, -50%)' },
+                cursor: 'cursor-ew-resize',
+                label: '向左扩缩画布：单击 +4 列 / 拖拽自由调整（向内收紧自动避开已有建筑）',
+              },
+              {
+                side: 'right',
+                visible: bRight > 20 && bRight < viewport.width - 28 && bBottom > 40 && bTop < viewport.height - 40,
+                style: { left: bRight + 14, top: midY, transform: 'translate(-50%, -50%)' },
+                cursor: 'cursor-ew-resize',
+                label: '向右扩缩画布：单击 +4 列 / 拖拽自由调整（向内收紧自动避开已有建筑）',
+              },
+            ];
+            return handles.map((h) =>
+              h.visible ? (
+                <button
+                  key={h.side}
+                  type="button"
+                  title={h.label}
+                  aria-label={h.label}
+                  onPointerDown={(e) => startEdgeResize(h.side, e)}
+                  style={h.style}
+                  className={`absolute z-10 ${h.cursor} inline-flex items-center justify-center rounded-full border border-oni-border/90 bg-oni-surface/85 hover:bg-oni-oxygen hover:text-oni-on-accent hover:border-oni-oxygen text-oni-text-muted shadow-sm backdrop-blur-sm opacity-60 hover:opacity-100 transition-all ${
+                    h.side === 'top' || h.side === 'bottom' ? 'h-5 px-2.5' : 'w-5 py-2.5'
+                  }`}
+                >
+                  <Plus className="w-3 h-3 shrink-0" />
+                </button>
+              ) : null,
+            );
+          })()}
+
+          {/* Top-Left Contextual Canvas HUD (keeps top toolbar height constant without wrapping/jumping canvas) */}
+          {(isConduitOverlay(overlay) ||
+            (tool === 'place' &&
+              selectedDef &&
+              (selectedDef.objectLayer === 'backwall' ||
+                (selectedDef.width === 1 &&
+                  selectedDef.height === 1 &&
+                  (selectedDef.objectLayer === 'tile' ||
+                    selectedDef.id === 'ladder' ||
+                    selectedDef.id === 'fire_pole'))))) && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5"
+            >
+              {tool === 'place' &&
+                selectedDef &&
+                (selectedDef.objectLayer === 'backwall' ||
+                  (selectedDef.width === 1 &&
+                    selectedDef.height === 1 &&
+                    (selectedDef.objectLayer === 'tile' ||
+                      selectedDef.id === 'ladder' ||
+                      selectedDef.id === 'fire_pole'))) && (
+                  <div
+                    className="flex items-center gap-0.5 p-0.5 rounded-md border border-oni-border/90 bg-oni-surface/95 backdrop-blur-sm shadow-sm"
+                    title="砖块/梯子/背景墙绘制模式"
+                  >
+                    <span className="text-[10px] text-oni-text-subtle px-1.5 select-none">绘制</span>
+                    {(
+                      [
+                        { id: 'line', label: '单格', tip: '拖拽连画单格（按住 Shift 临时矩形）' },
+                        { id: 'rect', label: '实心', tip: '拖拽实心矩形填砖' },
+                        { id: 'hollow', label: '空心框', tip: '拖拽画空心围墙并实时显示内空尺寸' },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setTileDrawMode(m.id)}
+                        title={m.tip}
+                        className={`px-2 py-1 rounded text-[11px] transition-colors whitespace-nowrap ${
+                          tileDrawMode === m.id
+                            ? 'bg-oni-oxygen text-oni-on-accent font-semibold'
+                            : 'text-oni-text-muted hover:text-oni-text-strong hover:bg-oni-surface-hover'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              {isConduitOverlay(overlay) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    persistPrefs((p) => ({
+                      ...p,
+                      showOverlayBridgesAndPorts: !(p.showOverlayBridgesAndPorts !== false),
+                    }))
+                  }
+                  title={
+                    userPrefs.showOverlayBridgesAndPorts !== false
+                      ? '点击隐藏管桥与端口图标，便于查看完整管道路线'
+                      : '当前已隐藏管桥与端口图标，点击恢复显示'
+                  }
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-xs backdrop-blur-sm shadow-sm transition-colors whitespace-nowrap ${
+                    userPrefs.showOverlayBridgesAndPorts !== false
+                      ? 'border-oni-border/90 bg-oni-surface/95 text-oni-text-body hover:text-oni-text-strong hover:border-oni-oxygen/60'
+                      : 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                  }`}
+                >
+                  {userPrefs.showOverlayBridgesAndPorts !== false ? (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>显示桥/口</span>
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>仅看管路</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Bottom-left minimal monospace CAD HUD */}
           <div className="absolute bottom-2.5 left-2.5 pointer-events-none flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1 rounded-md border border-oni-border/80 bg-oni-surface/90 backdrop-blur-sm text-[11px] font-mono tabular-nums text-oni-text-muted max-w-[calc(100%-190px)]">
             <span>
@@ -3877,7 +4477,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             {hoveredFluidReadout && (
               <span className="text-oni-oxygen font-semibold">{hoveredFluidReadout}</span>
             )}
-            <span className="hidden lg:inline text-oni-text-subtle">
+            <span className="hidden sm:inline text-oni-text-subtle truncate max-w-[440px]">
               {tool === 'paste'
                 ? '粘贴模式：移动定位 · F 水平镜像 · 左键落地（Shift 可连放）· 右键/Esc 取消'
                 : tool === 'measure'
@@ -3891,8 +4491,10 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                         : tool === 'erase'
                           ? '橡皮擦(X)：左键连擦 · Shift+拖拽按视图框选批量擦除 · 右键返回'
                           : tool === 'place'
-                            ? '放置模式：R旋转 · F翻转 · 1×1砖/墙按 Shift+拖矩形填砖（+Alt空心框）'
-                            : '选择模式：Shift+拖框选 · 方向键微调 · Alt+拖克隆 · T 备注 · / 搜组件 · ? 快捷键'}
+                            ? '放置模式：R旋转 · F翻转 · 左上可切单格/实心/空心框（Shift+拖矩形，+Alt空心框）'
+                            : tool === 'plant_place'
+                              ? '种植模式：点击或按住左键拖涂整排农耕砖 · 右键/Esc 返回'
+                              : '选择模式：左键空白拖框选 · 右键/中键/Space+拖平移 · Del删除 · Alt+拖克隆 · ? 快捷键'}
             </span>
           </div>
 
@@ -3936,6 +4538,22 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                 }`}
               >
                 <Hash className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => persistPrefs((p) => ({ ...p, showReachOverlay: !p.showReachOverlay }))}
+                title={
+                  userPrefs.showReachOverlay
+                    ? '隐藏全部清扫器 9×9 / 照明覆盖范围'
+                    : '常驻显示全部清扫器 9×9 / 照明覆盖范围'
+                }
+                className={`p-1.5 rounded transition-colors ${
+                  userPrefs.showReachOverlay
+                    ? 'bg-oni-oxygen/15 text-oni-oxygen'
+                    : 'text-oni-text-muted hover:text-oni-text-strong'
+                }`}
+              >
+                <Radar className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"

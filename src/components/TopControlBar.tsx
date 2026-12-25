@@ -146,7 +146,7 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
             </button>
 
             {openMenu === 'dlc' && (
-              <div className="absolute left-0 sm:right-0 sm:left-auto mt-1.5 w-84 rounded-xl border border-oni-border bg-oni-surface shadow-xl z-50 divide-y divide-oni-border">
+              <div className="absolute left-0 mt-1.5 w-84 max-w-[calc(100vw-1rem)] rounded-xl border border-oni-border bg-oni-surface shadow-xl z-50 divide-y divide-oni-border">
                 <div className="px-3.5 py-2.5">
                   <div className="text-ui font-semibold text-oni-text-strong">版本与 DLC 开关</div>
                   <div className="text-xs text-oni-text-muted mt-0.5">

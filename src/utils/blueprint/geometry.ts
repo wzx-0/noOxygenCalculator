@@ -162,6 +162,47 @@ function layersCollide(
  * - Hard errors: out of bounds, colliding cells on the same layer (foreground buildings/tiles/doors, or duplicate bridges/logic nodes)
  * - Soft advisories: real ONI support constraints (OnFloor needs floor below, OnCeiling needs ceiling above, etc.)
  */
+/**
+ * Doors and Heavi-Watt Joint Plates can be built directly over existing 1×1 structural tiles
+ * (auto-replacing those wall cells, matching ONI in-game build ergonomics).
+ */
+export function canReplaceWallTiles(def: BlueprintBuildingDef): boolean {
+  return (
+    def.objectLayer === 'door' ||
+    def.id === 'heavi_joint_plate_20kw' ||
+    def.id === 'heavi_joint_plate_50kw'
+  );
+}
+
+export function stripReplaceableWallTiles(
+  doc: BlueprintDocument,
+  def: BlueprintBuildingDef,
+  x: number,
+  y: number,
+  rotation: BlueprintRotation,
+  defMap: Record<string, BlueprintBuildingDef>,
+): { doc: BlueprintDocument; replacedCount: number } {
+  if (!canReplaceWallTiles(def)) return { doc, replacedCount: 0 };
+  const targetKeys = new Set(getOccupiedCells(def, x, y, rotation).map((c) => cellKey(c.x, c.y)));
+  let replacedCount = 0;
+  const remaining = doc.buildings.filter((b) => {
+    const other = defMap[b.defId];
+    if (
+      other &&
+      other.objectLayer === 'tile' &&
+      other.width === 1 &&
+      other.height === 1 &&
+      targetKeys.has(cellKey(b.x, b.y))
+    ) {
+      replacedCount++;
+      return false;
+    }
+    return true;
+  });
+  if (replacedCount === 0) return { doc, replacedCount: 0 };
+  return { doc: { ...doc, buildings: remaining }, replacedCount };
+}
+
 export function validateBuildingPlacement(
   doc: BlueprintDocument,
   def: BlueprintBuildingDef,
@@ -1008,7 +1049,7 @@ export function nearestEdgeInCell(
 
 export const BLUEPRINT_MIN_WIDTH = 12;
 export const BLUEPRINT_MAX_WIDTH = 240;
-export const BLUEPRINT_MIN_HEIGHT = 10;
+export const BLUEPRINT_MIN_HEIGHT = 6;
 export const BLUEPRINT_MAX_HEIGHT = 180;
 
 export function isBlueprintBridgeLayer(layer: BlueprintBuildingDef['objectLayer']): boolean {
@@ -1341,6 +1382,150 @@ export function resizeBlueprintToSize(
     {
       addRight: safeW - doc.width,
       addBottom: safeH - doc.height,
+    },
+    defMap,
+  );
+}
+
+export interface BlueprintAutoExpandResult {
+  doc: BlueprintDocument;
+  offsetX: number;
+  offsetY: number;
+  expanded: boolean;
+  overflowed: boolean;
+  margins: BlueprintResizeMargins;
+}
+
+/**
+ * Seamlessly expand a blueprint canvas in whichever direction(s) are needed to cover [minX..maxX] × [minY..maxY].
+ * When expanding left/top, all existing entities shift cleanly by (offsetX, offsetY) with zero data loss.
+ */
+export function expandDocToCoverBounds(
+  doc: BlueprintDocument,
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number,
+  defMap: Record<string, BlueprintBuildingDef>,
+): BlueprintAutoExpandResult {
+  const addLeft = minX < 0 ? -minX : 0;
+  const addTop = minY < 0 ? -minY : 0;
+  const addRight = maxX >= doc.width ? maxX - doc.width + 1 : 0;
+  const addBottom = maxY >= doc.height ? maxY - doc.height + 1 : 0;
+  const margins: BlueprintResizeMargins = { addTop, addBottom, addLeft, addRight };
+
+  if (addLeft === 0 && addTop === 0 && addRight === 0 && addBottom === 0) {
+    return { doc, offsetX: 0, offsetY: 0, expanded: false, overflowed: false, margins };
+  }
+
+  const nextW = doc.width + addLeft + addRight;
+  const nextH = doc.height + addTop + addBottom;
+  if (nextW > BLUEPRINT_MAX_WIDTH || nextH > BLUEPRINT_MAX_HEIGHT) {
+    return { doc, offsetX: 0, offsetY: 0, expanded: false, overflowed: true, margins };
+  }
+
+  const res = resizeBlueprintByMargins(doc, margins, defMap);
+  return {
+    doc: res.next,
+    offsetX: res.offsetX,
+    offsetY: res.offsetY,
+    expanded: res.changed,
+    overflowed: false,
+    margins,
+  };
+}
+
+/** Compute tight occupied cell bounds across all entity layers (returns null if canvas is empty). */
+export function getBlueprintContentBounds(
+  doc: BlueprintDocument,
+  defMap: Record<string, BlueprintBuildingDef>,
+): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  const include = (x: number, y: number) => {
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+  };
+
+  for (const b of doc.buildings) {
+    const def = defMap[b.defId];
+    const dims = def ? getEffectiveDimensions(def, b.rotation) : { width: 1, height: 1 };
+    include(b.x, b.y);
+    include(b.x + dims.width - 1, b.y + dims.height - 1);
+  }
+  for (const k of Object.keys(doc.backwalls || {})) {
+    const p = parseCellKey(k);
+    if (Number.isFinite(p.x) && Number.isFinite(p.y)) include(p.x, p.y);
+  }
+  for (const k of Object.keys(doc.liquids || {})) {
+    const p = parseCellKey(k);
+    if (Number.isFinite(p.x) && Number.isFinite(p.y)) include(p.x, p.y);
+  }
+  for (const k of Object.keys(doc.gases || {})) {
+    const p = parseCellKey(k);
+    if (Number.isFinite(p.x) && Number.isFinite(p.y)) include(p.x, p.y);
+  }
+  for (const layer of ALL_CONDUIT_LAYERS) {
+    for (const k of Object.keys(doc.conduits[layer] || {})) {
+      const p = parseCellKey(k);
+      if (Number.isFinite(p.x) && Number.isFinite(p.y)) include(p.x, p.y);
+    }
+  }
+  for (const pl of doc.plants || []) include(pl.x, pl.y);
+  for (const cr of doc.critters || []) include(cr.x, cr.y);
+  for (const nt of doc.notes || []) include(nt.x, nt.y);
+
+  if (!Number.isFinite(minX)) return null;
+  return { minX, minY, maxX, maxY };
+}
+
+/**
+ * Trim excess empty margin around existing blueprint content, keeping `padding` empty tiles
+ * on each side while never shrinking below minimum dimensions or clipping any entity.
+ */
+export function trimBlueprintToContent(
+  doc: BlueprintDocument,
+  defMap: Record<string, BlueprintBuildingDef>,
+  padding = 1,
+): BlueprintResizeResult {
+  const bounds = getBlueprintContentBounds(doc, defMap);
+  if (!bounds) {
+    return { next: doc, offsetX: 0, offsetY: 0, clippedCount: 0, changed: false };
+  }
+
+  const safePad = Math.max(0, Math.round(padding));
+  let trimLeft = Math.max(0, bounds.minX - safePad);
+  let trimRight = Math.max(0, doc.width - 1 - bounds.maxX - safePad);
+  let trimTop = Math.max(0, bounds.minY - safePad);
+  let trimBottom = Math.max(0, doc.height - 1 - bounds.maxY - safePad);
+
+  // Respect BLUEPRINT_MIN_WIDTH / BLUEPRINT_MIN_HEIGHT without clipping content
+  const excessW = doc.width - trimLeft - trimRight - BLUEPRINT_MIN_WIDTH;
+  if (excessW < 0) {
+    const giveBack = -excessW;
+    const backRight = Math.min(trimRight, Math.ceil(giveBack / 2));
+    trimRight -= backRight;
+    trimLeft = Math.max(0, trimLeft - (giveBack - backRight));
+  }
+  const excessH = doc.height - trimTop - trimBottom - BLUEPRINT_MIN_HEIGHT;
+  if (excessH < 0) {
+    const giveBack = -excessH;
+    const backBottom = Math.min(trimBottom, Math.ceil(giveBack / 2));
+    trimBottom -= backBottom;
+    trimTop = Math.max(0, trimTop - (giveBack - backBottom));
+  }
+
+  return resizeBlueprintByMargins(
+    doc,
+    {
+      addLeft: -trimLeft,
+      addRight: -trimRight,
+      addTop: -trimTop,
+      addBottom: -trimBottom,
     },
     defMap,
   );

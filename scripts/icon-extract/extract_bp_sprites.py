@@ -22,11 +22,31 @@ import kanim
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DECOMP = os.path.join(ROOT, "scratch", "decomp_latest")
+DECOMP_IR = os.path.join(ROOT, "scratch", "decomp_ir")
 BP_CAT = os.path.join(ROOT, "src", "data", "blueprintCatalog.ts")
 BP_EXTRA = os.path.join(ROOT, "src", "data", "blueprintExtraBuildings.ts")
 SHARED_CAT = os.path.join(ROOT, "shared", "catalog.json")
 OUT_SPRITES = os.path.join(ROOT, "scratch", "icon-staging", "bp-sprites")
 OUT_TILES = os.path.join(ROOT, "scratch", "icon-staging", "bp-tiles")
+
+# Prefab ID aliases where shared/catalog.json uses a normalized name vs C# decomp_ir ID
+IR_PREFAB_ALIASES = {
+    "ChlorineCompressor": "Chemical_ChlorineCompressor",
+    "CarbonRecycler": "Chemical_Co2Recycler",
+    "ThermalDesalinator": "Chemical_ThermalDesalinator",
+    "PropaneReformer": "Chemical_PropaneReformer",
+    "SourWaterStripper": "Chemical_SourWaterStripper",
+    "SyngasRefinery": "Chemical_SyngasRefinery",
+    "ElectricSteamBoiler": "Chemical_ElectricBoiler",
+    "SoilMixer": "Chemical_SoilMixer",
+    "EcoFriendlyBiodieselGenerator": "Biochemistry_BiodieselGenerator",
+    "RefinedCarbonGenerator": "CustomSolidGenerator",
+    "SmallPetroleumGenerator": "CustomPetroleumGenerator",
+    "SmallGasGenerator": "CustomMethaneGenerator",
+    "Mining_MineralDrill": "Mining_AugerDrill",
+    "SmallLiquidReservoirDefault": "SmallLiquidReservoirDefault",
+    "SmallGasReservoirDefault": "SmallGasReservoirDefault",
+}
 
 TILE_ATLAS_MAP = {
     "tile": "tiles_solid",
@@ -102,6 +122,17 @@ KANIM_OVERRIDES = {
     "GlassExteriorWall": "walls_glass",
     "ThermalBlock": "thermalblock",
     "PixelPack": "pixel_pack",
+    "SmallLiquidReservoirDefault": "small_liquid_reservoir",
+    "SmallGasReservoirDefault": "small_gas_reservoir",
+    "MedLiquidReservoir": "medium_Liquid_reservoir",
+    "MedGasReservoir": "medium_gas_reservoir",
+    "HightechSmallFridge": "simple_techfridge",
+    "HightechBigFridge": "blue_advanced_fridge",
+    "Chemical_SelectiveArcFurnace": "arc_smelter",
+    "HPA_InBox": "hpa_rail_inbox",
+    "FlocculationSifter": "flocculation_sifter",
+    "EthanolPolymerPress": "ethanol_polymer_press",
+    "RadfuelPelletPress": "radfuel_press",
     "Ladder": "ladder",
     "LadderFast": "ladder_plastic",
     "FirePole": "firepole",
@@ -123,32 +154,59 @@ ANIM_PREF_WORLD = [
 
 def parse_decomp_kanims():
     mapping = {}
-    for fn in os.listdir(DECOMP):
-        if not fn.endswith("Config.cs"):
-            continue
-        txt = open(os.path.join(DECOMP, fn), encoding="utf-8", errors="ignore").read()
+    dims = {}
+    cs_files = []
+    if os.path.isdir(DECOMP):
+        for fn in os.listdir(DECOMP):
+            if fn.endswith("Config.cs"):
+                cs_files.append(os.path.join(DECOMP, fn))
+    if os.path.isdir(DECOMP_IR):
+        for root_dir, _, files in os.walk(DECOMP_IR):
+            for fn in files:
+                if fn.endswith("Config.cs"):
+                    cs_files.append(os.path.join(root_dir, fn))
+
+    for fp in cs_files:
+        txt = open(fp, encoding="utf-8", errors="ignore").read()
         if "IBuildingConfig" not in txt or "CreateBuildingDef" not in txt:
             continue
-        m = re.search(r'public\s+(?:const|static)\s+string\s+ID\s*=\s*"([^"]+)"', txt)
+        m = re.search(r'(?:public\s+(?:const|static)\s+string\s+|static\s+string\s+)?ID\s*=\s*"([^"]+)"', txt)
         bid = m.group(1) if m else None
         if not bid:
             m2 = re.search(r'BuildingTemplates\.CreateBuildingDef\(\s*"([^"]+)"', txt)
             bid = m2.group(1) if m2 else None
         if not bid:
             continue
-        # Look specifically in CreateBuildingDef or CreateBase*
+        # Parse dimensions from BuildingTemplates.CreateBuildingDef(id, w, h, kanim, ...)
+        mc = re.search(r"BuildingTemplates\.CreateBuildingDef\((.*?)\);", txt, re.S)
         ka = None
-        mc = re.search(r"CreateBuildingDef\((.*?)\);", txt, re.S)
         if mc:
-            m3 = re.search(r'"([A-Za-z0-9_]+)_kanim"', mc.group(1))
-            if m3:
-                ka = m3.group(1)
+            args = [a.strip() for a in mc.group(1).split(",")]
+            if len(args) >= 4:
+                def _res_int(tok):
+                    if tok.isdigit():
+                        return int(tok)
+                    mi = re.search(rf"\b{re.escape(tok)}\s*=\s*(\d+)", txt)
+                    return int(mi.group(1)) if mi else None
+                dw, dh = _res_int(args[1]), _res_int(args[2])
+                if dw and dh:
+                    dims[bid] = (dw, dh)
+                ktok = args[3]
+                if ktok.startswith('"') and ktok.endswith('_kanim"'):
+                    ka = ktok.strip('"')[:-6]
+                else:
+                    mk = re.search(rf'\b{re.escape(ktok)}\s*=\s*"([A-Za-z0-9_]+)_kanim"', txt)
+                    if mk:
+                        ka = mk.group(1)
+            if not ka:
+                m3 = re.search(r'"([A-Za-z0-9_]+)_kanim"', mc.group(1))
+                if m3:
+                    ka = m3.group(1)
         if not ka:
             mc2 = re.search(r'CreateBase\w+\([^;]*?"([A-Za-z0-9_]+)_kanim"', txt, re.S)
             if mc2:
                 ka = mc2.group(1)
         if not ka:
-            # Exclude SoundEventVolumeCache & anim_interacts_*
             for m4 in re.finditer(r'"([A-Za-z0-9_]+)_kanim"', txt):
                 cand = m4.group(1)
                 if cand.startswith("anim_interacts_") or cand == "door_internal":
@@ -157,7 +215,7 @@ def parse_decomp_kanims():
                 break
         if ka:
             mapping[bid] = ka
-    return mapping
+    return mapping, dims
 
 
 def collect_blueprint_buildings():
@@ -220,7 +278,18 @@ def collect_blueprint_buildings():
         if not gp or gid in items:
             continue
         w, h = geo_sizes.get(gid, geo_sizes.get(b["id"], (2, 2)))
-        items[gid] = (gp, w, h)
+        items[gid] = (gp, w, h, False)
+
+    # 4. Industrial Revolution MOD buildings from shared/catalog.json
+    for b in cat.get("industrialRev", {}).get("buildings", []):
+        gid = b.get("machineGroup") or b["id"]
+        gp = b.get("gamePrefabId")
+        if not gp or gid in items:
+            continue
+        dm = re.search(r"(\d+)\s*[×xX]\s*(\d+)", b.get("note") or "")
+        nw, nh = (int(dm.group(1)), int(dm.group(2))) if dm else (3, 3)
+        w, h = geo_sizes.get(gid, geo_sizes.get(b["id"], (nw, nh)))
+        items[gid] = (gp, w, h, True)
 
     return items
 
@@ -339,16 +408,16 @@ def render_raw_frame(bd, textures, frame_els, vmode=0):
     return canvas.crop(bb), border, area
 
 
-def render_best_raw(bd, tex, els):
+def render_best_raw(bd, tex, els, prefer_vmode=0):
     cands = []
     for vm in (0, 1):
         im, bd_, ar_ = render_raw_frame(bd, tex, els, vmode=vm)
         if im:
-            cands.append((bd_, -ar_, vm, im))
+            cands.append((bd_, -ar_, 0 if vm == prefer_vmode else 1, vm, im))
     if not cands:
         return None
-    cands.sort(key=lambda x: (x[0], x[1]))
-    return cands[0][3]
+    cands.sort(key=lambda x: (x[0], x[1], x[2]))
+    return cands[0][4]
 
 
 def extract_tile_atlases():
@@ -404,15 +473,19 @@ def extract_tile_atlases():
 
 
 def main():
+    ir_only = "--ir-only" in sys.argv
     os.makedirs(OUT_SPRITES, exist_ok=True)
-    saved_tiles = extract_tile_atlases()
+    saved_tiles = [] if ir_only else extract_tile_atlases()
 
-    print("Loading ONI game + DLC kanim index...")
+    print("Loading ONI game + DLC + IR MOD kanim index...", flush=True)
     idx = E.Index()
-    idx.add_game()
-    print(f"Indexed {len(idx.k)} kanims")
+    if not ir_only:
+        idx.add_game()
+    if os.path.isdir(E.IRMOD):
+        idx.add_mod()
+    print(f"Indexed {len(idx.k)} kanims", flush=True)
 
-    decomp_map = parse_decomp_kanims()
+    decomp_map, decomp_dims = parse_decomp_kanims()
     items = collect_blueprint_buildings()
     print(f"Total blueprint buildings collected: {len(items)}")
 
@@ -420,28 +493,55 @@ def main():
     missed = []
     kanim_cache = {}  # kname -> (bd, an, tex)
 
-    for bp_id, (prefab, w, h) in sorted(items.items()):
+    def resolve_kanim_key(kname_raw, prefab_raw, prefer_ir=False):
+        cands = []
+        if kname_raw:
+            cands.append(kname_raw)
+        cands.append(prefab_raw)
+        for cand in cands:
+            if not cand:
+                continue
+            cl = cand.lower()
+            cl_norm = re.sub(r"[^a-z0-9]", "", cl)
+            # Prefer IR: prefixed keys when prefer_ir=True
+            keys_ordered = sorted(
+                idx.k.keys(),
+                key=lambda k: (0 if (prefer_ir and k.startswith("IR:")) else 1, k),
+            )
+            for k in keys_ordered:
+                bare = k[3:] if k.startswith("IR:") else k
+                if bare.lower() == cl:
+                    return k
+            for k in keys_ordered:
+                bare = k[3:] if k.startswith("IR:") else k
+                if re.sub(r"[^a-z0-9]", "", bare.lower()) == cl_norm:
+                    return k
+        return None
+
+    for bp_id, entry in sorted(items.items()):
+        if len(entry) == 4:
+            prefab, w, h, is_ir = entry
+        else:
+            prefab, w, h = entry
+            is_ir = False
+        if ir_only and not is_ir:
+            continue
         if bp_id in saved_tiles:
             continue
-        kname = KANIM_OVERRIDES.get(prefab) or decomp_map.get(prefab)
-        if not kname or kname not in idx.k:
-            # Try exact case-insensitive or stripped match
-            if kname:
-                kl = kname.lower()
-                hit = next((k for k in idx.k if k.lower() == kl), None)
-                if hit:
-                    kname = hit
-        if not kname or kname not in idx.k:
-            # Fallback fuzzy from prefab name
-            pl = re.sub(r"[^a-z0-9]", "", prefab.lower())
-            hit = next(
-                (k for k in idx.k if re.sub(r"[^a-z0-9]", "", k.lower()) == pl), None
-            )
-            if hit:
-                kname = hit
+
+        resolved_prefab = IR_PREFAB_ALIASES.get(prefab, prefab)
+        if resolved_prefab in decomp_dims:
+            w, h = decomp_dims[resolved_prefab]
+        kname_raw = (
+            KANIM_OVERRIDES.get(prefab)
+            or KANIM_OVERRIDES.get(resolved_prefab)
+            or decomp_map.get(resolved_prefab)
+            or decomp_map.get(prefab)
+        )
+        kname = resolve_kanim_key(kname_raw, resolved_prefab, prefer_ir=is_ir)
 
         if not kname or kname not in idx.k:
-            missed.append((bp_id, prefab, kname))
+            missed.append((bp_id, prefab, kname_raw))
             continue
 
         try:
@@ -458,47 +558,42 @@ def main():
                 missed.append((bp_id, prefab, f"{kname}:no_anim"))
                 continue
 
-            im = render_best_raw(bd, tex, an[pick][0][1])
+            im = render_best_raw(bd, tex, an[pick][0][1], prefer_vmode=1 if kname.startswith("IR:") else 0)
             if not im:
                 missed.append((bp_id, prefab, f"{kname}:empty_frame"))
                 continue
 
-            # Scale keeping exact real aspect ratio (~52px/tile, capped 224px max side)
-            max_w = max(52, min(224, w * 56))
-            max_h = max(52, min(224, h * 56))
-            # If kanim frame is wider/taller than box (e.g. Auto-Sweeper raised arm), allow slight extra room
+            # Scale keeping exact real aspect ratio (~56px/tile, capped 256px max side for tall/wide IR machines)
+            max_w = max(56, min(256, w * 56))
+            max_h = max(56, min(256, h * 56))
             scale = min(max_w / im.width, max_h / im.height, 1.0)
-            if im.width * scale < 40 and im.height * scale < 40:
+            if im.width * scale < 44 and im.height * scale < 44:
                 scale = min(max_w / im.width, max_h / im.height)
             nw = max(1, int(round(im.width * scale)))
             nh = max(1, int(round(im.height * scale)))
             if (nw, nh) != im.size:
                 im = im.resize((nw, nh), Image.LANCZOS)
 
-            out_path = os.path.join(OUT_SPRITES, f"{bp_id}.webp")
-            im.save(out_path, "WEBP", quality=80, method=4)
+            out_path = os.path.join(OUT_SPRITES, f"{bp_id}.png")
+            im.save(out_path, "PNG")
             saved_sprites[bp_id] = [nw, nh]
         except Exception as exc:
             missed.append((bp_id, prefab, f"{kname}:err={exc}"))
 
-    manifest = {
-        "tiles": sorted(saved_tiles),
-        "sprites": saved_sprites,
-    }
-    manifest_path = os.path.join(OUT_SPRITES, "manifest.json")
-    with open(manifest_path, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, ensure_ascii=False, separators=(",", ":"))
+    if not ir_only:
+        manifest = {
+            "tiles": sorted(saved_tiles),
+            "sprites": saved_sprites,
+        }
+        manifest_path = os.path.join(OUT_SPRITES, "manifest.json")
+        with open(manifest_path, "w", encoding="utf-8") as f:
+            json.dump(manifest, f, ensure_ascii=False, separators=(",", ":"))
 
     sz_sprites = sum(
         os.path.getsize(os.path.join(OUT_SPRITES, fn))
         for fn in os.listdir(OUT_SPRITES)
     )
-    sz_tiles = sum(
-        os.path.getsize(os.path.join(OUT_TILES, fn)) for fn in os.listdir(OUT_TILES)
-    )
     print(f"Saved {len(saved_sprites)} real-frame sprites ({sz_sprites / 1024:.1f} KB)")
-    print(f"Saved {len(saved_tiles)} auto-tile atlases ({sz_tiles / 1024:.1f} KB)")
-    print(f"Total added asset size: {(sz_sprites + sz_tiles) / 1024:.1f} KB")
     print(f"Missed ({len(missed)}):")
     for m in missed[:40]:
         print(" ", m)
