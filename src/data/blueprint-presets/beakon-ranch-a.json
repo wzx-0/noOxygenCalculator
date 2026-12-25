@@ -286,15 +286,16 @@
     },
     {
       "uid": "b-40",
-      "defId": "manual_airlock",
+      "defId": "pneumatic_door",
       "x": 18,
       "y": 1,
       "rotation": 0,
-      "note": "右侧入口，门内 (17,2) 保持真空"
+      "isOpen": true,
+      "note": "右侧敞开气动门入口，门内 (17,2) 保持真空"
     },
     {
       "uid": "b-41",
-      "defId": "tile",
+      "defId": "insulated_tile",
       "x": 18,
       "y": 3,
       "rotation": 0
@@ -323,7 +324,7 @@
     },
     {
       "uid": "b-45",
-      "defId": "tile",
+      "defId": "insulated_tile",
       "x": 6,
       "y": 3,
       "rotation": 0
@@ -352,9 +353,16 @@
     },
     {
       "uid": "b-49",
-      "defId": "tile",
+      "defId": "insulated_tile",
       "x": 2,
       "y": 4,
+      "rotation": 0
+    },
+    {
+      "uid": "b-71",
+      "defId": "insulated_tile",
+      "x": 5,
+      "y": 2,
       "rotation": 0
     },
     {
@@ -612,6 +620,11 @@
       "massKg": 5,
       "fillLevel": "drop"
     },
+    "18,2": {
+      "materialId": "mucin",
+      "massKg": 5,
+      "fillLevel": "drop"
+    },
     "19,2": {
       "materialId": "mucin",
       "massKg": 5,
@@ -793,10 +806,6 @@
       "massKg": 2
     },
     "4,2": {
-      "materialId": "oxygen",
-      "massKg": 2
-    },
-    "5,2": {
       "materialId": "oxygen",
       "massKg": 2
     },

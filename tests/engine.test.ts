@@ -3161,7 +3161,7 @@ test('44. Strict ONI placement rules (buildings, plants, critters, fluids) and z
   assert.ok(pacuOutWater.warnings.length > 0, 'Aquatic critter outside liquid triggers strict rule warning');
 });
 
-test('45. Primary setpoint precedence, Spigot Seal stable enclosure, Arbor airlocks, and ONI light coverage geometry', () => {
+test('46. Primary setpoint precedence, Spigot Seal stable enclosure, Arbor airlocks, and ONI light coverage geometry', () => {
   const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
   const defMap = getBlueprintDefMap(officialDlcs);
 
@@ -3236,7 +3236,7 @@ test('45. Primary setpoint precedence, Spigot Seal stable enclosure, Arbor airlo
   assert.equal(mercuryBeam.filter((c) => c.x === 6).length, 8, 'Right column reaches full 8-tile depth');
 });
 
-test('46. Bridge unconnected-port audit, wall-tile replacement for doors/joint plates, and IR exact ports/sprites', async () => {
+test('47. Bridge unconnected-port audit, wall-tile replacement for doors/joint plates, and IR exact ports/sprites', async () => {
   await ensureContentPackLoaded('industrial_rev');
   const irDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic', 'industrial_rev'];
   const defMap = getBlueprintDefMap(irDlcs);
@@ -3291,7 +3291,7 @@ test('46. Bridge unconnected-port audit, wall-tile replacement for doors/joint p
   );
 });
 
-test('47. Flexible canvas auto-expansion (all 4 directions) and content-aware trim without clipping', () => {
+test('48. Flexible canvas auto-expansion (all 4 directions) and content-aware trim without clipping', () => {
   const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
   const defMap = getBlueprintDefMap(officialDlcs);
 
@@ -3328,4 +3328,86 @@ test('47. Flexible canvas auto-expansion (all 4 directions) and content-aware tr
   assert.equal(trimmed.next.height, 11, '9-tall content + 1 padding each side = 11');
   assert.equal(trimmed.next.buildings.find((b) => b.uid === 't1')?.x, 1);
   assert.equal(trimmed.next.buildings.find((b) => b.uid === 't1')?.y, 1);
+});
+
+test('45. Grubfruit 44-tile room analysis, automation setpoint extraction, and fixed Squid/Beakon/Slogo layouts', () => {
+  const officialDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(officialDlcs);
+
+  // 1) Grubfruit beginner greenhouse must include interior water-lock cells (4,4) & (4,5) -> 44 tiles total
+  const grubPreset = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-grubfruit-beginner');
+  assert.ok(grubPreset, 'preset-grubfruit-beginner must exist');
+  const grubDoc = grubPreset!.build();
+  const grubRooms = analyzeBlueprintRooms(grubDoc, defMap);
+  const greenhouseIdx = grubRooms.rooms.findIndex((r) => r.roomType === 'greenhouse');
+  assert.ok(greenhouseIdx >= 0, 'Grubfruit beginner must detect a Greenhouse room');
+  const greenhouse = grubRooms.rooms[greenhouseIdx];
+  assert.equal(greenhouse.tileCount, 44, `Grubfruit greenhouse must be 44 tiles, got ${greenhouse.tileCount}`);
+  assert.equal(
+    grubRooms.cellToRoomIndex[cellKey(4, 4)],
+    greenhouseIdx,
+    'Interior liquid-lock tile (4,4) must belong to the greenhouse',
+  );
+  assert.equal(
+    grubRooms.cellToRoomIndex[cellKey(4, 5)],
+    greenhouseIdx,
+    'Interior liquid-lock tile (4,5) must belong to the greenhouse',
+  );
+
+  // Doorless liquid-lock chamber (Lura + Mimika farm, no doors or farm_station) must still seal cleanly as an enclosed room
+  const luraPreset = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-lura-mimika-farm');
+  assert.ok(luraPreset, 'preset-lura-mimika-farm must exist');
+  const luraRooms = analyzeBlueprintRooms(luraPreset!.build(), defMap);
+  assert.ok(
+    luraRooms.rooms.some((r) => r.roomType === 'enclosed' && r.tileCount >= 30),
+    'Doorless liquid-lock chamber must still enclose its interior room',
+  );
+
+  // 2) Automation setpoint pill extractor covers timers, critter/temp/hydro thresholds, and delays
+  assert.equal(extractAutomationSetpointTag(defMap.critter_sensor, '低于 4 只开启上方门补充灯喙鱼'), '<4只');
+  assert.equal(extractAutomationSetpointTag(defMap.critter_sensor, '低于 3 只（只计小动物数量，不计蛋）'), '<3只');
+  assert.equal(extractAutomationSetpointTag(defMap.thermo_sensor, '低于 75°C 启动加热棒将生蛋烤成煎蛋卷'), '<75°C');
+  assert.equal(extractAutomationSetpointTag(defMap.thermo_sensor, '温度传感器：低于 60°C 发送绿信号'), '<60°C');
+  assert.equal(extractAutomationSetpointTag(defMap.hydro_sensor, '高于 100.1kg 输出信号控门'), '>100.1kg');
+  assert.equal(
+    extractAutomationSetpointTag(defMap.timer_sensor, '周期模式：绿 0.01 周期 / 红 9.99 周期（控左滑槽）'),
+    '0.01/9.99周',
+  );
+  assert.equal(
+    extractAutomationSetpointTag(defMap.timer_sensor, '时间模式：绿 3 秒 / 红 12 秒（控氧气排气口）'),
+    '绿3s/红12s',
+  );
+  assert.equal(
+    extractAutomationSetpointTag(defMap.timer_sensor, '定时器：绿 14 秒 / 红 1 秒'),
+    '绿14s/红1s',
+  );
+  assert.equal(extractAutomationSetpointTag(defMap.buffer_gate, '延迟 5 秒'), '5s');
+
+  // 3) Updated Squid / Beakon / Slogo preset structural invariants
+  const squidDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-glo-squid-ranch')!.build();
+  const squidDoor = squidDoc.buildings.find((b) => b.x === 1 && b.y === 1);
+  assert.equal(squidDoor?.defId, 'pneumatic_door');
+  assert.equal(squidDoor?.isOpen, true);
+  assert.equal(squidDoc.buildings.find((b) => b.x === 1 && b.y === 3)?.defId, 'insulated_tile');
+  const squidPickup = squidDoc.buildings.find((b) => b.defId === 'fish_pick_up');
+  assert.equal(squidPickup?.y, 3, 'fish_pick_up must sit at (17,3) so its logic port aligns at (17,4)');
+
+  const beakonDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-beakon-ranch-a')!.build();
+  const beakonDoor = beakonDoc.buildings.find((b) => b.x === 18 && b.y === 1);
+  assert.equal(beakonDoor?.defId, 'pneumatic_door');
+  assert.equal(beakonDoor?.isOpen, true);
+  assert.equal(beakonDoc.buildings.find((b) => b.x === 18 && b.y === 3)?.defId, 'insulated_tile');
+  assert.equal(beakonDoc.buildings.find((b) => b.x === 5 && b.y === 2)?.defId, 'insulated_tile');
+  assert.equal(beakonDoc.buildings.find((b) => b.x === 6 && b.y === 3)?.defId, 'insulated_tile');
+  assert.equal(beakonDoc.buildings.find((b) => b.x === 2 && b.y === 4)?.defId, 'insulated_tile');
+
+  const slogoDoc = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-slogo-glidgo-ranch-b')!.build();
+  const slogoDoor = slogoDoc.buildings.find((b) => b.x === 18 && b.y === 1);
+  assert.equal(slogoDoor?.defId, 'pneumatic_door');
+  assert.equal(slogoDoor?.isOpen, true);
+  assert.equal(slogoDoc.buildings.find((b) => b.x === 18 && b.y === 3)?.defId, 'insulated_tile');
+  assert.equal(slogoDoc.buildings.find((b) => b.x === 2 && b.y === 3)?.defId, 'mesh_tile');
+  assert.equal(slogoDoc.buildings.find((b) => b.x === 3 && b.y === 3)?.defId, 'insulated_tile');
+  const slogoPressureDoors = slogoDoc.buildings.filter((b) => b.defId === 'manual_airlock');
+  assert.equal(slogoPressureDoors.length, 3, 'Slogo left high-pressure door pump must have 3 manual_airlock doors');
 });

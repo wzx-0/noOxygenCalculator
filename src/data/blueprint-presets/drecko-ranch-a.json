@@ -1314,7 +1314,7 @@
       "12,5": {
         "variant": "wire_2kw",
         "materialId": "copper",
-        "connections": 8
+        "connections": 10
       },
       "7,5": {
         "variant": "wire_2kw",
@@ -1395,6 +1395,26 @@
         "variant": "wire_2kw",
         "materialId": "copper",
         "connections": 1
+      },
+      "13,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "14,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "15,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 10
+      },
+      "16,5": {
+        "variant": "wire_2kw",
+        "materialId": "copper",
+        "connections": 8
       }
     },
     "automation": {

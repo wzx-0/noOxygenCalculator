@@ -1616,6 +1616,26 @@
         "variant": "logic_wire",
         "materialId": "copper",
         "connections": 4
+      },
+      "3,7": {
+        "variant": "logic_wire",
+        "materialId": "copper",
+        "connections": 8
+      },
+      "2,7": {
+        "variant": "logic_wire",
+        "materialId": "copper",
+        "connections": 6
+      },
+      "2,8": {
+        "variant": "logic_wire",
+        "materialId": "copper",
+        "connections": 5
+      },
+      "2,9": {
+        "variant": "logic_wire",
+        "materialId": "copper",
+        "connections": 1
       }
     },
     "conveyor": {}

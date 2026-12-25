@@ -1374,12 +1374,12 @@
       "15,8": {
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
-        "connections": 10
+        "connections": 9
       },
       "16,8": {
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
-        "connections": 10
+        "connections": 3
       },
       "17,8": {
         "variant": "insulated_liquid_pipe",
@@ -1420,6 +1420,16 @@
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
         "connections": 2
+      },
+      "15,7": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 4
+      },
+      "16,7": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 4
       }
     },
     "gas": {},

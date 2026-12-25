@@ -1747,12 +1747,12 @@
       "9,4": {
         "variant": "logic_wire",
         "materialId": "steel",
-        "connections": 8
+        "connections": 10
       },
       "4,9": {
         "variant": "logic_wire",
         "materialId": "steel",
-        "connections": 8
+        "connections": 9
       },
       "3,9": {
         "variant": "logic_wire",
@@ -1913,6 +1913,21 @@
         "variant": "logic_wire",
         "materialId": "steel",
         "connections": 8
+      },
+      "10,4": {
+        "variant": "logic_wire",
+        "materialId": "steel",
+        "connections": 10
+      },
+      "11,4": {
+        "variant": "logic_wire",
+        "materialId": "steel",
+        "connections": 8
+      },
+      "4,8": {
+        "variant": "logic_wire",
+        "materialId": "steel",
+        "connections": 4
       }
     },
     "conveyor": {
