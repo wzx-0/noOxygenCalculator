@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace OniRocketMiningTimerMod.UI
 {
     /// <summary>
-    /// 接管 PLib PLabel 内部 LocText 的自动换行与高度测量（沿用仓库已验证防截断方案），
-    /// 解决窄侧边栏中 RelativeLayoutGroup 将多行文本压扁或裁切不可见的问题。
+    /// 接管 PLib PLabel 内部 LocText 的自动换行与紧凑高度测量：
+    /// 彻底脱离 PLib RelativeLayoutGroup 的锁定宽度限制，按父容器实际宽度精确计算所需高度。
     /// </summary>
     internal sealed class WrapLabelHelper : MonoBehaviour
     {
@@ -91,10 +91,18 @@ namespace OniRocketMiningTimerMod.UI
                 ltRt.pivot = new Vector2(0.5f, 0.5f);
             }
 
-            float textWidth = Mathf.Max(40f, w - _padX * 2f);
-            Vector2 pref = _lt.GetPreferredValues(curText, textWidth, 0f);
-            float minLine = Mathf.Max(_minHeight, Mathf.Ceil(_lt.fontSize + 5f) + _padY * 2f);
-            float h = Mathf.Max(minLine, Mathf.Ceil(pref.y) + _padY * 2f + 2f);
+            float h;
+            if (string.IsNullOrEmpty(curText))
+            {
+                h = 0f;
+            }
+            else
+            {
+                float textWidth = Mathf.Max(40f, w - _padX * 2f);
+                Vector2 pref = _lt.GetPreferredValues(curText, textWidth, 0f);
+                float minLine = Mathf.Max(_minHeight, Mathf.Ceil(_lt.fontSize + 3f) + _padY * 2f);
+                h = Mathf.Max(minLine, Mathf.Ceil(pref.y) + _padY * 2f + 1f);
+            }
 
             if (Mathf.Abs(_le.preferredHeight - h) > 0.5f || Mathf.Abs(_le.minHeight - h) > 0.5f)
             {

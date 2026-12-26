@@ -66,13 +66,13 @@ namespace OniRocketMiningTimerMod.Tests
             var fullPoiRes = RocketMiningCalculator.CalculatePoiRecovery(fullPoi);
             Assert(fullPoiRes.IsFull && Near(fullPoiRes.RemainingToFullCycles, 0f), "POI: full capacity reports IsFull=true and 0 remaining");
 
-            // 2. 语雀核心公式严格校验：Zc = C - (Rc + Wc)（对齐游戏实际飞行格数与收集机制）
+            // 2. 核心公式严格校验：Zc = C - (Rc + Wc)（对齐 U60 真实源码 Clustercraft.Speed 与飞行格数）
             // 单钻头（1000kg 钻石 => 20t 采掘上限，7.5 kg/s = 4500 kg/周期），大型固态货舱 27t（吸速 7.5 kg/s）
             // 矿带 1000 kg/周期 => C = 20000 / 1000 = 20 周期
             // 滞留时间 Rc = max(20000 / 4500, 20000 / 4500) = 4.4444 周期
             // 单程 5 格 => 航线往返 10 格，发射+进轨道降落各免飞 1 格 => 有效飞行 8 格
-            // 基础速度 2.0 格/周期 × 智控 1.0x => 有效速度 2.0 格/周期 => Wc = 8 / 2.0 = 4.0 周期
-            // Zc = 20 - (4.4444 + 4.0) = 11.5556 周期
+            // 基础速度 2.0 格/周期 × 纯智控 1.5x (Clustercraft.AutoPilotMultiplier=1f) => 有效速度 3.0 格/周期 => Wc = 8 / 3.0 = 2.6667 周期
+            // Zc = 20 - (4.4444 + 2.6667) = 12.8889 周期
             var classicRocket = new RocketMiningSnapshot
             {
                 RocketName = "自动采矿一号",
@@ -84,6 +84,7 @@ namespace OniRocketMiningTimerMod.Tests
                 BaseSpeedHexPerCycle = 2.0f,
                 HasRoboPilot = true,
                 HasHumanPilot = false,
+                HasPassengerModule = false,
                 OneWayHexDistance = 5,
                 HasDestinationPoi = true,
                 TargetPoi = gildedPoi
@@ -92,7 +93,7 @@ namespace OniRocketMiningTimerMod.Tests
             var defaultOpts = new RocketMiningCalculationOptions(); // margin 0.5, counter 10 (÷20)
             var classicPlan = RocketMiningCalculator.CalculateRocketPlan(classicRocket, defaultOpts);
 
-            Assert(classicPlan.Status == RocketMiningPlanStatus.Ready, "Classic Yuque plan: Ready");
+            Assert(classicPlan.Status == RocketMiningPlanStatus.Ready, "Classic plan: Ready");
             Assert(Near(classicPlan.TripMinedMassKg, 20000f), "Classic: M_trip capped at 20,000 kg by 1000kg diamond");
             Assert(Near(classicPlan.TripNetHarvestMassKg, 20000f), "Classic: M_net equals M_trip when all solid covered");
             Assert(!classicPlan.HasWastedElementStates, "Classic: no wasted states");
@@ -100,8 +101,9 @@ namespace OniRocketMiningTimerMod.Tests
             Assert(Near(classicPlan.PoiRecoveryTimeCycles, 20f), "Classic: C = 20 cycles");
             Assert(Near(classicPlan.MiningResidenceTimeCycles, 20000f / 4500f, 0.01f), "Classic: Rc = 4.44 cycles");
             Assert(classicPlan.RoundTripHexes == 10 && classicPlan.EffectiveRoundTripHexes == 8, "Classic: 10 route hexes -> 8 effective flight hexes");
-            Assert(Near(classicPlan.RoundTripTimeCycles, 4f), "Classic: Wc = 4 cycles (8 effective hexes / 2.0)");
-            Assert(Near(classicPlan.RawIntervalCycles, 20f - (20000f / 4500f + 4f), 0.01f), "Classic: Zc_raw = C - (Rc + Wc) = 11.56 cycles");
+            Assert(Near(classicPlan.SpeedMultiplier, 1.5f) && classicPlan.SpeedSource == RocketSpeedSource.RoboPilotOnly, "Classic: Pure Robo-Pilot uses 1.5x speed multiplier (U60 Clustercraft.Speed)");
+            Assert(Near(classicPlan.RoundTripTimeCycles, 8f / 3f, 0.01f), "Classic: Wc = 2.67 cycles (8 effective hexes / 3.0)");
+            Assert(Near(classicPlan.RawIntervalCycles, 20f - (20000f / 4500f + 8f / 3f), 0.01f), "Classic: Zc_raw = C - (Rc + Wc) = 12.89 cycles");
             Assert(Near(classicPlan.RecommendedIntervalCycles, classicPlan.RawIntervalCycles, 0.01f), "Classic: Zc not clamped");
             Assert(!classicPlan.ClampedBySafetyMargin, "Classic: ClampedBySafetyMargin = false");
             Assert(Near(classicPlan.TotalLoopCycles, 20f, 0.01f), "Classic: T_loop = Wc + Rc + Zc == C (20 cycles)");
@@ -317,6 +319,7 @@ namespace OniRocketMiningTimerMod.Tests
                 TotalDiamondCapacityKg = 1000f,
                 SolidCargoCapacityKg = 27000f,
                 BaseSpeedHexPerCycle = 2f,
+                HasPassengerModule = false,
                 HasRoboPilot = true,
                 RoboPilotHasDataBanks = true,
                 HasMissionControlBuff = true,
@@ -325,8 +328,56 @@ namespace OniRocketMiningTimerMod.Tests
                 TargetPoi = gildedPoi
             };
             var mcPlan = RocketMiningCalculator.CalculateRocketPlan(missionControlRocket);
-            Assert(Near(mcPlan.SpeedMultiplier, 1.2f), "Speed: Robo-Pilot + Mission Control buff => 1.2x");
+            Assert(Near(mcPlan.SpeedMultiplier, 1.7f), "Speed: Pure Robo-Pilot (1.5x) + Mission Control buff (+0.2x) => 1.7x");
             Assert(mcPlan.EffectiveRoundTripHexes == 0 && Near(mcPlan.RoundTripTimeCycles, 0f), "Distance: 1-hex POI skips launch & landing => 0 flight time");
+
+            // 9. 有乘员舱但无人驾驶 + 智控 => 0.5x；小储量矿带挖矿期间再生计入；星图格游离库存透出
+            var unpilotedCrewWithRobo = new RocketMiningSnapshot
+            {
+                DrillconeCount = 1,
+                TotalDiamondCapacityKg = 1000f,
+                SolidCargoCapacityKg = 27000f,
+                BaseSpeedHexPerCycle = 2f,
+                HasPassengerModule = true,
+                HasHumanPilot = false,
+                HasRoboPilot = true,
+                RoboPilotHasDataBanks = true,
+                OneWayHexDistance = 3,
+                HasDestinationPoi = true,
+                TargetPoi = gildedPoi
+            };
+            var unpilotedCrewPlan = RocketMiningCalculator.CalculateRocketPlan(unpilotedCrewWithRobo);
+            Assert(Near(unpilotedCrewPlan.SpeedMultiplier, 0.5f) && unpilotedCrewPlan.SpeedSource == RocketSpeedSource.UnmannedAutopilot,
+                "Speed: Passenger module without human pilot + Robo-Pilot => 0.5x autopilot");
+
+            var smallGasPoi = new PoiMiningSnapshot
+            {
+                Name = "爆炸的气体巨星",
+                MaxCapacityKg = 15000f,
+                CurrentCapacityKg = 15000f,
+                FullRechargeSeconds = (15000f / 450f) * 600f, // 450 kg/周期 (恰为单钻头 4500 kg/周期的 10%)
+                HexCellLiberatedMassKg = 58400f
+            };
+            var smallPoiRes = RocketMiningCalculator.CalculatePoiRecovery(smallGasPoi);
+            Assert(Near(smallPoiRes.HexCellLiberatedMassKg, 58400f), "POI: exposes StarmapHexCellInventory liberated mass");
+            var smallPoiRocket = new RocketMiningSnapshot
+            {
+                DrillconeCount = 1,
+                TotalDiamondCapacityKg = 1000f,
+                CurrentDiamondLoadedKg = 1000f,
+                TotalHarvestSpeedKgPerSec = 7.5f,
+                SolidCargoCapacityKg = 27000f,
+                BaseSpeedHexPerCycle = 2f,
+                HasPassengerModule = false,
+                HasRoboPilot = true,
+                OneWayHexDistance = 4,
+                HasDestinationPoi = true,
+                TargetPoi = smallGasPoi
+            };
+            var smallPoiPlan = RocketMiningCalculator.CalculateRocketPlan(smallPoiRocket);
+            // M_deplete = 15000 / (1 - 450 / 4500) = 15000 / 0.9 = 16666.67 kg (< 20000 kg diamond cap)
+            Assert(Near(smallPoiPlan.TripMinedMassKg, 15000f / 0.9f, 1f),
+                "Small POI: M_trip accounts for POI regeneration during drilling (16,666.7 kg)");
 
             var nanPoi = new PoiMiningSnapshot
             {

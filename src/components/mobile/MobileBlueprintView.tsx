@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -12,14 +12,17 @@ import {
   Network,
   Radar,
   StickyNote,
+  Waves,
   X,
   Zap,
 } from 'lucide-react';
 import { getActiveBuildingMap, getActiveMaterialMap } from '../../data/activeCatalog';
 import {
+  CONDUIT_VARIANT_SPECS,
   WIRE_TIER_SPECS,
   getBlueprintDefMap,
 } from '../../data/blueprintCatalog';
+import { getContentPackRegistryVersion, subscribeContentPacks } from '../../data/contentPackRegistry';
 import {
   formatConstructionRecipeSummary,
   resolveBuildingConstruction,
@@ -56,6 +59,8 @@ import {
   cellKey,
   hitTestBuildingAt,
 } from '../../utils/blueprint/geometry';
+import { analyzePipeFlow } from '../../utils/blueprint/pipeFlowAnalyzer';
+import { getSeedEntryBySeedId } from '../../utils/blueprint/plantRegistry';
 import { analyzeBlueprintPower } from '../../utils/blueprint/powerAnalyzer';
 import {
   analyzeBlueprintRooms,
@@ -126,9 +131,17 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
     [blueprints, activeBlueprintId],
   );
 
-  const defMap = useMemo(() => getBlueprintDefMap(enabledDlcs), [enabledDlcs]);
-  const matMap = useMemo(() => getActiveMaterialMap(enabledDlcs), [enabledDlcs]);
-  const activeBuildingMap = useMemo(() => getActiveBuildingMap(enabledDlcs), [enabledDlcs]);
+  const packVersion = useSyncExternalStore(
+    subscribeContentPacks,
+    getContentPackRegistryVersion,
+    getContentPackRegistryVersion,
+  );
+  const defMap = useMemo(() => getBlueprintDefMap(enabledDlcs), [enabledDlcs, packVersion]);
+  const matMap = useMemo(() => getActiveMaterialMap(enabledDlcs), [enabledDlcs, packVersion]);
+  const activeBuildingMap = useMemo(
+    () => getActiveBuildingMap(enabledDlcs),
+    [enabledDlcs, packVersion],
+  );
   const plantNameMap = useMemo(() => {
     const map: Record<string, string> = {};
     for (const p of WIKI_PLANTS) map[p.id] = p.name;
@@ -153,8 +166,42 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
 
   const [overlay, setOverlay] = useState<BlueprintOverlay>('all');
   const [showOverlayBridgesAndPorts, setShowOverlayBridgesAndPorts] = useState(true);
+  const [showPipeFlow, setShowPipeFlow] = useState(true);
+  const [flowAnimPhase, setFlowAnimPhase] = useState(0);
   const [showNotes, setShowNotes] = useState(true);
   const [showReachOverlay, setShowReachOverlay] = useState(false);
+
+  const isFlowOverlay = overlay === 'liquid' || overlay === 'gas' || overlay === 'conveyor';
+  const pipeFlowAnalysis = useMemo(
+    () => (isFlowOverlay ? analyzePipeFlow(doc, defMap, overlay) : null),
+    [isFlowOverlay, doc, defMap, overlay],
+  );
+  const blueprintPowerTotals = useMemo(() => {
+    let allLoadW = 0;
+    let allGenW = 0;
+    for (const b of doc.buildings) {
+      const def = defMap[b.defId];
+      if (!def || def.transformerCapW) continue;
+      const pw = def.powerW ?? 0;
+      if (pw > 0) allLoadW += pw;
+      else if (pw < 0) allGenW += Math.abs(pw);
+    }
+    return { allLoadW, allGenW };
+  }, [doc.buildings, defMap]);
+
+  useEffect(() => {
+    if (!showPipeFlow || !pipeFlowAnalysis || pipeFlowAnalysis.edges.length === 0) return;
+    let rafId = 0;
+    let lastTs = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.1, (now - lastTs) / 1000);
+      lastTs = now;
+      setFlowAnimPhase((p) => (p + dt * 0.72) % 1);
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [showPipeFlow, pipeFlowAnalysis]);
   const hasReachEntities = useMemo(
     () =>
       doc.buildings.some((b) => {
@@ -276,6 +323,9 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
         showGrid: true,
         showCoordinates: false,
         showOverlayBridgesAndPorts,
+        showPipeFlow,
+        pipeFlowAnalysis,
+        flowAnimPhase,
         showNotes,
         showReachOverlay,
         onSpriteLoaded: () => setSpriteTick((t) => t + 1),
@@ -298,6 +348,9 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
     powerAnalysis,
     connectivityAudit,
     showOverlayBridgesAndPorts,
+    showPipeFlow,
+    pipeFlowAnalysis,
+    flowAnimPhase,
     showNotes,
     showReachOverlay,
     spriteTick,
@@ -485,19 +538,37 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
               return;
             }
           }
-          const preferLayers =
+          const isConduitOv =
             overlay === 'liquid' ||
             overlay === 'gas' ||
             overlay === 'power' ||
             overlay === 'automation' ||
-            overlay === 'conveyor'
-              ? CONDUIT_OVERLAY_BUILDING_LAYERS[overlay]
-              : OVERVIEW_HIT_LAYER_ORDER;
-          const hit = hitTestBuildingAt(doc, gx, gy, defMap, preferLayers);
+            overlay === 'conveyor';
+          const preferLayers = isConduitOv
+            ? CONDUIT_OVERLAY_BUILDING_LAYERS[overlay]
+            : OVERVIEW_HIT_LAYER_ORDER;
+          const ck = cellKey(gx, gy);
+          const hit = hitTestBuildingAt(doc, gx, gy, defMap, preferLayers, isConduitOv);
           if (hit) {
             setSelectedBuilding(hit);
             setSelectedRoom(null);
             setSelectedCellReadout(null);
+          } else if (isConduitOv && doc.conduits[overlay]?.[ck]) {
+            const c = doc.conduits[overlay][ck];
+            const spec = CONDUIT_VARIANT_SPECS[c.variant];
+            const matName = c.materialId ? matMap[c.materialId]?.name || c.materialId : '默认材质';
+            const cIdx =
+              overlay === 'power' ? powerAnalysis.cellToCircuitIndex[ck] : undefined;
+            const circ = cIdx !== undefined ? powerAnalysis.circuits[cIdx] : null;
+            setSelectedBuilding(null);
+            setSelectedRoom(null);
+            setSelectedCellReadout({
+              title: spec?.name || c.variant,
+              subtitle: `坐标 (${gx}, ${gy}) · 材质 ${matName}`,
+              detail: circ
+                ? `回路 #${circ.index} · 最大耗电 ${Math.round(circ.peakLoadW)} W / 上限 ${circ.minWireCapW} W · 最大发电 ${Math.round(circ.generationW)} W`
+                : undefined,
+            });
           } else {
             const hitCritter = (doc.critters || [])
               .slice()
@@ -507,7 +578,6 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
               .slice()
               .reverse()
               .find((p) => p.x === gx && p.y === gy);
-            const ck = cellKey(gx, gy);
             const liq = doc.liquids[ck];
             const gas = doc.gases?.[ck];
             if (hitCritter) {
@@ -586,6 +656,7 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
         >
           {blueprints.map((bp) => (
             <option key={bp.id} value={bp.id}>
+              {bp.folder ? `[${bp.folder}] ` : ''}
               {bp.name} ({bp.width}×{bp.height})
             </option>
           ))}
@@ -637,80 +708,118 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
           </div>
         </div>
 
-        {/* 8-Overlay Horizontally Scrollable Strip (>=44px height) + Conduit Bridge/Port Toggle */}
-        <div className="flex items-center gap-1.5 overflow-x-auto px-2.5 py-2 border-t border-oni-border bg-oni-bg/70">
+        {/* 8-Overlay Fixed 4x2 Grid (zero horizontal scrolling, zero layout jumping) */}
+        <div className="border-t border-oni-border bg-oni-bg/70 p-2 space-y-1.5">
+          <div className="grid grid-cols-4 gap-1.5">
+            {MOBILE_OVERLAYS.map((ov) => {
+              const active = overlay === ov.id;
+              return (
+                <button
+                  key={ov.id}
+                  type="button"
+                  onClick={() => setOverlay(ov.id)}
+                  className={`min-h-[38px] px-1 rounded-lg text-[11px] whitespace-nowrap border transition-colors ${
+                    active
+                      ? 'border-oni-oxygen bg-oni-oxygen text-oni-on-accent font-semibold shadow-sm'
+                      : 'border-oni-border bg-oni-surface text-oni-text-muted active:bg-oni-surface-hover'
+                  }`}
+                >
+                  {ov.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Contextual Auxiliary Toggles (never shifts overlay tabs above) */}
           {(overlay === 'liquid' ||
             overlay === 'gas' ||
             overlay === 'power' ||
             overlay === 'automation' ||
-            overlay === 'conveyor') && (
-            <button
-              type="button"
-              onClick={() => setShowOverlayBridgesAndPorts((v) => !v)}
-              className={`min-h-[44px] inline-flex items-center gap-1 px-3 rounded-xl text-xs whitespace-nowrap border transition-colors shrink-0 ${
-                showOverlayBridgesAndPorts
-                  ? 'border-oni-border bg-oni-surface text-oni-text-body'
-                  : 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
-              }`}
-            >
-              {showOverlayBridgesAndPorts ? (
-                <>
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>桥/口</span>
-                </>
-              ) : (
-                <>
-                  <EyeOff className="w-3.5 h-3.5" />
-                  <span>仅管路</span>
-                </>
+            overlay === 'conveyor' ||
+            hasReachEntities ||
+            (doc.notes?.length ?? 0) > 0) && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {isFlowOverlay && (
+                <button
+                  type="button"
+                  onClick={() => setShowPipeFlow((v) => !v)}
+                  className={`min-h-[32px] inline-flex items-center gap-1 px-2.5 rounded-lg text-[11px] whitespace-nowrap border transition-colors ${
+                    showPipeFlow
+                      ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                      : 'border-oni-border bg-oni-surface text-oni-text-muted'
+                  }`}
+                >
+                  <Waves className="w-3.5 h-3.5" />
+                  <span>{showPipeFlow ? '流向/循环' : '隐藏流向'}</span>
+                  {showPipeFlow && pipeFlowAnalysis && pipeFlowAnalysis.loopCount > 0 && (
+                    <span className="font-mono text-[10px] px-1 rounded bg-oni-oxygen/20">
+                      环 {pipeFlowAnalysis.loopCount}
+                    </span>
+                  )}
+                  {showPipeFlow && pipeFlowAnalysis && pipeFlowAnalysis.conflictEdgeCount > 0 && (
+                    <span className="font-mono text-[10px] px-1 rounded bg-oni-heat/20 text-oni-heat">
+                      冲 {pipeFlowAnalysis.conflictEdgeCount}
+                    </span>
+                  )}
+                </button>
               )}
-            </button>
+              {(overlay === 'liquid' ||
+                overlay === 'gas' ||
+                overlay === 'power' ||
+                overlay === 'automation' ||
+                overlay === 'conveyor') && (
+                <button
+                  type="button"
+                  onClick={() => setShowOverlayBridgesAndPorts((v) => !v)}
+                  className={`min-h-[32px] inline-flex items-center gap-1 px-2.5 rounded-lg text-[11px] whitespace-nowrap border transition-colors ${
+                    showOverlayBridgesAndPorts
+                      ? 'border-oni-border bg-oni-surface text-oni-text-body'
+                      : 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                  }`}
+                >
+                  {showOverlayBridgesAndPorts ? (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>桥/口</span>
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>仅管路</span>
+                    </>
+                  )}
+                </button>
+              )}
+              {hasReachEntities && (
+                <button
+                  type="button"
+                  onClick={() => setShowReachOverlay((v) => !v)}
+                  className={`min-h-[32px] inline-flex items-center gap-1 px-2.5 rounded-lg text-[11px] whitespace-nowrap border transition-colors ${
+                    showReachOverlay
+                      ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                      : 'border-oni-border bg-oni-surface text-oni-text-body'
+                  }`}
+                >
+                  <Radar className="w-3.5 h-3.5" />
+                  <span>范围</span>
+                </button>
+              )}
+              {(doc.notes?.length ?? 0) > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowNotes((v) => !v)}
+                  className={`min-h-[32px] inline-flex items-center gap-1 px-2.5 rounded-lg text-[11px] whitespace-nowrap border transition-colors ${
+                    showNotes
+                      ? 'border-oni-border bg-oni-surface text-oni-text-body'
+                      : 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                  }`}
+                >
+                  <StickyNote className="w-3.5 h-3.5" />
+                  <span>{showNotes ? '备注' : '隐备注'}</span>
+                </button>
+              )}
+            </div>
           )}
-          {hasReachEntities && (
-            <button
-              type="button"
-              onClick={() => setShowReachOverlay((v) => !v)}
-              className={`min-h-[44px] inline-flex items-center gap-1 px-3 rounded-xl text-xs whitespace-nowrap border transition-colors shrink-0 ${
-                showReachOverlay
-                  ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
-                  : 'border-oni-border bg-oni-surface text-oni-text-body'
-              }`}
-            >
-              <Radar className="w-3.5 h-3.5" />
-              <span>范围</span>
-            </button>
-          )}
-          {(doc.notes?.length ?? 0) > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowNotes((v) => !v)}
-              className={`min-h-[44px] inline-flex items-center gap-1 px-3 rounded-xl text-xs whitespace-nowrap border transition-colors shrink-0 ${
-                showNotes
-                  ? 'border-oni-border bg-oni-surface text-oni-text-body'
-                  : 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
-              }`}
-            >
-              <StickyNote className="w-3.5 h-3.5" />
-              <span>{showNotes ? '备注' : '隐备注'}</span>
-            </button>
-          )}
-          {MOBILE_OVERLAYS.map((ov) => {
-            const active = overlay === ov.id;
-            return (
-              <button
-                key={ov.id}
-                type="button"
-                onClick={() => setOverlay(ov.id)}
-                className={`min-h-[44px] px-3.5 rounded-xl text-xs whitespace-nowrap border transition-colors shrink-0 ${
-                  active
-                    ? 'border-oni-oxygen bg-oni-oxygen text-oni-on-accent font-semibold'
-                    : 'border-oni-border bg-oni-surface text-oni-text-muted'
-                }`}
-              >
-                {ov.label}
-              </button>
-            );
-          })}
         </div>
       </div>
 
@@ -728,15 +837,20 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
         <div className="p-3 rounded-xl border border-oni-border bg-oni-surface">
           <div className="text-xs text-oni-text-subtle flex items-center gap-1">
             <Zap className="w-3.5 h-3.5 text-oni-power" />
-            <span>电网回路 / 净电力</span>
+            <span>最大耗电 / 最大发电</span>
           </div>
-          <div
-            className={`text-sm font-bold font-mono tabular-nums mt-1 ${
-              powerAnalysis.overloadedCircuitCount > 0 ? 'text-oni-heat' : 'text-oni-power'
-            }`}
-          >
-            {powerAnalysis.circuits.length} 回路 · {workbenchSync.analysis.netPowerW >= 0 ? '+' : ''}
-            {Math.round(workbenchSync.analysis.netPowerW)} W
+          <div className="flex items-baseline gap-1.5 font-mono tabular-nums text-xs font-bold mt-1">
+            <span
+              className={
+                powerAnalysis.overloadedCircuitCount > 0 ? 'text-oni-heat' : 'text-oni-power'
+              }
+            >
+              耗 {Math.round(blueprintPowerTotals.allLoadW).toLocaleString('en-US')}W
+            </span>
+            <span className="text-oni-text-subtle">·</span>
+            <span className="text-emerald-500">
+              产 {Math.round(blueprintPowerTotals.allGenW).toLocaleString('en-US')}W
+            </span>
           </div>
         </div>
       </div>
@@ -938,13 +1052,14 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
           </div>
           <div className="space-y-1.5">
             {powerAnalysis.circuits.map((c) => {
-              const active = highlightedCircuitIndex === c.index;
+              const zeroIdx = c.index - 1;
+              const active = highlightedCircuitIndex === zeroIdx;
               return (
                 <button
                   key={c.id}
                   type="button"
                   onClick={() => {
-                    const next = active ? null : c.index;
+                    const next = active ? null : zeroIdx;
                     setHighlightedCircuitIndex(next);
                     if (next !== null && c.cells.length > 0) {
                       const avgX = c.cells.reduce((s, cell) => s + cell.x, 0) / c.cells.length;
@@ -1134,6 +1249,15 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
                     )}
                   </span>
                 </div>
+                {selectedBuilding.plantedSeedId && (
+                  <div>
+                    已选植物：
+                    <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                      {getSeedEntryBySeedId(selectedBuilding.plantedSeedId)?.nameZh ||
+                        selectedBuilding.plantedSeedId}
+                    </span>
+                  </div>
+                )}
                 {selectedDef.objectLayer === 'door' && (
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-oni-text-muted">门状态：</span>

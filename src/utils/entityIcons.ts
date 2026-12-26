@@ -7,6 +7,7 @@ export interface AtlasSheetSpec {
   w: number;
   h: number;
   rows: number;
+  v?: string;
 }
 
 export interface EntityIconAtlasRect {
@@ -87,7 +88,9 @@ export function resolveEntityIcon(
         const local = token % slotsPerSheet;
         const col = local % cols;
         const row = Math.floor(local / cols);
-        const sheetUrl = `./${sheet.url.replace(/^\/+/, '')}`;
+        const baseUrl = `./${sheet.url.replace(/^\/+/, '')}`;
+        const ver = sheet.v ?? `${Object.keys(ICONS_INDEX.ready || {}).length}_${sheet.h}`;
+        const sheetUrl = `${baseUrl}?v=${encodeURIComponent(ver)}`;
         return {
           iconKey,
           category,

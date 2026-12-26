@@ -1,6 +1,7 @@
 import { getActiveBuildings, getActiveMaterials, getDlcCatalogKey } from './activeCatalog';
 import { applyBlueprintConstruction } from './blueprintConstruction';
 import { EXTRA_BLUEPRINT_BUILDING_DEFS } from './blueprintExtraBuildings';
+import { applyDecompMissingPorts } from './blueprintDecompPorts';
 import type {
   BlueprintBuildRule,
   BlueprintBuildingDef,
@@ -3966,6 +3967,21 @@ export const CATALOG_GEOMETRY_SPECS: Record<string, CatalogGeometryOverride> = {
     ],
     shortLabel: '减压阀',
   },
+  ir_hp_conveyor_loader: {
+    width: 3,
+    height: 1,
+    buildRule: 'Anywhere',
+    category: 'shipping',
+    isLiquidPassable: true,
+    rotatable: true,
+    ports: [
+      { dx: 1, dy: 0, kind: 'conveyor_out', label: '重轨输出' },
+      { dx: 1, dy: 0, kind: 'power_in', label: '960W' },
+      { dx: 1, dy: 0, kind: 'logic_in', label: '自动化' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '重型装载',
+  },
   ir_filtered_gas_pump: {
     width: 1,
     height: 1,
@@ -4008,14 +4024,16 @@ export const CATALOG_GEOMETRY_SPECS: Record<string, CatalogGeometryOverride> = {
     category: 'refining',
     isLiquidPassable: true,
     ports: [
+      // Verified against Chemical_CrudeOilRefineryStagedConfig.cs (x0=-2, h=5)
       { dx: 5, dy: 4, kind: 'liquid_in', label: '原油进液 (9.5 kg/s · 一级蒸馏)' },
       { dx: 5, dy: 3, kind: 'gas_in', label: '蒸汽进气 (0.5 kg/s · 一级蒸馏)' },
-      { dx: 5, dy: 1, kind: 'gas_in', label: '氢气进气 (210 g/s · 二级重整)' },
+      { dx: 5, dy: 2, kind: 'gas_in', label: '氢气进气 (210 g/s · 二级重整)' },
+      { dx: 5, dy: 1, kind: 'gas_out', label: '天然气出气 (1.25 kg/s)' },
       { dx: 0, dy: 4, kind: 'liquid_out', label: '石油出液 (6.125 kg/s)' },
-      { dx: 0, dy: 3, kind: 'liquid_out', label: '酸水出液 (1 kg/s)' },
-      { dx: 0, dy: 1, kind: 'gas_out', label: '天然气出气 (1.25 kg/s)' },
+      { dx: 0, dy: 3, kind: 'liquid_out', label: '石脑油出液 (旁路/二级)' },
+      { dx: 0, dy: 2, kind: 'liquid_in', label: '石脑油进液 (二级重整)' },
+      { dx: 0, dy: 1, kind: 'liquid_out', label: '酸水出液 (1 kg/s)' },
       { dx: 3, dy: 4, kind: 'power_in', label: '960W 电力' },
-      { dx: 2, dy: 4, kind: 'logic_in', label: '控制信号' },
     ],
     roomTags: ['industrial'],
     shortLabel: '多级原油',
@@ -4027,17 +4045,19 @@ export const CATALOG_GEOMETRY_SPECS: Record<string, CatalogGeometryOverride> = {
     category: 'refining',
     isLiquidPassable: true,
     ports: [
-      { dx: 7, dy: 4, kind: 'gas_in', label: '原料天然气进气 (1 kg/s · 一级)' },
-      { dx: 7, dy: 3, kind: 'gas_in', label: '蒸汽进气 (0.5 kg/s · 一级)' },
-      { dx: 7, dy: 1, kind: 'gas_in', label: '氢气进气 (0.1 kg/s · 二级)' },
-      { dx: 6, dy: 4, kind: 'liquid_in', label: '硝酸进液 (0.15 kg/s · 三级脱硫)' },
-      { dx: 4, dy: 1, kind: 'gas_in', label: '高硫天然气进气 (外部补气/三级脱硫)' },
-      { dx: 0, dy: 4, kind: 'gas_out', label: '天然气出气 (1 kg/s)' },
-      { dx: 0, dy: 3, kind: 'liquid_out', label: '水出液 (0.35 kg/s · 三级)' },
-      { dx: 0, dy: 2, kind: 'gas_out', label: '氨气出气 (0.15 kg/s · 三级)' },
-      { dx: 0, dy: 1, kind: 'gas_out', label: '高硫天然气出气 (三级未供硝酸时旁路输出)' },
+      // Verified against Chemical_RawGasRefineryStagedConfig.cs (x0=-3, h=5)
+      { dx: 5, dy: 1, kind: 'gas_in', label: '原料天然气进气 (1 kg/s · 一级)' },
+      { dx: 1, dy: 4, kind: 'gas_in', label: '蒸汽进气 (0.5 kg/s · 一级)' },
+      { dx: 6, dy: 2, kind: 'gas_in', label: '氢气进气 (0.1 kg/s · 二级)' },
+      { dx: 6, dy: 3, kind: 'gas_in', label: '丙烷进气 (二级)' },
+      { dx: 6, dy: 1, kind: 'gas_in', label: '高硫天然气进气 (外部补气/三级脱硫)' },
+      { dx: 7, dy: 4, kind: 'liquid_in', label: '硝酸进液 (0.15 kg/s · 三级脱硫)' },
+      { dx: 6, dy: 4, kind: 'gas_out', label: '丙烷出气 (一级)' },
+      { dx: 1, dy: 1, kind: 'gas_out', label: '天然气出气 (1 kg/s)' },
+      { dx: 1, dy: 2, kind: 'gas_out', label: '高硫天然气出气 (三级未供硝酸时旁路输出)' },
+      { dx: 1, dy: 3, kind: 'gas_out', label: '氨气出气 (0.15 kg/s · 三级)' },
+      { dx: 0, dy: 4, kind: 'liquid_out', label: '水出液 (0.35 kg/s · 三级)' },
       { dx: 4, dy: 4, kind: 'power_in', label: '640W 电力' },
-      { dx: 3, dy: 4, kind: 'logic_in', label: '控制信号' },
     ],
     roomTags: ['industrial'],
     shortLabel: '多级气炼',
@@ -4049,13 +4069,13 @@ export const CATALOG_GEOMETRY_SPECS: Record<string, CatalogGeometryOverride> = {
     category: 'refining',
     isLiquidPassable: true,
     ports: [
+      // Verified against Chemical_RawGasRefineryConfig.cs (x0=-1, h=5)
       { dx: 3, dy: 4, kind: 'gas_in', label: '原料天然气进气 (1 kg/s)' },
       { dx: 3, dy: 3, kind: 'gas_in', label: '蒸汽进气 (0.5 kg/s)' },
-      { dx: 0, dy: 4, kind: 'gas_out', label: '天然气出气 (750 g/s)' },
-      { dx: 0, dy: 2, kind: 'gas_out', label: '丙烷出气 (525 g/s)' },
+      { dx: 0, dy: 1, kind: 'gas_out', label: '天然气出气 (750 g/s)' },
+      { dx: 3, dy: 1, kind: 'gas_out', label: '丙烷出气 (525 g/s)' },
       { dx: 0, dy: 3, kind: 'liquid_out', label: '酸水出液 (225 g/s)' },
       { dx: 2, dy: 4, kind: 'power_in', label: '420W 电力' },
-      { dx: 1, dy: 4, kind: 'logic_in', label: '控制信号' },
     ],
     roomTags: ['industrial'],
     shortLabel: '原料气炼',
@@ -4067,13 +4087,13 @@ export const CATALOG_GEOMETRY_SPECS: Record<string, CatalogGeometryOverride> = {
     category: 'refining',
     isLiquidPassable: true,
     ports: [
+      // Verified against Chemical_PropaneReformerConfig.cs (x0=-1, h=7, yOff=-2)
       { dx: 3, dy: 6, kind: 'gas_in', label: '丙烷进气 (525 g/s)' },
-      { dx: 3, dy: 4, kind: 'gas_in', label: '蒸汽进气 (200 g/s)' },
-      { dx: 0, dy: 4, kind: 'gas_out', label: '氢气出气 (435 g/s)' },
-      { dx: 0, dy: 2, kind: 'gas_out', label: '二氧化碳出气 (72.5 g/s)' },
+      { dx: 3, dy: 5, kind: 'gas_in', label: '蒸汽进气 (200 g/s)' },
+      { dx: 0, dy: 3, kind: 'gas_out', label: '氢气出气 (435 g/s)' },
+      { dx: 3, dy: 3, kind: 'gas_out', label: '二氧化碳出气 (72.5 g/s)' },
       { dx: 0, dy: 6, kind: 'liquid_out', label: '污染水出液 (217.5 g/s)' },
-      { dx: 2, dy: 6, kind: 'power_in', label: '320W 电力' },
-      { dx: 1, dy: 6, kind: 'logic_in', label: '控制信号' },
+      { dx: 2, dy: 3, kind: 'power_in', label: '320W 电力' },
     ],
     roomTags: ['industrial'],
     shortLabel: '丙烷重整',
@@ -4085,16 +4105,175 @@ export const CATALOG_GEOMETRY_SPECS: Record<string, CatalogGeometryOverride> = {
     category: 'refining',
     isLiquidPassable: true,
     ports: [
-      { dx: 5, dy: 3, kind: 'liquid_in', label: '酸水进液 (5 kg/s)' },
-      { dx: 5, dy: 2, kind: 'gas_in', label: '蒸汽进气 (250 g/s)' },
+      // Verified against Chemical_SourWaterStripperConfig.cs (x0=-2, h=4)
+      { dx: 5, dy: 1, kind: 'liquid_in', label: '酸水进液 (5 kg/s)' },
+      { dx: 5, dy: 3, kind: 'gas_in', label: '蒸汽进气 (250 g/s)' },
       { dx: 0, dy: 3, kind: 'liquid_out', label: '清水出液 (4.25 kg/s)' },
-      { dx: 0, dy: 2, kind: 'gas_out', label: '高硫天然气出气 (750 g/s)' },
-      { dx: 0, dy: 1, kind: 'gas_out', label: '氨气出气 (500 g/s)' },
+      { dx: 0, dy: 1, kind: 'gas_out', label: '高硫天然气出气 (750 g/s)' },
+      { dx: 0, dy: 2, kind: 'gas_out', label: '氨气出气 (500 g/s)' },
       { dx: 3, dy: 3, kind: 'power_in', label: '360W 电力' },
-      { dx: 2, dy: 3, kind: 'logic_in', label: '控制信号' },
     ],
     roomTags: ['industrial'],
     shortLabel: '酸水脱硫',
+  },
+  ir_chemical_mixer: {
+    width: 6,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      // Verified against Chemical_MixingUnitConfig.cs (x0=-2, h=4)
+      { dx: 0, dy: 2, kind: 'liquid_in', label: '水/液进' },
+      { dx: 5, dy: 1, kind: 'liquid_in', label: '石油进液' },
+      { dx: 5, dy: 2, kind: 'gas_in', label: '氮气进气' },
+      { dx: 5, dy: 3, kind: 'gas_in', label: '氨气进气' },
+      { dx: 0, dy: 3, kind: 'gas_in', label: '丙烷进气' },
+      { dx: 3, dy: 3, kind: 'liquid_out', label: '液体输出' },
+      { dx: 3, dy: 3, kind: 'gas_out', label: '气体输出' },
+      { dx: 3, dy: 3, kind: 'power_in', label: '电力输入' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '化学混合',
+  },
+  ir_chemical_desalinator: {
+    width: 7,
+    height: 3,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      // Verified against Chemical_ThermalDesalinatorConfig.cs (x0=-3, h=3)
+      { dx: 6, dy: 1, kind: 'liquid_in', label: '盐水/浓盐水进液' },
+      { dx: 6, dy: 2, kind: 'liquid_in', label: '氨水进液' },
+      { dx: 6, dy: 0, kind: 'gas_in', label: '蒸汽进气' },
+      { dx: 0, dy: 2, kind: 'liquid_out', label: '清水出液' },
+      { dx: 0, dy: 1, kind: 'liquid_out', label: '水出液' },
+      { dx: 0, dy: 0, kind: 'gas_out', label: '氨气出气' },
+      { dx: 4, dy: 2, kind: 'power_in', label: '电力输入' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '热脱盐器',
+  },
+  ir_biodiesel_refinery: {
+    width: 7,
+    height: 5,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      // Verified against Biochemistry_BiodieselRefineryConfig.cs (x0=-3, h=5)
+      { dx: 0, dy: 3, kind: 'liquid_in', label: '植物油进液' },
+      { dx: 0, dy: 1, kind: 'liquid_in', label: '乙醇进液' },
+      { dx: 6, dy: 1, kind: 'liquid_out', label: '生物柴油出液' },
+      { dx: 6, dy: 3, kind: 'liquid_out', label: '污染水出液' },
+      { dx: 3, dy: 4, kind: 'power_in', label: '电力输入' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '生物柴油',
+  },
+  ir_syngas_reformer: {
+    width: 2,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 1, dy: 3, kind: 'gas_out', label: '合成气出气' },
+      { dx: 0, dy: 3, kind: 'liquid_out', label: '液体输出' },
+      { dx: 0, dy: 3, kind: 'power_in', label: '电力输入' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '合成气炼',
+  },
+  ir_sulfuric_acid: {
+    width: 1,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 0, kind: 'gas_in', label: '二氧化硫进气' },
+      { dx: 0, dy: 1, kind: 'gas_in', label: '氧气进气' },
+      { dx: 0, dy: 3, kind: 'liquid_out', label: '硫酸出液' },
+      { dx: 0, dy: 3, kind: 'power_in', label: '电力输入' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '硫酸合成',
+  },
+  ir_nitric_acid: {
+    width: 1,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 0, dy: 0, kind: 'liquid_in', label: '硫酸进液' },
+      { dx: 0, dy: 0, kind: 'gas_in', label: '氨气进气' },
+      { dx: 0, dy: 1, kind: 'gas_in', label: '氧气进气' },
+      { dx: 0, dy: 3, kind: 'liquid_out', label: '硝酸出液' },
+      { dx: 0, dy: 3, kind: 'gas_out', label: '蒸汽出气' },
+      { dx: 0, dy: 3, kind: 'power_in', label: '电力输入' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '硝酸合成',
+  },
+  ir_air_separator_o2: {
+    width: 3,
+    height: 3,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 1, dy: 0, kind: 'gas_in', label: '氨气进气' },
+      { dx: 0, dy: 0, kind: 'gas_out', label: '氢气出气' },
+      { dx: 2, dy: 0, kind: 'gas_out', label: '氮气出气' },
+      { dx: 1, dy: 2, kind: 'power_in', label: '电力输入' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '氨气裂解',
+  },
+  ir_ammonia_compressor: {
+    width: 3,
+    height: 3,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 2, dy: 2, kind: 'gas_in', label: '氨气进气' },
+      { dx: 0, dy: 2, kind: 'liquid_out', label: '液氨出液' },
+      { dx: 2, dy: 2, kind: 'power_in', label: '电力输入' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '氨压缩机',
+  },
+  ir_co2_compressor: {
+    width: 3,
+    height: 3,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 2, dy: 2, kind: 'gas_in', label: 'CO₂进气' },
+      { dx: 0, dy: 2, kind: 'liquid_out', label: '液态CO₂出液' },
+      { dx: 2, dy: 2, kind: 'power_in', label: '电力输入' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: 'CO₂压缩',
+  },
+  ir_chlorine_compressor: {
+    width: 3,
+    height: 3,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 2, dy: 2, kind: 'gas_in', label: '氯气进气' },
+      { dx: 0, dy: 2, kind: 'liquid_out', label: '液氯出液' },
+      { dx: 2, dy: 2, kind: 'power_in', label: '电力输入' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '氯压缩机',
   },
   ir_abwr_reactor: {
     width: 7,
@@ -4317,14 +4496,14 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
 
   for (const def of STRUCTURAL_AND_UTILITY_DEFS) {
     if (allowedDlcs && !allowedDlcs.has(def.dlc)) continue;
-    list.push(applyBlueprintConstruction(def));
+    list.push(applyDecompMissingPorts(applyBlueprintConstruction(def)));
     seenIds.add(def.id);
   }
 
   for (const def of EXTRA_BLUEPRINT_BUILDING_DEFS) {
     if (allowedDlcs && !allowedDlcs.has(def.dlc)) continue;
     if (seenIds.has(def.id)) continue;
-    list.push(applyBlueprintConstruction(def));
+    list.push(applyDecompMissingPorts(applyBlueprintConstruction(def)));
     seenIds.add(def.id);
   }
 
@@ -4348,6 +4527,18 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
       CATALOG_GEOMETRY_SPECS[primary.id] ||
       inferGeometryForCatalogBuilding(recipes, matStateMap, matNameMap);
 
+    // Industrial Revolution (OilWellCapConfig_Patches / Custom_OilWellCapConfig) adds
+    // piped gas output (1,1)->Web(2,2) and crude oil liquid output (2,1)->Web(3,2) to OilWellCap.
+    const hasIndustrialRev = allowedDlcs ? allowedDlcs.has('industrial_rev') : true;
+    const effectivePorts =
+      hasIndustrialRev && groupId === 'oil_well'
+        ? [
+            ...spec.ports,
+            { dx: 2, dy: 2, kind: 'gas_out' as const, label: '原料气(0.12kg/s)' },
+            { dx: 3, dy: 2, kind: 'liquid_out' as const, label: '原油(3.4kg/s)' },
+          ]
+        : spec.ports;
+
     const category = spec.category || mapCatalogCategoryToBlueprintCategory(primary.category);
     const cleanName =
       (recipes.length > 1 && primary.machineName) ||
@@ -4364,7 +4555,8 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
       (primary.category === 'refining' || primary.powerW >= 480 ? 'refined_metal' : 'copper_ore');
 
     list.push(
-      applyBlueprintConstruction({
+      applyDecompMissingPorts(
+        applyBlueprintConstruction({
         id: groupId,
         name: cleanName,
         enName: primary.enName,
@@ -4380,7 +4572,7 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
         providesFloorSupport: spec.providesFloorSupport,
         rotatable: spec.rotatable,
         flippable: spec.flippable,
-        ports: spec.ports,
+        ports: effectivePorts,
         powerW: primary.powerW,
         transformerCapW: spec.transformerCapW,
         sweepRadius: spec.sweepRadius,
@@ -4397,7 +4589,8 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
           recipes.length > 1
             ? `支持 ${recipes.length} 种配方切换（${spec.width}×${spec.height} · ${primary.powerW === 0 ? '0W' : primary.powerW < 0 ? `发电 ${Math.abs(primary.powerW)}W` : `${primary.powerW}W`}）`
             : primary.note || `${spec.width}×${spec.height}`,
-      }),
+        }),
+      ),
     );
   }
 

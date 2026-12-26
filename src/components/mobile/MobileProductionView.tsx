@@ -15,6 +15,7 @@ import {
   Flame,
   Gauge,
   GitBranch,
+  LayoutGrid,
   Network,
   Package,
   Plus,
@@ -202,6 +203,8 @@ interface MobileProductionViewProps {
   ) => LinkModuleToColonyResult | null;
   onJumpToLedger?: () => void;
   onOpenModuleInGraph?: (moduleId: string) => void;
+  linkedBlueprint?: { id: string; name: string; width: number; height: number } | null;
+  onOpenBlueprint?: (blueprintId: string) => void;
 }
 
 const DOMAIN_META_MAP = Object.fromEntries(
@@ -228,6 +231,8 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
   onLinkModuleToColony,
   onJumpToLedger,
   onOpenModuleInGraph,
+  linkedBlueprint = null,
+  onOpenBlueprint,
 }) => {
   const {
     showEnvSpecs,
@@ -1193,10 +1198,23 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenModuleInGraph(activeModule.id)}
-              className="flex-1 min-h-[38px] rounded-lg border border-oni-oxygen/40 bg-oni-oxygen/8 text-oni-oxygen text-xs font-semibold flex items-center justify-center gap-1.5"
+              className="flex-1 min-w-0 min-h-[38px] px-2 rounded-lg border border-oni-oxygen/40 bg-oni-oxygen/8 text-oni-oxygen text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap"
             >
-              <Network className="w-3.5 h-3.5" />
-              在关系导图中查看/点选节点
+              <Network className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">
+                {linkedBlueprint && onOpenBlueprint ? '去导图查看' : '在关系导图中查看/点选节点'}
+              </span>
+            </button>
+          )}
+          {linkedBlueprint && onOpenBlueprint && (
+            <button
+              type="button"
+              onClick={() => onOpenBlueprint(linkedBlueprint.id)}
+              title={`跳转至关联蓝图「${linkedBlueprint.name}」(${linkedBlueprint.width}×${linkedBlueprint.height})`}
+              className="flex-1 min-w-0 min-h-[38px] px-2 rounded-lg border border-oni-oxygen/40 bg-oni-oxygen/8 text-oni-oxygen text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap"
+            >
+              <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">去蓝图查看</span>
             </button>
           )}
         </div>

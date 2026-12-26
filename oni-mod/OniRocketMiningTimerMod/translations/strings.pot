@@ -18,6 +18,26 @@ msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_PANEL_TITLE"
 msgid "Rocket Mining Timer"
 msgstr ""
 
+#. OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_EXPAND
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_EXPAND"
+msgid "+ Details"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_COLLAPSE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_COLLAPSE"
+msgid "- Compact"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_COLLAPSE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_COLLAPSE"
+msgid "- Hide"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_EXPAND
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_EXPAND"
+msgid "+ Show"
+msgstr ""
+
 #. OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLES
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLES"
 msgid "cycles"
@@ -71,6 +91,16 @@ msgstr ""
 #. OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LABEL
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LABEL"
 msgid "Current / Max Mass"
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LIBERATED_TIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LIBERATED_TIP_FMT"
+msgid "Regenerative core: {0} / {1}\nStarmap hex loose inventory: {2} (collectible directly, does not regenerate)."
+msgstr ""
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_LIBERATED_SHORT_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_LIBERATED_SHORT_FMT"
+msgid "Loose {0}"
 msgstr ""
 
 #. OniRocketMiningTimerMod.ModStrings.UI.POI_STATE_RATIO_LABEL

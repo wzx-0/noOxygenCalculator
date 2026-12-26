@@ -19,6 +19,7 @@ import {
   getBuildingRecipeGroupInfo,
 } from '../../data/activeCatalog';
 import {
+  CONDUIT_VARIANT_SPECS,
   WIRE_TIER_SPECS,
   getBlueprintGasMaterials,
   getBlueprintLiquidMaterials,
@@ -29,6 +30,7 @@ import {
   getSelectableMaterialsForCategory,
   isMaterialAllowedForCategory,
   resolveBuildingConstruction,
+  resolveConduitConstruction,
   resolveEffectivePrimaryMaterialId,
 } from '../../data/blueprintConstruction';
 import { CRITTERS, CRITTER_MAP } from '../../data/critters';
@@ -45,6 +47,7 @@ import type {
   BlueprintBomRow,
   BlueprintBuildingDef,
   BlueprintBuildingInstance,
+  BlueprintConduitCell,
   BlueprintConnectivityAudit,
   BlueprintCritterInstance,
   BlueprintDocument,
@@ -52,13 +55,35 @@ import type {
   BlueprintLiquidCell,
   BlueprintNoteColor,
   BlueprintNoteInstance,
+  BlueprintNoteSymbol,
   BlueprintOverlay,
   BlueprintPlantInstance,
   BlueprintSelectedCellEntity,
   ConduitLayerType,
+  ConduitVariantId,
   LiquidFillLevel,
 } from '../../types/blueprint';
-import { BLUEPRINT_NOTE_COLOR_STYLES } from '../../utils/blueprint/canvasRenderer';
+import {
+  BLUEPRINT_NOTE_COLOR_STYLES,
+  BLUEPRINT_NOTE_SYMBOL_LABELS,
+} from '../../utils/blueprint/canvasRenderer';
+import {
+  collectBlueprintBuildingList,
+  collectBlueprintMaterialUsage,
+  replaceBlueprintMaterialGlobally,
+} from '../../utils/blueprint/materialReplacer';
+import {
+  findPlanterForPlant,
+  formatSeedTagZh,
+  getCompatibleSeedsForPlanter,
+  getPlanterSpec,
+  getSeedDisplayName,
+  getSeedEntryBySeedId,
+  getSeedEntryByWebPlantId,
+  isSeedNativelyCompatible,
+  PLANT_SEED_CATALOG,
+  resolveEffectivePlanterSeed,
+} from '../../utils/blueprint/plantRegistry';
 import type { DlcId, TimeUnit, UserCustomModule } from '../../types/oni';
 import type { BlueprintPowerAnalysis } from '../../utils/blueprint/powerAnalyzer';
 import {
@@ -94,6 +119,12 @@ interface BlueprintInspectorProps {
   onSelectRoomAnchor: (anchor: string | null) => void;
   onUpdateBuilding: (uid: string, patch: Partial<BlueprintBuildingInstance>) => void;
   onBatchUpdateBuildings?: (uids: Set<string>, patch: Partial<BlueprintBuildingInstance>) => void;
+  onSetPlanterSeed?: (
+    uid: string,
+    seedId: string | undefined,
+    opts?: { autoReplacePlant?: boolean },
+  ) => void;
+  onBatchSetPlanterSeed?: (uids: Set<string>, seedId: string | undefined) => void;
   onRotateSelected: () => void;
   onFlipSelected: () => void;
   onMirrorSelectionInPlace?: () => void;
@@ -104,6 +135,13 @@ interface BlueprintInspectorProps {
   onDeleteLiquidCell: (key: string) => void;
   onUpdateGasCell?: (key: string, patch: Partial<BlueprintGasCell>) => void;
   onDeleteGasCell?: (key: string) => void;
+  onUpdateConduitCell?: (
+    layer: ConduitLayerType,
+    key: string,
+    patch: Partial<BlueprintConduitCell>,
+    applyToConnected?: boolean,
+  ) => void;
+  onDeleteConduitCell?: (layer: ConduitLayerType, key: string) => void;
   onUpdatePlant?: (uid: string, patch: Partial<BlueprintPlantInstance>) => void;
   onDeletePlant?: (uid: string) => void;
   onUpdateCritter?: (uid: string, patch: Partial<BlueprintCritterInstance>) => void;
@@ -111,6 +149,11 @@ interface BlueprintInspectorProps {
   onUpdateNote?: (uid: string, patch: Partial<BlueprintNoteInstance>) => void;
   onDeleteNote?: (uid: string) => void;
   onUpdateDocMeta: (patch: Partial<BlueprintDocument>) => void;
+  onReplaceDoc?: (next: BlueprintDocument, notice?: string) => void;
+  onSaveMaterialVariant?: (next: BlueprintDocument) => void;
+  onSelectUids?: (uids: Set<string>) => void;
+  noteOpacity?: number;
+  onChangeNoteOpacity?: (opacity: number) => void;
   onResizeCanvas?: (width: number, height: number) => void;
   onSetRoomCritterPref: (anchorKey: string, critterId: string) => void;
   roomAnalysis: BlueprintRoomAnalysis;
@@ -185,6 +228,8 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
   onSelectRoomAnchor,
   onUpdateBuilding,
   onBatchUpdateBuildings,
+  onSetPlanterSeed,
+  onBatchSetPlanterSeed,
   onRotateSelected,
   onFlipSelected,
   onMirrorSelectionInPlace,
@@ -195,6 +240,8 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
   onDeleteLiquidCell,
   onUpdateGasCell,
   onDeleteGasCell,
+  onUpdateConduitCell,
+  onDeleteConduitCell,
   onUpdatePlant,
   onDeletePlant,
   onUpdateCritter,
@@ -202,6 +249,11 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
   onUpdateNote,
   onDeleteNote,
   onUpdateDocMeta,
+  onReplaceDoc,
+  onSaveMaterialVariant,
+  onSelectUids,
+  noteOpacity = 1,
+  onChangeNoteOpacity,
   onResizeCanvas,
   onSetRoomCritterPref,
   roomAnalysis,
@@ -229,6 +281,12 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
   const [auditLayerFilter, setAuditLayerFilter] = useState<'all' | ConduitLayerType>('all');
   const [batchMatChoice, setBatchMatChoice] = useState('');
   const [batchMatNotice, setBatchMatNotice] = useState<string | null>(null);
+  const [batchSeedChoice, setBatchSeedChoice] = useState('');
+  const [showAllSeedsInPicker, setShowAllSeedsInPicker] = useState(false);
+  const [globalSwapExpanded, setGlobalSwapExpanded] = useState<string | null>(null);
+  const [globalSwapDrafts, setGlobalSwapDrafts] = useState<Record<string, string>>({});
+  const [globalSwapNotice, setGlobalSwapNotice] = useState<string | null>(null);
+  const [showBuildingList, setShowBuildingList] = useState(false);
 
   const tab = activeTab ?? internalTab;
   const setTab = onChangeTab ?? setInternalTab;
@@ -510,6 +568,58 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                   </div>
                 )}
 
+                {onBatchSetPlanterSeed && (() => {
+                  const planterItems = multiSelection.filter((b) => Boolean(getPlanterSpec(b.defId)));
+                  if (planterItems.length === 0) return null;
+                  const firstDefId = planterItems[0].defId;
+                  const firstRot = planterItems[0].rotation;
+                  const seedOpts = getCompatibleSeedsForPlanter(firstDefId, firstRot, true);
+                  const nativeOpts = seedOpts.filter((o) => o.native);
+                  const otherOpts = seedOpts.filter((o) => !o.native);
+                  return (
+                    <div className="space-y-1 pt-1">
+                      <label className="block text-[11px] font-semibold text-oni-bio">
+                        批量种植植物（共 {planterItems.length} 个种植位）
+                      </label>
+                      <select
+                        value={batchSeedChoice}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (!val) return;
+                          onBatchSetPlanterSeed(
+                            new Set(planterItems.map((b) => b.uid)),
+                            val === '__CLEAR__' ? undefined : val,
+                          );
+                          setBatchSeedChoice('');
+                        }}
+                        className="w-full px-2 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text"
+                      >
+                        <option value="">选择植物并批量应用到种植位…</option>
+                        <option value="__CLEAR__">清空已选植物</option>
+                        {nativeOpts.length > 0 && (
+                          <optgroup label="原生兼容">
+                            {nativeOpts.map((o) => (
+                              <option key={o.entry.seedId} value={o.entry.seedId}>
+                                {getSeedDisplayName(o.entry.seedId)} ({o.entry.seedTags.map(formatSeedTagZh).join('/')})
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {otherOpts.length > 0 && (
+                          <optgroup label="全部其他植物（花盆白嫖 / 跨类）">
+                            {otherOpts.map((o) => (
+                              <option key={o.entry.seedId} value={o.entry.seedId}>
+                                {getSeedDisplayName(o.entry.seedId)}
+                                {o.entry.direction === 'Bottom' ? ' [倒挂]' : ''}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </select>
+                    </div>
+                  );
+                })()}
+
                 <div className="space-y-1 pt-2 border-t border-oni-border/70">
                   <div className="text-[11px] font-semibold text-oni-text-subtle">选区构成明细</div>
                   <div className="divide-y divide-oni-border/60 border border-oni-border rounded-lg overflow-hidden max-h-48 overflow-y-auto">
@@ -526,6 +636,36 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                     ))}
                   </div>
                 </div>
+              </div>
+            ) : selectedBuilding && selectedBuilding.modPrefabId ? (
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-2 pb-2 border-b border-oni-border">
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-violet-300 truncate">
+                      [Mod] {selectedBuilding.modPrefabId}
+                    </div>
+                    <div className="text-[11px] text-oni-text-subtle font-mono tabular-nums mt-0.5">
+                      坐标 ({selectedBuilding.x}, {selectedBuilding.y}) · 第三方 Mod 建筑占位
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onDeleteSelected}
+                    title="删除占位块"
+                    className="p-1.5 rounded border border-oni-border hover:border-oni-heat text-oni-text-muted hover:text-oni-heat"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div className="text-[11px] text-oni-text-body leading-relaxed">
+                  此建筑来自第三方 Mod，已保留原始 Prefab、朝向、材质 Hash 与 <code>buildingData</code>；导出回 Blueprints Expanded <code>.blueprint</code> 时将原样还原。
+                </div>
+                {selectedBuilding.modOriginal?.buildingData &&
+                  selectedBuilding.modOriginal.buildingData.length > 0 && (
+                    <pre className="p-2 rounded border border-oni-border bg-oni-bg text-[10px] font-mono text-oni-text-muted overflow-auto max-h-48">
+                      {JSON.stringify(selectedBuilding.modOriginal.buildingData, null, 2)}
+                    </pre>
+                  )}
               </div>
             ) : selectedBuilding && selectedDef ? (
               <div className="space-y-3">
@@ -1118,6 +1258,146 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                   );
                 })()}
 
+                {/* Planter / Farm Tile / Flower Vase Seed Selector (2-way synced with canvas & BlueprintsV2) */}
+                {onSetPlanterSeed && (() => {
+                  const pSpec = getPlanterSpec(selectedDef.id);
+                  if (!pSpec) return null;
+                  const effective = resolveEffectivePlanterSeed(doc, selectedBuilding, selectedDef);
+                  const curSeedId = effective?.seedId ?? '';
+                  const curEntry = curSeedId ? getSeedEntryBySeedId(curSeedId) : null;
+                  const compat = curEntry
+                    ? isSeedNativelyCompatible(selectedDef.id, selectedBuilding.rotation, curEntry)
+                    : null;
+                  const showAll =
+                    showAllSeedsInPicker ||
+                    Boolean(pSpec.supportsFlowerPotTrick) ||
+                    Boolean(curEntry && compat && (!compat.ok || compat.isTrick));
+                  const seedOpts = getCompatibleSeedsForPlanter(
+                    selectedDef.id,
+                    selectedBuilding.rotation,
+                    showAll,
+                  );
+                  const nativeOpts = seedOpts.filter((o) => o.native);
+                  const extraOpts = seedOpts.filter((o) => !o.native);
+                  return (
+                    <div
+                      data-testid="bp-planter-seed-panel"
+                      className="rounded-lg border border-oni-bio/40 bg-oni-bio/5 p-2.5 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-oni-bio">
+                          种植作物 / 种子（同步画布与 Mod）
+                        </span>
+                        {curSeedId && (
+                          <button
+                            type="button"
+                            onClick={() => onSetPlanterSeed(selectedBuilding.uid, undefined)}
+                            className="text-[10px] text-oni-text-muted hover:text-oni-heat transition-colors"
+                          >
+                            清除
+                          </button>
+                        )}
+                      </div>
+                      <select
+                        data-testid="bp-planter-seed-select"
+                        value={curSeedId}
+                        onChange={(e) =>
+                          onSetPlanterSeed(
+                            selectedBuilding.uid,
+                            e.target.value || undefined,
+                          )
+                        }
+                        className="w-full px-2 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text"
+                      >
+                        <option value="">（未种植）</option>
+                        {curSeedId && !curEntry && (
+                          <option value={curSeedId}>
+                            [未收录] {curSeedId}
+                          </option>
+                        )}
+                        {nativeOpts.length > 0 && (
+                          <optgroup
+                            label={`原生兼容（${pSpec.allowedTags.map(formatSeedTagZh).join('/')}${
+                              pSpec.supportsFlipV
+                                ? selectedBuilding.rotation === 180
+                                  ? ' · 倒挂'
+                                  : ' · 直立'
+                                : ''
+                            }）`}
+                          >
+                            {nativeOpts.map((o) => (
+                              <option key={o.entry.seedId} value={o.entry.seedId}>
+                                {getSeedDisplayName(o.entry.seedId)}
+                                {o.entry.isDecorOnly ? ' · 装饰' : ''}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {extraOpts.length > 0 && (
+                          <optgroup label="其他植物（花盆白嫖 / 跨类预览）">
+                            {extraOpts.map((o) => (
+                              <option key={o.entry.seedId} value={o.entry.seedId}>
+                                {getSeedDisplayName(o.entry.seedId)}
+                                {o.entry.direction === 'Bottom' ? ' [倒挂]' : ''}
+                                {o.entry.seedTags.includes('WaterSeed') ? ' [水生]' : ''}
+                                {o.entry.seedTags.includes('LargeSeed') ? ' [大型]' : ''}
+                                {o.entry.seedTags.includes('BackwallSeed') ? ' [背景]' : ''}
+                                {o.entry.isDecorOnly ? ' [装饰]' : ''}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </select>
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-oni-text-muted">
+                        <label className="flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={showAll}
+                            onChange={(e) => setShowAllSeedsInPicker(e.target.checked)}
+                            className="rounded border-oni-border"
+                          />
+                          <span>显示全部植物</span>
+                        </label>
+                        {curSeedId && (
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(selectedBuilding.autoReplacePlant)}
+                              onChange={(e) =>
+                                onSetPlanterSeed(selectedBuilding.uid, curSeedId, {
+                                  autoReplacePlant: e.target.checked,
+                                })
+                              }
+                              className="rounded border-oni-border"
+                            />
+                            <span>自动补种</span>
+                          </label>
+                        )}
+                      </div>
+                      {curSeedId && (
+                        <div className="text-[10px] leading-snug space-y-0.5">
+                          <div className="font-mono text-oni-text-subtle">
+                            Mod 种子：{curSeedId}
+                            {selectedBuilding.plantedFilterTag
+                              ? ` · ${selectedBuilding.plantedFilterTag}`
+                              : ''}
+                          </div>
+                          {compat && (!compat.ok || compat.isTrick) && compat.reason && (
+                            <div className={compat.ok ? 'text-oni-caution' : 'text-oni-heat'}>
+                              {compat.reason}
+                            </div>
+                          )}
+                          {curEntry?.isDecorOnly && (
+                            <div className="text-pink-300">
+                              装饰植物已以花标同步显示在画布，不计入生产工作台消耗。
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
                 {/* Multi-Recipe Switcher for Catalog Buildings */}
                 {selectedRecipeGroup && (
                   <div className="space-y-1">
@@ -1455,7 +1735,140 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                   />
                 </div>
               </div>
-            ) : selectedPlant ? (
+            ) : selectedCellEntity?.kind === 'conduit' &&
+                doc.conduits[selectedCellEntity.layer]?.[selectedCellEntity.key] ? (() => {
+                const cLayer = selectedCellEntity.layer;
+                const cKey = selectedCellEntity.key;
+                const cCell = doc.conduits[cLayer][cKey];
+                const cSpec = CONDUIT_VARIANT_SPECS[cCell.variant];
+                const layerVariants = (Object.keys(CONDUIT_VARIANT_SPECS) as ConduitVariantId[]).filter(
+                  (vid) => CONDUIT_VARIANT_SPECS[vid].layer === cLayer,
+                );
+                const cRes = resolveConduitConstruction(cCell.variant);
+                const primarySlot = cRes.slots[0];
+                const selectableMatIds = primarySlot
+                  ? getSelectableMaterialsForCategory(
+                      primarySlot.category,
+                      enabledDlcs,
+                      primarySlot.defaultMaterialId,
+                    )
+                  : [];
+                const effectiveMatId = primarySlot
+                  ? resolveEffectivePrimaryMaterialId(
+                      cCell.materialId,
+                      primarySlot.category,
+                      primarySlot.defaultMaterialId,
+                    )
+                  : cCell.materialId;
+                const layerLabelMap: Record<ConduitLayerType, string> = {
+                  liquid: '液体管道',
+                  gas: '气体管道',
+                  power: '电力线缆',
+                  automation: '自动化信号',
+                  conveyor: '运输轨道',
+                };
+                return (
+                  <div className="space-y-3" data-testid="bp-selected-conduit-panel">
+                    <div className="flex items-center justify-between pb-2 border-b border-oni-border">
+                      <div>
+                        <div className="text-sm font-bold text-oni-text-strong">
+                          {cSpec?.name || cCell.variant}
+                        </div>
+                        <div className="text-[11px] font-mono text-oni-text-subtle">
+                          {layerLabelMap[cLayer]} · 坐标 ({cKey})
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {onReuseSelectedEntity && (
+                          <button
+                            type="button"
+                            onClick={onReuseSelectedEntity}
+                            title="复用该管线（含类型与材质）连续铺设 (Ctrl+D)"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-oni-border hover:border-oni-oxygen text-oni-text-body hover:text-oni-oxygen text-[11px]"
+                          >
+                            <Copy className="w-3 h-3" />
+                            <span>复用</span>
+                          </button>
+                        )}
+                        {onDeleteConduitCell && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteConduitCell(cLayer, cKey)}
+                            title="删除该格管线 (Del)"
+                            className="p-1.5 rounded border border-oni-border hover:border-oni-heat text-oni-text-muted hover:text-oni-heat"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-semibold text-oni-text-subtle">
+                        管线类型
+                      </label>
+                      <select
+                        value={cCell.variant}
+                        onChange={(e) =>
+                          onUpdateConduitCell?.(cLayer, cKey, {
+                            variant: e.target.value as ConduitVariantId,
+                          })
+                        }
+                        className="w-full px-2 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text"
+                      >
+                        {layerVariants.map((vid) => (
+                          <option key={vid} value={vid}>
+                            {CONDUIT_VARIANT_SPECS[vid].name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {primarySlot && selectableMatIds.length > 0 && (
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-semibold text-oni-text-subtle">
+                          建造材质（{ONI_MATERIAL_CATEGORY_META[primarySlot.category].label}）
+                        </label>
+                        <select
+                          value={effectiveMatId || ''}
+                          onChange={(e) =>
+                            onUpdateConduitCell?.(cLayer, cKey, {
+                              materialId: e.target.value,
+                            })
+                          }
+                          className="w-full px-2 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text"
+                        >
+                          {selectableMatIds.map((mid) => (
+                            <option key={mid} value={mid}>
+                              {matMap[mid]?.name || mid}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {onUpdateConduitCell && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateConduitCell(
+                            cLayer,
+                            cKey,
+                            {
+                              variant: cCell.variant,
+                              materialId: effectiveMatId,
+                            },
+                            true,
+                          )
+                        }
+                        className="w-full px-2.5 py-1.5 rounded border border-oni-oxygen/40 bg-oni-oxygen/10 hover:bg-oni-oxygen/20 text-oni-oxygen text-[11px] font-medium transition-colors"
+                      >
+                        将当前类型与材质应用到整条连通管线
+                      </button>
+                    )}
+                  </div>
+                );
+              })() : selectedPlant ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-oni-border">
                   <div>
@@ -1492,6 +1905,43 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                 </div>
 
                 <div className="space-y-2">
+                  {onUpdatePlant && (
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-semibold text-oni-text-subtle">
+                        植物种类（同步至下方/所属种植地）
+                      </label>
+                      <select
+                        value={selectedPlant.plantId}
+                        onChange={(e) => {
+                          const nextId = e.target.value;
+                          const nextEntry = getSeedEntryByWebPlantId(nextId);
+                          onUpdatePlant(selectedPlant.uid, {
+                            plantId: nextId,
+                            hanging: nextEntry ? nextEntry.direction === 'Bottom' || undefined : selectedPlant.hanging,
+                          });
+                        }}
+                        className="w-full px-2 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text"
+                      >
+                        {PLANT_SEED_CATALOG.filter((e) => Boolean(e.webPlantId)).map((e) => (
+                          <option key={e.webPlantId!} value={e.webPlantId!}>
+                            {getSeedDisplayName(e.seedId)}
+                            {e.direction === 'Bottom' ? ' [倒挂]' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  {(() => {
+                    const linkedPlanter = findPlanterForPlant(doc, selectedPlant);
+                    if (!linkedPlanter) return null;
+                    const pDef = defMap[linkedPlanter.defId];
+                    return (
+                      <div className="px-2 py-1 rounded border border-oni-bio/35 bg-oni-bio/5 text-[10px] text-oni-bio">
+                        已关联种植地：{pDef?.name || linkedPlanter.defId} ({linkedPlanter.x},{' '}
+                        {linkedPlanter.y})，导出蓝图 Mod 时自动写入种子订单
+                      </div>
+                    );
+                  })()}
                   <label className="flex items-center gap-2 cursor-pointer text-oni-text-body">
                     <input
                       type="checkbox"
@@ -1599,6 +2049,22 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
 
                 <div className="space-y-1">
                   <label className="block text-[11px] font-semibold text-oni-text-subtle">
+                    标题（可选，导出至游戏 TextNote.title）
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={48}
+                    value={selectedNote.title || ''}
+                    onChange={(e) =>
+                      onUpdateNote?.(selectedNote.uid, { title: e.target.value || undefined })
+                    }
+                    placeholder="例如：水门要点 / 温控阈值"
+                    className="w-full px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text focus:outline-none focus:border-oni-oxygen"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-oni-text-subtle">
                     备注内容（最多 3 行，支持换行）
                   </label>
                   <textarea
@@ -1609,6 +2075,42 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                     placeholder="输入工程备注，如：温控阈值 > 25°C、双液各 30g…"
                     className="w-full px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text focus:outline-none focus:border-oni-oxygen resize-none"
                   />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold text-oni-text-subtle">
+                    图标符号（同步游戏 TextNote.symbol）
+                  </label>
+                  <div className="flex flex-wrap gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onUpdateNote?.(selectedNote.uid, { symbol: undefined })}
+                      className={`px-2 py-0.5 rounded border text-[11px] ${
+                        !selectedNote.symbol
+                          ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen font-semibold'
+                          : 'border-oni-border bg-oni-bg text-oni-text-muted'
+                      }`}
+                    >
+                      无
+                    </button>
+                    {(Object.keys(BLUEPRINT_NOTE_SYMBOL_LABELS) as BlueprintNoteSymbol[]).map((sym) => {
+                      const active = selectedNote.symbol === sym;
+                      return (
+                        <button
+                          key={sym}
+                          type="button"
+                          onClick={() => onUpdateNote?.(selectedNote.uid, { symbol: sym })}
+                          className={`w-6 h-6 inline-flex items-center justify-center rounded border text-xs ${
+                            active
+                              ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-bold'
+                              : 'border-oni-border bg-oni-bg text-oni-text-body hover:border-oni-oxygen'
+                          }`}
+                        >
+                          {BLUEPRINT_NOTE_SYMBOL_LABELS[sym]}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
@@ -1658,6 +2160,45 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                     className="w-full px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text"
                   />
                 </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] text-oni-text-subtle">
+                    文件夹分类（与游戏 blueprints/ 子目录对应）
+                  </label>
+                  <input
+                    type="text"
+                    value={doc.folder || ''}
+                    onChange={(e) => onUpdateDocMeta({ folder: e.target.value.trim() || undefined })}
+                    placeholder="留空为主文件夹，如：制氧 / 畜牧 / 大叔"
+                    className="w-full px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text placeholder:text-oni-text-subtle"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] text-oni-text-subtle">蓝图描述（同步 userdesc）</label>
+                  <textarea
+                    rows={2}
+                    value={doc.description || ''}
+                    onChange={(e) => onUpdateDocMeta({ description: e.target.value || undefined })}
+                    placeholder="记录模块产出、建造前提或运行要点…"
+                    className="w-full px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text placeholder:text-oni-text-subtle resize-none"
+                  />
+                </div>
+                {onChangeNoteOpacity && (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] text-oni-text-subtle">
+                      <span>画布便签透明度</span>
+                      <span className="font-mono tabular-nums">{Math.round(noteOpacity * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.2}
+                      max={1}
+                      step={0.05}
+                      value={noteOpacity}
+                      onChange={(e) => onChangeNoteOpacity(Number(e.target.value))}
+                      className="w-full accent-oni-oxygen"
+                    />
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
                     <label className="block text-[11px] text-oni-text-subtle">
@@ -2344,6 +2885,25 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                 </span>
               </div>
 
+              <div className="grid grid-cols-2 gap-1.5">
+                <div className="p-2 rounded-lg border border-oni-border bg-oni-bg/60">
+                  <div className="text-[10px] text-oni-text-subtle">回路最大耗电</div>
+                  <div
+                    className={`font-mono tabular-nums text-sm font-bold ${
+                      powerAnalysis.overloadedCircuitCount > 0 ? 'text-oni-heat' : 'text-oni-power'
+                    }`}
+                  >
+                    {Math.round(powerAnalysis.totalPeakLoadW).toLocaleString('en-US')} W
+                  </div>
+                </div>
+                <div className="p-2 rounded-lg border border-oni-border bg-oni-bg/60">
+                  <div className="text-[10px] text-oni-text-subtle">回路最大发电</div>
+                  <div className="font-mono tabular-nums text-sm font-bold text-emerald-500">
+                    {Math.round(powerAnalysis.totalGenerationW).toLocaleString('en-US')} W
+                  </div>
+                </div>
+              </div>
+
               {powerAnalysis.circuits.length === 0 ? (
                 <div className="p-2.5 rounded-lg border border-oni-border bg-oni-bg/40 text-oni-text-subtle">
                   尚未铺设电线。支持 1kW / 2kW / 4kW 绝缘导线 / 20kW / 50kW 五档自动过载与混线诊断。
@@ -2351,13 +2911,14 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
               ) : (
                 <div className="space-y-1.5">
                   {powerAnalysis.circuits.map((c) => {
-                    const isHighlighted = highlightedCircuitIndex === c.index;
+                    const circuitZeroIdx = c.index - 1;
+                    const isHighlighted = highlightedCircuitIndex === circuitZeroIdx;
                     return (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => {
-                          const next = isHighlighted ? null : c.index;
+                          const next = isHighlighted ? null : circuitZeroIdx;
                           onSelectCircuit?.(next);
                           if (next !== null && c.cells.length > 0) {
                             const avgX =
@@ -2574,6 +3135,205 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                     </div>
                   );
                 })}
+
+                {/* BlueprintsV2-style Global Material Switcher + Per-Building Overrides */}
+                {onReplaceDoc && (() => {
+                  const usageRows = collectBlueprintMaterialUsage(doc, defMap, matMap);
+                  if (usageRows.length === 0) return null;
+                  return (
+                    <div className="pt-3 border-t border-oni-border space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-oni-text-strong">
+                          全局一键换材（含建筑/背景墙/管线）
+                        </span>
+                      </div>
+                      {globalSwapNotice && (
+                        <div className="text-[11px] text-oni-oxygen leading-snug">{globalSwapNotice}</div>
+                      )}
+                      <div className="space-y-1.5">
+                        {usageRows.map((u) => {
+                          const compatibleMats = new Set<string>();
+                          for (const cat of u.categories) {
+                            for (const mid of getSelectableMaterialsForCategory(cat, enabledDlcs)) {
+                              compatibleMats.add(mid);
+                            }
+                          }
+                          const opts = Array.from(compatibleMats).filter((id) => id !== u.materialId);
+                          const draftKey = `g:${u.materialId}`;
+                          const chosenTarget = globalSwapDrafts[draftKey] || '';
+                          const isExp = globalSwapExpanded === u.materialId;
+
+                          const applySwap = (toMatId: string, onlyDefId?: string, asCopy = false) => {
+                            if (!toMatId) return;
+                            const res = replaceBlueprintMaterialGlobally(doc, defMap, {
+                              fromMaterialId: u.materialId,
+                              toMaterialId: toMatId,
+                              onlyDefId,
+                            });
+                            if (res.totalReplaced === 0) {
+                              setGlobalSwapNotice('未匹配到兼容的替换对象');
+                              return;
+                            }
+                            const toName = matMap[toMatId]?.name || toMatId;
+                            if (asCopy && onSaveMaterialVariant) {
+                              onSaveMaterialVariant({
+                                ...res.doc,
+                                id: `bp-mat-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                                name: `${doc.name} (${toName}版)`,
+                                updatedAt: Date.now(),
+                              });
+                              setGlobalSwapNotice(`已另存新副本「${doc.name} (${toName}版)」`);
+                            } else {
+                              onReplaceDoc(
+                                res.doc,
+                                `已替换 ${res.totalReplaced} 项（${u.name} → ${toName}）`,
+                              );
+                              setGlobalSwapNotice(
+                                `已将 ${res.totalReplaced} 项（建筑 ${res.replacedBuildings} / 管线 ${res.replacedConduits} / 墙 ${res.replacedBackwalls}）替换为 ${toName}` +
+                                  (res.skippedIncompatible > 0 ? `，跳过 ${res.skippedIncompatible} 项不兼容` : ''),
+                              );
+                            }
+                            setGlobalSwapDrafts((prev) => ({ ...prev, [onlyDefId ? `d:${u.materialId}:${onlyDefId}` : draftKey]: '' }));
+                          };
+
+                          return (
+                            <div
+                              key={u.materialId}
+                              className="rounded-lg border border-oni-border bg-oni-bg/40 p-2 space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <span className="font-semibold text-oni-text-strong">{u.name}</span>
+                                  <span className="ml-1.5 font-mono text-[10px] text-oni-text-subtle">
+                                    {formatMass(u.massKg)}
+                                  </span>
+                                </div>
+                                {u.byDef.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setGlobalSwapExpanded(isExp ? null : u.materialId)}
+                                    className="text-[10px] text-oni-oxygen hover:underline shrink-0"
+                                  >
+                                    {isExp ? '收起细分' : `按建筑细分 (${u.byDef.length})`}
+                                  </button>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <select
+                                  value={chosenTarget}
+                                  onChange={(e) =>
+                                    setGlobalSwapDrafts((prev) => ({ ...prev, [draftKey]: e.target.value }))
+                                  }
+                                  className="flex-1 min-w-0 px-1.5 py-1 rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text"
+                                >
+                                  <option value="">替换为…</option>
+                                  {opts.map((mid) => (
+                                    <option key={mid} value={mid}>
+                                      {matMap[mid]?.name || mid}
+                                    </option>
+                                  ))}
+                                </select>
+                                <button
+                                  type="button"
+                                  disabled={!chosenTarget}
+                                  onClick={() => applySwap(chosenTarget, undefined, false)}
+                                  className="px-2 py-1 rounded bg-oni-oxygen text-oni-on-accent text-[10px] font-semibold disabled:opacity-40 shrink-0"
+                                >
+                                  替换
+                                </button>
+                                {onSaveMaterialVariant && (
+                                  <button
+                                    type="button"
+                                    disabled={!chosenTarget}
+                                    title="另存为新材质副本"
+                                    onClick={() => applySwap(chosenTarget, undefined, true)}
+                                    className="px-1.5 py-1 rounded border border-oni-border bg-oni-surface text-[10px] text-oni-text-muted hover:text-oni-oxygen disabled:opacity-40 shrink-0"
+                                  >
+                                    副本
+                                  </button>
+                                )}
+                              </div>
+                              {isExp && (
+                                <div className="pt-1.5 border-t border-oni-border/60 space-y-1">
+                                  {u.byDef.map((bd) => {
+                                    const dk = `d:${u.materialId}:${bd.defId}`;
+                                    const defOpts = getSelectableMaterialsForCategory(
+                                      bd.category,
+                                      enabledDlcs,
+                                    ).filter((mid) => mid !== u.materialId);
+                                    return (
+                                      <div key={bd.defId} className="flex items-center gap-1 text-[10px]">
+                                        <span className="truncate flex-1 text-oni-text-body">
+                                          {bd.defName} ×{bd.count}
+                                        </span>
+                                        <select
+                                          value={globalSwapDrafts[dk] || ''}
+                                          onChange={(e) => applySwap(e.target.value, bd.defId, false)}
+                                          className="w-24 px-1 py-0.5 rounded border border-oni-border bg-oni-surface text-[10px] text-oni-text"
+                                        >
+                                          <option value="">单类替换</option>
+                                          {defOpts.map((mid) => (
+                                            <option key={mid} value={mid}>
+                                              {matMap[mid]?.name || mid}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* BlueprintsV2-style Clickable Building List */}
+                {(() => {
+                  const bList = collectBlueprintBuildingList(doc, defMap);
+                  if (bList.length === 0) return null;
+                  return (
+                    <div className="pt-3 border-t border-oni-border space-y-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowBuildingList((v) => !v)}
+                        className="w-full flex items-center justify-between text-[11px] font-bold text-oni-text-strong"
+                      >
+                        <span>建筑构成清单 ({doc.buildings.length} 个实例)</span>
+                        <span className="text-[10px] font-normal text-oni-oxygen">
+                          {showBuildingList ? '收起' : '展开'}
+                        </span>
+                      </button>
+                      {showBuildingList && (
+                        <div className="divide-y divide-oni-border/60 border border-oni-border rounded-lg overflow-hidden max-h-60 overflow-y-auto">
+                          {bList.map((row) => (
+                            <button
+                              key={row.defId}
+                              type="button"
+                              onClick={() => onSelectUids?.(new Set(row.uids))}
+                              title="点击一键全选画布中所有此类建筑"
+                              className="w-full flex items-center justify-between px-2.5 py-1.5 bg-oni-bg/40 hover:bg-oni-surface-hover text-left transition-colors"
+                            >
+                              <span
+                                className={`truncate pr-2 ${
+                                  row.isModPlaceholder ? 'text-violet-300' : 'text-oni-text-body'
+                                }`}
+                              >
+                                {row.name}
+                              </span>
+                              <span className="font-mono tabular-nums font-semibold text-oni-text-strong shrink-0">
+                                ×{row.count}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </>
             )}
           </div>

@@ -13,13 +13,16 @@ namespace OniRocketMiningTimerMod.UI
 {
     /// <summary>
     /// 发射火箭 / 火箭详情侧边栏：
-    /// 展示语雀公式四项核心时间（推荐设计间隔 Zc、矿带恢复时间 C、挖矿滞留时间 Rc、火箭往返时间 Wc），
-    /// 以及时间传感器/信号计数器推荐值（3A）与单次开采上限/周期均摊产出速率（3B）。
+    /// 默认以超紧凑模式展示核心四项时间（Zc / C / Rc / Wc）与传感器推荐值，防止侧边栏溢出屏幕；
+    /// 点击标题栏右侧按钮可随时展开/收起单次开采上限与周期均摊产出明细。
     /// </summary>
     public sealed class RocketMiningTimerSideScreen : SideScreenContent
     {
+        private static bool detailsExpanded;
+
         private Clustercraft targetCraft;
         private GameObject panelRoot;
+        private LocText toggleDetailsLabel;
 
         // 空状态 / 异常提示区
         private GameObject statusHintBoxGo;
@@ -29,13 +32,11 @@ namespace OniRocketMiningTimerMod.UI
 
         // 正常完整规划区
         private GameObject fullPlanContainerGo;
-        private LocText targetHeaderLabel;
-        private LocText speedHeaderLabel;
+        private LocText summaryHeaderLabel;
+        private ToolTip summaryHeaderToolTip;
 
-        // 主高亮卡：推荐设计间隔时间 Zc
-        private GameObject heroCardGo;
-        private ToolTip heroCardToolTip;
-        private LocText heroValueLabel;
+        // 主高亮行：推荐设计间隔时间 Zc
+        private MiningUiHelpers.MetricRowRefs heroIntervalRow;
         private GameObject marginClampNoteGo;
         private LocText marginClampNoteLabel;
 
@@ -44,13 +45,14 @@ namespace OniRocketMiningTimerMod.UI
         private MiningUiHelpers.MetricRowRefs residenceRow;
         private MiningUiHelpers.MetricRowRefs roundTripRow;
 
-        // 3A 传感器推荐区
+        // 3A 传感器推荐区（直接紧凑展示）
         private LocText sensorMainLabel;
         private ToolTip sensorToolTip;
         private GameObject sensorWarnGo;
         private LocText sensorWarnLabel;
 
-        // 3B 单次开采与均摊产出区
+        // 3B 可折叠扩展区：单次开采与均摊产出
+        private GameObject yieldDetailsContainerGo;
         private MiningUiHelpers.MetricRowRefs perTripYieldRow;
         private MiningUiHelpers.MetricRowRefs loopCycleRow;
         private MiningUiHelpers.MetricRowRefs avgYieldRow;
@@ -132,8 +134,34 @@ namespace OniRocketMiningTimerMod.UI
             }
         }
 
+        private void OnToggleDetailsClicked()
+        {
+            detailsExpanded = !detailsExpanded;
+            ApplyDetailsExpandedState();
+            RefreshLayout();
+        }
+
+        private void ApplyDetailsExpandedState()
+        {
+            if (yieldDetailsContainerGo != null)
+                yieldDetailsContainerGo.SetActive(detailsExpanded);
+
+            if (toggleDetailsLabel != null)
+            {
+                toggleDetailsLabel.text = detailsExpanded
+                    ? ModStrings.UI.TOGGLE_DETAILS_COLLAPSE.text
+                    : ModStrings.UI.TOGGLE_DETAILS_EXPAND.text;
+            }
+        }
+
         private void EnsureUiBuilt()
         {
+            if (ContentContainer == null)
+            {
+                MiningUiHelpers.ConfigureSideScreenRoot(gameObject);
+                ContentContainer = gameObject;
+            }
+
             if (panelRoot != null)
                 return;
 
@@ -141,22 +169,44 @@ namespace OniRocketMiningTimerMod.UI
             {
                 Direction = PanelDirection.Vertical,
                 Alignment = TextAnchor.UpperLeft,
-                Spacing = 5,
-                Margin = new RectOffset(8, 8, 8, 8),
                 BackColor = MiningUiHelpers.CardBgColor,
                 FlexSize = Vector2.right
             };
+            card.AddOnRealize(go =>
+            {
+                MiningUiHelpers.ConfigureVerticalContainer(go, 0f, new RectOffset(0, 0, 0, 0), MiningUiHelpers.CardBgColor);
+            });
+
+            // 顶部原生紫红紧凑标题栏 + 展开/精简按钮
+            card.AddChild(MiningUiHelpers.CreateCollapsibleHeader(
+                "RocketTimerHeader",
+                ModStrings.UI.ROCKET_PANEL_TITLE.text,
+                detailsExpanded ? ModStrings.UI.TOGGLE_DETAILS_COLLAPSE.text : ModStrings.UI.TOGGLE_DETAILS_EXPAND.text,
+                OnToggleDetailsClicked,
+                lt => toggleDetailsLabel = lt));
+
+            // 卡片主体（紧凑内边距）
+            var body = new PPanel("RocketMiningTimerBody")
+            {
+                Direction = PanelDirection.Vertical,
+                Alignment = TextAnchor.UpperLeft,
+                FlexSize = Vector2.right
+            };
+            body.AddOnRealize(go =>
+            {
+                MiningUiHelpers.ConfigureVerticalContainer(go, 2f, new RectOffset(6, 6, 4, 5));
+            });
 
             // 1. 状态提示区（未设矿带目标 / 缺少匹配货舱 / 航速为 0 时展示）
             var statusBox = new PPanel("StatusHintBox")
             {
                 Direction = PanelDirection.Vertical,
                 Alignment = TextAnchor.UpperLeft,
-                Spacing = 4,
                 FlexSize = Vector2.right
             };
             statusBox.AddOnRealize(go =>
             {
+                MiningUiHelpers.ConfigureVerticalContainer(go, 2f);
                 statusHintBoxGo = go;
                 go.SetActive(false);
             });
@@ -164,117 +214,68 @@ namespace OniRocketMiningTimerMod.UI
             statusBox.AddChild(MiningUiHelpers.CreateWrapText(
                 "StatusHintLabel",
                 string.Empty,
-                11.5f,
+                11f,
                 wrapHelpers,
                 (_, lt, __) => statusHintLabel = lt));
 
             statusBox.AddChild(MiningUiHelpers.CreateWrapText(
                 "HardwareSummaryLabel",
                 string.Empty,
-                11f,
+                10.5f,
                 wrapHelpers,
                 (_, lt, __) => hardwareSummaryLabel = lt));
 
             statusBox.AddChild(MiningUiHelpers.CreateWrapText(
                 "CargoSummaryLabel",
                 string.Empty,
-                11f,
+                10.5f,
                 wrapHelpers,
                 (_, lt, __) => cargoSummaryLabel = lt));
 
-            card.AddChild(statusBox);
+            body.AddChild(statusBox);
 
             // 2. 完整计算规划区
             var fullPlan = new PPanel("FullPlanContainer")
             {
                 Direction = PanelDirection.Vertical,
                 Alignment = TextAnchor.UpperLeft,
-                Spacing = 5,
                 FlexSize = Vector2.right
             };
-            fullPlan.AddOnRealize(go => fullPlanContainerGo = go);
+            fullPlan.AddOnRealize(go =>
+            {
+                MiningUiHelpers.ConfigureVerticalContainer(go, 2f);
+                fullPlanContainerGo = go;
+            });
 
-            // 2.1 目标矿带与航速概览
+            // 2.1 目标与航速合并为单行摘要（悬浮显示航速来源）
             fullPlan.AddChild(MiningUiHelpers.CreateWrapText(
-                "TargetHeaderLabel",
-                string.Empty,
-                11.5f,
-                wrapHelpers,
-                (_, lt, __) => targetHeaderLabel = lt,
-                FontStyles.Bold));
-
-            fullPlan.AddChild(MiningUiHelpers.CreateWrapText(
-                "SpeedHeaderLabel",
-                string.Empty,
-                11f,
-                wrapHelpers,
-                (_, lt, __) => speedHeaderLabel = lt));
-
-            // 2.2 高亮主卡：推荐设计间隔时间 Zc
-            var heroCard = new PPanel("RecommendedIntervalCard")
-            {
-                Direction = PanelDirection.Vertical,
-                Alignment = TextAnchor.UpperLeft,
-                Spacing = 3,
-                Margin = new RectOffset(8, 8, 6, 6),
-                BackColor = MiningUiHelpers.HeroBgColor,
-                FlexSize = Vector2.right
-            };
-            heroCard.AddOnRealize(go =>
-            {
-                heroCardGo = go;
-                heroCardToolTip = go.AddOrGet<ToolTip>();
-            });
-
-            var heroRow = new PPanel("HeroIntervalRow")
-            {
-                Direction = PanelDirection.Horizontal,
-                Alignment = TextAnchor.MiddleLeft,
-                Spacing = 6,
-                FlexSize = Vector2.right
-            };
-            var heroTitle = new PLabel("HeroIntervalTitle")
-            {
-                Text = ModStrings.UI.RECOMMENDED_INTERVAL_LABEL.text,
-                TextStyle = PUITuning.Fonts.TextDarkStyle,
-                TextAlignment = TextAnchor.MiddleLeft,
-                FlexSize = Vector2.right
-            };
-            heroTitle.AddOnRealize(go =>
-            {
-                MiningUiHelpers.ConfigureSingleLineLabel(
-                    go.GetComponentInChildren<LocText>(true),
-                    12f,
-                    FontStyles.Bold,
-                    TextAlignmentOptions.MidlineLeft);
-            });
-            heroRow.AddChild(heroTitle);
-
-            var heroVal = new PLabel("HeroIntervalValue")
-            {
-                Text = "--",
-                TextStyle = PUITuning.Fonts.TextDarkStyle,
-                TextAlignment = TextAnchor.MiddleRight
-            };
-            heroVal.AddOnRealize(go =>
-            {
-                heroValueLabel = go.GetComponentInChildren<LocText>(true);
-                MiningUiHelpers.ConfigureSingleLineLabel(
-                    heroValueLabel,
-                    14f,
-                    FontStyles.Bold,
-                    TextAlignmentOptions.MidlineRight);
-                var le = go.AddOrGet<LayoutElement>();
-                le.minWidth = 72f;
-                le.flexibleWidth = 0f;
-            });
-            heroRow.AddChild(heroVal);
-            heroCard.AddChild(heroRow);
-
-            heroCard.AddChild(MiningUiHelpers.CreateWrapText(
-                "MarginClampNote",
+                "SummaryHeaderLabel",
                 string.Empty,
                 10.5f,
+                wrapHelpers,
+                (_, lt, tt) =>
+                {
+                    summaryHeaderLabel = lt;
+                    summaryHeaderToolTip = tt;
+                },
+                FontStyles.Bold));
+
+            // 2.2 高亮主行：推荐设计间隔时间 Zc
+            fullPlan.AddChild(MiningUiHelpers.CreateMetricRow(
+                "HeroIntervalRow",
+                ModStrings.UI.RECOMMENDED_INTERVAL_LABEL.text,
+                12f,
+                out heroIntervalRow,
+                boldValue: true,
+                boldLabel: true,
+                rowHeight: 22f,
+                bgColor: MiningUiHelpers.HeroBgColor,
+                padding: new RectOffset(5, 5, 2, 2)));
+
+            fullPlan.AddChild(MiningUiHelpers.CreateWrapText(
+                "MarginClampNote",
+                string.Empty,
+                10f,
                 wrapHelpers,
                 (go, lt, __) =>
                 {
@@ -283,38 +284,38 @@ namespace OniRocketMiningTimerMod.UI
                     go.SetActive(false);
                 }));
 
-            fullPlan.AddChild(heroCard);
-
             // 2.3 核心时间三项拆解：C / Rc / Wc
             fullPlan.AddChild(MiningUiHelpers.CreateMetricRow(
                 "PoiRecoveryRow",
                 ModStrings.UI.POI_RECOVERY_TIME_LABEL.text,
-                12f,
+                11.5f,
                 out poiRecoveryRow,
-                boldValue: true));
+                boldValue: true,
+                rowHeight: 17f));
 
             fullPlan.AddChild(MiningUiHelpers.CreateMetricRow(
                 "ResidenceRow",
                 ModStrings.UI.RESIDENCE_TIME_LABEL.text,
-                12f,
+                11.5f,
                 out residenceRow,
-                boldValue: true));
+                boldValue: true,
+                rowHeight: 17f));
 
             fullPlan.AddChild(MiningUiHelpers.CreateMetricRow(
                 "RoundTripRow",
                 ModStrings.UI.ROUND_TRIP_TIME_LABEL.text,
-                12f,
+                11.5f,
                 out roundTripRow,
-                boldValue: true));
+                boldValue: true,
+                rowHeight: 17f));
 
-            // 2.4 3A：自动化时间传感器与信号计数器推荐值
+            // 2.4 3A：自动化时间传感器与信号计数器推荐值（紧跟核心时间，省去多余子标题行）
             fullPlan.AddChild(MiningUiHelpers.CreateDivider("SensorDivider"));
-            fullPlan.AddChild(MiningUiHelpers.CreateSectionHeader("SensorHeader", ModStrings.UI.SENSOR_SECTION_TITLE.text));
 
             fullPlan.AddChild(MiningUiHelpers.CreateWrapText(
                 "SensorMainLabel",
                 string.Empty,
-                11.5f,
+                10.5f,
                 wrapHelpers,
                 (_, lt, tt) =>
                 {
@@ -326,7 +327,7 @@ namespace OniRocketMiningTimerMod.UI
             fullPlan.AddChild(MiningUiHelpers.CreateWrapText(
                 "SensorWarnLabel",
                 string.Empty,
-                10.5f,
+                10f,
                 wrapHelpers,
                 (go, lt, __) =>
                 {
@@ -335,35 +336,50 @@ namespace OniRocketMiningTimerMod.UI
                     go.SetActive(false);
                 }));
 
-            // 2.5 3B：单次开采上限与周期均摊产出速率
-            fullPlan.AddChild(MiningUiHelpers.CreateDivider("YieldDivider"));
-            fullPlan.AddChild(MiningUiHelpers.CreateSectionHeader("YieldHeader", ModStrings.UI.YIELD_SECTION_TITLE.text));
+            // 2.5 3B：可折叠扩展区（单次开采上限与周期均摊产出）
+            var yieldDetails = new PPanel("YieldDetailsContainer")
+            {
+                Direction = PanelDirection.Vertical,
+                Alignment = TextAnchor.UpperLeft,
+                FlexSize = Vector2.right
+            };
+            yieldDetails.AddOnRealize(go =>
+            {
+                MiningUiHelpers.ConfigureVerticalContainer(go, 2f);
+                yieldDetailsContainerGo = go;
+                go.SetActive(detailsExpanded);
+            });
 
-            fullPlan.AddChild(MiningUiHelpers.CreateMetricRow(
+            yieldDetails.AddChild(MiningUiHelpers.CreateDivider("YieldDivider"));
+
+            yieldDetails.AddChild(MiningUiHelpers.CreateMetricRow(
                 "PerTripYieldRow",
                 ModStrings.UI.PER_TRIP_YIELD_LABEL.text,
-                11.5f,
+                11f,
                 out perTripYieldRow,
-                boldValue: true));
+                boldValue: true,
+                rowHeight: 17f));
 
-            fullPlan.AddChild(MiningUiHelpers.CreateMetricRow(
+            yieldDetails.AddChild(MiningUiHelpers.CreateMetricRow(
                 "LoopCycleRow",
                 ModStrings.UI.LOOP_CYCLE_LABEL.text,
-                11.5f,
+                11f,
                 out loopCycleRow,
-                boldValue: false));
+                boldValue: false,
+                rowHeight: 17f));
 
-            fullPlan.AddChild(MiningUiHelpers.CreateMetricRow(
+            yieldDetails.AddChild(MiningUiHelpers.CreateMetricRow(
                 "AvgYieldRow",
                 ModStrings.UI.AVG_YIELD_RATE_LABEL.text,
-                12f,
+                11.5f,
                 out avgYieldRow,
-                boldValue: true));
+                boldValue: true,
+                rowHeight: 17f));
 
-            fullPlan.AddChild(MiningUiHelpers.CreateWrapText(
+            yieldDetails.AddChild(MiningUiHelpers.CreateWrapText(
                 "ExtraNoteLabel",
                 string.Empty,
-                10.5f,
+                10f,
                 wrapHelpers,
                 (go, lt, __) =>
                 {
@@ -372,16 +388,16 @@ namespace OniRocketMiningTimerMod.UI
                     go.SetActive(false);
                 }));
 
-            card.AddChild(fullPlan);
+            fullPlan.AddChild(yieldDetails);
+            body.AddChild(fullPlan);
+            card.AddChild(body);
 
             panelRoot = card.Build();
-            panelRoot.transform.SetParent(ContentContainer.transform, false);
+            Transform container = ContentContainer != null ? ContentContainer.transform : transform;
+            panelRoot.transform.SetParent(container, false);
             panelRoot.transform.localScale = Vector3.one;
 
-            var rootLe = panelRoot.AddOrGet<LayoutElement>();
-            rootLe.minWidth = 0f;
-            rootLe.preferredWidth = -1f;
-            rootLe.flexibleWidth = 1f;
+            ApplyDetailsExpandedState();
         }
 
         private void RefreshDisplay()
@@ -403,34 +419,34 @@ namespace OniRocketMiningTimerMod.UI
 
             if (statusHintBoxGo != null) statusHintBoxGo.SetActive(false);
             if (fullPlanContainerGo != null) fullPlanContainerGo.SetActive(true);
+            ApplyDetailsExpandedState();
 
             string cycUnit = ModStrings.UI.UNIT_CYCLES.text;
             string cycShort = ModStrings.UI.UNIT_CYCLE_SHORT.text;
             string speedSourceText = FormatSpeedSource(plan.SpeedSource, plan.PilotSkillLevel);
             string effSpeedText = $"{plan.EffectiveSpeedHexPerCycle.ToString("0.##", CultureInfo.InvariantCulture)} {ModStrings.UI.UNIT_HEX_PER_CYCLE.text}";
 
-            if (targetHeaderLabel != null)
+            if (summaryHeaderLabel != null)
             {
-                targetHeaderLabel.text = string.Format(
-                    ModStrings.UI.ROCKET_TARGET_FMT.text,
-                    plan.TargetPoiName,
-                    plan.RoundTripHexes);
+                summaryHeaderLabel.text =
+                    $"{plan.TargetPoiName}  <color=#475569>({plan.RoundTripHexes}{ModStrings.UI.UNIT_HEXES.text} · {effSpeedText})</color>";
             }
 
-            if (speedHeaderLabel != null)
+            if (summaryHeaderToolTip != null)
             {
-                speedHeaderLabel.text = $"<color=#475569>{string.Format(ModStrings.UI.ROCKET_SPEED_FMT.text, effSpeedText, speedSourceText)}</color>";
+                string tip = string.Format(ModStrings.UI.ROCKET_TARGET_FMT.text, plan.TargetPoiName, plan.RoundTripHexes)
+                             + "\n"
+                             + string.Format(ModStrings.UI.ROCKET_SPEED_FMT.text, effSpeedText, speedSourceText);
+                MiningUiHelpers.SetToolTipText(summaryHeaderToolTip, tip);
             }
 
             // 1. 推荐设计间隔时间 Zc
-            if (heroValueLabel != null)
+            if (heroIntervalRow != null)
             {
                 string colorHex = plan.ClampedBySafetyMargin ? "#B45309" : "#0F4C81";
-                heroValueLabel.text = $"<color={colorHex}>{RocketMiningCalculator.FormatCycles(plan.RecommendedIntervalCycles, cycUnit)}</color>";
-            }
+                heroIntervalRow.SetValue(
+                    $"<color={colorHex}>{RocketMiningCalculator.FormatCycles(plan.RecommendedIntervalCycles, cycUnit)}</color>");
 
-            if (heroCardToolTip != null)
-            {
                 string zcTip = string.Format(
                     ModStrings.UI.RECOMMENDED_INTERVAL_TOOLTIP_FMT.text,
                     RocketMiningCalculator.FormatCycles(plan.PoiRecoveryTimeCycles),
@@ -438,7 +454,7 @@ namespace OniRocketMiningTimerMod.UI
                     RocketMiningCalculator.FormatCycles(plan.RoundTripTimeCycles),
                     RocketMiningCalculator.FormatCycles(plan.RawIntervalCycles),
                     RocketMiningCalculator.FormatCycles(plan.GroundPrepMarginCycles));
-                MiningUiHelpers.SetToolTipText(heroCardToolTip, zcTip);
+                MiningUiHelpers.SetToolTipText(heroIntervalRow.ToolTip, zcTip);
             }
 
             if (marginClampNoteGo != null && marginClampNoteLabel != null)
@@ -446,14 +462,15 @@ namespace OniRocketMiningTimerMod.UI
                 marginClampNoteGo.SetActive(plan.ClampedBySafetyMargin);
                 if (plan.ClampedBySafetyMargin)
                 {
-                    marginClampNoteLabel.text = $"<color=#B45309>{string.Format(ModStrings.UI.MARGIN_CLAMP_NOTE_FMT.text, RocketMiningCalculator.FormatCycles(plan.GroundPrepMarginCycles, cycUnit))}</color>";
+                    marginClampNoteLabel.text =
+                        $"<color=#B45309>{string.Format(ModStrings.UI.MARGIN_CLAMP_NOTE_FMT.text, RocketMiningCalculator.FormatCycles(plan.GroundPrepMarginCycles, cycUnit))}</color>";
                 }
             }
 
             // 2. 矿带恢复时间 C
-            if (poiRecoveryRow?.ValueText != null)
+            if (poiRecoveryRow != null)
             {
-                poiRecoveryRow.ValueText.text = RocketMiningCalculator.FormatCycles(plan.PoiRecoveryTimeCycles, cycUnit);
+                poiRecoveryRow.SetValue(RocketMiningCalculator.FormatCycles(plan.PoiRecoveryTimeCycles, cycUnit));
                 string rateText = plan.PoiRecovery != null
                     ? RocketMiningCalculator.FormatRateKg(plan.PoiRecovery.RechargeRateKgPerCycle, cycShort)
                     : "--";
@@ -466,9 +483,9 @@ namespace OniRocketMiningTimerMod.UI
             }
 
             // 3. 挖矿滞留时间 Rc
-            if (residenceRow?.ValueText != null)
+            if (residenceRow != null)
             {
-                residenceRow.ValueText.text = RocketMiningCalculator.FormatCycles(plan.MiningResidenceTimeCycles, cycUnit);
+                residenceRow.SetValue(RocketMiningCalculator.FormatCycles(plan.MiningResidenceTimeCycles, cycUnit));
                 MiningUiHelpers.SetToolTipText(
                     residenceRow.ToolTip,
                     string.Format(
@@ -481,9 +498,9 @@ namespace OniRocketMiningTimerMod.UI
             }
 
             // 4. 火箭往返时间 Wc
-            if (roundTripRow?.ValueText != null)
+            if (roundTripRow != null)
             {
-                roundTripRow.ValueText.text = RocketMiningCalculator.FormatCycles(plan.RoundTripTimeCycles, cycUnit);
+                roundTripRow.SetValue(RocketMiningCalculator.FormatCycles(plan.RoundTripTimeCycles, cycUnit));
                 MiningUiHelpers.SetToolTipText(
                     roundTripRow.ToolTip,
                     string.Format(
@@ -536,12 +553,14 @@ namespace OniRocketMiningTimerMod.UI
                 string effSpeedText = plan.EffectiveSpeedHexPerCycle > 0.001f
                     ? $"{plan.EffectiveSpeedHexPerCycle.ToString("0.##", CultureInfo.InvariantCulture)} {ModStrings.UI.UNIT_HEX_PER_CYCLE.text}"
                     : "--";
-                hardwareSummaryLabel.text = $"<color=#334155>{string.Format(ModStrings.UI.ROCKET_HARDWARE_SUMMARY_FMT.text, plan.DrillconeCount, RocketMiningCalculator.FormatMassKgOrTons(plan.DiamondCapacityYieldKg), effSpeedText)}</color>";
+                hardwareSummaryLabel.text =
+                    $"<color=#334155>{string.Format(ModStrings.UI.ROCKET_HARDWARE_SUMMARY_FMT.text, plan.DrillconeCount, RocketMiningCalculator.FormatMassKgOrTons(plan.DiamondCapacityYieldKg), effSpeedText)}</color>";
             }
 
             if (cargoSummaryLabel != null)
             {
-                cargoSummaryLabel.text = $"<color=#475569>{string.Format(ModStrings.UI.ROCKET_CARGO_SUMMARY_FMT.text, RocketMiningCalculator.FormatMassKgOrTons(plan.SolidCargoCapacityKg), RocketMiningCalculator.FormatMassKgOrTons(plan.LiquidCargoCapacityKg), RocketMiningCalculator.FormatMassKgOrTons(plan.GasCargoCapacityKg))}</color>";
+                cargoSummaryLabel.text =
+                    $"<color=#475569>{string.Format(ModStrings.UI.ROCKET_CARGO_SUMMARY_FMT.text, RocketMiningCalculator.FormatMassKgOrTons(plan.SolidCargoCapacityKg), RocketMiningCalculator.FormatMassKgOrTons(plan.LiquidCargoCapacityKg), RocketMiningCalculator.FormatMassKgOrTons(plan.GasCargoCapacityKg))}</color>";
             }
         }
 
@@ -557,11 +576,13 @@ namespace OniRocketMiningTimerMod.UI
             {
                 if (sensor.Mode == AutomationSensorMode.CounterSplitHalf)
                 {
-                    sensorMainLabel.text = $"<color=#1E293B>{string.Format(ModStrings.UI.SENSOR_COUNTER_FMT.text, RocketMiningCalculator.FormatCycles(sensor.RedCycles, cycShort), sensor.EffectiveCounterCount)}</color>";
+                    sensorMainLabel.text =
+                        $"<color=#1E293B>{string.Format(ModStrings.UI.SENSOR_COUNTER_FMT.text, RocketMiningCalculator.FormatCycles(sensor.RedCycles, cycShort), sensor.EffectiveCounterCount)}</color>";
                 }
                 else
                 {
-                    sensorMainLabel.text = $"<color=#1E293B>{string.Format(ModStrings.UI.SENSOR_SINGLE_FMT.text, RocketMiningCalculator.FormatCycles(sensor.RedCycles, cycShort), RocketMiningCalculator.FormatCycles(sensor.GreenCycles, cycShort))}</color>";
+                    sensorMainLabel.text =
+                        $"<color=#1E293B>{string.Format(ModStrings.UI.SENSOR_SINGLE_FMT.text, RocketMiningCalculator.FormatCycles(sensor.RedCycles, cycShort), RocketMiningCalculator.FormatCycles(sensor.GreenCycles, cycShort))}</color>";
                 }
             }
 
@@ -582,7 +603,8 @@ namespace OniRocketMiningTimerMod.UI
                 sensorWarnGo.SetActive(sensor.ExceedsTimerLimit);
                 if (sensor.ExceedsTimerLimit)
                 {
-                    sensorWarnLabel.text = $"<color=#C2410C>{string.Format(ModStrings.UI.SENSOR_LIMIT_WARN_FMT.text, sensor.SuggestedMinCounterCount)}</color>";
+                    sensorWarnLabel.text =
+                        $"<color=#C2410C>{string.Format(ModStrings.UI.SENSOR_LIMIT_WARN_FMT.text, sensor.SuggestedMinCounterCount)}</color>";
                 }
             }
         }
@@ -592,28 +614,28 @@ namespace OniRocketMiningTimerMod.UI
             string cycUnit = ModStrings.UI.UNIT_CYCLES.text;
             string cycShort = ModStrings.UI.UNIT_CYCLE_SHORT.text;
 
-            if (perTripYieldRow?.ValueText != null)
+            if (perTripYieldRow != null)
             {
                 bool differs = Mathf.Abs(plan.TripNetHarvestMassKg - plan.TripMinedMassKg) > 1f;
-                perTripYieldRow.ValueText.text = differs
+                perTripYieldRow.SetValue(differs
                     ? string.Format(
                         ModStrings.UI.PER_TRIP_NET_FMT.text,
                         RocketMiningCalculator.FormatMassKgOrTons(plan.TripNetHarvestMassKg),
                         RocketMiningCalculator.FormatMassKgOrTons(plan.TripMinedMassKg))
-                    : RocketMiningCalculator.FormatMassKgOrTons(plan.TripNetHarvestMassKg);
+                    : RocketMiningCalculator.FormatMassKgOrTons(plan.TripNetHarvestMassKg));
             }
 
-            if (loopCycleRow?.ValueText != null)
+            if (loopCycleRow != null)
             {
-                loopCycleRow.ValueText.text = RocketMiningCalculator.FormatCycles(plan.TotalLoopCycles, cycUnit);
+                loopCycleRow.SetValue(RocketMiningCalculator.FormatCycles(plan.TotalLoopCycles, cycUnit));
             }
 
             string elementTip = BuildElementYieldTooltip(plan, cycShort);
 
-            if (avgYieldRow?.ValueText != null)
+            if (avgYieldRow != null)
             {
-                avgYieldRow.ValueText.text =
-                    $"<color=#15803D>{RocketMiningCalculator.FormatRateKg(plan.AvgNetYieldKgPerCycle, cycShort)}</color>";
+                avgYieldRow.SetValue(
+                    $"<color=#15803D>{RocketMiningCalculator.FormatRateKg(plan.AvgNetYieldKgPerCycle, cycShort)}</color>");
                 MiningUiHelpers.SetToolTipText(avgYieldRow.ToolTip, elementTip);
             }
 
@@ -702,8 +724,7 @@ namespace OniRocketMiningTimerMod.UI
                     wrapHelpers[i].RefreshNow();
             }
 
-            if (panelRoot != null && panelRoot.transform is RectTransform rt)
-                LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+            MiningUiHelpers.RebuildSideScreenHierarchy(panelRoot, transform);
         }
     }
 }

@@ -20,6 +20,26 @@ msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_PANEL_TITLE"
 msgid "Rocket Mining Timer"
 msgstr "火箭挖矿周期规划"
 
+#. OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_EXPAND
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_EXPAND"
+msgid "+ Details"
+msgstr "+ 详情"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_COLLAPSE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_COLLAPSE"
+msgid "- Compact"
+msgstr "- 精简"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_COLLAPSE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_COLLAPSE"
+msgid "- Hide"
+msgstr "- 收起"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_EXPAND
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_EXPAND"
+msgid "+ Show"
+msgstr "+ 展开"
+
 #. OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLES
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLES"
 msgid "cycles"
@@ -74,6 +94,16 @@ msgstr "矿带恢复速率"
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LABEL"
 msgid "Current / Max Mass"
 msgstr "当前 / 最大储量"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LIBERATED_TIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LIBERATED_TIP_FMT"
+msgid "Regenerative core: {0} / {1}\nStarmap hex loose inventory: {2} (collectible directly, does not regenerate)."
+msgstr "矿带可再生核心储量：{0} / {1}\n星图格游离库存：{2}（货舱可直接吸取，不计入再生上限）。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_LIBERATED_SHORT_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_LIBERATED_SHORT_FMT"
+msgid "Loose {0}"
+msgstr "游离 {0}"
 
 #. OniRocketMiningTimerMod.ModStrings.UI.POI_STATE_RATIO_LABEL
 msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_STATE_RATIO_LABEL"

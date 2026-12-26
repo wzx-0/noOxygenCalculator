@@ -1,0 +1,21 @@
+ONI Rocket Mining Timer / 火箭挖矿周期规划本地安装说明
+================================================================
+
+1. 解压本压缩包，确保得到完整的 `OniRocketMiningTimer` 文件夹，内部包含：
+   - OniRocketMiningTimerMod.dll（已内置合并 PLib，无需前置 Mod）
+   - mod.yaml
+   - mod_info.yaml
+   - translations/strings.pot（标准 ONI 翻译模板）
+   - translations/zh.po（简体中文语言包；英文为内置默认语言）
+
+2. 将 `OniRocketMiningTimer` 文件夹复制到《缺氧》本地模组目录：
+   Windows:  文档\Klei\OxygenNotIncluded\mods\local\OniRocketMiningTimer
+   macOS:    ~/Library/Application Support/unity.Klei.Oxygen Not Included/mods/local/OniRocketMiningTimer
+   Linux:    ~/.config/unity3d/Klei/Oxygen Not Included/mods/local/OniRocketMiningTimer
+
+3. 启动游戏（需开启《眼冒金星》DLC）→ 主菜单「模组 (Mods)」→ 勾选启用「Rocket Mining Timer / 火箭挖矿周期规划」→ 重启游戏。
+
+4. 使用方式：
+   - 在星图点击任意可开采太空矿带：右侧显示矿带满储恢复时间、当前回满剩余时间、自然恢复速率与固/液/气物态占比。
+   - 点击装配有钻头前锥的火箭发射台、火箭任意模块、星图火箭或舱内火箭控制台：右侧显示推荐设计间隔时间 (Zc)、矿带恢复时间 (C)、挖矿滞留时间 (Rc)、火箭往返时间 (Wc)、时间传感器/信号计数器推荐设定值以及单次开采上限与周期均摊产出。
+   - 可在「模组 → 火箭挖矿周期规划 → 选项」中自定义地面整备安全余量、传感器换算模式与信号计数器分频次数，保存后即时生效。

@@ -43,7 +43,6 @@ IR_PREFAB_ALIASES = {
     "RefinedCarbonGenerator": "CustomSolidGenerator",
     "SmallPetroleumGenerator": "CustomPetroleumGenerator",
     "SmallGasGenerator": "CustomMethaneGenerator",
-    "Mining_MineralDrill": "Mining_AugerDrill",
     "SmallLiquidReservoirDefault": "SmallLiquidReservoirDefault",
     "SmallGasReservoirDefault": "SmallGasReservoirDefault",
 }

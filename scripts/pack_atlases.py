@@ -16,6 +16,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -69,6 +70,10 @@ def compute_opaque_trim(im: Image.Image, alpha_threshold: int = 180) -> List[int
 def load_rgba(path: Path) -> Image.Image:
     with Image.open(path) as im:
         return im.convert("RGBA")
+
+
+def file_short_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:8]
 
 
 def save_webp(im: Image.Image, out_path: Path, quality: int | None) -> int:
@@ -139,6 +144,7 @@ def pack_entity_icons(icons_root: Path, out_dir: Path, quality: int | None) -> D
             "w": sheet_w,
             "h": sheet_h,
             "rows": rows,
+            "v": file_short_hash(out_dir / fname),
         })
         print(f"  [icons] {fname}: {sheet_w}x{sheet_h}, {len(chunk)} icons, {sz/1024:.1f} KB")
 
@@ -209,7 +215,7 @@ def pack_bp_sprites(bp_sprites_dir: Path, out_dir: Path, quality: int | None) ->
         fname = f"bp{s_idx}.webp"
         sz = save_webp(sheet, out_dir / fname, quality)
         total_bytes += sz
-        sheets_meta.append({"url": f"a/{fname}", "w": pw, "h": ph})
+        sheets_meta.append({"url": f"a/{fname}", "w": pw, "h": ph, "v": file_short_hash(out_dir / fname)})
         print(f"  [bp-sprites] {fname}: {pw}x{ph}, {len(placed)} sprites, {sz/1024:.1f} KB")
 
     print(f"  [bp-sprites] TOTAL: {len(items)} sprites -> {len(pages)} sheets, {total_bytes/1024:.1f} KB")
@@ -289,6 +295,7 @@ def pack_bp_struct(
             "url": f"a/{fname}",
             "w": sheet_w,
             "h": sheet_h,
+            "v": file_short_hash(out_dir / fname),
             "tilePx": STRUCT_TILE_PX,
             "cellPx": STRUCT_TILE_PX // 4,
         },

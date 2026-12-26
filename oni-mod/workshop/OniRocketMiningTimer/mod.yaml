@@ -1,0 +1,3 @@
+title: "Rocket Mining Timer / 火箭挖矿周期规划"
+description: "Displays Space POI recovery times on the starmap and full drillcone rocket automation cycle timings (Recommended Interval Zc, POI Recovery C, Mining Residence Rc, Rocket Round-Trip Wc, Timer/Counter setup, and amortized yields) on LaunchPad & Rocket panels. 在星图矿带详情与火箭发射界面实时展示推荐发射间隔、矿带恢复时间、挖矿滞留时间、火箭往返时间、时间传感器推荐值与周期均摊产出。"
+staticID: "OniRocketMiningTimer"

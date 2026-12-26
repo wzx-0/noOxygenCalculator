@@ -5,19 +5,21 @@ using OniRocketMiningTimerMod.Adapters;
 using OniRocketMiningTimerMod.Engine;
 using OniRocketMiningTimerMod.Models;
 using PeterHan.PLib.UI;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace OniRocketMiningTimerMod.UI
 {
     /// <summary>
-    /// 星图太空矿带详情侧边栏（严格按 2B 需求：仅展示矿带自身恢复速率、满储恢复时间、当前回满时间与物态占比）。
+    /// 星图太空矿带详情侧边栏：紧凑展示满储恢复时间、当前回满时间、恢复速率、储量与物态占比，支持一键折叠。
     /// </summary>
     public sealed class SpacePoiRecoverySideScreen : SideScreenContent
     {
+        private static bool bodyExpanded = true;
+
         private HarvestablePOIClusterGridEntity targetPoi;
         private GameObject panelRoot;
+        private GameObject bodyGo;
+        private LocText togglePanelLabel;
         private GameObject metricsContainer;
         private GameObject noRechargeHintGo;
 
@@ -85,8 +87,34 @@ namespace OniRocketMiningTimerMod.UI
             }
         }
 
+        private void OnTogglePanelClicked()
+        {
+            bodyExpanded = !bodyExpanded;
+            ApplyBodyExpandedState();
+            RefreshLayout();
+        }
+
+        private void ApplyBodyExpandedState()
+        {
+            if (bodyGo != null)
+                bodyGo.SetActive(bodyExpanded);
+
+            if (togglePanelLabel != null)
+            {
+                togglePanelLabel.text = bodyExpanded
+                    ? ModStrings.UI.TOGGLE_PANEL_COLLAPSE.text
+                    : ModStrings.UI.TOGGLE_PANEL_EXPAND.text;
+            }
+        }
+
         private void EnsureUiBuilt()
         {
+            if (ContentContainer == null)
+            {
+                MiningUiHelpers.ConfigureSideScreenRoot(gameObject);
+                ContentContainer = gameObject;
+            }
+
             if (panelRoot != null)
                 return;
 
@@ -94,17 +122,41 @@ namespace OniRocketMiningTimerMod.UI
             {
                 Direction = PanelDirection.Vertical,
                 Alignment = TextAnchor.UpperLeft,
-                Spacing = 5,
-                Margin = new RectOffset(8, 8, 8, 8),
                 BackColor = MiningUiHelpers.CardBgColor,
                 FlexSize = Vector2.right
             };
+            card.AddOnRealize(go =>
+            {
+                MiningUiHelpers.ConfigureVerticalContainer(go, 0f, new RectOffset(0, 0, 0, 0), MiningUiHelpers.CardBgColor);
+            });
+
+            // 原生紫红标题栏 + 收起/展开按钮
+            card.AddChild(MiningUiHelpers.CreateCollapsibleHeader(
+                "SpacePoiHeader",
+                ModStrings.UI.POI_PANEL_TITLE.text,
+                bodyExpanded ? ModStrings.UI.TOGGLE_PANEL_COLLAPSE.text : ModStrings.UI.TOGGLE_PANEL_EXPAND.text,
+                OnTogglePanelClicked,
+                lt => togglePanelLabel = lt));
+
+            // 紧凑正文区
+            var body = new PPanel("SpacePoiBody")
+            {
+                Direction = PanelDirection.Vertical,
+                Alignment = TextAnchor.UpperLeft,
+                FlexSize = Vector2.right
+            };
+            body.AddOnRealize(go =>
+            {
+                MiningUiHelpers.ConfigureVerticalContainer(go, 2f, new RectOffset(6, 6, 4, 5));
+                bodyGo = go;
+                go.SetActive(bodyExpanded);
+            });
 
             // 不可再生矿带提示
-            card.AddChild(MiningUiHelpers.CreateWrapText(
+            body.AddChild(MiningUiHelpers.CreateWrapText(
                 "NoRechargeHint",
                 $"<color=#B45309>{ModStrings.UI.POI_NO_RECHARGE_HINT.text}</color>",
-                11.5f,
+                11f,
                 wrapHelpers,
                 (go, _, __) =>
                 {
@@ -117,58 +169,64 @@ namespace OniRocketMiningTimerMod.UI
             {
                 Direction = PanelDirection.Vertical,
                 Alignment = TextAnchor.UpperLeft,
-                Spacing = 4,
                 FlexSize = Vector2.right
             };
-            metrics.AddOnRealize(go => metricsContainer = go);
+            metrics.AddOnRealize(go =>
+            {
+                MiningUiHelpers.ConfigureVerticalContainer(go, 2f);
+                metricsContainer = go;
+            });
 
             metrics.AddChild(MiningUiHelpers.CreateMetricRow(
                 "FullRechargeRow",
                 ModStrings.UI.POI_FULL_RECHARGE_LABEL.text,
-                12f,
+                11.5f,
                 out fullRechargeRow,
-                boldValue: true));
+                boldValue: true,
+                rowHeight: 17f));
 
             metrics.AddChild(MiningUiHelpers.CreateMetricRow(
                 "RemainingRechargeRow",
                 ModStrings.UI.POI_REMAINING_RECHARGE_LABEL.text,
-                12f,
+                11.5f,
                 out remainingRechargeRow,
-                boldValue: true));
+                boldValue: true,
+                rowHeight: 17f));
 
             metrics.AddChild(MiningUiHelpers.CreateMetricRow(
                 "RechargeRateRow",
                 ModStrings.UI.POI_RECHARGE_RATE_LABEL.text,
-                12f,
+                11.5f,
                 out rechargeRateRow,
-                boldValue: true));
+                boldValue: true,
+                rowHeight: 17f));
 
             metrics.AddChild(MiningUiHelpers.CreateMetricRow(
                 "CapacityRow",
                 ModStrings.UI.POI_CAPACITY_LABEL.text,
-                11.5f,
+                11f,
                 out capacityRow,
-                boldValue: false));
+                boldValue: false,
+                rowHeight: 17f));
 
             metrics.AddChild(MiningUiHelpers.CreateDivider("PoiStateDivider"));
 
             metrics.AddChild(MiningUiHelpers.CreateWrapText(
                 "StateRatioLabel",
                 string.Empty,
-                11f,
+                10.5f,
                 wrapHelpers,
                 (_, lt, __) => stateRatioLabel = lt));
 
-            card.AddChild(metrics);
+            body.AddChild(metrics);
+            card.AddChild(body);
 
             panelRoot = card.Build();
-            panelRoot.transform.SetParent(ContentContainer.transform, false);
+            Transform container = ContentContainer != null ? ContentContainer.transform : transform;
+            panelRoot.transform.SetParent(container, false);
             panelRoot.transform.localScale = Vector3.one;
 
-            var le = panelRoot.AddOrGet<LayoutElement>();
-            le.minWidth = 0f;
-            le.preferredWidth = -1f;
-            le.flexibleWidth = 1f;
+            ApplyBodyExpandedState();
         }
 
         private void RefreshDisplay()
@@ -194,17 +252,17 @@ namespace OniRocketMiningTimerMod.UI
             string cycShort = ModStrings.UI.UNIT_CYCLE_SHORT.text;
             string secShort = ModStrings.UI.UNIT_SEC_SHORT.text;
 
-            if (fullRechargeRow?.ValueText != null)
+            if (fullRechargeRow != null)
             {
-                fullRechargeRow.ValueText.text =
-                    $"<color=#0F4C81>{RocketMiningCalculator.FormatCycles(res.FullRechargeCycles, cycUnit)}</color>";
+                fullRechargeRow.SetValue(
+                    $"<color=#0F4C81>{RocketMiningCalculator.FormatCycles(res.FullRechargeCycles, cycUnit)}</color>");
             }
 
-            if (remainingRechargeRow?.ValueText != null)
+            if (remainingRechargeRow != null)
             {
-                remainingRechargeRow.ValueText.text = res.IsFull
+                remainingRechargeRow.SetValue(res.IsFull
                     ? $"<color=#15803D>{ModStrings.UI.POI_REMAINING_FULL.text}</color>"
-                    : $"<color=#B45309>{RocketMiningCalculator.FormatCycles(res.RemainingToFullCycles, cycUnit)}</color>";
+                    : $"<color=#B45309>{RocketMiningCalculator.FormatCycles(res.RemainingToFullCycles, cycUnit)}</color>");
                 string remTip = res.IsFull
                     ? string.Empty
                     : string.Format(
@@ -214,23 +272,43 @@ namespace OniRocketMiningTimerMod.UI
                 MiningUiHelpers.SetToolTipText(remainingRechargeRow.ToolTip, remTip);
             }
 
-            if (rechargeRateRow?.ValueText != null)
+            if (rechargeRateRow != null)
             {
                 string perCycleText = RocketMiningCalculator.FormatRateKg(res.RechargeRateKgPerCycle, cycShort);
                 string perSecText = $"{res.RechargeRateKgPerSecond.ToString("0.##", CultureInfo.InvariantCulture)} kg/{secShort}";
-                rechargeRateRow.ValueText.text = $"<color=#1E293B>{perCycleText}</color>";
+                rechargeRateRow.SetValue($"<color=#1E293B>{perCycleText}</color>");
                 MiningUiHelpers.SetToolTipText(rechargeRateRow.ToolTip, $"{perCycleText}  ({perSecText})");
             }
 
-            if (capacityRow?.ValueText != null)
+            if (capacityRow != null)
             {
-                capacityRow.ValueText.text =
-                    $"{RocketMiningCalculator.FormatMassKgOrTons(res.CurrentCapacityKg)} / {RocketMiningCalculator.FormatMassKgOrTons(res.MaxCapacityKg)}";
+                string curStr = RocketMiningCalculator.FormatMassKgOrTons(res.CurrentCapacityKg);
+                string maxStr = RocketMiningCalculator.FormatMassKgOrTons(res.MaxCapacityKg);
+                capacityRow.SetValue($"{curStr} / {maxStr}");
+                if (res.HexCellLiberatedMassKg > 1f)
+                {
+                    string libStr = RocketMiningCalculator.FormatMassKgOrTons(res.HexCellLiberatedMassKg);
+                    MiningUiHelpers.SetToolTipText(
+                        capacityRow.ToolTip,
+                        string.Format(ModStrings.UI.POI_CAPACITY_LIBERATED_TIP_FMT.text, curStr, maxStr, libStr));
+                }
+                else
+                {
+                    MiningUiHelpers.SetToolTipText(capacityRow.ToolTip, string.Empty);
+                }
             }
 
             if (stateRatioLabel != null)
             {
-                stateRatioLabel.text = BuildStateSummaryText(res);
+                string stateText = BuildStateSummaryText(res);
+                if (res.HexCellLiberatedMassKg > 1f)
+                {
+                    string libShort = string.Format(
+                        ModStrings.UI.POI_LIBERATED_SHORT_FMT.text,
+                        RocketMiningCalculator.FormatMassKgOrTons(res.HexCellLiberatedMassKg));
+                    stateText += $"  <color=#0F4C81>· {libShort}</color>";
+                }
+                stateRatioLabel.text = stateText;
             }
 
             RefreshLayout();
@@ -262,8 +340,7 @@ namespace OniRocketMiningTimerMod.UI
                     wrapHelpers[i].RefreshNow();
             }
 
-            if (panelRoot != null && panelRoot.transform is RectTransform rt)
-                LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+            MiningUiHelpers.RebuildSideScreenHierarchy(panelRoot, transform);
         }
     }
 }

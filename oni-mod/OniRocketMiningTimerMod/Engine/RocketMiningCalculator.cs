@@ -41,6 +41,7 @@ namespace OniRocketMiningTimerMod.Engine
 
             result.MaxCapacityKg = maxCap;
             result.CurrentCapacityKg = curCap;
+            result.HexCellLiberatedMassKg = SanitizeNonNegative(poi.HexCellLiberatedMassKg);
             result.IsFull = maxCap > Epsilon && (maxCap - curCap) <= 0.5f;
 
             NormalizeElements(poi.Elements, result);
@@ -91,13 +92,17 @@ namespace OniRocketMiningTimerMod.Engine
                 source = RocketSpeedSource.HumanPilot;
                 mult = skillMult;
             }
-            else if (hasRoboPilot)
+            else if (!hasPassengerModule && hasRoboPilot)
             {
+                // 严格对齐 Clustercraft.Speed：无乘员舱的纯智控火箭 AutoPilotMultiplier 默认 1f (> 0.5f)，
+                // 命中 if (flag3 && flag) 分支，真实航速倍率为 1.5x。
                 source = RocketSpeedSource.RoboPilotOnly;
-                mult = 1f;
+                mult = RoboPilotCoPilotFactor;
             }
             else if (hasPassengerModule)
             {
+                // 有乘员舱但无人驾驶时，RocketControlStation 进入 autopilot 置 AutoPilotMultiplier = 0.5f，
+                // 命中 else if (!flag && flag2) 分支，真实航速倍率为 0.5x。
                 source = RocketSpeedSource.UnmannedAutopilot;
                 mult = UnmannedAutopilotMultiplier;
             }
@@ -173,7 +178,7 @@ namespace OniRocketMiningTimerMod.Engine
                 if (speedMult <= Epsilon)
                 {
                     bool effectiveRobo = rocket.HasRoboPilot && (rocket.RoboPilotHasDataBanks ?? true);
-                    bool effectivePassenger = rocket.HasPassengerModule ?? true;
+                    bool effectivePassenger = rocket.HasPassengerModule ?? (!effectiveRobo);
                     speedMult = ComputeGroundedSpeedMultiplier(
                         rocket.HasHumanPilot,
                         rocket.PilotSkillLevel,
@@ -240,10 +245,16 @@ namespace OniRocketMiningTimerMod.Engine
                 return result;
             }
 
-            // 游戏真实机制（ResourceHarvestModule + RocketClusterDestinationSelector）：
-            // 货舱装满不会停止钻头或触发返航，钻头会持续把矿挖入星图格背包直到钻石耗尽或矿带挖空。
-            // 因此单次从矿带实际扣除的总质量 M_trip = min(钻头满钻石上限, 矿带最大储量)。
-            float tripMinedKg = Math.Min(result.DiamondCapacityYieldKg, poiRecovery.MaxCapacityKg);
+            // 游戏真实机制（ResourceHarvestModule + HarvestablePOIStates + RocketClusterDestinationSelector）：
+            // 1. 货舱装满不会停止钻头或触发返航，钻头会持续把矿挖入星图格背包直到钻石耗尽或矿带 poiCapacity <= 0。
+            // 2. 挖矿期间一旦 poiCapacity < MaxCapacity，矿带即进入 recharging 状态并每日 NewDay 恢复 R kg/周期。
+            //    因此当矿带满储 < 钻头满钻上限时，挖空过程会多挖出挖矿期间新恢复的质量：
+            //    M_deplete = MaxCap / (1 - R / V_drill_per_cycle)（若 R >= V_drill 则可无限挖至钻石耗尽）。
+            float drillMassPerCycle = totalHarvestSpeed * SecondsPerCycle;
+            float poiDepleteLimitKg = (drillMassPerCycle > poiRecovery.RechargeRateKgPerCycle + Epsilon)
+                ? (poiRecovery.MaxCapacityKg / (1f - poiRecovery.RechargeRateKgPerCycle / drillMassPerCycle))
+                : float.MaxValue;
+            float tripMinedKg = Math.Min(result.DiamondCapacityYieldKg, poiDepleteLimitKg);
 
             result.TripMinedMassKg = tripMinedKg;
             result.CurrentDiamondInsufficient = result.CurrentDiamondYieldKg + 1f < tripMinedKg;

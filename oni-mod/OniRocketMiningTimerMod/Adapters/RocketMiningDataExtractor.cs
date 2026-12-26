@@ -75,13 +75,11 @@ namespace OniRocketMiningTimerMod.Adapters
                         }
                     }
 
-                    // 货舱（严格尊重玩家在货舱上设定的 UserMaxCapacity 上限，含拉到 0 kg 禁用）
+                    // 货舱（严格对齐 RocketModuleHexCellCollector：太空采集只看 storage.Capacity()，不看 UserMaxCapacity）
                     var cargoBay = mod.GetComponent<CargoBayCluster>();
                     if (cargoBay != null)
                     {
-                        float cap = (cargoBay.UserMaxCapacity >= 0f && cargoBay.UserMaxCapacity <= cargoBay.MaxCapacity + 0.01f)
-                            ? cargoBay.UserMaxCapacity
-                            : cargoBay.MaxCapacity;
+                        float cap = cargoBay.storage != null ? cargoBay.storage.Capacity() : cargoBay.MaxCapacity;
                         if (cap > 0f)
                         {
                             var collectorSmi = mod.GetSMI<RocketModuleHexCellCollector.Instance>();
@@ -164,14 +162,16 @@ namespace OniRocketMiningTimerMod.Adapters
             float baseSpeed = (enginePower > 0f && totalBurden > 0f) ? (enginePower / totalBurden) : 0f;
             snapshot.BaseSpeedHexPerCycle = baseSpeed;
 
-            if (snapshot.IsInFlight)
+            // 飞行中或纯智控火箭（无乘员舱）：Clustercraft.Speed 即为游戏真实航速
+            bool isPureRoboPilot = passengerMod == null && hasRoboPilot && roboPilotHasDataBanks;
+            if (snapshot.IsInFlight || isPureRoboPilot)
             {
                 float liveSpeed = craft.Speed;
                 if (liveSpeed > 0.0001f)
                 {
                     snapshot.EffectiveSpeedHexPerCycle = liveSpeed;
                     snapshot.SpeedMultiplier = baseSpeed > 0.0001f ? (liveSpeed / baseSpeed) : 1f;
-                    snapshot.SpeedSource = RocketSpeedSource.LiveInFlight;
+                    snapshot.SpeedSource = snapshot.IsInFlight ? RocketSpeedSource.LiveInFlight : RocketSpeedSource.RoboPilotOnly;
                 }
             }
 
@@ -215,6 +215,7 @@ namespace OniRocketMiningTimerMod.Adapters
             if (rocketSelector != null)
             {
                 AxialI prevHex = ReadPrevDestination(rocketSelector, originHex);
+                bool hasLaunchPadOrigin = TryReadPrevLaunchPadLocation(rocketSelector, out AxialI padHex);
                 if (poi == null)
                 {
                     var prevPoi = RocketTargetResolver.FindSpacePoiAtLocation(prevHex);
@@ -225,10 +226,17 @@ namespace OniRocketMiningTimerMod.Adapters
                         originHex = destHex;
                     }
                 }
-                else if (craft.Status == Clustercraft.CraftStatus.InFlight && IsValidNonZeroOrigin(prevHex, poiHex))
+                else if (craft.Status != Clustercraft.CraftStatus.Grounded)
                 {
-                    // 火箭正在飞往矿带途中：使用起飞母星坐标作为往返基准，而非飞行途中的瞬时坐标
-                    originHex = prevHex;
+                    // 火箭正在飞往矿带途中或悬停：优先使用起飞发射台母星坐标，其次校验包含小行星的 m_prevDestination
+                    if (hasLaunchPadOrigin && padHex != poiHex)
+                    {
+                        originHex = padHex;
+                    }
+                    else if (IsValidAsteroidOrigin(prevHex, poiHex))
+                    {
+                        originHex = prevHex;
+                    }
                 }
             }
 
@@ -243,16 +251,54 @@ namespace OniRocketMiningTimerMod.Adapters
 
             snapshot.HasDestinationPoi = true;
             snapshot.TargetPoi = SpacePoiDataExtractor.Extract(poi);
-            snapshot.OneWayHexDistance = ComputeShortestPathHexes(originHex, poiHex, selector);
+
+            // 若停靠在地面且当前目的地就是目标矿带，优先直接取 ClusterTraveler.CurrentPath 与游戏星图显示完全一致
+            int oneWayHexes = -1;
+            if (craft.Status == Clustercraft.CraftStatus.Grounded && destHex == poiHex)
+            {
+                var traveler = craft.GetComponent<ClusterTraveler>();
+                if (traveler != null && traveler.CurrentPath != null && traveler.CurrentPath.Count > 0)
+                    oneWayHexes = traveler.CurrentPath.Count;
+            }
+
+            snapshot.OneWayHexDistance = oneWayHexes >= 0
+                ? oneWayHexes
+                : ComputeShortestPathHexes(originHex, poiHex, selector);
         }
 
-        private static bool IsValidNonZeroOrigin(AxialI candidate, AxialI poiHex)
+        private static bool IsValidAsteroidOrigin(AxialI candidate, AxialI poiHex)
         {
             if (candidate == poiHex)
                 return false;
-            if (ClusterGrid.Instance == null)
+            if (ClusterGrid.Instance == null || !ClusterGrid.Instance.IsValidCell(candidate))
                 return false;
-            return ClusterGrid.Instance.IsValidCell(candidate);
+            return ClusterGrid.Instance.GetAsteroidAtCell(candidate) != null;
+        }
+
+        private static bool TryReadPrevLaunchPadLocation(RocketClusterDestinationSelector selector, out AxialI location)
+        {
+            location = default;
+            try
+            {
+                var trav = Traverse.Create(selector);
+                var padRefField = trav.Field("m_prevLaunchPad");
+                if (padRefField.FieldExists())
+                {
+                    var padRef = padRefField.GetValue<Ref<LaunchPad>>();
+                    LaunchPad pad = padRef != null ? padRef.Get() : null;
+                    if (pad != null)
+                    {
+                        location = pad.GetMyWorldLocation();
+                        return true;
+                    }
+                }
+            }
+            catch
+            {
+                // 忽略字段差异
+            }
+
+            return false;
         }
 
         private static AxialI ReadPrevDestination(RocketClusterDestinationSelector selector, AxialI fallback)
@@ -276,6 +322,20 @@ namespace OniRocketMiningTimerMod.Adapters
         {
             if (start == end)
                 return 0;
+
+            if (ClusterGrid.Instance != null)
+            {
+                try
+                {
+                    List<AxialI> directPath = ClusterGrid.Instance.GetPath(start, end, selector);
+                    if (directPath != null && directPath.Count > 0)
+                        return directPath.Count;
+                }
+                catch
+                {
+                    // 降级到反射重载
+                }
+            }
 
             if (ClusterGrid.Instance != null && GetPathMethods != null)
             {

@@ -100,6 +100,7 @@ import {
   canPlaceGasAt,
   canPlaceLiquidAt,
   cellKey,
+  collectConnectedConduitKeys,
   collectConnectedEdgesInRect,
   computeOrthogonalPath,
   computeRectCells,
@@ -113,6 +114,7 @@ import {
   getTransformedPorts,
   hitTestBuildingAt,
   mirrorBlueprintRegionHorizontal,
+  mirrorBlueprintRegionVertical,
   mirrorSelectedBuildingsInPlace,
   nearestEdgeInCell,
   nudgeSelectedBuildings,
@@ -121,6 +123,7 @@ import {
   resizeBlueprintByMargins,
   resizeBlueprintToSize,
   resolveDeleteTargetAtCell,
+  rotateBlueprintRegion90,
   stripReplaceableWallTiles,
   trimBlueprintToContent,
   validateBuildingPlacement,
@@ -131,7 +134,16 @@ import {
 import { DIR_E, DIR_N, DIR_S, DIR_W } from '../src/types/blueprint';
 import { analyzeBlueprintRooms, computeCritterRoomCapacity } from '../src/utils/blueprint/roomAnalyzer';
 import {
+  applySeedToPlanterInDoc,
+  findPlanterForPlant,
+  getCompatibleSeedsForPlanter,
+  getSeedEntryBySeedId,
+  isSeedNativelyCompatible,
+} from '../src/utils/blueprint/plantRegistry';
+import {
+  computeAutoSweeperReachCells,
   computeLightCoverageCells,
+  computeSweeperSolidCells,
   extractAutomationSetpointTag,
 } from '../src/utils/blueprint/canvasRenderer';
 import { analyzeBlueprintPower } from '../src/utils/blueprint/powerAnalyzer';
@@ -148,6 +160,28 @@ import {
   encodeSingleBlueprintShareCodeAsync,
   sanitizeBlueprintDocument,
 } from '../src/utils/blueprint/shareCode';
+import {
+  compressBlueprintsV2String,
+  decompressBlueprintsV2String,
+  exportToBlueprintsV2Json,
+  importFromBlueprintsV2,
+  isBlueprintsV2Payload,
+  oniFlagsToWebConnections,
+  oniOrientationToWeb,
+  parseBlueprintsV2Payload,
+  webConnectionsToOniFlags,
+  webTransformToOniOrientation,
+} from '../src/utils/blueprint/blueprintsV2Codec';
+import {
+  materialIdToSimHash,
+  sdbmLower,
+  simHashToMaterialId,
+} from '../src/utils/blueprint/oniSimHash';
+import {
+  collectBlueprintBuildingList,
+  collectBlueprintMaterialUsage,
+  replaceBlueprintMaterialGlobally,
+} from '../src/utils/blueprint/materialReplacer';
 import { sanitizeLoadedColonyState } from '../src/shell/colonyState';
 import { CRITTERS, CRITTER_MAP } from '../src/data/critters';
 import { getEffectivePlantEnvSpec } from '../src/data/envSpecs';
@@ -414,7 +448,7 @@ test('9. Compact icons-index.json resolves entity icon atlas rects and bp-atlas-
   assert.equal(waterIcon.status, 'ready');
   assert.ok(waterIcon.atlas, 'Expected atlas rect for water icon');
   assert.ok(
-    waterIcon.url && /^\.\/a\/i\d+\.webp$/.test(waterIcon.url),
+    waterIcon.url && /^\.\/a\/i\d+\.webp(?:\?v=[\w.-]+)?$/.test(waterIcon.url),
     `Expected atlas sheet URL like ./a/i0.webp, got ${waterIcon.url}`,
   );
   if (waterIcon.atlas) {
@@ -3271,12 +3305,19 @@ test('46. Primary setpoint precedence, Spigot Seal stable enclosure, Arbor airlo
     );
   }
 
-  // Yuque tile/door/drop-mass audit regressions
+  // Yuque tile/door/drop-mass audit regressions (updated to real in-game bypass & tile layout)
   const sealMesh7 = sealDoc.buildings.find((b) => b.x === 7 && b.y === 7);
-  const sealDoor13 = sealDoc.buildings.find((b) => b.x === 13 && b.y === 9);
+  const sealTile13_9 = sealDoc.buildings.find((b) => b.x === 13 && b.y === 9);
+  const sealMetal13_5 = sealDoc.buildings.find((b) => b.x === 13 && b.y === 5);
+  const sealInsul13_6 = sealDoc.buildings.find((b) => b.x === 13 && b.y === 6);
+  const sealBridge = sealDoc.buildings.find((b) => b.defId === 'liquid_bridge' && b.x === 14 && b.y === 6);
+  const sealAq = sealDoc.buildings.find((b) => b.defId === 'thermo_aquatuner' && b.x === 15 && b.y === 6);
   assert.equal(sealMesh7?.defId, 'mesh_tile', 'Spigot Seal (7,7) must be mesh_tile');
-  assert.equal(sealDoor13?.defId, 'pneumatic_door', 'Spigot Seal (13,9) must be open pneumatic_door');
-  assert.equal(sealDoor13?.isOpen, true);
+  assert.equal(sealTile13_9?.defId, 'tile', 'Spigot Seal (13,9) must be normal tile');
+  assert.equal(sealMetal13_5?.defId, 'metal_tile', 'Spigot Seal (13,5) must be metal_tile');
+  assert.equal(sealInsul13_6?.defId, 'insulated_tile', 'Spigot Seal (13,6) must be insulated_tile');
+  assert.ok(sealBridge && sealBridge.rotation === 180, 'Spigot Seal must include 180° liquid_bridge bypass at (14,6)');
+  assert.ok(sealAq && sealAq.flippedX === true, 'Spigot Seal Aquatuner at (15,6) must be flippedX');
   assert.equal(sealDoc.liquids[cellKey(1, 8)]?.massKg, 0.03);
   assert.equal(sealDoc.liquids[cellKey(13, 8)]?.materialId, 'ethanol');
 
@@ -4322,6 +4363,39 @@ test('Blueprint catalog provides rich substance port labels for IR staged refine
   assert.ok(sourIn, 'should explicitly label sour gas input port');
   assert.ok(sourOut, 'should explicitly label sour gas output port');
 
+  // Exact decompiled RonivansLegacy_ChemicalProcessing.dll port coordinate checks
+  const hasPort = (d: typeof crudeStaged, kind: string, dx: number, dy: number) =>
+    d.ports.some((p) => p.kind === kind && p.dx === dx && p.dy === dy);
+  assert.ok(hasPort(crudeStaged, 'liquid_in', 5, 4), 'crude oil in (5,4)');
+  assert.ok(hasPort(crudeStaged, 'gas_in', 5, 2), 'hydrogen in (5,2)');
+  assert.ok(hasPort(crudeStaged, 'gas_out', 5, 1), 'methane out (5,1)');
+  assert.ok(hasPort(crudeStaged, 'liquid_in', 0, 2), 'naphtha in (0,2)');
+  assert.ok(hasPort(crudeStaged, 'liquid_out', 0, 3), 'naphtha out (0,3)');
+  assert.ok(hasPort(crudeStaged, 'liquid_out', 0, 1), 'sour water out (0,1)');
+
+  assert.ok(hasPort(rawGasStaged, 'liquid_in', 7, 4), 'nitric acid in (7,4)');
+  assert.ok(hasPort(rawGasStaged, 'liquid_out', 0, 4), 'water out (0,4)');
+  assert.ok(hasPort(rawGasStaged, 'gas_in', 5, 1), 'raw gas in (5,1)');
+  assert.ok(hasPort(rawGasStaged, 'gas_out', 1, 1), 'nat gas out (1,1)');
+  assert.ok(hasPort(rawGasStaged, 'gas_out', 6, 4), 'propane out (6,4)');
+
+  const stripper = irDefMap['ir_sour_water_stripper'];
+  assert.ok(stripper);
+  assert.ok(hasPort(stripper, 'liquid_in', 5, 1), 'sour water in (5,1)');
+  assert.ok(hasPort(stripper, 'gas_in', 5, 3), 'steam in (5,3)');
+  assert.ok(hasPort(stripper, 'liquid_out', 0, 3), 'water out (0,3)');
+  assert.ok(hasPort(stripper, 'gas_out', 0, 1), 'sour gas out (0,1)');
+  assert.ok(hasPort(stripper, 'gas_out', 0, 2), 'ammonia out (0,2)');
+
+  const propane = irDefMap['ir_propane_reformer'];
+  assert.ok(propane);
+  assert.ok(hasPort(propane, 'gas_in', 3, 6), 'propane in (3,6)');
+  assert.ok(hasPort(propane, 'gas_in', 3, 5), 'steam in (3,5)');
+  assert.ok(hasPort(propane, 'gas_out', 0, 3), 'hydrogen out (0,3)');
+  assert.ok(hasPort(propane, 'gas_out', 3, 3), 'co2 out (3,3)');
+  assert.ok(hasPort(propane, 'liquid_out', 0, 6), 'polluted water out (0,6)');
+  assert.ok(hasPort(propane, 'power_in', 2, 3), 'power in (2,3)');
+
   // Inferred IR building should auto-derive substance names rather than generic '进液口'/'出液口'
   const sulfuric = irDefMap['ir_sulfuric_acid'];
   assert.ok(sulfuric, 'ir_sulfuric_acid should exist');
@@ -4472,4 +4546,474 @@ test('Automation settings parser/formatter & canvas setpoint pill cover sensors,
     mergeAutomationSettingWithNote('liquid_pipe_temp_sensor', { op: '>', value: 20 }, '高于 18°C（清水防冻）'),
     '高于 20°C（清水防冻）',
   );
+});
+
+test('Blueprints Expanded (BlueprintsV2) SimHash, GZip+Base64, transforms, buildingData, notes, Mod skip/preserve', async () => {
+  const fullDefMap = getBlueprintDefMap(['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic']);
+
+  // 1. SDBMLower & SimHash aliases
+  assert.equal(sdbmLower('IgneousRock'), -355957251);
+  assert.equal(simHashToMaterialId(-355957251), 'igneous_rock');
+  assert.equal(materialIdToSimHash('igneous_rock'), -355957251);
+  assert.equal(simHashToMaterialId(sdbmLower('Cuprite')), 'copper_ore');
+  assert.equal(simHashToMaterialId(sdbmLower('Cobaltite')), 'cobalt_ore');
+  assert.equal(simHashToMaterialId(sdbmLower('Polypropylene')), 'plastic');
+  assert.equal(simHashToMaterialId(sdbmLower('SuperInsulator')), 'insulation');
+  assert.equal(simHashToMaterialId(sdbmLower('TempConductorSolid')), 'thermium');
+  assert.equal(simHashToMaterialId(sdbmLower('WoodLog')), 'wood');
+
+  // 2. UtilityConnections <-> DIR_* bitmask
+  for (let m = 0; m < 16; m++) {
+    assert.equal(webConnectionsToOniFlags(oniFlagsToWebConnections(m)), m);
+  }
+  assert.equal(oniFlagsToWebConnections(1), DIR_W);
+  assert.equal(oniFlagsToWebConnections(2), DIR_E);
+  assert.equal(oniFlagsToWebConnections(4), DIR_N);
+  assert.equal(oniFlagsToWebConnections(8), DIR_S);
+
+  // 3. Orientation round-trip including FlipV(6) <-> rot=180 + flippedX
+  for (const o of [0, 1, 2, 3, 5, 6]) {
+    const w = oniOrientationToWeb(o);
+    assert.equal(webTransformToOniOrientation(w.rotation, w.flippedX), o);
+  }
+
+  // 4. Import sample with settings, conduits, text/element notes, and a 3rd-party Mod building
+  const sampleV2 = {
+    blueprintVersion: 3,
+    friendlyname: '测试联动蓝图',
+    userdesc: '验证双向转换',
+    buildings: [
+      { offset: { x: 0, y: 0 }, buildingdef: 'Tile', selected_elements: [sdbmLower('IgneousRock')] },
+      { offset: { x: 1, y: 0 }, buildingdef: 'FarmTile', selected_elements: [sdbmLower('Dirt')], orientation: 6 },
+      {
+        offset: { x: 2, y: 0 },
+        buildingdef: 'LiquidConditioner',
+        selected_elements: [sdbmLower('Steel')],
+        buildingData: [{ Key: 'Prioritizable', Value: { masterPrioritySetting: '{"priority_class":0,"priority_value":9}' } }],
+      },
+      {
+        offset: { x: 0, y: 2 },
+        buildingdef: 'LiquidConduitTemperatureSensor',
+        selected_elements: [sdbmLower('Gold')],
+        buildingData: [{ Key: 'IThresholdSwitch', Value: { Threshold: 298.15, ActivateAboveThreshold: true } }],
+      },
+      {
+        offset: { x: 1, y: 2 },
+        buildingdef: 'GasValve',
+        selected_elements: [sdbmLower('Cuprite')],
+        buildingData: [{ Key: 'Valve', Value: { DesiredFlow: 0.25 } }],
+      },
+      {
+        offset: { x: 2, y: 2 },
+        buildingdef: 'LogicTimerSensor',
+        selected_elements: [sdbmLower('Gold')],
+        buildingData: [{ Key: 'LogicTimerSensor', Value: { onDuration: 3, offDuration: 12, displayCyclesMode: false } }],
+      },
+      { offset: { x: 0, y: 0 }, buildingdef: 'LiquidConduit', selected_elements: [sdbmLower('IgneousRock')], flags: 6 }, // Right+Up
+      { offset: { x: 1, y: 0 }, buildingdef: 'LiquidConduit', selected_elements: [sdbmLower('IgneousRock')], flags: 1 }, // Left
+      { offset: { x: 3, y: 1 }, buildingdef: 'FakeThirdPartyModPipe', selected_elements: [sdbmLower('IgneousRock')] },
+    ],
+    digcommands: [{ x: 1, y: 1 }],
+    worldNotes: [
+      { x: 1, y: 1, type: 0 as const, title: '提示', text: '保持水门', tinthex: '22D3EEFF', symbol: 'note_warn' },
+      { x: 2, y: 1, type: 1 as const, id: sdbmLower('Water'), mass: 300, temp: 293.15 },
+    ],
+  };
+
+  // Default: SKIP 3rd-party Mod buildings
+  const skippedImport = importFromBlueprintsV2(sampleV2, fullDefMap);
+  assert.equal(skippedImport.report.skippedModBuildings.length, 1);
+  assert.equal(skippedImport.report.skippedModBuildings[0].prefabId, 'FakeThirdPartyModPipe');
+  assert.equal(skippedImport.report.preservedModBuildings.length, 0);
+  assert.equal(skippedImport.doc.buildings.some((b) => b.modPrefabId === 'FakeThirdPartyModPipe'), false);
+  assert.equal(skippedImport.report.matchedConduits, 2);
+  assert.equal(skippedImport.report.importedDigCommands, 1);
+  assert.equal(skippedImport.report.importedTextNotes, 1);
+  assert.equal(skippedImport.report.importedElementNotes, 1);
+  assert.equal(skippedImport.doc.notes?.[0].title, '提示');
+  assert.equal(skippedImport.doc.notes?.[0].symbol, 'warn');
+  const tempSensor = skippedImport.doc.buildings.find((b) => b.defId === 'liquid_pipe_temp_sensor');
+  assert.equal(tempSensor?.note, '高于 25°C');
+  const valve = skippedImport.doc.buildings.find((b) => b.defId === 'gas_valve');
+  assert.equal(valve?.note, '限流 250g/s');
+  const timer = skippedImport.doc.buildings.find((b) => b.defId === 'timer_sensor');
+  assert.equal(timer?.note, '绿3s/红12s');
+  assert.ok(Object.values(skippedImport.doc.liquids).some((l) => l.materialId === 'water' && l.massKg === 300));
+
+  // Optional: PRESERVE Mod buildings & round-trip export
+  const keptImport = importFromBlueprintsV2(sampleV2, fullDefMap, { preserveModBuildings: true });
+  assert.equal(keptImport.report.preservedModBuildings.length, 1);
+  const exported = exportToBlueprintsV2Json(keptImport.doc, fullDefMap);
+  assert.equal(exported.blueprintVersion, 3);
+  assert.ok(exported.buildings?.some((b) => b.buildingdef === 'FakeThirdPartyModPipe'));
+  assert.ok(exported.worldNotes?.some((n) => n.type === 1 && n.id === sdbmLower('Water')));
+  assert.ok(exported.worldNotes?.some((n) => n.type === 0 && n.symbol === 'note_warn' && n.title === '提示'));
+
+  const reTemp = exported.buildings?.find((b) => b.buildingdef === 'LiquidConduitTemperatureSensor');
+  const reThresh = reTemp?.buildingData?.find((kv) => kv.Key === 'IThresholdSwitch')?.Value as { Threshold?: number; ActivateAboveThreshold?: boolean };
+  assert.equal(reThresh?.Threshold, 298.15);
+  assert.equal(reThresh?.ActivateAboveThreshold, true);
+
+  // 5. GZip + 4-byte LE length prefix + Base64 clipboard round-trip
+  const rawJson = JSON.stringify(exported);
+  const compressed = await compressBlueprintsV2String(rawJson);
+  assert.equal(isBlueprintsV2Payload(compressed), true);
+  const buf = Buffer.from(compressed, 'base64');
+  assert.equal(buf.readUInt32LE(0), Buffer.byteLength(rawJson, 'utf8'));
+  const decompressed = await decompressBlueprintsV2String(compressed);
+  assert.equal(decompressed, rawJson);
+  const parsedBack = await parseBlueprintsV2Payload(compressed);
+  assert.equal(parsedBack.friendlyname, '测试联动蓝图');
+});
+
+test('Blueprint global material replacer, building list, region rotate 90 / vertical flip / forceReplace', () => {
+  const fullDefMap = getBlueprintDefMap(['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic']);
+  const matMap = {
+    igneous_rock: { name: '火成岩' },
+    ceramic: { name: '陶瓷' },
+    iron_ore: { name: '铁矿' },
+    gold_amalgam: { name: '金汞齐' },
+  } as unknown as Record<string, import('../src/types/oni').MaterialItem>;
+
+  const doc = createBlankBlueprintDocument('换材与变换测试', 16, 12);
+  doc.buildings = [
+    { uid: 't1', defId: 'tile', x: 2, y: 2, rotation: 0, materialId: 'igneous_rock' },
+    { uid: 't2', defId: 'insulated_tile', x: 3, y: 2, rotation: 0, materialId: 'igneous_rock' },
+    { uid: 'p1', defId: 'gas_pump', x: 4, y: 2, rotation: 0, materialId: 'iron_ore' },
+  ];
+  doc.conduits.liquid['2,3'] = { variant: 'insulated_liquid_pipe', materialId: 'igneous_rock', connections: DIR_E };
+  doc.conduits.liquid['3,3'] = { variant: 'insulated_liquid_pipe', materialId: 'igneous_rock', connections: DIR_W };
+  doc.backwalls['2,2'] = { defId: 'drywall', materialId: 'igneous_rock' };
+
+  const usage = collectBlueprintMaterialUsage(doc, fullDefMap, matMap);
+  assert.ok(usage.some((u) => u.materialId === 'igneous_rock' && u.buildingCount === 2 && u.conduitCount === 2 && u.backwallCount === 1));
+
+  // Global replace igneous_rock -> ceramic across tiles, conduits, backwalls
+  const swapped = replaceBlueprintMaterialGlobally(doc, fullDefMap, {
+    fromMaterialId: 'igneous_rock',
+    toMaterialId: 'ceramic',
+  });
+  assert.equal(swapped.replacedBuildings, 2);
+  assert.equal(swapped.replacedConduits, 2);
+  assert.equal(swapped.replacedBackwalls, 1);
+  assert.equal(swapped.doc.buildings.find((b) => b.uid === 'p1')?.materialId, 'iron_ore');
+
+  // Building list groups cleanly
+  const list = collectBlueprintBuildingList(doc, fullDefMap);
+  assert.equal(list.length, 3);
+
+  // Region rotate 90° clockwise rotates conduit mask E -> S and swaps width/height
+  const region = {
+    width: 3,
+    height: 2,
+    buildings: [{ uid: 'rb1', defId: 'tile', x: 0, y: 0, rotation: 0 as const }],
+    backwalls: {},
+    liquids: {},
+    gases: {},
+    conduits: {
+      liquid: { '0,0': { variant: 'liquid_pipe' as const, connections: DIR_E | DIR_S } },
+      gas: {},
+      power: {},
+      automation: {},
+      conveyor: {},
+    },
+    plants: [],
+    critters: [],
+  };
+  const rot90 = rotateBlueprintRegion90(region, fullDefMap, true);
+  assert.equal(rot90.region.width, 2);
+  assert.equal(rot90.region.height, 3);
+  assert.equal(rot90.region.conduits.liquid['1,0'].connections, DIR_S | DIR_W);
+
+  // Vertical flip swaps N <-> S
+  const flipV = mirrorBlueprintRegionVertical(
+    {
+      ...region,
+      conduits: {
+        ...region.conduits,
+        liquid: { '0,0': { variant: 'liquid_pipe' as const, connections: DIR_N | DIR_E } },
+      },
+    },
+    fullDefMap,
+  );
+  assert.equal(flipV.region.conduits.liquid['0,1'].connections, DIR_S | DIR_E);
+
+  // forceReplace overwrites existing colliding tile at (2, 2)
+  const pastedNormal = applyRegionPaste(doc, region, 2, 2, fullDefMap, (p) => `${p}-n`, { forceReplace: false });
+  assert.equal(pastedNormal.skippedBuildings, 1);
+  const pastedForce = applyRegionPaste(doc, region, 2, 2, fullDefMap, (p) => `${p}-f`, { forceReplace: true });
+  assert.equal(pastedForce.skippedBuildings, 0);
+  assert.equal(pastedForce.pastedBuildingUids.size, 1);
+});
+
+test('Auto-Sweeper reach matches ONI FastTestLineOfSightSolid (tiles/airflow/mesh/closed airlocks block, pneumatic & open doors pass)', () => {
+  const defMap = getBlueprintDefMap(['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic']);
+  const doc = createBlankBlueprintDocument('清扫器视线测试', 16, 12);
+  doc.buildings = [
+    // Solid wall column to the right at x=8
+    { uid: 'w1', defId: 'tile', x: 8, y: 5, rotation: 0 },
+    // Airflow tile below at (6,7) - also Grid.Solid in ONI!
+    { uid: 'af1', defId: 'airflow_tile', x: 6, y: 7, rotation: 0 },
+    // Mesh tile above at (6,3) - also Grid.Solid in ONI!
+    { uid: 'ms1', defId: 'mesh_tile', x: 6, y: 3, rotation: 0 },
+    // Pneumatic door at (4,4) (height 2 => (4,4),(4,5)) - NOT solid in ONI!
+    { uid: 'pd1', defId: 'pneumatic_door', x: 4, y: 4, rotation: 0 },
+    // Closed manual airlock at (3,5) - solid in ONI!
+    { uid: 'ma1', defId: 'manual_airlock', x: 3, y: 4, rotation: 0 },
+    // Open manual airlock at (10,2) - NOT solid when isOpen=true
+    { uid: 'ma2', defId: 'manual_airlock', x: 6, y: 1, rotation: 0, isOpen: true },
+  ];
+  const solid = computeSweeperSolidCells(doc, defMap);
+  assert.equal(solid.has('8,5'), true, 'tile is solid');
+  assert.equal(solid.has('6,7'), true, 'airflow_tile is solid in ONI');
+  assert.equal(solid.has('6,3'), true, 'mesh_tile is solid in ONI');
+  assert.equal(solid.has('4,5'), false, 'pneumatic_door is NOT solid in ONI');
+  assert.equal(solid.has('3,5'), true, 'closed manual_airlock is solid');
+  assert.equal(solid.has('6,1'), false, 'open manual_airlock is NOT solid');
+
+  // Sweeper center at (6, 5), radius 4 => 9x9 box [2..10] x [1..9]
+  const reach = computeAutoSweeperReachCells(6, 5, 4, solid, { width: doc.width, height: doc.height });
+  const has = (x: number, y: number) => reach.some((c) => c.x === x && c.y === y);
+
+  // Target tile itself is reachable (BlockingTileVisible = true), cells behind it are blocked
+  assert.equal(has(8, 5), true, 'Tile cell itself remains visible');
+  assert.equal(has(9, 5), false, 'Cell behind solid tile (8,5) must be blocked');
+  assert.equal(has(10, 5), false, 'Farther cell behind solid tile (8,5) must be blocked');
+
+  // Airflow & mesh tiles block cells behind them
+  assert.equal(has(6, 7), true, 'Airflow tile cell itself remains visible');
+  assert.equal(has(6, 8), false, 'Cell behind airflow_tile must be blocked');
+  assert.equal(has(6, 3), true, 'Mesh tile cell itself remains visible');
+  assert.equal(has(6, 2), false, 'Cell behind mesh_tile must be blocked');
+
+  // Pneumatic door lets sweeper reach through to (3,5) (the door itself), then closed airlock blocks (2,5)
+  assert.equal(has(4, 5), true, 'Pneumatic door is reachable');
+  assert.equal(has(3, 5), true, 'Cell through pneumatic door is reachable');
+  assert.equal(has(2, 5), false, 'Cell behind closed manual_airlock must be blocked');
+
+  // Unobstructed full open box has 81 cells
+  const openBox = computeAutoSweeperReachCells(6, 5, 4, new Set(), { width: 16, height: 12 });
+  assert.equal(openBox.length, 81);
+});
+
+test('Planter rules, 2-way plant sync, and BlueprintsV2 SingleEntityReceptacle round-trip', () => {
+  const defMap = getBlueprintDefMap(['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic']);
+
+  // 1) Vanilla ONI deposit tag & direction compatibility checks
+  const mealwood = getSeedEntryBySeedId('BasicSingleHarvestPlantSeed')!;
+  const waterweed = getSeedEntryBySeedId('SeaLettuceSeed')!;
+  const pepper = getSeedEntryBySeedId('SpiceVineSeed')!;
+  const dewDripper = getSeedEntryBySeedId('DewDripperPlantSeed')!;
+  const clam = getSeedEntryBySeedId('ClamSeed')!;
+  const starnacle = getSeedEntryBySeedId('PlanktonCoralSeed')!;
+  const cactus = getSeedEntryBySeedId('CactusPlantSeed')!;
+
+  assert.equal(isSeedNativelyCompatible('planter_box', 0, mealwood).ok, true);
+  assert.equal(isSeedNativelyCompatible('planter_box', 0, waterweed).ok, false, 'PlanterBox rejects WaterSeed');
+  assert.equal(isSeedNativelyCompatible('hydroponic_tile', 0, waterweed).ok, true);
+  assert.equal(isSeedNativelyCompatible('farm_tile', 0, pepper).ok, false, 'Hanging SpiceVine requires 180° tile');
+  assert.equal(isSeedNativelyCompatible('farm_tile', 180, pepper).ok, true);
+  assert.equal(isSeedNativelyCompatible('farm_tile', 180, dewDripper).ok, true);
+  assert.equal(isSeedNativelyCompatible('wide_farm_tile', 0, clam).ok, true);
+  assert.equal(isSeedNativelyCompatible('wide_farm_tile', 0, mealwood).ok, false, 'WideFarmTile accepts only LargeSeed');
+  assert.equal(isSeedNativelyCompatible('large_backwall_farm', 0, starnacle).ok, true);
+  assert.equal(isSeedNativelyCompatible('flower_pot', 0, cactus).isTrick, false, 'FlowerVase natively accepts DecorSeed');
+  assert.equal(isSeedNativelyCompatible('flower_pot', 0, mealwood).isTrick, true, 'CropSeed in FlowerVase flagged as trick');
+
+  // 2) validatePlantPlacement honors new planter rules & hanging IDs
+  const doc = createBlankBlueprintDocument('种植联动测试', 20, 14);
+  doc.buildings = [
+    { uid: 'pb1', defId: 'planter_box', x: 2, y: 6, rotation: 0 },
+    { uid: 'ft1', defId: 'farm_tile', x: 5, y: 3, rotation: 180 },
+    { uid: 'wf1', defId: 'wide_farm_tile', x: 8, y: 8, rotation: 0 },
+    { uid: 'bf1', defId: 'large_backwall_farm', x: 13, y: 5, rotation: 0 },
+    { uid: 'fv1', defId: 'flower_pot', x: 17, y: 6, rotation: 0 },
+  ];
+
+  // Planter box warns on WaterSeed
+  const badWater = validatePlantPlacement(doc, 'plant_waterweed', 2, 5, false, false, defMap);
+  assert.equal(badWater.ok, true);
+  assert.ok(badWater.warnings.length > 0, 'WaterSeed on PlanterBox must warn');
+
+  // Inverted farm_tile accepts hanging DewDripper cleanly
+  const okHang = validatePlantPlacement(doc, 'plant_dewdripper', 5, 4, true, false, defMap);
+  assert.equal(okHang.ok, true);
+  assert.equal(okHang.warnings.length, 0);
+
+  // WideFarmTile accepts LargeSeed (Clam) centered at (x+1, y-1) = (9,7)
+  const okLarge = validatePlantPlacement(doc, 'plant_clampum', 9, 7, false, false, defMap);
+  assert.equal(okLarge.ok, true);
+  assert.equal(okLarge.warnings.length, 0);
+
+  // LargeBackwallFarm accepts BackwallSeed (Starnacle) at bottom-left (x, y+1) = (13,6)
+  const okBackwall = validatePlantPlacement(doc, 'plant_starnacle', 13, 6, false, false, defMap);
+  assert.equal(okBackwall.ok, true);
+  assert.equal(okBackwall.warnings.length, 0);
+
+  // 3) applySeedToPlanterInDoc syncs doc.plants for crop seeds & keeps decor seeds on building only
+  let nextDoc = applySeedToPlanterInDoc(doc, 'pb1', 'BasicSingleHarvestPlantSeed');
+  nextDoc = applySeedToPlanterInDoc(nextDoc, 'ft1', 'SpiceVineSeed');
+  nextDoc = applySeedToPlanterInDoc(nextDoc, 'wf1', 'ClamSeed');
+  nextDoc = applySeedToPlanterInDoc(nextDoc, 'bf1', 'PlanktonCoralSeed');
+  nextDoc = applySeedToPlanterInDoc(nextDoc, 'fv1', 'CactusPlantSeed', { autoReplacePlant: true });
+
+  assert.equal(nextDoc.plants?.length, 4, '4 wiki crop plants synced, 1 decor-only seed excluded from doc.plants');
+  const syncedPepper = nextDoc.plants!.find((p) => p.plantId === 'plant_pincha_pepper');
+  assert.ok(syncedPepper && syncedPepper.x === 5 && syncedPepper.y === 4 && syncedPepper.hanging === true);
+  assert.equal(findPlanterForPlant(nextDoc, syncedPepper!)?.uid, 'ft1');
+
+  // 4) BlueprintsV2 export -> import round-trip preserves SingleEntityReceptacle + synced doc.plants
+  const exported = exportToBlueprintsV2Json(nextDoc, defMap);
+  const pbEntry = exported.buildings?.find((b) => b.buildingdef === 'PlanterBox');
+  const pbSer = pbEntry?.buildingData?.find((d) => d.Key === 'SingleEntityReceptacle');
+  assert.equal(pbSer?.Value.requestedEntityTag, 'BasicSingleHarvestPlantSeed');
+  assert.equal(pbSer?.Value.requestedEntityAdditionalFilterTag, 'BasicSingleHarvestPlant_Original');
+
+  const fvEntry = exported.buildings?.find((b) => b.buildingdef === 'FlowerVase');
+  const fvSer = fvEntry?.buildingData?.find((d) => d.Key === 'SingleEntityReceptacle');
+  assert.equal(fvSer?.Value.requestedEntityTag, 'CactusPlantSeed');
+  assert.equal(fvSer?.Value.autoReplaceEntity, true);
+
+  const reimported = importFromBlueprintsV2(exported, defMap);
+  assert.equal(reimported.doc.plants?.length, 4, 'Reimport restores all 4 synced crop plants');
+  assert.equal(
+    reimported.doc.buildings.find((b) => b.defId === 'flower_pot')?.plantedSeedId,
+    'CactusPlantSeed',
+  );
+
+  // 5) Clearing seed removes SingleEntityReceptacle on export
+  const cleared = applySeedToPlanterInDoc(nextDoc, 'pb1', undefined);
+  assert.equal(cleared.buildings.find((b) => b.uid === 'pb1')?.plantedSeedId, undefined);
+  assert.equal(cleared.plants?.some((p) => p.plantId === 'plant_mealwood'), false);
+  const exportedCleared = exportToBlueprintsV2Json(cleared, defMap);
+  const pbCleared = exportedCleared.buildings?.find((b) => b.buildingdef === 'PlanterBox');
+  assert.equal(pbCleared?.buildingData?.find((d) => d.Key === 'SingleEntityReceptacle'), undefined);
+
+  // 6) getCompatibleSeedsForPlanter returns native-only by default and all when override enabled
+  const nativeOnly = getCompatibleSeedsForPlanter('wide_farm_tile', 0, false);
+  assert.equal(nativeOnly.length, 3, 'WideFarmTile natively has 3 LargeSeed plants');
+  const allSeeds = getCompatibleSeedsForPlanter('wide_farm_tile', 0, true);
+  assert.ok(allSeeds.length > 30);
+});
+
+test('collectConnectedConduitKeys traverses only actually connected NESW conduit edges', () => {
+  let map = applyConduitPath({}, computeOrthogonalPath(0, 0, 3, 0), 'liquid_pipe', 'igneous_rock', 10, 10);
+  // Parallel disconnected pipe right below at y=1
+  map = applyConduitPath(map, computeOrthogonalPath(0, 1, 3, 1), 'liquid_pipe', 'granite', 10, 10);
+  // Sever middle edge between (1,0) and (2,0)
+  map = disconnectConduitEdge(map, 1, 0, 2, 0);
+
+  const leftSeg = collectConnectedConduitKeys(map, cellKey(0, 0)).sort();
+  assert.deepEqual(leftSeg, ['0,0', '1,0'], 'Disconnected segment and parallel pipe must not be included');
+  const rightSeg = collectConnectedConduitKeys(map, cellKey(2, 0)).sort();
+  assert.deepEqual(rightSeg, ['2,0', '3,0']);
+  const bottomSeg = collectConnectedConduitKeys(map, cellKey(1, 1)).sort();
+  assert.deepEqual(bottomSeg, ['0,1', '1,1', '2,1', '3,1']);
+});
+
+test('hitTestBuildingAt strictLayers ignores non-overlay tiles/machines so conduit overlays select pipes cleanly', () => {
+  const defMap = getBlueprintDefMap(['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic']);
+  const doc = createBlankBlueprintDocument('Strict Overlay Hit', 16, 12);
+  doc.buildings.push(
+    { uid: 'w1', defId: 'insulated_tile', x: 3, y: 5, rotation: 0 },
+    { uid: 'm1', defId: 'thermo_aquatuner', x: 6, y: 4, rotation: 0 },
+    { uid: 'br1', defId: 'liquid_bridge', x: 10, y: 5, rotation: 0 },
+    { uid: 's1', defId: 'liquid_pipe_temp_sensor', x: 14, y: 5, rotation: 0 },
+  );
+
+  const liqLayers = CONDUIT_OVERLAY_BUILDING_LAYERS.liquid;
+  // Non-strict (legacy) still falls back to hits[0]
+  assert.equal(hitTestBuildingAt(doc, 3, 5, defMap, liqLayers)?.uid, 'w1');
+  // Strict mode in liquid overlay ignores hidden insulated_tile & thermo_aquatuner
+  assert.equal(hitTestBuildingAt(doc, 3, 5, defMap, liqLayers, true), null);
+  assert.equal(hitTestBuildingAt(doc, 6, 4, defMap, liqLayers, true), null);
+  // Strict mode still hits liquid bridges and liquid pipe sensors
+  assert.equal(hitTestBuildingAt(doc, 10, 5, defMap, liqLayers, true)?.uid, 'br1');
+  assert.equal(hitTestBuildingAt(doc, 14, 5, defMap, liqLayers, true)?.uid, 's1');
+  // Gas overlay ignores liquid bridge
+  assert.equal(hitTestBuildingAt(doc, 10, 5, defMap, CONDUIT_OVERLAY_BUILDING_LAYERS.gas, true), null);
+});
+
+test('IR real-frame blueprint sprite proportions & HPA_InBox 3x1 dimensions match decomp', () => {
+  const irDefs = getBlueprintDefMap(['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic', 'industrial_rev']);
+  const hpLoader = irDefs.ir_hp_conveyor_loader;
+  assert.ok(hpLoader, 'ir_hp_conveyor_loader must exist when industrial_rev is enabled');
+  assert.equal(hpLoader.width, 3, 'HPA_InBox real decomp width is 3');
+  assert.equal(hpLoader.height, 1, 'HPA_InBox real decomp height is 1');
+  assert.ok(hpLoader.ports.some((p) => p.kind === 'conveyor_out' && p.dx === 1 && p.dy === 0));
+  assert.ok(hpLoader.ports.some((p) => p.kind === 'power_in' && p.dx === 1 && p.dy === 0));
+
+  const sprites = bpAtlasMap.sprites as Record<string, number[]>;
+  const ratioOf = (id: string) => {
+    const s = sprites[id];
+    assert.ok(s, `Missing bp-atlas sprite for ${id}`);
+    return s[3] / s[4];
+  };
+
+  // Wall tanks must use clean real off frames (no tall floating UI arrow)
+  assert.ok(ratioOf('ir_auto_wall_liquid_tank') > 2.1, 'WallLiquidTank sprite must be wide 3x1 body without floating arrow');
+  assert.ok(ratioOf('ir_auto_wall_gas_tank') > 2.1, 'WallGasTank sprite must be wide 3x1 body without floating arrow');
+  // 1x2 doors must have exact ~0.50 closed proportions (not square UI crops)
+  for (const doorId of [
+    'ir_auto_aio_facility_door',
+    'ir_auto_aio_wooden_door',
+    'ir_auto_glass_door_complex',
+    'ir_auto_glass_door_simple',
+  ]) {
+    const r = ratioOf(doorId);
+    assert.ok(r >= 0.45 && r <= 0.55, `${doorId} sprite ratio ${r.toFixed(2)} must match 1x2 door`);
+  }
+  // ir_auger_drill (Mining_MineralDrill, 4x5) must be tall portrait, not 13x8 Mk II auger_drill
+  assert.ok(ratioOf('ir_auger_drill') < 0.9, 'ir_auger_drill must use 4x5 mineral_drill sprite, not wide 13x8 Mk II sprite');
+  assert.ok(ratioOf('ir_laser_drill') > 1.2, 'ir_laser_drill must use wide 13x8 auger_drill sprite');
+
+  // OilWellCap gains piped gas_out (2,2) & liquid_out (3,2) only when industrial_rev is enabled
+  const vanillaDefs = getBlueprintDefMap(['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic']);
+  const vanillaWell = vanillaDefs.oil_well;
+  assert.ok(vanillaWell, 'oil_well must exist in vanilla');
+  assert.equal(vanillaWell.ports.some((p) => p.kind === 'liquid_out'), false);
+  assert.equal(vanillaWell.ports.some((p) => p.kind === 'gas_out'), false);
+  const irWell = irDefs.oil_well;
+  assert.ok(irWell, 'oil_well must exist with industrial_rev');
+  assert.ok(irWell.ports.some((p) => p.kind === 'gas_out' && p.dx === 2 && p.dy === 2));
+  assert.ok(irWell.ports.some((p) => p.kind === 'liquid_out' && p.dx === 3 && p.dy === 2));
+  // Clean OilWellCap sprite (without rocky reservoir base) is wider than tall (~1.06)
+  assert.ok(ratioOf('oil_well') >= 1.0 && ratioOf('oil_well') <= 1.2, 'oil_well sprite should match clean cap without black reservoir mound');
+
+  // Decomp AddLogicPowerPort & explicit missing ports across vanilla + IR
+  assert.ok(vanillaDefs.floor_lamp.ports.some((p) => p.kind === 'logic_in' && p.dx === 0 && p.dy === 1));
+  assert.ok(vanillaDefs.ceiling_light.ports.some((p) => p.kind === 'logic_in' && p.dx === 0 && p.dy === 0));
+  assert.ok(vanillaDefs.arcade_machine.ports.some((p) => p.kind === 'logic_in' && p.dx === 1 && p.dy === 2));
+  assert.ok(vanillaDefs.espresso_machine.ports.some((p) => p.kind === 'logic_in' && p.dx === 1 && p.dy === 2));
+  assert.ok(vanillaDefs.apothecary.ports.some((p) => p.kind === 'logic_in' && p.dx === 0 && p.dy === 2));
+  assert.ok(vanillaDefs.logic_memory.ports.some((p) => p.kind === 'logic_in' && p.dx === 0 && p.dy === 1));
+  assert.ok(vanillaDefs.logic_memory.ports.some((p) => p.kind === 'logic_out' && p.dx === 0 && p.dy === 0));
+  assert.ok(vanillaDefs.logic_memory.ports.some((p) => p.kind === 'logic_reset' && p.dx === 1 && p.dy === 1));
+  assert.ok(vanillaDefs.liquid_limit_valve.ports.some((p) => p.kind === 'logic_reset'));
+  assert.equal(vanillaDefs.liquid_limit_valve.ports.some((p) => p.kind === 'logic_in'), false);
+  assert.equal(vanillaDefs.refrigerator.ports.some((p) => p.kind === 'logic_in'), false);
+  // IR explicit missing ports
+  assert.ok(irDefs.ir_arc_furnace.ports.some((p) => p.kind === 'liquid_in' && p.dx === 1 && p.dy === 1));
+  assert.ok(irDefs.ir_arc_furnace.ports.some((p) => p.kind === 'liquid_out' && p.dx === 1 && p.dy === 2));
+  assert.ok(irDefs.ir_adv_metal_refinery.ports.some((p) => p.kind === 'liquid_in' && p.dx === 0 && p.dy === 3));
+  assert.ok(irDefs.ir_cryo_freezer.ports.some((p) => p.kind === 'conveyor_in' && p.dx === 0 && p.dy === 1));
+  assert.ok(irDefs.ir_abwr_reactor.ports.some((p) => p.kind === 'power_in' && p.dx === 3 && p.dy === 10));
+  assert.ok(irDefs.ir_auto_wall_liquid_tank.ports.some((p) => p.kind === 'logic_out' && p.dx === 1 && p.dy === 0));
+  assert.ok(irDefs.ir_auto_aio_wooden_door.ports.some((p) => p.kind === 'logic_in' && p.dx === 0 && p.dy === 1));
+
+  // BlueprintsV2 export must map legacy IR aliases back to real DLL prefab IDs
+  const irDoc = createBlankBlueprintDocument('IR Export Alias Test', 20, 14);
+  irDoc.buildings = [
+    { uid: 'sw1', defId: 'ir_sour_water_stripper', x: 2, y: 2, rotation: 0 },
+    { uid: 'pr1', defId: 'ir_propane_reformer', x: 9, y: 2, rotation: 0 },
+    { uid: 'sr1', defId: 'ir_syngas_reformer', x: 14, y: 2, rotation: 0 },
+  ];
+  const irExported = exportToBlueprintsV2Json(irDoc, irDefs);
+  const exportedIds = (irExported.buildings || []).map((b) => b.buildingdef);
+  assert.ok(exportedIds.includes('Chemical_SourWaterStripper'), 'Must export real DLL ID Chemical_SourWaterStripper');
+  assert.ok(exportedIds.includes('Chemical_PropaneReformer'), 'Must export real DLL ID Chemical_PropaneReformer');
+  assert.ok(exportedIds.includes('Chemical_SyngasRefinery'), 'Must export real DLL ID Chemical_SyngasRefinery');
+  assert.equal(exportedIds.includes('SourWaterStripper'), false);
+  const irReimported = importFromBlueprintsV2(irExported, irDefs);
+  assert.equal(irReimported.doc.buildings.length, 3, 'All 3 IR buildings must round-trip cleanly');
 });

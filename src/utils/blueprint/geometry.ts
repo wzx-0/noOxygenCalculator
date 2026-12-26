@@ -13,6 +13,16 @@ import {
   DIR_S,
   DIR_W,
 } from '../../types/blueprint';
+import {
+  formatSeedTagZh,
+  getPlanterSpec,
+  getSeedEntryByWebPlantId,
+  HANGING_ONLY_PLANT_IDS,
+  isSeedNativelyCompatible,
+  PLANT_VERTICAL_TILES,
+} from './plantRegistry';
+
+export { HANGING_ONLY_PLANT_IDS, PLANT_VERTICAL_TILES };
 
 export function cellKey(x: number, y: number): string {
   return `${x},${y}`;
@@ -443,33 +453,12 @@ export function canPlaceGasAt(
   return true;
 }
 
-export const HANGING_ONLY_PLANT_IDS = new Set([
-  'plant_lura',
-  'plant_pincha_pepper',
-  'plant_saltvine',
-]);
-
-export const PLANT_VERTICAL_TILES: Record<string, number> = {
-  plant_lura: 2,
-  plant_pincha_pepper: 2,
-  plant_saltvine: 2,
-  plant_arbor_tree: 3,
-  plant_bonbon_tree: 3,
-  plant_thimble_reed: 3,
-  plant_mealwood: 2,
-  plant_bristle_blossom: 2,
-  plant_grubfruit: 2,
-  plant_sleet_wheat: 2,
-  plant_nosh_bean: 2,
-  plant_bog_bucket: 2,
-  plant_aquatic_kelp: 2,
-  plant_saturn_critter_trap: 2,
-};
-
 /**
  * Validate real ONI plant placement rules at grid cell (x, y):
  * - Hard errors: out of bounds, inside solid tile, overlapping existing plant, wrong hanging/upright orientation
- * - Rule warnings (blocked when strict mode is ON): missing farm_tile / hydroponic_tile / planter_box (domestic) or natural_tile / solid tile (wild), or wrong tile rotation (0° upright vs 180° hanging), or blocked vertical clearance.
+ * - Rule warnings (blocked when strict mode is ON): missing compatible planter/tile (domestic) or natural_tile / solid tile (wild),
+ *   wrong tile rotation (0° upright vs 180° hanging), wrong seed category (e.g. WaterSeed on PlanterBox, LargeSeed outside WideFarmTile),
+ *   or blocked vertical clearance.
  */
 export function validatePlantPlacement(
   doc: BlueprintDocument,
@@ -484,6 +473,7 @@ export function validatePlantPlacement(
   const warnings: string[] = [];
   const conflictCells: Array<{ x: number; y: number }> = [];
   const conflictKeys = new Set<string>();
+  const seedEntry = getSeedEntryByWebPlantId(plantId);
   const plantH = PLANT_VERTICAL_TILES[plantId] ?? 1;
   const occupiedCells: Array<{ x: number; y: number }> = [];
   for (let i = 0; i < plantH; i++) {
@@ -519,10 +509,10 @@ export function validatePlantPlacement(
     addConflict(x, y);
   }
 
-  // Build spatial lookup for solid cells, 1×1 farm tiles, & 2×2 backwall farm boxes
+  // Build spatial lookup for solid cells, 1×1 tiles, & multi-tile planter anchor cells
   const solidSet = new Set<string>();
   const tileByCell = new Map<string, BlueprintBuildingInstance>();
-  const backwallFarmCells = new Set<string>();
+  let matchedPlanterInst: BlueprintBuildingInstance | null = null;
   for (const inst of doc.buildings) {
     const d = defMap[inst.defId];
     if (!d) continue;
@@ -532,9 +522,18 @@ export function validatePlantPlacement(
     if (d.width === 1 && d.height === 1) {
       tileByCell.set(cellKey(inst.x, inst.y), inst);
     }
-    if (inst.defId === 'large_backwall_farm') {
-      for (const oc of getOccupiedCells(d, inst.x, inst.y, inst.rotation)) {
-        backwallFarmCells.add(cellKey(oc.x, oc.y));
+    const pSpec = getPlanterSpec(inst.defId);
+    if (pSpec && !matchedPlanterInst) {
+      const anchor = pSpec.getPlantAnchor(inst.x, inst.y, inst.rotation);
+      if (anchor.x === x && anchor.y === y) {
+        matchedPlanterInst = inst;
+      } else if (inst.defId === 'large_backwall_farm') {
+        const occupied = getOccupiedCells(d, inst.x, inst.y, inst.rotation);
+        if (occupied.some((oc) => oc.x === x && oc.y === y)) {
+          matchedPlanterInst = inst;
+        }
+      } else if (inst.defId === 'wide_farm_tile' && y === inst.y - 1 && x >= inst.x && x < inst.x + d.width) {
+        matchedPlanterInst = inst;
       }
     }
   }
@@ -565,7 +564,6 @@ export function validatePlantPlacement(
   const supportInst =
     supportY >= 0 && supportY < doc.height ? tileByCell.get(supportKey) : undefined;
   const hasSolidSupport = supportY >= 0 && supportY < doc.height && solidSet.has(supportKey);
-  const inBackwallFarm = backwallFarmCells.has(cellKey(x, y));
 
   if (wild) {
     if (!hasSolidSupport) {
@@ -576,7 +574,6 @@ export function validatePlantPlacement(
       );
       addConflict(x, y);
     } else if (supportInst && supportInst.defId !== 'natural_tile') {
-      // Allow wild plants on natural_tile cleanly; warn gently if placed on artificial tile
       if (
         supportInst.defId === 'farm_tile' ||
         supportInst.defId === 'hydroponic_tile' ||
@@ -586,32 +583,40 @@ export function validatePlantPlacement(
       }
     }
   } else {
-    const isFarm =
-      inBackwallFarm ||
-      (supportInst &&
-        (supportInst.defId === 'farm_tile' ||
-          supportInst.defId === 'hydroponic_tile' ||
-          (!hanging && (supportInst.defId === 'planter_box' || supportInst.defId === 'flower_pot'))));
-    if (!isFarm) {
+    // Prefer exact anchor-matched planter (covers all 9 planters including 3×1 wide_farm_tile, 2×2 large_backwall_farm, hanging/wall pots)
+    const activePlanter =
+      matchedPlanterInst ??
+      (supportInst && getPlanterSpec(supportInst.defId) ? supportInst : null);
+
+    if (!activePlanter) {
+      const hintTags = seedEntry?.seedTags.map(formatSeedTagZh).join('/') || '作物';
       warnings.push(
         hanging
           ? '倒挂植物需贴在旋转 180° 的土培砖/水培砖下方（或切换野生模式）'
-          : '驯化植物需放置在土培砖/水培砖/种植箱/大型背景花箱上（或切换野生模式）',
+          : `驯化${hintTags}需放置在兼容的种植建筑上（土培砖/水培砖/种植箱/宽幅液培砖/大型背景花箱/花盆，或切换野生模式）`,
       );
       addConflict(x, y);
-    } else if (
-      !inBackwallFarm &&
-      supportInst &&
-      (supportInst.defId === 'farm_tile' || supportInst.defId === 'hydroponic_tile')
-    ) {
-      const expectedRot = hanging ? 180 : 0;
-      if (supportInst.rotation !== expectedRot) {
-        warnings.push(
-          hanging
-            ? '上方农田砖未倒置（选中农田砖按 R 旋转 180° 后可倒挂种植）'
-            : '下方农田砖处于倒置状态（按 R 旋转回 0° 后可直立种植）',
-        );
+    } else if (seedEntry) {
+      const compat = isSeedNativelyCompatible(activePlanter.defId, activePlanter.rotation, seedEntry);
+      if (!compat.ok) {
+        warnings.push(compat.reason || '该种植建筑与当前作物不兼容');
         addConflict(x, y);
+      } else if (compat.isTrick && compat.reason) {
+        // Flower-pot trick is allowed (no conflict highlight) with gentle informational hint
+        warnings.push(compat.reason);
+      }
+    } else {
+      const pSpec = getPlanterSpec(activePlanter.defId);
+      if (pSpec?.supportsFlipV) {
+        const expectedRot = hanging ? 180 : 0;
+        if (activePlanter.rotation !== expectedRot) {
+          warnings.push(
+            hanging
+              ? '上方农田砖未倒置（选中农田砖按 R 旋转 180° 后可倒挂种植）'
+              : '下方农田砖处于倒置状态（按 R 旋转回 0° 后可直立种植）',
+          );
+          addConflict(x, y);
+        }
       }
     }
   }
@@ -1101,7 +1106,9 @@ const CONDUIT_LAYER_DISPLAY_NAME: Record<ConduitLayerType, string> = {
 
 /**
  * Find the topmost building instance at grid cell (x, y), prioritizing active overlay layers
- * in the exact order listed in `preferLayers`.
+ * in the exact order listed in `preferLayers`. When `strictLayers` is true, returns null if
+ * no building at (x, y) belongs to `preferLayers` (used by dedicated conduit overlays so
+ * hidden tiles/machines never intercept clicks on pipes/wires/rails).
  */
 export function hitTestBuildingAt(
   doc: BlueprintDocument,
@@ -1109,11 +1116,12 @@ export function hitTestBuildingAt(
   y: number,
   defMap: Record<string, BlueprintBuildingDef>,
   preferLayers?: BlueprintBuildingDef['objectLayer'][],
+  strictLayers = false,
 ): BlueprintBuildingInstance | null {
   const hits: BlueprintBuildingInstance[] = [];
   for (let i = doc.buildings.length - 1; i >= 0; i--) {
     const inst = doc.buildings[i];
-    const def = defMap[inst.defId];
+    const def = defMap[inst.defId] || resolveModPlaceholderDef(inst);
     if (!def) continue;
     const { width, height } = getEffectiveDimensions(def, inst.rotation);
     if (x >= inst.x && x < inst.x + width && y >= inst.y && y < inst.y + height) {
@@ -1125,7 +1133,7 @@ export function hitTestBuildingAt(
     let bestHit: BlueprintBuildingInstance | null = null;
     let bestRank = Number.POSITIVE_INFINITY;
     for (const h of hits) {
-      const d = defMap[h.defId];
+      const d = defMap[h.defId] || resolveModPlaceholderDef(h);
       if (!d) continue;
       const rank = preferLayers.indexOf(d.objectLayer);
       if (rank !== -1 && rank < bestRank) {
@@ -1134,6 +1142,7 @@ export function hitTestBuildingAt(
       }
     }
     if (bestHit) return bestHit;
+    if (strictLayers) return null;
   }
   return hits[0];
 }
@@ -1552,6 +1561,40 @@ function isConduitOverlayMode(overlay: string): overlay is ConduitLayerType {
     overlay === 'automation' ||
     overlay === 'conveyor'
   );
+}
+
+/**
+ * Collect all conduit cell keys connected to `startKey` via 4-bit NESW connection masks.
+ */
+export function collectConnectedConduitKeys(
+  layerMap: Record<string, BlueprintConduitCell> | undefined,
+  startKey: string,
+): string[] {
+  if (!layerMap || !layerMap[startKey]) return [];
+  const visited = new Set<string>([startKey]);
+  const queue: string[] = [startKey];
+  const dirs: Array<{ bit: number; dx: number; dy: number; opp: number }> = [
+    { bit: DIR_N, dx: 0, dy: -1, opp: DIR_S },
+    { bit: DIR_E, dx: 1, dy: 0, opp: DIR_W },
+    { bit: DIR_S, dx: 0, dy: 1, opp: DIR_N },
+    { bit: DIR_W, dx: -1, dy: 0, opp: DIR_E },
+  ];
+  while (queue.length > 0) {
+    const curKey = queue.shift()!;
+    const cur = layerMap[curKey];
+    if (!cur) continue;
+    const { x, y } = parseCellKey(curKey);
+    for (const d of dirs) {
+      if ((cur.connections & d.bit) === 0) continue;
+      const nk = cellKey(x + d.dx, y + d.dy);
+      if (visited.has(nk)) continue;
+      const nb = layerMap[nk];
+      if (!nb || (nb.connections & d.opp) === 0) continue;
+      visited.add(nk);
+      queue.push(nk);
+    }
+  }
+  return Array.from(visited);
 }
 
 /**
@@ -2115,6 +2158,53 @@ function mirrorConduitMaskX(mask: number): number {
   return n | s | eToW | wToE;
 }
 
+function mirrorConduitMaskY(mask: number): number {
+  const e = mask & DIR_E;
+  const w = mask & DIR_W;
+  const nToS = (mask & DIR_N) !== 0 ? DIR_S : 0;
+  const sToN = (mask & DIR_S) !== 0 ? DIR_N : 0;
+  return e | w | nToS | sToN;
+}
+
+function rotateConduitMask90(mask: number, clockwise: boolean): number {
+  let out = 0;
+  if (clockwise) {
+    if (mask & DIR_N) out |= DIR_E;
+    if (mask & DIR_E) out |= DIR_S;
+    if (mask & DIR_S) out |= DIR_W;
+    if (mask & DIR_W) out |= DIR_N;
+  } else {
+    if (mask & DIR_N) out |= DIR_W;
+    if (mask & DIR_W) out |= DIR_S;
+    if (mask & DIR_S) out |= DIR_E;
+    if (mask & DIR_E) out |= DIR_N;
+  }
+  return out;
+}
+
+/** Synthesize a placeholder BlueprintBuildingDef for preserved 3rd-party Mod buildings */
+export function resolveModPlaceholderDef(inst: BlueprintBuildingInstance): BlueprintBuildingDef | null {
+  if (!inst.modPrefabId) return null;
+  const short = inst.modPrefabId.length > 6 ? inst.modPrefabId.slice(0, 6) : inst.modPrefabId;
+  return {
+    id: inst.defId,
+    name: `[Mod] ${inst.modPrefabId}`,
+    enName: inst.modPrefabId,
+    category: 'structure',
+    dlc: 'base',
+    width: inst.modOriginal?.width ?? 1,
+    height: inst.modOriginal?.height ?? 1,
+    buildRule: 'Anywhere',
+    objectLayer: 'building',
+    ports: [],
+    buildCostKg: 0,
+    materialCategory: 'none',
+    schematicColor: '#8B5CF6',
+    shortLabel: short,
+    note: `第三方 Mod 建筑占位 (${inst.modPrefabId})`,
+  };
+}
+
 /**
  * Mirror an entire BlueprintRegionPayload horizontally (buildings, ports/rotations,
  * all 5 conduit layers with E↔W connection swap, backwalls, liquids, gases, plants, critters).
@@ -2203,6 +2293,182 @@ export function mirrorBlueprintRegionHorizontal(
       flippedX: !cr.flippedX || undefined,
     })),
     notes: region.notes?.map((nt) => ({ ...nt, x: W - 1 - nt.x })),
+  };
+}
+
+/**
+ * Mirror an entire BlueprintRegionPayload vertically (Y-flip) including conduit N↔S masks.
+ */
+export function mirrorBlueprintRegionVertical(
+  region: import('../../types/blueprint').BlueprintRegionPayload,
+  defMap: Record<string, BlueprintBuildingDef>,
+  options?: { forceTransform?: boolean },
+): {
+  region: import('../../types/blueprint').BlueprintRegionPayload;
+  removedCount: number;
+} {
+  const H = region.height;
+  const force = Boolean(options?.forceTransform);
+  let removedCount = 0;
+
+  const buildings: BlueprintBuildingInstance[] = [];
+  for (const b of region.buildings) {
+    const def = defMap[b.defId] || resolveModPlaceholderDef(b);
+    const dims = def ? getEffectiveDimensions(def, b.rotation) : { width: 1, height: 1 };
+    const ny = H - dims.height - b.y;
+    if (!force && def && !def.rotatable && dims.height > 1 && def.objectLayer === 'building') {
+      // Allow keeping upright buildings in place by default (flipped only when rotatable)
+      buildings.push({ ...b, y: ny });
+      continue;
+    }
+    if (force && def && !def.rotatable && dims.height > 1) {
+      removedCount++;
+      continue;
+    }
+    let nextRot: BlueprintRotation = b.rotation;
+    let nextFlip = b.flippedX;
+    if (def?.rotatable) {
+      if (b.rotation === 0) nextRot = 180;
+      else if (b.rotation === 180) nextRot = 0;
+      else if (b.rotation === 90) nextRot = 270;
+      else if (b.rotation === 270) nextRot = 90;
+      nextFlip = b.flippedX;
+    }
+    buildings.push({ ...b, y: ny, rotation: nextRot, flippedX: nextFlip });
+  }
+
+  const flipCellRecord = <T,>(rec: Record<string, T>): Record<string, T> => {
+    const out: Record<string, T> = {};
+    for (const [k, v] of Object.entries(rec)) {
+      const p = parseCellKey(k);
+      out[cellKey(p.x, H - 1 - p.y)] = v;
+    }
+    return out;
+  };
+
+  const conduits = emptyConduitLayers();
+  for (const layer of ALL_CONDUIT_LAYERS) {
+    const out: Record<string, BlueprintConduitCell> = {};
+    for (const [k, cell] of Object.entries(region.conduits[layer])) {
+      const p = parseCellKey(k);
+      out[cellKey(p.x, H - 1 - p.y)] = {
+        ...cell,
+        connections: mirrorConduitMaskY(cell.connections),
+      };
+    }
+    conduits[layer] = out;
+  }
+
+  return {
+    region: {
+      ...region,
+      buildings,
+      backwalls: flipCellRecord(region.backwalls),
+      liquids: flipCellRecord(region.liquids),
+      gases: flipCellRecord(region.gases),
+      conduits,
+      plants: region.plants.map((pl) => ({ ...pl, y: H - 1 - pl.y, hanging: !pl.hanging || undefined })),
+      critters: region.critters.map((cr) => ({ ...cr, y: H - 1 - cr.y })),
+      notes: region.notes?.map((nt) => ({ ...nt, y: H - 1 - nt.y })),
+    },
+    removedCount,
+  };
+}
+
+/**
+ * Rotate an entire BlueprintRegionPayload by 90° clockwise or counter-clockwise.
+ * Conduit bitmasks rotate cleanly (N->E->S->W or reverse).
+ */
+export function rotateBlueprintRegion90(
+  region: import('../../types/blueprint').BlueprintRegionPayload,
+  defMap: Record<string, BlueprintBuildingDef>,
+  clockwise = true,
+  options?: { forceTransform?: boolean },
+): {
+  region: import('../../types/blueprint').BlueprintRegionPayload;
+  removedCount: number;
+} {
+  const W = region.width;
+  const H = region.height;
+  const nextW = H;
+  const nextH = W;
+  const force = Boolean(options?.forceTransform);
+  let removedCount = 0;
+
+  const rotatePoint = (x: number, y: number) =>
+    clockwise ? { x: H - 1 - y, y: x } : { x: y, y: W - 1 - x };
+
+  const buildings: BlueprintBuildingInstance[] = [];
+  for (const b of region.buildings) {
+    const def = defMap[b.defId] || resolveModPlaceholderDef(b);
+    const dims = def ? getEffectiveDimensions(def, b.rotation) : { width: 1, height: 1 };
+    const isSquare1x1 = dims.width === 1 && dims.height === 1;
+    if (force && def && !def.rotatable && !isSquare1x1) {
+      removedCount++;
+      continue;
+    }
+    const nx = clockwise ? H - dims.height - b.y : b.y;
+    const ny = clockwise ? b.x : W - dims.width - b.x;
+    let nextRot: BlueprintRotation = b.rotation;
+    if (def?.rotatable) {
+      nextRot = (((clockwise ? b.rotation + 90 : b.rotation + 270) % 360) as BlueprintRotation);
+    }
+    buildings.push({
+      ...b,
+      x: nx,
+      y: ny,
+      rotation: nextRot,
+    });
+  }
+
+  const rotateCellRecord = <T,>(rec: Record<string, T>): Record<string, T> => {
+    const out: Record<string, T> = {};
+    for (const [k, v] of Object.entries(rec)) {
+      const p = parseCellKey(k);
+      const r = rotatePoint(p.x, p.y);
+      out[cellKey(r.x, r.y)] = v;
+    }
+    return out;
+  };
+
+  const conduits = emptyConduitLayers();
+  for (const layer of ALL_CONDUIT_LAYERS) {
+    const out: Record<string, BlueprintConduitCell> = {};
+    for (const [k, cell] of Object.entries(region.conduits[layer])) {
+      const p = parseCellKey(k);
+      const r = rotatePoint(p.x, p.y);
+      out[cellKey(r.x, r.y)] = {
+        ...cell,
+        connections: rotateConduitMask90(cell.connections, clockwise),
+      };
+    }
+    conduits[layer] = out;
+  }
+
+  return {
+    region: {
+      ...region,
+      width: nextW,
+      height: nextH,
+      buildings,
+      backwalls: rotateCellRecord(region.backwalls),
+      liquids: rotateCellRecord(region.liquids),
+      gases: rotateCellRecord(region.gases),
+      conduits,
+      plants: region.plants.map((pl) => {
+        const r = rotatePoint(pl.x, pl.y);
+        return { ...pl, x: r.x, y: r.y };
+      }),
+      critters: region.critters.map((cr) => {
+        const r = rotatePoint(cr.x, cr.y);
+        return { ...cr, x: r.x, y: r.y };
+      }),
+      notes: region.notes?.map((nt) => {
+        const r = rotatePoint(nt.x, nt.y);
+        return { ...nt, x: r.x, y: r.y };
+      }),
+    },
+    removedCount,
   };
 }
 
@@ -2339,6 +2605,7 @@ export function applyRegionPaste(
   originY: number,
   defMap: Record<string, BlueprintBuildingDef>,
   makeUid: (prefix: string) => string,
+  options?: { forceReplace?: boolean },
 ): {
   next: BlueprintDocument;
   pastedBuildingUids: Set<string>;
@@ -2346,6 +2613,7 @@ export function applyRegionPaste(
   changed: boolean;
 } {
   let draft = doc;
+  const forceReplace = Boolean(options?.forceReplace);
   const pastedBuildingUids = new Set<string>();
   let skippedBuildings = 0;
   let changed = false;
@@ -2359,11 +2627,11 @@ export function applyRegionPaste(
   let liquidsTouched = false;
 
   for (const item of region.buildings) {
-    const def = defMap[item.defId];
+    const def = defMap[item.defId] || resolveModPlaceholderDef(item);
     if (!def) continue;
     const tx = originX + item.x;
     const ty = originY + item.y;
-    const check = validateBuildingPlacement(
+    let check = validateBuildingPlacement(
       draft,
       def,
       tx,
@@ -2372,6 +2640,32 @@ export function applyRegionPaste(
       item.flippedX,
       defMap,
     );
+    if (!check.ok && forceReplace && tx >= 0 && ty >= 0) {
+      const dims = getEffectiveDimensions(def, item.rotation);
+      if (tx + dims.width <= draft.width && ty + dims.height <= draft.height) {
+        const occSet = new Set(getOccupiedCells(def, tx, ty, item.rotation).map((c) => cellKey(c.x, c.y)));
+        const kept = draft.buildings.filter((existing) => {
+          if (pastedBuildingUids.has(existing.uid)) return true;
+          const ed = defMap[existing.defId] || resolveModPlaceholderDef(existing);
+          if (!ed || !layersCollide(def.objectLayer, ed.objectLayer)) return true;
+          const eOcc = getOccupiedCells(ed, existing.x, existing.y, existing.rotation);
+          return !eOcc.some((c) => occSet.has(cellKey(c.x, c.y)));
+        });
+        if (kept.length !== draft.buildings.length) {
+          draft = { ...draft, buildings: kept };
+          changed = true;
+          check = validateBuildingPlacement(
+            draft,
+            def,
+            tx,
+            ty,
+            item.rotation,
+            item.flippedX,
+            defMap,
+          );
+        }
+      }
+    }
     if (!check.ok) {
       skippedBuildings++;
       continue;

@@ -253,6 +253,15 @@ export interface BlueprintBuildingDef {
   note?: string;
 }
 
+export interface BlueprintModOriginalData {
+  selectedElements?: number[];
+  orientation?: number;
+  flags?: number;
+  buildingData?: Array<{ Key: string; Value: Record<string, unknown> }>;
+  width?: number;
+  height?: number;
+}
+
 export interface BlueprintBuildingInstance {
   uid: string;
   defId: string;
@@ -268,6 +277,16 @@ export interface BlueprintBuildingInstance {
   isOpen?: boolean;
   materialId?: string;
   note?: string;
+  /** Optional ONI seed prefab ID assigned to a planter/farm tile/flower vase (SingleEntityReceptacle.requestedEntityTag) */
+  plantedSeedId?: string;
+  /** Optional ONI additional filter tag (e.g. 'ForestTree_Original' or mutant subspecies ID) */
+  plantedFilterTag?: string;
+  /** Optional ONI SingleEntityReceptacle.autoReplaceEntity flag */
+  autoReplacePlant?: boolean;
+  /** Optional raw prefab ID when keeping an unknown/3rd-party Mod building placeholder */
+  modPrefabId?: string;
+  /** Preserved raw BlueprintsV2 metadata/buildingData for lossless round-trip export */
+  modOriginal?: BlueprintModOriginalData;
 }
 
 export interface BlueprintBackwallCell {
@@ -330,16 +349,43 @@ export interface BlueprintCritterInstance {
 
 export type BlueprintNoteColor = 'cyan' | 'amber' | 'emerald' | 'rose' | 'violet' | 'slate';
 
+export type BlueprintNoteSymbol =
+  | 'info'
+  | 'warn'
+  | 'question'
+  | 'arrow_u'
+  | 'arrow_d'
+  | 'arrow_l'
+  | 'arrow_r'
+  | 'arrow_ul'
+  | 'arrow_ur'
+  | 'arrow_dl'
+  | 'arrow_dr'
+  | 'num_0'
+  | 'num_1'
+  | 'num_2'
+  | 'num_3'
+  | 'num_4'
+  | 'num_5'
+  | 'num_6'
+  | 'num_7'
+  | 'num_8'
+  | 'num_9';
+
 export interface BlueprintNoteInstance {
   uid: string;
   /** Grid X anchor coordinate */
   x: number;
   /** Grid Y anchor coordinate */
   y: number;
+  /** Optional note title (synced with BlueprintsV2 TextNote.title) */
+  title?: string;
   /** Text label rendered on canvas */
   text: string;
   /** Accent color tag */
   color?: BlueprintNoteColor;
+  /** Optional icon symbol (synced with BlueprintsV2 TextNote.symbol) */
+  symbol?: BlueprintNoteSymbol;
 }
 
 export type BlueprintPresetCategory =
@@ -353,6 +399,12 @@ export interface BlueprintDocument {
   id: string;
   name: string;
   description?: string;
+  /** Optional folder name matching Blueprints Expanded subfolders */
+  folder?: string;
+  /** Preserved dig commands from imported Blueprints Expanded files (Web coordinates) */
+  modDigCells?: Array<{ x: number; y: number }>;
+  /** Preserved metadata map from Blueprints Expanded files */
+  modMetadata?: Record<string, string>;
   /** Optional preset catalog metadata (for drop-in JSON presets) */
   presetCategory?: BlueprintPresetCategory;
   presetSubtitle?: string;
@@ -488,6 +540,7 @@ export interface BlueprintBomRow {
 export type BlueprintSelectedCellEntity =
   | { kind: 'liquid'; key: string }
   | { kind: 'gas'; key: string }
+  | { kind: 'conduit'; layer: ConduitLayerType; key: string }
   | { kind: 'plant'; uid: string }
   | { kind: 'critter'; uid: string }
   | { kind: 'note'; uid: string };
@@ -546,6 +599,7 @@ export interface BlueprintUserPrefs {
   showMinimap: boolean;
   showOverlayBridgesAndPorts?: boolean;
   showNotes?: boolean;
+  noteOpacity?: number;
   showReachOverlay?: boolean;
   showPipeFlow?: boolean;
 }

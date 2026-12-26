@@ -38,6 +38,29 @@ const VALID_NOTE_COLORS = new Set<BlueprintNoteColor>([
   'violet',
   'slate',
 ]);
+const VALID_NOTE_SYMBOLS = new Set([
+  'info',
+  'warn',
+  'question',
+  'arrow_u',
+  'arrow_d',
+  'arrow_l',
+  'arrow_r',
+  'arrow_ul',
+  'arrow_ur',
+  'arrow_dl',
+  'arrow_dr',
+  'num_0',
+  'num_1',
+  'num_2',
+  'num_3',
+  'num_4',
+  'num_5',
+  'num_6',
+  'num_7',
+  'num_8',
+  'num_9',
+]);
 const VALID_PRESET_CATEGORIES = new Set<BlueprintPresetCategory>([
   'oxygen_thermal',
   'farming',
@@ -170,6 +193,10 @@ export function sanitizeBlueprintDocument(
       let uid = typeof b.uid === 'string' && b.uid ? b.uid : `b-${idx}-${Date.now()}`;
       while (seenUids.has(uid)) uid = `${uid}-${idx}`;
       seenUids.add(uid);
+      const modOriginal =
+        b.modOriginal && typeof b.modOriginal === 'object' && !Array.isArray(b.modOriginal)
+          ? (b.modOriginal as BlueprintBuildingInstance['modOriginal'])
+          : undefined;
       buildings.push({
         uid,
         defId: b.defId,
@@ -181,6 +208,17 @@ export function sanitizeBlueprintDocument(
         isOpen: Boolean(b.isOpen) || undefined,
         materialId: typeof b.materialId === 'string' ? b.materialId : undefined,
         note: typeof b.note === 'string' ? b.note : undefined,
+        plantedSeedId:
+          typeof b.plantedSeedId === 'string' && b.plantedSeedId.trim()
+            ? b.plantedSeedId.trim()
+            : undefined,
+        plantedFilterTag:
+          typeof b.plantedFilterTag === 'string' && b.plantedFilterTag.trim()
+            ? b.plantedFilterTag.trim()
+            : undefined,
+        autoReplacePlant: Boolean(b.autoReplacePlant) || undefined,
+        modPrefabId: typeof b.modPrefabId === 'string' ? b.modPrefabId : undefined,
+        modOriginal,
       });
     });
   }
@@ -324,12 +362,19 @@ export function sanitizeBlueprintDocument(
       const color = VALID_NOTE_COLORS.has(n.color as BlueprintNoteColor)
         ? (n.color as BlueprintNoteColor)
         : undefined;
+      const symbol =
+        typeof n.symbol === 'string' && VALID_NOTE_SYMBOLS.has(n.symbol)
+          ? (n.symbol as BlueprintNoteInstance['symbol'])
+          : undefined;
+      const title = typeof n.title === 'string' && n.title.trim() ? n.title.trim().slice(0, 48) : undefined;
       notes.push({
         uid,
         x: typeof n.x === 'number' && Number.isFinite(n.x) ? Math.round(n.x) : 0,
         y: typeof n.y === 'number' && Number.isFinite(n.y) ? Math.round(n.y) : 0,
+        title,
         text,
         color,
+        symbol,
       });
     });
   }
@@ -352,6 +397,21 @@ export function sanitizeBlueprintDocument(
         : `bp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name: typeof r.name === 'string' && r.name.trim() ? r.name.trim() : fallbackName,
     description: typeof r.description === 'string' ? r.description : undefined,
+    folder: typeof r.folder === 'string' && r.folder.trim() ? r.folder.trim() : undefined,
+    modDigCells: Array.isArray(r.modDigCells)
+      ? r.modDigCells
+          .filter(
+            (d): d is { x: number; y: number } =>
+              Boolean(d) && typeof d === 'object' && Number.isFinite((d as { x?: unknown }).x) && Number.isFinite((d as { y?: unknown }).y),
+          )
+          .map((d) => ({ x: Math.round(d.x), y: Math.round(d.y) }))
+      : undefined,
+    modMetadata:
+      r.modMetadata && typeof r.modMetadata === 'object' && !Array.isArray(r.modMetadata)
+        ? (Object.fromEntries(
+            Object.entries(r.modMetadata as Record<string, unknown>).filter(([, v]) => typeof v === 'string'),
+          ) as Record<string, string>)
+        : undefined,
     presetCategory: VALID_PRESET_CATEGORIES.has(r.presetCategory as BlueprintPresetCategory)
       ? (r.presetCategory as BlueprintPresetCategory)
       : undefined,

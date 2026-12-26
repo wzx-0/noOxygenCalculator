@@ -510,6 +510,14 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
                 onSelectTab('wiki_graph');
               })
             }
+            linkedBlueprint={(() => {
+              const bp = blueprints.find((b) => b.linkedModuleId === activeCustomModuleId);
+              return bp ? { id: bp.id, name: bp.name, width: bp.width, height: bp.height } : null;
+            })()}
+            onOpenBlueprint={(bpId) => {
+              onSelectBlueprint?.(bpId);
+              onSelectTab('blueprint');
+            }}
           />
         )}
 

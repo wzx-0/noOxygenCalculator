@@ -38,12 +38,14 @@ import {
   isBlueprintBridgeLayer,
   isBlueprintSurfaceSensorLayer,
   parseCellKey,
+  resolveModPlaceholderDef,
 } from './geometry';
 import {
   extractAutomationSetpointTag,
   getAutomationControlSpec,
   shouldShowSetpointPillInOverlay,
 } from './automationSettings';
+import { getPlanterSpec, getSeedDisplayName, getSeedEntryBySeedId } from './plantRegistry';
 import type { PipeFlowAnalysis } from './pipeFlowAnalyzer';
 
 export { extractAutomationSetpointTag };
@@ -153,6 +155,8 @@ export interface BlueprintRenderOptions {
   showOverlayBridgesAndPorts?: boolean;
   /** When false, hide custom canvas text remark tags */
   showNotes?: boolean;
+  /** Opacity multiplier [0.15..1] for canvas text notes */
+  noteOpacity?: number;
   showReachOverlay?: boolean;
   onSpriteLoaded?: () => void;
 }
@@ -175,8 +179,8 @@ interface BpAtlasGridMeta {
 
 interface BpAtlasMapDoc {
   schemaVersion: string;
-  sheets: Array<{ url: string; w: number; h: number }>;
-  structSheet: { url: string; w: number; h: number; tilePx: number; cellPx: number };
+  sheets: Array<{ url: string; w: number; h: number; v?: string }>;
+  structSheet: { url: string; w: number; h: number; tilePx: number; cellPx: number; v?: string };
   sprites: Record<string, [number, number, number, number, number]>;
   tiles: Record<string, [number, number]>;
   conduits: Record<string, [number, number]>;
@@ -184,6 +188,13 @@ interface BpAtlasMapDoc {
 }
 
 const BP_ATLAS_MAP = rawBpAtlasMap as unknown as BpAtlasMapDoc;
+const BP_ATLAS_REV = String(Object.keys(BP_ATLAS_MAP.sprites || {}).length);
+
+function resolveBpSheetUrl(sheet: { url: string; w: number; h: number; v?: string }): string {
+  const base = `./${sheet.url.replace(/^\/+/, '')}`;
+  const tag = sheet.v ?? `${BP_ATLAS_REV}_${sheet.w}x${sheet.h}`;
+  return `${base}?v=${encodeURIComponent(tag)}`;
+}
 const SPRITE_CACHE = new Map<string, TrimmedSpriteMeta | 'loading' | 'error'>();
 const RAW_IMAGE_CACHE = new Map<string, HTMLImageElement | 'loading' | 'error'>();
 const SPRITE_LISTENERS = new Set<() => void>();
@@ -240,7 +251,7 @@ function getOrLoadBpSprite(
   const [sheetIdx, sx, sy, sw, sh] = entry;
   const sheet = BP_ATLAS_MAP.sheets[sheetIdx];
   if (!sheet) return null;
-  const img = getOrLoadRawImage(`./${sheet.url.replace(/^\/+/, '')}`, onLoaded);
+  const img = getOrLoadRawImage(resolveBpSheetUrl(sheet), onLoaded);
   if (!img) return null;
   return { img, sx, sy, sw: Math.max(1, sw), sh: Math.max(1, sh) };
 }
@@ -253,7 +264,7 @@ function getOrLoadBpTileAtlas(
   if (!def) return null;
   const entry = BP_ATLAS_MAP.tiles[def.id];
   if (!entry) return null;
-  const img = getOrLoadRawImage(`./${BP_ATLAS_MAP.structSheet.url.replace(/^\/+/, '')}`, onLoaded);
+  const img = getOrLoadRawImage(resolveBpSheetUrl(BP_ATLAS_MAP.structSheet), onLoaded);
   if (!img) return null;
   return { img, ox: entry[0], oy: entry[1], cellPx: BP_ATLAS_MAP.structSheet.cellPx };
 }
@@ -265,7 +276,7 @@ function getOrLoadBpConduitAtlas(
 ): BpAtlasGridMeta | null {
   const entry = BP_ATLAS_MAP.conduits[variant];
   if (!entry) return null;
-  const img = getOrLoadRawImage(`./${BP_ATLAS_MAP.structSheet.url.replace(/^\/+/, '')}`, onLoaded);
+  const img = getOrLoadRawImage(resolveBpSheetUrl(BP_ATLAS_MAP.structSheet), onLoaded);
   if (!img) return null;
   return { img, ox: entry[0], oy: entry[1], cellPx: BP_ATLAS_MAP.structSheet.cellPx };
 }
@@ -283,7 +294,7 @@ function getOrLoadBpPortIcon(
         : kind;
   const entry = BP_ATLAS_MAP.ports[key];
   if (!entry) return null;
-  const img = getOrLoadRawImage(`./${BP_ATLAS_MAP.structSheet.url.replace(/^\/+/, '')}`, onLoaded);
+  const img = getOrLoadRawImage(resolveBpSheetUrl(BP_ATLAS_MAP.structSheet), onLoaded);
   if (!img) return null;
   return { img, sx: entry[0], sy: entry[1], sw: entry[2], sh: entry[3] };
 }
@@ -409,6 +420,8 @@ const TALL_PLANT_HEIGHT_TILES: Record<string, number> = {
   plant_lura: 1.75,
   plant_pincha_pepper: 1.85,
   plant_saltvine: 1.55,
+  plant_dasha_saltvine: 1.55,
+  plant_dewdripper: 1.55,
   plant_sleet_wheat: 1.45,
   plant_bristle_blossom: 1.25,
   plant_mealwood: 1.25,
@@ -418,6 +431,10 @@ const TALL_PLANT_HEIGHT_TILES: Record<string, number> = {
   plant_mimika_bud: 1.05,
   plant_aquatic_kelp: 2.1,
   plant_tublia: 1.15,
+  plant_wheezewort: 1.25,
+  plant_sweatcorn: 1.45,
+  plant_pikeapple_bush: 1.3,
+  plant_thimble_reed: 2.2,
 };
 
 // Multi-tile plants whose sprite spans >1 tile horizontally/vertically
@@ -425,9 +442,14 @@ const MULTI_TILE_PLANT_SPECS: Record<
   string,
   { widthTiles: number; heightTiles: number; anchor: 'bottom_left' | 'bottom_center' }
 > = {
-  // 2×2 Starnacle / Flue Coral anchored on bottom-left cell of 2×2 Large Backwall Planter Box
+  // 2×2 Starnacle / Urchin anchored on bottom-left cell of 2×2 Large Backwall Planter Box
   plant_starnacle: { widthTiles: 1.92, heightTiles: 1.92, anchor: 'bottom_left' },
-  plant_flue_coral: { widthTiles: 1.92, heightTiles: 1.92, anchor: 'bottom_left' },
+  plant_pinpoket: { widthTiles: 1.92, heightTiles: 1.92, anchor: 'bottom_left' },
+  // 3×2/3×3 large plants anchored on center cell of 3×1 Wide Hydroponic Tile
+  plant_flue_coral: { widthTiles: 2.6, heightTiles: 1.95, anchor: 'bottom_center' },
+  plant_clampum: { widthTiles: 2.4, heightTiles: 2.4, anchor: 'bottom_center' },
+  plant_gum_palm: { widthTiles: 2.7, heightTiles: 2.8, anchor: 'bottom_center' },
+  plant_megafrond: { widthTiles: 2.6, heightTiles: 2.6, anchor: 'bottom_center' },
   // 3×3 trees anchored at center trunk cell
   plant_arbor_tree: { widthTiles: 2.85, heightTiles: 2.85, anchor: 'bottom_center' },
   plant_bonbon_tree: { widthTiles: 2.85, heightTiles: 2.85, anchor: 'bottom_center' },
@@ -1171,6 +1193,171 @@ function drawConduitLayer(
     ctx.beginPath();
     ctx.arc(cx, cy, Math.max(1.4, lw * 0.34), 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function formatWattsCompact(watts: number): string {
+  const abs = Math.abs(watts);
+  if (abs >= 1000) {
+    const kw = watts / 1000;
+    const str = Number.isInteger(kw) ? String(kw) : kw.toFixed(1).replace(/\.0$/, '');
+    return `${str}kW`;
+  }
+  return `${Math.round(watts)}W`;
+}
+
+function drawPowerOverlayBadges(
+  ctx: CanvasRenderingContext2D,
+  doc: BlueprintDocument,
+  defMap: Record<string, BlueprintBuildingDef>,
+  powerAnalysis: BlueprintPowerAnalysis,
+  camera: BlueprintCamera,
+  theme: ResolvedTheme,
+  highlightedCircuitIndex?: number | null,
+) {
+  const ts = camera.tileSize;
+  if (ts < 12) return;
+  const isDark = theme === 'dark';
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // 1) Per-building peak consumption / generation / transformer rating pills
+  // Anchored directly to the building's actual power port cell so labels stay glued to the plug
+  // (never floating far above tall machines and never hidden behind 1×1 ceiling-light icons).
+  if (ts >= 20) {
+    const fontSize = Math.max(8.5, Math.min(10.5, Math.round(ts * 0.24)));
+    ctx.font = `700 ${fontSize}px "JetBrains Mono", ui-monospace, monospace`;
+    const overloadedUids = new Set<string>();
+    for (const c of powerAnalysis.circuits) {
+      if (c.isOverloaded) {
+        for (const uid of c.consumerBuildingUids) overloadedUids.add(uid);
+      }
+    }
+
+    for (const inst of doc.buildings) {
+      const def = defMap[inst.defId];
+      if (!def) continue;
+      let label: string | null = null;
+      let textColor = '#FBBF24';
+      let borderColor = 'rgba(245, 158, 11, 0.72)';
+
+      if (def.transformerCapW) {
+        label = `变 ${formatWattsCompact(def.transformerCapW)}`;
+        textColor = isDark ? '#7DD3FC' : '#0369A1';
+        borderColor = isDark ? 'rgba(56, 189, 248, 0.75)' : 'rgba(2, 132, 199, 0.72)';
+      } else if (def.powerW && def.powerW > 0) {
+        label = `-${formatWattsCompact(def.powerW)}`;
+        const isOver = overloadedUids.has(inst.uid);
+        textColor = isOver
+          ? (isDark ? '#FCA5A5' : '#DC2626')
+          : (isDark ? '#FDE68A' : '#B45309');
+        borderColor = isOver
+          ? 'rgba(239, 68, 68, 0.85)'
+          : (isDark ? 'rgba(245, 158, 11, 0.75)' : 'rgba(217, 119, 6, 0.65)');
+      } else if (def.powerW && def.powerW < 0) {
+        label = `+${formatWattsCompact(Math.abs(def.powerW))}`;
+        textColor = isDark ? '#6EE7B7' : '#047857';
+        borderColor = isDark ? 'rgba(16, 185, 129, 0.78)' : 'rgba(5, 150, 105, 0.7)';
+      }
+      if (!label) continue;
+
+      const ports = getTransformedPorts(def, inst.x, inst.y, inst.rotation, inst.flippedX);
+      const pPort = ports.find(
+        (p) => p.kind === 'power_out' || p.kind === 'power_in' || p.kind === 'power_joint',
+      );
+      const tw = ctx.measureText(label).width;
+      const pw = tw + 7;
+      const ph = fontSize + 4;
+
+      let cx: number;
+      let cy: number;
+      if (pPort) {
+        cx = camera.offsetX + (pPort.wx + 0.5) * ts;
+        // Ceiling fixtures & top-edge ports sit above the plug; floor machines tuck cleanly onto the plug's bottom edge
+        const isCeiling = def.buildRule === 'OnCeiling';
+        cy = isCeiling
+          ? camera.offsetY + pPort.wy * ts - ph * 0.5 - 2
+          : camera.offsetY + (pPort.wy + 1) * ts - ph * 0.35;
+      } else {
+        const { width, height } = getEffectiveDimensions(def, inst.rotation);
+        cx = camera.offsetX + (inst.x + width / 2) * ts;
+        cy = camera.offsetY + (inst.y + height) * ts - ph * 0.5;
+      }
+
+      const rx = cx - pw / 2;
+      const ry = cy - ph / 2;
+
+      ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.95)';
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 1.15;
+      drawRoundedRect(ctx, rx, ry, pw, ph, 3.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.fillText(label, cx, cy + 0.5);
+    }
+  }
+
+  // 2) Per-circuit summary pill (peak consumption / wire cap · peak generation)
+  if (ts >= 14) {
+    const fontSize = Math.max(9.5, Math.min(11.5, Math.round(ts * 0.3)));
+    ctx.font = `700 ${fontSize}px "JetBrains Mono", "PingFang SC", sans-serif`;
+
+    for (let i = 0; i < powerAnalysis.circuits.length; i++) {
+      const circ = powerAnalysis.circuits[i];
+      if (circ.peakLoadW <= 0 && circ.generationW <= 0 && !circ.isOverloaded) continue;
+      if (circ.cells.length === 0) continue;
+
+      // Anchor pill at the topmost cell of the circuit (tie-break by leftmost x)
+      let anchor = circ.cells[0];
+      for (const cell of circ.cells) {
+        if (cell.y < anchor.y || (cell.y === anchor.y && cell.x < anchor.x)) {
+          anchor = cell;
+        }
+      }
+
+      const parts: string[] = [`#${circ.index}`];
+      if (circ.peakLoadW > 0 || circ.isOverloaded) {
+        parts.push(`耗 ${formatWattsCompact(circ.peakLoadW)}/${formatWattsCompact(circ.minWireCapW)}`);
+      }
+      if (circ.generationW > 0) {
+        parts.push(`产 ${formatWattsCompact(circ.generationW)}`);
+      }
+      const text = parts.join(' · ');
+
+      const cx = camera.offsetX + (anchor.x + 0.5) * ts;
+      // Lift cleanly above any ceiling-light wattage pill row
+      const cy = Math.max(16, camera.offsetY + anchor.y * ts - fontSize * 2.5 - 6);
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 12;
+      const ph = fontSize + 7;
+      const isFocused = highlightedCircuitIndex === i;
+
+      ctx.fillStyle = isDark ? 'rgba(9, 14, 24, 0.92)' : 'rgba(255, 255, 255, 0.95)';
+      ctx.strokeStyle = circ.isOverloaded
+        ? '#EF4444'
+        : isFocused
+          ? '#00D2FF'
+          : isDark
+            ? 'rgba(250, 204, 21, 0.72)'
+            : 'rgba(217, 119, 6, 0.7)';
+      ctx.lineWidth = isFocused || circ.isOverloaded ? 1.8 : 1.25;
+      drawRoundedRect(ctx, cx - pw / 2, cy - ph / 2, pw, ph, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = circ.isOverloaded
+        ? (isDark ? '#FCA5A5' : '#DC2626')
+        : isFocused
+          ? (isDark ? '#7DD3FC' : '#0284C7')
+          : (isDark ? '#FDE68A' : '#92400E');
+      ctx.fillText(text, cx, cy + 0.5);
+    }
   }
 
   ctx.restore();
@@ -2281,6 +2468,8 @@ const UNDER_TILE_SPECS: Record<string, { floorFrac: number; drawWidthTiles: numb
  */
 const SPRITE_FIT_OVERRIDES: Record<string, { drawWidthTiles: number; anchorYFrac: number }> = {
   auto_sweeper: { drawWidthTiles: 2.86, anchorYFrac: 0.68 },
+  ir_industrial_sweeper: { drawWidthTiles: 2.86, anchorYFrac: 0.68 },
+  ir_hpa_transfer_arm: { drawWidthTiles: 2.86, anchorYFrac: 0.68 },
   // 1×2 body (top glass tank at dy=0, full-width fish+bottle sign at dy=1) + hanging straw into dy=2
   underwater_milk_feeder: { drawWidthTiles: 0.92, anchorYFrac: 0.39 },
   // 1×3 footprint: blue/red dome at dy=0, white fish+arrow sign at dy=1, submerged open water at dy=2
@@ -2302,6 +2491,7 @@ const BOTTOM_ALIGNED_BUILDING_IDS = new Set<string>([
   'aquatic_grooming_station',
   'aquatic_milking_station',
   'aquatic_shearing_station',
+  'oil_well',
 ]);
 
 /**
@@ -2504,6 +2694,173 @@ export function computeLightCoverageCells(
   return cells;
 }
 
+/**
+ * Collect all cells that behave as `Grid.Solid == true` for ONI Auto-Sweeper (`SolidTransferArm`)
+ * line-of-sight checks:
+ * - All tiles (including `airflow_tile` and `mesh_tile`, which carry `SimCellOccupier` in ONI)
+ * - Closed airlocks / pressure doors / bunker doors (excluding `pneumatic_door` and open doors)
+ * - Building `solidOffsets` (e.g. Steam Turbine bottom floor)
+ */
+export function computeSweeperSolidCells(
+  doc: BlueprintDocument,
+  defMap: Record<string, BlueprintBuildingDef>,
+): Set<string> {
+  const solid = new Set<string>();
+  for (const inst of doc.buildings) {
+    const def = defMap[inst.defId];
+    if (!def) continue;
+    const isTile = def.objectLayer === 'tile';
+    const isSolidClosedDoor =
+      def.objectLayer === 'door' && def.id !== 'pneumatic_door' && !inst.isOpen;
+    if (isTile || isSolidClosedDoor) {
+      const dims = getEffectiveDimensions(def, inst.rotation);
+      for (let dy = 0; dy < dims.height; dy++) {
+        for (let dx = 0; dx < dims.width; dx++) {
+          solid.add(cellKey(inst.x + dx, inst.y + dy));
+        }
+      }
+      continue;
+    }
+    if (def.solidOffsets && def.solidOffsets.length > 0) {
+      for (const sc of getSolidCells(def, inst.x, inst.y, inst.rotation, inst.flippedX)) {
+        solid.add(cellKey(sc.x, sc.y));
+      }
+    }
+  }
+  return solid;
+}
+
+/**
+ * Exact replica of ONI `Grid.FastTestLineOfSightSolid(x, y, x2, y2)` used by
+ * `SolidTransferArm.AsyncUpdate` -> `Grid.IsPhysicallyAccessible(..., blocking_tile_visible: true)`.
+ * Checks ONLY strictly intermediate cells (`1 <= i < majorLen`); the target cell itself is NOT blocked.
+ */
+export function fastTestLineOfSightSolid(
+  x: number,
+  y: number,
+  x2: number,
+  y2: number,
+  solidCells: Set<string>,
+): boolean {
+  const dx = x2 - x;
+  const dy = y2 - y;
+  const diagStepX = Math.sign(dx);
+  const diagStepY = Math.sign(dy);
+  let straightStepX = diagStepX;
+  let straightStepY = 0;
+  let major = Math.abs(dx);
+  let minor = Math.abs(dy);
+
+  if (major <= minor) {
+    major = Math.abs(dy);
+    minor = Math.abs(dx);
+    straightStepY = dy < 0 ? -1 : dy > 0 ? 1 : 0;
+    straightStepX = 0;
+  }
+
+  let err = major >> 1;
+  let cx = x;
+  let cy = y;
+  for (let i = 1; i < major; i++) {
+    err += minor;
+    if (err < major) {
+      cx += straightStepX;
+      cy += straightStepY;
+    } else {
+      err -= major;
+      cx += diagStepX;
+      cy += diagStepY;
+    }
+    if (solidCells.has(cellKey(cx, cy))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Compute all grid cells actually reachable by an ONI Auto-Sweeper (`SolidTransferArm`),
+ * matching the game's `[-radius..+radius]` box filtered by `FastTestLineOfSightSolid`.
+ */
+export function computeAutoSweeperReachCells(
+  centerX: number,
+  centerY: number,
+  radius: number,
+  solidCells?: Set<string>,
+  boardBounds?: { width: number; height: number },
+): Array<{ x: number; y: number }> {
+  const cells: Array<{ x: number; y: number }> = [];
+  const inBounds = (x: number, y: number) =>
+    !boardBounds || (x >= 0 && y >= 0 && x < boardBounds.width && y < boardBounds.height);
+
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const tx = centerX + dx;
+      const ty = centerY + dy;
+      if (!inBounds(tx, ty)) continue;
+      if (!solidCells || fastTestLineOfSightSolid(centerX, centerY, tx, ty, solidCells)) {
+        cells.push({ x: tx, y: ty });
+      }
+    }
+  }
+  return cells;
+}
+
+function drawAutoSweeperReachOverlay(
+  ctx: CanvasRenderingContext2D,
+  centerCellX: number,
+  centerCellY: number,
+  radius: number,
+  camera: BlueprintCamera,
+  sweeperSolidCells: Set<string> | undefined,
+  boardBounds: { width: number; height: number } | undefined,
+  emphasized: boolean,
+) {
+  const ts = camera.tileSize;
+  const reachCells = computeAutoSweeperReachCells(
+    centerCellX,
+    centerCellY,
+    radius,
+    sweeperSolidCells,
+    boardBounds,
+  );
+  if (reachCells.length === 0) return;
+  const reachSet = new Set(reachCells.map((c) => cellKey(c.x, c.y)));
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = emphasized ? 'rgba(0, 210, 255, 0.12)' : 'rgba(0, 210, 255, 0.065)';
+  for (const c of reachCells) {
+    ctx.fillRect(camera.offsetX + c.x * ts, camera.offsetY + c.y * ts, ts, ts);
+  }
+  ctx.strokeStyle = emphasized ? '#00D2FF' : 'rgba(0, 210, 255, 0.65)';
+  ctx.lineWidth = emphasized ? 1.5 : 1.1;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  for (const c of reachCells) {
+    const cx0 = camera.offsetX + c.x * ts;
+    const cy0 = camera.offsetY + c.y * ts;
+    if (!reachSet.has(cellKey(c.x, c.y - 1))) {
+      ctx.moveTo(cx0, cy0);
+      ctx.lineTo(cx0 + ts, cy0);
+    }
+    if (!reachSet.has(cellKey(c.x, c.y + 1))) {
+      ctx.moveTo(cx0, cy0 + ts);
+      ctx.lineTo(cx0 + ts, cy0 + ts);
+    }
+    if (!reachSet.has(cellKey(c.x - 1, c.y))) {
+      ctx.moveTo(cx0, cy0);
+      ctx.lineTo(cx0, cy0 + ts);
+    }
+    if (!reachSet.has(cellKey(c.x + 1, c.y))) {
+      ctx.moveTo(cx0 + ts, cy0);
+      ctx.lineTo(cx0 + ts, cy0 + ts);
+    }
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
 function drawBuildingInstance(
   ctx: CanvasRenderingContext2D,
   inst: BlueprintBuildingInstance,
@@ -2517,6 +2874,7 @@ function drawBuildingInstance(
   solidTileTypeMap?: Map<string, string>,
   showReachOverlay = false,
   boardBounds?: { width: number; height: number },
+  sweeperSolidCells?: Set<string>,
 ) {
   const ts = camera.tileSize;
   const { width, height } = getEffectiveDimensions(def, inst.rotation);
@@ -2615,14 +2973,16 @@ function drawBuildingInstance(
     } else {
       const meta = getOrLoadTrimmedSprite(def, onSpriteLoaded);
       if (meta) {
-        const isJointPlate =
-          def.id === 'heavi_joint_plate_20kw' || def.id === 'heavi_joint_plate_50kw';
-        const isStretch = def.width === 1 && def.height === 1 && !isJointPlate;
+        const isOverhangTile =
+          def.id === 'heavi_joint_plate_20kw' ||
+          def.id === 'heavi_joint_plate_50kw' ||
+          def.id === 'ir_auto_hpa_solid_rail_bridge_tile';
+        const isStretch = def.width === 1 && def.height === 1 && !isOverhangTile;
         ctx.save();
         ctx.translate(px + pw / 2, py + ph / 2);
         if (inst.rotation) ctx.rotate((inst.rotation * Math.PI) / 180);
         if (inst.flippedX) ctx.scale(-1, 1);
-        if (isJointPlate) {
+        if (isOverhangTile) {
           const bh = ts;
           const bw = bh * (meta.sw / meta.sh);
           ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, -bw / 2, -bh / 2, bw, bh);
@@ -2983,22 +3343,18 @@ function drawBuildingInstance(
     ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
   }
 
-  // Auto-Sweeper 9×9 Chebyshev reach visualization when selected, hovered, or reach overlay enabled
+  // Auto-Sweeper ONI-accurate reach visualization (9×9 box occluded by solid tiles/closed airlocks via FastTestLineOfSightSolid)
   if (def.sweepRadius && (isSelected || isHovered || showReachOverlay)) {
-    const r = def.sweepRadius;
-    const centerCellX = inst.x + Math.floor(width / 2);
-    const centerCellY = inst.y + Math.floor(height / 2);
-    const rx = camera.offsetX + (centerCellX - r) * ts;
-    const ry = camera.offsetY + (centerCellY - r) * ts;
-    const rs = (r * 2 + 1) * ts;
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = isSelected || isHovered ? 'rgba(0, 210, 255, 0.09)' : 'rgba(0, 210, 255, 0.055)';
-    ctx.fillRect(rx, ry, rs, rs);
-    ctx.strokeStyle = isSelected || isHovered ? '#00D2FF' : 'rgba(0, 210, 255, 0.65)';
-    ctx.lineWidth = isSelected || isHovered ? 1.5 : 1.1;
-    ctx.setLineDash([6, 4]);
-    ctx.strokeRect(rx, ry, rs, rs);
-    ctx.setLineDash([]);
+    drawAutoSweeperReachOverlay(
+      ctx,
+      inst.x + Math.floor(width / 2),
+      inst.y + Math.floor(height / 2),
+      def.sweepRadius,
+      camera,
+      sweeperSolidCells,
+      boardBounds,
+      Boolean(isSelected || isHovered),
+    );
   }
 
   // Ceiling / Glass / Mercury Light ONI illumination zone visualization when selected, hovered, or reach overlay enabled
@@ -3088,6 +3444,7 @@ export function renderBlueprintCanvas(
     showCoordinates = true,
     showOverlayBridgesAndPorts = true,
     showNotes = true,
+    noteOpacity = 1,
     showReachOverlay = false,
     onSpriteLoaded,
   } = opts;
@@ -3236,6 +3593,7 @@ export function renderBlueprintCanvas(
       }
     }
   }
+  const sweeperSolidCells = computeSweeperSolidCells(doc, defMap);
 
   const passATiles: Array<{ inst: BlueprintBuildingInstance; def: BlueprintBuildingDef }> = [];
   const passADoors: Array<{ inst: BlueprintBuildingInstance; def: BlueprintBuildingDef }> = [];
@@ -3244,7 +3602,7 @@ export function renderBlueprintCanvas(
   const passSurfaceSensors: Array<{ inst: BlueprintBuildingInstance; def: BlueprintBuildingDef }> = [];
 
   for (const inst of doc.buildings) {
-    const def = defMap[inst.defId];
+    const def = defMap[inst.defId] || resolveModPlaceholderDef(inst);
     if (!def) continue;
     if (isBlueprintBridgeLayer(def.objectLayer)) {
       passBridges.push({ inst, def });
@@ -3435,6 +3793,7 @@ export function renderBlueprintCanvas(
       solidTileTypeMap,
       showReachOverlay,
       { width: doc.width, height: doc.height },
+      sweeperSolidCells,
     );
     if (inst.note && getAutomationControlSpec(def.id) && shouldShowSetpointPillInOverlay(def, overlay)) {
       drawSetpointPill(inst, def);
@@ -3449,10 +3808,79 @@ export function renderBlueprintCanvas(
 
   // Pass 5d: Preview Plants & Critters (farm/ranch visual planning)
   const bioAlpha = isConduitOverlay ? 0.32 : overlay === 'gas_env' ? 0.45 : overlay === 'room' ? 0.85 : 1.0;
+  const drawnPlantAnchors = new Set<string>();
   if (doc.plants && doc.plants.length > 0) {
     for (const pl of doc.plants) {
+      drawnPlantAnchors.add(cellKey(pl.x, pl.y));
       drawPlantPreview(ctx, pl.plantId, pl.x, pl.y, camera, bioAlpha, pl.hanging, pl.wild, onSpriteLoaded);
     }
+  }
+  // Decor-only / unmapped planter seeds (e.g. CactusPlantSeed, BulbPlantSeed, GardenDecorPlantSeed)
+  // render a compact floral badge on their planter anchor so they stay visibly synced with BlueprintsV2.
+  for (const inst of doc.buildings) {
+    if (!inst.plantedSeedId) continue;
+    const pSpec = getPlanterSpec(inst.defId);
+    if (!pSpec) continue;
+    const seedEntry = getSeedEntryBySeedId(inst.plantedSeedId);
+    const anchor = pSpec.getPlantAnchor(inst.x, inst.y, inst.rotation);
+    if (seedEntry?.webPlantId && drawnPlantAnchors.has(cellKey(anchor.x, anchor.y))) continue;
+    if (seedEntry?.webPlantId) {
+      // Fallback: if planter has webPlantId but doc.plants somehow lacks it, draw sprite directly
+      drawPlantPreview(
+        ctx,
+        seedEntry.webPlantId,
+        anchor.x,
+        anchor.y,
+        camera,
+        bioAlpha,
+        anchor.hanging,
+        false,
+        onSpriteLoaded,
+      );
+      continue;
+    }
+    const ts = camera.tileSize;
+    const cx = camera.offsetX + (anchor.x + 0.5) * ts;
+    const cy = camera.offsetY + (anchor.y + 0.5) * ts;
+    ctx.save();
+    ctx.globalAlpha = bioAlpha;
+    // Small blossom icon
+    const r = Math.max(4, ts * 0.24);
+    ctx.fillStyle = '#F472B6';
+    ctx.beginPath();
+    ctx.arc(cx, cy - ts * 0.08, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FDE047';
+    ctx.beginPath();
+    ctx.arc(cx, cy - ts * 0.08, r * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#15803D';
+    ctx.lineWidth = Math.max(1.5, ts * 0.08);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - ts * 0.08 + r);
+    ctx.lineTo(cx, cy + ts * 0.42);
+    ctx.stroke();
+    // Crisp Chinese name tag when zoomed in
+    if (ts >= 20) {
+      const label = getSeedDisplayName(inst.plantedSeedId).slice(0, 5);
+      const fontSize = Math.max(9, Math.min(11, Math.round(ts * 0.24)));
+      ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
+      const tw = ctx.measureText(label).width;
+      const pw = tw + 6;
+      const ph = fontSize + 4;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+      ctx.strokeStyle = 'rgba(244, 114, 182, 0.75)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(cx - pw / 2, cy - r - ph - 2, pw, ph, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FBCFE8';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, cx, cy - r - ph / 2 - 2);
+    }
+    ctx.restore();
   }
   if (doc.critters && doc.critters.length > 0) {
     for (const cr of doc.critters) {
@@ -3543,14 +3971,27 @@ export function renderBlueprintCanvas(
     const def = defMap[inst.defId];
     if (!def || def.ports.length === 0) continue;
     const isSelected = Boolean(selectedUids?.has(inst.uid));
-    const isFocused = isSelected || (!hideOverlayPorts && hoveredUid === inst.uid);
+    const isFocused = !isConduitOverlay && (isSelected || hoveredUid === inst.uid);
     const ports = getTransformedPorts(def, inst.x, inst.y, inst.rotation, inst.flippedX);
     for (const p of ports) {
       const relevant = !hideOverlayPorts && isPortRelevantToOverlay(p.kind, overlay);
-      if (relevant || isFocused) {
+      if (isConduitOverlay ? relevant : relevant || isFocused) {
         drawPortBadge(ctx, p.wx, p.wy, p.kind, camera, relevant || isFocused, onSpriteLoaded);
       }
     }
+  }
+
+  // 7a. Power overlay peak consumption & generation badges (drawn AFTER port icons so plugs never cover 1×1 ceiling lights)
+  if (overlay === 'power' && powerAnalysis) {
+    drawPowerOverlayBadges(
+      ctx,
+      doc,
+      defMap,
+      powerAnalysis,
+      camera,
+      theme,
+      highlightedCircuitIndex,
+    );
   }
 
   // 7b. Unconnected Port Advisory Rings on active conduit overlay
@@ -3574,11 +4015,15 @@ export function renderBlueprintCanvas(
     }
   }
 
-  // 7c. Selected secondary cell entity highlight (liquid / gas / plant / critter)
+  // 7c. Selected secondary cell entity highlight (liquid / gas / conduit / plant / critter / note)
   if (selectedCellEntity) {
     let sx = -1;
     let sy = -1;
-    if (selectedCellEntity.kind === 'liquid' || selectedCellEntity.kind === 'gas') {
+    if (
+      selectedCellEntity.kind === 'liquid' ||
+      selectedCellEntity.kind === 'gas' ||
+      selectedCellEntity.kind === 'conduit'
+    ) {
       const p = parseCellKey(selectedCellEntity.key);
       sx = p.x;
       sy = p.y;
@@ -3622,7 +4067,7 @@ export function renderBlueprintCanvas(
 
   // 8a. Custom Canvas Text Remark Tags (pinned above buildings & overlays so annotations stay legible everywhere)
   if (showNotes && doc.notes && doc.notes.length > 0) {
-    drawBlueprintNotesLayer(ctx, doc.notes, camera, theme, selectedCellEntity, doc.width);
+    drawBlueprintNotesLayer(ctx, doc.notes, camera, theme, selectedCellEntity, doc.width, noteOpacity);
   }
 
   // 8b. Focus Target Reticle (when clicking a diagnostic issue, room, or circuit)
@@ -3795,19 +4240,16 @@ export function renderBlueprintCanvas(
         drawPortBadge(ctx, p.wx, p.wy, p.kind, camera, true, onSpriteLoaded);
       }
       if (ghost.def.sweepRadius) {
-        const r = ghost.def.sweepRadius;
-        const cx = ghost.x + Math.floor(width / 2);
-        const cy = ghost.y + Math.floor(height / 2);
-        ctx.strokeStyle = 'rgba(0, 210, 255, 0.75)';
-        ctx.lineWidth = 1.4;
-        ctx.setLineDash([5, 4]);
-        ctx.strokeRect(
-          camera.offsetX + (cx - r) * ts,
-          camera.offsetY + (cy - r) * ts,
-          (r * 2 + 1) * ts,
-          (r * 2 + 1) * ts,
+        drawAutoSweeperReachOverlay(
+          ctx,
+          ghost.x + Math.floor(width / 2),
+          ghost.y + Math.floor(height / 2),
+          ghost.def.sweepRadius,
+          camera,
+          sweeperSolidCells,
+          { width: doc.width, height: doc.height },
+          true,
         );
-        ctx.setLineDash([]);
       }
 
       if (reasonText) {
@@ -4542,6 +4984,39 @@ function wrapNoteText(
   return out.length > 0 ? out : ['备注'];
 }
 
+export const BLUEPRINT_NOTE_SYMBOL_LABELS: Record<string, string> = {
+  info: 'ℹ',
+  warn: '⚠',
+  question: '？',
+  arrow_u: '↑',
+  arrow_d: '↓',
+  arrow_l: '←',
+  arrow_r: '→',
+  arrow_ul: '↖',
+  arrow_ur: '↗',
+  arrow_dl: '↙',
+  arrow_dr: '↘',
+  num_0: '0',
+  num_1: '1',
+  num_2: '2',
+  num_3: '3',
+  num_4: '4',
+  num_5: '5',
+  num_6: '6',
+  num_7: '7',
+  num_8: '8',
+  num_9: '9',
+};
+
+function formatNoteDisplayText(note: BlueprintNoteInstance): string {
+  const sym = note.symbol ? BLUEPRINT_NOTE_SYMBOL_LABELS[note.symbol] : '';
+  const prefix = sym ? `${sym} ` : '';
+  if (note.title && note.title.trim() && note.title.trim() !== note.text.trim()) {
+    return `${prefix}[${note.title.trim()}] ${note.text}`;
+  }
+  return `${prefix}${note.text}`;
+}
+
 function computeBlueprintNoteRect(
   note: BlueprintNoteInstance,
   camera: BlueprintCamera,
@@ -4558,7 +5033,7 @@ function computeBlueprintNoteRect(
   const padR = 8;
   const padY = 4;
   const maxTextW = Math.max(80, maxBoxW - padL - padR);
-  const safeLines = wrapNoteText(note.text, maxTextW, measureWidth, 5);
+  const safeLines = wrapNoteText(formatNoteDisplayText(note), maxTextW, measureWidth, 5);
   const fontSize = Math.max(10, Math.min(12, Math.round(ts * 0.34)));
   const lineH = fontSize + 4;
   let longest = 0;
@@ -4587,10 +5062,12 @@ function drawBlueprintNotesLayer(
   theme: ResolvedTheme,
   selectedCellEntity?: BlueprintSelectedCellEntity | null,
   gridWidth?: number,
+  noteOpacity = 1,
 ) {
   const ts = camera.tileSize;
   const fontSize = Math.max(10, Math.min(12, Math.round(ts * 0.34)));
   ctx.save();
+  ctx.globalAlpha = Math.max(0.15, Math.min(1, noteOpacity));
   ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", "PingFang SC", sans-serif`;
 
   const placed: Array<{ x: number; y: number; w: number; h: number }> = [];

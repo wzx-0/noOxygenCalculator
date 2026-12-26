@@ -13,6 +13,10 @@ namespace OniRocketMiningTimerMod
             // ---- 侧边栏标题 ----
             public static LocString POI_PANEL_TITLE = "Space POI Recovery";
             public static LocString ROCKET_PANEL_TITLE = "Rocket Mining Timer";
+            public static LocString TOGGLE_DETAILS_EXPAND = "+ Details";
+            public static LocString TOGGLE_DETAILS_COLLAPSE = "- Compact";
+            public static LocString TOGGLE_PANEL_COLLAPSE = "- Hide";
+            public static LocString TOGGLE_PANEL_EXPAND = "+ Show";
 
             // ---- 通用单位与标签 ----
             public static LocString UNIT_CYCLES = "cycles";
@@ -28,6 +32,8 @@ namespace OniRocketMiningTimerMod
             public static LocString POI_REMAINING_FULL = "Full (0 cycles)";
             public static LocString POI_RECHARGE_RATE_LABEL = "Recharge Rate";
             public static LocString POI_CAPACITY_LABEL = "Current / Max Mass";
+            public static LocString POI_CAPACITY_LIBERATED_TIP_FMT = "Regenerative core: {0} / {1}\nStarmap hex loose inventory: {2} (collectible directly, does not regenerate).";
+            public static LocString POI_LIBERATED_SHORT_FMT = "Loose {0}";
             public static LocString POI_STATE_RATIO_LABEL = "Matter States";
             public static LocString POI_NO_RECHARGE_HINT = "This space POI does not regenerate harvestable mass.";
 
@@ -128,6 +134,10 @@ namespace OniRocketMiningTimerMod
         {
             ["OniRocketMiningTimerMod.ModStrings.UI.POI_PANEL_TITLE"] = "矿带恢复周期",
             ["OniRocketMiningTimerMod.ModStrings.UI.ROCKET_PANEL_TITLE"] = "火箭挖矿周期规划",
+            ["OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_EXPAND"] = "+ 详情",
+            ["OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_COLLAPSE"] = "- 精简",
+            ["OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_COLLAPSE"] = "- 收起",
+            ["OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_EXPAND"] = "+ 展开",
 
             ["OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLES"] = "周期",
             ["OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLE_SHORT"] = "周期",
@@ -141,6 +151,8 @@ namespace OniRocketMiningTimerMod
             ["OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_FULL"] = "已满 (0 周期)",
             ["OniRocketMiningTimerMod.ModStrings.UI.POI_RECHARGE_RATE_LABEL"] = "矿带恢复速率",
             ["OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LABEL"] = "当前 / 最大储量",
+            ["OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LIBERATED_TIP_FMT"] = "矿带可再生核心储量：{0} / {1}\n星图格游离库存：{2}（货舱可直接吸取，不计入再生上限）。",
+            ["OniRocketMiningTimerMod.ModStrings.UI.POI_LIBERATED_SHORT_FMT"] = "游离 {0}",
             ["OniRocketMiningTimerMod.ModStrings.UI.POI_STATE_RATIO_LABEL"] = "矿物物态占比",
             ["OniRocketMiningTimerMod.ModStrings.UI.POI_NO_RECHARGE_HINT"] = "该太空地点不具备可再生矿带储量。",
 

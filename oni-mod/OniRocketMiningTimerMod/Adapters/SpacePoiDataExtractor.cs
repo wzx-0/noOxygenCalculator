@@ -41,6 +41,21 @@ namespace OniRocketMiningTimerMod.Adapters
                 Name = name ?? string.Empty
             };
 
+            // 读取当前星图格游离库存（StarmapHexCellInventory：初始游离资源 + 历史钻头溢出，不参与矿带再生）
+            try
+            {
+                if (StarmapHexCellInventory.AllInventories != null &&
+                    StarmapHexCellInventory.AllInventories.TryGetValue(poiEntity.Location, out var hexInv) &&
+                    hexInv != null)
+                {
+                    snapshot.HexCellLiberatedMassKg = hexInv.TotalMass;
+                }
+            }
+            catch
+            {
+                // 忽略旧版本或未初始化情况
+            }
+
             if (config == null)
                 return snapshot;
 

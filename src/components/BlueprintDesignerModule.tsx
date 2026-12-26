@@ -10,6 +10,9 @@ import {
   Eye,
   EyeOff,
   FlipHorizontal2,
+  FlipVertical2,
+  FolderOpen,
+  Gamepad2,
   GitBranch,
   Grid3X3,
   Hash,
@@ -35,11 +38,13 @@ import {
   Trash2,
   Undo2,
   X,
+  Zap,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import {
   CONDUIT_VARIANT_SPECS,
+  WIRE_TIER_SPECS,
   getBlueprintCatalog,
   getBlueprintDefMap,
   getGasVisualStyle,
@@ -85,6 +90,15 @@ import {
 } from '../utils/blueprint/automationSettings';
 import { analyzePipeFlow } from '../utils/blueprint/pipeFlowAnalyzer';
 import {
+  applySeedToPlanterInDoc,
+  findPlanterForPlant,
+  getPlanterSpec,
+  getSeedDisplayName,
+  getSeedEntryBySeedId,
+  getSeedEntryByWebPlantId,
+  isSeedNativelyCompatible,
+} from '../utils/blueprint/plantRegistry';
+import {
   ALL_CONDUIT_LAYERS,
   BLUEPRINT_MAX_HEIGHT,
   BLUEPRINT_MAX_WIDTH,
@@ -101,6 +115,7 @@ import {
   canPlaceGasAt,
   canPlaceLiquidAt,
   cellKey,
+  collectConnectedConduitKeys,
   collectConnectedEdgesInRect,
   computeOrthogonalPath,
   computeRectCells,
@@ -115,6 +130,7 @@ import {
   getTransformedPorts,
   hitTestBuildingAt,
   mirrorBlueprintRegionHorizontal,
+  mirrorBlueprintRegionVertical,
   mirrorSelectedBuildingsInPlace,
   nearestEdgeInCell,
   nudgeSelectedBuildings,
@@ -123,6 +139,7 @@ import {
   resizeBlueprintByMargins,
   resizeBlueprintToSize,
   resolveDeleteTargetAtCell,
+  rotateBlueprintRegion90,
   stripReplaceableWallTiles,
   toggleConduitEdge,
   trimBlueprintToContent,
@@ -144,9 +161,22 @@ import {
   computeBlueprintWorkbenchDiff,
 } from '../utils/blueprint/workbenchSync';
 import { BlueprintCanvasSizePopover } from './blueprint/BlueprintCanvasSizePopover';
-import { BlueprintExportModal } from './blueprint/BlueprintExportModal';
+import {
+  BlueprintExportModal,
+  type BlueprintExportModalTab,
+} from './blueprint/BlueprintExportModal';
 import { BlueprintInspector, type InspectorTab } from './blueprint/BlueprintInspector';
+import { BlueprintLibraryDrawer } from './blueprint/BlueprintLibraryDrawer';
 import { BlueprintMinimap } from './blueprint/BlueprintMinimap';
+import {
+  importFromBlueprintsV2,
+  parseBlueprintsV2Payload,
+} from '../utils/blueprint/blueprintsV2Codec';
+import {
+  type LocalBlueprintFileEntry,
+  pickLocalBlueprintDirectory,
+  scanLocalBlueprintDirectory,
+} from '../utils/blueprint/localBlueprintDir';
 import {
   BlueprintPalette,
   type LiquidLockStampKind,
@@ -276,6 +306,7 @@ const DEFAULT_USER_PREFS: BlueprintUserPrefs = {
   showMinimap: false,
   showOverlayBridgesAndPorts: true,
   showNotes: true,
+  noteOpacity: 1,
   showReachOverlay: false,
   showPipeFlow: true,
 };
@@ -290,6 +321,10 @@ function normalizeUserPrefs(raw: Partial<BlueprintUserPrefs> | null | undefined)
     showMinimap: Boolean(raw.showMinimap),
     showOverlayBridgesAndPorts: raw.showOverlayBridgesAndPorts !== false,
     showNotes: raw.showNotes !== false,
+    noteOpacity:
+      typeof raw.noteOpacity === 'number' && Number.isFinite(raw.noteOpacity)
+        ? Math.max(0.2, Math.min(1, raw.noteOpacity))
+        : 1,
     showReachOverlay: Boolean(raw.showReachOverlay),
     showPipeFlow: raw.showPipeFlow !== false,
   };
@@ -471,6 +506,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       setMeasureRect(null);
       setEditingNote(null);
       setConfirmDeleteBp(false);
+      setIsRenamingBp(false);
     } else if (
       (activeExternalDoc.linkedModuleId ?? null) !== (doc.linkedModuleId ?? null)
     ) {
@@ -522,6 +558,18 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   // Live analyses (rooms, 5-tier power, 5-layer connectivity audit, 6-stage workbench sync)
   const roomAnalysis = useMemo(() => analyzeBlueprintRooms(doc, defMap), [doc, defMap]);
   const powerAnalysis = useMemo(() => analyzeBlueprintPower(doc, defMap), [doc, defMap]);
+  const blueprintPowerTotals = useMemo(() => {
+    let allLoadW = 0;
+    let allGenW = 0;
+    for (const b of doc.buildings) {
+      const def = defMap[b.defId];
+      if (!def || def.transformerCapW) continue;
+      const pw = def.powerW ?? 0;
+      if (pw > 0) allLoadW += pw;
+      else if (pw < 0) allGenW += Math.abs(pw);
+    }
+    return { allLoadW, allGenW };
+  }, [doc.buildings, defMap]);
   const connectivityAudit = useMemo(() => analyzeBlueprintConnectivity(doc, defMap), [doc, defMap]);
 
   const linkedModule = useMemo(
@@ -571,8 +619,10 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const [tool, setTool] = useState<BlueprintTool>('select');
   const [activeCategory, setActiveCategory] = useState<BlueprintCategory>('structure');
   const [selectedDefId, setSelectedDefId] = useState<string | null>('tile');
+  const [selectedBuildingMaterialId, setSelectedBuildingMaterialId] = useState<string | null>(null);
   const [selectedConduitVariant, setSelectedConduitVariant] = useState<ConduitVariantId | null>(null);
   const [selectedConduitLayer, setSelectedConduitLayer] = useState<ConduitLayerType>('liquid');
+  const [selectedConduitMaterialId, setSelectedConduitMaterialId] = useState<string | null>(null);
   const [selectedLiquidMaterialId, setSelectedLiquidMaterialId] = useState<string>('water');
   const [selectedLiquidMassKg, setSelectedLiquidMassKg] = useState<number>(300);
   const [selectedLiquidFillLevel, setSelectedLiquidFillLevel] = useState<LiquidFillLevel>('half');
@@ -598,8 +648,19 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const [showSizePopover, setShowSizePopover] = useState<boolean>(false);
   const [showRulesPopover, setShowRulesPopover] = useState<boolean>(false);
   const [confirmDeleteBp, setConfirmDeleteBp] = useState<boolean>(false);
+  const [isRenamingBp, setIsRenamingBp] = useState<boolean>(false);
+  const [renameDraft, setRenameDraft] = useState<string>('');
   const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
+  const [exportModalInitialTab, setExportModalInitialTab] = useState<BlueprintExportModalTab>('png');
+  const [showLibraryDrawer, setShowLibraryDrawer] = useState<boolean>(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
+  const [localDirHandle, setLocalDirHandle] = useState<FileSystemDirectoryHandle | null>(null);
+  const [localDirFiles, setLocalDirFiles] = useState<LocalBlueprintFileEntry[]>([]);
+  const [pasteForceReplace, setPasteForceReplace] = useState<boolean>(false);
+  const [pasteGridSnap, setPasteGridSnap] = useState<boolean>(false);
+  const [snapshotHistory, setSnapshotHistory] = useState<BlueprintRegionPayload[]>([]);
+  const [isDraggingFileOver, setIsDraggingFileOver] = useState<boolean>(false);
+  const lastPasteOriginRef = useRef<{ x: number; y: number } | null>(null);
 
   // Selection, Diagnostics Focus & Region Paste state
   const [selectedUids, setSelectedUids] = useState<Set<string>>(() => new Set());
@@ -635,6 +696,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       kind: BlueprintPortKind;
       label: string;
       matchesOverlay: boolean;
+      powerW?: number;
+      transformerCapW?: number;
     }> = [];
     for (const inst of doc.buildings) {
       const def = defMap[inst.defId];
@@ -649,6 +712,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           kind: p.kind,
           label: p.label || PORT_KIND_META[p.kind].defaultDesc,
           matchesOverlay,
+          powerW: def.powerW,
+          transformerCapW: def.transformerCapW,
         });
       }
     }
@@ -1224,6 +1289,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         showCoordinates: userPrefs.showCoordinates,
         showOverlayBridgesAndPorts: userPrefs.showOverlayBridgesAndPorts !== false,
         showNotes: userPrefs.showNotes !== false,
+        noteOpacity: userPrefs.noteOpacity ?? 1,
         showReachOverlay: Boolean(userPrefs.showReachOverlay),
         onSpriteLoaded: () => setSpriteTick((t) => t + 1),
       });
@@ -1255,6 +1321,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     userPrefs.showCoordinates,
     userPrefs.showOverlayBridgesAndPorts,
     userPrefs.showNotes,
+    userPrefs.noteOpacity,
     userPrefs.showReachOverlay,
     spriteTick,
   ]);
@@ -1571,7 +1638,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         y: snappedTy,
         rotation: rot,
         flippedX: flip || undefined,
-        materialId: def.defaultMaterialId,
+        materialId: selectedBuildingMaterialId ?? def.defaultMaterialId,
       };
 
       let nextLiquids = docForPlace.liquids;
@@ -1618,7 +1685,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         message: validation.warnings[0],
       };
     },
-    [defMap, strictBuildRules],
+    [defMap, strictBuildRules, selectedBuildingMaterialId],
   );
 
   // Cursor-following Water-Lock Stamp Handler
@@ -1635,9 +1702,11 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
   // Palette selection callbacks (with automatic Recents tracking)
   const handleSelectBuildingFromPalette = useCallback(
-    (def: BlueprintBuildingDef) => {
+    (def: BlueprintBuildingDef, materialOverride?: string | null) => {
       setSelectedDefId(def.id);
+      setSelectedBuildingMaterialId(materialOverride ?? null);
       setSelectedConduitVariant(null);
+      setSelectedConduitMaterialId(null);
       setSelectedPlantBrush(null);
       setSelectedCritterId(null);
       setActivePasteRegion(null);
@@ -1663,10 +1732,12 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   );
 
   const handleSelectConduitFromPalette = useCallback(
-    (variant: ConduitVariantId, layer: ConduitLayerType) => {
+    (variant: ConduitVariantId, layer: ConduitLayerType, materialOverride?: string | null) => {
       setSelectedConduitVariant(variant);
       setSelectedConduitLayer(layer);
+      setSelectedConduitMaterialId(materialOverride ?? null);
       setSelectedDefId(null);
+      setSelectedBuildingMaterialId(null);
       setSelectedPlantBrush(null);
       setSelectedCritterId(null);
       setActivePasteRegion(null);
@@ -1675,6 +1746,20 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       recordRecentItem({ kind: 'conduit', variant, layer });
     },
     [recordRecentItem],
+  );
+
+  // Continuous single-building / tile reuse brush (never exits back to select after 1 click)
+  const handleReuseSingleBuilding = useCallback(
+    (inst: BlueprintBuildingInstance) => {
+      const def = defMap[inst.defId];
+      if (!def) return false;
+      handleSelectBuildingFromPalette(def, inst.materialId ?? def.defaultMaterialId);
+      setRotation(inst.rotation);
+      setFlippedX(Boolean(inst.flippedX));
+      showToast(`已复用「${def.name}」，点击或拖拽连续放置（右键/Esc 退出）`);
+      return true;
+    },
+    [defMap, handleSelectBuildingFromPalette, showToast],
   );
 
   const handleSelectPlantFromPalette = useCallback(
@@ -1706,6 +1791,15 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
   const handleReuseSelectedCellEntity = useCallback(() => {
     if (!selectedCellEntity) return false;
+    if (selectedCellEntity.kind === 'conduit') {
+      const c = doc.conduits[selectedCellEntity.layer]?.[selectedCellEntity.key];
+      if (!c) return false;
+      handleSelectConduitFromPalette(c.variant, selectedCellEntity.layer, c.materialId ?? null);
+      showToast(
+        `已复用「${CONDUIT_VARIANT_SPECS[c.variant]?.name || c.variant}」，拖拽连续铺设（右键/Esc 退出）`,
+      );
+      return true;
+    }
     if (selectedCellEntity.kind === 'plant') {
       const p = (doc.plants || []).find((x) => x.uid === selectedCellEntity.uid);
       if (!p) return false;
@@ -1845,6 +1939,13 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         return null;
       }
       regionClipboardRef.current = region;
+      setSnapshotHistory((prev) => {
+        const labeled: BlueprintRegionPayload = {
+          ...region,
+          label: region.label || `快照 ${region.width}×${region.height} (${region.buildings.length}建筑)`,
+        };
+        return [labeled, ...prev].slice(0, 6);
+      });
       const conduitCount = ALL_CONDUIT_LAYERS.reduce(
         (sum, l) => sum + Object.keys(region.conduits[l]).length,
         0,
@@ -1879,6 +1980,13 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       return ((cur + 90) % 360) as BlueprintRotation;
     };
 
+    if (tool === 'paste' && activePasteRegion) {
+      const { region: rotated } = rotateBlueprintRegion90(activePasteRegion, defMap, true);
+      setActivePasteRegion(rotated);
+      showToast(`已顺时针旋转 90°（${rotated.width}×${rotated.height}）`);
+      return;
+    }
+
     if (tool === 'place') {
       if (selectedDef && !selectedDef.rotatable) {
         showToast(`「${selectedDef.name}」在缺氧中不支持旋转`, 'warn');
@@ -1911,12 +2019,53 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         showToast(check.errors[0] || '旋转后网格冲突', 'warn');
         return;
       }
-      commitDoc({
+      let nextDoc: BlueprintDocument = {
         ...doc,
         buildings: doc.buildings.map((b) => (b.uid === uid ? { ...b, rotation: nextRot } : b)),
-      });
+      };
+      // If rotating a farm_tile / hydroponic_tile (0° <-> 180°), keep synced plant consistent
+      const pSpec = getPlanterSpec(def.id);
+      if (pSpec?.supportsFlipV) {
+        const oldAnchor = pSpec.getPlantAnchor(target.x, target.y, target.rotation);
+        const curSeed = target.plantedSeedId
+          ? getSeedEntryBySeedId(target.plantedSeedId)
+          : (() => {
+              const pl = (doc.plants || []).find(
+                (p) => p.x === oldAnchor.x && p.y === oldAnchor.y && !p.wild,
+              );
+              return pl ? getSeedEntryByWebPlantId(pl.plantId) : null;
+            })();
+        const hadOldPlant = (doc.plants || []).some(
+          (p) => p.x === oldAnchor.x && p.y === oldAnchor.y && !p.wild,
+        );
+        if (curSeed && !isSeedNativelyCompatible(def.id, nextRot, curSeed).ok) {
+          nextDoc = applySeedToPlanterInDoc(
+            {
+              ...nextDoc,
+              plants: (nextDoc.plants || []).filter(
+                (p) => !(p.x === oldAnchor.x && p.y === oldAnchor.y && !p.wild),
+              ),
+            },
+            uid,
+            undefined,
+          );
+          showToast(
+            `已切换至 ${nextRot}° 并清除不兼容的「${getSeedDisplayName(curSeed.seedId)}」`,
+            'warn',
+          );
+        } else if (hadOldPlant && curSeed) {
+          nextDoc = {
+            ...nextDoc,
+            plants: (nextDoc.plants || []).filter(
+              (p) => !(p.x === oldAnchor.x && p.y === oldAnchor.y && !p.wild),
+            ),
+          };
+          nextDoc = applySeedToPlanterInDoc(nextDoc, uid, curSeed.seedId);
+        }
+      }
+      commitDoc(nextDoc);
     }
-  }, [tool, selectedDef, selectedUids, doc, defMap, commitDoc, showToast]);
+  }, [tool, activePasteRegion, selectedDef, selectedUids, doc, defMap, commitDoc, showToast]);
 
   const handleFlip = useCallback(() => {
     if (tool === 'paste' && activePasteRegion) {
@@ -2044,17 +2193,28 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       const key = cellKey(cell.x, cell.y);
       if (isConduitOverlay(overlay) && doc.conduits[overlay][key]) {
         const c = doc.conduits[overlay][key];
-        handleSelectConduitFromPalette(c.variant, overlay);
-        showToast(`已复制：${CONDUIT_VARIANT_SPECS[c.variant]?.name || c.variant}`);
+        handleSelectConduitFromPalette(c.variant, overlay, c.materialId ?? null);
+        showToast(`已复用：${CONDUIT_VARIANT_SPECS[c.variant]?.name || c.variant}（可连续铺设）`);
         return true;
       }
-      const hit = hitTestBuildingAt(doc, cell.x, cell.y, defMap, prefer);
+      const hit = hitTestBuildingAt(doc, cell.x, cell.y, defMap, prefer, isConduitOverlay(overlay));
       if (hit && defMap[hit.defId]) {
-        handleSelectBuildingFromPalette(defMap[hit.defId]);
+        handleSelectBuildingFromPalette(defMap[hit.defId], hit.materialId ?? defMap[hit.defId].defaultMaterialId);
         setRotation(hit.rotation);
         setFlippedX(Boolean(hit.flippedX));
-        showToast(`已复制：${defMap[hit.defId].name}`);
+        showToast(`已复用：${defMap[hit.defId].name}（可连续放置）`);
         return true;
+      }
+      // Also allow sampling exposed conduits from Overview ('all')
+      if (overlay === 'all') {
+        for (const l of ALL_CONDUIT_LAYERS) {
+          const c = doc.conduits[l]?.[key];
+          if (c) {
+            handleSelectConduitFromPalette(c.variant, l, c.materialId ?? null);
+            showToast(`已复用：${CONDUIT_VARIANT_SPECS[c.variant]?.name || c.variant}（可连续铺设）`);
+            return true;
+          }
+        }
       }
       const plant = (doc.plants || []).find((p) => p.x === cell.x && p.y === cell.y);
       if (plant) {
@@ -2122,10 +2282,18 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       const uid = Array.from(selectedUids)[0];
       const b = doc.buildings.find((item) => item.uid === uid);
       if (b && defMap[b.defId]) {
-        handleSelectBuildingFromPalette(defMap[b.defId]);
+        handleSelectBuildingFromPalette(defMap[b.defId], b.materialId ?? defMap[b.defId].defaultMaterialId);
         setRotation(b.rotation);
         setFlippedX(Boolean(b.flippedX));
         showToast(`已复制：${defMap[b.defId].name}`);
+        return;
+      }
+    }
+    if (selectedCellEntity?.kind === 'conduit') {
+      const c = doc.conduits[selectedCellEntity.layer]?.[selectedCellEntity.key];
+      if (c) {
+        handleSelectConduitFromPalette(c.variant, selectedCellEntity.layer, c.materialId ?? null);
+        showToast(`已复用：${CONDUIT_VARIANT_SPECS[c.variant]?.name || c.variant}（可连续铺设）`);
         return;
       }
     }
@@ -2165,9 +2333,21 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
   const handleDeleteSelection = useCallback(() => {
     if (selectedUids.size > 0) {
+      const removedAnchors = new Set<string>();
+      for (const b of doc.buildings) {
+        if (!selectedUids.has(b.uid)) continue;
+        const pSpec = getPlanterSpec(b.defId);
+        if (!pSpec) continue;
+        const anchor = pSpec.getPlantAnchor(b.x, b.y, b.rotation);
+        removedAnchors.add(cellKey(anchor.x, anchor.y));
+      }
       commitDoc({
         ...doc,
         buildings: doc.buildings.filter((b) => !selectedUids.has(b.uid)),
+        plants:
+          removedAnchors.size > 0 && doc.plants
+            ? doc.plants.filter((p) => p.wild || !removedAnchors.has(cellKey(p.x, p.y)))
+            : doc.plants,
       });
       setSelectedUids(new Set());
       lastMarqueeRectRef.current = null;
@@ -2183,9 +2363,39 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       delete nextGas[selectedCellEntity.key];
       commitDoc({ ...doc, gases: nextGas });
       setSelectedCellEntity(null);
+    } else if (selectedCellEntity?.kind === 'conduit') {
+      const { x, y } = parseCellKey(selectedCellEntity.key);
+      const res = applyDeleteTarget(doc, {
+        kind: 'conduit',
+        layer: selectedCellEntity.layer,
+        x,
+        y,
+        width: 1,
+        height: 1,
+        cells: [{ x, y }],
+        label: CONDUIT_VARIANT_SPECS[
+          doc.conduits[selectedCellEntity.layer]?.[selectedCellEntity.key]?.variant
+        ]?.name || '管线',
+      });
+      if (res.changed) commitDoc(res.next);
+      setSelectedCellEntity(null);
     } else if (selectedCellEntity?.kind === 'plant') {
+      const targetPlant = (doc.plants || []).find((p) => p.uid === selectedCellEntity.uid);
+      const linkedPlanter = targetPlant && !targetPlant.wild ? findPlanterForPlant(doc, targetPlant) : null;
       commitDoc({
         ...doc,
+        buildings: linkedPlanter
+          ? doc.buildings.map((b) =>
+              b.uid === linkedPlanter.uid
+                ? {
+                    ...b,
+                    plantedSeedId: undefined,
+                    plantedFilterTag: undefined,
+                    autoReplacePlant: undefined,
+                  }
+                : b,
+            )
+          : doc.buildings,
         plants: (doc.plants || []).filter((p) => p.uid !== selectedCellEntity.uid),
       });
       setSelectedCellEntity(null);
@@ -2302,6 +2512,11 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       }
       if (mod && key === 'd' && (selectedUids.size > 0 || selectedCellEntity)) {
         e.preventDefault();
+        if (selectedUids.size === 1) {
+          const singleUid = Array.from(selectedUids)[0];
+          const singleInst = doc.buildings.find((b) => b.uid === singleUid);
+          if (singleInst && handleReuseSingleBuilding(singleInst)) return;
+        }
         if (selectedUids.size > 0) {
           const region = handleCopySelectionAsRegion(includeConduitsInCopy);
           if (region) {
@@ -2434,6 +2649,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         setActivePasteRegion(null);
         setMeasureRect(null);
         setConfirmDeleteBp(false);
+      setIsRenamingBp(false);
         setGhost(null);
         lastMarqueeRectRef.current = null;
         if (!hadActiveState && overlay !== 'all') {
@@ -2475,6 +2691,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     includeConduitsInCopy,
     commitDoc,
     handleCopySelectionAsRegion,
+    handleReuseSingleBuilding,
     handleReuseSelectedCellEntity,
     selectedCellEntity,
     handleRotate,
@@ -2559,8 +2776,14 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
     // Tool: region paste / water-lock stamp (auto-expands canvas if pasted outside bounds)
     if (tool === 'paste' && activePasteRegion) {
-      const originX = cell.x - Math.floor(activePasteRegion.width / 2);
-      const originY = cell.y - Math.floor(activePasteRegion.height / 2);
+      let originX = cell.x - Math.floor(activePasteRegion.width / 2);
+      let originY = cell.y - Math.floor(activePasteRegion.height / 2);
+      if (pasteGridSnap && lastPasteOriginRef.current) {
+        const w = Math.max(1, activePasteRegion.width);
+        const h = Math.max(1, activePasteRegion.height);
+        originX = lastPasteOriginRef.current.x + Math.round((originX - lastPasteOriginRef.current.x) / w) * w;
+        originY = lastPasteOriginRef.current.y + Math.round((originY - lastPasteOriginRef.current.y) / h) * h;
+      }
       const exp = expandDocToCoverBounds(
         doc,
         originX,
@@ -2580,10 +2803,12 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         originY + exp.offsetY,
         defMap,
         makeUid,
+        { forceReplace: pasteForceReplace },
       );
       if (res.changed) {
+        lastPasteOriginRef.current = { x: originX + exp.offsetX, y: originY + exp.offsetY };
         commitExpandedDoc(res.next, exp.offsetX, exp.offsetY, false);
-        if (!e.shiftKey) {
+        if (!e.shiftKey && !pasteGridSnap) {
           setTool('select');
           setActivePasteRegion(null);
           if (res.pastedBuildingUids.size > 0) {
@@ -2733,19 +2958,31 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       } else if (strictBuildRules && validation.warnings.length > 0) {
         firstError = validation.warnings[0];
       } else {
+        const newPlant = {
+          uid: makeUid('pl'),
+          plantId: selectedPlantBrush.plantId,
+          x: cell.x,
+          y: cell.y,
+          hanging: selectedPlantBrush.hanging || undefined,
+          wild: plantWildMode || undefined,
+        };
+        const linkedPlanter = !plantWildMode ? findPlanterForPlant(draftDoc, newPlant) : null;
+        const seedEntry = linkedPlanter ? getSeedEntryByWebPlantId(newPlant.plantId) : null;
         draftDoc = {
           ...draftDoc,
-          plants: [
-            ...(draftDoc.plants || []),
-            {
-              uid: makeUid('pl'),
-              plantId: selectedPlantBrush.plantId,
-              x: cell.x,
-              y: cell.y,
-              hanging: selectedPlantBrush.hanging || undefined,
-              wild: plantWildMode || undefined,
-            },
-          ],
+          buildings:
+            linkedPlanter && seedEntry
+              ? draftDoc.buildings.map((b) =>
+                  b.uid === linkedPlanter.uid
+                    ? {
+                        ...b,
+                        plantedSeedId: seedEntry.seedId,
+                        plantedFilterTag: `${seedEntry.plantPrefabId}_Original`,
+                      }
+                    : b,
+                )
+              : draftDoc.buildings,
+          plants: [...(draftDoc.plants || []), newPlant],
         };
         placedCount = 1;
         if (!strictBuildRules && validation.warnings.length > 0) {
@@ -2903,8 +3140,9 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       }
     }
 
+    const inConduitOverlay = isConduitOverlay(overlay);
     const prefer = getActiveHitLayers(overlay);
-    const hit = hitTestBuildingAt(doc, cell.x, cell.y, defMap, prefer);
+    const hit = hitTestBuildingAt(doc, cell.x, cell.y, defMap, prefer, inConduitOverlay);
     if (hit) {
       setSelectedCellEntity(null);
       lastMarqueeRectRef.current = null;
@@ -2939,42 +3177,70 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       return;
     }
 
-    // Check critter / plant / liquid / gas cell hit-test in select mode
-    const hitCritter = (doc.critters || [])
-      .slice()
-      .reverse()
-      .find((c) => c.x === cell.x && c.y === cell.y);
-    if (hitCritter) {
-      setSelectedUids(new Set());
-      setSelectedCellEntity({ kind: 'critter', uid: hitCritter.uid });
-      syncInspectorToPropsIfOpen();
-      return;
-    }
-
-    const hitPlant = (doc.plants || [])
-      .slice()
-      .reverse()
-      .find((p) => p.x === cell.x && p.y === cell.y);
-    if (hitPlant) {
-      setSelectedUids(new Set());
-      setSelectedCellEntity({ kind: 'plant', uid: hitPlant.uid });
-      syncInspectorToPropsIfOpen();
-      return;
-    }
-
+    // In conduit overlays, clicking directly on a pipe/wire/rail selects it for inspection, editing, deletion, or reuse
     const ck = cellKey(cell.x, cell.y);
-    if (doc.liquids[ck]) {
+    if (inConduitOverlay && doc.conduits[overlay]?.[ck]) {
+      setSelectedUids(new Set());
+      setSelectedCellEntity({ kind: 'conduit', layer: overlay, key: ck });
+      syncInspectorToPropsIfOpen();
+      return;
+    }
+
+    if (overlay === 'liquid' && doc.liquids[ck]) {
       setSelectedUids(new Set());
       setSelectedCellEntity({ kind: 'liquid', key: ck });
       syncInspectorToPropsIfOpen();
       return;
     }
 
-    if (doc.gases?.[ck]) {
-      setSelectedUids(new Set());
-      setSelectedCellEntity({ kind: 'gas', key: ck });
-      syncInspectorToPropsIfOpen();
-      return;
+    // In Overview/Room views, allow clicking critters, plants, fluids, or exposed conduits directly
+    if (!inConduitOverlay) {
+      const hitCritter = (doc.critters || [])
+        .slice()
+        .reverse()
+        .find((c) => c.x === cell.x && c.y === cell.y);
+      if (hitCritter) {
+        setSelectedUids(new Set());
+        setSelectedCellEntity({ kind: 'critter', uid: hitCritter.uid });
+        syncInspectorToPropsIfOpen();
+        return;
+      }
+
+      const hitPlant = (doc.plants || [])
+        .slice()
+        .reverse()
+        .find((p) => p.x === cell.x && p.y === cell.y);
+      if (hitPlant) {
+        setSelectedUids(new Set());
+        setSelectedCellEntity({ kind: 'plant', uid: hitPlant.uid });
+        syncInspectorToPropsIfOpen();
+        return;
+      }
+
+      if (doc.liquids[ck]) {
+        setSelectedUids(new Set());
+        setSelectedCellEntity({ kind: 'liquid', key: ck });
+        syncInspectorToPropsIfOpen();
+        return;
+      }
+
+      if (doc.gases?.[ck]) {
+        setSelectedUids(new Set());
+        setSelectedCellEntity({ kind: 'gas', key: ck });
+        syncInspectorToPropsIfOpen();
+        return;
+      }
+
+      if (overlay === 'all') {
+        for (const l of ALL_CONDUIT_LAYERS) {
+          if (doc.conduits[l]?.[ck]) {
+            setSelectedUids(new Set());
+            setSelectedCellEntity({ kind: 'conduit', layer: l, key: ck });
+            syncInspectorToPropsIfOpen();
+            return;
+          }
+        }
+      }
     }
 
     // Empty space in select mode: left-drag => marquee box select; single click clears selection
@@ -3006,7 +3272,14 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         prev && prev.x === cell.x && prev.y === cell.y ? prev : cell,
       );
       if (!drag) {
-        const hit = hitTestBuildingAt(doc, cell.x, cell.y, defMap, getActiveHitLayers(overlay));
+        const hit = hitTestBuildingAt(
+          doc,
+          cell.x,
+          cell.y,
+          defMap,
+          getActiveHitLayers(overlay),
+          isConduitOverlay(overlay),
+        );
         setHoveredUid(hit ? hit.uid : null);
         if (tool === 'disconnect' && withFrac) {
           const restrict = isConduitOverlay(overlay) ? overlay : undefined;
@@ -3213,19 +3486,31 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         );
         if (!validation.ok) continue;
         if (strictBuildRules && validation.warnings.length > 0) continue;
+        const newPlant = {
+          uid: makeUid('pl'),
+          plantId: selectedPlantBrush.plantId,
+          x: pt.x,
+          y: pt.y,
+          hanging: selectedPlantBrush.hanging || undefined,
+          wild: plantWildMode || undefined,
+        };
+        const linkedPlanter = !plantWildMode ? findPlanterForPlant(drag.draftDoc, newPlant) : null;
+        const seedEntry = linkedPlanter ? getSeedEntryByWebPlantId(newPlant.plantId) : null;
         drag.draftDoc = {
           ...drag.draftDoc,
-          plants: [
-            ...(drag.draftDoc.plants || []),
-            {
-              uid: makeUid('pl'),
-              plantId: selectedPlantBrush.plantId,
-              x: pt.x,
-              y: pt.y,
-              hanging: selectedPlantBrush.hanging || undefined,
-              wild: plantWildMode || undefined,
-            },
-          ],
+          buildings:
+            linkedPlanter && seedEntry
+              ? drag.draftDoc.buildings.map((b) =>
+                  b.uid === linkedPlanter.uid
+                    ? {
+                        ...b,
+                        plantedSeedId: seedEntry.seedId,
+                        plantedFilterTag: `${seedEntry.plantPrefabId}_Original`,
+                      }
+                    : b,
+                )
+              : drag.draftDoc.buildings,
+          plants: [...(drag.draftDoc.plants || []), newPlant],
         };
         drag.placedCount++;
         anyPlaced = true;
@@ -3570,7 +3855,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           exp.doc.conduits[selectedConduitLayer],
           path,
           selectedConduitVariant,
-          spec?.defaultMaterialId,
+          selectedConduitMaterialId ?? spec?.defaultMaterialId,
           exp.doc.width,
           exp.doc.height,
           autoConnect,
@@ -3763,10 +4048,49 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           );
         }
         if (allOk) {
+          // Keep synced non-wild plants aligned with moved/cloned planters
+          const movedAnchorShifts = new Map<string, { dx: number; dy: number }>();
+          for (const b of doc.buildings) {
+            if (!movingIds.has(b.uid)) continue;
+            const pSpec = getPlanterSpec(b.defId);
+            if (!pSpec) continue;
+            const a = pSpec.getPlantAnchor(b.x, b.y, b.rotation);
+            movedAnchorShifts.set(cellKey(a.x, a.y), { dx, dy });
+          }
+          let nextPlants = exp.doc.plants;
+          if (movedAnchorShifts.size > 0 && exp.doc.plants && exp.doc.plants.length > 0) {
+            if (drag.cloneMode) {
+              const cloned = [...exp.doc.plants];
+              for (const p of exp.doc.plants) {
+                if (p.wild) continue;
+                const shift = movedAnchorShifts.get(
+                  cellKey(p.x - exp.offsetX, p.y - exp.offsetY),
+                );
+                if (shift) {
+                  cloned.push({
+                    ...p,
+                    uid: makeUid('pl'),
+                    x: p.x + shift.dx,
+                    y: p.y + shift.dy,
+                  });
+                }
+              }
+              nextPlants = cloned;
+            } else {
+              nextPlants = exp.doc.plants.map((p) => {
+                if (p.wild) return p;
+                const shift = movedAnchorShifts.get(
+                  cellKey(p.x - exp.offsetX, p.y - exp.offsetY),
+                );
+                return shift ? { ...p, x: p.x + shift.dx, y: p.y + shift.dy } : p;
+              });
+            }
+          }
           commitExpandedDoc(
             {
               ...exp.doc,
               buildings: [...baseDoc.buildings, ...placedBuildings],
+              plants: nextPlants,
             },
             exp.offsetX,
             exp.offsetY,
@@ -3919,6 +4243,21 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     [selectedBuildingsList],
   );
 
+  const hoveredPowerCircuit = useMemo(() => {
+    if (overlay !== 'power' || !hoveredCell) return null;
+    if (
+      hoveredCell.x < 0 ||
+      hoveredCell.y < 0 ||
+      hoveredCell.x >= doc.width ||
+      hoveredCell.y >= doc.height
+    ) {
+      return null;
+    }
+    const cIdx = powerAnalysis.cellToCircuitIndex[cellKey(hoveredCell.x, hoveredCell.y)];
+    if (cIdx === undefined) return null;
+    return powerAnalysis.circuits[cIdx] ?? null;
+  }, [overlay, hoveredCell, doc.width, doc.height, powerAnalysis]);
+
   const hoveredRoom = useMemo(() => {
     if (!hoveredCell) return null;
     const idx = roomAnalysis.cellToRoomIndex[cellKey(hoveredCell.x, hoveredCell.y)];
@@ -3939,13 +4278,18 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const selectionSummaryLabel = useMemo(() => {
     if (selectedBuildingsList.length > 1) return `已选 ${selectedBuildingsList.length} 建筑`;
     if (singleSelectedBuilding) return defMap[singleSelectedBuilding.defId]?.name || '已选建筑';
+    if (selectedCellEntity?.kind === 'conduit') {
+      const c = doc.conduits[selectedCellEntity.layer]?.[selectedCellEntity.key];
+      const name = c ? CONDUIT_VARIANT_SPECS[c.variant]?.name || c.variant : '管线';
+      return `${name} (${selectedCellEntity.key})`;
+    }
     if (selectedCellEntity?.kind === 'liquid') return `液体格 (${selectedCellEntity.key})`;
     if (selectedCellEntity?.kind === 'gas') return `气体格 (${selectedCellEntity.key})`;
     if (selectedCellEntity?.kind === 'plant') return '已选植物';
     if (selectedCellEntity?.kind === 'critter') return '已选小动物';
     if (selectedCellEntity?.kind === 'note') return '备注标签';
     return null;
-  }, [selectedBuildingsList.length, singleSelectedBuilding, defMap, selectedCellEntity]);
+  }, [selectedBuildingsList.length, singleSelectedBuilding, defMap, selectedCellEntity, doc.conduits]);
 
   const hoveredFluidReadout = useMemo(() => {
     if (!hoveredCell) return null;
@@ -3996,20 +4340,85 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     <div className="flex flex-col flex-1 min-h-0 h-full w-full rounded-xl border border-oni-border bg-oni-surface overflow-hidden">
       {/* Top Engineering CAD Toolbar */}
       <header className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 border-b border-oni-border bg-oni-bg/70 shrink-0">
-        {/* Left: Blueprint Switcher, Canvas Resize Popover & Create/Preset */}
+        {/* Left: Library Drawer Trigger, Blueprint Switcher, Canvas Resize Popover & Create/Preset */}
         <div className="flex items-center gap-1.5 min-w-0">
-          <select
-            aria-label="选择当前蓝图"
-            value={doc.id}
-            onChange={(e) => onSelectBlueprint(e.target.value)}
-            className="max-w-[185px] px-2.5 py-1.5 rounded-md border border-oni-border bg-oni-surface text-xs font-semibold text-oni-text-strong truncate"
+          <button
+            type="button"
+            onClick={() => setShowLibraryDrawer(true)}
+            title="打开蓝图库管理器（文件夹 / 搜索 / 关联游戏 blueprints/ 目录）"
+            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-oni-border bg-oni-surface text-xs text-oni-oxygen hover:border-oni-oxygen transition-colors whitespace-nowrap shrink-0"
           >
-            {blueprints.map((bp) => (
-              <option key={bp.id} value={bp.id}>
-                {bp.name} ({bp.width}×{bp.height})
-              </option>
-            ))}
-          </select>
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">蓝图库</span>
+            <span className="font-mono text-[10px] opacity-80">{blueprints.length}</span>
+          </button>
+
+          {isRenamingBp ? (
+            <input
+              type="text"
+              autoFocus
+              aria-label="重命名当前蓝图"
+              value={renameDraft}
+              onChange={(e) => setRenameDraft(e.target.value)}
+              onBlur={() => {
+                const nextName = renameDraft.trim();
+                if (nextName && nextName !== doc.name) {
+                  commitDoc({ ...doc, name: nextName, updatedAt: Date.now() });
+                  showToast(`已重命名为「${nextName}」`);
+                }
+                setIsRenamingBp(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.currentTarget.blur();
+                } else if (e.key === 'Escape') {
+                  setIsRenamingBp(false);
+                }
+              }}
+              className="w-[165px] px-2.5 py-1.5 rounded-md border border-oni-oxygen bg-oni-bg text-xs font-semibold text-oni-text-strong focus:outline-none"
+            />
+          ) : (
+            <div className="inline-flex items-center gap-0.5 shrink-0">
+              <select
+                aria-label="选择当前蓝图"
+                value={doc.id}
+                onChange={(e) => onSelectBlueprint(e.target.value)}
+                className="max-w-[165px] px-2.5 py-1.5 rounded-md border border-oni-border bg-oni-surface text-xs font-semibold text-oni-text-strong truncate"
+              >
+                {blueprints.map((bp) => (
+                  <option key={bp.id} value={bp.id}>
+                    {bp.folder ? `[${bp.folder}] ` : ''}
+                    {bp.name} ({bp.width}×{bp.height})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                aria-label="重命名当前蓝图"
+                title="重命名当前蓝图"
+                onClick={() => {
+                  setRenameDraft(doc.name);
+                  setIsRenamingBp(true);
+                }}
+                className="p-1.5 rounded-md border border-oni-border bg-oni-surface text-oni-text-muted hover:border-oni-oxygen hover:text-oni-oxygen transition-colors shrink-0"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setExportModalInitialTab('mod');
+              setExportModalOpen(true);
+            }}
+            title="与游戏 Blueprints Expanded Mod 双向导入导出（剪贴板 / .blueprint / 目录热重载）"
+            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-oni-oxygen/50 bg-oni-oxygen/10 text-xs font-semibold text-oni-oxygen hover:bg-oni-oxygen/20 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Gamepad2 className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">Mod 互通</span>
+          </button>
 
           <div className="relative">
             <button
@@ -4018,6 +4427,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                 setShowSizePopover((v) => !v);
                 setShowPresetMenu(false);
                 setConfirmDeleteBp(false);
+      setIsRenamingBp(false);
               }}
               title="自定义画布尺寸 / 上下左右四向扩边"
               className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md border text-xs font-mono tabular-nums transition-colors whitespace-nowrap shrink-0 ${
@@ -4047,6 +4457,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                 setShowPresetMenu((v) => !v);
                 setShowSizePopover(false);
                 setConfirmDeleteBp(false);
+      setIsRenamingBp(false);
               }}
               className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-oni-border bg-oni-surface text-xs text-oni-text-body hover:border-oni-oxygen hover:text-oni-oxygen transition-colors whitespace-nowrap shrink-0"
             >
@@ -4217,6 +4628,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                       type="button"
                       onClick={() => {
                         setConfirmDeleteBp(false);
+      setIsRenamingBp(false);
                         onDeleteBlueprint(doc.id);
                       }}
                       className="px-2.5 py-1 rounded bg-oni-heat text-white text-xs font-semibold hover:opacity-90"
@@ -4632,6 +5044,48 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         <div
           ref={containerRef}
           className="flex-1 relative min-w-0 h-full overflow-hidden select-none"
+          onDragOver={(e) => {
+            if (Array.from(e.dataTransfer.types).includes('Files')) {
+              e.preventDefault();
+              setIsDraggingFileOver(true);
+            }
+          }}
+          onDragLeave={() => setIsDraggingFileOver(false)}
+          onDrop={(e) => {
+            setIsDraggingFileOver(false);
+            const files = Array.from(e.dataTransfer.files).filter(
+              (f) => f.name.endsWith('.blueprint') || f.name.endsWith('.json'),
+            );
+            if (files.length === 0) return;
+            e.preventDefault();
+            void (async () => {
+              let importedCount = 0;
+              let skippedModTotal = 0;
+              for (const f of files) {
+                try {
+                  const text = await f.text();
+                  const parsed = await parseBlueprintsV2Payload(text);
+                  const res = importFromBlueprintsV2(parsed, defMap, {
+                    preserveModBuildings: false,
+                    fallbackName: f.name.replace(/\.(blueprint|json)$/i, ''),
+                  });
+                  onAddBlueprint(res.doc);
+                  onSelectBlueprint(res.doc.id);
+                  importedCount++;
+                  skippedModTotal += res.report.skippedModBuildings.reduce((s, x) => s + x.count, 0);
+                } catch (err) {
+                  showToast(`导入 ${f.name} 失败：${err instanceof Error ? err.message : '格式错误'}`, 'warn');
+                }
+              }
+              if (importedCount > 0) {
+                showToast(
+                  skippedModTotal > 0
+                    ? `已拖入导入 ${importedCount} 份游戏蓝图（跳过 ${skippedModTotal} 个第三方 Mod 建筑）`
+                    : `已拖入导入 ${importedCount} 份游戏蓝图`,
+                );
+              }
+            })();
+          }}
           onClick={() => {
             if (showPresetMenu) setShowPresetMenu(false);
             if (showSizePopover) setShowSizePopover(false);
@@ -4639,6 +5093,111 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             if (confirmDeleteBp) setConfirmDeleteBp(false);
           }}
         >
+          {isDraggingFileOver && (
+            <div className="absolute inset-3 z-40 rounded-xl border-2 border-dashed border-oni-oxygen bg-oni-bg/85 backdrop-blur-xs flex items-center justify-center pointer-events-none">
+              <div className="text-center space-y-1">
+                <div className="text-sm font-bold text-oni-oxygen">松开鼠标导入 .blueprint 游戏蓝图</div>
+                <div className="text-xs text-oni-text-muted">默认仅导入原版与 DLC 建筑，自动跳过第三方 Mod 建筑</div>
+              </div>
+            </div>
+          )}
+
+          {/* Floating Paste & Snapshot Controls Toolbar */}
+          {tool === 'paste' && activePasteRegion && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center gap-1 px-2 py-1 rounded-lg border border-oni-oxygen/60 bg-oni-surface/95 backdrop-blur-sm shadow-lg text-[11px]"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  const { region: rotated } = rotateBlueprintRegion90(activePasteRegion, defMap, true);
+                  setActivePasteRegion(rotated);
+                }}
+                title="顺时针旋转 90° (R)"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-oni-border hover:border-oni-oxygen text-oni-text-strong"
+              >
+                <RotateCw className="w-3 h-3" />
+                <span>旋转</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePasteRegion(mirrorBlueprintRegionHorizontal(activePasteRegion, defMap))}
+                title="水平镜像 (F)"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-oni-border hover:border-oni-oxygen text-oni-text-strong"
+              >
+                <FlipHorizontal2 className="w-3 h-3" />
+                <span>水平</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const { region: flipped } = mirrorBlueprintRegionVertical(activePasteRegion, defMap);
+                  setActivePasteRegion(flipped);
+                }}
+                title="垂直翻转"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-oni-border hover:border-oni-oxygen text-oni-text-strong"
+              >
+                <FlipVertical2 className="w-3 h-3" />
+                <span>垂直</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPasteForceReplace((v) => !v)}
+                title="覆盖冲突位置的旧同层建筑/砖块（可撤销）"
+                className={`px-1.5 py-0.5 rounded border ${
+                  pasteForceReplace
+                    ? 'border-amber-400 bg-amber-500/15 text-amber-300 font-semibold'
+                    : 'border-oni-border text-oni-text-muted'
+                }`}
+              >
+                强制覆盖
+              </button>
+              <button
+                type="button"
+                onClick={() => setPasteGridSnap((v) => !v)}
+                title="连续放置时按选区宽×高对齐网格平铺"
+                className={`px-1.5 py-0.5 rounded border ${
+                  pasteGridSnap
+                    ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                    : 'border-oni-border text-oni-text-muted'
+                }`}
+              >
+                网格平铺
+              </button>
+              {snapshotHistory.length > 1 && (
+                <select
+                  aria-label="切换历史快照"
+                  value=""
+                  onChange={(e) => {
+                    const idx = Number(e.target.value);
+                    if (Number.isInteger(idx) && snapshotHistory[idx]) {
+                      setActivePasteRegion(snapshotHistory[idx]);
+                    }
+                  }}
+                  className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg text-[10px] text-oni-text-body max-w-[120px]"
+                >
+                  <option value="">快照 ({snapshotHistory.length})</option>
+                  {snapshotHistory.map((snap, idx) => (
+                    <option key={`${snap.label}-${idx}`} value={idx}>
+                      #{idx + 1} {snap.label || `${snap.width}×${snap.height}`}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePasteRegion(null);
+                  setTool('select');
+                }}
+                title="取消粘贴 (Esc)"
+                className="p-0.5 rounded text-oni-text-subtle hover:text-oni-heat"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           <canvas
             ref={canvasRef}
             onPointerDown={handlePointerDown}
@@ -4713,13 +5272,21 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                   <button
                     type="button"
                     onClick={() => {
+                      if (selectedBuildingsList.length === 1) {
+                        handleReuseSingleBuilding(selectedBuildingsList[0]);
+                        return;
+                      }
                       const region = handleCopySelectionAsRegion(includeConduitsInCopy);
                       if (region) {
                         setTool('paste');
                         setActivePasteRegion(region);
                       }
                     }}
-                    title="复用选中区域并进入光标跟随粘贴 (Ctrl+D)"
+                    title={
+                      selectedBuildingsList.length === 1
+                        ? '复用该建筑/砖块（含材质与朝向），进入连续画笔 (Ctrl+D)'
+                        : '复用选中区域并进入光标跟随粘贴（按住 Shift 可连续放置）(Ctrl+D)'
+                    }
                     className="inline-flex items-center gap-1 px-1.5 py-1 rounded hover:bg-oni-surface-hover text-oni-text-body hover:text-oni-oxygen whitespace-nowrap"
                   >
                     <Copy className="w-3.5 h-3.5" />
@@ -4741,7 +5308,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               )}
               {selectedBuildingsList.length === 0 &&
                 selectedCellEntity &&
-                (selectedCellEntity.kind === 'plant' ||
+                (selectedCellEntity.kind === 'conduit' ||
+                  selectedCellEntity.kind === 'plant' ||
                   selectedCellEntity.kind === 'critter' ||
                   selectedCellEntity.kind === 'liquid' ||
                   selectedCellEntity.kind === 'gas') && (
@@ -5057,6 +5625,64 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                     ))}
                   </div>
                 )}
+              {overlay === 'power' && (() => {
+                const loadW = Math.round(blueprintPowerTotals.allLoadW);
+                const genW = Math.round(blueprintPowerTotals.allGenW);
+                const netW = genW - loadW;
+                const wiredLoadW = Math.round(powerAnalysis.totalPeakLoadW);
+                const wiredGenW = Math.round(powerAnalysis.totalGenerationW);
+                const hasUnwired = wiredLoadW !== loadW || wiredGenW !== genW;
+                return (
+                  <div
+                    data-testid="bp-power-summary-hud"
+                    title={
+                      hasUnwired
+                        ? `全图上限：耗电 ${loadW.toLocaleString('en-US')} W / 发电 ${genW.toLocaleString('en-US')} W（已接线回路：耗电 ${wiredLoadW.toLocaleString('en-US')} W / 发电 ${wiredGenW.toLocaleString('en-US')} W）`
+                        : `最大耗电 ${loadW.toLocaleString('en-US')} W / 最大发电 ${genW.toLocaleString('en-US')} W`
+                    }
+                    className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-oni-border/90 bg-oni-surface/95 backdrop-blur-sm shadow-sm text-xs font-mono tabular-nums whitespace-nowrap"
+                  >
+                    <span className="inline-flex items-center gap-1 text-oni-text-muted font-sans">
+                      <Zap className="w-3.5 h-3.5 text-oni-power" />
+                      <span>最大耗电</span>
+                      <span
+                        className={`font-mono font-bold ${
+                          powerAnalysis.overloadedCircuitCount > 0
+                            ? 'text-oni-heat'
+                            : 'text-oni-power'
+                        }`}
+                      >
+                        {loadW.toLocaleString('en-US')} W
+                      </span>
+                    </span>
+                    <span className="w-px h-3.5 bg-oni-border" />
+                    <span className="inline-flex items-center gap-1 text-oni-text-muted font-sans">
+                      <span>最大发电</span>
+                      <span className="font-mono font-bold text-emerald-500">
+                        {genW.toLocaleString('en-US')} W
+                      </span>
+                    </span>
+                    {(loadW > 0 || genW > 0) && (
+                      <>
+                        <span className="w-px h-3.5 bg-oni-border hidden sm:inline-block" />
+                        <span
+                          className={`hidden sm:inline font-bold ${
+                            netW >= 0 ? 'text-emerald-500' : 'text-oni-heat'
+                          }`}
+                        >
+                          净 {netW >= 0 ? '+' : ''}
+                          {netW.toLocaleString('en-US')} W
+                        </span>
+                      </>
+                    )}
+                    {powerAnalysis.overloadedCircuitCount > 0 && (
+                      <span className="px-1.5 py-0 rounded bg-oni-heat/15 border border-oni-heat/40 text-oni-heat font-sans text-[10px] font-semibold">
+                        过载 {powerAnalysis.overloadedCircuitCount}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
               {isConduitOverlay(overlay) && (
                 <button
                   type="button"
@@ -5157,9 +5783,9 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             </div>
           )}
 
-          {/* Floating Conduit Port Hover Tooltip */}
+          {/* Floating Conduit Port & Power Circuit Hover Tooltip */}
           {hoveredCell &&
-            hoveredPortEntries.length > 0 &&
+            (hoveredPortEntries.length > 0 || Boolean(hoveredPowerCircuit)) &&
             !dragRef.current &&
             !editingNote && (
               <div
@@ -5175,7 +5801,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                   top: Math.max(
                     12,
                     Math.min(
-                      viewport.height - (44 + hoveredPortEntries.length * 46),
+                      viewport.height -
+                        (44 + hoveredPortEntries.length * 48 + (hoveredPowerCircuit ? 60 : 0)),
                       Math.round(camera.offsetY + hoveredCell.y * camera.tileSize - 6),
                     ),
                   ),
@@ -5183,13 +5810,26 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                 className="absolute z-30 pointer-events-none w-[256px] rounded-lg border border-oni-border/90 bg-oni-surface/95 shadow-xl backdrop-blur-md px-2.5 py-2 space-y-1.5"
               >
                 <div className="flex items-center justify-between text-[10px] text-oni-text-muted font-mono border-b border-oni-border/60 pb-1">
-                  <span>端口说明</span>
+                  <span>{hoveredPortEntries.length > 0 ? '端口说明' : '电路信息'}</span>
                   <span>
                     ({hoveredCell.x}, {hoveredCell.y})
                   </span>
                 </div>
                 {hoveredPortEntries.map((entry, idx) => {
                   const meta = PORT_KIND_META[entry.kind];
+                  const isPowerPort =
+                    entry.kind === 'power_in' ||
+                    entry.kind === 'power_out' ||
+                    entry.kind === 'power_joint';
+                  const powerHint = isPowerPort
+                    ? entry.transformerCapW
+                      ? `额定 ${entry.transformerCapW.toLocaleString('en-US')} W`
+                      : entry.powerW && entry.powerW > 0
+                        ? `消耗 ${Math.round(entry.powerW).toLocaleString('en-US')} W`
+                        : entry.powerW && entry.powerW < 0
+                          ? `发电 ${Math.round(Math.abs(entry.powerW)).toLocaleString('en-US')} W`
+                          : null
+                    : null;
                   return (
                     <div key={`${entry.uid}-${entry.kind}-${idx}`} className="space-y-0.5">
                       <div className="flex items-center justify-between gap-1.5">
@@ -5203,12 +5843,55 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                           {meta.badge}
                         </span>
                       </div>
-                      <div className="text-[11px] text-oni-text-body leading-snug">
-                        {entry.label}
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-oni-text-body leading-snug">
+                        <span className="truncate">{entry.label}</span>
+                        {powerHint && (
+                          <span
+                            className={`font-mono tabular-nums font-bold shrink-0 ${
+                              entry.powerW && entry.powerW < 0
+                                ? 'text-emerald-500'
+                                : entry.transformerCapW
+                                  ? 'text-oni-oxygen'
+                                  : 'text-oni-power'
+                            }`}
+                          >
+                            {powerHint}
+                          </span>
+                        )}
                       </div>
                     </div>
                   );
                 })}
+                {hoveredPowerCircuit && (
+                  <div
+                    className={`rounded-md border px-2 py-1.5 space-y-1 text-[11px] ${
+                      hoveredPowerCircuit.isOverloaded
+                        ? 'border-oni-heat/50 bg-oni-heat/10'
+                        : 'border-oni-border/70 bg-oni-bg/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                      <span className="font-sans font-semibold text-oni-text-strong">
+                        回路 #{hoveredPowerCircuit.index} · {WIRE_TIER_SPECS[hoveredPowerCircuit.minTier].shortName}
+                      </span>
+                      <span className="text-oni-text-subtle">
+                        上限 {hoveredPowerCircuit.minWireCapW.toLocaleString('en-US')} W
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+                      <span
+                        className={`font-bold ${
+                          hoveredPowerCircuit.isOverloaded ? 'text-oni-heat' : 'text-oni-power'
+                        }`}
+                      >
+                        消耗 {Math.round(hoveredPowerCircuit.peakLoadW).toLocaleString('en-US')} W
+                      </span>
+                      <span className="font-bold text-emerald-500">
+                        产出 {Math.round(hoveredPowerCircuit.generationW).toLocaleString('en-US')} W
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -5402,10 +6085,32 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               });
               showToast(`已批量更新 ${uids.size} 个建筑的材质`);
             }}
+            onSetPlanterSeed={(uid, seedId, opts) => {
+              const next = applySeedToPlanterInDoc(doc, uid, seedId, opts);
+              commitDoc(next);
+              setSpriteTick((t) => t + 1);
+            }}
+            onBatchSetPlanterSeed={(uids, seedId) => {
+              let next = doc;
+              for (const uid of uids) {
+                next = applySeedToPlanterInDoc(next, uid, seedId);
+              }
+              commitDoc(next);
+              setSpriteTick((t) => t + 1);
+              showToast(
+                seedId
+                  ? `已为 ${uids.size} 个种植位设置「${getSeedDisplayName(seedId)}」`
+                  : `已清空 ${uids.size} 个种植位的植物`,
+              );
+            }}
             onRotateSelected={handleRotate}
             onFlipSelected={handleFlip}
             onMirrorSelectionInPlace={handleMirrorSelectionInPlace}
             onCopySelectionAsRegion={() => {
+              if (selectedBuildingsList.length === 1) {
+                handleReuseSingleBuilding(selectedBuildingsList[0]);
+                return;
+              }
               const region = handleCopySelectionAsRegion(includeConduitsInCopy);
               if (region) {
                 setTool('paste');
@@ -5442,15 +6147,90 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               commitDoc({ ...doc, gases: nextGas });
               setSelectedCellEntity(null);
             }}
-            onUpdatePlant={(uid, patch) => {
+            onUpdateConduitCell={(layer, k, patch, applyToConnected) => {
+              const curMap = doc.conduits[layer];
+              if (!curMap || !curMap[k]) return;
+              const targetKeys = applyToConnected
+                ? collectConnectedConduitKeys(curMap, k)
+                : [k];
+              const nextMap = { ...curMap };
+              for (const tk of targetKeys) {
+                if (nextMap[tk]) nextMap[tk] = { ...nextMap[tk], ...patch };
+              }
               commitDoc({
                 ...doc,
+                conduits: { ...doc.conduits, [layer]: nextMap },
+              });
+              if (applyToConnected) {
+                showToast(`已将类型与材质应用到连通的 ${targetKeys.length} 格管线`);
+              }
+            }}
+            onDeleteConduitCell={(layer, k) => {
+              const { x, y } = parseCellKey(k);
+              const res = applyDeleteTarget(doc, {
+                kind: 'conduit',
+                layer,
+                x,
+                y,
+                width: 1,
+                height: 1,
+                cells: [{ x, y }],
+                label: CONDUIT_VARIANT_SPECS[doc.conduits[layer]?.[k]?.variant]?.name || '管线',
+              });
+              if (res.changed) commitDoc(res.next);
+              setSelectedCellEntity(null);
+            }}
+            onUpdatePlant={(uid, patch) => {
+              const target = (doc.plants || []).find((p) => p.uid === uid);
+              const nextPlant = target ? { ...target, ...patch } : null;
+              const prevPlanter = target && !target.wild ? findPlanterForPlant(doc, target) : null;
+              const nextPlanter = nextPlant && !nextPlant.wild ? findPlanterForPlant(doc, nextPlant) : null;
+              const nextEntry = nextPlant ? getSeedEntryByWebPlantId(nextPlant.plantId) : null;
+              const nextBuildings =
+                prevPlanter || nextPlanter
+                  ? doc.buildings.map((b) => {
+                      if (nextPlanter && b.uid === nextPlanter.uid && nextEntry) {
+                        return {
+                          ...b,
+                          plantedSeedId: nextEntry.seedId,
+                          plantedFilterTag: `${nextEntry.plantPrefabId}_Original`,
+                        };
+                      }
+                      if (prevPlanter && b.uid === prevPlanter.uid) {
+                        return {
+                          ...b,
+                          plantedSeedId: undefined,
+                          plantedFilterTag: undefined,
+                          autoReplacePlant: undefined,
+                        };
+                      }
+                      return b;
+                    })
+                  : doc.buildings;
+              commitDoc({
+                ...doc,
+                buildings: nextBuildings,
                 plants: (doc.plants || []).map((p) => (p.uid === uid ? { ...p, ...patch } : p)),
               });
+              setSpriteTick((t) => t + 1);
             }}
             onDeletePlant={(uid) => {
+              const target = (doc.plants || []).find((p) => p.uid === uid);
+              const linkedPlanter = target && !target.wild ? findPlanterForPlant(doc, target) : null;
               commitDoc({
                 ...doc,
+                buildings: linkedPlanter
+                  ? doc.buildings.map((b) =>
+                      b.uid === linkedPlanter.uid
+                        ? {
+                            ...b,
+                            plantedSeedId: undefined,
+                            plantedFilterTag: undefined,
+                            autoReplacePlant: undefined,
+                          }
+                        : b,
+                    )
+                  : doc.buildings,
                 plants: (doc.plants || []).filter((p) => p.uid !== uid),
               });
               setSelectedCellEntity(null);
@@ -5482,6 +6262,22 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               setSelectedCellEntity(null);
             }}
             onUpdateDocMeta={(patch) => commitDoc({ ...doc, ...patch })}
+            onReplaceDoc={(next, notice) => {
+              commitDoc(next);
+              if (notice) showToast(notice);
+            }}
+            onSaveMaterialVariant={(variantDoc) => {
+              onAddBlueprint(variantDoc);
+              showToast(`已另存材质副本「${variantDoc.name}」`);
+            }}
+            onSelectUids={(uids) => {
+              setTool('select');
+              setSelectedUids(uids);
+              setSelectedCellEntity(null);
+              showToast(`已选中 ${uids.size} 个同类建筑`);
+            }}
+            noteOpacity={userPrefs.noteOpacity ?? 1}
+            onChangeNoteOpacity={(val) => persistPrefs((p) => ({ ...p, noteOpacity: val }))}
             onResizeCanvas={handleResizeToSize}
             onSetRoomCritterPref={(anchorKey, critterId) => {
               commitDoc({
@@ -5522,10 +6318,11 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         )}
       </div>
 
-      {/* PNG & ONIBP2 Share Code Export/Import Modal */}
+      {/* PNG, BlueprintsV2 Mod & ONIBP2 Share Code Export/Import Modal */}
       <BlueprintExportModal
         open={exportModalOpen}
         onClose={() => setExportModalOpen(false)}
+        initialTab={exportModalInitialTab}
         doc={doc}
         defMap={defMap}
         activeOverlay={overlay}
@@ -5542,6 +6339,69 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         onCopyText={onCopyText}
         onReadClipboard={onReadClipboard}
         hideFileDownload={hideFileDownload}
+        localDirHandle={localDirHandle}
+        onLocalDirSaved={(relPath) => {
+          showToast(`已写回游戏目录：${relPath}`);
+          if (localDirHandle) {
+            void scanLocalBlueprintDirectory(localDirHandle).then(setLocalDirFiles).catch(() => {});
+          }
+        }}
+        onRequestConnectLocalDir={() => {
+          setShowLibraryDrawer(true);
+          void (async () => {
+            try {
+              const h = await pickLocalBlueprintDirectory();
+              if (!h) return;
+              setLocalDirHandle(h);
+              const list = await scanLocalBlueprintDirectory(h);
+              setLocalDirFiles(list);
+              showToast(`已关联本地目录「${h.name}」（扫描到 ${list.length} 份蓝图）`);
+            } catch (e) {
+              showToast(`无法打开目录：${e instanceof Error ? e.message : '权限被拒绝'}`, 'warn');
+            }
+          })();
+        }}
+      />
+
+      {/* Blueprint Library Manager Drawer (Folders / Search / Local Game Dir Sync) */}
+      <BlueprintLibraryDrawer
+        open={showLibraryDrawer}
+        onClose={() => setShowLibraryDrawer(false)}
+        blueprints={blueprints}
+        activeBlueprintId={doc.id}
+        defMap={defMap}
+        onSelectBlueprint={onSelectBlueprint}
+        onUpdateBlueprint={(next) => onUpdateBlueprint(next)}
+        onAddBlueprint={(bp) => {
+          onAddBlueprint(bp);
+          showToast(`已添加蓝图「${bp.name}」`);
+        }}
+        onDeleteBlueprint={onDeleteBlueprint}
+        localDirHandle={localDirHandle}
+        localFiles={localDirFiles}
+        onConnectLocalDir={async () => {
+          try {
+            const h = await pickLocalBlueprintDirectory();
+            if (!h) return;
+            setLocalDirHandle(h);
+            const list = await scanLocalBlueprintDirectory(h);
+            setLocalDirFiles(list);
+            showToast(`已关联本地目录「${h.name}」（扫描到 ${list.length} 份蓝图）`);
+          } catch (e) {
+            showToast(`无法打开目录：${e instanceof Error ? e.message : '权限被拒绝'}`, 'warn');
+          }
+        }}
+        onRefreshLocalDir={async () => {
+          if (!localDirHandle) return;
+          try {
+            const list = await scanLocalBlueprintDirectory(localDirHandle);
+            setLocalDirFiles(list);
+            showToast(`已刷新目录（共 ${list.length} 份蓝图）`);
+          } catch (e) {
+            showToast(`刷新失败：${e instanceof Error ? e.message : '未知错误'}`, 'warn');
+          }
+        }}
+        onToast={(msg) => showToast(msg)}
       />
 
       {/* Keyboard Shortcuts Reference Modal */}

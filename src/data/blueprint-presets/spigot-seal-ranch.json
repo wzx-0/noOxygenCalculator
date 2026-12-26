@@ -1,7 +1,7 @@
 {
   "id": "preset-spigot-seal-ranch",
   "name": "栓角海豹养殖模块（4只+糖心树）",
-  "description": "语雀示范原图精确还原（18×11）：精养 4 只栓角海豹 + 2 株满光照糖心树（双排吸顶灯+窗户砖），内置钢液冷+蒸汽机 -20°C 控温循环、乙醇自动抽排、油脂/蛋自动分拣与防困门联锁，日产油脂 30kg + 乙醇 80kg。",
+  "description": "语雀示范原图精确还原（18×11）：精养 4 只栓角海豹 + 2 株满光照糖心树（双排吸顶灯+窗户砖），内置钢液冷旁通桥+蒸汽机 -20°C 控温循环（底部循环闭合）、乙醇自动抽排、油脂/蛋自动分拣与防困门联锁，日产油脂 30kg + 乙醇 80kg。",
   "presetCategory": "ranching",
   "presetSubtitle": "18×11 · 4 只海豹 + 2 糖心树 · 日产 30kg 油脂 + 80kg 乙醇",
   "presetOrder": 110,
@@ -604,13 +604,6 @@
       "rotation": 0
     },
     {
-      "uid": "b-86",
-      "defId": "insulated_tile",
-      "x": 13,
-      "y": 5,
-      "rotation": 0
-    },
-    {
       "uid": "b-87",
       "defId": "insulated_tile",
       "x": 14,
@@ -639,21 +632,14 @@
       "rotation": 0
     },
     {
-      "uid": "b-91",
-      "defId": "metal_tile",
-      "x": 13,
-      "y": 6,
-      "rotation": 0,
-      "note": "金属砖勿用铅/汞/贫铀"
-    },
-    {
       "uid": "b-92",
       "defId": "thermo_aquatuner",
       "x": 15,
       "y": 6,
       "rotation": 0,
       "materialId": "steel",
-      "note": "液冷机必须用钢造！"
+      "note": "液冷机必须用钢造！",
+      "flippedX": true
     },
     {
       "uid": "b-93",
@@ -747,14 +733,18 @@
       "defId": "farm_tile",
       "x": 6,
       "y": 8,
-      "rotation": 0
+      "rotation": 0,
+      "plantedSeedId": "SpaceTreeSeed",
+      "plantedFilterTag": "SpaceTree_Original"
     },
     {
       "uid": "b-108",
       "defId": "farm_tile",
       "x": 9,
       "y": 8,
-      "rotation": 0
+      "rotation": 0,
+      "plantedSeedId": "SpaceTreeSeed",
+      "plantedFilterTag": "SpaceTree_Original"
     },
     {
       "uid": "b-109",
@@ -907,14 +897,6 @@
       "rotation": 0
     },
     {
-      "uid": "door-1",
-      "defId": "pneumatic_door",
-      "x": 13,
-      "y": 9,
-      "rotation": 0,
-      "isOpen": true
-    },
-    {
       "uid": "b-entrance-1-9",
       "defId": "insulated_tile",
       "x": 1,
@@ -927,6 +909,47 @@
       "x": 2,
       "y": 10,
       "rotation": 0
+    },
+    {
+      "uid": "b-metal-13-5",
+      "defId": "metal_tile",
+      "x": 13,
+      "y": 5,
+      "rotation": 0,
+      "materialId": "gold",
+      "note": "金属砖勿用铅/汞/贫铀"
+    },
+    {
+      "uid": "b-insul-13-6",
+      "defId": "insulated_tile",
+      "x": 13,
+      "y": 6,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-aq-bypass",
+      "defId": "liquid_bridge",
+      "x": 14,
+      "y": 6,
+      "rotation": 180,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-tile-13-9",
+      "defId": "tile",
+      "x": 13,
+      "y": 9,
+      "rotation": 0,
+      "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-tile-13-10",
+      "defId": "tile",
+      "x": 13,
+      "y": 10,
+      "rotation": 0,
+      "materialId": "igneous_rock"
     }
   ],
   "backwalls": {
@@ -986,11 +1009,6 @@
     }
   },
   "liquids": {
-    "14,6": {
-      "materialId": "water",
-      "massKg": 100,
-      "fillLevel": "half"
-    },
     "15,6": {
       "materialId": "water",
       "massKg": 100,
@@ -1009,17 +1027,17 @@
     "15,7": {
       "materialId": "nectar",
       "massKg": 5,
-      "fillLevel": "drop"
+      "fillLevel": "half"
     },
     "16,7": {
       "materialId": "nectar",
       "massKg": 5,
-      "fillLevel": "drop"
+      "fillLevel": "half"
     },
     "17,7": {
       "materialId": "nectar",
       "massKg": 5,
-      "fillLevel": "drop"
+      "fillLevel": "half"
     },
     "13,8": {
       "materialId": "ethanol",
@@ -1304,17 +1322,7 @@
       "12,6": {
         "variant": "radiant_liquid_pipe",
         "materialId": "gold",
-        "connections": 6
-      },
-      "13,6": {
-        "variant": "radiant_liquid_pipe",
-        "materialId": "gold",
-        "connections": 10
-      },
-      "14,6": {
-        "variant": "radiant_liquid_pipe",
-        "materialId": "gold",
-        "connections": 8
+        "connections": 5
       },
       "2,9": {
         "variant": "insulated_liquid_pipe",
@@ -1334,12 +1342,12 @@
       "2,12": {
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
-        "connections": 1
+        "connections": 3
       },
       "13,12": {
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
-        "connections": 1
+        "connections": 9
       },
       "13,11": {
         "variant": "insulated_liquid_pipe",
@@ -1347,14 +1355,14 @@
         "connections": 5
       },
       "13,10": {
-        "variant": "insulated_liquid_pipe",
-        "materialId": "igneous_rock",
+        "variant": "radiant_liquid_pipe",
+        "materialId": "gold",
         "connections": 5
       },
       "13,9": {
-        "variant": "insulated_liquid_pipe",
-        "materialId": "igneous_rock",
-        "connections": 13
+        "variant": "radiant_liquid_pipe",
+        "materialId": "gold",
+        "connections": 5
       },
       "13,8": {
         "variant": "insulated_liquid_pipe",
@@ -1369,12 +1377,12 @@
       "15,8": {
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
-        "connections": 9
+        "connections": 10
       },
       "16,8": {
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
-        "connections": 3
+        "connections": 10
       },
       "17,8": {
         "variant": "insulated_liquid_pipe",
@@ -1384,7 +1392,7 @@
       "17,7": {
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
-        "connections": 4
+        "connections": 12
       },
       "17,2": {
         "variant": "insulated_liquid_pipe",
@@ -1414,17 +1422,102 @@
       "12,9": {
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
-        "connections": 2
+        "connections": 8
       },
       "15,7": {
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
-        "connections": 4
+        "connections": 8
       },
       "16,7": {
         "variant": "insulated_liquid_pipe",
         "materialId": "igneous_rock",
+        "connections": 3
+      },
+      "12,5": {
+        "variant": "radiant_liquid_pipe",
+        "materialId": "gold",
+        "connections": 6
+      },
+      "13,5": {
+        "variant": "radiant_liquid_pipe",
+        "materialId": "gold",
+        "connections": 10
+      },
+      "14,5": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 12
+      },
+      "14,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 5
+      },
+      "14,7": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 3
+      },
+      "16,6": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
         "connections": 4
+      },
+      "11,9": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 2
+      },
+      "3,12": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "4,12": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "5,12": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "6,12": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "7,12": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "8,12": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "9,12": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "10,12": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "11,12": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
+      },
+      "12,12": {
+        "variant": "insulated_liquid_pipe",
+        "materialId": "igneous_rock",
+        "connections": 10
       }
     },
     "gas": {},
@@ -1603,7 +1696,7 @@
       },
       "16,7": {
         "variant": "wire_2kw",
-        "connections": 5
+        "connections": 13
       },
       "16,6": {
         "variant": "wire_2kw",
@@ -1632,6 +1725,10 @@
       "11,10": {
         "variant": "wire_2kw",
         "connections": 1
+      },
+      "15,7": {
+        "variant": "wire_2kw",
+        "connections": 2
       }
     },
     "automation": {
@@ -1645,7 +1742,7 @@
       },
       "16,6": {
         "variant": "logic_wire",
-        "connections": 4
+        "connections": 12
       },
       "9,10": {
         "variant": "logic_wire",
@@ -1750,6 +1847,10 @@
       "2,9": {
         "variant": "logic_wire",
         "connections": 4
+      },
+      "15,6": {
+        "variant": "logic_wire",
+        "connections": 2
       }
     },
     "conveyor": {

@@ -1,0 +1,381 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: OniRocketMiningTimerMod\n"
+"POT-Creation-Date: 2026-12-20 00:00+0000\n"
+"PO-Revision-Date: 2026-12-20 00:00+0000\n"
+"Language: zh\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Application: Oxygen Not Included\n"
+"POT Version: 2.0\n"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_PANEL_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_PANEL_TITLE"
+msgid "Space POI Recovery"
+msgstr "矿带恢复周期"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_PANEL_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_PANEL_TITLE"
+msgid "Rocket Mining Timer"
+msgstr "火箭挖矿周期规划"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_EXPAND
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_EXPAND"
+msgid "+ Details"
+msgstr "+ 详情"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_COLLAPSE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_DETAILS_COLLAPSE"
+msgid "- Compact"
+msgstr "- 精简"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_COLLAPSE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_COLLAPSE"
+msgid "- Hide"
+msgstr "- 收起"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_EXPAND
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.TOGGLE_PANEL_EXPAND"
+msgid "+ Show"
+msgstr "+ 展开"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLES
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLES"
+msgid "cycles"
+msgstr "周期"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLE_SHORT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.UNIT_CYCLE_SHORT"
+msgid "cyc"
+msgstr "周期"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.UNIT_SEC_SHORT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.UNIT_SEC_SHORT"
+msgid "s"
+msgstr "秒"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.UNIT_HEXES
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.UNIT_HEXES"
+msgid "hex"
+msgstr "格"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.UNIT_HEX_PER_CYCLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.UNIT_HEX_PER_CYCLE"
+msgid "hex/cyc"
+msgstr "格/周期"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_FULL_RECHARGE_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_FULL_RECHARGE_LABEL"
+msgid "Full Recharge (0% -> 100%)"
+msgstr "满储恢复时间（空→满）"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_RECHARGE_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_RECHARGE_LABEL"
+msgid "Time to Full"
+msgstr "当前回满剩余时间"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_RECHARGE_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_RECHARGE_TOOLTIP_FMT"
+msgid "Average remaining: {0} cycles.\nIn game, POIs recharge once per New Day (~{1} whole cycles)."
+msgstr "按均摊速率剩余：{0} 周期。\n游戏内仅在每日切换（NewDay）时按天结算恢复（预计约 {1} 整周期回满）。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_FULL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_REMAINING_FULL"
+msgid "Full (0 cycles)"
+msgstr "已满 (0 周期)"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_RECHARGE_RATE_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_RECHARGE_RATE_LABEL"
+msgid "Recharge Rate"
+msgstr "矿带恢复速率"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LABEL"
+msgid "Current / Max Mass"
+msgstr "当前 / 最大储量"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LIBERATED_TIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_CAPACITY_LIBERATED_TIP_FMT"
+msgid "Regenerative core: {0} / {1}\nStarmap hex loose inventory: {2} (collectible directly, does not regenerate)."
+msgstr "矿带可再生核心储量：{0} / {1}\n星图格游离库存：{2}（货舱可直接吸取，不计入再生上限）。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_LIBERATED_SHORT_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_LIBERATED_SHORT_FMT"
+msgid "Loose {0}"
+msgstr "游离 {0}"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_STATE_RATIO_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_STATE_RATIO_LABEL"
+msgid "Matter States"
+msgstr "矿物物态占比"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_NO_RECHARGE_HINT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_NO_RECHARGE_HINT"
+msgid "This space POI does not regenerate harvestable mass."
+msgstr "该太空地点不具备可再生矿带储量。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.STATE_SOLID
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.STATE_SOLID"
+msgid "Solid"
+msgstr "固"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.STATE_LIQUID
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.STATE_LIQUID"
+msgid "Liquid"
+msgstr "液"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.STATE_GAS
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.STATE_GAS"
+msgid "Gas"
+msgstr "气"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_TARGET_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_TARGET_FMT"
+msgid "Target: {0} ({1} hex round-trip)"
+msgstr "目标：{0}（往返 {1} 格）"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_SPEED_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_SPEED_FMT"
+msgid "Effective Speed: {0} ({1})"
+msgstr "有效航速：{0}（{1}）"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_NO_DEST_HINT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_NO_DEST_HINT"
+msgid "Set a harvestable Space POI destination on the Starmap to calculate mining cycle times."
+msgstr "请在星图设定可开采太空矿带作为目的地，以计算挖矿周期。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_NO_CARGO_HINT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_NO_CARGO_HINT"
+msgid "No cargo bay matches this POI's resource states (Solid/Liquid/Gas). Add a matching cargo bay."
+msgstr "当前火箭缺少匹配目标矿带物态（固/液/气）的货舱，无法装载矿物。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_INVALID_SPEED_HINT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_INVALID_SPEED_HINT"
+msgid "Rocket speed is 0. Ensure an engine and a pilot module or fueled Robo-Pilot (>1 data bank) are installed."
+msgstr "火箭有效航速为 0，请确认已安装有效引擎，以及乘员舱或数据盘大于 1 的智控模块。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_ZERO_RECHARGE_HINT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_ZERO_RECHARGE_HINT"
+msgid "Target Space POI has no regeneration rate."
+msgstr "目标矿带恢复速率为 0，无法计算再生周期。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_HARDWARE_SUMMARY_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_HARDWARE_SUMMARY_FMT"
+msgid "Drillcones: {0} ({1} max)  |  Speed: {2}"
+msgstr "钻头前锥：{0} 个（满钻上限 {1}） | 航速：{2}"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROCKET_CARGO_SUMMARY_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROCKET_CARGO_SUMMARY_FMT"
+msgid "Cargo Bays: S {0} / L {1} / G {2}"
+msgstr "货舱容量：固 {0} / 液 {1} / 气 {2}"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.RECOMMENDED_INTERVAL_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.RECOMMENDED_INTERVAL_LABEL"
+msgid "Recommended Interval (Zc)"
+msgstr "推荐设计间隔时间 (Zc)"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.RECOMMENDED_INTERVAL_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.RECOMMENDED_INTERVAL_TOOLTIP_FMT"
+msgid "Wait time after landing before next launch.\nFormula: Zc = C - (Rc + Wc) = {0} - ({1} + {2}) = {3} cycles.\nGround prep margin: {4} cycles."
+msgstr "火箭返航着陆后到下次发射的推荐等待时长。\n计算公式：Zc = C - (Rc + Wc) = {0} - ({1} + {2}) = {3} 周期。\n当前地面整备安全余量：{4} 周期。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.MARGIN_CLAMP_NOTE_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.MARGIN_CLAMP_NOTE_FMT"
+msgid "POI regenerates faster than trip; clamped to prep margin ({0})."
+msgstr "矿带恢复快于往返，已按安全余量（{0}）兜底。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_RECOVERY_TIME_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_RECOVERY_TIME_LABEL"
+msgid "POI Recovery Time (C)"
+msgstr "矿带恢复时间 (C)"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.POI_RECOVERY_TIME_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.POI_RECOVERY_TIME_TOOLTIP_FMT"
+msgid "Cycles for the POI to regenerate the {0} mined per trip (at {1})."
+msgstr "矿带恢复单次开采量 {0} 所需的时间（按恢复速率 {1} 计算）。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.RESIDENCE_TIME_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.RESIDENCE_TIME_LABEL"
+msgid "Mining Residence (Rc)"
+msgstr "挖矿滞留时间 (Rc)"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.RESIDENCE_TIME_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.RESIDENCE_TIME_TOOLTIP_FMT"
+msgid "Max of drilling {0} at {1} kg/s ({2} drillcone(s)) = {3} cyc, and cargo bay collection = {4} cyc."
+msgstr "取钻头采掘与货舱并行吸取的较大值：\n钻头采掘 {0}（{2} 个钻头，{1} kg/秒）= {3} 周期\n货舱吸取耗时 = {4} 周期。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_LABEL"
+msgid "Rocket Round-Trip (Wc)"
+msgstr "火箭往返时间 (Wc)"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ROUND_TRIP_TIME_TOOLTIP_FMT"
+msgid "Flight time for {6} effective hexes ({0} route / {1} each way; launch & landing skip 1 hex each) at {2} hex/cycle.\nBase speed RsB = {3}, Multiplier = {4}x ({5})."
+msgstr "实际按航速飞行 {6} 格（航线往返 {0} 格 / 单程 {1} 格；发射与进轨道降落各免飞 1 格），按有效航速 {2} 格/周期计算。\n基础航速 RsB = {3}，倍率 = {4}x（{5}）。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SENSOR_SECTION_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SENSOR_SECTION_TITLE"
+msgid "Automation Sensor Setup"
+msgstr "自动化传感器推荐设定"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SENSOR_COUNTER_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SENSOR_COUNTER_FMT"
+msgid "Timer (Cycle): Red {0} / Green {0}  |  Counter: {1}"
+msgstr "时间传感器(周期)：红 {0} / 绿 {0}  |  信号计数器：{1} 次"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SENSOR_SINGLE_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SENSOR_SINGLE_FMT"
+msgid "Timer (Cycle): Red {0} / Green {1} (Direct)"
+msgstr "时间传感器(周期)：红 {0} / 绿 {1}（直连）"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SENSOR_LIMIT_WARN_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SENSOR_LIMIT_WARN_FMT"
+msgid "Exceeds 200-cycle timer limit! Increase Counter to >= {0}."
+msgstr "单段超过 200 周期上限！建议将计数器调至 ≥ {0} 次。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SENSOR_TOOLTIP_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SENSOR_TOOLTIP_FMT"
+msgid "Counter Split Mode: Red = Green = Zc / (2 x {0}) = {1} cycles.\nDirect Single Timer Alt: Red {2} / Green {3} cycles.\nCustomize margin, mode & counter in Mod Options."
+msgstr "计数器红绿均分模式：红 = 绿 = Zc ÷ (2 × {0}) = {1} 周期。\n单时间传感器直连对照：红 {2} / 绿 {3} 周期。\n可在「模组选项」中自定义安全余量、模式与分频次数。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.YIELD_SECTION_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.YIELD_SECTION_TITLE"
+msgid "Yield & Amortized Output"
+msgstr "单次开采上限与周期均摊产出"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.PER_TRIP_YIELD_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.PER_TRIP_YIELD_LABEL"
+msgid "Per-Trip Yield Cap"
+msgstr "单次开采上限"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.PER_TRIP_NET_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.PER_TRIP_NET_FMT"
+msgid "{0} (Mined {1})"
+msgstr "净收 {0}（采掘 {1}）"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.LOOP_CYCLE_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.LOOP_CYCLE_LABEL"
+msgid "Full Loop (Wc+Rc+Zc)"
+msgstr "完整循环总周期"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.AVG_YIELD_RATE_LABEL
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.AVG_YIELD_RATE_LABEL"
+msgid "Avg Net Output"
+msgstr "周期均摊净产出"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.DIAMOND_LOW_NOTE_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.DIAMOND_LOW_NOTE_FMT"
+msgid "Loaded diamond only mines {0} (full capacity {1})."
+msgstr "当前实装钻石仅够采 {0}（满钻上限 {1}）。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.WASTED_STATE_NOTE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.WASTED_STATE_NOTE"
+msgid "Cargo bays do not stop drilling when full; excess/unmatched mass remains in the starmap hex inventory."
+msgstr "货舱满不会停止钻头/返航；超出或未匹配物态的矿物将滞留在星图格背包中。"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_TOOLTIP_HEADER
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_TOOLTIP_HEADER"
+msgid "Amortized Net Output by Element:"
+msgstr "各元素周期均摊净产出明细："
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_ROW_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_ROW_FMT"
+msgid "  • {0} ({1}%): {2}/trip -> {3}"
+msgstr "  • {0}（{1}%）：单趟 {2} → {3}"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_NO_CARGO_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.ELEMENT_YIELD_NO_CARGO_FMT"
+msgid "  • {0} ({1}%): no matching cargo bay"
+msgstr "  • {0}（{1}%）：无对应物态货舱"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_LIVE
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_LIVE"
+msgid "In-Flight Live"
+msgstr "飞行中实时"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_PILOT_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_PILOT_FMT"
+msgid "Pilot Lv.{0}"
+msgstr "驾驶 Lv.{0}"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_ROBO
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_ROBO"
+msgid "Robo-Pilot"
+msgstr "智控模块"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_PILOT_ROBO_FMT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_PILOT_ROBO_FMT"
+msgid "Pilot Lv.{0} + Robo"
+msgstr "驾驶 Lv.{0}+智控"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_AUTOPILOT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_AUTOPILOT"
+msgid "Unmanned 0.5x"
+msgstr "无控 0.5x"
+
+#. OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_NO_PILOT
+msgctxt "OniRocketMiningTimerMod.ModStrings.UI.SPEED_SRC_NO_PILOT"
+msgid "No Pilot/Robo"
+msgstr "无乘员舱/无智控"
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.GROUND_MARGIN_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.GROUND_MARGIN_TITLE"
+msgid "Ground Prep Margin (cycles)"
+msgstr "地面整备安全余量 (周期)"
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.GROUND_MARGIN_TOOLTIP
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.GROUND_MARGIN_TOOLTIP"
+msgid "Minimum ground wait interval reserved for unloading cargo, refilling diamond, and pilot boarding when POI regenerates quickly (default 0.5 cycles)."
+msgstr "当矿带恢复快于火箭往返时，强制预留的地面卸货、补钻与登舱等待时间（默认 0.5 周期，保存后即时生效）。"
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_TITLE"
+msgid "Automation Sensor Mode"
+msgstr "传感器推荐换算模式"
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_TOOLTIP
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_TOOLTIP"
+msgid "Choose how Recommended Interval (Zc) is converted into automation timer settings."
+msgstr "选择将推荐设计间隔 Zc 换算为自动化电路参数的方式。"
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_COUNTER_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_COUNTER_TITLE"
+msgid "Signal Counter Multiplier (N)"
+msgstr "信号计数器分频次数 (N)"
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_COUNTER_TOOLTIP
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_COUNTER_TOOLTIP"
+msgid "Counter count N for Counter Split Mode: Red = Green = Zc / (2 x N). Vanilla single Signal Counter max is 10 (default 10 divides Zc by 20)."
+msgstr "红绿均分模式下的信号计数器次数 N：单段时长 = Zc ÷ (2 × N)。原版单个信号计数器上限为 10 次（默认 10 次即 ÷20 红绿均分方案）。"
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SINGLE_PULSE_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SINGLE_PULSE_TITLE"
+msgid "Single Timer Green Pulse (cycles)"
+msgstr "单传感器绿信号脉冲 (周期)"
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SINGLE_PULSE_TOOLTIP
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SINGLE_PULSE_TOOLTIP"
+msgid "Green launch pulse duration when using Single Timer Direct Mode (default 0.1 cycles = 60s)."
+msgstr "使用「单时间传感器直连」模式时的绿信号发射脉冲时长（默认 0.1 周期 = 60 秒）。"
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.REFRESH_INTERVAL_TITLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.REFRESH_INTERVAL_TITLE"
+msgid "UI Refresh Interval (s)"
+msgstr "侧边栏刷新间隔 (秒)"
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.REFRESH_INTERVAL_TOOLTIP
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.REFRESH_INTERVAL_TOOLTIP"
+msgid "How often the open side screen recalculates live rocket and POI stats (1-5 seconds)."
+msgstr "打开矿带或火箭侧边栏时自动刷新实时数据的间隔（1~5 秒）。"
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_COUNTER
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_COUNTER"
+msgid "Timer + Signal Counter (Red/Green Split)"
+msgstr "时间传感器 + 信号计数器（红绿均分）"
+
+#. OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_SINGLE
+msgctxt "OniRocketMiningTimerMod.ModStrings.OPTIONS.SENSOR_MODE_SINGLE"
+msgid "Single Timer Direct Pulse"
+msgstr "单时间传感器直连脉冲"

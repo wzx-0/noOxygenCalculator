@@ -11,6 +11,8 @@ namespace OniRocketMiningTimerMod.Models
         public bool IsValid { get; set; }
         public float MaxCapacityKg { get; set; }
         public float CurrentCapacityKg { get; set; }
+        /// <summary>该星图格游离库存（StarmapHexCellInventory）总质量（kg，不参与矿带再生）。</summary>
+        public float HexCellLiberatedMassKg { get; set; }
         public float FullRechargeCycles { get; set; }
         /// <summary>按长期均摊速率计算的回满剩余周期（小数）。</summary>
         public float RemainingToFullCycles { get; set; }
