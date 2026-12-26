@@ -1,7 +1,7 @@
 {
   "id": "preset-spom-mech-filter",
   "name": "普通制氧（4×4 机械过滤）",
-  "description": "经典 4×4 内腔（6×6 外墙）单电解机械过滤制氧：顶排并列双气泵 + 左下 0.1 g/s 氢气调节阀 + 电解器 + 双竖向气体管桥 + 气压传感器。设备用金汞齐或钢建造。",
+  "description": "经典 4×4 内腔（6×6 外墙）单电解机械过滤制氧：顶排并列双气泵 + 左下 0.1 g/s 氢气调节阀 + 电解器 + 双竖向气体管桥。设备用金汞齐或钢建造。",
   "width": 10,
   "height": 10,
   "linkedModuleId": null,
@@ -191,7 +191,7 @@
       "x": 3,
       "y": 5,
       "rotation": 0,
-      "note": "0.1 g/s（循环管路需预充 0.1g 氢气）"
+      "note": "限流 0.1g/s（循环管路需预充 0.1g 氢气）"
     },
     {
       "uid": "el-1",
@@ -217,14 +217,6 @@
       "y": 4,
       "rotation": 90,
       "materialId": "igneous_rock"
-    },
-    {
-      "uid": "atmo-1",
-      "defId": "atmo_sensor",
-      "x": 6,
-      "y": 6,
-      "rotation": 0,
-      "note": "> 500g（气压保护，防泵抽空）"
     }
   ],
   "backwalls": {},
@@ -395,28 +387,7 @@
         "connections": 1
       }
     },
-    "automation": {
-      "6,6": {
-        "variant": "logic_wire",
-        "connections": 1
-      },
-      "6,5": {
-        "variant": "logic_wire",
-        "connections": 5
-      },
-      "6,4": {
-        "variant": "logic_wire",
-        "connections": 5
-      },
-      "6,3": {
-        "variant": "logic_wire",
-        "connections": 12
-      },
-      "5,3": {
-        "variant": "logic_wire",
-        "connections": 2
-      }
-    },
+    "automation": {},
     "conveyor": {}
   },
   "roomCritterPrefs": {},

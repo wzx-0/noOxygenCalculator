@@ -1371,3 +1371,130 @@ export function buildSyncedWorkbenchModuleFromBlueprint(
     geysers: extracted.geysers,
   };
 }
+
+export interface BlueprintWorkbenchDiffItem {
+  key: string;
+  kind: BlueprintChecklistEntityKind;
+  entityId: string;
+  name: string;
+  blueprintCount: number;
+  workbenchCount: number;
+  delta: number;
+}
+
+export interface BlueprintWorkbenchDiffResult {
+  isSynced: boolean;
+  totalDiffItems: number;
+  addedCount: number;
+  removedCount: number;
+  items: BlueprintWorkbenchDiffItem[];
+}
+
+const DIFF_KIND_ORDER: Record<BlueprintChecklistEntityKind, number> = {
+  building: 0,
+  plant: 1,
+  critter: 2,
+  geyser: 3,
+};
+
+/**
+ * Compare entities extracted from the blueprint canvas against an existing Workbench module
+ * so both sides can display live sync status and a clear diff preview before overwriting.
+ */
+export function computeBlueprintWorkbenchDiff(
+  doc: BlueprintDocument,
+  module: UserCustomModule | null | undefined,
+  enabledDlcs: DlcId[],
+): BlueprintWorkbenchDiffResult | null {
+  if (!module) return null;
+  const extracted = extractWorkbenchEntitiesFromBlueprint(doc, enabledDlcs, module);
+  const activeBuildingMap = getActiveBuildingMap(enabledDlcs);
+  const items: BlueprintWorkbenchDiffItem[] = [];
+
+  const diffBucket = (
+    kind: BlueprintChecklistEntityKind,
+    bpMap: Map<string, number>,
+    wbMap: Map<string, number>,
+    resolveName: (id: string) => string,
+  ) => {
+    const ids = new Set<string>([...bpMap.keys(), ...wbMap.keys()]);
+    for (const id of ids) {
+      const bpCount = bpMap.get(id) || 0;
+      const wbCount = wbMap.get(id) || 0;
+      const delta = Number((bpCount - wbCount).toFixed(4));
+      if (Math.abs(delta) <= 1e-4) continue;
+      items.push({
+        key: `${kind}:${id}`,
+        kind,
+        entityId: id,
+        name: resolveName(id),
+        blueprintCount: Number(bpCount.toFixed(4)),
+        workbenchCount: Number(wbCount.toFixed(4)),
+        delta,
+      });
+    }
+  };
+
+  // Buildings
+  const bpBuildings = new Map<string, number>();
+  for (const e of extracted.buildings) {
+    if (e.count > 0) bpBuildings.set(e.buildingId, (bpBuildings.get(e.buildingId) || 0) + e.count);
+  }
+  const wbBuildings = new Map<string, number>();
+  for (const e of module.buildings) {
+    if (e.count > 0) wbBuildings.set(e.buildingId, (wbBuildings.get(e.buildingId) || 0) + e.count);
+  }
+  diffBucket('building', bpBuildings, wbBuildings, (id) => activeBuildingMap[id]?.name || id);
+
+  // Plants
+  const bpPlants = new Map<string, number>();
+  for (const e of extracted.plants) {
+    if (e.count > 0) bpPlants.set(e.plantId, (bpPlants.get(e.plantId) || 0) + e.count);
+  }
+  const wbPlants = new Map<string, number>();
+  for (const e of module.plants) {
+    if (e.count > 0) wbPlants.set(e.plantId, (wbPlants.get(e.plantId) || 0) + e.count);
+  }
+  diffBucket('plant', bpPlants, wbPlants, (id) => WIKI_PLANT_MAP[id]?.name || id);
+
+  // Critters
+  const bpCritters = new Map<string, number>();
+  for (const e of extracted.critters) {
+    if (e.count > 0) bpCritters.set(e.critterId, (bpCritters.get(e.critterId) || 0) + e.count);
+  }
+  const wbCritters = new Map<string, number>();
+  for (const e of module.critters) {
+    if (e.count > 0) wbCritters.set(e.critterId, (wbCritters.get(e.critterId) || 0) + e.count);
+  }
+  diffBucket('critter', bpCritters, wbCritters, (id) => CRITTER_MAP[id]?.name || id);
+
+  // Geysers
+  const bpGeysers = new Map<string, number>();
+  for (const e of extracted.geysers) {
+    if (e.count > 0) bpGeysers.set(e.geyserId, (bpGeysers.get(e.geyserId) || 0) + e.count);
+  }
+  const wbGeysers = new Map<string, number>();
+  for (const e of module.geysers) {
+    if (e.count > 0) wbGeysers.set(e.geyserId, (wbGeysers.get(e.geyserId) || 0) + e.count);
+  }
+  diffBucket('geyser', bpGeysers, wbGeysers, (id) => GEYSER_MAP[id]?.name || id);
+
+  items.sort((a, b) => {
+    const kindDiff = DIFF_KIND_ORDER[a.kind] - DIFF_KIND_ORDER[b.kind];
+    if (kindDiff !== 0) return kindDiff;
+    const absDiff = Math.abs(b.delta) - Math.abs(a.delta);
+    if (absDiff !== 0) return absDiff;
+    return a.name.localeCompare(b.name, 'zh-CN');
+  });
+
+  const addedCount = items.filter((i) => i.delta > 0).length;
+  const removedCount = items.filter((i) => i.delta < 0).length;
+
+  return {
+    isSynced: items.length === 0,
+    totalDiffItems: items.length,
+    addedCount,
+    removedCount,
+    items,
+  };
+}

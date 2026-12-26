@@ -1,3 +1,6 @@
+import { formatAutomationSettingNote,
+  mergeAutomationSettingWithNote, getAutomationControlSpec, parseAutomationSetting } from '../src/utils/blueprint/automationSettings';
+import { analyzePipeFlow } from '../src/utils/blueprint/pipeFlowAnalyzer';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -137,6 +140,7 @@ import {
   analyzeBlueprintWithWorkbench,
   buildPendingChecklistFromModule,
   buildSyncedWorkbenchModuleFromBlueprint,
+  computeBlueprintWorkbenchDiff,
 } from '../src/utils/blueprint/workbenchSync';
 import {
   createBlankBlueprintDocument,
@@ -2351,6 +2355,32 @@ test('36. Blueprint bidirectional Workbench sync computes live 6-stage balance, 
   const checklist = buildPendingChecklistFromModule(hydraDoc, syncedMod, officialDlcs);
   assert.ok(checklist.length > 0);
   assert.ok(checklist.every((item) => item.remainingCount === 0), 'All synced machines should show 0 remaining');
+
+  // Diff should be completely in-sync immediately after syncing
+  const syncedDiff = computeBlueprintWorkbenchDiff(hydraDoc, syncedMod, officialDlcs);
+  assert.ok(syncedDiff);
+  assert.equal(syncedDiff.isSynced, true);
+  assert.equal(syncedDiff.totalDiffItems, 0);
+
+  // Adding a building on canvas and an extra plant on workbench produces exact + / - deltas
+  const driftedDoc = {
+    ...hydraDoc,
+    buildings: [
+      ...hydraDoc.buildings,
+      { uid: 'diff_extra_elec', defId: 'electrolyzer', x: 0, y: 0, rotation: 0 as const },
+    ],
+  };
+  const driftedMod = {
+    ...syncedMod,
+    plants: [...syncedMod.plants, { uid: 'diff_extra_plant', plantId: 'plant_mealwood', count: 3, wild: false }],
+  };
+  const driftedDiff = computeBlueprintWorkbenchDiff(driftedDoc, driftedMod, officialDlcs);
+  assert.ok(driftedDiff);
+  assert.equal(driftedDiff.isSynced, false);
+  const elecDiff = driftedDiff.items.find((i) => i.kind === 'building' && i.entityId === 'electrolyzer');
+  assert.ok(elecDiff && elecDiff.delta === 1, 'Extra electrolyzer on canvas should report +1 delta');
+  const plantDiff = driftedDiff.items.find((i) => i.kind === 'plant' && i.entityId === 'plant_mealwood');
+  assert.ok(plantDiff && plantDiff.delta === -3, 'Extra plant in workbench should report -3 delta');
 });
 
 test('37. Single blueprint ONIBP2/ONIBP1 share code round-trip and colony state forward compatibility', async () => {
@@ -2566,7 +2596,7 @@ test('39. Blueprint Disconnect (scissors) tool helpers and standard Aquatuner by
   assert.ok(sensor, 'Preset 3 must include liquid pipe thermo sensor');
   assert.equal(sensor.x, 6);
   assert.equal(sensor.y, 9);
-  assert.ok(sensor.note?.startsWith('> 18°C'), `Expected sensor note starting with > 18°C, got ${sensor.note}`);
+  assert.ok(/^(?:>|高于)\s*18°C/.test(sensor.note || ''), `Expected sensor note starting with > 18°C, got ${sensor.note}`);
 
   const atstRooms = analyzeBlueprintRooms(atst, getBlueprintDefMap(['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic']));
   const steamRoom = atstRooms.rooms.find((r) => r.tileCount === 10 && r.width === 5 && r.height === 2);
@@ -4270,5 +4300,176 @@ test('Beakon surface-air +2 happiness raises only its own cap to +8 (H=12, 28x)'
   assert.equal(p8.adultFertilityPctPerCycle, p6.adultFertilityPctPerCycle);
   assert.ok(
     Math.abs(p6.adultFertilityPctPerCycle - CRITTER_MAP['pacu'].eggsPerCycleWild * 23.5 * 100) < 0.01,
+  );
+});
+
+test('Blueprint catalog provides rich substance port labels for IR staged refineries & inferred buildings', async () => {
+  await ensureContentPackLoaded('industrial_rev');
+  const irDefMap = getBlueprintDefMap(['base', 'industrial_rev']);
+  const crudeStaged = irDefMap['ir_crude_oil_refinery_staged'];
+  assert.ok(crudeStaged, 'ir_crude_oil_refinery_staged should exist in IR blueprint catalog');
+  const crudeLabels = crudeStaged.ports.map((p) => p.label || '');
+  assert.ok(crudeLabels.some((l) => l.includes('原油')), 'should label crude oil input');
+  assert.ok(crudeLabels.some((l) => l.includes('蒸汽')), 'should label steam input');
+  assert.ok(crudeLabels.some((l) => l.includes('氢气')), 'should label hydrogen input');
+  assert.ok(crudeLabels.some((l) => l.includes('石油')), 'should label petroleum output');
+  assert.ok(crudeLabels.some((l) => l.includes('酸水')), 'should label sour water output');
+
+  const rawGasStaged = irDefMap['ir_raw_gas_refinery_staged'];
+  assert.ok(rawGasStaged, 'ir_raw_gas_refinery_staged should exist in IR blueprint catalog');
+  const sourIn = rawGasStaged.ports.find((p) => p.kind === 'gas_in' && (p.label || '').includes('高硫天然气'));
+  const sourOut = rawGasStaged.ports.find((p) => p.kind === 'gas_out' && (p.label || '').includes('高硫天然气'));
+  assert.ok(sourIn, 'should explicitly label sour gas input port');
+  assert.ok(sourOut, 'should explicitly label sour gas output port');
+
+  // Inferred IR building should auto-derive substance names rather than generic '进液口'/'出液口'
+  const sulfuric = irDefMap['ir_sulfuric_acid'];
+  assert.ok(sulfuric, 'ir_sulfuric_acid should exist');
+  const liqOut = sulfuric.ports.find((p) => p.kind === 'liquid_out');
+  assert.ok(liqOut && (liqOut.label || '').includes('硫酸'), `expected 硫酸 in inferred label, got ${liqOut?.label}`);
+});
+
+test('analyzePipeFlow computes linear direction, ignores dead-end stubs, detects closed loops and conflicts', () => {
+  const defMap = getBlueprintDefMap(['base']);
+
+  // Case 1: Linear pipe from liquid_pump (out at (1,1) when placed at (1,0)) -> liquid_vent (in at (5,1)) + dead-end stub at (3,2)
+    const linearDoc = createBlankBlueprintDocument('linear-test', 10, 6);
+  linearDoc.buildings.push(
+    { uid: 'pump1', defId: 'liquid_pump', x: 0, y: 1, rotation: 0 }, // liquid_out at (1, 1)
+    { uid: 'vent1', defId: 'liquid_vent', x: 5, y: 1, rotation: 0 }, // liquid_in at (5, 1)
+  );
+  // Pipe along y=1 from x=1..5, plus dead-end stub at (3,2)
+  linearDoc.conduits.liquid['1,1'] = { variant: 'liquid_pipe', connections: DIR_E };
+  linearDoc.conduits.liquid['2,1'] = { variant: 'liquid_pipe', connections: DIR_W | DIR_E };
+  linearDoc.conduits.liquid['3,1'] = { variant: 'liquid_pipe', connections: DIR_W | DIR_E | DIR_S };
+  linearDoc.conduits.liquid['3,2'] = { variant: 'liquid_pipe', connections: DIR_N };
+  linearDoc.conduits.liquid['4,1'] = { variant: 'liquid_pipe', connections: DIR_W | DIR_E };
+  linearDoc.conduits.liquid['5,1'] = { variant: 'liquid_pipe', connections: DIR_W };
+
+  const linRes = analyzePipeFlow(linearDoc, defMap, 'liquid');
+  assert.equal(linRes.loopCount, 0);
+  assert.equal(linRes.conflictEdgeCount, 0);
+  assert.equal(linRes.activeEdgeCount, 4, '4 main pipe segments should flow, dead-end stub excluded');
+  assert.ok(
+    linRes.edges.every((e) => e.fromY === 1 && e.toY === 1 && e.toX === e.fromX + 1 && e.status === 'flow'),
+    'all linear edges should flow left-to-right from pump to vent',
+  );
+
+  // Case 2: Closed circulation loop driven by a liquid_bridge (in at (2,1), out at (4,1)) around a rectangle
+  const loopDoc = createBlankBlueprintDocument('loop-test', 10, 6);
+  loopDoc.buildings.push(
+    { uid: 'br1', defId: 'liquid_bridge', x: 2, y: 1, rotation: 0 }, // in=(2,1), out=(4,1)
+  );
+  // Pipe path from (4,1) -> (4,2) -> (4,3) -> (3,3) -> (2,3) -> (2,2) -> (2,1)
+  loopDoc.conduits.liquid['4,1'] = { variant: 'liquid_pipe', connections: DIR_S };
+  loopDoc.conduits.liquid['4,2'] = { variant: 'liquid_pipe', connections: DIR_N | DIR_S };
+  loopDoc.conduits.liquid['4,3'] = { variant: 'liquid_pipe', connections: DIR_N | DIR_W };
+  loopDoc.conduits.liquid['3,3'] = { variant: 'liquid_pipe', connections: DIR_E | DIR_W };
+  loopDoc.conduits.liquid['2,3'] = { variant: 'liquid_pipe', connections: DIR_E | DIR_N };
+  loopDoc.conduits.liquid['2,2'] = { variant: 'liquid_pipe', connections: DIR_S | DIR_N };
+  loopDoc.conduits.liquid['2,1'] = { variant: 'liquid_pipe', connections: DIR_S };
+
+  const loopRes = analyzePipeFlow(loopDoc, defMap, 'liquid');
+  assert.equal(loopRes.loopCount, 1, 'should detect 1 closed circulation loop');
+  assert.equal(loopRes.conflictEdgeCount, 0);
+  assert.ok(
+    loopRes.edges.every((e) => e.status === 'loop'),
+    'all pipe edges and bridge jump in the ring should be marked as loop',
+  );
+  assert.ok(loopRes.edges.some((e) => e.isBridgeJump && e.fromKey === '2,1' && e.toKey === '4,1'));
+
+  // Case 3: Real Aquatuner+Steam Turbine preset (atst-4kw-pool) should detect active liquid flow & closed cooling loop
+  const atstPreset = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-atst-4kw-pool');
+  assert.ok(atstPreset, 'preset-atst-4kw-pool preset should exist');
+  const atstFlow = analyzePipeFlow(atstPreset.build(), defMap, 'liquid');
+  assert.ok(atstFlow.activeEdgeCount > 0, 'atst-4kw-pool should have active liquid flow edges');
+  assert.ok(atstFlow.loopCount >= 1, `atst-4kw-pool should detect closed cooling loop, got ${atstFlow.loopCount}`);
+
+  // Case 4: Confused pipe Green1(1,1) --- White1(2,1) --- Green2(4,1) --- White2(5,1) -> middle segment conflicts
+  const conflictDoc = createBlankBlueprintDocument('conflict-test', 10, 6);
+  conflictDoc.buildings.push(
+    { uid: 'p1', defId: 'liquid_pump', x: 0, y: 1, rotation: 0 }, // out at (1,1)
+    { uid: 'v1', defId: 'liquid_vent', x: 2, y: 1, rotation: 0 }, // in at (2,1)
+    { uid: 'p2', defId: 'liquid_pump', x: 3, y: 1, rotation: 0 }, // out at (4,1)
+    { uid: 'v2', defId: 'liquid_vent', x: 5, y: 1, rotation: 0 }, // in at (5,1)
+  );
+  conflictDoc.conduits.liquid['1,1'] = { variant: 'liquid_pipe', connections: DIR_E };
+  conflictDoc.conduits.liquid['2,1'] = { variant: 'liquid_pipe', connections: DIR_W | DIR_E };
+  conflictDoc.conduits.liquid['3,1'] = { variant: 'liquid_pipe', connections: DIR_W | DIR_E };
+  conflictDoc.conduits.liquid['4,1'] = { variant: 'liquid_pipe', connections: DIR_W | DIR_E };
+  conflictDoc.conduits.liquid['5,1'] = { variant: 'liquid_pipe', connections: DIR_W };
+
+  const confRes = analyzePipeFlow(conflictDoc, defMap, 'liquid');
+  assert.ok(confRes.conflictEdgeCount >= 2, `should detect opposing-flow conflict on middle segments, got ${confRes.conflictEdgeCount}`);
+});
+
+test('Automation settings parser/formatter & canvas setpoint pill cover sensors, valves, gates, switches, and smart battery', () => {
+  const defMap = getBlueprintDefMap(['base']);
+
+  // 1. Threshold sensor (thermo_sensor)
+  const thNote = formatAutomationSettingNote('thermo_sensor', { op: '>', value: 25 });
+  assert.equal(thNote, '高于 25°C');
+  assert.deepEqual(parseAutomationSetting('thermo_sensor', thNote), { op: '>', value: 25 });
+  assert.equal(extractAutomationSetpointTag(defMap['thermo_sensor'], thNote), '>25°C');
+
+  // 2. Gas valve / 节流器 (1g/s mechanical filter) & Liquid valve (2500g/s -> 2.5kg/s)
+  assert.ok(getAutomationControlSpec('gas_valve'));
+  assert.ok(getAutomationControlSpec('liquid_valve'));
+  const gvNote = formatAutomationSettingNote('gas_valve', { value: 1 });
+  assert.equal(gvNote, '限流 1g/s');
+  assert.deepEqual(parseAutomationSetting('gas_valve', gvNote), { value: 1 });
+  assert.equal(extractAutomationSetpointTag(defMap['gas_valve'], gvNote), '1g/s');
+
+  const lvNote = formatAutomationSettingNote('liquid_valve', { value: 2500 });
+  assert.equal(lvNote, '限流 2.5kg/s');
+  assert.deepEqual(parseAutomationSetting('liquid_valve', lvNote), { value: 2500 });
+  assert.equal(extractAutomationSetpointTag(defMap['liquid_valve'], lvNote), '2.5kg/s');
+
+  // 3. Timer sensor
+  const tmNote = formatAutomationSettingNote('timer_sensor', { greenDuration: 3, redDuration: 12, timerUnit: 's' });
+  assert.equal(tmNote, '绿3s/红12s');
+  assert.equal(extractAutomationSetpointTag(defMap['timer_sensor'], tmNote), '绿3s/红12s');
+
+  // 4. Buffer gate
+  const bfNote = formatAutomationSettingNote('buffer_gate', { value: 7.5 });
+  assert.equal(bfNote, '缓冲 7.5s');
+  assert.equal(extractAutomationSetpointTag(defMap['buffer_gate'], bfNote), '7.5s');
+
+  // 5. Pipe element sensor & switch & smart battery
+  const elNote = formatAutomationSettingNote('gas_pipe_element_sensor', { elementName: '氢气' });
+  assert.equal(extractAutomationSetpointTag(defMap['gas_pipe_element_sensor'], elNote), '氢气');
+
+  const swOff = formatAutomationSettingNote('logic_switch', { switchOn: false });
+  assert.equal(extractAutomationSetpointTag(defMap['logic_switch'], swOff), '红·关');
+
+  const batNote = formatAutomationSettingNote('smart_battery', { lowPct: 25, highPct: 85 });
+  assert.deepEqual(parseAutomationSetting('smart_battery', batNote), { lowPct: 25, highPct: 85 });
+  assert.equal(extractAutomationSetpointTag(defMap['smart_battery'], batNote), '25~85%');
+
+  // 6. Meter valves, weight plate, unit conversion, quoted element, switch non-false-positive, and note-preserving merge
+  const fullDefMap = getBlueprintDefMap(['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic']);
+  const meterNote = formatAutomationSettingNote('liquid_limit_valve', { value: 300 });
+  assert.equal(meterNote, '计量 300kg');
+  assert.equal(extractAutomationSetpointTag(fullDefMap['liquid_limit_valve'], meterNote), '300kg');
+
+  const solidMeter = formatAutomationSettingNote('solid_limit_valve', { value: 1 });
+  assert.equal(extractAutomationSetpointTag(fullDefMap['solid_limit_valve'], solidMeter), '1单位');
+
+  assert.deepEqual(parseAutomationSetting('atmo_sensor', '低于 2kg'), { op: '<', value: 2000 });
+  assert.equal(
+    extractAutomationSetpointTag(
+      fullDefMap['liquid_pipe_element_sensor'],
+      '元素传感器：选「咸乳」，断供经非门+15s过滤门启照料站',
+    ),
+    '咸乳',
+  );
+  assert.equal(extractAutomationSetpointTag(fullDefMap['logic_switch'], '控制维护门开关'), null);
+  assert.equal(
+    extractAutomationSetpointTag(fullDefMap['logic_switch'], '信号：红(关)（控制维护门开关）'),
+    '红·关',
+  );
+  assert.equal(
+    mergeAutomationSettingWithNote('liquid_pipe_temp_sensor', { op: '>', value: 20 }, '高于 18°C（清水防冻）'),
+    '高于 20°C（清水防冻）',
   );
 });

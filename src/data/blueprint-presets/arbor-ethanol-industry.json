@@ -575,7 +575,7 @@
       "x": 2,
       "y": 4,
       "rotation": 0,
-      "note": "85% - 97%"
+      "note": "低85%/高97%"
     },
     {
       "uid": "b-74",
@@ -624,7 +624,7 @@
       "defId": "heavi_joint_plate_20kw",
       "x": 3,
       "y": 6,
-      "rotation": 0
+      "rotation": 90
     },
     {
       "uid": "b-82",
@@ -681,7 +681,7 @@
       "x": 2,
       "y": 10,
       "rotation": 0,
-      "note": "绿 6s / 红 8s"
+      "note": "绿6s/红8s"
     },
     {
       "uid": "b-90",
@@ -697,7 +697,7 @@
       "x": 6,
       "y": 9,
       "rotation": 0,
-      "note": "2s"
+      "note": "缓冲 2s"
     },
     {
       "uid": "b-92",

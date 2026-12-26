@@ -189,7 +189,7 @@
       "x": 6,
       "y": 9,
       "rotation": 0,
-      "note": "> 18°C（清水防冻；污水可设 >-6°C，超冷液如 >-25°C）"
+      "note": "高于 18°C（清水防冻；污水可设 >-6°C，超冷液如 >-25°C）"
     },
     {
       "uid": "trans-4k",
@@ -522,14 +522,14 @@
       "uid": "fish-feed",
       "defId": "fish_feeder",
       "x": 18,
-      "y": 5,
+      "y": 6,
       "rotation": 0
     },
     {
       "uid": "fish-rel",
       "defId": "fish_release",
       "x": 20,
-      "y": 5,
+      "y": 6,
       "rotation": 0
     },
     {

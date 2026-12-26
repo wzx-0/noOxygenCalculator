@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
+  ArrowRightLeft,
   Check,
   Copy,
   CopyPlus,
@@ -11,7 +12,6 @@ import {
   FlipHorizontal2,
   GitBranch,
   Grid3X3,
-  Hand,
   Hash,
   Keyboard,
   Map as MapIcon,
@@ -24,6 +24,7 @@ import {
   Plus,
   Radar,
   Redo2,
+  RefreshCw,
   RotateCw,
   Ruler,
   Scaling,
@@ -45,6 +46,7 @@ import {
   getLiquidVisualStyle,
 } from '../data/blueprintCatalog';
 import { BLUEPRINT_PRESETS, BLUEPRINT_PRESET_CATEGORIES } from '../data/blueprintPresets';
+import { getContentPackRegistryVersion, subscribeContentPacks } from '../data/contentPackRegistry';
 import { CRITTER_MAP } from '../data/critters';
 import { WIKI_PLANT_MAP } from '../data/plants';
 import type {
@@ -55,6 +57,7 @@ import type {
   BlueprintNoteColor,
   BlueprintNoteInstance,
   BlueprintOverlay,
+  BlueprintPortKind,
   BlueprintPaletteShortcutItem,
   BlueprintPresetCategory,
   BlueprintRegionPayload,
@@ -76,6 +79,11 @@ import {
   renderBlueprintCanvas,
 } from '../utils/blueprint/canvasRenderer';
 import { analyzeBlueprintConnectivity } from '../utils/blueprint/connectivityAnalyzer';
+import {
+  extractAutomationSetpointTag,
+  getAutomationControlSpec,
+} from '../utils/blueprint/automationSettings';
+import { analyzePipeFlow } from '../utils/blueprint/pipeFlowAnalyzer';
 import {
   ALL_CONDUIT_LAYERS,
   BLUEPRINT_MAX_HEIGHT,
@@ -104,6 +112,7 @@ import {
   getBlueprintContentBounds,
   getEffectiveDimensions,
   getOccupiedCells,
+  getTransformedPorts,
   hitTestBuildingAt,
   mirrorBlueprintRegionHorizontal,
   mirrorSelectedBuildingsInPlace,
@@ -132,6 +141,7 @@ import { createBlankBlueprintDocument } from '../utils/blueprint/shareCode';
 import {
   analyzeBlueprintWithWorkbench,
   buildPendingChecklistFromModule,
+  computeBlueprintWorkbenchDiff,
 } from '../utils/blueprint/workbenchSync';
 import { BlueprintCanvasSizePopover } from './blueprint/BlueprintCanvasSizePopover';
 import { BlueprintExportModal } from './blueprint/BlueprintExportModal';
@@ -169,6 +179,93 @@ interface BlueprintDesignerModuleProps {
   saveBlueprintPrefs?: (prefs: BlueprintUserPrefs) => void;
 }
 
+const PORT_KIND_META: Record<
+  BlueprintPortKind,
+  { badge: string; dotClass: string; badgeClass: string; defaultDesc: string }
+> = {
+  liquid_in: {
+    badge: '进液口 · 白',
+    dotClass: 'bg-white border border-sky-400',
+    badgeClass: 'bg-oni-oxygen/15 text-oni-oxygen border-oni-oxygen/40',
+    defaultDesc: '液体输入端口',
+  },
+  liquid_out: {
+    badge: '出液口 · 绿',
+    dotClass: 'bg-emerald-400 border border-emerald-200',
+    badgeClass: 'bg-oni-bio/15 text-oni-bio border-oni-bio/40',
+    defaultDesc: '液体输出端口',
+  },
+  gas_in: {
+    badge: '进气口 · 白',
+    dotClass: 'bg-white border border-teal-400',
+    badgeClass: 'bg-oni-oxygen/15 text-oni-oxygen border-oni-oxygen/40',
+    defaultDesc: '气体输入端口',
+  },
+  gas_out: {
+    badge: '出气口 · 绿',
+    dotClass: 'bg-emerald-400 border border-emerald-200',
+    badgeClass: 'bg-oni-bio/15 text-oni-bio border-oni-bio/40',
+    defaultDesc: '气体输出端口',
+  },
+  conveyor_in: {
+    badge: '轨道入 · 白',
+    dotClass: 'bg-white border border-amber-400',
+    badgeClass: 'bg-oni-power/15 text-oni-power border-oni-power/40',
+    defaultDesc: '固体轨道输入',
+  },
+  conveyor_out: {
+    badge: '轨道出 · 绿',
+    dotClass: 'bg-emerald-400 border border-emerald-200',
+    badgeClass: 'bg-oni-bio/15 text-oni-bio border-oni-bio/40',
+    defaultDesc: '固体轨道输出',
+  },
+  power_in: {
+    badge: '电力输入',
+    dotClass: 'bg-yellow-400 border border-yellow-200',
+    badgeClass: 'bg-oni-power/15 text-oni-power border-oni-power/40',
+    defaultDesc: '用电接口',
+  },
+  power_out: {
+    badge: '电力输出',
+    dotClass: 'bg-amber-400 border border-amber-200',
+    badgeClass: 'bg-oni-power/15 text-oni-power border-oni-power/40',
+    defaultDesc: '发电输出接口',
+  },
+  power_joint: {
+    badge: '穿墙接点',
+    dotClass: 'bg-yellow-300 border border-yellow-100',
+    badgeClass: 'bg-oni-power/15 text-oni-power border-oni-power/40',
+    defaultDesc: '高负荷电线穿墙接点',
+  },
+  logic_in: {
+    badge: '信号输入',
+    dotClass: 'bg-rose-400 border border-rose-200',
+    badgeClass: 'bg-oni-heat/15 text-oni-heat border-oni-heat/40',
+    defaultDesc: '自动化控制信号输入',
+  },
+  logic_out: {
+    badge: '信号输出',
+    dotClass: 'bg-lime-400 border border-lime-200',
+    badgeClass: 'bg-oni-bio/15 text-oni-bio border-oni-bio/40',
+    defaultDesc: '自动化信号输出',
+  },
+  logic_reset: {
+    badge: '复位信号',
+    dotClass: 'bg-amber-400 border border-amber-200',
+    badgeClass: 'bg-oni-power/15 text-oni-power border-oni-power/40',
+    defaultDesc: '自动化复位信号输入',
+  },
+};
+
+function isPortKindMatchingOverlay(kind: BlueprintPortKind, ov: BlueprintOverlay): boolean {
+  if (ov === 'liquid') return kind === 'liquid_in' || kind === 'liquid_out';
+  if (ov === 'gas') return kind === 'gas_in' || kind === 'gas_out';
+  if (ov === 'conveyor') return kind === 'conveyor_in' || kind === 'conveyor_out';
+  if (ov === 'power') return kind === 'power_in' || kind === 'power_out' || kind === 'power_joint';
+  if (ov === 'automation') return kind === 'logic_in' || kind === 'logic_out' || kind === 'logic_reset';
+  return true;
+}
+
 const BLUEPRINT_PREFS_STORAGE_KEY = 'oni_blueprint_prefs_v1';
 
 const DEFAULT_USER_PREFS: BlueprintUserPrefs = {
@@ -180,6 +277,7 @@ const DEFAULT_USER_PREFS: BlueprintUserPrefs = {
   showOverlayBridgesAndPorts: true,
   showNotes: true,
   showReachOverlay: false,
+  showPipeFlow: true,
 };
 
 function normalizeUserPrefs(raw: Partial<BlueprintUserPrefs> | null | undefined): BlueprintUserPrefs {
@@ -193,6 +291,7 @@ function normalizeUserPrefs(raw: Partial<BlueprintUserPrefs> | null | undefined)
     showOverlayBridgesAndPorts: raw.showOverlayBridgesAndPorts !== false,
     showNotes: raw.showNotes !== false,
     showReachOverlay: Boolean(raw.showReachOverlay),
+    showPipeFlow: raw.showPipeFlow !== false,
   };
 }
 
@@ -251,6 +350,35 @@ function isConduitOverlay(ov: BlueprintOverlay): ov is ConduitLayerType {
 
 function makeUid(prefix = 'b'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/**
+ * For OnFloor buildings, softly snap Y to an adjacent valid floor (+1, -1, or bottom-anchored)
+ * when the raw cursor cell is 1 cell off a valid floor, matching ONI's in-game placement feel.
+ */
+function resolveSnappedOnFloorY(
+  baseDoc: BlueprintDocument,
+  def: BlueprintBuildingDef,
+  gx: number,
+  gy: number,
+  rot: BlueprintRotation,
+  flip: boolean,
+  defMap: Record<string, BlueprintBuildingDef>,
+): number {
+  if (def.buildRule !== 'OnFloor') return gy;
+  const dims = getEffectiveDimensions(def, rot);
+  const testY = (candY: number): boolean => {
+    if (candY < 0 || candY + dims.height > baseDoc.height) return false;
+    const prepared = stripReplaceableWallTiles(baseDoc, def, gx, candY, rot, defMap);
+    const v = validateBuildingPlacement(prepared.doc, def, gx, candY, rot, flip, defMap);
+    return v.ok && v.warnings.length === 0;
+  };
+  if (testY(gy)) return gy;
+  const candidates = [gy + 1, gy - 1, gy - (dims.height - 1)];
+  for (const cand of candidates) {
+    if (cand !== gy && testY(cand)) return cand;
+  }
+  return gy;
 }
 
 export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = ({
@@ -378,13 +506,24 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   }, [doc, activeExternalDoc.id, activeExternalDoc.updatedAt, onUpdateBlueprint]);
 
   // Full building catalog & lookup map for active DLCs
-  const catalog = useMemo(() => getBlueprintCatalog(enabledDlcs), [enabledDlcs]);
-  const defMap = useMemo(() => getBlueprintDefMap(enabledDlcs), [enabledDlcs]);
+  const contentPackVersion = useSyncExternalStore(
+    subscribeContentPacks,
+    getContentPackRegistryVersion,
+  );
+  const catalog = useMemo(
+    () => getBlueprintCatalog(enabledDlcs),
+    [enabledDlcs, contentPackVersion],
+  );
+  const defMap = useMemo(
+    () => getBlueprintDefMap(enabledDlcs),
+    [enabledDlcs, contentPackVersion],
+  );
 
   // Live analyses (rooms, 5-tier power, 5-layer connectivity audit, 6-stage workbench sync)
   const roomAnalysis = useMemo(() => analyzeBlueprintRooms(doc, defMap), [doc, defMap]);
   const powerAnalysis = useMemo(() => analyzeBlueprintPower(doc, defMap), [doc, defMap]);
   const connectivityAudit = useMemo(() => analyzeBlueprintConnectivity(doc, defMap), [doc, defMap]);
+
   const linkedModule = useMemo(
     () => (doc.linkedModuleId ? customModules.find((m) => m.id === doc.linkedModuleId) || null : null),
     [doc.linkedModuleId, customModules],
@@ -397,9 +536,38 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     () => buildPendingChecklistFromModule(doc, linkedModule, enabledDlcs),
     [doc, linkedModule, enabledDlcs],
   );
+  const workbenchDiff = useMemo(
+    () => computeBlueprintWorkbenchDiff(doc, linkedModule, enabledDlcs),
+    [doc, linkedModule, enabledDlcs],
+  );
 
   // Editor state
   const [overlay, setOverlay] = useState<BlueprintOverlay>('all');
+
+  const isFlowOverlay = overlay === 'liquid' || overlay === 'gas' || overlay === 'conveyor';
+  const showPipeFlow = userPrefs.showPipeFlow !== false;
+  const pipeFlowAnalysis = useMemo(() => {
+    if (overlay !== 'liquid' && overlay !== 'gas' && overlay !== 'conveyor') return null;
+    return analyzePipeFlow(doc, defMap, overlay);
+  }, [doc, defMap, overlay]);
+
+  const [flowAnimPhase, setFlowAnimPhase] = useState(0);
+  useEffect(() => {
+    if (!isFlowOverlay || !showPipeFlow || !pipeFlowAnalysis || pipeFlowAnalysis.edges.length === 0) {
+      return;
+    }
+    let rafId = 0;
+    let lastTick = performance.now();
+    const step = (now: number) => {
+      if (now - lastTick >= 38) {
+        lastTick = now;
+        setFlowAnimPhase((now % 1100) / 1100);
+      }
+      rafId = window.requestAnimationFrame(step);
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isFlowOverlay, showPipeFlow, pipeFlowAnalysis]);
   const [tool, setTool] = useState<BlueprintTool>('select');
   const [activeCategory, setActiveCategory] = useState<BlueprintCategory>('structure');
   const [selectedDefId, setSelectedDefId] = useState<string | null>('tile');
@@ -428,6 +596,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const [presetCategory, setPresetCategory] = useState<BlueprintPresetCategory | 'all'>('all');
   const [presetQuery, setPresetQuery] = useState<string>('');
   const [showSizePopover, setShowSizePopover] = useState<boolean>(false);
+  const [showRulesPopover, setShowRulesPopover] = useState<boolean>(false);
   const [confirmDeleteBp, setConfirmDeleteBp] = useState<boolean>(false);
   const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
@@ -449,6 +618,47 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   } | null>(null);
   const [lastNoteColor, setLastNoteColor] = useState<BlueprintNoteColor>('amber');
   const [hoveredCell, setHoveredCell] = useState<{ x: number; y: number } | null>(null);
+
+  const hoveredPortEntries = useMemo(() => {
+    if (!hoveredCell) return [];
+    if (
+      hoveredCell.x < 0 ||
+      hoveredCell.y < 0 ||
+      hoveredCell.x >= doc.width ||
+      hoveredCell.y >= doc.height
+    ) {
+      return [];
+    }
+    const entries: Array<{
+      uid: string;
+      buildingName: string;
+      kind: BlueprintPortKind;
+      label: string;
+      matchesOverlay: boolean;
+    }> = [];
+    for (const inst of doc.buildings) {
+      const def = defMap[inst.defId];
+      if (!def || def.ports.length === 0) continue;
+      const ports = getTransformedPorts(def, inst.x, inst.y, inst.rotation, inst.flippedX);
+      for (const p of ports) {
+        if (p.wx !== hoveredCell.x || p.wy !== hoveredCell.y) continue;
+        const matchesOverlay = isPortKindMatchingOverlay(p.kind, overlay);
+        entries.push({
+          uid: inst.uid,
+          buildingName: def.name,
+          kind: p.kind,
+          label: p.label || PORT_KIND_META[p.kind].defaultDesc,
+          matchesOverlay,
+        });
+      }
+    }
+    if (entries.length === 0) return [];
+    if (isConduitOverlay(overlay)) {
+      const matched = entries.filter((e) => e.matchesOverlay);
+      return matched.length > 0 ? matched : [];
+    }
+    return entries;
+  }, [hoveredCell, doc.buildings, doc.width, doc.height, defMap, overlay]);
   const [hoveredUid, setHoveredUid] = useState<string | null>(null);
   const [toast, setToast] = useState<{ kind: 'info' | 'warn'; text: string } | null>(null);
   const [spacePressed, setSpacePressed] = useState(false);
@@ -463,8 +673,13 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const showToast = useCallback((text: string, kind: 'info' | 'warn' = 'info') => {
     setToast({ kind, text });
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2600);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 1900);
   }, []);
+
+  // Clear stale advisory toast whenever the user switches tool, overlay, or inspector tab
+  useEffect(() => {
+    setToast(null);
+  }, [tool, overlay, inspectorTab]);
 
   const syncInspectorToPropsIfOpen = useCallback(() => {
     if (showInspector) setInspectorTab('props');
@@ -556,7 +771,16 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     const updateSize = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        setViewport({ width: Math.floor(rect.width), height: Math.floor(rect.height) });
+        const nextW = Math.floor(rect.width);
+        const nextH = Math.floor(rect.height);
+        setViewport((prev) => {
+          if (prev.width === nextW && prev.height === nextH) return prev;
+          const dw = nextW - prev.width;
+          if (prev.width > 0 && Math.abs(dw) >= 80 && Math.abs(dw) <= 450) {
+            setCamera((cam) => ({ ...cam, offsetX: Math.round(cam.offsetX + dw / 2) }));
+          }
+          return { width: nextW, height: nextH };
+        });
       }
     };
     updateSize();
@@ -853,7 +1077,17 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       );
       const baseEvalDoc = exp.overflowed ? doc : exp.doc;
       const evalX = hoveredCell.x + exp.offsetX;
-      const evalY = hoveredCell.y + exp.offsetY;
+      const rawEvalY = hoveredCell.y + exp.offsetY;
+      const evalY = resolveSnappedOnFloorY(
+        baseEvalDoc,
+        selectedDef,
+        evalX,
+        rawEvalY,
+        rotation,
+        flippedX,
+        defMap,
+      );
+      const ghostDisplayY = evalY - exp.offsetY;
       const prepared = stripReplaceableWallTiles(
         baseEvalDoc,
         selectedDef,
@@ -885,7 +1119,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         kind: 'building',
         def: selectedDef,
         x: hoveredCell.x,
-        y: hoveredCell.y,
+        y: ghostDisplayY,
         rotation,
         flippedX,
         strictMode: strictBuildRules,
@@ -982,6 +1216,9 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         roomAnalysis,
         powerAnalysis,
         connectivityAudit,
+        pipeFlowAnalysis,
+        showPipeFlow,
+        flowAnimPhase,
         ghost: effectiveGhost,
         showGrid: userPrefs.showGrid,
         showCoordinates: userPrefs.showCoordinates,
@@ -1010,6 +1247,9 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     roomAnalysis,
     powerAnalysis,
     connectivityAudit,
+    pipeFlowAnalysis,
+    showPipeFlow,
+    flowAnimPhase,
     effectiveGhost,
     userPrefs.showGrid,
     userPrefs.showCoordinates,
@@ -1297,10 +1537,11 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         };
       }
 
-      const prepared = stripReplaceableWallTiles(workingDoc, def, tx, ty, rot, defMap);
+      const snappedTy = resolveSnappedOnFloorY(workingDoc, def, tx, ty, rot, flip, defMap);
+      const prepared = stripReplaceableWallTiles(workingDoc, def, tx, snappedTy, rot, defMap);
       const docForPlace = prepared.doc;
 
-      const validation = validateBuildingPlacement(docForPlace, def, tx, ty, rot, flip, defMap);
+      const validation = validateBuildingPlacement(docForPlace, def, tx, snappedTy, rot, flip, defMap);
       if (!validation.ok) {
         return {
           next: baseDoc,
@@ -1327,7 +1568,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         defId: def.id,
         catalogBuildingId: def.catalogBuildingId,
         x: tx,
-        y: ty,
+        y: snappedTy,
         rotation: rot,
         flippedX: flip || undefined,
         materialId: def.defaultMaterialId,
@@ -1336,7 +1577,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       let nextLiquids = docForPlace.liquids;
       let nextGases = docForPlace.gases;
       if (def.isSolidTile || def.id === 'airflow_tile') {
-        const cells = getOccupiedCells(def, tx, ty, rot);
+        const cells = getOccupiedCells(def, tx, snappedTy, rot);
         let removedLiq = false;
         const copyLiq = { ...docForPlace.liquids };
         for (const c of cells) {
@@ -1414,6 +1655,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         setOverlay('automation');
       } else if (def.objectLayer === 'bridge_conveyor' || def.objectLayer === 'pipe_sensor_conveyor') {
         setOverlay('conveyor');
+      } else {
+        setOverlay((cur) => (isConduitOverlay(cur) ? 'all' : cur));
       }
     },
     [recordRecentItem],
@@ -1737,6 +1980,189 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     showToast,
   ]);
 
+  const toggleOverlay = useCallback((target: BlueprintOverlay) => {
+    setOverlay((cur) => (cur === target && target !== 'all' ? 'all' : target));
+  }, []);
+
+  // ONI-native universal O key: rotate if rotatable, else flip if flippable
+  const handleOniOrient = useCallback(() => {
+    if (tool === 'paste' && activePasteRegion) {
+      handleFlip();
+      return;
+    }
+    if (tool === 'critter_place') {
+      handleFlip();
+      return;
+    }
+    if (tool === 'place' && selectedDef) {
+      if (selectedDef.rotatable) {
+        handleRotate();
+      } else if (selectedDef.flippable) {
+        handleFlip();
+      } else {
+        showToast(`「${selectedDef.name}」在缺氧中方向固定`, 'warn');
+      }
+      return;
+    }
+    if (selectedUids.size > 1) {
+      handleFlip();
+      return;
+    }
+    if (selectedUids.size === 1) {
+      const uid = Array.from(selectedUids)[0];
+      const target = doc.buildings.find((b) => b.uid === uid);
+      const def = target ? defMap[target.defId] : null;
+      if (def?.rotatable) {
+        handleRotate();
+      } else if (def?.flippable) {
+        handleFlip();
+      } else if (def) {
+        showToast(`「${def.name}」在缺氧中方向固定`, 'warn');
+      }
+      return;
+    }
+    if (selectedCellEntity?.kind === 'critter') {
+      handleFlip();
+    }
+  }, [
+    tool,
+    activePasteRegion,
+    selectedDef,
+    selectedUids,
+    selectedCellEntity,
+    doc,
+    defMap,
+    handleRotate,
+    handleFlip,
+    showToast,
+  ]);
+
+  // Unified entity sampler for both ONI B (Copy Building) and I (Eyedropper)
+  const sampleAtCell = useCallback(
+    (cell: { x: number; y: number }): boolean => {
+      const prefer = getActiveHitLayers(overlay);
+      const key = cellKey(cell.x, cell.y);
+      if (isConduitOverlay(overlay) && doc.conduits[overlay][key]) {
+        const c = doc.conduits[overlay][key];
+        handleSelectConduitFromPalette(c.variant, overlay);
+        showToast(`已复制：${CONDUIT_VARIANT_SPECS[c.variant]?.name || c.variant}`);
+        return true;
+      }
+      const hit = hitTestBuildingAt(doc, cell.x, cell.y, defMap, prefer);
+      if (hit && defMap[hit.defId]) {
+        handleSelectBuildingFromPalette(defMap[hit.defId]);
+        setRotation(hit.rotation);
+        setFlippedX(Boolean(hit.flippedX));
+        showToast(`已复制：${defMap[hit.defId].name}`);
+        return true;
+      }
+      const plant = (doc.plants || []).find((p) => p.x === cell.x && p.y === cell.y);
+      if (plant) {
+        setActiveCategory('ranching_farm');
+        handleSelectPlantFromPalette(plant.plantId, Boolean(plant.hanging));
+        showToast(`已复制植物：${WIKI_PLANT_MAP[plant.plantId]?.name || plant.plantId}`);
+        return true;
+      }
+      const critter = (doc.critters || []).find((c) => c.x === cell.x && c.y === cell.y);
+      if (critter) {
+        setActiveCategory('ranching_farm');
+        handleSelectCritterFromPalette(critter.critterId);
+        setFlippedX(Boolean(critter.flippedX));
+        showToast(`已复制小动物：${CRITTER_MAP[critter.critterId]?.name || critter.critterId}`);
+        return true;
+      }
+      const liq = doc.liquids[key];
+      if (liq) {
+        handleSelectLiquidBrush(liq.materialId, liq.massKg, liq.fillLevel);
+        setActiveCategory('liquid_brush');
+        showToast('已复制液体画笔');
+        return true;
+      }
+      const gas = doc.gases?.[key];
+      if (gas) {
+        handleSelectGasBrush(gas.materialId, gas.massKg);
+        setActiveCategory('liquid_brush');
+        showToast('已复制气体画笔');
+        return true;
+      }
+      const bw = doc.backwalls[key];
+      if (bw && defMap[bw.defId]) {
+        handleSelectBuildingFromPalette(defMap[bw.defId]);
+        showToast(`已复制：${defMap[bw.defId].name}`);
+        return true;
+      }
+      return false;
+    },
+    [
+      overlay,
+      doc,
+      defMap,
+      handleSelectConduitFromPalette,
+      handleSelectBuildingFromPalette,
+      handleSelectPlantFromPalette,
+      handleSelectCritterFromPalette,
+      handleSelectLiquidBrush,
+      handleSelectGasBrush,
+      showToast,
+    ],
+  );
+
+  const handleCopyBuildingShortcut = useCallback(() => {
+    if (
+      hoveredCell &&
+      hoveredCell.x >= 0 &&
+      hoveredCell.y >= 0 &&
+      hoveredCell.x < doc.width &&
+      hoveredCell.y < doc.height &&
+      sampleAtCell(hoveredCell)
+    ) {
+      return;
+    }
+    if (selectedUids.size === 1) {
+      const uid = Array.from(selectedUids)[0];
+      const b = doc.buildings.find((item) => item.uid === uid);
+      if (b && defMap[b.defId]) {
+        handleSelectBuildingFromPalette(defMap[b.defId]);
+        setRotation(b.rotation);
+        setFlippedX(Boolean(b.flippedX));
+        showToast(`已复制：${defMap[b.defId].name}`);
+        return;
+      }
+    }
+    if (selectedCellEntity?.kind === 'plant') {
+      const p = (doc.plants || []).find((item) => item.uid === selectedCellEntity.uid);
+      if (p) {
+        setActiveCategory('ranching_farm');
+        handleSelectPlantFromPalette(p.plantId, Boolean(p.hanging));
+        showToast(`已复制植物：${WIKI_PLANT_MAP[p.plantId]?.name || p.plantId}`);
+        return;
+      }
+    }
+    if (selectedCellEntity?.kind === 'critter') {
+      const c = (doc.critters || []).find((item) => item.uid === selectedCellEntity.uid);
+      if (c) {
+        setActiveCategory('ranching_farm');
+        handleSelectCritterFromPalette(c.critterId);
+        setFlippedX(Boolean(c.flippedX));
+        showToast(`已复制小动物：${CRITTER_MAP[c.critterId]?.name || c.critterId}`);
+        return;
+      }
+    }
+    setTool('eyedropper');
+    showToast('点击画布任意建筑/管线即可复制 (B)');
+  }, [
+    hoveredCell,
+    doc,
+    sampleAtCell,
+    selectedUids,
+    selectedCellEntity,
+    defMap,
+    handleSelectBuildingFromPalette,
+    handleSelectPlantFromPalette,
+    handleSelectCritterFromPalette,
+    showToast,
+  ]);
+
   const handleDeleteSelection = useCallback(() => {
     if (selectedUids.size > 0) {
       commitDoc({
@@ -1789,7 +2215,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           el.tagName === 'SELECT' ||
           el.isContentEditable);
 
-      if (showShortcutsModal || exportModalOpen || showSizePopover) return;
+      if (showShortcutsModal || exportModalOpen || showSizePopover || showRulesPopover) return;
 
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
@@ -1917,7 +2343,48 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         return;
       }
 
-      if (key === 'r') {
+      // ONI-native WASD camera pan (when no modifier key is held)
+      if (!mod && !e.altKey && (key === 'w' || key === 'a' || key === 's' || key === 'd')) {
+        e.preventDefault();
+        const step = Math.max(48, Math.round(camera.tileSize * 2.5));
+        setCamera((prev) => ({
+          ...prev,
+          offsetX: prev.offsetX + (key === 'a' ? step : key === 'd' ? -step : 0),
+          offsetY: prev.offsetY + (key === 'w' ? step : key === 's' ? -step : 0),
+        }));
+        return;
+      }
+
+      // ONI-native F-key overlays (F1 气液 / F2 电力 / Shift+F2 自控 / F6 水管 / F7 气管 / F11 房间)
+      if (e.key === 'F1') {
+        e.preventDefault();
+        toggleOverlay('gas_env');
+        return;
+      } else if (e.key === 'F2') {
+        e.preventDefault();
+        toggleOverlay(e.shiftKey ? 'automation' : 'power');
+        return;
+      } else if (e.key === 'F6') {
+        e.preventDefault();
+        toggleOverlay('liquid');
+        return;
+      } else if (e.key === 'F7') {
+        e.preventDefault();
+        toggleOverlay('gas');
+        return;
+      } else if (e.key === 'F11') {
+        e.preventDefault();
+        toggleOverlay('room');
+        return;
+      }
+
+      if (key === 'o' && !mod) {
+        e.preventDefault();
+        handleOniOrient();
+      } else if (key === 'b' && !mod) {
+        e.preventDefault();
+        handleCopyBuildingShortcut();
+      } else if (key === 'r') {
         e.preventDefault();
         handleRotate();
       } else if (key === 'f') {
@@ -1954,6 +2421,13 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           setEditingNote(null);
           return;
         }
+        const hadActiveState =
+          tool !== 'select' ||
+          selectedUids.size > 0 ||
+          selectedCellEntity !== null ||
+          activePasteRegion !== null ||
+          measureRect !== null ||
+          confirmDeleteBp;
         setTool('select');
         setSelectedUids(new Set());
         setSelectedCellEntity(null);
@@ -1962,12 +2436,15 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         setConfirmDeleteBp(false);
         setGhost(null);
         lastMarqueeRectRef.current = null;
+        if (!hadActiveState && overlay !== 'all') {
+          setOverlay('all');
+        }
       } else if (key === 'delete' || key === 'backspace') {
         e.preventDefault();
         handleDeleteSelection();
       } else if (key >= '1' && key <= '8') {
         const idx = Number(key) - 1;
-        if (OVERLAY_OPTIONS[idx]) setOverlay(OVERLAY_OPTIONS[idx].id);
+        if (OVERLAY_OPTIONS[idx]) toggleOverlay(OVERLAY_OPTIONS[idx].id);
       } else if (key === '0') {
         fitCameraToDoc();
       }
@@ -2010,6 +2487,15 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     showShortcutsModal,
     exportModalOpen,
     showSizePopover,
+    showRulesPopover,
+    tool,
+    activePasteRegion,
+    measureRect,
+    confirmDeleteBp,
+    camera.tileSize,
+    toggleOverlay,
+    handleOniOrient,
+    handleCopyBuildingShortcut,
     userPrefs.showNotes,
     persistPrefs,
   ]);
@@ -2158,40 +2644,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     }
 
     if (tool === 'eyedropper') {
-      const prefer = getActiveHitLayers(overlay);
-      if (isConduitOverlay(overlay) && doc.conduits[overlay][cellKey(cell.x, cell.y)]) {
-        const c = doc.conduits[overlay][cellKey(cell.x, cell.y)];
-        handleSelectConduitFromPalette(c.variant, overlay);
-        showToast(`已吸取：${CONDUIT_VARIANT_SPECS[c.variant]?.name || c.variant}`);
-        return;
-      }
-      const hit = hitTestBuildingAt(doc, cell.x, cell.y, defMap, prefer);
-      if (hit && defMap[hit.defId]) {
-        handleSelectBuildingFromPalette(defMap[hit.defId]);
-        setRotation(hit.rotation);
-        setFlippedX(Boolean(hit.flippedX));
-        showToast(`已吸取：${defMap[hit.defId].name}`);
-        return;
-      }
-      const liq = doc.liquids[cellKey(cell.x, cell.y)];
-      if (liq) {
-        handleSelectLiquidBrush(liq.materialId, liq.massKg, liq.fillLevel);
-        setActiveCategory('liquid_brush');
-        showToast('已吸取液体画笔');
-        return;
-      }
-      const gas = doc.gases?.[cellKey(cell.x, cell.y)];
-      if (gas) {
-        handleSelectGasBrush(gas.materialId, gas.massKg);
-        setActiveCategory('liquid_brush');
-        showToast('已吸取气体画笔');
-        return;
-      }
-      const bw = doc.backwalls[cellKey(cell.x, cell.y)];
-      if (bw && defMap[bw.defId]) {
-        handleSelectBuildingFromPalette(defMap[bw.defId]);
-        showToast(`已吸取：${defMap[bw.defId].name}`);
-      }
+      sampleAtCell(cell);
       return;
     }
 
@@ -2220,33 +2673,27 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     }
 
     if (tool === 'erase') {
-      // Shift+drag => overlay-isolated box erase!
+      // Optional Shift+drag => freehand continuous brush erase
       if (e.shiftKey) {
-        dragRef.current = { kind: 'erase_rect', startCell: cell };
-        const count = batchEraseInRect(doc, cell.x, cell.y, cell.x, cell.y, overlay, defMap).erasedCount;
-        setGhost({
-          kind: 'erase_rect',
-          rect: { x0: cell.x, y0: cell.y, x1: cell.x, y1: cell.y },
-          eraseCount: count,
-        });
+        const { next, changed } = eraseAtCell(doc, cell.x, cell.y);
+        dragRef.current = {
+          kind: 'erase_drag',
+          draftDoc: next,
+          visited: new Set([cellKey(cell.x, cell.y)]),
+          lastCell: cell,
+          dirty: changed,
+        };
+        if (changed) setSpriteTick((t) => t + 1);
         return;
       }
-      const { next, changed } = eraseAtCell(doc, cell.x, cell.y);
-      if (!changed && isConduitOverlay(overlay)) {
-        const anyOverviewTarget = resolveDeleteTargetAtCell(doc, cell.x, cell.y, 'all', defMap);
-        if (anyOverviewTarget) {
-          const ovLabel = OVERLAY_OPTIONS.find((o) => o.id === overlay)?.short || overlay;
-          showToast(`当前为「${ovLabel}」视图，橡皮擦仅擦除该层管线；按 1 切「总览」可擦除「${anyOverviewTarget.label}」`, 'warn');
-        }
-      }
-      dragRef.current = {
-        kind: 'erase_drag',
-        draftDoc: next,
-        visited: new Set([cellKey(cell.x, cell.y)]),
-        lastCell: cell,
-        dirty: changed,
-      };
-      if (changed) setSpriteTick((t) => t + 1);
+      // ONI-native Deconstruct (X): click erases single cell; drag draws an overlay-isolated deconstruct box
+      dragRef.current = { kind: 'erase_rect', startCell: cell };
+      const count = batchEraseInRect(doc, cell.x, cell.y, cell.x, cell.y, overlay, defMap).erasedCount;
+      setGhost({
+        kind: 'erase_rect',
+        rect: { x0: cell.x, y0: cell.y, x1: cell.x, y1: cell.y },
+        eraseCount: count,
+      });
       return;
     }
 
@@ -2979,6 +3426,21 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     }
 
     if (drag.kind === 'erase_rect' && cell) {
+      const isSingleCell = cell.x === drag.startCell.x && cell.y === drag.startCell.y;
+      if (isSingleCell) {
+        const { next, changed } = eraseAtCell(doc, cell.x, cell.y);
+        if (changed) {
+          commitDoc(next);
+        } else if (isConduitOverlay(overlay)) {
+          const anyOverviewTarget = resolveDeleteTargetAtCell(doc, cell.x, cell.y, 'all', defMap);
+          if (anyOverviewTarget) {
+            const ovLabel = OVERLAY_OPTIONS.find((o) => o.id === overlay)?.short || overlay;
+            showToast(`当前为「${ovLabel}」视图，拆除仅作用于该层管线；再按一次视图键或 Esc 回「总览」可拆「${anyOverviewTarget.label}」`, 'warn');
+          }
+        }
+        setGhost(null);
+        return;
+      }
       const res = batchEraseInRect(
         doc,
         drag.startCell.x,
@@ -2990,7 +3452,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       );
       if (res.erasedCount > 0) {
         commitDoc(res.next);
-        showToast(`已框选擦除 ${res.erasedCount} 项（Ctrl+Z 可撤销）`);
+        showToast(`已框选拆除 ${res.erasedCount} 项（Ctrl+Z 可撤销）`);
       }
       setGhost(null);
       return;
@@ -3780,8 +4242,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                 <button
                   key={ov.id}
                   type="button"
-                  title={`${ov.label} (快捷键 ${ov.keyHint})`}
-                  onClick={() => setOverlay(ov.id)}
+                  title={`${ov.label} (快捷键 ${ov.keyHint}，再按/再点返回总览)`}
+                  onClick={() => toggleOverlay(ov.id)}
                   className={`px-2 py-1 rounded text-xs transition-colors whitespace-nowrap ${
                     active
                       ? 'bg-oni-oxygen text-oni-on-accent font-semibold'
@@ -3812,23 +4274,11 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             </button>
             <button
               type="button"
-              onClick={() => setTool('pan')}
-              title="抓手平移图纸（任意位置左键拖拽 / 中键 / Space+拖拽 / Shift+滚轮）(H)"
-              className={`p-1.5 rounded ${
-                tool === 'pan'
-                  ? 'bg-oni-oxygen/15 text-oni-oxygen'
-                  : 'text-oni-text-muted hover:text-oni-text-strong'
-              }`}
-            >
-              <Hand className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
               onClick={() => {
                 setTool('erase');
                 setGhost(null);
               }}
-              title="擦除工具 (X，按住 Shift+拖拽可按当前视图框选批量擦除)"
+              title="拆除 / 擦除 (X，单击拆单格，拖拽按当前视图框选批量拆除)"
               className={`p-1.5 rounded ${
                 tool === 'erase'
                   ? 'bg-oni-heat/15 text-oni-heat'
@@ -3855,7 +4305,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             <button
               type="button"
               onClick={() => setTool('eyedropper')}
-              title="吸管取样 (I)"
+              title="复制建筑 / 吸管取样 (B 直接复制光标下建筑，I 吸管)"
               className={`p-1.5 rounded ${
                 tool === 'eyedropper'
                   ? 'bg-oni-oxygen/15 text-oni-oxygen'
@@ -3901,8 +4351,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
           <button
             type="button"
-            onClick={handleRotate}
-            title="顺时针旋转 90° (R)"
+            onClick={handleOniOrient}
+            title="旋转 / 翻转方向（缺氧原版 O 键，自动适配可旋转或可翻转建筑；也可按 R 旋转 / F 镜像）"
             className="p-1.5 rounded-md border border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-oxygen shrink-0"
           >
             <RotateCw className="w-3.5 h-3.5" />
@@ -3914,48 +4364,6 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             className="p-1.5 rounded-md border border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-oxygen shrink-0"
           >
             <FlipHorizontal2 className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setAutoStickConduits((v) => !v)}
-            title="自动粘连相邻管线（默认关闭，与原版一致：仅按拖拽方向连接；开启后会自动吸附起点/终点相邻管线）"
-            className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md border text-[11px] transition-colors whitespace-nowrap shrink-0 ${
-              autoStickConduits
-                ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen font-semibold'
-                : 'border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-text-strong'
-            }`}
-          >
-            <GitBranch className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">{autoStickConduits ? '自动粘连' : '定向连接'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setStrictBuildRules((v) => {
-                const next = !v;
-                showToast(
-                  next
-                    ? '已开启严格缺氧放置规则（拦截悬空/倒挂/实心冲突）'
-                    : '已切换自由草图模式（仅提示，不拦截非致命支撑规则）',
-                );
-                return next;
-              });
-            }}
-            title={
-              strictBuildRules
-                ? '当前：严格缺氧规则（禁止悬空建筑、错位种植与实心格放生物；点击切换自由草图）'
-                : '当前：自由草图模式（仅黄框提示规则，允许自由起草；点击恢复严格规则）'
-            }
-            className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md border text-[11px] transition-colors whitespace-nowrap shrink-0 ${
-              strictBuildRules
-                ? 'border-oni-bio bg-oni-bio/12 text-oni-bio font-semibold'
-                : 'border-amber-500/60 bg-amber-500/10 text-amber-500 font-medium'
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">{strictBuildRules ? '严格规则' : '自由草图'}</span>
           </button>
 
           <div className="flex items-center gap-0.5 ml-0.5">
@@ -3977,30 +4385,85 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             >
               <Redo2 className="w-3.5 h-3.5" />
             </button>
-            <button
-              type="button"
-              onClick={() => zoomBy(0.84)}
-              title="缩小画布 (-)"
-              className="p-1.5 rounded-md border border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-oxygen"
-            >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => zoomBy(1.19)}
-              title="放大画布 (+)"
-              className="p-1.5 rounded-md border border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-oxygen"
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => fitCameraToDoc()}
-              title="自适应居中视图 (0)"
-              className="p-1.5 rounded-md border border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-oxygen"
-            >
-              <Maximize2 className="w-3.5 h-3.5" />
-            </button>
+
+            {/* Collapsible Rules & Conduit Preferences Popover (defaults match ONI rules) */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowRulesPopover((v) => !v);
+                  setShowPresetMenu(false);
+                  setShowSizePopover(false);
+                }}
+                title="建造规则与管线选项（默认与缺氧原版规则一致）"
+                className={`relative p-1.5 rounded-md border transition-colors ${
+                  showRulesPopover
+                    ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen'
+                    : 'border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-oxygen'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                {(autoStickConduits || !strictBuildRules) && (
+                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-500" />
+                )}
+              </button>
+              {showRulesPopover && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute right-0 mt-1.5 w-64 rounded-lg border border-oni-border bg-oni-surface shadow-xl p-2.5 space-y-2 z-30 text-xs"
+                >
+                  <div className="text-[11px] font-semibold text-oni-text-subtle">
+                    建造规则与管线设置
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStrictBuildRules((v) => {
+                        const next = !v;
+                        showToast(
+                          next
+                            ? '已开启严格缺氧放置规则（拦截悬空/倒挂/实心冲突）'
+                            : '已切换自由草图模式（仅提示，不拦截非致命支撑规则）',
+                        );
+                        return next;
+                      });
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md border text-left transition-colors ${
+                      strictBuildRules
+                        ? 'border-oni-bio/50 bg-oni-bio/10 text-oni-bio'
+                        : 'border-amber-500/60 bg-amber-500/10 text-amber-500'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                      <span>{strictBuildRules ? '严格缺氧规则' : '自由草图模式'}</span>
+                    </span>
+                    <span className="text-[10px] opacity-80">
+                      {strictBuildRules ? '默认' : '已放宽'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAutoStickConduits((v) => !v)}
+                    className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md border text-left transition-colors ${
+                      autoStickConduits
+                        ? 'border-oni-oxygen bg-oni-oxygen/12 text-oni-oxygen'
+                        : 'border-oni-border bg-oni-bg/60 text-oni-text-body hover:border-oni-oxygen/50'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <GitBranch className="w-3.5 h-3.5 shrink-0" />
+                      <span>{autoStickConduits ? '管线自动粘连' : '原版定向连接'}</span>
+                    </span>
+                    <span className="text-[10px] opacity-80">
+                      {autoStickConduits ? '已开启' : '默认'}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => setShowShortcutsModal(true)}
@@ -4010,6 +4473,48 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               <Keyboard className="w-3.5 h-3.5" />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowInspector(true);
+              setInspectorTab('calc');
+            }}
+            title={
+              linkedModule
+                ? workbenchDiff?.isSynced
+                  ? `已关联工作台模块「${linkedModule.name}」（实体已同步），点击查看核算与联动`
+                  : `已关联工作台模块「${linkedModule.name}」（存在 ${workbenchDiff?.totalDiffItems || 0} 项数量差异），点击查看差异并同步`
+                : '将当前蓝图关联或同步到模块工作台进行精准平衡核算'
+            }
+            className={`inline-flex items-center gap-1.5 px-2 py-1.5 rounded-md border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              linkedModule
+                ? workbenchDiff && !workbenchDiff.isSynced
+                  ? 'border-oni-power/60 bg-oni-power/10 text-oni-power hover:bg-oni-power/15'
+                  : 'border-oni-bio/50 bg-oni-bio/10 text-oni-bio hover:bg-oni-bio/15'
+                : 'border-oni-border bg-oni-surface text-oni-text-body hover:border-oni-oxygen hover:text-oni-oxygen'
+            }`}
+          >
+            <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
+            {linkedModule ? (
+              <>
+                <span className="max-w-[96px] truncate">{linkedModule.name}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full font-mono tabular-nums text-[10px] font-bold ${
+                    workbenchDiff && !workbenchDiff.isSynced
+                      ? 'bg-oni-power/20 text-oni-power'
+                      : 'bg-oni-bio/20 text-oni-bio'
+                  }`}
+                >
+                  {workbenchDiff && !workbenchDiff.isSynced
+                    ? `差异 ${workbenchDiff.totalDiffItems}`
+                    : '已同步'}
+                </span>
+              </>
+            ) : (
+              <span>关联工作台</span>
+            )}
+          </button>
 
           <button
             type="button"
@@ -4089,6 +4594,11 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           onSelectCritter={handleSelectCritterFromPalette}
           pendingChecklist={pendingChecklist}
           linkedModuleName={linkedModule?.name}
+          workbenchDiffCount={workbenchDiff?.totalDiffItems ?? 0}
+          onOpenCalcSync={() => {
+            setShowInspector(true);
+            setInspectorTab('calc');
+          }}
           onJumpSelectChecklistDef={(defId) => {
             if (defId.startsWith('plant:')) {
               const plantId = defId.slice('plant:'.length);
@@ -4125,6 +4635,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           onClick={() => {
             if (showPresetMenu) setShowPresetMenu(false);
             if (showSizePopover) setShowSizePopover(false);
+            if (showRulesPopover) setShowRulesPopover(false);
             if (confirmDeleteBp) setConfirmDeleteBp(false);
           }}
         >
@@ -4266,18 +4777,36 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                   <span>编辑</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  setShowInspector(true);
-                  setInspectorTab('props');
-                }}
-                title="在右侧打开属性编辑栏"
-                className="inline-flex items-center gap-1 px-1.5 py-1 rounded hover:bg-oni-surface-hover text-oni-text-body hover:text-oni-oxygen whitespace-nowrap"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>属性</span>
-              </button>
+              {(() => {
+                const isConfigurable =
+                  singleSelectedBuilding && Boolean(getAutomationControlSpec(singleSelectedBuilding.defId));
+                const liveTag =
+                  isConfigurable && singleSelectedBuilding && defMap[singleSelectedBuilding.defId]
+                    ? extractAutomationSetpointTag(
+                        defMap[singleSelectedBuilding.defId],
+                        singleSelectedBuilding.note,
+                      )
+                    : null;
+                return (
+                  <button
+                    type="button"
+                    data-testid="bp-float-open-props"
+                    onClick={() => {
+                      setShowInspector(true);
+                      setInspectorTab('props');
+                    }}
+                    title={isConfigurable ? '在右侧设置传感器/节流器自动化参数' : '在右侧打开属性编辑栏'}
+                    className={`inline-flex items-center gap-1 px-1.5 py-1 rounded whitespace-nowrap transition-colors ${
+                      isConfigurable
+                        ? 'bg-oni-oxygen/15 text-oni-oxygen hover:bg-oni-oxygen/25 font-medium'
+                        : 'hover:bg-oni-surface-hover text-oni-text-body hover:text-oni-oxygen'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>{isConfigurable ? (liveTag ? `设参数 (${liveTag})` : '设参数') : '属性'}</span>
+                  </button>
+                );
+              })()}
               <button
                 type="button"
                 onClick={handleDeleteSelection}
@@ -4561,11 +5090,130 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                   )}
                 </button>
               )}
+              {isFlowOverlay && (
+                <button
+                  type="button"
+                  data-testid="bp-toggle-pipe-flow"
+                  onClick={() =>
+                    persistPrefs((p) => ({
+                      ...p,
+                      showPipeFlow: !(p.showPipeFlow !== false),
+                    }))
+                  }
+                  title={
+                    showPipeFlow
+                      ? '已开启管道流向与闭环循环示意图（绿出→白入动画箭头、青色闭环高亮、红色冲突预警），点击关闭'
+                      : '点击开启管道流向与闭环循环示意图'
+                  }
+                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs backdrop-blur-sm shadow-sm transition-colors whitespace-nowrap ${
+                    showPipeFlow
+                      ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                      : 'border-oni-border/90 bg-oni-surface/95 text-oni-text-body hover:text-oni-text-strong hover:border-oni-oxygen/60'
+                  }`}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${showPipeFlow && pipeFlowAnalysis && pipeFlowAnalysis.loopCount > 0 ? 'animate-spin [animation-duration:6s]' : ''}`} />
+                  <span>循环示意</span>
+                  {showPipeFlow && pipeFlowAnalysis && pipeFlowAnalysis.loopCount > 0 && (
+                    <span className="px-1 py-0.2 rounded bg-oni-oxygen/20 text-oni-oxygen text-[10px] font-mono">
+                      {pipeFlowAnalysis.loopCount}回路
+                    </span>
+                  )}
+                  {showPipeFlow && pipeFlowAnalysis && pipeFlowAnalysis.conflictEdgeCount > 0 && (
+                    <span className="px-1 py-0.2 rounded bg-oni-heat/20 text-oni-heat text-[10px] font-mono">
+                      冲突{pipeFlowAnalysis.conflictEdgeCount}
+                    </span>
+                  )}
+                </button>
+              )}
+              {isFlowOverlay && showPipeFlow && pipeFlowAnalysis && (
+                <div
+                  data-testid="bp-pipe-flow-legend"
+                  className="inline-flex items-center gap-2 px-2 py-1 rounded-md border border-oni-border/80 bg-oni-surface/90 backdrop-blur-sm text-[10px] text-oni-text-muted shadow-sm whitespace-nowrap"
+                >
+                  {pipeFlowAnalysis.activeEdgeCount > 0 ||
+                  pipeFlowAnalysis.loopCount > 0 ||
+                  pipeFlowAnalysis.conflictEdgeCount > 0 ? (
+                    <>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        流向 {pipeFlowAnalysis.activeEdgeCount}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                        回路 {pipeFlowAnalysis.loopCount}
+                      </span>
+                      {pipeFlowAnalysis.conflictEdgeCount > 0 && (
+                        <span className="inline-flex items-center gap-1 text-oni-heat font-medium">
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                          冲突 {pipeFlowAnalysis.conflictEdgeCount}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span>暂无连通流向（需连通 绿口→白口）</span>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
+          {/* Floating Conduit Port Hover Tooltip */}
+          {hoveredCell &&
+            hoveredPortEntries.length > 0 &&
+            !dragRef.current &&
+            !editingNote && (
+              <div
+                data-testid="bp-port-tooltip"
+                style={{
+                  left: Math.max(
+                    12,
+                    Math.min(
+                      viewport.width - 268,
+                      Math.round(camera.offsetX + (hoveredCell.x + 1) * camera.tileSize + 10),
+                    ),
+                  ),
+                  top: Math.max(
+                    12,
+                    Math.min(
+                      viewport.height - (44 + hoveredPortEntries.length * 46),
+                      Math.round(camera.offsetY + hoveredCell.y * camera.tileSize - 6),
+                    ),
+                  ),
+                }}
+                className="absolute z-30 pointer-events-none w-[256px] rounded-lg border border-oni-border/90 bg-oni-surface/95 shadow-xl backdrop-blur-md px-2.5 py-2 space-y-1.5"
+              >
+                <div className="flex items-center justify-between text-[10px] text-oni-text-muted font-mono border-b border-oni-border/60 pb-1">
+                  <span>端口说明</span>
+                  <span>
+                    ({hoveredCell.x}, {hoveredCell.y})
+                  </span>
+                </div>
+                {hoveredPortEntries.map((entry, idx) => {
+                  const meta = PORT_KIND_META[entry.kind];
+                  return (
+                    <div key={`${entry.uid}-${entry.kind}-${idx}`} className="space-y-0.5">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-[11px] font-semibold text-oni-text-strong truncate">
+                          {entry.buildingName}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium shrink-0 ${meta.badgeClass}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />
+                          {meta.badge}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-oni-text-body leading-snug">
+                        {entry.label}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
           {/* Bottom-left minimal monospace CAD HUD */}
-          <div className="absolute bottom-2.5 left-2.5 pointer-events-none flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1 rounded-md border border-oni-border/80 bg-oni-surface/90 backdrop-blur-sm text-[11px] font-mono tabular-nums text-oni-text-muted max-w-[calc(100%-190px)]">
+          <div className="absolute bottom-2.5 left-2.5 pointer-events-none flex items-center gap-x-2.5 px-2.5 py-1 rounded-md border border-oni-border/80 bg-oni-surface/90 backdrop-blur-sm text-[11px] font-mono tabular-nums text-oni-text-muted max-w-[calc(100%-340px)] overflow-hidden whitespace-nowrap">
             <span>
               {hoveredCell &&
               hoveredCell.x >= 0 &&
@@ -4592,7 +5240,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             {hoveredFluidReadout && (
               <span className="text-oni-oxygen font-semibold">{hoveredFluidReadout}</span>
             )}
-            <span className="hidden sm:inline text-oni-text-subtle truncate max-w-[440px]">
+            <span className={`${showInspector ? 'hidden xl:inline' : 'hidden md:inline'} text-oni-text-subtle truncate min-w-0`}>
               {tool === 'paste'
                 ? '粘贴模式：移动定位 · F 水平镜像 · 左键落地（Shift 可连放）· 右键/Esc 取消'
                 : tool === 'measure'
@@ -4604,12 +5252,12 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                       : tool === 'disconnect'
                         ? '剪刀断管(C)：点击接缝或拖拽框选切断连接 · 右键或Esc取消'
                         : tool === 'erase'
-                          ? '橡皮擦(X)：左键连擦 · Shift+拖拽按视图框选批量擦除 · 右键返回'
+                          ? '拆除模式(X)：单击拆单格 · 拖拽按当前视图框选拆除 · Shift+拖连擦 · 右键/Esc 返回'
                           : tool === 'place'
-                            ? '放置模式：R旋转 · F翻转 · 左上可切单格/实心/空心框（Shift+拖矩形，+Alt空心框）'
+                            ? '放置模式：O旋转/翻转 · F镜像 · 左上可切单格/实心/空心框 · 右键/Esc 取消'
                             : tool === 'plant_place'
                               ? '种植模式：点击或按住左键拖涂整排农耕砖 · 右键/Esc 返回'
-                              : '选择模式：左键空白拖框选 · 右键/中键/Space+拖平移 · Del删除 · Alt+拖克隆 · ? 快捷键'}
+                              : '选择模式：B复制光标建筑 · X拆除 · WASD/右键拖平移 · F1/F2/F6/F7/F11切视图 · ? 快捷键'}
             </span>
           </div>
 
@@ -4630,6 +5278,31 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               />
             )}
             <div className="flex items-center gap-0.5 p-0.5 rounded-md border border-oni-border/80 bg-oni-surface/90 backdrop-blur-sm">
+              <button
+                type="button"
+                onClick={() => zoomBy(0.84)}
+                title="缩小画布 (-)"
+                className="p-1.5 rounded text-oni-text-muted hover:text-oni-oxygen transition-colors"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => zoomBy(1.19)}
+                title="放大画布 (+)"
+                className="p-1.5 rounded text-oni-text-muted hover:text-oni-oxygen transition-colors"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => fitCameraToDoc()}
+                title="自适应居中视图 (0)"
+                className="p-1.5 rounded text-oni-text-muted hover:text-oni-oxygen transition-colors"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+              </button>
+              <span className="w-px h-3.5 bg-oni-border mx-0.5" />
               <button
                 type="button"
                 onClick={() => persistPrefs((p) => ({ ...p, showGrid: !p.showGrid }))}
@@ -4826,10 +5499,14 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             }}
             onFocusCoordinate={focusCameraOnCell}
             workbenchSync={workbenchSync}
+            workbenchDiff={workbenchDiff}
             customModules={customModules}
             onLinkModule={(moduleId) => commitDoc({ ...doc, linkedModuleId: moduleId })}
             onSyncToLinkedModule={() => {
               onSyncBlueprintToModule(doc, doc.linkedModuleId || null);
+            }}
+            onSyncAndOpenLinkedModule={() => {
+              onSyncBlueprintToModule(doc, doc.linkedModuleId || null, { openWorkbench: true });
             }}
             onSaveAsNewModule={() => {
               onSyncBlueprintToModule(doc, null);

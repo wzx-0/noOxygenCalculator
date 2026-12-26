@@ -668,7 +668,7 @@
       "x": 17,
       "y": 7,
       "rotation": 0,
-      "note": "管道温度传感器：高于 -20°C 开启液冷机"
+      "note": "高于 -20°C（开启液冷机）"
     },
     {
       "uid": "b-95",
@@ -822,7 +822,7 @@
       "x": 9,
       "y": 10,
       "rotation": 0,
-      "note": "高于 50kg 启动液泵抽乙醇"
+      "note": "高于 50kg（启动液泵抽乙醇）"
     },
     {
       "uid": "b-118",
@@ -830,7 +830,7 @@
       "x": 10,
       "y": 10,
       "rotation": 0,
-      "note": "低于 4 只（控右侧移取点补海豹）"
+      "note": "低于 4只（控右侧移取点补海豹）"
     },
     {
       "uid": "b-119",
@@ -869,7 +869,7 @@
       "x": 15,
       "y": 10,
       "rotation": 0,
-      "note": "重量板经非门联锁入口门"
+      "note": "高于 1kg（重量板经非门联锁入口门）"
     },
     {
       "uid": "b-126",
@@ -913,6 +913,20 @@
       "y": 9,
       "rotation": 0,
       "isOpen": true
+    },
+    {
+      "uid": "b-entrance-1-9",
+      "defId": "insulated_tile",
+      "x": 1,
+      "y": 9,
+      "rotation": 0
+    },
+    {
+      "uid": "b-entrance-2-10",
+      "defId": "insulated_tile",
+      "x": 2,
+      "y": 10,
+      "rotation": 0
     }
   ],
   "backwalls": {

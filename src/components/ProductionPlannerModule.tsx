@@ -192,6 +192,12 @@ interface ProductionPlannerModuleProps {
   onOpenModuleInGraph: (id: string) => void;
   onOpenModuleInBlueprint?: (id: string) => void;
   linkedBlueprintName?: string | null;
+  linkedBlueprintSummary?: {
+    name: string;
+    width: number;
+    height: number;
+    diffCount: number;
+  } | null;
   includedModules?: ColonyModuleLink[];
   onLinkModuleToColony?: (moduleId: string, requiredDlcs: DlcId[]) => LinkModuleToColonyResult | null;
   onJumpToLedger?: () => void;
@@ -224,6 +230,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
   onOpenModuleInGraph,
   onOpenModuleInBlueprint,
   linkedBlueprintName = null,
+  linkedBlueprintSummary = null,
   includedModules = [],
   onLinkModuleToColony,
   onJumpToLedger,
@@ -1676,21 +1683,46 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   <Network className="w-3.5 h-3.5" />
                   <span>在关系导图中编辑</span>
                 </button>
-                {onOpenModuleInBlueprint && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenModuleInBlueprint(activeModule.id)}
-                    title={
-                      linkedBlueprintName
-                        ? `跳转至已关联的蓝图「${linkedBlueprintName}」`
-                        : '为当前模块新建空白蓝图画布，并在左侧生成工作台待摆清单'
-                    }
-                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-oni-bio/50 bg-oni-bio/10 hover:bg-oni-bio/20 text-oni-bio text-xs font-medium whitespace-nowrap"
-                  >
-                    <PencilRuler className="w-3.5 h-3.5" />
-                    <span>{linkedBlueprintName ? '打开关联蓝图' : '新建蓝图画布'}</span>
-                  </button>
-                )}
+                {onOpenModuleInBlueprint && (() => {
+                  const bpName = linkedBlueprintSummary?.name || linkedBlueprintName;
+                  const bpDiffCount = linkedBlueprintSummary?.diffCount ?? 0;
+                  const bpSizeText = linkedBlueprintSummary
+                    ? `（${linkedBlueprintSummary.width}×${linkedBlueprintSummary.height}）`
+                    : '';
+                  const hasDiff = Boolean(bpName) && bpDiffCount > 0;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => onOpenModuleInBlueprint(activeModule.id)}
+                      title={
+                        bpName
+                          ? hasDiff
+                            ? `跳转至关联蓝图「${bpName}」${bpSizeText}：画布与当前工作台存在 ${bpDiffCount} 项数量差异`
+                            : `跳转至关联蓝图「${bpName}」${bpSizeText}：已与当前工作台实体同步`
+                          : '为当前模块新建空白蓝图画布，并在左侧生成工作台待摆清单'
+                      }
+                      className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border text-xs font-medium whitespace-nowrap transition-colors ${
+                        hasDiff
+                          ? 'border-oni-power/60 bg-oni-power/10 hover:bg-oni-power/20 text-oni-power'
+                          : 'border-oni-bio/50 bg-oni-bio/10 hover:bg-oni-bio/20 text-oni-bio'
+                      }`}
+                    >
+                      <PencilRuler className="w-3.5 h-3.5 shrink-0" />
+                      <span>{bpName ? '打开关联蓝图' : '新建蓝图画布'}</span>
+                      {bpName && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full font-mono tabular-nums text-[10px] font-bold ${
+                            hasDiff
+                              ? 'bg-oni-power/20 text-oni-power'
+                              : 'bg-oni-bio/20 text-oni-bio'
+                          }`}
+                        >
+                          {hasDiff ? `差异 ${bpDiffCount}` : '已同步'}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })()}
                 <button
                   type="button"
                   onClick={() =>

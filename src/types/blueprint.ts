@@ -181,11 +181,11 @@ export interface BlueprintConstructionSlot {
   category: OniBuildMaterialCategory;
   /** Effective construction mass in kg (gasket units multiplied by 50 kg/unit per BuildingLoader) */
   massKg: number;
-  /** Default material ID applying project defaults (火成�?/ 铁矿 / 精炼�?/ 液冷机钢) */
+  /** Default material ID applying project defaults (火成岩 / 铁矿 / 精炼金属 / 液冷机钢) */
   defaultMaterialId: string;
   /** Optional unit count for unit-based materials (e.g. 4 gaskets, 2 reed fibers) */
   unitCount?: number;
-  /** Optional display unit suffix (e.g. '个垫�?, '单位纤维') */
+  /** Optional display unit suffix (e.g. '个垫片', '单位纤维') */
   unitLabel?: string;
 }
 
@@ -547,5 +547,6 @@ export interface BlueprintUserPrefs {
   showOverlayBridgesAndPorts?: boolean;
   showNotes?: boolean;
   showReachOverlay?: boolean;
+  showPipeFlow?: boolean;
 }
 

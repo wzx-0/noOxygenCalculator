@@ -39,6 +39,14 @@ import {
   isBlueprintSurfaceSensorLayer,
   parseCellKey,
 } from './geometry';
+import {
+  extractAutomationSetpointTag,
+  getAutomationControlSpec,
+  shouldShowSetpointPillInOverlay,
+} from './automationSettings';
+import type { PipeFlowAnalysis } from './pipeFlowAnalyzer';
+
+export { extractAutomationSetpointTag };
 import type { BlueprintPowerAnalysis } from './powerAnalyzer';
 import { type BlueprintRoomAnalysis, getRoomVisualStyle } from './roomAnalyzer';
 
@@ -133,6 +141,11 @@ export interface BlueprintRenderOptions {
   roomAnalysis?: BlueprintRoomAnalysis | null;
   powerAnalysis?: BlueprintPowerAnalysis | null;
   connectivityAudit?: BlueprintConnectivityAudit | null;
+  pipeFlowAnalysis?: PipeFlowAnalysis | null;
+  /** When true in liquid/gas/conveyor overlays, render ONI-style animated pipe flow & closed-loop arrows */
+  showPipeFlow?: boolean;
+  /** Continuous animation phase [0, 1) for gliding pipe flow chevrons */
+  flowAnimPhase?: number;
   ghost?: BlueprintRenderGhost | null;
   showGrid?: boolean;
   showCoordinates?: boolean;
@@ -1163,6 +1176,154 @@ function drawConduitLayer(
   ctx.restore();
 }
 
+function drawFlowChevron(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angle: number,
+  size: number,
+  fillColor: string,
+  outlineColor: string,
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(size * 0.72, 0);
+  ctx.lineTo(-size * 0.45, -size * 0.56);
+  ctx.lineTo(-size * 0.16, 0);
+  ctx.lineTo(-size * 0.45, size * 0.56);
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = outlineColor;
+  ctx.lineWidth = Math.max(1.2, size * 0.28);
+  ctx.stroke();
+  ctx.fillStyle = fillColor;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPipeFlowOverlay(
+  ctx: CanvasRenderingContext2D,
+  analysis: PipeFlowAnalysis,
+  camera: BlueprintCamera,
+  phase: number,
+  overlay: 'liquid' | 'gas' | 'conveyor',
+) {
+  if (analysis.edges.length === 0) return;
+  const ts = camera.tileSize;
+  if (ts < 10) return;
+  const scale = ts / 32;
+  const p = ((phase % 1) + 1) % 1;
+
+  const palette =
+    overlay === 'liquid'
+      ? {
+          flowFill: '#F0F9FF',
+          flowOutline: 'rgba(12, 74, 110, 0.92)',
+          loopGlow: 'rgba(34, 211, 238, 0.36)',
+          loopFill: '#67E8F9',
+          loopOutline: 'rgba(8, 51, 68, 0.95)',
+        }
+      : overlay === 'gas'
+        ? {
+            flowFill: '#ECFDF5',
+            flowOutline: 'rgba(6, 78, 59, 0.92)',
+            loopGlow: 'rgba(52, 211, 153, 0.36)',
+            loopFill: '#6EE7B7',
+            loopOutline: 'rgba(2, 44, 34, 0.95)',
+          }
+        : {
+            flowFill: '#FFFBEB',
+            flowOutline: 'rgba(120, 53, 15, 0.92)',
+            loopGlow: 'rgba(251, 191, 36, 0.36)',
+            loopFill: '#FDE68A',
+            loopOutline: 'rgba(69, 26, 3, 0.95)',
+          };
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Pass A: Luminous loop highlight tracks & conflict warning tracks
+  for (const edge of analysis.edges) {
+    const x1 = camera.offsetX + (edge.fromX + 0.5) * ts;
+    const y1 = camera.offsetY + (edge.fromY + 0.5) * ts;
+    const x2 = camera.offsetX + (edge.toX + 0.5) * ts;
+    const y2 = camera.offsetY + (edge.toY + 0.5) * ts;
+
+    if (edge.status === 'conflict') {
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.52)';
+      ctx.lineWidth = Math.max(4, 10 * scale);
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    } else if (edge.status === 'loop' && !edge.isBridgeJump) {
+      ctx.strokeStyle = palette.loopGlow;
+      ctx.lineWidth = Math.max(4, 11 * scale);
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    } else if (edge.isBridgeJump) {
+      ctx.strokeStyle =
+        edge.status === 'loop' ? 'rgba(34, 211, 238, 0.78)' : 'rgba(255, 255, 255, 0.58)';
+      ctx.lineWidth = Math.max(1.4, 2.2 * scale);
+      ctx.setLineDash([4 * scale, 3 * scale]);
+      ctx.lineDashOffset = -p * 14 * scale;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  // Pass B: Gliding directional chevrons & opposing conflict arrows
+  const chevronSize = Math.max(3.6, Math.min(8.5, ts * 0.24));
+  for (const edge of analysis.edges) {
+    const x1 = camera.offsetX + (edge.fromX + 0.5) * ts;
+    const y1 = camera.offsetY + (edge.fromY + 0.5) * ts;
+    const x2 = camera.offsetX + (edge.toX + 0.5) * ts;
+    const y2 = camera.offsetY + (edge.toY + 0.5) * ts;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const angle = Math.atan2(dy, dx);
+
+    if (edge.status === 'conflict') {
+      const mx = (x1 + x2) * 0.5;
+      const my = (y1 + y2) * 0.5;
+      const ux = dx / (Math.hypot(dx, dy) || 1);
+      const uy = dy / (Math.hypot(dx, dy) || 1);
+      const off = chevronSize * 0.65;
+      drawFlowChevron(ctx, mx - ux * off, my - uy * off, angle, chevronSize * 0.85, '#FCA5A5', '#7F1D1D');
+      drawFlowChevron(ctx, mx + ux * off, my + uy * off, angle + Math.PI, chevronSize * 0.85, '#FCA5A5', '#7F1D1D');
+      continue;
+    }
+
+    const fill = edge.status === 'loop' ? palette.loopFill : palette.flowFill;
+    const outline = edge.status === 'loop' ? palette.loopOutline : palette.flowOutline;
+
+    if (edge.isBridgeJump) {
+      for (const offset of [0, 0.5]) {
+        const t = (p + offset) % 1;
+        const px = x1 + dx * (0.14 + t * 0.72);
+        const py = y1 + dy * (0.14 + t * 0.72);
+        drawFlowChevron(ctx, px, py, angle, chevronSize * 0.92, fill, outline);
+      }
+    } else {
+      const px = x1 + dx * p;
+      const py = y1 + dy * p;
+      drawFlowChevron(ctx, px, py, angle, chevronSize, fill, outline);
+    }
+  }
+
+  ctx.restore();
+}
+
 function formatFluidMass(massKg: number): string {
   if (massKg < 1) return `${Math.round(massKg * 1000)}g`;
   if (massKg >= 1000) return `${Number((massKg / 1000).toFixed(1))}t`;
@@ -2123,8 +2284,8 @@ const SPRITE_FIT_OVERRIDES: Record<string, { drawWidthTiles: number; anchorYFrac
   // 1×2 body (top glass tank at dy=0, full-width fish+bottle sign at dy=1) + hanging straw into dy=2
   underwater_milk_feeder: { drawWidthTiles: 0.92, anchorYFrac: 0.39 },
   // 1×3 footprint: blue/red dome at dy=0, white fish+arrow sign at dy=1, submerged open water at dy=2
-  fish_pick_up: { drawWidthTiles: 0.96, anchorYFrac: 0.82 },
-  fish_release: { drawWidthTiles: 0.96, anchorYFrac: 0.82 },
+  fish_pick_up: { drawWidthTiles: 0.96, anchorYFrac: 0.62 },
+  fish_release: { drawWidthTiles: 0.96, anchorYFrac: 0.62 },
 };
 
 /**
@@ -2161,91 +2322,6 @@ const LOGIC_GATE_ONLY_IDS = new Set<string>([
   'logic_gate_multiplexer',
   'logic_gate_demultiplexer',
 ]);
-
-/**
- * Extract a concise on-canvas parameter badge (e.g. "<4只", "<75°C", ">100.1kg", "绿3s/红12s",
- * "绿0.01/红9.99c", "缓冲5s") from an automation sensor or logic gate's note.
- */
-export function extractAutomationSetpointTag(
-  def: BlueprintBuildingDef,
-  note?: string,
-): string | null {
-  if (!note) return null;
-  const text = note.trim();
-  if (!text) return null;
-
-  // 1. Timer Sensor green/red intervals (seconds or cycles)
-  const timerPair = text.match(
-    /绿[色]?\s*(\d+(?:\.\d+)?)\s*(秒|s|周期|c)?\s*[/／、,，\s]+\s*红[色]?\s*(\d+(?:\.\d+)?)\s*(秒|s|周期|c)?/i,
-  );
-  if (timerPair) {
-    const gVal = timerPair[1];
-    const rVal = timerPair[3];
-    const rawUnit = timerPair[2] || timerPair[4] || (/周期/.test(text) ? '周期' : '秒');
-    const unit = rawUnit === '周期' || rawUnit.toLowerCase() === 'c' ? '周期' : 's';
-    return unit === '周期' ? `${gVal}/${rVal}周` : `绿${gVal}s/红${rVal}s`;
-  }
-
-  // 2 & 3. Threshold match: prefer whichever appears earliest in note (so primary Chinese
-  // thresholds like "低于 42°C（改液冷机 >25°C）" win over parenthetical symbolic alternatives)
-  const symMatch = text.match(/([<>]=?|≤|≥)\s*(-?\d+(?:\.\d+)?)\s*(°C|℃|kg|千克|K|g|克|W|%|只|格|秒|s|周期)?/i);
-  const cnMatch = text.match(
-    /(低于|小于|高于|大于|不超过|不低于|超过|达到)\s*(-?\d+(?:\.\d+)?)\s*(°C|℃|度|kg|千克|K|g|克|W|%|只|个|格|秒|s)?/i,
-  );
-  const symIdx = symMatch?.index ?? Number.POSITIVE_INFINITY;
-  const cnIdx = cnMatch?.index ?? Number.POSITIVE_INFINITY;
-
-  if (symMatch && symIdx <= cnIdx) {
-    const op = symMatch[1].replace('≤', '<=').replace('≥', '>=');
-    const num = symMatch[2];
-    let unit = symMatch[3] || '';
-    if (unit === '℃') unit = '°C';
-    else if (unit === '千克') unit = 'kg';
-    else if (unit === '克') unit = 'g';
-    else if (unit === '秒') unit = 's';
-    if (!unit && def.id === 'critter_sensor') unit = '只';
-    return `${op}${num}${unit}`;
-  }
-
-  if (cnMatch) {
-    const verb = cnMatch[1];
-    const op =
-      verb === '低于' || verb === '小于'
-        ? '<'
-        : verb === '不超过'
-          ? '≤'
-          : verb === '不低于' || verb === '达到'
-            ? '≥'
-            : '>';
-    const num = cnMatch[2];
-    let unit = cnMatch[3] || '';
-    if (unit === '℃' || unit === '度') unit = '°C';
-    else if (unit === '千克') unit = 'kg';
-    else if (unit === '克') unit = 'g';
-    else if (unit === '秒') unit = 's';
-    else if (unit === '个') unit = '只';
-    if (!unit && def.id === 'critter_sensor') unit = '只';
-    return `${op}${num}${unit}`;
-  }
-
-  // 4. Buffer / Filter gate delay duration ("缓冲 5 秒", "过滤 3s", "70秒")
-  if (def.id === 'buffer_gate' || def.id === 'filter_gate') {
-    const durMatch = text.match(/(\d+(?:\.\d+)?)\s*(秒|s)/i);
-    if (durMatch) {
-      return `${durMatch[1]}s`;
-    }
-  }
-
-  // 5. Pipe element sensor filter element name (e.g. "勾：氧气", "检测：氢气", "水")
-  if (def.id.includes('element_sensor')) {
-    const elemMatch = text.match(/(?:检测|筛选|勾|设[置为]?)[：:\s「]*([\u4e00-\u9fa5A-Za-z0-9]{1,5})/);
-    if (elemMatch) {
-      return elemMatch[1];
-    }
-  }
-
-  return null;
-}
 
 function drawOverhangSlice(
   ctx: CanvasRenderingContext2D,
@@ -2539,12 +2615,18 @@ function drawBuildingInstance(
     } else {
       const meta = getOrLoadTrimmedSprite(def, onSpriteLoaded);
       if (meta) {
-        const isStretch = def.width === 1 && def.height === 1;
+        const isJointPlate =
+          def.id === 'heavi_joint_plate_20kw' || def.id === 'heavi_joint_plate_50kw';
+        const isStretch = def.width === 1 && def.height === 1 && !isJointPlate;
         ctx.save();
         ctx.translate(px + pw / 2, py + ph / 2);
         if (inst.rotation) ctx.rotate((inst.rotation * Math.PI) / 180);
         if (inst.flippedX) ctx.scale(-1, 1);
-        if (isStretch) {
+        if (isJointPlate) {
+          const bh = ts;
+          const bw = bh * (meta.sw / meta.sh);
+          ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, -bw / 2, -bh / 2, bw, bh);
+        } else if (isStretch) {
           const bw = def.width * ts;
           const bh = def.height * ts;
           ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, -bw / 2, -bh / 2, bw, bh);
@@ -2998,6 +3080,9 @@ export function renderBlueprintCanvas(
     roomAnalysis,
     powerAnalysis,
     connectivityAudit,
+    pipeFlowAnalysis,
+    showPipeFlow = true,
+    flowAnimPhase = 0.5,
     ghost,
     showGrid = true,
     showCoordinates = true,
@@ -3175,6 +3260,42 @@ export function renderBlueprintCanvas(
   }
 
   const drawnSetpointRects: Array<{ x: number; y: number; w: number; h: number }> = [];
+  const drawSetpointPill = (inst: BlueprintBuildingInstance, def: BlueprintBuildingDef) => {
+    if (!inst.note || ts < 18) return;
+    const tag = extractAutomationSetpointTag(def, inst.note);
+    if (!tag) return;
+    const dims = getEffectiveDimensions(def, inst.rotation);
+    const cx = camera.offsetX + (inst.x + dims.width * 0.5) * ts;
+    const topY = camera.offsetY + inst.y * ts - 2;
+    const fontSize = Math.max(9, Math.min(11, Math.floor(ts * 0.26)));
+    ctx.save();
+    ctx.font = `700 ${fontSize}px "JetBrains Mono", "PingFang SC", sans-serif`;
+    const tw = ctx.measureText(tag).width + 8;
+    const th = fontSize + 5;
+    const bx = cx - tw / 2;
+    let by = topY - th;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const collides = drawnSetpointRects.some(
+        (r) => bx < r.x + r.w + 2 && bx + tw + 2 > r.x && by < r.y + r.h + 2 && by + th + 2 > r.y,
+      );
+      if (!collides) break;
+      by -= th + 2;
+    }
+    drawnSetpointRects.push({ x: bx, y: by, w: tw, h: th });
+    ctx.fillStyle = theme === 'dark' ? 'rgba(15, 23, 42, 0.92)' : 'rgba(15, 23, 42, 0.86)';
+    ctx.strokeStyle =
+      overlay === 'automation' || def.objectLayer === 'logic_node' ? '#F59E0B' : '#38BDF8';
+    ctx.lineWidth = 1.1;
+    drawRoundedRect(ctx, bx, by, tw, th, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FEF08A';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(tag, cx, by + th / 2 + 0.5);
+    ctx.restore();
+  };
+
   const drawOverlayBuilding = (
     inst: BlueprintBuildingInstance,
     def: BlueprintBuildingDef,
@@ -3184,41 +3305,8 @@ export function renderBlueprintCanvas(
     const isSelected = Boolean(selectedUids?.has(inst.uid));
     const isHovered = hoveredUid === inst.uid;
     drawBuildingInstance(ctx, inst, def, camera, theme, alpha, isSelected, isHovered, onSpriteLoaded);
-
-    if (showSetpointPill && inst.note && ts >= 18) {
-      const tag = extractAutomationSetpointTag(def, inst.note);
-      if (tag) {
-        const dims = getEffectiveDimensions(def, inst.rotation);
-        const cx = camera.offsetX + (inst.x + dims.width * 0.5) * ts;
-        const topY = camera.offsetY + inst.y * ts - 2;
-        const fontSize = Math.max(9, Math.min(11, Math.floor(ts * 0.26)));
-        ctx.save();
-        ctx.font = `700 ${fontSize}px "JetBrains Mono", "PingFang SC", sans-serif`;
-        const tw = ctx.measureText(tag).width + 8;
-        const th = fontSize + 5;
-        const bx = cx - tw / 2;
-        let by = topY - th;
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const collides = drawnSetpointRects.some(
-            (r) => bx < r.x + r.w + 2 && bx + tw + 2 > r.x && by < r.y + r.h + 2 && by + th + 2 > r.y,
-          );
-          if (!collides) break;
-          by -= th + 2;
-        }
-        drawnSetpointRects.push({ x: bx, y: by, w: tw, h: th });
-        ctx.fillStyle = theme === 'dark' ? 'rgba(15, 23, 42, 0.92)' : 'rgba(15, 23, 42, 0.86)';
-        ctx.strokeStyle =
-          overlay === 'automation' || def.objectLayer === 'logic_node' ? '#F59E0B' : '#38BDF8';
-        ctx.lineWidth = 1.1;
-        drawRoundedRect(ctx, bx, by, tw, th, 4);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#FEF08A';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(tag, cx, by + th / 2 + 0.5);
-        ctx.restore();
-      }
+    if (showSetpointPill) {
+      drawSetpointPill(inst, def);
     }
   };
 
@@ -3255,6 +3343,13 @@ export function renderBlueprintCanvas(
   const doorAlpha = isConduitOverlay ? 0.48 : overlay === 'gas_env' ? 0.85 : 1.0;
   const buildingAlpha = isConduitOverlay ? pal.dimOverlay : overlay === 'gas_env' ? 0.36 : 1.0;
 
+  if (passATiles.length > 1) {
+    passATiles.sort((a, b) => {
+      const aJp = a.def.id === 'heavi_joint_plate_20kw' || a.def.id === 'heavi_joint_plate_50kw' ? 1 : 0;
+      const bJp = b.def.id === 'heavi_joint_plate_20kw' || b.def.id === 'heavi_joint_plate_50kw' ? 1 : 0;
+      return aJp - bJp;
+    });
+  }
   if (passATiles.length > 0) {
     const offCanvas =
       tileAlpha < 0.999 ? getTileLayerCanvas(ctx.canvas.width, ctx.canvas.height) : null;
@@ -3341,6 +3436,9 @@ export function renderBlueprintCanvas(
       showReachOverlay,
       { width: doc.width, height: doc.height },
     );
+    if (inst.note && getAutomationControlSpec(def.id) && shouldShowSetpointPillInOverlay(def, overlay)) {
+      drawSetpointPill(inst, def);
+    }
   }
 
   // Pass 5c-2 (Gas/Liquid Element Overlay): Draw seamless gases & liquids over dimmed machines with clean per-region labels
@@ -3396,6 +3494,16 @@ export function renderBlueprintCanvas(
           overlay === 'automation' || overlay === 'liquid' || overlay === 'gas' || overlay === 'conveyor',
         );
       }
+    }
+
+    // ONI-style animated pipe flow & closed-loop circulation arrows
+    if (
+      showPipeFlow &&
+      pipeFlowAnalysis &&
+      (overlay === 'liquid' || overlay === 'gas' || overlay === 'conveyor') &&
+      pipeFlowAnalysis.layer === overlay
+    ) {
+      drawPipeFlowOverlay(ctx, pipeFlowAnalysis, camera, flowAnimPhase, overlay);
     }
 
     // Highlight connected consumer & generator buildings for the focused power circuit

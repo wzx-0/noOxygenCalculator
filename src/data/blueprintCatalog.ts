@@ -1863,7 +1863,6 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     buildRule: 'Anywhere',
     objectLayer: 'building',
     isLiquidPassable: true,
-    solidOffsets: [[0, 2]],
     ports: [],
     buildCostKg: 200,
     defaultMaterialId: 'copper_ore',
@@ -1883,7 +1882,6 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     buildRule: 'Anywhere',
     objectLayer: 'building',
     isLiquidPassable: true,
-    solidOffsets: [[0, 2]],
     ports: [
       { dx: 0, dy: 2, kind: 'logic_in', label: '启停信号' },
     ],
@@ -3850,7 +3848,7 @@ export const CATALOG_GEOMETRY_SPECS: Record<string, CatalogGeometryOverride> = {
       { dx: 0, dy: 4, kind: 'liquid_out', label: '沥青/酸水出液' },
       { dx: 0, dy: 3, kind: 'liquid_out', label: '石油出液' },
       { dx: 3, dy: 1, kind: 'liquid_out', label: '石脑油出液' },
-      { dx: 0, dy: 1, kind: 'gas_out', label: '高硫气出气' },
+      { dx: 0, dy: 1, kind: 'gas_out', label: '天然气出气 (1 kg/s)' },
       { dx: 2, dy: 3, kind: 'power_in', label: '480W 电力' },
       { dx: 2, dy: 4, kind: 'logic_in', label: '控制信号' },
     ],
@@ -4003,6 +4001,101 @@ export const CATALOG_GEOMETRY_SPECS: Record<string, CatalogGeometryOverride> = {
     roomTags: ['industrial'],
     shortLabel: '球磨机',
   },
+  ir_crude_oil_refinery_staged: {
+    width: 6,
+    height: 5,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 5, dy: 4, kind: 'liquid_in', label: '原油进液 (9.5 kg/s · 一级蒸馏)' },
+      { dx: 5, dy: 3, kind: 'gas_in', label: '蒸汽进气 (0.5 kg/s · 一级蒸馏)' },
+      { dx: 5, dy: 1, kind: 'gas_in', label: '氢气进气 (210 g/s · 二级重整)' },
+      { dx: 0, dy: 4, kind: 'liquid_out', label: '石油出液 (6.125 kg/s)' },
+      { dx: 0, dy: 3, kind: 'liquid_out', label: '酸水出液 (1 kg/s)' },
+      { dx: 0, dy: 1, kind: 'gas_out', label: '天然气出气 (1.25 kg/s)' },
+      { dx: 3, dy: 4, kind: 'power_in', label: '960W 电力' },
+      { dx: 2, dy: 4, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '多级原油',
+  },
+  ir_raw_gas_refinery_staged: {
+    width: 8,
+    height: 5,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 7, dy: 4, kind: 'gas_in', label: '原料天然气进气 (1 kg/s · 一级)' },
+      { dx: 7, dy: 3, kind: 'gas_in', label: '蒸汽进气 (0.5 kg/s · 一级)' },
+      { dx: 7, dy: 1, kind: 'gas_in', label: '氢气进气 (0.1 kg/s · 二级)' },
+      { dx: 6, dy: 4, kind: 'liquid_in', label: '硝酸进液 (0.15 kg/s · 三级脱硫)' },
+      { dx: 4, dy: 1, kind: 'gas_in', label: '高硫天然气进气 (外部补气/三级脱硫)' },
+      { dx: 0, dy: 4, kind: 'gas_out', label: '天然气出气 (1 kg/s)' },
+      { dx: 0, dy: 3, kind: 'liquid_out', label: '水出液 (0.35 kg/s · 三级)' },
+      { dx: 0, dy: 2, kind: 'gas_out', label: '氨气出气 (0.15 kg/s · 三级)' },
+      { dx: 0, dy: 1, kind: 'gas_out', label: '高硫天然气出气 (三级未供硝酸时旁路输出)' },
+      { dx: 4, dy: 4, kind: 'power_in', label: '640W 电力' },
+      { dx: 3, dy: 4, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '多级气炼',
+  },
+  ir_raw_gas_refinery_raw: {
+    width: 4,
+    height: 5,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 3, dy: 4, kind: 'gas_in', label: '原料天然气进气 (1 kg/s)' },
+      { dx: 3, dy: 3, kind: 'gas_in', label: '蒸汽进气 (0.5 kg/s)' },
+      { dx: 0, dy: 4, kind: 'gas_out', label: '天然气出气 (750 g/s)' },
+      { dx: 0, dy: 2, kind: 'gas_out', label: '丙烷出气 (525 g/s)' },
+      { dx: 0, dy: 3, kind: 'liquid_out', label: '酸水出液 (225 g/s)' },
+      { dx: 2, dy: 4, kind: 'power_in', label: '420W 电力' },
+      { dx: 1, dy: 4, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '原料气炼',
+  },
+  ir_propane_reformer: {
+    width: 4,
+    height: 7,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 3, dy: 6, kind: 'gas_in', label: '丙烷进气 (525 g/s)' },
+      { dx: 3, dy: 4, kind: 'gas_in', label: '蒸汽进气 (200 g/s)' },
+      { dx: 0, dy: 4, kind: 'gas_out', label: '氢气出气 (435 g/s)' },
+      { dx: 0, dy: 2, kind: 'gas_out', label: '二氧化碳出气 (72.5 g/s)' },
+      { dx: 0, dy: 6, kind: 'liquid_out', label: '污染水出液 (217.5 g/s)' },
+      { dx: 2, dy: 6, kind: 'power_in', label: '320W 电力' },
+      { dx: 1, dy: 6, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '丙烷重整',
+  },
+  ir_sour_water_stripper: {
+    width: 6,
+    height: 4,
+    buildRule: 'OnFloor',
+    category: 'refining',
+    isLiquidPassable: true,
+    ports: [
+      { dx: 5, dy: 3, kind: 'liquid_in', label: '酸水进液 (5 kg/s)' },
+      { dx: 5, dy: 2, kind: 'gas_in', label: '蒸汽进气 (250 g/s)' },
+      { dx: 0, dy: 3, kind: 'liquid_out', label: '清水出液 (4.25 kg/s)' },
+      { dx: 0, dy: 2, kind: 'gas_out', label: '高硫天然气出气 (750 g/s)' },
+      { dx: 0, dy: 1, kind: 'gas_out', label: '氨气出气 (500 g/s)' },
+      { dx: 3, dy: 3, kind: 'power_in', label: '360W 电力' },
+      { dx: 2, dy: 3, kind: 'logic_in', label: '控制信号' },
+    ],
+    roomTags: ['industrial'],
+    shortLabel: '酸水脱硫',
+  },
   ir_abwr_reactor: {
     width: 7,
     height: 11,
@@ -4068,9 +4161,11 @@ const CATEGORY_SCHEMATIC_COLOR: Record<BlueprintCategory, string> = {
  * not explicitly listed in CATALOG_GEOMETRY_SPECS, so 100% of active catalog buildings work seamlessly.
  */
 function inferGeometryForCatalogBuilding(
-  b: BuildingRecipe,
+  recipes: BuildingRecipe[],
   matStateMap: Record<string, string>,
+  matNameMap: Record<string, string>,
 ): CatalogGeometryOverride {
+  const b = recipes[0];
   // Parse explicit "W×H" hint from building note if present (e.g. "[燃煤蒸汽炉 3×4 · 0W]")
   let width = 3;
   let height = 3;
@@ -4095,26 +4190,70 @@ function inferGeometryForCatalogBuilding(
     height = 2;
   }
 
+  const collectMatNames = (
+    dir: 'inputs' | 'outputs',
+    state: 'liquid' | 'gas',
+  ): string[] => {
+    const seen = new Set<string>();
+    const names: string[] = [];
+    for (const r of recipes) {
+      for (const io of r[dir]) {
+        if (matStateMap[io.materialId] !== state) continue;
+        const nm = matNameMap[io.materialId] || io.materialId;
+        if (!seen.has(nm)) {
+          seen.add(nm);
+          names.push(nm);
+        }
+      }
+    }
+    return names;
+  };
+  const fmtPortLabel = (prefix: string, names: string[]): string => {
+    if (names.length === 0) return prefix;
+    const shown = names.slice(0, 4).join(' / ');
+    return names.length > 4 ? `${prefix}：${shown} 等` : `${prefix}：${shown}`;
+  };
+
   const ports: BlueprintPortDef[] = [];
-  const hasGasIn = b.inputs.some((i) => matStateMap[i.materialId] === 'gas');
-  const hasGasOut = b.outputs.some((o) => matStateMap[o.materialId] === 'gas');
-  const hasLiqIn = b.inputs.some((i) => matStateMap[i.materialId] === 'liquid');
-  const hasLiqOut = b.outputs.some((o) => matStateMap[o.materialId] === 'liquid');
+  const gasInNames = collectMatNames('inputs', 'gas');
+  const gasOutNames = collectMatNames('outputs', 'gas');
+  const liqInNames = collectMatNames('inputs', 'liquid');
+  const liqOutNames = collectMatNames('outputs', 'liquid');
 
   const bottomY = height - 1;
   const role = b.logisticsSpec?.role;
   const med = b.logisticsSpec?.medium;
-  if (hasLiqIn || (med === 'liquid' && (role === 'storage' || role === 'filter' || role === 'shutoff'))) {
-    ports.push({ dx: 0, dy: role === 'storage' ? 0 : bottomY, kind: 'liquid_in', label: '进液口' });
+  if (liqInNames.length > 0 || (med === 'liquid' && (role === 'storage' || role === 'filter' || role === 'shutoff'))) {
+    ports.push({
+      dx: 0,
+      dy: role === 'storage' ? 0 : bottomY,
+      kind: 'liquid_in',
+      label: fmtPortLabel('进液', liqInNames),
+    });
   }
-  if (hasLiqOut || (med === 'liquid' && (role === 'storage' || role === 'pump' || role === 'filter'))) {
-    ports.push({ dx: width - 1, dy: bottomY, kind: 'liquid_out', label: '出液口' });
+  if (liqOutNames.length > 0 || (med === 'liquid' && (role === 'storage' || role === 'pump' || role === 'filter'))) {
+    ports.push({
+      dx: width - 1,
+      dy: bottomY,
+      kind: 'liquid_out',
+      label: fmtPortLabel('出液', liqOutNames),
+    });
   }
-  if (hasGasIn || (med === 'gas' && (role === 'storage' || role === 'filter' || role === 'shutoff'))) {
-    ports.push({ dx: 0, dy: role === 'storage' ? 0 : Math.max(0, bottomY - 1), kind: 'gas_in', label: '进气口' });
+  if (gasInNames.length > 0 || (med === 'gas' && (role === 'storage' || role === 'filter' || role === 'shutoff'))) {
+    ports.push({
+      dx: 0,
+      dy: role === 'storage' ? 0 : Math.max(0, bottomY - 1),
+      kind: 'gas_in',
+      label: fmtPortLabel('进气', gasInNames),
+    });
   }
-  if (hasGasOut || (med === 'gas' && (role === 'storage' || role === 'pump' || role === 'filter'))) {
-    ports.push({ dx: width - 1, dy: role === 'storage' ? bottomY : Math.max(0, bottomY - 1), kind: 'gas_out', label: '出气口' });
+  if (gasOutNames.length > 0 || (med === 'gas' && (role === 'storage' || role === 'pump' || role === 'filter'))) {
+    ports.push({
+      dx: width - 1,
+      dy: role === 'storage' ? bottomY : Math.max(0, bottomY - 1),
+      kind: 'gas_out',
+      label: fmtPortLabel('出气', gasOutNames),
+    });
   }
   if (med === 'solid' && (role === 'filter' || role === 'loader')) {
     ports.push({ dx: 0, dy: bottomY, kind: 'conveyor_in', label: '轨道输入' });
@@ -4167,7 +4306,11 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
   const activeBuildings = getActiveBuildings(enabledDlcs);
   const activeMaterials = getActiveMaterials(enabledDlcs);
   const matStateMap: Record<string, string> = {};
-  for (const m of activeMaterials) matStateMap[m.id] = m.state;
+  const matNameMap: Record<string, string> = {};
+  for (const m of activeMaterials) {
+    matStateMap[m.id] = m.state;
+    matNameMap[m.id] = m.name;
+  }
 
   const list: BlueprintBuildingDef[] = [];
   const seenIds = new Set<string>();
@@ -4203,7 +4346,7 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
     const spec =
       CATALOG_GEOMETRY_SPECS[groupId] ||
       CATALOG_GEOMETRY_SPECS[primary.id] ||
-      inferGeometryForCatalogBuilding(primary, matStateMap);
+      inferGeometryForCatalogBuilding(recipes, matStateMap, matNameMap);
 
     const category = spec.category || mapCatalogCategoryToBlueprintCategory(primary.category);
     const cleanName =

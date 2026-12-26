@@ -34,6 +34,13 @@ import {
 import { CRITTERS, CRITTER_MAP } from '../../data/critters';
 import { GEYSER_MAP } from '../../data/geysers';
 import { WIKI_PLANTS } from '../../data/plants';
+import {
+  extractAutomationSetpointTag,
+  formatAutomationSettingNote,
+  mergeAutomationSettingWithNote,
+  getAutomationControlSpec,
+  parseAutomationSetting,
+} from '../../utils/blueprint/automationSettings';
 import type {
   BlueprintBomRow,
   BlueprintBuildingDef,
@@ -58,7 +65,10 @@ import {
   type BlueprintRoomAnalysis,
   computeCritterRoomCapacity,
 } from '../../utils/blueprint/roomAnalyzer';
-import type { BlueprintWorkbenchSyncResult } from '../../utils/blueprint/workbenchSync';
+import type {
+  BlueprintWorkbenchDiffResult,
+  BlueprintWorkbenchSyncResult,
+} from '../../utils/blueprint/workbenchSync';
 import {
   BLUEPRINT_MAX_HEIGHT,
   BLUEPRINT_MAX_WIDTH,
@@ -110,9 +120,11 @@ interface BlueprintInspectorProps {
   onSelectCircuit?: (circuitIndex: number | null) => void;
   onFocusCoordinate?: (x: number, y: number, overlay?: BlueprintOverlay, label?: string) => void;
   workbenchSync: BlueprintWorkbenchSyncResult;
+  workbenchDiff?: BlueprintWorkbenchDiffResult | null;
   customModules: UserCustomModule[];
   onLinkModule: (moduleId: string | null) => void;
   onSyncToLinkedModule: () => void;
+  onSyncAndOpenLinkedModule?: () => void;
   onSaveAsNewModule: () => void;
   onSaveAndOpenWorkbench?: () => void;
   onOpenWorkbenchModule: (moduleId: string) => void;
@@ -199,9 +211,11 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
   onSelectCircuit,
   onFocusCoordinate,
   workbenchSync,
+  workbenchDiff = null,
   customModules,
   onLinkModule,
   onSyncToLinkedModule,
+  onSyncAndOpenLinkedModule,
   onSaveAsNewModule,
   onSaveAndOpenWorkbench,
   onOpenWorkbenchModule,
@@ -211,6 +225,7 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
 }) => {
   const [internalTab, setInternalTab] = useState<InspectorTab>('rooms_power');
   const [copiedBom, setCopiedBom] = useState(false);
+  const [expandedRanchRooms, setExpandedRanchRooms] = useState<Record<string, boolean>>({});
   const [auditLayerFilter, setAuditLayerFilter] = useState<'all' | ConduitLayerType>('all');
   const [batchMatChoice, setBatchMatChoice] = useState('');
   const [batchMatNotice, setBatchMatNotice] = useState<string | null>(null);
@@ -555,6 +570,553 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                     </button>
                   </div>
                 </div>
+
+                {/* Automation / Sensor / Valve / Gate / Battery Structured Settings */}
+                {(() => {
+                  const ctrlSpec = getAutomationControlSpec(selectedDef.id);
+                  if (!ctrlSpec) return null;
+                  const parsed = parseAutomationSetting(selectedDef.id, selectedBuilding.note);
+                  const liveTag = extractAutomationSetpointTag(selectedDef, selectedBuilding.note);
+                  const applyStructured = (nextState: Parameters<typeof formatAutomationSettingNote>[1]) => {
+                    const nextNote = mergeAutomationSettingWithNote(selectedDef.id, nextState, selectedBuilding.note);
+                    onUpdateBuilding(selectedBuilding.uid, { note: nextNote || undefined });
+                  };
+                  return (
+                    <div
+                      data-testid="bp-automation-settings-panel"
+                      className="rounded-lg border border-oni-oxygen/35 bg-oni-oxygen/5 p-2.5 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-oni-oxygen">
+                          {ctrlSpec.title}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            data-testid="bp-setpoint-preview"
+                            className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-bold border ${
+                              liveTag
+                                ? 'bg-slate-900/90 text-yellow-200 border-amber-400/70'
+                                : 'bg-oni-bg text-oni-text-subtle border-oni-border'
+                            }`}
+                          >
+                            {liveTag ? `画布: ${liveTag}` : '画布: 未设置'}
+                          </span>
+                          {selectedBuilding.note && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onUpdateBuilding(selectedBuilding.uid, { note: undefined })
+                              }
+                              className="text-[10px] text-oni-text-muted hover:text-oni-heat transition-colors"
+                              title="清除此设备的参数标注"
+                            >
+                              清除
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {ctrlSpec.kind === 'threshold' && (
+                        <div className="space-y-1.5">
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              data-testid="bp-setting-op-lt"
+                              onClick={() =>
+                                applyStructured({
+                                  op: '<',
+                                  value: parsed.value ?? ctrlSpec.defaultValue ?? 0,
+                                })
+                              }
+                              className={`px-2 py-1 rounded border text-[11px] font-medium transition-colors ${
+                                (parsed.op ?? ctrlSpec.defaultOp) === '<'
+                                  ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
+                                  : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
+                              }`}
+                            >
+                              低于 (&lt;) 激活
+                            </button>
+                            <button
+                              type="button"
+                              data-testid="bp-setting-op-gt"
+                              onClick={() =>
+                                applyStructured({
+                                  op: '>',
+                                  value: parsed.value ?? ctrlSpec.defaultValue ?? 0,
+                                })
+                              }
+                              className={`px-2 py-1 rounded border text-[11px] font-medium transition-colors ${
+                                (parsed.op ?? ctrlSpec.defaultOp) === '>'
+                                  ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
+                                  : 'border-oni-border bg-oni-bg text-oni-text-muted hover:text-oni-text-strong'
+                              }`}
+                            >
+                              高于 (&gt;) 激活
+                            </button>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              data-testid="bp-setting-value"
+                              min={ctrlSpec.min}
+                              max={ctrlSpec.max}
+                              step={ctrlSpec.step ?? 1}
+                              placeholder={String(ctrlSpec.defaultValue ?? 0)}
+                              value={selectedBuilding.note ? (parsed.value ?? '') : ''}
+                              onChange={(e) => {
+                                if (e.target.value === '') {
+                                  onUpdateBuilding(selectedBuilding.uid, { note: undefined });
+                                  return;
+                                }
+                                const v = Number(e.target.value);
+                                if (Number.isFinite(v)) {
+                                  applyStructured({
+                                    op: parsed.op ?? ctrlSpec.defaultOp ?? '<',
+                                    value: v,
+                                  });
+                                }
+                              }}
+                              className="flex-1 min-w-0 px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs font-mono text-oni-text focus:outline-none focus:border-oni-oxygen"
+                            />
+                            {ctrlSpec.unit && (
+                              <span className="text-xs font-mono text-oni-text-muted shrink-0">
+                                {ctrlSpec.unit}
+                              </span>
+                            )}
+                          </div>
+                          {ctrlSpec.presets && ctrlSpec.presets.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {ctrlSpec.presets.map((pv) => (
+                                <button
+                                  key={pv}
+                                  type="button"
+                                  onClick={() =>
+                                    applyStructured({
+                                      op: parsed.op ?? ctrlSpec.defaultOp ?? '<',
+                                      value: pv,
+                                    })
+                                  }
+                                  className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-[10px] font-mono text-oni-text-body hover:text-oni-oxygen transition-colors"
+                                >
+                                  {pv}
+                                  {ctrlSpec.unit || ''}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {ctrlSpec.kind === 'valve' && (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              data-testid="bp-setting-value"
+                              min={ctrlSpec.min ?? 0}
+                              max={ctrlSpec.max ?? 10000}
+                              step={ctrlSpec.step ?? 1}
+                              placeholder={String(ctrlSpec.defaultValue ?? 1)}
+                              value={selectedBuilding.note ? (parsed.value ?? '') : ''}
+                              onChange={(e) => {
+                                if (e.target.value === '') {
+                                  onUpdateBuilding(selectedBuilding.uid, { note: undefined });
+                                  return;
+                                }
+                                const v = Number(e.target.value);
+                                if (Number.isFinite(v)) {
+                                  applyStructured({
+                                    value: Math.max(ctrlSpec.min ?? 0, Math.min(ctrlSpec.max ?? 10000, v)),
+                                  });
+                                }
+                              }}
+                              className="flex-1 min-w-0 px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs font-mono text-oni-text focus:outline-none focus:border-oni-oxygen"
+                            />
+                            <span className="text-xs font-mono text-oni-text-muted shrink-0">
+                              g/s
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={ctrlSpec.min ?? 0}
+                            max={ctrlSpec.max ?? 10000}
+                            step={ctrlSpec.max && ctrlSpec.max > 1000 ? 50 : 1}
+                            value={parsed.value ?? ctrlSpec.defaultValue ?? 1}
+                            onChange={(e) => applyStructured({ value: Number(e.target.value) })}
+                            className="w-full accent-oni-oxygen h-1.5"
+                          />
+                          {ctrlSpec.presets && (
+                            <div className="flex flex-wrap gap-1">
+                              {ctrlSpec.presets.map((pv) => (
+                                <button
+                                  key={pv}
+                                  type="button"
+                                  onClick={() => applyStructured({ value: pv })}
+                                  className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-[10px] font-mono text-oni-text-body hover:text-oni-oxygen transition-colors"
+                                >
+                                  {pv >= 1000 && pv % 1000 === 0 ? `${pv / 1000}kg/s` : `${pv}g/s`}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {ctrlSpec.kind === 'meter' && (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              data-testid="bp-setting-value"
+                              min={ctrlSpec.min ?? 0}
+                              max={ctrlSpec.max ?? 500}
+                              step={ctrlSpec.step ?? 1}
+                              placeholder={String(ctrlSpec.defaultValue ?? 1)}
+                              value={selectedBuilding.note ? (parsed.value ?? '') : ''}
+                              onChange={(e) => {
+                                if (e.target.value === '') {
+                                  onUpdateBuilding(selectedBuilding.uid, { note: undefined });
+                                  return;
+                                }
+                                const v = Number(e.target.value);
+                                if (Number.isFinite(v)) {
+                                  applyStructured({
+                                    value: Math.max(ctrlSpec.min ?? 0, Math.min(ctrlSpec.max ?? 500, v)),
+                                  });
+                                }
+                              }}
+                              className="flex-1 min-w-0 px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs font-mono text-oni-text focus:outline-none focus:border-oni-oxygen"
+                            />
+                            <span className="text-xs font-mono text-oni-text-muted shrink-0">
+                              {ctrlSpec.unit || 'kg'}
+                            </span>
+                          </div>
+                          {ctrlSpec.presets && (
+                            <div className="flex flex-wrap gap-1">
+                              {ctrlSpec.presets.map((pv) => (
+                                <button
+                                  key={pv}
+                                  type="button"
+                                  onClick={() => applyStructured({ value: pv })}
+                                  className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-[10px] font-mono text-oni-text-body hover:text-oni-oxygen transition-colors"
+                                >
+                                  {pv}
+                                  {ctrlSpec.unit || 'kg'}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {ctrlSpec.kind === 'timer' && (
+                        <div className="space-y-1.5">
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                applyStructured({
+                                  greenDuration: parsed.greenDuration ?? 5,
+                                  redDuration: parsed.redDuration ?? 5,
+                                  timerUnit: 's',
+                                })
+                              }
+                              className={`px-2 py-1 rounded border text-[11px] font-medium ${
+                                (parsed.timerUnit ?? 's') === 's'
+                                  ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
+                                  : 'border-oni-border bg-oni-bg text-oni-text-muted'
+                              }`}
+                            >
+                              按秒 (s)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                applyStructured({
+                                  greenDuration: parsed.greenDuration ?? 0.1,
+                                  redDuration: parsed.redDuration ?? 0.9,
+                                  timerUnit: 'c',
+                                })
+                              }
+                              className={`px-2 py-1 rounded border text-[11px] font-medium ${
+                                parsed.timerUnit === 'c'
+                                  ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
+                                  : 'border-oni-border bg-oni-bg text-oni-text-muted'
+                              }`}
+                            >
+                              按周期 (c)
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <label className="space-y-0.5">
+                              <span className="text-[10px] text-oni-bio font-medium">绿灯时长</span>
+                              <input
+                                type="number"
+                                data-testid="bp-setting-green"
+                                min={0.01}
+                                step={parsed.timerUnit === 'c' ? 0.1 : 1}
+                                placeholder="5"
+                                value={selectedBuilding.note ? (parsed.greenDuration ?? '') : ''}
+                                onChange={(e) => {
+                                  const v = Number(e.target.value);
+                                  if (Number.isFinite(v) && v > 0) {
+                                    applyStructured({
+                                      greenDuration: v,
+                                      redDuration: parsed.redDuration ?? 5,
+                                      timerUnit: parsed.timerUnit ?? 's',
+                                    });
+                                  }
+                                }}
+                                className="w-full px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs font-mono text-oni-text focus:outline-none focus:border-oni-oxygen"
+                              />
+                            </label>
+                            <label className="space-y-0.5">
+                              <span className="text-[10px] text-oni-heat font-medium">红灯时长</span>
+                              <input
+                                type="number"
+                                data-testid="bp-setting-red"
+                                min={0.01}
+                                step={parsed.timerUnit === 'c' ? 0.1 : 1}
+                                placeholder="5"
+                                value={selectedBuilding.note ? (parsed.redDuration ?? '') : ''}
+                                onChange={(e) => {
+                                  const v = Number(e.target.value);
+                                  if (Number.isFinite(v) && v > 0) {
+                                    applyStructured({
+                                      greenDuration: parsed.greenDuration ?? 5,
+                                      redDuration: v,
+                                      timerUnit: parsed.timerUnit ?? 's',
+                                    });
+                                  }
+                                }}
+                                className="w-full px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs font-mono text-oni-text focus:outline-none focus:border-oni-oxygen"
+                              />
+                            </label>
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {[
+                              { label: '绿3s/红12s', g: 3, r: 12, u: 's' as const },
+                              { label: '绿5s/红5s', g: 5, r: 5, u: 's' as const },
+                              { label: '绿1s/红100s', g: 1, r: 100, u: 's' as const },
+                              { label: '0.01/9.99周', g: 0.01, r: 9.99, u: 'c' as const },
+                            ].map((tp) => (
+                              <button
+                                key={tp.label}
+                                type="button"
+                                onClick={() =>
+                                  applyStructured({
+                                    greenDuration: tp.g,
+                                    redDuration: tp.r,
+                                    timerUnit: tp.u,
+                                  })
+                                }
+                                className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-[10px] font-mono text-oni-text-body hover:text-oni-oxygen transition-colors"
+                              >
+                                {tp.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {ctrlSpec.kind === 'delay' && (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              data-testid="bp-setting-value"
+                              min={ctrlSpec.min ?? 0.1}
+                              max={ctrlSpec.max ?? 200}
+                              step={ctrlSpec.step ?? 0.5}
+                              placeholder={String(ctrlSpec.defaultValue ?? 5)}
+                              value={selectedBuilding.note ? (parsed.value ?? '') : ''}
+                              onChange={(e) => {
+                                if (e.target.value === '') {
+                                  onUpdateBuilding(selectedBuilding.uid, { note: undefined });
+                                  return;
+                                }
+                                const v = Number(e.target.value);
+                                if (Number.isFinite(v) && v > 0) {
+                                  applyStructured({ value: Math.min(200, v) });
+                                }
+                              }}
+                              className="flex-1 min-w-0 px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs font-mono text-oni-text focus:outline-none focus:border-oni-oxygen"
+                            />
+                            <span className="text-xs font-mono text-oni-text-muted shrink-0">秒 (s)</span>
+                          </div>
+                          {ctrlSpec.presets && (
+                            <div className="flex flex-wrap gap-1">
+                              {ctrlSpec.presets.map((pv) => (
+                                <button
+                                  key={pv}
+                                  type="button"
+                                  onClick={() => applyStructured({ value: pv })}
+                                  className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-[10px] font-mono text-oni-text-body hover:text-oni-oxygen"
+                                >
+                                  {pv}s
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {ctrlSpec.kind === 'element' && (
+                        <div className="space-y-1.5">
+                          <input
+                            type="text"
+                            data-testid="bp-setting-element"
+                            maxLength={12}
+                            placeholder="输入元素名，如：氢气、氧气、水"
+                            value={parsed.elementName ?? ''}
+                            onChange={(e) => applyStructured({ elementName: e.target.value })}
+                            className="w-full px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs text-oni-text focus:outline-none focus:border-oni-oxygen"
+                          />
+                          {ctrlSpec.quickElements && (
+                            <div className="flex flex-wrap gap-1">
+                              {ctrlSpec.quickElements.map((el) => (
+                                <button
+                                  key={el}
+                                  type="button"
+                                  onClick={() => applyStructured({ elementName: el })}
+                                  className={`px-1.5 py-0.5 rounded border text-[10px] transition-colors ${
+                                    parsed.elementName === el
+                                      ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                                      : 'border-oni-border bg-oni-bg text-oni-text-body hover:border-oni-oxygen'
+                                  }`}
+                                >
+                                  {el}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {ctrlSpec.kind === 'switch' && (
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => applyStructured({ switchOn: true })}
+                            className={`px-2 py-1.5 rounded border text-xs font-medium ${
+                              parsed.switchOn !== false
+                                ? 'border-oni-bio bg-oni-bio/15 text-oni-bio'
+                                : 'border-oni-border bg-oni-bg text-oni-text-muted'
+                            }`}
+                          >
+                            绿灯（开启）
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => applyStructured({ switchOn: false })}
+                            className={`px-2 py-1.5 rounded border text-xs font-medium ${
+                              parsed.switchOn === false
+                                ? 'border-oni-heat bg-oni-heat/15 text-oni-heat'
+                                : 'border-oni-border bg-oni-bg text-oni-text-muted'
+                            }`}
+                          >
+                            红灯（关闭）
+                          </button>
+                        </div>
+                      )}
+
+                      {ctrlSpec.kind === 'battery' && (
+                        <div className="space-y-1.5">
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <label className="space-y-0.5">
+                              <span className="text-[10px] text-oni-text-muted">低阈值 (%)</span>
+                              <input
+                                type="number"
+                                data-testid="bp-setting-low"
+                                min={0}
+                                max={100}
+                                step={5}
+                                placeholder="30"
+                                value={selectedBuilding.note ? (parsed.lowPct ?? '') : ''}
+                                onChange={(e) => {
+                                  if (e.target.value === '') {
+                                    onUpdateBuilding(selectedBuilding.uid, { note: undefined });
+                                    return;
+                                  }
+                                  const v = Number(e.target.value);
+                                  if (Number.isFinite(v)) {
+                                    applyStructured({
+                                      lowPct: v,
+                                      highPct: Math.max(v, parsed.highPct ?? 90),
+                                    });
+                                  }
+                                }}
+                                className="w-full px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs font-mono text-oni-text focus:outline-none focus:border-oni-oxygen"
+                              />
+                            </label>
+                            <label className="space-y-0.5">
+                              <span className="text-[10px] text-oni-text-muted">高阈值 (%)</span>
+                              <input
+                                type="number"
+                                data-testid="bp-setting-high"
+                                min={0}
+                                max={100}
+                                step={5}
+                                placeholder="90"
+                                value={selectedBuilding.note ? (parsed.highPct ?? '') : ''}
+                                onChange={(e) => {
+                                  if (e.target.value === '') {
+                                    onUpdateBuilding(selectedBuilding.uid, { note: undefined });
+                                    return;
+                                  }
+                                  const v = Number(e.target.value);
+                                  if (Number.isFinite(v)) {
+                                    applyStructured({
+                                      lowPct: Math.min(v, parsed.lowPct ?? 30),
+                                      highPct: v,
+                                    });
+                                  }
+                                }}
+                                className="w-full px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs font-mono text-oni-text focus:outline-none focus:border-oni-oxygen"
+                              />
+                            </label>
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {[
+                              { low: 20, high: 90 },
+                              { low: 30, high: 90 },
+                              { low: 50, high: 95 },
+                              { low: 85, high: 97 },
+                            ].map((bp) => (
+                              <button
+                                key={`${bp.low}-${bp.high}`}
+                                type="button"
+                                onClick={() => applyStructured({ lowPct: bp.low, highPct: bp.high })}
+                                className="px-1.5 py-0.5 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-[10px] font-mono text-oni-text-body hover:text-oni-oxygen transition-colors"
+                              >
+                                {bp.low}~{bp.high}%
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="pt-1 border-t border-oni-border/50 space-y-0.5">
+                        <label className="block text-[10px] text-oni-text-subtle">
+                          参数文本 / 备注（实时同步画布胶囊）
+                        </label>
+                        <input
+                          type="text"
+                          data-testid="bp-setting-note"
+                          maxLength={80}
+                          placeholder="如：低于 25°C / 限流 1g/s / 绿3s/红12s"
+                          value={selectedBuilding.note || ''}
+                          onChange={(e) =>
+                            onUpdateBuilding(selectedBuilding.uid, {
+                              note: e.target.value || undefined,
+                            })
+                          }
+                          className="w-full px-2 py-1 rounded border border-oni-border bg-oni-bg text-[11px] text-oni-text focus:outline-none focus:border-oni-oxygen"
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Multi-Recipe Switcher for Catalog Buildings */}
                 {selectedRecipeGroup && (
@@ -1210,45 +1772,134 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                   </option>
                 ))}
               </select>
+              {/* Live Blueprint vs Workbench Diff Preview */}
+              {doc.linkedModuleId && workbenchDiff && (
+                workbenchDiff.isSynced ? (
+                  <div className="px-2 py-1.5 rounded-md border border-oni-bio/40 bg-oni-bio/10 text-[11px] text-oni-bio flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>画布与工作台实体已完全同步（保留已调配方/利用率）</span>
+                  </div>
+                ) : (
+                  <div className="p-2 rounded-md border border-oni-power/45 bg-oni-power/10 space-y-1.5">
+                    <div className="flex items-center justify-between gap-1 text-[11px]">
+                      <span className="font-semibold text-oni-power flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                        <span>与工作台存在 {workbenchDiff.totalDiffItems} 项数量差异</span>
+                      </span>
+                      <span className="text-[10px] text-oni-text-subtle">写回保留配方</span>
+                    </div>
+                    <div className="max-h-28 overflow-y-auto space-y-1 pr-0.5">
+                      {workbenchDiff.items.map((item) => {
+                        const kindTag =
+                          item.kind === 'plant'
+                            ? '植'
+                            : item.kind === 'critter'
+                              ? '兽'
+                              : item.kind === 'geyser'
+                                ? '泉'
+                                : '机';
+                        const isAdd = item.delta > 0;
+                        return (
+                          <div
+                            key={item.key}
+                            className="flex items-center justify-between gap-1.5 text-[11px] bg-oni-surface/80 rounded px-1.5 py-0.5 border border-oni-border/60"
+                          >
+                            <span className="truncate flex items-center gap-1 text-oni-text-body">
+                              <span className="px-1 rounded text-[9px] font-semibold bg-oni-bg border border-oni-border text-oni-text-subtle shrink-0">
+                                {kindTag}
+                              </span>
+                              <span className="truncate">{item.name}</span>
+                            </span>
+                            <span className="font-mono tabular-nums text-[10px] shrink-0 flex items-center gap-1">
+                              <span className="text-oni-text-subtle">
+                                {item.workbenchCount}→{item.blueprintCount}
+                              </span>
+                              <span
+                                className={`font-bold ${
+                                  isAdd ? 'text-oni-bio' : 'text-oni-heat'
+                                }`}
+                              >
+                                {isAdd ? `+${item.delta}` : item.delta}
+                              </span>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )
+              )}
+
               <div className="grid grid-cols-2 gap-1.5">
                 {doc.linkedModuleId ? (
-                  <button
-                    type="button"
-                    onClick={onSyncToLinkedModule}
-                    disabled={workbenchSync.totalRecognizedCount === 0}
-                    className="px-2.5 py-1.5 rounded bg-oni-oxygen text-oni-on-accent font-semibold hover:bg-oni-oxygen-hover transition-colors disabled:opacity-40"
-                  >
-                    同步写回工作台
-                  </button>
+                  workbenchDiff && !workbenchDiff.isSynced ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={onSyncToLinkedModule}
+                        disabled={workbenchSync.totalRecognizedCount === 0}
+                        className="px-2.5 py-1.5 rounded border border-oni-oxygen/60 bg-oni-oxygen/10 text-oni-oxygen font-semibold hover:bg-oni-oxygen/20 transition-colors disabled:opacity-40"
+                      >
+                        仅写回工作台
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => (onSyncAndOpenLinkedModule ?? onSyncToLinkedModule)()}
+                        disabled={workbenchSync.totalRecognizedCount === 0}
+                        className="px-2.5 py-1.5 rounded bg-oni-oxygen text-oni-on-accent font-semibold hover:bg-oni-oxygen-hover transition-colors disabled:opacity-40"
+                      >
+                        同步并去工作台
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={onSyncToLinkedModule}
+                        disabled={workbenchSync.totalRecognizedCount === 0}
+                        className="px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg text-oni-text-strong hover:border-oni-oxygen transition-colors disabled:opacity-40"
+                      >
+                        重新写回
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenWorkbenchModule(doc.linkedModuleId!)}
+                        className="px-2.5 py-1.5 rounded bg-oni-oxygen text-oni-on-accent font-semibold hover:bg-oni-oxygen-hover transition-colors"
+                      >
+                        去工作台精调
+                      </button>
+                    </>
+                  )
                 ) : (
-                  <button
-                    type="button"
-                    onClick={onSaveAsNewModule}
-                    disabled={workbenchSync.totalRecognizedCount === 0}
-                    className="px-2.5 py-1.5 rounded bg-oni-oxygen text-oni-on-accent font-semibold hover:bg-oni-oxygen-hover transition-colors disabled:opacity-40"
-                  >
-                    存为工作台模块
-                  </button>
-                )}
-                {doc.linkedModuleId ? (
-                  <button
-                    type="button"
-                    onClick={() => onOpenWorkbenchModule(doc.linkedModuleId!)}
-                    className="px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg text-oni-text-strong hover:border-oni-oxygen transition-colors"
-                  >
-                    去工作台精调
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => (onSaveAndOpenWorkbench ?? onSaveAsNewModule)()}
-                    disabled={workbenchSync.totalRecognizedCount === 0}
-                    className="px-2.5 py-1.5 rounded border border-oni-border bg-oni-bg text-oni-text-strong hover:border-oni-oxygen transition-colors disabled:opacity-40"
-                  >
-                    同步并去工作台
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={onSaveAsNewModule}
+                      disabled={workbenchSync.totalRecognizedCount === 0}
+                      className="px-2.5 py-1.5 rounded border border-oni-oxygen/60 bg-oni-oxygen/10 text-oni-oxygen font-semibold hover:bg-oni-oxygen/20 transition-colors disabled:opacity-40"
+                    >
+                      存为工作台模块
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => (onSaveAndOpenWorkbench ?? onSaveAsNewModule)()}
+                      disabled={workbenchSync.totalRecognizedCount === 0}
+                      className="px-2.5 py-1.5 rounded bg-oni-oxygen text-oni-on-accent font-semibold hover:bg-oni-oxygen-hover transition-colors disabled:opacity-40"
+                    >
+                      存为模块并精调
+                    </button>
+                  </>
                 )}
               </div>
+              {doc.linkedModuleId && workbenchDiff && !workbenchDiff.isSynced && (
+                <button
+                  type="button"
+                  onClick={() => onOpenWorkbenchModule(doc.linkedModuleId!)}
+                  className="w-full text-center text-[11px] text-oni-text-muted hover:text-oni-oxygen underline underline-offset-2 transition-colors"
+                >
+                  不覆写，直接跳转工作台查看
+                </button>
+              )}
             </div>
 
             {/* Smart Context Inferences */}
@@ -1563,43 +2214,101 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                             : ''}
                         </div>
 
-                        {/* Critter Ranching Capacity Estimator */}
-                        <div
-                          className="pt-1.5 border-t border-oni-border/60 space-y-1.5"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] text-oni-text-muted shrink-0">
-                              养殖物种试算
-                            </span>
-                            <select
-                              value={assignedCritterId}
-                              onChange={(e) =>
-                                onSetRoomCritterPref(room.anchorKey, e.target.value)
-                              }
-                              className="flex-1 max-w-[155px] px-1.5 py-0.5 rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text"
+                        {/* Critter Ranching Capacity Estimator: auto-expanded for stables/aquatic pools/rooms with critters, collapsible for industrial rooms */}
+                        {(() => {
+                          const isRanchRoom =
+                            room.roomType === 'stable' ||
+                            room.maxLiquidPoolTiles >= 8 ||
+                            Boolean(doc.roomCritterPrefs?.[room.anchorKey]) ||
+                            (doc.critters || []).some(
+                              (c) =>
+                                c.x >= room.minX &&
+                                c.x <= room.maxX &&
+                                c.y >= room.minY &&
+                                c.y <= room.maxY,
+                            );
+                          const showRanchCalc = isRanchRoom || Boolean(expandedRanchRooms[room.anchorKey]);
+                          if (!showRanchCalc) {
+                            return (
+                              <div
+                                className="pt-1 border-t border-oni-border/40 flex items-center justify-between"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <span className="text-[10px] text-oni-text-subtle">
+                                  非畜舍房间（按需展开养殖试算）
+                                </span>
+                                <button
+                                  type="button"
+                                  data-testid={`bp-room-ranch-toggle-${idx}`}
+                                  onClick={() =>
+                                    setExpandedRanchRooms((prev) => ({
+                                      ...prev,
+                                      [room.anchorKey]: true,
+                                    }))
+                                  }
+                                  className="text-[10px] text-oni-oxygen hover:underline shrink-0"
+                                >
+                                  养殖试算 ▸
+                                </button>
+                              </div>
+                            );
+                          }
+                          return (
+                            <div
+                              className="pt-1.5 border-t border-oni-border/60 space-y-1.5"
+                              onClick={(e) => e.stopPropagation()}
                             >
-                              {activeCritters.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.name} ({c.tilesPerCritter}格{c.isAquatic ? '水' : ''})
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          {cap && (
-                            <div className="flex items-center justify-between text-[11px]">
-                              <span className="text-oni-text-subtle">{cap.basisLabel}</span>
-                              <span className="font-mono tabular-nums font-bold text-oni-bio">
-                                满载 {cap.maxCritters} 只
-                              </span>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] text-oni-text-muted shrink-0">
+                                  养殖物种试算
+                                </span>
+                                <div className="flex items-center gap-1 flex-1 justify-end">
+                                  <select
+                                    value={assignedCritterId}
+                                    onChange={(e) =>
+                                      onSetRoomCritterPref(room.anchorKey, e.target.value)
+                                    }
+                                    className="flex-1 max-w-[145px] px-1.5 py-0.5 rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text"
+                                  >
+                                    {activeCritters.map((c) => (
+                                      <option key={c.id} value={c.id}>
+                                        {c.name} ({c.tilesPerCritter}格{c.isAquatic ? '水' : ''})
+                                      </option>
+                                    ))}
+                                  </select>
+                                  {!isRanchRoom && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setExpandedRanchRooms((prev) => ({
+                                          ...prev,
+                                          [room.anchorKey]: false,
+                                        }))
+                                      }
+                                      className="text-[10px] text-oni-text-subtle hover:text-oni-text-strong px-0.5"
+                                      title="收起养殖试算"
+                                    >
+                                      收起
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                              {cap && (
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span className="text-oni-text-subtle">{cap.basisLabel}</span>
+                                  <span className="font-mono tabular-nums font-bold text-oni-bio">
+                                    满载 {cap.maxCritters} 只
+                                  </span>
+                                </div>
+                              )}
+                              {cap && cap.advisories.length > 0 && (
+                                <div className="text-[11px] text-oni-warm leading-snug">
+                                  {cap.advisories[0]}
+                                </div>
+                              )}
                             </div>
-                          )}
-                          {cap && cap.advisories.length > 0 && (
-                            <div className="text-[11px] text-oni-warm leading-snug">
-                              {cap.advisories[0]}
-                            </div>
-                          )}
-                        </div>
+                          );
+                        })()}
                       </div>
                     );
                   })}

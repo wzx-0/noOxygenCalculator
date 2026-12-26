@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState, useTransition } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { CloudSyncConflictModal } from '../components/CloudSyncConflictModal';
 import { Sidebar } from '../components/Sidebar';
 import { TopControlBar } from '../components/TopControlBar';
@@ -6,6 +6,7 @@ import type { BlueprintUserPrefs } from '../types/blueprint';
 import type { NavTab } from '../types/oni';
 import type { PlatformMode } from '../utils/platformMode';
 import type { CloudSyncUiState } from './cloudSync';
+import { computeBlueprintWorkbenchDiff } from '../utils/blueprint/workbenchSync';
 import type { PlannerController } from './usePlannerController';
 
 const loadMobileWorkspace = () =>
@@ -145,6 +146,19 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
     if (conflictKey) setConflictModalDismissedKey(conflictKey);
     cloudSync?.onDismissConflict?.();
   }, [conflictKey, cloudSync]);
+
+  const linkedBlueprintSummary = useMemo(() => {
+    const bp = c.blueprints.find((b) => b.linkedModuleId === c.activeCustomModuleId);
+    if (!bp) return null;
+    const mod = c.customModules.find((m) => m.id === c.activeCustomModuleId) || null;
+    const diff = computeBlueprintWorkbenchDiff(bp, mod, c.enabledDlcs);
+    return {
+      name: bp.name,
+      width: bp.width,
+      height: bp.height,
+      diffCount: diff ? diff.totalDiffItems : 0,
+    };
+  }, [c.blueprints, c.customModules, c.activeCustomModuleId, c.enabledDlcs]);
 
   const handleSelectDesktopTab = useCallback(
     (tab: NavTab) => {
@@ -511,10 +525,8 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
                     handleSelectDesktopTab('wiki_graph');
                   }}
                   onOpenModuleInBlueprint={c.handleOpenModuleInBlueprint}
-                  linkedBlueprintName={
-                    c.blueprints.find((b) => b.linkedModuleId === c.activeCustomModuleId)?.name ||
-                    null
-                  }
+                  linkedBlueprintName={linkedBlueprintSummary?.name || null}
+                  linkedBlueprintSummary={linkedBlueprintSummary}
                   includedModules={c.includedModules}
                   onLinkModuleToColony={c.handleLinkModuleToColony}
                   onJumpToLedger={() => handleSelectDesktopTab('material_loop')}

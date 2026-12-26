@@ -84,6 +84,8 @@ interface BlueprintPaletteProps {
   onSelectCritter: (critterId: string) => void;
   pendingChecklist: BlueprintPendingChecklistItem[];
   linkedModuleName?: string | null;
+  workbenchDiffCount?: number;
+  onOpenCalcSync?: () => void;
   onJumpSelectChecklistDef: (defId: string) => void;
   searchInputRef?: React.RefObject<HTMLInputElement | null>;
   favorites?: BlueprintPaletteShortcutItem[];
@@ -110,8 +112,30 @@ const SEARCH_ALIASES: Record<string, string[]> = {
   thermo_aquatuner: ['液冷', '液冷机', '冷却机', '温控', 'aquatuner'],
   liquid_tepidizer: ['加热棒', '加热器', '温控', 'tepidizer'],
   space_heater: ['加热器', '暖气', '温控'],
-  liquid_pump: ['抽水泵', '抽水', '水泵', 'pump'],
-  gas_pump: ['抽气泵', '抽气', '气泵'],
+  liquid_pump: ['抽水泵', '抽水', '水泵', '液体泵', '液泵', 'pump'],
+  mini_liquid_pump: ['迷你水泵', '迷你液体泵', '迷你液泵', '小水泵', '小液泵'],
+  gas_pump: ['抽气泵', '抽气', '气泵', '气体泵', 'pump'],
+  mini_gas_pump: ['迷你气泵', '迷你气体泵', '小气泵'],
+  gas_valve: ['气体节流阀', '气体节流器', '节流阀', '节流器', '调气阀', '机械过滤'],
+  liquid_valve: ['液体节流阀', '液体节流器', '节流阀', '节流器', '调液阀', '控流阀'],
+  liquid_limit_valve: ['液体计量阀', '计量阀', '限量阀', '节流'],
+  gas_limit_valve: ['气体计量阀', '计量阀', '限量阀', '节流'],
+  solid_limit_valve: ['轨道计量阀', '固体计量阀', '计量阀', '限量阀'],
+  gas_filter: ['气筛', '气体过滤器', '过滤气'],
+  liquid_filter: ['液筛', '液体过滤器', '过滤液'],
+  solid_filter: ['固筛', '固体过滤器', '轨道筛选'],
+  electrolyzer: ['制氧', '电解水', '高压制氧', 'electrolyzer'],
+  hydrogen_generator: ['氢发', '氢气发电', '发电机'],
+  smart_battery: ['电池', '智电', '储能'],
+  thermo_sensor: ['温感', '温度开关', '温控传感器'],
+  liquid_pipe_temp_sensor: ['液温传感器', '管道温感', '水温传感器'],
+  atmo_sensor: ['气压', '气感', '气压开关'],
+  hydro_sensor: ['液压', '水压', '液压开关'],
+  critter_sensor: ['动物传感器', '小动物计数', '畜牧传感器'],
+  timer_sensor: ['定时器', '计时器', '周期传感器'],
+  buffer_gate: ['缓冲', '延时门'],
+  filter_gate: ['过滤', '延时门'],
+  logic_switch: ['开关', '自动化开关', '手动开关'],
   steam_turbine: ['蒸汽机', '汽轮机', '发电', 'turbine'],
   power_transformer: ['变压器', '大变', '供电'],
   power_transformer_small: ['小变', '变压器', '供电'],
@@ -129,6 +153,24 @@ const SEARCH_ALIASES: Record<string, string[]> = {
   ir_raw_gas_refinery: ['石化', '脱硫', '高硫', '天然气', '工业革命'],
   ir_bioplastic_extruder: ['塑料', '石化', '生物塑料', '工业革命'],
   ir_custom_petroleum_generator: ['燃油', '石油发电', '发电', '工业革命'],
+};
+
+/** Colloquial aliases for conduits/wires/pipes so searching "自动化线"/"电线"/"水管"/"轨道" hits the wire first */
+const CONDUIT_SEARCH_ALIASES: Partial<Record<ConduitVariantId, string[]>> = {
+  logic_wire: ['自动化线', '信号线', '自控线', '逻辑线', '红绿线'],
+  logic_ribbon: ['自动化排线', '信号排线', '自控排线', '四线排线', '排线'],
+  wire_1kw: ['电线', '导线', '普通电线', '1kw电线', '1kw'],
+  wire_2kw: ['电线', '导线', '导电线', '2kw电线', '2kw'],
+  wire_4kw_insulated: ['电线', '4kw电线', '4kw', '绝缘电线', '橡胶线'],
+  heavi_20kw: ['电线', '粗电线', '高压线', '20kw', '高负荷导线'],
+  heavi_50kw: ['电线', '粗电线', '高压导线', '50kw', '高负荷导电线'],
+  liquid_pipe: ['水管', '液管', '液体管', '普通水管'],
+  insulated_liquid_pipe: ['隔热水管', '保温水管', '隔热液管'],
+  radiant_liquid_pipe: ['导热水管', '散热水管', '导热液管'],
+  gas_pipe: ['气管', '气体管', '普通气管'],
+  insulated_gas_pipe: ['隔热气管', '保温气管'],
+  radiant_gas_pipe: ['导热气管', '散热气管'],
+  conveyor_rail: ['轨道', '运输轨道', '物流轨道', '传送带'],
 };
 
 /** Priority order for frequently used buildings inside busy categories (e.g. 物流) */
@@ -234,6 +276,8 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
   onSelectCritter,
   pendingChecklist,
   linkedModuleName,
+  workbenchDiffCount = 0,
+  onOpenCalcSync,
   onJumpSelectChecklistDef,
   searchInputRef,
   favorites = [],
@@ -245,6 +289,18 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
   const [showChecklist, setShowChecklist] = useState(true);
   const [ranchSubTab, setRanchSubTab] = useState<'buildings' | 'plants' | 'critters'>('buildings');
   const [fluidSubTab, setFluidSubTab] = useState<'liquid' | 'gas'>('liquid');
+
+  // Auto-sync ranching_farm sub-tab when a plant or critter is selected via checklist or canvas
+  useEffect(() => {
+    if (activeCategory !== 'ranching_farm') return;
+    if (selectedPlantId) {
+      setRanchSubTab('plants');
+    } else if (selectedCritterId) {
+      setRanchSubTab('critters');
+    } else if (selectedDefId) {
+      setRanchSubTab('buildings');
+    }
+  }, [activeCategory, selectedPlantId, selectedCritterId, selectedDefId]);
   const [quickTab, setQuickTab] = useState<'recents' | 'favorites'>('recents');
   const [quickCollapsed, setQuickCollapsed] = useState(false);
   const [highlightedSearchIdx, setHighlightedSearchIdx] = useState(0);
@@ -359,12 +415,23 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
   const conduitVariants = useMemo(() => {
     if (trimmedQuery) {
       const q = trimmedQuery.toLowerCase();
-      return Object.values(CONDUIT_VARIANT_SPECS).filter(
-        (v) =>
+      return Object.values(CONDUIT_VARIANT_SPECS).filter((v) => {
+        if (
           v.name.toLowerCase().includes(q) ||
           v.enName.toLowerCase().includes(q) ||
-          v.shortName.toLowerCase().includes(q),
-      );
+          v.shortName.toLowerCase().includes(q)
+        ) {
+          return true;
+        }
+        const aliases = CONDUIT_SEARCH_ALIASES[v.id];
+        return Boolean(
+          aliases &&
+            aliases.some((a) => {
+              const lower = a.toLowerCase();
+              return lower.includes(q) || (lower.length >= 2 && q.includes(lower));
+            }),
+        );
+      });
     }
     if (!conduitLayerForCat) return [];
     return CONDUIT_VARIANTS_BY_LAYER[conduitLayerForCat].map((id) => CONDUIT_VARIANT_SPECS[id]);
@@ -612,10 +679,19 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
           )}
         </div>
 
-        {trimmedQuery && searchEntries.length > 0 && (
-          <div className="flex items-center justify-between text-[10px] text-oni-text-subtle font-mono">
-            <span>匹配 {searchEntries.length} 项</span>
-            <span>↑↓ 选择 · Enter 确认</span>
+        {trimmedQuery && (
+          <div className="flex items-center justify-between gap-1 text-[10px] text-oni-text-subtle font-mono">
+            <span>
+              {searchEntries.length > 0 ? `匹配 ${searchEntries.length} 项 · ↑↓/Enter` : '无匹配项'}
+            </span>
+            <button
+              type="button"
+              data-testid="bp-clear-search"
+              onClick={() => setQuery('')}
+              className="text-oni-oxygen hover:underline font-sans shrink-0"
+            >
+              返回分类
+            </button>
           </div>
         )}
 
@@ -718,22 +794,39 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
       {/* Optional Workbench Pending Checklist */}
       {pendingChecklist.length > 0 && (
         <div className="border-b border-oni-border bg-oni-bg/50 shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowChecklist((v) => !v)}
-            className="w-full px-3 py-1.5 flex items-center justify-between text-xs text-oni-text-strong hover:bg-oni-surface-hover"
-          >
-            <span className="font-semibold truncate">
-              工作台待摆清单{linkedModuleName ? ` · ${linkedModuleName}` : ''}
-            </span>
-            <span className="font-mono tabular-nums text-[11px] text-oni-oxygen shrink-0 ml-1">
-              {remainingTotal > 0 ? `余 ${remainingTotal}` : '已摆齐'}
-            </span>
-          </button>
+          <div className="px-2.5 py-1.5 flex items-center justify-between gap-1.5 text-xs text-oni-text-strong">
+            <button
+              type="button"
+              onClick={() => setShowChecklist((v) => !v)}
+              className="flex-1 min-w-0 flex items-center justify-between gap-1 text-left hover:text-oni-oxygen transition-colors"
+            >
+              <span className="font-semibold truncate">
+                工作台待摆清单{linkedModuleName ? ` · ${linkedModuleName}` : ''}
+              </span>
+              <span className="font-mono tabular-nums text-[11px] text-oni-oxygen shrink-0">
+                {remainingTotal > 0 ? `余 ${remainingTotal}` : '已摆齐'}
+              </span>
+            </button>
+            {onOpenCalcSync && (
+              <button
+                type="button"
+                onClick={onOpenCalcSync}
+                title="打开右侧工作台联动与差异核算面板"
+                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border transition-colors shrink-0 ${
+                  workbenchDiffCount > 0
+                    ? 'border-oni-power/60 bg-oni-power/15 text-oni-power hover:bg-oni-power/25'
+                    : 'border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-oxygen hover:border-oni-oxygen/50'
+                }`}
+              >
+                {workbenchDiffCount > 0 ? '去同步' : '核算'}
+              </button>
+            )}
+          </div>
           {showChecklist && (
             <div className="px-2 pb-2 max-h-32 overflow-y-auto space-y-1">
               {pendingChecklist.map((item) => {
-                const done = item.remainingCount === 0;
+                const excess = Math.max(0, item.placedCount - item.requiredCount);
+                const exactDone = item.remainingCount === 0 && excess === 0;
                 const isSelected =
                   (item.kind === 'building' || item.kind === 'geyser')
                     ? selectedDefId === item.defId
@@ -760,22 +853,33 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
                     }`}
                   >
                     <span className="truncate flex items-center gap-1.5">
-                      {done && <Check className="w-3 h-3 text-oni-bio shrink-0" />}
+                      {exactDone && <Check className="w-3 h-3 text-oni-bio shrink-0" />}
                       {kindBadge && (
                         <span className="px-1 py-0 rounded text-[10px] font-semibold bg-oni-surface border border-oni-border text-oni-text-subtle shrink-0">
                           {kindBadge}
                         </span>
                       )}
-                      <span className={done ? 'line-through text-oni-text-subtle' : ''}>
+                      <span className={exactDone ? 'line-through text-oni-text-subtle' : ''}>
                         {item.name}
                       </span>
                     </span>
-                    <span
-                      className={`font-mono tabular-nums text-[11px] shrink-0 ${
-                        done ? 'text-oni-bio' : 'text-oni-power font-semibold'
-                      }`}
-                    >
-                      {item.placedCount}/{item.requiredCount}
+                    <span className="font-mono tabular-nums text-[11px] shrink-0 flex items-center gap-1">
+                      {excess > 0 && (
+                        <span className="px-1 py-0 rounded bg-oni-power/15 text-oni-power text-[9px] font-bold">
+                          超+{excess}
+                        </span>
+                      )}
+                      <span
+                        className={
+                          exactDone
+                            ? 'text-oni-bio'
+                            : excess > 0
+                              ? 'text-oni-power font-semibold'
+                              : 'text-oni-power font-semibold'
+                        }
+                      >
+                        {item.placedCount}/{item.requiredCount}
+                      </span>
                     </span>
                   </button>
                 );
