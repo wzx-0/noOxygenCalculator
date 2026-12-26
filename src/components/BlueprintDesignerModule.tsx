@@ -4462,7 +4462,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-oni-border bg-oni-surface text-xs text-oni-text-body hover:border-oni-oxygen hover:text-oni-oxygen transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>新建/示范</span>
+              <span>{BLUEPRINT_PRESETS.length > 0 ? '新建/示范' : '新建画布'}</span>
             </button>
             {showPresetMenu && (() => {
               const q = presetQuery.trim().toLowerCase();
@@ -4507,75 +4507,79 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 pt-1 border-t border-oni-border">
-                    <div className="flex items-center justify-between px-0.5">
-                      <span className="text-[11px] font-semibold text-oni-text-subtle">
-                        内置示范蓝图 ({BLUEPRINT_PRESETS.length} 套 JSON)
-                      </span>
-                      <span className="text-[10px] text-oni-text-subtle font-mono">
-                        即插即用
-                      </span>
-                    </div>
-                    <input
-                      type="text"
-                      value={presetQuery}
-                      onChange={(e) => setPresetQuery(e.target.value)}
-                      placeholder="搜示范模块（如 炼钢 / 哈奇 / 反应堆）…"
-                      className="w-full px-2.5 py-1.5 text-xs rounded-md border border-oni-border bg-oni-bg text-oni-text placeholder:text-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
-                    />
-                    <div className="flex flex-wrap gap-1">
-                      {BLUEPRINT_PRESET_CATEGORIES.map((cat) => {
-                        const count =
-                          cat.id === 'all'
-                            ? BLUEPRINT_PRESETS.length
-                            : BLUEPRINT_PRESETS.filter((p) => p.category === cat.id).length;
-                        const active = presetCategory === cat.id;
-                        return (
-                          <button
-                            key={cat.id}
-                            type="button"
-                            onClick={() => setPresetCategory(cat.id)}
-                            className={`px-2 py-0.5 rounded text-[11px] border transition-colors whitespace-nowrap ${
-                              active
-                                ? 'bg-oni-oxygen/15 border-oni-oxygen/60 text-oni-oxygen font-semibold'
-                                : 'bg-oni-bg/60 border-transparent text-oni-text-muted hover:text-oni-text-strong'
-                            }`}
-                          >
-                            {cat.shortLabel} {count}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="max-h-72 overflow-y-auto space-y-1 pr-0.5">
-                    {filteredPresets.length === 0 ? (
-                      <div className="py-5 text-center text-xs text-oni-text-subtle">
-                        没有匹配的示范蓝图
+                  {BLUEPRINT_PRESETS.length > 0 && (
+                    <>
+                      <div className="space-y-1.5 pt-1 border-t border-oni-border">
+                        <div className="flex items-center justify-between px-0.5">
+                          <span className="text-[11px] font-semibold text-oni-text-subtle">
+                            内置示范蓝图 ({BLUEPRINT_PRESETS.length} 套 JSON)
+                          </span>
+                          <span className="text-[10px] text-oni-text-subtle font-mono">
+                            即插即用
+                          </span>
+                        </div>
+                        <input
+                          type="text"
+                          value={presetQuery}
+                          onChange={(e) => setPresetQuery(e.target.value)}
+                          placeholder="搜示范模块（如 炼钢 / 哈奇 / 反应堆）…"
+                          className="w-full px-2.5 py-1.5 text-xs rounded-md border border-oni-border bg-oni-bg text-oni-text placeholder:text-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+                        />
+                        <div className="flex flex-wrap gap-1">
+                          {BLUEPRINT_PRESET_CATEGORIES.map((cat) => {
+                            const count =
+                              cat.id === 'all'
+                                ? BLUEPRINT_PRESETS.length
+                                : BLUEPRINT_PRESETS.filter((p) => p.category === cat.id).length;
+                            const active = presetCategory === cat.id;
+                            return (
+                              <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => setPresetCategory(cat.id)}
+                                className={`px-2 py-0.5 rounded text-[11px] border transition-colors whitespace-nowrap ${
+                                  active
+                                    ? 'bg-oni-oxygen/15 border-oni-oxygen/60 text-oni-oxygen font-semibold'
+                                    : 'bg-oni-bg/60 border-transparent text-oni-text-muted hover:text-oni-text-strong'
+                                }`}
+                              >
+                                {cat.shortLabel} {count}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    ) : (
-                      filteredPresets.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => handleLoadPreset(p.id)}
-                          className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-oni-surface-hover border border-transparent hover:border-oni-border/70 transition-colors"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-oni-text-strong truncate">
-                              {p.name}
-                            </span>
-                            <span className="text-[10px] font-mono tabular-nums text-oni-text-subtle shrink-0">
-                              {p.width}×{p.height}
-                            </span>
+
+                      <div className="max-h-72 overflow-y-auto space-y-1 pr-0.5">
+                        {filteredPresets.length === 0 ? (
+                          <div className="py-5 text-center text-xs text-oni-text-subtle">
+                            没有匹配的示范蓝图
                           </div>
-                          <div className="text-[11px] text-oni-text-subtle truncate">
-                            {p.subtitle}
-                          </div>
-                        </button>
-                      ))
-                    )}
-                  </div>
+                        ) : (
+                          filteredPresets.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => handleLoadPreset(p.id)}
+                              className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-oni-surface-hover border border-transparent hover:border-oni-border/70 transition-colors"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-oni-text-strong truncate">
+                                  {p.name}
+                                </span>
+                                <span className="text-[10px] font-mono tabular-nums text-oni-text-subtle shrink-0">
+                                  {p.width}×{p.height}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-oni-text-subtle truncate">
+                                {p.subtitle}
+                              </div>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               );
             })()}

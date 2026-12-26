@@ -661,15 +661,17 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          onClick={() => setPresetSheetOpen(true)}
-          aria-label="载入示范蓝图"
-          className="inline-flex items-center justify-center gap-1 px-2.5 h-11 rounded-xl border border-oni-border bg-oni-surface text-oni-text-body active:text-oni-oxygen text-xs font-medium shrink-0"
-        >
-          <BookOpen className="w-4 h-4" />
-          <span>示范</span>
-        </button>
+        {BLUEPRINT_PRESETS.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setPresetSheetOpen(true)}
+            aria-label="载入示范蓝图"
+            className="inline-flex items-center justify-center gap-1 px-2.5 h-11 rounded-xl border border-oni-border bg-oni-surface text-oni-text-body active:text-oni-oxygen text-xs font-medium shrink-0"
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>示范</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => fitCamera()}
@@ -1335,7 +1337,7 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
         </div>
       )}
 
-      {presetSheetOpen && (
+      {presetSheetOpen && BLUEPRINT_PRESETS.length > 0 && (
         <div
           className="fixed inset-0 z-50 bg-black/50 flex items-end justify-center p-2"
           onClick={() => setPresetSheetOpen(false)}

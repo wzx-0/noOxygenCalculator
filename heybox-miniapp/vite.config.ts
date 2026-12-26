@@ -35,6 +35,11 @@ export default defineConfig({
         find: /^.*(?:^|[\\/])shared[\\/]icons-index\.json$/,
         replacement: path.join(localSharedDataDir, 'icons-index.json'),
       },
+      // Temporarily omit built-in blueprint presets from Heybox miniapp builds
+      {
+        find: /^.*(?:^|[\\/])data[\\/]blueprintPresets(?:\.ts)?$/,
+        replacement: path.resolve(__dirname, './src/blueprintPresetsEmpty.ts'),
+      },
       {
         find: '@oni-src',
         replacement: rootSrcDir,
