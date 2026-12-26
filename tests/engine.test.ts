@@ -3913,14 +3913,19 @@ test('Heybox cloudSync: multi-chunk A/B slot roundtrip, stale cleanup, and confl
     },
   };
 
-  // Build a large colony payload (> 2 chunks) with Chinese names
+  // Build a large high-entropy colony payload so even after gzip compression it spans >= 2 chunks
   const baseColony = createDefaultColonyState();
+  let seed = 0x12345678;
+  const nextToken = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed.toString(36);
+  };
   const largeColony = {
     ...baseColony,
     customModules: Array.from({ length: 40 }, (_, idx) => ({
       ...baseColony.customModules[0],
       id: `mod-cloud-${idx}`,
-      name: `高压制氧与石油锅炉模块 #${idx} —— ${'详细备注'.repeat(60)}`,
+      name: `高压制氧与石油锅炉模块 #${idx} —— ${Array.from({ length: 120 }, nextToken).join('-')}`,
     })),
   };
 
@@ -3937,6 +3942,8 @@ test('Heybox cloudSync: multi-chunk A/B slot roundtrip, stale cleanup, and confl
   if (!write1.ok) return;
   assert.equal(write1.meta.rev, 1);
   assert.equal(write1.meta.slot, 'a');
+  assert.equal(write1.meta.encoding, 'gzip');
+  assert.ok(write1.meta.rawBytes && write1.meta.bytes < write1.meta.rawBytes);
   assert.ok(write1.meta.count >= 2, `expected multi-chunk write, got ${write1.meta.count}`);
   assert.ok(utf8ByteLength(JSON.stringify(payload1)) > CLOUD_CHUNK_MAX_BYTES);
 
@@ -4010,12 +4017,94 @@ test('Heybox cloudSync: multi-chunk A/B slot roundtrip, stale cleanup, and confl
     assert.equal(brokenRead.kind, 'corrupted');
   }
 
-  // Error classification by SDK code
+  // Error classification by SDK code (includes diagnostic code in message)
   assert.equal(classifyCloudSyncError({ code: 'UNAUTHORIZED' }).kind, 'unauthorized');
   assert.equal(classifyCloudSyncError({ code: 'VERSION_CONFLICT' }).kind, 'version_conflict');
   assert.equal(classifyCloudSyncError({ code: 'RATE_LIMITED_BY_RUNTIME' }).kind, 'rate_limited');
   assert.equal(classifyCloudSyncError({ code: 'METHOD_FORBIDDEN' }).kind, 'unsupported');
   assert.equal(classifyCloudSyncError({ code: 'STORAGE_QUOTA_EXCEEDED' }).kind, 'quota_exceeded');
+  assert.equal(classifyCloudSyncError({ code: 'CLOUD_STORAGE_KEY_LIMIT_EXCEEDED' }).kind, 'quota_exceeded');
+  assert.match(classifyCloudSyncError({ code: 'INVALID_PARAMS' }).message, /INVALID_PARAMS/);
+});
+
+test('Heybox cloudSync: recovers from hb-sdk blockedKeys latch and reads legacy plain JSON snapshots', async () => {
+  const store = new Map<string, string>();
+  const blocked = new Map<string, unknown>();
+  let injectTransientErrorOnce = true;
+
+  const backend: CloudKvBackend = {
+    async getStorage(key) {
+      // Mirrors @heybox/hb-sdk: successful getStorage clears blockedKeys for that key
+      blocked.delete(key);
+      return store.get(key);
+    },
+    async setStorage(key, value) {
+      if (blocked.has(key)) {
+        throw blocked.get(key);
+      }
+      if (injectTransientErrorOnce && key === 'oni_sync_v1_a_0') {
+        injectTransientErrorOnce = false;
+        const err = { code: 'HEYBOX_API_ERROR', message: 'transient network hiccup' };
+        blocked.set(key, err);
+        throw err;
+      }
+      store.set(key, value);
+    },
+    async getKeys() {
+      return Array.from(store.keys());
+    },
+    async removeItem(key) {
+      store.delete(key);
+      blocked.delete(key);
+    },
+  };
+
+  const baseColony = createDefaultColonyState();
+  const payload: CloudSyncPayload = {
+    schemaVersion: 1,
+    updatedAt: 1700000010000,
+    deviceId: 'pc-win',
+    colony: baseColony,
+    themePref: 'dark',
+  };
+
+  // Should automatically call getStorage('oni_sync_v1_a_0') to clear blockedKeys and succeed
+  const res = await writeCloudSnapshot(backend, payload);
+  assert.equal(res.ok, true);
+  assert.equal(blocked.size, 0);
+
+  // Verify backward compatibility with legacy uncompressed plain JSON snapshot
+  const legacyStore = new Map<string, string>();
+  const plainJson = JSON.stringify(payload);
+  legacyStore.set('oni_sync_v1_a_0', plainJson);
+  legacyStore.set(
+    CLOUD_META_KEY,
+    JSON.stringify({
+      v: 1,
+      slot: 'a',
+      count: 1,
+      rev: 1,
+      updatedAt: payload.updatedAt,
+      deviceId: payload.deviceId,
+      hash: computeSyncContentHash({ colony: payload.colony, themePref: payload.themePref }),
+      bytes: utf8ByteLength(plainJson),
+    }),
+  );
+  const legacyBackend: CloudKvBackend = {
+    getStorage: async (k) => legacyStore.get(k),
+    setStorage: async (k, v) => {
+      legacyStore.set(k, v);
+    },
+    getKeys: async () => Array.from(legacyStore.keys()),
+    removeItem: async (k) => {
+      legacyStore.delete(k);
+    },
+  };
+  const legacyRead = await readCloudSnapshot(legacyBackend);
+  assert.equal(legacyRead.ok, true);
+  if (legacyRead.ok && legacyRead.payload) {
+    assert.equal(legacyRead.payload.themePref, 'dark');
+  }
 });
 
 test('Blueprint full-entity recognition & context-aware Workbench sync (plants, critters, geysers, recipes, checklist)', () => {

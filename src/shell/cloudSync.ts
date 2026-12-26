@@ -5,11 +5,12 @@ import { type SavedColonyState, sanitizeLoadedColonyState } from './colonyState'
 export const CLOUD_SYNC_SCHEMA_VERSION = 1;
 export const CLOUD_META_KEY = 'oni_sync_v1_meta';
 export const CLOUD_CHUNK_PREFIX = 'oni_sync_v1_';
+export const CLOUD_GZIP_PREFIX = 'gz1:';
 /** Stay safely below Heybox cloud.storage 16KB (16384 UTF-8 bytes) value limit */
 export const CLOUD_CHUNK_MAX_BYTES = 14800;
 /** Up to 30 chunks per slot allows A/B atomic double-buffering within the 64-key quota (60 + 1 meta <= 64) */
 export const CLOUD_DUAL_SLOT_MAX_CHUNKS = 30;
-/** Single-slot fallback supports up to 60 chunks (~888 KB JSON) within the 64-key quota */
+/** Single-slot fallback supports up to 60 chunks (~888 KB compressed) within the 64-key quota */
 export const CLOUD_SINGLE_SLOT_MAX_CHUNKS = 60;
 
 export type CloudStorageSlot = 'a' | 'b' | 's';
@@ -30,6 +31,8 @@ export interface CloudSyncMeta {
   deviceId: string;
   hash: string;
   bytes: number;
+  rawBytes?: number;
+  encoding?: 'plain' | 'gzip';
 }
 
 export interface CloudSyncPayload {
@@ -118,8 +121,14 @@ export function extractSdkErrorCode(err: unknown): string {
 
 export function classifyCloudSyncError(err: unknown): ClassifiedCloudError {
   const code = extractSdkErrorCode(err);
+  const rawMessage =
+    typeof err === 'object' && err !== null && 'message' in err && typeof (err as { message?: unknown }).message === 'string'
+      ? (err as { message: string }).message.trim()
+      : '';
+
   switch (code) {
     case 'UNAUTHORIZED':
+    case 'Unauthenticated':
       return {
         kind: 'unauthorized',
         code,
@@ -133,16 +142,20 @@ export function classifyCloudSyncError(err: unknown): ClassifiedCloudError {
       };
     case 'RATE_LIMITED':
     case 'RATE_LIMITED_BY_RUNTIME':
+    case 'ResourceExhausted':
       return {
         kind: 'rate_limited',
         code,
-        message: '云同步请求过于频繁，稍后将自动重试',
+        message: `云同步请求过于频繁（${code}），请稍后重试`,
       };
     case 'STORAGE_QUOTA_EXCEEDED':
+    case 'CLOUD_STORAGE_KEY_LIMIT_EXCEEDED':
+    case 'PAYLOAD_TOO_LARGE':
+    case 'VALUE_TOO_LARGE':
       return {
         kind: 'quota_exceeded',
         code,
-        message: '云端存储配额已满，请精简部分历史蓝图或通过 JSON 导出备份',
+        message: `云端存储配额或单键上限已满（${code}），请精简部分历史蓝图或通过 JSON 导出备份`,
       };
     case 'METHOD_NOT_FOUND':
     case 'METHOD_FORBIDDEN':
@@ -153,15 +166,111 @@ export function classifyCloudSyncError(err: unknown): ClassifiedCloudError {
       return {
         kind: 'unsupported',
         code,
-        message: '当前客户端版本暂不支持云同步，已自动切换为本机保存',
+        message: `当前客户端版本暂不支持云同步（${code}），已自动切换为本机保存`,
       };
-    default:
+    default: {
+      const codeTag = code ? `[${code}]` : '';
+      const detail = rawMessage && rawMessage.length <= 80 ? `：${rawMessage}` : '';
       return {
         kind: 'network',
         code: code || 'UNKNOWN',
-        message: '云端连接暂时不可用，存档已安全保存在本机',
+        message: `云端连接暂时不可用${codeTag}${detail}，存档已安全保存在本机`,
       };
+    }
   }
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(bytes).toString('base64');
+  }
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const slice = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+    binary += String.fromCharCode(...slice);
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(base64: string): Uint8Array {
+  if (typeof Buffer !== 'undefined') {
+    const buf = Buffer.from(base64, 'base64');
+    return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+  }
+  const binary = atob(base64);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    out[i] = binary.charCodeAt(i);
+  }
+  return out;
+}
+
+async function readStreamToUint8Array(stream: ReadableStream<Uint8Array>): Promise<Uint8Array> {
+  const reader = stream.getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      parts.push(value);
+      total += value.byteLength;
+    }
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const part of parts) {
+    merged.set(part, offset);
+    offset += part.byteLength;
+  }
+  return merged;
+}
+
+/**
+ * Compress JSON text with native Web Streams gzip + base64 when available and beneficial.
+ * Falls back cleanly to plain JSON on older runtimes without CompressionStream.
+ */
+export async function encodeCloudPayloadString(
+  jsonText: string,
+): Promise<{ text: string; encoding: 'plain' | 'gzip' }> {
+  if (typeof CompressionStream === 'undefined' || typeof TextEncoder === 'undefined') {
+    return { text: jsonText, encoding: 'plain' };
+  }
+  try {
+    const rawBytes = new TextEncoder().encode(jsonText);
+    const cs = new CompressionStream('gzip');
+    const writer = cs.writable.getWriter();
+    const writePromise = writer.write(rawBytes).then(() => writer.close());
+    const compressedBytes = await readStreamToUint8Array(cs.readable);
+    await writePromise;
+    const encoded = `${CLOUD_GZIP_PREFIX}${bytesToBase64(compressedBytes)}`;
+    if (encoded.length < rawBytes.byteLength) {
+      return { text: encoded, encoding: 'gzip' };
+    }
+  } catch {
+    // Fall back to plain JSON if runtime CompressionStream fails
+  }
+  return { text: jsonText, encoding: 'plain' };
+}
+
+/**
+ * Decode either gzip-compressed (`gz1:...`) or legacy plain JSON cloud snapshot strings.
+ */
+export async function decodeCloudPayloadString(storedText: string): Promise<string> {
+  if (!storedText.startsWith(CLOUD_GZIP_PREFIX)) {
+    return storedText;
+  }
+  if (typeof DecompressionStream === 'undefined' || typeof TextDecoder === 'undefined') {
+    throw new Error('DecompressionStream unavailable');
+  }
+  const compressedBytes = base64ToBytes(storedText.slice(CLOUD_GZIP_PREFIX.length));
+  const ds = new DecompressionStream('gzip');
+  const writer = ds.writable.getWriter();
+  const writePromise = writer.write(compressedBytes as BufferSource).then(() => writer.close());
+  const plainBytes = await readStreamToUint8Array(ds.readable);
+  await writePromise;
+  return new TextDecoder().decode(plainBytes);
 }
 
 export function utf8ByteLength(text: string): number {
@@ -351,6 +460,8 @@ function parseCloudMeta(raw: string | undefined): CloudSyncMeta | null {
       deviceId: typeof parsed.deviceId === 'string' ? parsed.deviceId : 'unknown',
       hash: parsed.hash,
       bytes: typeof parsed.bytes === 'number' ? parsed.bytes : 0,
+      rawBytes: typeof parsed.rawBytes === 'number' ? parsed.rawBytes : undefined,
+      encoding: parsed.encoding === 'gzip' || parsed.encoding === 'plain' ? parsed.encoding : undefined,
     };
   } catch {
     return null;
@@ -391,7 +502,8 @@ export async function readCloudSnapshot(
 
   try {
     const merged = (chunkValues as string[]).join('');
-    const parsed = JSON.parse(merged) as Partial<CloudSyncPayload>;
+    const decodedJson = await decodeCloudPayloadString(merged);
+    const parsed = JSON.parse(decodedJson) as Partial<CloudSyncPayload>;
     if (!parsed || typeof parsed !== 'object' || !parsed.colony) {
       return {
         ok: false,
@@ -431,21 +543,53 @@ export async function readCloudSnapshot(
   }
 }
 
+function isNonRetryableCloudError(err: unknown): boolean {
+  const kind = classifyCloudSyncError(err).kind;
+  return kind === 'unauthorized' || kind === 'quota_exceeded' || kind === 'unsupported';
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Write a chunk key with automatic recovery against Heybox SDK's `blockedKeys` latch:
+ * In `@heybox/hb-sdk`, any failed `setStorage(key)` places `key` into `blockedKeys`,
+ * causing all subsequent `setStorage(key)` calls to reject immediately until a successful
+ * `getStorage(key)` clears the latch and refreshes the cached remote version.
+ */
 async function writeChunkWithVersionSync(
   backend: CloudKvBackend,
   key: string,
   value: string,
 ): Promise<void> {
-  try {
-    await backend.setStorage(key, value);
-  } catch (err) {
-    if (extractSdkErrorCode(err) !== 'VERSION_CONFLICT') {
-      throw err;
+  const maxRetries = 2;
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      await backend.setStorage(key, value);
+      return;
+    } catch (err) {
+      lastErr = err;
+      if (attempt >= maxRetries || isNonRetryableCloudError(err)) {
+        throw err;
+      }
+      const classified = classifyCloudSyncError(err);
+      if (classified.kind === 'rate_limited') {
+        await sleepMs(700 * (attempt + 1));
+      } else if (attempt > 0) {
+        await sleepMs(200 * attempt);
+      }
+      // Always perform getStorage(key) before retrying to clear hb-sdk's blockedKeys latch
+      // and refresh stale version metadata for reused slot chunks.
+      try {
+        await backend.getStorage(key);
+      } catch {
+        // Proceed to retry or let next setStorage surface the latest error
+      }
     }
-    // Inactive slot chunk may carry stale remote version from an earlier swap: refresh then write once
-    await backend.getStorage(key);
-    await backend.setStorage(key, value);
   }
+  throw lastErr;
 }
 
 async function cleanupStaleCloudChunks(
@@ -462,13 +606,18 @@ async function cleanupStaleCloudChunks(
     const stale = keys.filter(
       (k) => k.startsWith(CLOUD_CHUNK_PREFIX) && k !== CLOUD_META_KEY && !activeKeys.has(k),
     );
-    await Promise.all(
-      stale.map((k) =>
-        backend.removeItem(k).catch(() => {
-          // Best-effort cleanup
-        }),
-      ),
-    );
+    // Serialized cleanup avoids bursting 20-30 concurrent DELETE requests into Heybox rate limits.
+    const shouldThrottle = stale.length > 3;
+    for (let i = 0; i < stale.length; i++) {
+      try {
+        await backend.removeItem(stale[i]);
+      } catch {
+        // Best-effort cleanup
+      }
+      if (shouldThrottle && i + 1 < stale.length) {
+        await sleepMs(60);
+      }
+    }
   } catch {
     // Cleanup failure is non-fatal
   }
@@ -497,18 +646,20 @@ export async function writeCloudSnapshot(
     blueprintPrefs: normalizedPayload.blueprintPrefs,
   });
   const serialized = JSON.stringify(normalizedPayload);
-  const totalBytes = utf8ByteLength(serialized);
-  const chunks = splitUtf8String(serialized, CLOUD_CHUNK_MAX_BYTES);
+  const rawBytes = utf8ByteLength(serialized);
+  const encoded = await encodeCloudPayloadString(serialized);
+  const totalBytes = utf8ByteLength(encoded.text);
+  const chunks = splitUtf8String(encoded.text, CLOUD_CHUNK_MAX_BYTES);
 
   if (chunks.length > CLOUD_SINGLE_SLOT_MAX_CHUNKS) {
     return {
       ok: false,
       kind: 'too_large',
-      message: `存档体积（${Math.round(totalBytes / 1024)} KB）超出云同步上限，已保存在本机，建议使用 JSON 导出备份`,
+      message: `存档体积（压缩后 ${Math.round(totalBytes / 1024)} KB / 原始 ${Math.round(rawBytes / 1024)} KB）超出云同步上限，已保存在本机，建议使用 JSON 导出备份`,
     };
   }
 
-  // Always read meta first to refresh SDK version tracking and check remote rev
+  // Always read meta first to refresh SDK version tracking, clear any blockedKeys latch, and check remote rev
   const remoteMeta = await readCloudMeta(backend);
   if (remoteMeta && remoteMeta.hash === contentHash) {
     return { ok: true, meta: remoteMeta, skipped: true };
@@ -528,7 +679,7 @@ export async function writeCloudSnapshot(
   if (chunks.length <= CLOUD_DUAL_SLOT_MAX_CHUNKS) {
     targetSlot = remoteMeta?.slot === 'a' ? 'b' : 'a';
   } else {
-    // Oversized (>440KB): clear previous chunks first to guarantee quota headroom for single-slot write
+    // Oversized (>440KB compressed): clear previous chunks first to guarantee quota headroom for single-slot write
     targetSlot = 's';
     await cleanupStaleCloudChunks(backend, 's', 0);
   }
@@ -546,6 +697,8 @@ export async function writeCloudSnapshot(
     deviceId: payload.deviceId,
     hash: contentHash,
     bytes: totalBytes,
+    rawBytes,
+    encoding: encoded.encoding,
   };
 
   try {
@@ -557,7 +710,21 @@ export async function writeCloudSnapshot(
         return { ok: false, kind: 'conflict', remoteMeta: latestMeta };
       }
     }
-    throw err;
+    if (classifyCloudSyncError(err).kind === 'rate_limited') {
+      await sleepMs(800);
+      const latestMeta = await readCloudMeta(backend);
+      if (
+        !options?.forceOverwrite &&
+        typeof expectedBaseRev === 'number' &&
+        latestMeta &&
+        latestMeta.rev !== expectedBaseRev
+      ) {
+        return { ok: false, kind: 'conflict', remoteMeta: latestMeta };
+      }
+      await backend.setStorage(CLOUD_META_KEY, JSON.stringify(nextMeta));
+    } else {
+      throw err;
+    }
   }
 
   // Clean up previous slot chunks in the background so user quota stays tidy
