@@ -1298,9 +1298,39 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
                       resolveBuildingConstruction(selectedDef).constructionSlots,
                       selectedBuilding.materialId,
                       matMap,
+                      selectedBuilding.materialIds,
                     )}
                   </span>
                 </div>
+                {selectedBuilding.recipeQueue && selectedBuilding.recipeQueue.length > 0 && (() => {
+                  const activeBMap = getActiveBuildingMap(enabledDlcs);
+                  return (
+                    <div className="space-y-1 rounded-lg border border-oni-oxygen/30 bg-oni-oxygen/5 p-2">
+                      <div className="text-[11px] font-semibold text-oni-oxygen">
+                        配方队列（{selectedBuilding.recipeQueue.filter((q) => q.enabled !== false).length} 项启用）
+                      </div>
+                      <div className="space-y-0.5 text-[11px]">
+                        {selectedBuilding.recipeQueue.map((q) => {
+                          const r = activeBMap[q.catalogBuildingId];
+                          const label = r?.recipeLabel || r?.name || q.catalogBuildingId;
+                          return (
+                            <div
+                              key={q.id}
+                              className={`flex items-center justify-between gap-2 ${
+                                q.enabled === false ? 'opacity-50 line-through' : ''
+                              }`}
+                            >
+                              <span className="truncate">{label}</span>
+                              <span className="font-mono text-[10px] shrink-0 text-oni-text-muted">
+                                {q.mode === 'forever' ? '循环 ∞' : `${q.count} 次`}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
                 {selectedBuilding.plantedSeedId && (
                   <div>
                     已选植物：

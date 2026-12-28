@@ -22,6 +22,7 @@ interface SidebarProps {
   deficitCount: number;
   enabledDlcCount: number;
   industrialRevEnabled?: boolean;
+  desktopCollapsed?: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
@@ -91,26 +92,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
   deficitCount,
   enabledDlcCount,
   industrialRevEnabled = false,
+  desktopCollapsed = false,
   mobileOpen,
   onCloseMobile,
 }) => {
   const { showSidebarSummary } = useDisplayPrefs();
 
-  const sidebarBody = (
-    <div className="flex flex-col h-full bg-oni-bg border-r border-oni-border w-48 shrink-0">
-      <div className="flex items-center justify-between px-3.5 py-2.5 lg:hidden border-b border-oni-border">
-        <span className="text-sm font-semibold text-oni-text-strong">功能导航</span>
-        <button
-          type="button"
-          onClick={onCloseMobile}
-          className="p-1.5 rounded text-oni-text-muted hover:text-oni-text-strong"
-          aria-label="关闭导航"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
+  const renderSidebarBody = (collapsed: boolean) => (
+    <div
+      className={`flex flex-col h-full bg-oni-bg border-r border-oni-border shrink-0 transition-[width] duration-150 ${
+        collapsed ? 'w-14' : 'w-48'
+      }`}
+    >
+      {!collapsed && (
+        <div className="flex items-center justify-between px-3.5 py-2.5 lg:hidden border-b border-oni-border">
+          <span className="text-sm font-semibold text-oni-text-strong">功能导航</span>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="p-1.5 rounded text-oni-text-muted hover:text-oni-text-strong"
+            aria-label="关闭导航"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
-      <nav className="flex-1 overflow-y-auto px-2 py-2.5 space-y-0.5" aria-label="主模块导航">
+      <nav
+        className={`flex-1 overflow-y-auto py-2.5 space-y-0.5 ${collapsed ? 'px-1.5' : 'px-2'}`}
+        aria-label="主模块导航"
+      >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -118,14 +129,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               key={item.id}
               type="button"
-              title={item.desc}
+              title={collapsed ? `${item.label} — ${item.desc}` : item.desc}
+              aria-label={item.label}
               onMouseEnter={() => onPrefetchTab?.(item.id)}
               onFocus={() => onPrefetchTab?.(item.id)}
               onClick={() => {
                 onSelectTab(item.id);
                 onCloseMobile();
               }}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors border ${
+              className={`w-full flex items-center rounded-md transition-colors border ${
+                collapsed
+                  ? 'justify-center px-0 py-2'
+                  : 'gap-2.5 px-2.5 py-2 text-left'
+              } ${
                 active
                   ? 'bg-oni-surface border-oni-oxygen/45 text-oni-text-strong font-semibold'
                   : 'bg-transparent border-transparent text-oni-text-muted hover:bg-oni-surface/60 hover:text-oni-text-strong font-medium'
@@ -136,16 +152,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   active ? 'text-oni-oxygen' : 'text-oni-text-subtle'
                 }`}
               />
-              <span className="text-ui whitespace-nowrap truncate">
-                {item.label}
-              </span>
+              {!collapsed && (
+                <span className="text-ui whitespace-nowrap truncate">
+                  {item.label}
+                </span>
+              )}
             </button>
           );
         })}
       </nav>
 
-      {/* Optional Live Colony Summary Readout */}
-      {showSidebarSummary && (
+      {/* Optional Live Colony Summary Readout (hidden in compact icon rail) */}
+      {showSidebarSummary && !collapsed && (
         <div className="px-3.5 py-3 border-t border-oni-border space-y-2">
           <div className="text-xs font-semibold text-oni-text-subtle">基地实时总览</div>
           <div className="space-y-1.5 font-mono text-xs tabular-nums">
@@ -201,7 +219,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       <aside className="hidden lg:flex h-full shrink-0 overflow-hidden">
-        {sidebarBody}
+        {renderSidebarBody(desktopCollapsed)}
       </aside>
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
@@ -210,7 +228,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <div className="relative z-10 h-full">{sidebarBody}</div>
+          <div className="relative z-10 h-full">{renderSidebarBody(false)}</div>
         </div>
       )}
     </>

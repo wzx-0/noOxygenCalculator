@@ -919,19 +919,68 @@ export function getSelectableMaterialsForCategory(
   return out;
 }
 
+/**
+ * Resolve effective material ID for any construction slot (index 0 = primary, 1+ = secondary).
+ * Falls back cleanly: materialIds[slotIndex] -> (slotIndex === 0 ? materialId : undefined) -> slot.defaultMaterialId.
+ */
+export function resolveEffectiveSlotMaterialId(
+  inst: { materialId?: string; materialIds?: readonly string[] } | null | undefined,
+  slotIndex: number,
+  slot: BlueprintConstructionSlot,
+): string {
+  if (slot.category === 'none') return '';
+  const slotOverride = inst?.materialIds?.[slotIndex];
+  const requested =
+    slotOverride !== undefined && slotOverride !== ''
+      ? slotOverride
+      : slotIndex === 0
+        ? inst?.materialId
+        : undefined;
+  return resolveEffectivePrimaryMaterialId(requested, slot.category, slot.defaultMaterialId);
+}
+
+/** Resolve all construction slot material IDs for a building instance. */
+export function resolveBuildingMaterialIds(
+  inst: { materialId?: string; materialIds?: readonly string[] } | null | undefined,
+  slots: readonly BlueprintConstructionSlot[],
+): string[] {
+  return slots.map((slot, idx) => resolveEffectiveSlotMaterialId(inst, idx, slot));
+}
+
+/**
+ * Produce an immutable patch updating a specific construction slot's material while
+ * keeping legacy `materialId` (slot 0) and `materialIds` strictly in sync.
+ */
+export function patchBuildingSlotMaterial(
+  inst: { materialId?: string; materialIds?: readonly string[] },
+  slots: readonly BlueprintConstructionSlot[],
+  slotIndex: number,
+  nextMaterialId: string,
+): { materialId?: string; materialIds?: string[] } {
+  if (slotIndex < 0 || slotIndex >= slots.length) return {};
+  const nextArr = resolveBuildingMaterialIds(inst, slots);
+  nextArr[slotIndex] = nextMaterialId;
+  return {
+    materialId: nextArr[0],
+    materialIds: slots.length > 1 ? nextArr : undefined,
+  };
+}
+
 /** Format a compact Chinese recipe summary for Building Properties / Mobile Sheet */
 export function formatConstructionRecipeSummary(
   slots: readonly BlueprintConstructionSlot[],
   primaryMaterialId: string | undefined,
   matMap: Record<string, MaterialItem>,
+  materialIds?: readonly string[],
 ): string {
   if (!slots || slots.length === 0) return '自然地貌 / POI（无需建造材料）';
   return slots
     .map((slot, idx) => {
-      const matId =
-        idx === 0
-          ? resolveEffectivePrimaryMaterialId(primaryMaterialId, slot.category, slot.defaultMaterialId)
-          : slot.defaultMaterialId;
+      const matId = resolveEffectiveSlotMaterialId(
+        { materialId: primaryMaterialId, materialIds },
+        idx,
+        slot,
+      );
       const matName = matMap[matId]?.name || matId;
       const massText =
         slot.category === 'fiber' && slot.unitCount

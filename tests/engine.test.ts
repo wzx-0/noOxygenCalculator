@@ -87,9 +87,20 @@ import {
 import {
   getSelectableMaterialsForCategory,
   isMaterialAllowedForCategory,
+  patchBuildingSlotMaterial,
   resolveBuildingConstruction,
   resolveConduitConstruction,
+  resolveEffectiveSlotMaterialId,
 } from '../src/data/blueprintConstruction';
+import {
+  computeCopySettingsPatch,
+  createDefaultCopyScope,
+} from '../src/utils/blueprint/copySettings';
+import {
+  computeBlueprintBom,
+  computeRecipeQueueWeights,
+  extractWorkbenchEntitiesFromBlueprint,
+} from '../src/utils/blueprint/workbenchSync';
 import { BLUEPRINT_PRESETS } from '../src/data/blueprintPresets';
 import {
   applyConduitPath,
@@ -5351,4 +5362,141 @@ test('Blueprint geysers (decomp spout offsets, atlas sprites, BOM isolation, ins
     .reduce((s, i) => s + i.remainingCount, 0);
   assert.equal(totalVolcPlaced, 1, '1 generic metal_volcano must only credit 1 total slot');
   assert.equal(totalVolcRemaining, 1, 'second metal volcano must remain pending');
+});
+
+test('blueprint multi-slot materials, recipe queue weights, copySettings, and sanitize round-trip', () => {
+  const fullDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(fullDlcs);
+  const bMap = getActiveBuildingMap(fullDlcs);
+
+  // 1. Multi-slot material editing (secondary slot) + BOM + global replacement + BlueprintsV2 export/import
+  const sensorDef = defMap['liquid_pipe_germ_sensor'] || Object.values(defMap).find(
+    (d) => resolveBuildingConstruction(d).constructionSlots.length >= 2 &&
+      getSelectableMaterialsForCategory(resolveBuildingConstruction(d).constructionSlots[1].category, fullDlcs).length >= 2,
+  );
+  assert.ok(sensorDef, 'must find a building with selectable secondary construction material slot');
+  const slots = resolveBuildingConstruction(sensorDef).constructionSlots;
+  assert.ok(slots.length >= 2);
+  const slot1Opts = getSelectableMaterialsForCategory(slots[1].category, fullDlcs, slots[1].defaultMaterialId);
+  const altSlot1Mat = slot1Opts.find((id) => id !== slots[1].defaultMaterialId) || slot1Opts[0];
+
+  const doc = createBlankBlueprintDocument('多材质与配方队列测试', 12, 12);
+  const patchedMat = patchBuildingSlotMaterial({}, slots, 1, altSlot1Mat);
+  const kilnDef = defMap['kiln'];
+  assert.ok(kilnDef);
+  doc.buildings = [
+    {
+      uid: 'm1',
+      defId: sensorDef.id,
+      x: 2,
+      y: 2,
+      rotation: 0,
+      ...patchedMat,
+    },
+    {
+      uid: 'm2',
+      defId: sensorDef.id,
+      x: 5,
+      y: 2,
+      rotation: 0,
+    },
+    {
+      uid: 'k1',
+      defId: 'kiln',
+      catalogBuildingId: 'kiln_carbon',
+      recipeQueue: [
+        { id: 'q1', catalogBuildingId: 'kiln_carbon', mode: 'forever', count: 1, enabled: true },
+        { id: 'q2', catalogBuildingId: 'kiln_ceramic', mode: 'forever', count: 1, enabled: true },
+      ],
+      x: 2,
+      y: 6,
+      rotation: 0,
+      materialId: 'steel',
+    },
+    {
+      uid: 'k2',
+      defId: 'kiln',
+      catalogBuildingId: 'kiln_carbon',
+      x: 6,
+      y: 6,
+      rotation: 0,
+      materialId: 'iron_ore',
+    },
+  ];
+
+  // Secondary material must appear in resolved effective material and BOM
+  assert.equal(resolveEffectiveSlotMaterialId(doc.buildings[0], 1, slots[1]), altSlot1Mat);
+  const bom = computeBlueprintBom(doc, fullDlcs);
+  assert.ok(
+    bom.some((r) => r.materialId === altSlot1Mat && r.massKg >= slots[1].massKg),
+    `BOM must count custom secondary slot material ${altSlot1Mat}`,
+  );
+
+  // BlueprintsV2 export & import must preserve custom secondary slot material
+  const v2 = exportToBlueprintsV2Json(doc, defMap);
+  const reimported = importFromBlueprintsV2(v2, defMap);
+  const reM1 = reimported.doc.buildings.find((b) => b.defId === sensorDef.id && b.x === doc.buildings[0].x);
+  if (reM1 && slots[1].defaultMaterialId !== altSlot1Mat) {
+    assert.equal(resolveEffectiveSlotMaterialId(reM1, 1, slots[1]), altSlot1Mat);
+  }
+
+  // Global material replacer must support secondary slot replacement
+  const altSlot1Replacement = slot1Opts.find((id) => id !== altSlot1Mat);
+  if (altSlot1Replacement) {
+    const repRes = replaceBlueprintMaterialGlobally(doc, defMap, {
+      fromMaterialId: altSlot1Mat,
+      toMaterialId: altSlot1Replacement,
+      includeConduits: false,
+      includeBackwalls: false,
+    });
+    assert.ok(repRes.replacedBuildings >= 1);
+    assert.equal(resolveEffectiveSlotMaterialId(repRes.doc.buildings[0], 1, slots[1]), altSlot1Replacement);
+  }
+
+  // 2. Multi-recipe queue weights (forever equal share & count proportional share)
+  const foreverWeights = computeRecipeQueueWeights(doc.buildings[2].recipeQueue, bMap);
+  assert.equal(foreverWeights.length, 2);
+  assert.ok(Math.abs(foreverWeights[0].share - 0.5) < 1e-6);
+  assert.ok(Math.abs(foreverWeights[1].share - 0.5) < 1e-6);
+
+  const countWeights = computeRecipeQueueWeights(
+    [
+      { id: 'c1', catalogBuildingId: 'kiln_carbon', mode: 'count', count: 3, enabled: true },
+      { id: 'c2', catalogBuildingId: 'kiln_ceramic', mode: 'count', count: 1, enabled: true },
+    ],
+    bMap,
+  );
+  assert.ok(Math.abs(countWeights[0].share - 0.75) < 1e-6);
+  assert.ok(Math.abs(countWeights[1].share - 0.25) < 1e-6);
+
+  // Workbench extraction must emit concurrent extraRecipes for queued kiln
+  const extracted = extractWorkbenchEntitiesFromBlueprint(doc, fullDlcs);
+  const kilnEntry = extracted.buildings.find(
+    (e) => e.buildingId === 'kiln_carbon' || e.buildingId === 'kiln_ceramic',
+  );
+  assert.ok(kilnEntry, 'extracted kiln entry must exist');
+  assert.equal(kilnEntry.count, 2);
+  assert.ok(kilnEntry.extraRecipes && kilnEntry.extraRecipes.length >= 1, 'must carry concurrent recipe slot');
+
+  // 3. Copy Settings (same-def copies materials + recipeQueue; cross-def copies compatible materials)
+  const kilnScope = createDefaultCopyScope(doc.buildings[2], kilnDef);
+  assert.equal(kilnScope.materials, true);
+  assert.equal(kilnScope.recipes, true);
+  const sameCopy = computeCopySettingsPatch(doc.buildings[2], doc.buildings[3], defMap, kilnScope);
+  assert.equal(sameCopy.applied, true);
+  assert.equal(sameCopy.patch.materialId, 'steel');
+  assert.equal(sameCopy.patch.recipeQueue?.length, 2);
+  assert.notEqual(sameCopy.patch.recipeQueue?.[0].id, doc.buildings[2].recipeQueue?.[0].id);
+
+  // Multi-slot copy settings preserves secondary material
+  const sensorScope = createDefaultCopyScope(doc.buildings[0], sensorDef);
+  const sensorCopy = computeCopySettingsPatch(doc.buildings[0], doc.buildings[1], defMap, sensorScope);
+  assert.equal(sensorCopy.applied, true);
+  assert.equal(sensorCopy.patch.materialIds?.[1], altSlot1Mat);
+
+  // 4. sanitizeBlueprintDocument preserves materialIds & recipeQueue
+  const sanitized = sanitizeBlueprintDocument(doc);
+  assert.equal(sanitized?.buildings[0].materialIds?.[1], altSlot1Mat);
+  assert.equal(sanitized?.buildings[2].recipeQueue?.length, 2);
+  assert.equal(sanitized?.buildings[2].recipeQueue?.[1].catalogBuildingId, 'kiln_ceramic');
 });

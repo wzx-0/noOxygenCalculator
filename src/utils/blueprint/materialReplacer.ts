@@ -1,8 +1,10 @@
 import {
   isMaterialAllowedForCategory,
+  patchBuildingSlotMaterial,
   resolveBuildingConstruction,
   resolveConduitConstruction,
   resolveEffectivePrimaryMaterialId,
+  resolveEffectiveSlotMaterialId,
 } from '../../data/blueprintConstruction';
 import type {
   BlueprintBuildingDef,
@@ -82,29 +84,26 @@ export function collectBlueprintMaterialUsage(
     if (!def) continue;
     const resolved = resolveBuildingConstruction(def);
     if (resolved.materialCategory === 'none' || resolved.constructionSlots.length === 0) continue;
-    const primarySlot = resolved.constructionSlots[0];
-    const effMat = resolveEffectivePrimaryMaterialId(
-      inst.materialId,
-      primarySlot.category,
-      primarySlot.defaultMaterialId,
-    );
-    if (!effMat) continue;
-    const acc = ensure(effMat);
-    acc.massKg += primarySlot.massKg;
-    acc.buildingCount++;
-    acc.categories.add(primarySlot.category);
-    const prev = acc.byDef.get(def.id);
-    if (prev) {
-      prev.count++;
-      prev.massKg += primarySlot.massKg;
-    } else {
-      acc.byDef.set(def.id, {
-        defName: def.name,
-        count: 1,
-        massKg: primarySlot.massKg,
-        category: primarySlot.category,
-      });
-    }
+    resolved.constructionSlots.forEach((slot, idx) => {
+      const effMat = resolveEffectiveSlotMaterialId(inst, idx, slot);
+      if (!effMat) return;
+      const acc = ensure(effMat);
+      acc.massKg += slot.massKg;
+      acc.buildingCount++;
+      acc.categories.add(slot.category);
+      const prev = acc.byDef.get(def.id);
+      if (prev) {
+        prev.count++;
+        prev.massKg += slot.massKg;
+      } else {
+        acc.byDef.set(def.id, {
+          defName: def.name,
+          count: 1,
+          massKg: slot.massKg,
+          category: slot.category,
+        });
+      }
+    });
   }
 
   for (const bw of Object.values(doc.backwalls)) {
@@ -206,19 +205,23 @@ export function replaceBlueprintMaterialGlobally(
     if (!def) return inst;
     if (onlyDefId && def.id !== onlyDefId) return inst;
     const resolved = resolveBuildingConstruction(def);
-    if (resolved.materialCategory === 'none') return inst;
-    const effMat = resolveEffectivePrimaryMaterialId(
-      inst.materialId,
-      resolved.materialCategory,
-      resolved.defaultMaterialId,
-    );
-    if (effMat !== fromMaterialId) return inst;
-    if (!isMaterialAllowedForCategory(toMaterialId, resolved.materialCategory)) {
-      skippedIncompatible++;
-      return inst;
+    if (resolved.materialCategory === 'none' || resolved.constructionSlots.length === 0) return inst;
+    let nextInst = inst;
+    let changedThis = false;
+    for (let idx = 0; idx < resolved.constructionSlots.length; idx++) {
+      const slot = resolved.constructionSlots[idx];
+      const effMat = resolveEffectiveSlotMaterialId(nextInst, idx, slot);
+      if (effMat !== fromMaterialId) continue;
+      if (!isMaterialAllowedForCategory(toMaterialId, slot.category)) {
+        skippedIncompatible++;
+        continue;
+      }
+      const patch = patchBuildingSlotMaterial(nextInst, resolved.constructionSlots, idx, toMaterialId);
+      nextInst = { ...nextInst, ...patch };
+      changedThis = true;
     }
-    replacedBuildings++;
-    return { ...inst, materialId: toMaterialId };
+    if (changedThis) replacedBuildings++;
+    return nextInst;
   });
 
   const backwalls = { ...doc.backwalls };

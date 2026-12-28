@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CloudSyncConflictModal } from '../components/CloudSyncConflictModal';
 import { Sidebar } from '../components/Sidebar';
 import { TopControlBar } from '../components/TopControlBar';
@@ -133,6 +134,7 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
 }) => {
   const [isTabPending, startTabTransition] = useTransition();
   const [conflictModalDismissedKey, setConflictModalDismissedKey] = useState<string | null>(null);
+  const [desktopNavCollapsed, setDesktopNavCollapsed] = useState<boolean>(false);
   const conflictKey = cloudSync?.conflict
     ? `${cloudSync.conflict.remoteMeta.rev}:${cloudSync.conflict.remoteMeta.hash}:${cloudSync.conflict.localSummary.updatedAt}`
     : null;
@@ -414,18 +416,37 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {!c.graphStandalone && (
-          <Sidebar
-            activeTab={c.activeTab}
-            onSelectTab={handleSelectDesktopTab}
-            onPrefetchTab={prefetchDesktopTab}
-            netPowerW={c.balance.netPowerW}
-            netHeatKdtu={c.balance.netHeatKdtu}
-            deficitCount={c.balance.deficitCount}
-            enabledDlcCount={c.enabledDlcs.filter((d) => d !== 'industrial_rev').length}
-            industrialRevEnabled={c.enabledDlcs.includes('industrial_rev')}
-            mobileOpen={c.mobileNavOpen}
-            onCloseMobile={() => c.setMobileNavOpen(false)}
-          />
+          <>
+            <Sidebar
+              activeTab={c.activeTab}
+              onSelectTab={handleSelectDesktopTab}
+              onPrefetchTab={prefetchDesktopTab}
+              netPowerW={c.balance.netPowerW}
+              netHeatKdtu={c.balance.netHeatKdtu}
+              deficitCount={c.balance.deficitCount}
+              enabledDlcCount={c.enabledDlcs.filter((d) => d !== 'industrial_rev').length}
+              industrialRevEnabled={c.enabledDlcs.includes('industrial_rev')}
+              desktopCollapsed={desktopNavCollapsed}
+              mobileOpen={c.mobileNavOpen}
+              onCloseMobile={() => c.setMobileNavOpen(false)}
+            />
+            <div className="relative hidden lg:block w-0 shrink-0 z-30">
+              <button
+                type="button"
+                data-testid="nav-toggle-sidebar"
+                onClick={() => setDesktopNavCollapsed((v) => !v)}
+                title={desktopNavCollapsed ? '展开左侧导航栏' : '收起左侧导航栏'}
+                aria-label={desktopNavCollapsed ? '展开左侧导航栏' : '收起左侧导航栏'}
+                className="absolute top-1/2 left-0 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center w-3.5 h-16 rounded-full border border-oni-border bg-oni-surface/95 text-oni-text-muted hover:text-oni-oxygen hover:border-oni-oxygen/70 hover:bg-oni-surface shadow-sm transition-colors cursor-pointer"
+              >
+                {desktopNavCollapsed ? (
+                  <ChevronRight className="w-3 h-3 shrink-0" />
+                ) : (
+                  <ChevronLeft className="w-3 h-3 shrink-0" />
+                )}
+              </button>
+            </div>
+          </>
         )}
 
         <main

@@ -3,6 +3,9 @@ import {
   AlertTriangle,
   ArrowRightLeft,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCopy,
   Copy,
   CopyPlus,
   Download,
@@ -58,6 +61,7 @@ import type {
   BlueprintBuildingDef,
   BlueprintBuildingInstance,
   BlueprintCategory,
+  BlueprintCopySettingsScope,
   BlueprintDocument,
   BlueprintNoteColor,
   BlueprintNoteInstance,
@@ -160,6 +164,19 @@ import {
   buildPendingChecklistFromModule,
   computeBlueprintWorkbenchDiff,
 } from '../utils/blueprint/workbenchSync';
+import {
+  resolveBuildingConstruction,
+  resolveBuildingMaterialIds,
+  resolveEffectiveSlotMaterialId,
+} from '../data/blueprintConstruction';
+import {
+  COPY_SCOPE_LABEL,
+  computeCopySettingsPatch,
+  createDefaultCopyScope,
+  getCopyableSettingsMeta,
+  summarizeCopyFields,
+} from '../utils/blueprint/copySettings';
+import { BlueprintBuildInfoCard } from './blueprint/BlueprintBuildInfoCard';
 import { BlueprintCanvasSizePopover } from './blueprint/BlueprintCanvasSizePopover';
 import {
   BlueprintExportModal,
@@ -659,6 +676,16 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const [activeCategory, setActiveCategory] = useState<BlueprintCategory>('structure');
   const [selectedDefId, setSelectedDefId] = useState<string | null>('tile');
   const [selectedBuildingMaterialId, setSelectedBuildingMaterialId] = useState<string | null>(null);
+  const [selectedBuildingMaterialIds, setSelectedBuildingMaterialIds] = useState<string[]>([]);
+  const [copySettingsSourceUid, setCopySettingsSourceUid] = useState<string | null>(null);
+  const [copySettingsScope, setCopySettingsScope] = useState<BlueprintCopySettingsScope>({
+    materials: true,
+    recipes: true,
+    automation: true,
+    storage: true,
+    plant: true,
+    door: true,
+  });
   const [selectedConduitVariant, setSelectedConduitVariant] = useState<ConduitVariantId | null>(null);
   const [selectedConduitLayer, setSelectedConduitLayer] = useState<ConduitLayerType>('liquid');
   const [selectedConduitMaterialId, setSelectedConduitMaterialId] = useState<string | null>(null);
@@ -679,6 +706,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const [autoStickConduits, setAutoStickConduits] = useState<boolean>(false);
   const [strictBuildRules, setStrictBuildRules] = useState<boolean>(true);
   const [includeConduitsInCopy, setIncludeConduitsInCopy] = useState<boolean>(true);
+  const [showPalette, setShowPalette] = useState<boolean>(true);
   const [showInspector, setShowInspector] = useState<boolean>(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('rooms_power');
   const [showPresetMenu, setShowPresetMenu] = useState<boolean>(false);
@@ -821,6 +849,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     | { kind: 'erase_rect'; startCell: { x: number; y: number } }
     | { kind: 'measure'; startCell: { x: number; y: number } }
     | { kind: 'marquee'; startCell: { x: number; y: number }; moved: boolean }
+    | { kind: 'copy_settings_rect'; startCell: { x: number; y: number }; moved: boolean }
     | {
         kind: 'move_buildings';
         startCell: { x: number; y: number };
@@ -1766,6 +1795,29 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         };
       }
 
+      const resolvedSlots = resolveBuildingConstruction(def).constructionSlots;
+      const placeMatIds =
+        resolvedSlots.length > 1
+          ? resolveBuildingMaterialIds(
+              {
+                materialId: selectedBuildingMaterialId ?? def.defaultMaterialId,
+                materialIds: selectedBuildingMaterialIds,
+              },
+              resolvedSlots,
+            )
+          : undefined;
+      const primaryMatId =
+        resolvedSlots.length > 0
+          ? resolveEffectiveSlotMaterialId(
+              {
+                materialId: selectedBuildingMaterialId ?? def.defaultMaterialId,
+                materialIds: selectedBuildingMaterialIds,
+              },
+              0,
+              resolvedSlots[0],
+            )
+          : selectedBuildingMaterialId ?? def.defaultMaterialId;
+
       const inst: BlueprintBuildingInstance = {
         uid: makeUid('b'),
         defId: def.id,
@@ -1774,7 +1826,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         y: snappedTy,
         rotation: rot,
         flippedX: flip || undefined,
-        materialId: selectedBuildingMaterialId ?? def.defaultMaterialId,
+        materialId: primaryMatId,
+        materialIds: placeMatIds,
       };
 
       let nextLiquids = docForPlace.liquids;
@@ -1835,6 +1888,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       defMap,
       strictBuildRules,
       selectedBuildingMaterialId,
+      selectedBuildingMaterialIds,
       getPlacementExpandBounds,
       buildAutoNeutroniumTiles,
     ],
@@ -1854,9 +1908,10 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
   // Palette selection callbacks (with automatic Recents tracking)
   const handleSelectBuildingFromPalette = useCallback(
-    (def: BlueprintBuildingDef, materialOverride?: string | null) => {
+    (def: BlueprintBuildingDef, materialOverride?: string | null, materialIdsOverride?: string[]) => {
       setSelectedDefId(def.id);
       setSelectedBuildingMaterialId(materialOverride ?? null);
+      setSelectedBuildingMaterialIds(materialIdsOverride ? [...materialIdsOverride] : []);
       setSelectedConduitVariant(null);
       setSelectedConduitMaterialId(null);
       setSelectedPlantBrush(null);
@@ -1905,13 +1960,40 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     (inst: BlueprintBuildingInstance) => {
       const def = defMap[inst.defId];
       if (!def) return false;
-      handleSelectBuildingFromPalette(def, inst.materialId ?? def.defaultMaterialId);
+      const slots = resolveBuildingConstruction(def).constructionSlots;
+      const matIds =
+        slots.length > 1 ? resolveBuildingMaterialIds(inst, slots) : undefined;
+      handleSelectBuildingFromPalette(
+        def,
+        inst.materialId ?? def.defaultMaterialId,
+        matIds,
+      );
       setRotation(inst.rotation);
       setFlippedX(Boolean(inst.flippedX));
       showToast(`已复用「${def.name}」，点击或拖拽连续放置（右键/Esc 退出）`);
       return true;
     },
     [defMap, handleSelectBuildingFromPalette, showToast],
+  );
+
+  // ONI-style CopyBuildingSettings tool (supports multi-slot construction material copy!)
+  const handleStartCopySettings = useCallback(
+    (sourceUid: string) => {
+      const src = doc.buildings.find((b) => b.uid === sourceUid);
+      if (!src) return;
+      const srcDef = defMap[src.defId];
+      if (!srcDef || src.modPrefabId) {
+        showToast('此对象暂不支持复制设置', 'warn');
+        return;
+      }
+      setCopySettingsSourceUid(sourceUid);
+      setCopySettingsScope(createDefaultCopyScope(src, srcDef));
+      setTool('copy_settings');
+      setActivePasteRegion(null);
+      setGhost(null);
+      showToast(`已进入复制设置模式：点击或框选目标建筑应用「${srcDef.name}」配置（右键/Esc 退出）`);
+    },
+    [doc.buildings, defMap, showToast],
   );
 
   const handleSelectPlantFromPalette = useCallback(
@@ -2796,6 +2878,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           measureRect !== null ||
           confirmDeleteBp;
         setTool('select');
+        setCopySettingsSourceUid(null);
         setSelectedUids(new Set());
         setSelectedCellEntity(null);
         setActivePasteRegion(null);
@@ -2904,6 +2987,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       }
       if (tool !== 'select') {
         setTool('select');
+        setCopySettingsSourceUid(null);
         setActivePasteRegion(null);
         setMeasureRect(null);
         setGhost(null);
@@ -2979,6 +3063,12 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       } else {
         showToast('目标位置全部存在网格冲突，未能放置', 'warn');
       }
+      return;
+    }
+
+    // Tool: ONI CopyBuildingSettings (click single target or drag-box multiple targets)
+    if (tool === 'copy_settings') {
+      dragRef.current = { kind: 'copy_settings_rect', startCell: cell, moved: false };
       return;
     }
 
@@ -3603,6 +3693,21 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             ? '选区内均为实心/透气砖，不可放置液体'
             : undefined,
       });
+    } else if (drag.kind === 'copy_settings_rect') {
+      if (cell.x !== drag.startCell.x || cell.y !== drag.startCell.y) {
+        drag.moved = true;
+      }
+      if (drag.moved) {
+        setGhost({
+          kind: 'selection_rect',
+          rect: {
+            x0: drag.startCell.x,
+            y0: drag.startCell.y,
+            x1: cell.x,
+            y1: cell.y,
+          },
+        });
+      }
     } else if (drag.kind === 'marquee') {
       if (cell.x !== drag.startCell.x || cell.y !== drag.startCell.y) {
         drag.moved = true;
@@ -4099,6 +4204,78 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       } else if (blocked > 0) {
         showToast('实心砖块与透气砖格内不可直接放置液体（网格砖允许）', 'warn');
       }
+    } else if (drag.kind === 'copy_settings_rect' && cell) {
+      const src = copySettingsSourceUid
+        ? doc.buildings.find((b) => b.uid === copySettingsSourceUid)
+        : null;
+      if (!src) {
+        setTool('select');
+        setCopySettingsSourceUid(null);
+        showToast('源建筑已不存在，已退出复制设置', 'warn');
+        setGhost(null);
+        return;
+      }
+      const targetBuildings: BlueprintBuildingInstance[] = [];
+      if (!drag.moved) {
+        const hit = hitTestBuildingAt(
+          doc,
+          cell.x,
+          cell.y,
+          defMap,
+          OVERVIEW_HIT_LAYER_ORDER,
+          false,
+        );
+        if (hit) targetBuildings.push(hit);
+      } else {
+        const minX = Math.min(drag.startCell.x, cell.x);
+        const maxX = Math.max(drag.startCell.x, cell.x);
+        const minY = Math.min(drag.startCell.y, cell.y);
+        const maxY = Math.max(drag.startCell.y, cell.y);
+        for (const b of doc.buildings) {
+          if (b.uid === src.uid) continue;
+          const d = defMap[b.defId];
+          if (!d) continue;
+          const { width, height } = getEffectiveDimensions(d, b.rotation);
+          const overlaps =
+            b.x < maxX + 1 && b.x + width > minX && b.y < maxY + 1 && b.y + height > minY;
+          if (overlaps) targetBuildings.push(b);
+        }
+      }
+      if (targetBuildings.length === 0) {
+        setGhost(null);
+        return;
+      }
+      const patchByUid = new Map<string, Partial<BlueprintBuildingInstance>>();
+      const allFields = new Set<keyof BlueprintCopySettingsScope>();
+      let skippedCount = 0;
+      let lastSkipReason: string | undefined;
+      for (const tgt of targetBuildings) {
+        const res = computeCopySettingsPatch(src, tgt, defMap, copySettingsScope);
+        if (res.applied) {
+          patchByUid.set(tgt.uid, res.patch);
+          for (const f of res.appliedFields) allFields.add(f);
+        } else {
+          skippedCount++;
+          lastSkipReason = res.skippedReason;
+        }
+      }
+      if (patchByUid.size > 0) {
+        commitDoc({
+          ...doc,
+          buildings: doc.buildings.map((b) => {
+            const p = patchByUid.get(b.uid);
+            return p ? { ...b, ...p } : b;
+          }),
+        });
+        setSpriteTick((t) => t + 1);
+        const fieldSummary = summarizeCopyFields(Array.from(allFields));
+        const skipHint = skippedCount > 0 ? `（跳过 ${skippedCount} 个不兼容）` : '';
+        showToast(`已复制「${fieldSummary}」至 ${patchByUid.size} 个建筑${skipHint}`);
+      } else {
+        showToast(lastSkipReason || '目标建筑不兼容当前复制项', 'warn');
+      }
+      setGhost(null);
+      return;
     } else if (drag.kind === 'marquee') {
       if (!drag.moved || !cell) {
         setSelectedUids(new Set());
@@ -5135,7 +5312,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       {/* Main 3-Column CAD Studio Body */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {/* Left Palette */}
-        <BlueprintPalette
+        {showPalette && (
+          <BlueprintPalette
           catalog={catalog}
           enabledDlcs={enabledDlcs}
           activeCategory={activeCategory}
@@ -5200,7 +5378,30 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           onToggleShowGeyserSpouts={(next) =>
             persistPrefs((p) => ({ ...p, showGeyserSpouts: next }))
           }
-        />
+          />
+        )}
+
+        {/* Edge Collapse Handle (< / >) for Blueprint Left Palette */}
+        <div className="relative w-0 shrink-0 z-30">
+          <button
+            type="button"
+            data-testid="bp-toggle-palette"
+            onClick={() => setShowPalette((v) => !v)}
+            title={showPalette ? '收起左侧组件栏' : '展开左侧组件栏'}
+            aria-label={showPalette ? '收起左侧组件栏' : '展开左侧组件栏'}
+            className={`absolute top-1/2 -translate-y-1/2 flex items-center justify-center w-3.5 h-16 border border-oni-border bg-oni-surface/95 text-oni-text-muted hover:text-oni-oxygen hover:border-oni-oxygen/70 hover:bg-oni-surface shadow-sm transition-colors cursor-pointer ${
+              showPalette
+                ? 'left-0 -translate-x-1/2 rounded-full'
+                : 'left-0 rounded-r-md border-l-0'
+            }`}
+          >
+            {showPalette ? (
+              <ChevronLeft className="w-3 h-3 shrink-0" />
+            ) : (
+              <ChevronRight className="w-3 h-3 shrink-0" />
+            )}
+          </button>
+        </div>
 
         {/* Center High-FPS Canvas Viewport */}
         <div
@@ -5397,6 +5598,104 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             }`}
           />
 
+          {/* Floating Copy Settings Control Bar (ONI CopyBuildingSettings) */}
+          {tool === 'copy_settings' && (() => {
+            const src = copySettingsSourceUid
+              ? doc.buildings.find((b) => b.uid === copySettingsSourceUid)
+              : null;
+            const srcDef = src ? defMap[src.defId] : null;
+            if (!src || !srcDef) return null;
+            const meta = getCopyableSettingsMeta(src, srcDef);
+            const scopeItems: Array<{ key: keyof BlueprintCopySettingsScope; visible: boolean }> = [
+              { key: 'materials', visible: meta.hasMaterials },
+              { key: 'recipes', visible: meta.hasRecipes },
+              { key: 'automation', visible: meta.hasAutomation },
+              { key: 'storage', visible: meta.hasStorage },
+              { key: 'plant', visible: meta.hasPlant },
+              { key: 'door', visible: meta.hasDoor },
+            ];
+            return (
+              <div
+                data-testid="bp-copy-settings-bar"
+                onClick={(e) => e.stopPropagation()}
+                className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-oni-oxygen/60 bg-oni-surface/95 shadow-xl backdrop-blur-sm text-xs max-w-[calc(100%-24px)]"
+              >
+                <span className="inline-flex items-center gap-1 font-semibold text-oni-oxygen whitespace-nowrap">
+                  <ClipboardCopy className="w-3.5 h-3.5" />
+                  <span>复制「{srcDef.name}」设置</span>
+                </span>
+                <span className="w-px h-4 bg-oni-border" />
+                {scopeItems
+                  .filter((i) => i.visible)
+                  .map((i) => {
+                    const checked = copySettingsScope[i.key];
+                    return (
+                      <label
+                        key={i.key}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border cursor-pointer whitespace-nowrap transition-colors ${
+                          checked
+                            ? 'border-oni-oxygen/60 bg-oni-oxygen/15 text-oni-oxygen font-medium'
+                            : 'border-oni-border bg-oni-bg text-oni-text-muted'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            setCopySettingsScope((prev) => ({
+                              ...prev,
+                              [i.key]: e.target.checked,
+                            }))
+                          }
+                          className="rounded border-oni-border"
+                        />
+                        <span>{COPY_SCOPE_LABEL[i.key]}</span>
+                      </label>
+                    );
+                  })}
+                <span className="text-[11px] text-oni-text-subtle hidden md:inline whitespace-nowrap">
+                  点击或框选目标应用
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTool('select');
+                    setCopySettingsSourceUid(null);
+                  }}
+                  className="px-2 py-0.5 rounded border border-oni-border bg-oni-bg hover:border-oni-oxygen text-[11px] text-oni-text-strong whitespace-nowrap"
+                >
+                  完成 (Esc)
+                </button>
+              </div>
+            );
+          })()}
+
+          {/* Floating Pre-placement Build Info & Multi-Material Selector Card (ONI ProductInfoScreen style) */}
+          {tool === 'place' && selectedDef && (
+            <BlueprintBuildInfoCard
+              def={selectedDef}
+              enabledDlcs={enabledDlcs}
+              selectedMaterialIds={selectedBuildingMaterialIds}
+              onChangeSlotMaterial={(slotIdx, nextMatId) => {
+                const slots = resolveBuildingConstruction(selectedDef).constructionSlots;
+                const base = resolveBuildingMaterialIds(
+                  {
+                    materialId: selectedBuildingMaterialId ?? selectedDef.defaultMaterialId,
+                    materialIds: selectedBuildingMaterialIds,
+                  },
+                  slots,
+                );
+                base[slotIdx] = nextMatId;
+                setSelectedBuildingMaterialIds(base);
+                if (slotIdx === 0) setSelectedBuildingMaterialId(nextMatId);
+              }}
+              onDismiss={() => {
+                setTool('select');
+                setGhost(null);
+              }}
+            />
+          )}
+
           {/* Floating Selection Action Bar */}
           {selectionSummaryLabel && !toast && tool === 'select' && (
             <div
@@ -5427,6 +5726,18 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                   className="p-1 rounded hover:bg-oni-surface-hover text-oni-text-muted hover:text-oni-oxygen"
                 >
                   <FlipHorizontal2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {singleSelectedBuilding && !singleSelectedBuilding.modPrefabId && (
+                <button
+                  type="button"
+                  data-testid="bp-float-copy-settings"
+                  onClick={() => handleStartCopySettings(singleSelectedBuilding.uid)}
+                  title="复制设置（含建造材料、配方队列与参数）并点击/框选其他建筑应用"
+                  className="inline-flex items-center gap-1 px-1.5 py-1 rounded hover:bg-oni-surface-hover text-oni-text-body hover:text-oni-oxygen whitespace-nowrap"
+                >
+                  <ClipboardCopy className="w-3.5 h-3.5" />
+                  <span>复制设置</span>
                 </button>
               )}
               {selectedBuildingsList.length > 0 && (
@@ -6300,6 +6611,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                 setActivePasteRegion(region);
               }
             }}
+            onStartCopySettings={handleStartCopySettings}
             onReuseSelectedEntity={handleReuseSelectedCellEntity}
             onDeleteSelected={handleDeleteSelection}
             onUpdateLiquidCell={(k, patch) => {

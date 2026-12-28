@@ -207,16 +207,38 @@ export function sanitizeBlueprintDocument(
             ),
           )
         : undefined;
+      const materialIds = Array.isArray(b.materialIds)
+        ? b.materialIds.filter((m): m is string => typeof m === 'string')
+        : undefined;
+      const recipeQueue = Array.isArray(b.recipeQueue)
+        ? b.recipeQueue
+            .filter(
+              (item): item is Record<string, unknown> =>
+                Boolean(item) && typeof item === 'object' && typeof (item as Record<string, unknown>).catalogBuildingId === 'string',
+            )
+            .map((item, idx) => ({
+              id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `rq_${idx}`,
+              catalogBuildingId: String(item.catalogBuildingId),
+              mode: item.mode === 'count' ? ('count' as const) : ('forever' as const),
+              count:
+                typeof item.count === 'number' && Number.isFinite(item.count)
+                  ? Math.max(1, Math.min(999, Math.round(item.count)))
+                  : 1,
+              enabled: typeof item.enabled === 'boolean' ? item.enabled : undefined,
+            }))
+        : undefined;
       buildings.push({
         uid,
         defId: b.defId,
         catalogBuildingId: typeof b.catalogBuildingId === 'string' ? b.catalogBuildingId : undefined,
+        recipeQueue: recipeQueue && recipeQueue.length > 0 ? recipeQueue : undefined,
         x,
         y,
         rotation: rot,
         flippedX: Boolean(b.flippedX) || undefined,
         isOpen: Boolean(b.isOpen) || undefined,
         materialId: typeof b.materialId === 'string' ? b.materialId : undefined,
+        materialIds: materialIds && materialIds.length > 0 ? materialIds : undefined,
         note: typeof b.note === 'string' ? b.note : undefined,
         plantedSeedId:
           typeof b.plantedSeedId === 'string' && b.plantedSeedId.trim()

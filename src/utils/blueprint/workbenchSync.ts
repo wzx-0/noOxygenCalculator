@@ -12,6 +12,7 @@ import {
   resolveBuildingConstruction,
   resolveConduitConstruction,
   resolveEffectivePrimaryMaterialId,
+  resolveEffectiveSlotMaterialId,
 } from '../../data/blueprintConstruction';
 import { CRITTER_MAP } from '../../data/critters';
 import { GEYSER_MAP, createDefaultGeyserInstance } from '../../data/geysers';
@@ -20,10 +21,13 @@ import type {
   BlueprintBomRow,
   BlueprintBuildingDef,
   BlueprintDocument,
+  BlueprintRecipeQueueItem,
   ConduitLayerType,
 } from '../../types/blueprint';
 import type {
   BuildingEntry,
+  BuildingRecipe,
+  BuildingRecipeSlot,
   CritterSpec,
   DlcId,
   GeyserInstance,
@@ -266,6 +270,101 @@ function chooseBestDietForCritter(
   }
 
   return { dietId: pool[0].id };
+}
+
+export interface RecipeQueueWeightItem {
+  id: string;
+  catalogBuildingId: string;
+  mode: 'forever' | 'count';
+  count: number;
+  /** Share of a single physical machine's time (0..1; may sum > 1 if mixed forever+count) */
+  share: number;
+}
+
+/**
+ * Compute per-recipe time-share weights for a blueprint building's multi-recipe queue.
+ * Shared between BlueprintRecipeQueuePanel (UI) and extractWorkbenchEntitiesFromBlueprint (calc).
+ */
+export function computeRecipeQueueWeights(
+  queue: readonly BlueprintRecipeQueueItem[] | undefined,
+  activeBuildingMap?: Record<string, BuildingRecipe>,
+): RecipeQueueWeightItem[] {
+  if (!queue || queue.length === 0) return [];
+  const active = queue.filter(
+    (item) =>
+      item.enabled !== false &&
+      Boolean(item.catalogBuildingId) &&
+      (!activeBuildingMap || Boolean(activeBuildingMap[item.catalogBuildingId])),
+  );
+  if (active.length === 0) return [];
+  if (active.length === 1) {
+    const only = active[0];
+    return [
+      {
+        id: only.id,
+        catalogBuildingId: only.catalogBuildingId,
+        mode: only.mode,
+        count: Math.max(1, Math.round(only.count || 1)),
+        share: 1,
+      },
+    ];
+  }
+  const foreverItems = active.filter((i) => i.mode === 'forever');
+  const countItems = active.filter((i) => i.mode === 'count');
+
+  if (countItems.length === 0) {
+    const share = 1 / foreverItems.length;
+    return foreverItems.map((i) => ({
+      id: i.id,
+      catalogBuildingId: i.catalogBuildingId,
+      mode: 'forever',
+      count: Math.max(1, Math.round(i.count || 1)),
+      share,
+    }));
+  }
+
+  if (foreverItems.length === 0) {
+    const totalCount = countItems.reduce((sum, i) => sum + Math.max(1, Math.round(i.count || 1)), 0);
+    return countItems.map((i) => {
+      const c = Math.max(1, Math.round(i.count || 1));
+      return {
+        id: i.id,
+        catalogBuildingId: i.catalogBuildingId,
+        mode: 'count',
+        count: c,
+        share: c / totalCount,
+      };
+    });
+  }
+
+  // Mixed mode: forever items share 100% baseline; count items stay visible as parallel queued jobs
+  const foreverShare = 1 / foreverItems.length;
+  const countShare = Math.min(0.2, 1 / countItems.length);
+  return active.map((i) => {
+    const c = Math.max(1, Math.round(i.count || 1));
+    return {
+      id: i.id,
+      catalogBuildingId: i.catalogBuildingId,
+      mode: i.mode,
+      count: c,
+      share: i.mode === 'forever' ? foreverShare : countShare,
+    };
+  });
+}
+
+/**
+ * Resolve the effective primary catalogBuildingId for a blueprint instance,
+ * preferring the first active item in recipeQueue when present.
+ */
+export function resolvePrimaryCatalogIdForInstance(
+  inst: { catalogBuildingId?: string; recipeQueue?: readonly BlueprintRecipeQueueItem[] },
+  def: BlueprintBuildingDef | undefined,
+): string | undefined {
+  if (inst.recipeQueue && inst.recipeQueue.length > 0) {
+    const firstActive = inst.recipeQueue.find((q) => q.enabled !== false && q.catalogBuildingId);
+    if (firstActive) return firstActive.catalogBuildingId;
+  }
+  return inst.catalogBuildingId || def?.catalogBuildingId;
 }
 
 /**
@@ -774,6 +873,11 @@ export function extractWorkbenchEntitiesFromBlueprint(
   }
 
   const buildingCounts = new Map<string, number>();
+  // When any building instance uses multi-recipe recipeQueue, aggregate by machineGroup
+  // so Workbench receives one physical machine pool with concurrent extraRecipes slots.
+  const queuedGroupCounts = new Map<string, number>();
+  const queuedGroupShares = new Map<string, Map<string, number>>();
+  const queuedGroupMeta = new Map<string, { hasCountJob: boolean; totalCountJobs: number }>();
   const hasPowerWires = Object.keys(doc.conduits.power || {}).length > 0;
   let poweredAirlockCount = 0;
   let totalAirlockCount = 0;
@@ -815,6 +919,33 @@ export function extractWorkbenchEntitiesFromBlueprint(
 
     const baseSpec = activeBuildingMap[rawCatalogId];
     const group = baseSpec.machineGroup || baseSpec.id;
+    const queueWeights = computeRecipeQueueWeights(inst.recipeQueue, activeBuildingMap);
+    if (queueWeights.length > 0) {
+      queuedGroupCounts.set(group, (queuedGroupCounts.get(group) || 0) + 1);
+      let shareMap = queuedGroupShares.get(group);
+      if (!shareMap) {
+        shareMap = new Map();
+        queuedGroupShares.set(group, shareMap);
+      }
+      let hasCountJob = false;
+      let totalCountJobs = 0;
+      for (const qw of queueWeights) {
+        shareMap.set(qw.catalogBuildingId, (shareMap.get(qw.catalogBuildingId) || 0) + qw.share);
+        if (qw.mode === 'count') {
+          hasCountJob = true;
+          totalCountJobs += qw.count;
+        }
+      }
+      if (hasCountJob) {
+        const prevMeta = queuedGroupMeta.get(group) || { hasCountJob: false, totalCountJobs: 0 };
+        queuedGroupMeta.set(group, {
+          hasCountJob: true,
+          totalCountJobs: prevMeta.totalCountJobs + totalCountJobs,
+        });
+      }
+      continue;
+    }
+
     const isExplicitInstanceOverride = Boolean(
       inst.catalogBuildingId &&
         inst.catalogBuildingId !== def.catalogBuildingId &&
@@ -968,9 +1099,24 @@ export function extractWorkbenchEntitiesFromBlueprint(
 
   const buildings: BuildingEntry[] = [];
   let bIdx = 0;
+
+  // Merge non-queued buildingCounts into queued groups if the same machineGroup also has queued instances
+  const queuedStandaloneIds = new Map<string, Map<string, number>>();
   for (const [buildingId, count] of buildingCounts.entries()) {
     const spec = activeBuildingMap[buildingId];
     const grp = spec?.machineGroup || buildingId;
+    if (queuedGroupCounts.has(grp)) {
+      queuedGroupCounts.set(grp, (queuedGroupCounts.get(grp) || 0) + count);
+      let shareMap = queuedGroupShares.get(grp);
+      if (!shareMap) {
+        shareMap = new Map();
+        queuedGroupShares.set(grp, shareMap);
+      }
+      shareMap.set(buildingId, (shareMap.get(buildingId) || 0) + count);
+      if (!queuedStandaloneIds.has(grp)) queuedStandaloneIds.set(grp, new Map());
+      queuedStandaloneIds.get(grp)!.set(buildingId, count);
+      continue;
+    }
     const ref = refByBuildingId.get(buildingId) || refByMachineGroup.get(grp);
 
     const isAutoLogistics = Boolean(
@@ -1008,6 +1154,53 @@ export function extractWorkbenchEntitiesFromBlueprint(
       enabledStages: ref?.enabledStages,
       selectedFuelId: ref?.selectedFuelId,
       extraRecipes: ref?.extraRecipes,
+    });
+  }
+
+  for (const [grp, totalCount] of queuedGroupCounts.entries()) {
+    const shareMap = queuedGroupShares.get(grp);
+    if (!shareMap || shareMap.size === 0) continue;
+    const entries = Array.from(shareMap.entries()).sort((a, b) => b[1] - a[1]);
+    const [primaryId, primaryShare] = entries[0];
+    const primarySpec = activeBuildingMap[primaryId];
+    const ref = refByBuildingId.get(primaryId) || refByMachineGroup.get(grp);
+    const qMeta = queuedGroupMeta.get(grp);
+
+    const toUptimePct = (share: number, isSinglePureDefault: boolean) => {
+      if (isSinglePureDefault) {
+        return ref ? ref.uptimePercent : Math.round((primarySpec?.defaultUptime ?? 1) * 100);
+      }
+      return Math.round((share / Math.max(1, totalCount)) * 1000) / 10;
+    };
+
+    const isSingle = entries.length === 1;
+    const extraRecipes: BuildingRecipeSlot[] = entries.slice(1).map(([bid, share], idx) => ({
+      slotId: `bp-q-${grp}-${idx + 1}`,
+      buildingId: bid,
+      uptimePercent: Math.round((share / Math.max(1, totalCount)) * 1000) / 10,
+    }));
+
+    if (qMeta?.hasCountJob && primarySpec) {
+      addInference(
+        `recipe_queue:${grp}`,
+        `${primarySpec.machineName || primarySpec.name} → 定次配方队列`,
+        `含 ${qMeta.totalCountJobs} 次定次生产目标，已按配方权重同步至工作台并行核算`,
+      );
+    }
+
+    buildings.push({
+      instanceId: ref?.instanceId || `bp-b-${++bIdx}-${primaryId}`,
+      buildingId: primaryId,
+      count: totalCount,
+      uptimePercent: toUptimePct(primaryShare, isSingle && !qMeta?.hasCountJob),
+      autoDutyFromFlow: isSingle ? ref?.autoDutyFromFlow : undefined,
+      autoDutyBasis: isSingle ? ref?.autoDutyBasis : undefined,
+      autoDutyMaterialId: isSingle ? ref?.autoDutyMaterialId : undefined,
+      supportEnabled: ref?.supportEnabled ?? false,
+      supportStacks: ref?.supportStacks ?? 0,
+      enabledStages: ref?.enabledStages,
+      selectedFuelId: ref?.selectedFuelId,
+      extraRecipes: extraRecipes.length > 0 ? extraRecipes : undefined,
     });
   }
 
@@ -1121,10 +1314,7 @@ export function computeBlueprintBom(
           : 'building';
 
     slots.forEach((slot, idx) => {
-      const matId =
-        idx === 0
-          ? resolveEffectivePrimaryMaterialId(inst.materialId, slot.category, slot.defaultMaterialId)
-          : slot.defaultMaterialId;
+      const matId = resolveEffectiveSlotMaterialId(inst, idx, slot);
       if (matId) addMass(matId, cat, slot.massKg);
     });
   }

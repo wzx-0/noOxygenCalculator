@@ -4,10 +4,12 @@ import {
   ArrowRightLeft,
   Check,
   CheckCircle2,
+  ClipboardCopy,
   Copy,
   Crosshair,
   FlipHorizontal2,
   Home,
+  Info,
   Network,
   RotateCw,
   Trash2,
@@ -29,10 +31,13 @@ import {
   ONI_MATERIAL_CATEGORY_META,
   getSelectableMaterialsForCategory,
   isMaterialAllowedForCategory,
+  patchBuildingSlotMaterial,
   resolveBuildingConstruction,
   resolveConduitConstruction,
   resolveEffectivePrimaryMaterialId,
+  resolveEffectiveSlotMaterialId,
 } from '../../data/blueprintConstruction';
+import { getBuildingDisplay } from '../../utils/entityDisplay';
 import { CRITTERS, CRITTER_MAP } from '../../data/critters';
 import { GEYSER_MAP } from '../../data/geysers';
 import { WIKI_PLANTS } from '../../data/plants';
@@ -86,6 +91,7 @@ import {
 } from '../../utils/blueprint/plantRegistry';
 import type { DlcId, GeyserInstance, TimeUnit, UserCustomModule } from '../../types/oni';
 import { BlueprintGeyserBindPanel } from './BlueprintGeyserBindPanel';
+import { BlueprintRecipeQueuePanel } from './BlueprintRecipeQueuePanel';
 import { BlueprintStorageFilterPanel } from './BlueprintStorageFilterPanel';
 import {
   hasAutomatableComponent,
@@ -136,6 +142,7 @@ interface BlueprintInspectorProps {
   onMirrorSelectionInPlace?: () => void;
   onCopySelectionAsRegion?: () => void;
   onReuseSelectedEntity?: () => void;
+  onStartCopySettings?: (sourceUid: string) => void;
   onDeleteSelected: () => void;
   onUpdateLiquidCell: (key: string, patch: Partial<BlueprintLiquidCell>) => void;
   onDeleteLiquidCell: (key: string) => void;
@@ -242,6 +249,7 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
   onMirrorSelectionInPlace,
   onCopySelectionAsRegion,
   onReuseSelectedEntity,
+  onStartCopySettings,
   onDeleteSelected,
   onUpdateLiquidCell,
   onDeleteLiquidCell,
@@ -733,6 +741,17 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    {onStartCopySettings && (
+                      <button
+                        type="button"
+                        data-testid="bp-inspector-copy-settings"
+                        onClick={() => onStartCopySettings(selectedBuilding.uid)}
+                        title="复制设置（含建造材料、配方队列与参数）"
+                        className="p-1.5 rounded border border-oni-border hover:border-oni-oxygen text-oni-text-muted hover:text-oni-oxygen"
+                      >
+                        <ClipboardCopy className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     {selectedDef.rotatable && (
                       <button
                         type="button"
@@ -763,6 +782,48 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                     </button>
                   </div>
                 </div>
+
+                {/* Building Purpose / Usage Info */}
+                {(() => {
+                  const catId = selectedBuilding.catalogBuildingId || selectedDef.catalogBuildingId;
+                  const catSpec = catId ? activeBuildingMap[catId] : undefined;
+                  const disp = catSpec ? getBuildingDisplay(catSpec) : null;
+                  const parts: string[] = [];
+                  if (disp?.purpose) parts.push(disp.purpose);
+                  if (selectedDef.note && !parts.some((p) => p.includes(selectedDef.note!))) {
+                    parts.push(selectedDef.note);
+                  }
+                  if (parts.length === 0) {
+                    if (selectedDef.isSolidTile) parts.push('实心结构砖块，可用于封闭房间与隔断液气。');
+                    else if (selectedDef.objectLayer === 'door') parts.push('可通行的房间门禁 / 气闸隔断结构。');
+                    else if (selectedDef.isBridge) parts.push('跨越同层管线/线缆而不相交连接的桥梁。');
+                  }
+                  const powerW = selectedDef.powerW ?? catSpec?.powerW ?? 0;
+                  const heatKdtu = catSpec?.heatKdtu ?? 0;
+                  if (parts.length === 0 && powerW === 0 && heatKdtu === 0) return null;
+                  return (
+                    <div className="flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg border border-oni-border/70 bg-oni-bg/50 text-[11px] leading-relaxed text-oni-text-body">
+                      <Info className="w-3.5 h-3.5 text-oni-oxygen shrink-0 mt-0.5" />
+                      <div className="min-w-0 space-y-0.5">
+                        {parts.length > 0 && <div>{parts.join(' · ')}</div>}
+                        {(powerW !== 0 || heatKdtu !== 0) && (
+                          <div className="flex flex-wrap gap-x-2 text-[10px] font-mono tabular-nums text-oni-text-muted">
+                            {powerW !== 0 && (
+                              <span className={powerW < 0 ? 'text-oni-bio' : 'text-amber-400'}>
+                                {powerW < 0 ? `发电 +${Math.abs(powerW)}W` : `耗电 ${powerW}W`}
+                              </span>
+                            )}
+                            {heatKdtu !== 0 && (
+                              <span className={heatKdtu < 0 ? 'text-oni-oxygen' : 'text-oni-heat'}>
+                                {heatKdtu > 0 ? `+${heatKdtu}` : heatKdtu} kDTU/s
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Conveyor Loader / Storage Bin TreeFilterable & Automatable Sync Panel */}
                 {isTreeFilterableBuilding(selectedDef.id) && (
@@ -1480,38 +1541,24 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                   );
                 })()}
 
-                {/* Multi-Recipe Switcher for Catalog Buildings */}
+                {/* Multi-Recipe Product-Grouped Queue Panel (ONI ComplexFabricator style) */}
                 {selectedRecipeGroup && (
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-semibold text-oni-text-subtle">
-                      工作台联动配方（切换后实时更新产耗）
-                    </label>
-                    <select
-                      value={
-                        selectedBuilding.catalogBuildingId || selectedDef.catalogBuildingId || ''
-                      }
-                      onChange={(e) =>
-                        onUpdateBuilding(selectedBuilding.uid, {
-                          catalogBuildingId: e.target.value,
-                        })
-                      }
-                      className="w-full px-2 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text"
-                    >
-                      {selectedRecipeGroup.options.map((opt) => (
-                        <option key={opt.buildingId} value={opt.buildingId}>
-                          {opt.recipeLabel}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <BlueprintRecipeQueuePanel
+                    recipeGroup={selectedRecipeGroup}
+                    catalogBuildingId={
+                      selectedBuilding.catalogBuildingId || selectedDef.catalogBuildingId || ''
+                    }
+                    recipeQueue={selectedBuilding.recipeQueue}
+                    enabledDlcs={enabledDlcs}
+                    timeUnit={timeUnit}
+                    onChange={(patch) => onUpdateBuilding(selectedBuilding.uid, patch)}
+                  />
                 )}
 
-                {/* Construction Recipe & Material */}
+                {/* Construction Recipe & Material (ALL slots editable: primary + secondary/tertiary) */}
                 {(() => {
                   const resolved = resolveBuildingConstruction(selectedDef);
-                  const primarySlot = resolved.constructionSlots[0];
-                  const secondarySlots = resolved.constructionSlots.slice(1);
-                  if (!primarySlot || resolved.materialCategory === 'none') {
+                  if (resolved.constructionSlots.length === 0 || resolved.materialCategory === 'none') {
                     return (
                       <div className="space-y-1">
                         <div className="text-[11px] font-semibold text-oni-text-subtle">
@@ -1523,70 +1570,77 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                       </div>
                     );
                   }
-                  const catMeta = ONI_MATERIAL_CATEGORY_META[primarySlot.category];
-                  const selectableIds = getSelectableMaterialsForCategory(
-                    primarySlot.category,
-                    enabledDlcs,
-                    primarySlot.defaultMaterialId,
-                  );
-                  const effectiveMatId = resolveEffectivePrimaryMaterialId(
-                    selectedBuilding.materialId,
-                    primarySlot.category,
-                    primarySlot.defaultMaterialId,
-                  );
                   return (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <label className="text-[11px] font-semibold text-oni-text-subtle">
-                          建造材质（计入工程 BOM）
+                          建造材质（计入工程 BOM · 全槽位可换）
                         </label>
-                        <span className="font-mono tabular-nums text-[10px] text-oni-text-muted shrink-0">
-                          {catMeta.label} · {formatMass(primarySlot.massKg)}
-                        </span>
+                        {resolved.buildCostKg > 0 && (
+                          <span className="font-mono tabular-nums text-[10px] text-oni-text-muted shrink-0">
+                            总重 {formatMass(resolved.buildCostKg)}
+                          </span>
+                        )}
                       </div>
-                      <select
-                        value={effectiveMatId}
-                        disabled={selectableIds.length <= 1}
-                        onChange={(e) =>
-                          onUpdateBuilding(selectedBuilding.uid, { materialId: e.target.value })
-                        }
-                        className="w-full px-2 py-1.5 rounded border border-oni-border bg-oni-bg text-xs text-oni-text disabled:opacity-75"
-                      >
-                        {selectableIds.map((mid) => (
-                          <option key={mid} value={mid}>
-                            {matMap[mid]?.name || mid}
-                            {mid === primarySlot.defaultMaterialId ? '（默认）' : ''}
-                          </option>
-                        ))}
-                      </select>
-                      {secondarySlots.length > 0 && (
-                        <div className="px-2 py-1.5 rounded border border-oni-border/70 bg-oni-bg/50 space-y-0.5 text-[11px] text-oni-text-muted">
-                          <div className="flex items-center justify-between">
-                            <span className="text-oni-text-subtle">附加建造材料</span>
-                            <span className="font-mono tabular-nums text-[10px] text-oni-text-subtle">
-                              总重 {formatMass(resolved.buildCostKg)}
-                            </span>
-                          </div>
-                          {secondarySlots.map((slot, idx) => (
+                      <div className="space-y-1.5">
+                        {resolved.constructionSlots.map((slot, idx) => {
+                          const catMeta = ONI_MATERIAL_CATEGORY_META[slot.category];
+                          const selectableIds = getSelectableMaterialsForCategory(
+                            slot.category,
+                            enabledDlcs,
+                            slot.defaultMaterialId,
+                          );
+                          const effectiveMatId = resolveEffectiveSlotMaterialId(
+                            selectedBuilding,
+                            idx,
+                            slot,
+                          );
+                          const amountLabel =
+                            slot.category === 'fiber' && slot.unitCount
+                              ? `${slot.unitCount} ${slot.unitLabel || '单位'}`
+                              : formatMass(slot.massKg);
+                          return (
                             <div
                               key={`${slot.category}-${idx}`}
-                              className="flex items-center justify-between text-oni-text-body"
+                              className="rounded-md border border-oni-border/80 bg-oni-bg/45 p-1.5 space-y-1"
                             >
-                              <span>
-                                + {matMap[slot.defaultMaterialId]?.name || slot.defaultMaterialId}
-                                {slot.unitCount && slot.unitLabel
-                                  ? `（${slot.unitCount}${slot.unitLabel}）`
-                                  : ''}
-                              </span>
-                              <span className="font-mono tabular-nums text-oni-text-strong">
-                                {slot.category === 'fiber' && slot.unitCount
-                                  ? `${slot.unitCount} 单位`
-                                  : formatMass(slot.massKg)}
-                              </span>
+                              <div className="flex items-center justify-between gap-2 text-[10px]">
+                                <span className="font-semibold text-oni-text-body">
+                                  {idx === 0 ? '主材料' : `材料 ${idx + 1}`} · {catMeta.label}
+                                </span>
+                                <span className="font-mono tabular-nums text-oni-text-strong shrink-0">
+                                  {amountLabel}
+                                  {slot.unitCount && slot.unitLabel && slot.category !== 'fiber'
+                                    ? ` (${slot.unitCount}${slot.unitLabel})`
+                                    : ''}
+                                </span>
+                              </div>
+                              <select
+                                data-testid={`bp-inspector-slot-mat-${idx}`}
+                                value={effectiveMatId}
+                                disabled={selectableIds.length <= 1}
+                                onChange={(e) => {
+                                  const patch = patchBuildingSlotMaterial(
+                                    selectedBuilding,
+                                    resolved.constructionSlots,
+                                    idx,
+                                    e.target.value,
+                                  );
+                                  onUpdateBuilding(selectedBuilding.uid, patch);
+                                }}
+                                className="w-full px-2 py-1 rounded border border-oni-border bg-oni-surface text-xs text-oni-text disabled:opacity-75"
+                              >
+                                {selectableIds.map((mid) => (
+                                  <option key={mid} value={mid}>
+                                    {matMap[mid]?.name || mid}
+                                    {mid === slot.defaultMaterialId ? '（默认）' : ''}
+                                  </option>
+                                ))}
+                              </select>
                             </div>
-                          ))}
-                        </div>
-                      )}
+                          );
+                        })}
+                      </div>
                     </div>
                   );
                 })()}

@@ -24,6 +24,7 @@ export type BlueprintTool =
   | 'measure'
   | 'note_place'
   | 'paste'
+  | 'copy_settings'
   | 'pan';
 
 export type BlueprintRotation = 0 | 90 | 180 | 270;
@@ -280,11 +281,34 @@ export interface BlueprintModOriginalData {
   height?: number;
 }
 
+export interface BlueprintRecipeQueueItem {
+  id: string;
+  /** Linked catalog building recipe ID */
+  catalogBuildingId: string;
+  /** 'forever' = continuous ∞ loop; 'count' = fixed batch target N */
+  mode: 'forever' | 'count';
+  /** Target batch count when mode === 'count' (integer >= 1) */
+  count: number;
+  /** Whether this queue item is active (defaults to true) */
+  enabled?: boolean;
+}
+
+export interface BlueprintCopySettingsScope {
+  materials: boolean;
+  recipes: boolean;
+  automation: boolean;
+  storage: boolean;
+  plant: boolean;
+  door: boolean;
+}
+
 export interface BlueprintBuildingInstance {
   uid: string;
   defId: string;
   /** Active catalog recipe ID if this building supports multiple recipes */
   catalogBuildingId?: string;
+  /** Optional multi-recipe queue (ONI ComplexFabricator style: product-grouped, multi-recipe, count or forever) */
+  recipeQueue?: BlueprintRecipeQueueItem[];
   /** Top-left grid X coordinate */
   x: number;
   /** Top-left grid Y coordinate */
@@ -294,6 +318,8 @@ export interface BlueprintBuildingInstance {
   /** For doors only: true renders the door in its retracted open state */
   isOpen?: boolean;
   materialId?: string;
+  /** Optional per-slot construction material IDs (index 0 mirrors materialId; index 1+ for secondary slots) */
+  materialIds?: string[];
   note?: string;
   /** Optional ONI seed prefab ID assigned to a planter/farm tile/flower vase (SingleEntityReceptacle.requestedEntityTag) */
   plantedSeedId?: string;

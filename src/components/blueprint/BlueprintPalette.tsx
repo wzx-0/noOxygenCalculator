@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   Clock,
   Droplets,
   Search,
@@ -331,6 +332,7 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
   }, [activeCategory, selectedPlantId, selectedCritterId, selectedDefId]);
   const [quickTab, setQuickTab] = useState<'recents' | 'favorites'>('recents');
   const [quickCollapsed, setQuickCollapsed] = useState(false);
+  const [categoriesCollapsed, setCategoriesCollapsed] = useState(false);
   const [highlightedSearchIdx, setHighlightedSearchIdx] = useState(0);
 
   const enabledDlcSet = useMemo(() => new Set(enabledDlcs), [enabledDlcs]);
@@ -723,28 +725,79 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
           </div>
         )}
 
-        {/* Category Grid */}
+        {/* Category Grid (collapsible to 1 compact row) */}
         {!trimmedQuery && (
-          <div className="grid grid-cols-4 gap-1">
-            {BLUEPRINT_CATEGORY_META.map((cat) => {
-              const active = activeCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  title={cat.label}
-                  onClick={() => onChangeCategory(cat.id)}
-                  className={`px-1.5 py-1 text-[11px] rounded border transition-colors whitespace-nowrap truncate ${
-                    active
-                      ? 'bg-oni-oxygen/15 border-oni-oxygen/55 text-oni-oxygen font-semibold'
-                      : 'bg-oni-bg/60 border-transparent text-oni-text-muted hover:text-oni-text-strong hover:bg-oni-surface-hover'
-                  }`}
-                >
-                  {cat.shortLabel}
-                </button>
-              );
-            })}
-          </div>
+          categoriesCollapsed ? (
+            <div className="flex items-center gap-1">
+              {(() => {
+                const baseRow = BLUEPRINT_CATEGORY_META.slice(0, 3);
+                const activeMeta = BLUEPRINT_CATEGORY_META.find((c) => c.id === activeCategory);
+                const rowItems =
+                  activeMeta && !baseRow.some((c) => c.id === activeMeta.id)
+                    ? [activeMeta, ...baseRow.slice(0, 2)]
+                    : baseRow;
+                return rowItems.map((cat) => {
+                  const active = activeCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      title={cat.label}
+                      onClick={() => onChangeCategory(cat.id)}
+                      className={`flex-1 min-w-0 px-1.5 py-1 text-[11px] rounded border transition-colors whitespace-nowrap truncate ${
+                        active
+                          ? 'bg-oni-oxygen/15 border-oni-oxygen/55 text-oni-oxygen font-semibold'
+                          : 'bg-oni-bg/60 border-transparent text-oni-text-muted hover:text-oni-text-strong hover:bg-oni-surface-hover'
+                      }`}
+                    >
+                      {cat.shortLabel}
+                    </button>
+                  );
+                });
+              })()}
+              <button
+                type="button"
+                data-testid="bp-toggle-categories"
+                onClick={() => setCategoriesCollapsed(false)}
+                title={`展开全部分类（共 ${BLUEPRINT_CATEGORY_META.length} 类）`}
+                className="inline-flex items-center justify-center gap-0.5 px-1.5 py-1 rounded border border-oni-border bg-oni-bg/80 text-[10px] text-oni-oxygen hover:border-oni-oxygen transition-colors whitespace-nowrap shrink-0"
+              >
+                <ChevronDown className="w-3 h-3" />
+                <span>全部</span>
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-4 gap-1">
+              {BLUEPRINT_CATEGORY_META.map((cat) => {
+                const active = activeCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    title={cat.label}
+                    onClick={() => onChangeCategory(cat.id)}
+                    className={`px-1.5 py-1 text-[11px] rounded border transition-colors whitespace-nowrap truncate ${
+                      active
+                        ? 'bg-oni-oxygen/15 border-oni-oxygen/55 text-oni-oxygen font-semibold'
+                        : 'bg-oni-bg/60 border-transparent text-oni-text-muted hover:text-oni-text-strong hover:bg-oni-surface-hover'
+                    }`}
+                  >
+                    {cat.shortLabel}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                data-testid="bp-toggle-categories"
+                onClick={() => setCategoriesCollapsed(true)}
+                title="折叠分类栏（仅保留 1 行）"
+                className="col-span-3 inline-flex items-center justify-center gap-1 px-1.5 py-1 text-[11px] rounded border border-oni-border/80 bg-oni-bg/40 text-oni-text-muted hover:text-oni-oxygen hover:border-oni-oxygen/50 transition-colors whitespace-nowrap"
+              >
+                <ChevronUp className="w-3 h-3" />
+                <span>收起分类</span>
+              </button>
+            </div>
+          )
         )}
       </div>
 

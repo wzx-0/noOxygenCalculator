@@ -1,5 +1,9 @@
 import { getActiveMaterialMap } from '../../data/activeCatalog';
-import { resolveBuildingConstruction, resolveConduitConstruction } from '../../data/blueprintConstruction';
+import {
+  resolveBuildingConstruction,
+  resolveConduitConstruction,
+  resolveEffectiveSlotMaterialId,
+} from '../../data/blueprintConstruction';
 import {
   type BlueprintBackwallCell,
   type BlueprintBuildingDef,
@@ -1248,6 +1252,15 @@ export function importFromBlueprintsV2(
 
       // Keep unmapped buildingData entries for lossless round-trip export
       const unmappedData = s.entry.buildingData?.filter((e) => !KNOWN_MAPPED_DATA_KEYS.has(e.Key));
+      const resolvedForImport = resolveBuildingConstruction(s.def);
+      const importedMaterialIds =
+        resolvedForImport.constructionSlots.length > 1 && Array.isArray(s.entry.selected_elements)
+          ? resolvedForImport.constructionSlots.map((slot, idx) => {
+              const rawHash = s.entry.selected_elements?.[idx];
+              const mapped = rawHash !== undefined ? simHashToMaterialId(rawHash) : null;
+              return mapped ?? slot.defaultMaterialId;
+            })
+          : undefined;
       const hasRawExtra =
         (unmappedData && unmappedData.length > 0) ||
         (s.entry.selected_elements && s.entry.selected_elements.length > 1);
@@ -1262,6 +1275,7 @@ export function importFromBlueprintsV2(
         flippedX: flippedX || undefined,
         isOpen: parsedData.isOpen || undefined,
         materialId: mappedMatId ?? s.def.defaultMaterialId,
+        materialIds: importedMaterialIds,
         note: parsedData.note,
         plantedSeedId: parsedData.plantedSeedId,
         plantedFilterTag: parsedData.plantedFilterTag,
@@ -1578,25 +1592,33 @@ export function exportToBlueprintsV2Json(
 
     // Build selected_elements array matching ONI ConstructionSlots count
     let selectedElements: number[] = [];
+    const resolved = resolveBuildingConstruction(def);
     if (inst.modOriginal?.selectedElements && inst.modOriginal.selectedElements.length > 0) {
       selectedElements = [...inst.modOriginal.selectedElements];
-      // Update slot 0 if user changed primary materialId in Web
-      const primaryHash = materialIdToSimHash(inst.materialId);
-      if (primaryHash !== null) selectedElements[0] = primaryHash;
-    } else {
-      const resolved = resolveBuildingConstruction(def);
+      // Sync all slots modified in Web (primary + secondary materials)
       if (resolved.constructionSlots.length > 0) {
-        selectedElements = resolved.constructionSlots.map((slot, idx) => {
-          const matId = idx === 0 && inst.materialId ? inst.materialId : slot.defaultMaterialId;
-          return (
-            materialIdToSimHash(matId) ??
-            materialIdToSimHash(slot.defaultMaterialId) ??
-            -355957251
-          );
+        resolved.constructionSlots.forEach((slot, idx) => {
+          const matId = resolveEffectiveSlotMaterialId(inst, idx, slot);
+          const hash = materialIdToSimHash(matId);
+          if (hash !== null && idx < selectedElements.length) {
+            selectedElements[idx] = hash;
+          }
         });
       } else {
-        selectedElements = [materialIdToSimHash(inst.materialId ?? def.defaultMaterialId) ?? -355957251];
+        const primaryHash = materialIdToSimHash(inst.materialId);
+        if (primaryHash !== null) selectedElements[0] = primaryHash;
       }
+    } else if (resolved.constructionSlots.length > 0) {
+      selectedElements = resolved.constructionSlots.map((slot, idx) => {
+        const matId = resolveEffectiveSlotMaterialId(inst, idx, slot);
+        return (
+          materialIdToSimHash(matId) ??
+          materialIdToSimHash(slot.defaultMaterialId) ??
+          -355957251
+        );
+      });
+    } else {
+      selectedElements = [materialIdToSimHash(inst.materialId ?? def.defaultMaterialId) ?? -355957251];
     }
 
     const exportPrefabId = EXPORT_PREFAB_ALIASES[def.gamePrefabId] ?? def.gamePrefabId;
