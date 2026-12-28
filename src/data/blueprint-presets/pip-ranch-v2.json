@@ -504,6 +504,14 @@
       "y": 4,
       "rotation": 180,
       "note": "勾：树鼠蛋 → 送中间补种池"
+    },
+    {
+      "uid": "b-door-left-pool",
+      "defId": "pneumatic_door",
+      "x": 6,
+      "y": 4,
+      "rotation": 0,
+      "note": "左侧补种门：由下方非门反相控制（精养区 ≥2 只时开启让树鼠回流散养区）"
     }
   ],
   "backwalls": {},

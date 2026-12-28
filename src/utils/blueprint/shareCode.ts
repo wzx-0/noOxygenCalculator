@@ -197,6 +197,16 @@ export function sanitizeBlueprintDocument(
         b.modOriginal && typeof b.modOriginal === 'object' && !Array.isArray(b.modOriginal)
           ? (b.modOriginal as BlueprintBuildingInstance['modOriginal'])
           : undefined;
+      const storageFilterTags = Array.isArray(b.storageFilterTags)
+        ? Array.from(
+            new Set(
+              b.storageFilterTags
+                .filter((t): t is string => typeof t === 'string')
+                .map((t) => t.trim())
+                .filter(Boolean),
+            ),
+          )
+        : undefined;
       buildings.push({
         uid,
         defId: b.defId,
@@ -217,6 +227,14 @@ export function sanitizeBlueprintDocument(
             ? b.plantedFilterTag.trim()
             : undefined,
         autoReplacePlant: Boolean(b.autoReplacePlant) || undefined,
+        boundGeyserInstanceId:
+          typeof b.boundGeyserInstanceId === 'string' && b.boundGeyserInstanceId.trim()
+            ? b.boundGeyserInstanceId.trim()
+            : undefined,
+        storageFilterTags:
+          storageFilterTags && storageFilterTags.length > 0 ? storageFilterTags : undefined,
+        automationOnly: typeof b.automationOnly === 'boolean' ? b.automationOnly : undefined,
+        onlyFetchMarkedItems: Boolean(b.onlyFetchMarkedItems) || undefined,
         modPrefabId: typeof b.modPrefabId === 'string' ? b.modPrefabId : undefined,
         modOriginal,
       });

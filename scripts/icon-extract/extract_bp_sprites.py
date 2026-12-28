@@ -471,10 +471,63 @@ def extract_tile_atlases():
     return saved
 
 
+def collect_geyser_sprites():
+    """Collect (bp_id, kanim_name, width, height, is_ir, fallback_icon_file) for all geysers & OilWell."""
+    # Exact kanims verified against scratch/decomp_latest/GeyserGenericConfig.cs,
+    # UnderwaterVentConfig.cs, SmallReefGeyserConfig.cs, OilWellConfig.cs, and IR ModGeysers.cs.
+    export_dir = os.path.join(ROOT, "scratch", "ONI_Icons_Export", "all_by_prefab", "geyser")
+    specs = [
+        ("geyser_cool_steam_vent", "geyser_gas_steam", 2, 4, "GeyserGeneric_steam.png"),
+        ("geyser_steam_vent", "geyser_gas_steam_hot", 2, 4, "GeyserGeneric_hot_steam.png"),
+        ("geyser_water_geyser", "geyser_liquid_water_hot", 4, 2, "GeyserGeneric_hot_water.png"),
+        ("geyser_cool_slush_geyser", "geyser_liquid_water_slush", 4, 2, "GeyserGeneric_slush_water.png"),
+        ("geyser_cool_salt_slush_geyser", "geyser_liquid_salt_water_cool_slush", 4, 2, "GeyserGeneric_slush_salt_water.png"),
+        ("geyser_polluted_water_vent", "geyser_liquid_water_filthy", 4, 2, "GeyserGeneric_filthy_water.png"),
+        ("geyser_salt_water_geyser", "geyser_liquid_salt_water", 4, 2, "GeyserGeneric_salt_water.png"),
+        ("geyser_natural_gas_geyser", "geyser_gas_methane", 2, 4, "GeyserGeneric_methane.png"),
+        ("geyser_hydrogen_vent", "geyser_gas_hydrogen_hot", 2, 4, "GeyserGeneric_hot_hydrogen.png"),
+        ("geyser_chlorine_gas_vent", "geyser_gas_chlorine", 2, 4, "GeyserGeneric_chlorine_gas.png"),
+        ("geyser_cool_chlorine_gas_vent", "geyser_gas_chlorine", 2, 4, "GeyserGeneric_chlorine_gas_cool.png"),
+        ("geyser_co2_vent", "geyser_gas_co2_hot", 2, 4, "GeyserGeneric_hot_co2.png"),
+        ("geyser_co2_geyser", "geyser_liquid_co2", 4, 2, "GeyserGeneric_liquid_co2.png"),
+        ("geyser_hot_po2_vent", "geyser_gas_po2_hot", 2, 4, "GeyserGeneric_hot_po2.png"),
+        ("geyser_infectious_po2_vent", "geyser_gas_po2_slimy", 2, 4, "GeyserGeneric_slimy_po2.png"),
+        ("geyser_leaky_oil_fissure", "geyser_liquid_oil", 4, 2, "GeyserGeneric_oil_drip.png"),
+        ("geyser_sulfur_geyser", "geyser_liquid_sulfur", 4, 2, "GeyserGeneric_liquid_sulfur.png"),
+        ("geyser_minor_volcano", "geyser_molten_volcano_small", 3, 3, "GeyserGeneric_small_volcano.png"),
+        ("geyser_major_volcano", "geyser_molten_volcano_big", 3, 3, "GeyserGeneric_big_volcano.png"),
+        ("geyser_copper_volcano", "geyser_molten_copper", 3, 3, "GeyserGeneric_molten_copper.png"),
+        ("geyser_iron_volcano", "geyser_molten_iron", 3, 3, "GeyserGeneric_molten_iron.png"),
+        ("geyser_gold_volcano", "geyser_molten_gold", 3, 3, "GeyserGeneric_molten_gold.png"),
+        ("geyser_aluminum_volcano", "geyser_molten_aluminum", 3, 3, "GeyserGeneric_molten_aluminum.png"),
+        ("geyser_cobalt_volcano", "geyser_molten_cobalt", 3, 3, "GeyserGeneric_molten_cobalt.png"),
+        ("geyser_tungsten_volcano", "geyser_molten_tungsten", 3, 3, "GeyserGeneric_molten_tungsten.png"),
+        ("geyser_niobium_volcano", "geyser_molten_niobium", 3, 3, "GeyserGeneric_molten_niobium.png"),
+        ("geyser_nickel_volcano", "geyser_molten_iron", 3, 3, "GeyserGeneric_molten_iron.png"),
+        ("geyser_polluted_brine_vent", "geyser_liquid_murkybrine", 4, 2, "GeyserGeneric_murky_brine.png"),
+        ("geyser_thermal_gas_fissure", "underwater_vent", 4, 4, None),
+        ("geyser_tidal_spring", "geyser_reef", 3, 2, None),
+        ("oil_well_deposit", "geyser_side_oil", 4, 2, "OilWell.png"),
+        ("metal_volcano", "geyser_molten_copper", 3, 3, "GeyserGeneric_molten_copper.png"),
+        ("geyser_ir_liquid_ammonia_geyser", "IR:geyser_ammonia", 4, 2, "GeyserGeneric_AmmoniaGeyser.png"),
+        ("geyser_ir_nitrogen_vent", "IR:vent_hot_nitrogen", 2, 4, "GeyserGeneric_NitrogenVent.png"),
+        ("geyser_ir_molten_salt_geyser", "IR:geyser_molten_salt", 4, 2, "GeyserGeneric_MoltenSaltGeyser.png"),
+        ("geyser_ir_sulfuric_acid_geyser", "IR:geyser_sulfuric_acid", 4, 2, "GeyserGeneric_SourWaterGeyser.png"),
+        ("geyser_ir_toxic_slurry_geyser", "IR:geyser_ammonium_water", 4, 2, "GeyserGeneric_AmmoniumWaterGeyser.png"),
+        ("geyser_ir_deep_mineral_deposit", "IR:geyser_phosphorus", 3, 3, "GeyserGeneric_PhosphorusGeyser.png"),
+    ]
+    out = {}
+    for bp_id, kname, w, h, fb in specs:
+        fb_path = os.path.join(export_dir, fb) if fb else None
+        out[bp_id] = (kname, w, h, kname.startswith("IR:"), fb_path)
+    return out
+
+
 def main():
     ir_only = "--ir-only" in sys.argv
+    geysers_only = "--geysers-only" in sys.argv
     os.makedirs(OUT_SPRITES, exist_ok=True)
-    saved_tiles = [] if ir_only else extract_tile_atlases()
+    saved_tiles = [] if (ir_only or geysers_only) else extract_tile_atlases()
 
     print("Loading ONI game + DLC + IR MOD kanim index...", flush=True)
     idx = E.Index()
@@ -485,8 +538,8 @@ def main():
     print(f"Indexed {len(idx.k)} kanims", flush=True)
 
     decomp_map, decomp_dims = parse_decomp_kanims()
-    items = collect_blueprint_buildings()
-    print(f"Total blueprint buildings collected: {len(items)}")
+    items = collect_geyser_sprites() if geysers_only else collect_blueprint_buildings()
+    print(f"Total {'geyser/deposit' if geysers_only else 'blueprint building'} entries collected: {len(items)}")
 
     saved_sprites = {}
     missed = []
@@ -518,7 +571,10 @@ def main():
         return None
 
     for bp_id, entry in sorted(items.items()):
-        if len(entry) == 4:
+        fb_path = None
+        if len(entry) == 5:
+            prefab, w, h, is_ir, fb_path = entry
+        elif len(entry) == 4:
             prefab, w, h, is_ir = entry
         else:
             prefab, w, h = entry
@@ -529,17 +585,36 @@ def main():
             continue
 
         resolved_prefab = IR_PREFAB_ALIASES.get(prefab, prefab)
-        if resolved_prefab in decomp_dims:
+        if not geysers_only and resolved_prefab in decomp_dims:
             w, h = decomp_dims[resolved_prefab]
         kname_raw = (
-            KANIM_OVERRIDES.get(prefab)
-            or KANIM_OVERRIDES.get(resolved_prefab)
-            or decomp_map.get(resolved_prefab)
-            or decomp_map.get(prefab)
+            (prefab[3:] if prefab.startswith("IR:") else prefab)
+            if geysers_only
+            else (
+                KANIM_OVERRIDES.get(prefab)
+                or KANIM_OVERRIDES.get(resolved_prefab)
+                or decomp_map.get(resolved_prefab)
+                or decomp_map.get(prefab)
+            )
         )
         kname = resolve_kanim_key(kname_raw, resolved_prefab, prefer_ir=is_ir)
 
         if not kname or kname not in idx.k:
+            if geysers_only and fb_path and os.path.isfile(fb_path):
+                im = Image.open(fb_path).convert("RGBA")
+                bb = im.getbbox()
+                if bb:
+                    im = im.crop(bb)
+                max_w = max(56, min(256, w * 56))
+                max_h = max(56, min(256, h * 56))
+                scale = min(max_w / im.width, max_h / im.height, 1.0)
+                nw = max(1, int(round(im.width * scale)))
+                nh = max(1, int(round(im.height * scale)))
+                if (nw, nh) != im.size:
+                    im = im.resize((nw, nh), Image.LANCZOS)
+                im.save(os.path.join(OUT_SPRITES, f"{bp_id}.png"), "PNG")
+                saved_sprites[bp_id] = [nw, nh]
+                continue
             missed.append((bp_id, prefab, kname_raw))
             continue
 
@@ -548,8 +623,13 @@ def main():
                 b, a, tex = idx.load(kname)
                 kanim_cache[kname] = (kanim.parse_build(b), kanim.parse_anim(a), tex)
             bd, an, tex = kanim_cache[kname]
+            pref_list = (
+                ["inactive", "off", "idle", "idle_loop", "ui"]
+                if geysers_only
+                else ANIM_PREF_WORLD
+            )
             pick = next(
-                (n for n in ANIM_PREF_WORLD if n in an and an[n] and an[n][0][1]), None
+                (n for n in pref_list if n in an and an[n] and an[n][0][1]), None
             )
             if not pick:
                 pick = next((n for n, fr in an.items() if fr and fr[0][1]), None)
@@ -561,6 +641,13 @@ def main():
             if not im:
                 missed.append((bp_id, prefab, f"{kname}:empty_frame"))
                 continue
+
+            if bp_id == "geyser_nickel_volcano":
+                r, g, b_, a_ = im.split()
+                r = r.point(lambda v: int(min(255, v * 0.86)))
+                g = g.point(lambda v: int(min(255, v * 1.05)))
+                b_ = b_.point(lambda v: int(min(255, v * 0.98)))
+                im = Image.merge("RGBA", (r, g, b_, a_))
 
             # Scale keeping exact real aspect ratio (~56px/tile, capped 256px max side for tall/wide IR machines)
             max_w = max(56, min(256, w * 56))
@@ -579,7 +666,7 @@ def main():
         except Exception as exc:
             missed.append((bp_id, prefab, f"{kname}:err={exc}"))
 
-    if not ir_only:
+    if not ir_only and not geysers_only:
         manifest = {
             "tiles": sorted(saved_tiles),
             "sprites": saved_sprites,

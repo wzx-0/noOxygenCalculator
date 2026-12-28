@@ -74,7 +74,7 @@ import type {
   ConduitVariantId,
   LiquidFillLevel,
 } from '../types/blueprint';
-import type { DlcId, ResolvedTheme, StochasticYieldMode, TimeUnit, UserCustomModule } from '../types/oni';
+import type { DlcId, GeyserInstance, ResolvedTheme, StochasticYieldMode, TimeUnit, UserCustomModule } from '../types/oni';
 import {
   BLUEPRINT_NOTE_COLOR_STYLES,
   type BlueprintCamera,
@@ -192,6 +192,7 @@ interface BlueprintDesignerModuleProps {
   onAddBlueprint: (doc: BlueprintDocument) => void;
   onDeleteBlueprint: (id: string) => void;
   customModules: UserCustomModule[];
+  globalGeysers?: GeyserInstance[];
   enabledDlcs: DlcId[];
   stochasticYieldMode: StochasticYieldMode;
   timeUnit: TimeUnit;
@@ -309,6 +310,7 @@ const DEFAULT_USER_PREFS: BlueprintUserPrefs = {
   noteOpacity: 1,
   showReachOverlay: false,
   showPipeFlow: true,
+  showGeyserSpouts: true,
 };
 
 function normalizeUserPrefs(raw: Partial<BlueprintUserPrefs> | null | undefined): BlueprintUserPrefs {
@@ -327,6 +329,7 @@ function normalizeUserPrefs(raw: Partial<BlueprintUserPrefs> | null | undefined)
         : 1,
     showReachOverlay: Boolean(raw.showReachOverlay),
     showPipeFlow: raw.showPipeFlow !== false,
+    showGeyserSpouts: raw.showGeyserSpouts !== false,
   };
 }
 
@@ -424,6 +427,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   onAddBlueprint,
   onDeleteBlueprint,
   customModules,
+  globalGeysers = [],
   enabledDlcs,
   stochasticYieldMode,
   timeUnit,
@@ -576,18 +580,53 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     () => (doc.linkedModuleId ? customModules.find((m) => m.id === doc.linkedModuleId) || null : null),
     [doc.linkedModuleId, customModules],
   );
+  const availableGeyserEntries = useMemo(() => {
+    const out: Array<{ instance: GeyserInstance; sourceLabel: string }> = [];
+    const seen = new Set<string>();
+    if (linkedModule) {
+      for (const g of linkedModule.geysers) {
+        if (seen.has(g.instanceId)) continue;
+        seen.add(g.instanceId);
+        out.push({ instance: g, sourceLabel: `模块·${linkedModule.name}` });
+      }
+    }
+    for (const g of globalGeysers) {
+      if (seen.has(g.instanceId)) continue;
+      seen.add(g.instanceId);
+      out.push({ instance: g, sourceLabel: '间歇泉计算器' });
+    }
+    return out;
+  }, [linkedModule, globalGeysers]);
+  const availableGeyserInstances = useMemo(
+    () => availableGeyserEntries.map((e) => e.instance),
+    [availableGeyserEntries],
+  );
   const workbenchSync = useMemo(
-    () => analyzeBlueprintWithWorkbench(doc, enabledDlcs, linkedModule, stochasticYieldMode),
-    [doc, enabledDlcs, linkedModule, stochasticYieldMode],
+    () =>
+      analyzeBlueprintWithWorkbench(
+        doc,
+        enabledDlcs,
+        linkedModule,
+        stochasticYieldMode,
+        availableGeyserInstances,
+      ),
+    [doc, enabledDlcs, linkedModule, stochasticYieldMode, availableGeyserInstances],
   );
   const pendingChecklist = useMemo(
     () => buildPendingChecklistFromModule(doc, linkedModule, enabledDlcs),
     [doc, linkedModule, enabledDlcs],
   );
   const workbenchDiff = useMemo(
-    () => computeBlueprintWorkbenchDiff(doc, linkedModule, enabledDlcs),
-    [doc, linkedModule, enabledDlcs],
+    () =>
+      computeBlueprintWorkbenchDiff(
+        doc,
+        linkedModule,
+        enabledDlcs,
+        availableGeyserInstances,
+      ),
+    [doc, linkedModule, enabledDlcs, availableGeyserInstances],
   );
+  const [autoPlaceNeutronium, setAutoPlaceNeutronium] = useState(true);
 
   // Editor state
   const [overlay, setOverlay] = useState<BlueprintOverlay>('all');
@@ -1004,6 +1043,82 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     if (tool !== 'paste') setActivePasteRegion(null);
   }, [overlay, tool]);
 
+  const isAutoNeutroniumTarget = useCallback(
+    (def: BlueprintBuildingDef | null | undefined): boolean =>
+      Boolean(
+        def &&
+          (Boolean(def.geyserId) || def.id === 'metal_volcano' || def.id === 'oil_well_deposit'),
+      ),
+    [],
+  );
+
+  const buildAutoNeutroniumTiles = useCallback(
+    (
+      targetDoc: BlueprintDocument,
+      def: BlueprintBuildingDef,
+      tx: number,
+      ty: number,
+      rot: BlueprintRotation,
+    ): BlueprintBuildingInstance[] => {
+      if (!autoPlaceNeutronium || !isAutoNeutroniumTarget(def) || !defMap['neutronium']) {
+        return [];
+      }
+      const effDims = getEffectiveDimensions(def, rot);
+      const baseW = def.neutroniumBaseWidth ?? 4;
+      const originDx = def.width - 1 - Math.floor(def.width / 2);
+      const baseOriginDx = baseW - 1 - Math.floor(baseW / 2);
+      const baseStartX = tx + originDx - baseOriginDx;
+      const baseY = ty + effDims.height;
+      if (baseY < 0 || baseY >= targetDoc.height) return [];
+      const occupied = new Set<string>();
+      for (const b of targetDoc.buildings) {
+        const bDef = defMap[b.defId];
+        if (!bDef) continue;
+        if (bDef.objectLayer !== 'tile' && bDef.objectLayer !== 'door' && !bDef.isSolidTile) {
+          continue;
+        }
+        const cells = getOccupiedCells(bDef, b.x, b.y, b.rotation);
+        for (const c of cells) occupied.add(cellKey(c.x, c.y));
+      }
+      const tiles: BlueprintBuildingInstance[] = [];
+      for (let dx = 0; dx < baseW; dx++) {
+        const bx = baseStartX + dx;
+        if (bx < 0 || bx >= targetDoc.width) continue;
+        if (occupied.has(cellKey(bx, baseY))) continue;
+        tiles.push({
+          uid: `b-neu-${Date.now()}-${dx}-${Math.random().toString(36).slice(2, 5)}`,
+          defId: 'neutronium',
+          x: bx,
+          y: baseY,
+          rotation: 0,
+        });
+      }
+      return tiles;
+    },
+    [autoPlaceNeutronium, defMap, isAutoNeutroniumTarget],
+  );
+
+  const getPlacementExpandBounds = useCallback(
+    (def: BlueprintBuildingDef, gx: number, gy: number, rot: BlueprintRotation) => {
+      const dims = getEffectiveDimensions(def, rot);
+      let minX = gx;
+      const minY = gy;
+      let maxX = gx + dims.width - 1;
+      let maxY = gy + dims.height - 1;
+      if (autoPlaceNeutronium && isAutoNeutroniumTarget(def) && defMap['neutronium']) {
+        const baseW = def.neutroniumBaseWidth ?? 4;
+        const originDx = def.width - 1 - Math.floor(def.width / 2);
+        const baseOriginDx = baseW - 1 - Math.floor(baseW / 2);
+        const baseStartX = gx + originDx - baseOriginDx;
+        minX = Math.min(minX, baseStartX);
+        maxX = Math.max(maxX, baseStartX + baseW - 1);
+        maxY = Math.max(maxY, gy + dims.height);
+      }
+      return { minX, minY, maxX, maxY };
+    },
+    [autoPlaceNeutronium, defMap, isAutoNeutroniumTarget],
+  );
+
   // Build dynamic placement, region-paste, measure, or eraser hover ghost
   const effectiveGhost = useMemo<BlueprintRenderGhost | null>(() => {
     if (ghost) return ghost;
@@ -1131,13 +1246,13 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       };
     }
     if (tool === 'place' && selectedDef && hoveredCell) {
-      const dims = getEffectiveDimensions(selectedDef, rotation);
+      const bounds = getPlacementExpandBounds(selectedDef, hoveredCell.x, hoveredCell.y, rotation);
       const exp = expandDocToCoverBounds(
         doc,
-        hoveredCell.x,
-        hoveredCell.y,
-        hoveredCell.x + dims.width - 1,
-        hoveredCell.y + dims.height - 1,
+        bounds.minX,
+        bounds.minY,
+        bounds.maxX,
+        bounds.maxY,
         defMap,
       );
       const baseEvalDoc = exp.overflowed ? doc : exp.doc;
@@ -1161,8 +1276,19 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         rotation,
         defMap,
       );
-      const rawValidation = validateBuildingPlacement(
+      const autoNeutronium = buildAutoNeutroniumTiles(
         prepared.doc,
+        selectedDef,
+        evalX,
+        evalY,
+        rotation,
+      );
+      const docForValidate =
+        autoNeutronium.length > 0
+          ? { ...prepared.doc, buildings: [...prepared.doc.buildings, ...autoNeutronium] }
+          : prepared.doc;
+      const rawValidation = validateBuildingPlacement(
+        docForValidate,
         selectedDef,
         evalX,
         evalY,
@@ -1192,10 +1318,10 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         expandPreview: exp.expanded
           ? buildExpandPreview(
               doc,
-              hoveredCell.x,
-              hoveredCell.y,
-              hoveredCell.x + dims.width - 1,
-              hoveredCell.y + dims.height - 1,
+              bounds.minX,
+              bounds.minY,
+              bounds.maxX,
+              bounds.maxY,
             )
           : undefined,
       };
@@ -1221,6 +1347,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     flippedX,
     defMap,
     buildExpandPreview,
+    getPlacementExpandBounds,
+    buildAutoNeutroniumTiles,
   ]);
 
   // 60fps rAF Canvas Draw
@@ -1291,6 +1419,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         showNotes: userPrefs.showNotes !== false,
         noteOpacity: userPrefs.noteOpacity ?? 1,
         showReachOverlay: Boolean(userPrefs.showReachOverlay),
+        showGeyserSpouts: userPrefs.showGeyserSpouts !== false,
         onSpriteLoaded: () => setSpriteTick((t) => t + 1),
       });
       ctx.restore();
@@ -1323,6 +1452,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     userPrefs.showNotes,
     userPrefs.noteOpacity,
     userPrefs.showReachOverlay,
+    userPrefs.showGeyserSpouts,
     spriteTick,
   ]);
 
@@ -1556,12 +1686,13 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       message?: string;
     } => {
       const dims = getEffectiveDimensions(def, rot);
+      const bounds = getPlacementExpandBounds(def, gx, gy, rot);
       const exp = expandDocToCoverBounds(
         baseDoc,
-        gx,
-        gy,
-        gx + dims.width - 1,
-        gy + dims.height - 1,
+        bounds.minX,
+        bounds.minY,
+        bounds.maxX,
+        bounds.maxY,
         defMap,
       );
       if (exp.overflowed) {
@@ -1607,8 +1738,13 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       const snappedTy = resolveSnappedOnFloorY(workingDoc, def, tx, ty, rot, flip, defMap);
       const prepared = stripReplaceableWallTiles(workingDoc, def, tx, snappedTy, rot, defMap);
       const docForPlace = prepared.doc;
+      const extraBuildings = buildAutoNeutroniumTiles(docForPlace, def, tx, snappedTy, rot);
+      const docForValidate =
+        extraBuildings.length > 0
+          ? { ...docForPlace, buildings: [...docForPlace.buildings, ...extraBuildings] }
+          : docForPlace;
 
-      const validation = validateBuildingPlacement(docForPlace, def, tx, snappedTy, rot, flip, defMap);
+      const validation = validateBuildingPlacement(docForValidate, def, tx, snappedTy, rot, flip, defMap);
       if (!validation.ok) {
         return {
           next: baseDoc,
@@ -1643,11 +1779,17 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
       let nextLiquids = docForPlace.liquids;
       let nextGases = docForPlace.gases;
+      const solidClearCells: Array<{ x: number; y: number }> = [];
       if (def.isSolidTile || def.id === 'airflow_tile') {
-        const cells = getOccupiedCells(def, tx, snappedTy, rot);
+        solidClearCells.push(...getOccupiedCells(def, tx, snappedTy, rot));
+      }
+      for (const eb of extraBuildings) {
+        solidClearCells.push({ x: eb.x, y: eb.y });
+      }
+      if (solidClearCells.length > 0) {
         let removedLiq = false;
         const copyLiq = { ...docForPlace.liquids };
-        for (const c of cells) {
+        for (const c of solidClearCells) {
           const ck = cellKey(c.x, c.y);
           if (copyLiq[ck]) {
             delete copyLiq[ck];
@@ -1657,10 +1799,14 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         if (removedLiq) nextLiquids = copyLiq;
 
         // Solid tiles also displace gas in that cell (airflow_tile allows gas)
-        if (def.isSolidTile && docForPlace.gases) {
+        const gasClearCells =
+          def.id === 'airflow_tile'
+            ? extraBuildings.map((eb) => ({ x: eb.x, y: eb.y }))
+            : solidClearCells;
+        if (gasClearCells.length > 0 && docForPlace.gases) {
           let removedGas = false;
           const copyGas = { ...docForPlace.gases };
-          for (const c of cells) {
+          for (const c of gasClearCells) {
             const ck = cellKey(c.x, c.y);
             if (copyGas[ck]) {
               delete copyGas[ck];
@@ -1674,7 +1820,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       return {
         next: {
           ...docForPlace,
-          buildings: [...docForPlace.buildings, inst],
+          buildings: [...docForPlace.buildings, inst, ...extraBuildings],
           liquids: nextLiquids,
           gases: nextGases,
         },
@@ -1685,7 +1831,13 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         message: validation.warnings[0],
       };
     },
-    [defMap, strictBuildRules, selectedBuildingMaterialId],
+    [
+      defMap,
+      strictBuildRules,
+      selectedBuildingMaterialId,
+      getPlacementExpandBounds,
+      buildAutoNeutroniumTiles,
+    ],
   );
 
   // Cursor-following Water-Lock Stamp Handler
@@ -5042,6 +5194,12 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           recents={userPrefs.recents}
           onToggleFavorite={handleToggleFavorite}
           onActivateShortcut={handleActivateShortcut}
+          autoPlaceNeutronium={autoPlaceNeutronium}
+          onToggleAutoPlaceNeutronium={setAutoPlaceNeutronium}
+          showGeyserSpouts={userPrefs.showGeyserSpouts !== false}
+          onToggleShowGeyserSpouts={(next) =>
+            persistPrefs((p) => ({ ...p, showGeyserSpouts: next }))
+          }
         />
 
         {/* Center High-FPS Canvas Viewport */}
@@ -6032,6 +6190,27 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
               </button>
               <button
                 type="button"
+                onClick={() =>
+                  persistPrefs((p) => ({
+                    ...p,
+                    showGeyserSpouts: !(p.showGeyserSpouts !== false),
+                  }))
+                }
+                title={
+                  userPrefs.showGeyserSpouts !== false
+                    ? '隐藏间歇泉喷口格与附着点预览'
+                    : '显示间歇泉喷口格与附着点预览'
+                }
+                className={`px-1.5 py-1 rounded text-[10px] font-semibold transition-colors whitespace-nowrap ${
+                  userPrefs.showGeyserSpouts !== false
+                    ? 'bg-amber-500/15 text-amber-400'
+                    : 'text-oni-text-muted hover:text-oni-text-strong'
+                }`}
+              >
+                喷口
+              </button>
+              <button
+                type="button"
                 onClick={() => persistPrefs((p) => ({ ...p, showNotes: !(p.showNotes !== false) }))}
                 title={userPrefs.showNotes !== false ? '隐藏画布备注标签' : '显示画布备注标签'}
                 className={`p-1.5 rounded transition-colors ${
@@ -6301,6 +6480,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             workbenchSync={workbenchSync}
             workbenchDiff={workbenchDiff}
             customModules={customModules}
+            availableGeysers={availableGeyserEntries}
             onLinkModule={(moduleId) => commitDoc({ ...doc, linkedModuleId: moduleId })}
             onSyncToLinkedModule={() => {
               onSyncBlueprintToModule(doc, doc.linkedModuleId || null);

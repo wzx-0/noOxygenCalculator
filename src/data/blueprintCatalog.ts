@@ -1,4 +1,6 @@
 import { getActiveBuildings, getActiveMaterials, getDlcCatalogKey } from './activeCatalog';
+import { getLoadedPackGeysers, subscribeContentPacks } from './contentPackRegistry';
+import { GEYSERS } from './geysers';
 import { applyBlueprintConstruction } from './blueprintConstruction';
 import { EXTRA_BLUEPRINT_BUILDING_DEFS } from './blueprintExtraBuildings';
 import { applyDecompMissingPorts } from './blueprintDecompPorts';
@@ -12,7 +14,7 @@ import type {
   ConduitVariantId,
   WireTierId,
 } from '../types/blueprint';
-import type { BuildingRecipe, DlcId, MaterialItem } from '../types/oni';
+import type { BuildingRecipe, DlcId, GeyserSpec, MaterialItem } from '../types/oni';
 
 export interface WireTierSpec {
   id: WireTierId;
@@ -537,6 +539,7 @@ export const BLUEPRINT_CATEGORY_META: Array<{
   shortLabel: string;
 }> = [
   { id: 'structure', label: '墙砖与门梯', shortLabel: '结构' },
+  { id: 'geysers', label: '间歇泉与地貌', shortLabel: '间歇泉' },
   { id: 'liquid_brush', label: '液体与气体', shortLabel: '气液' },
   { id: 'oxygen', label: '氧气与净化', shortLabel: '氧气' },
   { id: 'power', label: '电力与线缆', shortLabel: '电力' },
@@ -754,9 +757,9 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
   },
   {
     id: 'metal_volcano',
-    name: '金属火山',
+    name: '金属火山（通用）',
     enName: 'Metal Volcano',
-    category: 'refining',
+    category: 'geysers',
     dlc: 'base',
     width: 3,
     height: 3,
@@ -765,11 +768,17 @@ export const STRUCTURAL_AND_UTILITY_DEFS: BlueprintBuildingDef[] = [
     isLiquidPassable: true,
     ports: [],
     buildCostKg: 0,
-    defaultMaterialId: 'obsidian',
+    materialCategory: 'none',
+    defaultMaterialId: '',
     gamePrefabId: 'GeyserGeneric_molten_copper',
+    iconKey: 'geysers/copper_volcano',
     schematicColor: '#EA580C',
     shortLabel: '金属火山',
-    note: '3×3 金属火山（铁/铜/金/铝/钴/钨通用，放置于 4 格中子质底座上方）。',
+    eruptionOffset: { dx: 1, dy: 1 },
+    eruptionMaxPressureKg: 150,
+    emitRange: 2,
+    neutroniumBaseWidth: 4,
+    note: '3×3 通用金属火山占位（兼容旧预设；新设计推荐直接选择具体金属火山，喷口位于正中心 (1,1)，超压上限 150 kg）。',
   },
   {
     id: 'farm_tile',
@@ -4318,6 +4327,7 @@ function mapCatalogCategoryToBlueprintCategory(cat: BuildingRecipe['category']):
 
 const CATEGORY_SCHEMATIC_COLOR: Record<BlueprintCategory, string> = {
   structure: '#64748B',
+  geysers: '#F59E0B',
   liquid_brush: '#0284C7',
   oxygen: '#06B6D4',
   power: '#EAB308',
@@ -4471,11 +4481,173 @@ function makeShortLabel(name: string): string {
 const BLUEPRINT_CATALOG_CACHE = new Map<string, BlueprintBuildingDef[]>();
 const BLUEPRINT_DEF_MAP_CACHE = new Map<string, Record<string, BlueprintBuildingDef>>();
 
+subscribeContentPacks(() => {
+  BLUEPRINT_CATALOG_CACHE.clear();
+  BLUEPRINT_DEF_MAP_CACHE.clear();
+});
+
 /**
  * Returns the complete Blueprint building catalog for currently enabled DLCs:
  * - All structural tiles, doors, ladders, backwalls, bridges, valves, automation, ranching & colony items
  * - ALL physical machines from active shared/catalog.json (122 official + Industrial Rev MOD when enabled)
  */
+interface GeyserGeometryMeta {
+  width: number;
+  height: number;
+  gamePrefabId: string;
+  eruptionOffset?: { dx: number; dy: number };
+  eruptionMaxPressureKg?: number;
+  emitRange?: number;
+  secondarySpoutOffsets?: BlueprintBuildingDef['secondarySpoutOffsets'];
+  neutroniumBaseWidth?: number;
+  schematicColor: string;
+}
+
+/**
+ * Exact geyser/volcano/vent geometry & emitter offsets verified against:
+ * - scratch/decomp_latest/GeyserGenericConfig.cs (outputOffset=(0,1), emitRange=2)
+ * - scratch/decomp_latest/EntityTemplates.cs (GenerateOffsets: originDx = w-1-floor(w/2), originDy = h-1)
+ * - scratch/decomp_latest/UnderwaterVentConfig.cs (4x4, Bubble=(1,2.5), Solid=(1,1.5))
+ * - scratch/decomp_latest/SmallReefGeyserConfig.cs (3x2, sampleCellOffset=(0,1))
+ * - scratch/decomp_ir (ModGeysers.cs)
+ */
+const GEYSER_GEOMETRY_BY_ID: Record<string, GeyserGeometryMeta> = {
+  // === Gas Vents (2x4, spout at Web (0,2), maxPressure 5 kg) ===
+  cool_steam_vent: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_steam', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 5, emitRange: 2, schematicColor: '#38BDF8' },
+  steam_vent: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_hot_steam', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 5, emitRange: 2, schematicColor: '#F97316' },
+  natural_gas_geyser: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_methane', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 5, emitRange: 2, schematicColor: '#F59E0B' },
+  hydrogen_vent: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_hot_hydrogen', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 5, emitRange: 2, schematicColor: '#EC4899' },
+  chlorine_gas_vent: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_chlorine_gas', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 5, emitRange: 2, schematicColor: '#84CC16' },
+  cool_chlorine_gas_vent: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_chlorine_gas_cool', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 5, emitRange: 2, schematicColor: '#65A30D' },
+  co2_vent: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_hot_co2', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 5, emitRange: 2, schematicColor: '#64748B' },
+  hot_po2_vent: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_hot_po2', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 5, emitRange: 2, schematicColor: '#D97706' },
+  infectious_po2_vent: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_slimy_po2', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 5, emitRange: 2, schematicColor: '#A3E635' },
+  // === Liquid Geysers (4x2, spout at Web (1,0), maxPressure 500 kg / CO2 & oil 50 kg) ===
+  water_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_hot_water', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#0EA5E9' },
+  cool_slush_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_slush_water', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#22D3EE' },
+  cool_salt_slush_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_slush_salt_water', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#67E8F9' },
+  polluted_water_vent: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_filthy_water', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#84CC16' },
+  salt_water_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_salt_water', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#38BDF8' },
+  co2_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_liquid_co2', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 50, emitRange: 2, schematicColor: '#94A3B8' },
+  leaky_oil_fissure: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_oil_drip', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 50, emitRange: 2, schematicColor: '#475569' },
+  sulfur_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_liquid_sulfur', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#EAB308' },
+  polluted_brine_vent: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_murky_brine', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#0D9488' },
+  // === Magma & Metal Volcanoes (3x3, spout at Web (1,1), maxPressure 150 kg) ===
+  minor_volcano: { width: 3, height: 3, gamePrefabId: 'GeyserGeneric_small_volcano', eruptionOffset: { dx: 1, dy: 1 }, eruptionMaxPressureKg: 150, emitRange: 2, schematicColor: '#DC2626' },
+  major_volcano: { width: 3, height: 3, gamePrefabId: 'GeyserGeneric_big_volcano', eruptionOffset: { dx: 1, dy: 1 }, eruptionMaxPressureKg: 150, emitRange: 2, schematicColor: '#B91C1C' },
+  copper_volcano: { width: 3, height: 3, gamePrefabId: 'GeyserGeneric_molten_copper', eruptionOffset: { dx: 1, dy: 1 }, eruptionMaxPressureKg: 150, emitRange: 2, schematicColor: '#EA580C' },
+  iron_volcano: { width: 3, height: 3, gamePrefabId: 'GeyserGeneric_molten_iron', eruptionOffset: { dx: 1, dy: 1 }, eruptionMaxPressureKg: 150, emitRange: 2, schematicColor: '#F97316' },
+  gold_volcano: { width: 3, height: 3, gamePrefabId: 'GeyserGeneric_molten_gold', eruptionOffset: { dx: 1, dy: 1 }, eruptionMaxPressureKg: 150, emitRange: 2, schematicColor: '#FACC15' },
+  aluminum_volcano: { width: 3, height: 3, gamePrefabId: 'GeyserGeneric_molten_aluminum', eruptionOffset: { dx: 1, dy: 1 }, eruptionMaxPressureKg: 150, emitRange: 2, schematicColor: '#CBD5E1' },
+  cobalt_volcano: { width: 3, height: 3, gamePrefabId: 'GeyserGeneric_molten_cobalt', eruptionOffset: { dx: 1, dy: 1 }, eruptionMaxPressureKg: 150, emitRange: 2, schematicColor: '#3B82F6' },
+  tungsten_volcano: { width: 3, height: 3, gamePrefabId: 'GeyserGeneric_molten_tungsten', eruptionOffset: { dx: 1, dy: 1 }, eruptionMaxPressureKg: 150, emitRange: 2, schematicColor: '#64748B' },
+  niobium_volcano: { width: 3, height: 3, gamePrefabId: 'GeyserGeneric_molten_niobium', eruptionOffset: { dx: 1, dy: 1 }, eruptionMaxPressureKg: 150, emitRange: 2, schematicColor: '#8B5CF6' },
+  nickel_volcano: { width: 3, height: 3, gamePrefabId: 'GeyserGeneric_molten_nickel', eruptionOffset: { dx: 1, dy: 1 }, eruptionMaxPressureKg: 150, emitRange: 2, schematicColor: '#14B8A6' },
+  // === Aquatic DLC Special POIs ===
+  thermal_gas_fissure: {
+    width: 4,
+    height: 4,
+    gamePrefabId: 'UnderwaterVent',
+    eruptionOffset: { dx: 2, dy: 1 },
+    secondarySpoutOffsets: [
+      { dx: 2, dy: 2, kind: 'solid_drop', label: '硫掉落' },
+      { dx: 1, dy: 3, kind: 'attach_point', label: '钻机附着' },
+    ],
+    neutroniumBaseWidth: 4,
+    schematicColor: '#0EA5E9',
+  },
+  tidal_spring: {
+    width: 3,
+    height: 2,
+    gamePrefabId: 'SmallReefGeyser',
+    eruptionOffset: { dx: 1, dy: 0 },
+    secondarySpoutOffsets: [{ dx: 1, dy: 1, kind: 'attach_point', label: '涡轮附着' }],
+    neutroniumBaseWidth: 3,
+    schematicColor: '#06B6D4',
+  },
+  // === Industrial Revolution Mod Geysers ===
+  ir_liquid_ammonia_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_AmmoniaGeyser', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 50, emitRange: 2, schematicColor: '#0284C7' },
+  ir_nitrogen_vent: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_NitrogenVent', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 100, emitRange: 2, schematicColor: '#60A5FA' },
+  ir_molten_salt_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_MoltenSaltGeyser', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#FB923C' },
+  ir_sulfuric_acid_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_SourWaterGeyser', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#A3E635' },
+  ir_toxic_slurry_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_AmmoniumWaterGeyser', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#22C55E' },
+  ir_deep_mineral_deposit: { width: 3, height: 3, gamePrefabId: 'GeyserGeneric_PhosphorusGeyser', eruptionOffset: { dx: 1, dy: 1 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#94A3B8' },
+};
+
+const OIL_WELL_DEPOSIT_DEF: BlueprintBuildingDef = {
+  id: 'oil_well_deposit',
+  name: '储油石（油井底座）',
+  enName: 'Oil Reservoir',
+  category: 'geysers',
+  dlc: 'base',
+  width: 4,
+  height: 2,
+  buildRule: 'OnFloor',
+  objectLayer: 'building',
+  isLiquidPassable: true,
+  ports: [],
+  buildCostKg: 0,
+  materialCategory: 'none',
+  defaultMaterialId: '',
+  gamePrefabId: 'OilWell',
+  iconKey: 'buildings/oil_well',
+  schematicColor: '#334155',
+  shortLabel: '储油石',
+  secondarySpoutOffsets: [{ dx: 1, dy: 1, kind: 'attach_point', label: '油井附着' }],
+  neutroniumBaseWidth: 4,
+  note: '4×2 天然储油石（OilWell），附着点位于 (1,1)，可在其上建造 4×4 油井 (OilWellCap)。',
+};
+
+function buildGeyserBlueprintDef(spec: GeyserSpec): BlueprintBuildingDef {
+  const geo: GeyserGeometryMeta = GEYSER_GEOMETRY_BY_ID[spec.id] ?? {
+    width: spec.category === 'gas' ? 2 : spec.category === 'metal_volcano' ? 3 : 4,
+    height: spec.category === 'gas' ? 4 : spec.category === 'metal_volcano' ? 3 : 2,
+    gamePrefabId: `GeyserGeneric_${spec.id}`,
+    eruptionOffset:
+      spec.category === 'gas'
+        ? { dx: 0, dy: 2 }
+        : spec.category === 'metal_volcano'
+          ? { dx: 1, dy: 1 }
+          : { dx: 1, dy: 0 },
+    eruptionMaxPressureKg: spec.category === 'gas' ? 5 : spec.category === 'metal_volcano' ? 150 : 500,
+    emitRange: 2,
+    neutroniumBaseWidth: 4,
+    schematicColor: '#0EA5E9',
+  };
+  const spoutText = geo.eruptionOffset
+    ? `喷口 (${geo.eruptionOffset.dx},${geo.eruptionOffset.dy})${
+        geo.eruptionMaxPressureKg ? ` · 超压上限 ${geo.eruptionMaxPressureKg} kg` : ''
+      }`
+    : '';
+  return {
+    id: `geyser_${spec.id}`,
+    name: spec.name,
+    enName: spec.enName,
+    category: 'geysers',
+    dlc: spec.dlc,
+    width: geo.width,
+    height: geo.height,
+    buildRule: 'OnFloor',
+    objectLayer: 'building',
+    isLiquidPassable: true,
+    ports: [],
+    buildCostKg: 0,
+    materialCategory: 'none',
+    defaultMaterialId: '',
+    iconKey: spec.iconKey || `geysers/${spec.id}`,
+    gamePrefabId: geo.gamePrefabId,
+    geyserId: spec.id,
+    eruptionOffset: geo.eruptionOffset,
+    eruptionMaxPressureKg: geo.eruptionMaxPressureKg,
+    emitRange: geo.emitRange,
+    secondarySpoutOffsets: geo.secondarySpoutOffsets,
+    neutroniumBaseWidth: geo.neutroniumBaseWidth ?? 4,
+    schematicColor: geo.schematicColor,
+    shortLabel: makeShortLabel(spec.name),
+    note: `${geo.width}×${geo.height} · 默认 ${spec.outputTempC}°C${spoutText ? ` · ${spoutText}` : ''}`,
+  };
+}
+
 export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef[] {
   const key = getDlcCatalogKey(enabledDlcs);
   const cached = BLUEPRINT_CATALOG_CACHE.get(key);
@@ -4505,6 +4677,20 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
     if (seenIds.has(def.id)) continue;
     list.push(applyDecompMissingPorts(applyBlueprintConstruction(def)));
     seenIds.add(def.id);
+  }
+
+  // Natural geysers, vents, volcanoes, and oil reservoir (materialCategory: 'none')
+  const allGeysers = [...GEYSERS, ...getLoadedPackGeysers()];
+  for (const gs of allGeysers) {
+    if (allowedDlcs && !allowedDlcs.has(gs.dlc)) continue;
+    const gDef = buildGeyserBlueprintDef(gs);
+    if (seenIds.has(gDef.id)) continue;
+    list.push(applyBlueprintConstruction(gDef));
+    seenIds.add(gDef.id);
+  }
+  if (!seenIds.has(OIL_WELL_DEPOSIT_DEF.id)) {
+    list.push(applyBlueprintConstruction(OIL_WELL_DEPOSIT_DEF));
+    seenIds.add(OIL_WELL_DEPOSIT_DEF.id);
   }
 
   // Group active catalog recipes into unique physical machines

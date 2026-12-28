@@ -178,6 +178,13 @@ import {
   simHashToMaterialId,
 } from '../src/utils/blueprint/oniSimHash';
 import {
+  formatStorageFilterBadge,
+  hasAutomatableComponent,
+  parseTreeFilterableTags,
+  serializeTreeFilterableTags,
+  supportsSweepOnlyToggle,
+} from '../src/utils/blueprint/storageFilterCatalog';
+import {
   collectBlueprintBuildingList,
   collectBlueprintMaterialUsage,
   replaceBlueprintMaterialGlobally,
@@ -2529,7 +2536,7 @@ test('38. Blueprint building parameters match decompiled ONI configs, icons are 
   for (const d of catalog) {
     assert.ok(!seenBpIds.has(d.id), `Duplicate blueprint def id: ${d.id}`);
     seenBpIds.add(d.id);
-    if (d.gamePrefabId && !d.catalogBuildingId) {
+    if (d.gamePrefabId && !d.catalogBuildingId && d.id !== 'metal_volcano') {
       assert.ok(!seenPrefabs.has(d.gamePrefabId), `Duplicate structural/extra gamePrefabId: ${d.gamePrefabId}`);
       seenPrefabs.add(d.gamePrefabId);
     }
@@ -3348,10 +3355,29 @@ test('46. Primary setpoint precedence, Spigot Seal stable enclosure, Arbor airlo
   assert.equal(drecko.liquids[cellKey(10, 10)]?.massKg, 5);
 
   const pipV2 = BLUEPRINT_PRESETS.find((p) => p.id === 'preset-pip-ranch-v2')!.build();
-  assert.equal(pipV2.buildings.find((b) => b.x === 6 && b.y === 4), undefined);
+  assert.equal(pipV2.buildings.find((b) => b.x === 6 && b.y === 4)?.defId, 'pneumatic_door', 'Pip V2 (6,4) must be pneumatic_door wired to not_gate@(6,6)');
   assert.equal(pipV2.buildings.find((b) => b.x === 18 && b.y === 2)?.defId, 'pneumatic_door');
   assert.equal(pipV2.liquids[cellKey(1, 2)]?.massKg, 0.03);
   assert.equal(pipV2.liquids[cellKey(18, 3)]?.massKg, 0.3);
+
+  // Yuque-sourced presets must have zero unconnected/overlapping conduit ports and zero opposing pipe-flow conflicts
+  for (const preset of BLUEPRINT_PRESETS.filter((p) => p.source?.startsWith('yuque:'))) {
+    const doc = preset.build();
+    const conn = analyzeBlueprintConnectivity(doc, defMap);
+    const badPorts = conn.issues.filter((i) => {
+      if (i.kind !== 'unconnected_port' && i.kind !== 'port_overlap') return false;
+      // Experiment 52B uses a standalone steel conveyor bridge at (9,9) strictly for thermal conduction under the aquatuner
+      if (preset.id === 'experiment-52b-a' && i.kind === 'unconnected_port' && i.layer === 'conveyor' && i.y === 9 && (i.x === 9 || i.x === 11)) {
+        return false;
+      }
+      return true;
+    });
+    assert.equal(badPorts.length, 0, `${preset.id} has unconnected/overlapping ports: ${badPorts.map((i) => i.message).join('; ')}`);
+    for (const fl of ['liquid', 'gas', 'conveyor'] as const) {
+      const flow = analyzePipeFlow(doc, defMap, fl);
+      assert.equal(flow.conflictEdgeCount, 0, `${preset.id} has ${flow.conflictEdgeCount} ${fl} pipe-flow conflicts`);
+    }
+  }
 
   // ONI Ceiling Light: downward Cone range 8 (dy=0:1, dy=1:3, dy=2:5, dy=3:7, dy=4:9) with opaque floor occlusion & window pass-through
   const openCone = computeLightCoverageCells('ceiling_light', 10, 1);
@@ -5105,4 +5131,224 @@ test('IR real-frame blueprint sprite proportions & HPA_InBox 3x1 dimensions matc
   assert.equal(exportedIds.includes('SourWaterStripper'), false);
   const irReimported = importFromBlueprintsV2(irExported, irDefs);
   assert.equal(irReimported.doc.buildings.length, 3, 'All 3 IR buildings must round-trip cleanly');
+});
+
+test('Blueprint geysers (decomp spout offsets, atlas sprites, BOM isolation, instance binding) and Conveyor Loader TreeFilterable/Automatable BlueprintsV2 sync', async () => {
+  const fullDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(fullDlcs);
+  const bpAtlas = bpAtlasMap as unknown as {
+    sprites: Record<string, [number, number, number, number, number]>;
+  };
+
+  // 1. All 30 vanilla/DLC geysers + oil_well_deposit exist with verified sizes, spout offsets, materialCategory:'none', and real sprites
+  assert.ok(defMap.geyser_cool_steam_vent, 'cool_steam_vent must be in blueprint catalog');
+  assert.equal(defMap.geyser_cool_steam_vent.width, 2);
+  assert.equal(defMap.geyser_cool_steam_vent.height, 4);
+  assert.deepEqual(defMap.geyser_cool_steam_vent.eruptionOffset, { dx: 0, dy: 2 });
+  assert.equal(defMap.geyser_cool_steam_vent.eruptionMaxPressureKg, 5);
+  assert.equal(defMap.geyser_cool_steam_vent.materialCategory, 'none');
+  assert.ok(bpAtlas.sprites.geyser_cool_steam_vent, 'geyser_cool_steam_vent sprite must be packed');
+
+  assert.equal(defMap.geyser_water_geyser.width, 4);
+  assert.equal(defMap.geyser_water_geyser.height, 2);
+  assert.deepEqual(defMap.geyser_water_geyser.eruptionOffset, { dx: 1, dy: 0 });
+  assert.equal(defMap.geyser_water_geyser.eruptionMaxPressureKg, 500);
+  assert.ok(bpAtlas.sprites.geyser_water_geyser, 'geyser_water_geyser sprite must be packed');
+
+  assert.equal(defMap.geyser_iron_volcano.width, 3);
+  assert.equal(defMap.geyser_iron_volcano.height, 3);
+  assert.deepEqual(defMap.geyser_iron_volcano.eruptionOffset, { dx: 1, dy: 1 });
+  assert.equal(defMap.geyser_iron_volcano.eruptionMaxPressureKg, 150);
+  assert.ok(bpAtlas.sprites.geyser_iron_volcano, 'geyser_iron_volcano sprite must be packed');
+
+  assert.equal(defMap.geyser_co2_geyser.eruptionMaxPressureKg, 50);
+  assert.equal(defMap.geyser_leaky_oil_fissure.eruptionMaxPressureKg, 50);
+  assert.equal(defMap.geyser_thermal_gas_fissure.width, 4);
+  assert.equal(defMap.geyser_thermal_gas_fissure.height, 4);
+  assert.deepEqual(defMap.geyser_thermal_gas_fissure.eruptionOffset, { dx: 2, dy: 1 });
+  assert.equal(defMap.geyser_tidal_spring.width, 3);
+  assert.equal(defMap.geyser_tidal_spring.height, 2);
+  assert.deepEqual(defMap.geyser_tidal_spring.eruptionOffset, { dx: 1, dy: 0 });
+  assert.equal(defMap.oil_well_deposit.materialCategory, 'none');
+  assert.ok(bpAtlas.sprites.oil_well_deposit, 'oil_well_deposit sprite must be packed');
+
+  // 2. Geyser binding propagates measured rate/geotuner to workbench analysis & sync; BOM excludes natural POIs
+  const customIron = {
+    instanceId: 'custom-iron-1',
+    geyserId: 'iron_volcano',
+    customLabel: '主基地铁火山',
+    count: 1,
+    eruptionRateGs: 12000,
+    eruptionDurationSec: 30,
+    eruptionPeriodSec: 600,
+    activeCycles: 80,
+    totalPeriodCycles: 120,
+    geotunerCount: 2,
+  };
+  const doc = createBlankBlueprintDocument('火山装载测试', 20, 14);
+  doc.buildings = [
+    {
+      uid: 'g1',
+      defId: 'geyser_iron_volcano',
+      x: 4,
+      y: 4,
+      rotation: 0,
+      boundGeyserInstanceId: 'custom-iron-1',
+    },
+    {
+      uid: 'ld1',
+      defId: 'conveyor_loader',
+      x: 2,
+      y: 4,
+      rotation: 270,
+      materialId: 'steel',
+      storageFilterTags: ['Iron', 'Copper', 'HatchEgg'],
+      automationOnly: false,
+      onlyFetchMarkedItems: true,
+    },
+    {
+      uid: 'sb1',
+      defId: 'storage_bin',
+      x: 1,
+      y: 4,
+      rotation: 0,
+      materialId: 'igneous_rock',
+      storageFilterTags: ['Dirt'],
+      automationOnly: false, // should NOT emit Automatable for StorageLocker
+      onlyFetchMarkedItems: true,
+    },
+  ];
+
+  const syncRes = analyzeBlueprintWithWorkbench(doc, fullDlcs, null, 'expected', [customIron]);
+  assert.equal(syncRes.geyserCount, 1);
+  assert.equal(syncRes.syntheticModule.geysers[0].instanceId, 'custom-iron-1');
+  assert.equal(syncRes.syntheticModule.geysers[0].eruptionRateGs, 12000);
+  assert.equal(syncRes.syntheticModule.geysers[0].geotunerCount, 2);
+  // Natural geyser contributes zero BOM mass
+  assert.equal(syncRes.bomRows.some((r) => r.name.includes('铁火山')), false);
+
+  // 3. TreeFilterable + Automatable + SweepOnly component capability & serialization contract
+  assert.equal(hasAutomatableComponent('conveyor_loader'), true);
+  assert.equal(hasAutomatableComponent('ir_hp_conveyor_loader'), true);
+  assert.equal(hasAutomatableComponent('storage_bin'), false);
+  assert.equal(hasAutomatableComponent('smart_storage_bin'), false);
+  assert.equal(hasAutomatableComponent('auto_dispenser'), false);
+  assert.equal(supportsSweepOnlyToggle('conveyor_loader'), true);
+  assert.equal(supportsSweepOnlyToggle('ir_hp_conveyor_loader'), true);
+  assert.equal(supportsSweepOnlyToggle('storage_bin'), true);
+
+  const rawSerialized = serializeTreeFilterableTags(['Copper', 'Iron', 'Copper']);
+  assert.equal(
+    rawSerialized,
+    '[{"Name":"Copper","IsValid":true},{"Name":"Iron","IsValid":true}]',
+  );
+  assert.deepEqual(parseTreeFilterableTags(rawSerialized), ['Copper', 'Iron']);
+  assert.equal(formatStorageFilterBadge(['Iron', 'Copper'], false), '精炼铁/精炼铜·人工');
+
+  // 4. BlueprintsV2 export -> import round-trip + geyser locating TextNote
+  const exported = exportToBlueprintsV2Json(doc, defMap, { includeGeyserNotes: true });
+  // Natural geyser itself must NOT be in buildings[]
+  assert.equal(
+    (exported.buildings || []).some((b) => b.buildingdef === 'GeyserGeneric_molten_iron'),
+    false,
+  );
+  // Locating TextNote must sit at exact spout cell (x=4+1=5, y=4+1=5 -> normalized ONI coords)
+  assert.ok(
+    (exported.worldNotes || []).some(
+      (n) => n.type === 0 && n.title === '铁火山' && n.text?.includes('150kg'),
+    ),
+    'Export should emit a locating TextNote with overpressure hint at the iron volcano spout',
+  );
+  const expLoader = (exported.buildings || []).find((b) => b.buildingdef === 'SolidConduitInbox');
+  assert.ok(expLoader, 'conveyor_loader must export as SolidConduitInbox');
+  const expTf = expLoader.buildingData?.find((kv) => kv.Key === 'TreeFilterable')?.Value;
+  assert.ok(expTf, 'TreeFilterable must be present in exported loader buildingData');
+  assert.equal(typeof expTf.acceptedTagSet, 'string', 'acceptedTagSet MUST be double-serialized JSON string');
+  assert.deepEqual(JSON.parse(String(expTf.acceptedTagSet)), [
+    { Name: 'Iron', IsValid: true },
+    { Name: 'Copper', IsValid: true },
+    { Name: 'HatchEgg', IsValid: true },
+  ]);
+  const expAuto = expLoader.buildingData?.find((kv) => kv.Key === 'Automatable')?.Value;
+  assert.equal(expAuto?.automationOnly, false);
+  assert.equal(expTf.onlyFetchMarkedItems, true, 'SolidConduitInbox supports onlyFetchMarkedItems');
+
+  const expBin = (exported.buildings || []).find((b) => b.buildingdef === 'StorageLocker');
+  const expBinTf = expBin?.buildingData?.find((kv) => kv.Key === 'TreeFilterable')?.Value;
+  assert.equal(expBinTf?.onlyFetchMarkedItems, true);
+  assert.equal(
+    expBin?.buildingData?.find((kv) => kv.Key === 'Automatable'),
+    undefined,
+    'StorageLocker has no Automatable component in ONI source',
+  );
+
+  // Re-import back into Web restores tags, manual flag, and sweep-only flag
+  const reimported = importFromBlueprintsV2(exported, defMap);
+  const impLoader = reimported.doc.buildings.find((b) => b.defId === 'conveyor_loader');
+  assert.deepEqual(impLoader?.storageFilterTags, ['Iron', 'Copper', 'HatchEgg']);
+  assert.equal(impLoader?.automationOnly, false);
+  assert.equal(impLoader?.onlyFetchMarkedItems, true);
+  const impBin = reimported.doc.buildings.find((b) => b.defId === 'storage_bin');
+  assert.deepEqual(impBin?.storageFilterTags, ['Dirt']);
+  assert.equal(impBin?.onlyFetchMarkedItems, true);
+  assert.equal(impBin?.automationOnly, undefined);
+
+  // 5. Disabling includeGeyserNotes omits the locating TextNote
+  const exportedNoGeyserNote = exportToBlueprintsV2Json(doc, defMap, { includeGeyserNotes: false });
+  assert.equal(
+    (exportedNoGeyserNote.worldNotes || []).some((n) => n.type === 0 && n.title === '铁火山'),
+    false,
+  );
+
+  // 6. Clearing filters removes TreeFilterable on export & share-code sanitize preserves fields
+  const clearedDoc = {
+    ...doc,
+    buildings: doc.buildings.map((b) =>
+      b.uid === 'ld1'
+        ? {
+            ...b,
+            storageFilterTags: undefined,
+            automationOnly: undefined,
+            onlyFetchMarkedItems: undefined,
+          }
+        : b,
+    ),
+  };
+  const expCleared = exportToBlueprintsV2Json(clearedDoc, defMap);
+  const expClearedLoader = (expCleared.buildings || []).find(
+    (b) => b.buildingdef === 'SolidConduitInbox',
+  );
+  assert.equal(
+    expClearedLoader?.buildingData?.find((kv) => kv.Key === 'TreeFilterable'),
+    undefined,
+  );
+  assert.equal(
+    expClearedLoader?.buildingData?.find((kv) => kv.Key === 'Automatable'),
+    undefined,
+  );
+
+  const sanitized = sanitizeBlueprintDocument(doc);
+  assert.equal(sanitized?.buildings[0].boundGeyserInstanceId, 'custom-iron-1');
+  assert.deepEqual(sanitized?.buildings[1].storageFilterTags, ['Iron', 'Copper', 'HatchEgg']);
+  assert.equal(sanitized?.buildings[1].automationOnly, false);
+  assert.equal(sanitized?.buildings[1].onlyFetchMarkedItems, true);
+  assert.equal(sanitized?.buildings[2].onlyFetchMarkedItems, true);
+
+  // 7. Generic metal_volcano checklist pool must NOT double-count across distinct metal volcano species
+  const multiVolcMod = createBlankCustomModule('industrial', '双金属火山模块');
+  multiVolcMod.geysers = [
+    createDefaultGeyserInstance('copper_volcano'),
+    createDefaultGeyserInstance('iron_volcano'),
+  ];
+  const singleGenericDoc = createBlankBlueprintDocument('单通用火山', 12, 10);
+  singleGenericDoc.buildings = [{ uid: 'mv1', defId: 'metal_volcano', x: 3, y: 3, rotation: 0 }];
+  const volcChecklist = buildPendingChecklistFromModule(singleGenericDoc, multiVolcMod, fullDlcs);
+  const totalVolcPlaced = volcChecklist
+    .filter((i) => i.kind === 'geyser')
+    .reduce((s, i) => s + i.placedCount, 0);
+  const totalVolcRemaining = volcChecklist
+    .filter((i) => i.kind === 'geyser')
+    .reduce((s, i) => s + i.remainingCount, 0);
+  assert.equal(totalVolcPlaced, 1, '1 generic metal_volcano must only credit 1 total slot');
+  assert.equal(totalVolcRemaining, 1, 'second metal volcano must remain pending');
 });

@@ -46,6 +46,7 @@ import {
   shouldShowSetpointPillInOverlay,
 } from './automationSettings';
 import { getPlanterSpec, getSeedDisplayName, getSeedEntryBySeedId } from './plantRegistry';
+import { formatStorageFilterBadge, isTreeFilterableBuilding } from './storageFilterCatalog';
 import type { PipeFlowAnalysis } from './pipeFlowAnalyzer';
 
 export { extractAutomationSetpointTag };
@@ -158,6 +159,8 @@ export interface BlueprintRenderOptions {
   /** Opacity multiplier [0.15..1] for canvas text notes */
   noteOpacity?: number;
   showReachOverlay?: boolean;
+  /** When true, draw geyser eruption spout cells, emitRange hints, and attach points (default true) */
+  showGeyserSpouts?: boolean;
   onSpriteLoaded?: () => void;
 }
 
@@ -343,7 +346,7 @@ function computeTrimmedSprite(img: HTMLImageElement): TrimmedSpriteMeta {
 }
 
 function getOrLoadResolvedSprite(
-  category: 'building' | 'plant' | 'critter',
+  category: 'building' | 'plant' | 'critter' | 'geyser',
   id: string,
   explicitIconKey: string | undefined,
   onLoaded?: () => void,
@@ -405,6 +408,9 @@ function getOrLoadTrimmedSprite(
   // Prefer authentic in-world kanim animation frame when extracted
   const bpMeta = getOrLoadBpSprite(def, onLoaded);
   if (bpMeta) return bpMeta;
+  if (def.geyserId) {
+    return getOrLoadResolvedSprite('geyser', def.geyserId, def.iconKey, onLoaded);
+  }
   return getOrLoadResolvedSprite('building', def.id, def.iconKey, onLoaded);
 }
 
@@ -2466,16 +2472,23 @@ const UNDER_TILE_SPECS: Record<string, { floorFrac: number; drawWidthTiles: numb
  * Buildings whose protruding arms/spouts extend outside their collision box or whose
  * visual anchor sits off-center within their tile footprint.
  */
-const SPRITE_FIT_OVERRIDES: Record<string, { drawWidthTiles: number; anchorYFrac: number }> = {
+const SPRITE_FIT_OVERRIDES: Record<
+  string,
+  { drawWidthTiles: number; anchorYFrac: number; cropBottomFrac?: number; bottomAlignTile?: number }
+> = {
   auto_sweeper: { drawWidthTiles: 2.86, anchorYFrac: 0.68 },
   ir_industrial_sweeper: { drawWidthTiles: 2.86, anchorYFrac: 0.68 },
   ir_hpa_transfer_arm: { drawWidthTiles: 2.86, anchorYFrac: 0.68 },
   // 1×2 body (top glass tank at dy=0, full-width fish+bottle sign at dy=1) + hanging straw into dy=2
   underwater_milk_feeder: { drawWidthTiles: 0.92, anchorYFrac: 0.39 },
-  // 1×3 footprint: blue/red dome at dy=0, white fish+arrow sign at dy=1, submerged open water at dy=2
-  fish_pick_up: { drawWidthTiles: 0.96, anchorYFrac: 0.62 },
-  fish_release: { drawWidthTiles: 0.96, anchorYFrac: 0.62 },
+  // 1×3 footprint: blue/red dome at dy=0, solid grey fish+arrow box at dy=1, submerged open capture cell at dy=2
+  // Crop out the retracted bottom suction straw (~28%) and flush-align the solid grey box bottom to dy=2 top.
+  fish_pick_up: { drawWidthTiles: 0.96, anchorYFrac: 0.62, cropBottomFrac: 0.28, bottomAlignTile: 2 },
+  fish_release: { drawWidthTiles: 0.96, anchorYFrac: 0.62, cropBottomFrac: 0.28, bottomAlignTile: 2 },
 };
+
+/** Solid-base fish station buildings that render in front of critters in the capture cell below (dy=2). */
+const OVER_CRITTER_BUILDING_IDS = new Set<string>(['fish_pick_up', 'fish_release']);
 
 /**
  * Wide/flat buildings whose extracted sprite aspect is slightly narrower than their true
@@ -3259,13 +3272,34 @@ function drawBuildingInstance(
       if (overhangSpec) {
         drawOverhangSlice(ctx, inst, def, meta, overhangSpec, camera, 'over', alpha);
       } else if (fitOverride) {
+        const srcH = fitOverride.cropBottomFrac
+          ? meta.sh * (1 - fitOverride.cropBottomFrac)
+          : meta.sh;
         const dw = fitOverride.drawWidthTiles * ts;
-        const dh = dw * (meta.sh / meta.sw);
+        const dh = dw * (srcH / meta.sw);
         ctx.save();
-        ctx.translate(px + pw / 2, py + ph / 2);
-        if (inst.rotation) ctx.rotate((inst.rotation * Math.PI) / 180);
-        if (inst.flippedX) ctx.scale(-1, 1);
-        ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, -dw / 2, -dh * fitOverride.anchorYFrac, dw, dh);
+        if (fitOverride.bottomAlignTile !== undefined && !inst.rotation) {
+          const anchorX = px + pw / 2;
+          const bottomY = py + fitOverride.bottomAlignTile * ts;
+          ctx.translate(anchorX, bottomY);
+          if (inst.flippedX) ctx.scale(-1, 1);
+          ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, srcH, -dw / 2, -dh, dw, dh);
+        } else {
+          ctx.translate(px + pw / 2, py + ph / 2);
+          if (inst.rotation) ctx.rotate((inst.rotation * Math.PI) / 180);
+          if (inst.flippedX) ctx.scale(-1, 1);
+          ctx.drawImage(
+            meta.img,
+            meta.sx,
+            meta.sy,
+            meta.sw,
+            srcH,
+            -dw / 2,
+            -dh * fitOverride.anchorYFrac,
+            dw,
+            dh,
+          );
+        }
         ctx.restore();
       } else if (STRETCH_TO_FOOTPRINT_IDS.has(def.id)) {
         const inset = Math.max(0.5, ts * 0.02);
@@ -3446,6 +3480,7 @@ export function renderBlueprintCanvas(
     showNotes = true,
     noteOpacity = 1,
     showReachOverlay = false,
+    showGeyserSpouts = true,
     onSpriteLoaded,
   } = opts;
 
@@ -3618,10 +3653,197 @@ export function renderBlueprintCanvas(
   }
 
   const drawnSetpointRects: Array<{ x: number; y: number; w: number; h: number }> = [];
+  const pendingSetpointPills: Array<{ inst: BlueprintBuildingInstance; def: BlueprintBuildingDef }> = [];
+  const hasStorageFilterPill = (inst: BlueprintBuildingInstance, def: BlueprintBuildingDef) =>
+    isTreeFilterableBuilding(def.id) &&
+    (overlay === 'all' || overlay === 'conveyor' || overlay === 'automation') &&
+    Boolean(
+      (inst.storageFilterTags && inst.storageFilterTags.length > 0) ||
+        inst.automationOnly === false ||
+        inst.onlyFetchMarkedItems,
+    );
+  const drawGeyserSpoutMarker = (
+    gx: number,
+    gy: number,
+    def: BlueprintBuildingDef,
+    isFocused: boolean,
+  ) => {
+    if (!def.eruptionOffset && (!def.secondarySpoutOffsets || def.secondarySpoutOffsets.length === 0)) {
+      return;
+    }
+    const accent = def.schematicColor || '#F59E0B';
+    // Main eruption/sample cell + SimDLL emitRange=2 5-cell cross (1:center -> 2:down -> 3:left -> 4:right -> 5:up)
+    if (def.eruptionOffset) {
+      const mainCellX = gx + def.eruptionOffset.dx;
+      const mainCellY = gy + def.eruptionOffset.dy;
+
+      // Draw the 4 orthogonal emitRange=2 overflow/overpressure neighbor cells first
+      if (def.emitRange === 2) {
+        const crossNeighbors: ReadonlyArray<{ dx: number; dy: number; order: number; dir: string }> = [
+          { dx: 0, dy: 1, order: 2, dir: '下' },
+          { dx: -1, dy: 0, order: 3, dir: '左' },
+          { dx: 1, dy: 0, order: 4, dir: '右' },
+          { dx: 0, dy: -1, order: 5, dir: '上' },
+        ];
+        const nbPad = Math.max(2, ts * 0.08);
+        ctx.save();
+        for (const nb of crossNeighbors) {
+          const nx = camera.offsetX + (mainCellX + nb.dx) * ts;
+          const ny = camera.offsetY + (mainCellY + nb.dy) * ts;
+          ctx.fillStyle = isFocused ? 'rgba(251, 191, 36, 0.14)' : 'rgba(251, 191, 36, 0.06)';
+          ctx.fillRect(nx + nbPad, ny + nbPad, ts - nbPad * 2, ts - nbPad * 2);
+          ctx.strokeStyle = isFocused ? 'rgba(253, 224, 71, 0.78)' : 'rgba(245, 158, 11, 0.44)';
+          ctx.lineWidth = isFocused ? 1.3 : 1;
+          ctx.setLineDash([3, 2.5]);
+          ctx.strokeRect(nx + nbPad, ny + nbPad, ts - nbPad * 2, ts - nbPad * 2);
+          ctx.setLineDash([]);
+
+          if (ts >= 18) {
+            const tag = ts >= 26 ? `${nb.order}${nb.dir}` : `${nb.order}`;
+            const fontSize = Math.max(8, Math.min(10, Math.floor(ts * 0.24)));
+            ctx.font = `700 ${fontSize}px "JetBrains Mono", "PingFang SC", sans-serif`;
+            const ncx = nx + ts * 0.5;
+            // Shift #5 (up) slightly upward so it never collides with the main spout pill at the bottom edge of cell #5
+            const ncy = nb.order === 5 && ts >= 20 ? ny + ts * 0.34 : ny + ts * 0.5;
+            if (isFocused) {
+              const tw = ctx.measureText(tag).width + 5;
+              const th = fontSize + 3;
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+              drawRoundedRect(ctx, ncx - tw / 2, ncy - th / 2, tw, th, 2.5);
+              ctx.fill();
+              ctx.fillStyle = '#FDE68A';
+            } else {
+              ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+              ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+              ctx.lineWidth = 2.2;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.strokeText(tag, ncx, ncy + 0.5);
+            }
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(tag, ncx, ncy + 0.5);
+          }
+        }
+        ctx.restore();
+      }
+
+      const sx = camera.offsetX + mainCellX * ts;
+      const sy = camera.offsetY + mainCellY * ts;
+      const pad = Math.max(1.5, ts * 0.06);
+      ctx.save();
+      // Subtle translucent highlight inside the exact emission cell (#1)
+      ctx.fillStyle = isFocused ? 'rgba(251, 191, 36, 0.3)' : 'rgba(251, 191, 36, 0.18)';
+      ctx.fillRect(sx + pad, sy + pad, ts - pad * 2, ts - pad * 2);
+      ctx.strokeStyle = isFocused ? '#FEF08A' : '#F59E0B';
+      ctx.lineWidth = isFocused ? 2.2 : 1.6;
+      ctx.setLineDash([4, 2.5]);
+      ctx.strokeRect(sx + pad, sy + pad, ts - pad * 2, ts - pad * 2);
+      ctx.setLineDash([]);
+
+      // Upward diamond / spout pulse glyph in cell center
+      const cx = sx + ts * 0.5;
+      const cy = sy + ts * 0.5;
+      const r = Math.max(3, ts * 0.2);
+      ctx.fillStyle = accent;
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r * 0.85, cy + r * 0.5);
+      ctx.lineTo(cx - r * 0.85, cy + r * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Priority #1 corner badge for standard 5-cell cross geysers
+      if (def.emitRange === 2 && ts >= 20) {
+        const badgeFont = Math.max(8, Math.min(9.5, Math.floor(ts * 0.22)));
+        ctx.font = `700 ${badgeFont}px "JetBrains Mono", sans-serif`;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        drawRoundedRect(ctx, sx + pad + 1, sy + pad + 1, badgeFont + 3, badgeFont + 2, 2);
+        ctx.fill();
+        ctx.fillStyle = '#FEF08A';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('1', sx + pad + 1 + (badgeFont + 3) / 2, sy + pad + 1 + (badgeFont + 2) / 2 + 0.5);
+      }
+
+      if (ts >= 20) {
+        const label =
+          ts >= 30 && def.eruptionMaxPressureKg
+            ? `喷口≤${def.eruptionMaxPressureKg}kg`
+            : '喷口';
+        const fontSize = Math.max(8, Math.min(10, Math.floor(ts * 0.25)));
+        ctx.font = `700 ${fontSize}px "JetBrains Mono", "PingFang SC", sans-serif`;
+        const lw = ctx.measureText(label).width + 6;
+        const lh = fontSize + 4;
+        const lx = cx - lw / 2;
+        const ly = sy - lh - 1;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 1;
+        drawRoundedRect(ctx, lx, ly, lw, lh, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FEF08A';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, cx, ly + lh / 2 + 0.5);
+      }
+      ctx.restore();
+    }
+
+    // Secondary markers (solid sulfur drop cell / HardPoint attach cells)
+    if (def.secondarySpoutOffsets) {
+      for (const sec of def.secondarySpoutOffsets) {
+        const sx = camera.offsetX + (gx + sec.dx) * ts;
+        const sy = camera.offsetY + (gy + sec.dy) * ts;
+        const pad = Math.max(2, ts * 0.08);
+        const color = sec.kind === 'solid_drop' ? '#EAB308' : '#A78BFA';
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 2]);
+        ctx.strokeRect(sx + pad, sy + pad, ts - pad * 2, ts - pad * 2);
+        ctx.setLineDash([]);
+        ctx.fillStyle = sec.kind === 'solid_drop' ? 'rgba(234, 179, 8, 0.16)' : 'rgba(167, 139, 250, 0.16)';
+        ctx.fillRect(sx + pad, sy + pad, ts - pad * 2, ts - pad * 2);
+        if (ts >= 24) {
+          const cx = sx + ts * 0.5;
+          const fontSize = Math.max(8, Math.min(9.5, Math.floor(ts * 0.22)));
+          ctx.font = `700 ${fontSize}px "PingFang SC", sans-serif`;
+          const lw = ctx.measureText(sec.label).width + 6;
+          const lh = fontSize + 3;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          drawRoundedRect(ctx, cx - lw / 2, sy + ts - lh - 1, lw, lh, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = sec.kind === 'solid_drop' ? '#FEF08A' : '#DDD6FE';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(sec.label, cx, sy + ts - lh / 2 - 0.5);
+        }
+        ctx.restore();
+      }
+    }
+  };
   const drawSetpointPill = (inst: BlueprintBuildingInstance, def: BlueprintBuildingDef) => {
-    if (!inst.note || ts < 18) return;
-    const tag = extractAutomationSetpointTag(def, inst.note);
+    if (ts < 18) return;
+    const isFilterBuilding = isTreeFilterableBuilding(def.id);
+    const filterTag = isFilterBuilding
+      ? formatStorageFilterBadge(
+          inst.storageFilterTags,
+          inst.automationOnly,
+          inst.onlyFetchMarkedItems,
+        )
+      : null;
+    const autoTag = inst.note ? extractAutomationSetpointTag(def, inst.note) : null;
+    const tag = filterTag || autoTag;
     if (!tag) return;
+    const isFilterPill = Boolean(filterTag);
     const dims = getEffectiveDimensions(def, inst.rotation);
     const cx = camera.offsetX + (inst.x + dims.width * 0.5) * ts;
     const topY = camera.offsetY + inst.y * ts - 2;
@@ -3632,7 +3854,7 @@ export function renderBlueprintCanvas(
     const th = fontSize + 5;
     const bx = cx - tw / 2;
     let by = topY - th;
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 5; attempt++) {
       const collides = drawnSetpointRects.some(
         (r) => bx < r.x + r.w + 2 && bx + tw + 2 > r.x && by < r.y + r.h + 2 && by + th + 2 > r.y,
       );
@@ -3640,14 +3862,17 @@ export function renderBlueprintCanvas(
       by -= th + 2;
     }
     drawnSetpointRects.push({ x: bx, y: by, w: tw, h: th });
-    ctx.fillStyle = theme === 'dark' ? 'rgba(15, 23, 42, 0.92)' : 'rgba(15, 23, 42, 0.86)';
-    ctx.strokeStyle =
-      overlay === 'automation' || def.objectLayer === 'logic_node' ? '#F59E0B' : '#38BDF8';
-    ctx.lineWidth = 1.1;
+    ctx.fillStyle = theme === 'dark' ? 'rgba(15, 23, 42, 0.94)' : 'rgba(15, 23, 42, 0.9)';
+    ctx.strokeStyle = isFilterPill
+      ? '#10B981'
+      : overlay === 'automation' || def.objectLayer === 'logic_node'
+        ? '#F59E0B'
+        : '#38BDF8';
+    ctx.lineWidth = 1.2;
     drawRoundedRect(ctx, bx, by, tw, th, 4);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#FEF08A';
+    ctx.fillStyle = isFilterPill ? '#A7F3D0' : '#FEF08A';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(tag, cx, by + th / 2 + 0.5);
@@ -3664,7 +3889,7 @@ export function renderBlueprintCanvas(
     const isHovered = hoveredUid === inst.uid;
     drawBuildingInstance(ctx, inst, def, camera, theme, alpha, isSelected, isHovered, onSpriteLoaded);
     if (showSetpointPill) {
-      drawSetpointPill(inst, def);
+      pendingSetpointPills.push({ inst, def });
     }
   };
 
@@ -3777,7 +4002,12 @@ export function renderBlueprintCanvas(
     );
   }
 
+  const overCritterBuildings: Array<{ inst: BlueprintBuildingInstance; def: BlueprintBuildingDef }> = [];
   for (const { inst, def } of passABuildings) {
+    if (OVER_CRITTER_BUILDING_IDS.has(def.id)) {
+      overCritterBuildings.push({ inst, def });
+      continue;
+    }
     const isSelected = Boolean(selectedUids?.has(inst.uid));
     const isHovered = hoveredUid === inst.uid;
     drawBuildingInstance(
@@ -3795,8 +4025,11 @@ export function renderBlueprintCanvas(
       { width: doc.width, height: doc.height },
       sweeperSolidCells,
     );
-    if (inst.note && getAutomationControlSpec(def.id) && shouldShowSetpointPillInOverlay(def, overlay)) {
-      drawSetpointPill(inst, def);
+    if (
+      (inst.note && getAutomationControlSpec(def.id) && shouldShowSetpointPillInOverlay(def, overlay)) ||
+      hasStorageFilterPill(inst, def)
+    ) {
+      pendingSetpointPills.push({ inst, def });
     }
   }
 
@@ -3885,6 +4118,30 @@ export function renderBlueprintCanvas(
   if (doc.critters && doc.critters.length > 0) {
     for (const cr of doc.critters) {
       drawCritterPreview(ctx, cr.critterId, cr.x, cr.y, camera, bioAlpha, cr.flippedX, onSpriteLoaded);
+    }
+  }
+
+  // Pass 5e: Draw solid-base fish stations (fish_pick_up / fish_release) over critters so critters stay inside dy=2 pool
+  for (const { inst, def } of overCritterBuildings) {
+    const isSelected = Boolean(selectedUids?.has(inst.uid));
+    const isHovered = hoveredUid === inst.uid;
+    drawBuildingInstance(
+      ctx,
+      inst,
+      def,
+      camera,
+      theme,
+      buildingAlpha,
+      isSelected,
+      isHovered,
+      onSpriteLoaded,
+      solidTileTypeMap,
+      showReachOverlay,
+      { width: doc.width, height: doc.height },
+      sweeperSolidCells,
+    );
+    if (inst.note && getAutomationControlSpec(def.id) && shouldShowSetpointPillInOverlay(def, overlay)) {
+      pendingSetpointPills.push({ inst, def });
     }
   }
 
@@ -3992,6 +4249,22 @@ export function renderBlueprintCanvas(
       theme,
       highlightedCircuitIndex,
     );
+  }
+
+  // 7a-2. Automation & sensor setpoint value pills (drawn AFTER port icons so red/green squares never cover values)
+  for (const { inst, def } of pendingSetpointPills) {
+    drawSetpointPill(inst, def);
+  }
+
+  // 7a-3. Geyser eruption spout & HardPoint attach markers (toggleable via showGeyserSpouts)
+  if (showGeyserSpouts) {
+    for (const inst of doc.buildings) {
+      const def = defMap[inst.defId];
+      if (!def || (!def.eruptionOffset && !def.secondarySpoutOffsets)) continue;
+      const isFocused = Boolean(selectedUids?.has(inst.uid)) || hoveredUid === inst.uid;
+      if (!isFocused && isConduitOverlay) continue;
+      drawGeyserSpoutMarker(inst.x, inst.y, def, isFocused);
+    }
   }
 
   // 7b. Unconnected Port Advisory Rings on active conduit overlay
@@ -4225,6 +4498,14 @@ export function renderBlueprintCanvas(
       ctx.setLineDash(!isStrictBlocked && hasWarn ? [5, 3] : isStrictBlocked && ok ? [6, 3] : []);
       ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
       ctx.setLineDash([]);
+
+      // Show exact eruption spout & attach point while hovering/placing a geyser
+      if (
+        showGeyserSpouts &&
+        (ghost.def.eruptionOffset || ghost.def.secondarySpoutOffsets)
+      ) {
+        drawGeyserSpoutMarker(ghost.x, ghost.y, ghost.def, true);
+      }
 
       // Conflict cell red shading
       if (ghost.validation && ghost.validation.conflictCells.length > 0) {

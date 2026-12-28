@@ -778,6 +778,8 @@ export interface ResolvedBlueprintConstruction {
 
 export function resolveBuildingConstruction(def: BlueprintBuildingDef): ResolvedBlueprintConstruction {
   if (
+    def.materialCategory === 'none' ||
+    Boolean(def.geyserId) ||
     NON_BUILDABLE_DEF_IDS.has(def.id) ||
     (def.gamePrefabId && NON_BUILDABLE_PREFABS.has(def.gamePrefabId))
   ) {

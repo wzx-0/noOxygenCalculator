@@ -189,7 +189,11 @@ const GEYSER_PREFAB_TO_ID: Record<string, string> = {
 
 function isGeyserDef(def: BlueprintBuildingDef | undefined): boolean {
   if (!def) return false;
-  return def.id === 'metal_volcano' || Boolean(def.gamePrefabId?.startsWith('GeyserGeneric_'));
+  return (
+    Boolean(def.geyserId) ||
+    def.id === 'metal_volcano' ||
+    Boolean(def.gamePrefabId?.startsWith('GeyserGeneric_'))
+  );
 }
 
 function resolveGeyserIdForBlueprintInst(
@@ -198,6 +202,7 @@ function resolveGeyserIdForBlueprintInst(
   allowedDlcSet: Set<DlcId>,
   referenceGeyserId?: string,
 ): string | null {
+  if (def.geyserId) return def.geyserId;
   if (def.id === 'metal_volcano') {
     if (
       referenceGeyserId &&
@@ -275,6 +280,7 @@ export function extractWorkbenchEntitiesFromBlueprint(
   doc: BlueprintDocument,
   enabledDlcs: DlcId[],
   referenceModule?: UserCustomModule | null,
+  availableGeysers?: GeyserInstance[],
 ): ExtractedBlueprintWorkbenchData {
   const allowedDlcSet = new Set<DlcId>(['base', ...enabledDlcs]);
   const defMap = getBlueprintDefMap(enabledDlcs);
@@ -333,6 +339,16 @@ export function extractWorkbenchEntitiesFromBlueprint(
     METAL_VOLCANO_GEYSER_IDS.has(g.geyserId),
   );
   const geyserCounts = new Map<string, number>();
+  const boundGeyserByInstId = new Map<string, GeyserInstance>();
+  for (const g of availableGeysers ?? []) {
+    boundGeyserByInstId.set(g.instanceId, g);
+  }
+  for (const g of referenceModule?.geysers ?? []) {
+    if (!boundGeyserByInstId.has(g.instanceId)) {
+      boundGeyserByInstId.set(g.instanceId, g);
+    }
+  }
+  const boundGeysersOut: GeyserInstance[] = [];
 
   for (const inst of doc.buildings) {
     const def = defMap[inst.defId];
@@ -365,12 +381,17 @@ export function extractWorkbenchEntitiesFromBlueprint(
     if (def.id === 'geotuner') geotunerCount += 1;
 
     if (isGeyserDef(def)) {
-      const gid = resolveGeyserIdForBlueprintInst(
-        def,
-        inst.materialId,
-        allowedDlcSet,
-        refMetalVolcano?.geyserId,
-      );
+      const bound = inst.boundGeyserInstanceId
+        ? boundGeyserByInstId.get(inst.boundGeyserInstanceId)
+        : undefined;
+      const gid =
+        bound?.geyserId ??
+        resolveGeyserIdForBlueprintInst(
+          def,
+          inst.materialId,
+          allowedDlcSet,
+          refMetalVolcano?.geyserId,
+        );
       if (gid) {
         const gSpec = GEYSER_MAP[gid];
         if (gSpec && !allowedDlcSet.has(gSpec.dlc)) {
@@ -382,12 +403,19 @@ export function extractWorkbenchEntitiesFromBlueprint(
             requiredDlc: gSpec.dlc,
           });
         } else if (gSpec) {
-          geyserCounts.set(gid, (geyserCounts.get(gid) || 0) + 1);
-          if (def.id === 'metal_volcano' && !refMetalVolcano) {
+          if (bound) {
+            boundGeysersOut.push({
+              ...bound,
+              count: 1,
+            });
+          } else {
+            geyserCounts.set(gid, (geyserCounts.get(gid) || 0) + 1);
+          }
+          if (def.id === 'metal_volcano' && !bound && !refMetalVolcano) {
             addInference(
               `geyser:${gid}`,
               `金属火山 → ${gSpec.name}`,
-              '画布中的通用金属火山已按默认金属火山映射（可在工作台切换具体金属品种）',
+              '画布中的通用金属火山已按默认金属火山映射（可在属性面板绑定具体实测火山，或在工作台切换金属品种）',
             );
           }
         }
@@ -405,6 +433,21 @@ export function extractWorkbenchEntitiesFromBlueprint(
 
   const geysers: GeyserInstance[] = [];
   let gIdx = 0;
+  const boundAgg = new Map<string, GeyserInstance>();
+  for (const bg of boundGeysersOut) {
+    const prev = boundAgg.get(bg.instanceId);
+    if (prev) {
+      prev.count += bg.count;
+    } else {
+      boundAgg.set(bg.instanceId, {
+        ...bg,
+        geotunerCount: bg.geotunerCount || clampedGeotuners,
+      });
+    }
+  }
+  for (const bg of boundAgg.values()) {
+    geysers.push(bg);
+  }
   for (const [geyserId, count] of geyserCounts.entries()) {
     const ref = refGeyserById.get(geyserId);
     if (ref) {
@@ -1157,8 +1200,14 @@ export function analyzeBlueprintWithWorkbench(
   enabledDlcs: DlcId[],
   linkedModule?: UserCustomModule | null,
   stochasticYieldMode: StochasticYieldMode = 'expected',
+  availableGeysers?: GeyserInstance[],
 ): BlueprintWorkbenchSyncResult {
-  const extracted = extractWorkbenchEntitiesFromBlueprint(doc, enabledDlcs, linkedModule);
+  const extracted = extractWorkbenchEntitiesFromBlueprint(
+    doc,
+    enabledDlcs,
+    linkedModule,
+    availableGeysers,
+  );
   const baseModule = linkedModule || createBlankCustomModule(extracted.inferredDomain, doc.name);
   const syntheticModule: UserCustomModule = {
     ...baseModule,
@@ -1307,23 +1356,33 @@ export function buildPendingChecklistFromModule(
     });
   }
 
-  // 4. Metal Volcanoes / Geysers
-  let requiredMetalVolcanoes = 0;
+  // 4. Geysers & Volcanoes (specific defs + legacy generic metal_volcano)
+  const requiredGeysers = new Map<string, number>();
   for (const g of module.geysers) {
-    if (g.count > 0 && METAL_VOLCANO_GEYSER_IDS.has(g.geyserId)) {
-      requiredMetalVolcanoes += Math.ceil(g.count);
+    if (g.count > 0) {
+      requiredGeysers.set(g.geyserId, (requiredGeysers.get(g.geyserId) || 0) + Math.ceil(g.count));
     }
   }
-  if (requiredMetalVolcanoes > 0) {
-    const placed = placedByDef.get('metal_volcano') || 0;
+  let remainingGenericMetalVolcanoes = placedByDef.get('metal_volcano') || 0;
+  for (const [gid, req] of requiredGeysers.entries()) {
+    const specificDefId = `geyser_${gid}`;
+    const placedSpecific = placedByDef.get(specificDefId) || 0;
+    let placedGeneric = 0;
+    if (METAL_VOLCANO_GEYSER_IDS.has(gid) && remainingGenericMetalVolcanoes > 0) {
+      const deficit = Math.max(0, req - placedSpecific);
+      placedGeneric = Math.min(remainingGenericMetalVolcanoes, deficit);
+      remainingGenericMetalVolcanoes -= placedGeneric;
+    }
+    const placed = placedSpecific + placedGeneric;
+    const def = defMap[specificDefId];
     items.push({
-      defId: 'metal_volcano',
+      defId: def ? specificDefId : 'metal_volcano',
       kind: 'geyser',
-      catalogBuildingId: 'metal_volcano',
-      name: defMap['metal_volcano']?.name || '金属火山',
-      requiredCount: requiredMetalVolcanoes,
+      catalogBuildingId: gid,
+      name: def?.name || GEYSER_MAP[gid]?.name || gid,
+      requiredCount: req,
       placedCount: placed,
-      remainingCount: Math.max(0, requiredMetalVolcanoes - placed),
+      remainingCount: Math.max(0, req - placed),
     });
   }
 
@@ -1338,8 +1397,14 @@ export function buildSyncedWorkbenchModuleFromBlueprint(
   doc: BlueprintDocument,
   enabledDlcs: DlcId[],
   existingModule?: UserCustomModule | null,
+  availableGeysers?: GeyserInstance[],
 ): UserCustomModule {
-  const extracted = extractWorkbenchEntitiesFromBlueprint(doc, enabledDlcs, existingModule);
+  const extracted = extractWorkbenchEntitiesFromBlueprint(
+    doc,
+    enabledDlcs,
+    existingModule,
+    availableGeysers,
+  );
   const nowIso = new Date().toISOString();
 
   if (existingModule) {
@@ -1405,9 +1470,15 @@ export function computeBlueprintWorkbenchDiff(
   doc: BlueprintDocument,
   module: UserCustomModule | null | undefined,
   enabledDlcs: DlcId[],
+  availableGeysers?: GeyserInstance[],
 ): BlueprintWorkbenchDiffResult | null {
   if (!module) return null;
-  const extracted = extractWorkbenchEntitiesFromBlueprint(doc, enabledDlcs, module);
+  const extracted = extractWorkbenchEntitiesFromBlueprint(
+    doc,
+    enabledDlcs,
+    module,
+    availableGeysers,
+  );
   const activeBuildingMap = getActiveBuildingMap(enabledDlcs);
   const items: BlueprintWorkbenchDiffItem[] = [];
 

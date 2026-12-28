@@ -41,11 +41,17 @@ import type {
 } from '../../types/blueprint';
 import type {
   DlcId,
+  GeyserInstance,
   ResolvedTheme,
   StochasticYieldMode,
   TimeUnit,
   UserCustomModule,
 } from '../../types/oni';
+import {
+  formatStorageTagZh,
+  hasAutomatableComponent,
+  isTreeFilterableBuilding,
+} from '../../utils/blueprint/storageFilterCatalog';
 import { formatRate } from '../../utils/calculations';
 import {
   type BlueprintCamera,
@@ -84,6 +90,7 @@ interface MobileBlueprintViewProps {
   onOpenWorkbenchModule?: (moduleId: string) => void;
   timeUnit?: TimeUnit;
   customModules: UserCustomModule[];
+  globalGeysers?: GeyserInstance[];
   enabledDlcs: DlcId[];
   stochasticYieldMode: StochasticYieldMode;
   resolvedTheme: ResolvedTheme;
@@ -119,6 +126,7 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
   onOpenWorkbenchModule,
   timeUnit = 'kg_per_cycle',
   customModules,
+  globalGeysers = [],
   enabledDlcs,
   stochasticYieldMode,
   resolvedTheme,
@@ -154,9 +162,26 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
     () => (doc.linkedModuleId ? customModules.find((m) => m.id === doc.linkedModuleId) || null : null),
     [doc.linkedModuleId, customModules],
   );
+  const availableGeyserInstances = useMemo(() => {
+    const out: GeyserInstance[] = [];
+    const seen = new Set<string>();
+    for (const g of [...(linkedModule?.geysers ?? []), ...globalGeysers]) {
+      if (seen.has(g.instanceId)) continue;
+      seen.add(g.instanceId);
+      out.push(g);
+    }
+    return out;
+  }, [linkedModule, globalGeysers]);
   const workbenchSync = useMemo(
-    () => analyzeBlueprintWithWorkbench(doc, enabledDlcs, linkedModule, stochasticYieldMode),
-    [doc, enabledDlcs, linkedModule, stochasticYieldMode],
+    () =>
+      analyzeBlueprintWithWorkbench(
+        doc,
+        enabledDlcs,
+        linkedModule,
+        stochasticYieldMode,
+        availableGeyserInstances,
+      ),
+    [doc, enabledDlcs, linkedModule, stochasticYieldMode, availableGeyserInstances],
   );
   const enabledDlcSet = useMemo(() => new Set(enabledDlcs), [enabledDlcs]);
   const activeCritters = useMemo(
@@ -170,6 +195,7 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
   const [flowAnimPhase, setFlowAnimPhase] = useState(0);
   const [showNotes, setShowNotes] = useState(true);
   const [showReachOverlay, setShowReachOverlay] = useState(false);
+  const [showGeyserSpouts, setShowGeyserSpouts] = useState(true);
 
   const isFlowOverlay = overlay === 'liquid' || overlay === 'gas' || overlay === 'conveyor';
   const pipeFlowAnalysis = useMemo(
@@ -202,6 +228,14 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
   }, [showPipeFlow, pipeFlowAnalysis]);
+  const hasGeyserEntities = useMemo(
+    () =>
+      doc.buildings.some((b) => {
+        const d = defMap[b.defId];
+        return Boolean(d && (d.eruptionOffset || d.secondarySpoutOffsets));
+      }),
+    [doc.buildings, defMap],
+  );
   const hasReachEntities = useMemo(
     () =>
       doc.buildings.some((b) => {
@@ -328,6 +362,7 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
         flowAnimPhase,
         showNotes,
         showReachOverlay,
+        showGeyserSpouts,
         onSpriteLoaded: () => setSpriteTick((t) => t + 1),
       });
       ctx.restore();
@@ -353,6 +388,7 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
     flowAnimPhase,
     showNotes,
     showReachOverlay,
+    showGeyserSpouts,
     spriteTick,
   ]);
 
@@ -804,6 +840,20 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
                 >
                   <Radar className="w-3.5 h-3.5" />
                   <span>范围</span>
+                </button>
+              )}
+              {hasGeyserEntities && (
+                <button
+                  type="button"
+                  onClick={() => setShowGeyserSpouts((v) => !v)}
+                  className={`min-h-[32px] inline-flex items-center gap-1 px-2.5 rounded-lg text-[11px] whitespace-nowrap border transition-colors ${
+                    showGeyserSpouts
+                      ? 'border-amber-500 bg-amber-500/15 text-amber-500 font-semibold'
+                      : 'border-oni-border bg-oni-surface text-oni-text-body'
+                  }`}
+                >
+                  <Crosshair className="w-3.5 h-3.5" />
+                  <span>喷口</span>
                 </button>
               )}
               {(doc.notes?.length ?? 0) > 0 && (
@@ -1258,6 +1308,79 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
                       {getSeedEntryBySeedId(selectedBuilding.plantedSeedId)?.nameZh ||
                         selectedBuilding.plantedSeedId}
                     </span>
+                  </div>
+                )}
+                {isTreeFilterableBuilding(selectedDef.id) &&
+                  ((selectedBuilding.storageFilterTags &&
+                    selectedBuilding.storageFilterTags.length > 0) ||
+                    (hasAutomatableComponent(selectedDef.id) &&
+                      selectedBuilding.automationOnly === false) ||
+                    selectedBuilding.onlyFetchMarkedItems) && (
+                    <div className="space-y-1 rounded-lg border border-oni-bio/30 bg-oni-bio/5 p-2">
+                      <div className="text-[11px] font-semibold text-oni-bio flex items-center justify-between gap-2">
+                        <span>物品筛选（同步 Mod）</span>
+                        <span className="font-normal text-[10px] text-oni-text-muted">
+                          {[
+                            hasAutomatableComponent(selectedDef.id)
+                              ? selectedBuilding.automationOnly === false
+                                ? '允许人工搬运'
+                                : '仅机械臂'
+                              : null,
+                            selectedBuilding.onlyFetchMarkedItems ? '仅扫地' : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </div>
+                      {selectedBuilding.storageFilterTags &&
+                        selectedBuilding.storageFilterTags.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {selectedBuilding.storageFilterTags.slice(0, 12).map((tag) => (
+                              <span
+                                key={tag}
+                                className="px-1.5 py-0.5 rounded bg-oni-bg border border-oni-border text-[10px]"
+                              >
+                                {formatStorageTagZh(tag)}
+                              </span>
+                            ))}
+                            {selectedBuilding.storageFilterTags.length > 12 && (
+                              <span className="text-[10px] text-oni-text-subtle">
+                                +{selectedBuilding.storageFilterTags.length - 12} 项
+                              </span>
+                            )}
+                          </div>
+                        )}
+                    </div>
+                  )}
+                {(selectedDef.eruptionOffset || selectedDef.secondarySpoutOffsets) && (
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 space-y-0.5 text-[11px]">
+                    <div className="font-semibold text-amber-500">间歇泉喷口信息</div>
+                    {selectedDef.eruptionOffset && (
+                      <div className="font-mono tabular-nums text-oni-text-body">
+                        主喷口格：({selectedBuilding.x + selectedDef.eruptionOffset.dx},{' '}
+                        {selectedBuilding.y + selectedDef.eruptionOffset.dy})
+                        {selectedDef.eruptionMaxPressureKg
+                          ? ` · 超压 ${selectedDef.eruptionMaxPressureKg}kg`
+                          : ''}
+                      </div>
+                    )}
+                    {selectedDef.emitRange === 2 && (
+                      <div className="text-[10px] text-oni-text-muted">
+                        5格十字优先顺序：1中 → 2下 → 3左 → 4右 → 5上
+                      </div>
+                    )}
+                    {selectedBuilding.boundGeyserInstanceId && (() => {
+                      const bound = availableGeyserInstances.find(
+                        (g) => g.instanceId === selectedBuilding.boundGeyserInstanceId,
+                      );
+                      if (!bound) return null;
+                      return (
+                        <div className="text-oni-text-muted">
+                          已绑定：{bound.customLabel || GEYSER_MAP[bound.geyserId]?.name || bound.geyserId}
+                          （{bound.eruptionRateGs}g/s · {bound.geotunerCount}调谐）
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
                 {selectedDef.objectLayer === 'door' && (

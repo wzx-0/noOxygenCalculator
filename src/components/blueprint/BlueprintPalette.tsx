@@ -92,6 +92,10 @@ interface BlueprintPaletteProps {
   recents?: BlueprintPaletteShortcutItem[];
   onToggleFavorite?: (item: BlueprintPaletteShortcutItem) => void;
   onActivateShortcut?: (item: BlueprintPaletteShortcutItem) => void;
+  autoPlaceNeutronium?: boolean;
+  onToggleAutoPlaceNeutronium?: (next: boolean) => void;
+  showGeyserSpouts?: boolean;
+  onToggleShowGeyserSpouts?: (next: boolean) => void;
 }
 
 
@@ -153,6 +157,26 @@ const SEARCH_ALIASES: Record<string, string[]> = {
   ir_raw_gas_refinery: ['石化', '脱硫', '高硫', '天然气', '工业革命'],
   ir_bioplastic_extruder: ['塑料', '石化', '生物塑料', '工业革命'],
   ir_custom_petroleum_generator: ['燃油', '石油发电', '发电', '工业革命'],
+  geyser_cool_steam_vent: ['低温蒸汽', '小蒸汽', '水泉', 'steam'],
+  geyser_steam_vent: ['高温蒸汽', '大蒸汽', 'steam'],
+  geyser_water_geyser: ['清水泉', '热水泉', '水泉', 'water'],
+  geyser_cool_slush_geyser: ['低温泥浆', '冷污水', '冷污泉', 'slush'],
+  geyser_cool_salt_slush_geyser: ['低温盐泥', '冷浓盐', '盐泥泉', 'brine'],
+  geyser_polluted_water_vent: ['污水泉', '污染水泉', 'pwater'],
+  geyser_salt_water_geyser: ['盐水泉', 'salt'],
+  geyser_natural_gas_geyser: ['天然气', '甲烷', 'methane'],
+  geyser_hydrogen_vent: ['氢气喷孔', '氢泉', 'hydrogen'],
+  geyser_copper_volcano: ['铜火山', '铜火', 'copper'],
+  geyser_iron_volcano: ['铁火山', '铁火', 'iron'],
+  geyser_gold_volcano: ['金火山', '金火', 'gold'],
+  geyser_aluminum_volcano: ['铝火山', '铝火', 'aluminum'],
+  geyser_cobalt_volcano: ['钴火山', '钴火', 'cobalt'],
+  geyser_tungsten_volcano: ['钨火山', '钨火', 'tungsten'],
+  geyser_niobium_volcano: ['铌火山', '铌火', 'niobium'],
+  geyser_nickel_volcano: ['镍火山', '镍火', 'nickel'],
+  oil_well_deposit: ['储油石', '油井', '油田', 'oilwell'],
+  geyser_thermal_gas_fissure: ['深海热气', '热气裂缝', 'underwater'],
+  geyser_tidal_spring: ['潮汐泉', 'reef'],
 };
 
 /** Colloquial aliases for conduits/wires/pipes so searching "自动化线"/"电线"/"水管"/"轨道" hits the wire first */
@@ -284,6 +308,10 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
   recents = [],
   onToggleFavorite,
   onActivateShortcut,
+  autoPlaceNeutronium = true,
+  onToggleAutoPlaceNeutronium,
+  showGeyserSpouts = true,
+  onToggleShowGeyserSpouts,
 }) => {
   const [query, setQuery] = useState('');
   const [showChecklist, setShowChecklist] = useState(true);
@@ -556,8 +584,8 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
       isActive = selectedDefId === def.id && !selectedConduitVariant && !isLiquidToolActive && !isGasToolActive;
       leading = (
         <EntityIcon
-          category="building"
-          entityId={def.id}
+          category={def.geyserId ? 'geyser' : 'building'}
+          entityId={def.geyserId || def.id}
           iconKey={def.iconKey}
           name={def.name}
           size={20}
@@ -891,6 +919,59 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
 
       {/* Main Scrollable Palette Body */}
       <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-3">
+        {/* Geyser category controls & quick natural foundation shortcuts */}
+        {activeCategory === 'geysers' && !trimmedQuery && (
+          <div className="rounded-lg border border-oni-border bg-oni-bg/60 p-2 space-y-2">
+            <div className="space-y-1.5 text-[11px] text-oni-text-body">
+              {onToggleAutoPlaceNeutronium && (
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoPlaceNeutronium}
+                    onChange={(e) => onToggleAutoPlaceNeutronium(e.target.checked)}
+                    className="rounded border-oni-border"
+                  />
+                  <span>放置时自动垫放 4 格中子质底座</span>
+                </label>
+              )}
+              {onToggleShowGeyserSpouts && (
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showGeyserSpouts}
+                    onChange={(e) => onToggleShowGeyserSpouts(e.target.checked)}
+                    className="rounded border-oni-border"
+                  />
+                  <span>预览喷口格与附着点（超压参考）</span>
+                </label>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(['neutronium', 'natural_tile'] as const).map((id) => {
+                const def = catalogMap[id];
+                if (!def) return null;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => onSelectBuilding(def)}
+                    className={`px-2 py-1 rounded border text-[11px] transition-colors ${
+                      selectedDefId === id
+                        ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen font-semibold'
+                        : 'border-oni-border bg-oni-surface text-oni-text-body hover:border-oni-oxygen'
+                    }`}
+                  >
+                    {def.name}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="text-[10px] text-oni-text-subtle leading-snug">
+              提示：喷口坐标经游戏源码核验；导出蓝图 Mod 时自动跳过不可建造地貌，并可在喷口生成定位便签。
+            </div>
+          </div>
+        )}
+
         {/* Liquid & Gas Placement Brushes */}
         {activeCategory === 'liquid_brush' && !trimmedQuery && (
           <div className="space-y-2.5">
@@ -1257,8 +1338,8 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
                         className="flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 text-left"
                       >
                         <EntityIcon
-                          category="building"
-                          entityId={def.id}
+                          category={def.geyserId ? 'geyser' : 'building'}
+                          entityId={def.geyserId || def.id}
                           iconKey={def.iconKey}
                           name={def.name}
                           size={28}

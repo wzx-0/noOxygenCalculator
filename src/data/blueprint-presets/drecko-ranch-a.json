@@ -265,7 +265,7 @@
     },
     {
       "uid": "b-37",
-      "defId": "insulated_tile",
+      "defId": "tile",
       "x": 1,
       "y": 3,
       "rotation": 0
@@ -502,13 +502,6 @@
       "rotation": 0
     },
     {
-      "uid": "b-71",
-      "defId": "insulated_tile",
-      "x": 3,
-      "y": 2,
-      "rotation": 0
-    },
-    {
       "uid": "b-72",
       "defId": "heavi_joint_plate_20kw",
       "x": 3,
@@ -713,6 +706,21 @@
       "y": 7,
       "rotation": 0,
       "note": "低于 5只（精养室，不计蛋）"
+    },
+    {
+      "uid": "b-insul-2-2",
+      "defId": "insulated_tile",
+      "x": 2,
+      "y": 2,
+      "rotation": 0
+    },
+    {
+      "uid": "b-door-2-4",
+      "defId": "pneumatic_door",
+      "x": 2,
+      "y": 4,
+      "rotation": 0,
+      "isOpen": true
     }
   ],
   "backwalls": {},

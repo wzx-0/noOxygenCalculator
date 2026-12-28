@@ -538,6 +538,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
             }
             timeUnit={timeUnit}
             customModules={customModules}
+            globalGeysers={geysers}
             enabledDlcs={enabledDlcs}
             stochasticYieldMode={stochasticYieldMode}
             resolvedTheme={resolvedTheme}

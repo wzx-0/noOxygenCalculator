@@ -543,6 +543,7 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
                   onAddBlueprint={c.handleAddBlueprint}
                   onDeleteBlueprint={c.handleDeleteBlueprint}
                   customModules={c.customModules}
+                  globalGeysers={c.geysers}
                   enabledDlcs={c.enabledDlcs}
                   stochasticYieldMode={c.stochasticYieldMode}
                   timeUnit={c.timeUnit}

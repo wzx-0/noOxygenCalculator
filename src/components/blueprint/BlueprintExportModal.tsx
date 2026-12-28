@@ -125,6 +125,7 @@ export const BlueprintExportModal: React.FC<BlueprintExportModalProps> = ({
   const [v2IncludeSettings, setV2IncludeSettings] = useState(true);
   const [v2IncludeElementNotes, setV2IncludeElementNotes] = useState(true); // Default ON per user preference
   const [v2IncludeTextNotes, setV2IncludeTextNotes] = useState(true);
+  const [v2IncludeGeyserNotes, setV2IncludeGeyserNotes] = useState(true);
   const [v2GenerateDigs, setV2GenerateDigs] = useState(false);
   const [v2Copied, setV2Copied] = useState(false);
   const [v2ExportError, setV2ExportError] = useState<string | null>(null);
@@ -219,6 +220,7 @@ export const BlueprintExportModal: React.FC<BlueprintExportModalProps> = ({
       includeBuildingSettings: v2IncludeSettings,
       includeElementNotes: v2IncludeElementNotes,
       includeTextNotes: v2IncludeTextNotes,
+      includeGeyserNotes: v2IncludeGeyserNotes,
       generateDigCommands: v2GenerateDigs,
       includeImportedDigCommands: true,
       preserveModBuildings: true,
@@ -231,6 +233,7 @@ export const BlueprintExportModal: React.FC<BlueprintExportModalProps> = ({
       v2IncludeSettings,
       v2IncludeElementNotes,
       v2IncludeTextNotes,
+      v2IncludeGeyserNotes,
       v2GenerateDigs,
     ],
   );
@@ -591,7 +594,7 @@ export const BlueprintExportModal: React.FC<BlueprintExportModalProps> = ({
                       checked={v2IncludeSettings}
                       onChange={(e) => setV2IncludeSettings(e.target.checked)}
                     />
-                    <span>导出建筑参数设置（阈值/阀/定时器等）</span>
+                    <span>导出建筑参数设置（阈值/阀/定时器/装载器与存储筛选）</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -608,6 +611,14 @@ export const BlueprintExportModal: React.FC<BlueprintExportModalProps> = ({
                       onChange={(e) => setV2IncludeTextNotes(e.target.checked)}
                     />
                     <span>文字备注导出为游戏便签 (TextNote)</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={v2IncludeGeyserNotes}
+                      onChange={(e) => setV2IncludeGeyserNotes(e.target.checked)}
+                    />
+                    <span>为间歇泉生成喷口定位便签 (TextNote)</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input

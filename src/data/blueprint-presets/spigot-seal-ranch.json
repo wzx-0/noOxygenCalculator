@@ -725,7 +725,7 @@
       "uid": "b-104",
       "defId": "auto_sweeper",
       "x": 5,
-      "y": 8,
+      "y": 7,
       "rotation": 90
     },
     {
@@ -750,7 +750,7 @@
       "uid": "b-109",
       "defId": "auto_sweeper",
       "x": 10,
-      "y": 8,
+      "y": 7,
       "rotation": 90
     },
     {
@@ -855,11 +855,11 @@
     },
     {
       "uid": "b-125",
-      "defId": "floor_switch",
+      "defId": "logic_duplicant_sensor",
       "x": 15,
       "y": 10,
       "rotation": 0,
-      "note": "高于 1kg（重量板经非门联锁入口门）"
+      "note": "复制人动作传感器（经非门联锁入口门）"
     },
     {
       "uid": "b-126",
@@ -950,6 +950,13 @@
       "y": 10,
       "rotation": 0,
       "materialId": "igneous_rock"
+    },
+    {
+      "uid": "b-ladder-5-10",
+      "defId": "ladder",
+      "x": 5,
+      "y": 10,
+      "rotation": 0
     }
   ],
   "backwalls": {
@@ -1648,7 +1655,7 @@
       },
       "5,9": {
         "variant": "wire_2kw",
-        "connections": 10
+        "connections": 11
       },
       "6,9": {
         "variant": "wire_2kw",
@@ -1668,7 +1675,7 @@
       },
       "10,9": {
         "variant": "wire_2kw",
-        "connections": 10
+        "connections": 11
       },
       "11,9": {
         "variant": "wire_2kw",
@@ -1716,11 +1723,11 @@
       },
       "7,10": {
         "variant": "wire_2kw",
-        "connections": 1
+        "connections": 3
       },
       "8,10": {
         "variant": "wire_2kw",
-        "connections": 1
+        "connections": 9
       },
       "11,10": {
         "variant": "wire_2kw",
@@ -1729,6 +1736,14 @@
       "15,7": {
         "variant": "wire_2kw",
         "connections": 2
+      },
+      "5,8": {
+        "variant": "wire_2kw",
+        "connections": 4
+      },
+      "10,8": {
+        "variant": "wire_2kw",
+        "connections": 4
       }
     },
     "automation": {

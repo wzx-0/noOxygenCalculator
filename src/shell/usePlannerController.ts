@@ -862,7 +862,18 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
         const existing = targetModuleId
           ? customModules.find((m) => m.id === targetModuleId) || null
           : null;
-        const synced = mod.buildSyncedWorkbenchModuleFromBlueprint(doc, enabledDlcs, existing);
+        const availableGeysers = [
+          ...(existing?.geysers ?? []),
+          ...geysers.filter(
+            (g) => !(existing?.geysers ?? []).some((eg) => eg.instanceId === g.instanceId),
+          ),
+        ];
+        const synced = mod.buildSyncedWorkbenchModuleFromBlueprint(
+          doc,
+          enabledDlcs,
+          existing,
+          availableGeysers,
+        );
         const parts: string[] = [];
         const bCount = synced.buildings.reduce((s, b) => s + b.count, 0);
         const cCount = synced.critters.reduce((s, c) => s + c.count, 0);
@@ -898,6 +909,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
     },
     [
       customModules,
+      geysers,
       enabledDlcs,
       setCustomModules,
       setActiveCustomModuleId,

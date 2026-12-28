@@ -52,6 +52,7 @@ export type BlueprintBuildRule =
 
 export type BlueprintCategory =
   | 'structure'
+  | 'geysers'
   | 'liquid_brush'
   | 'oxygen'
   | 'power'
@@ -249,6 +250,23 @@ export interface BlueprintBuildingDef {
   shortLabel?: string;
   /** Semantic tags for ONI room classification */
   roomTags?: BlueprintRoomTag[];
+  /** Linked geyser spec ID in shared/catalog.json (for geyser/volcano natural POIs) */
+  geyserId?: string;
+  /** Primary eruption/sample cell offset in Web top-left coords (verified from Geyser.cs / EntityTemplates.GenerateOffsets) */
+  eruptionOffset?: { dx: number; dy: number };
+  /** Max pressure threshold (kg) before emitter blocks (overpressure) */
+  eruptionMaxPressureKg?: number;
+  /** Sim ElementEmitter.emitRange (generic geysers use emitRange = 2) */
+  emitRange?: number;
+  /** Additional spout/attach offsets in Web top-left coords (e.g. UnderwaterVent sulfur drop, OilWell/Reef attach point) */
+  secondarySpoutOffsets?: Array<{
+    dx: number;
+    dy: number;
+    kind: 'solid_drop' | 'attach_point';
+    label: string;
+  }>;
+  /** Width of auto-placed Neutronium foundation beneath this geyser (default 4) */
+  neutroniumBaseWidth?: number;
   /** Short engineering note */
   note?: string;
 }
@@ -283,6 +301,14 @@ export interface BlueprintBuildingInstance {
   plantedFilterTag?: string;
   /** Optional ONI SingleEntityReceptacle.autoReplaceEntity flag */
   autoReplacePlant?: boolean;
+  /** Optional bound GeyserInstance.instanceId from global geyser calculator or linked module */
+  boundGeyserInstanceId?: string;
+  /** Optional ONI TreeFilterable.acceptedTagSet leaf item/element Tags (for conveyor loader, storage bin, etc.) */
+  storageFilterTags?: string[];
+  /** Optional ONI Automatable.automationOnly flag (loader default true; false = allow manual duplicant loading) */
+  automationOnly?: boolean;
+  /** Optional ONI Storage.onlyFetchMarkedItems flag (sweep only) */
+  onlyFetchMarkedItems?: boolean;
   /** Optional raw prefab ID when keeping an unknown/3rd-party Mod building placeholder */
   modPrefabId?: string;
   /** Preserved raw BlueprintsV2 metadata/buildingData for lossless round-trip export */
@@ -602,5 +628,7 @@ export interface BlueprintUserPrefs {
   noteOpacity?: number;
   showReachOverlay?: boolean;
   showPipeFlow?: boolean;
+  /** Show geyser eruption spout & overpressure markers on canvas (default true) */
+  showGeyserSpouts?: boolean;
 }
 

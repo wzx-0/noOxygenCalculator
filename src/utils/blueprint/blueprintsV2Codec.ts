@@ -27,6 +27,13 @@ import {
   resolveEffectivePlanterSeed,
 } from './plantRegistry';
 import {
+  hasAutomatableComponent,
+  isTreeFilterableBuilding,
+  parseTreeFilterableTags,
+  serializeTreeFilterableTags,
+  supportsSweepOnlyToggle,
+} from './storageFilterCatalog';
+import {
   elementNameZhToMaterialId,
   elementTagToMaterialId,
   getDefaultElementTempC,
@@ -117,6 +124,8 @@ export interface BlueprintsV2ExportOptions {
   includeElementNotes?: boolean;
   /** Default true: export Web text notes as BlueprintsV2 TextNotes */
   includeTextNotes?: boolean;
+  /** Default true: emit a locating TextNote at each natural geyser's spout when skipping the unbuildable POI */
+  includeGeyserNotes?: boolean;
   /** Optional: auto-generate digcommands for blank/gas/liquid cells inside blueprint bounds */
   generateDigCommands?: boolean;
   /** Preserve imported modDigCells (default true) */
@@ -626,6 +635,8 @@ const KNOWN_MAPPED_DATA_KEYS = new Set([
   'LogicGateBuffer',
   'LogicGateFilter',
   'Filterable',
+  'TreeFilterable',
+  'Automatable',
   'Switch',
   'IActivationRangeTarget',
   'LogicCritterCountSensor',
@@ -660,6 +671,9 @@ function importBuildingDataToWeb(
   plantedSeedId?: string;
   plantedFilterTag?: string;
   autoReplacePlant?: boolean;
+  storageFilterTags?: string[];
+  automationOnly?: boolean;
+  onlyFetchMarkedItems?: boolean;
   applied: boolean;
 } {
   if (!entries || entries.length === 0) return { applied: false };
@@ -669,6 +683,34 @@ function importBuildingDataToWeb(
   let plantedSeedId: string | undefined;
   let plantedFilterTag: string | undefined;
   let autoReplacePlant: boolean | undefined;
+  let storageFilterTags: string[] | undefined;
+  let automationOnly: boolean | undefined;
+  let onlyFetchMarkedItems: boolean | undefined;
+
+  // TreeFilterable (Conveyor Loader, Storage Bin, Smart Storage Bin, Automatic Dispenser)
+  const treeFilter = getBuildingDataEntry(entries, 'TreeFilterable');
+  if (treeFilter && isTreeFilterableBuilding(defId)) {
+    const parsedTags = parseTreeFilterableTags(treeFilter.acceptedTagSet);
+    if (parsedTags.length > 0) {
+      storageFilterTags = parsedTags;
+      applied = true;
+    }
+    if (treeFilter.onlyFetchMarkedItems === true && supportsSweepOnlyToggle(defId)) {
+      onlyFetchMarkedItems = true;
+      applied = true;
+    }
+  }
+
+  // Automatable (Allow Manual Use / automationOnly)
+  const automatable = getBuildingDataEntry(entries, 'Automatable');
+  if (
+    automatable &&
+    typeof automatable.automationOnly === 'boolean' &&
+    hasAutomatableComponent(defId)
+  ) {
+    automationOnly = automatable.automationOnly;
+    applied = true;
+  }
 
   // Planter / Flower Vase requested seed (SingleEntityReceptacle)
   const receptacle = getBuildingDataEntry(entries, 'SingleEntityReceptacle');
@@ -821,7 +863,17 @@ function importBuildingDataToWeb(
     }
   }
 
-  return { note, isOpen, plantedSeedId, plantedFilterTag, autoReplacePlant, applied };
+  return {
+    note,
+    isOpen,
+    plantedSeedId,
+    plantedFilterTag,
+    autoReplacePlant,
+    storageFilterTags,
+    automationOnly,
+    onlyFetchMarkedItems,
+    applied,
+  };
 }
 
 function exportWebToBuildingData(
@@ -854,6 +906,31 @@ function exportWebToBuildingData(
         );
       } else {
         outMap.delete('SingleEntityReceptacle');
+      }
+    }
+
+    // TreeFilterable (Conveyor Loader / Storage Bin / Smart Storage Bin / Auto Dispenser)
+    if (isTreeFilterableBuilding(def.id)) {
+      const hasTags = Boolean(inst.storageFilterTags && inst.storageFilterTags.length > 0);
+      const hasSweepOnly = Boolean(inst.onlyFetchMarkedItems && supportsSweepOnlyToggle(def.id));
+      if (hasTags || hasSweepOnly) {
+        outMap.set('TreeFilterable', {
+          acceptedTagSet: serializeTreeFilterableTags(inst.storageFilterTags ?? []),
+          onlyFetchMarkedItems: hasSweepOnly,
+        });
+      } else {
+        outMap.delete('TreeFilterable');
+      }
+    }
+
+    // Automatable (Allow Manual Use / automationOnly)
+    if (hasAutomatableComponent(def.id)) {
+      if (typeof inst.automationOnly === 'boolean') {
+        outMap.set('Automatable', {
+          automationOnly: inst.automationOnly,
+        });
+      } else {
+        outMap.delete('Automatable');
       }
     }
 
@@ -1189,6 +1266,9 @@ export function importFromBlueprintsV2(
         plantedSeedId: parsedData.plantedSeedId,
         plantedFilterTag: parsedData.plantedFilterTag,
         autoReplacePlant: parsedData.autoReplacePlant,
+        storageFilterTags: parsedData.storageFilterTags,
+        automationOnly: parsedData.automationOnly,
+        onlyFetchMarkedItems: parsedData.onlyFetchMarkedItems,
         modOriginal: hasRawExtra
           ? {
               selectedElements: s.entry.selected_elements,
@@ -1416,6 +1496,7 @@ export function exportToBlueprintsV2Json(
   const includeBuildingSettings = options.includeBuildingSettings !== false;
   const includeElementNotes = options.includeElementNotes !== false; // default TRUE per user decision
   const includeTextNotes = options.includeTextNotes !== false;
+  const includeGeyserNotes = options.includeGeyserNotes !== false;
   const generateDigCommands = Boolean(options.generateDigCommands);
   const includeImportedDigCommands = options.includeImportedDigCommands !== false;
   const preserveModBuildings = options.preserveModBuildings !== false;
@@ -1446,8 +1527,35 @@ export function exportToBlueprintsV2Json(
 
     const def = defMap[inst.defId];
     if (!def || !def.gamePrefabId) continue;
-    // Skip non-buildable natural POI / geysers
-    if (def.materialCategory === 'none') continue;
+    // Skip non-buildable natural POI / geysers (optionally emit a locating TextNote at spout)
+    if (def.materialCategory === 'none') {
+      if (
+        includeGeyserNotes &&
+        (Boolean(def.geyserId) || def.id === 'metal_volcano' || def.id === 'oil_well_deposit')
+      ) {
+        const anchorOffset =
+          def.eruptionOffset ??
+          (def.secondarySpoutOffsets && def.secondarySpoutOffsets[0]
+            ? { dx: def.secondarySpoutOffsets[0].dx, dy: def.secondarySpoutOffsets[0].dy }
+            : { dx: Math.floor(def.width / 2), dy: Math.floor(def.height / 2) });
+        const webX = inst.x + anchorOffset.dx;
+        const webY = inst.y + anchorOffset.dy;
+        const kindLabel =
+          def.id === 'oil_well_deposit'
+            ? '油井附着点'
+            : `喷口${def.eruptionMaxPressureKg ? ` · 超压 ${def.eruptionMaxPressureKg}kg` : ''}`;
+        outNotes.push({
+          x: webX,
+          y: docH - 1 - webY,
+          type: 0,
+          title: def.name,
+          text: `${def.width}×${def.height} ${kindLabel}`,
+          tinthex: def.id === 'oil_well_deposit' ? '94A3B8FF' : 'FBBF24FF',
+          symbol: 'note_warn',
+        });
+      }
+      continue;
+    }
 
     const isTileLike = def.objectLayer === 'tile' || def.objectLayer === 'door';
     if (isTileLike && !includeTiles) continue;

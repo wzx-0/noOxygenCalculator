@@ -84,7 +84,13 @@ import {
   PLANT_SEED_CATALOG,
   resolveEffectivePlanterSeed,
 } from '../../utils/blueprint/plantRegistry';
-import type { DlcId, TimeUnit, UserCustomModule } from '../../types/oni';
+import type { DlcId, GeyserInstance, TimeUnit, UserCustomModule } from '../../types/oni';
+import { BlueprintGeyserBindPanel } from './BlueprintGeyserBindPanel';
+import { BlueprintStorageFilterPanel } from './BlueprintStorageFilterPanel';
+import {
+  hasAutomatableComponent,
+  isTreeFilterableBuilding,
+} from '../../utils/blueprint/storageFilterCatalog';
 import type { BlueprintPowerAnalysis } from '../../utils/blueprint/powerAnalyzer';
 import {
   type BlueprintRoomAnalysis,
@@ -165,6 +171,7 @@ interface BlueprintInspectorProps {
   workbenchSync: BlueprintWorkbenchSyncResult;
   workbenchDiff?: BlueprintWorkbenchDiffResult | null;
   customModules: UserCustomModule[];
+  availableGeysers?: Array<{ instance: GeyserInstance; sourceLabel: string }>;
   onLinkModule: (moduleId: string | null) => void;
   onSyncToLinkedModule: () => void;
   onSyncAndOpenLinkedModule?: () => void;
@@ -265,6 +272,7 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
   workbenchSync,
   workbenchDiff = null,
   customModules,
+  availableGeysers = [],
   onLinkModule,
   onSyncToLinkedModule,
   onSyncAndOpenLinkedModule,
@@ -568,6 +576,51 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                   </div>
                 )}
 
+                {onBatchUpdateBuildings && (() => {
+                  const filterableItems = multiSelection.filter((b) =>
+                    isTreeFilterableBuilding(b.defId),
+                  );
+                  if (filterableItems.length === 0) return null;
+                  const first = filterableItems[0];
+                  return (
+                    <BlueprintStorageFilterPanel
+                      defIds={filterableItems.map((b) => b.defId)}
+                      enabledDlcs={enabledDlcs}
+                      selectedTags={first.storageFilterTags ?? []}
+                      automationOnly={first.automationOnly}
+                      onlyFetchMarkedItems={first.onlyFetchMarkedItems}
+                      isBatchMode
+                      onChange={(patch) => {
+                        if (
+                          patch.automationOnly !== undefined &&
+                          filterableItems.some((b) => !hasAutomatableComponent(b.defId))
+                        ) {
+                          const { automationOnly, ...rest } = patch;
+                          if (Object.keys(rest).length > 0) {
+                            onBatchUpdateBuildings(
+                              new Set(filterableItems.map((b) => b.uid)),
+                              rest,
+                            );
+                          }
+                          const autoUids = new Set(
+                            filterableItems
+                              .filter((b) => hasAutomatableComponent(b.defId))
+                              .map((b) => b.uid),
+                          );
+                          if (autoUids.size > 0) {
+                            onBatchUpdateBuildings(autoUids, { automationOnly });
+                          }
+                          return;
+                        }
+                        onBatchUpdateBuildings(
+                          new Set(filterableItems.map((b) => b.uid)),
+                          patch,
+                        );
+                      }}
+                    />
+                  );
+                })()}
+
                 {onBatchSetPlanterSeed && (() => {
                   const planterItems = multiSelection.filter((b) => Boolean(getPlanterSpec(b.defId)));
                   if (planterItems.length === 0) return null;
@@ -710,6 +763,35 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                     </button>
                   </div>
                 </div>
+
+                {/* Conveyor Loader / Storage Bin TreeFilterable & Automatable Sync Panel */}
+                {isTreeFilterableBuilding(selectedDef.id) && (
+                  <BlueprintStorageFilterPanel
+                    defIds={[selectedDef.id]}
+                    enabledDlcs={enabledDlcs}
+                    selectedTags={selectedBuilding.storageFilterTags ?? []}
+                    automationOnly={selectedBuilding.automationOnly}
+                    onlyFetchMarkedItems={selectedBuilding.onlyFetchMarkedItems}
+                    onChange={(patch) => onUpdateBuilding(selectedBuilding.uid, patch)}
+                  />
+                )}
+
+                {/* Geyser / Volcano / Oil Reservoir Spout Info & Instance Binding */}
+                {(Boolean(selectedDef.geyserId) ||
+                  selectedDef.id === 'metal_volcano' ||
+                  selectedDef.id === 'oil_well_deposit') && (
+                  <BlueprintGeyserBindPanel
+                    inst={selectedBuilding}
+                    def={selectedDef}
+                    availableGeysers={availableGeysers}
+                    matMap={matMap}
+                    onBind={(boundId) =>
+                      onUpdateBuilding(selectedBuilding.uid, {
+                        boundGeyserInstanceId: boundId,
+                      })
+                    }
+                  />
+                )}
 
                 {/* Automation / Sensor / Valve / Gate / Battery Structured Settings */}
                 {(() => {
