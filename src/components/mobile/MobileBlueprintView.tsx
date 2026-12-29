@@ -59,6 +59,7 @@ import {
   renderBlueprintCanvas,
 } from '../../utils/blueprint/canvasRenderer';
 import { analyzeBlueprintConnectivity } from '../../utils/blueprint/connectivityAnalyzer';
+import { analyzeBlueprintRockets } from '../../utils/blueprint/rocketAnalyzer';
 import {
   CONDUIT_OVERLAY_BUILDING_LAYERS,
   OVERVIEW_HIT_LAYER_ORDER,
@@ -158,6 +159,7 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
   const roomAnalysis = useMemo(() => analyzeBlueprintRooms(doc, defMap), [doc, defMap]);
   const powerAnalysis = useMemo(() => analyzeBlueprintPower(doc, defMap), [doc, defMap]);
   const connectivityAudit = useMemo(() => analyzeBlueprintConnectivity(doc, defMap), [doc, defMap]);
+  const rocketAnalysis = useMemo(() => analyzeBlueprintRockets(doc, defMap), [doc, defMap]);
   const linkedModule = useMemo(
     () => (doc.linkedModuleId ? customModules.find((m) => m.id === doc.linkedModuleId) || null : null),
     [doc.linkedModuleId, customModules],
@@ -354,6 +356,7 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
         roomAnalysis,
         powerAnalysis,
         connectivityAudit,
+        rocketAnalysis,
         showGrid: true,
         showCoordinates: false,
         showOverlayBridgesAndPorts,
@@ -382,6 +385,7 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
     roomAnalysis,
     powerAnalysis,
     connectivityAudit,
+    rocketAnalysis,
     showOverlayBridgesAndPorts,
     showPipeFlow,
     pipeFlowAnalysis,
@@ -1141,6 +1145,56 @@ export const MobileBlueprintView: React.FC<MobileBlueprintViewProps> = ({
                 </button>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* Rocket Assembly Diagnostics Card (Tappable Focus) */}
+      {rocketAnalysis.rockets.length > 0 && (
+        <div className="rounded-xl border border-oni-border bg-oni-surface p-3 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-oni-text-strong">火箭装配体检</span>
+            <span
+              className={`font-mono tabular-nums font-semibold ${
+                rocketAnalysis.issueCount > 0 ? 'text-oni-heat' : 'text-oni-bio'
+              }`}
+            >
+              {rocketAnalysis.issueCount > 0 ? `${rocketAnalysis.issueCount} 项待核查` : '发射就绪'}
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {rocketAnalysis.rockets.map((r, idx) => (
+              <div
+                key={r.id}
+                className="rounded-lg border border-oni-border bg-oni-bg/50 p-2.5 space-y-1"
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-oni-text-strong">
+                    火箭 #{idx + 1} · {r.engineName || '未装引擎'}
+                  </span>
+                  <span
+                    className={`font-mono tabular-nums ${
+                      r.isHeightExceeded ? 'text-oni-heat font-semibold' : 'text-oni-text-muted'
+                    }`}
+                  >
+                    {r.totalHeight}/{r.maxHeight} 格
+                  </span>
+                </div>
+                {r.issues.map((issue) => (
+                  <button
+                    key={issue.id}
+                    type="button"
+                    onClick={() => focusCell(issue.x, issue.y, undefined, issue.title)}
+                    className="w-full min-h-[36px] text-left text-[11px] text-oni-text-muted flex items-start gap-1.5 pt-0.5"
+                  >
+                    <span className={issue.severity === 'error' ? 'text-oni-heat shrink-0' : 'text-oni-warm shrink-0'}>
+                      ●
+                    </span>
+                    <span className="min-w-0 flex-1">{issue.message}</span>
+                  </button>
+                ))}
+              </div>
+            ))}
           </div>
         </div>
       )}

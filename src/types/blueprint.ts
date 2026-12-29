@@ -68,7 +68,8 @@ export type BlueprintCategory =
   | 'living_science'
   | 'medical'
   | 'decor'
-  | 'rocketry';
+  | 'rocketry'
+  | 'rocket_modules';
 
 export type ConduitLayerType =
   | 'liquid'
@@ -88,13 +89,20 @@ export type ConduitVariantId =
   | 'liquid_pipe'
   | 'insulated_liquid_pipe'
   | 'radiant_liquid_pipe'
+  | 'hp_liquid_pipe'
+  | 'hp_radiant_liquid_pipe'
   | 'gas_pipe'
   | 'insulated_gas_pipe'
   | 'radiant_gas_pipe'
+  | 'hp_gas_pipe'
+  | 'hp_radiant_gas_pipe'
   | WireTierId
   | 'logic_wire'
   | 'logic_ribbon'
-  | 'conveyor_rail';
+  | 'conveyor_rail'
+  | 'logistic_rail'
+  | 'hpa_solid_rail'
+  | 'hpa_solid_rail_insulated';
 
 export type BlueprintPortKind =
   | 'liquid_in'
@@ -656,5 +664,15 @@ export interface BlueprintUserPrefs {
   showPipeFlow?: boolean;
   /** Show geyser eruption spout & overpressure markers on canvas (default true) */
   showGeyserSpouts?: boolean;
+  /** Build palette layout style: 'sidebar' (left rail) or 'vanilla' (ONI bottom categories + grid + side details) */
+  paletteLayout?: 'sidebar' | 'vanilla';
+  /** Resizable vanilla panel width in px (shared by checklist & building list) */
+  vanillaPanelWidth?: number;
+  /** Resizable vanilla building grid body max-height in px */
+  vanillaGridHeight?: number;
+  /** Resizable vanilla pending checklist body max-height in px */
+  vanillaChecklistHeight?: number;
+  /** Resizable vanilla recently-used grid body max-height in px */
+  vanillaRecentsHeight?: number;
 }
 

@@ -52,6 +52,7 @@ import type { PipeFlowAnalysis } from './pipeFlowAnalyzer';
 export { extractAutomationSetpointTag };
 import type { BlueprintPowerAnalysis } from './powerAnalyzer';
 import { type BlueprintRoomAnalysis, getRoomVisualStyle } from './roomAnalyzer';
+import type { BlueprintRocketAnalysis } from './rocketAnalyzer';
 
 export interface BlueprintCamera {
   offsetX: number;
@@ -144,6 +145,7 @@ export interface BlueprintRenderOptions {
   roomAnalysis?: BlueprintRoomAnalysis | null;
   powerAnalysis?: BlueprintPowerAnalysis | null;
   connectivityAudit?: BlueprintConnectivityAudit | null;
+  rocketAnalysis?: BlueprintRocketAnalysis | null;
   pipeFlowAnalysis?: PipeFlowAnalysis | null;
   /** When true in liquid/gas/conveyor overlays, render ONI-style animated pipe flow & closed-loop arrows */
   showPipeFlow?: boolean;
@@ -1175,7 +1177,9 @@ function drawConduitLayer(
       drawSegments(spec.color, Math.max(1.5, lw * 0.72));
     } else if (
       cell.variant === 'radiant_liquid_pipe' ||
-      cell.variant === 'radiant_gas_pipe'
+      cell.variant === 'radiant_gas_pipe' ||
+      cell.variant === 'hp_radiant_liquid_pipe' ||
+      cell.variant === 'hp_radiant_gas_pipe'
     ) {
       drawSegments(spec.color, lw);
       if (spec.accentColor) {
@@ -2492,9 +2496,187 @@ const OVER_CRITTER_BUILDING_IDS = new Set<string>(['fish_pick_up', 'fish_release
 
 /**
  * Wide/flat buildings whose extracted sprite aspect is slightly narrower than their true
- * ONI grid footprint (e.g. Liquid Tepidizer 4×1 spans all 4 tiles edge-to-edge in-game).
+ * ONI grid footprint (e.g. Liquid Tepidizer 4×1 and Launch Pad 7×2 span all tiles edge-to-edge in-game).
  */
-const STRETCH_TO_FOOTPRINT_IDS = new Set<string>(['liquid_tepidizer']);
+const STRETCH_TO_FOOTPRINT_IDS = new Set<string>(['liquid_tepidizer', 'launch_pad']);
+
+/**
+ * Stackable rocket modules exported from ONI UI sprites include baked semi-transparent
+ * black ground shadow ellipses (r,g,b=0, a~76..129) whose side wings rise above the
+ * lowest fuselage outline. Stripping connected shadow pixels via a cached offscreen canvas
+ * makes stacked modules sit flush top-to-bottom with crisp outlines and zero halo.
+ */
+const ROCKET_STACK_MODULE_IDS = new Set<string>([
+  'steam_engine_base',
+  'kerosene_engine_base',
+  'biodiesel_engine_base',
+  'solid_booster_base',
+  'liquid_fuel_tank_base',
+  'oxidizer_tank_base',
+  'oxidizer_tank_liquid_base',
+  'cargo_bay_base',
+  'gas_cargo_bay_base',
+  'liquid_cargo_bay_base',
+  'command_module_base',
+  'robo_pilot_command_module_base',
+  'tourist_module_base',
+  'research_module_base',
+  'special_cargo_bay_base',
+  'hydrogen_engine_base',
+  'co2_engine',
+  'sugar_engine',
+  'steam_engine_cluster',
+  'kerosene_engine_cluster_small',
+  'kerosene_engine_cluster',
+  'biodiesel_engine_cluster',
+  'hep_engine',
+  'hydrogen_engine_cluster',
+  'habitat_module_small',
+  'habitat_module_medium',
+  'robo_pilot_module',
+  'nosecone_basic',
+  'nosecone_harvest',
+  'orbital_cargo_module',
+  'scout_module',
+  'pioneer_module',
+  'liquid_fuel_tank_cluster',
+  'small_oxidizer_tank',
+  'oxidizer_tank_cluster',
+  'oxidizer_tank_liquid_cluster',
+  'solid_cargo_bay_small',
+  'liquid_cargo_bay_small',
+  'gas_cargo_bay_small',
+  'cargo_bay_cluster',
+  'liquid_cargo_bay_cluster',
+  'gas_cargo_bay_cluster',
+  'research_cluster_module',
+  'special_cargo_bay_cluster',
+  'battery_module',
+  'solar_panel_module',
+  'artifact_cargo_bay',
+  'scanner_module',
+]);
+
+interface CleanSpriteEntry {
+  sourceImg: HTMLImageElement;
+  img: HTMLCanvasElement;
+  w: number;
+  h: number;
+}
+
+const cleanRocketSpriteCache = new Map<string, CleanSpriteEntry | null>();
+
+function getCleanRocketSprite(
+  defId: string,
+  meta: TrimmedSpriteMeta,
+): { img: CanvasImageSource; sx: number; sy: number; sw: number; sh: number } {
+  const cached = cleanRocketSpriteCache.get(defId);
+  if (cached && cached.sourceImg === meta.img) {
+    return { img: cached.img, sx: 0, sy: 0, sw: cached.w, sh: cached.h };
+  }
+  if (cached === null) {
+    return meta;
+  }
+  try {
+    const w = Math.max(1, Math.round(meta.sw));
+    const h = Math.max(1, Math.round(meta.sh));
+    const work = document.createElement('canvas');
+    work.width = w;
+    work.height = h;
+    const wctx = work.getContext('2d');
+    if (!wctx) {
+      cleanRocketSpriteCache.set(defId, null);
+      return meta;
+    }
+    wctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, 0, 0, w, h);
+    const imgData = wctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+
+    // Flood-fill connected semi-transparent neutral-black shadow pixels in the bottom band
+    const startY = Math.floor(h * 0.65);
+    const visited = new Uint8Array(w * h);
+    const queue = new Int32Array(w * h);
+    let head = 0;
+    let tail = 0;
+
+    const isShadowOrEmpty = (p: number): boolean => {
+      const a = data[p + 3];
+      if (a <= 5) return true;
+      return a <= 165 && data[p] <= 12 && data[p + 1] <= 12 && data[p + 2] <= 12;
+    };
+
+    const tryPush = (x: number, y: number) => {
+      const idx = y * w + x;
+      if (visited[idx]) return;
+      if (isShadowOrEmpty(idx * 4)) {
+        visited[idx] = 1;
+        queue[tail++] = idx;
+      }
+    };
+
+    for (let x = 0; x < w; x++) tryPush(x, h - 1);
+    for (let y = startY; y < h; y++) {
+      tryPush(0, y);
+      if (w > 1) tryPush(w - 1, y);
+    }
+
+    while (head < tail) {
+      const idx = queue[head++];
+      const p = idx * 4;
+      if (data[p + 3] > 0) {
+        data[p] = 0;
+        data[p + 1] = 0;
+        data[p + 2] = 0;
+        data[p + 3] = 0;
+      }
+      const x = idx % w;
+      const y = (idx - x) / w;
+      if (x > 0) tryPush(x - 1, y);
+      if (x + 1 < w) tryPush(x + 1, y);
+      if (y > startY) tryPush(x, y - 1);
+      if (y + 1 < h) tryPush(x, y + 1);
+    }
+
+    wctx.putImageData(imgData, 0, 0);
+
+    // Compute tight opaque bounding box after shadow removal
+    let minX = w;
+    let minY = h;
+    let maxX = -1;
+    let maxY = -1;
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        if (data[(row + x) * 4 + 3] >= 20) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < minX || maxY < minY) {
+      cleanRocketSpriteCache.set(defId, null);
+      return meta;
+    }
+    const cw = maxX - minX + 1;
+    const ch = maxY - minY + 1;
+    const out = document.createElement('canvas');
+    out.width = cw;
+    out.height = ch;
+    const octx = out.getContext('2d');
+    if (!octx) {
+      cleanRocketSpriteCache.set(defId, null);
+      return meta;
+    }
+    octx.drawImage(work, minX, minY, cw, ch, 0, 0, cw, ch);
+    cleanRocketSpriteCache.set(defId, { sourceImg: meta.img, img: out, w: cw, h: ch });
+    return { img: out, sx: 0, sy: 0, sw: cw, sh: ch };
+  } catch {
+    cleanRocketSpriteCache.set(defId, null);
+    return meta;
+  }
+}
 
 /**
  * Backwall-mounted aquatic ranch stations that visually rest flush on the bottom of
@@ -3269,6 +3451,7 @@ function drawBuildingInstance(
     if (meta) {
       const overhangSpec = !inst.rotation ? UNDER_TILE_SPECS[def.id] : undefined;
       const fitOverride = SPRITE_FIT_OVERRIDES[def.id];
+      const isRocketStack = !inst.rotation && ROCKET_STACK_MODULE_IDS.has(def.id);
       if (overhangSpec) {
         drawOverhangSlice(ctx, inst, def, meta, overhangSpec, camera, 'over', alpha);
       } else if (fitOverride) {
@@ -3300,6 +3483,15 @@ function drawBuildingInstance(
             dh,
           );
         }
+        ctx.restore();
+      } else if (isRocketStack) {
+        const clean = getCleanRocketSprite(def.id, meta);
+        const dh = def.height * ts;
+        const dw = Math.min(def.width * ts, dh * (clean.sw / clean.sh));
+        ctx.save();
+        ctx.translate(px + pw / 2, py + ph / 2);
+        if (inst.flippedX) ctx.scale(-1, 1);
+        ctx.drawImage(clean.img, clean.sx, clean.sy, clean.sw, clean.sh, -dw / 2, -dh / 2, dw, dh);
         ctx.restore();
       } else if (STRETCH_TO_FOOTPRINT_IDS.has(def.id)) {
         const inset = Math.max(0.5, ts * 0.02);
@@ -3470,6 +3662,7 @@ export function renderBlueprintCanvas(
     roomAnalysis,
     powerAnalysis,
     connectivityAudit,
+    rocketAnalysis,
     pipeFlowAnalysis,
     showPipeFlow = true,
     flowAnimPhase = 0.5,
@@ -4336,6 +4529,58 @@ export function renderBlueprintCanvas(
   // 8. F11 Room Space Overlay
   if (overlay === 'room' && roomAnalysis) {
     drawRoomOverlay(ctx, roomAnalysis, camera, selectedRoomAnchor, doc, theme);
+  }
+
+  // 8-rocket. Compact height limit line & missing-module status pill beside each rocket stack
+  if (rocketAnalysis && rocketAnalysis.rockets.length > 0 && ts >= 10) {
+    for (const r of rocketAnalysis.rockets) {
+      const limitY = camera.offsetY + (r.baseY - r.maxHeight) * ts;
+      const rx0 = camera.offsetX + r.minX * ts;
+      const rx1 = camera.offsetX + r.maxX * ts;
+      const topPx = camera.offsetY + r.topY * ts;
+
+      // Draw dashed ceiling guide line when height is exceeded or rocket is missing key parts
+      if (r.isHeightExceeded || (r.maxHeight > 0 && r.totalHeight >= r.maxHeight - 3)) {
+        ctx.save();
+        ctx.strokeStyle = r.isHeightExceeded ? '#EF4444' : 'rgba(245, 158, 11, 0.72)';
+        ctx.lineWidth = r.isHeightExceeded ? 2 : 1.3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(rx0 - 4, limitY);
+        ctx.lineTo(rx1 + 4, limitY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = '700 10px "JetBrains Mono", "PingFang SC", sans-serif';
+        ctx.fillStyle = r.isHeightExceeded ? '#EF4444' : '#D97706';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`上限 ${r.maxHeight} 格`, rx1 + 6, limitY + 4);
+        ctx.restore();
+      }
+
+      // Status pill tucked cleanly to the top-right of the rocket stack
+      const statusText = r.isValid
+        ? `${r.totalHeight}/${r.maxHeight} 格 · 就绪`
+        : `${r.totalHeight}/${r.maxHeight} 格 · ${r.missingLabels.slice(0, 3).join(' · ') || '结构异常'}${r.missingLabels.length > 3 ? ` +${r.missingLabels.length - 3}` : ''}`;
+      const hasError = r.issues.some((i) => i.severity === 'error');
+      ctx.save();
+      ctx.font = '700 11px "Plus Jakarta Sans", "PingFang SC", sans-serif';
+      const tw = ctx.measureText(statusText).width + 14;
+      const th = 22;
+      const pillX = Math.max(8, Math.min(viewportWidth - tw - 8, rx1 + 10));
+      const pillY = Math.max(8, Math.min(viewportHeight - th - 8, topPx));
+      ctx.fillStyle = theme === 'dark' ? 'rgba(13, 17, 24, 0.92)' : 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeStyle = r.isValid ? '#10B981' : hasError ? '#EF4444' : '#F59E0B';
+      ctx.lineWidth = 1.4;
+      drawRoundedRect(ctx, pillX, pillY, tw, th, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = r.isValid ? '#059669' : hasError ? '#DC2626' : '#D97706';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(statusText, pillX + tw / 2, pillY + th / 2 + 0.5);
+      ctx.restore();
+    }
   }
 
   // 8a. Custom Canvas Text Remark Tags (pinned above buildings & overlays so annotations stay legible everywhere)

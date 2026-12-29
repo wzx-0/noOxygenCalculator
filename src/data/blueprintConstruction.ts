@@ -21,6 +21,7 @@ const RAW_MINERAL_IDS = [
   'sedimentary_rock',
   'mafic_rock',
   'shale',
+  'coquina',
   'obsidian',
   'ceramic',
   'fossil',
@@ -37,9 +38,10 @@ const METAL_ORE_IDS = [
   'nickel_ore',
   'cinnabar_ore',
   'uranium_ore',
-  // In ONI, Steel / Niobium / Thermium also carry the Metal tag (buildable for Aquatuners, Pumps, etc.)
+  // In ONI, Steel / Niobium / Iridium / Thermium also carry the Metal tag (buildable for Aquatuners, Pumps, etc.)
   'steel',
   'niobium',
+  'iridium',
   'thermium',
 ] as const;
 
@@ -62,10 +64,12 @@ const REFINED_METAL_IDS = [
 const WOOD_IDS = ['wood', 'plywood', 'gum_wood'] as const;
 const PLASTIC_IDS = ['plastic', 'plastium'] as const;
 const RUBBER_OR_PLASTIC_IDS = ['plastic', 'rubber', 'plastium'] as const;
-const GLASS_IDS = ['glass', 'diamond'] as const;
+const GLASS_IDS = ['glass', 'diamond', 'pearl', 'amber'] as const;
 const FARMABLE_IDS = ['dirt', 'clay', 'sand', 'algae', 'slime', 'fertilizer', 'regolith'] as const;
 const ICE_IDS = ['ice', 'polluted_ice', 'brine_ice', 'snow'] as const;
 const FIBER_IDS = ['reed_fiber', 'feather_fiber'] as const;
+const FOSSIL_IDS = ['fossil', 'amber'] as const;
+const PRECIOUS_ROCK_IDS = ['diamond', 'granite', 'obsidian', 'igneous_rock'] as const;
 
 const ANY_BUILDABLE_IDS = [
   ...RAW_MINERAL_IDS,
@@ -216,13 +220,13 @@ export const ONI_MATERIAL_CATEGORY_META: Record<OniBuildMaterialCategory, OniMat
     id: 'fossil',
     label: '化石',
     defaultMaterialId: 'fossil',
-    selectableMaterialIds: ['fossil'],
+    selectableMaterialIds: FOSSIL_IDS,
   },
   precious_rock: {
     id: 'precious_rock',
     label: '珍贵岩石',
     defaultMaterialId: 'diamond',
-    selectableMaterialIds: ['diamond', 'granite', 'igneous_rock'],
+    selectableMaterialIds: PRECIOUS_ROCK_IDS,
   },
   none: {
     id: 'none',
@@ -595,6 +599,13 @@ export const DECOMP_CONSTRUCTION_BY_PREFAB: Record<string, readonly CompactSlot[
   SolidBooster: [['steel', 200]],
   SolidCargoBaySmall: [['refined_metal', 200]],
   SolidConduit: [['metal_ore', 100]],
+  HighPressureGasConduit: [['steel', 10], ['plastic', 5]],
+  HighPressureGasConduitRadiant: [['steel', 30]],
+  HighPressureLiquidConduit: [['steel', 10], ['plastic', 5]],
+  HighPressureLiquidConduitRadiant: [['steel', 30]],
+  LogisticRail: [['metal_ore', 50]],
+  HPA_SolidRail: [['steel', 100]],
+  HPA_SolidRail_Insulated: [['steel', 125], ['glass', 25]],
   SolidConduitBridge: [['metal_ore', 400]],
   SolidConduitDiseaseSensor: [['refined_metal', 25], ['plastic', 50]],
   SolidConduitElementSensor: [['refined_metal', 25]],
@@ -714,9 +725,13 @@ export const CONDUIT_VARIANT_PREFAB_MAP: Record<ConduitVariantId, string> = {
   liquid_pipe: 'LiquidConduit',
   insulated_liquid_pipe: 'InsulatedLiquidConduit',
   radiant_liquid_pipe: 'LiquidConduitRadiant',
+  hp_liquid_pipe: 'HighPressureLiquidConduit',
+  hp_radiant_liquid_pipe: 'HighPressureLiquidConduitRadiant',
   gas_pipe: 'GasConduit',
   insulated_gas_pipe: 'InsulatedGasConduit',
   radiant_gas_pipe: 'GasConduitRadiant',
+  hp_gas_pipe: 'HighPressureGasConduit',
+  hp_radiant_gas_pipe: 'HighPressureGasConduitRadiant',
   wire_1kw: 'Wire',
   wire_2kw: 'WireRefined',
   wire_4kw_insulated: 'WireRubber',
@@ -725,6 +740,9 @@ export const CONDUIT_VARIANT_PREFAB_MAP: Record<ConduitVariantId, string> = {
   logic_wire: 'LogicWire',
   logic_ribbon: 'LogicRibbon',
   conveyor_rail: 'SolidConduit',
+  logistic_rail: 'LogisticRail',
+  hpa_solid_rail: 'HPA_SolidRail',
+  hpa_solid_rail_insulated: 'HPA_SolidRail_Insulated',
 };
 
 function materializeSlots(
@@ -917,6 +935,90 @@ export function getSelectableMaterialsForCategory(
     pushUnique(id);
   }
   return out;
+}
+
+export interface MaterialBuildBonusInfo {
+  /** Overheat temperature modifier in °C (from LegacyModMain.cs) */
+  overheatModC: number;
+  /** Decor multiplier bonus in % (e.g. 50 means +50%, from LegacyModMain.cs) */
+  decorPct: number;
+  /** Concise thermal conductivity / specialty highlight */
+  shortTags: string[];
+  /** Compact one-line summary for dropdown option hints */
+  optionHint: string;
+  /** Full compact summary for small text below the selector */
+  detailLine: string;
+}
+
+/** Exact LegacyModMain.cs overheat (°C) and decor (fractional multiplier) modifiers. */
+const ELEMENT_BUILD_MODIFIERS: Record<string, { overheat?: number; decor?: number; note?: string }> = {
+  insulation: { overheat: 200, note: '极限绝热' },
+  ceramic: { overheat: 200, decor: 20, note: '优质绝热' },
+  steel: { overheat: 200, note: '高强耐热' },
+  niobium: { overheat: 500, decor: 50, note: '太空合金' },
+  iridium: { overheat: 500, decor: 20, note: '极高导热' },
+  thermium: { overheat: 900, note: '极限导热/耐热' },
+  plastium: { overheat: 900, note: '耐高温塑料' },
+  diamond: { overheat: 200, decor: 100, note: '透光高导热' },
+  pearl: { decor: 50, note: '透光偏绝热' },
+  glass: { note: '基础透光' },
+  amber: { note: '低温易熔' },
+  gold: { overheat: 50, decor: 50 },
+  copper: { overheat: 50, decor: 20 },
+  iron: { overheat: 50 },
+  tungsten: { overheat: 50, note: '极高熔点' },
+  aluminum: { note: '超高导热' },
+  cobalt: { note: '高导热' },
+  nickel: { note: '较高导热' },
+  lead: { overheat: -20, note: '易过热慎用' },
+  gold_amalgam: { overheat: 50, decor: 10 },
+  copper_ore: { decor: 10 },
+  aluminum_ore: { note: '高导热矿石' },
+  granite: { overheat: 15, decor: 20, note: '导热偏高' },
+  igneous_rock: { overheat: 15, note: '均衡绝热' },
+  obsidian: { overheat: 15, note: '极高熔点' },
+  sandstone: { decor: 10 },
+  mafic_rock: { note: '绝热佳' },
+  coquina: { note: '水生基础岩' },
+  wood: { decor: 50, note: '绝热' },
+  dirt: { overheat: -10 },
+};
+
+export function getMaterialBuildBonusInfo(
+  materialId: string | undefined,
+  enabledDlcs?: DlcId[],
+): MaterialBuildBonusInfo | null {
+  if (!materialId) return null;
+  const matMap = getActiveMaterialMap(enabledDlcs);
+  const mat = matMap[materialId];
+  const mod = ELEMENT_BUILD_MODIFIERS[materialId];
+  const overheatModC = mod?.overheat ?? 0;
+  const decorPct = mod?.decor ?? 0;
+  const shortTags: string[] = [];
+  if (overheatModC !== 0) {
+    shortTags.push(`过热 ${overheatModC > 0 ? '+' : ''}${overheatModC}°C`);
+  }
+  if (decorPct !== 0) {
+    shortTags.push(`装饰 +${decorPct}%`);
+  }
+  const tc = mat?.tc;
+  const detailParts = [...shortTags];
+  if (typeof tc === 'number' && Number.isFinite(tc)) {
+    const tcStr = tc < 0.01 ? tc.toFixed(5) : tc < 1 ? tc.toFixed(2) : tc >= 20 ? String(Math.round(tc)) : tc.toFixed(1).replace(/\.0$/, '');
+    detailParts.push(`导热 ${tcStr}`);
+  }
+  if (mod?.note) {
+    detailParts.push(mod.note);
+  }
+  const optionParts = [...shortTags];
+  if (optionParts.length === 0 && mod?.note) optionParts.push(mod.note);
+  return {
+    overheatModC,
+    decorPct,
+    shortTags,
+    optionHint: optionParts.join(' · '),
+    detailLine: detailParts.join(' · '),
+  };
 }
 
 /**

@@ -3454,7 +3454,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "steam_engine_base",
     name: "蒸汽引擎（本体）",
     enName: "Steam Engine",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 7,
     height: 5,
@@ -3476,7 +3476,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "kerosene_engine_base",
     name: "石油引擎（本体）",
     enName: "Petroleum Engine",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 7,
     height: 5,
@@ -3496,7 +3496,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "biodiesel_engine_base",
     name: "生物柴油引擎（本体）",
     enName: "Biodiesel Engine",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 7,
     height: 5,
@@ -3516,7 +3516,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "solid_booster_base",
     name: "固体燃料推进器（本体）",
     enName: "Solid Fuel Thruster",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 7,
     height: 5,
@@ -3536,7 +3536,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "liquid_fuel_tank_base",
     name: "液体燃料舱（本体）",
     enName: "Liquid Fuel Tank",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 5,
     height: 5,
@@ -3558,7 +3558,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "oxidizer_tank_base",
     name: "固体氧化剂舱（本体）",
     enName: "Solid Oxidizer Tank",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 5,
     height: 5,
@@ -3578,7 +3578,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "oxidizer_tank_liquid_base",
     name: "液体氧化剂舱（本体）",
     enName: "Liquid Oxidizer Tank",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 5,
     height: 5,
@@ -3600,7 +3600,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "cargo_bay_base",
     name: "货舱（本体）",
     enName: "Cargo Bay",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 5,
     height: 5,
@@ -3622,7 +3622,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "gas_cargo_bay_base",
     name: "气体货舱（本体）",
     enName: "Gas Cargo Canister",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 5,
     height: 5,
@@ -3644,7 +3644,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "liquid_cargo_bay_base",
     name: "液体货舱（本体）",
     enName: "Liquid Cargo Tank",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 5,
     height: 5,
@@ -3666,7 +3666,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "command_module_base",
     name: "指挥舱（本体）",
     enName: "Command Capsule",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 5,
     height: 5,
@@ -3689,7 +3689,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "robo_pilot_command_module_base",
     name: "自动驾驶指挥舱（本体）",
     enName: "Robo-Pilot Capsule",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "bionic",
     width: 5,
     height: 5,
@@ -3712,7 +3712,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "tourist_module_base",
     name: "观光舱（本体）",
     enName: "Sight-Seeing Module",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 5,
     height: 5,
@@ -3732,7 +3732,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "research_module_base",
     name: "研究舱（本体）",
     enName: "Research Module",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 5,
     height: 5,
@@ -3752,7 +3752,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "special_cargo_bay_base",
     name: "生物货舱（本体）",
     enName: "Biological Cargo Bay",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 5,
     height: 5,
@@ -3772,7 +3772,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "hydrogen_engine_base",
     name: "液氢引擎（本体）",
     enName: "Hydrogen Engine",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "base",
     width: 7,
     height: 5,
@@ -4182,7 +4182,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "co2_engine",
     name: "二氧化碳引擎",
     enName: "Carbon Dioxide Engine",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 2,
@@ -4204,7 +4204,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "sugar_engine",
     name: "蔗糖引擎",
     enName: "Sugar Engine",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 3,
@@ -4225,7 +4225,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "steam_engine_cluster",
     name: "蒸汽引擎",
     enName: "Steam Engine",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 7,
     height: 5,
@@ -4248,7 +4248,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "kerosene_engine_cluster_small",
     name: "小型石油引擎",
     enName: "Small Petroleum Engine",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 4,
@@ -4271,7 +4271,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "kerosene_engine_cluster",
     name: "石油引擎",
     enName: "Petroleum Engine",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 7,
     height: 5,
@@ -4292,7 +4292,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "biodiesel_engine_cluster",
     name: "生物柴油引擎",
     enName: "Biodiesel Engine",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 7,
     height: 5,
@@ -4313,7 +4313,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "hep_engine",
     name: "辐射粒子引擎",
     enName: "Radbolt Engine",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 5,
     height: 5,
@@ -4335,7 +4335,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "hydrogen_engine_cluster",
     name: "液氢引擎",
     enName: "Hydrogen Engine",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 7,
     height: 5,
@@ -4356,7 +4356,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "habitat_module_small",
     name: "单人太空舱",
     enName: "Solo Spacefarer Nosecone",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 3,
@@ -4381,7 +4381,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "habitat_module_medium",
     name: "太空舱",
     enName: "Spacefarer Module",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 5,
     height: 4,
@@ -4406,7 +4406,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "robo_pilot_module",
     name: "自动驾驶舱",
     enName: "Robo-Pilot Module",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "bionic",
     width: 3,
     height: 4,
@@ -4426,7 +4426,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "nosecone_basic",
     name: "基础鼻锥",
     enName: "Basic Nosecone",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 5,
     height: 2,
@@ -4446,7 +4446,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "nosecone_harvest",
     name: "钻头前锥",
     enName: "Drillcone",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 5,
     height: 4,
@@ -4466,7 +4466,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "orbital_cargo_module",
     name: "轨道货舱",
     enName: "Orbital Cargo Module",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 2,
@@ -4486,7 +4486,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "scout_module",
     name: "侦察者舱",
     enName: "Rover's Module",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 3,
@@ -4506,7 +4506,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "pioneer_module",
     name: "先锋舱",
     enName: "Trailblazer Module",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 3,
@@ -4526,7 +4526,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "liquid_fuel_tank_cluster",
     name: "大型液态燃料舱",
     enName: "Large Liquid Fuel Tank",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 5,
     height: 5,
@@ -4548,7 +4548,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "small_oxidizer_tank",
     name: "小型固体氧化剂舱",
     enName: "Small Solid Oxidizer Tank",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 2,
@@ -4568,7 +4568,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "oxidizer_tank_cluster",
     name: "大型固体氧化剂舱",
     enName: "Large Solid Oxidizer Tank",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 5,
     height: 5,
@@ -4588,7 +4588,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "oxidizer_tank_liquid_cluster",
     name: "液态氧化剂舱",
     enName: "Liquid Oxidizer Tank",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 5,
     height: 2,
@@ -4610,7 +4610,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "solid_cargo_bay_small",
     name: "货舱",
     enName: "Cargo Bay",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 3,
@@ -4630,7 +4630,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "liquid_cargo_bay_small",
     name: "小型液体货舱",
     enName: "Liquid Cargo Tank",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 3,
@@ -4650,7 +4650,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "gas_cargo_bay_small",
     name: "小型气体货舱",
     enName: "Gas Cargo Canister",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 3,
@@ -4670,7 +4670,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "cargo_bay_cluster",
     name: "大型固体货舱",
     enName: "Large Cargo Bay",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 5,
     height: 5,
@@ -4690,7 +4690,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "liquid_cargo_bay_cluster",
     name: "大型液体货舱",
     enName: "Large Liquid Cargo Tank",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 5,
     height: 5,
@@ -4710,7 +4710,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "gas_cargo_bay_cluster",
     name: "大型气体货舱",
     enName: "Large Gas Cargo Canister",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 5,
     height: 5,
@@ -4730,7 +4730,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "research_cluster_module",
     name: "制图舱",
     enName: "Cartographic Module",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 2,
@@ -4750,7 +4750,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "special_cargo_bay_cluster",
     name: "生物货舱",
     enName: "Critter Cargo Bay",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 1,
@@ -4770,7 +4770,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "battery_module",
     name: "火箭电池舱",
     enName: "Battery Module",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 2,
@@ -4790,7 +4790,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "solar_panel_module",
     name: "火箭太阳能板",
     enName: "Solar Panel Module",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 1,
@@ -4811,7 +4811,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "artifact_cargo_bay",
     name: "文物货舱",
     enName: "Artifact Transport Module",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 3,
     height: 1,
@@ -4831,7 +4831,7 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     id: "scanner_module",
     name: "星图扫描舱",
     enName: "Scanner Module",
-    category: "rocketry",
+    category: "rocket_modules",
     dlc: "spaced_out",
     width: 5,
     height: 5,
@@ -4863,7 +4863,8 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     providesFloorSupport: true,
     ports: [],
     buildCostKg: 450,
-    defaultMaterialId: "igneous_rock",    gamePrefabId: "InsulationCompositionTile",
+    defaultMaterialId: "igneous_rock",
+    gamePrefabId: "InsulationCompositionTile",
     iconKey: "buildings/ir_insulation_composition_tile",
     schematicColor: "#D97706",
     shortLabel: "复合隔热",
@@ -4882,7 +4883,8 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     isLiquidPassable: true,
     ports: [],
     buildCostKg: 20,
-    defaultMaterialId: "glass",    gamePrefabId: "SpacerWindowWall",
+    defaultMaterialId: "glass",
+    gamePrefabId: "SpacerWindowWall",
     iconKey: "buildings/ir_spacer_window_wall",
     schematicColor: "#38BDF8",
     shortLabel: "太空窗墙",
@@ -4902,7 +4904,8 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     isLiquidPassable: true,
     ports: [],
     buildCostKg: 60,
-    defaultMaterialId: "glass",    gamePrefabId: "SpacerWindowLarge",
+    defaultMaterialId: "glass",
+    gamePrefabId: "SpacerWindowLarge",
     iconKey: "buildings/ir_spacer_window_large",
     schematicColor: "#38BDF8",
     shortLabel: "大型窗墙",
@@ -4925,7 +4928,8 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       { dx: 0, dy: 1, kind: "conveyor_out", label: "物流轨出" },
     ],
     buildCostKg: 200,
-    defaultMaterialId: "iron_ore",    gamePrefabId: "LogisticLoader",
+    defaultMaterialId: "iron_ore",
+    gamePrefabId: "LogisticLoader",
     iconKey: "buildings/ir_logistic_loader",
     schematicColor: "#F97316",
     shortLabel: "物流装载",
@@ -4950,7 +4954,8 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       { dx: 2, dy: 0, kind: "conveyor_out", label: "物流出" },
     ],
     buildCostKg: 200,
-    defaultMaterialId: "iron_ore",    gamePrefabId: "LogisticBridge",
+    defaultMaterialId: "iron_ore",
+    gamePrefabId: "LogisticBridge",
     iconKey: "buildings/ir_logistic_bridge",
     schematicColor: "#F97316",
     shortLabel: "物流轨桥",
@@ -4969,7 +4974,8 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     isLiquidPassable: true,
     ports: [{ dx: 0, dy: 0, kind: "conveyor_in", label: "物流进" }],
     buildCostKg: 100,
-    defaultMaterialId: "iron_ore",    gamePrefabId: "LogisticVent",
+    defaultMaterialId: "iron_ore",
+    gamePrefabId: "LogisticVent",
     iconKey: "buildings/ir_logistic_vent",
     schematicColor: "#F97316",
     shortLabel: "物流排口",
@@ -4990,13 +4996,15 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     sweepRadius: 12,
     ports: [{ dx: 1, dy: 0, kind: "power_in", label: "供电" }],
     buildCostKg: 402,
-    defaultMaterialId: "steel",    gamePrefabId: "HPA_TransferArm",
+    defaultMaterialId: "steel",
+    gamePrefabId: "HPA_TransferArm",
     iconKey: "buildings/ir_hpa_transfer_arm",
     schematicColor: "#EA580C",
     shortLabel: "重型清扫",
     roomTags: ["industrial"],
     note: "工业革命 Mod 重型物流清扫器（范围 12 格）。",
-  },
+  },
+
   // === Industrial Revolution full remaining buildings (auto-verified from RonivansLegacy_ChemicalProcessing.dll) ===
   {
     "id": "ir_auto_aio_facility_door",
@@ -5013,11 +5021,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "rotatable": true,
     "ports": [],
     "buildCostKg": 100,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "AIO_FacilityDoor",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "AIO_FacilityDoor",
     "iconKey": "buildings/ir_auto_aio_facility_door",
     "schematicColor": "#64748B",
     "shortLabel": "设施门"
-  },
+  },
+
   {
     "id": "ir_auto_aio_fridge_large",
     "name": "大型冰箱",
@@ -5037,11 +5047,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 400,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "AIO_FridgeLarge",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "AIO_FridgeLarge",
     "iconKey": "buildings/ir_auto_aio_fridge_large",
     "schematicColor": "#38BDF8",
     "shortLabel": "大型冰箱"
-  },
+  },
+
   {
     "id": "ir_auto_aio_metal_ladder",
     "name": "金属梯子",
@@ -5055,11 +5067,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "isLiquidPassable": true,
     "ports": [],
     "buildCostKg": 50,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "AIO_MetalLadder",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "AIO_MetalLadder",
     "iconKey": "buildings/ir_auto_aio_metal_ladder",
     "schematicColor": "#94A3B8",
     "shortLabel": "金属梯"
-  },
+  },
+
   {
     "id": "ir_auto_aio_mosaic_tile",
     "name": "马赛克砖",
@@ -5075,11 +5089,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "providesFloorSupport": true,
     "ports": [],
     "buildCostKg": 100,
-    "defaultMaterialId": "igneous_rock",    "gamePrefabId": "AIO_MosaicTile",
+    "defaultMaterialId": "igneous_rock",
+    "gamePrefabId": "AIO_MosaicTile",
     "iconKey": "buildings/ir_auto_aio_mosaic_tile",
     "schematicColor": "#A855F7",
     "shortLabel": "马赛克砖"
-  },
+  },
+
   {
     "id": "ir_auto_aio_wooden_door",
     "name": "木门",
@@ -5095,11 +5111,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "rotatable": true,
     "ports": [],
     "buildCostKg": 100,
-    "defaultMaterialId": "wood",    "gamePrefabId": "AIO_WoodenDoor",
+    "defaultMaterialId": "wood",
+    "gamePrefabId": "AIO_WoodenDoor",
     "iconKey": "buildings/ir_auto_aio_wooden_door",
     "schematicColor": "#A16207",
     "shortLabel": "木门"
-  },
+  },
+
   {
     "id": "ir_auto_cabinet_normal",
     "name": "储物柜",
@@ -5119,11 +5137,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 200,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "CabinetNormal",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "CabinetNormal",
     "iconKey": "buildings/ir_auto_cabinet_normal",
     "schematicColor": "#94A3B8",
     "shortLabel": "储物柜"
-  },
+  },
+
   {
     "id": "ir_auto_cement_mixer",
     "name": "混凝土搅拌机",
@@ -5149,11 +5169,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     ],
     "powerW": 120,
     "buildCostKg": 200,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "CementMixer",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "CementMixer",
     "iconKey": "buildings/ir_auto_cement_mixer",
     "schematicColor": "#94A3B8",
     "shortLabel": "搅拌机"
-  },
+  },
+
   {
     "id": "ir_auto_chemical_aio_chlorine_pump",
     "name": "氯气微型泵",
@@ -5180,11 +5202,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     ],
     "powerW": 10,
     "buildCostKg": 50,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "Chemical_AIO_ChlorinePump",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "Chemical_AIO_ChlorinePump",
     "iconKey": "buildings/ir_auto_chemical_aio_chlorine_pump",
     "schematicColor": "#A3E635",
     "shortLabel": "氯气微泵"
-  },
+  },
+
   {
     "id": "ir_auto_chemical_coal_boiler",
     "name": "燃煤蒸汽炉",
@@ -5214,11 +5238,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 400,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "Chemical_Coal_Boiler",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "Chemical_Coal_Boiler",
     "iconKey": "buildings/ir_auto_chemical_coal_boiler",
     "schematicColor": "#F59E0B",
     "shortLabel": "煤蒸汽炉"
-  },
+  },
+
   {
     "id": "ir_auto_chemical_electric_boiler",
     "name": "电蒸汽炉",
@@ -5249,11 +5275,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     ],
     "powerW": 720,
     "buildCostKg": 400,
-    "defaultMaterialId": "refined_metal",    "gamePrefabId": "Chemical_ElectricBoiler",
+    "defaultMaterialId": "refined_metal",
+    "gamePrefabId": "Chemical_ElectricBoiler",
     "iconKey": "buildings/ir_auto_chemical_electric_boiler",
     "schematicColor": "#F59E0B",
     "shortLabel": "电蒸汽炉"
-  },
+  },
+
   {
     "id": "ir_auto_chemical_gas_boiler",
     "name": "燃气蒸汽炉",
@@ -5288,11 +5316,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 400,
-    "defaultMaterialId": "refined_metal",    "gamePrefabId": "Chemical_Gas_Boiler",
+    "defaultMaterialId": "refined_metal",
+    "gamePrefabId": "Chemical_Gas_Boiler",
     "iconKey": "buildings/ir_auto_chemical_gas_boiler",
     "schematicColor": "#F59E0B",
     "shortLabel": "气蒸汽炉"
-  },
+  },
+
   {
     "id": "ir_auto_chemical_liquid_boiler",
     "name": "燃油蒸汽炉",
@@ -5327,11 +5357,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 400,
-    "defaultMaterialId": "refined_metal",    "gamePrefabId": "Chemical_Liquid_Boiler",
+    "defaultMaterialId": "refined_metal",
+    "gamePrefabId": "Chemical_Liquid_Boiler",
     "iconKey": "buildings/ir_auto_chemical_liquid_boiler",
     "schematicColor": "#F59E0B",
     "shortLabel": "油蒸汽炉"
-  },
+  },
+
   {
     "id": "ir_auto_chemical_wooden_boiler",
     "name": "燃木蒸汽炉",
@@ -5361,11 +5393,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 400,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "Chemical_Wooden_Boiler",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "Chemical_Wooden_Boiler",
     "iconKey": "buildings/ir_auto_chemical_wooden_boiler",
     "schematicColor": "#D97706",
     "shortLabel": "木蒸汽炉"
-  },
+  },
+
   {
     "id": "ir_auto_decompression_liquid_valve",
     "name": "液体减压阀",
@@ -5391,11 +5425,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 100,
-    "defaultMaterialId": "refined_metal",    "gamePrefabId": "DecompressionLiquidValve",
+    "defaultMaterialId": "refined_metal",
+    "gamePrefabId": "DecompressionLiquidValve",
     "iconKey": "buildings/ir_auto_decompression_liquid_valve",
     "schematicColor": "#38BDF8",
     "shortLabel": "液减压阀"
-  },
+  },
+
   {
     "id": "ir_auto_fridge_pod",
     "name": "冷藏仓",
@@ -5415,11 +5451,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 100,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "FridgePod",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "FridgePod",
     "iconKey": "buildings/ir_auto_fridge_pod",
     "schematicColor": "#38BDF8",
     "shortLabel": "冷藏仓"
-  },
+  },
+
   {
     "id": "ir_auto_glass_door_complex",
     "name": "自动玻璃门",
@@ -5442,11 +5480,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     ],
     "powerW": 120,
     "buildCostKg": 100,
-    "defaultMaterialId": "glass",    "gamePrefabId": "GlassDoorComplex",
+    "defaultMaterialId": "glass",
+    "gamePrefabId": "GlassDoorComplex",
     "iconKey": "buildings/ir_auto_glass_door_complex",
     "schematicColor": "#38BDF8",
     "shortLabel": "自动玻门"
-  },
+  },
+
   {
     "id": "ir_auto_glass_door_simple",
     "name": "简易玻璃门",
@@ -5462,11 +5502,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "rotatable": true,
     "ports": [],
     "buildCostKg": 100,
-    "defaultMaterialId": "glass",    "gamePrefabId": "GlassDoorSimple",
+    "defaultMaterialId": "glass",
+    "gamePrefabId": "GlassDoorSimple",
     "iconKey": "buildings/ir_auto_glass_door_simple",
     "schematicColor": "#38BDF8",
     "shortLabel": "玻璃门"
-  },
+  },
+
   {
     "id": "ir_auto_high_pressure_gas_conduit_bridge",
     "name": "高压气体管桥",
@@ -5493,11 +5535,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 100,
-    "defaultMaterialId": "steel",    "gamePrefabId": "HighPressureGasConduitBridge",
+    "defaultMaterialId": "steel",
+    "gamePrefabId": "HighPressureGasConduitBridge",
     "iconKey": "buildings/ir_auto_high_pressure_gas_conduit_bridge",
     "schematicColor": "#22C55E",
     "shortLabel": "高压气桥"
-  },
+  },
+
   {
     "id": "ir_auto_high_pressure_liquid_conduit_bridge",
     "name": "高压液体管桥",
@@ -5524,11 +5568,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 100,
-    "defaultMaterialId": "steel",    "gamePrefabId": "HighPressureLiquidConduitBridge",
+    "defaultMaterialId": "steel",
+    "gamePrefabId": "HighPressureLiquidConduitBridge",
     "iconKey": "buildings/ir_auto_high_pressure_liquid_conduit_bridge",
     "schematicColor": "#0EA5E9",
     "shortLabel": "高压液桥"
-  },
+  },
+
   {
     "id": "ir_auto_hpa_rail_merger",
     "name": "重型轨道合流器",
@@ -5570,11 +5616,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     ],
     "powerW": 60,
     "buildCostKg": 200,
-    "defaultMaterialId": "steel",    "gamePrefabId": "HPA_RailMerger",
+    "defaultMaterialId": "steel",
+    "gamePrefabId": "HPA_RailMerger",
     "iconKey": "buildings/ir_auto_hpa_rail_merger",
     "schematicColor": "#EA580C",
     "shortLabel": "轨道合流"
-  },
+  },
+
   {
     "id": "ir_auto_hpa_solid_rail_bridge",
     "name": "重型轨道桥",
@@ -5601,11 +5649,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 200,
-    "defaultMaterialId": "steel",    "gamePrefabId": "HPA_SolidRailBridge",
+    "defaultMaterialId": "steel",
+    "gamePrefabId": "HPA_SolidRailBridge",
     "iconKey": "buildings/ir_auto_hpa_solid_rail_bridge",
     "schematicColor": "#EA580C",
     "shortLabel": "重轨桥"
-  },
+  },
+
   {
     "id": "ir_auto_hpa_solid_rail_bridge_tile",
     "name": "重型穿墙轨桥",
@@ -5633,11 +5683,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 200,
-    "defaultMaterialId": "steel",    "gamePrefabId": "HPA_SolidRailBridgeTile",
+    "defaultMaterialId": "steel",
+    "gamePrefabId": "HPA_SolidRailBridgeTile",
     "iconKey": "buildings/ir_auto_hpa_solid_rail_bridge_tile",
     "schematicColor": "#EA580C",
     "shortLabel": "重穿墙轨"
-  },
+  },
+
   {
     "id": "ir_auto_hpa_solid_rail_valve",
     "name": "重型轨道阀",
@@ -5663,11 +5715,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 200,
-    "defaultMaterialId": "steel",    "gamePrefabId": "HPA_SolidRailValve",
+    "defaultMaterialId": "steel",
+    "gamePrefabId": "HPA_SolidRailValve",
     "iconKey": "buildings/ir_auto_hpa_solid_rail_valve",
     "schematicColor": "#EA580C",
     "shortLabel": "重轨阀"
-  },
+  },
+
   {
     "id": "ir_auto_light_reactor",
     "name": "轻水反应堆",
@@ -5687,11 +5741,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 800,
-    "defaultMaterialId": "steel",    "gamePrefabId": "LightReactor",
+    "defaultMaterialId": "steel",
+    "gamePrefabId": "LightReactor",
     "iconKey": "buildings/ir_auto_light_reactor",
     "schematicColor": "#22C55E",
     "shortLabel": "轻水堆"
-  },
+  },
+
   {
     "id": "ir_auto_logic_alert_light",
     "name": "逻辑警示灯",
@@ -5712,11 +5768,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     ],
     "powerW": 8,
     "buildCostKg": 50,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "LogicAlertLight",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "LogicAlertLight",
     "iconKey": "buildings/ir_auto_logic_alert_light",
     "schematicColor": "#EF4444",
     "shortLabel": "警示灯"
-  },
+  },
+
   {
     "id": "ir_auto_logistic_filter",
     "name": "物流筛选器",
@@ -5747,11 +5805,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 100,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "LogisticFilter",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "LogisticFilter",
     "iconKey": "buildings/ir_auto_logistic_filter",
     "schematicColor": "#F97316",
     "shortLabel": "物流筛选"
-  },
+  },
+
   {
     "id": "ir_auto_logistic_out_box",
     "name": "物流接收箱",
@@ -5772,11 +5832,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 200,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "LogisticOutBox",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "LogisticOutBox",
     "iconKey": "buildings/ir_auto_logistic_out_box",
     "schematicColor": "#F97316",
     "shortLabel": "物流接收"
-  },
+  },
+
   {
     "id": "ir_auto_logistic_rail_valve",
     "name": "物流限流阀",
@@ -5802,11 +5864,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 100,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "LogisticRailValve",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "LogisticRailValve",
     "iconKey": "buildings/ir_auto_logistic_rail_valve",
     "schematicColor": "#F97316",
     "shortLabel": "物流限流"
-  },
+  },
+
   {
     "id": "ir_auto_metallurgy_basic_oil_refinery",
     "name": "简易原油精炼厂",
@@ -5847,11 +5911,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     ],
     "powerW": 90,
     "buildCostKg": 200,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "Metallurgy_BasicOilRefinery",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "Metallurgy_BasicOilRefinery",
     "iconKey": "buildings/ir_auto_metallurgy_basic_oil_refinery",
     "schematicColor": "#F97316",
     "shortLabel": "简易炼油"
-  },
+  },
+
   {
     "id": "ir_auto_reinforced_concrete_tile",
     "name": "钢筋混凝土砖",
@@ -5867,11 +5933,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "providesFloorSupport": true,
     "ports": [],
     "buildCostKg": 200,
-    "defaultMaterialId": "igneous_rock",    "gamePrefabId": "ReinforcedConcreteTile",
+    "defaultMaterialId": "igneous_rock",
+    "gamePrefabId": "ReinforcedConcreteTile",
     "iconKey": "buildings/ir_auto_reinforced_concrete_tile",
     "schematicColor": "#64748B",
     "shortLabel": "混凝土砖"
-  },
+  },
+
   {
     "id": "ir_auto_simple_fridge",
     "name": "简易冰箱",
@@ -5891,11 +5959,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 200,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "SimpleFridge",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "SimpleFridge",
     "iconKey": "buildings/ir_auto_simple_fridge",
     "schematicColor": "#38BDF8",
     "shortLabel": "简易冰箱"
-  },
+  },
+
   {
     "id": "ir_auto_space_box",
     "name": "太空储物箱",
@@ -5909,11 +5979,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "isLiquidPassable": true,
     "ports": [],
     "buildCostKg": 100,
-    "defaultMaterialId": "steel",    "gamePrefabId": "SpaceBox",
+    "defaultMaterialId": "steel",
+    "gamePrefabId": "SpaceBox",
     "iconKey": "buildings/ir_auto_space_box",
     "schematicColor": "#64748B",
     "shortLabel": "太空箱"
-  },
+  },
+
   {
     "id": "ir_auto_spacer_tile_solid",
     "name": "太空实心砖",
@@ -5929,11 +6001,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "providesFloorSupport": true,
     "ports": [],
     "buildCostKg": 100,
-    "defaultMaterialId": "steel",    "gamePrefabId": "SpacerTileSolid",
+    "defaultMaterialId": "steel",
+    "gamePrefabId": "SpacerTileSolid",
     "iconKey": "buildings/ir_auto_spacer_tile_solid",
     "schematicColor": "#475569",
     "shortLabel": "太空实砖"
-  },
+  },
+
   {
     "id": "ir_auto_spacer_tile_window",
     "name": "太空玻璃砖",
@@ -5949,11 +6023,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "providesFloorSupport": true,
     "ports": [],
     "buildCostKg": 100,
-    "defaultMaterialId": "glass",    "gamePrefabId": "SpacerTileWindow",
+    "defaultMaterialId": "glass",
+    "gamePrefabId": "SpacerTileWindow",
     "iconKey": "buildings/ir_auto_spacer_tile_window",
     "schematicColor": "#38BDF8",
     "shortLabel": "太空玻砖"
-  },
+  },
+
   {
     "id": "ir_auto_spacer_wall",
     "name": "太空背景墙",
@@ -5968,11 +6044,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "rotatable": true,
     "ports": [],
     "buildCostKg": 50,
-    "defaultMaterialId": "steel",    "gamePrefabId": "SpacerWall",
+    "defaultMaterialId": "steel",
+    "gamePrefabId": "SpacerWall",
     "iconKey": "buildings/ir_auto_spacer_wall",
     "schematicColor": "#475569",
     "shortLabel": "太空墙"
-  },
+  },
+
   {
     "id": "ir_auto_spacer_wall_large",
     "name": "大型太空背景墙",
@@ -5987,11 +6065,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "rotatable": true,
     "ports": [],
     "buildCostKg": 150,
-    "defaultMaterialId": "steel",    "gamePrefabId": "SpacerWallLarge",
+    "defaultMaterialId": "steel",
+    "gamePrefabId": "SpacerWallLarge",
     "iconKey": "buildings/ir_auto_spacer_wall_large",
     "schematicColor": "#475569",
     "shortLabel": "大太空墙"
-  },
+  },
+
   {
     "id": "ir_auto_storage_pod",
     "name": "储物仓",
@@ -6005,11 +6085,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "isLiquidPassable": true,
     "ports": [],
     "buildCostKg": 100,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "StoragePod",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "StoragePod",
     "iconKey": "buildings/ir_auto_storage_pod",
     "schematicColor": "#94A3B8",
     "shortLabel": "储物仓"
-  },
+  },
+
   {
     "id": "ir_auto_structure_frame_large",
     "name": "大型结构框",
@@ -6024,11 +6106,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "rotatable": true,
     "ports": [],
     "buildCostKg": 150,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "StructureFrameLarge",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "StructureFrameLarge",
     "iconKey": "buildings/ir_auto_structure_frame_large",
     "schematicColor": "#64748B",
     "shortLabel": "大结构框"
-  },
+  },
+
   {
     "id": "ir_auto_structure_frame_small",
     "name": "小型结构框",
@@ -6043,11 +6127,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "rotatable": true,
     "ports": [],
     "buildCostKg": 50,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "StructureFrameSmall",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "StructureFrameSmall",
     "iconKey": "buildings/ir_auto_structure_frame_small",
     "schematicColor": "#64748B",
     "shortLabel": "小结构框"
-  },
+  },
+
   {
     "id": "ir_auto_structure_tile",
     "name": "结构砖",
@@ -6063,11 +6149,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "providesFloorSupport": true,
     "ports": [],
     "buildCostKg": 100,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "StructureTile",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "StructureTile",
     "iconKey": "buildings/ir_auto_structure_tile",
     "schematicColor": "#64748B",
     "shortLabel": "结构砖"
-  },
+  },
+
   {
     "id": "ir_auto_wall_gas_tank",
     "name": "壁挂储气罐",
@@ -6093,11 +6181,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 80,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "WallGasTank",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "WallGasTank",
     "iconKey": "buildings/ir_auto_wall_gas_tank",
     "schematicColor": "#22C55E",
     "shortLabel": "壁挂气罐"
-  },
+  },
+
   {
     "id": "ir_auto_wall_liquid_tank",
     "name": "壁挂储液罐",
@@ -6123,11 +6213,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
       }
     ],
     "buildCostKg": 80,
-    "defaultMaterialId": "iron_ore",    "gamePrefabId": "WallLiquidTank",
+    "defaultMaterialId": "iron_ore",
+    "gamePrefabId": "WallLiquidTank",
     "iconKey": "buildings/ir_auto_wall_liquid_tank",
     "schematicColor": "#0EA5E9",
     "shortLabel": "壁挂液罐"
-  },
+  },
+
   {
     "id": "ir_auto_wooden_ceiling",
     "name": "木质吊顶",
@@ -6141,11 +6233,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "isLiquidPassable": true,
     "ports": [],
     "buildCostKg": 50,
-    "defaultMaterialId": "wood",    "gamePrefabId": "WoodenCeiling",
+    "defaultMaterialId": "wood",
+    "gamePrefabId": "WoodenCeiling",
     "iconKey": "buildings/ir_auto_wooden_ceiling",
     "schematicColor": "#A16207",
     "shortLabel": "木吊顶"
-  },
+  },
+
   {
     "id": "ir_auto_wooden_composition_tile",
     "name": "木质复合砖",
@@ -6161,11 +6255,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "providesFloorSupport": true,
     "ports": [],
     "buildCostKg": 100,
-    "defaultMaterialId": "wood",    "gamePrefabId": "WoodenCompositionTile",
+    "defaultMaterialId": "wood",
+    "gamePrefabId": "WoodenCompositionTile",
     "iconKey": "buildings/ir_auto_wooden_composition_tile",
     "schematicColor": "#A16207",
     "shortLabel": "木复合砖"
-  },
+  },
+
   {
     "id": "ir_auto_wooden_corner_arch",
     "name": "木质角拱",
@@ -6180,11 +6276,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "rotatable": true,
     "ports": [],
     "buildCostKg": 50,
-    "defaultMaterialId": "wood",    "gamePrefabId": "WoodenCornerArch",
+    "defaultMaterialId": "wood",
+    "gamePrefabId": "WoodenCornerArch",
     "iconKey": "buildings/ir_auto_wooden_corner_arch",
     "schematicColor": "#A16207",
     "shortLabel": "木角拱"
-  },
+  },
+
   {
     "id": "ir_auto_wooden_gas_tile",
     "name": "木质透气砖",
@@ -6200,11 +6298,13 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "providesFloorSupport": true,
     "ports": [],
     "buildCostKg": 100,
-    "defaultMaterialId": "wood",    "gamePrefabId": "WoodenGasTile",
+    "defaultMaterialId": "wood",
+    "gamePrefabId": "WoodenGasTile",
     "iconKey": "buildings/ir_auto_wooden_gas_tile",
     "schematicColor": "#A16207",
     "shortLabel": "木透气砖"
-  },
+  },
+
   {
     "id": "ir_auto_wooden_mesh_tile",
     "name": "木质网格砖",
@@ -6220,7 +6320,8 @@ export const EXTRA_BLUEPRINT_BUILDING_DEFS: BlueprintBuildingDef[] = [
     "providesFloorSupport": true,
     "ports": [],
     "buildCostKg": 100,
-    "defaultMaterialId": "wood",    "gamePrefabId": "WoodenMeshTile",
+    "defaultMaterialId": "wood",
+    "gamePrefabId": "WoodenMeshTile",
     "iconKey": "buildings/ir_auto_wooden_mesh_tile",
     "schematicColor": "#A16207",
     "shortLabel": "木网格砖"

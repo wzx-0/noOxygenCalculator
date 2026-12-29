@@ -899,7 +899,6 @@ export function extractWorkbenchEntitiesFromBlueprint(
       // Collect noteworthy non-catalog powered or ranch/farm/logistics support buildings
       const isNoteworthyAux =
         def.objectLayer === 'building' &&
-        def.category !== 'structure' &&
         ((def.powerW && def.powerW !== 0) || Boolean(AUXILIARY_ROLE_NOTES[def.id]));
       if (isNoteworthyAux) {
         addAuxiliary(def);

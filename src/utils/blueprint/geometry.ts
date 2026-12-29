@@ -21,6 +21,7 @@ import {
   isSeedNativelyCompatible,
   PLANT_VERTICAL_TILES,
 } from './plantRegistry';
+import { isRocketClusterModule, validateRocketModulePlacement } from './rocketAnalyzer';
 
 export { HANGING_ONLY_PLANT_IDS, PLANT_VERTICAL_TILES };
 
@@ -280,10 +281,10 @@ export function validateBuildingPlacement(
     }
   }
 
-  // 2. Hard cell collision check
+  // 2. Hard cell collision check (3×1 bridges only collide on their endpoint ports, allowing perpendicular/middle-cell crossings)
   const checkCells =
-    def.isBridge && def.width === 3
-      ? occupiedCells
+    def.isBridge && def.width === 3 && def.ports.length > 0
+      ? getTransformedPorts(def, x, y, rotation, flippedX).map((p) => ({ x: p.wx, y: p.wy }))
       : occupiedCells;
 
   let collidedWithName: string | null = null;
@@ -397,7 +398,12 @@ export function validateBuildingPlacement(
     }
   }
 
-  // 4. Liquid overlap notice when placing a solid tile onto existing liquid (informational only; does NOT block strict build!)
+  // 4. Vanilla Spaced Out! rocket stack rules (maxHeight, single engine, no stacking above nosecone or below engine)
+  if (isRocketClusterModule(def.id)) {
+    warnings.push(...validateRocketModulePlacement(doc, def, x, y, defMap, ignoreUid));
+  }
+
+  // 5. Liquid overlap notice when placing a solid tile onto existing liquid (informational only; does NOT block strict build!)
   return {
     ok: errors.length === 0,
     errors,

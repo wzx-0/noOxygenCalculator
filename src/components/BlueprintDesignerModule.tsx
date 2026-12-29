@@ -88,6 +88,7 @@ import {
   renderBlueprintCanvas,
 } from '../utils/blueprint/canvasRenderer';
 import { analyzeBlueprintConnectivity } from '../utils/blueprint/connectivityAnalyzer';
+import { analyzeBlueprintRockets } from '../utils/blueprint/rocketAnalyzer';
 import {
   extractAutomationSetpointTag,
   getAutomationControlSpec,
@@ -328,6 +329,7 @@ const DEFAULT_USER_PREFS: BlueprintUserPrefs = {
   showReachOverlay: false,
   showPipeFlow: true,
   showGeyserSpouts: true,
+  paletteLayout: 'sidebar',
 };
 
 function normalizeUserPrefs(raw: Partial<BlueprintUserPrefs> | null | undefined): BlueprintUserPrefs {
@@ -347,6 +349,23 @@ function normalizeUserPrefs(raw: Partial<BlueprintUserPrefs> | null | undefined)
     showReachOverlay: Boolean(raw.showReachOverlay),
     showPipeFlow: raw.showPipeFlow !== false,
     showGeyserSpouts: raw.showGeyserSpouts !== false,
+    paletteLayout: raw.paletteLayout === 'vanilla' ? 'vanilla' : 'sidebar',
+    vanillaPanelWidth:
+      typeof raw.vanillaPanelWidth === 'number' && Number.isFinite(raw.vanillaPanelWidth)
+        ? Math.max(280, Math.min(760, Math.round(raw.vanillaPanelWidth)))
+        : undefined,
+    vanillaGridHeight:
+      typeof raw.vanillaGridHeight === 'number' && Number.isFinite(raw.vanillaGridHeight)
+        ? Math.max(140, Math.min(620, Math.round(raw.vanillaGridHeight)))
+        : undefined,
+    vanillaChecklistHeight:
+      typeof raw.vanillaChecklistHeight === 'number' && Number.isFinite(raw.vanillaChecklistHeight)
+        ? Math.max(72, Math.min(380, Math.round(raw.vanillaChecklistHeight)))
+        : undefined,
+    vanillaRecentsHeight:
+      typeof raw.vanillaRecentsHeight === 'number' && Number.isFinite(raw.vanillaRecentsHeight)
+        ? Math.max(80, Math.min(400, Math.round(raw.vanillaRecentsHeight)))
+        : undefined,
   };
 }
 
@@ -592,6 +611,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     return { allLoadW, allGenW };
   }, [doc.buildings, defMap]);
   const connectivityAudit = useMemo(() => analyzeBlueprintConnectivity(doc, defMap), [doc, defMap]);
+  const rocketAnalysis = useMemo(() => analyzeBlueprintRockets(doc, defMap), [doc, defMap]);
 
   const linkedModule = useMemo(
     () => (doc.linkedModuleId ? customModules.find((m) => m.id === doc.linkedModuleId) || null : null),
@@ -1438,6 +1458,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
         roomAnalysis,
         powerAnalysis,
         connectivityAudit,
+        rocketAnalysis,
         pipeFlowAnalysis,
         showPipeFlow,
         flowAnimPhase,
@@ -1471,6 +1492,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
     roomAnalysis,
     powerAnalysis,
     connectivityAudit,
+    rocketAnalysis,
     pipeFlowAnalysis,
     showPipeFlow,
     flowAnimPhase,
@@ -4602,7 +4624,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
   const diagnosticAlertCount =
     powerAnalysis.overloadedCircuitCount +
     roomAnalysis.rooms.filter((r) => r.isOversized).length +
-    connectivityAudit.totalCount;
+    connectivityAudit.totalCount +
+    rocketAnalysis.issueCount;
 
   const selectionSummaryLabel = useMemo(() => {
     if (selectedBuildingsList.length > 1) return `已选 ${selectedBuildingsList.length} 建筑`;
@@ -5311,9 +5334,13 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
 
       {/* Main 3-Column CAD Studio Body */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Left Palette */}
-        {showPalette && (
+        {/* Left Palette (sidebar mode only) */}
+        {showPalette && userPrefs.paletteLayout !== 'vanilla' && (
           <BlueprintPalette
+          layoutMode="sidebar"
+          onChangeLayoutMode={(mode) =>
+            persistPrefs((p) => ({ ...p, paletteLayout: mode }))
+          }
           catalog={catalog}
           enabledDlcs={enabledDlcs}
           activeCategory={activeCategory}
@@ -5381,7 +5408,8 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
           />
         )}
 
-        {/* Edge Collapse Handle (< / >) for Blueprint Left Palette */}
+        {/* Edge Collapse Handle (< / >) for Blueprint Left Palette (sidebar mode only) */}
+        {userPrefs.paletteLayout !== 'vanilla' && (
         <div className="relative w-0 shrink-0 z-30">
           <button
             type="button"
@@ -5402,6 +5430,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             )}
           </button>
         </div>
+        )}
 
         {/* Center High-FPS Canvas Viewport */}
         <div
@@ -5670,8 +5699,124 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             );
           })()}
 
-          {/* Floating Pre-placement Build Info & Multi-Material Selector Card (ONI ProductInfoScreen style) */}
-          {tool === 'place' && selectedDef && (
+          {/* Vanilla ONI Bottom Build Menu (categories at bottom, 3×3 grid top-left, details top-right) */}
+          {userPrefs.paletteLayout === 'vanilla' && (
+            <BlueprintPalette
+              layoutMode="vanilla"
+              onChangeLayoutMode={(mode) =>
+                persistPrefs((p) => ({ ...p, paletteLayout: mode }))
+              }
+              vanillaPanelSize={{
+                width: userPrefs.vanillaPanelWidth ?? 376,
+                gridHeight: userPrefs.vanillaGridHeight ?? 296,
+                checklistHeight: userPrefs.vanillaChecklistHeight ?? 144,
+                recentsHeight: userPrefs.vanillaRecentsHeight ?? 168,
+              }}
+              onChangeVanillaPanelSize={(next) =>
+                persistPrefs((p) => ({
+                  ...p,
+                  vanillaPanelWidth: next.width,
+                  vanillaGridHeight: next.gridHeight,
+                  vanillaChecklistHeight: next.checklistHeight,
+                  vanillaRecentsHeight: next.recentsHeight,
+                }))
+              }
+              catalog={catalog}
+              enabledDlcs={enabledDlcs}
+              activeCategory={activeCategory}
+              onChangeCategory={setActiveCategory}
+              selectedDefId={tool === 'place' ? selectedDefId : null}
+              onSelectBuilding={handleSelectBuildingFromPalette}
+              selectedConduitVariant={tool === 'conduit' ? selectedConduitVariant : null}
+              onSelectConduit={handleSelectConduitFromPalette}
+              selectedLiquidMaterialId={selectedLiquidMaterialId}
+              selectedLiquidMassKg={selectedLiquidMassKg}
+              selectedLiquidFillLevel={selectedLiquidFillLevel}
+              isLiquidToolActive={tool === 'liquid_paint'}
+              onSelectLiquidBrush={handleSelectLiquidBrush}
+              onTriggerLiquidStamp={handleTriggerLiquidStamp}
+              selectedGasMaterialId={selectedGasMaterialId}
+              selectedGasMassKg={selectedGasMassKg}
+              isGasToolActive={tool === 'gas_paint'}
+              onSelectGasBrush={handleSelectGasBrush}
+              selectedPlantId={tool === 'plant_place' ? selectedPlantBrush?.plantId || null : null}
+              plantWildMode={plantWildMode}
+              onTogglePlantWildMode={setPlantWildMode}
+              onSelectPlant={handleSelectPlantFromPalette}
+              selectedCritterId={tool === 'critter_place' ? selectedCritterId : null}
+              onSelectCritter={handleSelectCritterFromPalette}
+              pendingChecklist={pendingChecklist}
+              linkedModuleName={linkedModule?.name}
+              workbenchDiffCount={workbenchDiff?.totalDiffItems ?? 0}
+              onOpenCalcSync={() => {
+                setShowInspector(true);
+                setInspectorTab('calc');
+              }}
+              onJumpSelectChecklistDef={(defId) => {
+                if (defId.startsWith('plant:')) {
+                  const plantId = defId.slice('plant:'.length);
+                  setActiveCategory('ranching_farm');
+                  handleSelectPlantFromPalette(
+                    plantId,
+                    plantId === 'plant_lura' || plantId === 'plant_pincha_pepper',
+                  );
+                  return;
+                }
+                if (defId.startsWith('critter:')) {
+                  const critterId = defId.slice('critter:'.length);
+                  setActiveCategory('ranching_farm');
+                  handleSelectCritterFromPalette(critterId);
+                  return;
+                }
+                const def = defMap[defId];
+                if (def) {
+                  setActiveCategory(def.category);
+                  handleSelectBuildingFromPalette(def);
+                }
+              }}
+              searchInputRef={searchInputRef}
+              favorites={userPrefs.favorites}
+              recents={userPrefs.recents}
+              onToggleFavorite={handleToggleFavorite}
+              onActivateShortcut={handleActivateShortcut}
+              autoPlaceNeutronium={autoPlaceNeutronium}
+              onToggleAutoPlaceNeutronium={setAutoPlaceNeutronium}
+              showGeyserSpouts={userPrefs.showGeyserSpouts !== false}
+              onToggleShowGeyserSpouts={(next) =>
+                persistPrefs((p) => ({ ...p, showGeyserSpouts: next }))
+              }
+              vanillaDetailNode={
+                tool === 'place' && selectedDef ? (
+                  <BlueprintBuildInfoCard
+                    inline
+                    def={selectedDef}
+                    enabledDlcs={enabledDlcs}
+                    selectedMaterialIds={selectedBuildingMaterialIds}
+                    onChangeSlotMaterial={(slotIdx, nextMatId) => {
+                      const slots = resolveBuildingConstruction(selectedDef).constructionSlots;
+                      const base = resolveBuildingMaterialIds(
+                        {
+                          materialId: selectedBuildingMaterialId ?? selectedDef.defaultMaterialId,
+                          materialIds: selectedBuildingMaterialIds,
+                        },
+                        slots,
+                      );
+                      base[slotIdx] = nextMatId;
+                      setSelectedBuildingMaterialIds(base);
+                      if (slotIdx === 0) setSelectedBuildingMaterialId(nextMatId);
+                    }}
+                    onDismiss={() => {
+                      setTool('select');
+                      setGhost(null);
+                    }}
+                  />
+                ) : null
+              }
+            />
+          )}
+
+          {/* Floating Pre-placement Build Info & Multi-Material Selector Card (sidebar mode only) */}
+          {userPrefs.paletteLayout !== 'vanilla' && tool === 'place' && selectedDef && (
             <BlueprintBuildInfoCard
               def={selectedDef}
               enabledDlcs={enabledDlcs}
@@ -6783,6 +6928,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             roomAnalysis={roomAnalysis}
             powerAnalysis={powerAnalysis}
             connectivityAudit={connectivityAudit}
+            rocketAnalysis={rocketAnalysis}
             highlightedCircuitIndex={highlightedCircuitIndex}
             onSelectCircuit={(idx) => {
               setHighlightedCircuitIndex(idx);

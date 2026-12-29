@@ -106,7 +106,14 @@ namespace OniModulePlannerMod.Services
             { "thermal_gas", "thermal_gas_fissure" },
             { "thermal_gas_fissure", "thermal_gas_fissure" },
             { "tidal_spring", "tidal_spring" },
-            { "MoltenSaltGeyser", "ir_molten_salt_geyser" }
+            { "MoltenSaltGeyser", "ir_molten_salt_geyser" },
+            { "AmmoniaGeyser", "ir_liquid_ammonia_geyser" },
+            { "NitrogenVent", "ir_nitrogen_vent" },
+            { "SourWaterGeyser", "ir_sulfuric_acid_geyser" },
+            { "AmmoniumWaterGeyser", "ir_toxic_slurry_geyser" },
+            { "PhosphorusGeyser", "ir_phosphorus_geyser" },
+            { "HotMercuryGasVent", "ir_hot_mercury_gas_vent" },
+            { "RawGasVent", "ir_raw_gas_vent" }
         };
 
         private static readonly Dictionary<string, string> OnGameBuildingIdMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

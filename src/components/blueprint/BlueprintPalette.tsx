@@ -6,6 +6,8 @@ import {
   ChevronUp,
   Clock,
   Droplets,
+  LayoutGrid,
+  PanelLeft,
   Search,
   Sparkles,
   Star,
@@ -15,6 +17,7 @@ import {
   BLUEPRINT_CATEGORY_META,
   CONDUIT_VARIANTS_BY_LAYER,
   CONDUIT_VARIANT_SPECS,
+  VANILLA_PLANORDER_INDEX,
   getBlueprintGasMaterials,
   getBlueprintLiquidMaterials,
   getGasVisualStyle,
@@ -97,6 +100,22 @@ interface BlueprintPaletteProps {
   onToggleAutoPlaceNeutronium?: (next: boolean) => void;
   showGeyserSpouts?: boolean;
   onToggleShowGeyserSpouts?: (next: boolean) => void;
+  layoutMode?: 'sidebar' | 'vanilla';
+  onChangeLayoutMode?: (mode: 'sidebar' | 'vanilla') => void;
+  /** Rendered directly to the right of the 3×3 grid panel in vanilla layout mode */
+  vanillaDetailNode?: React.ReactNode;
+  vanillaPanelSize?: {
+    width: number;
+    gridHeight: number;
+    checklistHeight: number;
+    recentsHeight: number;
+  };
+  onChangeVanillaPanelSize?: (next: {
+    width: number;
+    gridHeight: number;
+    checklistHeight: number;
+    recentsHeight: number;
+  }) => void;
 }
 
 
@@ -176,8 +195,14 @@ const SEARCH_ALIASES: Record<string, string[]> = {
   geyser_niobium_volcano: ['铌火山', '铌火', 'niobium'],
   geyser_nickel_volcano: ['镍火山', '镍火', 'nickel'],
   oil_well_deposit: ['储油石', '油井', '油田', 'oilwell'],
-  geyser_thermal_gas_fissure: ['深海热气', '热气裂缝', 'underwater'],
+  geyser_thermal_gas_fissure: ['深海热气', '热气裂缝', '天然气', '甲烷', '硫', '硫磺', '水生', 'underwater'],
   geyser_tidal_spring: ['潮汐泉', 'reef'],
+  geyser_ir_phosphorus_geyser: ['液磷', '液态磷', '磷泉', 'phosphorus', '工业革命'],
+  geyser_ir_hot_mercury_gas_vent: ['汞气', '汞蒸气', '水银', 'mercury', '工业革命'],
+  geyser_ir_raw_gas_vent: ['原料天然气', '未精炼天然气', '天然气', 'rawgas', '工业革命'],
+  geyser_ir_sulfuric_acid_geyser: ['酸水', '含硫污水', 'sourwater', '工业革命'],
+  geyser_ir_toxic_slurry_geyser: ['氨水', 'ammonium', '工业革命'],
+  geyser_ir_nitrogen_vent: ['氮气', '高温氮气', 'nitrogen', '工业革命'],
 };
 
 /** Colloquial aliases for conduits/wires/pipes so searching "自动化线"/"电线"/"水管"/"轨道" hits the wire first */
@@ -192,10 +217,17 @@ const CONDUIT_SEARCH_ALIASES: Partial<Record<ConduitVariantId, string[]>> = {
   liquid_pipe: ['水管', '液管', '液体管', '普通水管'],
   insulated_liquid_pipe: ['隔热水管', '保温水管', '隔热液管'],
   radiant_liquid_pipe: ['导热水管', '散热水管', '导热液管'],
+  hp_liquid_pipe: ['高压水管', '高压液管', '高压液体管', '工业革命'],
+  hp_radiant_liquid_pipe: ['高压导热水管', '高压导热液管', '高压散热水管', '工业革命'],
   gas_pipe: ['气管', '气体管', '普通气管'],
   insulated_gas_pipe: ['隔热气管', '保温气管'],
   radiant_gas_pipe: ['导热气管', '散热气管'],
-  conveyor_rail: ['轨道', '运输轨道', '物流轨道', '传送带'],
+  hp_gas_pipe: ['高压气管', '高压气体管', '工业革命'],
+  hp_radiant_gas_pipe: ['高压导热气管', '高压散热气管', '工业革命'],
+  conveyor_rail: ['轨道', '运输轨道', '传送带'],
+  logistic_rail: ['轨道', '物流轨道', '轻型轨道', '工业革命'],
+  hpa_solid_rail: ['轨道', '重型轨道', '高压轨道', '工业革命'],
+  hpa_solid_rail_insulated: ['轨道', '隔热重型轨道', '隔热重轨', '重型轨道', '工业革命'],
 };
 
 /** Priority order for frequently used buildings inside busy categories (e.g. 物流) */
@@ -261,6 +293,13 @@ const LIQUID_MASS_PRESETS: Array<{ label: string; massKg: number; fillLevel: Liq
   { label: '满格液池 1t', massKg: 1000, fillLevel: 'full' },
 ];
 
+const GAS_MASS_PRESETS: Array<{ label: string; massKg: number }> = [
+  { label: '500g', massKg: 0.5 },
+  { label: '1.8kg', massKg: 1.8 },
+  { label: '2kg', massKg: 2 },
+  { label: '20kg', massKg: 20 },
+];
+
 function getConduitThumbStyle(variant: ConduitVariantId, thumbPx = 28): React.CSSProperties | undefined {
   const pos = BP_STRUCT_ATLAS.conduits[variant];
   if (!pos) return undefined;
@@ -313,9 +352,93 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
   onToggleAutoPlaceNeutronium,
   showGeyserSpouts = true,
   onToggleShowGeyserSpouts,
+  layoutMode = 'sidebar',
+  onChangeLayoutMode,
+  vanillaDetailNode,
+  vanillaPanelSize,
+  onChangeVanillaPanelSize,
 }) => {
+  const DEFAULT_VANILLA_SIZE = {
+    width: 376,
+    gridHeight: 296,
+    checklistHeight: 144,
+    recentsHeight: 168,
+  };
+  const clampVanillaSize = (s: {
+    width: number;
+    gridHeight: number;
+    checklistHeight: number;
+    recentsHeight: number;
+  }) => ({
+    width: Math.max(280, Math.min(760, Math.round(s.width))),
+    gridHeight: Math.max(140, Math.min(620, Math.round(s.gridHeight))),
+    checklistHeight: Math.max(72, Math.min(380, Math.round(s.checklistHeight))),
+    recentsHeight: Math.max(80, Math.min(400, Math.round(s.recentsHeight))),
+  });
+  const [localVanillaSize, setLocalVanillaSize] = useState(
+    () => vanillaPanelSize ?? DEFAULT_VANILLA_SIZE,
+  );
+  useEffect(() => {
+    if (vanillaPanelSize) setLocalVanillaSize(vanillaPanelSize);
+  }, [
+    vanillaPanelSize?.width,
+    vanillaPanelSize?.gridHeight,
+    vanillaPanelSize?.checklistHeight,
+    vanillaPanelSize?.recentsHeight,
+  ]);
+
+  const startVanillaResize = (
+    e: React.PointerEvent,
+    axes: { w?: boolean; gridH?: boolean; checkH?: boolean; recentsH?: boolean },
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origin = { ...localVanillaSize };
+    let latest = origin;
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dy = startY - ev.clientY; // anchored bottom-left, dragging up increases height
+      latest = clampVanillaSize({
+        width: axes.w ? origin.width + dx : origin.width,
+        gridHeight: axes.gridH ? origin.gridHeight + dy : origin.gridHeight,
+        checklistHeight: axes.checkH ? origin.checklistHeight + dy : origin.checklistHeight,
+        recentsHeight: axes.recentsH ? origin.recentsHeight + dy : origin.recentsHeight,
+      });
+      setLocalVanillaSize(latest);
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      onChangeVanillaPanelSize?.(latest);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  const resetVanillaSize = (part: 'w' | 'gridH' | 'checkH' | 'recentsH' | 'all') => {
+    const next = {
+      width: part === 'w' || part === 'all' ? DEFAULT_VANILLA_SIZE.width : localVanillaSize.width,
+      gridHeight:
+        part === 'gridH' || part === 'all' ? DEFAULT_VANILLA_SIZE.gridHeight : localVanillaSize.gridHeight,
+      checklistHeight:
+        part === 'checkH' || part === 'all'
+          ? DEFAULT_VANILLA_SIZE.checklistHeight
+          : localVanillaSize.checklistHeight,
+      recentsHeight:
+        part === 'recentsH' || part === 'all'
+          ? DEFAULT_VANILLA_SIZE.recentsHeight
+          : localVanillaSize.recentsHeight,
+    };
+    setLocalVanillaSize(next);
+    onChangeVanillaPanelSize?.(next);
+  };
+
+  const [vanillaOpen, setVanillaOpen] = useState(true);
   const [query, setQuery] = useState('');
   const [showChecklist, setShowChecklist] = useState(true);
+  const [showVanillaRecents, setShowVanillaRecents] = useState(true);
   const [ranchSubTab, setRanchSubTab] = useState<'buildings' | 'plants' | 'critters'>('buildings');
   const [fluidSubTab, setFluidSubTab] = useState<'liquid' | 'gas'>('liquid');
 
@@ -424,10 +547,12 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
       });
     }
     const list = catalog.filter((d) => d.category === activeCategory);
-    const priority = CATEGORY_PRIORITY_ORDER[activeCategory];
-    if (!priority) return list;
-    const rank = new Map(priority.map((id, idx) => [id, idx]));
-    return [...list].sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999));
+    return [...list].sort((a, b) => {
+      const ra = a.gamePrefabId ? (VANILLA_PLANORDER_INDEX[a.gamePrefabId] ?? 9999) : 9999;
+      const rb = b.gamePrefabId ? (VANILLA_PLANORDER_INDEX[b.gamePrefabId] ?? 9999) : 9999;
+      if (ra !== rb) return ra - rb;
+      return 0;
+    });
   }, [catalog, activeCategory, trimmedQuery]);
 
   const filteredLiquids = useMemo(() => {
@@ -443,9 +568,13 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
 
   const conduitLayerForCat = CATEGORY_TO_CONDUIT_LAYER[activeCategory];
   const conduitVariants = useMemo(() => {
+    const allowedDlcs = enabledDlcs ? new Set<DlcId>(['base', ...enabledDlcs]) : null;
+    const isAllowed = (v: (typeof CONDUIT_VARIANT_SPECS)[ConduitVariantId]) =>
+      !allowedDlcs || allowedDlcs.has(v.dlc);
     if (trimmedQuery) {
       const q = trimmedQuery.toLowerCase();
       return Object.values(CONDUIT_VARIANT_SPECS).filter((v) => {
+        if (!isAllowed(v)) return false;
         if (
           v.name.toLowerCase().includes(q) ||
           v.enName.toLowerCase().includes(q) ||
@@ -464,8 +593,10 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
       });
     }
     if (!conduitLayerForCat) return [];
-    return CONDUIT_VARIANTS_BY_LAYER[conduitLayerForCat].map((id) => CONDUIT_VARIANT_SPECS[id]);
-  }, [conduitLayerForCat, trimmedQuery]);
+    return CONDUIT_VARIANTS_BY_LAYER[conduitLayerForCat]
+      .map((id) => CONDUIT_VARIANT_SPECS[id])
+      .filter(isAllowed);
+  }, [conduitLayerForCat, trimmedQuery, enabledDlcs]);
 
   // Flat search result list for ArrowUp / ArrowDown / Enter keyboard navigation
   const searchEntries = useMemo(() => {
@@ -535,6 +666,18 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
   const highlightedKey = trimmedQuery ? searchEntries[highlightedSearchIdx]?.key ?? null : null;
 
   const remainingTotal = pendingChecklist.reduce((s, i) => s + i.remainingCount, 0);
+
+  const validRecents = useMemo(
+    () =>
+      recents.filter((item) => {
+        if (item.kind === 'building') return Boolean(catalogMap[item.defId]);
+        if (item.kind === 'conduit') return Boolean(CONDUIT_VARIANT_SPECS[item.variant]);
+        if (item.kind === 'liquid') return Boolean(liquidMap[item.materialId]);
+        if (item.kind === 'gas') return Boolean(gasMap[item.materialId]);
+        return false;
+      }),
+    [recents, catalogMap, liquidMap, gasMap],
+  );
 
   const visibleQuickItems = useMemo(() => {
     const raw = quickTab === 'favorites' ? favorites : recents;
@@ -682,29 +825,902 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
     );
   };
 
+  const renderPendingChecklistRows = () =>
+    pendingChecklist.map((item) => {
+      const excess = Math.max(0, item.placedCount - item.requiredCount);
+      const exactDone = item.remainingCount === 0 && excess === 0;
+      const isSelected =
+        item.kind === 'building' || item.kind === 'geyser'
+          ? selectedDefId === item.defId
+          : item.kind === 'plant'
+            ? selectedPlantId === item.catalogBuildingId
+            : selectedCritterId === item.catalogBuildingId;
+      const kindBadge =
+        item.kind === 'plant'
+          ? '植'
+          : item.kind === 'critter'
+            ? '兽'
+            : item.kind === 'geyser'
+              ? '泉'
+              : null;
+      return (
+        <button
+          key={item.defId}
+          type="button"
+          onClick={() => onJumpSelectChecklistDef(item.defId)}
+          className={`w-full flex items-center justify-between gap-2 px-2 py-1 rounded text-left text-xs transition-colors ${
+            isSelected
+              ? 'bg-oni-oxygen/15 text-oni-oxygen'
+              : 'hover:bg-oni-surface-hover text-oni-text-body'
+          }`}
+        >
+          <span className="truncate flex items-center gap-1.5">
+            {exactDone && <Check className="w-3 h-3 text-oni-bio shrink-0" />}
+            {kindBadge && (
+              <span className="px-1 py-0 rounded text-[10px] font-semibold bg-oni-surface border border-oni-border text-oni-text-subtle shrink-0">
+                {kindBadge}
+              </span>
+            )}
+            <span className={exactDone ? 'line-through text-oni-text-subtle' : ''}>
+              {item.name}
+            </span>
+          </span>
+          <span className="font-mono tabular-nums text-[11px] shrink-0 flex items-center gap-1">
+            {excess > 0 && (
+              <span className="px-1 py-0 rounded bg-oni-power/15 text-oni-power text-[9px] font-bold">
+                超+{excess}
+              </span>
+            )}
+            <span className={exactDone ? 'text-oni-bio' : 'text-oni-power font-semibold'}>
+              {item.placedCount}/{item.requiredCount}
+            </span>
+          </span>
+        </button>
+      );
+    });
+
+  if (layoutMode === 'vanilla') {
+    const activeCatMeta = BLUEPRINT_CATEGORY_META.find((c) => c.id === activeCategory);
+    const showVanillaPanel = vanillaOpen || Boolean(trimmedQuery) || Boolean(vanillaDetailNode);
+    const showConduitGrid = conduitVariants.length > 0;
+    const showFluidGrid = !trimmedQuery && activeCategory === 'liquid_brush';
+    const showRanchSubTabs = !trimmedQuery && activeCategory === 'ranching_farm';
+    const showBuildingGrid =
+      Boolean(trimmedQuery) ||
+      (!showFluidGrid && (!showRanchSubTabs || ranchSubTab === 'buildings'));
+
+    return (
+      <div
+        data-testid="bp-vanilla-palette"
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        className="absolute bottom-11 left-3 z-20 flex flex-col items-start gap-1.5 max-w-[calc(100%-24px)] pointer-events-none"
+      >
+        {/* Floating Workbench Pending Checklist above the grid (resizable) */}
+        {pendingChecklist.length > 0 && showChecklist && (
+          <div
+            data-testid="bp-vanilla-checklist"
+            style={{ width: localVanillaSize.width }}
+            className="relative pointer-events-auto max-w-[calc(100vw-24px)] rounded-xl border border-oni-border bg-oni-surface/95 shadow-lg backdrop-blur-sm overflow-hidden flex flex-col"
+          >
+            {/* Resize handles: top edge (height), right edge (width), top-right corner (both) */}
+            <div
+              onPointerDown={(e) => startVanillaResize(e, { checkH: true })}
+              onDoubleClick={() => resetVanillaSize('checkH')}
+              title="上下拖拽调整清单高度（双击恢复默认）"
+              className="absolute top-0 inset-x-3 h-1.5 cursor-ns-resize z-10 hover:bg-oni-oxygen/35 transition-colors"
+            />
+            <div
+              onPointerDown={(e) => startVanillaResize(e, { w: true })}
+              onDoubleClick={() => resetVanillaSize('w')}
+              title="左右拖拽调整面板宽度（双击恢复默认）"
+              className="absolute right-0 inset-y-3 w-1.5 cursor-ew-resize z-10 hover:bg-oni-oxygen/35 transition-colors"
+            />
+            <div
+              onPointerDown={(e) => startVanillaResize(e, { w: true, checkH: true })}
+              onDoubleClick={() => resetVanillaSize('all')}
+              title="拖拽调整清单宽高（双击恢复默认）"
+              className="absolute top-0 right-0 w-3.5 h-3.5 cursor-nesw-resize z-20 hover:bg-oni-oxygen/45 rounded-bl transition-colors"
+            />
+            <div className="px-2.5 py-1.5 border-b border-oni-border/80 bg-oni-bg/70 flex items-center justify-between gap-1.5 text-xs text-oni-text-strong">
+              <span className="font-semibold truncate flex-1 min-w-0">
+                工作台待摆清单{linkedModuleName ? ` · ${linkedModuleName}` : ''}
+              </span>
+              <span className="font-mono tabular-nums text-[11px] text-oni-oxygen shrink-0">
+                {remainingTotal > 0 ? `余 ${remainingTotal}` : '已摆齐'}
+              </span>
+              {onOpenCalcSync && (
+                <button
+                  type="button"
+                  onClick={onOpenCalcSync}
+                  title="打开右侧工作台联动与差异核算面板"
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border transition-colors shrink-0 ${
+                    workbenchDiffCount > 0
+                      ? 'border-oni-power/60 bg-oni-power/15 text-oni-power hover:bg-oni-power/25'
+                      : 'border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-oxygen hover:border-oni-oxygen/50'
+                  }`}
+                >
+                  {workbenchDiffCount > 0 ? '去同步' : '核算'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowChecklist(false)}
+                title="隐藏待摆清单"
+                className="p-0.5 rounded text-oni-text-muted hover:text-oni-text-strong hover:bg-oni-surface-hover shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div
+              style={{ maxHeight: localVanillaSize.checklistHeight }}
+              className="p-1.5 overflow-y-auto space-y-0.5"
+            >
+              {renderPendingChecklistRows()}
+            </div>
+          </div>
+        )}
+
+        {/* Floating Recently Used grid right below Pending Checklist (same tile style) */}
+        {validRecents.length > 0 && showVanillaRecents && (
+          <div
+            data-testid="bp-vanilla-recents"
+            style={{ width: localVanillaSize.width }}
+            className="relative pointer-events-auto max-w-[calc(100vw-24px)] rounded-xl border border-oni-border bg-oni-surface/95 shadow-lg backdrop-blur-sm overflow-hidden flex flex-col"
+          >
+            <div
+              onPointerDown={(e) => startVanillaResize(e, { recentsH: true })}
+              onDoubleClick={() => resetVanillaSize('recentsH')}
+              title="上下拖拽调整最近使用高度（双击恢复默认）"
+              className="absolute top-0 inset-x-3 h-1.5 cursor-ns-resize z-10 hover:bg-oni-oxygen/35 transition-colors"
+            />
+            <div
+              onPointerDown={(e) => startVanillaResize(e, { w: true })}
+              onDoubleClick={() => resetVanillaSize('w')}
+              title="左右拖拽调整面板宽度（双击恢复默认）"
+              className="absolute right-0 inset-y-3 w-1.5 cursor-ew-resize z-10 hover:bg-oni-oxygen/35 transition-colors"
+            />
+            <div
+              onPointerDown={(e) => startVanillaResize(e, { w: true, recentsH: true })}
+              onDoubleClick={() => resetVanillaSize('all')}
+              title="拖拽调整最近使用宽高（双击恢复默认）"
+              className="absolute top-0 right-0 w-3.5 h-3.5 cursor-nesw-resize z-20 hover:bg-oni-oxygen/45 rounded-bl transition-colors"
+            />
+            <div className="px-2.5 py-1.5 border-b border-oni-border/80 bg-oni-bg/70 flex items-center justify-between gap-1.5 text-xs text-oni-text-strong">
+              <span className="inline-flex items-center gap-1 font-semibold truncate flex-1 min-w-0">
+                <Clock className="w-3 h-3 text-oni-text-muted shrink-0" />
+                <span>最近使用</span>
+                <span className="font-mono tabular-nums text-[10px] text-oni-text-subtle">
+                  {validRecents.length}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowVanillaRecents(false)}
+                title="隐藏最近使用"
+                className="p-0.5 rounded text-oni-text-muted hover:text-oni-text-strong hover:bg-oni-surface-hover shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div
+              style={{ maxHeight: localVanillaSize.recentsHeight }}
+              className="p-2 overflow-y-auto"
+            >
+              <div
+                className="grid gap-1.5"
+                style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))' }}
+              >
+                {validRecents.map((item) => {
+                  const key = getPaletteShortcutKey(item);
+                  let label = '';
+                  let sizeHint: string | null = null;
+                  let isActive = false;
+                  let iconNode: React.ReactNode = null;
+                  let activate = () => onActivateShortcut?.(item);
+
+                  if (item.kind === 'building') {
+                    const def = catalogMap[item.defId];
+                    if (!def) return null;
+                    label = def.name;
+                    sizeHint = `${def.width}×${def.height}`;
+                    isActive =
+                      selectedDefId === def.id &&
+                      !selectedConduitVariant &&
+                      !isLiquidToolActive &&
+                      !isGasToolActive;
+                    iconNode = (
+                      <EntityIcon
+                        category={def.geyserId ? 'geyser' : 'building'}
+                        entityId={def.geyserId || def.id}
+                        iconKey={def.iconKey}
+                        name={def.name}
+                        accentColor={def.schematicColor}
+                        size={32}
+                      />
+                    );
+                    if (!onActivateShortcut) activate = () => onSelectBuilding(def);
+                  } else if (item.kind === 'conduit') {
+                    const spec = CONDUIT_VARIANT_SPECS[item.variant];
+                    if (!spec) return null;
+                    label = spec.shortName || spec.name;
+                    isActive = selectedConduitVariant === spec.id;
+                    const thumbStyle = getConduitThumbStyle(spec.id, 32);
+                    iconNode = thumbStyle ? (
+                      <span
+                        className="w-8 h-8 rounded shrink-0 bg-no-repeat"
+                        style={thumbStyle}
+                      />
+                    ) : (
+                      <EntityIcon
+                        category="building"
+                        entityId={`conduit_${spec.id}`}
+                        iconKey={`buildings/conduit_${spec.id}`}
+                        name={spec.name}
+                        accentColor={spec.color}
+                        size={32}
+                      />
+                    );
+                    if (!onActivateShortcut) {
+                      activate = () => onSelectConduit(spec.id, spec.layer);
+                    }
+                  } else if (item.kind === 'liquid') {
+                    const mat = liquidMap[item.materialId];
+                    if (!mat) return null;
+                    label = mat.name;
+                    isActive = isLiquidToolActive && selectedLiquidMaterialId === mat.id;
+                    const style = getLiquidVisualStyle(mat.id);
+                    iconNode = (
+                      <span
+                        className="w-6 h-6 rounded border border-white/30"
+                        style={{
+                          background: `linear-gradient(180deg, ${style.surface} 0%, ${style.fill} 45%)`,
+                        }}
+                      />
+                    );
+                    if (!onActivateShortcut) {
+                      activate = () =>
+                        onSelectLiquidBrush(mat.id, selectedLiquidMassKg, selectedLiquidFillLevel);
+                    }
+                  } else {
+                    const mat = gasMap[item.materialId];
+                    if (!mat) return null;
+                    label = mat.name;
+                    isActive = isGasToolActive && selectedGasMaterialId === mat.id;
+                    const style = getGasVisualStyle(mat.id);
+                    iconNode = (
+                      <span
+                        className="w-6 h-6 rounded-full border"
+                        style={{
+                          background: `radial-gradient(circle at 35% 35%, ${style.mist} 0%, ${style.fill} 62%, ${style.stroke} 100%)`,
+                          borderColor: style.stroke,
+                        }}
+                      />
+                    );
+                    if (!onActivateShortcut) {
+                      activate = () => onSelectGasBrush(mat.id, selectedGasMassKg);
+                    }
+                  }
+
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={activate}
+                      title={sizeHint ? `${label} (${sizeHint})` : label}
+                      className={`relative flex flex-col items-center justify-center gap-1 p-1.5 rounded-lg border text-center transition-colors min-h-[70px] ${
+                        isActive
+                          ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-text-strong ring-1 ring-oni-oxygen/40'
+                          : 'border-oni-border/80 bg-oni-bg/55 hover:border-oni-oxygen/60 hover:bg-oni-surface-hover text-oni-text-body'
+                      }`}
+                    >
+                      {sizeHint && (
+                        <span className="absolute top-0.5 right-1 text-[9px] font-mono text-oni-text-subtle leading-none">
+                          {sizeHint}
+                        </span>
+                      )}
+                      {iconNode}
+                      <span className="text-[10px] leading-tight font-medium line-clamp-2 w-full">
+                        {label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Top Row: Left Resizable Grid List + Right Build Detail Card */}
+        {showVanillaPanel && (
+          <div className="flex items-end gap-2 max-w-full pointer-events-auto">
+            {/* Top-Left: resizable auto-column building picker */}
+            <div
+              style={{ width: localVanillaSize.width }}
+              className="relative max-w-[calc(100vw-24px)] rounded-xl border border-oni-border bg-oni-surface/95 shadow-xl backdrop-blur-sm overflow-hidden flex flex-col"
+            >
+              {/* Resize handles: top edge (height), right edge (width), top-right corner (both) */}
+              <div
+                onPointerDown={(e) => startVanillaResize(e, { gridH: true })}
+                onDoubleClick={() => resetVanillaSize('gridH')}
+                title="上下拖拽调整列表高度（双击恢复默认）"
+                className="absolute top-0 inset-x-3 h-1.5 cursor-ns-resize z-10 hover:bg-oni-oxygen/35 transition-colors"
+              />
+              <div
+                onPointerDown={(e) => startVanillaResize(e, { w: true })}
+                onDoubleClick={() => resetVanillaSize('w')}
+                title="左右拖拽调整面板宽度（双击恢复默认）"
+                className="absolute right-0 inset-y-3 w-1.5 cursor-ew-resize z-10 hover:bg-oni-oxygen/35 transition-colors"
+              />
+              <div
+                onPointerDown={(e) => startVanillaResize(e, { w: true, gridH: true })}
+                onDoubleClick={() => resetVanillaSize('all')}
+                title="拖拽调整列表宽高（双击恢复默认）"
+                className="absolute top-0 right-0 w-3.5 h-3.5 cursor-nesw-resize z-20 hover:bg-oni-oxygen/45 rounded-bl transition-colors"
+              />
+              {/* Compact Header with Search */}
+              <div className="p-2 border-b border-oni-border bg-oni-bg/70 space-y-1.5">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-xs font-bold text-oni-text-strong truncate">
+                    {trimmedQuery ? `搜索：${trimmedQuery}` : activeCatMeta?.label || '建筑列表'}
+                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {validRecents.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowVanillaRecents((v) => !v)}
+                        title={showVanillaRecents ? '隐藏最近使用' : '显示最近使用'}
+                        className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[10px] font-semibold transition-colors ${
+                          showVanillaRecents
+                            ? 'border-oni-oxygen/60 bg-oni-oxygen/15 text-oni-oxygen hover:bg-oni-oxygen/25'
+                            : 'border-oni-border bg-oni-surface text-oni-text-muted hover:text-oni-text-strong'
+                        }`}
+                      >
+                        <Clock className="w-2.5 h-2.5" />
+                        <span>最近</span>
+                      </button>
+                    )}
+                    {pendingChecklist.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowChecklist((v) => !v)}
+                        title={showChecklist ? '隐藏工作台待摆清单' : '显示工作台待摆清单'}
+                        className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold transition-colors ${
+                          showChecklist
+                            ? 'border-oni-oxygen/60 bg-oni-oxygen/15 text-oni-oxygen hover:bg-oni-oxygen/25'
+                            : 'border-transparent bg-oni-warm/15 text-oni-warm hover:bg-oni-warm/25'
+                        }`}
+                      >
+                        待摆 {remainingTotal > 0 ? remainingTotal : '齐'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery('');
+                        setVanillaOpen(false);
+                      }}
+                      title="收起九宫格面板"
+                      className="p-0.5 rounded text-oni-text-muted hover:text-oni-text-strong hover:bg-oni-surface-hover"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-oni-text-subtle absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={query}
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      if (!vanillaOpen) setVanillaOpen(true);
+                    }}
+                    onKeyDown={handleSearchKeyDown}
+                    placeholder="搜建筑 / 导线 / 液气… ( / )"
+                    className="w-full pl-7 pr-6 py-1 text-[11px] rounded-md border border-oni-border bg-oni-bg text-oni-text placeholder:text-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery('')}
+                      title="清空搜索"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-oni-text-subtle hover:text-oni-text-strong"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Contextual sub-tabs */}
+                {showFluidGrid && (
+                  <div className="grid grid-cols-2 gap-1">
+                    {(['liquid', 'gas'] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setFluidSubTab(tab)}
+                        className={`py-1 rounded text-[11px] font-medium border transition-colors ${
+                          fluidSubTab === tab
+                            ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
+                            : 'border-oni-border bg-oni-bg/60 text-oni-text-muted hover:text-oni-text-strong'
+                        }`}
+                      >
+                        {tab === 'liquid' ? '液体笔刷' : '气体笔刷'}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {showRanchSubTabs && (
+                  <div className="grid grid-cols-3 gap-1">
+                    {([
+                      { id: 'buildings', label: '建筑' },
+                      { id: 'plants', label: '植物' },
+                      { id: 'critters', label: '动物' },
+                    ] as const).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setRanchSubTab(tab.id)}
+                        className={`py-1 rounded text-[11px] font-medium border transition-colors ${
+                          ranchSubTab === tab.id
+                            ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-oxygen'
+                            : 'border-oni-border bg-oni-bg/60 text-oni-text-muted hover:text-oni-text-strong'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Auto-Column Grid Scrollable Body (resizable height) */}
+              <div
+                style={{ maxHeight: localVanillaSize.gridHeight }}
+                className="p-2 overflow-y-auto space-y-2"
+              >
+                {showConduitGrid && (
+                  <div
+                    className="grid gap-1.5"
+                    style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))' }}
+                  >
+                    {conduitVariants.map((spec) => {
+                      const active = selectedConduitVariant === spec.id;
+                      const thumbStyle = getConduitThumbStyle(spec.id, 32);
+                      return (
+                        <button
+                          key={spec.id}
+                          type="button"
+                          onClick={() => onSelectConduit(spec.id, spec.layer)}
+                          title={`${spec.name} (${spec.enName})`}
+                          className={`flex flex-col items-center justify-center gap-1 p-1.5 rounded-lg border text-center transition-colors min-h-[70px] ${
+                            active
+                              ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-text-strong ring-1 ring-oni-oxygen/40'
+                              : 'border-oni-border/80 bg-oni-bg/55 hover:border-oni-oxygen/60 hover:bg-oni-surface-hover text-oni-text-body'
+                          }`}
+                        >
+                          {thumbStyle ? (
+                            <span
+                              className="w-8 h-8 rounded shrink-0 bg-no-repeat"
+                              style={thumbStyle}
+                            />
+                          ) : (
+                            <EntityIcon
+                              category="building"
+                              entityId={`conduit_${spec.id}`}
+                              iconKey={`buildings/conduit_${spec.id}`}
+                              name={spec.name}
+                              accentColor={spec.color}
+                              size={32}
+                            />
+                          )}
+                          <span className="text-[10px] leading-tight font-medium line-clamp-2">
+                            {spec.shortName || spec.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {showBuildingGrid && filteredBuildings.length > 0 && (
+                  <div
+                    className="grid gap-1.5"
+                    style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))' }}
+                  >
+                    {filteredBuildings.map((def) => {
+                      const active = selectedDefId === def.id;
+                      return (
+                        <button
+                          key={def.id}
+                          type="button"
+                          onClick={() => onSelectBuilding(def)}
+                          title={`${def.name} (${def.width}×${def.height})`}
+                          className={`relative flex flex-col items-center justify-center gap-1 p-1.5 rounded-lg border text-center transition-colors min-h-[74px] ${
+                            active
+                              ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-text-strong ring-1 ring-oni-oxygen/40'
+                              : 'border-oni-border/80 bg-oni-bg/55 hover:border-oni-oxygen/60 hover:bg-oni-surface-hover text-oni-text-body'
+                          }`}
+                        >
+                          <span className="absolute top-0.5 right-1 text-[9px] font-mono text-oni-text-subtle">
+                            {def.width}×{def.height}
+                          </span>
+                          <EntityIcon
+                            category={def.geyserId ? 'geyser' : 'building'}
+                            entityId={def.geyserId || def.id}
+                            iconKey={def.iconKey}
+                            name={def.name}
+                            size={32}
+                          />
+                          <span className="text-[10px] leading-tight font-medium line-clamp-2 w-full">
+                            {def.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {showFluidGrid && fluidSubTab === 'liquid' && (
+                  <div className="space-y-2">
+                    <div className="space-y-1.5 rounded-lg border border-oni-border/70 bg-oni-bg/50 p-1.5">
+                      <div className="grid grid-cols-3 gap-1">
+                        {LIQUID_MASS_PRESETS.map((p) => {
+                          const active =
+                            isLiquidToolActive &&
+                            selectedLiquidFillLevel === p.fillLevel &&
+                            Math.abs(selectedLiquidMassKg - p.massKg) < 0.01;
+                          return (
+                            <button
+                              key={p.label}
+                              type="button"
+                              onClick={() =>
+                                onSelectLiquidBrush(selectedLiquidMaterialId, p.massKg, p.fillLevel)
+                              }
+                              className={`px-1 py-1 rounded text-[10px] border transition-colors ${
+                                active
+                                  ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
+                                  : 'bg-oni-surface border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                              }`}
+                            >
+                              {p.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onTriggerLiquidStamp('t_lock')}
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-oni-border bg-oni-surface text-[10px] text-oni-text-body hover:border-oni-oxygen hover:text-oni-oxygen"
+                          >
+                            <Sparkles className="w-2.5 h-2.5" />
+                            <span>T型水门</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onTriggerLiquidStamp('step_lock')}
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-oni-border bg-oni-surface text-[10px] text-oni-text-body hover:border-oni-oxygen hover:text-oni-oxygen"
+                          >
+                            <Droplets className="w-2.5 h-2.5" />
+                            <span>阶梯水门</span>
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-1 text-[10px] text-oni-text-muted">
+                          <NumericInput
+                            value={selectedLiquidMassKg}
+                            min={0.001}
+                            max={10000}
+                            step={10}
+                            allowDecimal
+                            defaultValue={100}
+                            onChange={(v) => {
+                              const lv: LiquidFillLevel = v < 5 ? 'drop' : v < 500 ? 'half' : 'full';
+                              onSelectLiquidBrush(selectedLiquidMaterialId, v, lv);
+                            }}
+                            aria-label="液体自定义单格质量 (kg)"
+                            className="w-16 px-1.5 py-0.5 text-right font-mono tabular-nums text-[10px] rounded border border-oni-border bg-oni-surface text-oni-text focus:outline-none focus:border-oni-oxygen"
+                          />
+                          <span>kg</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      className="grid gap-1.5"
+                      style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))' }}
+                    >
+                      {filteredLiquids.map((m) => {
+                        const style = getLiquidVisualStyle(m.id);
+                        const active = isLiquidToolActive && selectedLiquidMaterialId === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() =>
+                              onSelectLiquidBrush(m.id, selectedLiquidMassKg, selectedLiquidFillLevel)
+                            }
+                            title={m.name}
+                            className={`flex flex-col items-center justify-center gap-1 p-1.5 rounded-lg border text-center min-h-[64px] transition-colors ${
+                              active
+                                ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-text-strong'
+                                : 'border-oni-border/80 bg-oni-bg/55 hover:border-oni-oxygen/60 text-oni-text-body'
+                            }`}
+                          >
+                            <span
+                              className="w-6 h-6 rounded border border-white/30"
+                              style={{
+                                background: `linear-gradient(180deg, ${style.surface} 0%, ${style.fill} 45%)`,
+                              }}
+                            />
+                            <span className="text-[10px] leading-tight line-clamp-2">{m.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {showFluidGrid && fluidSubTab === 'gas' && (
+                  <div className="space-y-2">
+                    <div className="space-y-1.5 rounded-lg border border-oni-border/70 bg-oni-bg/50 p-1.5">
+                      <div className="grid grid-cols-4 gap-1">
+                        {GAS_MASS_PRESETS.map((p) => {
+                          const active =
+                            isGasToolActive && Math.abs(selectedGasMassKg - p.massKg) < 0.01;
+                          return (
+                            <button
+                              key={p.label}
+                              type="button"
+                              onClick={() => onSelectGasBrush(selectedGasMaterialId, p.massKg)}
+                              className={`px-1 py-1 rounded text-[10px] font-mono tabular-nums border transition-colors ${
+                                active
+                                  ? 'bg-oni-oxygen/15 border-oni-oxygen text-oni-oxygen font-semibold'
+                                  : 'bg-oni-surface border-oni-border text-oni-text-muted hover:text-oni-text-strong'
+                              }`}
+                            >
+                              {p.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="flex items-center justify-end gap-1 text-[10px] text-oni-text-muted">
+                        <span>单格</span>
+                        <NumericInput
+                          value={selectedGasMassKg}
+                          min={0.01}
+                          max={10000}
+                          step={0.5}
+                          allowDecimal
+                          defaultValue={1.5}
+                          onChange={(v) => onSelectGasBrush(selectedGasMaterialId, v)}
+                          aria-label="气体单格质量 (kg)"
+                          className="w-16 px-1.5 py-0.5 text-right font-mono tabular-nums text-[10px] rounded border border-oni-border bg-oni-surface text-oni-text focus:outline-none focus:border-oni-oxygen"
+                        />
+                        <span>kg</span>
+                      </div>
+                    </div>
+                    <div
+                      className="grid gap-1.5"
+                      style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))' }}
+                    >
+                      {filteredGases.map((m) => {
+                        const style = getGasVisualStyle(m.id);
+                        const active = isGasToolActive && selectedGasMaterialId === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => onSelectGasBrush(m.id, selectedGasMassKg)}
+                            title={m.name}
+                            className={`flex flex-col items-center justify-center gap-1 p-1.5 rounded-lg border text-center min-h-[64px] transition-colors ${
+                              active
+                                ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-text-strong'
+                                : 'border-oni-border/80 bg-oni-bg/55 hover:border-oni-oxygen/60 text-oni-text-body'
+                            }`}
+                          >
+                            <span
+                              className="w-6 h-6 rounded border"
+                              style={{ backgroundColor: style.fill, borderColor: style.stroke }}
+                            />
+                            <span className="text-[10px] leading-tight line-clamp-2">{m.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {showRanchSubTabs && ranchSubTab === 'plants' && (
+                  <div
+                    className="grid gap-1.5"
+                    style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))' }}
+                  >
+                    {filteredPlants.map((p) => {
+                      const isHanging = HANGING_PLANT_IDS.has(p.id);
+                      const active = selectedPlantId === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => onSelectPlant(p.id, isHanging)}
+                          title={p.name}
+                          className={`flex flex-col items-center justify-center gap-1 p-1.5 rounded-lg border text-center min-h-[70px] transition-colors ${
+                            active
+                              ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-text-strong'
+                              : 'border-oni-border/80 bg-oni-bg/55 hover:border-oni-oxygen/60 text-oni-text-body'
+                          }`}
+                        >
+                          <EntityIcon category="plant" entityId={p.id} name={p.name} size={28} />
+                          <span className="text-[10px] leading-tight line-clamp-2">{p.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {showRanchSubTabs && ranchSubTab === 'critters' && (
+                  <div
+                    className="grid gap-1.5"
+                    style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))' }}
+                  >
+                    {filteredCritters.map((c) => {
+                      const active = selectedCritterId === c.id;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => onSelectCritter(c.id)}
+                          title={c.name}
+                          className={`flex flex-col items-center justify-center gap-1 p-1.5 rounded-lg border text-center min-h-[70px] transition-colors ${
+                            active
+                              ? 'border-oni-oxygen bg-oni-oxygen/15 text-oni-text-strong'
+                              : 'border-oni-border/80 bg-oni-bg/55 hover:border-oni-oxygen/60 text-oni-text-body'
+                          }`}
+                        >
+                          <EntityIcon category="critter" entityId={c.id} name={c.name} size={28} />
+                          <span className="text-[10px] leading-tight line-clamp-2">{c.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {trimmedQuery && searchEntries.length === 0 && (
+                  <div className="py-6 text-center text-[11px] text-oni-text-subtle">
+                    未找到匹配的建筑、管线或液气
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Top-Right: Selected Building Detail & Material Selector Card */}
+            {vanillaDetailNode}
+          </div>
+        )}
+
+        {/* Bottom Row: Horizontal Category Bar (Classic ONI Style) */}
+        <div className="pointer-events-auto flex items-center gap-1 p-1.5 rounded-xl border border-oni-border bg-oni-surface/95 shadow-lg backdrop-blur-sm overflow-x-auto max-w-full">
+          {BLUEPRINT_CATEGORY_META.map((cat) => {
+            const active = activeCategory === cat.id && vanillaOpen;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                title={cat.label}
+                onClick={() => {
+                  if (activeCategory === cat.id && vanillaOpen && !trimmedQuery) {
+                    setVanillaOpen(false);
+                  } else {
+                    setQuery('');
+                    onChangeCategory(cat.id);
+                    setVanillaOpen(true);
+                  }
+                }}
+                className={`px-2 py-1 text-[11px] rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-oni-oxygen/18 border-oni-oxygen/70 text-oni-oxygen font-semibold'
+                    : 'bg-oni-bg/50 border-transparent text-oni-text-muted hover:text-oni-text-strong hover:bg-oni-surface-hover'
+                }`}
+              >
+                {cat.shortLabel}
+              </button>
+            );
+          })}
+          {validRecents.length > 0 && !showVanillaPanel && (
+            <>
+              <span className="w-px h-4 bg-oni-border mx-0.5 shrink-0" />
+              <button
+                type="button"
+                onClick={() => setShowVanillaRecents((v) => !v)}
+                title={showVanillaRecents ? '隐藏最近使用' : '显示最近使用'}
+                className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] rounded-md border transition-colors whitespace-nowrap shrink-0 font-medium ${
+                  showVanillaRecents
+                    ? 'border-oni-oxygen/70 bg-oni-oxygen/15 text-oni-oxygen'
+                    : 'border-oni-border bg-oni-bg/70 text-oni-text-muted hover:text-oni-text-strong'
+                }`}
+              >
+                <Clock className="w-3 h-3" />
+                <span>最近</span>
+              </button>
+            </>
+          )}
+          {pendingChecklist.length > 0 && !showVanillaPanel && (
+            <>
+              <span className="w-px h-4 bg-oni-border mx-0.5 shrink-0" />
+              <button
+                type="button"
+                onClick={() => setShowChecklist((v) => !v)}
+                title={showChecklist ? '隐藏工作台待摆清单' : '显示工作台待摆清单'}
+                className={`px-2 py-1 text-[11px] rounded-md border transition-colors whitespace-nowrap shrink-0 font-medium ${
+                  showChecklist
+                    ? 'border-oni-oxygen/70 bg-oni-oxygen/15 text-oni-oxygen'
+                    : 'border-oni-warm/50 bg-oni-warm/12 text-oni-warm hover:bg-oni-warm/20'
+                }`}
+              >
+                待摆 {remainingTotal > 0 ? remainingTotal : '齐'}
+              </button>
+            </>
+          )}
+          {onChangeLayoutMode && (
+            <>
+              <span className="w-px h-4 bg-oni-border mx-0.5 shrink-0" />
+              <button
+                type="button"
+                data-testid="bp-switch-to-sidebar"
+                onClick={() => onChangeLayoutMode('sidebar')}
+                title="切换回左侧栏布局"
+                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] rounded-md border border-oni-border bg-oni-bg/70 text-oni-text-body hover:border-oni-oxygen hover:text-oni-oxygen transition-colors whitespace-nowrap shrink-0"
+              >
+                <PanelLeft className="w-3 h-3" />
+                <span>侧栏</span>
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <aside className="w-[268px] shrink-0 h-full min-h-0 flex flex-col border-r border-oni-border bg-oni-surface overflow-hidden">
       {/* Search Bar */}
       <div className="p-2.5 border-b border-oni-border space-y-2 shrink-0">
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-oni-text-subtle absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleSearchKeyDown}
-            placeholder="搜建筑 / 导线 / 液气… ( / )"
-            className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-oni-border bg-oni-bg text-oni-text placeholder:text-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
-          />
-          {query && (
+        <div className="flex items-center gap-1.5">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-3.5 h-3.5 text-oni-text-subtle absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="搜建筑 / 导线 / 液气… ( / )"
+              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-oni-border bg-oni-bg text-oni-text placeholder:text-oni-text-subtle focus:outline-none focus:border-oni-oxygen"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                title="清空搜索 (Esc)"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-oni-text-subtle hover:text-oni-text-strong"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          {onChangeLayoutMode && (
             <button
               type="button"
-              onClick={() => setQuery('')}
-              title="清空搜索 (Esc)"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-oni-text-subtle hover:text-oni-text-strong"
+              data-testid="bp-switch-to-vanilla"
+              onClick={() => onChangeLayoutMode('vanilla')}
+              title="切换为原版底部建筑栏（九宫格 + 右侧详情）"
+              className="inline-flex items-center gap-1 px-1.5 py-1.5 rounded-md border border-oni-border bg-oni-bg text-[10px] font-medium text-oni-text-muted hover:border-oni-oxygen hover:text-oni-oxygen transition-colors whitespace-nowrap shrink-0"
             >
-              <X className="w-3.5 h-3.5" />
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>原版</span>
             </button>
           )}
         </div>
@@ -905,66 +1921,7 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
           </div>
           {showChecklist && (
             <div className="px-2 pb-2 max-h-32 overflow-y-auto space-y-1">
-              {pendingChecklist.map((item) => {
-                const excess = Math.max(0, item.placedCount - item.requiredCount);
-                const exactDone = item.remainingCount === 0 && excess === 0;
-                const isSelected =
-                  (item.kind === 'building' || item.kind === 'geyser')
-                    ? selectedDefId === item.defId
-                    : item.kind === 'plant'
-                      ? selectedPlantId === item.catalogBuildingId
-                      : selectedCritterId === item.catalogBuildingId;
-                const kindBadge =
-                  item.kind === 'plant'
-                    ? '植'
-                    : item.kind === 'critter'
-                      ? '兽'
-                      : item.kind === 'geyser'
-                        ? '泉'
-                        : null;
-                return (
-                  <button
-                    key={item.defId}
-                    type="button"
-                    onClick={() => onJumpSelectChecklistDef(item.defId)}
-                    className={`w-full flex items-center justify-between gap-2 px-2 py-1 rounded text-left text-xs transition-colors ${
-                      isSelected
-                        ? 'bg-oni-oxygen/15 text-oni-oxygen'
-                        : 'hover:bg-oni-surface-hover text-oni-text-body'
-                    }`}
-                  >
-                    <span className="truncate flex items-center gap-1.5">
-                      {exactDone && <Check className="w-3 h-3 text-oni-bio shrink-0" />}
-                      {kindBadge && (
-                        <span className="px-1 py-0 rounded text-[10px] font-semibold bg-oni-surface border border-oni-border text-oni-text-subtle shrink-0">
-                          {kindBadge}
-                        </span>
-                      )}
-                      <span className={exactDone ? 'line-through text-oni-text-subtle' : ''}>
-                        {item.name}
-                      </span>
-                    </span>
-                    <span className="font-mono tabular-nums text-[11px] shrink-0 flex items-center gap-1">
-                      {excess > 0 && (
-                        <span className="px-1 py-0 rounded bg-oni-power/15 text-oni-power text-[9px] font-bold">
-                          超+{excess}
-                        </span>
-                      )}
-                      <span
-                        className={
-                          exactDone
-                            ? 'text-oni-bio'
-                            : excess > 0
-                              ? 'text-oni-power font-semibold'
-                              : 'text-oni-power font-semibold'
-                        }
-                      >
-                        {item.placedCount}/{item.requiredCount}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
+              {renderPendingChecklistRows()}
             </div>
           )}
         </div>
@@ -1058,12 +2015,7 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-semibold text-oni-text-subtle">单格气压质量预设</div>
                   <div className="grid grid-cols-4 gap-1">
-                    {[
-                      { label: '500g', massKg: 0.5 },
-                      { label: '1.8kg', massKg: 1.8 },
-                      { label: '2kg', massKg: 2 },
-                      { label: '20kg', massKg: 20 },
-                    ].map((p) => {
+                    {GAS_MASS_PRESETS.map((p) => {
                       const active =
                         isGasToolActive && Math.abs(selectedGasMassKg - p.massKg) < 0.01;
                       return (
@@ -1298,11 +2250,25 @@ export const BlueprintPalette: React.FC<BlueprintPaletteProps> = ({
                       onClick={() => onSelectConduit(spec.id, spec.layer)}
                       className="flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 text-left"
                     >
-                      <span
-                        aria-hidden="true"
-                        className="w-7 h-7 rounded shrink-0 border border-oni-border/60 bg-oni-bg/80"
-                        style={getConduitThumbStyle(spec.id, 28)}
-                      />
+                      {(() => {
+                        const thumbStyle = getConduitThumbStyle(spec.id, 28);
+                        return thumbStyle ? (
+                          <span
+                            aria-hidden="true"
+                            className="w-7 h-7 rounded shrink-0 border border-oni-border/60 bg-oni-bg/80"
+                            style={thumbStyle}
+                          />
+                        ) : (
+                          <EntityIcon
+                            category="building"
+                            entityId={`conduit_${spec.id}`}
+                            iconKey={`buildings/conduit_${spec.id}`}
+                            name={spec.name}
+                            accentColor={spec.color}
+                            size={28}
+                          />
+                        );
+                      })()}
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-medium truncate">{spec.name}</div>
                         <div className="text-[11px] text-oni-text-subtle truncate">

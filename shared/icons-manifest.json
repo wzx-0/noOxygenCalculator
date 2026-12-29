@@ -1,21 +1,21 @@
 {
   "schemaVersion": "ONI-Icon-Manifest-1.0",
-  "generatedAt": "2026-12-28T07:36:19.150Z",
+  "generatedAt": "2026-12-29T03:31:07.762Z",
   "baseDir": "a",
   "recommendedSizePx": 96,
   "supportedFormats": [
     "webp"
   ],
   "summary": {
-    "total": 969,
-    "ready": 969,
+    "total": 978,
+    "ready": 978,
     "placeholder": 0,
     "byCategory": {
-      "building": 532,
+      "building": 539,
       "critter": 60,
       "plant": 41,
       "material": 300,
-      "geyser": 36
+      "geyser": 38
     }
   },
   "items": [
@@ -615,6 +615,90 @@
       "enName": "Compost",
       "dlc": "base",
       "gamePrefabId": "Compost",
+      "relativePath": "a/i0.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "buildings/conduit_hp_gas_pipe",
+      "category": "building",
+      "id": "conduit_hp_gas_pipe",
+      "name": "conduit_hp_gas_pipe",
+      "enName": "conduit_hp_gas_pipe",
+      "dlc": "base",
+      "gamePrefabId": "conduit_hp_gas_pipe",
+      "relativePath": "a/i0.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "buildings/conduit_hp_liquid_pipe",
+      "category": "building",
+      "id": "conduit_hp_liquid_pipe",
+      "name": "conduit_hp_liquid_pipe",
+      "enName": "conduit_hp_liquid_pipe",
+      "dlc": "base",
+      "gamePrefabId": "conduit_hp_liquid_pipe",
+      "relativePath": "a/i0.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "buildings/conduit_hp_radiant_gas_pipe",
+      "category": "building",
+      "id": "conduit_hp_radiant_gas_pipe",
+      "name": "conduit_hp_radiant_gas_pipe",
+      "enName": "conduit_hp_radiant_gas_pipe",
+      "dlc": "base",
+      "gamePrefabId": "conduit_hp_radiant_gas_pipe",
+      "relativePath": "a/i0.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "buildings/conduit_hp_radiant_liquid_pipe",
+      "category": "building",
+      "id": "conduit_hp_radiant_liquid_pipe",
+      "name": "conduit_hp_radiant_liquid_pipe",
+      "enName": "conduit_hp_radiant_liquid_pipe",
+      "dlc": "base",
+      "gamePrefabId": "conduit_hp_radiant_liquid_pipe",
+      "relativePath": "a/i0.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "buildings/conduit_hpa_solid_rail",
+      "category": "building",
+      "id": "conduit_hpa_solid_rail",
+      "name": "conduit_hpa_solid_rail",
+      "enName": "conduit_hpa_solid_rail",
+      "dlc": "base",
+      "gamePrefabId": "conduit_hpa_solid_rail",
+      "relativePath": "a/i0.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "buildings/conduit_hpa_solid_rail_insulated",
+      "category": "building",
+      "id": "conduit_hpa_solid_rail_insulated",
+      "name": "conduit_hpa_solid_rail_insulated",
+      "enName": "conduit_hpa_solid_rail_insulated",
+      "dlc": "base",
+      "gamePrefabId": "conduit_hpa_solid_rail_insulated",
+      "relativePath": "a/i0.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "buildings/conduit_logistic_rail",
+      "category": "building",
+      "id": "conduit_logistic_rail",
+      "name": "conduit_logistic_rail",
+      "enName": "conduit_logistic_rail",
+      "dlc": "base",
+      "gamePrefabId": "conduit_logistic_rail",
       "relativePath": "a/i0.webp",
       "status": "ready",
       "fileExt": "webp"
@@ -4743,7 +4827,7 @@
       "enName": "Brackwax Separator (FishMilk -> Mucus + Caviar)",
       "dlc": "aquatic",
       "gamePrefabId": "MilkFatSeparator",
-      "relativePath": "a/i0.webp",
+      "relativePath": "a/i1.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4755,7 +4839,7 @@
       "enName": "oxidizer_tank_cluster",
       "dlc": "base",
       "gamePrefabId": "oxidizer_tank_cluster",
-      "relativePath": "a/i0.webp",
+      "relativePath": "a/i1.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4767,7 +4851,7 @@
       "enName": "oxidizer_tank_liquid_cluster",
       "dlc": "base",
       "gamePrefabId": "oxidizer_tank_liquid_cluster",
-      "relativePath": "a/i0.webp",
+      "relativePath": "a/i1.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4779,7 +4863,7 @@
       "enName": "Oxygen Diffuser",
       "dlc": "base",
       "gamePrefabId": "MineralDeoxidizer",
-      "relativePath": "a/i0.webp",
+      "relativePath": "a/i1.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4791,7 +4875,7 @@
       "enName": "oxygen_mask_locker",
       "dlc": "base",
       "gamePrefabId": "oxygen_mask_locker",
-      "relativePath": "a/i0.webp",
+      "relativePath": "a/i1.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4803,7 +4887,7 @@
       "enName": "oxygen_mask_marker",
       "dlc": "base",
       "gamePrefabId": "oxygen_mask_marker",
-      "relativePath": "a/i0.webp",
+      "relativePath": "a/i1.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -4815,7 +4899,7 @@
       "enName": "Oxylite Refinery",
       "dlc": "base",
       "gamePrefabId": "OxyliteRefinery",
-      "relativePath": "a/i0.webp",
+      "relativePath": "a/i1.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -7292,13 +7376,13 @@
       "fileExt": "webp"
     },
     {
-      "key": "geysers/ir_deep_mineral_deposit",
+      "key": "geysers/ir_hot_mercury_gas_vent",
       "category": "geyser",
-      "id": "ir_deep_mineral_deposit",
-      "name": "深层矿脉钻井点",
-      "enName": "Deep Mineral Vein Deposit",
+      "id": "ir_hot_mercury_gas_vent",
+      "name": "高温汞气喷口",
+      "enName": "Hot Mercury Gas Vent",
       "dlc": "industrial_rev",
-      "gamePrefabId": "GeyserGeneric_deep_mineral_deposit",
+      "gamePrefabId": "GeyserGeneric_HotMercuryGasVent",
       "relativePath": "a/i1.webp",
       "status": "ready",
       "fileExt": "webp"
@@ -7308,9 +7392,9 @@
       "category": "geyser",
       "id": "ir_liquid_ammonia_geyser",
       "name": "液氨间歇泉",
-      "enName": "Liquid Ammonia Geyser",
+      "enName": "Ammonia Geyser",
       "dlc": "industrial_rev",
-      "gamePrefabId": "GeyserGeneric_liquid_ammonia_geyser",
+      "gamePrefabId": "GeyserGeneric_AmmoniaGeyser",
       "relativePath": "a/i1.webp",
       "status": "ready",
       "fileExt": "webp"
@@ -7331,10 +7415,34 @@
       "key": "geysers/ir_nitrogen_vent",
       "category": "geyser",
       "id": "ir_nitrogen_vent",
-      "name": "低温氮气喷口",
-      "enName": "Cool Nitrogen Vent",
+      "name": "高温氮气喷口",
+      "enName": "Hot Nitrogen Vent",
       "dlc": "industrial_rev",
-      "gamePrefabId": "GeyserGeneric_nitrogen_vent",
+      "gamePrefabId": "GeyserGeneric_NitrogenVent",
+      "relativePath": "a/i1.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "geysers/ir_phosphorus_geyser",
+      "category": "geyser",
+      "id": "ir_phosphorus_geyser",
+      "name": "液磷间歇泉",
+      "enName": "Liquid Phosphorus Geyser",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "GeyserGeneric_PhosphorusGeyser",
+      "relativePath": "a/i1.webp",
+      "status": "ready",
+      "fileExt": "webp"
+    },
+    {
+      "key": "geysers/ir_raw_gas_vent",
+      "category": "geyser",
+      "id": "ir_raw_gas_vent",
+      "name": "未精炼天然气喷口",
+      "enName": "Raw Natural Gas Vent",
+      "dlc": "industrial_rev",
+      "gamePrefabId": "GeyserGeneric_RawGasVent",
       "relativePath": "a/i1.webp",
       "status": "ready",
       "fileExt": "webp"
@@ -7343,10 +7451,10 @@
       "key": "geysers/ir_sulfuric_acid_geyser",
       "category": "geyser",
       "id": "ir_sulfuric_acid_geyser",
-      "name": "热硫酸喷口",
-      "enName": "Hot Sulfuric Acid Geyser",
+      "name": "酸水间歇泉",
+      "enName": "Sour Water Geyser",
       "dlc": "industrial_rev",
-      "gamePrefabId": "GeyserGeneric_sulfuric_acid_geyser",
+      "gamePrefabId": "GeyserGeneric_SourWaterGeyser",
       "relativePath": "a/i1.webp",
       "status": "ready",
       "fileExt": "webp"
@@ -7355,10 +7463,10 @@
       "key": "geysers/ir_toxic_slurry_geyser",
       "category": "geyser",
       "id": "ir_toxic_slurry_geyser",
-      "name": "有毒泥浆泉",
-      "enName": "Toxic Slurry Geyser",
+      "name": "氨水间歇泉",
+      "enName": "Ammonium Water Geyser",
       "dlc": "industrial_rev",
-      "gamePrefabId": "GeyserGeneric_toxic_slurry_geyser",
+      "gamePrefabId": "GeyserGeneric_AmmoniumWaterGeyser",
       "relativePath": "a/i1.webp",
       "status": "ready",
       "fileExt": "webp"
@@ -9459,7 +9567,7 @@
       "enName": "Molten Niobium",
       "dlc": "spaced_out",
       "gamePrefabId": "MoltenNiobium",
-      "relativePath": "a/i1.webp",
+      "relativePath": "a/i2.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -9471,7 +9579,7 @@
       "enName": "Molten Salt",
       "dlc": "base",
       "gamePrefabId": "MoltenSalt",
-      "relativePath": "a/i1.webp",
+      "relativePath": "a/i2.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -9483,7 +9591,7 @@
       "enName": "Molten Steel",
       "dlc": "base",
       "gamePrefabId": "MoltenSteel",
-      "relativePath": "a/i1.webp",
+      "relativePath": "a/i2.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -9495,7 +9603,7 @@
       "enName": "Liquid Sucrose",
       "dlc": "spaced_out",
       "gamePrefabId": "MoltenSucrose",
-      "relativePath": "a/i1.webp",
+      "relativePath": "a/i2.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -9507,7 +9615,7 @@
       "enName": "Molten Tungsten",
       "dlc": "base",
       "gamePrefabId": "MoltenTungsten",
-      "relativePath": "a/i1.webp",
+      "relativePath": "a/i2.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -9519,7 +9627,7 @@
       "enName": "Liquid Uranium",
       "dlc": "spaced_out",
       "gamePrefabId": "MoltenUranium",
-      "relativePath": "a/i1.webp",
+      "relativePath": "a/i2.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -9531,7 +9639,7 @@
       "enName": "Mucin",
       "dlc": "aquatic",
       "gamePrefabId": "Mucin",
-      "relativePath": "a/i1.webp",
+      "relativePath": "a/i2.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -9543,7 +9651,7 @@
       "enName": "Mud",
       "dlc": "base",
       "gamePrefabId": "Mud",
-      "relativePath": "a/i1.webp",
+      "relativePath": "a/i2.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -9555,7 +9663,7 @@
       "enName": "Mush Bar",
       "dlc": "base",
       "gamePrefabId": "MushBar",
-      "relativePath": "a/i1.webp",
+      "relativePath": "a/i2.webp",
       "status": "ready",
       "fileExt": "webp"
     },
@@ -9567,7 +9675,7 @@
       "enName": "Mushroom",
       "dlc": "base",
       "gamePrefabId": "Mushroom",
-      "relativePath": "a/i1.webp",
+      "relativePath": "a/i2.webp",
       "status": "ready",
       "fileExt": "webp"
     },

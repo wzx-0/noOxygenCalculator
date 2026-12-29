@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Info, Wrench, X, Zap } from 'lucide-react';
 import { getActiveBuildingMap, getActiveMaterialMap } from '../../data/activeCatalog';
 import {
   ONI_MATERIAL_CATEGORY_META,
+  getMaterialBuildBonusInfo,
   getSelectableMaterialsForCategory,
   resolveBuildingConstruction,
   resolveEffectiveSlotMaterialId,
@@ -62,6 +63,8 @@ interface BlueprintBuildInfoCardProps {
   selectedMaterialIds: string[];
   onChangeSlotMaterial: (slotIndex: number, nextMaterialId: string) => void;
   onDismiss?: () => void;
+  /** When true, render inline (for vanilla bottom-dock layout) instead of floating bottom-left */
+  inline?: boolean;
 }
 
 /**
@@ -75,6 +78,7 @@ export const BlueprintBuildInfoCard: React.FC<BlueprintBuildInfoCardProps> = ({
   selectedMaterialIds,
   onChangeSlotMaterial,
   onDismiss,
+  inline = false,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -121,7 +125,11 @@ export const BlueprintBuildInfoCard: React.FC<BlueprintBuildInfoCardProps> = ({
       data-testid="bp-build-info-card"
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
-      className="absolute bottom-3 left-3 z-20 w-[290px] max-w-[calc(100%-24px)] rounded-xl border border-oni-border bg-oni-surface/95 shadow-xl backdrop-blur-sm text-xs overflow-hidden"
+      className={
+        inline
+          ? 'w-[276px] max-w-[calc(100vw-400px)] shrink-0 rounded-xl border border-oni-border bg-oni-surface/95 shadow-xl backdrop-blur-sm text-xs overflow-hidden'
+          : 'absolute bottom-3 left-3 z-20 w-[290px] max-w-[calc(100%-24px)] rounded-xl border border-oni-border bg-oni-surface/95 shadow-xl backdrop-blur-sm text-xs overflow-hidden'
+      }
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2 px-3 py-2 bg-oni-bg/70 border-b border-oni-border/80">
@@ -243,13 +251,35 @@ export const BlueprintBuildInfoCard: React.FC<BlueprintBuildInfoCardProps> = ({
                         onChange={(e) => onChangeSlotMaterial(idx, e.target.value)}
                         className="w-full px-2 py-1 rounded border border-oni-border bg-oni-surface text-[11px] text-oni-text disabled:opacity-70"
                       >
-                        {selectableIds.map((mid) => (
-                          <option key={mid} value={mid}>
-                            {matMap[mid]?.name || mid}
-                            {mid === slot.defaultMaterialId ? '（默认）' : ''}
-                          </option>
-                        ))}
+                        {selectableIds.map((mid) => {
+                          const bonus = getMaterialBuildBonusInfo(mid, enabledDlcs);
+                          const hint = bonus?.optionHint ? ` · ${bonus.optionHint}` : '';
+                          return (
+                            <option key={mid} value={mid}>
+                              {matMap[mid]?.name || mid}
+                              {mid === slot.defaultMaterialId ? '（默认）' : ''}
+                              {hint}
+                            </option>
+                          );
+                        })}
                       </select>
+                      {(() => {
+                        const activeBonus = getMaterialBuildBonusInfo(effMatId, enabledDlcs);
+                        if (!activeBonus?.detailLine) return null;
+                        return (
+                          <div
+                            className={`text-[10px] leading-snug ${
+                              activeBonus.overheatModC < 0
+                                ? 'text-oni-heat'
+                                : activeBonus.overheatModC >= 200 || activeBonus.decorPct >= 50
+                                  ? 'text-oni-bio'
+                                  : 'text-oni-text-subtle'
+                            }`}
+                          >
+                            {activeBonus.detailLine}
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })}

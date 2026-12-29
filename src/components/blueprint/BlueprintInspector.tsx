@@ -11,6 +11,7 @@ import {
   Home,
   Info,
   Network,
+  Rocket,
   RotateCw,
   Trash2,
   Zap,
@@ -38,6 +39,7 @@ import {
   resolveEffectiveSlotMaterialId,
 } from '../../data/blueprintConstruction';
 import { getBuildingDisplay } from '../../utils/entityDisplay';
+import type { BlueprintRocketAnalysis } from '../../utils/blueprint/rocketAnalyzer';
 import { CRITTERS, CRITTER_MAP } from '../../data/critters';
 import { GEYSER_MAP } from '../../data/geysers';
 import { WIKI_PLANTS } from '../../data/plants';
@@ -172,6 +174,7 @@ interface BlueprintInspectorProps {
   roomAnalysis: BlueprintRoomAnalysis;
   powerAnalysis: BlueprintPowerAnalysis;
   connectivityAudit?: BlueprintConnectivityAudit;
+  rocketAnalysis?: BlueprintRocketAnalysis;
   highlightedCircuitIndex?: number | null;
   onSelectCircuit?: (circuitIndex: number | null) => void;
   onFocusCoordinate?: (x: number, y: number, overlay?: BlueprintOverlay, label?: string) => void;
@@ -274,6 +277,7 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
   roomAnalysis,
   powerAnalysis,
   connectivityAudit,
+  rocketAnalysis,
   highlightedCircuitIndex = null,
   onSelectCircuit,
   onFocusCoordinate,
@@ -444,7 +448,8 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
   const hasDiagnosticAlert =
     powerAnalysis.overloadedCircuitCount > 0 ||
     roomAnalysis.rooms.some((r) => r.isOversized) ||
-    (connectivityAudit ? connectivityAudit.totalCount > 0 : false);
+    (connectivityAudit ? connectivityAudit.totalCount > 0 : false) ||
+    (rocketAnalysis ? rocketAnalysis.issueCount > 0 : false);
 
   return (
     <aside className="w-[310px] shrink-0 h-full min-h-0 flex flex-col border-l border-oni-border bg-oni-surface overflow-hidden">
@@ -3107,6 +3112,118 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                 </div>
               )}
             </div>
+
+            {/* Vanilla Spaced Out! Rocket Assembly Diagnostics */}
+            {rocketAnalysis && rocketAnalysis.rockets.length > 0 && (
+              <div className="space-y-2 pt-3 border-t border-oni-border">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-oni-text-strong flex items-center gap-1.5">
+                    <Rocket className="w-3.5 h-3.5 text-oni-oxygen" />
+                    火箭装配体检
+                  </span>
+                  <span
+                    className={`font-mono tabular-nums text-[11px] ${
+                      rocketAnalysis.issueCount > 0 ? 'text-oni-heat font-semibold' : 'text-oni-bio'
+                    }`}
+                  >
+                    {rocketAnalysis.issueCount > 0
+                      ? `${rocketAnalysis.issueCount} 项待核查`
+                      : '发射就绪'}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {rocketAnalysis.rockets.map((r, idx) => {
+                    const pct = Math.min(100, Math.round((r.totalHeight / Math.max(1, r.maxHeight)) * 100));
+                    const chips = [
+                      { label: '发射台', ok: r.hasLaunchPad, req: true },
+                      { label: '引擎', ok: r.engineCount === 1, req: true },
+                      { label: '指挥舱', ok: r.hasCommand, req: true },
+                      { label: '鼻锥', ok: r.hasNosecone, req: true },
+                      ...(r.needsFuelTank ? [{ label: '燃料舱', ok: r.hasFuelTank, req: true }] : []),
+                      ...(r.needsOxidizerTank ? [{ label: '氧化剂舱', ok: r.hasOxidizerTank, req: true }] : []),
+                    ];
+                    return (
+                      <div
+                        key={r.id}
+                        className={`p-2 rounded-lg border space-y-1.5 ${
+                          r.isValid
+                            ? 'border-oni-border bg-oni-bg/40'
+                            : 'border-oni-heat/45 bg-oni-heat/5'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onFocusCoordinate?.(
+                              r.anchorX,
+                              r.anchorY,
+                              undefined,
+                              r.engineName ? `${r.engineName}火箭` : `火箭 #${idx + 1}`,
+                            )
+                          }
+                          className="w-full flex items-center justify-between gap-2 text-left"
+                        >
+                          <span className="font-semibold text-oni-text-strong truncate">
+                            火箭 #{idx + 1} · {r.engineName || '未装引擎'}
+                          </span>
+                          <span
+                            className={`font-mono tabular-nums text-[11px] shrink-0 ${
+                              r.isHeightExceeded ? 'text-oni-heat font-semibold' : 'text-oni-text-muted'
+                            }`}
+                          >
+                            {r.totalHeight}/{r.maxHeight} 格
+                          </span>
+                        </button>
+                        <div className="h-1.5 w-full rounded-full bg-oni-bg overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              r.isHeightExceeded ? 'bg-oni-heat' : r.isValid ? 'bg-oni-bio' : 'bg-oni-oxygen'
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {chips.map((c) => (
+                            <span
+                              key={c.label}
+                              className={`px-1.5 py-0.5 rounded text-[10px] border ${
+                                c.ok
+                                  ? 'border-oni-bio/40 bg-oni-bio/10 text-oni-bio'
+                                  : 'border-oni-heat/50 bg-oni-heat/10 text-oni-heat font-semibold'
+                              }`}
+                            >
+                              {c.ok ? '✓' : '缺'} {c.label}
+                            </span>
+                          ))}
+                        </div>
+                        {r.issues.length > 0 && (
+                          <div className="space-y-1 pt-0.5">
+                            {r.issues.map((issue) => (
+                              <button
+                                key={issue.id}
+                                type="button"
+                                onClick={() =>
+                                  onFocusCoordinate?.(issue.x, issue.y, undefined, issue.title)
+                                }
+                                className="w-full text-left text-[11px] leading-snug text-oni-text-muted hover:text-oni-text-strong flex items-start gap-1"
+                              >
+                                <AlertTriangle
+                                  className={`w-3 h-3 shrink-0 mt-0.5 ${
+                                    issue.severity === 'error' ? 'text-oni-heat' : 'text-oni-warm'
+                                  }`}
+                                />
+                                <span>{issue.message}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Static 5-Layer Port & Network Connectivity Auditor */}
             {connectivityAudit && (

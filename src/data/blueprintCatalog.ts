@@ -302,6 +302,63 @@ export const CONDUIT_VARIANT_SPECS: Record<ConduitVariantId, ConduitVariantSpec>
     defaultMaterialId: 'gold',
     note: '4 位并行自动化信号总线（25 kg 精炼金属），可配合读写器、选择器和分配器使用。',
   },
+  // Industrial Revolution High-Pressure Liquid & Gas Conduits
+  hp_liquid_pipe: {
+    id: 'hp_liquid_pipe',
+    layer: 'liquid',
+    name: '高压液体管道',
+    shortName: '高压液管',
+    enName: 'High-Pressure Liquid Pipe',
+    dlc: 'industrial_rev',
+    color: '#0284C7',
+    accentColor: '#7DD3FC',
+    lineWidth: 5.4,
+    massPerTileKg: 15,
+    defaultMaterialId: 'steel',
+    note: '[High Pressure] 高压液体管道（10 kg 钢/钨 + 5 kg 塑料），默认单格 40 kg/s（4×）。',
+  },
+  hp_radiant_liquid_pipe: {
+    id: 'hp_radiant_liquid_pipe',
+    layer: 'liquid',
+    name: '高压导热液体管道',
+    shortName: '高压导热液',
+    enName: 'High-Pressure Radiant Liquid Pipe',
+    dlc: 'industrial_rev',
+    color: '#0369A1',
+    accentColor: '#FDE047',
+    lineWidth: 5.6,
+    massPerTileKg: 30,
+    defaultMaterialId: 'steel',
+    note: '[High Pressure] 高压导热液体管道（30 kg 钢/钨），默认单格 40 kg/s（4×）并高效率换热。',
+  },
+  hp_gas_pipe: {
+    id: 'hp_gas_pipe',
+    layer: 'gas',
+    name: '高压气体管道',
+    shortName: '高压气管',
+    enName: 'High-Pressure Gas Pipe',
+    dlc: 'industrial_rev',
+    color: '#0D9488',
+    accentColor: '#99F6E4',
+    lineWidth: 5.0,
+    massPerTileKg: 15,
+    defaultMaterialId: 'steel',
+    note: '[High Pressure] 高压气体管道（10 kg 钢/钨 + 5 kg 塑料），默认单格 10 kg/s（10×）。',
+  },
+  hp_radiant_gas_pipe: {
+    id: 'hp_radiant_gas_pipe',
+    layer: 'gas',
+    name: '高压导热气体管道',
+    shortName: '高压导热气',
+    enName: 'High-Pressure Radiant Gas Pipe',
+    dlc: 'industrial_rev',
+    color: '#0F766E',
+    accentColor: '#FDE047',
+    lineWidth: 5.2,
+    massPerTileKg: 30,
+    defaultMaterialId: 'steel',
+    note: '[High Pressure] 高压导热气体管道（30 kg 钢/钨），默认单格 10 kg/s（10×）并高效率换热。',
+  },
   conveyor_rail: {
     id: 'conveyor_rail',
     layer: 'conveyor',
@@ -316,14 +373,56 @@ export const CONDUIT_VARIANT_SPECS: Record<ConduitVariantId, ConduitVariantSpec>
     defaultMaterialId: 'iron_ore',
     note: '固体物料轨道输送（100 kg 金属矿），单格最高 20 kg/s。',
   },
+  logistic_rail: {
+    id: 'logistic_rail',
+    layer: 'conveyor',
+    name: '物流轨道',
+    shortName: '物流轨道',
+    enName: 'Logistic Rail',
+    dlc: 'industrial_rev',
+    color: '#38BDF8',
+    accentColor: '#0284C7',
+    lineWidth: 3.6,
+    massPerTileKg: 50,
+    defaultMaterialId: 'iron_ore',
+    note: '[Dupes Logistics] 轻型固体物流轨道（50 kg 金属矿），默认单格 10 kg/s（0.5×）。',
+  },
+  hpa_solid_rail: {
+    id: 'hpa_solid_rail',
+    layer: 'conveyor',
+    name: '重型轨道',
+    shortName: '重型轨道',
+    enName: 'Heavy Conveyor Rail',
+    dlc: 'industrial_rev',
+    color: '#EA580C',
+    accentColor: '#FDBA74',
+    lineWidth: 5.4,
+    massPerTileKg: 100,
+    defaultMaterialId: 'steel',
+    note: '[High Pressure] 大容量工业重型轨道（100 kg 钢/钨），默认单格 200 kg/s（10×）。',
+  },
+  hpa_solid_rail_insulated: {
+    id: 'hpa_solid_rail_insulated',
+    layer: 'conveyor',
+    name: '隔热重型轨道',
+    shortName: '隔热重轨',
+    enName: 'Insulated Heavy Rail',
+    dlc: 'industrial_rev',
+    color: '#C2410C',
+    accentColor: '#E2E8F0',
+    lineWidth: 5.8,
+    massPerTileKg: 150,
+    defaultMaterialId: 'steel',
+    note: '[High Pressure] 隔热重型轨道（125 kg 钢/钨 + 25 kg 玻璃），默认单格 200 kg/s（10×）并阻隔内容物换热。',
+  },
 };
 
 export const CONDUIT_VARIANTS_BY_LAYER: Record<ConduitLayerType, ConduitVariantId[]> = {
-  liquid: ['liquid_pipe', 'insulated_liquid_pipe', 'radiant_liquid_pipe'],
-  gas: ['gas_pipe', 'insulated_gas_pipe', 'radiant_gas_pipe'],
+  liquid: ['liquid_pipe', 'insulated_liquid_pipe', 'radiant_liquid_pipe', 'hp_liquid_pipe', 'hp_radiant_liquid_pipe'],
+  gas: ['gas_pipe', 'insulated_gas_pipe', 'radiant_gas_pipe', 'hp_gas_pipe', 'hp_radiant_gas_pipe'],
   power: ['wire_1kw', 'wire_2kw', 'wire_4kw_insulated', 'heavi_20kw', 'heavi_50kw'],
   automation: ['logic_wire', 'logic_ribbon'],
-  conveyor: ['conveyor_rail'],
+  conveyor: ['conveyor_rail', 'logistic_rail', 'hpa_solid_rail', 'hpa_solid_rail_insulated'],
 };
 
 export type LiquidVisualTextureKind = 'clear' | 'murky' | 'oily' | 'molten' | 'luminous' | 'creamy';
@@ -538,24 +637,232 @@ export const BLUEPRINT_CATEGORY_META: Array<{
   label: string;
   shortLabel: string;
 }> = [
-  { id: 'structure', label: '墙砖与门梯', shortLabel: '结构' },
-  { id: 'geysers', label: '间歇泉与地貌', shortLabel: '间歇泉' },
-  { id: 'liquid_brush', label: '液体与气体', shortLabel: '气液' },
+  // Ordered to match ONI TUNING/BUILDINGS.cs PLANORDER
+  { id: 'structure', label: '基地 / 墙砖与门梯', shortLabel: '基地' },
   { id: 'oxygen', label: '氧气与净化', shortLabel: '氧气' },
   { id: 'power', label: '电力与线缆', shortLabel: '电力' },
+  { id: 'food', label: '食物与烹饪', shortLabel: '食物' },
+  { id: 'ranching_farm', label: '农牧与养殖', shortLabel: '农牧' },
   { id: 'plumbing', label: '液体管网', shortLabel: '水管' },
   { id: 'ventilation', label: '气体管网', shortLabel: '气管' },
   { id: 'refining', label: '精炼与化工', shortLabel: '精炼' },
-  { id: 'thermal', label: '温控与相变', shortLabel: '温控' },
-  { id: 'ranching_farm', label: '农牧与养殖', shortLabel: '农牧' },
-  { id: 'food', label: '食物与烹饪', shortLabel: '食物' },
+  { id: 'medical', label: '医疗与卫生', shortLabel: '医疗' },
+  { id: 'decor', label: '家具与装饰', shortLabel: '家具' },
+  { id: 'living_science', label: '站点与科研', shortLabel: '站点' },
+  { id: 'thermal', label: '实用 / 温控与辐射', shortLabel: '实用' },
   { id: 'automation', label: '自动化与逻辑', shortLabel: '自控' },
   { id: 'shipping', label: '运输与轨道', shortLabel: '物流' },
-  { id: 'living_science', label: '生活与科研', shortLabel: '科研' },
-  { id: 'medical', label: '医疗与卫生', shortLabel: '医疗' },
-  { id: 'decor', label: '装饰与奇观', shortLabel: '装饰' },
-  { id: 'rocketry', label: '航天与火箭', shortLabel: '航天' },
+  { id: 'rocketry', label: '航天建筑（发射台/接口/观测）', shortLabel: '航天' },
+  { id: 'rocket_modules', label: '火箭舱段（引擎/燃料/太空舱）', shortLabel: '火箭舱' },
+  // Blueprint studio extensions
+  { id: 'geysers', label: '间歇泉与地貌', shortLabel: '间歇泉' },
+  { id: 'liquid_brush', label: '液体与气体', shortLabel: '气液' },
 ];
+
+/**
+ * Exact vanilla ONI build-menu prefab ordering extracted from:
+ * - scratch/decomp_latest/TUNING/BUILDINGS.cs (PLANORDER)
+ * - scratch/decomp_latest/SelectModuleSideScreen.cs (moduleButtonSortOrder)
+ */
+const VANILLA_PLANORDER_LIST: readonly string[] = [
+  // Base
+  'Ladder', 'FirePole', 'LadderFast', 'Tile', 'SnowTile', 'WoodTile', 'GasPermeableMembrane', 'MeshTile', 'RubberTile', 'InsulationTile',
+  'PlasticTile', 'MetalTile', 'GlassTile', 'StorageTile', 'BunkerTile', 'CarpetTile', 'ExteriorWall', 'GlassExteriorWall', 'ExobaseHeadquarters', 'Door',
+  'WoodenDoor', 'ManualPressureDoor', 'InsulatedDoor', 'PressureDoor', 'BunkerDoor', 'StorageLocker', 'StorageLockerSmart', 'LiquidReservoir', 'GasReservoir', 'ObjectDispenser',
+  'TravelTube', 'TravelTubeEntrance', 'TravelTubeWallBridge',
+  // Oxygen
+  'MineralDeoxidizer', 'SublimationStation', 'Oxysconce', 'AlgaeHabitat', 'AirFilter', 'CO2Scrubber', 'Electrolyzer', 'RustDeoxidizer', 'UnderwaterBreathingStation',
+  // Power
+  'ManualGenerator', 'Generator', 'WoodGasGenerator', 'PeatGenerator', 'ReefGenerator', 'HydrogenGenerator', 'MethaneGenerator', 'PetroleumGenerator', 'SteamTurbine2', 'SolarPanel',
+  'Wire', 'WireBridge', 'HighWattageWire', 'WireBridgeHighWattage', 'WireRefined', 'WireRefinedBridge', 'WireRefinedHighWattage', 'WireRefinedBridgeHighWattage', 'WireRubber', 'WireRubberBridge',
+  'Battery', 'BatteryMedium', 'BatterySmart', 'ElectrobankCharger', 'SmallElectrobankDischarger', 'LargeElectrobankDischarger', 'PowerTransformerSmall', 'PowerTransformer',
+  'Switch', 'LogicPowerRelay', 'TemperatureControlledSwitch', 'PressureSwitchLiquid', 'PressureSwitchGas',
+  // Food
+  'MicrobeMusher', 'CookingStation', 'Deepfryer', 'GourmetCookingStation', 'SpiceGrinder', 'FoodDehydrator', 'FoodRehydrator', 'Smoker', 'SushiBar', 'EggCracker',
+  'KitchenTools', 'RationBox', 'Refrigerator', 'MiniFridge',
+  // Farm / Ranching
+  'PlanterBox', 'FarmTile', 'HydroponicFarm', 'WideFarmTile', 'LargeBackwallFarm', 'FarmStation', 'GeneticAnalysisStation', 'UnderwaterMilkFeeder',
+  'CreatureDeliveryPoint', 'CritterPickUp', 'CritterDropOff', 'FishPickUp', 'FishDeliveryPoint', 'CreatureFeeder', 'FishFeeder', 'MilkFeeder', 'EggIncubator',
+  'CreatureGroundTrap', 'WaterTrap', 'CreatureAirTrap', 'CritterCondo', 'UnderwaterCritterCondo', 'AirBorneCritterCondo',
+  'RanchStation', 'ShearingStation', 'MilkingStation', 'UnderwaterRanchStation', 'UnderwaterShearingStation', 'UnderwaterMilkingStation',
+  // Plumbing
+  'Outhouse', 'FlushToilet', 'WallToilet', 'Shower', 'GunkEmptier', 'LiquidPumpingStation', 'BottleEmptier', 'BottleEmptierConduitLiquid', 'LiquidBottler',
+  'LiquidConduit', 'InsulatedLiquidConduit', 'LiquidConduitRadiant', 'LiquidConduitBridge', 'LiquidPump', 'LiquidMiniPump', 'LiquidVent',
+  'LiquidFilter', 'LiquidValve', 'LiquidLogicValve', 'LiquidLimitValve',
+  'LiquidConduitElementSensor', 'LiquidConduitDiseaseSensor', 'LiquidConduitTemperatureSensor',
+  'ModularLaunchpadPortLiquid', 'ModularLaunchpadPortLiquidUnloader', 'ContactConductivePipeBridge',
+  // HVAC
+  'GasConduit', 'InsulatedGasConduit', 'GasConduitRadiant', 'GasConduitBridge', 'GasPump', 'GasMiniPump', 'GasVent', 'GasVentHighPressure',
+  'GasFilter', 'GasValve', 'GasLogicValve', 'GasLimitValve', 'GasBottler', 'BottleEmptierGas', 'BottleEmptierConduitGas',
+  'ModularLaunchpadPortGas', 'ModularLaunchpadPortGasUnloader',
+  'GasConduitElementSensor', 'GasConduitDiseaseSensor', 'GasConduitTemperatureSensor',
+  // Refining
+  'FabricatedWoodMaker', 'Compost', 'WaterPurifier', 'Desalinator', 'FertilizerMaker', 'AlgaeDistillery', 'EthanolDistillery', 'RockCrusher', 'Kiln', 'SludgePress',
+  'MetalRefinery', 'GlassForge', 'OilRefinery', 'Polymerizer', 'RubberMaker', 'OxyliteRefinery', 'Chlorinator', 'ChemicalRefinery', 'SupermaterialRefinery', 'DiamondPress',
+  'MilkFatSeparator', 'MilkPress', 'ForgeTools',
+  // Medical
+  'WashBasin', 'WashSink', 'HandSanitizer', 'DecontaminationShower', 'OilChanger', 'Apothecary', 'DoctorStation', 'AdvancedDoctorStation', 'MedicalCot', 'MassageTable', 'Grave',
+  // Furniture / Decor
+  'Shelf', 'Bed', 'LuxuryBed', 'LadderBed', 'FloorLamp', 'CeilingLight', 'GlassCeilingLight', 'SunLamp', 'MercuryCeilingLight',
+  'DiningTable', 'MultiMinionDiningTable', 'WaterCooler', 'Phonobox', 'ArcadeMachine', 'EspressoMachine', 'HotTub', 'MechanicalSurfboard', 'Sauna', 'Juicer', 'SodaFountain',
+  'BeachChair', 'VerticalWindTunnel', 'Trampoline', 'PixelPack', 'Telephone', 'SandboxBuilding', 'AstronautTrainingCenter',
+  'FlowerVase', 'FlowerVaseWall', 'FlowerVaseHanging', 'FlowerVaseHangingFancy',
+  'SmallSculpture', 'Sculpture', 'IceSculpture', 'WoodSculpture', 'MarbleSculpture', 'MetalSculpture', 'FossilSculpture', 'CeilingFossilSculpture',
+  'CrownMoulding', 'CornerMoulding', 'Canvas', 'CanvasWide', 'CanvasTall', 'ItemPedestal', 'MonumentBottom', 'MonumentMiddle', 'MonumentTop', 'ParkSign',
+  // Equipment / Science
+  'ResearchCenter', 'AdvancedResearchCenter', 'NuclearResearchCenter', 'OrbitalResearchCenter', 'CosmicResearchCenter', 'DLC1CosmicResearchCenter',
+  'Telescope', 'GeoTuner', 'DataMiner', 'PowerControlStation', 'RoleStation', 'ResetSkillsStation', 'ArtifactAnalysisStation', 'ResearchArchives',
+  'WorkshopTools', 'RemoteWorkerDock', 'RemoteWorkTerminal', 'MissileFabricator', 'CraftingTable', 'AdvancedCraftingTable',
+  'ClothingFabricator', 'ClothingAlterationStation', 'SuitFabricator',
+  'OxygenMaskMarker', 'OxygenMaskLocker', 'SuitMarker', 'SuitLocker', 'JetSuitMarker', 'JetSuitLocker', 'LeadSuitMarker', 'LeadSuitLocker',
+  // Utilities / Thermal + HEP
+  'UnderwaterVentDrill', 'Campfire', 'IceKettle', 'SpaceHeater', 'LiquidHeater', 'LiquidCooledFan', 'IceCooledFan', 'IceMachine',
+  'AirConditioner', 'LiquidConditioner', 'OreScrubber', 'OilWellCap', 'ThermalBlock', 'SweepBotStation',
+  'RadiationLight', 'ManualHighEnergyParticleSpawner', 'NuclearReactor', 'UraniumCentrifuge', 'HighEnergyParticleSpawner', 'HighEnergyParticleRedirector', 'HEPBattery', 'HEPBridgeTile',
+  // Automation
+  'LogicWire', 'LogicWireBridge', 'LogicRibbon', 'LogicRibbonBridge', 'LogicSwitch', 'LogicDuplicantSensor',
+  'LogicPressureSensorGas', 'LogicPressureSensorLiquid', 'LogicTemperatureSensor', 'LogicLightSensor', 'LogicWattageSensor',
+  'LogicTimeOfDaySensor', 'LogicTimerSensor', 'LogicDiseaseSensor', 'LogicElementSensorGas', 'LogicElementSensorLiquid',
+  'LogicCritterCountSensor', 'LogicRadiationSensor', 'LogicHEPSensor', 'LogicCounter', 'LogicAlarm', 'LogicHammer',
+  'LogicInterasteroidSender', 'LogicInterasteroidReceiver', 'LogicRibbonReader', 'LogicRibbonWriter', 'FloorSwitch', 'Checkpoint', 'CometDetector',
+  'LogicGateNOT', 'LogicGateAND', 'LogicGateOR', 'LogicGateBUFFER', 'LogicGateFILTER', 'LogicGateXOR', 'LogicMemory', 'LogicGateMultiplexer', 'LogicGateDemultiplexer',
+  // Conveyance / Shipping
+  'SolidTransferArm', 'SolidConduit', 'SolidConduitBridge', 'SolidConduitInbox', 'SolidConduitOutbox', 'SolidFilter', 'SolidVent',
+  'SolidLogicValve', 'SolidLimitValve', 'SolidConduitDiseaseSensor', 'SolidConduitElementSensor', 'SolidConduitTemperatureSensor',
+  'AutoMiner', 'ModularLaunchpadPortSolid', 'ModularLaunchpadPortSolidUnloader',
+  // Rocketry (general buildings)
+  'ClusterTelescope', 'ClusterTelescopeEnclosed', 'MissionControl', 'MissionControlCluster', 'LaunchPad', 'Gantry',
+  'RocketControlStation', 'RocketInteriorPowerPlug', 'RocketInteriorLiquidInput', 'RocketInteriorLiquidOutput',
+  'RocketInteriorGasInput', 'RocketInteriorGasOutput', 'RocketInteriorSolidInput', 'RocketInteriorSolidOutput',
+  'LogicClusterLocationSensor', 'RailGun', 'RailGunPayloadOpener', 'LandingBeacon', 'MissileLauncher', 'ModularLaunchpadPortBridge',
+  // Rocket Modules (SelectModuleSideScreen.moduleButtonSortOrder + base-game modules)
+  'CO2Engine', 'SugarEngine', 'SteamEngineCluster', 'KeroseneEngineClusterSmall', 'KeroseneEngineCluster', 'BiodieselEngineCluster', 'HEPEngine', 'HydrogenEngineCluster',
+  'HabitatModuleSmall', 'HabitatModuleMedium', 'RoboPilotModule', 'NoseconeBasic', 'NoseconeHarvest',
+  'OrbitalCargoModule', 'ScoutModule', 'PioneerModule', 'LiquidFuelTankCluster', 'SmallOxidizerTank', 'OxidizerTankCluster', 'OxidizerTankLiquidCluster',
+  'SolidCargoBaySmall', 'LiquidCargoBaySmall', 'GasCargoBaySmall', 'CargoBayCluster', 'LiquidCargoBayCluster', 'GasCargoBayCluster',
+  'ResearchClusterModule', 'SpecialCargoBayCluster', 'BatteryModule', 'SolarPanelModule', 'ArtifactCargoBay', 'ScannerModule',
+  'SteamEngine', 'KeroseneEngine', 'BiodieselEngine', 'SolidBooster', 'LiquidFuelTank', 'OxidizerTank', 'OxidizerTankLiquid',
+  'CargoBay', 'GasCargoBay', 'LiquidCargoBay', 'CommandModule', 'RoboPilotCommandModule', 'TouristModule', 'ResearchModule', 'SpecialCargoBay', 'HydrogenEngine',
+];
+
+export const VANILLA_PLANORDER_INDEX: Record<string, number> = Object.fromEntries(
+  VANILLA_PLANORDER_LIST.map((prefab, idx) => [prefab, idx]),
+);
+
+/**
+ * Exact vanilla ONI PlanScreen category per gamePrefabId from scratch/decomp_latest/TUNING/BUILDINGS.cs.
+ * Applied inside getBlueprintCatalog() (except split 'rocket_modules') so all 400+ buildings match
+ * the in-game build menu tabs without mutating shared/catalog.json.
+ */
+const VANILLA_PLANORDER_CATEGORY: Record<string, BlueprintCategory> = {
+  // Base -> structure
+  Ladder: 'structure', FirePole: 'structure', LadderFast: 'structure', Tile: 'structure', SnowTile: 'structure',
+  WoodTile: 'structure', GasPermeableMembrane: 'structure', MeshTile: 'structure', RubberTile: 'structure', InsulationTile: 'structure',
+  PlasticTile: 'structure', MetalTile: 'structure', GlassTile: 'structure', StorageTile: 'structure', BunkerTile: 'structure',
+  CarpetTile: 'structure', ExteriorWall: 'structure', GlassExteriorWall: 'structure', ExobaseHeadquarters: 'structure', Door: 'structure',
+  WoodenDoor: 'structure', ManualPressureDoor: 'structure', InsulatedDoor: 'structure', PressureDoor: 'structure', BunkerDoor: 'structure',
+  StorageLocker: 'structure', StorageLockerSmart: 'structure', LiquidReservoir: 'structure', GasReservoir: 'structure', ObjectDispenser: 'structure',
+  TravelTube: 'structure', TravelTubeEntrance: 'structure', TravelTubeWallBridge: 'structure',
+  // Oxygen
+  MineralDeoxidizer: 'oxygen', SublimationStation: 'oxygen', Oxysconce: 'oxygen', AlgaeHabitat: 'oxygen', AirFilter: 'oxygen',
+  CO2Scrubber: 'oxygen', Electrolyzer: 'oxygen', RustDeoxidizer: 'oxygen', UnderwaterBreathingStation: 'oxygen',
+  // Power
+  ManualGenerator: 'power', Generator: 'power', WoodGasGenerator: 'power', PeatGenerator: 'power', ReefGenerator: 'power',
+  HydrogenGenerator: 'power', MethaneGenerator: 'power', PetroleumGenerator: 'power', SteamTurbine: 'power', SteamTurbine2: 'power',
+  SolarPanel: 'power', Wire: 'power', WireBridge: 'power', HighWattageWire: 'power', WireBridgeHighWattage: 'power',
+  WireRefined: 'power', WireRefinedBridge: 'power', WireRefinedHighWattage: 'power', WireRefinedBridgeHighWattage: 'power', WireRubber: 'power',
+  WireRubberBridge: 'power', Battery: 'power', BatteryMedium: 'power', BatterySmart: 'power', ElectrobankCharger: 'power',
+  SmallElectrobankDischarger: 'power', LargeElectrobankDischarger: 'power', PowerTransformerSmall: 'power', PowerTransformer: 'power', Switch: 'power',
+  LogicPowerRelay: 'power', TemperatureControlledSwitch: 'power', PressureSwitchLiquid: 'power', PressureSwitchGas: 'power',
+  // Food
+  MicrobeMusher: 'food', CookingStation: 'food', Deepfryer: 'food', GourmetCookingStation: 'food', SpiceGrinder: 'food',
+  FoodDehydrator: 'food', FoodRehydrator: 'food', Smoker: 'food', SushiBar: 'food', EggCracker: 'food',
+  KitchenTools: 'food', RationBox: 'food', Refrigerator: 'food', MiniFridge: 'food',
+  HightechSmallFridge: 'food', HightechBigFridge: 'food',
+  // Farm -> ranching_farm
+  PlanterBox: 'ranching_farm', FarmTile: 'ranching_farm', HydroponicFarm: 'ranching_farm', WideFarmTile: 'ranching_farm', LargeBackwallFarm: 'ranching_farm',
+  FarmStation: 'ranching_farm', GeneticAnalysisStation: 'ranching_farm', UnderwaterMilkFeeder: 'ranching_farm', CreatureDeliveryPoint: 'ranching_farm', CritterPickUp: 'ranching_farm',
+  CritterDropOff: 'ranching_farm', FishPickUp: 'ranching_farm', FishDeliveryPoint: 'ranching_farm', CreatureFeeder: 'ranching_farm', FishFeeder: 'ranching_farm',
+  MilkFeeder: 'ranching_farm', EggIncubator: 'ranching_farm', CreatureGroundTrap: 'ranching_farm', WaterTrap: 'ranching_farm', CreatureAirTrap: 'ranching_farm',
+  CritterCondo: 'ranching_farm', UnderwaterCritterCondo: 'ranching_farm', AirBorneCritterCondo: 'ranching_farm', RanchStation: 'ranching_farm', ShearingStation: 'ranching_farm',
+  MilkingStation: 'ranching_farm', UnderwaterRanchStation: 'ranching_farm', UnderwaterShearingStation: 'ranching_farm', UnderwaterMilkingStation: 'ranching_farm',
+  // Plumbing
+  Outhouse: 'plumbing', FlushToilet: 'plumbing', WallToilet: 'plumbing', Shower: 'plumbing', GunkEmptier: 'plumbing',
+  LiquidPumpingStation: 'plumbing', BottleEmptier: 'plumbing', BottleEmptierConduitLiquid: 'plumbing', LiquidBottler: 'plumbing', LiquidConduit: 'plumbing',
+  InsulatedLiquidConduit: 'plumbing', LiquidConduitRadiant: 'plumbing', LiquidConduitBridge: 'plumbing', LiquidPump: 'plumbing', LiquidMiniPump: 'plumbing',
+  LiquidVent: 'plumbing', LiquidFilter: 'plumbing', LiquidValve: 'plumbing', LiquidLogicValve: 'plumbing', LiquidLimitValve: 'plumbing',
+  LiquidConduitElementSensor: 'plumbing', LiquidConduitDiseaseSensor: 'plumbing', LiquidConduitTemperatureSensor: 'plumbing', ModularLaunchpadPortLiquid: 'plumbing', ModularLaunchpadPortLiquidUnloader: 'plumbing',
+  ContactConductivePipeBridge: 'plumbing',
+  // HVAC -> ventilation
+  GasConduit: 'ventilation', InsulatedGasConduit: 'ventilation', GasConduitRadiant: 'ventilation', GasConduitBridge: 'ventilation', GasPump: 'ventilation',
+  GasMiniPump: 'ventilation', GasVent: 'ventilation', GasVentHighPressure: 'ventilation', GasFilter: 'ventilation', GasValve: 'ventilation',
+  GasLogicValve: 'ventilation', GasLimitValve: 'ventilation', GasBottler: 'ventilation', BottleEmptierGas: 'ventilation', BottleEmptierConduitGas: 'ventilation',
+  ModularLaunchpadPortGas: 'ventilation', ModularLaunchpadPortGasUnloader: 'ventilation', GasConduitElementSensor: 'ventilation', GasConduitDiseaseSensor: 'ventilation', GasConduitTemperatureSensor: 'ventilation',
+  // Refining
+  FabricatedWoodMaker: 'refining', Compost: 'refining', WaterPurifier: 'refining', Desalinator: 'refining', FertilizerMaker: 'refining',
+  AlgaeDistillery: 'refining', EthanolDistillery: 'refining', RockCrusher: 'refining', Kiln: 'refining', SludgePress: 'refining',
+  MetalRefinery: 'refining', GlassForge: 'refining', OilRefinery: 'refining', Polymerizer: 'refining', RubberMaker: 'refining',
+  OxyliteRefinery: 'refining', Chlorinator: 'refining', ChemicalRefinery: 'refining', SupermaterialRefinery: 'refining', DiamondPress: 'refining',
+  MilkFatSeparator: 'refining', MilkPress: 'refining', ForgeTools: 'refining',
+  // Medical
+  WashBasin: 'medical', WashSink: 'medical', HandSanitizer: 'medical', DecontaminationShower: 'medical', OilChanger: 'medical',
+  Apothecary: 'medical', DoctorStation: 'medical', AdvancedDoctorStation: 'medical', MedicalCot: 'medical', MassageTable: 'medical',
+  Grave: 'medical',
+  // Furniture -> decor
+  Shelf: 'decor', Bed: 'decor', LuxuryBed: 'decor', LadderBed: 'decor', FloorLamp: 'decor',
+  CeilingLight: 'decor', GlassCeilingLight: 'decor', SunLamp: 'decor', MercuryCeilingLight: 'decor', DiningTable: 'decor',
+  MultiMinionDiningTable: 'decor', WaterCooler: 'decor', Phonobox: 'decor', ArcadeMachine: 'decor', EspressoMachine: 'decor',
+  HotTub: 'decor', MechanicalSurfboard: 'decor', Sauna: 'decor', Juicer: 'decor', SodaFountain: 'decor',
+  BeachChair: 'decor', VerticalWindTunnel: 'decor', Trampoline: 'decor', PixelPack: 'decor', Telephone: 'decor',
+  SandboxBuilding: 'decor', AstronautTrainingCenter: 'decor', FlowerVase: 'decor', FlowerVaseWall: 'decor', FlowerVaseHanging: 'decor',
+  FlowerVaseHangingFancy: 'decor', SmallSculpture: 'decor', Sculpture: 'decor', IceSculpture: 'decor', WoodSculpture: 'decor',
+  MarbleSculpture: 'decor', MetalSculpture: 'decor', FossilSculpture: 'decor', CeilingFossilSculpture: 'decor', CrownMoulding: 'decor',
+  CornerMoulding: 'decor', Canvas: 'decor', CanvasWide: 'decor', CanvasTall: 'decor', ItemPedestal: 'decor',
+  MonumentBottom: 'decor', MonumentMiddle: 'decor', MonumentTop: 'decor', ParkSign: 'decor',
+  // Equipment -> living_science
+  ResearchCenter: 'living_science', AdvancedResearchCenter: 'living_science', NuclearResearchCenter: 'living_science', OrbitalResearchCenter: 'living_science', CosmicResearchCenter: 'living_science',
+  DLC1CosmicResearchCenter: 'living_science', Telescope: 'living_science', GeoTuner: 'living_science', DataMiner: 'living_science', PowerControlStation: 'living_science',
+  RoleStation: 'living_science', ResetSkillsStation: 'living_science', ArtifactAnalysisStation: 'living_science', ResearchArchives: 'living_science', WorkshopTools: 'living_science',
+  RemoteWorkerDock: 'living_science', RemoteWorkTerminal: 'living_science', MissileFabricator: 'living_science', CraftingTable: 'living_science', AdvancedCraftingTable: 'living_science',
+  ClothingFabricator: 'living_science', ClothingAlterationStation: 'living_science', SuitFabricator: 'living_science', OxygenMaskMarker: 'living_science', OxygenMaskLocker: 'living_science',
+  SuitMarker: 'living_science', SuitLocker: 'living_science', JetSuitMarker: 'living_science', JetSuitLocker: 'living_science', LeadSuitMarker: 'living_science',
+  LeadSuitLocker: 'living_science',
+  // Utilities & HEP -> thermal
+  UnderwaterVentDrill: 'thermal', Campfire: 'thermal', IceKettle: 'thermal', SpaceHeater: 'thermal', LiquidHeater: 'thermal',
+  LiquidCooledFan: 'thermal', IceCooledFan: 'thermal', IceMachine: 'thermal', AirConditioner: 'thermal', LiquidConditioner: 'thermal',
+  OreScrubber: 'thermal', OilWellCap: 'thermal', ThermalBlock: 'thermal', SweepBotStation: 'thermal', RadiationLight: 'thermal',
+  ManualHighEnergyParticleSpawner: 'thermal', NuclearReactor: 'thermal', UraniumCentrifuge: 'thermal', HighEnergyParticleSpawner: 'thermal', HighEnergyParticleRedirector: 'thermal',
+  HEPBattery: 'thermal', HEPBridgeTile: 'thermal',
+  // Automation
+  LogicWire: 'automation', LogicWireBridge: 'automation', LogicRibbon: 'automation', LogicRibbonBridge: 'automation', LogicSwitch: 'automation',
+  LogicDuplicantSensor: 'automation', LogicPressureSensorGas: 'automation', LogicPressureSensorLiquid: 'automation', LogicTemperatureSensor: 'automation', LogicLightSensor: 'automation',
+  LogicWattageSensor: 'automation', LogicTimeOfDaySensor: 'automation', LogicTimerSensor: 'automation', LogicDiseaseSensor: 'automation', LogicElementSensorGas: 'automation',
+  LogicElementSensorLiquid: 'automation', LogicCritterCountSensor: 'automation', LogicRadiationSensor: 'automation', LogicHEPSensor: 'automation', LogicCounter: 'automation',
+  LogicAlarm: 'automation', LogicHammer: 'automation', LogicInterasteroidSender: 'automation', LogicInterasteroidReceiver: 'automation', LogicRibbonReader: 'automation',
+  LogicRibbonWriter: 'automation', FloorSwitch: 'automation', Checkpoint: 'automation', CometDetector: 'automation', LogicGateNOT: 'automation',
+  LogicGateAND: 'automation', LogicGateOR: 'automation', LogicGateBUFFER: 'automation', LogicGateFILTER: 'automation', LogicGateXOR: 'automation',
+  LogicMemory: 'automation', LogicGateMultiplexer: 'automation', LogicGateDemultiplexer: 'automation',
+  // Conveyance -> shipping
+  SolidTransferArm: 'shipping', SolidConduit: 'shipping', SolidConduitBridge: 'shipping', SolidConduitInbox: 'shipping', SolidConduitOutbox: 'shipping',
+  SolidFilter: 'shipping', SolidVent: 'shipping', SolidLogicValve: 'shipping', SolidLimitValve: 'shipping', SolidConduitDiseaseSensor: 'shipping',
+  SolidConduitElementSensor: 'shipping', SolidConduitTemperatureSensor: 'shipping', AutoMiner: 'shipping', ModularLaunchpadPortSolid: 'shipping', ModularLaunchpadPortSolidUnloader: 'shipping',
+  // Rocketry (ground/station; stackable modules stay in 'rocket_modules')
+  ClusterTelescope: 'rocketry', ClusterTelescopeEnclosed: 'rocketry', MissionControl: 'rocketry', MissionControlCluster: 'rocketry', LaunchPad: 'rocketry',
+  Gantry: 'rocketry', RocketControlStation: 'rocketry', RocketInteriorPowerPlug: 'rocketry', RocketInteriorLiquidInput: 'rocketry', RocketInteriorLiquidOutput: 'rocketry',
+  RocketInteriorGasInput: 'rocketry', RocketInteriorGasOutput: 'rocketry', RocketInteriorSolidInput: 'rocketry', RocketInteriorSolidOutput: 'rocketry', LogicClusterLocationSensor: 'rocketry',
+  RailGun: 'rocketry', RailGunPayloadOpener: 'rocketry', LandingBeacon: 'rocketry', MissileLauncher: 'rocketry', ModularLaunchpadPortBridge: 'rocketry',
+};
+
+function applyVanillaCategory(def: BlueprintBuildingDef): BlueprintBuildingDef {
+  if (def.category === 'rocket_modules' || !def.gamePrefabId) return def;
+  const vanillaCat = VANILLA_PLANORDER_CATEGORY[def.gamePrefabId];
+  if (!vanillaCat || vanillaCat === def.category) return def;
+  return {
+    ...def,
+    category: vanillaCat,
+    schematicColor: CATEGORY_SCHEMATIC_COLOR[vanillaCat],
+  };
+}
 
 /**
  * Built-in structural tiles, doors, ladders, backwalls, bridges, valves, vents,
@@ -4343,6 +4650,7 @@ const CATEGORY_SCHEMATIC_COLOR: Record<BlueprintCategory, string> = {
   medical: '#14B8A6',
   decor: '#F472B6',
   rocketry: '#3B82F6',
+  rocket_modules: '#2563EB',
 };
 
 /**
@@ -4565,13 +4873,15 @@ const GEYSER_GEOMETRY_BY_ID: Record<string, GeyserGeometryMeta> = {
     neutroniumBaseWidth: 3,
     schematicColor: '#06B6D4',
   },
-  // === Industrial Revolution Mod Geysers ===
+  // === Industrial Revolution Mod Geysers (verified against ModGeysers.cs) ===
   ir_liquid_ammonia_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_AmmoniaGeyser', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 50, emitRange: 2, schematicColor: '#0284C7' },
   ir_nitrogen_vent: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_NitrogenVent', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 100, emitRange: 2, schematicColor: '#60A5FA' },
   ir_molten_salt_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_MoltenSaltGeyser', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#FB923C' },
-  ir_sulfuric_acid_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_SourWaterGeyser', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#A3E635' },
-  ir_toxic_slurry_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_AmmoniumWaterGeyser', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#22C55E' },
-  ir_deep_mineral_deposit: { width: 3, height: 3, gamePrefabId: 'GeyserGeneric_PhosphorusGeyser', eruptionOffset: { dx: 1, dy: 1 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#94A3B8' },
+  ir_sulfuric_acid_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_SourWaterGeyser', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#B45309' },
+  ir_toxic_slurry_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_AmmoniumWaterGeyser', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#9333EA' },
+  ir_phosphorus_geyser: { width: 4, height: 2, gamePrefabId: 'GeyserGeneric_PhosphorusGeyser', eruptionOffset: { dx: 1, dy: 0 }, eruptionMaxPressureKg: 500, emitRange: 2, schematicColor: '#A21CAF' },
+  ir_hot_mercury_gas_vent: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_HotMercuryGasVent', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 5, emitRange: 2, schematicColor: '#94A3B8' },
+  ir_raw_gas_vent: { width: 2, height: 4, gamePrefabId: 'GeyserGeneric_RawGasVent', eruptionOffset: { dx: 0, dy: 2 }, eruptionMaxPressureKg: 10, emitRange: 2, schematicColor: '#EA580C' },
 };
 
 const OIL_WELL_DEPOSIT_DEF: BlueprintBuildingDef = {
@@ -4668,14 +4978,28 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
 
   for (const def of STRUCTURAL_AND_UTILITY_DEFS) {
     if (allowedDlcs && !allowedDlcs.has(def.dlc)) continue;
-    list.push(applyDecompMissingPorts(applyBlueprintConstruction(def)));
+    list.push(applyVanillaCategory(applyDecompMissingPorts(applyBlueprintConstruction(def))));
     seenIds.add(def.id);
   }
+
+/** Map the 5 individual IR steam boiler Blueprint defs to their shared/catalog.json recipe IDs */
+const IR_BOILER_CATALOG_ID_BY_DEF_ID: Record<string, string> = {
+  ir_auto_chemical_electric_boiler: 'ir_electric_boiler',
+  ir_auto_chemical_coal_boiler: 'ir_fuel_boiler',
+  ir_auto_chemical_wooden_boiler: 'ir_wood_boiler',
+  ir_auto_chemical_gas_boiler: 'ir_gas_boiler',
+  ir_auto_chemical_liquid_boiler: 'ir_liquid_boiler',
+};
 
   for (const def of EXTRA_BLUEPRINT_BUILDING_DEFS) {
     if (allowedDlcs && !allowedDlcs.has(def.dlc)) continue;
     if (seenIds.has(def.id)) continue;
-    list.push(applyDecompMissingPorts(applyBlueprintConstruction(def)));
+    const mappedCatalogId = IR_BOILER_CATALOG_ID_BY_DEF_ID[def.id];
+    const enriched =
+      mappedCatalogId && !def.catalogBuildingId
+        ? { ...def, catalogBuildingId: mappedCatalogId }
+        : def;
+    list.push(applyVanillaCategory(applyDecompMissingPorts(applyBlueprintConstruction(enriched))));
     seenIds.add(def.id);
   }
 
@@ -4705,6 +5029,9 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
 
   for (const [groupId, recipes] of grouped.entries()) {
     const primary = recipes[0];
+    // Skip merged ir_steam_boiler group: all 5 real IR boilers already exist individually
+    // in EXTRA_BLUEPRINT_BUILDING_DEFS (ir_auto_chemical_{electric,coal,gas,liquid,wooden}_boiler).
+    if (groupId === 'ir_steam_boiler') continue;
     if (seenIds.has(groupId)) continue;
     seenIds.add(groupId);
 
@@ -4741,8 +5068,9 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
       (primary.category === 'refining' || primary.powerW >= 480 ? 'refined_metal' : 'copper_ore');
 
     list.push(
-      applyDecompMissingPorts(
-        applyBlueprintConstruction({
+      applyVanillaCategory(
+        applyDecompMissingPorts(
+          applyBlueprintConstruction({
         id: groupId,
         name: cleanName,
         enName: primary.enName,
@@ -4776,6 +5104,7 @@ export function getBlueprintCatalog(enabledDlcs?: DlcId[]): BlueprintBuildingDef
             ? `支持 ${recipes.length} 种配方切换（${spec.width}×${spec.height} · ${primary.powerW === 0 ? '0W' : primary.powerW < 0 ? `发电 ${Math.abs(primary.powerW)}W` : `${primary.powerW}W`}）`
             : primary.note || `${spec.width}×${spec.height}`,
         }),
+        ),
       ),
     );
   }

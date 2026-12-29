@@ -1,6 +1,16 @@
 import { formatAutomationSettingNote,
   mergeAutomationSettingWithNote, getAutomationControlSpec, parseAutomationSetting } from '../src/utils/blueprint/automationSettings';
 import { analyzePipeFlow } from '../src/utils/blueprint/pipeFlowAnalyzer';
+import {
+  analyzeBlueprintRockets,
+  ROCKET_ENGINE_SPECS,
+} from '../src/utils/blueprint/rocketAnalyzer';
+import { getMaterialBuildBonusInfo } from '../src/data/blueprintConstruction';
+import {
+  BLUEPRINT_CATEGORY_META,
+  CONDUIT_VARIANTS_BY_LAYER,
+  VANILLA_PLANORDER_INDEX,
+} from '../src/data/blueprintCatalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -2315,11 +2325,30 @@ test('33. Blueprint catalog covers all official catalog machines, 4kW insulated 
 
   // Rotation & port transform check
   const bridgeDef = defMap.liquid_bridge;
+  const panelDef = defMap.contact_conductive_pipe_bridge;
   const ports0 = getTransformedPorts(bridgeDef, 2, 2, 0, false);
   const ports90 = getTransformedPorts(bridgeDef, 2, 2, 90, false);
   assert.equal(ports0.length, 2);
   assert.equal(ports90.length, 2);
   assert.notEqual(ports0[1].wy, ports90[1].wy);
+
+  // 3×1 bridge crossing check (liquid_bridge & contact_conductive_pipe_bridge)
+  const bridgeCrossDoc = createBlankBlueprintDocument('Bridge Cross', 16, 12);
+  bridgeCrossDoc.buildings.push({ uid: 'lb-h', defId: 'liquid_bridge', x: 5, y: 6, rotation: 0 });
+  // Same-center '+' cross
+  assert.equal(validateBuildingPlacement(bridgeCrossDoc, panelDef, 6, 5, 90, false, defMap).ok, true, 'Conduction panel can cross liquid bridge center (+)');
+  assert.equal(validateBuildingPlacement(bridgeCrossDoc, bridgeDef, 6, 5, 90, false, defMap).ok, true, 'Liquid bridge can cross liquid bridge center (+)');
+  // Middle cell crossing existing bridge endpoint (order-independent)
+  assert.equal(validateBuildingPlacement(bridgeCrossDoc, panelDef, 5, 5, 90, false, defMap).ok, true, 'Conduction panel middle cell can cross liquid bridge endpoint');
+  assert.equal(validateBuildingPlacement(bridgeCrossDoc, bridgeDef, 7, 5, 90, false, defMap).ok, true, 'Liquid bridge middle cell can cross liquid bridge endpoint');
+  // Reverse order: conduction panel first, liquid bridge crossing its center & endpoint
+  const panelCrossDoc = createBlankBlueprintDocument('Panel Cross', 16, 12);
+  panelCrossDoc.buildings.push({ uid: 'cp-h', defId: 'contact_conductive_pipe_bridge', x: 5, y: 6, rotation: 0 });
+  assert.equal(validateBuildingPlacement(panelCrossDoc, bridgeDef, 6, 5, 90, false, defMap).ok, true, 'Liquid bridge can cross conduction panel center (+)');
+  assert.equal(validateBuildingPlacement(panelCrossDoc, bridgeDef, 5, 5, 90, false, defMap).ok, true, 'Liquid bridge middle cell can cross conduction panel endpoint');
+  // Endpoint-on-endpoint collision must still be blocked
+  assert.equal(validateBuildingPlacement(bridgeCrossDoc, panelDef, 5, 6, 0, false, defMap).ok, false, 'Overlapping bridge endpoints must still collide');
+  assert.equal(validateBuildingPlacement(bridgeCrossDoc, panelDef, 7, 6, 0, false, defMap).ok, false, 'Touching bridge endpoints must still collide');
 
   // Liquid placement blocked on solid/airflow tiles, allowed on mesh tiles & empty air
   doc.buildings.push(
@@ -5499,4 +5528,168 @@ test('blueprint multi-slot materials, recipe queue weights, copySettings, and sa
   assert.equal(sanitized?.buildings[0].materialIds?.[1], altSlot1Mat);
   assert.equal(sanitized?.buildings[2].recipeQueue?.length, 2);
   assert.equal(sanitized?.buildings[2].recipeQueue?.[1].catalogBuildingId, 'kiln_ceramic');
+});
+
+test('blueprint rocket analyzer enforces vanilla Spaced Out! height limits, ordering, and missing-module diagnostics', () => {
+  const fullDlcs: DlcId[] = ['base', 'spaced_out', 'frosty', 'bionic', 'prehistoric', 'aquatic'];
+  const defMap = getBlueprintDefMap(fullDlcs);
+
+  // Decomp-verified engine height caps & fuel/oxidizer requirements
+  assert.equal(ROCKET_ENGINE_SPECS.co2_engine.maxHeight, 10);
+  assert.equal(ROCKET_ENGINE_SPECS.sugar_engine.maxHeight, 16);
+  assert.equal(ROCKET_ENGINE_SPECS.sugar_engine.requireOxidizer, true);
+  assert.equal(ROCKET_ENGINE_SPECS.kerosene_engine_cluster_small.maxHeight, 20);
+  assert.equal(ROCKET_ENGINE_SPECS.hep_engine.maxHeight, 20);
+  assert.equal(ROCKET_ENGINE_SPECS.steam_engine_cluster.maxHeight, 25);
+  assert.equal(ROCKET_ENGINE_SPECS.hydrogen_engine_cluster.maxHeight, 35);
+  assert.equal(ROCKET_ENGINE_SPECS.hydrogen_engine_cluster.hasInternalFuelTank, false);
+  assert.equal(ROCKET_ENGINE_SPECS.hydrogen_engine_cluster.requireOxidizer, true);
+
+  // Empty launch pad should emit zero issues
+  const doc = createBlankBlueprintDocument('Rocket Test', 30, 45);
+  doc.buildings.push({ uid: 'pad', defId: 'launch_pad', x: 10, y: 42, rotation: 0 });
+  assert.equal(analyzeBlueprintRockets(doc, defMap).rockets.length, 0);
+
+  // CO2 engine alone -> missing command & nosecone (not missing fuel/oxidizer)
+  doc.buildings.push({ uid: 'eng', defId: 'co2_engine', x: 12, y: 40, rotation: 0 });
+  let res = analyzeBlueprintRockets(doc, defMap);
+  assert.equal(res.rockets.length, 1);
+  assert.deepEqual(
+    res.rockets[0].issues.map((i) => i.code).sort(),
+    ['missing_command', 'missing_nosecone'],
+  );
+
+  // Add habitat_module_small (serves as both command AND nosecone) -> rocket valid (5/10)
+  doc.buildings.push({ uid: 'hab', defId: 'habitat_module_small', x: 12, y: 37, rotation: 0 });
+  res = analyzeBlueprintRockets(doc, defMap);
+  assert.equal(res.rockets[0].isValid, true);
+  assert.equal(res.rockets[0].totalHeight, 5);
+  assert.equal(res.rockets[0].maxHeight, 10);
+
+  // Stacking on top of habitat_module_small (nosecone) must warn
+  const onNose = validateBuildingPlacement(doc, defMap.battery_module, 12, 35, 0, false, defMap);
+  assert.ok(onNose.warnings.some((w) => w.includes('顶部无挂点')));
+
+  // Exceeding CO2Engine 10-tile height limit must warn during placement
+  const tallDoc = createBlankBlueprintDocument('Tall CO2', 30, 45);
+  tallDoc.buildings.push(
+    { uid: 'pad', defId: 'launch_pad', x: 10, y: 42, rotation: 0 },
+    { uid: 'eng', defId: 'co2_engine', x: 12, y: 40, rotation: 0 }, // 2
+    { uid: 'b1', defId: 'solid_cargo_bay_small', x: 12, y: 37, rotation: 0 }, // +3 = 5
+    { uid: 'b2', defId: 'solid_cargo_bay_small', x: 12, y: 34, rotation: 0 }, // +3 = 8
+  );
+  const okTen = validateBuildingPlacement(tallDoc, defMap.battery_module, 12, 32, 0, false, defMap);
+  assert.equal(okTen.warnings.length, 0, 'Total height 10/10 on CO2Engine should pass');
+  const overLimit = validateBuildingPlacement(tallDoc, defMap.habitat_module_small, 12, 31, 0, false, defMap);
+  assert.ok(overLimit.warnings.some((w) => w.includes('11/10')), 'Total height 11/10 on CO2Engine must warn');
+
+  // Second engine in same stack must warn
+  const secondEng = validateBuildingPlacement(tallDoc, defMap.sugar_engine, 12, 31, 0, false, defMap);
+  assert.ok(secondEng.warnings.some((w) => w.includes('1 个主引擎')));
+
+  // Hydrogen engine stack missing fuel tank + oxidizer tank + command + nosecone
+  const hDoc = createBlankBlueprintDocument('H2 Rocket', 30, 45);
+  hDoc.buildings.push(
+    { uid: 'pad', defId: 'launch_pad', x: 10, y: 42, rotation: 0 },
+    { uid: 'h2', defId: 'hydrogen_engine_cluster', x: 10, y: 37, rotation: 0 },
+  );
+  let hRes = analyzeBlueprintRockets(hDoc, defMap);
+  assert.deepEqual(
+    hRes.rockets[0].issues.map((i) => i.code).sort(),
+    ['missing_command', 'missing_fuel_tank', 'missing_nosecone', 'missing_oxidizer_tank'],
+  );
+  // Complete the H2 rocket -> valid (5+5+2+4+2 = 18/35)
+  hDoc.buildings.push(
+    { uid: 'fuel', defId: 'liquid_fuel_tank_cluster', x: 11, y: 32, rotation: 0 },
+    { uid: 'ox', defId: 'oxidizer_tank_liquid_cluster', x: 11, y: 30, rotation: 0 },
+    { uid: 'hab', defId: 'habitat_module_medium', x: 11, y: 26, rotation: 0 },
+    { uid: 'nose', defId: 'nosecone_basic', x: 11, y: 24, rotation: 0 },
+  );
+  hRes = analyzeBlueprintRockets(hDoc, defMap);
+  assert.equal(hRes.rockets[0].isValid, true);
+  assert.equal(hRes.rockets[0].totalHeight, 18);
+  assert.equal(hRes.rockets[0].maxHeight, 35);
+
+  // Floating rocket without launch pad flags missing_launch_pad warning
+  const floatDoc = createBlankBlueprintDocument('Float Rocket', 20, 30);
+  floatDoc.buildings.push(
+    { uid: 'eng', defId: 'co2_engine', x: 8, y: 20, rotation: 0 },
+    { uid: 'hab', defId: 'habitat_module_small', x: 8, y: 17, rotation: 0 },
+  );
+  const fRes = analyzeBlueprintRockets(floatDoc, defMap);
+  assert.deepEqual(fRes.rockets[0].issues.map((i) => i.code), ['missing_launch_pad']);
+
+  // Aquatic/Prehistoric missing buildable materials & bonus modifiers (verified from solid.yaml + LegacyModMain.cs)
+  assert.ok(getSelectableMaterialsForCategory('glass', fullDlcs).includes('pearl'));
+  assert.ok(getSelectableMaterialsForCategory('glass', fullDlcs).includes('amber'));
+  assert.ok(getSelectableMaterialsForCategory('raw_mineral', fullDlcs).includes('coquina'));
+  assert.ok(getSelectableMaterialsForCategory('metal_ore', fullDlcs).includes('iridium'));
+  assert.equal(getMaterialBuildBonusInfo('pearl', fullDlcs)?.decorPct, 50);
+  assert.equal(getMaterialBuildBonusInfo('diamond', fullDlcs)?.decorPct, 100);
+  assert.equal(getMaterialBuildBonusInfo('diamond', fullDlcs)?.overheatModC, 200);
+  assert.equal(getMaterialBuildBonusInfo('lead', fullDlcs)?.overheatModC, -20);
+
+  // Rocket category split & vanilla PLANORDER order
+  assert.equal(defMap.launch_pad.category, 'rocketry');
+  assert.equal(defMap.gantry.category, 'rocketry');
+  assert.equal(defMap.hydrogen_engine_cluster.category, 'rocket_modules');
+  assert.equal(defMap.steam_engine_base.category, 'rocket_modules');
+  assert.ok(BLUEPRINT_CATEGORY_META.some((c) => c.id === 'rocket_modules'));
+  assert.ok(VANILLA_PLANORDER_INDEX.CO2Engine < VANILLA_PLANORDER_INDEX.HydrogenEngineCluster);
+  assert.ok(VANILLA_PLANORDER_INDEX.Ladder < VANILLA_PLANORDER_INDEX.Tile);
+
+  // IR conveyor rails, high-pressure gas/liquid conduits, fridges & ir_steam_boiler deduplication
+  assert.deepEqual(CONDUIT_VARIANTS_BY_LAYER.conveyor, [
+    'conveyor_rail',
+    'logistic_rail',
+    'hpa_solid_rail',
+    'hpa_solid_rail_insulated',
+  ]);
+  assert.deepEqual(CONDUIT_VARIANTS_BY_LAYER.liquid, [
+    'liquid_pipe',
+    'insulated_liquid_pipe',
+    'radiant_liquid_pipe',
+    'hp_liquid_pipe',
+    'hp_radiant_liquid_pipe',
+  ]);
+  assert.deepEqual(CONDUIT_VARIANTS_BY_LAYER.gas, [
+    'gas_pipe',
+    'insulated_gas_pipe',
+    'radiant_gas_pipe',
+    'hp_gas_pipe',
+    'hp_radiant_gas_pipe',
+  ]);
+  assert.equal(CONDUIT_VARIANT_SPECS.logistic_rail.dlc, 'industrial_rev');
+  assert.equal(CONDUIT_VARIANT_SPECS.hpa_solid_rail.dlc, 'industrial_rev');
+  assert.equal(CONDUIT_VARIANT_SPECS.hpa_solid_rail_insulated.dlc, 'industrial_rev');
+  assert.equal(CONDUIT_VARIANT_SPECS.hp_liquid_pipe.dlc, 'industrial_rev');
+  assert.equal(CONDUIT_VARIANT_SPECS.hp_radiant_liquid_pipe.dlc, 'industrial_rev');
+  assert.equal(CONDUIT_VARIANT_SPECS.hp_gas_pipe.dlc, 'industrial_rev');
+  assert.equal(CONDUIT_VARIANT_SPECS.hp_radiant_gas_pipe.dlc, 'industrial_rev');
+  assert.equal(resolveConduitConstruction('logistic_rail').massPerTileKg, 50);
+  assert.equal(resolveConduitConstruction('hpa_solid_rail').massPerTileKg, 100);
+  assert.equal(resolveConduitConstruction('hpa_solid_rail_insulated').massPerTileKg, 150);
+  assert.equal(resolveConduitConstruction('hp_liquid_pipe').massPerTileKg, 15);
+  assert.equal(resolveConduitConstruction('hp_radiant_liquid_pipe').massPerTileKg, 30);
+  assert.equal(resolveConduitConstruction('hp_gas_pipe').massPerTileKg, 15);
+  assert.equal(resolveConduitConstruction('hp_radiant_gas_pipe').massPerTileKg, 30);
+
+  const irDefMap = getBlueprintDefMap(['base', 'spaced_out', 'industrial_rev']);
+  assert.equal(irDefMap.ir_steam_boiler, undefined);
+  assert.equal(irDefMap.ir_auto_chemical_electric_boiler?.catalogBuildingId, 'ir_electric_boiler');
+  assert.equal(irDefMap.ir_auto_chemical_coal_boiler?.catalogBuildingId, 'ir_fuel_boiler');
+  assert.equal(irDefMap.ir_auto_chemical_wooden_boiler?.catalogBuildingId, 'ir_wood_boiler');
+  assert.equal(irDefMap.ir_auto_chemical_gas_boiler?.catalogBuildingId, 'ir_gas_boiler');
+  assert.equal(irDefMap.ir_auto_chemical_liquid_boiler?.catalogBuildingId, 'ir_liquid_boiler');
+  const irFridgeSmall = Object.values(irDefMap).find((d) => d.gamePrefabId === 'HightechSmallFridge');
+  const irFridgeBig = Object.values(irDefMap).find((d) => d.gamePrefabId === 'HightechBigFridge');
+  if (irFridgeSmall) assert.equal(irFridgeSmall.category, 'food');
+  if (irFridgeBig) assert.equal(irFridgeBig.category, 'food');
+  assert.equal(irDefMap.geyser_ir_deep_mineral_deposit, undefined);
+  assert.equal(irDefMap.geyser_ir_phosphorus_geyser?.width, 4);
+  assert.equal(irDefMap.geyser_ir_phosphorus_geyser?.height, 2);
+  assert.equal(irDefMap.geyser_ir_hot_mercury_gas_vent?.width, 2);
+  assert.equal(irDefMap.geyser_ir_hot_mercury_gas_vent?.height, 4);
+  assert.equal(irDefMap.geyser_ir_raw_gas_vent?.width, 2);
+  assert.equal(irDefMap.geyser_ir_raw_gas_vent?.height, 4);
 });

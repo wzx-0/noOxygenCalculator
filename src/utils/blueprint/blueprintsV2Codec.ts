@@ -157,13 +157,13 @@ const CONDUIT_PREFAB_TO_WEB: Record<string, { layer: ConduitLayerType; variant: 
   LogicWire: { layer: 'automation', variant: 'logic_wire' },
   LogicRibbon: { layer: 'automation', variant: 'logic_ribbon' },
   SolidConduit: { layer: 'conveyor', variant: 'conveyor_rail' },
-  LogisticRail: { layer: 'conveyor', variant: 'conveyor_rail' },
-  HPA_SolidRail: { layer: 'conveyor', variant: 'conveyor_rail' },
-  HPA_SolidRail_Insulated: { layer: 'conveyor', variant: 'conveyor_rail' },
-  HighPressureGasConduit: { layer: 'gas', variant: 'gas_pipe' },
-  HighPressureGasConduitRadiant: { layer: 'gas', variant: 'radiant_gas_pipe' },
-  HighPressureLiquidConduit: { layer: 'liquid', variant: 'liquid_pipe' },
-  HighPressureLiquidConduitRadiant: { layer: 'liquid', variant: 'radiant_liquid_pipe' },
+  LogisticRail: { layer: 'conveyor', variant: 'logistic_rail' },
+  HPA_SolidRail: { layer: 'conveyor', variant: 'hpa_solid_rail' },
+  HPA_SolidRail_Insulated: { layer: 'conveyor', variant: 'hpa_solid_rail_insulated' },
+  HighPressureGasConduit: { layer: 'gas', variant: 'hp_gas_pipe' },
+  HighPressureGasConduitRadiant: { layer: 'gas', variant: 'hp_radiant_gas_pipe' },
+  HighPressureLiquidConduit: { layer: 'liquid', variant: 'hp_liquid_pipe' },
+  HighPressureLiquidConduitRadiant: { layer: 'liquid', variant: 'hp_radiant_liquid_pipe' },
 };
 
 const KNOWN_IR_BLUEPRINT_PREFABS = new Set([
@@ -253,9 +253,13 @@ const WEB_CONDUIT_TO_PREFAB: Record<ConduitVariantId, string> = {
   liquid_pipe: 'LiquidConduit',
   insulated_liquid_pipe: 'InsulatedLiquidConduit',
   radiant_liquid_pipe: 'LiquidConduitRadiant',
+  hp_liquid_pipe: 'HighPressureLiquidConduit',
+  hp_radiant_liquid_pipe: 'HighPressureLiquidConduitRadiant',
   gas_pipe: 'GasConduit',
   insulated_gas_pipe: 'InsulatedGasConduit',
   radiant_gas_pipe: 'GasConduitRadiant',
+  hp_gas_pipe: 'HighPressureGasConduit',
+  hp_radiant_gas_pipe: 'HighPressureGasConduitRadiant',
   wire_1kw: 'Wire',
   wire_2kw: 'WireRefined',
   wire_4kw_insulated: 'WireRefinedInsulated',
@@ -264,6 +268,9 @@ const WEB_CONDUIT_TO_PREFAB: Record<ConduitVariantId, string> = {
   logic_wire: 'LogicWire',
   logic_ribbon: 'LogicRibbon',
   conveyor_rail: 'SolidConduit',
+  logistic_rail: 'LogisticRail',
+  hpa_solid_rail: 'HPA_SolidRail',
+  hpa_solid_rail_insulated: 'HPA_SolidRail_Insulated',
 };
 
 const BACKWALL_PREFAB_TO_WEB: Record<string, BlueprintBackwallCell['defId']> = {
