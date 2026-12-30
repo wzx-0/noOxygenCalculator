@@ -15,6 +15,8 @@ import {
 } from '../../types/blueprint';
 import {
   formatSeedTagZh,
+  getPlantFootprint,
+  getPlantOccupiedCells,
   getPlanterSpec,
   getSeedEntryByWebPlantId,
   HANGING_ONLY_PLANT_IDS,
@@ -480,11 +482,9 @@ export function validatePlantPlacement(
   const conflictCells: Array<{ x: number; y: number }> = [];
   const conflictKeys = new Set<string>();
   const seedEntry = getSeedEntryByWebPlantId(plantId);
-  const plantH = PLANT_VERTICAL_TILES[plantId] ?? 1;
-  const occupiedCells: Array<{ x: number; y: number }> = [];
-  for (let i = 0; i < plantH; i++) {
-    occupiedCells.push({ x, y: hanging ? y + i : y - i });
-  }
+  const plantFp = getPlantFootprint(plantId);
+  const plantH = plantFp.heightTiles;
+  const occupiedCells = getPlantOccupiedCells(plantId, x, y, hanging);
 
   const addConflict = (cx: number, cy: number) => {
     const k = cellKey(cx, cy);
@@ -509,10 +509,41 @@ export function validatePlantPlacement(
     addConflict(x, y);
   }
 
-  // Check duplicate plant at same anchor cell
-  if (doc.plants?.some((p) => p.x === x && p.y === y)) {
-    errors.push('该格已种植其他植物');
-    addConflict(x, y);
+  // Check duplicate anchor AND full width×height overlap against existing plants
+  if (doc.plants && doc.plants.length > 0) {
+    const isBranchingTree = (id: string) =>
+      id === 'plant_arbor_tree' || id === 'plant_bonbon_tree';
+    let anchorDup = false;
+    let firstOverlapMsg: string | null = null;
+    for (const p of doc.plants) {
+      if (p.x === x && p.y === y) {
+        anchorDup = true;
+        addConflict(x, y);
+        continue;
+      }
+      // Standard ONI Arbor/Bonbon tree farms space trunks 2 tiles apart (e.g. x=9 & x=11)
+      // to share one outer branch column; only flag trees placed immediately adjacent (|dx| < 2).
+      const bothTrees = isBranchingTree(plantId) && isBranchingTree(p.plantId);
+      if (bothTrees && Math.abs(p.x - x) >= 2) continue;
+      const existingCells = getPlantOccupiedCells(p.plantId, p.x, p.y, p.hanging);
+      const existingKeys = new Set(existingCells.map((c) => cellKey(c.x, c.y)));
+      for (const oc of occupiedCells) {
+        if (existingKeys.has(cellKey(oc.x, oc.y))) {
+          addConflict(oc.x, oc.y);
+          if (!firstOverlapMsg) {
+            const otherName = getSeedEntryByWebPlantId(p.plantId)?.nameZh ?? p.plantId;
+            firstOverlapMsg = bothTrees
+              ? `与已有植物「${otherName}」间距过近（树干至少间隔 1 格空位）`
+              : `与已有植物「${otherName}」的生长范围重叠`;
+          }
+        }
+      }
+    }
+    if (anchorDup) {
+      errors.push('该格已种植其他植物');
+    } else if (firstOverlapMsg) {
+      warnings.push(firstOverlapMsg);
+    }
   }
 
   // Build spatial lookup for solid cells, 1×1 tiles, & multi-tile planter anchor cells
@@ -549,18 +580,24 @@ export function validatePlantPlacement(
     errors.push('不可种植在实心砖块内部');
     addConflict(x, y);
   } else {
-    // Check vertical clearance for multi-tile plants (e.g. Lura 1×2 hanging, Arbor Tree 1×3)
-    for (let i = 1; i < plantH; i++) {
-      const cy = hanging ? y + i : y - i;
-      if (cy < 0 || cy >= doc.height || solidSet.has(cellKey(x, cy))) {
-        warnings.push(
-          hanging
-            ? `倒挂空间不足（下方需要 ${plantH} 格净空）`
-            : `植物生长高度不足（上方需要 ${plantH} 格净空）`,
-        );
-        addConflict(x, cy);
-        break;
+    // Check full width × height clearance for multi-tile plants (e.g. Wheezewort 1×2, Arbor Tree 3×3, DewPalm 3×4, Starnacle 2×2)
+    let firstBlockedMsg: string | null = null;
+    for (const oc of occupiedCells) {
+      if (oc.x === x && oc.y === y) continue;
+      if (oc.x < 0 || oc.y < 0 || oc.x >= doc.width || oc.y >= doc.height || solidSet.has(cellKey(oc.x, oc.y))) {
+        addConflict(oc.x, oc.y);
+        if (!firstBlockedMsg) {
+          firstBlockedMsg =
+            plantFp.widthTiles > 1
+              ? `植物生长空间不足（需要 ${plantFp.widthTiles}×${plantH} 格净空）`
+              : hanging
+                ? `倒挂空间不足（下方需要 ${plantH} 格净空）`
+                : `植物生长高度不足（上方需要 ${plantH} 格净空）`;
+        }
       }
+    }
+    if (firstBlockedMsg) {
+      warnings.push(firstBlockedMsg);
     }
   }
 

@@ -127,7 +127,7 @@ export const BlueprintBuildInfoCard: React.FC<BlueprintBuildInfoCardProps> = ({
       onPointerDown={(e) => e.stopPropagation()}
       className={
         inline
-          ? 'w-[276px] max-w-[calc(100vw-400px)] shrink-0 rounded-xl border border-oni-border bg-oni-surface/95 shadow-xl backdrop-blur-sm text-xs overflow-hidden'
+          ? 'w-[276px] min-w-[210px] max-w-full shrink rounded-xl border border-oni-border bg-oni-surface/95 shadow-xl backdrop-blur-sm text-xs overflow-hidden'
           : 'absolute bottom-3 left-3 z-20 w-[290px] max-w-[calc(100%-24px)] rounded-xl border border-oni-border bg-oni-surface/95 shadow-xl backdrop-blur-sm text-xs overflow-hidden'
       }
     >

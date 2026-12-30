@@ -95,8 +95,10 @@ import {
 } from '../utils/blueprint/automationSettings';
 import { analyzePipeFlow } from '../utils/blueprint/pipeFlowAnalyzer';
 import {
+  HANGING_ONLY_PLANT_IDS,
   applySeedToPlanterInDoc,
   findPlanterForPlant,
+  getPlantOccupiedCells,
   getPlanterSpec,
   getSeedDisplayName,
   getSeedEntryBySeedId,
@@ -3473,7 +3475,12 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
       const hitPlant = (doc.plants || [])
         .slice()
         .reverse()
-        .find((p) => p.x === cell.x && p.y === cell.y);
+        .find((p) => {
+          if (p.x === cell.x && p.y === cell.y) return true;
+          return getPlantOccupiedCells(p.plantId, p.x, p.y, p.hanging).some(
+            (oc) => oc.x === cell.x && oc.y === cell.y,
+          );
+        });
       if (hitPlant) {
         setSelectedUids(new Set());
         setSelectedCellEntity({ kind: 'plant', uid: hitPlant.uid });
@@ -5376,10 +5383,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
             if (defId.startsWith('plant:')) {
               const plantId = defId.slice('plant:'.length);
               setActiveCategory('ranching_farm');
-              handleSelectPlantFromPalette(
-                plantId,
-                plantId === 'plant_lura' || plantId === 'plant_pincha_pepper',
-              );
+              handleSelectPlantFromPalette(plantId, HANGING_ONLY_PLANT_IDS.has(plantId));
               return;
             }
             if (defId.startsWith('critter:')) {
@@ -5756,10 +5760,7 @@ export const BlueprintDesignerModule: React.FC<BlueprintDesignerModuleProps> = (
                 if (defId.startsWith('plant:')) {
                   const plantId = defId.slice('plant:'.length);
                   setActiveCategory('ranching_farm');
-                  handleSelectPlantFromPalette(
-                    plantId,
-                    plantId === 'plant_lura' || plantId === 'plant_pincha_pepper',
-                  );
+                  handleSelectPlantFromPalette(plantId, HANGING_ONLY_PLANT_IDS.has(plantId));
                   return;
                 }
                 if (defId.startsWith('critter:')) {

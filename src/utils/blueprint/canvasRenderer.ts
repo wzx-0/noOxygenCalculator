@@ -45,7 +45,14 @@ import {
   getAutomationControlSpec,
   shouldShowSetpointPillInOverlay,
 } from './automationSettings';
-import { getPlanterSpec, getSeedDisplayName, getSeedEntryBySeedId } from './plantRegistry';
+import {
+  getPlantFootprint,
+  getPlantOccupiedCells,
+  getPlantRadiationSpec,
+  getPlanterSpec,
+  getSeedDisplayName,
+  getSeedEntryBySeedId,
+} from './plantRegistry';
 import { formatStorageFilterBadge, isTreeFilterableBuilding } from './storageFilterCatalog';
 import type { PipeFlowAnalysis } from './pipeFlowAnalyzer';
 
@@ -425,24 +432,38 @@ function getOrLoadTrimmedEntityIcon(
 }
 
 const TALL_PLANT_HEIGHT_TILES: Record<string, number> = {
-  plant_lura: 1.75,
-  plant_pincha_pepper: 1.85,
-  plant_saltvine: 1.55,
-  plant_dasha_saltvine: 1.55,
-  plant_dewdripper: 1.55,
-  plant_sleet_wheat: 1.45,
-  plant_bristle_blossom: 1.25,
-  plant_mealwood: 1.25,
-  plant_dusk_cap: 1.15,
-  plant_bog_bucket: 1.2,
-  plant_nosh_bean: 1.5,
-  plant_mimika_bud: 1.05,
-  plant_aquatic_kelp: 2.1,
-  plant_tublia: 1.15,
-  plant_wheezewort: 1.25,
-  plant_sweatcorn: 1.45,
-  plant_pikeapple_bush: 1.3,
-  plant_thimble_reed: 2.2,
+  plant_lura: 1.85,
+  plant_pincha_pepper: 2.88,
+  plant_dasha_saltvine: 1.82,
+  plant_dewdripper: 1.82,
+  plant_sleet_wheat: 1.08,
+  plant_bristle_blossom: 1.85,
+  plant_mealwood: 1.85,
+  plant_dusk_cap: 1.78,
+  plant_bog_bucket: 1.82,
+  plant_nosh_sprout: 1.84,
+  plant_mimika_bud: 1.72,
+  plant_aquatic_kelp: 1.86,
+  plant_tublia: 1.48,
+  plant_wheezewort: 1.86,
+  plant_sweatcorn: 1.82,
+  plant_pikeapple_bush: 1.72,
+  plant_thimble_reed: 2.76,
+  plant_balm_lily: 1.80,
+  plant_oxyfern: 1.62,
+  plant_sodicane: 1.82,
+  plant_plume_squash: 1.78,
+  plant_ovagro_vine: 1.55,
+  plant_waterweed: 1.72,
+  plant_seakomb: 1.55,
+  plant_hydrocactus: 1.38,
+  plant_grubfruit: 1.48,
+  plant_spindly_grubfruit: 1.48,
+  plant_alveo_vera: 1.08,
+  plant_gas_grass: 1.08,
+  plant_sherberry: 1.06,
+  plant_snactus: 1.06,
+  plant_mussel_sprout: 1.04,
 };
 
 // Multi-tile plants whose sprite spans >1 tile horizontally/vertically
@@ -453,14 +474,14 @@ const MULTI_TILE_PLANT_SPECS: Record<
   // 2×2 Starnacle / Urchin anchored on bottom-left cell of 2×2 Large Backwall Planter Box
   plant_starnacle: { widthTiles: 1.92, heightTiles: 1.92, anchor: 'bottom_left' },
   plant_pinpoket: { widthTiles: 1.92, heightTiles: 1.92, anchor: 'bottom_left' },
-  // 3×2/3×3 large plants anchored on center cell of 3×1 Wide Hydroponic Tile
-  plant_flue_coral: { widthTiles: 2.6, heightTiles: 1.95, anchor: 'bottom_center' },
-  plant_clampum: { widthTiles: 2.4, heightTiles: 2.4, anchor: 'bottom_center' },
-  plant_gum_palm: { widthTiles: 2.7, heightTiles: 2.8, anchor: 'bottom_center' },
-  plant_megafrond: { widthTiles: 2.6, heightTiles: 2.6, anchor: 'bottom_center' },
+  // 3×2/3×3/3×4 large plants anchored on center cell of 3×1 Wide Hydroponic Tile
+  plant_flue_coral: { widthTiles: 2.85, heightTiles: 1.85, anchor: 'bottom_center' },
+  plant_clampum: { widthTiles: 2.65, heightTiles: 2.75, anchor: 'bottom_center' },
+  plant_gum_palm: { widthTiles: 2.85, heightTiles: 3.75, anchor: 'bottom_center' },
+  plant_megafrond: { widthTiles: 2.75, heightTiles: 2.80, anchor: 'bottom_center' },
   // 3×3 trees anchored at center trunk cell
-  plant_arbor_tree: { widthTiles: 2.85, heightTiles: 2.85, anchor: 'bottom_center' },
-  plant_bonbon_tree: { widthTiles: 2.85, heightTiles: 2.85, anchor: 'bottom_center' },
+  plant_arbor_tree: { widthTiles: 2.90, heightTiles: 2.85, anchor: 'bottom_center' },
+  plant_bonbon_tree: { widthTiles: 2.90, heightTiles: 2.90, anchor: 'bottom_center' },
 };
 
 // Authentic visual tile dimensions for critters (especially 2-tile / aquatic / large species)
@@ -480,6 +501,92 @@ const CRITTER_VISUAL_SIZE_TILES: Record<string, { w: number; h: number }> = {
   rhex: { w: 1.78, h: 1.78 },
   jawbo: { w: 1.88, h: 1.48 },
 };
+
+function drawPlantRadiationPreview(
+  ctx: CanvasRenderingContext2D,
+  plantId: string,
+  gx: number,
+  gy: number,
+  camera: BlueprintCamera,
+  theme: 'light' | 'dark',
+) {
+  const radSpec = getPlantRadiationSpec(plantId);
+  if (!radSpec) return;
+  const ts = camera.tileSize;
+  const cx = camera.offsetX + (gx + 0.5) * ts;
+  const cy = camera.offsetY + (gy + 0.5) * ts;
+  const rx = (radSpec.radiusX + 0.5) * ts;
+  const ry = (radSpec.radiusY + 0.5) * ts;
+
+  ctx.save();
+  // Soft radial falloff halo matching ONI ColdBreather RadiationEmitter (emitRadius = 6, 480 rads)
+  const grad = ctx.createRadialGradient(cx, cy, ts * 0.25, cx, cy, Math.max(rx, ry));
+  if (theme === 'dark') {
+    grad.addColorStop(0, 'rgba(132, 204, 22, 0.22)');
+    grad.addColorStop(0.55, 'rgba(132, 204, 22, 0.10)');
+    grad.addColorStop(1, 'rgba(132, 204, 22, 0.01)');
+  } else {
+    grad.addColorStop(0, 'rgba(101, 163, 13, 0.20)');
+    grad.addColorStop(0.55, 'rgba(101, 163, 13, 0.08)');
+    grad.addColorStop(1, 'rgba(101, 163, 13, 0.01)');
+  }
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = theme === 'dark' ? 'rgba(163, 230, 53, 0.72)' : 'rgba(77, 124, 15, 0.68)';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  if (ts >= 18) {
+    const label = `辐射 ${radSpec.emitRads} rad · 半径 ${radSpec.radiusX} 格`;
+    ctx.font = '600 10px "JetBrains Mono", "PingFang SC", sans-serif';
+    const tw = ctx.measureText(label).width + 10;
+    const th = 16;
+    const lx = cx - tw / 2;
+    const ly = cy - ry + 4;
+    ctx.fillStyle = theme === 'dark' ? 'rgba(15, 23, 10, 0.88)' : 'rgba(255, 255, 255, 0.92)';
+    ctx.strokeStyle = theme === 'dark' ? 'rgba(163, 230, 53, 0.55)' : 'rgba(77, 124, 15, 0.5)';
+    ctx.lineWidth = 1;
+    drawRoundedRect(ctx, lx, ly, tw, th, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = theme === 'dark' ? '#BEF264' : '#3F6212';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, cx, ly + th / 2 + 0.5);
+  }
+  ctx.restore();
+}
+
+function getPlantBoundsRect(
+  plantId: string,
+  gx: number,
+  gy: number,
+  hanging: boolean | undefined,
+  cellsOverride?: Array<{ x: number; y: number }>,
+): { minX: number; minY: number; w: number; h: number } {
+  const cells =
+    cellsOverride && cellsOverride.length > 0
+      ? cellsOverride
+      : getPlantOccupiedCells(plantId, gx, gy, hanging);
+  let minX = cells[0].x;
+  let maxX = cells[0].x;
+  let minY = cells[0].y;
+  let maxY = cells[0].y;
+  for (const c of cells) {
+    if (c.x < minX) minX = c.x;
+    if (c.x > maxX) maxX = c.x;
+    if (c.y < minY) minY = c.y;
+    if (c.y > maxY) maxY = c.y;
+  }
+  return { minX, minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+}
 
 function drawPlantPreview(
   ctx: CanvasRenderingContext2D,
@@ -520,9 +627,11 @@ function drawPlantPreview(
         ctx.drawImage(meta.img, meta.sx, meta.sy, meta.sw, meta.sh, dx, dy, dw, dh);
       }
     } else {
-      const heightTiles = TALL_PLANT_HEIGHT_TILES[plantId] ?? 1.2;
+      const fp = getPlantFootprint(plantId);
+      const heightTiles = TALL_PLANT_HEIGHT_TILES[plantId] ?? Math.max(1.05, fp.heightTiles - 0.14);
       const maxH = heightTiles * ts;
-      const maxW = 1.15 * ts;
+      const maxW =
+        (fp.heightTiles >= 3 ? 1.55 : fp.heightTiles >= 2 ? 1.28 : 1.05) * ts;
       const scale = Math.min(maxW / meta.sw, maxH / meta.sh);
       const dw = meta.sw * scale;
       const dh = meta.sh * scale;
@@ -4485,6 +4594,9 @@ export function renderBlueprintCanvas(
   if (selectedCellEntity) {
     let sx = -1;
     let sy = -1;
+    let sw = 1;
+    let sh = 1;
+    let selectedPlant: { plantId: string; x: number; y: number } | null = null;
     if (
       selectedCellEntity.kind === 'liquid' ||
       selectedCellEntity.kind === 'gas' ||
@@ -4496,8 +4608,12 @@ export function renderBlueprintCanvas(
     } else if (selectedCellEntity.kind === 'plant') {
       const pl = doc.plants?.find((item) => item.uid === selectedCellEntity.uid);
       if (pl) {
-        sx = pl.x;
-        sy = pl.y;
+        const bounds = getPlantBoundsRect(pl.plantId, pl.x, pl.y, pl.hanging);
+        sx = bounds.minX;
+        sy = bounds.minY;
+        sw = bounds.w;
+        sh = bounds.h;
+        selectedPlant = pl;
       }
     } else if (selectedCellEntity.kind === 'critter') {
       const cr = doc.critters?.find((item) => item.uid === selectedCellEntity.uid);
@@ -4512,6 +4628,9 @@ export function renderBlueprintCanvas(
         sy = nt.y;
       }
     }
+    if (selectedPlant) {
+      drawPlantRadiationPreview(ctx, selectedPlant.plantId, selectedPlant.x, selectedPlant.y, camera, theme);
+    }
     if (sx >= 0 && sy >= 0) {
       ctx.save();
       ctx.strokeStyle = '#00D2FF';
@@ -4519,8 +4638,8 @@ export function renderBlueprintCanvas(
       ctx.strokeRect(
         camera.offsetX + sx * ts + 1,
         camera.offsetY + sy * ts + 1,
-        ts - 2,
-        ts - 2,
+        sw * ts - 2,
+        sh * ts - 2,
       );
       ctx.restore();
     }
@@ -5200,8 +5319,6 @@ export function renderBlueprintCanvas(
       );
       ctx.setLineDash([]);
     } else if (ghost.kind === 'plant' && ghost.entityId && ghost.x !== undefined && ghost.y !== undefined) {
-      const px = camera.offsetX + ghost.x * ts;
-      const py = camera.offsetY + ghost.y * ts;
       const ok = ghost.validation ? ghost.validation.ok : true;
       const hasWarn = Boolean(ghost.validation && ghost.validation.warnings.length > 0);
       const isBlocked = !ok || Boolean(ghost.strictMode && hasWarn);
@@ -5210,6 +5327,24 @@ export function renderBlueprintCanvas(
         (hasWarn ? ghost.validation?.warnings[0] : undefined) ||
         ghost.invalidReason;
 
+      const fp = getPlantFootprint(ghost.entityId);
+      const occupiedCells =
+        ghost.validation?.occupiedCells && ghost.validation.occupiedCells.length > 0
+          ? ghost.validation.occupiedCells
+          : getPlantOccupiedCells(ghost.entityId, ghost.x, ghost.y, ghost.hanging);
+      const bounds = getPlantBoundsRect(
+        ghost.entityId,
+        ghost.x,
+        ghost.y,
+        ghost.hanging,
+        occupiedCells,
+      );
+      const bx = camera.offsetX + bounds.minX * ts;
+      const by = camera.offsetY + bounds.minY * ts;
+      const bw = bounds.w * ts;
+      const bh = bounds.h * ts;
+
+      drawPlantRadiationPreview(ctx, ghost.entityId, ghost.x, ghost.y, camera, theme);
       drawPlantPreview(
         ctx,
         ghost.entityId,
@@ -5221,22 +5356,52 @@ export function renderBlueprintCanvas(
         ghost.wild,
         onSpriteLoaded,
       );
-      if (isBlocked) {
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
-        ctx.fillRect(px, py, ts, ts);
+
+      // Subtle tint for the full true footprint (width × height)
+      if (!isBlocked) {
+        ctx.fillStyle = hasWarn ? 'rgba(245, 158, 11, 0.12)' : 'rgba(34, 197, 94, 0.12)';
+        ctx.fillRect(bx, by, bw, bh);
+      } else {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.18)';
+        ctx.fillRect(bx, by, bw, bh);
       }
+
+      // Highlight individual conflict / blocked cells inside or overlapping the footprint
+      if (ghost.validation && ghost.validation.conflictCells.length > 0) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.34)';
+        for (const cc of ghost.validation.conflictCells) {
+          ctx.fillRect(camera.offsetX + cc.x * ts, camera.offsetY + cc.y * ts, ts, ts);
+        }
+      }
+
+      // Crisp outer bounding box matching true footprint (e.g. 1×2 Wheezewort, 3×3 Arbor Tree, 3×4 DewPalm)
       ctx.strokeStyle = isBlocked ? '#EF4444' : hasWarn ? '#F59E0B' : '#22C55E';
-      ctx.lineWidth = isBlocked ? 2.2 : 1.6;
+      ctx.lineWidth = isBlocked ? 2.2 : 1.8;
       ctx.setLineDash(!isBlocked && hasWarn ? [4, 3] : []);
-      ctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+      ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
       ctx.setLineDash([]);
+
+      // Show footprint badge when multi-tile (e.g. 1×2, 3×3) and zoomed in enough
+      if ((fp.widthTiles > 1 || fp.heightTiles > 1) && ts >= 18) {
+        const sizeLabel = `${bounds.w}×${bounds.h}`;
+        ctx.font = '700 9px "JetBrains Mono", monospace';
+        const sw2 = ctx.measureText(sizeLabel).width + 6;
+        ctx.fillStyle = isBlocked ? 'rgba(127, 29, 29, 0.88)' : 'rgba(15, 23, 42, 0.8)';
+        drawRoundedRect(ctx, bx + bw - sw2 - 2, by + 2, sw2, 13, 3);
+        ctx.fill();
+        ctx.fillStyle = isBlocked ? '#FECACA' : '#E2E8F0';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sizeLabel, bx + bw - sw2 / 2 - 2, by + 8.5);
+      }
+
       if (reasonText) {
         drawPlacementReasonPill(
           ctx,
-          px,
-          py,
-          ts,
-          ts,
+          bx,
+          by,
+          bw,
+          bh,
           isBlocked ? `不可种植：${reasonText}` : `提示：${reasonText}`,
           isBlocked,
           viewportWidth,

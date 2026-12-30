@@ -155,9 +155,13 @@ import {
 import { DIR_E, DIR_N, DIR_S, DIR_W } from '../src/types/blueprint';
 import { analyzeBlueprintRooms, computeCritterRoomCapacity } from '../src/utils/blueprint/roomAnalyzer';
 import {
+  HANGING_ONLY_PLANT_IDS,
   applySeedToPlanterInDoc,
   findPlanterForPlant,
   getCompatibleSeedsForPlanter,
+  getPlantFootprint,
+  getPlantOccupiedCells,
+  getPlantRadiationSpec,
   getSeedEntryBySeedId,
   isSeedNativelyCompatible,
 } from '../src/utils/blueprint/plantRegistry';
@@ -5692,4 +5696,103 @@ test('blueprint rocket analyzer enforces vanilla Spaced Out! height limits, orde
   assert.equal(irDefMap.geyser_ir_hot_mercury_gas_vent?.height, 4);
   assert.equal(irDefMap.geyser_ir_raw_gas_vent?.width, 2);
   assert.equal(irDefMap.geyser_ir_raw_gas_vent?.height, 4);
+});
+
+test('Blueprint multi-tile plant footprint, hanging SSOT, clearance & Wheezewort radiation spec', () => {
+  const defMap = getBlueprintDefMap(['base', 'spaced_out', 'frosty', 'prehistoric', 'aquatic']);
+
+  // 1) Hanging plant IDs match decomp SSOT (includes dasha saltvine, dewdripper & seakomb/KelpPlant; Tower Kelp/SeaTree is upright!)
+  assert.ok(HANGING_ONLY_PLANT_IDS.has('plant_pincha_pepper'));
+  assert.ok(HANGING_ONLY_PLANT_IDS.has('plant_dasha_saltvine'));
+  assert.ok(HANGING_ONLY_PLANT_IDS.has('plant_lura'));
+  assert.ok(HANGING_ONLY_PLANT_IDS.has('plant_dewdripper'));
+  assert.ok(HANGING_ONLY_PLANT_IDS.has('plant_seakomb'));
+  assert.equal(HANGING_ONLY_PLANT_IDS.has('plant_aquatic_kelp'), false, 'Tower Kelp (SeaTree) is upright per SeaTreeRootConfig.cs');
+  assert.equal(HANGING_ONLY_PLANT_IDS.has('plant_mealwood'), false);
+
+  // 2) True footprints & occupied cells
+  assert.deepEqual(getPlantFootprint('plant_wheezewort'), {
+    widthTiles: 1,
+    heightTiles: 2,
+    anchor: 'bottom_center',
+    hanging: false,
+  });
+  assert.deepEqual(getPlantOccupiedCells('plant_wheezewort', 5, 6, false), [
+    { x: 5, y: 6 },
+    { x: 5, y: 5 },
+  ]);
+  assert.equal(getPlantOccupiedCells('plant_arbor_tree', 5, 6, false).length, 9);
+  assert.equal(getPlantOccupiedCells('plant_bonbon_tree', 5, 6, false).length, 9);
+  assert.equal(getPlantOccupiedCells('plant_gum_palm', 5, 6, false).length, 12);
+  assert.deepEqual(getPlantOccupiedCells('plant_starnacle', 4, 5, false), [
+    { x: 4, y: 5 },
+    { x: 5, y: 5 },
+    { x: 4, y: 4 },
+    { x: 5, y: 4 },
+  ]);
+  // Previously missing catalog plants resolve cleanly
+  assert.equal(getPlantFootprint('plant_spindly_grubfruit').heightTiles, 2);
+  assert.equal(getPlantFootprint('plant_sherberry').widthTiles, 1);
+  assert.equal(getPlantFootprint('plant_snactus').widthTiles, 1);
+  assert.equal(getPlantFootprint('plant_mussel_sprout').widthTiles, 1);
+
+  // 3) Radiation range matches ColdBreatherConfig.cs (emitRadius = 6, 480 rads)
+  assert.deepEqual(getPlantRadiationSpec('plant_wheezewort'), {
+    radiusX: 6,
+    radiusY: 6,
+    emitRads: 480,
+  });
+  assert.equal(getPlantRadiationSpec('plant_mealwood'), null);
+
+  // 4) validatePlantPlacement detects BOTH vertical (1×2) & horizontal (3×3) conflicts
+  const doc = createBlankBlueprintDocument('Plant Footprint Bounds', 16, 12);
+  doc.buildings.push(
+    { uid: 'ft-w', defId: 'farm_tile', x: 3, y: 8, rotation: 0 },
+    { uid: 'blk-top', defId: 'tile', x: 3, y: 6, rotation: 0 }, // blocks Wheezewort upper cell (3,6)
+    { uid: 'nat-a', defId: 'natural_tile', x: 10, y: 8, rotation: 0 },
+    { uid: 'blk-side', defId: 'tile', x: 9, y: 7, rotation: 0 }, // blocks Arbor Tree left side (9,7)
+  );
+
+  const wwBlocked = validatePlantPlacement(doc, 'plant_wheezewort', 3, 7, false, false, defMap);
+  assert.equal(wwBlocked.occupiedCells?.length, 2);
+  assert.ok(wwBlocked.warnings.some((w) => w.includes('2 格净空')), 'Wheezewort must flag upper cell blockage');
+  assert.ok(wwBlocked.conflictCells.some((c) => c.x === 3 && c.y === 6));
+
+  const arborSideBlocked = validatePlantPlacement(doc, 'plant_arbor_tree', 10, 7, false, true, defMap);
+  assert.equal(arborSideBlocked.occupiedCells?.length, 9);
+  assert.ok(arborSideBlocked.warnings.some((w) => w.includes('3×3')), 'Arbor tree must flag side tile blockage');
+  assert.ok(arborSideBlocked.conflictCells.some((c) => c.x === 9 && c.y === 7));
+
+  // 5) Plant-vs-plant occupiedCells overlap (e.g. two 3×3 Arbor Trees 1 tile apart vs 2 tiles apart)
+  const docOverlap = createBlankBlueprintDocument('Plant Overlap', 16, 12);
+  docOverlap.buildings.push(
+    { uid: 'nat-o1', defId: 'natural_tile', x: 6, y: 8, rotation: 0 },
+    { uid: 'nat-o2', defId: 'natural_tile', x: 7, y: 8, rotation: 0 },
+    { uid: 'nat-o3', defId: 'natural_tile', x: 8, y: 8, rotation: 0 },
+  );
+  docOverlap.plants = [
+    { uid: 'pl-a1', plantId: 'plant_arbor_tree', x: 6, y: 7, wild: true },
+  ];
+  const overlapRes = validatePlantPlacement(docOverlap, 'plant_arbor_tree', 7, 7, false, true, defMap);
+  assert.equal(overlapRes.ok, true);
+  assert.ok(
+    overlapRes.warnings.some((w) => w.includes('间距过近')),
+    'Immediately adjacent 3×3 Arbor Trees (|dx|=1) must warn',
+  );
+  assert.equal(overlapRes.conflictCells.length, 6, '2 overlapping columns × 3 rows = 6 conflict cells');
+
+  const metaSpacingRes = validatePlantPlacement(docOverlap, 'plant_arbor_tree', 8, 7, false, true, defMap);
+  assert.equal(metaSpacingRes.errors.length + metaSpacingRes.warnings.length, 0, '3×3 Arbor Trees spaced 2 tiles apart (standard farm) allowed');
+
+  // Non-tree 3×3 plant (Clam) still enforces full 3×3 non-overlap
+  const docClam = createBlankBlueprintDocument('Clam Overlap', 16, 12);
+  docClam.buildings.push(
+    { uid: 'wf-1', defId: 'wide_farm_tile', x: 3, y: 8, rotation: 0 },
+    { uid: 'wf-2', defId: 'wide_farm_tile', x: 5, y: 8, rotation: 0 },
+  );
+  docClam.plants = [
+    { uid: 'pl-c1', plantId: 'plant_clampum', x: 4, y: 7 },
+  ];
+  const clamOverlap = validatePlantPlacement(docClam, 'plant_clampum', 6, 7, false, false, defMap);
+  assert.ok(clamOverlap.warnings.some((w) => w.includes('重叠')), 'Non-tree 3×3 plants cannot overlap even at |dx|=2');
 });

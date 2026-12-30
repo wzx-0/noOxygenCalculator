@@ -179,7 +179,7 @@ export const PLANT_SEED_CATALOG: PlantSeedEntry[] = [
   { plantPrefabId: 'WormPlant', seedId: 'WormPlantSeed', webPlantId: 'plant_grubfruit', nameZh: '虫果树', direction: 'Top', seedTags: ['CropSeed'], verticalTiles: 2, widthTiles: 1 },
   { plantPrefabId: 'CritterTrapPlant', seedId: 'CritterTrapPlantSeed', webPlantId: 'plant_saturn_critter_trap', nameZh: '土星动物捕草', direction: 'Top', seedTags: ['CropSeed'], verticalTiles: 2, widthTiles: 1 },
   { plantPrefabId: 'BlueGrass', seedId: 'BlueGrassSeed', webPlantId: 'plant_alveo_vera', nameZh: '气囊芦荟', direction: 'Top', seedTags: ['CropSeed'], verticalTiles: 1, widthTiles: 1 },
-  { plantPrefabId: 'SpaceTree', seedId: 'SpaceTreeSeed', webPlantId: 'plant_bonbon_tree', nameZh: '糖心树', direction: 'Top', seedTags: ['CropSeed'], verticalTiles: 2, widthTiles: 3 },
+  { plantPrefabId: 'SpaceTree', seedId: 'SpaceTreeSeed', webPlantId: 'plant_bonbon_tree', nameZh: '糖心树', direction: 'Top', seedTags: ['CropSeed'], verticalTiles: 3, widthTiles: 3 },
   { plantPrefabId: 'CarrotPlant', seedId: 'CarrotPlantSeed', webPlantId: 'plant_plume_squash', nameZh: '羽叶果薯', direction: 'Top', seedTags: ['CropSeed'], verticalTiles: 2, widthTiles: 1 },
   { plantPrefabId: 'HardSkinBerryPlant', seedId: 'HardSkinBerryPlantSeed', webPlantId: 'plant_pikeapple_bush', nameZh: '刺壳果灌木', direction: 'Top', seedTags: ['CropSeed'], verticalTiles: 2, widthTiles: 1 },
   { plantPrefabId: 'VineMother', seedId: 'VineMotherSeed', webPlantId: 'plant_ovagro_vine', nameZh: '漫殖藤', direction: 'Top', seedTags: ['CropSeed'], verticalTiles: 2, widthTiles: 1 },
@@ -199,8 +199,8 @@ export const PLANT_SEED_CATALOG: PlantSeedEntry[] = [
   // === WaterSeed (FarmTile / HydroponicFarm only, NOT PlanterBox) ===
   { plantPrefabId: 'SeaLettuce', seedId: 'SeaLettuceSeed', webPlantId: 'plant_waterweed', nameZh: '水草', direction: 'Top', seedTags: ['WaterSeed'], verticalTiles: 2, widthTiles: 1 },
   { plantPrefabId: 'BasicFabricPlant', seedId: 'BasicFabricMaterialPlantSeed', webPlantId: 'plant_thimble_reed', nameZh: '顶针芦苇', direction: 'Top', seedTags: ['WaterSeed'], verticalTiles: 3, widthTiles: 1 },
-  { plantPrefabId: 'SeaTree', seedId: 'SeaTreeSeed', webPlantId: 'plant_seakomb', nameZh: '海梳蕨', direction: 'Top', seedTags: ['WaterSeed'], verticalTiles: 2, widthTiles: 1 },
-  { plantPrefabId: 'KelpPlant', seedId: 'KelpPlantSeed', webPlantId: 'plant_aquatic_kelp', nameZh: '塔藻', direction: 'Bottom', seedTags: ['WaterSeed'], verticalTiles: 2, widthTiles: 1 },
+  { plantPrefabId: 'KelpPlant', seedId: 'KelpPlantSeed', webPlantId: 'plant_seakomb', nameZh: '海梳蕨', direction: 'Bottom', seedTags: ['WaterSeed'], verticalTiles: 2, widthTiles: 1 },
+  { plantPrefabId: 'SeaTree', seedId: 'SeaTreeSeed', webPlantId: 'plant_aquatic_kelp', nameZh: '塔藻', direction: 'Top', seedTags: ['WaterSeed'], verticalTiles: 2, widthTiles: 1 },
 
   // === LargeSeed (WideFarmTile 3×1 only) ===
   { plantPrefabId: 'Clam', seedId: 'ClamSeed', webPlantId: 'plant_clampum', nameZh: '巨钳蚌', direction: 'Top', seedTags: ['LargeSeed'], verticalTiles: 3, widthTiles: 3 },
@@ -248,6 +248,85 @@ export const HANGING_ONLY_PLANT_IDS = new Set<string>(
 export const PLANT_VERTICAL_TILES: Record<string, number> = Object.fromEntries(
   PLANT_SEED_CATALOG.filter((e) => e.webPlantId).map((e) => [e.webPlantId!, e.verticalTiles]),
 );
+
+export interface PlantFootprintSpec {
+  widthTiles: number;
+  heightTiles: number;
+  /** 'bottom_left' for 2×2 Backwall corals anchored at bottom-left; 'bottom_center' for everything else */
+  anchor: 'bottom_left' | 'bottom_center';
+  /** True for ceiling-hanging crops that extend downward from the anchor cell */
+  hanging: boolean;
+}
+
+/**
+ * Fallback footprints for WIKI_PLANTS entries that either share a seed prefab with another entry
+ * (e.g. plant_spindly_grubfruit -> WormPlant) or are wild-only / non-planter species.
+ */
+const EXTRA_PLANT_FOOTPRINTS: Record<string, PlantFootprintSpec> = {
+  plant_spindly_grubfruit: { widthTiles: 1, heightTiles: 2, anchor: 'bottom_center', hanging: false },
+  plant_sherberry: { widthTiles: 1, heightTiles: 1, anchor: 'bottom_center', hanging: false },
+  plant_snactus: { widthTiles: 1, heightTiles: 1, anchor: 'bottom_center', hanging: false },
+  plant_mussel_sprout: { widthTiles: 1, heightTiles: 1, anchor: 'bottom_center', hanging: false },
+};
+
+const BOTTOM_LEFT_MULTI_PLANTS = new Set(['plant_starnacle', 'plant_pinpoket']);
+
+/**
+ * Resolve true tile footprint (width × height) and anchor alignment for any web plantId.
+ */
+export function getPlantFootprint(plantId: string): PlantFootprintSpec {
+  const entry = SEED_BY_WEB_PLANT_ID.get(plantId);
+  if (entry) {
+    return {
+      widthTiles: Math.max(1, entry.widthTiles),
+      heightTiles: Math.max(1, entry.verticalTiles),
+      anchor: BOTTOM_LEFT_MULTI_PLANTS.has(plantId) ? 'bottom_left' : 'bottom_center',
+      hanging: entry.direction === 'Bottom',
+    };
+  }
+  const extra = EXTRA_PLANT_FOOTPRINTS[plantId];
+  if (extra) return extra;
+  return { widthTiles: 1, heightTiles: 1, anchor: 'bottom_center', hanging: false };
+}
+
+/**
+ * Return every grid cell occupied by a plant placed at anchor (x, y).
+ * - Upright plants extend upward from y: [y - (h - 1) .. y]
+ * - Hanging plants extend downward from y: [y .. y + (h - 1)]
+ * - bottom_left multi-tile plants extend rightward: [x .. x + (w - 1)]
+ * - bottom_center odd-width plants center horizontally: [x - floor(w/2) .. x + floor((w-1)/2)]
+ */
+export function getPlantOccupiedCells(
+  plantId: string,
+  x: number,
+  y: number,
+  hanging?: boolean,
+): Array<{ x: number; y: number }> {
+  const fp = getPlantFootprint(plantId);
+  const isHanging = hanging ?? fp.hanging;
+  const xStart =
+    fp.anchor === 'bottom_left' ? x : x - Math.floor((fp.widthTiles - 1) / 2);
+  const cells: Array<{ x: number; y: number }> = [];
+  for (let dy = 0; dy < fp.heightTiles; dy++) {
+    const cy = isHanging ? y + dy : y - dy;
+    for (let dx = 0; dx < fp.widthTiles; dx++) {
+      cells.push({ x: xStart + dx, y: cy });
+    }
+  }
+  return cells;
+}
+
+/**
+ * Constant radiation emission range for plants (verified against ColdBreatherConfig.cs).
+ */
+export function getPlantRadiationSpec(
+  plantId: string,
+): { radiusX: number; radiusY: number; emitRads: number } | null {
+  if (plantId === 'plant_wheezewort') {
+    return { radiusX: 6, radiusY: 6, emitRads: 480 };
+  }
+  return null;
+}
 
 export function getSeedEntryBySeedId(seedId: string | undefined): PlantSeedEntry | null {
   if (!seedId) return null;
