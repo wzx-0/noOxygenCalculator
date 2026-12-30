@@ -17,6 +17,7 @@ import {
   applyCoolingEquipmentToModule,
   computeCustomModuleAnalysis,
   computeModuleCritterFoodKcal,
+  computeWorkbenchAnalysis,
   createBlankCustomModule,
   createCustomModuleFromTemplate,
   DEFAULT_PIPE_WIRE_FACTOR,
@@ -25,6 +26,7 @@ import {
   unregisterModuleContributor,
 } from '../src/utils/workbenchCalc';
 import { computeColonyBalance } from '../src/utils/calc/colonyBalance';
+import { buildWikiGraphDataset } from '../src/data/wikiGraph';
 import { computeCritterEggAndSpaceMetrics, formatFoodDualHint } from '../src/utils/calculations';
 import {
   buildPlantsByOutputMaterial,
@@ -5795,4 +5797,282 @@ test('Blueprint multi-tile plant footprint, hanging SSOT, clearance & Wheezewort
   ];
   const clamOverlap = validatePlantPlacement(docClam, 'plant_clampum', 6, 7, false, false, defMap);
   assert.ok(clamOverlap.warnings.some((w) => w.includes('重叠')), 'Non-tree 3×3 plants cannot overlap even at |dx|=2');
+});
+
+test('71. Parallel multi-stage IR machines solve per-stage 0-100%/auto duties independently with max-duty power/heat and WikiGraph stage edges', async () => {
+  await ensureContentPackLoaded('industrial_rev');
+  const dlcs: DlcId[] = ['base', 'spaced_out', 'industrial_rev'];
+  const bldMap = getActiveBuildingMap(dlcs);
+
+  // Verify all 6 IR staged buildings exist and have parallel stages
+  const stagedIds = [
+    'ir_crude_oil_refinery_staged',
+    'ir_raw_gas_refinery_staged',
+    'ir_algae_photobioreactor',
+    'ir_slime_cultivator',
+    'ir_coral_cultivator',
+    'ir_coral_cultivator_brine',
+  ];
+  for (const id of stagedIds) {
+    assert.ok(bldMap[id]?.stages && bldMap[id].stages!.length >= 2, `${id} should have >=2 stages`);
+  }
+
+  // Player scenario: Multi-Stage Crude Oil Refinery (100% stage1+2 -> 600 kg/cyc sour_water)
+  // + Sour Water Stripper (auto supply sour_water -> 20% -> 90 kg/cyc sour_gas)
+  // + Multi-Stage Raw Gas Refinery (stage1 50% -> 180 kg/cyc sour_gas + 120 kg/cyc propane;
+  //   stage2 auto supply propane -> 50%; stage3 auto supply sour_gas -> (180+90)/360 = 75%)
+  const mod: Parameters<typeof computeCustomModuleAnalysis>[0] = {
+    id: 'test-ir-parallel-stages',
+    name: '工业革命多级原油+原料气脱硫闭环',
+    domain: 'industrial',
+    buildings: [
+      {
+        instanceId: 'crude_1',
+        buildingId: 'ir_crude_oil_refinery_staged',
+        count: 1,
+        uptimePercent: 100,
+        stageConfigs: {
+          stage_1: { enabled: true, uptimePercent: 100, autoDutyFromFlow: false },
+          stage_2: { enabled: true, uptimePercent: 100, autoDutyFromFlow: true, autoDutyBasis: 'supply', autoDutyMaterialId: 'naphtha' },
+        },
+        supportEnabled: false,
+        supportStacks: 1,
+      },
+      {
+        instanceId: 'stripper_1',
+        buildingId: 'ir_sour_water_stripper',
+        count: 1,
+        uptimePercent: 100,
+        autoDutyFromFlow: true,
+        autoDutyBasis: 'supply',
+        autoDutyMaterialId: 'sour_water',
+        supportEnabled: false,
+        supportStacks: 1,
+      },
+      {
+        instanceId: 'raw_gas_1',
+        buildingId: 'ir_raw_gas_refinery_staged',
+        count: 1,
+        uptimePercent: 100,
+        stageConfigs: {
+          stage_1: { enabled: true, uptimePercent: 50, autoDutyFromFlow: false },
+          stage_2: { enabled: true, uptimePercent: 100, autoDutyFromFlow: true, autoDutyBasis: 'supply', autoDutyMaterialId: 'propane' },
+          stage_3: { enabled: true, uptimePercent: 100, autoDutyFromFlow: true, autoDutyBasis: 'supply', autoDutyMaterialId: 'sour_gas' },
+        },
+        supportEnabled: false,
+        supportStacks: 1,
+      },
+    ],
+    critters: [],
+    plants: [],
+    geysers: [],
+    presetFlows: [],
+    extraBom: [],
+    notes: '',
+    updatedAt: '2026-01-01',
+    coolingTargetTempC: 30,
+  };
+
+  const analysis = computeCustomModuleAnalysis(mod, 1, dlcs);
+  const rawGasDetail = analysis.buildingDetails['raw_gas_1'];
+  assert.ok(rawGasDetail, 'raw_gas_1 detail exists');
+  assert.equal(rawGasDetail.isParallelMultiStage, true);
+  assert.equal(rawGasDetail.overloaded, false, 'parallel stages 50%+50%+75% must NOT trigger sum>100% overload');
+
+  const s1 = rawGasDetail.slotDetails?.find((s) => s.stageId === 'stage_1');
+  const s2 = rawGasDetail.slotDetails?.find((s) => s.stageId === 'stage_2');
+  const s3 = rawGasDetail.slotDetails?.find((s) => s.stageId === 'stage_3');
+  assert.ok(s1 && s2 && s3, 'all 3 parallel stage details present');
+  assert.ok(Math.abs(s1.effectiveDutyPct - 50) < 0.2, `stage_1 expected 50%, got ${s1.effectiveDutyPct}`);
+  assert.ok(Math.abs(s2.effectiveDutyPct - 50) < 0.2, `stage_2 expected 50%, got ${s2.effectiveDutyPct}`);
+  assert.ok(Math.abs(s3.effectiveDutyPct - 75) < 0.2, `stage_3 expected 75%, got ${s3.effectiveDutyPct}`);
+
+  // Overall machine duty = max(50, 50, 75) = 75%; rated power 640W * 0.75 = 480W; rated heat 18 * 0.75 = 13.5
+  assert.ok(Math.abs(rawGasDetail.effectiveDutyPct - 75) < 0.2, `overall duty expected 75%, got ${rawGasDetail.effectiveDutyPct}`);
+  assert.ok(Math.abs(rawGasDetail.peakPowerW - 640) < 0.1, `peak power expected 640W, got ${rawGasDetail.peakPowerW}`);
+  assert.ok(Math.abs(rawGasDetail.avgPowerW - 480) < 1, `avg power expected 480W, got ${rawGasDetail.avgPowerW}`);
+  assert.ok(Math.abs(rawGasDetail.effectiveHeatKdtu - 13.5) < 0.1, `heat expected 13.5, got ${rawGasDetail.effectiveHeatKdtu}`);
+
+  // Sour gas & propane are completely consumed internally (net ~ 0)
+  const sourGasRow = analysis.allRows.find((r) => r.materialId === 'sour_gas');
+  assert.ok(sourGasRow, 'sour_gas row exists');
+  assert.ok(Math.abs(sourGasRow.net) < 0.5, `sour_gas net expected ~0, got ${sourGasRow.net}`);
+  assert.ok(Math.abs(sourGasRow.produced - 270) < 0.5, `sour_gas produced expected 270, got ${sourGasRow.produced}`);
+
+  // Verify fixed SSOT catalog metadata against decomp_ir
+  assert.equal(bldMap['ir_raw_gas_refinery_staged'].powerW, 640, 'ir_raw_gas_refinery_staged top-level powerW should match decomp_ir 640W');
+  assert.equal(bldMap['ir_slime_cultivator'].stages?.find((s) => s.id === 'stage_1')?.heatKdtu, 2, 'ir_slime_cultivator stage_1 heatKdtu should match decomp_ir 2 kDTU/s');
+  assert.equal(bldMap['ir_coral_cultivator'].stages?.find((s) => s.id === 'stage_1')?.heatKdtu, 2, 'ir_coral_cultivator stage_1 heatKdtu should match decomp_ir 2 kDTU/s');
+  assert.equal(bldMap['ir_coral_cultivator_brine'].stages?.find((s) => s.id === 'stage_1')?.heatKdtu, 2, 'ir_coral_cultivator_brine stage_1 heatKdtu should match decomp_ir 2 kDTU/s');
+
+  // Verify legacy computeWorkbenchAnalysis adapter also forwards stageConfigs
+  const legacyRes = computeWorkbenchAnalysis(
+    [
+      {
+        uid: 'legacy_raw_gas',
+        nodeId: 'bld:ir_raw_gas_refinery_staged',
+        nodeType: 'building',
+        count: 1,
+        uptimePercent: 100,
+        stageConfigs: {
+          stage_1: { enabled: true, uptimePercent: 50, autoDutyFromFlow: false },
+          stage_2: { enabled: true, uptimePercent: 100, autoDutyFromFlow: true, autoDutyBasis: 'supply', autoDutyMaterialId: 'propane' },
+          stage_3: { enabled: true, uptimePercent: 100, autoDutyFromFlow: true, autoDutyBasis: 'supply', autoDutyMaterialId: 'sour_gas' },
+        },
+      },
+    ],
+    [],
+    dlcs,
+  );
+  const legacyDetail = legacyRes.buildingDetails['legacy_raw_gas'];
+  assert.ok(legacyDetail?.isParallelMultiStage, 'computeWorkbenchAnalysis should preserve stageConfigs');
+  assert.ok(Math.abs(legacyDetail.effectiveDutyPct - 50) < 0.2, `legacy adapter expected max(50,50,50)=50%, got ${legacyDetail.effectiveDutyPct}`);
+
+  // Verify colonyBalance computes parallel multi-stage max-duty power/heat properly
+  const cbRes = computeColonyBalance(
+    dlcs,
+    {
+      normalCount: 0,
+      bionicCount: 0,
+      flydoCount: 0,
+      normalOxygenModifier: 1.0,
+      bionicPowerBankType: 'eco',
+      includeDupeFoodKcal: false,
+    },
+    [
+      {
+        instanceId: 'cb_raw_gas',
+        buildingId: 'ir_raw_gas_refinery_staged',
+        count: 1,
+        uptimePercent: 100,
+        stageConfigs: {
+          stage_1: { enabled: true, uptimePercent: 50, autoDutyFromFlow: false },
+          stage_2: { enabled: true, uptimePercent: 75, autoDutyFromFlow: false },
+          stage_3: { enabled: false, uptimePercent: 100, autoDutyFromFlow: false },
+        },
+        supportEnabled: false,
+        supportStacks: 1,
+      },
+    ],
+    [],
+    true,
+  );
+  assert.ok(Math.abs(cbRes.powerConsumedW - 480) < 0.5, `colonyBalance power expected 640*0.75=480W, got ${cbRes.powerConsumedW}`);
+  assert.ok(Math.abs(cbRes.netHeatKdtu - 13.5) < 0.1, `colonyBalance heat expected 18*0.75=13.5, got ${cbRes.netHeatKdtu}`);
+
+  // WikiGraph must include stage-level edges for sour_gas -> ir_raw_gas_refinery_staged
+  const graph = buildWikiGraphDataset([], dlcs);
+  assert.ok(
+    graph.edges.some((e) => e.source === 'mat:sour_gas' && e.target === 'bld:ir_raw_gas_refinery_staged'),
+    'WikiGraph should connect mat:sour_gas -> bld:ir_raw_gas_refinery_staged',
+  );
+  assert.ok(
+    graph.edges.some((e) => e.source === 'mat:naphtha' && e.target === 'bld:ir_crude_oil_refinery_staged'),
+    'WikiGraph should connect mat:naphtha -> bld:ir_crude_oil_refinery_staged',
+  );
+});
+
+test('72. Newly enabled parallel IR buildings (5 pairs + 3 bio-vats) and vanilla algae_terrarium run stages concurrently with nameplate max-duty power/heat', async () => {
+  await ensureContentPackLoaded('industrial_rev');
+  const dlcs: DlcId[] = ['base', 'spaced_out', 'industrial_rev'];
+  const bldMap = getActiveBuildingMap(dlcs);
+
+  const parallelPairs: Array<[string, string, number, number]> = [
+    ['ir_flocculation_pwater', 'ir_toxic_slurry_processor', 240, 6],
+    ['ir_carbon_recycler_sabatier', 'ir_carbon_recycler_bosch', 1000, 16],
+    ['ir_nitric_acid_synth', 'ir_nitric_acid_synth_salt', 240, 12],
+    ['ir_sulfuric_acid_synth', 'ir_sulfuric_acid_so2', 120, 12],
+    ['ir_chemical_desalinator', 'ir_chemical_desalinator_brine', 120, 16],
+  ];
+
+  for (const [id1, id2, pW, hKdtu] of parallelPairs) {
+    const b1 = bldMap[id1];
+    const b2 = bldMap[id2];
+    assert.equal(b1?.stages?.length, 2, `${id1} must have 2 parallel stages`);
+    assert.equal(b2?.stages?.length, 2, `${id2} must have 2 parallel stages`);
+    assert.equal(b1.stages![0].defaultEnabled, true, `${id1} keeps stage_1 defaultEnabled=true`);
+    assert.equal(b1.stages![1].defaultEnabled, false, `${id1} keeps stage_2 defaultEnabled=false`);
+    assert.equal(b2.stages![0].defaultEnabled, false, `${id2} keeps stage_1 defaultEnabled=false`);
+    assert.equal(b2.stages![1].defaultEnabled, true, `${id2} keeps stage_2 defaultEnabled=true`);
+
+    // Running stage_1 at 80% and stage_2 at 40% concurrently must NOT overload (max = 80%)
+    const mod: Parameters<typeof computeCustomModuleAnalysis>[0] = {
+      id: `test-parallel-${id1}`,
+      name: id1,
+      domain: 'industrial',
+      buildings: [
+        {
+          instanceId: 'p1',
+          buildingId: id1,
+          count: 1,
+          uptimePercent: 100,
+          stageConfigs: {
+            stage_1: { enabled: true, uptimePercent: 80, autoDutyFromFlow: false },
+            stage_2: { enabled: true, uptimePercent: 40, autoDutyFromFlow: false },
+          },
+          supportEnabled: false,
+          supportStacks: 1,
+        },
+      ],
+      critters: [],
+      plants: [],
+      geysers: [],
+      presetFlows: [],
+      extraBom: [],
+      notes: '',
+      updatedAt: '2026-01-01',
+      coolingTargetTempC: 30,
+    };
+    const res = computeCustomModuleAnalysis(mod, 1, dlcs);
+    const det = res.buildingDetails['p1'];
+    assert.equal(det.isParallelMultiStage, true);
+    assert.equal(det.overloaded, false, `${id1} 80%+40% must not overload`);
+    assert.ok(Math.abs(det.effectiveDutyPct - 80) < 0.1, `${id1} overall duty expected 80%, got ${det.effectiveDutyPct}`);
+    assert.ok(Math.abs(det.peakPowerW - pW) < 0.1, `${id1} peakPower expected ${pW}W, got ${det.peakPowerW}`);
+    assert.ok(Math.abs(det.avgPowerW - pW * 0.8) < 0.5, `${id1} avgPower expected ${pW * 0.8}W, got ${det.avgPowerW}`);
+    assert.ok(Math.abs(det.effectiveHeatKdtu - hKdtu * 0.8) < 0.1, `${id1} heat expected ${hKdtu * 0.8}, got ${det.effectiveHeatKdtu}`);
+  }
+
+  // Legacy bio-vat entries also expose parallel stages[] preserving original default behavior
+  assert.equal(bldMap['ir_algae_photobioreactor_water'].stages?.filter((s) => s.defaultEnabled).length, 2);
+  assert.equal(bldMap['ir_slime_cultivator_po2'].stages?.filter((s) => s.defaultEnabled).length, 2);
+  assert.equal(bldMap['ir_coral_cultivator_chlorine'].stages?.find((s) => s.id === 'stage_1')?.defaultEnabled, false);
+  assert.equal(bldMap['ir_coral_cultivator_chlorine'].stages?.find((s) => s.id === 'stage_2')?.defaultEnabled, true);
+
+  // Vanilla algae_terrarium splits optional CO2 consumer into stage_2 (both defaultEnabled=true)
+  const at = bldMap['algae_terrarium'];
+  assert.equal(at.stages?.length, 2, 'algae_terrarium should have 2 parallel stages');
+  const atNoCo2 = computeCustomModuleAnalysis(
+    {
+      id: 'test-at-no-co2',
+      name: 'at',
+      domain: 'industrial',
+      buildings: [
+        {
+          instanceId: 'at1',
+          buildingId: 'algae_terrarium',
+          count: 1,
+          uptimePercent: 100,
+          stageConfigs: {
+            stage_1: { enabled: true, uptimePercent: 100, autoDutyFromFlow: false },
+            stage_2: { enabled: false, uptimePercent: 0, autoDutyFromFlow: false },
+          },
+          supportEnabled: false,
+          supportStacks: 1,
+        },
+      ],
+      critters: [],
+      plants: [],
+      geysers: [],
+      presetFlows: [],
+      extraBom: [],
+      notes: '',
+      updatedAt: '2026-01-01',
+      coolingTargetTempC: 30,
+    },
+    1,
+    ['base'],
+  );
+  assert.ok(!atNoCo2.allRows.some((r) => r.materialId === 'carbon_dioxide' && r.consumed > 0), 'disabling algae_terrarium stage_2 removes CO2 demand');
+  assert.ok(atNoCo2.allRows.some((r) => r.materialId === 'oxygen' && Math.abs(r.produced - 24) < 0.1), 'algae_terrarium stage_1 still produces 24 kg/c O2');
 });

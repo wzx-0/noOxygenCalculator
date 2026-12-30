@@ -3,6 +3,8 @@ import type { AutoDutyBasis } from '../../../types/oni';
 import {
   getSupportMultiplier,
   isStochasticFlow,
+  normalizeLegacyBuildingEntry,
+  resolveParallelMachineRatedPowerAndHeat,
   resolveStochasticFlowAmount,
 } from '../../calculations';
 import {
@@ -256,15 +258,22 @@ export function runStage2FlowSolver(stage1: Stage1StaticResult): Stage2FlowResul
         const allUnlimited = machineItems.every((item) =>
           isUnlimitedPhaseChangeRecipe(item.slot.effRecipe),
         );
-        const rawSum = machineItems.reduce(
-          (acc, item) => acc + (nextRawByKey.get(item.slot.key) || 0),
-          0,
-        );
-        const scale = !allUnlimited && rawSum > 100 ? 100 / rawSum : 1;
+        const isParallel = machineItems.every((item) => item.slot.isParallelStage);
+        const rawSum = isParallel
+          ? 0
+          : machineItems.reduce(
+              (acc, item) => acc + (nextRawByKey.get(item.slot.key) || 0),
+              0,
+            );
+        const scale = !isParallel && !allUnlimited && rawSum > 100 ? 100 / rawSum : 1;
 
         for (const item of machineItems) {
           const raw = nextRawByKey.get(item.slot.key) || 0;
-          const clamped = raw * scale;
+          const clamped = isParallel
+            ? allUnlimited
+              ? Math.max(0, raw)
+              : Math.min(100, Math.max(0, raw))
+            : raw * scale;
           cappedTargetByKey.set(item.slot.key, clamped);
           const prev = flowAutoDutyPct.get(item.slot.key) || 0;
           const signedDelta = clamped - prev;
@@ -310,6 +319,7 @@ export function runStage2FlowSolver(stage1: Stage1StaticResult): Stage2FlowResul
 
     // Apply converged slot flows & heat into module totals (using active stochasticYieldMode)
     const solidTouchedMachines = new Set<string>();
+    const parallelMaxUptimeByMachine = new Map<string, { entry: typeof solverSlots[number]['slot']['entry']; maxUptime: number; stageIds: Set<string>; baseRecipeId: string }>();
     for (const { slot } of solverSlots) {
       const r = slot.effRecipe;
       const expR = slot.expRecipe;
@@ -349,7 +359,30 @@ export function runStage2FlowSolver(stage1: Stage1StaticResult): Stage2FlowResul
         }
       }
 
-      baseHeatKdtu += r.heatKdtu * activeScale + (r.coolantHeatKdtu || 0) * flowScale;
+      if (slot.isParallelStage) {
+        const instId = slot.entry.instanceId;
+        const rec = parallelMaxUptimeByMachine.get(instId) || {
+          entry: slot.entry,
+          maxUptime: 0,
+          stageIds: new Set<string>(),
+          baseRecipeId: normalizeLegacyBuildingEntry(slot.entry).buildingId,
+        };
+        if (uptime > rec.maxUptime) rec.maxUptime = uptime;
+        if (slot.stageId) rec.stageIds.add(slot.stageId);
+        parallelMaxUptimeByMachine.set(instId, rec);
+      } else {
+        baseHeatKdtu += r.heatKdtu * activeScale + (r.coolantHeatKdtu || 0) * flowScale;
+      }
+    }
+
+    for (const pm of parallelMaxUptimeByMachine.values()) {
+      if (pm.maxUptime <= 0) continue;
+      // Approximate rated heat from first slot's baseRecipe via stage1.entryExpandedSlotsMap
+      const firstSlot = stage1.entryExpandedSlotsMap.get(pm.entry.instanceId)?.[0];
+      const baseRec = firstSlot ? (stage1.bldMap?.[pm.baseRecipeId] ?? firstSlot.effRecipe) : undefined;
+      const activeStages = (baseRec?.stages || []).filter((st) => pm.stageIds.has(st.id));
+      const { ratedHeatKdtu } = resolveParallelMachineRatedPowerAndHeat(baseRec, activeStages);
+      baseHeatKdtu += ratedHeatKdtu * pm.entry.count * pm.maxUptime;
     }
 
     for (const instId of solidTouchedMachines) {

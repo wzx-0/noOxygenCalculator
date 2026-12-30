@@ -1909,6 +1909,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                   ...x,
                                   buildingId: nextId,
                                   enabledStages: undefined,
+                                  stageConfigs: undefined,
                                   autoDutyBasis: nextBasis ?? undefined,
                                   autoDutyMaterialId: nextMat,
                                 };
@@ -1942,6 +1943,9 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         <BuildingStagesToggle
                           recipe={r}
                           enabledStages={entry.enabledStages}
+                          entry={entry}
+                          slotDetails={detail?.slotDetails}
+                          overallEffectiveDutyPct={detail?.effectiveDutyPct}
                           touchFriendly
                           onChange={(nextStages) =>
                             patchActiveModule((cur) => ({
@@ -1949,6 +1953,21 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               buildings: cur.buildings.map((x) =>
                                 x.instanceId === entry.instanceId
                                   ? { ...x, enabledStages: nextStages }
+                                  : x,
+                              ),
+                            }))
+                          }
+                          onChangeStageConfigs={(nextStageConfigs, nextEnabledStages) =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              buildings: cur.buildings.map((x) =>
+                                x.instanceId === entry.instanceId
+                                  ? {
+                                      ...x,
+                                      stageConfigs: nextStageConfigs,
+                                      enabledStages: nextEnabledStages,
+                                      autoDutyFromFlow: false,
+                                    }
                                   : x,
                               ),
                             }))
@@ -1995,7 +2014,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             className="w-16 text-right font-mono text-sm font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
                           />
                         </label>
-                        {isMultiRecipe ? (
+                        {isMultiRecipe || (r.stages && r.stages.length > 0) ? (
                           <div
                             className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-mono tabular-nums ${
                               detail?.overloaded
@@ -2003,7 +2022,13 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                 : 'border-oni-oxygen/35 bg-oni-oxygen/10 text-oni-oxygen'
                             }`}
                           >
-                            <span>{detail?.overloaded ? '超载' : '合计%'}</span>
+                            <span>
+                              {detail?.overloaded
+                                ? '超载'
+                                : r.stages && r.stages.length > 0 && !isMultiRecipe
+                                  ? '整机%'
+                                  : '合计%'}
+                            </span>
                             <span className="text-sm font-bold">
                               {formatDutyPct(
                                 detail?.overloaded

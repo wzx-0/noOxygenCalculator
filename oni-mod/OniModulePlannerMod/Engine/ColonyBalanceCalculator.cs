@@ -498,6 +498,54 @@ namespace OniModulePlannerMod.Engine
                 foreach (var entry in doc.Buildings ?? new List<BuildingEntry>())
                 {
                     if (entry.Count <= 0) continue;
+
+                    // Parallel multi-stage building (no extraRecipes)
+                    if (bldMap.TryGetValue(entry.BuildingId ?? "", out var primaryBaseR) &&
+                        dlcSet.Contains(primaryBaseR.Dlc) &&
+                        WorkbenchCalculator.HasParallelStages(primaryBaseR) &&
+                        !RecipeGroupingHelper.HasMultipleRecipeSlots(entry))
+                    {
+                        var stageConfigs = WorkbenchCalculator.ResolveBuildingStageConfigs(primaryBaseR, entry);
+                        double speedMultP = WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, entry);
+                        string suffixP = speedMultP > 1.001 ? $" ×{entry.Count:0.#} (+{(speedMultP - 1) * 100:0}%)" : $" ×{entry.Count:0.#}";
+                        string labelP = $"{primaryBaseR.Name}{suffixP}";
+                        var activeStagesP = (primaryBaseR.Stages ?? new List<BuildingStageSpec>())
+                            .Where(st => st != null && !string.IsNullOrEmpty(st.Id) && stageConfigs.TryGetValue(st.Id, out var c) && c.Enabled)
+                            .ToList();
+                        double maxUptime = 0.0;
+                        foreach (var st in activeStagesP)
+                        {
+                            double up = Math.Max(0.0, Math.Min(100.0, stageConfigs[st.Id].UptimePercent)) / 100.0;
+                            if (up > maxUptime) maxUptime = up;
+                            double flowScale = entry.Count * up * speedMultP;
+                            if (flowScale <= 0) continue;
+                            var stEff = WorkbenchCalculator.BuildStageVirtualRecipe(primaryBaseR, st, yieldMode);
+                            var stExp = WorkbenchCalculator.BuildStageVirtualRecipe(primaryBaseR, st, "expected");
+                            foreach (var inp in stEff.Inputs ?? new List<ResourceFlow>())
+                                AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale, labelP);
+                            for (int oi = 0; oi < (stEff.Outputs?.Count ?? 0); oi++)
+                            {
+                                var o = stEff.Outputs[oi];
+                                var expO = (stExp.Outputs != null && oi < stExp.Outputs.Count) ? stExp.Outputs[oi] : o;
+                                bool stFlag = WorkbenchCalculator.IsStochasticFlow(expO);
+                                double act = o.AmountPerCycle * flowScale;
+                                double lo = WorkbenchCalculator.ResolveStochasticFlowAmount(expO, "conservative") * flowScale;
+                                double ex = expO.AmountPerCycle * flowScale;
+                                double hi = WorkbenchCalculator.ResolveStochasticFlowAmount(expO, "optimistic") * flowScale;
+                                AddProd(o.MaterialId, act, labelP, lo, ex, hi, stFlag);
+                            }
+                        }
+                        if (maxUptime > 0)
+                        {
+                            var rated = WorkbenchCalculator.ResolveParallelMachineRatedPowerAndHeat(primaryBaseR, activeStagesP);
+                            double activeScaleP = entry.Count * maxUptime;
+                            if (rated.RatedPowerW < 0) powerProducedW += Math.Abs(rated.RatedPowerW) * activeScaleP;
+                            else if (rated.RatedPowerW > 0) powerConsumedW += rated.RatedPowerW * activeScaleP;
+                            netHeatKdtu += rated.RatedHeatKdtu * activeScaleP;
+                        }
+                        continue;
+                    }
+
                     var slots = RecipeGroupingHelper.GetBuildingSlots(entry);
                     var resolvedSlots = new List<(BuildingRecipe Recipe, double RawPct)>();
                     foreach (var sl in slots)

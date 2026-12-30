@@ -1000,6 +1000,7 @@ namespace OniModulePlannerMod.Services
                     SupportEnabled = entry.SupportEnabled,
                     SupportStacks = entry.SupportStacks,
                     EnabledStages = entry.EnabledStages,
+                    StageConfigs = entry.StageConfigs,
                     SelectedFuelId = entry.SelectedFuelId
                 });
             }

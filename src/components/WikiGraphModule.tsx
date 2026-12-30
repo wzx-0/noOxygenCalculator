@@ -518,6 +518,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
         autoDutyBasis: b.autoDutyBasis,
         autoDutyMaterialId: b.autoDutyMaterialId,
         enabledStages: b.enabledStages,
+        stageConfigs: b.stageConfigs,
         selectedFuelId: b.selectedFuelId,
         supportEnabled: b.supportEnabled,
       });
@@ -1340,6 +1341,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                       : b.autoDutyMaterialId,
                   enabledStages:
                     patch.enabledStages !== undefined ? patch.enabledStages : b.enabledStages,
+                  stageConfigs:
+                    patch.stageConfigs !== undefined ? patch.stageConfigs : b.stageConfigs,
                   selectedFuelId:
                     patch.selectedFuelId !== undefined ? patch.selectedFuelId : b.selectedFuelId,
                   supportEnabled:
@@ -4257,6 +4260,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                           handleUpdateWorkbenchEntry(e, {
                                             nodeId: `bld:${val}`,
                                             enabledStages: undefined,
+                                            stageConfigs: undefined,
                                           })
                                         }
                                         onAddExtraRecipe={handleAddExtra}
@@ -4289,7 +4293,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                       />
                                     </div>
                                   )}
-                                  {!isMultiRecipe && canAutoDuty && (
+                                  {!isMultiRecipe && !(bld.stages && bld.stages.length > 0) && canAutoDuty && (
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -4325,7 +4329,25 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                           : '手动%'}
                                     </button>
                                   )}
-                                  {!isMultiRecipe && (bDetail?.autoDutyActive ? (
+                                  {!isMultiRecipe && bld.stages && bld.stages.length > 0 && bDetail && (
+                                    <span
+                                      title={
+                                        bDetail.overloaded
+                                          ? `单阶段最大需求 ${fmtPct(bDetail.rawTotalDemandPct ?? 100)}%，建议增加设备台数`
+                                          : `并行多阶段整机效率取各启用阶段最大值：${fmtPct(bDetail.effectiveDutyPct ?? 0)}%`
+                                      }
+                                      className={`px-1.5 py-0.5 rounded border font-mono tabular-nums whitespace-nowrap ${
+                                        bDetail.overloaded
+                                          ? 'border-oni-heat/50 bg-oni-heat/10 text-oni-heat font-semibold'
+                                          : 'border-oni-oxygen/40 bg-oni-oxygen/10 text-oni-oxygen'
+                                      }`}
+                                    >
+                                      {bDetail.overloaded
+                                        ? `超载 ${fmtPct(bDetail.rawTotalDemandPct ?? 100)}%`
+                                        : `整机 ${fmtPct(bDetail.effectiveDutyPct ?? 0)}%`}
+                                    </span>
+                                  )}
+                                  {!isMultiRecipe && !(bld.stages && bld.stages.length > 0) && (bDetail?.autoDutyActive ? (
                                     <span className="font-mono text-oni-oxygen">
                                       {bDetail.autoDutyMode === 'supply' || bDetail.autoDutyMode === 'demand'
                                         ? limMatName
@@ -4429,10 +4451,27 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                       <BuildingStagesToggle
                                         recipe={bld}
                                         enabledStages={e.enabledStages}
+                                        entry={{
+                                          enabledStages: e.enabledStages,
+                                          stageConfigs: e.stageConfigs,
+                                          uptimePercent: e.uptimePercent ?? 100,
+                                          autoDutyFromFlow: e.autoDutyFromFlow,
+                                          autoDutyBasis: e.autoDutyBasis,
+                                          autoDutyMaterialId: e.autoDutyMaterialId,
+                                        }}
+                                        slotDetails={workbenchAnalysis?.buildingDetails?.[e.uid]?.slotDetails}
+                                        overallEffectiveDutyPct={workbenchAnalysis?.buildingDetails?.[e.uid]?.effectiveDutyPct}
                                         compact
                                         onChange={(nextStages) =>
                                           handleUpdateWorkbenchEntry(e, {
                                             enabledStages: nextStages,
+                                          })
+                                        }
+                                        onChangeStageConfigs={(nextStageConfigs, nextEnabledStages) =>
+                                          handleUpdateWorkbenchEntry(e, {
+                                            stageConfigs: nextStageConfigs,
+                                            enabledStages: nextEnabledStages,
+                                            autoDutyFromFlow: false,
                                           })
                                         }
                                       />

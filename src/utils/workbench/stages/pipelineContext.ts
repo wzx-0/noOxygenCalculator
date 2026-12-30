@@ -39,6 +39,10 @@ export interface ExpandedSlot {
   slotId: string;
   slotIndex: number;
   buildingId: string;
+  /** Present when expanded from a parallel multi-stage building's stages[] */
+  stageId?: string;
+  /** True when this slot runs in parallel with sibling stages (capped individually <= 100%, not summed) */
+  isParallelStage?: boolean;
   uptimePercent: number;
   autoDutyFromFlow: boolean;
   autoDutyBasis?: AutoDutyBasis;
@@ -73,6 +77,7 @@ export interface Stage1StaticResult {
   presetOutputByMat: Map<string, number>;
   bomMap: Map<string, number>;
   dlcs: Set<DlcId>;
+  bldMap: Record<string, BuildingRecipe>;
   entryByInstanceId: Map<string, BuildingEntry>;
   entryExpandedSlotsMap: Map<string, ExpandedSlot[]>;
   solverSlots: SolverSlotItem[];

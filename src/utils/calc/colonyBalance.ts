@@ -31,7 +31,11 @@ import {
   getSupportMultiplier,
   isStochasticFlow,
   normalizeLegacyBuildingEntry,
+  buildStageVirtualRecipe,
+  hasParallelStages,
   resolveBuildingEffectiveRecipe,
+  resolveBuildingStageConfigs,
+  resolveParallelMachineRatedPowerAndHeat,
   resolveStochasticFlowAmount,
 } from './recipeResolver';
 
@@ -209,6 +213,62 @@ export function computeColonyBalance(
   for (const rawEntry of buildings) {
     const entry = normalizeLegacyBuildingEntry(rawEntry);
     if (entry.count <= 0) continue;
+
+    // Parallel multi-stage building (e.g. IR staged refineries & built-in filter cultivators)
+    const primaryBaseRecipe = activeBuildingMap[entry.buildingId];
+    if (
+      primaryBaseRecipe &&
+      enabledDlcs.includes(primaryBaseRecipe.dlc) &&
+      hasParallelStages(primaryBaseRecipe) &&
+      (!entry.extraRecipes || entry.extraRecipes.length === 0)
+    ) {
+      const stageConfigs = resolveBuildingStageConfigs(primaryBaseRecipe, entry);
+      const speedMult = getSupportMultiplier(entry);
+      const labelSuffix =
+        speedMult > 1 ? ` ×${entry.count} (+${Math.round((speedMult - 1) * 100)}%)` : ` ×${entry.count}`;
+      const label = `${primaryBaseRecipe.name}${labelSuffix}`;
+      const activeStages = (primaryBaseRecipe.stages || []).filter((st) => stageConfigs[st.id]?.enabled);
+      let maxUptime = 0;
+      for (const st of activeStages) {
+        const cfg = stageConfigs[st.id];
+        const uptime = Math.max(0, Math.min(100, cfg.uptimePercent)) / 100;
+        if (uptime > maxUptime) maxUptime = uptime;
+        const flowScale = entry.count * uptime * speedMult;
+        if (flowScale <= 0) continue;
+        const stEff = buildStageVirtualRecipe(primaryBaseRecipe, st, stochasticYieldMode);
+        const stExp = buildStageVirtualRecipe(primaryBaseRecipe, st, 'expected');
+        for (const inp of stEff.inputs) {
+          addConsume(inp.materialId, inp.amountPerCycle * flowScale, label);
+        }
+        for (let i = 0; i < stEff.outputs.length; i++) {
+          const out = stEff.outputs[i];
+          const expOut = stExp.outputs[i] || out;
+          if (isStochasticFlow(expOut)) {
+            addProduce(out.materialId, out.amountPerCycle * flowScale, label, {
+              min: resolveStochasticFlowAmount(expOut, 'conservative') * flowScale,
+              expected: expOut.amountPerCycle * flowScale,
+              max: resolveStochasticFlowAmount(expOut, 'optimistic') * flowScale,
+            });
+          } else {
+            addProduce(out.materialId, out.amountPerCycle * flowScale, label);
+          }
+        }
+      }
+      if (maxUptime > 0) {
+        const { ratedPowerW, ratedHeatKdtu } = resolveParallelMachineRatedPowerAndHeat(
+          primaryBaseRecipe,
+          activeStages,
+        );
+        const activeScale = entry.count * maxUptime;
+        if (ratedPowerW < 0) {
+          powerProducedW += Math.abs(ratedPowerW) * activeScale;
+        } else if (ratedPowerW > 0) {
+          powerConsumedW += ratedPowerW * activeScale;
+        }
+        netHeatKdtu += ratedHeatKdtu * activeScale;
+      }
+      continue;
+    }
 
     // Expand primary + optional extraRecipes on the same physical machine
     const rawSlots = [

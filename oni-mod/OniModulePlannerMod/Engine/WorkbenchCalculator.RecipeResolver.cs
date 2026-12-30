@@ -28,11 +28,33 @@ namespace OniModulePlannerMod.Engine
             return Math.Max(0.0, Math.Min(maxPct, pct));
         }
 
+        public static bool HasParallelStages(BuildingRecipe recipe)
+        {
+            return recipe?.Stages != null && recipe.Stages.Count > 0;
+        }
+
         public static List<string> ResolveEnabledStageIds(BuildingRecipe recipe, BuildingEntry entry = null)
         {
             var result = new List<string>();
             if (recipe == null || recipe.Stages == null || recipe.Stages.Count == 0)
                 return result;
+
+            if (entry?.StageConfigs != null)
+            {
+                foreach (var st in recipe.Stages)
+                {
+                    if (st == null || string.IsNullOrEmpty(st.Id)) continue;
+                    bool enabled;
+                    if (entry.StageConfigs.TryGetValue(st.Id, out var cfg) && cfg != null)
+                        enabled = cfg.Enabled;
+                    else if (entry.EnabledStages != null)
+                        enabled = entry.EnabledStages.Contains(st.Id);
+                    else
+                        enabled = st.DefaultEnabled;
+                    if (enabled) result.Add(st.Id);
+                }
+                return result;
+            }
 
             if (entry?.EnabledStages != null && entry.EnabledStages.Count > 0)
             {
@@ -60,6 +82,120 @@ namespace OniModulePlannerMod.Engine
                 }
             }
             return result;
+        }
+
+        public static Dictionary<string, BuildingStageRuntimeConfig> ResolveBuildingStageConfigs(
+            BuildingRecipe recipe,
+            BuildingEntry entry = null)
+        {
+            var result = new Dictionary<string, BuildingStageRuntimeConfig>(StringComparer.Ordinal);
+            if (!HasParallelStages(recipe)) return result;
+
+            var legacyEnabled = new HashSet<string>(
+                ResolveEnabledStageIds(recipe, entry != null ? new BuildingEntry { EnabledStages = entry.EnabledStages } : null));
+            double fallbackUptime = Math.Max(0.0, Math.Min(100.0, entry?.UptimePercent ?? 100.0));
+            bool fallbackAuto = entry?.AutoDutyFromFlow ?? false;
+
+            foreach (var st in recipe.Stages)
+            {
+                if (st == null || string.IsNullOrEmpty(st.Id)) continue;
+                if (entry?.StageConfigs != null && entry.StageConfigs.TryGetValue(st.Id, out var existing) && existing != null)
+                {
+                    double up = (double.IsNaN(existing.UptimePercent) || double.IsInfinity(existing.UptimePercent))
+                        ? fallbackUptime
+                        : existing.UptimePercent;
+                    result[st.Id] = new BuildingStageRuntimeConfig
+                    {
+                        Enabled = existing.Enabled,
+                        UptimePercent = Math.Max(0.0, Math.Min(100.0, up)),
+                        AutoDutyFromFlow = existing.AutoDutyFromFlow ?? false,
+                        AutoDutyBasis = existing.AutoDutyBasis,
+                        AutoDutyMaterialId = existing.AutoDutyMaterialId
+                    };
+                }
+                else
+                {
+                    result[st.Id] = new BuildingStageRuntimeConfig
+                    {
+                        Enabled = legacyEnabled.Contains(st.Id),
+                        UptimePercent = fallbackUptime,
+                        AutoDutyFromFlow = fallbackAuto,
+                        AutoDutyBasis = fallbackAuto ? entry?.AutoDutyBasis : null,
+                        AutoDutyMaterialId = fallbackAuto ? entry?.AutoDutyMaterialId : null
+                    };
+                }
+            }
+            return result;
+        }
+
+        public static BuildingRecipe BuildStageVirtualRecipe(
+            BuildingRecipe baseRecipe,
+            BuildingStageSpec stage,
+            string yieldMode = "expected")
+        {
+            if (baseRecipe == null || stage == null) return baseRecipe;
+            string mode = NormalizeStochasticYieldMode(yieldMode);
+            var outputs = (stage.Outputs ?? new List<ResourceFlow>())
+                .Select(o => new ResourceFlow
+                {
+                    MaterialId = o.MaterialId,
+                    AmountPerCycle = mode == "expected" ? o.AmountPerCycle : ResolveStochasticFlowAmount(o, mode),
+                    StochasticKind = o.StochasticKind,
+                    Chance = o.Chance,
+                    BatchMinKg = o.BatchMinKg,
+                    BatchMaxKg = o.BatchMaxKg,
+                    MinPerCycle = o.MinPerCycle,
+                    MaxPerCycle = o.MaxPerCycle,
+                    PoolNote = o.PoolNote,
+                    OutputTempC = o.OutputTempC
+                })
+                .ToList();
+            return new BuildingRecipe
+            {
+                Id = baseRecipe.Id,
+                Name = baseRecipe.Name,
+                EnName = baseRecipe.EnName,
+                Category = baseRecipe.Category,
+                Dlc = baseRecipe.Dlc,
+                PowerW = stage.PowerW,
+                HeatKdtu = stage.HeatKdtu,
+                CoolantHeatKdtu = baseRecipe.CoolantHeatKdtu,
+                OutputTempC = baseRecipe.OutputTempC,
+                DefaultUptime = baseRecipe.DefaultUptime,
+                SupportCategory = baseRecipe.SupportCategory,
+                LogisticsSpec = baseRecipe.LogisticsSpec,
+                Inputs = stage.Inputs ?? new List<ResourceFlow>(),
+                Outputs = outputs,
+                Stages = null,
+                FuelOptions = baseRecipe.FuelOptions,
+                StochasticMeta = baseRecipe.StochasticMeta,
+                Construction = baseRecipe.Construction,
+                Note = baseRecipe.Note,
+                U60Highlight = baseRecipe.U60Highlight,
+                ModSubmodule = baseRecipe.ModSubmodule,
+                VanillaOverrideSummary = baseRecipe.VanillaOverrideSummary,
+                RequiresAllPipes = baseRecipe.RequiresAllPipes,
+                MachineGroup = baseRecipe.MachineGroup,
+                MachineName = baseRecipe.MachineName,
+                RecipeLabel = baseRecipe.RecipeLabel,
+                IconKey = baseRecipe.IconKey,
+                GamePrefabId = baseRecipe.GamePrefabId
+            };
+        }
+
+        public static (double RatedPowerW, double RatedHeatKdtu) ResolveParallelMachineRatedPowerAndHeat(
+            BuildingRecipe baseRecipe,
+            List<BuildingStageSpec> activeStages)
+        {
+            if (baseRecipe == null || activeStages == null || activeStages.Count == 0)
+                return (0.0, 0.0);
+            var allStages = baseRecipe.Stages ?? activeStages;
+            double sumAbsPower = allStages.Sum(st => Math.Abs(st?.PowerW ?? 0.0));
+            double sumHeat = allStages.Sum(st => st?.HeatKdtu ?? 0.0);
+            double sign = baseRecipe.PowerW < 0 ? -1.0 : 1.0;
+            double ratedPowerAbs = Math.Max(Math.Abs(baseRecipe.PowerW), sumAbsPower);
+            double ratedHeatKdtu = Math.Max(baseRecipe.HeatKdtu, sumHeat);
+            return (sign * ratedPowerAbs, ratedHeatKdtu);
         }
 
         public static List<string> ToggleBuildingStageId(BuildingRecipe recipe, BuildingEntry entry, string stageId)

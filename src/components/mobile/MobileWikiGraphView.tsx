@@ -1038,7 +1038,11 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                               ? `建筑 · 合计 ${Math.round(bDetail?.effectiveDutyPct ?? 0)}%${
                                   bDetail?.overloaded ? ' 超载' : ''
                                 }`
-                              : `建筑 · 运行 ${b.uptimePercent}%`}
+                              : spec?.stages && spec.stages.length > 0
+                                ? `建筑 · 整机 ${Math.round(bDetail?.effectiveDutyPct ?? 0)}%${
+                                    bDetail?.overloaded ? ' 超载' : ''
+                                  }`
+                                : `建筑 · 运行 ${b.uptimePercent}%`}
                           </div>
                         </div>
                         <NumericInput
@@ -1084,7 +1088,12 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                               ...cur,
                               buildings: cur.buildings.map((x) =>
                                 x.instanceId === b.instanceId
-                                  ? { ...x, buildingId: nextId, enabledStages: undefined }
+                                  ? {
+                                      ...x,
+                                      buildingId: nextId,
+                                      enabledStages: undefined,
+                                      stageConfigs: undefined,
+                                    }
                                   : x,
                               ),
                             }))
@@ -1135,7 +1144,10 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                       {!isMultiRecipe && spec?.stages && spec.stages.length > 0 && (
                         <BuildingStagesToggle
                           recipe={spec}
+                          entry={b}
                           enabledStages={b.enabledStages}
+                          slotDetails={moduleAnalysis.buildingDetails[b.instanceId]?.slotDetails}
+                          overallEffectiveDutyPct={moduleAnalysis.buildingDetails[b.instanceId]?.effectiveDutyPct}
                           compact
                           touchFriendly
                           onChange={(nextStages) =>
@@ -1144,6 +1156,21 @@ export const MobileWikiGraphView: React.FC<MobileWikiGraphViewProps> = ({
                               buildings: cur.buildings.map((x) =>
                                 x.instanceId === b.instanceId
                                   ? { ...x, enabledStages: nextStages }
+                                  : x,
+                              ),
+                            }))
+                          }
+                          onChangeStageConfigs={(nextConfigs, nextEnabled) =>
+                            patchActiveModule((cur) => ({
+                              ...cur,
+                              buildings: cur.buildings.map((x) =>
+                                x.instanceId === b.instanceId
+                                  ? {
+                                      ...x,
+                                      stageConfigs: nextConfigs,
+                                      enabledStages: nextEnabled,
+                                      autoDutyFromFlow: false,
+                                    }
                                   : x,
                               ),
                             }))

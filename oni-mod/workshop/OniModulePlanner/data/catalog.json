@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ONI-U60-Catalog-1.2",
   "plannerVersion": "ONI-U60-Planner-1.1",
-  "exportedAt": "2026-12-29T09:19:17.383Z",
+  "exportedAt": "2026-12-30T02:41:14.372Z",
   "dlcs": [
     {
       "id": "base",
@@ -8063,7 +8063,56 @@
       ],
       "note": "零电耗前期吸收 CO2 并产氧，瓶装污染水原地挥发污染氧可高效制粘土。",
       "iconKey": "buildings/algae_terrarium",
-      "gamePrefabId": "AlgaeHabitat"
+      "gamePrefabId": "AlgaeHabitat",
+      "stages": [
+        {
+          "id": "stage_1",
+          "name": "① 基础藻类制氧",
+          "shortLabel": "① 藻类制氧",
+          "defaultEnabled": true,
+          "powerW": 0,
+          "heatKdtu": 0,
+          "inputs": [
+            {
+              "materialId": "algae",
+              "amountPerCycle": 18
+            },
+            {
+              "materialId": "water",
+              "amountPerCycle": 180
+            }
+          ],
+          "outputs": [
+            {
+              "materialId": "oxygen",
+              "amountPerCycle": 24,
+              "outputTempC": 30
+            },
+            {
+              "materialId": "polluted_water",
+              "amountPerCycle": 174,
+              "outputTempC": 30
+            }
+          ],
+          "note": "藻类 30g/s + 水 300g/s → 氧气 40g/s + 污染水 290g/s（30°C）"
+        },
+        {
+          "id": "stage_2",
+          "name": "② 环境 CO₂ 吸收（可选）",
+          "shortLabel": "② CO₂ 吸收",
+          "defaultEnabled": true,
+          "powerW": 0,
+          "heatKdtu": 0,
+          "inputs": [
+            {
+              "materialId": "carbon_dioxide",
+              "amountPerCycle": 0.2
+            }
+          ],
+          "outputs": [],
+          "note": "独立非必选 ElementConsumer（isRequired=false）：额外吸收环境 CO₂ 0.333g/s（0.2 kg/周期）"
+        }
+      ]
     },
     {
       "id": "petroleum_generator_ethanol",
@@ -29194,7 +29243,71 @@
         "recipeLabel": "硫磺法 (蒸汽+硫 → 硫酸)",
         "iconKey": "buildings/ir_sulfuric_acid",
         "gamePrefabId": "Chemical_SynthesizerSulfuric",
-        "outputTempC": 72
+        "outputTempC": 72,
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 硫磺法制硫酸",
+            "shortLabel": "① 硫磺法",
+            "powerW": 60,
+            "heatKdtu": 6,
+            "inputs": [
+              {
+                "materialId": "steam",
+                "amountPerCycle": 108
+              },
+              {
+                "materialId": "sulfur",
+                "amountPerCycle": 192
+              },
+              {
+                "materialId": "oxygen",
+                "amountPerCycle": 288
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "sulfuric_acid",
+                "amountPerCycle": 588
+              }
+            ],
+            "note": "独立硫磺投料：蒸汽 0.18kg/s + 硫 0.32kg/s + 氧气 0.48kg/s → 硫酸 0.98kg/s",
+            "defaultEnabled": true
+          },
+          {
+            "id": "stage_2",
+            "name": "② 黄铁矿法制硫酸",
+            "shortLabel": "② 黄铁矿法",
+            "powerW": 60,
+            "heatKdtu": 6,
+            "inputs": [
+              {
+                "materialId": "steam",
+                "amountPerCycle": 108
+              },
+              {
+                "materialId": "pyrite",
+                "amountPerCycle": 360
+              },
+              {
+                "materialId": "oxygen",
+                "amountPerCycle": 360
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "sulfuric_acid",
+                "amountPerCycle": 588
+              },
+              {
+                "materialId": "rust",
+                "amountPerCycle": 240
+              }
+            ],
+            "note": "独立黄铁矿投料：蒸汽 0.18kg/s + 黄铁矿 0.6kg/s + 氧气 0.6kg/s → 硫酸 0.98kg/s + 铁锈 0.4kg/s",
+            "defaultEnabled": false
+          }
+        ]
       },
       {
         "id": "ir_sulfuric_acid_so2",
@@ -29247,7 +29360,71 @@
         "recipeLabel": "黄铁矿法 (蒸汽+黄铁矿 → 硫酸+铁锈)",
         "iconKey": "buildings/ir_sulfuric_acid",
         "gamePrefabId": "Chemical_SynthesizerSulfuric",
-        "outputTempC": 72
+        "outputTempC": 72,
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 硫磺法制硫酸",
+            "shortLabel": "① 硫磺法",
+            "powerW": 60,
+            "heatKdtu": 6,
+            "inputs": [
+              {
+                "materialId": "steam",
+                "amountPerCycle": 108
+              },
+              {
+                "materialId": "sulfur",
+                "amountPerCycle": 192
+              },
+              {
+                "materialId": "oxygen",
+                "amountPerCycle": 288
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "sulfuric_acid",
+                "amountPerCycle": 588
+              }
+            ],
+            "note": "独立硫磺投料：蒸汽 0.18kg/s + 硫 0.32kg/s + 氧气 0.48kg/s → 硫酸 0.98kg/s",
+            "defaultEnabled": false
+          },
+          {
+            "id": "stage_2",
+            "name": "② 黄铁矿法制硫酸",
+            "shortLabel": "② 黄铁矿法",
+            "powerW": 60,
+            "heatKdtu": 6,
+            "inputs": [
+              {
+                "materialId": "steam",
+                "amountPerCycle": 108
+              },
+              {
+                "materialId": "pyrite",
+                "amountPerCycle": 360
+              },
+              {
+                "materialId": "oxygen",
+                "amountPerCycle": 360
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "sulfuric_acid",
+                "amountPerCycle": 588
+              },
+              {
+                "materialId": "rust",
+                "amountPerCycle": 240
+              }
+            ],
+            "note": "独立黄铁矿投料：蒸汽 0.18kg/s + 黄铁矿 0.6kg/s + 氧气 0.6kg/s → 硫酸 0.98kg/s + 铁锈 0.4kg/s",
+            "defaultEnabled": true
+          }
+        ]
       },
       {
         "id": "ir_sulfuric_acid_boiler",
@@ -29334,7 +29511,71 @@
         "recipeLabel": "氨氧化法 (氧气+氨气 → 硝酸+蒸汽)",
         "iconKey": "buildings/ir_nitric_acid",
         "gamePrefabId": "Chemical_SynthesizerNitric",
-        "outputTempC": 68
+        "outputTempC": 68,
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 氨氧化法制硝酸",
+            "shortLabel": "① 氨氧化法",
+            "powerW": 120,
+            "heatKdtu": 6,
+            "inputs": [
+              {
+                "materialId": "oxygen",
+                "amountPerCycle": 384
+              },
+              {
+                "materialId": "ammonia_gas",
+                "amountPerCycle": 102
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "nitric_acid",
+                "amountPerCycle": 378,
+                "outputTempC": 68
+              },
+              {
+                "materialId": "steam",
+                "amountPerCycle": 108,
+                "outputTempC": 130
+              }
+            ],
+            "note": "独立氨气+氧气管口：氧气 0.64kg/s + 氨气 0.17kg/s → 硝酸 0.63kg/s + 蒸汽 0.18kg/s",
+            "defaultEnabled": true
+          },
+          {
+            "id": "stage_2",
+            "name": "② 盐+硫酸法制硝酸",
+            "shortLabel": "② 盐+硫酸法",
+            "powerW": 120,
+            "heatKdtu": 6,
+            "inputs": [
+              {
+                "materialId": "salt",
+                "amountPerCycle": 510
+              },
+              {
+                "materialId": "sulfuric_acid",
+                "amountPerCycle": 294
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "nitric_acid",
+                "amountPerCycle": 378,
+                "outputTempC": 68
+              },
+              {
+                "materialId": "sand",
+                "amountPerCycle": 426,
+                "outputTempC": 45
+              }
+            ],
+            "note": "独立硫酸管口+盐投料：盐 0.85kg/s + 硫酸 0.49kg/s → 硝酸 0.63kg/s + 沙子 0.71kg/s",
+            "defaultEnabled": false
+          }
+        ]
       },
       {
         "id": "ir_nitric_acid_synth_salt",
@@ -29385,7 +29626,71 @@
         "recipeLabel": "盐+硫酸法 (盐+硫酸 → 硝酸+沙子)",
         "iconKey": "buildings/ir_nitric_acid",
         "gamePrefabId": "Chemical_SynthesizerNitric",
-        "outputTempC": 68
+        "outputTempC": 68,
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 氨氧化法制硝酸",
+            "shortLabel": "① 氨氧化法",
+            "powerW": 120,
+            "heatKdtu": 6,
+            "inputs": [
+              {
+                "materialId": "oxygen",
+                "amountPerCycle": 384
+              },
+              {
+                "materialId": "ammonia_gas",
+                "amountPerCycle": 102
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "nitric_acid",
+                "amountPerCycle": 378,
+                "outputTempC": 68
+              },
+              {
+                "materialId": "steam",
+                "amountPerCycle": 108,
+                "outputTempC": 130
+              }
+            ],
+            "note": "独立氨气+氧气管口：氧气 0.64kg/s + 氨气 0.17kg/s → 硝酸 0.63kg/s + 蒸汽 0.18kg/s",
+            "defaultEnabled": false
+          },
+          {
+            "id": "stage_2",
+            "name": "② 盐+硫酸法制硝酸",
+            "shortLabel": "② 盐+硫酸法",
+            "powerW": 120,
+            "heatKdtu": 6,
+            "inputs": [
+              {
+                "materialId": "salt",
+                "amountPerCycle": 510
+              },
+              {
+                "materialId": "sulfuric_acid",
+                "amountPerCycle": 294
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "nitric_acid",
+                "amountPerCycle": 378,
+                "outputTempC": 68
+              },
+              {
+                "materialId": "sand",
+                "amountPerCycle": 426,
+                "outputTempC": 45
+              }
+            ],
+            "note": "独立硫酸管口+盐投料：盐 0.85kg/s + 硫酸 0.49kg/s → 硝酸 0.63kg/s + 沙子 0.71kg/s",
+            "defaultEnabled": true
+          }
+        ]
       },
       {
         "id": "ir_chemical_mixer_nitrate",
@@ -29842,7 +30147,86 @@
         "machineName": "碳回收装置",
         "recipeLabel": "萨巴捷反应·产天然气 (液态二氧化碳+氢气 → 水+天然气)",
         "iconKey": "buildings/ir_carbon_recycler",
-        "gamePrefabId": "CarbonRecycler"
+        "gamePrefabId": "CarbonRecycler",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 萨巴捷反应（液态 CO₂）",
+            "shortLabel": "① 萨巴捷(液)",
+            "powerW": 500,
+            "heatKdtu": 8,
+            "inputs": [
+              {
+                "materialId": "liquid_co2",
+                "amountPerCycle": 120
+              },
+              {
+                "materialId": "hydrogen",
+                "amountPerCycle": 360
+              },
+              {
+                "materialId": "iron",
+                "amountPerCycle": 15
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 300,
+                "outputTempC": 64
+              },
+              {
+                "materialId": "natural_gas",
+                "amountPerCycle": 180,
+                "outputTempC": 94
+              },
+              {
+                "materialId": "rust",
+                "amountPerCycle": 15
+              }
+            ],
+            "note": "独立液 CO₂ 管口：液态 CO₂ 0.2kg/s + 氢气 0.6kg/s + 铁 0.025kg/s → 水 0.5kg/s + 天然气 0.3kg/s + 铁锈 0.025kg/s",
+            "defaultEnabled": true
+          },
+          {
+            "id": "stage_2",
+            "name": "② 博施反应（气态 CO₂）",
+            "shortLabel": "② 博施(气)",
+            "powerW": 500,
+            "heatKdtu": 8,
+            "inputs": [
+              {
+                "materialId": "carbon_dioxide",
+                "amountPerCycle": 240
+              },
+              {
+                "materialId": "hydrogen",
+                "amountPerCycle": 240
+              },
+              {
+                "materialId": "iron",
+                "amountPerCycle": 15
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "steam",
+                "amountPerCycle": 240,
+                "outputTempC": 109
+              },
+              {
+                "materialId": "graphite",
+                "amountPerCycle": 180
+              },
+              {
+                "materialId": "rust",
+                "amountPerCycle": 15
+              }
+            ],
+            "note": "独立气 CO₂ 管口：气态 CO₂ 0.4kg/s + 氢气 0.4kg/s + 铁 0.025kg/s → 蒸汽 0.4kg/s + 石墨 0.3kg/s + 铁锈 0.025kg/s",
+            "defaultEnabled": false
+          }
+        ]
       },
       {
         "id": "ir_carbon_recycler_bosch",
@@ -29899,7 +30283,86 @@
         "machineName": "碳回收装置",
         "recipeLabel": "博施反应·产石墨 (二氧化碳+氢气 → 蒸汽+石墨)",
         "iconKey": "buildings/ir_carbon_recycler",
-        "gamePrefabId": "CarbonRecycler"
+        "gamePrefabId": "CarbonRecycler",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 萨巴捷反应（液态 CO₂）",
+            "shortLabel": "① 萨巴捷(液)",
+            "powerW": 500,
+            "heatKdtu": 8,
+            "inputs": [
+              {
+                "materialId": "liquid_co2",
+                "amountPerCycle": 120
+              },
+              {
+                "materialId": "hydrogen",
+                "amountPerCycle": 360
+              },
+              {
+                "materialId": "iron",
+                "amountPerCycle": 15
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 300,
+                "outputTempC": 64
+              },
+              {
+                "materialId": "natural_gas",
+                "amountPerCycle": 180,
+                "outputTempC": 94
+              },
+              {
+                "materialId": "rust",
+                "amountPerCycle": 15
+              }
+            ],
+            "note": "独立液 CO₂ 管口：液态 CO₂ 0.2kg/s + 氢气 0.6kg/s + 铁 0.025kg/s → 水 0.5kg/s + 天然气 0.3kg/s + 铁锈 0.025kg/s",
+            "defaultEnabled": false
+          },
+          {
+            "id": "stage_2",
+            "name": "② 博施反应（气态 CO₂）",
+            "shortLabel": "② 博施(气)",
+            "powerW": 500,
+            "heatKdtu": 8,
+            "inputs": [
+              {
+                "materialId": "carbon_dioxide",
+                "amountPerCycle": 240
+              },
+              {
+                "materialId": "hydrogen",
+                "amountPerCycle": 240
+              },
+              {
+                "materialId": "iron",
+                "amountPerCycle": 15
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "steam",
+                "amountPerCycle": 240,
+                "outputTempC": 109
+              },
+              {
+                "materialId": "graphite",
+                "amountPerCycle": 180
+              },
+              {
+                "materialId": "rust",
+                "amountPerCycle": 15
+              }
+            ],
+            "note": "独立气 CO₂ 管口：气态 CO₂ 0.4kg/s + 氢气 0.4kg/s + 铁 0.025kg/s → 蒸汽 0.4kg/s + 石墨 0.3kg/s + 铁锈 0.025kg/s",
+            "defaultEnabled": true
+          }
+        ]
       },
       {
         "id": "ir_endothermic_unit",
@@ -29986,7 +30449,69 @@
         "machineName": "热脱盐器",
         "recipeLabel": "盐水脱盐 (盐水+蒸汽 → 水+浓盐水)",
         "iconKey": "buildings/ir_chemical_desalinator",
-        "gamePrefabId": "ThermalDesalinator"
+        "gamePrefabId": "ThermalDesalinator",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 盐水热脱盐",
+            "shortLabel": "① 盐水脱盐",
+            "powerW": 60,
+            "heatKdtu": 8,
+            "inputs": [
+              {
+                "materialId": "salt_water",
+                "amountPerCycle": 3000
+              },
+              {
+                "materialId": "steam",
+                "amountPerCycle": 300
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 2610,
+                "outputTempC": 54
+              },
+              {
+                "materialId": "brine",
+                "amountPerCycle": 690
+              }
+            ],
+            "note": "独立盐水管口：盐水 5kg/s + 蒸汽 0.5kg/s → 清水 4.35kg/s + 浓盐水 1.15kg/s",
+            "defaultEnabled": true
+          },
+          {
+            "id": "stage_2",
+            "name": "② 氨水热脱氨回收",
+            "shortLabel": "② 氨水脱氨",
+            "powerW": 60,
+            "heatKdtu": 8,
+            "inputs": [
+              {
+                "materialId": "ammonia_water",
+                "amountPerCycle": 3000
+              },
+              {
+                "materialId": "steam",
+                "amountPerCycle": 300
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 2970,
+                "outputTempC": 54
+              },
+              {
+                "materialId": "ammonia_gas",
+                "amountPerCycle": 330
+              }
+            ],
+            "note": "独立氨水管口：氨水 5kg/s + 蒸汽 0.5kg/s → 清水 4.95kg/s + 氨气 0.55kg/s",
+            "defaultEnabled": false
+          }
+        ]
       },
       {
         "id": "ir_chemical_desalinator_brine",
@@ -30035,7 +30560,69 @@
         "machineName": "热脱盐器",
         "recipeLabel": "氨水脱氨回收 (氨水+蒸汽 → 水+氨气)",
         "iconKey": "buildings/ir_chemical_desalinator",
-        "gamePrefabId": "ThermalDesalinator"
+        "gamePrefabId": "ThermalDesalinator",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 盐水热脱盐",
+            "shortLabel": "① 盐水脱盐",
+            "powerW": 60,
+            "heatKdtu": 8,
+            "inputs": [
+              {
+                "materialId": "salt_water",
+                "amountPerCycle": 3000
+              },
+              {
+                "materialId": "steam",
+                "amountPerCycle": 300
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 2610,
+                "outputTempC": 54
+              },
+              {
+                "materialId": "brine",
+                "amountPerCycle": 690
+              }
+            ],
+            "note": "独立盐水管口：盐水 5kg/s + 蒸汽 0.5kg/s → 清水 4.35kg/s + 浓盐水 1.15kg/s",
+            "defaultEnabled": false
+          },
+          {
+            "id": "stage_2",
+            "name": "② 氨水热脱氨回收",
+            "shortLabel": "② 氨水脱氨",
+            "powerW": 60,
+            "heatKdtu": 8,
+            "inputs": [
+              {
+                "materialId": "ammonia_water",
+                "amountPerCycle": 3000
+              },
+              {
+                "materialId": "steam",
+                "amountPerCycle": 300
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 2970,
+                "outputTempC": 54
+              },
+              {
+                "materialId": "ammonia_gas",
+                "amountPerCycle": 330
+              }
+            ],
+            "note": "独立氨水管口：氨水 5kg/s + 蒸汽 0.5kg/s → 清水 4.95kg/s + 氨气 0.55kg/s",
+            "defaultEnabled": true
+          }
+        ]
       },
       {
         "id": "ir_oil_cracker",
@@ -30356,7 +30943,7 @@
         "dlc": "industrial_rev",
         "modSubmodule": "化工工业改版",
         "requiresAllPipes": true,
-        "powerW": 420,
+        "powerW": 640,
         "heatKdtu": 18,
         "defaultUptime": 1,
         "inputs": [
@@ -32000,7 +32587,91 @@
         "machineName": "絮凝筛",
         "recipeLabel": "有毒泥浆净化 (有毒泥浆+氯气 → 水+炉渣)",
         "iconKey": "buildings/ir_flocculation",
-        "gamePrefabId": "FlocculationSifter"
+        "gamePrefabId": "FlocculationSifter",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 污染水深度除菌",
+            "shortLabel": "① 污水除菌",
+            "powerW": 120,
+            "heatKdtu": 3,
+            "inputs": [
+              {
+                "materialId": "polluted_water",
+                "amountPerCycle": 3000
+              },
+              {
+                "materialId": "chlorine",
+                "amountPerCycle": 1.5
+              },
+              {
+                "materialId": "crushed_rock",
+                "amountPerCycle": 14.4
+              },
+              {
+                "materialId": "refined_carbon",
+                "amountPerCycle": 20.4
+              },
+              {
+                "materialId": "sand",
+                "amountPerCycle": 25.2
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 2940
+              },
+              {
+                "materialId": "clay",
+                "amountPerCycle": 66
+              }
+            ],
+            "note": "独立污水管口：污水 5kg/s + 氯气/碎岩/精炼碳/沙子 → 清水 4.9kg/s + 粘土 0.11kg/s",
+            "defaultEnabled": false
+          },
+          {
+            "id": "stage_2",
+            "name": "② 有毒泥浆净化",
+            "shortLabel": "② 毒泥净化",
+            "powerW": 120,
+            "heatKdtu": 3,
+            "inputs": [
+              {
+                "materialId": "toxic_slurry",
+                "amountPerCycle": 3000
+              },
+              {
+                "materialId": "chlorine",
+                "amountPerCycle": 1.5
+              },
+              {
+                "materialId": "crushed_rock",
+                "amountPerCycle": 14.4
+              },
+              {
+                "materialId": "refined_carbon",
+                "amountPerCycle": 20.4
+              },
+              {
+                "materialId": "sand",
+                "amountPerCycle": 25.2
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 1200
+              },
+              {
+                "materialId": "slag",
+                "amountPerCycle": 1860
+              }
+            ],
+            "note": "独立毒泥管口：有毒泥浆 5kg/s + 氯气/碎岩/精炼碳/沙子 → 清水 2kg/s + 炉渣 3.1kg/s",
+            "defaultEnabled": true
+          }
+        ]
       },
       {
         "id": "ir_flocculation_pwater",
@@ -32060,7 +32731,91 @@
         "machineName": "絮凝筛",
         "recipeLabel": "污染水深度除菌 (污染水+氯气 → 水+粘土)",
         "iconKey": "buildings/ir_flocculation",
-        "gamePrefabId": "FlocculationSifter"
+        "gamePrefabId": "FlocculationSifter",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 污染水深度除菌",
+            "shortLabel": "① 污水除菌",
+            "powerW": 120,
+            "heatKdtu": 3,
+            "inputs": [
+              {
+                "materialId": "polluted_water",
+                "amountPerCycle": 3000
+              },
+              {
+                "materialId": "chlorine",
+                "amountPerCycle": 1.5
+              },
+              {
+                "materialId": "crushed_rock",
+                "amountPerCycle": 14.4
+              },
+              {
+                "materialId": "refined_carbon",
+                "amountPerCycle": 20.4
+              },
+              {
+                "materialId": "sand",
+                "amountPerCycle": 25.2
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 2940
+              },
+              {
+                "materialId": "clay",
+                "amountPerCycle": 66
+              }
+            ],
+            "note": "独立污水管口：污水 5kg/s + 氯气/碎岩/精炼碳/沙子 → 清水 4.9kg/s + 粘土 0.11kg/s",
+            "defaultEnabled": true
+          },
+          {
+            "id": "stage_2",
+            "name": "② 有毒泥浆净化",
+            "shortLabel": "② 毒泥净化",
+            "powerW": 120,
+            "heatKdtu": 3,
+            "inputs": [
+              {
+                "materialId": "toxic_slurry",
+                "amountPerCycle": 3000
+              },
+              {
+                "materialId": "chlorine",
+                "amountPerCycle": 1.5
+              },
+              {
+                "materialId": "crushed_rock",
+                "amountPerCycle": 14.4
+              },
+              {
+                "materialId": "refined_carbon",
+                "amountPerCycle": 20.4
+              },
+              {
+                "materialId": "sand",
+                "amountPerCycle": 25.2
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 1200
+              },
+              {
+                "materialId": "slag",
+                "amountPerCycle": 1860
+              }
+            ],
+            "note": "独立毒泥管口：有毒泥浆 5kg/s + 氯气/碎岩/精炼碳/沙子 → 清水 2kg/s + 炉渣 3.1kg/s",
+            "defaultEnabled": false
+          }
+        ]
       },
       {
         "id": "ir_brine_mixer",
@@ -32818,7 +33573,59 @@
         "machineName": "藻类光合缸",
         "recipeLabel": "含 CO₂ 过滤满载 (藻类+水 → 氧气+污染水)",
         "iconKey": "buildings/ir_algae_photobioreactor",
-        "gamePrefabId": "AlgaeVat"
+        "gamePrefabId": "AlgaeVat",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 基础藻类制氧",
+            "shortLabel": "① 藻类制氧",
+            "defaultEnabled": true,
+            "powerW": 60,
+            "heatKdtu": 2,
+            "inputs": [
+              {
+                "materialId": "algae",
+                "amountPerCycle": 90
+              },
+              {
+                "materialId": "water",
+                "amountPerCycle": 600
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "oxygen",
+                "amountPerCycle": 240
+              },
+              {
+                "materialId": "polluted_water",
+                "amountPerCycle": 561.36
+              }
+            ],
+            "note": "藻类 150g/s + 水 1000g/s → 氧气 400g/s + 污染水 935.6g/s"
+          },
+          {
+            "id": "stage_2",
+            "name": "② 内置 CO₂ 过滤（可选）",
+            "shortLabel": "② CO₂ 过滤",
+            "defaultEnabled": true,
+            "powerW": 0,
+            "heatKdtu": 0,
+            "inputs": [
+              {
+                "materialId": "carbon_dioxide",
+                "amountPerCycle": 12.9
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "polluted_water",
+                "amountPerCycle": 38.7
+              }
+            ],
+            "note": "额外吸收环境 CO₂ 21.5g/s 并多排污染水 64.5g/s（总排污 600.06 kg/周期）"
+          }
+        ]
       },
       {
         "id": "ir_slime_cultivator",
@@ -32866,7 +33673,7 @@
             "shortLabel": "① 水培产菌泥",
             "defaultEnabled": true,
             "powerW": 360,
-            "heatKdtu": 3,
+            "heatKdtu": 2,
             "inputs": [
               {
                 "materialId": "water",
@@ -32954,7 +33761,55 @@
         "machineName": "粘液培养缸",
         "recipeLabel": "含污染氧过滤高产 (水+污染氧 → 菌泥)",
         "iconKey": "buildings/ir_slime_cultivator",
-        "gamePrefabId": "SlimeVat"
+        "gamePrefabId": "SlimeVat",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 基础水培产菌泥",
+            "shortLabel": "① 水培产菌泥",
+            "defaultEnabled": true,
+            "powerW": 360,
+            "heatKdtu": 2,
+            "inputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 30
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "slime",
+                "amountPerCycle": 30
+              }
+            ],
+            "note": "水 50g/s → 菌泥 50g/s"
+          },
+          {
+            "id": "stage_2",
+            "name": "② 内置污染氧过滤（可选）",
+            "shortLabel": "② 污染氧过滤",
+            "defaultEnabled": true,
+            "powerW": 0,
+            "heatKdtu": 0,
+            "inputs": [
+              {
+                "materialId": "polluted_oxygen",
+                "amountPerCycle": 15
+              },
+              {
+                "materialId": "dirt",
+                "amountPerCycle": 30
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "slime",
+                "amountPerCycle": 45
+              }
+            ],
+            "note": "额外吸收污染氧 25g/s + 泥土 50g/s → 额外产菌泥 75g/s（总计 125g/s）"
+          }
+        ]
       },
       {
         "id": "ir_bioreactor_ethanol",
@@ -33061,7 +33916,7 @@
             "shortLabel": "① 盐水脱盐",
             "defaultEnabled": true,
             "powerW": 360,
-            "heatKdtu": 3,
+            "heatKdtu": 2,
             "inputs": [
               {
                 "materialId": "salt_water",
@@ -33165,7 +34020,7 @@
             "shortLabel": "① 浓盐水脱盐",
             "defaultEnabled": true,
             "powerW": 360,
-            "heatKdtu": 3,
+            "heatKdtu": 2,
             "inputs": [
               {
                 "materialId": "brine",
@@ -33256,7 +34111,63 @@
         "machineName": "珊瑚培育池",
         "recipeLabel": "氯气过滤制漂白石 (氯气+沙子 → 漂白石)",
         "iconKey": "buildings/ir_coral_cultivator",
-        "gamePrefabId": "CoralVat"
+        "gamePrefabId": "CoralVat",
+        "stages": [
+          {
+            "id": "stage_1",
+            "name": "① 盐水脱盐制漂白石",
+            "shortLabel": "① 盐水脱盐",
+            "defaultEnabled": false,
+            "powerW": 360,
+            "heatKdtu": 2,
+            "inputs": [
+              {
+                "materialId": "salt_water",
+                "amountPerCycle": 1200
+              },
+              {
+                "materialId": "sand",
+                "amountPerCycle": 30
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "water",
+                "amountPerCycle": 1116
+              },
+              {
+                "materialId": "bleach_stone",
+                "amountPerCycle": 28.02
+              }
+            ],
+            "note": "盐水 2kg/s + 沙子 50g/s → 低温净水 1.86kg/s + 漂白石 46.7g/s"
+          },
+          {
+            "id": "stage_2",
+            "name": "② 内置氯气过滤（可选）",
+            "shortLabel": "② 氯气过滤",
+            "defaultEnabled": true,
+            "powerW": 0,
+            "heatKdtu": 0,
+            "inputs": [
+              {
+                "materialId": "chlorine",
+                "amountPerCycle": 36
+              },
+              {
+                "materialId": "sand",
+                "amountPerCycle": 60
+              }
+            ],
+            "outputs": [
+              {
+                "materialId": "bleach_stone",
+                "amountPerCycle": 36
+              }
+            ],
+            "note": "额外吸收环境氯气 60g/s + 沙子 100g/s → 漂白石 60g/s"
+          }
+        ]
       },
       {
         "id": "ir_bio_lubricant_mixer",

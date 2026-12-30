@@ -151,6 +151,24 @@ namespace OniModulePlannerMod.Models
         public bool IncludeDupeFoodKcal { get; set; } = true;
     }
 
+    public class BuildingStageRuntimeConfig
+    {
+        [JsonProperty("enabled")]
+        public bool Enabled { get; set; } = true;
+
+        [JsonProperty("uptimePercent")]
+        public double UptimePercent { get; set; } = 100;
+
+        [JsonProperty("autoDutyFromFlow", NullValueHandling = NullValueHandling.Ignore)]
+        public bool? AutoDutyFromFlow { get; set; }
+
+        [JsonProperty("autoDutyBasis", NullValueHandling = NullValueHandling.Ignore)]
+        public string AutoDutyBasis { get; set; }
+
+        [JsonProperty("autoDutyMaterialId", NullValueHandling = NullValueHandling.Ignore)]
+        public string AutoDutyMaterialId { get; set; }
+    }
+
     public class BuildingRecipeSlot
     {
         [JsonProperty("buildingId")]
@@ -170,6 +188,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("enabledStages", NullValueHandling = NullValueHandling.Ignore)]
         public List<string> EnabledStages { get; set; }
+
+        [JsonProperty("stageConfigs", NullValueHandling = NullValueHandling.Ignore)]
+        public Dictionary<string, BuildingStageRuntimeConfig> StageConfigs { get; set; }
 
         [JsonProperty("selectedFuelId", NullValueHandling = NullValueHandling.Ignore)]
         public string SelectedFuelId { get; set; }
@@ -206,6 +227,9 @@ namespace OniModulePlannerMod.Models
 
         [JsonProperty("enabledStages")]
         public List<string> EnabledStages { get; set; }
+
+        [JsonProperty("stageConfigs", NullValueHandling = NullValueHandling.Ignore)]
+        public Dictionary<string, BuildingStageRuntimeConfig> StageConfigs { get; set; }
 
         [JsonProperty("selectedFuelId")]
         public string SelectedFuelId { get; set; }

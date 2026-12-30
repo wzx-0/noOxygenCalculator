@@ -41,6 +41,7 @@ namespace OniModulePlannerMod.Engine
         public string AutoDutyBasis { get; set; }
         public string AutoDutyMaterialId { get; set; }
         public List<string> EnabledStages { get; set; }
+        public Dictionary<string, BuildingStageRuntimeConfig> StageConfigs { get; set; }
         public string SelectedFuelId { get; set; }
 
         public BuildingEntry ToProxyEntry(BuildingEntry parent)
@@ -55,6 +56,7 @@ namespace OniModulePlannerMod.Engine
                 AutoDutyBasis = AutoDutyBasis,
                 AutoDutyMaterialId = AutoDutyMaterialId,
                 EnabledStages = EnabledStages,
+                StageConfigs = StageConfigs,
                 SelectedFuelId = SelectedFuelId,
                 SupportEnabled = parent.SupportEnabled,
                 SupportStacks = parent.SupportStacks
@@ -493,6 +495,7 @@ namespace OniModulePlannerMod.Engine
                 AutoDutyBasis = entry.AutoDutyBasis,
                 AutoDutyMaterialId = entry.AutoDutyMaterialId,
                 EnabledStages = entry.EnabledStages,
+                StageConfigs = entry.StageConfigs,
                 SelectedFuelId = entry.SelectedFuelId
             });
 
@@ -511,6 +514,7 @@ namespace OniModulePlannerMod.Engine
                         AutoDutyBasis = ex.AutoDutyBasis,
                         AutoDutyMaterialId = ex.AutoDutyMaterialId,
                         EnabledStages = ex.EnabledStages,
+                        StageConfigs = ex.StageConfigs,
                         SelectedFuelId = ex.SelectedFuelId
                     });
                 }
@@ -543,6 +547,7 @@ namespace OniModulePlannerMod.Engine
                 entry.AutoDutyBasis = promoted.AutoDutyBasis;
                 entry.AutoDutyMaterialId = promoted.AutoDutyMaterialId;
                 entry.EnabledStages = promoted.EnabledStages;
+                entry.StageConfigs = promoted.StageConfigs;
                 entry.SelectedFuelId = promoted.SelectedFuelId;
                 entry.ExtraRecipes.RemoveAt(0);
                 if (entry.ExtraRecipes.Count == 0)

@@ -874,7 +874,8 @@ namespace OniModulePlannerMod.Tests
                 }
             };
             var rawGasNoS3Res = WorkbenchCalculator.Analyze(catalog, rawGasNoS3Mod, allDlcsWithIr);
-            AssertNear("Stages.RawGasNoS3.Power", 430.0, rawGasNoS3Res.PowerConsumedW, 0.5);
+            // Verified against decomp_ir: single EnergyConsumer draws full nameplate 640W whenever any stage runs
+            AssertNear("Stages.RawGasNoS3.Power", 640.0, rawGasNoS3Res.PowerConsumedW, 0.5);
             AssertTrue("Stages.RawGasNoS3.NoNitricAcid", !rawGasNoS3Res.NetInputs.Any(r => r.MaterialId == "nitric_acid"),
                 "expected Stage 3 OFF to stop consuming nitric_acid");
             AssertTrue("Stages.RawGasNoS3.OutputsSourGas", rawGasNoS3Res.NetOutputs.Any(r => r.MaterialId == "sour_gas" && Math.Abs(r.Net - 360.0) < 0.2),
@@ -897,7 +898,8 @@ namespace OniModulePlannerMod.Tests
                 }
             };
             var crudeStage1Res = WorkbenchCalculator.Analyze(catalog, crudeStage1Mod, allDlcsWithIr);
-            AssertNear("Stages.CrudeS1.Power", 480.0, crudeStage1Res.PowerConsumedW, 0.5);
+            // Verified against decomp_ir: single EnergyConsumer draws full nameplate 960W whenever any stage runs
+            AssertNear("Stages.CrudeS1.Power", 960.0, crudeStage1Res.PowerConsumedW, 0.5);
             AssertTrue("Stages.CrudeS1.OutputsNaphtha", crudeStage1Res.NetOutputs.Any(r => r.MaterialId == "naphtha" && Math.Abs(r.Net - 1500.0) < 0.5),
                 "expected Crude Oil Refinery Stage 1 only to expose 1500 kg/c naphtha");
 
@@ -1397,6 +1399,114 @@ namespace OniModulePlannerMod.Tests
                     atstAutoWb.BuildingDetails["st-1"].EffectiveDutyPct > 1 && atstAutoWb.BuildingDetails["st-1"].EffectiveDutyPct < 15,
                     $"expected ST auto duty ~4.8%, got {atstAutoWb.BuildingDetails["st-1"].EffectiveDutyPct:0.0}%");
                 Console.WriteLine("  Checked [Extended.MimikaPreyAndAtstAutoDutyParity]: OK");
+
+                // Parallel multi-stage IR machines parity test (mirrors Web test 71)
+                var irDlcs = new HashSet<string> { "base", "spaced_out", "industrial_rev" };
+                var irMod = new UserCustomModule
+                {
+                    Id = "test-ir-parallel-stages",
+                    Name = "工业革命多级原油+原料气脱硫闭环",
+                    Buildings = new List<BuildingEntry>
+                    {
+                        new BuildingEntry
+                        {
+                            InstanceId = "crude_1",
+                            BuildingId = "ir_crude_oil_refinery_staged",
+                            Count = 1,
+                            UptimePercent = 100,
+                            StageConfigs = new Dictionary<string, BuildingStageRuntimeConfig>
+                            {
+                                ["stage_1"] = new BuildingStageRuntimeConfig { Enabled = true, UptimePercent = 100, AutoDutyFromFlow = false },
+                                ["stage_2"] = new BuildingStageRuntimeConfig { Enabled = true, UptimePercent = 100, AutoDutyFromFlow = true, AutoDutyBasis = "supply", AutoDutyMaterialId = "naphtha" }
+                            }
+                        },
+                        new BuildingEntry
+                        {
+                            InstanceId = "stripper_1",
+                            BuildingId = "ir_sour_water_stripper",
+                            Count = 1,
+                            UptimePercent = 100,
+                            AutoDutyFromFlow = true,
+                            AutoDutyBasis = "supply",
+                            AutoDutyMaterialId = "sour_water"
+                        },
+                        new BuildingEntry
+                        {
+                            InstanceId = "raw_gas_1",
+                            BuildingId = "ir_raw_gas_refinery_staged",
+                            Count = 1,
+                            UptimePercent = 100,
+                            StageConfigs = new Dictionary<string, BuildingStageRuntimeConfig>
+                            {
+                                ["stage_1"] = new BuildingStageRuntimeConfig { Enabled = true, UptimePercent = 50, AutoDutyFromFlow = false },
+                                ["stage_2"] = new BuildingStageRuntimeConfig { Enabled = true, UptimePercent = 100, AutoDutyFromFlow = true, AutoDutyBasis = "supply", AutoDutyMaterialId = "propane" },
+                                ["stage_3"] = new BuildingStageRuntimeConfig { Enabled = true, UptimePercent = 100, AutoDutyFromFlow = true, AutoDutyBasis = "supply", AutoDutyMaterialId = "sour_gas" }
+                            }
+                        }
+                    }
+                };
+                var irWb = WorkbenchCalculator.Analyze(catalog, irMod, irDlcs);
+                var rawGasD = irWb.BuildingDetails["raw_gas_1"];
+                AssertTrue("IRParallel.Flag", rawGasD.IsParallelMultiStage && !rawGasD.Overloaded, "raw_gas_1 must be parallel and not overloaded");
+                AssertNear("IRParallel.Stage1", 50.0, rawGasD.SlotDetails.First(s => s.StageId == "stage_1").EffectiveDutyPct, 0.2);
+                AssertNear("IRParallel.Stage2", 50.0, rawGasD.SlotDetails.First(s => s.StageId == "stage_2").EffectiveDutyPct, 0.2);
+                AssertNear("IRParallel.Stage3", 75.0, rawGasD.SlotDetails.First(s => s.StageId == "stage_3").EffectiveDutyPct, 0.2);
+                AssertNear("IRParallel.OverallDuty", 75.0, rawGasD.EffectiveDutyPct, 0.2);
+                AssertNear("IRParallel.PeakPowerW", 640.0, rawGasD.PeakPowerW, 0.1);
+                AssertNear("IRParallel.AvgPowerW", 480.0, rawGasD.AvgPowerW, 1.0);
+                AssertNear("IRParallel.HeatKdtu", 13.5, rawGasD.EffectiveHeatKdtu, 0.1);
+                var irBldMap = catalog.GetActiveBuildingMap(irDlcs);
+                AssertNear("IRCatalog.RawGasPowerW", 640.0, irBldMap["ir_raw_gas_refinery_staged"].PowerW, 0.1);
+                AssertNear("IRCatalog.SlimeStage1Heat", 2.0, irBldMap["ir_slime_cultivator"].Stages.First(s => s.Id == "stage_1").HeatKdtu, 0.1);
+                AssertNear("IRCatalog.CoralStage1Heat", 2.0, irBldMap["ir_coral_cultivator"].Stages.First(s => s.Id == "stage_1").HeatKdtu, 0.1);
+
+                // Newly added parallel IR pairs + bio-vat mirrors + vanilla algae_terrarium
+                var newParallelPairs = new (string Id1, string Id2, double PowerW, double HeatKdtu)[]
+                {
+                    ("ir_flocculation_pwater", "ir_toxic_slurry_processor", 240.0, 6.0),
+                    ("ir_carbon_recycler_sabatier", "ir_carbon_recycler_bosch", 1000.0, 16.0),
+                    ("ir_nitric_acid_synth", "ir_nitric_acid_synth_salt", 240.0, 12.0),
+                    ("ir_sulfuric_acid_synth", "ir_sulfuric_acid_so2", 120.0, 12.0),
+                    ("ir_chemical_desalinator", "ir_chemical_desalinator_brine", 120.0, 16.0)
+                };
+                foreach (var pair in newParallelPairs)
+                {
+                    var pMod = new UserCustomModule
+                    {
+                        Id = $"test-par-{pair.Id1}",
+                        Name = pair.Id1,
+                        Buildings = new List<BuildingEntry>
+                        {
+                            new BuildingEntry
+                            {
+                                InstanceId = "p1",
+                                BuildingId = pair.Id1,
+                                Count = 1,
+                                UptimePercent = 100,
+                                StageConfigs = new Dictionary<string, BuildingStageRuntimeConfig>
+                                {
+                                    ["stage_1"] = new BuildingStageRuntimeConfig { Enabled = true, UptimePercent = 80, AutoDutyFromFlow = false },
+                                    ["stage_2"] = new BuildingStageRuntimeConfig { Enabled = true, UptimePercent = 40, AutoDutyFromFlow = false }
+                                }
+                            }
+                        }
+                    };
+                    var pWb = WorkbenchCalculator.Analyze(catalog, pMod, irDlcs);
+                    var pDet = pWb.BuildingDetails["p1"];
+                    AssertTrue($"IRPar.{pair.Id1}.Flag", pDet.IsParallelMultiStage && !pDet.Overloaded, $"{pair.Id1} must not overload");
+                    AssertNear($"IRPar.{pair.Id1}.Duty", 80.0, pDet.EffectiveDutyPct, 0.1);
+                    AssertNear($"IRPar.{pair.Id1}.AvgW", pair.PowerW * 0.8, pDet.AvgPowerW, 0.5);
+                    AssertNear($"IRPar.{pair.Id1}.Heat", pair.HeatKdtu * 0.8, pDet.EffectiveHeatKdtu, 0.1);
+                }
+                AssertTrue("IRBioMirror.Stages",
+                    irBldMap["ir_algae_photobioreactor_water"].Stages?.Count == 2 &&
+                    irBldMap["ir_slime_cultivator_po2"].Stages?.Count == 2 &&
+                    irBldMap["ir_coral_cultivator_chlorine"].Stages?.Count == 2,
+                    "All 3 legacy bio-vat entries should expose 2 parallel stages");
+                AssertTrue("Vanilla.AlgaeTerrariumStages",
+                    irBldMap["algae_terrarium"].Stages?.Count == 2,
+                    "algae_terrarium should expose 2 parallel stages");
+                Console.WriteLine("  Checked [Extended.IRParallelMultiStageParity]: OK");
             }
         }
     }

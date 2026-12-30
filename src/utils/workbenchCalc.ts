@@ -195,6 +195,7 @@ export function computeWorkbenchAnalysis(
         autoDutyBasis: e.autoDutyBasis,
         autoDutyMaterialId: e.autoDutyMaterialId,
         enabledStages: e.enabledStages,
+        stageConfigs: e.stageConfigs,
         selectedFuelId: norm.selectedFuelId,
         supportEnabled: Boolean(e.supportEnabled),
         supportStacks: 1,

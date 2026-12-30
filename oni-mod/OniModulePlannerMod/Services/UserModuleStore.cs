@@ -593,6 +593,18 @@ namespace OniModulePlannerMod.Services
                         SupportEnabled = inc.SupportEnabled,
                         SupportStacks = inc.SupportStacks,
                         EnabledStages = inc.EnabledStages != null ? new List<string>(inc.EnabledStages) : null,
+                        StageConfigs = inc.StageConfigs != null
+                            ? inc.StageConfigs.ToDictionary(
+                                kv => kv.Key,
+                                kv => new BuildingStageRuntimeConfig
+                                {
+                                    Enabled = kv.Value.Enabled,
+                                    UptimePercent = kv.Value.UptimePercent,
+                                    AutoDutyFromFlow = kv.Value.AutoDutyFromFlow,
+                                    AutoDutyBasis = kv.Value.AutoDutyBasis,
+                                    AutoDutyMaterialId = kv.Value.AutoDutyMaterialId
+                                })
+                            : null,
                         SelectedFuelId = inc.SelectedFuelId
                     });
                     added++;

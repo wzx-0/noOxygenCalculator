@@ -87,6 +87,8 @@ namespace OniModulePlannerMod.Engine
     {
         public int SlotIndex { get; set; }
         public string BuildingId { get; set; }
+        public string StageId { get; set; }
+        public bool IsParallelStage { get; set; }
         public double RawDemandPct { get; set; }
         public double EffectiveDutyPct { get; set; }
         public bool AutoDutyActive { get; set; }
@@ -109,6 +111,7 @@ namespace OniModulePlannerMod.Engine
         public string AutoDutyBasis { get; set; } // "supply" | "demand" | null
         public string AutoDutyTargetMaterialId { get; set; }
         public bool IsUnlimitedPhaseChange { get; set; }
+        public bool IsParallelMultiStage { get; set; }
         public double? FlowSuggestedDutyPct { get; set; }
         public double? DemandSuggestedDutyPct { get; set; }
         public string DemandLimitingMaterialId { get; set; }

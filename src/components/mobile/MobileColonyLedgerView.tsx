@@ -1073,7 +1073,12 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                             onChangeBuildings((prev) =>
                               prev.map((x) =>
                                 x.instanceId === b.instanceId
-                                  ? { ...x, buildingId: nextId, enabledStages: undefined }
+                                  ? {
+                                      ...x,
+                                      buildingId: nextId,
+                                      enabledStages: undefined,
+                                      stageConfigs: undefined,
+                                    }
                                   : x,
                               ),
                             )
@@ -1124,13 +1129,29 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                       {!isMultiRecipe && spec?.stages && spec.stages.length > 0 && (
                         <BuildingStagesToggle
                           recipe={spec}
+                          entry={b}
                           enabledStages={b.enabledStages}
+                          enableAutoDuty={false}
                           touchFriendly
                           onChange={(nextStages) =>
                             onChangeBuildings((prev) =>
                               prev.map((x) =>
                                 x.instanceId === b.instanceId
                                   ? { ...x, enabledStages: nextStages }
+                                  : x,
+                              ),
+                            )
+                          }
+                          onChangeStageConfigs={(nextConfigs, nextEnabled) =>
+                            onChangeBuildings((prev) =>
+                              prev.map((x) =>
+                                x.instanceId === b.instanceId
+                                  ? {
+                                      ...x,
+                                      stageConfigs: nextConfigs,
+                                      enabledStages: nextEnabled,
+                                      autoDutyFromFlow: false,
+                                    }
                                   : x,
                               ),
                             )

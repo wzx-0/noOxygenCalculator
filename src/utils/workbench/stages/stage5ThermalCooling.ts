@@ -81,11 +81,13 @@ export function runStage5ThermalCooling(
     const slotList =
       slots && slots.length > 0
         ? slots.map((s) => ({
+            slotId: s.slotId,
             buildingId: s.buildingId,
             effRecipe: s.effRecipe,
             effDutyPct:
-              detail?.slotDetails?.find((sd) => sd.slotIndex === s.slotIndex)?.effectiveDutyPct ??
-              clampBuildingDutyPct(s.uptimePercent, s.effRecipe),
+              detail?.slotDetails?.find((sd) =>
+                s.stageId ? sd.stageId === s.stageId : sd.slotIndex === s.slotIndex,
+              )?.effectiveDutyPct ?? clampBuildingDutyPct(s.uptimePercent, s.effRecipe),
           }))
         : (() => {
             const normEntry = normalizeLegacyBuildingEntry(entry);
@@ -93,6 +95,7 @@ export function runStage5ThermalCooling(
             if (!effRecipe) return [];
             return [
               {
+                slotId: 'primary',
                 buildingId: normEntry.buildingId,
                 effRecipe,
                 effDutyPct:
@@ -114,7 +117,7 @@ export function runStage5ThermalCooling(
         const primaryOut = sItem.effRecipe.outputs[0];
         coolingItems.push({
           sourceKind: 'coolant',
-          sourceId: `${entry.instanceId}-coolant`,
+          sourceId: `${entry.instanceId}-coolant-${sItem.slotId}`,
           sourceName: `${sourceLabel} (冷却液精炼热)`,
           materialId: primaryOut?.materialId || 'water',
           amountPerCycle: primaryOut ? primaryOut.amountPerCycle * flowScale : 0,

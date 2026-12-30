@@ -64,6 +64,9 @@ export interface BuildingSlotDutyDetail {
   slotId: string;
   slotIndex: number;
   buildingId: string;
+  /** Present when this slot represents an independent parallel stage of a multi-stage building */
+  stageId?: string;
+  isParallelStage?: boolean;
   autoDutyActive: boolean;
   autoDutyMode: 'supply' | 'demand' | null;
   autoDutyBasis?: AutoDutyBasis | null;
@@ -87,6 +90,8 @@ export interface BuildingPowerDutyDetail {
   buildingId: string;
   isLogistics: boolean;
   isUnlimitedPhaseChange: boolean;
+  /** True when this building runs independent parallel stages (overall duty = max(stage duties)) */
+  isParallelMultiStage?: boolean;
   autoDutyActive: boolean;
   autoDutyMode: 'logistics' | 'supply' | 'demand' | null;
   autoDutyBasis?: AutoDutyBasis | null;

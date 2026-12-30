@@ -6,6 +6,7 @@ import {
   isStochasticBuilding,
   normalizeLegacyBuildingEntry,
   resolveBuildingEffectiveRecipe,
+  resolveParallelMachineRatedPowerAndHeat,
 } from '../../calculations';
 import {
   type BuildingPowerDutyDetail,
@@ -336,6 +337,7 @@ export function runStage3PowerEnvelope(
 
     const mult = getSupportMultiplier(entry);
     const allUnlimited = slots.every((s) => isUnlimitedPhaseChangeRecipe(s.effRecipe));
+    const isParallelMultiStage = slots.length > 0 && slots.every((s) => s.isParallelStage);
     const slotDetails: BuildingSlotDutyDetail[] = [];
 
     let rawTotalDemandPct = 0;
@@ -496,24 +498,28 @@ export function runStage3PowerEnvelope(
         (sr.coolantHeatKdtu || 0) * entry.count * (slotEffDutyPct / 100) * mult;
       const slotHeatKdtu = slotEquipHeatKdtu + slotCoolantHeatKdtu;
 
-      if (slotEquipHeatKdtu > 0) equipPositiveHeatKdtu += slotEquipHeatKdtu;
-      if (slotCoolantHeatKdtu > 0) directSteamHeatKdtu += slotCoolantHeatKdtu;
+      if (!isParallelMultiStage) {
+        if (slotEquipHeatKdtu > 0) equipPositiveHeatKdtu += slotEquipHeatKdtu;
+        if (slotCoolantHeatKdtu > 0) directSteamHeatKdtu += slotCoolantHeatKdtu;
 
-      rawTotalDemandPct += slotRawDemandPct;
-      totalEffectiveDutyPct += slotEffDutyPct;
-      totalEffectiveHeatKdtu += slotHeatKdtu;
-      if (slotIsGen) {
-        totalProdAvgW += slotAvgW;
-        maxProdPeakW = Math.max(maxProdPeakW, slotPeakW);
-      } else {
-        totalConsAvgW += slotAvgW;
-        maxConsPeakW = Math.max(maxConsPeakW, slotPeakW);
+        rawTotalDemandPct += slotRawDemandPct;
+        totalEffectiveDutyPct += slotEffDutyPct;
+        totalEffectiveHeatKdtu += slotHeatKdtu;
+        if (slotIsGen) {
+          totalProdAvgW += slotAvgW;
+          maxProdPeakW = Math.max(maxProdPeakW, slotPeakW);
+        } else {
+          totalConsAvgW += slotAvgW;
+          maxConsPeakW = Math.max(maxConsPeakW, slotPeakW);
+        }
       }
 
       slotDetails.push({
         slotId: s.slotId,
         slotIndex: s.slotIndex,
         buildingId: s.buildingId,
+        stageId: s.stageId,
+        isParallelStage: s.isParallelStage,
         autoDutyActive: slotAutoMode !== null,
         autoDutyMode: slotAutoMode,
         autoDutyBasis: slotAutoBasis,
@@ -529,6 +535,27 @@ export function runStage3PowerEnvelope(
         isGenerator: slotIsGen,
         isStochastic: isStochasticBuilding(bldMap[s.buildingId]),
       });
+    }
+
+    if (isParallelMultiStage) {
+      rawTotalDemandPct = slotDetails.reduce((m, sd) => Math.max(m, sd.rawDemandPct), 0);
+      totalEffectiveDutyPct = slotDetails.reduce((m, sd) => Math.max(m, sd.effectiveDutyPct), 0);
+      const baseRec = bldMap[normalizeLegacyBuildingEntry(entry).buildingId];
+      const activeStageIds = new Set(slots.map((sl) => sl.stageId));
+      const activeStages = (baseRec?.stages || []).filter((st) => activeStageIds.has(st.id));
+      const { ratedPowerW, ratedHeatKdtu } = resolveParallelMachineRatedPowerAndHeat(baseRec, activeStages);
+      const machinePeakW = Math.abs(ratedPowerW) * entry.count;
+      const machineAvgW = machinePeakW * (totalEffectiveDutyPct / 100);
+      const machineHeat = ratedHeatKdtu * entry.count * (totalEffectiveDutyPct / 100);
+      totalEffectiveHeatKdtu = machineHeat;
+      if (machineHeat > 0) equipPositiveHeatKdtu += machineHeat;
+      if (ratedPowerW < 0) {
+        totalProdAvgW = machineAvgW;
+        maxProdPeakW = machinePeakW;
+      } else if (ratedPowerW > 0) {
+        totalConsAvgW = machineAvgW;
+        maxConsPeakW = machinePeakW;
+      }
     }
 
     const primarySlot = slotDetails[0];
@@ -565,6 +592,7 @@ export function runStage3PowerEnvelope(
       buildingId: entry.buildingId,
       isLogistics: false,
       isUnlimitedPhaseChange: allUnlimited,
+      isParallelMultiStage,
       autoDutyActive: anyAutoActive,
       autoDutyMode: primarySlot.autoDutyMode,
       autoDutyBasis: primarySlot.autoDutyBasis,

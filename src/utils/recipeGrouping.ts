@@ -8,6 +8,7 @@ import type {
   BuildingEntry,
   BuildingRecipe,
   BuildingRecipeSlot,
+  BuildingStageRuntimeConfig,
   TimeUnit,
 } from '../types/oni';
 import { formatRate } from './calculations';
@@ -482,6 +483,7 @@ export interface NormalizedBuildingSlot {
   autoDutyBasis?: AutoDutyBasis;
   autoDutyMaterialId?: string | null;
   enabledStages?: string[];
+  stageConfigs?: Record<string, BuildingStageRuntimeConfig>;
   selectedFuelId?: string;
 }
 
@@ -500,6 +502,7 @@ export function getBuildingSlots(entry: BuildingEntry): NormalizedBuildingSlot[]
       autoDutyBasis: entry.autoDutyBasis,
       autoDutyMaterialId: entry.autoDutyMaterialId,
       enabledStages: entry.enabledStages,
+      stageConfigs: entry.stageConfigs,
       selectedFuelId: entry.selectedFuelId,
     },
   ];
@@ -515,6 +518,7 @@ export function getBuildingSlots(entry: BuildingEntry): NormalizedBuildingSlot[]
         autoDutyBasis: extra.autoDutyBasis,
         autoDutyMaterialId: extra.autoDutyMaterialId,
         enabledStages: extra.enabledStages,
+        stageConfigs: extra.stageConfigs,
         selectedFuelId: extra.selectedFuelId,
       });
     });
@@ -571,6 +575,7 @@ export function appendBuildingRecipeSlot(
     autoDutyBasis: newSlot.autoDutyBasis,
     autoDutyMaterialId: newSlot.autoDutyMaterialId,
     enabledStages: newSlot.enabledStages,
+    stageConfigs: newSlot.stageConfigs,
     selectedFuelId: newSlot.selectedFuelId,
   });
   return {
@@ -597,6 +602,7 @@ export function removeBuildingRecipeSlot(entry: BuildingEntry, slotIndex: number
       autoDutyBasis: promoted.autoDutyBasis,
       autoDutyMaterialId: promoted.autoDutyMaterialId,
       enabledStages: promoted.enabledStages,
+      stageConfigs: promoted.stageConfigs,
       selectedFuelId: promoted.selectedFuelId,
       extraRecipes: rest.length > 0 ? rest : undefined,
     };

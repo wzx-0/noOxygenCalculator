@@ -5,6 +5,8 @@ import type {
   BuildingEntry,
   BuildingFuelOption,
   BuildingRecipe,
+  BuildingStageRuntimeConfig,
+  BuildingStageSpec,
   ResourceFlow,
   StochasticYieldMode,
   TimeUnit,
@@ -126,16 +128,121 @@ export function getSupportMultiplier(entry: BuildingEntry): number {
  * Resolve which stage IDs are currently active for a multi-stage building entry.
  * If entry.enabledStages is undefined/omitted, falls back to each stage's defaultEnabled (default true).
  */
+export function hasParallelStages(recipe: BuildingRecipe | undefined): boolean {
+  return Boolean(recipe?.stages && recipe.stages.length > 0);
+}
+
 export function resolveEnabledStageIds(
   recipe: BuildingRecipe | undefined,
-  entry?: Pick<BuildingEntry, 'enabledStages'>,
+  entry?: Pick<BuildingEntry, 'enabledStages' | 'stageConfigs'>,
 ): string[] {
   if (!recipe?.stages || recipe.stages.length === 0) return [];
+  if (entry?.stageConfigs) {
+    return recipe.stages
+      .filter((s) => {
+        const cfg = entry.stageConfigs?.[s.id];
+        if (cfg !== undefined) return Boolean(cfg.enabled);
+        if (entry.enabledStages !== undefined) return entry.enabledStages.includes(s.id);
+        return s.defaultEnabled !== false;
+      })
+      .map((s) => s.id);
+  }
   if (entry?.enabledStages !== undefined) {
     const allowed = new Set(recipe.stages.map((s) => s.id));
     return entry.enabledStages.filter((id) => allowed.has(id));
   }
   return recipe.stages.filter((s) => s.defaultEnabled !== false).map((s) => s.id);
+}
+
+/**
+ * Resolve normalized per-stage runtime configs for a parallel multi-stage building,
+ * falling back cleanly to legacy enabledStages + entry-level uptime/autoDuty fields.
+ */
+export function resolveBuildingStageConfigs(
+  recipe: BuildingRecipe | undefined,
+  entry?: Pick<
+    BuildingEntry,
+    | 'enabledStages'
+    | 'stageConfigs'
+    | 'uptimePercent'
+    | 'autoDutyFromFlow'
+    | 'autoDutyBasis'
+    | 'autoDutyMaterialId'
+  >,
+): Record<string, BuildingStageRuntimeConfig> {
+  const result: Record<string, BuildingStageRuntimeConfig> = {};
+  if (!recipe?.stages || recipe.stages.length === 0) return result;
+  const legacyEnabled = new Set(
+    resolveEnabledStageIds(recipe, { enabledStages: entry?.enabledStages }),
+  );
+  const fallbackUptime = Math.max(0, Math.min(100, entry?.uptimePercent ?? 100));
+  const fallbackAuto = Boolean(entry?.autoDutyFromFlow);
+
+  for (const st of recipe.stages) {
+    const existing = entry?.stageConfigs?.[st.id];
+    if (existing) {
+      result[st.id] = {
+        enabled: Boolean(existing.enabled),
+        uptimePercent: Math.max(0, Math.min(100, Number.isFinite(existing.uptimePercent) ? existing.uptimePercent : fallbackUptime)),
+        autoDutyFromFlow: Boolean(existing.autoDutyFromFlow),
+        autoDutyBasis: existing.autoDutyBasis,
+        autoDutyMaterialId: existing.autoDutyMaterialId ?? null,
+      };
+    } else {
+      result[st.id] = {
+        enabled: legacyEnabled.has(st.id),
+        uptimePercent: fallbackUptime,
+        autoDutyFromFlow: fallbackAuto,
+        autoDutyBasis: fallbackAuto ? entry?.autoDutyBasis : undefined,
+        autoDutyMaterialId: fallbackAuto ? (entry?.autoDutyMaterialId ?? null) : null,
+      };
+    }
+  }
+  return result;
+}
+
+/**
+ * Build a standalone single-stage virtual recipe for parallel stage slot solving.
+ */
+export function buildStageVirtualRecipe(
+  baseRecipe: BuildingRecipe,
+  stage: BuildingStageSpec,
+  yieldMode: StochasticYieldMode = 'expected',
+): BuildingRecipe {
+  return {
+    ...baseRecipe,
+    powerW: stage.powerW ?? 0,
+    heatKdtu: stage.heatKdtu ?? 0,
+    inputs: stage.inputs,
+    outputs: applyStochasticYieldToOutputs(stage.outputs, yieldMode),
+    stages: undefined,
+  };
+}
+
+/**
+ * Rated full-load power and heat for a parallel multi-stage physical machine.
+ * In ONI, a building's EnergyConsumer draws full rated nameplate power whenever ANY stage converter is active
+ * (verified against IR decomp configs), so average power & heat scale with max(stage effective duties)
+ * rather than summing stage duties or disabling nameplate power when a downstream stage is toggled off.
+ * Uses Math.max against allStages sum only as a safety floor if catalog metadata lags behind stages[].
+ */
+export function resolveParallelMachineRatedPowerAndHeat(
+  baseRecipe: BuildingRecipe | undefined,
+  activeStages: BuildingStageSpec[],
+): { ratedPowerW: number; ratedHeatKdtu: number } {
+  if (!baseRecipe || activeStages.length === 0) {
+    return { ratedPowerW: 0, ratedHeatKdtu: 0 };
+  }
+  const allStages = baseRecipe.stages || activeStages;
+  const sumAllStageAbsPower = allStages.reduce((acc, st) => acc + Math.abs(st.powerW ?? 0), 0);
+  const sumAllStageHeat = allStages.reduce((acc, st) => acc + (st.heatKdtu ?? 0), 0);
+  const sign = baseRecipe.powerW < 0 ? -1 : 1;
+  const ratedPowerAbs = Math.max(Math.abs(baseRecipe.powerW), sumAllStageAbsPower);
+  const ratedHeatKdtu = Math.max(baseRecipe.heatKdtu, sumAllStageHeat);
+  return {
+    ratedPowerW: sign * ratedPowerAbs,
+    ratedHeatKdtu,
+  };
 }
 
 /**

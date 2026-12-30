@@ -280,6 +280,23 @@ export interface BuildingRecipe {
 export type AutoDutyBasis = 'supply' | 'demand';
 
 /**
+ * Per-stage independent runtime configuration for parallel multi-stage buildings
+ * (e.g. Industrial Revolution Multi-Stage Raw Gas / Crude Oil Refineries & built-in filter cultivators).
+ * Each stage runs concurrently up to 100%; overall machine efficiency is max(enabled stages).
+ */
+export interface BuildingStageRuntimeConfig {
+  enabled: boolean;
+  /** Manual duty cycle percentage (0 - 100) for this stage */
+  uptimePercent: number;
+  /** When true, this stage's duty cycle is auto-solved from module supply/demand */
+  autoDutyFromFlow?: boolean;
+  /** Direction for stage auto-duty: 'supply' or 'demand' */
+  autoDutyBasis?: AutoDutyBasis;
+  /** Optional specific input/output materialId driving stage auto-duty */
+  autoDutyMaterialId?: string | null;
+}
+
+/**
  * Additional concurrent recipe slot running on the same physical machine.
  * Shares physical machine count, BOM, and peak power with the primary slot;
  * total machine uptime is the sum of all slot uptimes (proportionally capped at 100% when overloaded).
@@ -297,6 +314,8 @@ export interface BuildingRecipeSlot {
   autoDutyMaterialId?: string | null;
   /** Optional enabled stage IDs for multi-stage buildings */
   enabledStages?: string[];
+  /** Optional per-stage independent runtime configs (parallel multi-stage machines) */
+  stageConfigs?: Record<string, BuildingStageRuntimeConfig>;
   /** Optional selected fuel materialId for buildings with fuelOptions */
   selectedFuelId?: string;
 }
@@ -315,6 +334,8 @@ export interface BuildingEntry {
   autoDutyMaterialId?: string | null;
   /** Optional enabled stage IDs for multi-stage buildings (omitted => use each stage's defaultEnabled) */
   enabledStages?: string[];
+  /** Optional per-stage independent runtime configs (parallel multi-stage machines) */
+  stageConfigs?: Record<string, BuildingStageRuntimeConfig>;
   /** Optional selected fuel materialId for buildings with fuelOptions (omitted => fuelOptions[0]) */
   selectedFuelId?: string;
   /** Optional additional recipes queued on the same physical machine (additive efficiency) */
@@ -865,6 +886,8 @@ export interface WorkbenchEntry {
   autoDutyMaterialId?: string | null;
   /** Optional enabled stage IDs for multi-stage buildings */
   enabledStages?: string[];
+  /** Optional per-stage independent parallel runtime configs */
+  stageConfigs?: Record<string, BuildingStageRuntimeConfig>;
   /** Optional selected fuel materialId for buildings with fuelOptions */
   selectedFuelId?: string;
   /** Building U60 support tool enabled */

@@ -131,6 +131,44 @@ export function buildWikiGraphDataset(
         });
       }
     }
+    if (b.stages && b.stages.length > 0) {
+      const topInMats = new Set(b.inputs.map((i) => i.materialId));
+      const topOutMats = new Set(b.outputs.map((o) => o.materialId));
+      const stageInSum = new Map<string, number>();
+      const stageOutSum = new Map<string, number>();
+      for (const st of b.stages) {
+        for (const inp of st.inputs) {
+          if (!topInMats.has(inp.materialId) && MATERIAL_MAP[inp.materialId]) {
+            stageInSum.set(inp.materialId, (stageInSum.get(inp.materialId) || 0) + inp.amountPerCycle);
+          }
+        }
+        for (const out of st.outputs) {
+          if (!topOutMats.has(out.materialId) && MATERIAL_MAP[out.materialId]) {
+            stageOutSum.set(out.materialId, (stageOutSum.get(out.materialId) || 0) + out.amountPerCycle);
+          }
+        }
+      }
+      for (const [matId, rate] of stageInSum.entries()) {
+        pushEdge({
+          id: `e:${matId}->${bNodeId}`,
+          source: `mat:${matId}`,
+          target: bNodeId,
+          ratePerCycle: rate,
+          materialId: matId,
+          relation: 'consumes',
+        });
+      }
+      for (const [matId, rate] of stageOutSum.entries()) {
+        pushEdge({
+          id: `e:${bNodeId}->${matId}`,
+          source: bNodeId,
+          target: `mat:${matId}`,
+          ratePerCycle: rate,
+          materialId: matId,
+          relation: 'produces',
+        });
+      }
+    }
   }
 
   const enabledDlcSet = enabledDlcs ? new Set<DlcId>(enabledDlcs) : null;

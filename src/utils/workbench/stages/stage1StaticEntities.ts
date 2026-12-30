@@ -13,8 +13,12 @@ import {
   isStochasticBuilding,
   isStochasticFlow,
   normalizeLegacyBuildingEntry,
+  buildStageVirtualRecipe,
+  hasParallelStages,
   resolveBuildingEffectiveRecipe,
+  resolveBuildingStageConfigs,
   resolveCritterDietsAndLivePredation,
+  resolveParallelMachineRatedPowerAndHeat,
   resolveStochasticFlowAmount,
 } from '../../calculations';
 import {
@@ -240,6 +244,42 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
   };
 
   const expandNonLogisticsSlots = (entry: BuildingEntry): ExpandedSlot[] => {
+    const normEntry = normalizeLegacyBuildingEntry(entry);
+    const primaryBaseRecipe = bldMap[normEntry.buildingId];
+    if (
+      primaryBaseRecipe &&
+      !primaryBaseRecipe.logisticsSpec &&
+      hasParallelStages(primaryBaseRecipe) &&
+      (!entry.extraRecipes || entry.extraRecipes.length === 0)
+    ) {
+      const stageConfigs = resolveBuildingStageConfigs(primaryBaseRecipe, entry);
+      const out: ExpandedSlot[] = [];
+      (primaryBaseRecipe.stages || []).forEach((st, idx) => {
+        const cfg = stageConfigs[st.id];
+        if (!cfg || !cfg.enabled) return;
+        const effR = buildStageVirtualRecipe(primaryBaseRecipe, st, stochasticYieldMode);
+        const expR = buildStageVirtualRecipe(primaryBaseRecipe, st, 'expected');
+        out.push({
+          key: `${entry.instanceId}#stage:${st.id}`,
+          entry,
+          slotId: `stage:${st.id}`,
+          slotIndex: idx,
+          buildingId: normEntry.buildingId,
+          stageId: st.id,
+          isParallelStage: true,
+          uptimePercent: cfg.uptimePercent,
+          autoDutyFromFlow: Boolean(cfg.autoDutyFromFlow),
+          autoDutyBasis: cfg.autoDutyBasis,
+          autoDutyMaterialId: cfg.autoDutyMaterialId,
+          enabledStages: [st.id],
+          selectedFuelId: entry.selectedFuelId,
+          effRecipe: effR,
+          expRecipe: expR,
+        });
+      });
+      return out;
+    }
+
     const rawSlots = [
       {
         slotId: 'primary',
@@ -316,11 +356,18 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
       continue;
     }
 
-    const { rawPcts, overloadScale: scale } = resolveBuildingOverloadScale(
-      slots.map((s) => ({ uptimePercent: s.uptimePercent, recipe: s.effRecipe })),
-    );
+    const isParallel = slots.length > 0 && slots.every((s) => s.isParallelStage);
+    const { rawPcts, overloadScale: scale } = isParallel
+      ? {
+          rawPcts: slots.map((s) => Math.max(0, Math.min(100, s.uptimePercent))),
+          overloadScale: 1,
+        }
+      : resolveBuildingOverloadScale(
+          slots.map((s) => ({ uptimePercent: s.uptimePercent, recipe: s.effRecipe })),
+        );
     const mult = getSupportMultiplier(entry);
     let touchesSolid = false;
+    let maxParallelUptime = 0;
 
     slots.forEach((s, idx) => {
       const rawPct = rawPcts[idx];
@@ -329,6 +376,7 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
       manualMachineSlotEffPct.set(s.key, effPct);
 
       const uptime = effPct / 100;
+      if (isParallel && uptime > maxParallelUptime) maxParallelUptime = uptime;
       const activeScale = entry.count * uptime;
       const flowScale = entry.count * uptime * mult;
 
@@ -359,8 +407,18 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
         addStaticProd(out.materialId, out.amountPerCycle * flowScale);
         if (ALL_MATERIAL_MAP[out.materialId]?.state === 'solid') touchesSolid = true;
       }
-      baseHeatKdtu += s.effRecipe.heatKdtu * activeScale + (s.effRecipe.coolantHeatKdtu || 0) * flowScale;
+      if (!isParallel) {
+        baseHeatKdtu += s.effRecipe.heatKdtu * activeScale + (s.effRecipe.coolantHeatKdtu || 0) * flowScale;
+      }
     });
+
+    if (isParallel && maxParallelUptime > 0) {
+      const baseRec = bldMap[normalizeLegacyBuildingEntry(entry).buildingId];
+      const activeStageIds = new Set(slots.map((s) => s.stageId));
+      const activeStages = (baseRec?.stages || []).filter((st) => activeStageIds.has(st.id));
+      const { ratedHeatKdtu } = resolveParallelMachineRatedPowerAndHeat(baseRec, activeStages);
+      baseHeatKdtu += ratedHeatKdtu * entry.count * maxParallelUptime;
+    }
 
     if (touchesSolid) solidHandlingBuildings += entry.count;
   }
@@ -576,6 +634,7 @@ export function runStage1StaticEntities(input: PipelineInput): Stage1StaticResul
     presetOutputByMat,
     bomMap,
     dlcs,
+    bldMap,
     entryByInstanceId,
     entryExpandedSlotsMap,
     solverSlots,

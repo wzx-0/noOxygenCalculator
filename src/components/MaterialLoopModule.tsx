@@ -1058,6 +1058,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                                 updateBuilding(entry.instanceId, {
                                   buildingId: nextId,
                                   enabledStages: undefined,
+                                  stageConfigs: undefined,
                                 })
                               }
                               onAddExtraRecipe={handleAddExtra}
@@ -1078,8 +1079,17 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                             <BuildingStagesToggle
                               recipe={rawRecipe}
                               enabledStages={entry.enabledStages}
+                              entry={entry}
+                              enableAutoDuty={false}
                               onChange={(nextStages) =>
                                 updateBuilding(entry.instanceId, { enabledStages: nextStages })
+                              }
+                              onChangeStageConfigs={(nextStageConfigs, nextEnabledStages) =>
+                                updateBuilding(entry.instanceId, {
+                                  stageConfigs: nextStageConfigs,
+                                  enabledStages: nextEnabledStages,
+                                  autoDutyFromFlow: false,
+                                })
                               }
                             />
                           )}

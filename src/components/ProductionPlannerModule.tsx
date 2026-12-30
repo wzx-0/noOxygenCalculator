@@ -2488,22 +2488,29 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           />
                           <span className="text-xs text-oni-text-subtle">台</span>
 
-                          {isMultiRecipe ? (
+                          {isMultiRecipe || (rawR.stages && rawR.stages.length > 0) ? (
                             <span
+                              data-testid="machine-overall-duty"
                               className={`inline-flex items-center justify-center min-w-[74px] h-7 rounded-md border px-2 font-mono text-xs font-medium tabular-nums whitespace-nowrap ${
                                 detail?.overloaded
                                   ? 'border-oni-heat/50 bg-oni-heat/10 text-oni-heat font-semibold'
                                   : 'border-oni-oxygen/40 bg-oni-oxygen/10 text-oni-oxygen'
                               }`}
                               title={
-                                detail?.overloaded
-                                  ? `多配方需求合计 ${formatDutyPct(detail.rawTotalDemandPct ?? 100)}%，已按比例限产至 100%`
-                                  : `多配方合计效率 ${formatDutyPct(detail?.effectiveDutyPct ?? 0)}%`
+                                rawR.stages && rawR.stages.length > 0 && !isMultiRecipe
+                                  ? detail?.overloaded
+                                    ? `单阶段最大需求 ${formatDutyPct(detail.rawTotalDemandPct ?? 100)}%，建议增加设备台数`
+                                    : `并行多阶段整机效率取各启用阶段最大值：${formatDutyPct(detail?.effectiveDutyPct ?? 0)}%`
+                                  : detail?.overloaded
+                                    ? `多配方需求合计 ${formatDutyPct(detail.rawTotalDemandPct ?? 100)}%，已按比例限产至 100%`
+                                    : `多配方合计效率 ${formatDutyPct(detail?.effectiveDutyPct ?? 0)}%`
                               }
                             >
                               {detail?.overloaded
                                 ? `超载 ${formatDutyPct(detail.rawTotalDemandPct ?? 100)}%`
-                                : `合计 ${formatDutyPct(detail?.effectiveDutyPct ?? 0)}%`}
+                                : rawR.stages && rawR.stages.length > 0 && !isMultiRecipe
+                                  ? `整机 ${formatDutyPct(detail?.effectiveDutyPct ?? 0)}%`
+                                  : `合计 ${formatDutyPct(detail?.effectiveDutyPct ?? 0)}%`}
                             </span>
                           ) : (
                             <>
@@ -2814,6 +2821,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       ...b,
                                       buildingId: nextBuildingId,
                                       enabledStages: undefined,
+                                      stageConfigs: undefined,
                                       autoDutyBasis: nextBasis ?? undefined,
                                       autoDutyMaterialId: nextMat,
                                     };
@@ -2845,6 +2853,9 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             <BuildingStagesToggle
                               recipe={rawR}
                               enabledStages={entry.enabledStages}
+                              entry={entry}
+                              slotDetails={detail?.slotDetails}
+                              overallEffectiveDutyPct={detail?.effectiveDutyPct}
                               compact
                               onChange={(nextStages) =>
                                 patchActiveModule((cur) => ({
@@ -2852,6 +2863,21 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                   buildings: cur.buildings.map((b) =>
                                     b.instanceId === entry.instanceId
                                       ? { ...b, enabledStages: nextStages }
+                                      : b,
+                                  ),
+                                }))
+                              }
+                              onChangeStageConfigs={(nextStageConfigs, nextEnabledStages) =>
+                                patchActiveModule((cur) => ({
+                                  ...cur,
+                                  buildings: cur.buildings.map((b) =>
+                                    b.instanceId === entry.instanceId
+                                      ? {
+                                          ...b,
+                                          stageConfigs: nextStageConfigs,
+                                          enabledStages: nextEnabledStages,
+                                          autoDutyFromFlow: false,
+                                        }
                                       : b,
                                   ),
                                 }))

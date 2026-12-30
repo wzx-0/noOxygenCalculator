@@ -1151,6 +1151,7 @@ export function extractWorkbenchEntitiesFromBlueprint(
       supportEnabled: ref?.supportEnabled ?? false,
       supportStacks: ref?.supportStacks ?? 0,
       enabledStages: ref?.enabledStages,
+      stageConfigs: ref?.stageConfigs,
       selectedFuelId: ref?.selectedFuelId,
       extraRecipes: ref?.extraRecipes,
     });
@@ -1198,6 +1199,7 @@ export function extractWorkbenchEntitiesFromBlueprint(
       supportEnabled: ref?.supportEnabled ?? false,
       supportStacks: ref?.supportStacks ?? 0,
       enabledStages: ref?.enabledStages,
+      stageConfigs: ref?.stageConfigs,
       selectedFuelId: ref?.selectedFuelId,
       extraRecipes: extraRecipes.length > 0 ? extraRecipes : undefined,
     });

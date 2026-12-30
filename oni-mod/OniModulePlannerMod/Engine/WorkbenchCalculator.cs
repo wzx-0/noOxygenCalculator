@@ -270,8 +270,9 @@ namespace OniModulePlannerMod.Engine
                 }
             }
 
-            // PASS 1B: Manual non-logistics buildings (supporting single & concurrent multi-recipe slots)
-            var slotSolverItems = new List<(string SlotKey, string EntryKey, BuildingEntry Entry, ResolvedBuildingSlot Slot, BuildingRecipe RawR, BuildingRecipe ExpR, BuildingRecipe YieldR, bool IsAuto, string Basis, string TargetMaterialId)>();
+            // PASS 1B: Manual non-logistics buildings (supporting single, concurrent multi-recipe, & parallel multi-stage slots)
+            var slotSolverItems = new List<(string SlotKey, string EntryKey, BuildingEntry Entry, ResolvedBuildingSlot Slot, BuildingRecipe RawR, BuildingRecipe ExpR, BuildingRecipe YieldR, bool IsAuto, string Basis, string TargetMaterialId, string StageId, bool IsParallelStage)>();
+            var parallelStagesByEntry = new Dictionary<string, List<(string SlotKey, int SlotIndex, BuildingStageSpec Stage, ResolvedBuildingSlot Slot, BuildingRecipe RawR, BuildingRecipe ExpR, BuildingRecipe YieldR)>>(StringComparer.Ordinal);
             var slotFinalDutyPct = new Dictionary<string, double>();
             var slotFinalRawPct = new Dictionary<string, double>();
             var slotFinalSuggestedPct = new Dictionary<string, double>();
@@ -286,10 +287,108 @@ namespace OniModulePlannerMod.Engine
                     if (entry.Count <= 0 || !bldMap.TryGetValue(entry.BuildingId ?? "", out var primaryRawR) || primaryRawR.LogisticsSpec != null)
                         continue;
 
+                    string entryKey = entry.InstanceId ?? "";
+
+                    // Parallel multi-stage building (no extraRecipes): each enabled stage runs concurrently up to 100%,
+                    // overall machine duty = max(enabled stage duties).
+                    if (HasParallelStages(primaryRawR) && !RecipeGroupingHelper.HasMultipleRecipeSlots(entry))
+                    {
+                        var stageConfigs = ResolveBuildingStageConfigs(primaryRawR, entry);
+                        var pList = new List<(string SlotKey, int SlotIndex, BuildingStageSpec Stage, ResolvedBuildingSlot Slot, BuildingRecipe RawR, BuildingRecipe ExpR, BuildingRecipe YieldR)>();
+                        var resolvedParallel = new List<(string SlotKey, ResolvedBuildingSlot Slot, BuildingRecipe RawR, BuildingRecipe ExpR, BuildingRecipe YieldR, bool IsAuto, string Basis, string TargetMat, string StageId)>();
+                        bool anyAutoP = false;
+
+                        for (int sIdx = 0; sIdx < primaryRawR.Stages.Count; sIdx++)
+                        {
+                            var st = primaryRawR.Stages[sIdx];
+                            if (st == null || string.IsNullOrEmpty(st.Id)) continue;
+                            if (!stageConfigs.TryGetValue(st.Id, out var cfg) || !cfg.Enabled) continue;
+
+                            if (IsStochasticBuilding(primaryRawR)) hasStochasticBuildings = true;
+                            var stExp = BuildStageVirtualRecipe(primaryRawR, st, "expected");
+                            var stYld = BuildStageVirtualRecipe(primaryRawR, st, yieldMode);
+                            var slObj = new ResolvedBuildingSlot
+                            {
+                                Index = sIdx,
+                                BuildingId = entry.BuildingId,
+                                UptimePercent = cfg.UptimePercent,
+                                AutoDutyFromFlow = cfg.AutoDutyFromFlow,
+                                AutoDutyBasis = cfg.AutoDutyBasis,
+                                AutoDutyMaterialId = cfg.AutoDutyMaterialId,
+                                EnabledStages = new List<string> { st.Id },
+                                SelectedFuelId = entry.SelectedFuelId
+                            };
+                            var proxy = slObj.ToProxyEntry(entry);
+                            string basis = (cfg.AutoDutyFromFlow ?? false) ? ResolveEffectiveAutoDutyBasis(proxy, stExp) : null;
+                            bool isAutoSlot = !string.IsNullOrEmpty(basis);
+                            string targetMat = isAutoSlot ? ResolveEffectiveAutoDutyMaterialId(proxy, basis, stExp) : null;
+                            if (isAutoSlot) anyAutoP = true;
+                            string sk = $"{entryKey}::stage:{st.Id}";
+
+                            pList.Add((sk, sIdx, st, slObj, primaryRawR, stExp, stYld));
+                            resolvedParallel.Add((sk, slObj, primaryRawR, stExp, stYld, isAutoSlot, basis, targetMat, st.Id));
+                        }
+
+                        if (resolvedParallel.Count == 0) continue;
+                        if (!string.IsNullOrEmpty(entryKey))
+                            parallelStagesByEntry[entryKey] = pList;
+
+                        if (anyAutoP)
+                        {
+                            foreach (var item in resolvedParallel)
+                                slotSolverItems.Add((item.SlotKey, entryKey, entry, item.Slot, item.RawR, item.ExpR, item.YieldR, item.IsAuto, item.Basis, item.TargetMat, item.StageId, true));
+                            continue;
+                        }
+
+                        double multP = GetSupportMultiplier(catalog, bldMap, entry);
+                        bool touchesSolidP = false;
+                        double maxParallelUptime = 0.0;
+                        var activeStagesP = new List<BuildingStageSpec>();
+
+                        foreach (var item in resolvedParallel)
+                        {
+                            double rawPct = ClampBuildingDutyPct(item.Slot.UptimePercent, item.YieldR);
+                            slotFinalRawPct[item.SlotKey] = rawPct;
+                            slotFinalDutyPct[item.SlotKey] = rawPct;
+
+                            double uptime = rawPct / 100.0;
+                            if (uptime > maxParallelUptime) maxParallelUptime = uptime;
+                            double flowScale = entry.Count * uptime * multP;
+                            var stSpec = pList.First(x => x.SlotKey == item.SlotKey).Stage;
+                            activeStagesP.Add(stSpec);
+
+                            foreach (var inp in item.YieldR.Inputs ?? new List<ResourceFlow>())
+                            {
+                                AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
+                                AddStaticCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
+                                if (catalog.AllMaterials.TryGetValue(inp.MaterialId, out var m) && m.State == "solid") touchesSolidP = true;
+                            }
+                            foreach (var o in item.ExpR.Outputs ?? new List<ResourceFlow>())
+                            {
+                                bool st = IsStochasticFlow(o);
+                                double actAmt = ResolveStochasticFlowAmount(o, yieldMode) * flowScale;
+                                double minAmt = ResolveStochasticFlowAmount(o, "conservative") * flowScale;
+                                double expAmt = o.AmountPerCycle * flowScale;
+                                double maxAmt = ResolveStochasticFlowAmount(o, "optimistic") * flowScale;
+                                double? outTemp = o.OutputTempC ?? item.ExpR.OutputTempC ?? item.YieldR.OutputTempC;
+                                AddProd(o.MaterialId, actAmt, minAmt, expAmt, maxAmt, st, outTemp);
+                                AddStaticProd(o.MaterialId, expAmt);
+                                if (catalog.AllMaterials.TryGetValue(o.MaterialId, out var m) && m.State == "solid") touchesSolidP = true;
+                            }
+                        }
+
+                        if (maxParallelUptime > 0)
+                        {
+                            var rated = ResolveParallelMachineRatedPowerAndHeat(primaryRawR, activeStagesP);
+                            baseHeatKdtu += rated.RatedHeatKdtu * entry.Count * maxParallelUptime;
+                        }
+                        if (touchesSolidP) solidHandlingBuildings += entry.Count;
+                        continue;
+                    }
+
                     var slots = RecipeGroupingHelper.GetBuildingSlots(entry);
                     var resolved = new List<(string SlotKey, ResolvedBuildingSlot Slot, BuildingRecipe RawR, BuildingRecipe ExpR, BuildingRecipe YieldR, bool IsAuto, string Basis, string TargetMat)>();
                     bool anyAuto = false;
-                    string entryKey = entry.InstanceId ?? "";
 
                     foreach (var sl in slots)
                     {
@@ -311,7 +410,7 @@ namespace OniModulePlannerMod.Engine
                     if (anyAuto)
                     {
                         foreach (var item in resolved)
-                            slotSolverItems.Add((item.SlotKey, entryKey, entry, item.Slot, item.RawR, item.ExpR, item.YieldR, item.IsAuto, item.Basis, item.TargetMat));
+                            slotSolverItems.Add((item.SlotKey, entryKey, entry, item.Slot, item.RawR, item.ExpR, item.YieldR, item.IsAuto, item.Basis, item.TargetMat, null, false));
                         continue;
                     }
 
@@ -759,19 +858,30 @@ namespace OniModulePlannerMod.Engine
                     {
                         var idxs = kv.Value;
                         bool allUnlimited = true;
+                        bool isParallel = idxs.Count > 0;
                         double rawSum = 0.0;
                         foreach (int idx in idxs)
                         {
                             var item = slotSolverItems[idx];
                             if (!IsUnlimitedPhaseChange(item.ExpR)) allUnlimited = false;
-                            rawSum += Math.Max(0.0, nextRawBySlot[item.SlotKey]);
+                            if (!item.IsParallelStage) isParallel = false;
+                            if (!isParallel) rawSum += Math.Max(0.0, nextRawBySlot[item.SlotKey]);
                         }
-                        double scale = (!allUnlimited && rawSum > 100.0) ? (100.0 / rawSum) : 1.0;
+                        if (!isParallel)
+                        {
+                            rawSum = 0.0;
+                            foreach (int idx in idxs)
+                                rawSum += Math.Max(0.0, nextRawBySlot[slotSolverItems[idx].SlotKey]);
+                        }
+                        double scale = (!isParallel && !allUnlimited && rawSum > 100.0) ? (100.0 / rawSum) : 1.0;
 
                         foreach (int idx in idxs)
                         {
                             var item = slotSolverItems[idx];
-                            double clamped = Math.Max(0.0, nextRawBySlot[item.SlotKey]) * scale;
+                            double rawVal = Math.Max(0.0, nextRawBySlot[item.SlotKey]);
+                            double clamped = isParallel
+                                ? (allUnlimited ? rawVal : Math.Min(100.0, rawVal))
+                                : rawVal * scale;
                             cappedTargetByKey[item.SlotKey] = clamped;
                             double prev = slotFinalDutyPct[item.SlotKey];
                             double signedDelta = clamped - prev;
@@ -817,6 +927,7 @@ namespace OniModulePlannerMod.Engine
 
                 // Commit converged flows and heat
                 var solidCountedEntries = new HashSet<string>();
+                var parallelMaxByEntry = new Dictionary<string, (BuildingEntry Entry, BuildingRecipe BaseRecipe, double MaxUptime, HashSet<string> StageIds)>(StringComparer.Ordinal);
                 foreach (var item in slotSolverItems)
                 {
                     double uptime = slotFinalDutyPct[item.SlotKey] / 100.0;
@@ -824,12 +935,12 @@ namespace OniModulePlannerMod.Engine
                     double activeScale = item.Entry.Count * uptime;
                     double flowScale = activeScale * mult;
                     bool touchesSolid = false;
-                    foreach (var inp in item.ExpR.Inputs)
+                    foreach (var inp in item.ExpR.Inputs ?? new List<ResourceFlow>())
                     {
                         AddCons(inp.MaterialId, inp.AmountPerCycle * flowScale);
                         if (catalog.AllMaterials.TryGetValue(inp.MaterialId, out var m) && m.State == "solid") touchesSolid = true;
                     }
-                    foreach (var o in item.ExpR.Outputs)
+                    foreach (var o in item.ExpR.Outputs ?? new List<ResourceFlow>())
                     {
                         bool st = IsStochasticFlow(o);
                         double actAmt = ResolveStochasticFlowAmount(o, yieldMode) * flowScale;
@@ -842,7 +953,30 @@ namespace OniModulePlannerMod.Engine
                     }
                     if (touchesSolid && solidCountedEntries.Add(item.EntryKey))
                         solidHandlingBuildings += item.Entry.Count;
-                    baseHeatKdtu += item.ExpR.HeatKdtu * activeScale + (item.ExpR.CoolantHeatKdtu ?? 0.0) * flowScale;
+
+                    if (item.IsParallelStage)
+                    {
+                        if (!parallelMaxByEntry.TryGetValue(item.EntryKey, out var rec))
+                        {
+                            rec = (item.Entry, item.RawR, 0.0, new HashSet<string>(StringComparer.Ordinal));
+                        }
+                        if (uptime > rec.MaxUptime) rec.MaxUptime = uptime;
+                        if (!string.IsNullOrEmpty(item.StageId)) rec.StageIds.Add(item.StageId);
+                        parallelMaxByEntry[item.EntryKey] = rec;
+                    }
+                    else
+                    {
+                        baseHeatKdtu += item.ExpR.HeatKdtu * activeScale + (item.ExpR.CoolantHeatKdtu ?? 0.0) * flowScale;
+                    }
+                }
+                foreach (var pm in parallelMaxByEntry.Values)
+                {
+                    if (pm.MaxUptime <= 0) continue;
+                    var activeStages = (pm.BaseRecipe.Stages ?? new List<BuildingStageSpec>())
+                        .Where(st => st != null && pm.StageIds.Contains(st.Id))
+                        .ToList();
+                    var rated = ResolveParallelMachineRatedPowerAndHeat(pm.BaseRecipe, activeStages);
+                    baseHeatKdtu += rated.RatedHeatKdtu * pm.Entry.Count * pm.MaxUptime;
                 }
             }
 
@@ -953,6 +1087,114 @@ namespace OniModulePlannerMod.Engine
                     if (slots.Count == 1 && rawR.LogisticsSpec == null && entry.BuildingId == "steam_turbine_closed_loop")
                     {
                         deferredClosedTurbines.Add((entry, rawR, ResolveEffectiveRecipe(rawR, entry)));
+                        continue;
+                    }
+
+                    // Parallel multi-stage physical machine aggregation (overall duty = max of enabled stages)
+                    if (!string.IsNullOrEmpty(entryKey) && parallelStagesByEntry.TryGetValue(entryKey, out var pStages) && pStages.Count > 0)
+                    {
+                        var slotDetailsP = new List<BuildingSlotRuntimeDetail>();
+                        double rawMaxPct = 0.0;
+                        double effMaxPct = 0.0;
+                        bool anyAutoP = false;
+                        bool anyStochP = false;
+                        bool allUnlimP = true;
+                        var activeStageSpecs = new List<BuildingStageSpec>();
+
+                        foreach (var ps in pStages)
+                        {
+                            if (IsStochasticBuilding(ps.RawR)) anyStochP = true;
+                            if (!IsUnlimitedPhaseChange(ps.YieldR)) allUnlimP = false;
+                            activeStageSpecs.Add(ps.Stage);
+                            var proxy = ps.Slot.ToProxyEntry(entry);
+                            double slRaw = slotFinalRawPct.TryGetValue(ps.SlotKey, out var rVal)
+                                ? rVal
+                                : ClampBuildingDutyPct(ps.Slot.UptimePercent, ps.YieldR);
+                            double slEff = slotFinalDutyPct.TryGetValue(ps.SlotKey, out var eVal)
+                                ? eVal
+                                : slRaw;
+                            bool slAuto = (ps.Slot.AutoDutyFromFlow ?? false) && slotFinalBasis.ContainsKey(ps.SlotKey);
+                            if (slAuto) anyAutoP = true;
+                            string slBasis = slotFinalBasis.TryGetValue(ps.SlotKey, out var bVal)
+                                ? bVal
+                                : ResolveEffectiveAutoDutyBasis(proxy, ps.ExpR);
+                            string slTargetMat = slotFinalTargetMat.TryGetValue(ps.SlotKey, out var tmVal)
+                                ? tmVal
+                                : ResolveEffectiveAutoDutyMaterialId(proxy, slBasis, ps.ExpR);
+                            double? slSug = slotFinalSuggestedPct.TryGetValue(ps.SlotKey, out var sgVal) ? (double?)sgVal : null;
+                            string slLim = slotFinalLimitingMat.TryGetValue(ps.SlotKey, out var lmVal) ? lmVal : null;
+                            if (slAuto && slSug.HasValue) slRaw = slSug.Value;
+
+                            if (slRaw > rawMaxPct) rawMaxPct = slRaw;
+                            if (slEff > effMaxPct) effMaxPct = slEff;
+
+                            slotDetailsP.Add(new BuildingSlotRuntimeDetail
+                            {
+                                SlotIndex = ps.SlotIndex,
+                                BuildingId = ps.Slot.BuildingId,
+                                StageId = ps.Stage.Id,
+                                IsParallelStage = true,
+                                RawDemandPct = slRaw,
+                                EffectiveDutyPct = slEff,
+                                AutoDutyActive = slAuto,
+                                AutoDutyMode = slAuto ? slBasis : null,
+                                AutoDutyBasis = slBasis,
+                                AutoDutyTargetMaterialId = slTargetMat,
+                                FlowSuggestedDutyPct = slSug,
+                                LimitingMaterialId = slLim,
+                                AvgPowerW = Math.Abs(ps.YieldR.PowerW) * entry.Count * (slEff / 100.0),
+                                EffectiveHeatKdtu = ps.YieldR.HeatKdtu * entry.Count * (slEff / 100.0)
+                            });
+                        }
+
+                        var rated = ResolveParallelMachineRatedPowerAndHeat(rawR, activeStageSpecs);
+                        double peakWP = Math.Abs(rated.RatedPowerW) * entry.Count;
+                        double avgWP = peakWP * (effMaxPct / 100.0);
+                        double heatP = rated.RatedHeatKdtu * entry.Count * (effMaxPct / 100.0);
+                        if (heatP > 0) equipPositiveHeatKdtu += heatP;
+
+                        bool isGenP = rated.RatedPowerW < 0;
+                        double minWP = (!isGenP && effMaxPct >= 95.0) ? peakWP : 0.0;
+                        bool overloadedP = !allUnlimP && rawMaxPct > 100.5;
+                        double overloadScaleP = (!allUnlimP && rawMaxPct > 100.0) ? (100.0 / rawMaxPct) : 1.0;
+                        int recCountP = overloadedP
+                            ? Math.Max((int)Math.Ceiling(entry.Count) + 1, (int)Math.Ceiling(entry.Count * (rawMaxPct / 100.0) - 1e-6))
+                            : (int)Math.Ceiling(entry.Count);
+
+                        buildingDetails[entryKey] = new BuildingRuntimeDetail
+                        {
+                            EffectiveDutyPct = effMaxPct,
+                            RawTotalDemandPct = rawMaxPct,
+                            OverloadScale = overloadScaleP,
+                            AutoDutyActive = anyAutoP,
+                            AutoDutyMode = slotDetailsP[0].AutoDutyMode,
+                            AutoDutyBasis = slotDetailsP[0].AutoDutyBasis,
+                            AutoDutyTargetMaterialId = slotDetailsP[0].AutoDutyTargetMaterialId,
+                            LimitingMaterialId = slotDetailsP[0].LimitingMaterialId,
+                            FlowSuggestedDutyPct = rawMaxPct,
+                            Overloaded = overloadedP,
+                            RecommendedCount = recCountP,
+                            AvgPowerW = avgWP,
+                            PeakPowerW = peakWP,
+                            EffectiveHeatKdtu = heatP,
+                            IsGenerator = isGenP,
+                            IsUnlimitedPhaseChange = allUnlimP,
+                            IsParallelMultiStage = true,
+                            IsStochastic = anyStochP,
+                            SlotDetails = slotDetailsP
+                        };
+
+                        if (isGenP)
+                        {
+                            powerProducedW += avgWP;
+                            powerProducedPeakW += peakWP;
+                        }
+                        else if (rated.RatedPowerW > 0)
+                        {
+                            powerConsumedW += avgWP;
+                            powerConsumedMinW += minWP;
+                            powerConsumedPeakW += peakWP;
+                        }
                         continue;
                     }
 
