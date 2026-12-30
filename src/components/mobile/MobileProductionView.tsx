@@ -857,7 +857,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
       ranches,
       geysers: clonedGeysers,
     });
-    flash('已并入当前殖民地总账', 'ledger');
+    flash('已并入当前基地总账', 'ledger');
   };
 
   const handleAddBuilding = () => {
@@ -1164,7 +1164,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
               </>
             ) : (
               <>
-                <span className="truncate">并入殖民地总账</span>
+                <span className="truncate">并入总账</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </>
             )}
@@ -2026,8 +2026,8 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                               {detail?.overloaded
                                 ? '超载'
                                 : r.stages && r.stages.length > 0 && !isMultiRecipe
-                                  ? '整机%'
-                                  : '合计%'}
+                                  ? '整机'
+                                  : '合计'}
                             </span>
                             <span className="text-sm font-bold">
                               {formatDutyPct(
@@ -2052,7 +2052,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                                 : (detail?.isUnlimitedPhaseChange ??
                                     isUnlimitedPhaseChangeRecipe(effR))
                                   ? '倍率%'
-                                  : '运行%'}
+                                  : '效率%'}
                             </span>
                             <NumericInput
                               min={0}
@@ -2092,7 +2092,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                       </div>
 
                       <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-                        {!isMultiRecipe && canAutoDuty && (
+                        {!isMultiRecipe && !(r.stages && r.stages.length > 0) && canAutoDuty && (
                           <button
                             type="button"
                             onClick={() =>
@@ -2183,7 +2183,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                           <span
                             className={`font-mono text-oni-text-muted tabular-nums ${sup ? 'ml-auto' : ''}`}
                           >
-                            {detail.isGenerator ? '发电 ' : '耗电 '}
+                            {detail.isGenerator ? '均发 ' : '均耗 '}
                             {formatAvgPowerW(Math.abs(detail.avgPowerW))} W
                             {showMachineDetails && (
                               <>
@@ -2220,7 +2220,11 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                         />
                       )}
 
-                      {!isMultiRecipe && entry.autoDutyFromFlow && isFlowAutoCapable && effectiveBasis && (
+                      {!isMultiRecipe &&
+                        !(r.stages && r.stages.length > 0) &&
+                        entry.autoDutyFromFlow &&
+                        isFlowAutoCapable &&
+                        effectiveBasis && (
                         <div className="pt-1.5 border-t border-oni-border/60 space-y-2 text-xs">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span className="text-xs text-oni-text-subtle">

@@ -88,7 +88,7 @@ namespace OniModulePlannerMod.UI
                         Wild = x.Wild
                     }).ToList();
                     store.Save();
-                    SetStatus($"已加载混养速配「{picked.Label}」至独立种养设计区（不影响基地总账）。");
+                    SetStatus($"已加载混养速配「{picked.Label}」至养殖草稿区（不影响基地总账）。");
                     RefreshAll(resetScroll: true);
                 });
             }));
@@ -109,7 +109,7 @@ namespace OniModulePlannerMod.UI
                     PushRanchingToWorkbench(catalog, doc, createNew: ch.Value == "new");
                 });
             }));
-            r1.AddChild(MakeTinyBtn("SyncToLedgerBtn", "合并入总账", () =>
+            r1.AddChild(MakeTinyBtn("SyncToLedgerBtn", "并入总账", () =>
             {
                 if (doc.PlannerRanches.Count == 0 && doc.PlannerPlants.Count == 0)
                 {
@@ -164,7 +164,7 @@ namespace OniModulePlannerMod.UI
                 doc.PlannerRanches.Clear();
                 doc.PlannerPlants.Clear();
                 store.Save();
-                SetStatus("已清空独立种养设计区（基地总账数据未受影响）。");
+                SetStatus("已清空养殖草稿区（基地总账数据未受影响）。");
                 RefreshAll();
             }, true));
             bar.AddChild(r1);

@@ -414,7 +414,7 @@ namespace OniModulePlannerMod.UI
                 rPanel.AddChild(PlannerUiKit.MakeLeftLabel("T",
                     $"<size=14>{availTag} <b>{activeRoute.Name}</b> · <color=#38BDF8>{activeRoute.YieldLabel}</color></size>"));
                 rPanel.AddChild(PlannerUiKit.MakeLeftLabel("Kpi",
-                    $"<size=14>铀矿净耗 <color=#FACC15><b>{activeRoute.UraniumOreKgPerCycle:0.#} kg/c</b></color> · 平均耗电 <color=#FB923C><b>{activeRoute.AvgPowerW:0} W</b></color> (峰值 {activeRoute.PeakPowerW:0} W)</size>"));
+                    $"<size=14>铀矿净耗 <color=#FACC15><b>{activeRoute.UraniumOreKgPerCycle:0.#} kg/c</b></color> · 均耗 <color=#FB923C><b>{activeRoute.AvgPowerW:0} W</b></color> (峰值 {activeRoute.PeakPowerW:0} W)</size>"));
                 rPanel.AddChild(PlannerUiKit.MakeLeftLabel("Cfg",
                     $"<color=#E2E8F0><b>设备配置：</b>{activeRoute.ExactUnitsText}</color>"));
                 rPanel.AddChild(PlannerUiKit.MakeLeftLabel("Mat",

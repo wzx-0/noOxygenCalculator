@@ -118,7 +118,7 @@ export const MobileProductionBalanceTab: React.FC<MobileProductionBalanceTabProp
             <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span className="leading-snug">
               {!analysis.solverDiagnostics.converged
-                ? `闭环自动配平 ${analysis.solverDiagnostics.iterations} 轮后残差 ${analysis.solverDiagnostics.maxResidualPct.toFixed(2)}%，建议固定其中 1 台稼动率。`
+                ? `闭环自动配平 ${analysis.solverDiagnostics.iterations} 轮后残差 ${analysis.solverDiagnostics.maxResidualPct.toFixed(2)}%，建议固定其中 1 台运行效率。`
                 : `已对双向闭环自动阻尼收敛（${analysis.solverDiagnostics.iterations} 轮，残差 ${analysis.solverDiagnostics.maxResidualPct.toFixed(2)}%）。`}
             </span>
           </div>

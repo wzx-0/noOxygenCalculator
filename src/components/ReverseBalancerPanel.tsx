@@ -460,7 +460,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
             </h2>
           </div>
           <p className="text-xs text-oni-text-muted mt-0.5">
-            可直接搜索选择任意菜品（如浆果糕、火椒面包、炸薯条）或工业物质，食物自动按 kcal/周期 与实际稼动率精确反推。
+            可直接搜索选择任意菜品（如浆果糕、火椒面包、炸薯条）或工业物质，食物自动按 kcal/周期 与实际运行效率精确反推。
           </p>
         </div>
 
@@ -1127,7 +1127,7 @@ export const ReverseBalancerPanel: React.FC<ReverseBalancerPanelProps> = ({
               {appliedToast}
             </span>
           ) : (
-            '点击下方按钮可直接将配平好的建筑、小动物与植物写入当前模块，继续微调稼动率与热力。'
+            '点击下方按钮可直接将配平好的建筑、小动物与植物写入当前模块，继续微调运行效率与热力。'
           )}
         </div>
         <div className="flex items-center gap-2">

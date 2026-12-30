@@ -352,7 +352,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
               基地综合收支总账 · <span className="text-oni-oxygen">{activeMapName}</span>
             </h1>
             <p className="text-xs text-oni-text-muted mt-0.5">
-              汇总当前地图的复制人、生产建筑、动植物种养与间歇泉净流量及库存耗尽预警。
+              汇总当前地图的复制人、生产建筑、动植物养殖与间歇泉净流量及库存耗尽预警。
             </p>
           </div>
 
@@ -652,7 +652,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-oni-text-strong">
-                  独立计入总账的工作台模块 ({includedModules.filter((m) => m.enabled).length}/
+                  独立并入总账的工作台模块 ({includedModules.filter((m) => m.enabled).length}/
                   {includedModules.length})
                 </h2>
                 <p className="text-xs text-oni-text-subtle mt-0.5">
@@ -677,7 +677,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                       : customModules[0]?.id || ''
                   }
                   onChange={(e) => setSelectedModuleToAdd(e.target.value)}
-                  aria-label="选择要独立计入总账的模块"
+                  aria-label="选择要独立并入总账的模块"
                   className="flex-1 min-w-0 h-8 rounded-md border border-oni-border bg-oni-bg px-3 text-ui text-oni-text-strong focus:outline-none focus:border-oni-oxygen"
                 >
                   {customModules.map((m) => (
@@ -707,14 +707,14 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                   className="inline-flex items-center gap-1 h-8 px-3 rounded-md bg-oni-oxygen hover:bg-oni-oxygen-hover text-xs font-semibold text-oni-on-accent shrink-0 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  计入总账
+                  并入总账
                 </button>
               </div>
             )}
 
             {includedModules.length === 0 ? (
               <div className="py-3 text-center text-xs text-oni-text-subtle border border-dashed border-oni-border rounded-md">
-                尚未添加工作台模块。选择上方模块点击「计入总账」，各模块将互不混淆、独立统计。
+                尚未添加工作台模块。选择上方模块点击「并入总账」，各模块将互不混淆、独立统计。
               </div>
             ) : (
               <div className="space-y-2">
@@ -1131,7 +1131,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                         {!isMultiRecipe && (
                           <div className="flex items-center gap-1.5">
                             <span className="text-oni-text-muted">
-                              {isUnlimitedPhase ? '相变倍率' : '稼动率'}
+                              {isUnlimitedPhase ? '相变倍率' : '运行效率'}
                             </span>
                             <NumericInput
                               min={0}
@@ -1143,7 +1143,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                               onChange={(val) =>
                                 updateBuilding(entry.instanceId, { uptimePercent: val })
                               }
-                              ariaLabel={isUnlimitedPhase ? `${recipe.name}相变倍率` : `${recipe.name}稼动率`}
+                              ariaLabel={isUnlimitedPhase ? `${recipe.name}相变倍率` : `${recipe.name}运行效率`}
                               className="w-16 h-8 rounded-md border border-oni-border bg-oni-bg px-2 font-mono text-xs text-oni-text-strong tabular-nums focus:outline-none focus:border-oni-oxygen"
                             />
                             <span className="text-oni-text-subtle font-mono">%</span>
@@ -1231,7 +1231,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                   {includePlantsInLoop ? `${plants.length} 植物` : ''})
                 </h2>
                 <p className="text-xs text-oni-text-subtle mt-0.5">
-                  与「动植物种养」草稿区隔离，可在本页直接维护，或在种养草稿区点击「合并入总账」导入。
+                  与「动植物养殖」草稿区隔离，可在本页直接维护，或在养殖草稿区点击「并入总账」导入。
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
@@ -1254,7 +1254,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                   onClick={() => onNavigateTab('ranching')}
                   className="h-8 px-2.5 rounded-md border border-oni-border bg-oni-bg hover:border-oni-oxygen text-xs text-oni-oxygen shrink-0 transition-colors"
                 >
-                  打开种养草稿区 →
+                  打开养殖草稿区 →
                 </button>
               </div>
             </div>

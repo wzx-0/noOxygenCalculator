@@ -787,7 +787,7 @@ export function usePlannerController(adapter: PlannerHostAdapter) {
         setGeysers((prev) => sanitizeUniqueInstanceIds([...extra.geysers!, ...prev], 'lg'));
         setIncludeGeysersInLoop(true);
       }
-      adapterRef.current.onToast?.('已导入殖民地总账', 'success');
+      adapterRef.current.onToast?.('已导入基地总账', 'success');
     },
     [],
   );

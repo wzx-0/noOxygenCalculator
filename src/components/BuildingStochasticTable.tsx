@@ -135,7 +135,7 @@ export const BuildingStochasticTable: React.FC<BuildingStochasticTableProps> = (
 
           {targetMatName && (
             <div className="text-xs text-oni-oxygen">
-              按「{targetMatName}」期望产出反推稼动率 · 其余随机产物自动计入盈余
+              按「{targetMatName}」期望产出反推运行效率 · 其余随机产物自动计入盈余
             </div>
           )}
 

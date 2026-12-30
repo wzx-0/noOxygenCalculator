@@ -65,7 +65,7 @@ export function generateMarkdownReport(
     if (!recipe || !enabledDlcs.includes(recipe.dlc)) continue;
     const mult = getSupportMultiplier(b);
     const supportStr = mult > 1 ? ` · U60 辅助加速 +${Math.round((mult - 1) * 100)}%` : '';
-    lines.push(`- **${recipe.name}** ×${b.count} (稼动率 ${b.uptimePercent}%${supportStr})`);
+    lines.push(`- **${recipe.name}** ×${b.count} (运行效率 ${b.uptimePercent}%${supportStr})`);
   }
 
   if (ranches.length > 0) {

@@ -201,12 +201,12 @@ namespace OniModulePlannerMod.UI
                 .ToDictionary(g => g.Key, g => g.First());
             var validLinks = doc.IncludedModules.Where(l => !string.IsNullOrEmpty(l.ModuleId) && modById.ContainsKey(l.ModuleId)).ToList();
 
-            AddSectionHeader(_leftContainer, $"独立计入总账的模块 ({validLinks.Count(l => l.Enabled)}/{validLinks.Count})", "+ 添加模块", () =>
+            AddSectionHeader(_leftContainer, $"独立并入总账的模块 ({validLinks.Count(l => l.Enabled)}/{validLinks.Count})", "+ 添加模块", () =>
             {
                 var opts = (doc.CustomModules ?? new List<UserCustomModule>()).Select(m =>
                 {
                     var ex = doc.IncludedModules.FirstOrDefault(l => l.ModuleId == m.Id);
-                    string tag = ex != null ? (ex.Enabled ? $" [已计入 ×{ex.Copies:0.#}套]" : " [已暂停]") : "";
+                    string tag = ex != null ? (ex.Enabled ? $" [已并入 ×{ex.Copies:0.#}套]" : " [已暂停]") : "";
                     return new PickerOption
                     {
                         Id = m.Id,
@@ -216,17 +216,17 @@ namespace OniModulePlannerMod.UI
                         SearchText = $"{m.Name} {m.Notes}"
                     };
                 }).ToList();
-                EntityPickerDialog.Show(gameObject, "选择要独立计入总账的工作台模块", opts, opt =>
+                EntityPickerDialog.Show(gameObject, "选择要独立并入总账的工作台模块", opts, opt =>
                 {
                     store.IncludeModuleInColony(opt.Id, 1);
-                    SetStatus($"已将模块「{modById[opt.Id].Name}」独立计入当前地图总账。");
+                    SetStatus($"已将模块「{modById[opt.Id].Name}」独立并入当前地图总账。");
                     RefreshAll();
-                }, "+ 计入总账");
+                }, "+ 并入总账");
             });
 
             if (validLinks.Count == 0)
             {
-                AddInfoCard(_leftContainer, "尚未勾选工作台模块", new[] { "<color=#94A3B8>点击上方「+ 添加模块」或在「1. 模块工作台」点击「+计入总账」，不同模块会在此分开管理，互不混淆。</color>" });
+                AddInfoCard(_leftContainer, "尚未勾选工作台模块", new[] { "<color=#94A3B8>点击上方「+ 添加模块」或在「1. 模块工作台」点击「+并入总账」，不同模块会在此分开管理，互不混淆。</color>" });
             }
             else
             {
@@ -263,7 +263,7 @@ namespace OniModulePlannerMod.UI
                     r2.AddChild(MakeTinyBtn("M", "-", () => { capLink.Copies = Math.Max(1, capLink.Copies - 1); store.Save(); RefreshAll(); }));
                     r2.AddChild(MakeTinyBtn("C", $"{capLink.Copies:0.#}套", () =>
                     {
-                        NumberInputDialog.Show(gameObject, "设置模块套数", $"「{mod.Name}」计入总账的套数：", capLink.Copies, 0.1, 99, v => { capLink.Copies = v; store.Save(); RefreshAll(); });
+                        NumberInputDialog.Show(gameObject, "设置模块套数", $"「{mod.Name}」并入总账的套数：", capLink.Copies, 0.1, 99, v => { capLink.Copies = v; store.Save(); RefreshAll(); });
                     }));
                     r2.AddChild(MakeTinyBtn("P", "+", () => { capLink.Copies += 1; store.Save(); RefreshAll(); }));
                     mCard.AddChild(r2);
@@ -436,9 +436,9 @@ namespace OniModulePlannerMod.UI
                             sr2.AddChild(MakeTinyBtn($"CbSDown_{capSlotIdx}", "-10%", () => mutateSlot(
                                 p => { p.UptimePercent = Math.Max(0, p.UptimePercent - 10); },
                                 ex => { ex.UptimePercent = Math.Max(0, ex.UptimePercent - 10); })));
-                            sr2.AddChild(MakeTinyBtn($"CbSVal_{capSlotIdx}", $"{(slotUnlimited ? "倍率" : "占空")}:{slot.UptimePercent:0.#}%", () =>
+                            sr2.AddChild(MakeTinyBtn($"CbSVal_{capSlotIdx}", $"{(slotUnlimited ? "倍率" : "效率")}:{slot.UptimePercent:0.#}%", () =>
                             {
-                                string kindLbl = slotUnlimited ? "相变倍率" : "稼动率";
+                                string kindLbl = slotUnlimited ? "相变倍率" : "运行效率";
                                 NumberInputDialog.Show(gameObject, $"设置配方 #{capSlotIdx + 1} {kindLbl} (%)", $"{slotSpec?.Name ?? slot.BuildingId} {kindLbl} (0-{slotMaxDuty:0}%)：", slot.UptimePercent, 0, slotMaxDuty, v => mutateSlot(
                                     p => { p.UptimePercent = v; },
                                     ex => { ex.UptimePercent = v; }));
@@ -518,11 +518,11 @@ namespace OniModulePlannerMod.UI
                     bool cbUnlimited = WorkbenchCalculator.IsUnlimitedPhaseChange(spec);
                     double cbMaxDuty = cbUnlimited ? WorkbenchCalculator.MaxUnlimitedPhaseDutyPct : 100.0;
                     var r2 = CreateHRow("R2");
-                    r2.AddChild(new PLabel("CbDutyLbl") { Text = cbUnlimited ? "<color=#94A3B8>倍率:</color>" : "<color=#94A3B8>占空:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                    r2.AddChild(new PLabel("CbDutyLbl") { Text = cbUnlimited ? "<color=#94A3B8>倍率:</color>" : "<color=#94A3B8>效率:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                     r2.AddChild(MakeTinyBtn("DDown", "-10%", () => { cap.UptimePercent = Math.Max(0, cap.UptimePercent - 10); store.Save(); RefreshAll(); }));
-                    r2.AddChild(MakeTinyBtn("DutyVal", $"{(cbUnlimited ? "倍率" : "占空")}:{cap.UptimePercent:0.#}%", () =>
+                    r2.AddChild(MakeTinyBtn("DutyVal", $"{(cbUnlimited ? "倍率" : "效率")}:{cap.UptimePercent:0.#}%", () =>
                     {
-                        string kindLbl = cbUnlimited ? "相变倍率" : "稼动率";
+                        string kindLbl = cbUnlimited ? "相变倍率" : "运行效率";
                         NumberInputDialog.Show(gameObject, $"设置{kindLbl} (%)", $"{spec?.Name ?? cap.BuildingId} {kindLbl} (0-{cbMaxDuty:0}%)：", cap.UptimePercent, 0, cbMaxDuty, v => { cap.UptimePercent = v; store.Save(); RefreshAll(); });
                     }));
                     r2.AddChild(MakeTinyBtn("DUp", "+10%", () => { cap.UptimePercent = Math.Min(cbMaxDuty, cap.UptimePercent + 10); store.Save(); RefreshAll(); }));
@@ -671,7 +671,7 @@ namespace OniModulePlannerMod.UI
 
                 if (doc.Ranches.Count == 0)
                 {
-                    AddInfoCard(_leftContainer, "暂无散养小动物", new[] { "<color=#94A3B8>可点击上方「+ 添加动物」、「扫描并导入存档」或在「2. 动植物养殖」页点「合并入总账」导入（两边已隔离，互不误删）。</color>" });
+                    AddInfoCard(_leftContainer, "暂无散养小动物", new[] { "<color=#94A3B8>可点击上方「+ 添加动物」、「扫描并导入存档」或在「2. 动植物养殖」页点「并入总账」导入（两边已隔离，互不误删）。</color>" });
                 }
                 else
                 {
@@ -725,7 +725,7 @@ namespace OniModulePlannerMod.UI
 
                 if (doc.Plants.Count == 0)
                 {
-                    AddInfoCard(_leftContainer, "暂无散种植物", new[] { "<color=#94A3B8>可点击上方「+ 添加植物」、「扫描并导入存档」或在「2. 动植物养殖」页点「合并入总账」导入（两边已隔离，互不误删）。</color>" });
+                    AddInfoCard(_leftContainer, "暂无散种植物", new[] { "<color=#94A3B8>可点击上方「+ 添加植物」、「扫描并导入存档」或在「2. 动植物养殖」页点「并入总账」导入（两边已隔离，互不误删）。</color>" });
                 }
                 else
                 {
@@ -767,7 +767,7 @@ namespace OniModulePlannerMod.UI
                         string nm = string.IsNullOrWhiteSpace(g.CustomLabel) ? (sp?.Name ?? g.GeyserId) : g.CustomLabel;
                         return $"• <b>{nm}</b> ×{g.Count:0.#} 座 ({g.EruptionRateGs:0.#} g/s · 调谐×{g.GeotunerCount ?? 0})";
                     }).ToArray();
-                    AddInfoCard(_leftContainer, "已计入总账的独立间歇泉", gLines);
+                    AddInfoCard(_leftContainer, "已并入总账的独立间歇泉", gLines);
                 }
             }
 
@@ -2128,7 +2128,7 @@ namespace OniModulePlannerMod.UI
                 var hdrCard = CreateCard("EncyBldHdr");
                 hdrCard.AddChild(PlannerUiKit.MakeLeftLabel("T", $"<b><color=#38BDF8>{b.Name}</color></b> <color=#94A3B8>({b.EnName})</color>"));
                 hdrCard.AddChild(PlannerUiKit.MakeLeftLabel("Meta",
-                    $"分类：{catCn} · 来源：{dlcCn} · 默认占空：{b.DefaultUptime * 100:0}%" +
+                    $"分类：{catCn} · 来源：{dlcCn} · 默认效率：{b.DefaultUptime * 100:0}%" +
                     (!string.IsNullOrEmpty(b.ModSubmodule) ? $" · 子模块：{b.ModSubmodule}" : "")));
                 var br = CreateHRow("BA");
                 br.AddChild(MakeTinyBtn("AddB", "+加入当前模块", () => AddEntityToActiveModule(catalog, dlcs, "building", b.Id, null)));
@@ -2150,7 +2150,7 @@ namespace OniModulePlannerMod.UI
                         Label = "额定产热",
                         Value = $"{(b.HeatKdtu >= 0 ? "+" : "")}{b.HeatKdtu:0.##} kDTU/s",
                         ValueColor = b.HeatKdtu > 0 ? "#FB923C" : "#38BDF8",
-                        Subtext = $"默认占空比 {b.DefaultUptime * 100:0}%"
+                        Subtext = $"默认运行效率 {b.DefaultUptime * 100:0}%"
                     }
                 });
 

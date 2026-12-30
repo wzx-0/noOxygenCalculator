@@ -184,7 +184,7 @@ export const ModuleEngineeringSummary: React.FC<ModuleEngineeringSummaryProps> =
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {!analysis.solverDiagnostics.converged
-                  ? `多级闭环自动使用率在 ${analysis.solverDiagnostics.iterations} 轮后仍存在 ${analysis.solverDiagnostics.maxResidualPct.toFixed(2)}% 残差，建议锁定其中 1 台机器为固定稼动率。`
+                  ? `多级闭环自动效率在 ${analysis.solverDiagnostics.iterations} 轮后仍存在 ${analysis.solverDiagnostics.maxResidualPct.toFixed(2)}% 残差，建议锁定其中 1 台机器为固定运行效率。`
                   : `检测到双向闭环震荡（${analysis.solverDiagnostics.oscillatingSlotKeys.length} 个槽位），已自动启用阻尼收敛（${analysis.solverDiagnostics.iterations} 轮，残差 ${analysis.solverDiagnostics.maxResidualPct.toFixed(2)}%）。`}
               </span>
             </span>

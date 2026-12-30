@@ -908,7 +908,7 @@ namespace OniModulePlannerMod.UI
                 var choices = new List<SelectChoice>
                 {
                     new SelectChoice { Value = "conservative", Label = "保守（保底）", Description = "必掉取区间下限，概率掉落按 0 计，适合防断料规划" },
-                    new SelectChoice { Value = "expected", Label = "期望（推荐）", Description = "按长期数学期望统计，与逆向配平 / 自动占空一致" },
+                    new SelectChoice { Value = "expected", Label = "期望（推荐）", Description = "按长期数学期望统计，与逆向配平 / 自动效率一致" },
                     new SelectChoice { Value = "optimistic", Label = "乐观（上限）", Description = "必掉取区间上限，概率掉落按 100% 触发上限计" }
                 };
                 OptionSelectDialog.Show(gameObject, "选择随机矿业产出统计口径", choices, curMode, ch =>
@@ -951,7 +951,7 @@ namespace OniModulePlannerMod.UI
                         : "随机矿业产出说明（只读）";
                     string metaDesc = spec.StochasticMeta.Note ?? "";
                     if (showDemandNote)
-                        metaDesc = (string.IsNullOrEmpty(metaDesc) ? "" : metaDesc + " · ") + "按输出自动占空固定按期望值反推";
+                        metaDesc = (string.IsNullOrEmpty(metaDesc) ? "" : metaDesc + " · ") + "按输出自动效率固定按期望值反推";
                     choices.Add(new SelectChoice
                     {
                         Value = "__meta__",
@@ -1144,14 +1144,14 @@ namespace OniModulePlannerMod.UI
             var modColonyLink = store.Document.IncludedModules?.FirstOrDefault(x => x.ModuleId == mod.Id);
             bool isLinkedActive = modColonyLink != null && modColonyLink.Enabled;
             string colonyBtnTxt = isLinkedActive
-                ? "<color=#4ADE80>已入总账</color>"
-                : "+计入总账";
+                ? "<color=#4ADE80>已并入总账</color>"
+                : "+并入总账";
             actionRow2.AddChild(MakeTinyBtn("PushColonyBtn", colonyBtnTxt, () =>
             {
                 bool nowOn = store.ToggleModuleInColony(mod.Id);
                 SetStatus(nowOn
-                    ? $"已将模块「{mod.Name}」独立计入当前地图总账（可在旁侧直接调节套数，或在「4. 基地总账」中统一管理）。"
-                    : $"已暂停模块「{mod.Name}」计入当前地图总账。");
+                    ? $"已将模块「{mod.Name}」独立并入当前地图总账（可在旁侧直接调节套数，或在「4. 基地总账」中统一管理）。"
+                    : $"已暂停模块「{mod.Name}」并入当前地图总账。");
                 RefreshAll();
             }));
             if (isLinkedActive)
@@ -1388,11 +1388,11 @@ namespace OniModulePlannerMod.UI
                         string sumCol = rtDetail.Overloaded ? "#F87171" : "#38BDF8";
                         string capSuffix = rtDetail.Overloaded ? " → 限产100%" : "";
                         card.AddChild(PlannerUiKit.MakeLeftLabel("RtInfo",
-                            $"<color={sumCol}>多配方并行 ({slotCount}条) · 合计:{FormatDutyPct(rtDetail.RawTotalDemandPct)}%{capSuffix}</color> <color=#94A3B8>· 均电:{pStr}(峰{rtDetail.PeakPowerW:0}W) · 热:{(rtDetail.EffectiveHeatKdtu >= 0 ? "+" : "")}{rtDetail.EffectiveHeatKdtu:0.##} kDTU/s</color>"));
+                            $"<color={sumCol}>多配方并行 ({slotCount}条) · 合计:{FormatDutyPct(rtDetail.RawTotalDemandPct)}%{capSuffix}</color> <color=#94A3B8>· 均耗:{pStr}(峰{rtDetail.PeakPowerW:0}W) · 热:{(rtDetail.EffectiveHeatKdtu >= 0 ? "+" : "")}{rtDetail.EffectiveHeatKdtu:0.##} kDTU/s</color>"));
                     }
                     else if (rtDetail.IsUnlimitedPhaseChange)
                     {
-                        string phaseDir = rtDetail.AutoDutyMode == "demand" ? "按输出需求" : "按输入流量";
+                        string phaseDir = rtDetail.AutoDutyMode == "demand" ? "按输出" : "按输入";
                         string phaseTxt = rtDetail.AutoDutyActive
                             ? $"<color=#38BDF8>相变直算 (无速率上限)</color> · {phaseDir}折算倍率 <b>{FormatDutyPct(rtDetail.EffectiveDutyPct)}%</b>"
                             : $"<color=#38BDF8>相变直算 (手动定额)</color> · 基准倍率 <b>{FormatDutyPct(rtDetail.EffectiveDutyPct)}%</b>" +
@@ -1415,7 +1415,7 @@ namespace OniModulePlannerMod.UI
                                 : $" <color=#FACC15>(上游可支持 {FormatDutyPct(rtDetail.FlowSuggestedDutyPct.Value)}%)</color>")
                             : "";
                         card.AddChild(PlannerUiKit.MakeLeftLabel("RtInfo",
-                            $"<color=#94A3B8>实际占空:{dutySrc}{sugHint} · 均电:{pStr} · 热:{(rtDetail.EffectiveHeatKdtu >= 0 ? "+" : "")}{rtDetail.EffectiveHeatKdtu:0.##} kDTU/s</color>"));
+                            $"<color=#94A3B8>运行效率:{dutySrc}{sugHint} · 均耗:{pStr} · 热:{(rtDetail.EffectiveHeatKdtu >= 0 ? "+" : "")}{rtDetail.EffectiveHeatKdtu:0.##} kDTU/s</color>"));
                     }
 
                     if (!string.IsNullOrEmpty(rtDetail.ByproductConflictHint))
@@ -1558,7 +1558,7 @@ namespace OniModulePlannerMod.UI
                             ex => { ex.AutoDutyFromFlow = false; ex.UptimePercent = Math.Max(0, ex.UptimePercent - 10); })));
                         sRow2.AddChild(MakeTinyBtn($"SVal_{capSlotIdx}", sAuto ? $"自动({FormatDutyPct(slotRt?.EffectiveDutyPct ?? 0)}%)" : $"{slot.UptimePercent:0.#}%", () =>
                         {
-                            string kindLbl = slotUnlimited ? "相变倍率" : "占空比";
+                            string kindLbl = slotUnlimited ? "相变倍率" : "运行效率";
                             NumberInputDialog.Show(gameObject, $"设置配方 #{capSlotIdx + 1} {kindLbl} (%)", $"{slotSpec?.Name ?? slot.BuildingId} {kindLbl} (0-{slotMaxDuty:0}%)：", slot.UptimePercent, 0, slotMaxDuty, v => mutateSlot(
                                 p => { p.AutoDutyFromFlow = false; p.UptimePercent = v; },
                                 ex => { ex.AutoDutyFromFlow = false; ex.UptimePercent = v; }));
@@ -1595,8 +1595,8 @@ namespace OniModulePlannerMod.UI
                             if (sBasisMats.Count > 1)
                             {
                                 string mTxt = string.IsNullOrEmpty(sTargetMat)
-                                    ? (sBasis == "demand" ? "目标:全 ▼" : "目标:瓶颈 ▼")
-                                    : $"目标:{ShortLabel(catalog.GetMaterialName(sTargetMat), 5)} ▼";
+                                    ? (sBasis == "demand" ? "全部输出 ▼" : "全部输入 ▼")
+                                    : $"仅「{ShortLabel(catalog.GetMaterialName(sTargetMat), 5)}」 ▼";
                                 sRow2.AddChild(MakeTinyBtn($"SMat_{capSlotIdx}", mTxt, () =>
                                 {
                                     var choices = new List<SelectChoice>
@@ -1604,16 +1604,16 @@ namespace OniModulePlannerMod.UI
                                         new SelectChoice
                                         {
                                             Value = "",
-                                            Label = sBasis == "demand" ? "全部输出（取最大缺口）" : "全部输入（取瓶颈最小）",
+                                            Label = sBasis == "demand" ? "全部输出" : "全部输入",
                                             Description = sBasis == "demand" ? "按所有产出缺口最大值计算" : "按最短缺原料供给计算"
                                         }
                                     };
                                     foreach (var mId in sBasisMats)
                                     {
                                         string mName = catalog.GetMaterialName(mId);
-                                        choices.Add(new SelectChoice { Value = mId, Label = $"仅按「{mName}」", Description = $"按「{mName}」计算本条配方效率" });
+                                        choices.Add(new SelectChoice { Value = mId, Label = $"仅「{mName}」", Description = $"按「{mName}」计算本条配方效率" });
                                     }
-                                    OptionSelectDialog.Show(gameObject, $"选择配方 #{capSlotIdx + 1} 目标物质", choices, sTargetMat ?? "", ch => mutateSlot(
+                                    OptionSelectDialog.Show(gameObject, $"选择配方 #{capSlotIdx + 1} 自动效率目标物质", choices, sTargetMat ?? "", ch => mutateSlot(
                                         p => { p.AutoDutyMaterialId = string.IsNullOrEmpty(ch.Value) ? null : ch.Value; },
                                         ex => { ex.AutoDutyMaterialId = string.IsNullOrEmpty(ch.Value) ? null : ch.Value; }));
                                 }));
@@ -1731,11 +1731,11 @@ namespace OniModulePlannerMod.UI
                 }
                 else
                 {
-                    r2.AddChild(new PLabel("DutyLbl") { Text = "<color=#94A3B8>占空:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
+                    r2.AddChild(new PLabel("DutyLbl") { Text = "<color=#94A3B8>效率:</color>", TextStyle = PUITuning.Fonts.TextLightStyle });
                     r2.AddChild(MakeTinyBtn("DutyDown", "-10%", () => { cap.AutoDutyFromFlow = false; cap.UptimePercent = Math.Max(0, cap.UptimePercent - 10); store.Save(); RefreshAll(); }));
                     r2.AddChild(MakeTinyBtn("DutyVal", isAuto ? "自动" : $"{cap.UptimePercent:0}%", () =>
                     {
-                        NumberInputDialog.Show(gameObject, "设置占空比 (%)", $"{title} 占空比 (0-100%)：", cap.UptimePercent, 0, 100, v =>
+                        NumberInputDialog.Show(gameObject, "设置运行效率 (%)", $"{title} 运行效率 (0-100%)：", cap.UptimePercent, 0, 100, v =>
                         {
                             cap.AutoDutyFromFlow = false;
                             cap.UptimePercent = v;
@@ -1759,7 +1759,7 @@ namespace OniModulePlannerMod.UI
                     bool hasOuts = effSpec.Outputs != null && effSpec.Outputs.Count > 0;
                     if (hasIns && hasOuts)
                     {
-                        string basisLabel = effBasis == "demand" ? "<color=#4ADE80>按输出满足</color>" : "<color=#38BDF8>按输入消化</color>";
+                        string basisLabel = effBasis == "demand" ? "<color=#4ADE80>按输出</color>" : "<color=#38BDF8>按输入</color>";
                         r2.AddChild(MakeTinyBtn("AutoBasisBtn", basisLabel, () =>
                         {
                             cap.AutoDutyBasis = effBasis == "demand" ? "supply" : "demand";
@@ -1773,8 +1773,8 @@ namespace OniModulePlannerMod.UI
                     if (basisMats.Count > 1)
                     {
                         string matBtnTxt = string.IsNullOrEmpty(effTargetMat)
-                            ? (effBasis == "demand" ? "物质:全部(最大) ▼" : "物质:全部(瓶颈) ▼")
-                            : $"物质:{ShortLabel(catalog.GetMaterialName(effTargetMat), 6)} ▼";
+                            ? (effBasis == "demand" ? "全部输出 ▼" : "全部输入 ▼")
+                            : $"仅「{ShortLabel(catalog.GetMaterialName(effTargetMat), 6)}」 ▼";
                         r2.AddChild(MakeTinyBtn("AutoMatBtn", matBtnTxt, () =>
                         {
                             var choices = new List<SelectChoice>
@@ -1782,7 +1782,7 @@ namespace OniModulePlannerMod.UI
                                 new SelectChoice
                                 {
                                     Value = "",
-                                    Label = effBasis == "demand" ? "全部输出（取最大缺口）" : "全部输入（取瓶颈最小）",
+                                    Label = effBasis == "demand" ? "全部输出" : "全部输入",
                                     Description = effBasis == "demand" ? "满足该设备所有在模块内被消耗的产出需求" : "按模块内最短缺的原料供给决定消化效率"
                                 }
                             };
@@ -1792,7 +1792,7 @@ namespace OniModulePlannerMod.UI
                                 choices.Add(new SelectChoice
                                 {
                                     Value = mId,
-                                    Label = $"仅按「{mName}」",
+                                    Label = $"仅「{mName}」",
                                     Description = effBasis == "demand" ? $"按模块内对「{mName}」的消耗缺口计算效率" : $"按模块内「{mName}」的可用供给计算效率"
                                 });
                             }
@@ -2568,7 +2568,7 @@ namespace OniModulePlannerMod.UI
                             }
                         }
                         store.Save();
-                        SetStatus($"已自动补齐 {missingChannels.Count} 类缺失物流设备（并开启自动占空比）。");
+                        SetStatus($"已自动补齐 {missingChannels.Count} 类缺失物流设备（并开启自动效率）。");
                         RefreshAll();
                     }));
                 }
@@ -2637,7 +2637,7 @@ namespace OniModulePlannerMod.UI
                         if (count > 0)
                         {
                             store.Save();
-                            SetStatus($"已向模块「{mod.Name}」自动添加/更新 {count} 项等离子熔炉矿石熔炼配方（供给自动占空比）。");
+                            SetStatus($"已向模块「{mod.Name}」自动添加/更新 {count} 项等离子熔炉矿石熔炼配方（按输入自动效率）。");
                             RefreshAll();
                         }
                     });
@@ -4218,7 +4218,7 @@ namespace OniModulePlannerMod.UI
                                         SupportEnabled = false,
                                         SupportStacks = 1
                                     });
-                                    SetStatus($"已加入关联建筑：{bSpec.Name} ×{cand.SuggestedCount}（已自动开启{(isIn ? "按输入消化" : "按输出满足")}）。");
+                                    SetStatus($"已加入关联建筑：{bSpec.Name} ×{cand.SuggestedCount}（已自动开启{(isIn ? "按输入" : "按输出")}）。");
                                 }
                                 else if (cand.Kind == "critter" && catalog.Critters.TryGetValue(cand.Id, out var cSpec))
                                 {

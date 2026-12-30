@@ -1807,7 +1807,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
             </div>
 
             <p className="text-xs text-oni-text-subtle leading-relaxed">
-              作为外部边界目标驱动下方设备自动效率、功耗分析并追踪达标进度；最终模块净收支与殖民地总账仍按真实建筑/动植物核算。
+              作为外部边界目标驱动下方设备自动效率、功耗分析并追踪达标进度；最终模块净收支与基地总账仍按真实建筑/动植物核算。
             </p>
 
                 {/* Add Preset Form */}
@@ -2521,8 +2521,8 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                     isClosedTurbineAuto
                                       ? '开启后将按蒸汽室实际热负荷（液温调节器排热 + 精炼冷却液热 + 火山/间歇泉可提取热）自动推算蒸汽涡轮机发电与删热效率'
                                       : isLogisticsAuto
-                                        ? '开启后将根据本模块实际气体/液体/固体/制冷负荷自动推算使用率与平均功耗'
-                                        : '开启后可选择按输入供给消化或按输出消耗需求自动计算运行效率'
+                                        ? '开启后将根据本模块实际气体/液体/固体/制冷负荷自动推算运行效率与平均功耗'
+                                        : '开启后可选择按输入或按输出自动计算运行效率'
                                   }
                                   onClick={() =>
                                     patchActiveModule((cur) => ({
@@ -2605,7 +2605,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                       (detail?.isUnlimitedPhaseChange ??
                                       isUnlimitedPhaseChangeRecipe(r))
                                         ? `${r.name}相变倍率`
-                                        : `${r.name}稼动率`
+                                        : `${r.name}运行效率`
                                     }
                                     className={`${
                                       (detail?.isUnlimitedPhaseChange ??
@@ -2690,7 +2690,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                           <span className="text-oni-oxygen">
                             {detail.autoDutyActive
                               ? `相变直算（无速率上限）· ${
-                                  detail.autoDutyMode === 'demand' ? '按输出需求' : '按输入流量'
+                                  detail.autoDutyMode === 'demand' ? '按输出' : '按输入'
                                 }折算倍率 ${formatDutyPct(detail.effectiveDutyPct)}%`
                               : `相变直算（无速率上限）· 手动设定倍率 ${formatDutyPct(detail.effectiveDutyPct)}%`}
                           </span>
@@ -2717,7 +2717,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             </span>
                             {showMachineDetails && detail && r.logisticsSpec && detail.flowSuggestedDutyPct !== null && (
                               <span className="text-oni-text-muted">
-                                使用率 {formatDutyPct(detail.effectiveDutyPct)}% (波动{' '}
+                                运行效率 {formatDutyPct(detail.effectiveDutyPct)}% (波动{' '}
                                 {detail.dutyRangePct[0]}%~{detail.dutyRangePct[1]}%)
                               </span>
                             )}
@@ -2725,14 +2725,14 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               <span className="text-oni-oxygen">
                                 {limMatName
                                   ? `按输入「${limMatName}」自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
-                                  : '模块内暂无对应原料供给 (0%)'}
+                                  : '模块内暂无对应输入供给 (0%)'}
                               </span>
                             )}
                             {detail && detail.autoDutyMode === 'demand' && (
                               <span className="text-oni-bio">
                                 {limMatName
                                   ? `按输出「${limMatName}」自动 ${formatDutyPct(detail.effectiveDutyPct)}%`
-                                  : '模块内暂无对应产出需求 (0%)'}
+                                  : '模块内暂无对应输出需求 (0%)'}
                               </span>
                             )}
                             {detail &&
@@ -2902,7 +2902,10 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             }
                           />
 
-                          {entry.autoDutyFromFlow && isFlowAutoCapable && effectiveBasis && (
+                          {!(rawR.stages && rawR.stages.length > 0) &&
+                            entry.autoDutyFromFlow &&
+                            isFlowAutoCapable &&
+                            effectiveBasis && (
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                               <span className="text-oni-text-subtle shrink-0 whitespace-nowrap">效率依据</span>
                               <div className="inline-flex rounded-md border border-oni-border bg-oni-surface overflow-hidden">
@@ -3004,7 +3007,10 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 (rawR.fuelOptions && rawR.fuelOptions.length > 1) ||
                                 (rawR.stages && rawR.stages.length > 0) ||
                                 Boolean(rawR.stochasticMeta) ||
-                                (entry.autoDutyFromFlow && isFlowAutoCapable && effectiveBasis)
+                                (!(rawR.stages && rawR.stages.length > 0) &&
+                                  entry.autoDutyFromFlow &&
+                                  isFlowAutoCapable &&
+                                  effectiveBasis)
                                   ? 'pt-1.5 border-t border-oni-border/50'
                                   : ''
                               }`}

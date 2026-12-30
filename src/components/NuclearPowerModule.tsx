@@ -879,7 +879,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
           {/* Machine Efficiency / Duty Cycle Breakdown */}
           <div className="space-y-2">
             <div className="text-xs font-semibold text-oni-text-muted">
-              机器配置与工作效率（稼动率）
+              机器配置与运行效率
             </div>
             {activeRoute.machines.map((m) => (
               <div

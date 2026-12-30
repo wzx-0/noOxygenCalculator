@@ -347,7 +347,7 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
                     </span>
                   </div>
                   <p className="text-xs text-oni-text-muted mt-0.5">
-                    自动将当前模块净产出的金属矿石配入等离子熔炉（98% 产率，按供给自动占空比），并估算熔融金属与炉渣降温至 {analysis.targetTempC}°C 的热负荷。
+                    自动将当前模块净产出的金属矿石配入等离子熔炉（98% 产率，按输入自动效率），并估算熔融金属与炉渣降温至 {analysis.targetTempC}°C 的热负荷。
                   </p>
                 </div>
 
@@ -413,7 +413,7 @@ export const CoolingAnalysisCard: React.FC<CoolingAnalysisCardProps> = ({
                     <span
                       key={item.oreId}
                       className="inline-flex items-center gap-1 rounded-md border border-oni-border bg-oni-bg px-2 py-0.5 text-xs font-mono tabular-nums text-oni-text-body"
-                      title={`熔炼 ${ore?.name || item.oreId} (${(item.exactFurnaces * 100).toFixed(1)}% 熔炉占空比) → 产热约 ${item.heatKdtu.toFixed(1)} kDTU/s`}
+                      title={`熔炼 ${ore?.name || item.oreId} (${(item.exactFurnaces * 100).toFixed(1)}% 熔炉效率) → 产热约 ${item.heatKdtu.toFixed(1)} kDTU/s`}
                     >
                       <EntityIcon
                         category="material"

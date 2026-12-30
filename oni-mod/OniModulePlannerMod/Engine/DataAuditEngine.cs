@@ -126,7 +126,7 @@ namespace OniModulePlannerMod.Engine
                         EntityId = b.Id,
                         EntityName = b.Name,
                         Severity = "error",
-                        Rule = "默认稼动率越界",
+                        Rule = "默认运行效率越界",
                         Detail = $"defaultUptime={b.DefaultUptime}，应在 [0, 1] 区间"
                     });
                 }

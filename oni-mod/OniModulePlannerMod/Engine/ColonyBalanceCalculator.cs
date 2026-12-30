@@ -1048,7 +1048,7 @@ namespace OniModulePlannerMod.Engine
                 if (!bldMap.TryGetValue(b.BuildingId ?? "", out var r) || !dlcs.Contains(r.Dlc)) continue;
                 double mult = WorkbenchCalculator.GetSupportMultiplier(catalog, bldMap, b);
                 string supStr = mult > 1.001 ? $" · U60 辅助加速 +{(mult - 1) * 100:0}%" : "";
-                sb.AppendLine($"- **{r.Name}** ×{b.Count:0.#} (稼动率 {b.UptimePercent:0}%{supStr})");
+                sb.AppendLine($"- **{r.Name}** ×{b.Count:0.#} (运行效率 {b.UptimePercent:0}%{supStr})");
             }
 
             if (doc.Ranches != null && doc.Ranches.Count > 0)

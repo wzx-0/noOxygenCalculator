@@ -779,7 +779,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
           {/* Machine Efficiency / Duty Cycle Cards */}
           <div className="rounded-xl border border-oni-border bg-oni-surface p-3.5 space-y-2.5">
             <div className="text-xs font-bold text-oni-text-strong">
-              机器配置与工作效率（稼动率）
+              机器配置与运行效率
             </div>
             {activeRoute.machines.map((m) => (
               <div

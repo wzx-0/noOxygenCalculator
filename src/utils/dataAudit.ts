@@ -181,7 +181,7 @@ export function runFullDataAudit(enabledDlcs?: DlcId[]): FullAuditReport {
         entityId: b.id,
         entityName: b.name,
         severity: 'error',
-        rule: '默认稼动率越界',
+        rule: '默认运行效率越界',
         detail: `defaultUptime=${b.defaultUptime}，应在 [0, 1] 区间`,
       });
     }

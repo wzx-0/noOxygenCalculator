@@ -624,7 +624,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-oni-text-strong tracking-tight">
-            动植物养殖配比
+            动植物养殖
           </h1>
           <p className="text-xs text-oni-text-muted mt-0.5">
             核算全版本小动物与植物混养闭环、空间畜舍及蛋肉产出。
@@ -664,7 +664,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-oni-text-strong">
-              独立种养草稿区
+              独立养殖草稿区
             </span>
             <span className="text-xs font-mono text-oni-oxygen">
               本页试算与清空不影响「{activeMapName}」基地总账
@@ -690,14 +690,14 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
                 });
               } else {
                 setActionToast({
-                  text: '草稿区暂无有效数量可合并入总账。',
+                  text: '草稿区暂无有效数量可并入总账。',
                 });
               }
             }}
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-oni-bio hover:bg-oni-bio-hover disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-oni-on-accent transition-colors whitespace-nowrap shrink-0"
           >
             <GitMerge className="w-3.5 h-3.5" />
-            合并入总账
+            并入总账
           </button>
           <button
             type="button"
@@ -754,7 +754,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
               onChangeRanches([]);
               onChangePlants([]);
               setActionToast({
-                text: `已清空种养草稿区（「${activeMapName}」基地总账未受影响）`,
+                text: `已清空养殖草稿区（「${activeMapName}」基地总账未受影响）`,
               });
             }}
             className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-oni-border bg-oni-bg hover:border-oni-heat/60 text-oni-text-muted hover:text-oni-heat disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors whitespace-nowrap shrink-0"
@@ -3651,7 +3651,7 @@ export const RanchingModule: React.FC<RanchingModuleProps> = ({
               }
               setMode('forward');
               setActionToast({
-                text: `已按 ${plan.targetDupes} 人「${plan.recipeName}」一键配齐 ${plan.requiredCritters.length} 种动物 + ${plan.requiredPlants.length} 种植物到种养草稿区`,
+                text: `已按 ${plan.targetDupes} 人「${plan.recipeName}」一键配齐 ${plan.requiredCritters.length} 种动物 + ${plan.requiredPlants.length} 种植物到养殖草稿区`,
               });
             }}
           />

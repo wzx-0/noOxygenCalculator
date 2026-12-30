@@ -331,7 +331,7 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
                     <div>
                       <div className="text-oni-text-strong font-medium">配套传输机器预估</div>
                       <div className="text-xs text-oni-text-subtle">
-                        工作台内气泵/水泵/清扫器数量与使用率估算
+                        工作台内气泵/水泵/清扫器数量与运行效率估算
                       </div>
                     </div>
                     <input

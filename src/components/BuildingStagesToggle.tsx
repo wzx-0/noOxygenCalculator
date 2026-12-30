@@ -210,8 +210,8 @@ export const BuildingStagesToggle: React.FC<BuildingStagesToggleProps> = ({
                         data-testid={`stage-auto-${st.id}`}
                         title={
                           isAuto
-                            ? '点击切回手动 0–100% 运转率'
-                            : '点击开启自动效率（按模块内原料供给或产出需求自动求解）'
+                            ? '点击切回手动 0–100% 运行效率'
+                            : '点击开启自动效率（按输入或按输出自动求解）'
                         }
                         onClick={(ev) => {
                           ev.stopPropagation();
@@ -251,14 +251,14 @@ export const BuildingStagesToggle: React.FC<BuildingStagesToggleProps> = ({
                               touchFriendly ? 'min-h-[32px] px-2' : 'h-6 px-1.5'
                             }`}
                           >
-                            {basis === 'supply' ? '按供料' : '按需求'}
+                            {basis === 'supply' ? '按输入' : '按输出'}
                           </button>
                         )}
                         {candidateMats.length > 1 && (
                           <ResponsiveSelect
                             mode={touchFriendly ? 'mobile' : 'auto'}
-                            title={`${label} · 自动平衡依据物质`}
-                            ariaLabel={`${label}自动平衡依据物质`}
+                            title={`${label} · 自动效率目标物质`}
+                            ariaLabel={`${label}自动效率目标物质`}
                             value={cfg.autoDutyMaterialId || ''}
                             onChange={(nextVal) =>
                               emitUpdate(st.id, {
@@ -266,10 +266,13 @@ export const BuildingStagesToggle: React.FC<BuildingStagesToggleProps> = ({
                               })
                             }
                             options={[
-                              { value: '', label: '自动瓶颈' },
+                              {
+                                value: '',
+                                label: basis === 'demand' ? '全部输出' : '全部输入',
+                              },
                               ...candidateMats.map((m) => ({
                                 value: m.materialId,
-                                label: ALL_MATERIAL_MAP[m.materialId]?.name || m.materialId,
+                                label: `仅「${ALL_MATERIAL_MAP[m.materialId]?.name || m.materialId}」`,
                               })),
                             ]}
                             className={`rounded border border-oni-border/70 bg-oni-bg text-[11px] text-oni-text-strong px-1.5 ${
@@ -310,7 +313,7 @@ export const BuildingStagesToggle: React.FC<BuildingStagesToggleProps> = ({
                               uptimePercent: val,
                             })
                           }
-                          ariaLabel={`${label}稼动率`}
+                          ariaLabel={`${label}运行效率`}
                           className={`${
                             touchFriendly ? 'w-16 h-8 text-sm' : 'w-14 h-6 text-xs'
                           } rounded border border-oni-border bg-oni-bg px-1.5 font-mono text-oni-text-strong tabular-nums`}

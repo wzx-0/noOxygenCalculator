@@ -752,7 +752,7 @@ namespace OniModulePlannerMod.UI
                 if (ledgerBtnGo != null)
                 {
                     var t = ledgerBtnGo.GetComponentInChildren<LocText>();
-                    if (t != null) t.SetText(includeInLedger ? "<color=#4ADE80>[✓] 立即计入总账</color>" : "[ ] 仅存工作台");
+                    if (t != null) t.SetText(includeInLedger ? "<color=#4ADE80>[✓] 立即并入总账</color>" : "[ ] 仅存工作台");
                 }
                 if (wildBtnGo != null)
                 {
@@ -826,7 +826,7 @@ namespace OniModulePlannerMod.UI
                         row.AddChild(new PButton("DutyBtn")
                         {
                             Text = $"使用率:{b.UptimePercent:0.#}%",
-                            ToolTip = "点击微调该设备在此模块中的稼动率/使用率",
+                            ToolTip = "点击微调该设备在此模块中的运行效率",
                             Margin = new RectOffset(6, 6, 2, 2),
                             FlexSize = Vector2.zero,
                             OnClick = _ =>
@@ -1034,7 +1034,7 @@ namespace OniModulePlannerMod.UI
 
             var ledBtn = new PButton("RegLedBtn")
             {
-                Text = "<color=#4ADE80>[✓] 立即计入总账</color>",
+                Text = "<color=#4ADE80>[✓] 立即并入总账</color>",
                 Margin = new RectOffset(8, 8, 3, 3),
                 FlexSize = Vector2.zero,
                 OnClick = _ => { includeInLedger = !includeInLedger; UpdateHeaderControls(); }

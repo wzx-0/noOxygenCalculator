@@ -225,13 +225,13 @@ export interface MobileWorkspaceProps {
 
 const TAB_TITLE: Record<NavTab, string> = {
   wiki_graph: '关系导图',
-  production: '模块配比',
+  production: '模块工作台',
   blueprint: '蓝图预览',
-  ranching: '动植物种养',
+  ranching: '动植物养殖',
   nuclear_calc: '核电设计',
-  material_loop: '殖民地总账',
+  material_loop: '基地总账',
   geyser_calc: '间歇泉计算',
-  reference: '参数速查库',
+  reference: '数据与自检',
 };
 
 const PRIMARY_TABS: Array<{
@@ -240,8 +240,8 @@ const PRIMARY_TABS: Array<{
   icon: React.FC<{ className?: string }>;
 }> = [
   { id: 'wiki_graph', label: '导图', icon: GitFork },
-  { id: 'production', label: '配比', icon: Factory },
-  { id: 'ranching', label: '种养', icon: Bug },
+  { id: 'production', label: '工作台', icon: Factory },
+  { id: 'ranching', label: '养殖', icon: Bug },
   { id: 'material_loop', label: '总账', icon: Repeat },
 ];
 
@@ -1023,7 +1023,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
                       },
                       {
                         label: '配套传输机器预估',
-                        desc: '模块内气泵、液泵、清扫器数量与占空比估算',
+                        desc: '模块内气泵、液泵、清扫器数量与运行效率估算',
                         checked: !prefs.hideTransportEstimator,
                         onToggle: () => prefs.setHideTransportEstimator((v) => !v),
                       },
@@ -1035,7 +1035,7 @@ export const MobileWorkspace: React.FC<MobileWorkspaceProps> = ({
                       },
                       {
                         label: '全链路明细表与建造清单 BOM',
-                        desc: '在模块配比页展开完整物料表与建材总量',
+                        desc: '在模块工作台展开完整物料表与建材总量',
                         checked: prefs.showFullIoAndBom,
                         onToggle: () => prefs.setShowFullIoAndBom((v) => !v),
                       },

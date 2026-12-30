@@ -684,7 +684,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
 
             {includedModules.length === 0 ? (
               <div className="text-xs text-oni-text-subtle py-2">
-                暂未关联模块，可从上方选择或在「模块配比」点击「并入殖民地总账」
+                暂未关联模块，可从上方选择或在「模块工作台」点击「并入总账」
               </div>
             ) : (
               <div className="divide-y divide-oni-border/70">
@@ -764,7 +764,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                               : 'border-oni-border bg-oni-bg text-oni-text-muted'
                           }`}
                         >
-                          {link.enabled ? '已计入总账' : '已暂停计入'}
+                          {link.enabled ? '已并入总账' : '已暂停并入'}
                         </button>
 
                         <div className="flex items-center gap-1.5">
@@ -910,8 +910,8 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
               {onNavigateTab && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {[
-                    { tab: 'production' as const, label: '去模块配比' },
-                    { tab: 'ranching' as const, label: '去动植物种养' },
+                    { tab: 'production' as const, label: '去模块工作台' },
+                    { tab: 'ranching' as const, label: '去动植物养殖' },
                     { tab: 'geyser_calc' as const, label: '去间歇泉计算' },
                   ].map((nav) => (
                     <button

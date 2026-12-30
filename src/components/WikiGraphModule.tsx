@@ -4303,8 +4303,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                       }
                                       title={
                                         isLogisticsAuto
-                                          ? '按模块介质流量自动推算使用率'
-                                          : '按模块内已有原料产出自动计算运行效率'
+                                          ? '按模块介质流量自动计算运行效率'
+                                          : '按输入或按输出自动计算运行效率'
                                       }
                                       className={`px-1.5 py-0.5 rounded border font-mono whitespace-nowrap ${
                                         e.autoDutyFromFlow
@@ -4321,7 +4321,12 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                         : isSupplyAutoCapable &&
                                             bDetail?.flowSuggestedDutyPct !== null &&
                                             bDetail?.flowSuggestedDutyPct !== undefined
-                                          ? `按产出${fmtPct(
+                                          ? `${
+                                              bDetail.autoDutyBasis === 'demand' ||
+                                              bld.inputs.length === 0
+                                                ? '按输出'
+                                                : '按输入'
+                                            } ${fmtPct(
                                               bDetail.isUnlimitedPhaseChange
                                                 ? bDetail.flowSuggestedDutyPct
                                                 : Math.min(100, bDetail.flowSuggestedDutyPct),
@@ -4353,8 +4358,8 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                         ? limMatName
                                           ? `按${limMatName} ${fmtPct(bDetail.effectiveDutyPct)}%`
                                           : bDetail.autoDutyMode === 'demand'
-                                            ? '无内耗 0%'
-                                            : '无内供 0%'
+                                            ? '暂无输出需求 0%'
+                                            : '暂无输入供给 0%'
                                         : `自动 ${fmtPct(bDetail.effectiveDutyPct)}% (${bDetail.dutyRangePct[0]}%~${bDetail.dutyRangePct[1]}%)`}
                                     </span>
                                   ) : (
@@ -4363,7 +4368,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                         {(bDetail?.isUnlimitedPhaseChange ??
                                         isUnlimitedPhaseChangeRecipe(bld))
                                           ? '倍率'
-                                          : '开工率'}
+                                          : '运行效率'}
                                       </span>
                                       <NumericInput
                                         min={0}
@@ -4386,7 +4391,7 @@ export const WikiGraphModule: React.FC<WikiGraphModuleProps> = ({
                                           (bDetail?.isUnlimitedPhaseChange ??
                                           isUnlimitedPhaseChangeRecipe(bld))
                                             ? '相变倍率'
-                                            : '开工率'
+                                            : '运行效率'
                                         }
                                         className={`${
                                           (bDetail?.isUnlimitedPhaseChange ??
