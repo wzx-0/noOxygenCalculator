@@ -160,6 +160,7 @@ import {
   resolveEffectiveAutoDutyMaterialId,
   roundDutyPctForInput,
 } from '../../utils/workbenchCalc';
+import { hasParallelStages } from '../../utils/calc/recipeResolver';
 import { BuildingFuelSelector } from '../BuildingFuelSelector';
 import { BuildingMultiRecipePanel } from '../BuildingMultiRecipePanel';
 import { BuildingRecipeSelector } from '../BuildingRecipeSelector';
@@ -2092,7 +2093,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                       </div>
 
                       <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-                        {!isMultiRecipe && !(r.stages && r.stages.length > 0) && canAutoDuty && (
+                        {!isMultiRecipe && !(!r.logisticsSpec && hasParallelStages(r)) && canAutoDuty && (
                           <button
                             type="button"
                             onClick={() =>
@@ -2221,7 +2222,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                       )}
 
                       {!isMultiRecipe &&
-                        !(r.stages && r.stages.length > 0) &&
+                        !(!r.logisticsSpec && hasParallelStages(r)) &&
                         entry.autoDutyFromFlow &&
                         isFlowAutoCapable &&
                         effectiveBasis && (

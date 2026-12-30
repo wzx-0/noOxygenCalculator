@@ -173,6 +173,7 @@ import {
   resolveEffectiveAutoDutyMaterialId,
   roundDutyPctForInput,
 } from '../utils/workbenchCalc';
+import { hasParallelStages } from '../utils/calc/recipeResolver';
 
 interface ProductionPlannerModuleProps {
   enabledDlcs: DlcId[];
@@ -2902,7 +2903,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             }
                           />
 
-                          {!(rawR.stages && rawR.stages.length > 0) &&
+                          {!(!rawR.logisticsSpec && hasParallelStages(rawR)) &&
                             entry.autoDutyFromFlow &&
                             isFlowAutoCapable &&
                             effectiveBasis && (
@@ -3007,7 +3008,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                                 (rawR.fuelOptions && rawR.fuelOptions.length > 1) ||
                                 (rawR.stages && rawR.stages.length > 0) ||
                                 Boolean(rawR.stochasticMeta) ||
-                                (!(rawR.stages && rawR.stages.length > 0) &&
+                                (!(!rawR.logisticsSpec && hasParallelStages(rawR)) &&
                                   entry.autoDutyFromFlow &&
                                   isFlowAutoCapable &&
                                   effectiveBasis)

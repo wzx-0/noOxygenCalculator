@@ -825,13 +825,13 @@ namespace OniModulePlannerMod.UI
 
                         row.AddChild(new PButton("DutyBtn")
                         {
-                            Text = $"使用率:{b.UptimePercent:0.#}%",
+                            Text = $"效率:{b.UptimePercent:0.#}%",
                             ToolTip = "点击微调该设备在此模块中的运行效率",
                             Margin = new RectOffset(6, 6, 2, 2),
                             FlexSize = Vector2.zero,
                             OnClick = _ =>
                             {
-                                NumberInputDialog.Show(dialogRootGo ?? parent, "微调设备使用率 (%)", $"{nm} 在模块中的运行使用率 (0-100%)：", b.UptimePercent, 0, 100, v =>
+                                NumberInputDialog.Show(dialogRootGo ?? parent, "微调设备运行效率 (%)", $"{nm} 在模块中的运行效率 (0-100%)：", b.UptimePercent, 0, 100, v =>
                                 {
                                     b.UptimePercent = Math.Round(v, 1);
                                     b.AutoDutyFromFlow = false;

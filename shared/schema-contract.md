@@ -105,7 +105,7 @@ Web 网页端、游戏内 Mod、小黑盒小程序手机端与 PC 端的 JSON �
 - `BuildingEntry` 可选单机多配方并行槽位字段（向后兼容，缺省或空数组时行为与单配方完全一致）：
   - `extraRecipes?: Array<{ buildingId: string; uptimePercent: number; autoDutyFromFlow?: boolean; autoDutyBasis?: "supply" | "demand"; autoDutyMaterialId?: string | null; enabledStages?: string[]; selectedFuelId?: string }>`：允许同一台实体机器（同 `machineGroup` 的非物流设备）同时挂载多条配方并行调度。主配方为槽位 0，`extraRecipes` 为附加槽位；各槽位独立支持手动占空比或按输入/按输出自动效率；BOM 仅计一次实体台数，峰值功率取同机多槽位最大值 × 台数，平均功率、产热、输入输出与降温显热按各槽位实际占空比相加。当同一台机器所有槽位原始占空比之和超过 `100%` 时，计算引擎标记超载并按 `overloadScale = 100 / rawTotalDemandPct` 等比限产，同时给出推荐补齐台数 `ceil(count * rawTotalDemandPct / 100)`（一键补台时手动槽位按 `oldCount / newCount` 等比折算，自动槽位由流求解器重新收敛）。
 - `UserCustomModule` 可选外部边界预设字段（向后兼容，缺省为空数组）：
-  - `presetFlows?: Array<{ id: string; direction: "input" | "output"; materialId: string; amountPerCycle: number }>`：模块的外部供给预设输入（`"input"`）或目标产出（`"output"`），`amountPerCycle` 统一按周期规范单位存储（质量为 `kg/周期`、热量食物为 `kcal/周期`、计数为 `个/周期`）。仅作为求解器边界驱动自动效率、功率分析与达标进度统计，不篡改真实单位的净收支与殖民地总账。
+  - `presetFlows?: Array<{ id: string; direction: "input" | "output"; materialId: string; amountPerCycle: number }>`：模块的外部供给预设输入（`"input"`）或目标产出（`"output"`），`amountPerCycle` 统一按周期规范单位存储（质量为 `kg/周期`、热量食物为 `kcal/周期`、计数为 `个/周期`）。仅作为求解器边界驱动自动效率、功率分析与达标进度统计，不篡改真实单位的净收支与基地总账。
 - `UserCustomModule` 可选蒸汽室降温目标温度字段（向后兼容，缺省为 `35`°C）：
   - `coolingTargetTempC?: number`：高温建筑出料与高温泉源/火山的降温目标使用温度（°C），结合精炼冷却液热 `coolantHeatKdtu` 与显热公式 `Q = (kg/s) × SHC × (T_out - T_target)` 计算总排热量（`kDTU/s`）；按 `SteamTurbine.cs` 200°C 闭环自发热回流耦合（单台吸热 `877.59`，自发热 `91.759`，净对外删热 `785.831 kDTU/s`）核算推荐蒸汽机台数与含蒸汽机冷却在内的液冷机总负荷（`lowTempHeatKdtu + turbineSelfHeatKdtu`）。
 - 顶层可选随机矿业统计口径字段（向后兼容，缺省为 `"expected"`）：

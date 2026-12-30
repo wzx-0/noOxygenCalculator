@@ -136,7 +136,7 @@ namespace OniModulePlannerMod.UI
                 }
                 SaveImportDialog.Show(
                     gameObject,
-                    "导入存档动植物至独立种养设计区",
+                    "导入存档动植物至独立养殖草稿区",
                     scope,
                     catalog,
                     dlcs,
@@ -155,11 +155,11 @@ namespace OniModulePlannerMod.UI
                         var (rAdd, rUpd) = store.MergeRanches(doc.PlannerRanches, sel.Ranches, replaceExisting: sel.ReplaceCheckedCategories && sel.Ranches.Count > 0);
                         var (pAdd, pUpd) = store.MergePlants(doc.PlannerPlants, sel.Plants, replaceExisting: sel.ReplaceCheckedCategories && sel.Plants.Count > 0);
                         store.Save();
-                        SetStatus($"已导入种养设计区：动物 +{rAdd}/更新{rUpd}，植物 +{pAdd}/更新{pUpd}（总账数据不受影响）。");
+                        SetStatus($"已导入养殖草稿区：动物 +{rAdd}/更新{rUpd}，植物 +{pAdd}/更新{pUpd}（总账数据不受影响）。");
                         RefreshAll(resetScroll: true);
                     });
             }));
-            r1.AddChild(MakeTinyBtn("ClrRanchBtn", "清空设计区", () =>
+            r1.AddChild(MakeTinyBtn("ClrRanchBtn", "清空草稿区", () =>
             {
                 doc.PlannerRanches.Clear();
                 doc.PlannerPlants.Clear();
@@ -383,7 +383,7 @@ namespace OniModulePlannerMod.UI
                 }
                 store.Save();
                 _ranchMode = "forward";
-                SetStatus($"已按「{plan.RecipeName}」一键配齐 {plan.RequiredCritters.Count} 种动物 + {plan.RequiredPlants.Count} 种植物到种养设计区。");
+                SetStatus($"已按「{plan.RecipeName}」一键配齐 {plan.RequiredCritters.Count} 种动物 + {plan.RequiredPlants.Count} 种植物到养殖草稿区。");
                 RefreshAll(resetScroll: true);
             }));
             kpiCard.AddChild(actRow);
