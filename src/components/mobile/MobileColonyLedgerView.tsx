@@ -408,10 +408,10 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                 const isDeficit = row.netPerCycle < -0.01;
                 const isBalanced = Math.abs(row.netPerCycle) <= 0.01;
                 const open = matOverrides[row.materialId] ?? showMachineDetails;
-                const stockTons = stockpiles[row.materialId] || 0;
+                const stockVal = stockpiles[row.materialId] || 0;
                 const daysLeft =
-                  isDeficit && stockTons > 0
-                    ? Math.floor((stockTons * 1000) / Math.abs(row.netPerCycle))
+                  isDeficit && stockVal > 0
+                    ? Math.floor(stockVal / Math.abs(row.netPerCycle))
                     : null;
 
                 return (
@@ -506,15 +506,16 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                       <div className="px-3 pb-3 pt-2 border-t border-oni-border/70 bg-oni-bg/60 space-y-2 text-xs">
                         {isDeficit && (
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-oni-text-muted">当前库存（吨）</span>
+                            <span className="text-oni-text-muted">当前库存（kg/原生单位）</span>
                             <NumericInput
                               min={0}
+                              max={1000000000}
                               allowDecimal
                               defaultValue={0}
-                              value={stockTons}
+                              value={stockVal}
                               onChange={(val) => onChangeStockpile(row.materialId, val)}
-                              ariaLabel="当前库存吨数"
-                              className="w-24 h-8 rounded-lg border border-oni-border bg-oni-surface px-2 text-right font-mono text-xs text-oni-text-strong tabular-nums"
+                              ariaLabel={`${mat?.name || row.materialId} 初始库存`}
+                              className="w-28 h-8 rounded-lg border border-oni-border bg-oni-surface px-2 text-right font-mono text-xs text-oni-text-strong tabular-nums"
                             />
                           </div>
                         )}

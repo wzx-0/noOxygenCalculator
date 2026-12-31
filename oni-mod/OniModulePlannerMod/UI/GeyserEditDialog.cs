@@ -58,11 +58,11 @@ namespace OniModulePlannerMod.UI
                         return;
 
                     geyser.CustomLabel = string.IsNullOrWhiteSpace(labelStr) ? (spec?.Name ?? geyser.GeyserId) : labelStr.Trim();
-                    if (TryParseNonNeg(rateStr, out double r)) geyser.EruptionRateGs = r;
-                    if (TryParseNonNeg(durStr, out double d)) geyser.EruptionDurationSec = d;
-                    if (TryParsePositive(perStr, out double p)) geyser.EruptionPeriodSec = p;
-                    if (TryParseNonNeg(actStr, out double a)) geyser.ActiveCycles = a;
-                    if (TryParsePositive(totStr, out double t)) geyser.TotalPeriodCycles = t;
+                    if (TryParseNonNeg(rateStr, out double r)) geyser.EruptionRateGs = Math.Min(2400000.0, r);
+                    if (TryParseNonNeg(durStr, out double d)) geyser.EruptionDurationSec = Math.Min(10000.0, d);
+                    if (TryParsePositive(perStr, out double p)) geyser.EruptionPeriodSec = Math.Min(40000.0, p);
+                    if (TryParseNonNeg(actStr, out double a)) geyser.ActiveCycles = Math.Min(1000.0, a);
+                    if (TryParsePositive(totStr, out double t)) geyser.TotalPeriodCycles = Math.Min(1000.0, t);
                     if (hasDrill)
                     {
                         if (TryParseNonNeg(drillOutStr, out double dOut)) geyser.DrillOutputKgPerCycle = dOut;

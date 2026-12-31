@@ -895,7 +895,7 @@ namespace OniModulePlannerMod.UI
                         : "设库存";
                     top.AddChild(MakeTinyBtn("StkBtn", stkTxt, () =>
                     {
-                        NumberInputDialog.Show(gameObject, $"设置「{mName}」初始库存", "输入当前基地库存（kg 或原生单位）：", stock, 0, 10000000, v =>
+                        NumberInputDialog.Show(gameObject, $"设置「{mName}」初始库存", "输入当前基地库存（kg 或原生单位）：", stock, 0, 1000000000, v =>
                         {
                             doc.Stockpiles[capRow.MaterialId] = v;
                             store.Save();

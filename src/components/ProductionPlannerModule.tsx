@@ -1853,6 +1853,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                   <div className="inline-flex items-center gap-1 shrink-0">
                     <NumericInput
                       min={0}
+                      max={1000000000}
                       step={timeUnit === 'g_per_sec' ? 50 : 10}
                       allowDecimal
                       value={addPresetDisplayVal}
@@ -1948,6 +1949,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                             <div className="inline-flex items-center gap-1">
                               <NumericInput
                                 min={0}
+                                max={1000000000}
                                 step={timeUnit === 'g_per_sec' ? 50 : 10}
                                 allowDecimal
                                 value={displayAmt}

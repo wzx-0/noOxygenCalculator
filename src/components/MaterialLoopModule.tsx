@@ -1812,6 +1812,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                               <div className="flex items-center justify-end gap-2">
                                 <NumericInput
                                   min={0}
+                                  max={1000000000}
                                   defaultValue={0}
                                   allowDecimal
                                   placeholder="库存"

@@ -444,6 +444,7 @@ export const MobileGeyserView: React.FC<MobileGeyserViewProps> = ({
                       <span className="text-oni-text-subtle shrink-0 whitespace-nowrap">喷发 g/s</span>
                       <NumericInput
                         min={1}
+                        max={2400000}
                         allowDecimal
                         defaultValue={spec.defaultEruptionRateGs}
                         value={g.eruptionRateGs}
@@ -456,6 +457,7 @@ export const MobileGeyserView: React.FC<MobileGeyserViewProps> = ({
                       <span className="text-oni-text-subtle shrink-0 whitespace-nowrap">喷发秒</span>
                       <NumericInput
                         min={1}
+                        max={10000}
                         allowDecimal
                         defaultValue={spec.defaultEruptionDurationSec}
                         value={g.eruptionDurationSec}
@@ -468,6 +470,7 @@ export const MobileGeyserView: React.FC<MobileGeyserViewProps> = ({
                       <span className="text-oni-text-subtle shrink-0 whitespace-nowrap">间隔秒</span>
                       <NumericInput
                         min={1}
+                        max={40000}
                         allowDecimal
                         defaultValue={spec.defaultEruptionPeriodSec}
                         value={g.eruptionPeriodSec}
@@ -481,6 +484,7 @@ export const MobileGeyserView: React.FC<MobileGeyserViewProps> = ({
                       <div className="flex items-center gap-0.5 font-mono font-bold text-oni-text-strong tabular-nums">
                         <NumericInput
                           min={1}
+                          max={1000}
                           allowDecimal
                           defaultValue={spec.defaultActiveCycles}
                           value={g.activeCycles}
@@ -491,6 +495,7 @@ export const MobileGeyserView: React.FC<MobileGeyserViewProps> = ({
                         <span className="text-oni-text-subtle">/</span>
                         <NumericInput
                           min={1}
+                          max={1000}
                           allowDecimal
                           defaultValue={spec.defaultTotalPeriodCycles}
                           value={g.totalPeriodCycles}

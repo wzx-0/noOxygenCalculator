@@ -495,6 +495,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                     <label className="block text-xs text-oni-text-muted mb-1">喷发速率 (g/s)</label>
                     <NumericInput
                       min={1}
+                      max={2400000}
                       step={10}
                       allowDecimal
                       defaultValue={spec.defaultEruptionRateGs}
@@ -508,6 +509,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                     <label className="block text-xs text-oni-text-muted mb-1">喷发持续 (秒)</label>
                     <NumericInput
                       min={1}
+                      max={10000}
                       allowDecimal
                       defaultValue={spec.defaultEruptionDurationSec}
                       value={inst.eruptionDurationSec}
@@ -522,6 +524,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                     <label className="block text-xs text-oni-text-muted mb-1">喷发周期 (秒)</label>
                     <NumericInput
                       min={1}
+                      max={40000}
                       allowDecimal
                       defaultValue={spec.defaultEruptionPeriodSec}
                       value={inst.eruptionPeriodSec}
@@ -536,6 +539,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                     <label className="block text-xs text-oni-text-muted mb-1">活跃期 (周期)</label>
                     <NumericInput
                       min={1}
+                      max={1000}
                       allowDecimal
                       defaultValue={spec.defaultActiveCycles}
                       value={inst.activeCycles}
@@ -548,6 +552,7 @@ export const GeyserCalculatorModule: React.FC<GeyserCalculatorModuleProps> = ({
                     <label className="block text-xs text-oni-text-muted mb-1">总周期 (含休眠)</label>
                     <NumericInput
                       min={1}
+                      max={1000}
                       allowDecimal
                       defaultValue={spec.defaultTotalPeriodCycles}
                       value={inst.totalPeriodCycles}

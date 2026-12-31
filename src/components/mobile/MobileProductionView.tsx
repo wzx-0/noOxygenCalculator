@@ -1402,6 +1402,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
                       <NumericInput
                         min={0}
+                        max={1000000000}
                         step={timeUnit === 'g_per_sec' ? 50 : 10}
                         allowDecimal
                         value={addPresetDisplayVal}
@@ -1529,6 +1530,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                           <div className="flex flex-wrap items-center gap-1.5">
                             <NumericInput
                               min={0}
+                              max={1000000000}
                               step={timeUnit === 'g_per_sec' ? 50 : 10}
                               allowDecimal
                               value={displayAmt}

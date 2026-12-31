@@ -1330,7 +1330,7 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                                   }
                                   const v = Number(e.target.value);
                                   if (Number.isFinite(v)) {
-                                    const clamped = Math.max(0, Math.min(100, v));
+                                    const clamped = Math.round(Math.max(0, Math.min(100, v)));
                                     applyStructured({
                                       lowPct: clamped,
                                       highPct: Math.max(clamped, parsed.highPct ?? 90),
@@ -1357,7 +1357,7 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                                   }
                                   const v = Number(e.target.value);
                                   if (Number.isFinite(v)) {
-                                    const clamped = Math.max(0, Math.min(100, v));
+                                    const clamped = Math.round(Math.max(0, Math.min(100, v)));
                                     applyStructured({
                                       lowPct: Math.min(clamped, parsed.lowPct ?? 30),
                                       highPct: clamped,
