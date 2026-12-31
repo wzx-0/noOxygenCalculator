@@ -593,7 +593,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                 </label>
                 <NumericInput
                   min={0}
-                  max={100}
+                  max={200}
                   defaultValue={0}
                   disabled={!bionicEnabled}
                   value={bionicEnabled ? duplicants.flydoCount : 0}
@@ -800,7 +800,7 @@ export const MaterialLoopModule: React.FC<MaterialLoopModuleProps> = ({
                             onChangeIncludedModules((prev) =>
                               prev.map((x) =>
                                 x.moduleId === link.moduleId
-                                  ? { ...x, copies: Math.max(1, Number((x.copies - 1).toFixed(1))) }
+                                  ? { ...x, copies: Math.max(0.1, Number((x.copies - 1).toFixed(1))) }
                                   : x,
                               ),
                             )

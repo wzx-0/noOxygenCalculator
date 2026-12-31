@@ -377,7 +377,7 @@ export const NuclearPowerModule: React.FC<NuclearPowerModuleProps> = ({
                 value={input.steamRoomTempC}
                 onChange={(v) => setInput((prev) => ({ ...prev, steamRoomTempC: v }))}
                 min={125}
-                max={300}
+                max={350}
                 step={5}
                 className="w-full h-8 px-2 text-ui font-mono rounded-md border border-oni-border bg-oni-bg text-oni-text-strong"
               />

@@ -509,7 +509,6 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                             <span className="text-oni-text-muted">当前库存（吨）</span>
                             <NumericInput
                               min={0}
-                              max={99999}
                               allowDecimal
                               defaultValue={0}
                               value={stockTons}
@@ -774,7 +773,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                               onChangeIncludedModules((prev) =>
                                 prev.map((x) =>
                                   x.moduleId === link.moduleId
-                                    ? { ...x, copies: Math.max(0.5, Number((x.copies - 1).toFixed(1))) }
+                                    ? { ...x, copies: Math.max(0.1, Number((x.copies - 1).toFixed(1))) }
                                     : x,
                                 ),
                               )
@@ -785,8 +784,8 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                             <Minus className="w-3.5 h-3.5" />
                           </button>
                           <NumericInput
-                            min={0.5}
-                            max={50}
+                            min={0.1}
+                            max={99}
                             allowDecimal
                             defaultValue={1}
                             value={link.copies}
@@ -798,7 +797,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                               )
                             }
                             ariaLabel="模块套数"
-                            className="w-12 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-sm font-bold text-center text-oni-text-strong tabular-nums"
+                            className="w-14 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-sm font-bold text-center text-oni-text-strong tabular-nums"
                           />
                           <button
                             type="button"
@@ -806,7 +805,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                               onChangeIncludedModules((prev) =>
                                 prev.map((x) =>
                                   x.moduleId === link.moduleId
-                                    ? { ...x, copies: Math.min(50, Number((x.copies + 1).toFixed(1))) }
+                                    ? { ...x, copies: Math.min(99, Number((x.copies + 1).toFixed(1))) }
                                     : x,
                                 ),
                               )
@@ -1045,7 +1044,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                             )
                           }
                           ariaLabel="数量"
-                          className="w-12 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                          className="w-14 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
                         />
                         <button
                           type="button"
@@ -1339,8 +1338,8 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                       <EntityIcon category="critter" entityId={r.critterId} iconKey={spec?.iconKey} name={label} size={32} />
                       <span className="text-sm font-medium text-oni-text-strong truncate flex-1">{label}</span>
                       <NumericInput
-                        min={1}
-                        max={200}
+                        min={0}
+                        max={500}
                         defaultValue={1}
                         value={r.count}
                         onChange={(v) =>
@@ -1349,7 +1348,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           )
                         }
                         ariaLabel="只数"
-                        className="w-12 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                        className="w-14 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
                       />
                       <button
                         type="button"
@@ -1385,7 +1384,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                           )}
                         </div>
                         <NumericInput
-                          min={1}
+                          min={0}
                           max={500}
                           defaultValue={1}
                           value={p.count}
@@ -1395,7 +1394,7 @@ export const MobileColonyLedgerView: React.FC<MobileColonyLedgerViewProps> = ({
                             )
                           }
                           ariaLabel="株数"
-                          className="w-12 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
+                          className="w-14 h-9 rounded-lg border border-oni-border bg-oni-bg font-mono text-xs text-center tabular-nums"
                         />
                         <button
                           type="button"

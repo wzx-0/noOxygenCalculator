@@ -1225,7 +1225,9 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                                 }
                                 const v = Number(e.target.value);
                                 if (Number.isFinite(v) && v > 0) {
-                                  applyStructured({ value: Math.min(200, v) });
+                                  const minDelay = ctrlSpec.min ?? 0.1;
+                                  const maxDelay = ctrlSpec.max ?? 200;
+                                  applyStructured({ value: Math.max(minDelay, Math.min(maxDelay, v)) });
                                 }
                               }}
                               className="flex-1 min-w-0 px-2 py-1 rounded border border-oni-border bg-oni-bg text-xs font-mono text-oni-text focus:outline-none focus:border-oni-oxygen"
@@ -1328,9 +1330,10 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                                   }
                                   const v = Number(e.target.value);
                                   if (Number.isFinite(v)) {
+                                    const clamped = Math.max(0, Math.min(100, v));
                                     applyStructured({
-                                      lowPct: v,
-                                      highPct: Math.max(v, parsed.highPct ?? 90),
+                                      lowPct: clamped,
+                                      highPct: Math.max(clamped, parsed.highPct ?? 90),
                                     });
                                   }
                                 }}
@@ -1354,9 +1357,10 @@ export const BlueprintInspector: React.FC<BlueprintInspectorProps> = ({
                                   }
                                   const v = Number(e.target.value);
                                   if (Number.isFinite(v)) {
+                                    const clamped = Math.max(0, Math.min(100, v));
                                     applyStructured({
-                                      lowPct: Math.min(v, parsed.lowPct ?? 30),
-                                      highPct: v,
+                                      lowPct: Math.min(clamped, parsed.lowPct ?? 30),
+                                      highPct: clamped,
                                     });
                                   }
                                 }}

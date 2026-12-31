@@ -1403,6 +1403,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                       <NumericInput
                         min={0}
                         step={timeUnit === 'g_per_sec' ? 50 : 10}
+                        allowDecimal
                         value={addPresetDisplayVal}
                         onChange={setAddPresetDisplayVal}
                         className="flex-1 min-w-0 h-10 rounded-lg border border-oni-border bg-oni-bg px-2.5 text-sm font-mono text-oni-text-strong text-right"
@@ -1529,6 +1530,7 @@ export const MobileProductionView: React.FC<MobileProductionViewProps> = ({
                             <NumericInput
                               min={0}
                               step={timeUnit === 'g_per_sec' ? 50 : 10}
+                              allowDecimal
                               value={displayAmt}
                               onChange={(val) => {
                                 const nextCanonical = displayToPresetAmount(

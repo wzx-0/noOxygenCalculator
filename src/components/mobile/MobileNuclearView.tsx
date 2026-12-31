@@ -321,7 +321,7 @@ export const MobileNuclearView: React.FC<MobileNuclearViewProps> = ({
               </div>
               <NumericInput
                 min={1000}
-                max={500000}
+                max={600000}
                 allowDecimal={false}
                 defaultValue={15000}
                 value={Math.round(activeTurbine.netPowerW)}

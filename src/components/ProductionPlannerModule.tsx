@@ -1854,6 +1854,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                     <NumericInput
                       min={0}
                       step={timeUnit === 'g_per_sec' ? 50 : 10}
+                      allowDecimal
                       value={addPresetDisplayVal}
                       onChange={setAddPresetDisplayVal}
                       className="w-24 h-8 rounded-md border border-oni-border bg-oni-bg px-2 text-ui font-mono text-oni-text-strong text-right"
@@ -1948,6 +1949,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                               <NumericInput
                                 min={0}
                                 step={timeUnit === 'g_per_sec' ? 50 : 10}
+                                allowDecimal
                                 value={displayAmt}
                                 onChange={(val) => {
                                   const nextCanonical = displayToPresetAmount(
@@ -2471,7 +2473,7 @@ export const ProductionPlannerModule: React.FC<ProductionPlannerModuleProps> = (
                         <div className="flex flex-wrap items-center justify-end sm:justify-start gap-1.5 shrink-0">
                           <NumericInput
                             min={1}
-                            max={100}
+                            max={200}
                             defaultValue={1}
                             value={entry.count}
                             onChange={(val) =>

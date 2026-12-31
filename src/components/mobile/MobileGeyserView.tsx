@@ -440,66 +440,63 @@ export const MobileGeyserView: React.FC<MobileGeyserViewProps> = ({
                 {/* 2x2 Measured Eruption Params */}
                 {(expandedMeasured[g.instanceId] ?? showMachineDetails) && (
                   <div className="grid grid-cols-2 gap-2 text-xs">
-                    <label className="rounded-lg border border-oni-border bg-oni-bg px-2.5 py-1.5 flex items-center justify-between gap-1">
-                      <span className="text-oni-text-subtle">喷发 g/s</span>
+                    <label className="rounded-lg border border-oni-border bg-oni-bg px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+                      <span className="text-oni-text-subtle shrink-0 whitespace-nowrap">喷发 g/s</span>
                       <NumericInput
                         min={1}
-                        max={50000}
                         allowDecimal
                         defaultValue={spec.defaultEruptionRateGs}
                         value={g.eruptionRateGs}
                         onChange={(val) => patchGeyser(g.instanceId, { eruptionRateGs: val })}
                         ariaLabel="喷发率"
-                        className="w-16 text-right font-mono font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
+                        className="flex-1 min-w-0 w-20 text-right font-mono font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
                       />
                     </label>
-                    <label className="rounded-lg border border-oni-border bg-oni-bg px-2.5 py-1.5 flex items-center justify-between gap-1">
-                      <span className="text-oni-text-subtle">喷发秒</span>
+                    <label className="rounded-lg border border-oni-border bg-oni-bg px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+                      <span className="text-oni-text-subtle shrink-0 whitespace-nowrap">喷发秒</span>
                       <NumericInput
                         min={1}
-                        max={10000}
+                        allowDecimal
                         defaultValue={spec.defaultEruptionDurationSec}
                         value={g.eruptionDurationSec}
                         onChange={(val) => patchGeyser(g.instanceId, { eruptionDurationSec: val })}
                         ariaLabel="喷发持续秒数"
-                        className="w-14 text-right font-mono font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
+                        className="flex-1 min-w-0 w-16 text-right font-mono font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
                       />
                     </label>
-                    <label className="rounded-lg border border-oni-border bg-oni-bg px-2.5 py-1.5 flex items-center justify-between gap-1">
-                      <span className="text-oni-text-subtle">间隔秒</span>
+                    <label className="rounded-lg border border-oni-border bg-oni-bg px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+                      <span className="text-oni-text-subtle shrink-0 whitespace-nowrap">间隔秒</span>
                       <NumericInput
                         min={1}
-                        max={10000}
+                        allowDecimal
                         defaultValue={spec.defaultEruptionPeriodSec}
                         value={g.eruptionPeriodSec}
                         onChange={(val) => patchGeyser(g.instanceId, { eruptionPeriodSec: val })}
                         ariaLabel="喷发周期秒数"
-                        className="w-14 text-right font-mono font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
+                        className="flex-1 min-w-0 w-16 text-right font-mono font-bold text-oni-text-strong bg-transparent focus:outline-none tabular-nums"
                       />
                     </label>
                     <label className="rounded-lg border border-oni-border bg-oni-bg px-2.5 py-1.5 flex items-center justify-between gap-1">
-                      <span className="text-oni-text-subtle">活跃/总</span>
+                      <span className="text-oni-text-subtle shrink-0 whitespace-nowrap">活跃/总</span>
                       <div className="flex items-center gap-0.5 font-mono font-bold text-oni-text-strong tabular-nums">
                         <NumericInput
                           min={1}
-                          max={500}
                           allowDecimal
                           defaultValue={spec.defaultActiveCycles}
                           value={g.activeCycles}
                           onChange={(val) => patchGeyser(g.instanceId, { activeCycles: val })}
                           ariaLabel="活跃周期"
-                          className="w-10 text-right bg-transparent focus:outline-none"
+                          className="w-11 text-right bg-transparent focus:outline-none"
                         />
                         <span className="text-oni-text-subtle">/</span>
                         <NumericInput
                           min={1}
-                          max={500}
                           allowDecimal
                           defaultValue={spec.defaultTotalPeriodCycles}
                           value={g.totalPeriodCycles}
                           onChange={(val) => patchGeyser(g.instanceId, { totalPeriodCycles: val })}
                           ariaLabel="总周期"
-                          className="w-10 text-right bg-transparent focus:outline-none"
+                          className="w-11 text-right bg-transparent focus:outline-none"
                         />
                       </div>
                     </label>

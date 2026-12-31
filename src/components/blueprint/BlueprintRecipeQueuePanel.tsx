@@ -22,6 +22,7 @@ import { computeRecipeQueueWeights } from '../../utils/blueprint/workbenchSync';
 import type { BlueprintRecipeQueueItem } from '../../types/blueprint';
 import type { DlcId, TimeUnit } from '../../types/oni';
 import { EntityIcon } from '../EntityIcon';
+import { NumericInput } from '../NumericInput';
 
 interface BlueprintRecipeQueuePanelProps {
   recipeGroup: BuildingRecipeGroupInfo;
@@ -332,16 +333,14 @@ export const BlueprintRecipeQueuePanel: React.FC<BlueprintRecipeQueuePanelProps>
                     >
                       <Minus className="w-3 h-3" />
                     </button>
-                    <input
-                      type="number"
+                    <NumericInput
                       min={1}
                       max={999}
+                      defaultValue={1}
                       value={item.count || 1}
-                      onChange={(e) => {
-                        const v = Math.max(1, Math.min(999, Math.round(Number(e.target.value) || 1)));
-                        handleUpdateItem(item.id, { count: v });
-                      }}
-                      className="w-11 px-1 py-0.5 text-center rounded border border-oni-border bg-oni-bg text-[11px] font-mono tabular-nums text-oni-text-strong"
+                      onChange={(v) => handleUpdateItem(item.id, { count: v })}
+                      ariaLabel="生产目标次数"
+                      className="w-12 px-1 py-0.5 text-center rounded border border-oni-border bg-oni-bg text-[11px] font-mono tabular-nums text-oni-text-strong"
                     />
                     <span className="text-[10px] text-oni-text-muted">次</span>
                     <button
